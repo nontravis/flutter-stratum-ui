@@ -5,6 +5,7 @@ import 'dart:ui' as ui;
 import 'package:flutter/foundation.dart' show SynchronousFuture, kIsWeb;
 import 'package:flutter/painting.dart';
 import 'package:flutter_stratum_ui/src/components/display/media_viewer/media_viewer_guarded_image.dart';
+import 'package:flutter_stratum_ui/src/components/display/media_viewer/media_viewer_held_image.dart';
 import 'package:flutter_stratum_ui/src/components/display/media_viewer/media_viewer_image_header.dart';
 import 'package:flutter_test/flutter_test.dart';
 
@@ -422,5 +423,69 @@ void main() {
             .obtainKey(ImageConfiguration.empty),
       ),
     );
+  });
+
+  group('a picture drawn from held bytes', () {
+    MediaViewerHeldImage heldImage(Uint8List bytes) =>
+        MediaViewerHeldImage(MediaViewerHeldBytes(bytes));
+
+    Future<ui.Codec> decode(
+      ui.ImmutableBuffer buffer, {
+      ui.TargetImageSizeCallback? getTargetSize,
+    }) async {
+      buffer.dispose();
+      throw const _Decoded();
+    }
+
+    test('a header over the budget is refused with no decode', () async {
+      final outcome = await _loadOutcome(
+        MediaViewerGuardedImage(heldImage(hostilePng(16000, 16000))),
+        decode,
+      );
+
+      expect(outcome, isA<StateError>());
+    });
+
+    test('a header within the budget reaches the decode', () async {
+      final outcome = await _loadOutcome(
+        MediaViewerGuardedImage(heldImage(hostilePng(64, 48))),
+        decode,
+      );
+
+      expect(outcome, kIsWeb ? isA<_Decoded>() : isNot(isA<StateError>()));
+    });
+
+    test(
+      'a decode asked for after the bytes are cleared fails to load',
+      () async {
+        final picture = heldImage(hostilePng(64, 48));
+        picture.held.clear();
+
+        final outcome = await _loadOutcome(
+          MediaViewerGuardedImage(picture),
+          decode,
+        );
+
+        expect(outcome, isA<StateError>());
+      },
+    );
+
+    test('bytes cleared while a decode starts are refused, never decoded '
+        'unchecked', () async {
+      final picture = heldImage(hostilePng(16000, 16000));
+      final done = _loadOutcome(MediaViewerGuardedImage(picture), decode);
+      await null;
+      picture.held.clear();
+
+      expect(await done, isA<StateError>());
+    });
+
+    test('its cache key is the holder, never the bytes', () async {
+      final bytes = Uint8List(8);
+      final one = heldImage(bytes);
+
+      expect(one, MediaViewerHeldImage(one.held));
+      expect(one, isNot(heldImage(bytes)));
+    });
   });
 }

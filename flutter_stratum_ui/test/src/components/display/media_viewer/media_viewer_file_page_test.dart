@@ -18,6 +18,7 @@ import 'package:flutter_stratum_ui/src/components/display/media_viewer/media_vie
 import 'package:flutter_stratum_ui/src/components/display/media_viewer/media_viewer_cannot_preview.dart';
 import 'package:flutter_stratum_ui/src/components/display/media_viewer/media_viewer_file_cache.dart';
 import 'package:flutter_stratum_ui/src/components/display/media_viewer/media_viewer_file_page.dart';
+import 'package:flutter_stratum_ui/src/components/display/media_viewer/media_viewer_held_image.dart';
 import 'package:flutter_stratum_ui/src/components/display/media_viewer/media_viewer_page.dart';
 import 'package:flutter_stratum_ui/src/components/display/media_viewer/media_viewer_zoom.dart';
 import 'package:flutter_stratum_ui/src/components/display/media_viewer/show_media_viewer.dart';
@@ -559,14 +560,18 @@ void main() {
         ),
       )
       .map((image) => image.image)
-      .where((image) => sourceOf(image) is MemoryImage)
+      .where((image) => sourceOf(image) is MediaViewerHeldImage)
       .whereType<ResizeImage>()
       .toList();
 
-  ResizeImage detailOf(WidgetTester tester, Uint8List png) =>
+  /// The bytes holder a file page's decode draws from.
+  MediaViewerHeldBytes heldOf(ImageProvider decode) =>
+      (sourceOf(decode) as MediaViewerHeldImage).held;
+
+  ResizeImage detailOf(WidgetTester tester, ImageProvider decode) =>
       mediaViewerDetailImage(
         tester.element(find.byType(MediaViewerFilePage)),
-        MemoryImage(png),
+        sourceOf(decode),
       ) as ResizeImage;
 
   MediaViewerZoomController zoomOf(WidgetTester tester) =>
@@ -671,6 +676,75 @@ void main() {
     });
   });
 
+  group('keep no bytes of a picture file the viewer let go', () {
+    testWidgets('a dropped picture file leaves no bytes behind, draws sharp '
+        'when it loads again, and leaves its neighbor alone', (tester) async {
+      final png = await pngOf(tester, width: 64, height: 48);
+      final calls = <int>[];
+      final neighborCalls = <int>[];
+      final big = <int>[];
+      MediaViewerFile counted(List<int> calls, Uint8List Function() data) =>
+          MediaViewerFile.load(
+            (_) async {
+              calls.add(calls.length);
+              return data();
+            },
+            name: 'photo.png',
+            mimeType: 'image/png',
+          );
+      await open(tester, [
+        counted(calls, () => Uint8List.fromList(png)),
+        counted(neighborCalls, () => Uint8List.fromList(png)),
+        counted(big, () => Uint8List(70 << 20)),
+        counted(big, () => Uint8List(70 << 20)),
+      ]);
+      await showItem(tester, 1);
+      await settleLoad(tester);
+      final first = heldOf(decodesOf(tester).single);
+      await showItem(tester, 2);
+      await settleLoad(tester);
+      final neighbor = heldOf(decodesOf(tester).single);
+      await showItem(tester, 1);
+      await showItem(tester, 2);
+      await settleLoad(tester);
+      expect(neighborCalls, hasLength(1));
+      expect(heldOf(decodesOf(tester).single), same(neighbor));
+      expect(first.bytes, isNotNull);
+
+      await showItem(tester, 3);
+      await showItem(tester, 4);
+      await settleLoad(tester);
+
+      expect(first.bytes, isNull);
+      expect(neighbor.bytes, isNull);
+
+      await showItem(tester, 1);
+      await settleLoad(tester);
+
+      expect(calls, hasLength(2));
+      expect(find.byType(MediaViewerCannotPreview), findsNothing);
+      expect(heldOf(decodesOf(tester).single).bytes, png);
+      zoomOf(tester).zoomBy(3, _phone.center(Offset.zero));
+      await settleLoad(tester);
+      expect(decodesOf(tester), hasLength(2));
+      expect(tester.takeException(), isNull);
+    });
+
+    testWidgets('closing the viewer leaves no bytes behind', (tester) async {
+      final png = await pngOf(tester, width: 64, height: 48);
+      await open(tester, [imageFile(png)]);
+      await showItem(tester, 1);
+      await settleLoad(tester);
+      final held = heldOf(decodesOf(tester).single);
+
+      Navigator.of(tester.element(find.byType(MediaViewer))).pop();
+      await tester.pumpAndSettle();
+
+      expect(find.byType(MediaViewer), findsNothing);
+      expect(held.bytes, isNull);
+    });
+  });
+
   group('preview an image file', () {
     testWidgets('an image file shows as a zoomable picture', (tester) async {
       final png = await pngOf(tester, width: 64, height: 48);
@@ -681,7 +755,7 @@ void main() {
       expect(find.text('Cannot preview'), findsNothing);
       final decodes = decodesOf(tester);
       expect(decodes, hasLength(1));
-      expect((sourceOf(decodes.single) as MemoryImage).bytes, png);
+      expect(heldOf(decodes.single).bytes, png);
       expect(tester.widget<MediaViewerZoom>(pageZoom()).controller, isNotNull);
       expect(
         tester
@@ -701,7 +775,7 @@ void main() {
 
       final decodes = decodesOf(tester);
       expect(decodes, hasLength(1));
-      final detail = detailOf(tester, png);
+      final detail = detailOf(tester, decodesOf(tester).first);
       expect(
         decodes.single.width! * decodes.single.height!,
         lessThan(detail.width! * detail.height!),
@@ -726,7 +800,7 @@ void main() {
       await tester.pump(const Duration(seconds: 1));
 
       final decodes = decodesOf(tester);
-      final detail = detailOf(tester, png);
+      final detail = detailOf(tester, decodesOf(tester).first);
       expect(decodes, hasLength(2));
       expect(
         decodes.any(
@@ -759,7 +833,7 @@ void main() {
       await tester.pump();
       await settleLoad(tester);
 
-      final detail = detailOf(tester, png);
+      final detail = detailOf(tester, decodesOf(tester).first);
       expect(detail.width! * detail.height!, lessThanOrEqualTo(16000000));
       expect(tester.takeException(), isNull);
       expect(find.text('Cannot preview'), findsNothing);
@@ -935,7 +1009,7 @@ void main() {
       await settleLoad(tester);
 
       final decodes = decodesOf(tester);
-      final detail = detailOf(tester, png);
+      final detail = detailOf(tester, decodesOf(tester).first);
       expect(find.text('Cannot preview'), findsNothing);
       expect(
         decodes.any(

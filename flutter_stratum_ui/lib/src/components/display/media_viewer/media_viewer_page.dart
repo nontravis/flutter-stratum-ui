@@ -14,6 +14,7 @@ import 'package:flutter_stratum_ui/src/components/display/badge_tag/badge.dart';
 import 'package:flutter_stratum_ui/src/components/display/media/media_placeholder.dart';
 import 'package:flutter_stratum_ui/src/components/display/media_viewer/media_viewer_file_cache.dart';
 import 'package:flutter_stratum_ui/src/components/display/media_viewer/media_viewer_file_page.dart';
+import 'package:flutter_stratum_ui/src/components/display/media_viewer/media_viewer_held_image.dart';
 import 'package:flutter_stratum_ui/src/components/display/media_viewer/media_viewer_route.dart';
 import 'package:flutter_stratum_ui/src/components/display/media_viewer/media_viewer_strip_geometry.dart'
     show stripPictureBox;
@@ -184,12 +185,12 @@ class MediaViewerPage extends StatelessWidget {
             handOff: handOff,
             onDoubleTap: onDoubleTap,
             onWheelStep: onWheelStep,
-            imageBuilder: (context, bytes, onFailed) => _picture(
+            imageBuilder: (context, held, onFailed) => _picture(
               context,
               StratumTheme.of(context),
               labels,
               false,
-              source: MemoryImage(bytes),
+              source: MediaViewerHeldImage(held),
               onFailed: onFailed,
             ),
             cannotPreviewLabel: cannotPreviewLabel,

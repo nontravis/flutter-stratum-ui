@@ -4,6 +4,7 @@ import 'dart:typed_data' show Uint8List;
 import 'package:flutter_stratum_ui/src/components/common/model/media_viewer/media_viewer_file.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/media_viewer/media_viewer_item.dart';
 import 'package:flutter_stratum_ui/src/components/display/media_viewer/media_viewer_file_cache.dart';
+import 'package:flutter_stratum_ui/src/components/display/media_viewer/media_viewer_held_image.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 const int _mib = 1024 * 1024;
@@ -150,6 +151,59 @@ void main() {
       expect(isIdle(slow), isTrue);
       expect(isReady(window), isTrue);
       expect(bytes, hasLength(30 * _mib));
+    });
+
+    MediaViewerHeldBytes heldOf(MediaViewerItem item) =>
+        (cache.stateOf(item).value as MediaViewerFileReady).held;
+
+    test('a dropped file leaves no bytes in its holder', () async {
+      final a = loaded(40);
+      await view(a);
+      final held = heldOf(a);
+
+      await view(loaded(40));
+
+      expect(held.bytes, isNull);
+    });
+
+    test('a released item leaves no bytes in its holder', () async {
+      final a = loaded(1);
+      await view(a);
+      final held = heldOf(a);
+
+      cache.release(a);
+
+      expect(held.bytes, isNull);
+    });
+
+    test("a closed cache leaves no bytes in any holder, the app's own "
+        'included', () async {
+      final a = loaded(1);
+      final own = MediaViewerItem.file(
+        MediaViewerFile.bytes(Uint8List(1), name: 'own.bin'),
+      );
+      await view(a);
+      final held = [heldOf(a), heldOf(own)];
+
+      cache.dispose();
+
+      expect(held.map((holder) => holder.bytes), everyElement(isNull));
+      cache = MediaViewerFileCache();
+    });
+
+    test('a load that ends after its item is released holds nothing', () async {
+      final gate = Completer<Uint8List>();
+      final item = MediaViewerItem.file(
+        MediaViewerFile.load((_) => gate.future, name: 'slow.bin'),
+      );
+      final state = cache.stateOf(item);
+      final pending = cache.bytesOf(item);
+
+      cache.release(item);
+      gate.complete(Uint8List(1));
+
+      expect(await pending, hasLength(1));
+      expect(state.value, isNot(isA<MediaViewerFileReady>()));
     });
   });
 }

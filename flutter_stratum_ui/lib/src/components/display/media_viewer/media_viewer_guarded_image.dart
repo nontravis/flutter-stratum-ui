@@ -3,6 +3,7 @@ import 'dart:ui' as ui;
 
 import 'package:flutter/foundation.dart';
 import 'package:flutter/painting.dart';
+import 'package:flutter_stratum_ui/src/components/display/media_viewer/media_viewer_held_image.dart';
 import 'package:flutter_stratum_ui/src/components/display/media_viewer/media_viewer_image_header.dart';
 import 'package:flutter_stratum_ui/src/themes/cover_resize_image.dart';
 
@@ -16,8 +17,9 @@ const int _pixelBudget = kMediaViewerMaxDecodedBytes ~/ _bytesPerPixel;
 /// image descriptor holds only the bytes.
 ///
 /// On the web a picture is guarded only when [MediaViewerGuardedImage.inner]
-/// is a [MemoryImage] whose header [readMediaViewerImageHeader] reads; any
-/// other picture decodes as it would unguarded.
+/// is a [MemoryImage] or a [MediaViewerHeldImage] whose header
+/// [readMediaViewerImageHeader] reads; any other picture decodes as it would
+/// unguarded.
 bool engineReadsHeader({required bool isWeb}) => !isWeb;
 
 /// Whether a picture of [header] decodes over the budget or cannot be
@@ -37,16 +39,16 @@ bool isRefusedHeader(MediaViewerImageHeader header) => switch (header) {
 /// cannot read.
 ///
 /// The header is read before any pixel is allocated: in Dart from the bytes
-/// of a [MemoryImage], then, off the web, by the engine, which stays the
-/// authority. A small file that declares a huge picture never reaches the
-/// allocation. A refusal ends the load with a [StateError], the error path a
-/// picture that fails to decode takes.
+/// of a [MemoryImage] or a [MediaViewerHeldImage], then, off the web, by the
+/// engine, which stays the authority. A small file that declares a huge picture
+/// never reaches the allocation. A refusal ends the load with a [StateError],
+/// the error path a picture that fails to decode takes.
 ///
 /// With a [maxAnimatedSize], a picture of more than one frame whose header
 /// is wider or taller than it is refused too, since a shrunk decode of it
 /// still holds every frame. The header size is the one the Dart reader gave,
-/// else the engine's; with neither, as for a picture that is no [MemoryImage]
-/// on the web, the animated rule is skipped. Wrap the picture innermost,
+/// else the engine's; with neither, as for a picture of another provider on
+/// the web, the animated rule is skipped. Wrap the picture innermost,
 /// inside any [ResizeImage], so every decode of it is guarded. A provider
 /// that builds its codec without the `decode` callback it is given is not
 /// guarded.
@@ -148,9 +150,16 @@ class MediaViewerGuardedImage
   /// Throws when the bytes of [inner] show a header the guard refuses, else
   /// returns the size they declare, if any.
   MediaViewerImageSize? _refuseOverBudget() {
-    final inner = this.inner;
-    if (inner is! MemoryImage) return null;
-    final header = readMediaViewerImageHeader(inner.bytes);
+    final bytes = switch (inner) {
+      MemoryImage(:final bytes) => bytes,
+      // Bytes let go since the load began must not reach the decode unread.
+      MediaViewerHeldImage(:final held) =>
+        held.bytes ??
+            (throw StateError('The bytes of the picture were let go.')),
+      _ => null,
+    };
+    if (bytes == null) return null;
+    final header = readMediaViewerImageHeader(bytes);
     if (isRefusedHeader(header)) throw _overBudget();
     return header is MediaViewerImageSize ? header : null;
   }

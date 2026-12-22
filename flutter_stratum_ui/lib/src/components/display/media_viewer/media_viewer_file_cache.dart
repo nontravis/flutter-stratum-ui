@@ -6,6 +6,7 @@ import 'package:flutter/foundation.dart'
     show Listenable, ValueChanged, ValueListenable, ValueNotifier;
 import 'package:flutter_stratum_ui/src/components/common/model/media_viewer/media_viewer_file.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/media_viewer/media_viewer_item.dart';
+import 'package:flutter_stratum_ui/src/components/display/media_viewer/media_viewer_held_image.dart';
 
 /// Where one item's file stands in a [MediaViewerFileCache].
 sealed class MediaViewerFileState {
@@ -27,9 +28,13 @@ final class MediaViewerFileLoading extends MediaViewerFileState {
 
 /// The file is in memory as [bytes].
 final class MediaViewerFileReady extends MediaViewerFileState {
-  const new(this.bytes);
+  new(this.bytes) : held = MediaViewerHeldBytes(bytes);
 
   final Uint8List bytes;
+
+  /// The holder a picture decodes [bytes] from; the cache clears it when it
+  /// lets the file go.
+  final MediaViewerHeldBytes held;
 }
 
 /// The last load threw [error].
@@ -107,7 +112,7 @@ class MediaViewerFileCache {
   /// Frees [item]'s kept file, as when the viewer removes the item; a later
   /// request loads it afresh.
   void release(MediaViewerItem item) {
-    _entries.remove(item);
+    _entries.remove(item)?.letGo();
     _window.remove(item);
   }
 
@@ -115,7 +120,9 @@ class MediaViewerFileCache {
   void dispose() {
     _isDisposed = true;
     for (final entry in _entries.values) {
-      entry.state.dispose();
+      entry
+        ..letGo()
+        ..state.dispose();
     }
     _entries.clear();
     _window.clear();
@@ -155,7 +162,8 @@ class MediaViewerFileCache {
           entry.state.value = MediaViewerFileLoading(progress);
         }
       });
-      if (!_isDisposed) {
+      // A released item's entry is gone, so nothing would let its bytes go.
+      if (!_isDisposed && identical(_entries[entry.item], entry)) {
         entry.state.value = MediaViewerFileReady(bytes);
         _trim();
       }
@@ -181,7 +189,9 @@ class MediaViewerFileCache {
     for (final entry in droppable) {
       if (total <= kMediaViewerFileCacheBytes) return;
       total -= entry.size;
-      entry.running = null;
+      entry
+        ..running = null
+        ..letGo();
       entry.state.value = const MediaViewerFileIdle();
     }
   }
@@ -216,6 +226,11 @@ class _Entry {
   /// The view counter when the item was last named by
   /// [MediaViewerFileCache.keep] or its file last requested.
   int lastViewed = 0;
+
+  /// Clears the holder of the file the entry has ready.
+  void letGo() {
+    if (state.value case MediaViewerFileReady(:final held)) held.clear();
+  }
 
   /// Whether the cache loaded the file it holds; bytes the app passed in stay
   /// uncounted, since dropping them would free nothing.

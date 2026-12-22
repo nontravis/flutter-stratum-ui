@@ -1,5 +1,3 @@
-import 'dart:typed_data' show Uint8List;
-
 import 'package:flutter/foundation.dart' show ValueChanged, ValueListenable;
 import 'package:flutter_stratum_ui/src/components/common/loading/spinner.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/media_viewer/media_viewer_item.dart';
@@ -7,6 +5,7 @@ import 'package:flutter_stratum_ui/src/components/common/model/media_viewer/medi
 import 'package:flutter_stratum_ui/src/components/common/model/spinner/stratum_spinner_type.dart';
 import 'package:flutter_stratum_ui/src/components/display/media_viewer/media_viewer_cannot_preview.dart';
 import 'package:flutter_stratum_ui/src/components/display/media_viewer/media_viewer_file_cache.dart';
+import 'package:flutter_stratum_ui/src/components/display/media_viewer/media_viewer_held_image.dart';
 import 'package:flutter_stratum_ui/src/components/display/media_viewer/media_viewer_zoom.dart';
 import 'package:material_ui/material_ui.dart' hide Badge;
 
@@ -45,11 +44,11 @@ class MediaViewerFilePage extends StatefulWidget {
   /// until the strip rests.
   final bool isScrubbing;
 
-  /// Draws a ready image file from its bytes, in the box the page fills;
-  /// calls `onFailed` for the card when the bytes do not draw.
+  /// Draws a ready image file from the holder of its bytes, in the box the
+  /// page fills; calls `onFailed` for the card when the bytes do not draw.
   final Widget Function(
     BuildContext context,
-    Uint8List bytes,
+    MediaViewerHeldBytes held,
     WidgetBuilder onFailed,
   )
   imageBuilder;
@@ -84,7 +83,7 @@ class _MediaViewerFilePageState extends State<MediaViewerFilePage> {
 
   /// The bytes that did not draw, so the card comes out of the zoom for them
   /// alone and a file that loads again draws afresh.
-  Uint8List? _undrawn;
+  MediaViewerHeldBytes? _undrawn;
 
   @override
   void initState() {
@@ -140,7 +139,7 @@ class _MediaViewerFilePageState extends State<MediaViewerFilePage> {
           ),
         ),
       ),
-      MediaViewerFileReady(:final bytes) => _preview(bytes),
+      MediaViewerFileReady(:final held) => _preview(held),
       MediaViewerFileFailed(:final error) => _fixed(
         _card(error: error, onRetry: () => widget.files.retry(widget.item)),
       ),
@@ -163,13 +162,13 @@ class _MediaViewerFilePageState extends State<MediaViewerFilePage> {
     child: SizedBox.expand(child: child),
   );
 
-  Widget _preview(Uint8List bytes) {
+  Widget _preview(MediaViewerHeldBytes held) {
     final file = widget.item.file;
     if (file == null) return _fixed(const SizedBox.shrink());
     return switch (previewKindOf(file)) {
-      MediaViewerPreviewKind.image when !identical(bytes, _undrawn) => _zoomed(
-        widget.imageBuilder(context, bytes, (_) {
-          _markUndrawn(bytes);
+      MediaViewerPreviewKind.image when !identical(held, _undrawn) => _zoomed(
+        widget.imageBuilder(context, held, (_) {
+          _markUndrawn(held);
           return _card();
         }),
       ),
@@ -177,12 +176,12 @@ class _MediaViewerFilePageState extends State<MediaViewerFilePage> {
     };
   }
 
-  /// Moves the card out of the zoom, after the frame that found [bytes] do
-  /// not draw.
-  void _markUndrawn(Uint8List bytes) {
+  /// Moves the card out of the zoom, after the frame that found the bytes in
+  /// [held] do not draw.
+  void _markUndrawn(MediaViewerHeldBytes held) {
     WidgetsBinding.instance.addPostFrameCallback((_) {
-      if (!mounted || identical(bytes, _undrawn)) return;
-      setState(() => _undrawn = bytes);
+      if (!mounted || identical(held, _undrawn)) return;
+      setState(() => _undrawn = held);
     });
   }
 
