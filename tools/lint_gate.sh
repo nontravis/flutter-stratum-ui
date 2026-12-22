@@ -1,6 +1,7 @@
 #!/usr/bin/env bash
-# Runs the analyzer over the package, the catalog, and the example app, then
-# checks the stratum_lint plugin itself (pub get, analyze, test).
+# Checks the stratum_lint package (pub get, analyze, test), runs its lint runner
+# over the package, the catalog, and the example app, then runs plugin-free
+# flutter analyze in each of the three.
 # Usage: tools/lint_gate.sh
 # Runs every step, names each failed step on stderr, and exits 1 when any failed.
 set -euo pipefail
@@ -27,12 +28,13 @@ main() {
   root="$(dirname "${script_dir}")"
   plugin_dir="flutter_stratum_ui/tools/stratum_lint"
 
-  run_step "${root}" flutter_stratum_ui flutter analyze
-  run_step "${root}" apps/widgetbook flutter analyze
-  run_step "${root}" apps/example flutter analyze
   run_step "${root}" "${plugin_dir}" dart pub get
   run_step "${root}" "${plugin_dir}" dart analyze
   run_step "${root}" "${plugin_dir}" dart test
+  run_step "${root}" "${plugin_dir}" dart run bin/stratum_lint.dart
+  run_step "${root}" flutter_stratum_ui flutter analyze
+  run_step "${root}" apps/widgetbook flutter analyze
+  run_step "${root}" apps/example flutter analyze
 
   if [[ ${#FAILED[@]} -gt 0 ]]; then
     local name

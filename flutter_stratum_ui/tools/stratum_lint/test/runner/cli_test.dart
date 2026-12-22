@@ -1,0 +1,73 @@
+import 'dart:io';
+
+import 'package:stratum_lint/src/runner/cli.dart';
+import 'package:test/test.dart';
+
+import 'fixture_rules.dart';
+
+void main() {
+  late Directory repo;
+  late String fx;
+
+  setUp(() {
+    repo = Directory.systemTemp.createTempSync('cli_test');
+    _write(
+      '${repo.path}/flutter_stratum_ui/tools/stratum_lint/pubspec.yaml',
+      'name: stratum_lint\n',
+    );
+    fx = '${repo.path}/fx';
+    _write('$fx/pubspec.yaml', 'name: fx\nenvironment:\n  sdk: ^3.14.0\n');
+  });
+
+  tearDown(() => repo.deleteSync(recursive: true));
+
+  Future<int> run(
+    List<String> args,
+    StringBuffer out,
+    StringBuffer err, {
+    String? cwd,
+  }) => runCli(
+    args,
+    out: out,
+    err: err,
+    workingDirectory: cwd ?? repo.path,
+    rules: [DartIoImportRule()],
+  );
+
+  test('exits 1 and prints one line per finding', () async {
+    _write('$fx/lib/b.dart', "import 'dart:io';\n");
+    final out = StringBuffer();
+    final code = await run(['--no-cache', fx], out, StringBuffer());
+    expect(code, 1);
+    final lines = out.toString().trim().split('\n');
+    expect(lines, hasLength(1));
+    expect(lines.single, endsWith('[test_dart_io_import]'));
+  });
+
+  test('exits 0 and prints nothing on a clean root', () async {
+    _write('$fx/lib/b.dart', 'class B {}\n');
+    final out = StringBuffer();
+    expect(await run(['--no-cache', fx], out, StringBuffer()), 0);
+    expect(out.toString(), isEmpty);
+  });
+
+  test('exits 2 on an unknown flag', () async {
+    final err = StringBuffer();
+    expect(await run(['--fast'], StringBuffer(), err), 2);
+    expect(err.toString(), contains('usage'));
+  });
+
+  test('exits 2 outside the repository', () async {
+    final outside = Directory.systemTemp.createTempSync('cli_outside');
+    addTearDown(() => outside.deleteSync(recursive: true));
+    final err = StringBuffer();
+    expect(await run([], StringBuffer(), err, cwd: outside.path), 2);
+    expect(err.toString(), contains('usage'));
+  });
+}
+
+void _write(String path, String content) {
+  File(path)
+    ..createSync(recursive: true)
+    ..writeAsStringSync(content);
+}

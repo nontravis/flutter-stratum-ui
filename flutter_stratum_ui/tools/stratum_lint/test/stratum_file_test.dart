@@ -40,6 +40,15 @@ void main() {
       isTrue,
     );
   });
+  test('a Windows path is read as posix', () {
+    expect(
+      StratumFile.at(
+        packageRoot: r'C:\r\p',
+        filePath: r'C:\r\p\lib\a.dart',
+      )!.path,
+      'lib/a.dart',
+    );
+  });
   test('a file outside the package root has no StratumFile', () {
     expect(
       StratumFile.at(packageRoot: '/r/p', filePath: '/r/q/lib/a.dart'),

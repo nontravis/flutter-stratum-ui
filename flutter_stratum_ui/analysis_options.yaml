@@ -1,6 +1,4 @@
-include:
-  - package:very_good_analysis/analysis_options.yaml
-  - tools/stratum_lint/stratum_lint_options.yaml
+include: package:very_good_analysis/analysis_options.yaml
 
 analyzer:
   language:
