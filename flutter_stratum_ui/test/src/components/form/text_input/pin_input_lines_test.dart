@@ -391,13 +391,16 @@ void main() {
 
           final page = theme.color.background.defaults.normal;
           final (fill, _) = _paintedCell(tester, 0);
+          // The editor holds the same digit, so it is read from its cell.
+          final digit = find.descendant(of: _cells, matching: find.text('4'));
           final pairs = [
-            ('4', Color.alphaBlend(fill, page), _largeTextRatio),
-            (_referenceLine, page, _normalTextRatio),
-            if (errorText != null) (errorText, page, _normalTextRatio),
+            ('4', digit, Color.alphaBlend(fill, page), _largeTextRatio),
+            (_referenceLine, find.text(_referenceLine), page, _normalTextRatio),
+            if (errorText != null)
+              (errorText, find.text(errorText), page, _normalTextRatio),
           ];
-          for (final (text, back, minimum) in pairs) {
-            final ink = tester.widget<Text>(find.text(text)).style!.color!;
+          for (final (text, finder, back, minimum) in pairs) {
+            final ink = tester.widget<Text>(finder).style!.color!;
             final ratio = _contrast(ink, back);
             if (ratio < minimum) {
               low.add(

@@ -905,13 +905,17 @@ adds a glyph beside its color.
 ## Pin input
 
 **When to use and not:** Show a code of a fixed length, one digit per cell, such as a one-time password or a PIN. A value
-whose length varies, such as a password, takes `StratumTextInput`. It draws the code from its controller and takes no
-typing, focus, or screen-reader node yet.
+whose length varies, such as a password, takes `StratumTextInput`. It takes typed and autofilled digits, and has no
+labelled screen-reader node, paste menu, focus look, or caret yet.
 
 - **`StratumPinInput`** — `StratumPinInput(semanticLabel: 'Verification code', controller: codeController)`.
   `semanticLabel` is required and not empty. `length` sets the number of cells, 4 to 8 and 6 by default; a debug build
-  asserts outside that range. `controller` holds the code; with none the field keeps its own. The app's controller text
-  should hold digits only: each cell draws one character of it, and characters past `length` draw nothing.
+  asserts outside that range. `controller` holds the code and `focusNode` moves and reports the focus; with none the
+  field keeps its own. The cells draw the ASCII digits of the controller text, up to `length`, and nothing else in it.
+- **Typing and autofill** — the field opens the number keyboard and takes `0` to `9` only; a digit past the last cell is
+  dropped. It offers the platform's one-time-code autofill, which replaces the whole code, and never asks the platform to
+  save it. The caret stays after the last digit, so Backspace empties the last filled cell. A tap anywhere on the row,
+  as wide as the parent, focuses the field, and the field is one Tab stop.
 - **Cells** — a filled cell shows a dot while `secure` is true, its default, and its digit while `secure` is false; an
   empty cell shows its box alone. The cells stay left to right under right-to-left text.
 - **Width and height** — the cells share the parent's width with a 12 px gap, each at most 48 px wide, and the row is
@@ -930,8 +934,8 @@ typing, focus, or screen-reader node yet.
 
 **Short example:** `StratumPinInput(semanticLabel: 'Verification code', length: 4, controller: codeController)`
 
-**Key props:** `semanticLabel`, `length`, `controller`, `secure`, `errorText`, `reference`, `referenceLabel`, `style`,
-and `disabled`, each described above.
+**Key props:** `semanticLabel`, `length`, `controller`, `focusNode`, `secure`, `errorText`, `reference`, `referenceLabel`,
+`style`, and `disabled`, each described above.
 
 **Variants:** `style` (`outline` or `shaded`), `secure`, the error look, and `disabled`.
 
@@ -939,8 +943,9 @@ and `disabled`, each described above.
 
 **Responsive props:** —
 
-**Accessibility:** The drawn cells and the error text add no screen-reader node; the reference line reads as its own
-text. In the light theme the reference line measures 3.98:1 on the page: that is the Figma look.
+**Accessibility:** The drawn cells and the error text add no screen-reader node, and the text field under the cells
+carries no name yet; the reference line reads as its own text. In the light theme the reference line measures 3.98:1 on
+the page: that is the Figma look.
 
 **Related:** `StratumTextInput` takes one value of any length.
 
