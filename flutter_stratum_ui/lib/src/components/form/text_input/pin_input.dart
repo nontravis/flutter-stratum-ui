@@ -1,3 +1,6 @@
+import 'dart:async';
+
+import 'package:flutter/gestures.dart' show PointerDeviceKind;
 import 'package:flutter/services.dart';
 import 'package:flutter_stratum_ui/src/components/common/base/stateful_widget.dart';
 import 'package:flutter_stratum_ui/src/components/common/l10n/built_in_labels.dart';
@@ -5,9 +8,15 @@ import 'package:flutter_stratum_ui/src/components/common/layout/column_layout.da
 import 'package:flutter_stratum_ui/src/components/common/layout/row_layout.dart';
 import 'package:flutter_stratum_ui/src/components/common/layout/stack_layout.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/field/stratum_field_style.dart';
+import 'package:flutter_stratum_ui/src/components/common/model/select_tooltip/stratum_select_tooltip_action.dart';
+import 'package:flutter_stratum_ui/src/components/common/model/select_tooltip/stratum_select_tooltip_item.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/widget_style.dart';
+import 'package:flutter_stratum_ui/src/components/common/overlay/select_tooltip_input.dart';
 import 'package:flutter_stratum_ui/src/components/common/style/text_style_builder.dart';
+import 'package:flutter_stratum_ui/src/components/form/common/select_tooltip_editor.dart';
 import 'package:flutter_stratum_ui/src/components/form/common/text_selection_handles.dart';
+import 'package:flutter_stratum_ui/src/components/form/text_input/browser_paste/browser_paste_none.dart'
+    if (dart.library.js_interop) 'package:flutter_stratum_ui/src/components/form/text_input/browser_paste/browser_paste_web.dart';
 import 'package:flutter_stratum_ui/src/components/form/text_input/pin_code.dart';
 import 'package:flutter_stratum_ui/src/components/form/text_input/pin_input_cells.dart';
 import 'package:flutter_stratum_ui/src/themes/theme.dart';
@@ -17,12 +26,23 @@ const _minLength = 4;
 const _maxLength = 8;
 const _errorRowMinHeight = 24.0;
 
+/// The pointers whose long press opens the menu; a mouse opens it by a right
+/// click.
+const Set<PointerDeviceKind> _longPressDevices = {
+  PointerDeviceKind.touch,
+  PointerDeviceKind.stylus,
+  PointerDeviceKind.invertedStylus,
+  PointerDeviceKind.unknown,
+};
+
 /// A field for a code of a fixed [length], one digit per cell, such as a
 /// one-time password or a PIN.
 ///
-/// It takes typed and autofilled digits into [controller], one tap target over
-/// the whole row. An error text and a reference line sit under the cells. The
-/// cells share the parent's width, so the parent must bound it.
+/// It takes typed, autofilled, and pasted digits into [controller], one tap
+/// target over the whole row. A paste replaces the whole code; a long press or
+/// a right click opens a menu that holds Paste. An error text and a reference
+/// line sit under the cells. The cells share the parent's width, so the parent
+/// must bound it.
 class StratumPinInput extends StratumStatefulWidget {
   /// A code field named [semanticLabel].
   const new({
@@ -81,8 +101,8 @@ class StratumPinInput extends StratumStatefulWidget {
   /// built-in English or Thai text; it must not return empty text.
   final String Function(String reference)? referenceLabel;
 
-  /// Gets the whole code after each edit of the user: typing, Backspace, or
-  /// autofill. A write to [controller] makes no call.
+  /// Gets the whole code after each edit of the user: typing, Backspace,
+  /// autofill, or a paste. A write to [controller] makes no call.
   final ValueChanged<String>? onChanged;
 
   /// Gets the code once when it goes from fewer digits than [length] to
@@ -122,6 +142,13 @@ class _StratumPinInputState extends State<StratumPinInput> {
   /// Whether the change the controller is about to report is the user's edit.
   bool _isUserEdit = false;
 
+  /// Whether the edit in flight replaces the whole code, so no typing rule
+  /// applies to it.
+  bool _isReplacing = false;
+
+  /// Ends the listening to the page's paste events; null without focus.
+  VoidCallback? _stopBrowserPaste;
+
   @override
   void initState() {
     super.initState();
@@ -156,6 +183,7 @@ class _StratumPinInputState extends State<StratumPinInput> {
 
   @override
   void dispose() {
+    _stopBrowserPaste?.call();
     _listened.removeListener(_onText);
     _ownController?.dispose();
     _ownFocusNode?.dispose();
@@ -257,43 +285,134 @@ class _StratumPinInputState extends State<StratumPinInput> {
     editableTextKey.currentState?.requestKeyboard();
   }
 
+  /// Makes [code], already in rule, the user's edit of the whole field.
+  void _replaceCode(String code) {
+    _isReplacing = true;
+    editableTextKey.currentState?.userUpdateTextEditingValue(
+      TextEditingValue(
+        text: code,
+        selection: TextSelection.collapsed(offset: code.length),
+      ),
+      null,
+    );
+    _isReplacing = false;
+  }
+
+  /// Replaces the code with the digits of [text]; a text without any digit
+  /// keeps the code.
+  void _pasteText(String text) {
+    if (widget.disabled) return;
+    final code = codeOf(text, widget.length);
+    // An unchanged value makes the editor take the focus back, which a late
+    // clipboard read must not do.
+    if (code.isNotEmpty && code != _controller.text) _replaceCode(code);
+  }
+
+  Future<void> _pasteCode() async {
+    try {
+      final data = await Clipboard.getData(Clipboard.kTextPlain);
+      final text = data?.text;
+      if (text != null && mounted) _pasteText(text);
+    } catch (error, stack) {
+      FlutterError.reportError(
+        FlutterErrorDetails(
+          exception: error,
+          stack: stack,
+          library: 'flutter_stratum_ui',
+          context: ErrorDescription('while pasting a code'),
+        ),
+      );
+    }
+  }
+
+  /// The menu of the field: Paste, and whatever the app adds of its own.
+  List<StratumSelectTooltipItem> _menuActions(
+    BuildContext context,
+    List<StratumSelectTooltipItem> actions,
+  ) => [
+    for (final item in actions)
+      if (item.action == StratumSelectTooltipAction.paste)
+        item.copyWith(onPressed: () => unawaited(_pasteCode()))
+      else if (item.action == StratumSelectTooltipAction.custom)
+        item,
+  ];
+
+  Future<void> _openPasteMenu() async {
+    _focusField();
+    final editor = editableTextKey.currentState;
+    if (editor == null) return;
+    // Paste is the only action, so a status still unknown opens nothing.
+    await editor.clipboardStatus.update();
+    if (!mounted || !_focusNode.hasFocus) return;
+    // Not showToolbar: a blur drops the editor's selection overlay, which only
+    // the toggle creates again. The hide keeps the toggle from closing.
+    editor
+      ..hideToolbar(false)
+      ..toggleToolbar(false);
+  }
+
+  void _onFocusChange(bool hasFocus) {
+    _keepCaretAtEnd();
+    _stopBrowserPaste?.call();
+    _stopBrowserPaste = hasFocus ? listenToBrowserPaste(_pasteText) : null;
+  }
+
   /// The cells over the hidden editor, as one tap target.
   Widget _buildRow(BuildContext context, {required bool isNegative}) {
-    return TextFieldTapRegion(
-      child: GestureDetector(
-        behavior: HitTestBehavior.opaque,
-        excludeFromSemantics: true,
-        onTap: _focusField,
-        child: StackLayout(
-          children: [
-            // Painted, never hidden: the selection menu anchors to it.
-            Positioned.fill(
-              child: Center(
-                // A focus gain keeps a caret the app left inside the code,
-                // and the controller says nothing.
-                child: Focus(
-                  canRequestFocus: false,
-                  skipTraversal: true,
-                  includeSemantics: false,
-                  onFocusChange: (_) => _keepCaretAtEnd(),
-                  child: _buildEditor(context),
+    return SelectTooltipInputScope(
+      onMenuKey: () => unawaited(_openPasteMenu()),
+      child: TextFieldTapRegion(
+        child: GestureDetector(
+          excludeFromSemantics: true,
+          supportedDevices: _longPressDevices,
+          onLongPress: () => unawaited(_openPasteMenu()),
+          child: GestureDetector(
+            behavior: HitTestBehavior.opaque,
+            excludeFromSemantics: true,
+            onTap: _focusField,
+            onSecondaryTap: () => unawaited(_openPasteMenu()),
+            child: StackLayout(
+              children: [
+                // Painted, never hidden: the selection menu anchors to it.
+                Positioned.fill(
+                  child: Center(
+                    // A focus gain keeps a caret the app left inside the code,
+                    // and the controller says nothing.
+                    child: Focus(
+                      canRequestFocus: false,
+                      skipTraversal: true,
+                      includeSemantics: false,
+                      onFocusChange: _onFocusChange,
+                      child: _buildPasteKeys(_buildEditor(context)),
+                    ),
+                  ),
                 ),
-              ),
+                PinInputCells(
+                  code: codeOf(_code, widget.length),
+                  length: widget.length,
+                  secure: widget.secure,
+                  style: widget.style,
+                  caretIndex: null,
+                  isHovered: false,
+                  isNegative: isNegative,
+                ),
+              ],
             ),
-            PinInputCells(
-              code: codeOf(_code, widget.length),
-              length: widget.length,
-              secure: widget.secure,
-              style: widget.style,
-              caretIndex: null,
-              isHovered: false,
-              isNegative: isNegative,
-            ),
-          ],
+          ),
         ),
       ),
     );
   }
+
+  /// Takes the paste keys from [editor], whose own paste inserts at the caret.
+  Widget _buildPasteKeys(Widget editor) => Actions(
+    actions: {
+      PasteTextIntent: CallbackAction<PasteTextIntent>(
+        onInvoke: (_) => unawaited(_pasteCode()),
+      ),
+    },
+    child: editor,
+  );
 
   Widget _buildEditor(BuildContext context) {
     const transparent = Colors.transparent;
@@ -322,6 +441,7 @@ class _StratumPinInputState extends State<StratumPinInput> {
         autofillHints: const [AutofillHints.oneTimeCode],
         inputFormatters: [TextInputFormatter.withFunction(_formatEdit)],
         selectionControls: textSelectionHandlesOf(Theme.of(context).platform),
+        contextMenuBuilder: selectTooltipMenuOf(actionsBuilder: _menuActions),
       ),
     );
   }
@@ -330,7 +450,9 @@ class _StratumPinInputState extends State<StratumPinInput> {
     TextEditingValue before,
     TextEditingValue after,
   ) {
-    final code = codeAfterEdit(before.text, after.text, widget.length);
+    final code = _isReplacing
+        ? after.text
+        : codeAfterEdit(before.text, after.text, widget.length);
     _isUserEdit = code != before.text;
     return TextEditingValue(
       text: code,

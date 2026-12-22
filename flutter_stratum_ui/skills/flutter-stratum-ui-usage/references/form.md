@@ -905,16 +905,16 @@ adds a glyph beside its color.
 ## Pin input
 
 **When to use and not:** Show a code of a fixed length, one digit per cell, such as a one-time password or a PIN. A value
-whose length varies, such as a password, takes `StratumTextInput`. It takes typed and autofilled digits, and has no
-labelled screen-reader node, paste menu, focus look, or caret yet.
+whose length varies, such as a password, takes `StratumTextInput`. It takes typed, autofilled, and pasted digits, and
+has no labelled screen-reader node, focus look, or caret yet.
 
 - **`StratumPinInput`** — `StratumPinInput(semanticLabel: 'Verification code', controller: codeController)`.
   `semanticLabel` is required and not empty. `length` sets the number of cells, 4 to 8 and 6 by default; a debug build
   asserts outside that range. `controller` holds the code and `focusNode` moves and reports the focus; with none the
   field keeps its own. The cells draw the ASCII digits of the controller text, up to `length`, and nothing else in it.
   `autofocus` true takes the focus when the field first shows; later, request it on `focusNode`.
-- **Reading the code** — `onChanged` gets the whole code after each edit of the user: typing, Backspace, or autofill. A
-  write to `controller` or a selection change makes no call. `onCompleted` gets the code once when it goes from fewer
+- **Reading the code** — `onChanged` gets the whole code after each edit of the user: typing, Backspace, autofill, or a
+  paste. A write to `controller` or a selection change makes no call. `onCompleted` gets the code once when it goes from fewer
   digits than `length` to `length`, by the user or by the app; it does not repeat while the code stays full, and a
   shorter `length` alone makes no call. The field then keeps its focus, keyboard, and digits.
 - **Controller value** — text that holds anything but digits, or more than `length` of them, is written back as the
@@ -924,6 +924,13 @@ labelled screen-reader node, paste menu, focus look, or caret yet.
   dropped. It offers the platform's one-time-code autofill, which replaces the whole code, and never asks the platform to
   save it. The caret stays after the last digit, so Backspace empties the last filled cell. A tap anywhere on the row,
   as wide as the parent, focuses the field, and the field is one Tab stop.
+- **Paste** — a paste by the menu, the paste keys, or the browser replaces the whole code with the ASCII digits of the
+  pasted text, up to `length`; a text with no such digit changes nothing. A keyboard's own clipboard suggestion arrives
+  as typing: fewer digits than `length` join the typed ones, and a whole code replaces them.
+- **Menu** — a touch or stylus long press, a right click, the menu key, or Shift+F10 opens the select tooltip with Paste
+  alone, with no selection handle and no highlight. No text on the clipboard opens no menu, except on the web: the
+  browser does not say what the clipboard holds, so the menu always shows Paste there. Items that the app-wide select
+  tooltip callback adds stay beside Paste; its Cut, Copy, and Select all do not.
 - **Cells** — a filled cell shows a dot while `secure` is true, its default, and its digit while `secure` is false; an
   empty cell shows its box alone. The cells stay left to right under right-to-left text.
 - **Width and height** — the cells share the parent's width with a 12 px gap, each at most 48 px wide, and the row is
