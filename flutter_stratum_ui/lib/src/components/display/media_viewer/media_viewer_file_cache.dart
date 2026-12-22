@@ -131,6 +131,9 @@ class MediaViewerFileCache {
   });
 
   Future<Uint8List> _load(_Entry entry) {
+    // A request counts as a view, so a file asked for outside the window is
+    // not the first one dropped.
+    entry.lastViewed = _views.value;
     final state = entry.state.value;
     if (state is MediaViewerFileReady) return Future.syncValue(state.bytes);
     final running = entry.running;
@@ -210,8 +213,8 @@ class _Entry {
   final ValueNotifier<MediaViewerFileState> state;
   Future<Uint8List>? running;
 
-  /// The view counter of the last [MediaViewerFileCache.keep] that named the
-  /// item.
+  /// The view counter when the item was last named by
+  /// [MediaViewerFileCache.keep] or its file last requested.
   int lastViewed = 0;
 
   /// Whether the cache loaded the file it holds; bytes the app passed in stay

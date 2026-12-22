@@ -1,9 +1,12 @@
 import 'dart:async';
+import 'dart:typed_data' show Uint8List;
 
 import 'package:flutter/gestures.dart' show kTouchSlop;
 import 'package:flutter/services.dart' show LogicalKeyboardKey;
 import 'package:flutter_stratum_ui/src/components/common/layout/modal_layout.dart';
+import 'package:flutter_stratum_ui/src/components/common/loading/spinner.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/media_viewer/media_viewer_action.dart';
+import 'package:flutter_stratum_ui/src/components/common/model/media_viewer/media_viewer_file.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/media_viewer/media_viewer_item.dart';
 import 'package:flutter_stratum_ui/src/components/control/button/button.dart';
 import 'package:flutter_stratum_ui/src/components/control/icon_button/icon_button.dart';
@@ -46,6 +49,7 @@ void main() {
     String? promptLabel,
     bool reduceMotion = false,
     double textScale = 1,
+    List<MediaViewerItem>? items,
   }) async {
     tester.view.physicalSize = _tablet;
     tester.view.devicePixelRatio = 1;
@@ -54,10 +58,12 @@ void main() {
     await tester.runAsync(() async {
       picture = ReadyPicture(await createTestImage(width: 64, height: 48));
     });
-    shown = [
-      for (var i = 0; i < count; i++)
-        MediaViewerItem.image(picture, title: _titles[i]),
-    ];
+    shown =
+        items ??
+        [
+          for (var i = 0; i < count; i++)
+            MediaViewerItem.image(picture, title: _titles[i]),
+        ];
     await tester.pumpWidget(
       MaterialApp(
         supportedLocales: const [Locale('en'), Locale('th')],
@@ -433,6 +439,91 @@ void main() {
       expect(tester.takeException(), isNull);
       expect(viewer.index, inInclusiveRange(0, 18));
       expect(find.text('${viewer.index + 1} of 19'), findsOneWidget);
+    });
+  });
+
+  group('keep the files beside the item in view after a delete', () {
+    /// A 40 MiB file whose loader counts its runs in [calls] and, with
+    /// [gate], waits for it.
+    MediaViewerItem big(List<int> calls, [Completer<Uint8List>? gate]) =>
+        MediaViewerItem.file(
+          MediaViewerFile.load((_) {
+            calls.add(calls.length);
+            return gate?.future ?? Future.syncValue(Uint8List(40 << 20));
+          }, name: 'slide.pdf'),
+        );
+
+    MediaViewerItem small() => MediaViewerItem.file(
+      MediaViewerFile.bytes(Uint8List(1), name: 'note.bin'),
+    );
+
+    /// Shows the item at [index] without waiting on a spinner or a busy
+    /// button that never stops.
+    Future<void> show(
+      WidgetTester tester,
+      MediaViewerState state,
+      int index,
+    ) async {
+      state.showItem(index);
+      await tester.pump();
+      await tester.pump(const Duration(seconds: 1));
+    }
+
+    Finder pageSpinner() => find.descendant(
+      of: find.byType(MediaViewerPage),
+      matching: find.byType(StratumSpinner),
+    );
+
+    testWidgets('a delete that ends after the viewer paged on keeps the '
+        'neighbor after the item in view', (tester) async {
+      final gate = Completer<bool>();
+      outcome = (_) => gate.future;
+      final calls = <int>[];
+      final state = await open(
+        tester,
+        initialIndex: 0,
+        confirm: false,
+        items: [small(), small(), big(calls), big(calls)],
+      );
+      await tester.tap(barDelete());
+      await tester.pump();
+      await show(tester, state, 3);
+      await show(tester, state, 2);
+      expect(calls, hasLength(2));
+
+      gate.complete(true);
+      await tester.pumpAndSettle();
+      await show(tester, state, 2);
+
+      expect(state.index, 2);
+      expect(calls, hasLength(2));
+      expect(pageSpinner(), findsNothing);
+    });
+
+    testWidgets('a delete of the item in view keeps the file that becomes its '
+        'neighbor', (tester) async {
+      final gate = Completer<Uint8List>();
+      final slow = <int>[];
+      final kept = <int>[];
+      final state = await open(
+        tester,
+        initialIndex: 0,
+        confirm: false,
+        items: [small(), big(slow, gate), big(kept)],
+      );
+      await show(tester, state, 1);
+      await show(tester, state, 2);
+      await show(tester, state, 0);
+      await tester.tap(barDelete());
+      await tester.pump();
+      await tester.pump(const Duration(seconds: 1));
+
+      gate.complete(Uint8List(40 << 20));
+      await tester.pumpAndSettle();
+      await show(tester, state, 1);
+
+      expect(kept, hasLength(1));
+      expect(pageSpinner(), findsNothing);
     });
   });
 

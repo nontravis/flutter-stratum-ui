@@ -572,6 +572,22 @@ void main() {
   MediaViewerZoomController zoomOf(WidgetTester tester) =>
       tester.state<MediaViewerState>(find.byType(MediaViewer)).zoom;
 
+  group('keep the opening file', () {
+    testWidgets('a file over the cap that the viewer opens on stays loaded and '
+        'draws', (tester) async {
+      var calls = 0;
+      final file = MediaViewerFile.load((_) async {
+        calls++;
+        return Uint8List(70 << 20);
+      }, name: 'slide.pdf');
+
+      await open(tester, [], first: MediaViewerItem.file(file));
+
+      expect(calls, 1);
+      expect(find.byType(MediaViewerCannotPreview), findsOneWidget);
+    });
+  });
+
   group('reload a dropped file', () {
     /// An item of [mib] MiB held in memory by a loader that runs [load].
     MediaViewerItem sized(

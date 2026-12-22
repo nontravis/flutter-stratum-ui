@@ -343,7 +343,6 @@ class MediaViewerState extends State<MediaViewer>
       _isDetailed.value = false;
     }
     _isScrubbing.value = false;
-    if (_pager.hasClients) _pager.jumpToPage(next);
     setState(() {
       for (var place = removed; place < _items.length; place++) {
         _epochs[place] = (_epochs[place] ?? 0) + 1;
@@ -352,6 +351,9 @@ class MediaViewerState extends State<MediaViewer>
       _files.release(item);
       _pages.clear();
     });
+    // The jump settles at once and keeps the files around the settled page,
+    // so the items must already be the shorter list.
+    if (_pager.hasClients) _pager.jumpToPage(next);
     _keepAround(next);
     _current.value = next;
   }

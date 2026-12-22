@@ -92,6 +92,21 @@ void main() {
       expect(isReady(a), isTrue);
     });
 
+    test('a file just requested outside the window is not dropped before an '
+        'older one', () async {
+      final older = loaded(30);
+      final window = loaded(30);
+      final fresh = loaded(30);
+      await view(older);
+      await view(window);
+
+      await cache.bytesOf(fresh);
+
+      expect(isIdle(older), isTrue);
+      expect(isReady(window), isTrue);
+      expect(isReady(fresh), isTrue);
+    });
+
     test('bytes the app passed in are never dropped', () async {
       final held = MediaViewerItem.file(
         MediaViewerFile.bytes(Uint8List(70 * _mib), name: 'held.bin'),
