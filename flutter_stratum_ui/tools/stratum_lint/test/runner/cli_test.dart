@@ -41,6 +41,7 @@ void main() {
     out: out,
     err: err,
     workingDirectory: cwd ?? repo.path,
+    environment: _cacheAt('${repo.path}/cache'),
     rules: [DartIoImportRule()],
   );
 
@@ -106,42 +107,95 @@ void main() {
     expect(await run([fx], first, StringBuffer()), 1);
     expect(await run([fx], second, StringBuffer()), 1);
     expect(second.toString(), first.toString());
-    final stores = Directory(
-      '${repo.path}/flutter_stratum_ui/tools/stratum_lint/.dart_tool/stratum_lint_cache',
-    ).listSync().where((e) => e.path.contains('store-'));
+    final stores = Directory('${repo.path}/cache')
+        .listSync()
+        .where((e) => e.path.contains('store-'));
     expect(stores, hasLength(1));
   });
 
-  test('a list edit between warm runs takes effect with no new store', () async {
-    _write('${repo.path}/tools/elek_always_run.txt', '');
-    _write(
-      '$fx/test/a_test.dart',
-      "import 'dart:io';\nfinal a = File('lib/a.dart');\n",
-    );
-    final cacheFolder = Directory(
-      '${repo.path}/flutter_stratum_ui/tools/stratum_lint/.dart_tool/stratum_lint_cache',
-    );
-    Future<int> warm() => runCli(
-      [fx],
-      out: StringBuffer(),
-      err: StringBuffer(),
-      workingDirectory: repo.path,
-      rules: [ElekPathReaderListed()],
-    );
-    List<String> stores() => [
-      for (final e in cacheFolder.listSync())
-        if (e.path.contains('store-')) e.path,
-    ];
+  test('a second checkout reuses the entries of the first', () async {
+    final cache = '${repo.path}/shared';
+    List<String> resolved() => [
+      for (final e in Directory(cache).listSync(recursive: true))
+        if (e.path.endsWith('.resolved')) e.path,
+    ]..sort();
+    Future<String> lint(String checkout) async {
+      _write(
+        '$checkout/flutter_stratum_ui/tools/stratum_lint/pubspec.yaml',
+        'name: stratum_lint\n',
+      );
+      _write(
+        '$checkout/flutter_stratum_ui/tools/stratum_lint/lib/rule.dart',
+        'class Rule {}\n',
+      );
+      _write(
+        '$checkout/fx/pubspec.yaml',
+        'name: fx\nenvironment:\n  sdk: ^3.14.0\n',
+      );
+      _write(
+        '$checkout/fx/.dart_tool/package_config.json',
+        '{"configVersion": 2, "packages": [{"name": "fx", '
+            '"rootUri": "../", "packageUri": "lib/"}]}',
+      );
+      _write('$checkout/fx/lib/b.dart', "import 'dart:io';\n");
+      final out = StringBuffer();
+      final code = await runCli(
+        ['$checkout/fx'],
+        out: out,
+        err: StringBuffer(),
+        workingDirectory: checkout,
+        environment: _cacheAt(cache),
+        rules: [DartIoImportRule()],
+      );
+      expect(code, 1);
+      return out.toString();
+    }
 
-    expect(await warm(), 1);
-    final before = stores();
-    _write('${repo.path}/tools/elek_always_run.txt', 'fx/test/a_test.dart\n');
-    expect(await warm(), 0);
-    expect(stores(), before);
-    _write('${repo.path}/tools/elek_always_run.txt', '');
-    expect(await warm(), 1);
-    expect(stores(), before);
+    final first = await lint('${repo.path}/one');
+    final entries = resolved();
+    expect(entries, isNotEmpty);
+    expect(await lint('${repo.path}/two'), first);
+    expect(resolved(), entries);
   });
+
+  test('--no-cache creates no store', () async {
+    _write('$fx/lib/b.dart', 'class B {}\n');
+    await run(['--no-cache', fx], StringBuffer(), StringBuffer());
+    expect(Directory('${repo.path}/cache').existsSync(), isFalse);
+  });
+
+  test(
+    'a list edit between warm runs takes effect with no new store',
+    () async {
+      _write('${repo.path}/tools/elek_always_run.txt', '');
+      _write(
+        '$fx/test/a_test.dart',
+        "import 'dart:io';\nfinal a = File('lib/a.dart');\n",
+      );
+      final cacheFolder = Directory('${repo.path}/cache');
+      Future<int> warm() => runCli(
+        [fx],
+        out: StringBuffer(),
+        err: StringBuffer(),
+        workingDirectory: repo.path,
+        environment: _cacheAt('${repo.path}/cache'),
+        rules: [ElekPathReaderListed()],
+      );
+      List<String> stores() => [
+        for (final e in cacheFolder.listSync())
+          if (e.path.contains('store-')) e.path,
+      ];
+
+      expect(await warm(), 1);
+      final before = stores();
+      _write('${repo.path}/tools/elek_always_run.txt', 'fx/test/a_test.dart\n');
+      expect(await warm(), 0);
+      expect(stores(), before);
+      _write('${repo.path}/tools/elek_always_run.txt', '');
+      expect(await warm(), 1);
+      expect(stores(), before);
+    },
+  );
 
   test('a generated test/.bundle folder is not analyzed', () async {
     _write('${repo.path}/tools/elek_always_run.txt', '');
@@ -154,6 +208,7 @@ void main() {
       out: StringBuffer(),
       err: StringBuffer(),
       workingDirectory: repo.path,
+      environment: _cacheAt('${repo.path}/cache'),
       rules: [ElekPathReaderListed()],
     );
     expect(code, 0);
@@ -180,6 +235,10 @@ void main() {
     expect(err.toString(), contains('usage'));
   });
 }
+
+Map<String, String> _cacheAt(String folder) => {
+  'STRATUM_LINT_CACHE_DIR': folder,
+};
 
 void _write(String path, String content) {
   File(path)

@@ -12,11 +12,15 @@ const _rulePackage = 'flutter_stratum_ui/tools/stratum_lint';
 const _defaultRoots = ['flutter_stratum_ui', 'apps/widgetbook', 'apps/example'];
 
 /// Runs the lint over [args]; returns 0 when clean, 1 on findings, 2 on misuse.
+///
+/// The analysis cache is in the folder that [cacheRootFor] reads from
+/// [environment], by default the process environment.
 Future<int> runCli(
   List<String> args, {
   required StringSink out,
   required StringSink err,
   required String workingDirectory,
+  Map<String, String>? environment,
   List<AbstractAnalysisRule>? rules,
 }) async {
   final noCache = args.contains('--no-cache');
@@ -41,10 +45,13 @@ Future<int> runCli(
     }
   }
   final ruleLib = '$repo/$_rulePackage/lib';
-  final store = noCache
+  final cacheRoot = noCache
+      ? null
+      : cacheRootFor(environment ?? Platform.environment);
+  final store = cacheRoot == null
       ? null
       : prepareStore(
-          cacheRoot: '$repo/$_rulePackage/.dart_tool/stratum_lint_cache',
+          cacheRoot: cacheRoot,
           salt: cacheSalt(ruleLibDir: ruleLib),
         );
 
