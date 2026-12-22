@@ -69,6 +69,8 @@ Add to `ios/Runner/Info.plist`:
 
 ### Android
 
+The `file_saver` plugin adds `INTERNET`, and `WRITE_EXTERNAL_STORAGE` up to Android 9, to your app's merged manifest.
+
 On Android 9 and below, saving needs the `WRITE_EXTERNAL_STORAGE` permission, granted at run time. Your app asks for
 it; the action does not, and without it the save ends in the error Toast. Android 10 and later need no permission.
 
@@ -126,3 +128,11 @@ and create `android/app/src/main/res/xml/provider_paths.xml`:
     <cache-path name="copied_pictures" path="." />
 </paths>
 ```
+
+The plugin writes each copied picture to the root of your app's cache folder and deletes none of them, so they stay
+until the system or your app clears the cache. The provider above therefore has to map the whole cache folder. It is not
+exported, but any code of yours that builds a URI for it from outside input could hand out any file in that folder.
+
+### Windows
+
+The plugin passes a copied picture through a file in the temporary folder, which stays there when the copy fails.
