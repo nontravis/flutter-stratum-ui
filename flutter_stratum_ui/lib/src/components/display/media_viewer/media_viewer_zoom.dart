@@ -781,8 +781,8 @@ const double _handOffTolerance = 1e-3;
 /// Binds the zoom and pan keys to [controller].
 ///
 /// Ctrl or Cmd with plus, minus, or 0 zoom in, zoom out, or reset, unless
-/// [isWeb], where they stay the browser's page zoom. The arrow keys pan only
-/// above 1×; at 1× the key bubbles to the pager.
+/// [isWeb], where they stay the browser's page zoom. Up and Down scroll an item
+/// that scrolls; else the arrow keys pan above 1×, and at 1× bubble up.
 class MediaViewerZoomKeys extends StatelessWidget {
   const new({
     super.key,
