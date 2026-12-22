@@ -23,6 +23,8 @@ import 'package:material_ui/material_ui.dart' hide Badge;
 /// The smallest side of a card button's tap target, in logical px.
 const double _minTarget = 44;
 
+const String _svgMime = 'image/svg+xml';
+
 /// The card a file page shows when no preview applies: the file's kind mark,
 /// name, and size centered, with the "Cannot preview" line under them.
 ///
@@ -167,15 +169,20 @@ class MediaViewerCannotPreview extends StatelessWidget {
 
   /// The glyph family of the file's preview kind, for a name whose extension
   /// has no mark of its own.
-  static StratumFileKind _kindOf(MediaViewerFile file) =>
-      switch (previewKindOf(file)) {
-        MediaViewerPreviewKind.image => StratumFileKind.bitmap,
-        MediaViewerPreviewKind.video => StratumFileKind.video,
-        MediaViewerPreviewKind.audio => StratumFileKind.music,
-        MediaViewerPreviewKind.pdf ||
-        MediaViewerPreviewKind.text => StratumFileKind.docs,
-        MediaViewerPreviewKind.none => StratumFileKind.other,
-      };
+  static StratumFileKind _kindOf(MediaViewerFile file) {
+    if (_isSvgMime(file.mimeType)) return StratumFileKind.vector;
+    return switch (previewKindOf(file)) {
+      MediaViewerPreviewKind.image => StratumFileKind.bitmap,
+      MediaViewerPreviewKind.video => StratumFileKind.video,
+      MediaViewerPreviewKind.audio => StratumFileKind.music,
+      MediaViewerPreviewKind.pdf ||
+      MediaViewerPreviewKind.text => StratumFileKind.docs,
+      MediaViewerPreviewKind.none => StratumFileKind.other,
+    };
+  }
+
+  static bool _isSvgMime(String? mimeType) =>
+      mimeType?.split(';').first.trim().toLowerCase() == _svgMime;
 
   /// The size the file declares, else the length of bytes it holds.
   static int? _sizeOf(MediaViewerFile file) =>

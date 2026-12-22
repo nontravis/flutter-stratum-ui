@@ -19,8 +19,7 @@ import 'package:material_ui/material_ui.dart' hide Badge;
 /// Retry button. A ready image draws inside the zoom; the spinner and
 /// the load-failure card stay fixed at 1x, while the card of a file that
 /// loaded but does not draw sits in the zoom. An image draws through
-/// [imageBuilder], and every other kind shows the
-/// card for now.
+/// [imageBuilder]; every other kind shows the cannot-preview card.
 class MediaViewerFilePage extends StatefulWidget {
   const new({
     super.key,

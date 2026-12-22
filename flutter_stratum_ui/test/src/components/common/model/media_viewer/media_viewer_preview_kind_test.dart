@@ -155,6 +155,13 @@ void main() {
     );
   });
 
+  test('a svg name with a MIME type of another kind keeps that kind', () {
+    expect(
+      previewKindOf(_file('logo.svg', 'application/pdf')),
+      MediaViewerPreviewKind.pdf,
+    );
+  });
+
   test('an unlisted kind is none', () {
     expect(
       previewKindOf(_file('a.bin', 'application/x-thing')),

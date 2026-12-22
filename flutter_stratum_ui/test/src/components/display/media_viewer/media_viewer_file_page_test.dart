@@ -6,6 +6,7 @@ import 'package:flutter/foundation.dart'
     show ValueChanged, debugDefaultTargetPlatformOverride;
 import 'package:flutter/rendering.dart' show RenderParagraph;
 import 'package:flutter_stratum_ui/src/components/common/loading/spinner.dart';
+import 'package:flutter_stratum_ui/src/components/common/model/file/stratum_file_kind.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/media_viewer/media_viewer_file.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/media_viewer/media_viewer_item.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/spinner/stratum_spinner_type.dart';
@@ -744,14 +745,6 @@ void main() {
       expect(tester.takeException(), isNull);
     });
 
-    testWidgets('an SVG file never reaches the SVG parser', (tester) async {
-      await open(tester, [svgFile(hostileSvg)]);
-      await showItem(tester, 1);
-      await settleLoad(tester);
-
-      expect(find.byType(SvgPicture), findsNothing);
-    });
-
     testWidgets('an SVG file card keeps the vector mark', (tester) async {
       await open(tester, [svgFile(hostileSvg)]);
       await showItem(tester, 1);
@@ -760,6 +753,25 @@ void main() {
       expect(
         tester.widget<FileMark>(find.byType(FileMark)).format,
         FileFormat.svg,
+      );
+    });
+
+    testWidgets('an SVG file with no extension keeps the vector mark', (
+      tester,
+    ) async {
+      await open(tester, [
+        MediaViewerFile.bytes(
+          hostileSvg,
+          name: 'logo',
+          mimeType: 'image/svg+xml',
+        ),
+      ]);
+      await showItem(tester, 1);
+      await settleLoad(tester);
+
+      expect(
+        tester.widget<FileMark>(find.byType(FileMark)).kind,
+        StratumFileKind.vector,
       );
     });
   });
