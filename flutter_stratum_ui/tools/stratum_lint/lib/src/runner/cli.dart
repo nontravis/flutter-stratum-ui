@@ -16,7 +16,8 @@ const _defaultRoots = ['flutter_stratum_ui', 'apps/widgetbook', 'apps/example'];
 /// files, 2 on misuse or an unresolved root. A rule that throws is rethrown.
 ///
 /// The analysis cache is in the folder that [cacheRootFor] reads from
-/// [environment], by default the process environment.
+/// [environment], by default the process environment. A folder that cannot be
+/// written is named on [err], and the run goes on without a cache.
 Future<int> runCli(
   List<String> args, {
   required StringSink out,
@@ -66,10 +67,7 @@ Future<int> runCli(
       : cacheRootFor(environment ?? Platform.environment);
   final store = cacheRoot == null
       ? null
-      : prepareStore(
-          cacheRoot: cacheRoot,
-          salt: cacheSalt(ruleLibDir: ruleLib),
-        );
+      : _openStore(cacheRoot, cacheSalt(ruleLibDir: ruleLib), err);
 
   final unchecked = <String>[];
   final List<LintFinding> reported;
@@ -92,6 +90,16 @@ Future<int> runCli(
   findings.map((finding) => finding.format()).forEach(out.writeln);
   unchecked.map((line) => 'unchecked: $line').forEach(err.writeln);
   return findings.isEmpty && unchecked.isEmpty ? 0 : 1;
+}
+
+Directory? _openStore(String cacheRoot, String salt, StringSink err) {
+  try {
+    return prepareStore(cacheRoot: cacheRoot, salt: salt);
+  } on FileSystemException catch (error) {
+    final reason = error.osError?.message ?? error.message;
+    err.writeln('lint cache off, cannot write $cacheRoot: $reason');
+    return null;
+  }
 }
 
 /// The list is read after the analysis, never before it, so an edit to it

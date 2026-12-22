@@ -8,6 +8,8 @@ import 'package:analyzer/src/summary/api_signature.dart';
 const _overrideVariable = 'STRATUM_LINT_CACHE_DIR';
 const _folderName = 'stratum_lint';
 const _storePrefix = 'store-';
+// The hex shape of [cacheSalt], so only a folder this tool named is deleted.
+final _storeName = RegExp('^$_storePrefix[0-9a-f]{32}\$');
 const _lastUsedName = '.last_used';
 const _unusedStoreAge = Duration(days: 14);
 const _maxCacheBytes = 2 * 1024 * 1024 * 1024;
@@ -15,7 +17,8 @@ const _maxCacheBytes = 2 * 1024 * 1024 * 1024;
 /// Returns the per-user folder that holds the stores, shared by every checkout;
 /// null when [environment] names none.
 ///
-/// `STRATUM_LINT_CACHE_DIR` in [environment] wins over the platform folder.
+/// The folder is `stratum_lint` inside `STRATUM_LINT_CACHE_DIR` in
+/// [environment], else inside the platform cache folder.
 String? cacheRootFor(
   Map<String, String> environment, {
   String? operatingSystem,
@@ -25,7 +28,7 @@ String? cacheRootFor(
     final value => value,
   };
   final override = folder(_overrideVariable);
-  if (override != null) return override;
+  if (override != null) return '$override/$_folderName';
   final home = folder('HOME');
   final base = switch (operatingSystem ?? Platform.operatingSystem) {
     'windows' => folder('LOCALAPPDATA'),
@@ -88,8 +91,7 @@ Directory prepareStore({
   // Only store folders are ever deleted from: the root may hold other files.
   final others = [
     for (final folder in Directory(cacheRoot).listSync().whereType<Directory>())
-      if (_name(folder).startsWith(_storePrefix) &&
-          _name(folder) != _name(store))
+      if (_storeName.hasMatch(_name(folder)) && _name(folder) != _name(store))
         folder,
   ];
   final kept = [store];

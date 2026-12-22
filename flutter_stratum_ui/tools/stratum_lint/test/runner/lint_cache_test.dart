@@ -7,6 +7,9 @@ void main() {
   late Directory tmp;
   late String lib;
   late String cache;
+  // Real salts, so eviction fails when its name match and the hash disagree.
+  late final String oldSalt = cacheSalt(ruleLibDir: lib, dartVersion: 'old');
+  late final String newSalt = cacheSalt(ruleLibDir: lib, dartVersion: 'new');
 
   setUp(() {
     tmp = Directory.systemTemp.createTempSync('lint_cache_test');
@@ -42,46 +45,66 @@ void main() {
   );
 
   test('prepareStore keeps another salt\'s store that was used lately', () {
-    prepareStore(cacheRoot: cache, salt: 'other');
-    final store = prepareStore(cacheRoot: cache, salt: 'new');
+    prepareStore(cacheRoot: cache, salt: oldSalt);
+    final store = prepareStore(cacheRoot: cache, salt: newSalt);
     expect(store.existsSync(), isTrue);
-    expect(Directory('$cache/store-other').existsSync(), isTrue);
+    expect(Directory('$cache/store-$oldSalt').existsSync(), isTrue);
   });
 
   test('prepareStore evicts a store that no run used for two weeks', () {
-    prepareStore(cacheRoot: cache, salt: 'old');
+    prepareStore(cacheRoot: cache, salt: oldSalt);
     prepareStore(
       cacheRoot: cache,
-      salt: 'new',
+      salt: newSalt,
       now: DateTime.now().add(const Duration(days: 15)),
     );
-    expect(Directory('$cache/store-old').existsSync(), isFalse);
+    expect(Directory('$cache/store-$oldSalt').existsSync(), isFalse);
   });
 
   test('prepareStore drops the oldest entries over the size cap', () {
-    final store = prepareStore(cacheRoot: cache, salt: 'new');
+    final store = prepareStore(cacheRoot: cache, salt: newSalt);
     File entry(String name, int hoursOld) => File('${store.path}/$name')
       ..writeAsBytesSync(List.filled(100, 0))
       ..setLastModifiedSync(DateTime.now().subtract(Duration(hours: hoursOld)));
     final old = entry('old', 2);
     final fresh = entry('fresh', 1);
-    prepareStore(cacheRoot: cache, salt: 'new', maxBytes: 150);
+    prepareStore(cacheRoot: cache, salt: newSalt, maxBytes: 150);
     expect(old.existsSync(), isFalse);
     expect(fresh.existsSync(), isTrue);
+  });
+
+  test('eviction spares a folder that the tool did not make', () {
+    final root = cacheRootFor({'STRATUM_LINT_CACHE_DIR': cache})!;
+    final foreign = [
+      for (final folder in [cache, root])
+        File('$folder/store-backup/a.txt')
+          ..createSync(recursive: true)
+          ..writeAsBytesSync(List.filled(100, 0)),
+    ];
+    prepareStore(
+      cacheRoot: root,
+      salt: newSalt,
+      now: DateTime.now().add(const Duration(days: 15)),
+      maxBytes: 0,
+    );
+    expect([for (final file in foreign) file.existsSync()], [true, true]);
   });
 
   test('prepareStore never deletes a file outside a store', () {
     final other = File('$cache/notes/a.txt')
       ..createSync(recursive: true)
       ..writeAsBytesSync(List.filled(100, 0));
-    prepareStore(cacheRoot: cache, salt: 'new', maxBytes: 0);
+    prepareStore(cacheRoot: cache, salt: newSalt, maxBytes: 0);
     expect(other.existsSync(), isTrue);
   });
 
   test('the cache root follows the platform, and the override wins', () {
     String? root(String os, Map<String, String> environment) =>
         cacheRootFor(environment, operatingSystem: os);
-    expect(root('macos', {'HOME': '/h', 'STRATUM_LINT_CACHE_DIR': '/o'}), '/o');
+    expect(
+      root('macos', {'HOME': '/h', 'STRATUM_LINT_CACHE_DIR': '/o'}),
+      '/o/stratum_lint',
+    );
     expect(root('macos', {'HOME': '/h'}), '/h/Library/Caches/stratum_lint');
     expect(root('linux', {'HOME': '/h'}), '/h/.cache/stratum_lint');
     expect(

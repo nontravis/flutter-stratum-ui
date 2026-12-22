@@ -112,7 +112,7 @@ void main() {
     expect(await run([fx], first, StringBuffer()), 1);
     expect(await run([fx], second, StringBuffer()), 1);
     expect(second.toString(), first.toString());
-    final stores = Directory('${repo.path}/cache')
+    final stores = Directory('${repo.path}/cache/stratum_lint')
         .listSync()
         .where((e) => e.path.contains('store-'));
     expect(stores, hasLength(1));
@@ -163,6 +163,27 @@ void main() {
     expect(resolved(), entries);
   });
 
+  test('a cache folder it cannot write only turns the store off', () async {
+    _write('$fx/lib/b.dart', "import 'dart:io';\n");
+    // A folder under a regular file cannot be created on any host.
+    _write('${repo.path}/blocker', '');
+    final out = StringBuffer();
+    final err = StringBuffer();
+    final code = await runCli(
+      [fx],
+      out: out,
+      err: err,
+      workingDirectory: repo.path,
+      environment: _cacheAt('${repo.path}/blocker'),
+      rules: [DartIoImportRule()],
+    );
+    expect(code, 1);
+    expect(out.toString().trim().split('\n'), hasLength(1));
+    final notes = err.toString().trim().split('\n');
+    expect(notes, hasLength(1));
+    expect(notes.single, contains('${repo.path}/blocker/stratum_lint: '));
+  });
+
   test('--no-cache creates no store', () async {
     _write('$fx/lib/b.dart', 'class B {}\n');
     await run(['--no-cache', fx], StringBuffer(), StringBuffer());
@@ -177,7 +198,7 @@ void main() {
         '$fx/test/a_test.dart',
         "import 'dart:io';\nfinal a = File('lib/a.dart');\n",
       );
-      final cacheFolder = Directory('${repo.path}/cache');
+      final cacheFolder = Directory('${repo.path}/cache/stratum_lint');
       Future<int> warm() => runCli(
         [fx],
         out: StringBuffer(),
