@@ -1091,8 +1091,24 @@ form, a list, or more than one decision belongs on `ModalLayout`, and a status t
 
 **Related:** `ModalLayout` and the show calls in [layout.md](layout.md).
 
+## Marketing modal
+
+**Use for:** announcing one new feature or upgrade offer in the page, with no backdrop. An error or a system status
+belongs on `StratumAlert` or `StratumAlertModal`.
+
+- **`StratumMarketingModal(title:, description:)`** — a card with a graphic, the title, and the description. Both
+  texts must not be empty; a debug build asserts. `content:` draws below the description.
+- **Slots** — pass at most one of `icon:` (drawn in the brand circle in place of the lightbulb), `illustration:`, and
+  `media:` (an image or a video); a debug build asserts. A screen reader skips the icon and the illustration.
+- **Position** — `position:` (`StratumMarketingModalPosition`): `start` (default), `end`, or `top`; start and end
+  follow the text direction.
+- **Width** — the card fills its parent up to 560 for the icon, 600 for the illustration, and 880 for media at the
+  start or end, and up to 560 on top. `customWidth:` replaces that limit; `customHeight:` is a minimum height.
+- **Surface** — `customStyle:` (`WidgetStyle`) lays over the card surface, and `themeMode:` picks the theme.
+- It has no buttons and no close button yet, and a narrow card keeps its position.
+
+**Catalog path:** Feedback / Marketing modal
+
 ## Planned
 
-Not built yet. To use one now, follow Planned or missing components in [SKILL.md](../SKILL.md).
-
-- `StratumMarketingModal` (Marketing modal): planned
+None.

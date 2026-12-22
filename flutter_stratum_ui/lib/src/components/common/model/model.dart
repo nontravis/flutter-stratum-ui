@@ -116,6 +116,7 @@ export 'large_shortcut/stratum_large_shortcut_metrics.dart';
 export 'link_text/stratum_link_text_metrics.dart';
 export 'link_text/stratum_link_text_style.dart';
 export 'linkified_text/link_run.dart';
+export 'marketing_modal/stratum_marketing_modal_position.dart';
 export 'media/stratum_media_loading_look.dart';
 export 'media/stratum_media_metrics.dart';
 export 'media/stratum_media_ratio.dart';
