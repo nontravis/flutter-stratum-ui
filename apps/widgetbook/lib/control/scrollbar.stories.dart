@@ -221,8 +221,8 @@ ScrollbarKnobsArgs _knobs() => ScrollbarKnobsArgs(
     name: 'child',
     values: ScrollbarContent.values,
   ),
-  look: EnumArg<StratumScrollbarLook>(
-    StratumScrollbarLook.custom,
+  look: NullableEnumArg<StratumScrollbarLook>(
+    null,
     name: 'look',
     values: StratumScrollbarLook.values,
   ),

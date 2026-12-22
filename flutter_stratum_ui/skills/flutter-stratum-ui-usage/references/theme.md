@@ -365,8 +365,9 @@ Border, shadow, and blur tokens; System bar look; Focus ring look; Widget sizes;
   `StratumComponentDefaults.partsOf<ModalLayoutStyle>(context, ModalLayout)`, null when none is registered, and a
   thrown `FlutterError` naming both types when the registered value is not a `ModalLayoutStyle`. The scrollbar takes
   its app-wide style the same way: `componentPartDefaults: (theme) => {StratumScrollbar:
-  StratumScrollbarStyle(visibility: StratumScrollbarVisibility.always)}`, each bar's own `customStyle` winning field
-  by field. Both builders run
+  StratumScrollbarStyle(look: StratumScrollbarLook.windows, visibility: StratumScrollbarVisibility.always)}`. Each
+  bar's own `customStyle` wins field by field, and a bar's `look` param wins over both looks; with no look at any level
+  the bar draws `custom`, whatever the running platform. Both builders run
   again whenever the active theme changes, a value they read through it changes, or a builder changes by `==`, and
   `StratumThemeApplication.wrap` copies both to a nested application. A builder reads only its `theme` argument: a
   tear-off of the same method on the same object is `==` to the last one, so when other state it reads changes, pass

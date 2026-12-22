@@ -127,14 +127,15 @@ List<Color> _paintedColors(
   return colors;
 }
 
+/// The painters of the Windows arrow buttons.
+final Finder _arrowPainters = find.byWidgetPredicate(
+  (widget) =>
+      widget is CustomPaint &&
+      widget.painter.runtimeType.toString() == '_ArrowPainter',
+);
+
 /// The first Windows arrow button's painter.
-final Finder _arrowButton = find
-    .byWidgetPredicate(
-      (widget) =>
-          widget is CustomPaint &&
-          widget.painter.runtimeType.toString() == '_ArrowPainter',
-    )
-    .first;
+final Finder _arrowButton = _arrowPainters.first;
 
 Offset _thumbCenter(WidgetTester tester) =>
     tester.getTopLeft(_bar) + _thumb(tester)!.rrect.center;
@@ -1805,6 +1806,97 @@ void main() {
         expect(second == null || second.color.a == 0, isTrue);
       });
 
+      double thumbWidth(WidgetTester tester) => _thumb(tester)!.rrect.width;
+      double widthOf(StratumScrollbarLook look) =>
+          StratumScrollbarMetrics.of(look).thumbThickness;
+      StratumScrollbarStyle styled(StratumScrollbarLook look) =>
+          StratumScrollbarStyle(
+            look: look,
+            visibility: StratumScrollbarVisibility.always,
+          );
+
+      testWidgets('an app-wide look applies to a bar with none', (
+        tester,
+      ) async {
+        final controller = _controller();
+        await _pump(
+          tester,
+          controller,
+          host: (child) =>
+              appWideHost(styled(StratumScrollbarLook.macOs), child),
+        );
+        expect(thumbWidth(tester), widthOf(StratumScrollbarLook.macOs));
+      });
+
+      testWidgets("the look of a bar's custom style wins over the app-wide "
+          'one', (tester) async {
+        final controller = _controller();
+        await _pump(
+          tester,
+          controller,
+          customStyle: const StratumScrollbarStyle(
+            look: StratumScrollbarLook.windows,
+          ),
+          host: (child) =>
+              appWideHost(styled(StratumScrollbarLook.macOs), child),
+        );
+        expect(thumbWidth(tester), widthOf(StratumScrollbarLook.windows));
+      });
+
+      testWidgets("a bar's own look wins over its custom style and the "
+          'app-wide one', (tester) async {
+        final controller = _controller();
+        await _pump(
+          tester,
+          controller,
+          look: StratumScrollbarLook.custom,
+          customStyle: const StratumScrollbarStyle(
+            look: StratumScrollbarLook.windows,
+          ),
+          host: (child) =>
+              appWideHost(styled(StratumScrollbarLook.macOs), child),
+        );
+        expect(thumbWidth(tester), widthOf(StratumScrollbarLook.custom));
+      });
+
+      testWidgets(
+        'no look at any level draws the custom look on every desktop platform',
+        (tester) async {
+          final controller = _controller();
+          await _pump(
+            tester,
+            controller,
+            host: (child) => appWideHost(always, child),
+          );
+          expect(thumbWidth(tester), widthOf(StratumScrollbarLook.custom));
+          expect(_arrowPainters, findsNothing);
+        },
+        variant: const TargetPlatformVariant({
+          TargetPlatform.macOS,
+          TargetPlatform.windows,
+        }),
+      );
+
+      testWidgets('an app-wide look changed at run time reaches a mounted '
+          'bar', (tester) async {
+        final controller = _controller();
+        await _pump(
+          tester,
+          controller,
+          host: (child) =>
+              appWideHost(styled(StratumScrollbarLook.macOs), child),
+        );
+        expect(_arrowPainters, findsNothing);
+        await _pump(
+          tester,
+          controller,
+          host: (child) =>
+              appWideHost(styled(StratumScrollbarLook.windows), child),
+        );
+        expect(thumbWidth(tester), widthOf(StratumScrollbarLook.windows));
+        expect(_arrowPainters, findsNWidgets(2));
+      });
+
       testWidgets('a widget style under the scrollbar in the styles map '
           'fails loudly', (tester) async {
         final controller = _controller();
@@ -2256,6 +2348,23 @@ void main() {
           expect(
             thumb.rrect.tlRadiusX,
             StratumScrollbarMetrics.of(StratumScrollbarLook.custom).thumbRadius,
+          );
+          await _pump(
+            tester,
+            controller,
+            customStyle: const StratumScrollbarStyle(
+              look: StratumScrollbarLook.macOs,
+              visibility: StratumScrollbarVisibility.always,
+            ),
+          );
+          expect(
+            _thumb(tester)!.rrect.width,
+            StratumScrollbarMetrics.of(StratumScrollbarLook.macOs)
+                .thumbThickness,
+          );
+          expect(
+            _thumb(tester)!.color,
+            isSameColorAs(defaultThemeSet.light.color.misc.scrollbarMacosThumb),
           );
         },
       );

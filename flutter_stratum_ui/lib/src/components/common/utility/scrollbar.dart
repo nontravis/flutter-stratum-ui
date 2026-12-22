@@ -16,7 +16,8 @@ import 'package:flutter_stratum_ui/src/themes/component_defaults.dart';
 /// By default the thumb and track show while the content scrolls and fade out
 /// after it rests; set `visibility` to `always` in `customStyle` to keep the
 /// thumb in view while the content overflows. A mouse over the bar's edge
-/// reveals it, and the thumb darkens and thickens under the pointer. Pressing
+/// reveals it. Under the pointer and during a drag the thumb thickens and
+/// grows stronger, darker in light mode and lighter in dark mode. Pressing
 /// the track scrolls one viewport; the Windows look adds an arrow button at
 /// each end. Pass the scroll view's own [controller]; the scroll view's axis
 /// picks the bar's axis. `customWidth` sets the bar's thickness and
@@ -51,7 +52,7 @@ class StratumScrollbar extends StratumStatefulWidget {
     super.key,
     required this.child,
     this.controller,
-    this.look = StratumScrollbarLook.custom,
+    this.look,
     super.customWidth,
     super.customHeight,
     this.customStyle,
@@ -64,10 +65,12 @@ class StratumScrollbar extends StratumStatefulWidget {
   /// the bar draws only while that one is attached to [child]'s scroll view.
   final ScrollController? controller;
 
-  /// Which Figma variant the bar draws; never follows the running platform.
-  final StratumScrollbarLook look;
+  /// Which Figma variant the bar draws; null takes `customStyle.look`, then
+  /// the app-wide look, then custom, and never the running platform's.
+  final StratumScrollbarLook? look;
 
-  /// Replaces the look's thumb color, track fill, or thumb radius.
+  /// Replaces the app-wide look, visibility, thumb color, track fill, or thumb
+  /// radius for this bar.
   final StratumScrollbarStyle? customStyle;
 
   /// False: the bar is decorative, so a screen reader reads the scroll view
@@ -240,8 +243,13 @@ class _StratumScrollbarState extends State<StratumScrollbar>
     return false;
   }
 
+  /// The look in force; [style] is the resolved one, where `customStyle`
+  /// already wins over the app-wide style.
+  StratumScrollbarLook _lookOf(StratumScrollbarStyle style) =>
+      widget.look ?? style.look ?? StratumScrollbarLook.custom;
+
   bool get _needsMetrics =>
-      widget.look == StratumScrollbarLook.windows ||
+      _lookOf(_resolveStyle()) == StratumScrollbarLook.windows ||
       widget.customHeight != null;
 
   /// Whether the bar has a scroll position of its own to draw: the given
@@ -304,7 +312,6 @@ class _StratumScrollbarState extends State<StratumScrollbar>
   Widget build(BuildContext context) {
     final draws = _draws(_position);
     final theme = widget.resolveTheme(context);
-    final metrics = StratumScrollbarMetrics.of(widget.look);
     // The scrollbar reads no entry of the componentDefaults styles map; one
     // registered under StratumScrollbar is a mistake.
     assert(
@@ -316,6 +323,8 @@ class _StratumScrollbarState extends State<StratumScrollbar>
       'unreachable: debugCheckNoComponentStyle either returns true or throws',
     );
     final style = _resolveStyle();
+    final look = _lookOf(style);
+    final metrics = StratumScrollbarMetrics.of(look);
     final barThickness = widget.customWidth ?? metrics.barThickness;
     final thumbThickness = math.max(
       1.0,
@@ -327,7 +336,7 @@ class _StratumScrollbarState extends State<StratumScrollbar>
     );
     final misc = theme.color.misc;
     // Each look's theme colors; null draws nothing.
-    final (:thumb, :track, :border, :arrow) = switch (widget.look) {
+    final (:thumb, :track, :border, :arrow) = switch (look) {
       StratumScrollbarLook.custom => (
         thumb: misc.scrollbar,
         track: null,

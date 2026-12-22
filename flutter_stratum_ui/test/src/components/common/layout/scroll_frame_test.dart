@@ -23,6 +23,7 @@ import 'package:flutter_stratum_ui/src/components/common/model/focus_group.dart'
 import 'package:flutter_stratum_ui/src/components/common/model/interaction.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/scroll.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/scroll_focus/scroll_focus_style.dart';
+import 'package:flutter_stratum_ui/src/components/common/model/scrollbar/stratum_scrollbar_look.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/scrollbar/stratum_scrollbar_style.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/scrollbar/stratum_scrollbar_visibility.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/widget_style.dart';
@@ -603,6 +604,35 @@ void main() {
 
       expect(shown(0), isTrue);
       expect(shown(1), isTrue);
+    });
+
+    testWidgets("a layout scroll view's bar takes the app-wide look", (
+      tester,
+    ) async {
+      await tester.pumpWidget(
+        host(
+          StratumComponentDefaults(
+            styles: const {},
+            parts: const {
+              StratumScrollbar: StratumScrollbarStyle(
+                look: StratumScrollbarLook.windows,
+                visibility: StratumScrollbarVisibility.always,
+              ),
+            },
+            child: list(),
+          ),
+        ),
+      );
+      await tester.pump();
+
+      expect(
+        find.byWidgetPredicate(
+          (widget) =>
+              widget is CustomPaint &&
+              widget.painter.runtimeType.toString() == '_ArrowPainter',
+        ),
+        findsNWidgets(2),
+      );
     });
 
     testWidgets('a list with showScrollbar false draws none', (tester) async {
