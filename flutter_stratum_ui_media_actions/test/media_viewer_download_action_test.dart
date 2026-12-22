@@ -282,11 +282,18 @@ void main() {
   test('a refused permission fails the save', () async {
     final error = PlatformException(code: 'PermissionDenied');
     saver.error = error;
+    final reported = <FlutterErrorDetails>[];
+    final onError = FlutterError.onError;
+    FlutterError.onError = reported.add;
+    addTearDown(() => FlutterError.onError = onError);
 
     expect(
       await save(TargetPlatform.android, _item('a.png')),
       MediaViewerActionOutcome.failed(error),
     );
+
+    expect(reported.single.exception, same(error));
+    expect(reported.single.stack, isNotNull);
   });
 
   /// Opens the real viewer on one picture file with Download listed.
@@ -354,6 +361,7 @@ void main() {
 
     await pressDownload(tester);
     await tester.pump(const Duration(seconds: 1));
+    expect(tester.takeException(), same(saver.error));
 
     expect(find.text("Couldn't Download. Try again."), findsOneWidget);
     expect(find.text('Retry'), findsOneWidget);

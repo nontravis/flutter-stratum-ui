@@ -1,5 +1,6 @@
 import 'package:file_saver/file_saver.dart';
 import 'package:flutter_stratum_ui/flutter_stratum_ui.dart';
+import 'package:flutter_stratum_ui_media_actions/src/media_viewer_error_report.dart';
 import 'package:flutter_stratum_ui_media_actions/src/media_viewer_file_name.dart';
 import 'package:flutter_stratum_ui_media_actions/src/media_viewer_platform.dart';
 
@@ -47,7 +48,8 @@ class MediaViewerDownloadAction extends MediaViewerReadyAction {
       return isSaved
           ? const MediaViewerActionOutcome.done()
           : const MediaViewerActionOutcome.cancelled();
-    } on Object catch (error) {
+    } on Object catch (error, stack) {
+      reportActionError(error, stack, action: 'Download');
       return MediaViewerActionOutcome.failed(error);
     }
   }

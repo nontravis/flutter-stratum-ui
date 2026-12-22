@@ -2,6 +2,7 @@ import 'dart:convert';
 import 'dart:ui' as ui;
 
 import 'package:flutter_stratum_ui/flutter_stratum_ui.dart';
+import 'package:flutter_stratum_ui_media_actions/src/media_viewer_error_report.dart';
 import 'package:flutter_stratum_ui_media_actions/src/media_viewer_platform.dart';
 import 'package:pasteboard/pasteboard.dart';
 
@@ -56,7 +57,8 @@ class MediaViewerCopyAction extends MediaViewerReadyAction {
     try {
       await _copy(previewKindOf(file), await run.file());
       return const MediaViewerActionOutcome.done();
-    } on Object catch (error) {
+    } on Object catch (error, stack) {
+      reportActionError(error, stack, action: 'Copy');
       return MediaViewerActionOutcome.failed(error);
     }
   }

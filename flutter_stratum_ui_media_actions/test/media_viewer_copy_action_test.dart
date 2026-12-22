@@ -111,6 +111,10 @@ void main() {
     () async {
       error = Exception('refused');
       final latin1Bytes = Uint8List.fromList([0xE9, 0x20]);
+      final reported = <Object>[];
+      final onError = FlutterError.onError;
+      FlutterError.onError = (details) => reported.add(details.exception);
+      addTearDown(() => FlutterError.onError = onError);
 
       expect(
         await run(copy(), _item('a.png', _gif), _gif),
@@ -121,6 +125,7 @@ void main() {
         isA<MediaViewerActionFailed>(),
       );
       expect(strings, isEmpty);
+      expect(reported, [same(error), isA<FormatException>()]);
     },
   );
 
