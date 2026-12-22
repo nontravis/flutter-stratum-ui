@@ -906,13 +906,15 @@ adds a glyph beside its color.
 
 **When to use and not:** Show a code of a fixed length, one digit per cell, such as a one-time password or a PIN. A value
 whose length varies, such as a password, takes `StratumTextInput`. It takes typed, autofilled, and pasted digits, and
-has no labelled screen-reader node, focus look, or caret yet.
+has no focus look or caret yet.
 
 - **`StratumPinInput`** — `StratumPinInput(semanticLabel: 'Verification code', controller: codeController)`.
   `semanticLabel` is required and not empty. `length` sets the number of cells, 4 to 8 and 6 by default; a debug build
   asserts outside that range. `controller` holds the code and `focusNode` moves and reports the focus; with none the
   field keeps its own. The cells draw the ASCII digits of the controller text, up to `length`, and nothing else in it.
   `autofocus` true takes the focus when the field first shows; later, request it on `focusNode`.
+- **Screen-reader name** — `semanticLabel`, then the number of digits, `6-digit code` in English or Thai by the app's
+  locale. `codeLengthLabel` builds that second part from `length` and must not return empty text.
 - **Reading the code** — `onChanged` gets the whole code after each edit of the user: typing, Backspace, autofill, or a
   paste. A write to `controller` or a selection change makes no call. `onCompleted` gets the code once when it goes from fewer
   digits than `length` to `length`, by the user or by the app; it does not repeat while the code stays full, and a
@@ -950,7 +952,7 @@ has no labelled screen-reader node, focus look, or caret yet.
 **Short example:** `StratumPinInput(semanticLabel: 'Verification code', length: 4, onCompleted: verifyCode)`
 
 **Key props:** `semanticLabel`, `length`, `controller`, `focusNode`, `autofocus`, `secure`, `errorText`, `reference`,
-`referenceLabel`, `style`, `disabled`, `onChanged`, and `onCompleted`, each described above.
+`referenceLabel`, `codeLengthLabel`, `style`, `disabled`, `onChanged`, and `onCompleted`, each described above.
 
 **Variants:** `style` (`outline` or `shaded`), `secure`, the error look, and `disabled`.
 
@@ -958,9 +960,12 @@ has no labelled screen-reader node, focus look, or caret yet.
 
 **Responsive props:** —
 
-**Accessibility:** The drawn cells and the error text add no screen-reader node, and the text field under the cells
-carries no name yet; the reference line reads as its own text. In the light theme the reference line measures 3.98:1 on
-the page: that is the Figma look.
+**Accessibility:** A screen reader reads one text field as large as the row, with no node for a cell: the name, the
+digits (the platform's secure reading while `secure` is true), and the error text as its hint. It offers tap, paste, and
+set text, which follow the paste rule above; empty set text clears the code, and a disabled field offers none of the
+three. A new or changed error is announced once, and one shown at first build or cleared is not. The reference line
+reads as its own text after the field. In the light theme the reference line measures 3.98:1 on the page: that is the
+Figma look.
 
 **Related:** `StratumTextInput` takes one value of any length.
 

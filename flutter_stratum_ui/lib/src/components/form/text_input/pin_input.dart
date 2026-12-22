@@ -1,7 +1,9 @@
 import 'dart:async';
 
 import 'package:flutter/gestures.dart' show PointerDeviceKind;
+import 'package:flutter/semantics.dart' show SemanticsService;
 import 'package:flutter/services.dart';
+import 'package:flutter_stratum_ui/src/components/common/base/disabled.dart';
 import 'package:flutter_stratum_ui/src/components/common/base/stateful_widget.dart';
 import 'package:flutter_stratum_ui/src/components/common/l10n/built_in_labels.dart';
 import 'package:flutter_stratum_ui/src/components/common/layout/column_layout.dart';
@@ -19,6 +21,7 @@ import 'package:flutter_stratum_ui/src/components/form/text_input/browser_paste/
     if (dart.library.js_interop) 'package:flutter_stratum_ui/src/components/form/text_input/browser_paste/browser_paste_web.dart';
 import 'package:flutter_stratum_ui/src/components/form/text_input/pin_code.dart';
 import 'package:flutter_stratum_ui/src/components/form/text_input/pin_input_cells.dart';
+import 'package:flutter_stratum_ui/src/components/form/text_input/pin_input_semantics.dart';
 import 'package:flutter_stratum_ui/src/themes/theme.dart';
 import 'package:material_ui/material_ui.dart' hide Badge;
 
@@ -42,7 +45,8 @@ const Set<PointerDeviceKind> _longPressDevices = {
 /// target over the whole row. A paste replaces the whole code; a long press or
 /// a right click opens a menu that holds Paste. An error text and a reference
 /// line sit under the cells. The cells share the parent's width, so the parent
-/// must bound it.
+/// must bound it. A screen reader reads the field as one text field as large as
+/// the row, its error as the hint, and hears a new error once.
 class StratumPinInput extends StratumStatefulWidget {
   /// A code field named [semanticLabel].
   const new({
@@ -56,6 +60,7 @@ class StratumPinInput extends StratumStatefulWidget {
     this.errorText,
     this.reference,
     this.referenceLabel,
+    this.codeLengthLabel,
     this.style = StratumFieldStyle.outline,
     super.disabled,
     this.onChanged,
@@ -100,6 +105,11 @@ class StratumPinInput extends StratumStatefulWidget {
   /// Builds the whole reference line from [reference], in place of the
   /// built-in English or Thai text; it must not return empty text.
   final String Function(String reference)? referenceLabel;
+
+  /// Builds the part of the screen-reader name after [semanticLabel] from
+  /// [length], in place of the built-in English or Thai text; it must not
+  /// return empty text.
+  final String Function(int length)? codeLengthLabel;
 
   /// Gets the whole code after each edit of the user: typing, Backspace,
   /// autofill, or a paste. A write to [controller] makes no call.
@@ -149,6 +159,8 @@ class _StratumPinInputState extends State<StratumPinInput> {
   /// Ends the listening to the page's paste events; null without focus.
   VoidCallback? _stopBrowserPaste;
 
+  bool _announcePending = false;
+
   @override
   void initState() {
     super.initState();
@@ -179,6 +191,7 @@ class _StratumPinInputState extends State<StratumPinInput> {
     // A new length is no entry of the user, so it reports nothing.
     if (isResized && !isSwapped) _turnsFull(codeOf(_code, widget.length));
     if (isSwapped || isResized) _syncAfterFrame();
+    if (widget.errorText != oldWidget.errorText) _announceWhenShown();
   }
 
   @override
@@ -204,6 +217,26 @@ class _StratumPinInputState extends State<StratumPinInput> {
         if (reference != null) _referenceLine(context, reference),
       ],
     );
+  }
+
+  /// Announces the error once after the frame that shows a change to it, so a
+  /// burst of changes in one frame speaks only the last; an error already set
+  /// when the field first shows is not announced.
+  void _announceWhenShown() {
+    if (_announcePending || widget.errorText == null) return;
+    _announcePending = true;
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      _announcePending = false;
+      final text = widget.errorText;
+      if (!mounted || text == null) return;
+      unawaited(
+        SemanticsService.sendAnnouncement(
+          View.of(context),
+          text,
+          Directionality.of(context),
+        ),
+      );
+    });
   }
 
   void _listen() {
@@ -325,6 +358,15 @@ class _StratumPinInputState extends State<StratumPinInput> {
     }
   }
 
+  /// Makes the digits of [text] the code, and no text an empty code.
+  void _setText(String text) {
+    if (text.isNotEmpty) {
+      _pasteText(text);
+    } else if (_controller.text.isNotEmpty) {
+      _replaceCode(text);
+    }
+  }
+
   /// The menu of the field: Paste, and whatever the app adds of its own.
   List<StratumSelectTooltipItem> _menuActions(
     BuildContext context,
@@ -374,19 +416,7 @@ class _StratumPinInputState extends State<StratumPinInput> {
             child: StackLayout(
               children: [
                 // Painted, never hidden: the selection menu anchors to it.
-                Positioned.fill(
-                  child: Center(
-                    // A focus gain keeps a caret the app left inside the code,
-                    // and the controller says nothing.
-                    child: Focus(
-                      canRequestFocus: false,
-                      skipTraversal: true,
-                      includeSemantics: false,
-                      onFocusChange: _onFocusChange,
-                      child: _buildPasteKeys(_buildEditor(context)),
-                    ),
-                  ),
-                ),
+                Positioned.fill(child: _buildFieldNode(context)),
                 PinInputCells(
                   code: codeOf(_code, widget.length),
                   length: widget.length,
@@ -398,6 +428,38 @@ class _StratumPinInputState extends State<StratumPinInput> {
                 ),
               ],
             ),
+          ),
+        ),
+      ),
+    );
+  }
+
+  /// The hidden editor as the one screen-reader node of the field, as large
+  /// as the row.
+  Widget _buildFieldNode(BuildContext context) {
+    final disabled = widget.disabled || StratumDisabledScope.of(context);
+    final lengthText =
+        widget.codeLengthLabel?.call(widget.length) ??
+        builtInLabelsOf(context).pinCodeLengthLabel(widget.length);
+    assert(lengthText != '', 'codeLengthLabel must not return empty text.');
+    return Semantics(
+      container: true,
+      label: '${widget.semanticLabel}, $lengthText',
+      hint: widget.errorText,
+      enabled: !disabled,
+      onTap: disabled ? null : _focusField,
+      child: PinFieldSemantics(
+        onPaste: disabled ? null : () => unawaited(_pasteCode()),
+        onSetText: disabled ? null : _setText,
+        child: Center(
+          // A focus gain keeps a caret the app left inside the code, and the
+          // controller says nothing.
+          child: Focus(
+            canRequestFocus: false,
+            skipTraversal: true,
+            includeSemantics: false,
+            onFocusChange: _onFocusChange,
+            child: _buildPasteKeys(_buildEditor(context)),
           ),
         ),
       ),
