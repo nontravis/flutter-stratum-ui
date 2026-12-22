@@ -7,11 +7,16 @@ import 'package:flutter/gestures.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_stratum_ui/src/components/common/ink_well.dart';
 import 'package:flutter_stratum_ui/src/components/common/utility/web_zoom.dart';
+import 'package:flutter_stratum_ui/src/themes/animation.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart' hide Badge;
 
 import '../fakes/cursor_probe.dart';
 import '../fakes/fake_stratum_theme.dart';
+
+/// The ease of a web zoom with no theme above it.
+final Duration _defaultEase =
+    StratumAnimation.packageDefault.defaultStyle.duration!;
 
 /// [child] in a 400 by 300 box; [reduced] asks for `disableAnimations`.
 Widget _host(Widget child, {bool reduced = false}) => MediaQuery(
@@ -454,8 +459,11 @@ void main() {
 
       // What an uninterrupted ease would show at the same 60 ms, so a
       // crawl (each notch restarting the curve at 0) reads far below it.
+      final progress =
+          const Duration(milliseconds: 60).inMicroseconds /
+          _defaultEase.inMicroseconds;
       final expected =
-          zoomed + (1.5 - zoomed) * Curves.easeInOutSine.transform(60 / 125);
+          zoomed + (1.5 - zoomed) * Curves.easeInOutSine.transform(progress);
       expect(_scale(tester), closeTo(expected, 0.03));
 
       await tester.pumpAndSettle();
@@ -906,8 +914,7 @@ void main() {
       await tester.pumpWidget(
         _host(const StratumWebZoom(maxScale: 1.5, child: SizedBox.expand())),
       );
-      await tester.pump(const Duration(milliseconds: 20));
-      await tester.pump(const Duration(milliseconds: 60));
+      await tester.pump(_defaultEase ~/ 2);
       final shown = _scale(tester);
       expect(shown, inExclusiveRange(1.55, 1.95));
       final at = tester.getCenter(find.byType(StratumWebZoom));
