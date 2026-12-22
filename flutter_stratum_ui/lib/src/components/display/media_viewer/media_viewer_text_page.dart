@@ -23,6 +23,7 @@ import 'package:flutter_stratum_ui/src/components/common/layout/scroll_frame.dar
 import 'package:flutter_stratum_ui/src/components/common/model/widget_style.dart';
 import 'package:flutter_stratum_ui/src/components/common/style/text_style_builder.dart';
 import 'package:flutter_stratum_ui/src/components/display/media_viewer/media_viewer_dismiss.dart';
+import 'package:flutter_stratum_ui/src/components/display/media_viewer/media_viewer_scrollbar.dart';
 import 'package:flutter_stratum_ui/src/components/display/media_viewer/media_viewer_touch_recognizer.dart';
 import 'package:flutter_stratum_ui/src/components/display/media_viewer/media_viewer_zoom.dart';
 import 'package:flutter_stratum_ui/src/themes/theme.dart';
@@ -340,7 +341,7 @@ class _MediaViewerTextPageState extends State<MediaViewerTextPage> {
           scroll.hasClients &&
           scroll.position.pixels <= scroll.position.minScrollExtent;
       if (event.kind == PointerDeviceKind.mouse) {
-        _countClick(event);
+        if (!_isOnBar(event.position)) _countClick(event);
       } else if (scroll.hasClients) {
         _didStopFling = scroll.position.isScrollingNotifier.value;
         _hold = scroll.position.hold(() => _hold = null);
@@ -370,6 +371,13 @@ class _MediaViewerTextPageState extends State<MediaViewerTextPage> {
     }
     dismiss?.release(_finger?.getVelocity().pixelsPerSecond.dy ?? 0);
   }
+
+  /// Whether a press at [global] belongs to the scrollbar over the text.
+  bool _isOnBar(Offset global) =>
+      context.findAncestorStateOfType<MediaViewerScrollbarState>()?.holds(
+        global,
+      ) ??
+      false;
 
   void _countClick(PointerDownEvent event) {
     final last = _click;
@@ -535,7 +543,8 @@ class _MediaViewerTextPageState extends State<MediaViewerTextPage> {
       zoom.panBy(Offset(0, past * zoom.scale));
       return past;
     }
-    if (past < 0 || !_isPullAllowed) return 0;
+    // The scrollbar's thumb drags through here too, and never closes.
+    if (past < 0 || !_isPullAllowed || _drag == null) return 0;
     final dismiss = _dismissing ??= _grabDismiss();
     if (dismiss == null) return 0;
     dismiss.dragBy(past);

@@ -815,6 +815,69 @@ void main() {
     done();
   });
 
+  testWidgets('a thumb dragged down from the top scrolls at 1x and never '
+      'closes the viewer', (tester) async {
+    await openText(tester, _lines(400));
+
+    await tester.dragFrom(
+      tester.getRect(bar).topCenter + const Offset(0, 10),
+      const Offset(0, 300),
+    );
+    await tester.pumpAndSettle();
+
+    expect(find.byType(MediaViewer), findsOneWidget);
+    expect(scroll(tester).pixels, greaterThan(500));
+    done();
+  });
+
+  testWidgets(
+    'a swipe up at the edge, on the track, scrolls the text and never '
+    'closes the viewer',
+    (tester) async {
+      await openText(tester, _lines(400));
+
+      await tester.dragFrom(
+        tester.getRect(bar).bottomRight - const Offset(4, 40),
+        const Offset(0, -300),
+      );
+      await tester.pumpAndSettle();
+
+      expect(find.byType(MediaViewer), findsOneWidget);
+      expect(scroll(tester).pixels, inInclusiveRange(200, 400));
+      done();
+    },
+  );
+
+  testWidgets('a click on the track scrolls and leaves the chrome', (
+    tester,
+  ) async {
+    await openText(tester, _lines(400), platform: TargetPlatform.macOS);
+
+    await tester.tapAt(
+      tester.getRect(bar).bottomRight - const Offset(5, 20),
+      kind: PointerDeviceKind.mouse,
+    );
+    await settleClicks(tester);
+
+    expect(scroll(tester).pixels, _phone.height);
+    expect(isChromeShown(tester), isTrue);
+    done();
+  });
+
+  for (final (platform, side) in const [
+    (TargetPlatform.android, 48.0),
+    (TargetPlatform.iOS, 44.0),
+    (TargetPlatform.macOS, 24.0),
+  ]) {
+    testWidgets('target size: the scrollbar takes a press ${side}px wide on '
+        '${platform.name}', (tester) async {
+      await openText(tester, _lines(400), platform: platform);
+
+      expect(tester.getSize(bar).width, greaterThanOrEqualTo(side));
+      done();
+    });
+  }
+
   testWidgets('a text that fits shows no scrollbar', (tester) async {
     await openText(tester, 'short');
 

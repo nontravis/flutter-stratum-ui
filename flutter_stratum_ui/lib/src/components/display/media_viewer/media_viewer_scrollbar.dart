@@ -1,4 +1,7 @@
 import 'package:flutter/foundation.dart' show ValueListenable;
+import 'package:flutter/rendering.dart' show BoxHitTestResult, RenderProxyBox;
+import 'package:flutter_stratum_ui/src/components/common/ink_well.dart'
+    show TapTargetSize;
 import 'package:flutter_stratum_ui/src/components/common/layout/stack_layout.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/scrollbar/stratum_scrollbar_style.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/scrollbar/stratum_scrollbar_visibility.dart';
@@ -10,7 +13,8 @@ import 'package:material_ui/material_ui.dart' hide Badge;
 /// [child] and between the viewer's chrome, on every platform.
 ///
 /// The bar stays in place and in reach while [child] zooms. A press on the
-/// track scrolls one viewport, so no drag is needed.
+/// track scrolls one viewport, so no drag is needed. A drag that starts on the
+/// track, off the thumb, goes to [child].
 class MediaViewerScrollbar extends StatefulWidget {
   const new({
     super.key,
@@ -28,10 +32,11 @@ class MediaViewerScrollbar extends StatefulWidget {
   final Widget child;
 
   @override
-  State<MediaViewerScrollbar> createState() => _MediaViewerScrollbarState();
+  State<MediaViewerScrollbar> createState() => MediaViewerScrollbarState();
 }
 
-class _MediaViewerScrollbarState extends State<MediaViewerScrollbar> {
+/// The state of [MediaViewerScrollbar], which tells its child where the bar is.
+class MediaViewerScrollbarState extends State<MediaViewerScrollbar> {
   /// The room the bar's own box fills, which the scroll view does not.
   final GlobalKey _track = GlobalKey();
 
@@ -41,6 +46,13 @@ class _MediaViewerScrollbarState extends State<MediaViewerScrollbar> {
   bool get _overflows {
     final metrics = _metrics;
     return metrics != null && metrics.maxScrollExtent > metrics.minScrollExtent;
+  }
+
+  /// Whether the bar's box holds the point at [global].
+  bool holds(Offset global) {
+    final box = _track.currentContext?.findRenderObject() as RenderBox?;
+    return box != null &&
+        (Offset.zero & box.size).contains(box.globalToLocal(global));
   }
 
   bool _onMetrics(ScrollMetrics metrics, int depth) {
@@ -89,8 +101,8 @@ class _MediaViewerScrollbarState extends State<MediaViewerScrollbar> {
               end: 0,
               top: insets.top,
               bottom: insets.bottom,
-              width: _barTarget,
-              child: bar!,
+              width: TapTargetSize.currentMinimum.width,
+              child: _PassThrough(child: bar),
             );
           },
           child: _bar(context),
@@ -115,5 +127,18 @@ class _MediaViewerScrollbarState extends State<MediaViewerScrollbar> {
       );
 }
 
-/// The width that takes a press on the bar, the least WCAG 2.2 AA allows.
-const double _barTarget = 24;
+/// Lets what lies under [child] hear each pointer after [child] has.
+class _PassThrough extends SingleChildRenderObjectWidget {
+  const new({required super.child});
+
+  @override
+  RenderObject createRenderObject(BuildContext context) => _RenderPassThrough();
+}
+
+class _RenderPassThrough extends RenderProxyBox {
+  @override
+  bool hitTest(BoxHitTestResult result, {required Offset position}) {
+    super.hitTest(result, position: position);
+    return false;
+  }
+}
