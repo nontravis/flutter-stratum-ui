@@ -47,7 +47,10 @@ class NoRawLayout extends AnalysisRule {
         file.path.startsWith(_layoutFolder)) {
       return;
     }
-    registry.addInstanceCreationExpression(this, _Visitor(this));
+    final visitor = _Visitor(this);
+    registry
+      ..addInstanceCreationExpression(this, visitor)
+      ..addConstructorReference(this, visitor);
   }
 }
 
@@ -57,13 +60,21 @@ class _Visitor extends SimpleAstVisitor<void> {
   final NoRawLayout rule;
 
   @override
-  void visitInstanceCreationExpression(InstanceCreationExpression node) {
-    final element = node.constructorName.type.element;
-    final uri = element?.library?.uri;
+  void visitInstanceCreationExpression(InstanceCreationExpression node) =>
+      _check(node.constructorName);
+
+  @override
+  void visitConstructorReference(ConstructorReference node) =>
+      _check(node.constructorName);
+
+  void _check(ConstructorName constructor) {
+    // The constructor's class, not the written name, which may be a type alias.
+    final element = constructor.element?.enclosingElement;
+    final uri = element?.library.uri;
     if (uri == null || !uri.toString().startsWith('package:flutter/')) return;
     final name = element!.name;
     final layout = rawToLayout[name];
     if (layout == null) return;
-    rule.reportAtNode(node.constructorName, arguments: [name!, layout]);
+    rule.reportAtNode(constructor, arguments: [name!, layout]);
   }
 }

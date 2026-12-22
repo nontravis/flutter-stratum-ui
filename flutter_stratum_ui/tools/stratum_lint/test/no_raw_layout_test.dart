@@ -77,6 +77,37 @@ class NoRawLayoutTest extends _RawLayoutTest {
   Future<void> test_rawContainerInAComponentIsReported() =>
       _assertReplacedBy('Container', 'ContainerLayout');
 
+  /// Expects one lint on [reported], naming `RowLayout`, in a component
+  /// holding [body].
+  Future<void> _assertRowReported(String body, String reported) {
+    final path = '$testPackageLibPath/src/components/control/a.dart';
+    final source = '$_import$body';
+    newFile(path, source);
+    return assertDiagnosticsInFile(path, [
+      lint(
+        source.lastIndexOf(reported),
+        reported.length,
+        messageContainsAll: ['Raw Row '],
+        correctionContains: 'RowLayout',
+      ),
+    ]);
+  }
+
+  Future<void> test_tornOffRawConstructorIsReported() =>
+      _assertRowReported('const a = Row.new;\n', 'Row.new');
+
+  Future<void> test_rawRowThroughATypeAliasIsReported() =>
+      _assertRowReported('typedef R = Row;\nconst a = R();\n', 'R');
+
+  Future<void> test_tornOffRawConstructorThroughATypeAliasIsReported() =>
+      _assertRowReported('typedef R = Row;\nconst a = R.new;\n', 'R.new');
+
+  Future<void> test_docReferenceToARawConstructorIsNotReported() =>
+      assertNotReported(
+        'lib/src/components/control/a.dart',
+        source: '$_import/// Not [Row.new].\nconst a = 1;\n',
+      );
+
   Future<void> test_anotherFlutterWidgetIsNotReported() => assertNotReported(
     'lib/src/components/control/a.dart',
     source: '${_import}const a = Stack();\n',
