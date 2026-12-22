@@ -188,7 +188,12 @@ class BreadcrumbSection extends StatelessWidget {
               onTap: onPressed,
             ).copyWith(mouseCursor: SystemMouseCursors.click)
           : null,
-      semantics: isLink ? SemanticsProperties(link: true, label: _name) : null,
+      semantics: isLink
+          ? SemanticsProperties(link: true, label: _name)
+          : held == FullWidgetState.disabled
+          // A plain section reads disabled with no link flag, tap, or focus.
+          ? const SemanticsProperties(enabled: false)
+          : null,
       builder: (context, surface) {
         final style = styleOf(
           theme,
