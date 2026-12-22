@@ -7,6 +7,7 @@ import 'package:flutter/services.dart';
 import 'package:flutter_stratum_ui/src/animations/shared_element/shared_element.dart';
 import 'package:flutter_stratum_ui/src/animations/shared_element/shared_element_flight.dart';
 import 'package:flutter_stratum_ui/src/components/common/layout/container_layout.dart';
+import 'package:flutter_stratum_ui/src/components/common/loading/spinner.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/media_viewer/media_viewer_action.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/media_viewer/media_viewer_file.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/media_viewer/media_viewer_item.dart';
@@ -15,6 +16,7 @@ import 'package:flutter_stratum_ui/src/components/control/icon_button/icon_butto
 import 'package:flutter_stratum_ui/src/components/display/file/file_mark.dart';
 import 'package:flutter_stratum_ui/src/components/display/image/image.dart';
 import 'package:flutter_stratum_ui/src/components/display/media_viewer/media_viewer.dart';
+import 'package:flutter_stratum_ui/src/components/display/media_viewer/media_viewer_cannot_preview.dart';
 import 'package:flutter_stratum_ui/src/components/display/media_viewer/media_viewer_caption.dart';
 import 'package:flutter_stratum_ui/src/components/display/media_viewer/media_viewer_delete_action.dart';
 import 'package:flutter_stratum_ui/src/components/display/media_viewer/media_viewer_pager.dart';
@@ -2188,6 +2190,190 @@ void main() {
       expect(flying.center.dx, greaterThan(_window.width / 2));
       await tester.pumpAndSettle();
       expect(run.closed, isTrue);
+    });
+  });
+
+  group('fly the mark of every coverless file', () {
+    MediaViewerItem item(MediaViewerFile file) =>
+        MediaViewerItem.file(file, tag: 'a');
+
+    Finder flownMark() => find.descendant(
+      of: find.byType(SharedElementFlightView),
+      matching: find.byType(FileMark),
+    );
+
+    Finder markOnPage() => find.descendant(
+      of: find.byType(MediaViewerPager),
+      matching: find.byType(FileMark),
+    );
+
+    double opacityOfPageMark() => _opacityOver(markOnPage().evaluate().single);
+
+    var png = Uint8List(0);
+    final files = <String, MediaViewerFile Function()>{
+      'a text file': () => MediaViewerFile.bytes(
+        Uint8List.fromList('hello'.codeUnits),
+        name: 'notes.txt',
+      ),
+      'a picture file': () => MediaViewerFile.bytes(png, name: 'photo.png'),
+    };
+
+    // A picture file whose bytes do not draw ends on the card.
+    for (final entry in {
+      'a PDF': () => MediaViewerFile.bytes(Uint8List(8), name: 'report.pdf'),
+      'an unknown file': () =>
+          MediaViewerFile.bytes(Uint8List(8), name: 'data.bin'),
+      'a picture file that does not draw': () =>
+          MediaViewerFile.bytes(Uint8List(8), name: 'photo.png'),
+      'a file that fails to load': () => MediaViewerFile.load(
+        (_) async => throw const FormatException('offline'),
+        name: 'data.bin',
+      ),
+    }.entries) {
+      testWidgets('${entry.key} flies its mark to the mark of the card and '
+          'back', (tester) async {
+        await pumpApp(tester);
+        await show(tester, [item(entry.value()), ...items()]);
+        await tester.pump(_midFlight);
+
+        expect(flownMark(), findsOneWidget);
+        await tester.pumpAndSettle();
+        expect(flownMark(), findsNothing);
+        final card = find.descendant(
+          of: find.byType(MediaViewerCannotPreview),
+          matching: find.byType(FileMark),
+        );
+        expect(markOnPage(), findsOneWidget);
+        expect(card, findsOneWidget);
+        final rest = tester.getRect(card);
+        expect(_opacityOver(card.evaluate().single), 1);
+
+        await closeByEsc(tester);
+        await tester.pump(_midFlight);
+
+        final flying = tester.getRect(flownMark());
+        expect(flying.height, greaterThan(rest.height * 0.5));
+        expect(flying.center.dx, lessThan(rest.center.dx + 1));
+        await tester.pumpAndSettle();
+        expect(run.closed, isTrue);
+        expect(tester.takeException(), isNull);
+      });
+    }
+
+    for (final entry in files.entries) {
+      testWidgets('${entry.key} flies its mark to the center, where it fades '
+          'into the content, and back', (tester) async {
+        await pumpApp(tester);
+        await tester.runAsync(() async {
+          final image = await createTestImage(width: 64, height: 48);
+          final data = await image.toByteData(format: ui.ImageByteFormat.png);
+          png = data!.buffer.asUint8List();
+        });
+        await show(tester, [item(entry.value()), ...items()]);
+        await tester.pump(_midFlight);
+
+        expect(flownMark(), findsOneWidget);
+        // The picture decodes off the test's clock.
+        await tester.runAsync(
+          () => Future<void>.delayed(const Duration(milliseconds: 100)),
+        );
+        await tester.pumpAndSettle();
+        expect(markOnPage(), findsOneWidget);
+        expect(opacityOfPageMark(), 0);
+        final rest = tester.getRect(markOnPage());
+        expect(rest.center, (Offset.zero & _window).center);
+
+        await closeByEsc(tester);
+        await tester.pump(_midFlight);
+
+        final flying = tester.getRect(flownMark());
+        expect(flying.height, lessThan(rest.height));
+        expect(flying.height, greaterThan(_thumbSize.height));
+        await tester.pumpAndSettle();
+        expect(run.closed, isTrue);
+        expect(tester.takeException(), isNull);
+      });
+    }
+
+    testWidgets('the mark stays while the file loads, above the spinner, and '
+        'fades out as the content arrives', (tester) async {
+      final bytes = Completer<Uint8List>();
+      await pumpApp(tester);
+      await show(tester, [
+        item(MediaViewerFile.load((_) => bytes.future, name: 'notes.txt')),
+        ...items(),
+      ]);
+      await tester.pump(const Duration(seconds: 1));
+      await tester.pump(const Duration(seconds: 1));
+
+      expect(opacityOfPageMark(), 1);
+      expect(
+        tester.getRect(find.byType(StratumSpinner)).top,
+        greaterThanOrEqualTo(tester.getRect(markOnPage()).bottom),
+      );
+
+      bytes.complete(Uint8List.fromList('hello'.codeUnits));
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 50));
+      expect(opacityOfPageMark(), inExclusiveRange(0, 1));
+      await tester.pumpAndSettle();
+      expect(opacityOfPageMark(), 0);
+    });
+
+    testWidgets('screen reader: a flown mark adds no node and no focus stop to '
+        'the file page', (tester) async {
+      final handle = tester.ensureSemantics();
+      await pumpApp(tester);
+      await show(tester, [item(files['a text file']!()), ...items()]);
+      await tester.pumpAndSettle();
+
+      expect(find.bySemanticsLabel(RegExp('TXT')), findsNothing);
+      final mark = markOnPage().evaluate().single;
+      for (var press = 0; press < 12; press++) {
+        await tester.sendKeyEvent(LogicalKeyboardKey.tab);
+        await tester.pump();
+        var isInMark = false;
+        FocusManager.instance.primaryFocus?.context?.visitAncestorElements((
+          ancestor,
+        ) {
+          isInMark = identical(ancestor, mark);
+          return !isInMark;
+        });
+        expect(isInMark, isFalse);
+      }
+      handle.dispose();
+    });
+
+    testWidgets('reduced motion: a coverless text file flies no mark', (
+      tester,
+    ) async {
+      await pumpApp(
+        tester,
+        media: (data) => data.copyWith(disableAnimations: true),
+      );
+      await show(tester, [item(files['a text file']!()), ...items()]);
+      await tester.pump(_midFlight);
+      expect(flownMark(), findsNothing);
+      await tester.pumpAndSettle();
+
+      await closeByEsc(tester);
+      await tester.pump(_midFlight);
+      expect(flownMark(), findsNothing);
+      await tester.pumpAndSettle();
+      expect(run.closed, isTrue);
+    });
+
+    testWidgets('an untagged coverless text file draws no mark', (
+      tester,
+    ) async {
+      await pumpApp(tester);
+      await show(tester, [
+        MediaViewerItem.file(files['a text file']!()),
+        ...items(),
+      ]);
+      await tester.pumpAndSettle();
+
+      expect(markOnPage(), findsNothing);
     });
   });
 

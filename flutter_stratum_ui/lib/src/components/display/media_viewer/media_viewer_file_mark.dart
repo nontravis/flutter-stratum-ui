@@ -41,7 +41,12 @@ StratumFileKind mediaViewerMarkKindOf(MediaViewerFile file) {
 /// keep their place at every size. It always draws in the dark theme's tokens,
 /// and the text scale leaves it as it is.
 class MediaViewerFileMark extends StatelessWidget {
-  const new({super.key, required this.file, required this.size});
+  const new({
+    super.key,
+    required this.file,
+    required this.size,
+    this.tile = const Size(fileMarkWidth, fileMarkHeight),
+  });
 
   /// The file whose format, else preview kind, the mark shows.
   final MediaViewerFile file;
@@ -49,19 +54,25 @@ class MediaViewerFileMark extends StatelessWidget {
   /// The mark's height in logical px.
   final double size;
 
+  /// The tile drawn before it is scaled to [size]; its glyph and label keep
+  /// their own size in it.
+  final Size tile;
+
   @override
   Widget build(BuildContext context) => givenSubtree(
     windowSize: null,
     // A flight builds the mark outside the viewer, which gives the dark mode.
     themeMode: ThemeMode.dark,
     child: SizedBox(
-      width: size * fileMarkWidth / fileMarkHeight,
+      width: size * tile.width / tile.height,
       height: size,
       child: FittedBox(
         child: MediaQuery.withNoTextScaling(
           child: FileMark(
             format: fileFormatOf(file.name),
             kind: mediaViewerMarkKindOf(file),
+            markWidth: tile.width,
+            markHeight: tile.height,
           ),
         ),
       ),

@@ -13,7 +13,6 @@ import 'package:flutter_stratum_ui/src/components/common/style/text_style_builde
 import 'package:flutter_stratum_ui/src/components/common/tap_target_padding.dart';
 import 'package:flutter_stratum_ui/src/components/control/button/button.dart';
 import 'package:flutter_stratum_ui/src/components/display/file/file_format.dart';
-import 'package:flutter_stratum_ui/src/components/display/file/file_mark.dart';
 import 'package:flutter_stratum_ui/src/components/display/media_viewer/media_viewer_file_mark.dart';
 import 'package:flutter_stratum_ui/src/themes/constant/widget_size.dart';
 import 'package:flutter_stratum_ui/src/themes/theme.dart';
@@ -38,6 +37,7 @@ class MediaViewerCannotPreview extends StatelessWidget {
     this.onRetry,
     this.cannotPreviewLabel,
     this.retryLabel,
+    this.wrapMark,
   });
 
   /// The file the card names.
@@ -54,6 +54,9 @@ class MediaViewerCannotPreview extends StatelessWidget {
 
   /// The Retry button's text; null reads the built-in text.
   final String? retryLabel;
+
+  /// Wraps the file mark, such as in the shared element a flight lands on.
+  final Widget Function(Widget mark)? wrapMark;
 
   static double get _target =>
       math.max(_minTarget, TapTargetSize.currentMinimum.width);
@@ -117,6 +120,11 @@ class MediaViewerCannotPreview extends StatelessWidget {
     final metrics = StratumFileMetrics.of(WidgetSize.large);
     final format = fileFormatOf(file.name);
     final kind = mediaViewerMarkKindOf(file);
+    final mark = MediaViewerFileMark(
+      file: file,
+      size: metrics.markHeight,
+      tile: Size(metrics.markWidth, metrics.markHeight),
+    );
     final details = _sizeText(_sizeOf(file));
     return RowLayout(
       semantics: SemanticsProperties(
@@ -130,14 +138,7 @@ class MediaViewerCannotPreview extends StatelessWidget {
       crossAxisAlignment: CrossAxisAlignment.center,
       gap: theme.space.sm,
       children: [
-        ExcludeSemantics(
-          child: FileMark(
-            format: format,
-            kind: kind,
-            markWidth: metrics.markWidth,
-            markHeight: metrics.markHeight,
-          ),
-        ),
+        ExcludeSemantics(child: wrapMark?.call(mark) ?? mark),
         Flexible(
           child: ExcludeSemantics(
             child: ColumnLayout(
