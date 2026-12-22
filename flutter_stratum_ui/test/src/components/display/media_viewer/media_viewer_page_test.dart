@@ -683,16 +683,15 @@ void main() {
       return Uint8List(8);
     }, name: name);
 
+    /// No button, badge, or glyph draws over the page, a mark's own aside.
     void expectNoPlayButton() {
       expect(find.byType(StratumIconButton), findsNothing);
       expect(find.byType(StratumBadge), findsNothing);
-      expect(
-        find.byType(Icon).evaluate().where((element) {
-          final icon = (element.widget as Icon).icon;
-          return icon == Icons.play_arrow;
-        }),
-        isEmpty,
-      );
+      final ofMarks = find
+          .descendant(of: find.byType(FileMark), matching: find.byType(Icon))
+          .evaluate()
+          .toSet();
+      expect(find.byType(Icon).evaluate().toSet().difference(ofMarks), isEmpty);
     }
 
     for (final name in ['clip.mp4', 'song.mp3']) {
@@ -731,6 +730,22 @@ void main() {
         expect(drawn.center, (Offset.zero & _window).center);
         expect(find.byType(StratumSpinner), findsNothing);
         expectNoPlayButton();
+        expect(loads, isEmpty);
+      });
+    }
+
+    for (final name in ['clip.mp4', 'song.mp3']) {
+      testWidgets('a video or audio file whose cover fails shows the image '
+          'placeholder and no file mark ($name)', (tester) async {
+        await pumpPage(
+          tester,
+          MediaViewerItem.file(fileNamed(name), cover: const BrokenPicture()),
+          files: cache,
+        );
+        await tester.pumpAndSettle();
+
+        expect(find.text('Image unavailable'), findsOneWidget);
+        expect(find.byType(FileMark), findsNothing);
         expect(loads, isEmpty);
       });
     }
