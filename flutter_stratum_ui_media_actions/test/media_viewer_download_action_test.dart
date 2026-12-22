@@ -472,6 +472,63 @@ void main() {
     });
   }
 
+  /// Runs [body] with a system temporary folder of its own.
+  Future<void> inOwnTemp(Future<void> Function(Directory temp) body) {
+    final temp = Directory.systemTemp.createTempSync('temp');
+    addTearDown(() => temp.deleteSync(recursive: true));
+    return IOOverrides.runZoned(
+      () => body(temp),
+      getSystemTempDirectory: () => temp,
+    );
+  }
+
+  test('a new copy first removes the copies left behind a day or more ago, '
+      'and nothing else', () async {
+    final own = ownFile();
+
+    await inOwnTemp((temp) async {
+      saver.dialogPath = null;
+      await saveUnread(own.path, TargetPlatform.macOS);
+      final used = File(saver.sources.single).parent.path;
+      final left = Directory(used)..createSync();
+      File('${left.path}/source').writeAsBytesSync(_bytes);
+      final other = temp.createTempSync('media_viewer');
+
+      Future<void> copyAfter(Duration age) =>
+          withPrivateCopy(own.path, (_) async {}, now: DateTime.now().add(age));
+
+      await copyAfter(const Duration(hours: 23));
+      expect(left.existsSync(), isTrue);
+
+      await copyAfter(const Duration(days: 2));
+      expect(left.existsSync(), isFalse);
+      expect(other.existsSync(), isTrue);
+    });
+  });
+
+  test('a temporary folder that cannot be listed still saves, and is reported '
+      'as silent', () async {
+    final own = ownFile();
+    final reported = <FlutterErrorDetails>[];
+    final onError = FlutterError.onError;
+    FlutterError.onError = reported.add;
+    addTearDown(() => FlutterError.onError = onError);
+
+    await inOwnTemp((temp) async {
+      // Folders can still be made in it, but its entries cannot be read.
+      Process.runSync('chmod', ['300', temp.path]);
+      addTearDown(() => Process.runSync('chmod', ['700', temp.path]));
+
+      expect(
+        await saveUnread(own.path, TargetPlatform.macOS),
+        const MediaViewerActionOutcome.done(),
+      );
+    });
+
+    expect(saver.contents, [_bytes]);
+    expect(reported.single.silent, isTrue);
+  }, testOn: '!windows');
+
   test('a cancelled picker shows nothing', () async {
     saver.dialogPath = null;
 

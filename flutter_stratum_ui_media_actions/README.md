@@ -47,7 +47,9 @@ MIME type. A picture, video, audio, or PDF file whose extension belongs to anoth
 `holiday.hta` sent as `image/gif` is saved as `holiday.hta.gif`; text files keep the name they came with.
 
 On macOS, Windows, and Linux a file given by its path reaches the Save As dialog as a temporary copy, removed once the
-dialog closes, so picking the file itself as the target cannot empty it.
+dialog closes, so picking the file itself as the target cannot empty it. Saving such a file therefore needs room for it
+twice, once in the temporary folder (held in memory on many Linux systems) and once where it is saved. A copy left
+behind because the app closed while the dialog was open is removed by a later save, a day or more on.
 
 On the web only a picture, video, audio, or PDF file keeps its type; any other goes to the browser as
 `application/octet-stream`, so a web view that opens the file instead of saving it cannot run it.
