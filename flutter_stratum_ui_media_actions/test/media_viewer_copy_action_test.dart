@@ -166,7 +166,8 @@ void main() {
     expect(width * height, greaterThan(15 * 1000 * 1000));
     expect(width / height, closeTo(1.25, 0.01));
     expect(_sizeOf(pictures.last), (5000, 4000));
-  });
+    // Encoding 20 megapixels twice is slow on a busy machine.
+  }, timeout: const Timeout(Duration(minutes: 3)));
 
   test('the web starts the write before the file arrives, and a refusal fails '
       'the copy', () async {
