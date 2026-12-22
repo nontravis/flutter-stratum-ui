@@ -43,7 +43,7 @@ those out.
 The file is saved under the last part of the item's name, without control, invisible, or text-direction characters, and
 with each run of spaces cut to one. Characters and
 names that Windows refuses are replaced, and a long name is cut to 255 bytes. A name with no extension gets one from its
-MIME type. A picture, video, audio, or PDF file whose extension belongs to another type gets the right one added, so
+MIME type. A picture, video, audio, or PDF file whose extension belongs to another kind of file gets the right one added, so
 `holiday.hta` sent as `image/gif` is saved as `holiday.hta.gif`; text files keep the name they came with.
 
 On macOS, Windows, and Linux a file given by its path reaches the Save As dialog as a temporary copy, removed once the

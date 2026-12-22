@@ -1374,7 +1374,7 @@ when it closes.
   path `flutter_stratum_ui_media_actions`): saves the item's file to the gallery or Downloads on Android, to Photos or
   the document picker on iOS, through a Save As dialog on desktop, and as a browser download on the web. It shows on an
   item with a file, and `label` replaces "Download". It cleans the file's name, adds the right extension to a picture,
-  video, audio, or PDF file that carries another, and marks a file saved on Windows as downloaded. Its README lists the
+  video, audio, or PDF file that carries one of another kind, and marks a file saved on Windows as downloaded. Its README lists the
   iOS, Android, and macOS setup.
 - **`MediaViewerActions.copy()`** — from the same package: copies a picture file as a picture (PNG on every
   platform; Android copies one over 16 megapixels smaller) and a UTF-8 text file as text, up to 256 KiB on

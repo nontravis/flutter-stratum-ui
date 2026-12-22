@@ -317,6 +317,29 @@ void main() {
       ('.hta', 'image/gif'): '.hta.gif',
       // A type with no extension of its own still loses a foreign one.
       ('clip.bat', 'video/x-own'): 'clip.bat.mp4',
+      // Video and audio share one list of what a player opens.
+      ('clip.flv', 'video/x-flv'): 'clip.flv',
+      ('clip.wmv', 'video/x-ms-wmv'): 'clip.wmv',
+      ('clip.ogv', 'video/ogg'): 'clip.ogv',
+      ('clip.ts', 'video/mp2t'): 'clip.ts',
+      ('clip.3gpp', 'video/3gpp'): 'clip.3gpp',
+      ('song.wma', 'audio/x-ms-wma'): 'song.wma',
+      ('song.aiff', 'audio/aiff'): 'song.aiff',
+      ('song.amr', 'audio/amr'): 'song.amr',
+      ('clip.mov', 'video/mp4'): 'clip.mov',
+      // So do the pictures.
+      ('photo.jfif', 'image/jpeg'): 'photo.jfif',
+      ('photo.jpg', 'image/png'): 'photo.jpg',
+      // A clip with no extension gets its own type's.
+      ('clip', 'video/x-flv'): 'clip.flv',
+      ('clip', 'video/x-ms-wmv'): 'clip.wmv',
+      ('clip', 'video/ogg'): 'clip.ogv',
+      ('clip', 'video/mp2t'): 'clip.ts',
+      ('clip.hta', 'video/x-flv'): 'clip.hta.flv',
+      ('list.m3u', 'audio/mpeg'): 'list.m3u.mp3',
+      // An SVG picture can run script, so it shares no list.
+      ('logo.png', 'image/svg+xml'): 'logo.png.svg',
+      ('logo.svg', 'image/png'): 'logo.svg.png',
       ('clip.mkv', 'video/x-own'): 'clip.mkv',
       ('photo.JPEG', 'image/jpeg'): 'photo.JPEG',
       ('photo.heif', 'image/heic'): 'photo.heif',

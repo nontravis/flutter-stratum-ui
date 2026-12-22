@@ -28,70 +28,97 @@ final RegExp _windowsDeviceName = RegExp(
   caseSensitive: false,
 );
 
-/// The extensions that fit a MIME type, the one a file gets first.
-const Map<String, List<String>> _extensionsByMimeType = {
-  'image/jpeg': ['jpg', 'jpeg'],
-  'image/png': ['png'],
-  'image/gif': ['gif'],
-  'image/webp': ['webp'],
-  'image/heic': ['heic', 'heif'],
-  'image/heif': ['heif', 'heic'],
-  'image/avif': ['avif'],
-  'image/bmp': ['bmp'],
-  'image/tiff': ['tiff', 'tif'],
-  'image/svg+xml': ['svg'],
-  'video/mp4': ['mp4', 'm4v'],
-  'video/quicktime': ['mov', 'qt'],
-  'video/x-m4v': ['m4v', 'mp4'],
-  'video/webm': ['webm'],
-  'video/x-matroska': ['mkv'],
-  'video/x-msvideo': ['avi'],
-  'video/3gpp': ['3gp'],
-  'video/mpeg': ['mpg', 'mpeg'],
-  'audio/mpeg': ['mp3'],
-  'audio/mp4': ['m4a', 'mp4'],
-  'audio/x-m4a': ['m4a'],
-  'audio/aac': ['aac'],
-  'audio/wav': ['wav'],
-  'audio/x-wav': ['wav'],
-  'audio/ogg': ['ogg', 'oga', 'opus'],
-  'audio/opus': ['opus', 'ogg'],
-  'audio/flac': ['flac'],
-  'audio/webm': ['webm', 'weba'],
-  'application/pdf': ['pdf'],
-  'application/json': ['json'],
-  'application/zip': ['zip'],
-  'text/plain': ['txt'],
-  'text/markdown': ['md'],
-  'text/csv': ['csv'],
+/// The extension a file of each MIME type gets.
+const Map<String, String> _extensionByMimeType = {
+  'image/jpeg': 'jpg',
+  'image/png': 'png',
+  'image/gif': 'gif',
+  'image/webp': 'webp',
+  'image/heic': 'heic',
+  'image/heif': 'heif',
+  'image/avif': 'avif',
+  'image/bmp': 'bmp',
+  'image/tiff': 'tiff',
+  'image/svg+xml': 'svg',
+  'video/mp4': 'mp4',
+  'video/quicktime': 'mov',
+  'video/x-m4v': 'm4v',
+  'video/webm': 'webm',
+  'video/x-matroska': 'mkv',
+  'video/x-msvideo': 'avi',
+  'video/3gpp': '3gp',
+  'video/mpeg': 'mpg',
+  'video/x-flv': 'flv',
+  'video/x-ms-wmv': 'wmv',
+  'video/ogg': 'ogv',
+  'video/mp2t': 'ts',
+  'audio/mpeg': 'mp3',
+  'audio/mp4': 'm4a',
+  'audio/x-m4a': 'm4a',
+  'audio/aac': 'aac',
+  'audio/wav': 'wav',
+  'audio/x-wav': 'wav',
+  'audio/ogg': 'ogg',
+  'audio/opus': 'opus',
+  'audio/flac': 'flac',
+  'audio/webm': 'webm',
+  'application/pdf': 'pdf',
+  'application/json': 'json',
+  'application/zip': 'zip',
+  'text/plain': 'txt',
+  'text/markdown': 'md',
+  'text/csv': 'csv',
 };
 
-/// The extension a clip or a sound that the table lacks adds to a foreign one.
-/// The viewer plays any such type but draws only pictures the table holds.
+/// What a video or a sound may be called: none of these runs as a program, and
+/// playlists, which point at addresses, stay out.
+const Set<String> _playerExtensions = {
+  'mp4',
+  'm4v',
+  'mov',
+  'qt',
+  'mkv',
+  'webm',
+  'avi',
+  'flv',
+  'wmv',
+  'ogv',
+  'mpg', //
+  'mpeg', 'ts', 'mts', 'm2ts', '3gp', '3gpp', '3g2', 'mp3', 'm4a', 'm4b', //
+  'aac', 'wav', 'ogg', 'oga', 'opus', 'flac', 'wma', 'aif', 'aiff', 'amr', //
+  'weba', 'mka',
+};
+
+/// What a picture may be called. SVG stays out, since it can run script.
+const Set<String> _pictureExtensions = {
+  'jpg', 'jpeg', 'jfif', 'png', 'gif', 'webp', 'heic', 'heif', 'avif', 'bmp', //
+  'tif', 'tiff',
+};
+
+/// The extension a video or a sound type that the table lacks adds.
 const Map<String, String> _fallbackExtensions = {
   'video': 'mp4',
   'audio': 'mp3',
 };
 
-/// The extensions a file of [mimeType] may keep, the one to add first, or null
-/// when the type holds the name to nothing.
+/// Whether a file of [mimeType], whose own extension is [own], may keep
+/// [extension], given in lower case.
 ///
-/// Only what the viewer shows or plays is held to its type, since the reader
-/// takes it for harmless.
-List<String>? _requiredExtensions(String mimeType) {
+/// Only what the viewer shows or plays is held, since the reader takes it for
+/// harmless. The lists are fixed: the sender writes both the type and the name.
+bool _mayKeep(
+  String extension, {
+  required String mimeType,
+  required String own,
+}) {
   final family = mimeType.split('/').first;
-  final fallback = _fallbackExtensions[family];
-  if (fallback == null) {
-    return family == 'image' || mimeType == 'application/pdf'
-        ? _extensionsByMimeType[mimeType]
-        : null;
+  if (_fallbackExtensions.containsKey(family)) {
+    return _playerExtensions.contains(extension);
   }
-  return _extensionsByMimeType[mimeType] ??
-      [
-        fallback,
-        for (final MapEntry(:key, :value) in _extensionsByMimeType.entries)
-          if (key.startsWith('$family/')) ...value,
-      ];
+  if (mimeType == 'application/pdf' || mimeType == 'image/svg+xml') {
+    return extension == own;
+  }
+  return family != 'image' || _pictureExtensions.contains(extension);
 }
 
 /// Makes a stranger's [fileName] safe to hand to a plugin, as a name and an
@@ -99,8 +126,8 @@ List<String>? _requiredExtensions(String mimeType) {
 ///
 /// Keeps the last path segment without hidden characters, in a form every
 /// platform takes. A name with no extension gets the one [mimeType] names, and
-/// a picture, video, audio, or PDF whose extension belongs to another type gets
-/// its own added after it.
+/// a picture, video, audio, or PDF whose extension belongs to another kind of
+/// file gets its own added after it.
 ({String name, String extension}) safeFileName(
   String fileName, {
   required String mimeType,
@@ -124,12 +151,16 @@ List<String>? _requiredExtensions(String mimeType) {
     name = segment;
     extension = '';
   }
-  final required = _requiredExtensions(mimeType);
-  if (required != null && !required.contains(extension.toLowerCase())) {
+  // A type with no extension of its own holds the name to nothing.
+  final own =
+      _extensionByMimeType[mimeType] ??
+      _fallbackExtensions[mimeType.split('/').first];
+  if (own != null &&
+      !_mayKeep(extension.toLowerCase(), mimeType: mimeType, own: own)) {
     name = segment;
-    extension = required.first;
+    extension = own;
   } else if (extension.isEmpty) {
-    extension = _extensionsByMimeType[mimeType]?.first ?? '';
+    extension = _extensionByMimeType[mimeType] ?? '';
   }
   final suffixBytes = extension.isEmpty ? 0 : utf8.encode('.$extension').length;
   return (
