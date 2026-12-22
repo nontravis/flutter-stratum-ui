@@ -58,8 +58,7 @@ Future<void> _removeLeftoverCopies(DateTime now) async {
 
 Future<void> _removeIfLeftover(Directory folder, DateTime now) async {
   try {
-    final modified = (await folder.stat()).modified;
-    if (now.difference(modified) >= _leftoverAge) {
+    if (now.difference(folder.statSync().modified) >= _leftoverAge) {
       await folder.delete(recursive: true);
     }
   } on FileSystemException catch (error, stack) {
