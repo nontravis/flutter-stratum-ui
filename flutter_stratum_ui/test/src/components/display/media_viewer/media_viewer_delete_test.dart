@@ -12,6 +12,8 @@ import 'package:flutter_stratum_ui/src/components/control/button/button.dart';
 import 'package:flutter_stratum_ui/src/components/control/icon_button/icon_button.dart';
 import 'package:flutter_stratum_ui/src/components/display/media_viewer/media_viewer.dart';
 import 'package:flutter_stratum_ui/src/components/display/media_viewer/media_viewer_delete_action.dart';
+import 'package:flutter_stratum_ui/src/components/display/media_viewer/media_viewer_file_cache.dart';
+import 'package:flutter_stratum_ui/src/components/display/media_viewer/media_viewer_file_page.dart';
 import 'package:flutter_stratum_ui/src/components/display/media_viewer/media_viewer_page.dart';
 import 'package:flutter_stratum_ui/src/components/display/media_viewer/media_viewer_strip.dart';
 import 'package:flutter_stratum_ui/src/components/display/media_viewer/show_media_viewer.dart';
@@ -23,6 +25,7 @@ import 'package:material_ui/material_ui.dart' hide Badge;
 
 import '../../common/fakes/fake_stratum_theme.dart';
 import '../media/fake_picture.dart';
+import 'guarded_picture_fixtures.dart';
 
 const Size _tablet = Size(800, 1000);
 const String _prompt = 'Delete this item?';
@@ -524,6 +527,59 @@ void main() {
 
       expect(kept, hasLength(1));
       expect(pageSpinner(), findsNothing);
+    });
+  });
+
+  group('keep the picture of a removed page until it unmounts', () {
+    testWidgets('a removed animated file is let go only after its page is '
+        'gone', (tester) async {
+      final gate = Completer<bool>();
+      outcome = (_) => gate.future;
+      final item = MediaViewerItem.file(
+        MediaViewerFile.load(
+          (_) async => animatedGif(40, 30, loops: true),
+          name: 'photo.gif',
+          mimeType: 'image/gif',
+        ),
+      );
+      final state = await open(
+        tester,
+        initialIndex: 0,
+        confirm: false,
+        items: [
+          item,
+          MediaViewerItem.file(
+            MediaViewerFile.bytes(Uint8List(1), name: 'note.bin'),
+          ),
+        ],
+      );
+      Future<void> settle() async {
+        await tester.runAsync(
+          () => Future<void>.delayed(const Duration(milliseconds: 200)),
+        );
+        await tester.pump();
+        await tester.pump(const Duration(seconds: 1));
+      }
+
+      await settle();
+      final files = tester
+          .widget<MediaViewerFilePage>(find.byType(MediaViewerFilePage))
+          .files;
+      final held = (files.stateOf(item).value as MediaViewerFileReady).held;
+      expect(held.liveCodecs, 1);
+      await tester.tap(barDelete());
+      await tester.pump();
+
+      gate.complete(true);
+      await tester.idle();
+
+      expect(state.index, 0);
+      expect(held.bytes, isNotNull);
+      expect(held.liveCodecs, 1);
+      await settle();
+      expect(tester.takeException(), isNull);
+      expect(held.bytes, isNull);
+      expect(held.liveCodecs, 0);
     });
   });
 

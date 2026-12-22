@@ -1,7 +1,10 @@
-import 'dart:typed_data' show Uint8List;
+import 'dart:async';
+import 'dart:typed_data' show ByteData, Uint8List;
+import 'dart:ui' as ui;
 
 import 'package:flutter/painting.dart';
 import 'package:flutter_stratum_ui/src/components/display/media_viewer/media_viewer_guarded_image.dart';
+import 'package:flutter_test/flutter_test.dart' show createTestImage;
 
 final List<int> _crcTable = List<int>.generate(256, (n) {
   var c = n;
@@ -75,6 +78,145 @@ Uint8List animatedGif(int width, int height, {bool loops = false}) =>
       0x3B,
     ]);
 
+List<int> _be16(int value) => [(value >> 8) & 0xFF, value & 0xFF];
+
+/// A box of an ISO base media file: its length, [type], then [body].
+List<int> isoBox(String type, List<int> body) => [
+  ..._be32(8 + body.length),
+  ...type.codeUnits,
+  ...body,
+];
+
+/// An [isoBox] whose body opens with [version] and three zero flag bytes.
+List<int> isoFullBox(String type, List<int> body, {int version = 0}) =>
+    isoBox(type, [version, 0, 0, 0, ...body]);
+
+/// The box that declares a picture of [width] by [height] pixels.
+List<int> isoSizeBox(int width, int height) =>
+    isoFullBox('ispe', [..._be32(width), ..._be32(height)]);
+
+/// The boxes that hold [properties] of a file's pictures.
+List<int> isoProperties(List<int> properties) => isoBox('iprp', [
+  ...isoBox('ipco', properties),
+  ...isoFullBox('ipma', _be32(0)),
+]);
+
+/// An ISO base media file of [brand] and [compatible] brands, then [boxes].
+Uint8List isoFile(
+  List<int> boxes, {
+  String brand = 'heic',
+  List<String> compatible = const ['mif1', 'heic'],
+}) => Uint8List.fromList([
+  ...isoBox('ftyp', [
+    ...brand.codeUnits,
+    ..._be32(0),
+    for (final name in compatible) ...name.codeUnits,
+  ]),
+  ...boxes,
+]);
+
+/// An AVIF still of one picture that declares [width] by [height] pixels, laid
+/// out as encoders write it, with no picture data a decoder would accept.
+Uint8List plainAvif(int width, int height) => isoFile(
+  brand: 'avif',
+  compatible: const ['avif', 'mif1', 'miaf', 'MA1B'],
+  [
+    ...isoFullBox('meta', [
+      ..._pictureHandler,
+      ...isoFullBox('pitm', _be16(1)),
+      ...isoFullBox('iloc', [
+        0x44, 0, ..._be16(1), // 4 byte offsets and lengths, one item
+        ..._be16(1), ..._be16(0), ..._be16(1), ..._be32(0), ..._be32(16),
+      ]),
+      ...isoFullBox('iinf', [..._be16(1), ..._itemInfo(1, 'av01')]),
+      ...isoProperties([
+        ...isoSizeBox(width, height),
+        ...isoFullBox('pixi', [3, 8, 8, 8]),
+        ...isoBox('av1C', [0x81, 0, 0x0C, 0]),
+      ]),
+    ]),
+    ...isoBox('mdat', List.filled(16, 0)),
+  ],
+);
+
+/// A HEIC photo laid out as a phone writes it: 512 by 512 tiles, joined by a
+/// grid that declares [width] by [height] pixels.
+///
+/// The grid's own data declares [gridWidth] by [gridHeight], in 32 bits with
+/// [hasWideGrid]; it sits in the header boxes, or with [isGridInFile] in the
+/// media data ahead of them.
+Uint8List tiledHeic(
+  int width,
+  int height, {
+  int? gridWidth,
+  int? gridHeight,
+  String derivedType = 'grid',
+  bool hasWideGrid = false,
+  bool isGridInFile = false,
+}) {
+  const tileSide = 512;
+  const gridItem = 49;
+  const exifItem = 50;
+  const fileTypeLength = 24;
+  final sides = [gridWidth ?? width, gridHeight ?? height];
+  final grid = [
+    0, if (hasWideGrid) 1 else 0, // version, then the field size flag
+    // Rows and columns less one, or the fill color of an overlay.
+    if (derivedType == 'grid') ...[5, 7] else ...List.filled(8, 0),
+    for (final side in sides) ...(hasWideGrid ? _be32(side) : _be16(side)),
+  ];
+  List<int> location(int item, int method, int offset, int length) => [
+    ..._be16(item), ..._be16(method), ..._be16(0), //
+    ..._be16(1), ..._be32(offset), ..._be32(length),
+  ];
+  return isoFile([
+    if (isGridInFile) ...isoBox('mdat', grid),
+    ...isoFullBox('meta', [
+      ..._pictureHandler,
+      ...isoFullBox('pitm', _be16(gridItem)),
+      ...isoFullBox('iinf', [
+        ..._be16(4),
+        ..._itemInfo(1, 'hvc1'),
+        ..._itemInfo(2, 'hvc1'),
+        ..._itemInfo(gridItem, derivedType),
+        ..._itemInfo(exifItem, 'Exif'),
+      ]),
+      ...isoFullBox('iref', [
+        ...isoBox('dimg', [
+          ..._be16(gridItem), ..._be16(2), ..._be16(1), ..._be16(2), //
+        ]),
+      ]),
+      ...isoProperties([
+        ...isoBox('colr', 'prof'.codeUnits),
+        ...isoBox('hvcC', List.filled(23, 1)),
+        ...isoSizeBox(tileSide, tileSide),
+        ...isoBox('irot', [3]),
+        ...isoFullBox('pixi', [3, 8, 8, 8]),
+        ...isoSizeBox(width, height),
+      ]),
+      ...isoBox('idat', isGridInFile ? const [] : grid),
+      ...isoFullBox('iloc', version: 1, [
+        0x44, 0, ..._be16(3), // 4 byte offsets and lengths, three items
+        ...location(1, 0, 0, 16),
+        ...location(2, 0, 0, 16),
+        if (isGridInFile)
+          ...location(gridItem, 0, fileTypeLength + 8, grid.length)
+        else
+          ...location(gridItem, 1, 0, grid.length),
+      ]),
+    ]),
+    ...isoBox('mdat', List.filled(32, 0xA5)),
+  ]);
+}
+
+final List<int> _pictureHandler = isoFullBox('hdlr', [
+  ..._be32(0), ...'pict'.codeUnits, ...List.filled(13, 0), //
+]);
+
+List<int> _itemInfo(int item, String type) => isoFullBox('infe', version: 2, [
+  ..._be16(item), ..._be16(0), ...type.codeUnits, 0, //
+]);
+
 /// [provider] without the guards and resizes the viewer wraps it in.
 ImageProvider sourceOf(ImageProvider provider) => switch (provider) {
   ResizeImage(:final imageProvider) => sourceOf(imageProvider),
@@ -100,4 +242,65 @@ class DecodeGrantedMemoryImage extends MemoryImage {
     onGranted();
     return codec;
   });
+}
+
+/// Thrown by a stub decode, so a test can tell a decode that ran from the
+/// guard's own refusal.
+class Decoded implements Exception {
+  /// Creates the marker.
+  const new();
+}
+
+/// A decode that ends in [Decoded] after it frees the buffer it was given, as
+/// a real decode does, and a count of its calls.
+(ImageDecoderCallback, int Function()) countingDecode() {
+  var calls = 0;
+  Future<ui.Codec> decode(
+    ui.ImmutableBuffer buffer, {
+    ui.TargetImageSizeCallback? getTargetSize,
+  }) {
+    calls++;
+    buffer.dispose();
+    throw const Decoded();
+  }
+
+  return (decode, () => calls);
+}
+
+/// What a load ended in: its error, or null when a picture arrived.
+Future<Object?> loadOutcome(
+  ImageProvider provider,
+  ImageDecoderCallback decode, {
+  void Function()? onStarted,
+}) async {
+  final key = await provider.obtainKey(ImageConfiguration.empty);
+  final done = Completer<Object?>();
+  // ignore: invalid_use_of_protected_member, the stub decode needs loadImage.
+  final stream = provider.loadImage(key, decode);
+  onStarted?.call();
+  late final ImageStreamListener listener;
+  listener = ImageStreamListener(
+    (info, _) {
+      info.image.dispose();
+      if (!done.isCompleted) done.complete(null);
+    },
+    onError: (error, _) {
+      if (!done.isCompleted) done.complete(error);
+    },
+  );
+  stream.addListener(listener);
+  final outcome = await done.future;
+  stream.removeListener(listener);
+  return outcome;
+}
+
+/// A real PNG of [width] by [height] pixels.
+Future<Uint8List> realPng(int width, int height) async {
+  final image = await createTestImage(
+    width: width,
+    height: height,
+    cache: false,
+  );
+  final data = await image.toByteData(format: ui.ImageByteFormat.png);
+  return Uint8List.sublistView(data ?? ByteData(0));
 }

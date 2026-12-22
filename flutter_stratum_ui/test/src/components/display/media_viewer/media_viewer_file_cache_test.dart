@@ -222,5 +222,56 @@ void main() {
       expect(await pending, hasLength(1));
       expect(state.value, isNot(isA<MediaViewerFileReady>()));
     });
+
+    test('a claimed file over the cap stays until its last claim is given '
+        'back', () async {
+      final a = loaded(40);
+      final first = cache.claim(a);
+      final second = cache.claim(a);
+      await view(a);
+      final held = heldOf(a);
+
+      await view(loaded(40));
+
+      expect(isReady(a), isTrue);
+      expect(held.bytes, isNotNull);
+      first
+        ..giveBack()
+        ..giveBack();
+      expect(isReady(a), isTrue);
+      second.giveBack();
+      expect(isReady(a), isTrue);
+      await null;
+      expect(isIdle(a), isTrue);
+      expect(held.bytes, isNull);
+    });
+
+    test('a claimed file of a removed item is let go once the claim is given '
+        'back', () async {
+      final a = loaded(1);
+      final claim = cache.claim(a);
+      await view(a);
+      final held = heldOf(a);
+
+      cache.release(a);
+
+      expect(held.bytes, isNotNull);
+      claim.giveBack();
+      expect(held.bytes, isNull);
+    });
+
+    test('a closed cache lets a claimed file go, and a late give back does '
+        'nothing', () async {
+      final a = loaded(1);
+      final claim = cache.claim(a);
+      await view(a);
+      final held = heldOf(a);
+
+      cache.dispose();
+      claim.giveBack();
+
+      expect(held.bytes, isNull);
+      cache = MediaViewerFileCache();
+    });
   });
 }
