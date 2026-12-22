@@ -38,6 +38,7 @@ import 'package:go_router/go_router.dart';
 
 import '../components/common/deep_link/route_link_test_support.dart';
 import '../components/common/fakes/fake_stratum_theme.dart';
+import '../components/common/fakes/late_font_face.dart';
 import '../components/common/widget_settings/support/counting_setting_store.dart';
 import '../themes/theme_runtime_fakes.dart';
 
@@ -649,6 +650,35 @@ void main() {
     await controller.switchTo('brand');
     await tester.pump();
     expect(seen!.theme.colorScheme.primary, _brandRed);
+  });
+
+  testWidgets('the config theme names the plain face once a Google face '
+      'registers', (tester) async {
+    fakeGoogleFaces();
+    // A phone adds no window scale, so a 14 px text keeps its 14 px.
+    tester.view
+      ..physicalSize = const Size(400, 800)
+      ..devicePixelRatio = 1;
+    addTearDown(tester.view.reset);
+    final controller = await _controller();
+    StratumAppConfig? seen;
+    await tester.pumpWidget(
+      StratumApplication(
+        controller: controller,
+        appBuilder: (context, config) {
+          seen = config;
+          return MaterialApp(builder: config.builder, home: const Text('home'));
+        },
+      ),
+    );
+    await tester.pumpAndSettle();
+    final before = seen!.theme.textTheme.bodyMedium!.fontFamily;
+
+    registerBothFaces('Inter');
+    await tester.pump();
+
+    expect(before, 'Inter patched');
+    expect(seen!.theme.textTheme.bodyMedium!.fontFamily, 'Inter plain');
   });
 
   testWidgets('a resize inside one window size class runs '

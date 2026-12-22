@@ -1951,6 +1951,7 @@ class _PopupBodyState<T extends Object> extends State<_PopupBody<T>> {
   static const _fitRowsWithoutExtent = 12;
 
   List<String>? _fitLabels;
+  Object? _fitThemeKey;
   TextScaler? _fitScaler;
   WidgetSize? _fitStep;
   double _fitWidth = 0;
@@ -1960,7 +1961,8 @@ class _PopupBodyState<T extends Object> extends State<_PopupBody<T>> {
   /// measured. Only the rows the list can show at once are measured, so a long
   /// answer costs the same as a short one, and a row that scrolls in later
   /// ellipsizes inside the width. A row is measured by its text, and only when
-  /// the labels, the step, or the text scale differ from the last measure.
+  /// the labels, the step, the text scale, or what the theme gives the text
+  /// differ from the last measure.
   double _fitWidthOf(
     BuildContext context,
     StratumTheme theme,
@@ -1976,12 +1978,18 @@ class _PopupBodyState<T extends Object> extends State<_PopupBody<T>> {
     for (final row in widget.rows.take(inView)) {
       labels.add(row.option == null ? noResults : widget.displayOf(row));
     }
+    final themeKey = MenuItemRow(
+      item: const StratumMenuItem.action(label: ''),
+      size: rowStep,
+    ).measureThemeKey(context);
     if (_fitStep == rowStep &&
         _fitScaler == scaler &&
+        _fitThemeKey == themeKey &&
         listEquals(_fitLabels, labels)) {
       return _fitWidth;
     }
     _fitLabels = labels;
+    _fitThemeKey = themeKey;
     _fitStep = rowStep;
     _fitScaler = scaler;
     var widest = 0.0;

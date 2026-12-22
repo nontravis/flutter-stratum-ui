@@ -3,6 +3,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart' hide Badge;
 
 import '../../common/fakes/fake_stratum_theme.dart';
+import '../../common/fakes/late_font_face.dart';
 
 /// Every glyph of the test font is as wide as its size, so a word of four
 /// letters at this size is 40 dp wide.
@@ -99,6 +100,29 @@ void main() {
       expect(_shown(tester), 'Done and more');
       await tester.pumpAndSettle();
       expect(_shown(tester), 'Done and more words');
+    });
+
+    testWidgets('text measures again once its Google face registers', (
+      tester,
+    ) async {
+      fakeGoogleFaces();
+      Widget probe() => _host(
+        ChatStreamReveal(
+          text: 'i' * 8,
+          streaming: true,
+          style: const TextStyle(fontSize: 10, fontFamily: 'Late Reveal'),
+          builder: (context, shown) => Text(shown, key: const Key('shown')),
+        ),
+      );
+      await tester.pumpWidget(probe());
+
+      await registerRealFace(tester, 'Late Reveal');
+      await tester.pumpWidget(probe());
+      await tester.pump(_frame);
+      // The narrow glyphs of the real face pass whole at the floor speed.
+      await tester.pump(const Duration(milliseconds: 700));
+
+      expect(_shown(tester), 'i' * 8);
     });
 
     testWidgets('the end of the stream lets the reveal finish what it has', (

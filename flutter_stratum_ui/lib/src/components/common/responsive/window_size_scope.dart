@@ -5,6 +5,7 @@ import 'package:flutter_stratum_ui/src/themes/constant/window_size.dart';
 import 'package:flutter_stratum_ui/src/themes/given_theme_mode.dart';
 import 'package:flutter_stratum_ui/src/themes/theme_application.dart';
 import 'package:flutter_stratum_ui/src/themes/theme_data.dart';
+import 'package:flutter_stratum_ui/src/themes/typography/patched_font_metrics.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:meta/meta.dart';
 
@@ -514,7 +515,7 @@ TextScaler _textScalerOf(BuildContext context) =>
 final _ModeThemedCache _modeThemed = _ModeThemedCache();
 
 class _ModeThemedCache {
-  final Expando<Map<(WindowSize?, Locale, TextScaler), ThemeData>> _entries =
+  final Expando<_ThemesByInputs<(WindowSize?, Locale, TextScaler)>> _entries =
       Expando('modeThemed');
 
   ThemeData derive({
@@ -522,8 +523,7 @@ class _ModeThemedCache {
     required WindowSize? windowSize,
     required Locale locale,
     required TextScaler textScaler,
-  }) => _cached(
-    _entries[theme] ??= {},
+  }) => (_entries[theme] ??= _ThemesByInputs()).themeFor(
     (windowSize, locale, textScaler),
     () => theme.toThemeData(
       locale: locale,
@@ -551,8 +551,7 @@ class _TextThemedCache {
     if (entry == null || !identical(entry.theme, theme)) {
       entry = _entries[base] = _TextThemedEntry(theme);
     }
-    return _cached(
-      entry.byInputs,
+    return entry.byInputs.themeFor(
       (windowSize, locale, textScaler),
       // The `ThemeData` factory merges the text theme over the typography
       // defaults; merging over the base, which holds them, gives the text
@@ -574,23 +573,34 @@ class _TextThemedCache {
 /// a few locales and text scales fit, a continuous text scale does not.
 const int _maxThemesPerEntry = 16;
 
-/// [entries]' theme for [key], else [build]'s, kept so the same inputs give
-/// the same instance; a full map starts over, so a continuous input, such as
-/// a text-scale slider, cannot grow it without end.
-ThemeData _cached<K>(
-  Map<K, ThemeData> entries,
-  K key,
-  ThemeData Function() build,
-) {
-  final hit = entries[key];
-  if (hit != null) return hit;
-  if (entries.length >= _maxThemesPerEntry) entries.clear();
-  return entries[key] = build();
+/// The Material themes of one cache entry by their inputs.
+///
+/// Starts over when a Google font face registers
+/// ([PatchedFontMetrics.generation]), since each theme names the faces its
+/// text was resolved in.
+class _ThemesByInputs<K> {
+  final Map<K, ThemeData> _themes = {};
+  int _generation = PatchedFontMetrics.generation;
+
+  /// The theme for [key], else [build]'s, kept so the same inputs give the
+  /// same instance; a full map starts over, so a continuous input, such as a
+  /// text-scale slider, cannot grow it without end.
+  ThemeData themeFor(K key, ThemeData Function() build) {
+    if (_generation != PatchedFontMetrics.generation) {
+      _themes.clear();
+      _generation = PatchedFontMetrics.generation;
+    }
+    final hit = _themes[key];
+    if (hit != null) return hit;
+    if (_themes.length >= _maxThemesPerEntry) _themes.clear();
+    return _themes[key] = build();
+  }
 }
 
 class _TextThemedEntry {
   new(this.theme);
 
   final StratumThemeData theme;
-  final Map<(WindowSize, Locale, TextScaler), ThemeData> byInputs = {};
+  final _ThemesByInputs<(WindowSize, Locale, TextScaler)> byInputs =
+      _ThemesByInputs();
 }

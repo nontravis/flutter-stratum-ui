@@ -12,6 +12,7 @@ import 'package:flutter_stratum_ui/src/themes/theme.dart';
 import 'package:flutter_stratum_ui/src/themes/theme_controller.dart';
 import 'package:flutter_stratum_ui/src/themes/theme_data.dart';
 import 'package:flutter_stratum_ui/src/themes/theme_set.dart';
+import 'package:flutter_stratum_ui/src/themes/typography/patched_font_metrics.dart';
 import 'package:material_ui/material_ui.dart' hide Badge;
 import 'package:meta/meta.dart';
 
@@ -112,7 +113,9 @@ class StratumThemeApplication
   /// `themes.pick`. Null when no application is above [context].
   ///
   /// A given mode makes [context] rebuild when it changes; an application
-  /// between the component and [context] ends it with its own mode.
+  /// between the component and [context] ends it with its own mode. [context]
+  /// also rebuilds when a Google font's patched metrics or plain face
+  /// arrive, since text it resolved earlier may now draw in the other face.
   static StratumThemeData? maybeOf(
     BuildContext context, {
     ThemeMode? themeMode,
@@ -120,6 +123,7 @@ class StratumThemeApplication
     final application = context
         .dependOnInheritedWidgetOfExactType<StratumThemeApplication>();
     if (application == null) return null;
+    context.dependOnInheritedWidgetOfExactType<_FontChoiceScope>();
     final dark = switch (themeMode ??
         GivenThemeMode.maybeOf(context) ??
         application.themeMode) {
@@ -223,7 +227,8 @@ extension AppStratumThemeApplicationExtensions on ThemeMode {
 /// [KeyboardVisibilityScope] when none is above it, so a screen reads the
 /// keyboard flag with no setup, then the Material theme. A [GivenThemeMode]
 /// of null sits outermost, so a component's given mode above the application
-/// never reaches the body, whose reads take the application's own mode.
+/// never reaches the body, whose reads take the application's own mode, and
+/// a [_FontChoiceScope] just inside it.
 class _StratumThemeBody extends StatelessWidget {
   const new({required this.child});
 
@@ -251,8 +256,15 @@ class _StratumThemeBody extends StatelessWidget {
     final radiused = ScreenRadiusScope.hasScope(context)
         ? sized
         : ScreenRadiusScope(child: sized);
-    return GivenThemeMode(mode: null, child: radiused);
+    return GivenThemeMode(mode: null, child: _FontChoiceScope(child: radiused));
   }
+}
+
+/// Rebuilds every reader of [StratumThemeApplication.maybeOf] below it when
+/// `PatchedFontMetrics` learns a Google font's patched metrics or plain
+/// face, so text resolved before either arrived picks its face again.
+class _FontChoiceScope extends InheritedNotifier<Listenable> {
+  new({required super.child}) : super(notifier: PatchedFontMetrics.changes);
 }
 
 /// Carries the application to a route or overlay that `InheritedTheme.capture`

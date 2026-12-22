@@ -7,13 +7,32 @@ sealed class FontMetricsPatch {
 
 /// A font file whose line box now centers the cap and x bands.
 final class Patched extends FontMetricsPatch {
-  const new(this.bytes, this.shift);
+  const new(this.bytes, this.shift, this.metrics);
 
   /// The patched font file, a copy of the source.
   final Uint8List bytes;
 
   /// Font units the glyphs moved up inside the line box, in the `hhea` set.
   final int shift;
+
+  /// The patched file's `hhea` metrics, the set the engine lays lines out by.
+  final FontVerticalMetrics metrics;
+}
+
+/// The vertical metrics of a font file, in font units.
+final class FontVerticalMetrics {
+  const new({
+    required this.ascender,
+    required this.descender,
+    required this.unitsPerEm,
+  });
+
+  final int ascender;
+
+  /// Negative below the baseline.
+  final int descender;
+
+  final int unitsPerEm;
 }
 
 /// A font file left as it was.
@@ -102,7 +121,15 @@ FontMetricsPatch patchFontMetrics(Uint8List source) {
     head.offset + _checksumAdjustment,
     (input.getUint32(head.offset + _checksumAdjustment) - delta) & _uint32Mask,
   );
-  return Patched(bytes, hheaShift);
+  return Patched(
+    bytes,
+    hheaShift,
+    FontVerticalMetrics(
+      ascender: signed[0],
+      descender: signed[1],
+      unitsPerEm: input.getUint16(head.offset + _unitsPerEm),
+    ),
+  );
 }
 
 // MARK: Offsets (OpenType spec: otff, head, hhea, OS/2)
@@ -125,7 +152,8 @@ const _usWinDescent = 76;
 const _sxHeight = 86;
 const _sCapHeight = 88;
 const _os2V2Length = 96;
-const _headMinLength = 12;
+const _unitsPerEm = 18;
+const _headMinLength = 20;
 const _hheaMinLength = 8;
 const _int16Min = -0x8000;
 const _int16Max = 0x7FFF;
