@@ -13,8 +13,8 @@ final RegExp _pathSeparator = RegExp(r'[/\\]');
 /// Control characters, characters nobody sees, and the marks that reorder
 /// text, which can show `gpj.exe` as `exe.jpg`.
 final RegExp _hiddenCharacters = RegExp(
-  r'[\x00-\x1F\x7F-\x9F\u00AD\u061C\u200B\u200E\u200F\u202A-\u202E\u2060'
-  r'\u2066-\u2069\uFEFF]',
+  r'[\x00-\x1F\x7F-\x9F\u00AD\u061C\u115F\u1160\u180E\u200B\u200E\u200F'
+  r'\u202A-\u202E\u2060-\u2064\u2066-\u2069\u2800\u3164\uFEFF\uFFA0]',
 );
 
 /// A long run of spaces pushes the extension out of a name field's view.
