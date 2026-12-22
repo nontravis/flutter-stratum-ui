@@ -9,7 +9,7 @@ import 'package:flutter_stratum_ui/src/themes/value_model.dart';
 import 'package:freezed_annotation/freezed_annotation.dart';
 import 'package:material_ui/material_ui.dart' hide Badge;
 
-part 'generated/text_style_builder.freezed.dart';
+part 'generated/stratum_text_style.freezed.dart';
 
 /// An immutable text recipe: a type, a size, a weight, a color, and
 /// optional overrides of the screen environment.

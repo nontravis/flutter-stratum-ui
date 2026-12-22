@@ -1,7 +1,7 @@
 import 'dart:math' as math;
 
 import 'package:flutter_stratum_ui/src/components/common/model/qr_code_and_barcode/stratum_barcode_type.dart';
-import 'package:flutter_stratum_ui/src/components/common/style/text_style_builder.dart';
+import 'package:flutter_stratum_ui/src/components/common/model/text_style/stratum_text_style.dart';
 import 'package:flutter_stratum_ui/src/components/control/button/button.dart';
 import 'package:flutter_stratum_ui/src/components/display/qr_code_and_barcode/barcode.dart';
 import 'package:flutter_stratum_ui/src/components/display/qr_code_and_barcode/barcode_painter.dart';

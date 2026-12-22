@@ -1,5 +1,5 @@
 import 'package:flutter/foundation.dart' hide IterableFilter;
-import 'package:flutter_stratum_ui/src/components/common/style/text_style_builder.dart';
+import 'package:flutter_stratum_ui/src/components/common/model/text_style/stratum_text_style.dart';
 import 'package:flutter_stratum_ui/src/themes/config/window_size_yaml_name.dart';
 import 'package:flutter_stratum_ui/src/themes/constant/font_color.dart';
 import 'package:flutter_stratum_ui/src/themes/constant/font_size.dart';

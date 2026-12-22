@@ -85,7 +85,7 @@ void main() {
         'lib/src/components/common/responsive/keyboard_visibility_scope.dart',
         'lib/src/components/common/model/widget_style.dart',
         'lib/src/components/common/model/image_blur_filter.dart',
-        'lib/src/components/common/style/text_style_builder.dart',
+        'lib/src/components/common/model/text_style/stratum_text_style.dart',
         'lib/src/components/common/responsive/device_window.dart',
         'lib/src/components/common/layout/scrim.dart',
       });
