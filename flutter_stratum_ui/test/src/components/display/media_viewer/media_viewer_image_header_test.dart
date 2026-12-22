@@ -417,6 +417,27 @@ List<int> _frame(int width, int height, {int left = 0, int top = 0}) => [
   0,
 ];
 
+/// A graphic control extension whose data block is [blockLength] bytes.
+List<int> _graphicControl(int blockLength) => [
+  0x21,
+  0xF9,
+  blockLength,
+  ...List.filled(blockLength, 0),
+  0,
+];
+
+/// A loop count application extension whose data block is [blockLength]
+/// bytes.
+List<int> _loopCount(int blockLength, {String identifier = 'NETSCAPE2.0'}) => [
+  0x21,
+  0xFF,
+  11,
+  ...identifier.codeUnits,
+  blockLength,
+  ...List.filled(blockLength, 1),
+  0,
+];
+
 Uint8List _webp(String format, List<int> payload) {
   final body = [
     ...'WEBP'.codeUnits,
@@ -618,6 +639,55 @@ void main() {
       expect(sizeOf(gif), (width: 102, height: 2));
     });
 
+    test('is read past a graphic control block and a loop count', () {
+      final body = [..._graphicControl(4), ..._loopCount(3), ..._frame(9, 7)];
+      expect(sizeOf(_gif(2, 2, body)), (width: 9, height: 7));
+    });
+
+    test('whose graphic control block is not 4 bytes is unreadable', () {
+      for (final blockLength in [0, 1, 3, 5]) {
+        final body = [..._graphicControl(blockLength), ..._frame(2, 2)];
+        expect(
+          readMediaViewerImageHeader(_gif(2, 2, body)),
+          isA<MediaViewerImageUnreadable>(),
+          reason: 'a $blockLength byte graphic control block',
+        );
+      }
+    });
+
+    test('whose loop count block is 1 or 2 bytes is unreadable', () {
+      for (final identifier in ['NETSCAPE2.0', 'ANIMEXTS1.0']) {
+        for (final blockLength in [1, 2]) {
+          final body = [
+            ..._loopCount(blockLength, identifier: identifier),
+            ..._frame(2, 2),
+          ];
+          expect(
+            readMediaViewerImageHeader(_gif(2, 2, body)),
+            isA<MediaViewerImageUnreadable>(),
+            reason: 'a $blockLength byte $identifier block',
+          );
+        }
+      }
+    });
+
+    test('whose short graphic control block hides its real first frame is '
+        'unreadable', () {
+      final body = [
+        0x21, 0xF9, 3, 0, 0, 0, 0, // a 3 byte graphic control block
+        ..._frame(1, 1),
+        0, 0x02, 0, 0x3B,
+        ...List.filled(32, 0),
+        ..._frame(16000, 16000), 0x02, 0x02, 0x44, 0x01, 0, 0x3B,
+      ];
+      final gif = _gif(1, 1, body);
+      expect(gif, hasLength(82));
+      expect(
+        readMediaViewerImageHeader(gif),
+        isA<MediaViewerImageUnreadable>(),
+      );
+    });
+
     test('cut short before its first frame is unreadable', () {
       for (final body in [
         <int>[],
@@ -770,6 +840,11 @@ void main() {
         ..._le16(2),
         0x80, 0, 0, 1, 2, 3, 4, 5, 6, //
         ..._frame(2, 2, left: 100),
+      ]),
+      'an animated GIF': _gif(2, 2, [
+        ..._graphicControl(4),
+        ..._loopCount(3),
+        ..._frame(9, 7),
       ]),
       'a GIF whose first frame has no width, far to the right': _gif(
         4,

@@ -91,13 +91,10 @@ MediaViewerImageHeader _readGif(ByteData view) {
   // Each step moves forward, so the walk ends.
   while (offset < length) {
     switch (view.getUint8(offset)) {
-      case 0x21: // extension: a label, then data sub-blocks up to a 0 length
-        offset += 2;
-        while (offset < length) {
-          final blockLength = view.getUint8(offset);
-          offset += 1 + blockLength;
-          if (blockLength == 0) break;
-        }
+      case 0x21:
+        final next = _skipGifExtension(view, offset);
+        if (next == null) return const MediaViewerImageUnreadable();
+        offset = next;
       case 0x2C: // image descriptor: left, top, width, height
         if (offset + 10 > length) return const MediaViewerImageUnreadable();
         final left = view.getUint16(offset + 1, Endian.little);
@@ -113,6 +110,49 @@ MediaViewerImageHeader _readGif(ByteData view) {
     }
   }
   return const MediaViewerImageUnreadable();
+}
+
+const _gifGraphicControlLabel = 0xF9;
+const _gifApplicationLabel = 0xFF;
+const _gifGraphicControlLength = 4;
+const _gifLoopIdentifiers = ['NETSCAPE2.0', 'ANIMEXTS1.0'];
+
+/// The offset past the extension at [start]: a label, then data sub-blocks up
+/// to a 0 length. Null when it is cut short, or when decoders read its
+/// sub-blocks apart: Gecko reads a graphic control block of any length as at
+/// least 4 bytes and a loop count block as at least 3, where others read each
+/// length as written, so the first frame each finds can differ.
+int? _skipGifExtension(ByteData view, int start) {
+  final length = view.lengthInBytes;
+  final firstBlock = start + 2;
+  if (firstBlock >= length) return null;
+  final label = view.getUint8(start + 1);
+  final firstLength = view.getUint8(firstBlock);
+  final isGraphicControl = label == _gifGraphicControlLabel;
+  if (isGraphicControl && firstLength != _gifGraphicControlLength) return null;
+  final isLoopCount =
+      label == _gifApplicationLabel &&
+      _gifLoopIdentifiers.any((id) => _hasAsciiAt(view, firstBlock + 1, id));
+  var offset = firstBlock;
+  var isFirst = true;
+  while (offset < length) {
+    final blockLength = view.getUint8(offset);
+    final isShortBlock = blockLength == 1 || blockLength == 2;
+    final isShortLoopBlock = isLoopCount && !isFirst && isShortBlock;
+    if (isShortLoopBlock) return null;
+    offset += 1 + blockLength;
+    if (blockLength == 0) return offset;
+    isFirst = false;
+  }
+  return null;
+}
+
+bool _hasAsciiAt(ByteData view, int offset, String text) {
+  if (view.lengthInBytes < offset + text.length) return false;
+  for (var i = 0; i < text.length; i++) {
+    if (view.getUint8(offset + i) != text.codeUnitAt(i)) return false;
+  }
+  return true;
 }
 
 MediaViewerImageHeader _readBmp(ByteData view) {
