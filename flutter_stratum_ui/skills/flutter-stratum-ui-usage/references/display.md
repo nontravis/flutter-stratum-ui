@@ -1373,8 +1373,8 @@ when it closes.
   path `flutter_stratum_ui_media_actions`): saves the item's file to the gallery or Downloads on Android, to Photos or
   the document picker on iOS, through a Save As dialog on desktop, and as a browser download on the web. It shows on an
   item with a file, and `label` replaces "Download". Its README lists the iOS, Android, and macOS setup.
-- **`MediaViewerActions.copy()`** — from the same package: copies a picture file as a picture (PNG on the web) and a
-  UTF-8 text file as text. It shows only on those two kinds, and never on Linux; `label` replaces "Copy". Android needs
+- **`MediaViewerActions.copy()`** — from the same package: copies a picture file as a picture (PNG on the web and
+  Windows) and a UTF-8 text file as text. A picture `canDecodeMediaPicture` refuses fails. It shows only on those two kinds, and never on Linux; `label` replaces "Copy". Android needs
   the file provider its README lists.
 - **`MediaViewerDeleteAction`** — the ready Delete action:
   `MediaViewerAction.ready(MediaViewerDeleteAction(onDelete: (item) async => await remove(item)))`. `onDelete` deletes

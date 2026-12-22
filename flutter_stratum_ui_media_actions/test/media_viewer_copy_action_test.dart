@@ -129,6 +129,48 @@ void main() {
     },
   );
 
+  test('a picture that is no picture, or over the decode budget, reaches no '
+      'clipboard', () async {
+    final reported = <Object>[];
+    final onError = FlutterError.onError;
+    FlutterError.onError = (details) => reported.add(details.exception);
+    addTearDown(() => FlutterError.onError = onError);
+    // A PNG header declaring 20000 x 20000 pixels, and bytes of no picture.
+    final huge = base64Decode('iVBORw0KGgoAAAANSUhEUgAATiAAAE4g');
+    final noPicture = utf8.encode('not a picture');
+
+    for (final platform in [
+      TargetPlatform.android,
+      TargetPlatform.iOS,
+      TargetPlatform.macOS,
+      TargetPlatform.windows,
+    ]) {
+      for (final bytes in [huge, noPicture]) {
+        expect(
+          await run(copy(platform: platform), _item('a.png', bytes), bytes),
+          isA<MediaViewerActionFailed>(),
+          reason: platform.name,
+        );
+      }
+    }
+
+    expect(pictures, isEmpty);
+    expect(reported, hasLength(8));
+  });
+
+  testWidgets('Windows copies the image as PNG', (tester) async {
+    final outcome = await tester.runAsync(
+      () => run(
+        copy(platform: TargetPlatform.windows),
+        _item('a.webp', _gif),
+        _gif,
+      ),
+    );
+
+    expect(outcome, const MediaViewerActionOutcome.done());
+    expect(pictures.single.take(4), _pngSignature);
+  });
+
   test('copy() lists the ready action, with the given label', () {
     expect(
       MediaViewerActions.copy(label: 'Take'),

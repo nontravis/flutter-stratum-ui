@@ -68,7 +68,10 @@ As dialog picks. Add it to `DebugProfile.entitlements` and `Release.entitlements
 `MediaViewerActions.copy()` puts a picture file on the clipboard as a picture, and a UTF-8 text file as text. It hides
 for every other kind of file, and on Linux. It ends in a "Copied" Toast, or in an error Toast with Retry.
 
-On the web the picture is copied as PNG. The browser can still refuse the write, for example without permission, and
+A picture that the viewer's decode budget refuses (over 256 MiB decoded, or a format whose header it cannot read)
+ends in the error Toast, and the clipboard is left as it was.
+
+On the web and on Windows the picture is copied as PNG. On the web the browser can still refuse the write, for example without permission, and
 the plugin does not report that, so "Copied" can show although nothing was copied.
 
 ### Android

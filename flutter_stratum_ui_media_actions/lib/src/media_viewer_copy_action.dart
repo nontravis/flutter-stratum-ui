@@ -68,8 +68,18 @@ class MediaViewerCopyAction extends MediaViewerReadyAction {
       await Clipboard.setData(ClipboardData(text: utf8.decode(bytes)));
       return;
     }
-    // A browser's clipboard takes no picture format but PNG.
-    final picture = platform.isWeb ? await _encodePng(bytes) : bytes;
+    // The bytes come from a stranger, and both the re-encode and the plugin
+    // decode them at full size.
+    if (!canDecodeMediaPicture(bytes)) {
+      throw StateError(
+        'The file is no picture, or it is too large to decode safely.',
+      );
+    }
+    // A browser's clipboard takes no picture format but PNG, and Windows
+    // reads neither WebP nor HEIC, after it has emptied the clipboard.
+    final needsPng =
+        platform.isWeb || platform.targetPlatform == TargetPlatform.windows;
+    final picture = needsPng ? await _encodePng(bytes) : bytes;
     await (_writeImage ?? Pasteboard.writeImage)(picture);
   }
 }
