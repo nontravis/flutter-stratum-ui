@@ -1,3 +1,4 @@
+import 'dart:math' as math;
 import 'dart:typed_data';
 
 /// What the header of an encoded picture says.
@@ -78,13 +79,40 @@ MediaViewerImageHeader _readPng(ByteData view) {
   return _sizeOf(view.getUint32(16), view.getUint32(20));
 }
 
+/// The canvas the first frame of a GIF needs: the logical screen, grown to
+/// hold the frame at its offset, as the decoders size it.
 MediaViewerImageHeader _readGif(ByteData view) {
-  const needed = 10;
-  if (view.lengthInBytes < needed) return const MediaViewerImageUnreadable();
-  return _sizeOf(
-    view.getUint16(6, Endian.little),
-    view.getUint16(8, Endian.little),
-  );
+  const screenEnd = 13;
+  final length = view.lengthInBytes;
+  if (length < screenEnd) return const MediaViewerImageUnreadable();
+  final packed = view.getUint8(10);
+  final hasColorTable = packed & 0x80 != 0;
+  var offset = screenEnd + (hasColorTable ? 3 * (1 << ((packed & 7) + 1)) : 0);
+  // Each step moves forward, so the walk ends.
+  while (offset < length) {
+    switch (view.getUint8(offset)) {
+      case 0x21: // extension: a label, then data sub-blocks up to a 0 length
+        offset += 2;
+        while (offset < length) {
+          final blockLength = view.getUint8(offset);
+          offset += 1 + blockLength;
+          if (blockLength == 0) break;
+        }
+      case 0x2C: // image descriptor: left, top, width, height
+        if (offset + 10 > length) return const MediaViewerImageUnreadable();
+        final left = view.getUint16(offset + 1, Endian.little);
+        final top = view.getUint16(offset + 3, Endian.little);
+        final width = view.getUint16(offset + 5, Endian.little);
+        final height = view.getUint16(offset + 7, Endian.little);
+        return _sizeOf(
+          math.max(view.getUint16(6, Endian.little), left + width),
+          math.max(view.getUint16(8, Endian.little), top + height),
+        );
+      default: // a trailer, or bytes that are no block
+        return const MediaViewerImageUnreadable();
+    }
+  }
+  return const MediaViewerImageUnreadable();
 }
 
 MediaViewerImageHeader _readBmp(ByteData view) {
@@ -138,29 +166,31 @@ int _uint24(ByteData view, int offset) =>
     (view.getUint8(offset + 1) << 8) |
     (view.getUint8(offset + 2) << 16);
 
+/// Finds the first frame header the way a decoder does: skips bytes that
+/// are no marker, runs of `FF`, and stuffed `FF 00` pairs, then reads a
+/// marker and jumps over its segment.
 MediaViewerImageHeader _readJpeg(ByteData view) {
   final length = view.lengthInBytes;
-  // Each step moves past a whole segment, so the walk always ends.
   var offset = 2;
-  while (offset + 4 <= length) {
-    if (view.getUint8(offset) != 0xFF) {
-      return const MediaViewerImageUnreadable();
-    }
-    final marker = view.getUint8(offset + 1);
-    if (marker == 0xFF) {
+  // Each step moves forward at least one byte, so the walk ends.
+  while (true) {
+    while (offset < length && view.getUint8(offset) != 0xFF) {
       offset++;
-      continue;
     }
-    final isStandalone = marker == 0x01 || (marker >= 0xD0 && marker <= 0xD8);
-    if (isStandalone) {
-      offset += 2;
-      continue;
+    while (offset < length && view.getUint8(offset) == 0xFF) {
+      offset++;
     }
+    if (offset >= length) return const MediaViewerImageUnreadable();
+    final marker = view.getUint8(offset++);
+    final isStandalone =
+        marker == 0x00 || marker == 0x01 || (marker >= 0xD0 && marker <= 0xD8);
+    if (isStandalone) continue;
     // End of image, or start of the scan, before any frame header.
     if (marker == 0xD9 || marker == 0xDA) {
       return const MediaViewerImageUnreadable();
     }
-    final segmentLength = view.getUint16(offset + 2);
+    if (offset + 2 > length) return const MediaViewerImageUnreadable();
+    final segmentLength = view.getUint16(offset);
     if (segmentLength < 2) return const MediaViewerImageUnreadable();
     final isFrameHeader =
         marker >= 0xC0 &&
@@ -170,12 +200,11 @@ MediaViewerImageHeader _readJpeg(ByteData view) {
         marker != 0xCC;
     if (isFrameHeader) {
       // Length, precision, height, width.
-      if (segmentLength < 8 || offset + 9 > length) {
+      if (segmentLength < 8 || offset + 7 > length) {
         return const MediaViewerImageUnreadable();
       }
-      return _sizeOf(view.getUint16(offset + 7), view.getUint16(offset + 5));
+      return _sizeOf(view.getUint16(offset + 5), view.getUint16(offset + 3));
     }
-    offset += 2 + segmentLength;
+    offset += segmentLength;
   }
-  return const MediaViewerImageUnreadable();
 }

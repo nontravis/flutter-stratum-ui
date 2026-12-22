@@ -1327,8 +1327,8 @@ when it closes.
   `html`, `eps`, and `svg` are `none`: the viewer never parses an SVG, so an SVG file shows the cannot-preview card.
 - **Picture size limit** — a picture whose header declares a decoded size over 256 MiB (width × height × 4 bytes), or
   whose header the engine cannot read, decodes nothing: an image item shows the failed look, and a file shows the
-  cannot-preview card with no Retry. On the web only an in-memory picture, such as a file, is checked, by reading its PNG, JPEG, GIF, WebP, or BMP
-  header; any other picture decodes unchecked there.
+  cannot-preview card with no Retry. On the web only an in-memory picture, such as a file, is checked, by reading
+  its PNG, JPEG, GIF, WebP, or BMP header; any other picture decodes unchecked there.
 - **`tag`** — a widget on the opener's screen wrapped in a `SharedElement` with the same tag makes the
   viewer enlarge from it, on the picture that widget already draws, and shrink back to the item in view. The flight
   starts from that widget's look, which a Stratum picture component gives it (else set `borderRadius` and `fit` on the

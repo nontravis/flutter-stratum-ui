@@ -1,5 +1,7 @@
 import 'dart:typed_data' show ByteData, Endian, Uint8List;
+import 'dart:ui' as ui;
 
+import 'package:flutter/foundation.dart' show kIsWeb;
 import 'package:flutter_stratum_ui/src/components/display/media_viewer/media_viewer_image_header.dart';
 import 'package:flutter_test/flutter_test.dart';
 
@@ -29,16 +31,391 @@ Uint8List _jpeg({
   ]);
 }
 
-Uint8List _gif(int width, int height) => Uint8List.fromList([
-  ...'GIF89a'.codeUnits,
-  width & 0xFF,
-  width >> 8,
-  height & 0xFF,
-  height >> 8,
+/// A decodable 8 by 8 gray JPEG, so the engine accepts the bytes built on it.
+const List<int> _grayJpeg = [
+  0xff,
+  0xd8,
+  0xff,
+  0xe0,
+  0x0,
+  0x10,
+  0x4a,
+  0x46,
+  0x49,
+  0x46,
+  0x0,
+  0x1,
+  0x1,
+  0x0,
+  0x0,
+  0x1,
+  0x0,
+  0x1,
+  0x0,
+  0x0,
+  0xff,
+  0xdb,
+  0x0,
+  0x43,
+  0x0,
+  0x10,
+  0xb,
+  0xc,
+  0xe,
+  0xc,
+  0xa,
+  0x10,
+  0xe,
+  0xd,
+  0xe,
+  0x12,
+  0x11,
+  0x10,
+  0x13,
+  0x18,
+  0x28,
+  0x1a,
+  0x18,
+  0x16,
+  0x16,
+  0x18,
+  0x31,
+  0x23,
+  0x25,
+  0x1d,
+  0x28,
+  0x3a,
+  0x33,
+  0x3d,
+  0x3c,
+  0x39,
+  0x33,
+  0x38,
+  0x37,
+  0x40,
+  0x48,
+  0x5c,
+  0x4e,
+  0x40,
+  0x44,
+  0x57,
+  0x45,
+  0x37,
+  0x38,
+  0x50,
+  0x6d,
+  0x51,
+  0x57,
+  0x5f,
+  0x62,
+  0x67,
+  0x68,
+  0x67,
+  0x3e,
+  0x4d,
+  0x71,
+  0x79,
+  0x70,
+  0x64,
+  0x78,
+  0x5c,
+  0x65,
+  0x67,
+  0x63,
+  0xff,
+  0xc0,
+  0x0,
+  0xb,
+  0x8,
+  0x0,
+  0x8,
+  0x0,
+  0x8,
+  0x1,
+  0x1,
+  0x11,
+  0x0,
+  0xff,
+  0xc4,
+  0x0,
+  0x1f,
+  0x0,
+  0x0,
+  0x1,
+  0x5,
+  0x1,
+  0x1,
+  0x1,
+  0x1,
+  0x1,
+  0x1,
+  0x0,
+  0x0,
+  0x0,
+  0x0,
+  0x0,
+  0x0,
+  0x0,
+  0x0,
+  0x1,
+  0x2,
+  0x3,
+  0x4,
+  0x5,
+  0x6,
+  0x7,
+  0x8,
+  0x9,
+  0xa,
+  0xb,
+  0xff,
+  0xc4,
+  0x0,
+  0xb5,
+  0x10,
+  0x0,
+  0x2,
+  0x1,
+  0x3,
+  0x3,
+  0x2,
+  0x4,
+  0x3,
+  0x5,
+  0x5,
+  0x4,
+  0x4,
+  0x0,
+  0x0,
+  0x1,
+  0x7d,
+  0x1,
+  0x2,
+  0x3,
+  0x0,
+  0x4,
+  0x11,
+  0x5,
+  0x12,
+  0x21,
+  0x31,
+  0x41,
+  0x6,
+  0x13,
+  0x51,
+  0x61,
+  0x7,
+  0x22,
+  0x71,
+  0x14,
+  0x32,
+  0x81,
+  0x91,
+  0xa1,
+  0x8,
+  0x23,
+  0x42,
+  0xb1,
+  0xc1,
+  0x15,
+  0x52,
+  0xd1,
+  0xf0,
+  0x24,
+  0x33,
+  0x62,
+  0x72,
+  0x82,
+  0x9,
+  0xa,
+  0x16,
+  0x17,
+  0x18,
+  0x19,
+  0x1a,
+  0x25,
+  0x26,
+  0x27,
+  0x28,
+  0x29,
+  0x2a,
+  0x34,
+  0x35,
+  0x36,
+  0x37,
+  0x38,
+  0x39,
+  0x3a,
+  0x43,
+  0x44,
+  0x45,
+  0x46,
+  0x47,
+  0x48,
+  0x49,
+  0x4a,
+  0x53,
+  0x54,
+  0x55,
+  0x56,
+  0x57,
+  0x58,
+  0x59,
+  0x5a,
+  0x63,
+  0x64,
+  0x65,
+  0x66,
+  0x67,
+  0x68,
+  0x69,
+  0x6a,
+  0x73,
+  0x74,
+  0x75,
+  0x76,
+  0x77,
+  0x78,
+  0x79,
+  0x7a,
+  0x83,
+  0x84,
+  0x85,
+  0x86,
+  0x87,
+  0x88,
+  0x89,
+  0x8a,
+  0x92,
+  0x93,
+  0x94,
+  0x95,
+  0x96,
+  0x97,
+  0x98,
+  0x99,
+  0x9a,
+  0xa2,
+  0xa3,
+  0xa4,
+  0xa5,
+  0xa6,
+  0xa7,
+  0xa8,
+  0xa9,
+  0xaa,
+  0xb2,
+  0xb3,
+  0xb4,
+  0xb5,
+  0xb6,
+  0xb7,
+  0xb8,
+  0xb9,
+  0xba,
+  0xc2,
+  0xc3,
+  0xc4,
+  0xc5,
+  0xc6,
+  0xc7,
+  0xc8,
+  0xc9,
+  0xca,
+  0xd2,
+  0xd3,
+  0xd4,
+  0xd5,
+  0xd6,
+  0xd7,
+  0xd8,
+  0xd9,
+  0xda,
+  0xe1,
+  0xe2,
+  0xe3,
+  0xe4,
+  0xe5,
+  0xe6,
+  0xe7,
+  0xe8,
+  0xe9,
+  0xea,
+  0xf1,
+  0xf2,
+  0xf3,
+  0xf4,
+  0xf5,
+  0xf6,
+  0xf7,
+  0xf8,
+  0xf9,
+  0xfa,
+  0xff,
+  0xda,
+  0x0,
+  0x8,
+  0x1,
+  0x1,
+  0x0,
+  0x0,
+  0x3f,
+  0x0,
+  0x2b,
+  0xff,
+  0xd9,
+];
+
+/// [_grayJpeg] with its frame header set to [width] by [height], [afterSoi]
+/// bytes after its start, [afterApp0] after its first segment, and
+/// [afterFrame] after its frame header.
+Uint8List _realJpeg({
+  required int width,
+  required int height,
+  List<int> afterSoi = const [],
+  List<int> afterApp0 = const [],
+  List<int> afterFrame = const [],
+}) {
+  const app0End = 20;
+  const frameLength = 13;
+  var frame = 0;
+  while (!(_grayJpeg[frame] == 0xFF && _grayJpeg[frame + 1] == 0xC0)) {
+    frame++;
+  }
+  return Uint8List.fromList([
+    ..._grayJpeg.sublist(0, 2),
+    ...afterSoi,
+    ..._grayJpeg.sublist(2, app0End),
+    ...afterApp0,
+    ..._grayJpeg.sublist(app0End, frame + 5),
+    height >> 8, height & 0xFF, width >> 8, width & 0xFF, //
+    ..._grayJpeg.sublist(frame + 9, frame + frameLength),
+    ...afterFrame,
+    ..._grayJpeg.sublist(frame + frameLength),
+  ]);
+}
+
+List<int> _le16(int value) => [value & 0xFF, value >> 8];
+
+/// A GIF with a [screenWidth] by [screenHeight] logical screen, then [body].
+Uint8List _gif(int screenWidth, int screenHeight, List<int> body) =>
+    Uint8List.fromList([
+      ...'GIF89a'.codeUnits,
+      ..._le16(screenWidth),
+      ..._le16(screenHeight),
+      0, 0, 0, // no color table, background, aspect
+      ...body,
+    ]);
+
+/// An image descriptor of [width] by [height] at [left], [top].
+List<int> _frame(int width, int height, {int left = 0, int top = 0}) => [
+  0x2C,
+  ..._le16(left),
+  ..._le16(top),
+  ..._le16(width),
+  ..._le16(height),
   0,
-  0,
-  0,
-]);
+];
 
 Uint8List _webp(String format, List<int> payload) {
   final body = [
@@ -141,6 +518,44 @@ void main() {
       ));
     });
 
+    test('is read past stuffed bytes that hide its real frame header', () {
+      final fakeFrame = [
+        0xFF,
+        0xC0,
+        0,
+        17,
+        8,
+        0,
+        1,
+        0,
+        1,
+        3,
+        1,
+        0x22,
+        0,
+        2,
+        0x11,
+        1,
+        3,
+        0x11,
+        1,
+      ];
+      final bytes = Uint8List.fromList([
+        ..._jpeg(width: 16000, height: 16000, before: [0xFF, 0, 0, 0x19]),
+        0xFF, 0xE1, 0, 0x15, ...fakeFrame, // APP1 holding a fake frame
+        0xFF, 0xDA, 0, 2,
+      ]);
+      expect(sizeOf(bytes), (width: 16000, height: 16000));
+    });
+
+    test('is read past padding between segments', () {
+      final app0 = [0xFF, 0xE0, 0, 4, 0, 0, 0, 0];
+      expect(sizeOf(_jpeg(width: 640, height: 480, before: app0)), (
+        width: 640,
+        height: 480,
+      ));
+    });
+
     test('with a segment shorter than its length field is unreadable', () {
       final bytes = Uint8List.fromList([0xFF, 0xD8, 0xFF, 0xE1, 0, 1, 0, 0]);
       expect(
@@ -168,12 +583,54 @@ void main() {
     });
   });
 
-  test('a GIF declares its size in its logical screen', () {
-    expect(sizeOf(_gif(300, 200)), (width: 300, height: 200));
-    expect(
-      readMediaViewerImageHeader(_gif(3, 2).sublist(0, 9)),
-      isA<MediaViewerImageUnreadable>(),
-    );
+  group('a GIF', () {
+    test('declares its size in its logical screen and first frame', () {
+      expect(sizeOf(_gif(300, 200, _frame(300, 200))), (
+        width: 300,
+        height: 200,
+      ));
+    });
+
+    test('grows the canvas when its first frame lies past the screen', () {
+      expect(sizeOf(_gif(1, 1, _frame(16, 16, left: 65000, top: 65000))), (
+        width: 65016,
+        height: 65016,
+      ));
+    });
+
+    test('with an empty screen reads its first frame', () {
+      expect(sizeOf(_gif(0, 0, _frame(16000, 9000))), (
+        width: 16000,
+        height: 9000,
+      ));
+    });
+
+    test('is read past a color table and an extension', () {
+      final gif = Uint8List.fromList([
+        ...'GIF89a'.codeUnits,
+        ..._le16(2),
+        ..._le16(2),
+        0x80, 0, 0, // a 2 color table follows
+        1, 2, 3, 4, 5, 6,
+        0x21, 0xF9, 4, 0, 0, 0, 0, 0, // graphic control extension
+        ..._frame(2, 2, left: 100),
+      ]);
+      expect(sizeOf(gif), (width: 102, height: 2));
+    });
+
+    test('cut short before its first frame is unreadable', () {
+      for (final body in [
+        <int>[],
+        [0x21, 0xF9, 4, 0],
+        [0x3B],
+        _frame(2, 2).sublist(0, 9),
+      ]) {
+        expect(
+          readMediaViewerImageHeader(_gif(3, 2, body)),
+          isA<MediaViewerImageUnreadable>(),
+        );
+      }
+    });
   });
 
   group('a WebP', () {
@@ -258,5 +715,86 @@ void main() {
       readMediaViewerImageHeader(Uint8List(0)),
       isA<MediaViewerImageUnknown>(),
     );
+  });
+
+  group('the reader agrees with the engine', () {
+    const fakeFrame = [
+      0xFF,
+      0xC0,
+      0,
+      17,
+      8,
+      0,
+      1,
+      0,
+      1,
+      3,
+      1,
+      0x22,
+      0,
+      2,
+      0x11,
+      1,
+      3,
+      0x11,
+      1, //
+    ];
+    final cases = <String, Uint8List>{
+      'a JPEG': _realJpeg(width: 640, height: 480),
+      'a JPEG with an EXIF segment': _realJpeg(
+        width: 640,
+        height: 480,
+        afterApp0: [0xFF, 0xE1, 0, 8, ...'Exif'.codeUnits, 0, 0],
+      ),
+      'a JPEG with padding between segments': _realJpeg(
+        width: 640,
+        height: 480,
+        afterApp0: [0, 0],
+      ),
+      'a JPEG with stuffed bytes before the real frame': _realJpeg(
+        width: 16000,
+        height: 16000,
+        afterSoi: [0xFF, 0, 0, 0x19],
+        afterFrame: [0xFF, 0xE1, 0, 0x15, ...fakeFrame],
+      ),
+      'a GIF': _gif(300, 200, _frame(300, 200)),
+      'a GIF whose first frame lies past the screen': _gif(
+        1,
+        1,
+        _frame(16, 16, left: 65000, top: 65000),
+      ),
+      'a GIF with an empty screen': _gif(0, 0, _frame(40, 30)),
+      'a GIF with a color table': Uint8List.fromList([
+        ...'GIF89a'.codeUnits,
+        ..._le16(2),
+        ..._le16(2),
+        0x80, 0, 0, 1, 2, 3, 4, 5, 6, //
+        ..._frame(2, 2, left: 100),
+      ]),
+      'a GIF whose first frame has no width, far to the right': _gif(
+        4,
+        4,
+        _frame(0, 5, left: 60000),
+      ),
+    };
+    for (final entry in cases.entries) {
+      testWidgets('on ${entry.key}', (tester) async {
+        final engine = await tester.runAsync(() async {
+          try {
+            final buffer = await ui.ImmutableBuffer.fromUint8List(entry.value);
+            final descriptor = await ui.ImageDescriptor.encoded(buffer);
+            final size = (width: descriptor.width, height: descriptor.height);
+            descriptor.dispose();
+            buffer.dispose();
+            return size;
+          } on Object {
+            return null;
+          }
+        });
+
+        expect(engine, isNotNull, reason: 'the engine rejects the bytes');
+        expect(sizeOf(entry.value), engine);
+      }, skip: kIsWeb);
+    }
   });
 }
