@@ -91,7 +91,10 @@ class MediaViewerDownloadAction extends MediaViewerReadyAction {
     final saver = _saver ?? FileSaver.instance;
     final declared = file.mimeType?.split(';').first.trim().toLowerCase() ?? '';
     final (:name, :extension) = safeFileName(file.name, mimeType: declared);
-    final mimeType = _mimeTypeOf(declared, extension);
+    final resolvedType = _mimeTypeOf(declared, extension);
+    final mimeType = platform.isWeb
+        ? _browserTypeOf(resolvedType)
+        : resolvedType;
     final kind = previewKindOf(file);
     // A name such as `.png` reads as a picture but gives no type, and the
     // gallery refuses a file without one.
@@ -197,6 +200,20 @@ const Map<String, String> _mediaMimeTypes = {
   'mkv': 'video/x-matroska',
   'avi': 'video/x-msvideo',
 };
+
+/// The type handed to a browser. A stranger's page type, opened by a web view
+/// that ignores the download, would run its script in the app's own origin, so
+/// only a picture, video, audio, or PDF keeps its type.
+String _browserTypeOf(String mimeType) {
+  // An SVG picture is a document too, and can hold a script.
+  final isShown =
+      mimeType == 'application/pdf' ||
+      (!mimeType.contains('xml') &&
+          (mimeType.startsWith('image/') ||
+              mimeType.startsWith('video/') ||
+              mimeType.startsWith('audio/')));
+  return isShown ? mimeType : _unknownMimeType;
+}
 
 String _mimeTypeOf(String declared, String extension) {
   final isGeneric =

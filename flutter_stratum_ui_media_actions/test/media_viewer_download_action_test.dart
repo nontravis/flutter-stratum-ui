@@ -510,6 +510,26 @@ void main() {
     ]);
   });
 
+  test('the web gives a browser the type of a picture, video, audio, or PDF '
+      'only', () async {
+    final types = {
+      'image/png': 'image/png',
+      'video/mp4': 'video/mp4',
+      'audio/mpeg': 'audio/mpeg',
+      'application/pdf': 'application/pdf',
+      // Each of these can run a script in the app's own origin.
+      'text/html': 'application/octet-stream',
+      'image/svg+xml': 'application/octet-stream',
+      'application/xhtml+xml': 'application/octet-stream',
+    };
+
+    for (final MapEntry(:key, :value) in types.entries) {
+      await save(TargetPlatform.macOS, _item('a', mimeType: key), isWeb: true);
+
+      expect(saver.calls.removeLast(), endsWith(' $value'), reason: key);
+    }
+  });
+
   test('Windows marks the saved file as come from the internet, and a mark '
       'that cannot be written still saves', () async {
     const done = MediaViewerActionOutcome.done();

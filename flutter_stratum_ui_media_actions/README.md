@@ -49,6 +49,9 @@ MIME type. A picture, video, audio, or PDF file whose extension belongs to anoth
 On macOS, Windows, and Linux a file given by its path reaches the Save As dialog as a temporary copy, removed once the
 dialog closes, so picking the file itself as the target cannot empty it.
 
+On the web only a picture, video, audio, or PDF file keeps its type; any other goes to the browser as
+`application/octet-stream`, so a web view that opens the file instead of saving it cannot run it.
+
 A saved file may come from a stranger. On Windows the action marks it as downloaded from the internet, so the system
 warns before it runs it; a drive that keeps no such mark still saves the file. A sandboxed macOS app gets the same from
 the system.
