@@ -2320,6 +2320,79 @@ void main() {
       expect(opacityOfPageMark(), 0);
     });
 
+    for (final name in ['report.pdf', 'notes.txt']) {
+      testWidgets('a tagged file item with a cover flies no mark and keeps '
+          'its spinner at the center ($name)', (tester) async {
+        final bytes = Completer<Uint8List>();
+        await pumpApp(tester);
+        await show(tester, [
+          MediaViewerItem.file(
+            MediaViewerFile.load((_) => bytes.future, name: name),
+            cover: pictures[1],
+            tag: 'a',
+          ),
+          ...items(),
+        ]);
+        await tester.pump(_midFlight);
+        expect(flownMark(), findsNothing);
+        await tester.pump(const Duration(seconds: 1));
+        await tester.pump(const Duration(seconds: 1));
+
+        expect(markOnPage(), findsNothing);
+        expect(
+          tester.getCenter(find.byType(StratumSpinner)),
+          (Offset.zero & _window).center,
+        );
+      });
+    }
+
+    for (final entry in {
+      'a tag no widget shares': 'zz',
+      'reduced motion': 'a',
+    }.entries) {
+      testWidgets('${entry.key}: ready text shows no mark over it while the '
+          'viewer fades in', (tester) async {
+        final isReduced = entry.value == 'a';
+        await pumpApp(
+          tester,
+          media: isReduced
+              ? (data) => data.copyWith(disableAnimations: true)
+              : null,
+        );
+        await show(tester, [
+          MediaViewerItem.file(files['a text file']!(), tag: entry.value),
+          ...items(),
+        ]);
+        await tester.pump(_midFlight);
+
+        for (final mark in markOnPage().evaluate()) {
+          expect(_opacityOver(mark), 0);
+        }
+        await tester.pumpAndSettle();
+      });
+    }
+
+    testWidgets('a tag no widget shares keeps the spinner at the center', (
+      tester,
+    ) async {
+      final bytes = Completer<Uint8List>();
+      await pumpApp(tester);
+      await show(tester, [
+        MediaViewerItem.file(
+          MediaViewerFile.load((_) => bytes.future, name: 'notes.txt'),
+          tag: 'zz',
+        ),
+        ...items(),
+      ]);
+      await tester.pump(const Duration(seconds: 1));
+      await tester.pump(const Duration(seconds: 1));
+
+      expect(
+        tester.getCenter(find.byType(StratumSpinner)),
+        (Offset.zero & _window).center,
+      );
+    });
+
     testWidgets('screen reader: a flown mark adds no node and no focus stop to '
         'the file page', (tester) async {
       final handle = tester.ensureSemantics();
