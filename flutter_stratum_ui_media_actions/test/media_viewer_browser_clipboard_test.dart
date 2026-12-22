@@ -1,15 +1,26 @@
 @TestOn('browser')
 library;
 
+import 'dart:convert';
 import 'dart:js_interop';
 import 'dart:js_interop_unsafe';
-import 'dart:typed_data';
 
+import 'package:flutter_stratum_ui/flutter_stratum_ui.dart';
 import 'package:flutter_stratum_ui_media_actions/src/media_viewer_browser_clipboard_web.dart';
+import 'package:flutter_stratum_ui_media_actions/src/media_viewer_copy_action.dart';
+import 'package:flutter_stratum_ui_media_actions/src/media_viewer_platform.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:web/web.dart' as web;
 
 final Uint8List _png = Uint8List.fromList([0x89, 0x50, 0x4E, 0x47]);
+
+/// Fails the test on any read, so an action that touches it is caught.
+class _UnreadContext extends Fake implements BuildContext;
+
+/// A 1x1 GIF.
+final Uint8List _gif = base64Decode(
+  'R0lGODlhAQABAIAAAP///wAAACH5BAEAAAAALAAAAAABAAEAAAICRAEAOw==',
+);
 
 void main() {
   late List<List<int>> written;
@@ -50,6 +61,44 @@ void main() {
       throwsA(anything),
     );
   });
+
+  test(
+    "the reader's refusal of the permission is reported as silent",
+    () async {
+      web.window.navigator.clipboard.setProperty(
+        'write'.toJS,
+        ((JSArray<web.ClipboardItem> items) => JSPromise<JSAny?>(
+          ((JSFunction resolve, JSFunction reject) {
+            reject.callAsFunction(
+              null,
+              web.DOMException('denied', 'NotAllowedError'),
+            );
+          }).toJS,
+        )).toJS,
+      );
+      final reported = <FlutterErrorDetails>[];
+      final onError = FlutterError.onError;
+      FlutterError.onError = reported.add;
+      addTearDown(() => FlutterError.onError = onError);
+
+      final outcome =
+          await const MediaViewerCopyAction(
+            platform: MediaViewerPlatform(isWeb: true),
+          ).run(
+            MediaViewerActionRun(
+              context: _UnreadContext(),
+              item: MediaViewerItem.file(
+                MediaViewerFile.bytes(_gif, name: 'a.gif'),
+              ),
+              file: () async => _gif,
+              anchor: Rect.zero,
+            ),
+          );
+
+      expect(outcome, isA<MediaViewerActionFailed>());
+      expect(reported.single.silent, isTrue);
+    },
+  );
 
   test('a picture that cannot be read fails with its own error', () async {
     final unread = StateError('unread');

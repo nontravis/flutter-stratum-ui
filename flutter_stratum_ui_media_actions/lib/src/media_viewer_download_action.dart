@@ -45,6 +45,16 @@ class MediaViewerDownloadAction extends MediaViewerReadyAction {
         StateError('The item carries no file to save.'),
       );
     }
+    Object? loaderError;
+    Future<Uint8List> read() async {
+      try {
+        return await run.file();
+      } on Object catch (error) {
+        loaderError = error;
+        rethrow;
+      }
+    }
+
     try {
       // A file on the device goes to the plugin by its path, which it copies
       // without holding the whole file in memory. A browser takes only bytes.
@@ -52,13 +62,18 @@ class MediaViewerDownloadAction extends MediaViewerReadyAction {
         MediaViewerPathFile(:final path) when !platform.isWeb => path,
         _ => null,
       };
-      final bytes = path == null ? await run.file() : null;
+      final bytes = path == null ? await read() : null;
       final isSaved = await _save(file, path: path, bytes: bytes);
       return isSaved
           ? const MediaViewerActionOutcome.done()
           : const MediaViewerActionOutcome.cancelled();
     } on Object catch (error, stack) {
-      reportActionError(error, stack, action: 'Download');
+      reportActionError(
+        error,
+        stack,
+        action: 'Download',
+        isFromLoader: identical(error, loaderError),
+      );
       return MediaViewerActionOutcome.failed(error);
     }
   }

@@ -25,7 +25,9 @@ showMediaViewer(
 );
 ```
 
-An action shows only on an item that carries a file.
+An action shows only on an item that carries a file. A failure goes to `FlutterError.onError`, marked `silent` when the
+file or the reader caused it (a refused file, a refused permission, your loader failing), so a crash reporter can leave
+those out.
 
 ## Download
 

@@ -72,11 +72,26 @@ class MediaViewerCopyAction extends MediaViewerReadyAction {
         StateError('The item carries no file to copy.'),
       );
     }
+    Object? loaderError;
+    Future<Uint8List> read() async {
+      try {
+        return await run.file();
+      } on Object catch (error) {
+        loaderError = error;
+        rethrow;
+      }
+    }
+
     try {
-      await _copy(file, run.file);
+      await _copy(file, read);
       return const MediaViewerActionOutcome.done();
     } on Object catch (error, stack) {
-      reportActionError(error, stack, action: 'Copy');
+      reportActionError(
+        error,
+        stack,
+        action: 'Copy',
+        isFromLoader: identical(error, loaderError),
+      );
       return MediaViewerActionOutcome.failed(error);
     }
   }
@@ -106,14 +121,25 @@ class MediaViewerCopyAction extends MediaViewerReadyAction {
   ) async {
     final maxBytes = _isAndroidApp ? _maxAndroidTextBytes : _maxTextBytes;
     void check(int length) {
-      if (length > maxBytes) throw StateError('The text is too long to copy.');
+      if (length > maxBytes) {
+        throw const MediaViewerRefusal('The text is too long to copy.');
+      }
     }
 
     // A known size spares reading a file that would be refused.
     if (byteSize != null) check(byteSize);
     final bytes = await read();
     check(bytes.length);
-    await Clipboard.setData(ClipboardData(text: utf8.decode(bytes)));
+    final String text;
+    try {
+      text = utf8.decode(bytes);
+    } on FormatException catch (error, stack) {
+      Error.throwWithStackTrace(
+        MediaViewerRefusal('The file is no UTF-8 text: ${error.message}'),
+        stack,
+      );
+    }
+    await Clipboard.setData(ClipboardData(text: text));
   }
 
   bool get _isAndroidApp =>
@@ -123,14 +149,21 @@ class MediaViewerCopyAction extends MediaViewerReadyAction {
   Future<Uint8List> _readPicture(Future<Uint8List> Function() read) async {
     final bytes = await read();
     if (!canDecodeMediaPicture(bytes)) {
-      throw StateError(
+      throw const MediaViewerRefusal(
         'The file is no picture, or it is too large to decode safely.',
       );
     }
-    return _encodePng(
-      bytes,
-      maxPixels: _isAndroidApp ? _maxAndroidPixels : null,
-    );
+    try {
+      return await _encodePng(
+        bytes,
+        maxPixels: _isAndroidApp ? _maxAndroidPixels : null,
+      );
+    } on Exception catch (error, stack) {
+      Error.throwWithStackTrace(
+        MediaViewerRefusal('The picture did not decode: $error'),
+        stack,
+      );
+    }
   }
 }
 

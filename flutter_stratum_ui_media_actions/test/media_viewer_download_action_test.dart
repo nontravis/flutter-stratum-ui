@@ -449,6 +449,49 @@ void main() {
     expect(reported.single.stack, isNotNull);
   });
 
+  test('a refused permission and a failing loader are reported as silent, '
+      'and every other failure aloud', () async {
+    final reported = <FlutterErrorDetails>[];
+    final onError = FlutterError.onError;
+    FlutterError.onError = reported.add;
+    addTearDown(() => FlutterError.onError = onError);
+    final failures = <Exception>[
+      PlatformException(code: 'PermissionDenied'),
+      PlatformException(code: 'permission_denied'),
+      PlatformException(code: 'save_failed'),
+      MissingPluginException(),
+    ];
+
+    for (final failure in failures) {
+      saver.error = failure;
+      await save(TargetPlatform.android, _item('a.png'));
+    }
+    final offline = Exception('offline');
+    final outcome =
+        await MediaViewerDownloadAction(
+          saver: saver,
+          platform: const MediaViewerPlatform(
+            targetPlatform: TargetPlatform.android,
+          ),
+        ).run(
+          MediaViewerActionRun(
+            context: _UnreadContext(),
+            item: _item('a.png'),
+            file: () async => throw offline,
+            anchor: Rect.zero,
+          ),
+        );
+
+    expect(outcome, MediaViewerActionOutcome.failed(offline));
+    expect(reported.map((details) => details.silent), [
+      true,
+      true,
+      false,
+      false,
+      true,
+    ]);
+  });
+
   /// Opens the real viewer on one file with Download listed.
   Future<void> pressDownload(WidgetTester tester) async {
     await tester.pumpWidget(

@@ -5,6 +5,7 @@ import 'dart:ui' as ui;
 import 'package:flutter_stratum_ui/flutter_stratum_ui.dart';
 import 'package:flutter_stratum_ui_media_actions/flutter_stratum_ui_media_actions.dart';
 import 'package:flutter_stratum_ui_media_actions/src/media_viewer_copy_action.dart';
+import 'package:flutter_stratum_ui_media_actions/src/media_viewer_error_report.dart';
 import 'package:flutter_stratum_ui_media_actions/src/media_viewer_platform.dart';
 import 'package:flutter_test/flutter_test.dart';
 
@@ -238,7 +239,7 @@ void main() {
         isA<MediaViewerActionFailed>(),
       );
       expect(strings, isEmpty);
-      expect(reported, [same(error), isA<FormatException>()]);
+      expect(reported, [same(error), isA<MediaViewerRefusal>()]);
     },
   );
 
@@ -323,6 +324,54 @@ void main() {
       expect(strings.map((text) => text.length), [cap]);
       strings.clear();
     }
+  });
+
+  test('a file this package refuses and a failing loader are reported as '
+      'silent, and a plugin failure aloud', () async {
+    final reported = <FlutterErrorDetails>[];
+    final onError = FlutterError.onError;
+    FlutterError.onError = reported.add;
+    addTearDown(() => FlutterError.onError = onError);
+    final latin1Bytes = Uint8List.fromList([0xE9, 0x20]);
+    final longText = Uint8List(256 * 1024 + 1);
+    final noPicture = utf8.encode('not a picture');
+    final broken = base64Decode('iVBORw0KGgoAAAANSUhEUgAAAAEAAAAB');
+    final android = copy(platform: TargetPlatform.android);
+
+    for (final (name, bytes) in [
+      ('a.txt', latin1Bytes),
+      ('a.txt', longText),
+      ('a.png', noPicture),
+      ('a.png', broken),
+    ]) {
+      await run(android, _item(name, bytes), bytes);
+    }
+    for (final action in [android, copy(isWeb: true)]) {
+      final offline = Exception('offline');
+      expect(
+        await action.run(
+          MediaViewerActionRun(
+            context: _UnreadContext(),
+            item: _item('a.png', _gif),
+            file: () async => throw offline,
+            anchor: Rect.zero,
+          ),
+        ),
+        MediaViewerActionOutcome.failed(offline),
+      );
+    }
+    error = Exception('no file provider');
+    await run(android, _item('a.gif', _gif), _gif);
+
+    expect(reported.map((details) => details.silent), [
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      false,
+    ]);
   });
 
   test('copy() lists the ready action, with the given label', () {
