@@ -12,17 +12,17 @@ import 'package:material_ui/material_ui.dart' hide Badge;
 /// slide with them. Scroll behavior and physics come from
 /// [resolveScrollBehavior]; [physics] applies on top of them.
 ///
-/// A [focusable] page view, by default one on web or on macOS, Windows, or
-/// Linux, is a Tab stop. While it holds focus, the arrows along
-/// [scrollDirection] go to the page on that side of the screen, Page Up and
-/// Page Down to the previous and next page, and Home and End to the first
-/// and last page; End needs a page count. A key page change slides over
-/// 300 ms, or jumps when the app or the platform asks for less motion.
-/// While a node inside a page holds focus, Page Up, Page Down, Home, and End
-/// still change the page and move focus to the new page's first node. Tab
-/// finishes one page before the next; with [implicitScrolling] it
-/// reaches the neighbor pages, and the view then shows the page it entered
-/// whole.
+/// On web, macOS, Windows, and Linux a page view with another page to go to
+/// is a Tab stop; [focusable] true keeps the stop on a single page. While it
+/// holds focus, the arrows along [scrollDirection] go to the page on that
+/// side of the screen, Page Up and Page Down to the previous and next page,
+/// and Home and End to the first and last page; End needs a page count. A key
+/// page change slides over 300 ms, or jumps when the app or the platform asks
+/// for less motion. While a node inside a page holds focus, Page Up, Page
+/// Down, Home, and End still change the page and move focus to the new page's
+/// first node. Tab finishes one page before the next; with
+/// [implicitScrolling] it reaches the neighbor pages, and the view then shows
+/// the page it entered whole.
 ///
 /// Previous and next buttons are the job of the components built on this
 /// layout: a mouse without a trackpad cannot swipe a page view on desktop.
@@ -125,8 +125,8 @@ class PageViewLayout extends StatelessWidget {
   /// behavior's choice.
   final bool? showScrollbar;
 
-  /// Whether the page view is a Tab stop that pages by keyboard; null
-  /// means on web, mobile web included, and on macOS, Windows, and Linux.
+  /// Whether the page view is a Tab stop that pages by keyboard: true always,
+  /// false never, and null on web and desktop only while it has another page.
   final bool? focusable;
 
   /// Names the focusable page view for a screen reader; null leaves it

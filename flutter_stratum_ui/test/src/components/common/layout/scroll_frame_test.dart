@@ -1,3 +1,4 @@
+import 'package:flutter/foundation.dart' show kIsWeb;
 import 'package:flutter/gestures.dart';
 // text scale: n/a, the area paints no text of its own; its content scrolls
 // inside it.
@@ -1024,23 +1025,13 @@ void main() {
     });
 
     testWidgets('resolves a null focusable to true on macOS', (tester) async {
-      await tester.pumpWidget(themedHost(box(focusable: null)));
-
-      expect(
-        tester.widget<ScrollFocus>(find.byType(ScrollFocus)).focusable,
-        isTrue,
-      );
+      expect(await _tabInto(tester, box(focusable: null)), 'ScrollFocus');
     }, variant: TargetPlatformVariant.only(TargetPlatform.macOS));
 
     testWidgets('resolves a null focusable to false on Android', (
       tester,
     ) async {
-      await tester.pumpWidget(themedHost(box(focusable: null)));
-
-      expect(
-        tester.widget<ScrollFocus>(find.byType(ScrollFocus)).focusable,
-        isFalse,
-      );
+      expect(await _tabInto(tester, box(focusable: null)), 'after');
     }, variant: TargetPlatformVariant.only(TargetPlatform.android));
   });
 
@@ -3559,6 +3550,428 @@ void main() {
       expect(areas.last.customStyle, isNull);
     }, variant: TargetPlatformVariant.desktop());
   });
+
+  group('ScrollFocus Tab stop follows the scroll range', () {
+    final desktop = TargetPlatformVariant.desktop();
+    final macOS = TargetPlatformVariant.only(TargetPlatform.macOS);
+
+    for (final MapEntry(key: name, value: area) in _areas.entries) {
+      testWidgets('keyboard and focus: Tab lands on a $name that overflows', (
+        tester,
+      ) async {
+        expect(await _tabInto(tester, area(overflows: true)), 'ScrollFocus');
+      }, variant: desktop);
+
+      testWidgets('keyboard and focus: Tab skips a $name whose content fits', (
+        tester,
+      ) async {
+        expect(await _tabInto(tester, area(overflows: false)), 'after');
+      }, variant: desktop);
+    }
+
+    testWidgets('Tab lands on a list set focusable whose content fits', (
+      tester,
+    ) async {
+      expect(await _tabInto(tester, _list(2, focusable: true)), 'ScrollFocus');
+    }, variant: desktop);
+
+    testWidgets('Tab skips a list set not focusable that overflows', (
+      tester,
+    ) async {
+      expect(await _tabInto(tester, _list(50, focusable: false)), 'after');
+    }, variant: desktop);
+
+    testWidgets(
+      'Tab passes an overflowing list on Android',
+      (tester) async {
+        expect(await _tabInto(tester, _list(50)), 'after');
+      },
+      // Mobile web counts as web.
+      skip: kIsWeb,
+      variant: TargetPlatformVariant.only(TargetPlatform.android),
+    );
+
+    testWidgets('lists that share a controller each follow their own range', (
+      tester,
+    ) async {
+      final controller = ScrollController();
+      addTearDown(controller.dispose);
+      final before = _node();
+      Widget list(int count) => Expanded(
+        child: ListViewLayout.builder(
+          controller: controller,
+          showScrollbar: false,
+          itemCount: count,
+          itemBuilder: (_, _) => const SizedBox(height: 40),
+        ),
+      );
+      await tester.pumpWidget(
+        themedHost(
+          _keyboardHost(Row(children: [list(2), list(50)]), before: before),
+        ),
+      );
+
+      await _tabIn(tester, before);
+      expect(_viewportFocused(), isTrue);
+      await _key(tester, LogicalKeyboardKey.pageDown);
+
+      final positions = [
+        for (final state in tester.stateList<ScrollableState>(
+          find.byType(Scrollable),
+        ))
+          state.position,
+      ];
+      expect(positions.first.pixels, 0);
+      expect(positions.last.pixels, greaterThan(0));
+    }, variant: desktop);
+
+    for (final (name, first, second) in <(String, bool, bool)>[
+      ('the first is removed', false, true),
+      ('the second is removed', true, false),
+    ]) {
+      testWidgets('lists that share a controller keep working when $name', (
+        tester,
+      ) async {
+        final controller = ScrollController();
+        addTearDown(controller.dispose);
+        Widget list() => SizedBox(
+          height: 100,
+          child: ListViewLayout.builder(
+            controller: controller,
+            showScrollbar: false,
+            itemCount: 20,
+            itemBuilder: (_, _) => const SizedBox(height: 20),
+          ),
+        );
+        Widget build(bool isFirst, bool isSecond) => themedHost(
+          Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              if (isFirst) list() else const SizedBox(),
+              if (isSecond) list() else const SizedBox(),
+            ],
+          ),
+        );
+        await tester.pumpWidget(build(true, true));
+        await tester.pumpAndSettle();
+
+        await tester.pumpWidget(build(first, second));
+        await tester.pumpAndSettle();
+
+        expect(tester.takeException(), isNull);
+        expect(_scrollFocusNode(tester).skipTraversal, isFalse);
+      }, variant: macOS);
+    }
+
+    testWidgets('lists that share a controller keep working when one moves by '
+        'a GlobalKey', (tester) async {
+      final controller = ScrollController();
+      addTearDown(controller.dispose);
+      final key = GlobalKey();
+      Widget list({Key? key}) => SizedBox(
+        key: key,
+        height: 100,
+        child: ListViewLayout.builder(
+          controller: controller,
+          showScrollbar: false,
+          itemCount: 20,
+          itemBuilder: (_, _) => const SizedBox(height: 20),
+        ),
+      );
+      Widget build({required bool isMoved}) => themedHost(
+        Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            if (isMoved) const SizedBox() else list(key: key),
+            list(),
+            if (isMoved)
+              Padding(
+                padding: EdgeInsets.zero,
+                child: list(key: key),
+              ),
+          ],
+        ),
+      );
+      await tester.pumpWidget(build(isMoved: false));
+      await tester.pumpAndSettle();
+
+      await tester.pumpWidget(build(isMoved: true));
+      await tester.pumpAndSettle();
+
+      expect(tester.takeException(), isNull);
+      expect(
+        FocusManager.instance.rootScope.traversalDescendants.where(
+          (node) => node.debugLabel == 'ScrollFocus',
+        ),
+        hasLength(2),
+      );
+    }, variant: macOS);
+
+    testWidgets('the Tab stop comes and goes with the window height and keeps '
+        'the content', (tester) async {
+      tester.view
+        ..physicalSize = const Size(800, 300)
+        ..devicePixelRatio = 1;
+      addTearDown(tester.view.reset);
+      await tester.pumpWidget(
+        themedHost(
+          ListViewLayout.builder(
+            itemCount: 10,
+            itemBuilder: (_, index) => _Item(key: ValueKey(index)),
+          ),
+        ),
+      );
+      tester
+          .state<ScrollableState>(find.byType(Scrollable))
+          .position
+          .jumpTo(40);
+      await tester.pumpAndSettle();
+      final node = _scrollFocusNode(tester);
+      final item = tester.state(find.byKey(const ValueKey(2)));
+      expect(node.skipTraversal, isFalse);
+
+      tester.view.physicalSize = const Size(800, 600);
+      await tester.pumpAndSettle();
+      expect(node.skipTraversal, isTrue);
+      expect(tester.state(find.byKey(const ValueKey(2))), same(item));
+
+      tester.view.physicalSize = const Size(800, 300);
+      await tester.pumpAndSettle();
+      expect(node.skipTraversal, isFalse);
+      expect(tester.state(find.byKey(const ValueKey(2))), same(item));
+    }, variant: macOS);
+
+    testWidgets('a list keeps its offset when its Tab stop comes back', (
+      tester,
+    ) async {
+      final controller = ScrollController();
+      addTearDown(controller.dispose);
+      Widget build(int count, {double height = 300}) => themedHost(
+        SizedBox(
+          height: height,
+          child: ListViewLayout.builder(
+            controller: controller,
+            itemCount: count,
+            itemBuilder: (_, _) => const SizedBox(height: 40),
+          ),
+        ),
+      );
+      await tester.pumpWidget(build(2));
+      final scrollable = tester.state(find.byType(Scrollable));
+      final node = _scrollFocusNode(tester);
+      expect(node.skipTraversal, isTrue);
+
+      await tester.pumpWidget(build(50));
+      await tester.pumpAndSettle();
+      expect(node.skipTraversal, isFalse);
+      expect(controller.offset, 0);
+      expect(tester.state(find.byType(Scrollable)), same(scrollable));
+
+      controller.jumpTo(40);
+      await tester.pumpWidget(build(50, height: 290));
+      await tester.pumpAndSettle();
+      expect(controller.offset, 40);
+    }, variant: macOS);
+
+    testWidgets('keyboard and focus: focus stays on a list that stops '
+        'overflowing until the next Tab', (tester) async {
+      final before = _node();
+      final after = _node();
+      Widget build(int count) => themedHost(
+        Shortcuts(
+          shortcuts: WidgetsApp.defaultShortcuts,
+          child: Actions(
+            actions: WidgetsApp.defaultActions,
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                Focus(
+                  focusNode: before,
+                  child: const SizedBox(width: 10, height: 10),
+                ),
+                SizedBox(width: 200, height: 100, child: _list(count)),
+                Focus(
+                  focusNode: after,
+                  child: const SizedBox(width: 10, height: 10),
+                ),
+              ],
+            ),
+          ),
+        ),
+      );
+      await tester.pumpWidget(build(50));
+      final node = _scrollFocusNode(tester)..requestFocus();
+      await tester.pump();
+
+      await tester.pumpWidget(build(2));
+      await tester.pumpAndSettle();
+      expect(node.hasPrimaryFocus, isTrue);
+
+      await _key(tester, LogicalKeyboardKey.tab);
+      expect(after.hasPrimaryFocus, isTrue);
+      await _shiftTab(tester);
+      await tester.pump();
+      expect(before.hasPrimaryFocus, isTrue);
+    }, variant: desktop);
+
+    testWidgets('Tab lands on a list that fills after it was empty', (
+      tester,
+    ) async {
+      final count = ValueNotifier(0);
+      addTearDown(count.dispose);
+      final area = ValueListenableBuilder(
+        valueListenable: count,
+        builder: (_, value, _) => _list(value),
+      );
+      expect(await _tabInto(tester, area), 'after');
+
+      count.value = 50;
+      await tester.pumpAndSettle();
+      await _shiftTab(tester);
+      await tester.pump();
+      expect(FocusManager.instance.primaryFocus?.debugLabel, 'ScrollFocus');
+    }, variant: desktop);
+
+    testWidgets('screen reader: a list that fits keeps its label and is '
+        'focusable only while it holds focus', (tester) async {
+      final semantics = tester.ensureSemantics();
+      Widget build(int count) => themedHost(
+        SizedBox(
+          width: 200,
+          height: 100,
+          child: ListViewLayout.builder(
+            semanticsLabel: 'Files',
+            itemCount: count,
+            itemBuilder: (_, _) => const SizedBox(height: 20),
+          ),
+        ),
+      );
+      await tester.pumpWidget(build(2));
+      await tester.pumpAndSettle();
+      final files = find.bySemanticsLabel('Files');
+      final idle = isSemantics(
+        label: 'Files',
+        isFocusable: false,
+        isFocused: false,
+        hasFocusAction: false,
+      );
+      expect(tester.getSemantics(files), idle);
+
+      final node = _scrollFocusNode(tester)..requestFocus();
+      await tester.pumpAndSettle();
+      expect(
+        tester.getSemantics(files),
+        isSemantics(isFocusable: true, isFocused: true),
+      );
+
+      node.unfocus();
+      await tester.pumpAndSettle();
+      expect(tester.getSemantics(files), idle);
+
+      await tester.pumpWidget(build(50));
+      await tester.pumpAndSettle();
+      expect(
+        tester.getSemantics(files),
+        isSemantics(isFocusable: true, isFocused: false),
+      );
+      semantics.dispose();
+    }, variant: macOS);
+  });
+}
+
+/// Tabs once from a node before [area], 200 by 100, and returns the label
+/// of the node that holds focus then.
+Future<String?> _tabInto(WidgetTester tester, Widget area) async {
+  final before = _node();
+  final after = FocusNode(debugLabel: 'after');
+  addTearDown(after.dispose);
+  // A reorderable list reads the widgets localizations.
+  await tester.pumpWidget(
+    Localizations(
+      locale: const Locale('en'),
+      delegates: const [DefaultWidgetsLocalizations.delegate],
+      child: themedHost(
+        Shortcuts(
+          shortcuts: WidgetsApp.defaultShortcuts,
+          child: Actions(
+            actions: WidgetsApp.defaultActions,
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                Focus(
+                  focusNode: before,
+                  child: const SizedBox(width: 10, height: 10),
+                ),
+                SizedBox(width: 200, height: 100, child: area),
+                Focus(
+                  focusNode: after,
+                  child: const SizedBox(width: 10, height: 10),
+                ),
+              ],
+            ),
+          ),
+        ),
+      ),
+    ),
+  );
+  await tester.pumpAndSettle();
+  await _tabIn(tester, before);
+  return FocusManager.instance.primaryFocus?.debugLabel;
+}
+
+Widget _list(int count, {bool? focusable}) => ListViewLayout.builder(
+  focusable: focusable,
+  itemCount: count,
+  itemBuilder: (_, _) => const SizedBox(height: 20),
+);
+
+/// Each scrolling area, with content that fits its 200 by 100 box, or
+/// that overflows it.
+final _areas = <String, Widget Function({required bool overflows})>{
+  'row': ({required overflows}) => RowLayout(
+    scroll: const Scroll(),
+    children: [SizedBox(width: overflows ? 500 : 50, height: 20)],
+  ),
+  'column': ({required overflows}) => ColumnLayout(
+    scroll: const Scroll(),
+    children: [SizedBox(width: 20, height: overflows ? 500 : 50)],
+  ),
+  'list': ({required overflows}) => _list(overflows ? 50 : 2),
+  'grid': ({required overflows}) => GridViewLayout.builder(
+    gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
+      crossAxisCount: 2,
+      mainAxisExtent: 20,
+    ),
+    itemCount: overflows ? 50 : 2,
+    itemBuilder: (_, _) => const SizedBox(),
+  ),
+  'custom scroll view': ({required overflows}) => CustomScrollViewLayout(
+    slivers: [
+      SliverToBoxAdapter(child: SizedBox(height: overflows ? 500 : 50)),
+    ],
+  ),
+  'page view': ({required overflows}) => PageViewLayout(
+    children: [const SizedBox(), if (overflows) const SizedBox()],
+  ),
+  'reorderable list': ({required overflows}) =>
+      ReorderableListViewLayout.builder(
+        itemCount: overflows ? 50 : 2,
+        onReorderItem: (_, _) {},
+        itemBuilder: (_, index) => SizedBox(key: ValueKey(index), height: 20),
+      ),
+};
+
+/// A 40 px stateful item.
+class _Item extends StatefulWidget {
+  const new({super.key});
+
+  @override
+  State<_Item> createState() => _ItemState();
+}
+
+class _ItemState extends State<_Item> {
+  @override
+  Widget build(BuildContext context) => const SizedBox(height: 40);
 }
 
 /// A stateful leaf, so a test can tell a kept State from a new one.

@@ -88,10 +88,12 @@ Each entry: usage, key parameters, keyboard behavior.
 
 ## Scroll views
 
-All six share one keyboard model through the internal `ScrollViewBox`: a `focusable` view (true by default on
-web, macOS, Windows, and Linux) is one Tab stop whose arrows (50 px), Page Up/Page Down (0.8 viewport), Home, and End
-scroll it, guarded so a text field inside keeps its own keys. Any of them, focusable or not, brings a focused node it
-keeps alive off screen, such as a text field scrolled far away, back into view before a focus move from it: Tab,
+All six share one keyboard model through the internal `ScrollViewBox`: with `focusable` null, on web, macOS, Windows,
+and Linux a view is one Tab stop only while it can scroll, and its arrows (50 px), Page Up/Page Down (0.8 viewport),
+Home, and End scroll it, guarded so a text field inside keeps its own keys. `focusable: true` keeps the stop on content
+that fits, and `false` removes it. The stop comes and goes with the content and the window, and the content keeps its
+State and offset. A list that stops overflowing keeps focus it already holds until the next move. Any of them,
+focusable or not, brings a focused node it keeps alive off screen, such as a text field scrolled far away, back into view before a focus move from it: Tab,
 Shift+Tab, an arrow, or the app's own `nextFocus()`, `previousFocus()`, or `focusInDirection()`. The one limit: the
 app's own call on a node whose nearest traversal group is a `FocusTraversalGroup` the app adds with a policy of its own
 is the app's to reveal; a key from that node is still brought back first. Tab among the items of any of them follows
@@ -257,8 +259,8 @@ beside `style`, which draws the box.
   `find.bySemanticsLabel` reads a stale debug cache for excluded subtrees.
   Focus on a removed item, or on one dropped from the data with no call (a remove, a replace, or, with no
   `findChildIndexCallback`, a reorder), moves to the next item, else the previous, else the nearest item with a
-  focusable node, else a focusable list's Tab stop, and the list shows it, unless the app moves focus in the same turn
-  or after the frame. A focused item removed and inserted back with its key in the same turn keeps focus instead and
+  focusable node, else a focusable list itself, even one that is no Tab stop, and the list shows it, unless the app
+  moves focus in the same turn or after the frame. A focused item removed and inserted back with its key in the same turn keeps focus instead and
   shows on screen. A lift ends the item's grow-in; a lift or reorder of a leaving item's neighbor ends the leaving item.
   During a drag, an `insertItem`, `removeItem`, `moveItem`, key or screen-reader move, item-count change, or same-count
   data change that moves or replaces the dragged item ends it first, and a pointer cancel or a second pointer's takeover
@@ -303,8 +305,8 @@ beside `style`, which draws the box.
   }
   ```
 - **`NestedScrollViewLayout`** — a collapsing header (`headerSliverBuilder`) above a `body` scroll view; it is never
-  a Tab stop itself, only the body's scroll view is, and a desktop scrollbar needs `showScrollbar: false` when the
-  body is a `TabBarView`. Where a desktop scrollbar shows, it is the Stratum scrollbar, on-scroll by default (the SDK
+  a Tab stop itself, only the body's scroll view is, while the header or the body can scroll, and a desktop scrollbar
+  needs `showScrollbar: false` when the body is a `TabBarView`. Where a desktop scrollbar shows, it is the Stratum scrollbar, on-scroll by default (the SDK
   one with no Stratum theme above).
   Keyboard: the body's scroll keys act on one joined range, header extent then list extent — a key that would collapse
   past the header's end spills the remainder into the list, and Home/End expand or fully collapse the header.

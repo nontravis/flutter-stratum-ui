@@ -232,6 +232,39 @@ void main() {
       variant: TargetPlatformVariant.only(TargetPlatform.macOS),
     );
 
+    testWidgets('a page view takes focus for a page with no control and keeps '
+        'it when one page is left', (tester) async {
+      final button = _node('button');
+      Widget build(int pages) => themedHost(
+        SizedBox(
+          width: 200,
+          height: 300,
+          child: PageViewLayout(
+            children: [
+              if (pages > 1)
+                Center(
+                  child: Focus(
+                    focusNode: button,
+                    child: const SizedBox(width: 40, height: 40),
+                  ),
+                ),
+              const SizedBox(),
+            ],
+          ),
+        ),
+      );
+      await tester.pumpWidget(build(2));
+      button.requestFocus();
+      await tester.pump();
+
+      await _key(tester, LogicalKeyboardKey.pageDown);
+      expect(_focused(), 'ScrollFocus');
+
+      await tester.pumpWidget(build(1));
+      await tester.pumpAndSettle();
+      expect(_focused(), 'ScrollFocus');
+    }, variant: TargetPlatformVariant.only(TargetPlatform.macOS));
+
     testWidgets('End from an item jumps and moves focus to the last page', (
       tester,
     ) async {

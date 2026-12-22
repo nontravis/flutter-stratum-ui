@@ -6,6 +6,7 @@ import 'package:flutter_stratum_ui/src/components/common/base/stateless_widget.d
 import 'package:flutter_stratum_ui/src/components/common/layout/column_layout.dart';
 import 'package:flutter_stratum_ui/src/components/common/layout/container_layout.dart';
 import 'package:flutter_stratum_ui/src/components/common/layout/custom_scroll_view_layout.dart';
+import 'package:flutter_stratum_ui/src/components/common/layout/scroll_frame.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/button/stratum_button_style.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/overlay/stratum_overlay_side.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/popover/stratum_popover_type.dart';
@@ -65,7 +66,9 @@ const double _figmaWidth = 340;
 /// - Each button reads as a button named by its label, and [link] reads as
 ///   the link its caller builds; all take a Tab stop in reading order
 /// - A container opens it with focus on the first control that is not the
-///   negative button, or on that button when it is the only control
+///   negative button, or on that button when it is the only control; on web
+///   and desktop a popover whose buttons scroll after the content opens on
+///   that scroll
 /// - Inside a container the title names the popover's region, so the title
 ///   text itself is not read a second time
 /// - The popover adds no tap target of its own
@@ -454,7 +457,11 @@ enum _ButtonRole {
 /// popover always holds a control. A flip moves focus that sat on the stop
 /// that goes to the one that comes, or, with no body, to the first button the
 /// opening focus would pick.
-/// The body and the buttons keep their state and focus across a flip.
+/// The first layout may join them a frame after the opening focus picked its
+/// stop from the pinned tree; focus still on that stop then goes to the outer
+/// scroll, where it is one, so the arrows read the popover from the top.
+/// Otherwise the body and the buttons keep their state and focus across a
+/// flip.
 class _RowJoiningScroll extends StatefulWidget {
   const new({
     required this.body,
@@ -496,6 +503,9 @@ class _RowJoiningScrollState extends State<_RowJoiningScroll> {
   bool _isJoined = false;
   bool _isFlipPending = false;
 
+  /// Whether the pending flip joins the row because of the first layout.
+  bool _isOpeningJoin = false;
+
   static FocusNode _group(String label) =>
       FocusNode(debugLabel: label, canRequestFocus: false, skipTraversal: true);
 
@@ -518,6 +528,15 @@ class _RowJoiningScrollState extends State<_RowJoiningScroll> {
     return null;
   }
 
+  /// The own node of the scroll right around [group], below [limit], a Tab
+  /// stop or not: the one a flip removes may hold focus while its content
+  /// fits.
+  static FocusNode? _scrollNodeAround(FocusNode group, FocusNode limit) {
+    final context = group.context;
+    final node = context == null ? null : scrollFocusNodeOf(context);
+    return node != null && node.ancestors.contains(limit) ? node : null;
+  }
+
   FocusNode? get _outerStop => _stopAround(_contentGroup, _outerGroup);
 
   FocusNode? get _bodyStop => _stopAround(_bodyGroup, _contentGroup);
@@ -535,24 +554,30 @@ class _RowJoiningScrollState extends State<_RowJoiningScroll> {
   }
 
   /// Follows the placement [_RowPlacement] reported after a layout.
-  void _onPlaced(bool isJoined) {
+  void _onPlaced(bool isJoined, {required bool isFirstLayout}) {
     if (!mounted || isJoined == _isJoined) return;
     setState(() {
       _isJoined = isJoined;
       _isFlipPending = true;
+      _isOpeningJoin = isFirstLayout && isJoined;
     });
   }
 
   /// Reads, before the flip rebuilds the tree, whether focus sits on the stop
-  /// the flip removes, and then hands it to the stop the flip adds.
+  /// the flip removes, or on the opening focus's stop when the first layout
+  /// joins the row, and then hands it to the stop the flip adds.
   ///
   /// It runs from build, after the focus changes queued with the placement
   /// report have applied, such as the popover's opening focus.
   void _prepareHandOver() {
     if (!_isFlipPending) return;
     _isFlipPending = false;
-    final going = _isJoined ? _bodyStop : _outerStop;
-    if (!(going?.hasPrimaryFocus ?? false)) return;
+    final going = _isJoined
+        ? _scrollNodeAround(_bodyGroup, _contentGroup)
+        : _scrollNodeAround(_contentGroup, _outerGroup);
+    final isOnOpeningStop =
+        _isOpeningJoin && (_firstStop?.hasPrimaryFocus ?? false);
+    if (!(going?.hasPrimaryFocus ?? false) && !isOnOpeningStop) return;
     WidgetsBinding.instance.addPostFrameCallback((_) {
       if (!mounted) return;
       (_isJoined ? _outerStop : _bodyStop ?? _firstStop)?.requestFocus();
@@ -607,6 +632,12 @@ class _RowJoiningScrollState extends State<_RowJoiningScroll> {
   }
 }
 
+/// Takes whether the row joined, and whether the first layout placed it so.
+typedef _PlacedCallback = void Function(
+  bool isJoined, {
+  required bool isFirstLayout,
+});
+
 /// Lays out the button row, its last child, under the body, its first child
 /// when there are two.
 ///
@@ -636,8 +667,8 @@ class _RowPlacement extends MultiChildRenderObjectWidget {
   final bool isJoined;
 
   /// Called after the frame when a layout places the row otherwise than
-  /// [isJoined] says, with whether it joined.
-  final ValueChanged<bool> onPlaced;
+  /// [isJoined] says.
+  final _PlacedCallback onPlaced;
 
   @override
   _RenderRowPlacement createRenderObject(BuildContext context) =>
@@ -683,9 +714,10 @@ class _RenderRowPlacement extends RenderBox
     markNeedsLayout();
   }
 
-  ValueChanged<bool> onPlaced;
+  _PlacedCallback onPlaced;
   bool _isReportPending = false;
   bool _placedJoined = false;
+  bool _hasLaidOut = false;
 
   double _heightLimit;
   set heightLimit(double value) {
@@ -720,7 +752,8 @@ class _RenderRowPlacement extends RenderBox
     final rowHeight = row.size.height;
     final body = row == firstChild ? null : firstChild;
     final isPinned = rowHeight <= _heightLimit / 2;
-    _report(isJoined: !isPinned);
+    _report(isJoined: !isPinned, isFirstLayout: !_hasLaidOut);
+    _hasLaidOut = true;
     var bodyHeight = 0.0;
     if (body != null) {
       final room = isPinned && !_isJoined
@@ -739,13 +772,15 @@ class _RenderRowPlacement extends RenderBox
   /// Tells [onPlaced] after the frame when the row's placement differs from
   /// how the caller built it, once per frame, with the last placement of
   /// that frame.
-  void _report({required bool isJoined}) {
+  void _report({required bool isJoined, required bool isFirstLayout}) {
     _placedJoined = isJoined;
     if (isJoined == _isJoined || _isReportPending) return;
     _isReportPending = true;
     SchedulerBinding.instance.addPostFrameCallback((_) {
       _isReportPending = false;
-      if (attached && _placedJoined != _isJoined) onPlaced(_placedJoined);
+      if (attached && _placedJoined != _isJoined) {
+        onPlaced(_placedJoined, isFirstLayout: isFirstLayout);
+      }
     });
   }
 

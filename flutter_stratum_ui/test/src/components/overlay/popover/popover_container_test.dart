@@ -2071,6 +2071,7 @@ void main() {
               popover: StratumPopover(
                 title: _title,
                 description: _description,
+                content: const SizedBox(height: 2000),
                 primaryLabel: _primary,
                 secondaryLabel: _secondary,
                 tertiaryLabel: _tertiary,
@@ -2251,11 +2252,13 @@ void main() {
 
     Future<void> flipPinnedFromOuterStop(
       WidgetTester tester,
-      StratumPopover popover,
-    ) async {
+      StratumPopover popover, {
+      double height = 320,
+      String? focusedBefore,
+    }) async {
       debugDefaultTargetPlatformOverride = TargetPlatform.macOS;
       addTearDown(() => debugDefaultTargetPlatformOverride = null);
-      _view(tester, const Size(640, 320));
+      _view(tester, Size(640, height));
       await tester.pumpWidget(
         _app(
           _container(_glyph(), popover: popover, controller: controller),
@@ -2264,6 +2267,11 @@ void main() {
       );
       controller.open();
       await tester.pumpAndSettle();
+      if (focusedBefore != null) {
+        // What focus falls back to if the flip hands it nowhere.
+        Focus.of(tester.element(find.text(focusedBefore))).requestFocus();
+        await tester.pumpAndSettle();
+      }
       FocusManager.instance.rootScope.descendants
           .firstWhere(
             (node) =>
@@ -2335,9 +2343,51 @@ void main() {
         await flipPinnedFromOuterStop(
           tester,
           StratumPopover(negativeLabel: _negative, onNegativePressed: () {}),
+          height: 120,
         );
 
         expect(_hasFocusIn(_button(_negative)), isTrue);
+      },
+    );
+
+    testWidgets(
+      'keyboard and focus: a popover whose pinned body fits hands focus to '
+      'its first button',
+      (tester) async {
+        await flipPinnedFromOuterStop(
+          tester,
+          _fourButtons(content: const SizedBox(height: 50)),
+          focusedBefore: _primary,
+        );
+
+        expect(_hasFocusIn(_button(_tertiary)), isTrue);
+      },
+    );
+
+    testWidgets(
+      'keyboard and focus: a popover that opens with a body that fits focuses '
+      'a button',
+      (tester) async {
+        debugDefaultTargetPlatformOverride = TargetPlatform.macOS;
+        addTearDown(() => debugDefaultTargetPlatformOverride = null);
+        await tester.pumpWidget(
+          _app(
+            _container(
+              _glyph(),
+              popover: _popoverWith(content: const SizedBox(height: 20)),
+              controller: controller,
+            ),
+          ),
+        );
+
+        controller.open();
+        await tester.pumpAndSettle();
+
+        expect(
+          FocusManager.instance.primaryFocus?.debugLabel,
+          isNot('ScrollFocus'),
+        );
+        expect(_hasFocusIn(_popover), isTrue);
       },
     );
 
@@ -2419,6 +2469,111 @@ void main() {
         expect(tester.takeException(), isNull);
         expect(FocusManager.instance.primaryFocus, same(focused));
         expect(_hasFocusIn(_button(_tertiary)), isTrue);
+      },
+    );
+
+    testWidgets(
+      'keyboard and focus: on desktop a focused button keeps focus when a '
+      'shorter view moves the button row into the scroll',
+      (tester) async {
+        debugDefaultTargetPlatformOverride = TargetPlatform.macOS;
+        addTearDown(() => debugDefaultTargetPlatformOverride = null);
+        _view(tester, const Size(640, 900));
+        await tester.pumpWidget(
+          _app(
+            _container(
+              _glyph(),
+              popover: _fourButtons(),
+              controller: controller,
+            ),
+            alignment: Alignment.topCenter,
+          ),
+        );
+        controller.open();
+        await tester.pumpAndSettle();
+        final focused = FocusManager.instance.primaryFocus;
+        expect(_hasFocusIn(_button(_tertiary)), isTrue);
+
+        _view(tester, const Size(640, 260));
+        await tester.pumpAndSettle();
+
+        expect(FocusManager.instance.primaryFocus, same(focused));
+      },
+    );
+
+    testWidgets(
+      'keyboard and focus: on desktop a popover that joins its buttons without '
+      'having taken focus leaves focus outside',
+      (tester) async {
+        debugDefaultTargetPlatformOverride = TargetPlatform.macOS;
+        addTearDown(() => debugDefaultTargetPlatformOverride = null);
+        final outside = FocusNode(debugLabel: 'outside');
+        addTearDown(outside.dispose);
+        _view(tester, const Size(640, 320));
+        await tester.pumpWidget(
+          _app(
+            Column(
+              children: [
+                Focus(
+                  focusNode: outside,
+                  autofocus: true,
+                  child: const SizedBox(width: 10, height: 10),
+                ),
+                Expanded(child: _fourButtons()),
+              ],
+            ),
+            textScale: 2,
+          ),
+        );
+        await tester.pumpAndSettle();
+
+        expect(
+          FocusManager.instance.rootScope.descendants.where(
+            (node) => node.debugLabel == 'ScrollFocus' && !node.skipTraversal,
+          ),
+          hasLength(1),
+        );
+        expect(outside.hasPrimaryFocus, isTrue);
+      },
+    );
+
+    testWidgets(
+      'on desktop a popover that drops its body and then joins its buttons '
+      'throws nothing',
+      (tester) async {
+        debugDefaultTargetPlatformOverride = TargetPlatform.macOS;
+        addTearDown(() => debugDefaultTargetPlatformOverride = null);
+        _view(tester, const Size(640, 900));
+        Widget build(StratumPopover popover) => _app(
+          _container(_glyph(), popover: popover, controller: controller),
+          alignment: Alignment.topCenter,
+        );
+        await tester.pumpWidget(
+          build(_fourButtons(content: const SizedBox(height: 40))),
+        );
+        controller.open();
+        await tester.pumpAndSettle();
+
+        await tester.pumpWidget(
+          build(
+            StratumPopover(
+              primaryLabel: _primary,
+              secondaryLabel: _secondary,
+              tertiaryLabel: _tertiary,
+              negativeLabel: _negative,
+              onPrimaryPressed: () {},
+              onSecondaryPressed: () {},
+              onTertiaryPressed: () {},
+              onNegativePressed: () {},
+            ),
+          ),
+        );
+        await tester.pumpAndSettle();
+        _view(tester, const Size(640, 260));
+        await tester.pumpAndSettle();
+
+        expect(tester.takeException(), isNull);
+        expect(_popover, findsOneWidget);
       },
     );
 
