@@ -249,7 +249,7 @@ class FakeBooter:
 _resolve_failures = [SCENARIO.get("resolve_fail", 0)]
 
 
-def resolve(app_dir, package_root, flutter_version, runner, log):
+def resolve(app_dir, package_root, workspace_root, flutter_version, runner, log):
     event(f"resolve {app_dir.name}")
     if _resolve_failures[0]:
         _resolve_failures[0] -= 1
@@ -261,7 +261,7 @@ _broken_builds = dict(SCENARIO.get("broken_build", {}))
 BROKEN_LINE = "lib/main.dart:5:3: Error: Method not found: 'runAp'."
 
 
-def build(app_dir, package_root, platform, wasm, runner, log):
+def build(app_dir, package_root, workspace_root, platform, wasm, runner, log):
     event(f"build {platform}")
     if _build_failures.get(platform, 0):
         _build_failures[platform] -= 1

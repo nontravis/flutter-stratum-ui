@@ -1,0 +1,316 @@
+import 'dart:math' as math;
+
+import 'package:flutter/semantics.dart' show CustomSemanticsAction;
+import 'package:flutter_stratum_ui/src/animations/screen_transition.dart'
+    show curveOf;
+import 'package:flutter_stratum_ui/src/animations/shared_element/shared_element.dart';
+import 'package:flutter_stratum_ui/src/animations/shared_element/shared_element_look.dart';
+import 'package:flutter_stratum_ui/src/components/common/ink_well.dart';
+import 'package:flutter_stratum_ui/src/components/common/l10n/built_in_labels.dart';
+import 'package:flutter_stratum_ui/src/components/common/l10n/stratum_labels.dart';
+import 'package:flutter_stratum_ui/src/components/common/layout/stack_layout.dart';
+import 'package:flutter_stratum_ui/src/components/common/loading/loading_fraction.dart';
+import 'package:flutter_stratum_ui/src/components/common/model/badge/stratum_badge_color.dart';
+import 'package:flutter_stratum_ui/src/components/common/model/media_viewer/media_viewer_item.dart';
+import 'package:flutter_stratum_ui/src/components/display/badge_tag/badge.dart';
+import 'package:flutter_stratum_ui/src/components/display/media/media_placeholder.dart';
+import 'package:flutter_stratum_ui/src/components/display/media_viewer/media_viewer_route.dart';
+import 'package:flutter_stratum_ui/src/components/display/media_viewer/media_viewer_strip_geometry.dart'
+    show stripPictureBox;
+import 'package:flutter_stratum_ui/src/components/display/media_viewer/media_viewer_zoom.dart';
+import 'package:flutter_stratum_ui/src/extensions/context_extension.dart';
+import 'package:flutter_stratum_ui/src/themes/cover_picture.dart';
+import 'package:flutter_stratum_ui/src/themes/cover_resize_image.dart';
+import 'package:flutter_stratum_ui/src/themes/icons/phosphor_icons.g.dart';
+import 'package:flutter_stratum_ui/src/themes/theme.dart';
+import 'package:material_ui/material_ui.dart' hide Badge;
+
+/// The most pixels the zoom detail decodes, about 64 MB as RGBA.
+const int _detailPixelBudget = 16 * 1000 * 1000;
+
+/// One item's page: its picture contained in the window, the failed look
+/// when the picture fails, and a video's poster with its badge.
+///
+/// The picture shows the preview until it arrives, then crossfades to it on
+/// the theme's normal motion. The page reads as one image node named by the
+/// item's label, else [positionLabelBuilder]'s text, else the built-in
+/// position phrase. Flies from and to the opener's widget that shares the
+/// item's tag, as a shared element; else it fades out with the viewer's
+/// close.
+class MediaViewerPage extends StatelessWidget {
+  const new({
+    super.key,
+    required this.item,
+    required this.position,
+    required this.count,
+    this.zoom,
+    this.handOff,
+    this.isDetailed = false,
+    this.isScrubbing = false,
+    this.wasScrubbed = false,
+    this.customActions,
+    this.videoBadgeLabel,
+    this.positionLabelBuilder,
+    this.onTap,
+    this.onDoubleTap,
+    this.onWheelStep,
+  });
+
+  /// The item to draw.
+  final MediaViewerItem item;
+
+  /// The one-based place of [item] among the viewer's items.
+  final int position;
+
+  /// How many items the viewer holds.
+  final int count;
+
+  /// Zooms and pans the picture; null shows it fixed at 1×, in the same
+  /// widgets, so the picture stays mounted when the page becomes current.
+  final MediaViewerZoomController? zoom;
+
+  /// The pager a horizontal drag on the picture goes to while [zoom] is null.
+  final MediaViewerHandOff? handOff;
+
+  /// Whether to draw the picture at full detail, up to what the highest zoom
+  /// shows, over the window-size decode; the window-size picture stays until
+  /// the detailed one is ready.
+  final bool isDetailed;
+
+  /// Whether the strip is being scrubbed past this page: it draws the
+  /// preview, else its thumbnail's decode, and loads no full picture until
+  /// the strip rests.
+  final bool isScrubbing;
+
+  /// Whether the strip scrubbed to this page: until its full picture
+  /// arrives it keeps the thumbnail's decode, and crossfades from it.
+  final bool wasScrubbed;
+
+  /// Runs when the picture is tapped; null makes the picture take no tap.
+  /// The picture adds no Tab stop and no button node.
+  final VoidCallback? onTap;
+
+  /// Runs when a double tap on the picture zooms it.
+  final VoidCallback? onDoubleTap;
+
+  /// Runs once per wheel burst over the picture at 1×, with 1 for the next
+  /// item and -1 for the previous one.
+  final ValueChanged<int>? onWheelStep;
+
+  /// The screen-reader actions on the item's node, by name; null offers none.
+  final Map<CustomSemanticsAction, VoidCallback>? customActions;
+
+  /// The video badge's text; null reads the built-in label.
+  final String? videoBadgeLabel;
+
+  /// Words the position of [item]; null reads the built-in phrase.
+  final String Function(int position, int count, MediaViewerItem item)?
+  positionLabelBuilder;
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = StratumTheme.of(context);
+    final labels = builtInLabelsOf(context);
+    final isVideo = item.isVideo;
+    final tag = item.tag;
+    final picture = _picture(context, theme, labels, isVideo);
+    return Semantics(
+      container: true,
+      image: true,
+      label: _name(labels, isVideo),
+      customSemanticsActions: customActions,
+      child: ExcludeSemantics(
+        child: MediaViewerItemFade(
+          opacity: MediaViewerRoute.itemFadeOf(context),
+          child: StackLayout(
+            fit: StackFit.expand,
+            children: [
+              _tappable(
+                _zoomed(
+                  tag == null
+                      ? picture
+                      : SharedElement(
+                          tag: tag,
+                          pictureSize: item.pictureSize,
+                          fit: BoxFit.contain,
+                          borderRadius: BorderRadius.zero,
+                          child: picture,
+                        ),
+                ),
+              ),
+              if (isVideo) _badge(labels),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+
+  /// Sits above the zoom, whose double tap reads a tap a detector above it
+  /// leaves free.
+  Widget _tappable(Widget picture) {
+    final onTap = this.onTap;
+    if (onTap == null) return picture;
+    return StratumInkWell(
+      canRequestFocus: false,
+      excludeFromSemantics: true,
+      disabledPressAnimation: true,
+      enableFeedback: false,
+      tapTargetSize: TapTargetSize.shrinkWrap,
+      themeMode: ThemeMode.dark,
+      onTap: onTap,
+      child: picture,
+    );
+  }
+
+  Widget _zoomed(Widget picture) => MediaViewerZoom(
+    controller: zoom,
+    handOff: handOff,
+    onDoubleTap: onDoubleTap,
+    onWheelStep: onWheelStep,
+    child: picture,
+  );
+
+  String _name(StratumLabels labels, bool isVideo) =>
+      item.semanticLabel ??
+      positionLabelBuilder?.call(position, count, item) ??
+      (isVideo
+          ? labels.mediaVideoPhrase(position, count)
+          : labels.mediaImagePhrase(position, count));
+
+  /// The window picture, with the detail picture over it once the zoom asks.
+  Widget _picture(
+    BuildContext context,
+    StratumTheme theme,
+    StratumLabels labels,
+    bool isVideo,
+  ) {
+    final preview = item.preview;
+    final previewImage = preview == null
+        ? null
+        : Image(
+            image: _windowSized(context, preview),
+            fit: BoxFit.contain,
+            errorBuilder: (_, _, _) => const SizedBox.shrink(),
+          );
+    final tag = item.tag;
+    // The flight draws the opener's decode, so the page loads its own once
+    // the route has opened; with no decode to fly, or motion reduced, it
+    // shows its preview and loads at once.
+    final isCarried =
+        !isScrubbing &&
+        tag != null &&
+        !context.reducesMotion &&
+        MediaViewerRoute.isCarriedOf(context, tag);
+    final windowPicture = isScrubbing
+        ? previewImage ?? _thumbnailPicture(context, theme)
+        : CoverPicture(
+            image: item.picture,
+            fit: BoxFit.contain,
+            fadeDuration: loadingFillDuration(context, theme.animation),
+            fadeCurve: curveOf(theme.animation.normal),
+            placeholderBuilder: preview == null && !wasScrubbed
+                ? null
+                : (_) => previewImage ?? _thumbnailPicture(context, theme),
+            // The flight's crossfade into the picture is the only fade at the
+            // hand-off, so a carried picture shows at once.
+            skipsFirstFade: (_) => isCarried,
+            pictureBuilder: (_, picture) => SharedElementLoadReport(
+              load: SharedElementLoad.loaded,
+              child: picture,
+            ),
+            errorBuilder: (_, _, _) => SharedElementLoadReport(
+              load: SharedElementLoad.failed,
+              child: MediaPlaceholder(
+                icon: isVideo
+                    ? PhosphorIconsFill.filmStrip
+                    : PhosphorIconsFill.image,
+                showIcon: true,
+                label: isVideo
+                    ? labels.videoUnavailableLabel
+                    : labels.imageUnavailableLabel,
+              ),
+            ),
+          );
+    final shown = isCarried
+        ? ValueListenableBuilder<bool>(
+            valueListenable: MediaViewerRoute.isOpenedOf(context),
+            builder: (_, isOpened, _) =>
+                isOpened ? windowPicture : const SizedBox.shrink(),
+          )
+        : windowPicture;
+    return SharedElementLook(
+      borderRadius: BorderRadius.zero,
+      fit: BoxFit.contain,
+      child: StackLayout(
+        fit: StackFit.expand,
+        children: [shown, if (isDetailed) _detail(context)],
+      ),
+    );
+  }
+
+  /// The picture as its strip thumbnail decodes it, the same provider, so
+  /// the decode the thumbnail made is the one drawn.
+  Widget _thumbnailPicture(BuildContext context, StratumTheme theme) => Image(
+    image: CoverResizeImage(
+      item.picture,
+      box: stripPictureBox(theme.space.xl6),
+      devicePixelRatio: MediaQuery.devicePixelRatioOf(context),
+    ),
+    fit: BoxFit.contain,
+    errorBuilder: (_, _, _) => const SizedBox.shrink(),
+  );
+
+  /// The picture decoded at up to the highest zoom's size, capped to
+  /// [_detailPixelBudget], drawn only once it has a frame, over the same box
+  /// as the window-size one.
+  Widget _detail(BuildContext context) {
+    final zoomed =
+        MediaQuery.sizeOf(context) *
+        MediaQuery.devicePixelRatioOf(context) *
+        MediaViewerZoomController.maxScale;
+    final fit = math.min(
+      1.0,
+      math.sqrt(_detailPixelBudget / (zoomed.width * zoomed.height)),
+    );
+    final box = zoomed * fit;
+    return Image(
+      image: ResizeImage(
+        item.picture,
+        width: fit < 1 ? box.width.floor() : box.width.ceil(),
+        height: fit < 1 ? box.height.floor() : box.height.ceil(),
+        policy: ResizeImagePolicy.fit,
+      ),
+      fit: BoxFit.contain,
+      filterQuality: FilterQuality.medium,
+      frameBuilder: (_, child, frame, _) =>
+          frame == null ? const SizedBox.shrink() : child,
+      errorBuilder: (_, _, _) => const SizedBox.shrink(),
+    );
+  }
+
+  /// Decodes [image] at most at the window's size, the most a page draws.
+  ImageProvider _windowSized(BuildContext context, ImageProvider image) {
+    final window =
+        MediaQuery.sizeOf(context) * MediaQuery.devicePixelRatioOf(context);
+    return ResizeImage(
+      image,
+      width: window.width.ceil(),
+      height: window.height.ceil(),
+      policy: ResizeImagePolicy.fit,
+    );
+  }
+
+  /// The "Video" badge centered on the poster, passing every tap through.
+  Widget _badge(StratumLabels labels) {
+    return Align(
+      alignment: Alignment.center,
+      child: IgnorePointer(
+        child: StratumBadge(
+          label: videoBadgeLabel ?? labels.videoKindLabel,
+          color: StratumBadgeColor.white,
+        ),
+      ),
+    );
+  }
+}

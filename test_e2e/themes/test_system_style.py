@@ -52,7 +52,7 @@ from stratum_e2e.web.session import accessibility_snapshot
 
 FIXTURE_ID = "themes/system_style"
 
-# The fixture's button labels (test_app/lib/fixtures/themes/system_style.dart); the buttons
+# The fixture's button labels (apps/test_app/lib/fixtures/themes/system_style.dart); the buttons
 # carry no id, since an id would split a button's label from its tap onto two nodes.
 OPEN_DARK_HEADER = "Open dark header"
 OPEN_WHITE_PAGE = "Open white page"

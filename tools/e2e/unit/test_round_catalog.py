@@ -36,7 +36,7 @@ def _names(catalog: Catalog, target_arg: str | None, mode_arg: str | None,
 
 
 def test_every_repeat_prefix_opens_one_block(catalog: Catalog) -> None:
-    integration = REPO_ROOT / "test_app" / "integration_test"
+    integration = REPO_ROOT / "apps" / "test_app" / "integration_test"
     for target in catalog.targets.values():
         for relative, prefixes in target.repeat.items():
             source = (integration / relative).read_text(encoding="utf-8")
@@ -128,19 +128,19 @@ def test_lane_values(catalog: Catalog) -> None:
 def test_app_ids(catalog: Catalog) -> None:
     test_app = catalog.apps["test_app"]
     assert (test_app.name, test_app.folder, test_app.android_id, test_app.apple_id, test_app.driver) == (
-        "test_app", "test_app", "dev.stratum.stratum_ui_test_app", "dev.stratum.stratumUiTestApp",
+        "test_app", "apps/test_app", "dev.stratum.stratum_ui_test_app", "dev.stratum.stratumUiTestApp",
         "test_driver/integration_test.dart",
     )
     test_perf = catalog.apps["test_perf"]
     assert (test_perf.folder, test_perf.android_id, test_perf.apple_id, test_perf.perf) == (
-        "test_perf", "dev.stratum.stratum_ui_test_perf", "dev.stratum.stratumUiTestPerf", "dart run tools/perf_abba.dart",
+        "apps/test_perf", "dev.stratum.stratum_ui_test_perf", "dev.stratum.stratumUiTestPerf", "dart run tools/perf_abba.dart",
     )
     assert test_perf.driver is None
     assert test_app.perf is None
 
 
 def test_real_catalog_names_only_files_the_test_app_has() -> None:
-    load_catalog(TARGETS_TOML, REPO_ROOT / "test_app" / "integration_test")
+    load_catalog(TARGETS_TOML, REPO_ROOT / "apps" / "test_app" / "integration_test")
 
 
 def test_unknown_target_fails_naming_it(catalog: Catalog) -> None:

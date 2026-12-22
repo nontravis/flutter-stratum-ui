@@ -1,7 +1,7 @@
 # The device round catalog: apps, targets, modes, run sequences, and lane limits.
 # `stratum_e2e.round.catalog` loads it. A comment that holds a cause stays beside its value.
 #
-# Per-file features (a `plain_name` or `repeat` table on a target) key a file under `test_app/integration_test/`.
+# Per-file features (a `plain_name` or `repeat` table on a target) key a file under `apps/test_app/integration_test/`.
 # Shape:
 #   [targets.pixel_2.plain_name]
 #   "common/web_view_test.dart" = "group B, native only"
@@ -9,13 +9,13 @@
 #   "common/web_view_test.dart" = ["a page on the allowlist and the app trade"]   # block prefixes; a prefix holds no comma, since a comma separates the prefixes inside the block
 
 [apps.test_app]
-folder = "test_app"
-android_id = "dev.stratum.stratum_ui_test_app"       # test_app/android/app/build.gradle.kts:21
-apple_id = "dev.stratum.stratumUiTestApp"            # test_app/ios/Runner.xcodeproj/project.pbxproj:386; test_app/macos/Runner/Configs/AppInfo.xcconfig:11
+folder = "apps/test_app"
+android_id = "dev.stratum.stratum_ui_test_app"       # apps/test_app/android/app/build.gradle.kts:21
+apple_id = "dev.stratum.stratumUiTestApp"            # apps/test_app/ios/Runner.xcodeproj/project.pbxproj:386; apps/test_app/macos/Runner/Configs/AppInfo.xcconfig:11
 driver = "test_driver/integration_test.dart"         # web; also required by pixel_8, small_phone, tablet (build_mode = "profile")
 
 [apps.test_perf]
-folder = "test_perf"
+folder = "apps/test_perf"
 android_id = "dev.stratum.stratum_ui_test_perf"
 apple_id = "dev.stratum.stratumUiTestPerf"
 perf = "dart run tools/perf_abba.dart"                # kind = "perf", macOS only

@@ -10,6 +10,7 @@ from typing import Any
 import pytest
 
 from stratum_e2e.appium_server import AppiumServer, AppiumStartError, default_android_home
+from stratum_e2e.paths import REPO_ROOT
 
 
 def test_server_env_carries_android_home_and_appium_home(tmp_path: Path) -> None:
@@ -164,6 +165,20 @@ def free_test_port() -> int:
     with socket.socket(socket.AF_INET, socket.SOCK_STREAM) as probe:
         probe.bind(("127.0.0.1", 0))
         return int(probe.getsockname()[1])
+
+
+def test_default_android_home_reads_the_sdk_root_of_the_test_app_under_apps(monkeypatch: pytest.MonkeyPatch) -> None:
+    folders: list[Path] = []
+
+    def fake_sdk_root(folder: Path, environ: object, home: Path) -> Path:
+        folders.append(folder)
+        return home
+
+    monkeypatch.setattr("stratum_e2e.appium_server.sdk_root", fake_sdk_root)
+
+    default_android_home()
+
+    assert folders == [REPO_ROOT / "apps" / "test_app"]
 
 
 def test_default_android_home_env(monkeypatch: pytest.MonkeyPatch, tmp_path: Path) -> None:

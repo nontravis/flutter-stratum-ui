@@ -1,0 +1,372 @@
+// GENERATED CODE - DO NOT MODIFY BY HAND
+// dart format width=80
+
+// coverage:ignore-file
+// ignore_for_file: type=lint
+// ignore_for_file: unused_import, prefer_relative_imports, directives_ordering, unused_element, strict_raw_type
+
+part of 'page_view_layout.stories.dart';
+
+// **************************************************************************
+// StoryGenerator
+// **************************************************************************
+
+typedef _Component = Component<PageViewLayout, StoryArgs<PageViewLayout>>;
+typedef _BuilderScenario = PageViewLayoutBuilderScenario;
+typedef _BuilderDefaults = PageViewLayoutBuilderDefaults;
+typedef _BuilderStory = PageViewLayoutBuilderStory;
+typedef _BuilderArgs = PageViewLayoutKnobsArgs;
+final PageViewLayoutComponent =
+    Component<PageViewLayout, StoryArgs<PageViewLayout>>(
+      name: componentMeta.name ?? 'PageViewLayout',
+      path: componentMeta.path ?? 'foundation/layout_primitives',
+      docsBuilder: componentMeta.docsBuilder,
+      docComment: r'''A [PageView] inside a [WidgetStyle] box.
+
+The box (fill, border, radius, and shadow) stays in place while the
+pages slide, and `style.padding` insets the viewport, so it does not
+slide with them. Scroll behavior and physics come from
+[resolveScrollBehavior]; [physics] applies on top of them.
+
+A [focusable] page view, by default one on web or on macOS, Windows, or
+Linux, is a Tab stop. While it holds focus, the arrows along
+[scrollDirection] go to the page on that side of the screen, Page Up and
+Page Down to the previous and next page, and Home and End to the first
+and last page; End needs a page count. A key page change slides over
+300 ms, or jumps when the app or the platform asks for less motion.
+While a node inside a page holds focus, Page Up, Page Down, Home, and End
+still change the page and move focus to the new page's first node. Tab
+finishes one page before the next; with [implicitScrolling] it
+reaches the neighbor pages, and the view then shows the page it entered
+whole.
+
+Previous and next buttons are the job of the components built on this
+layout: a mouse without a trackpad cannot swipe a page view on desktop.
+Pass a [PageController] with a `viewportFraction` below 1 to show the
+neighbor pages.''',
+      stories: [
+        $Playground..$generatedName = 'Playground',
+        $Variants..$generatedName = 'Variants',
+        $Accessibility..$generatedName = 'Accessibility',
+        $Example..$generatedName = 'Example',
+      ],
+    );
+typedef PageViewLayoutBuilderScenario =
+    Scenario<PageViewLayout, PageViewLayoutKnobsArgs>;
+typedef PageViewLayoutBuilderDefaults =
+    Defaults<PageViewLayout, PageViewLayoutKnobsArgs>;
+
+class PageViewLayoutBuilderStory
+    extends Story<PageViewLayout, PageViewLayoutKnobsArgs> {
+  PageViewLayoutBuilderStory({
+    super.name,
+    super.designLink,
+    super.setup,
+    super.modes,
+    required super.args,
+    required super.builder,
+    super.scenarios,
+    super.excludeFromTests,
+  });
+}
+
+class PageViewLayoutKnobsArgs extends StoryArgs<PageViewLayout> {
+  PageViewLayoutKnobsArgs({
+    Arg<Axis>? scrollDirection,
+    Arg<bool>? reverse,
+    required Arg<Preset<PageController>> controller,
+    required Arg<Preset<ScrollPhysics>> physics,
+    Arg<bool>? pageSnapping,
+    required Arg<Preset<Widget? Function(BuildContext, int)>> itemBuilder,
+    required Arg<Preset<int? Function(Key)>> findChildIndexCallback,
+    Arg<int?>? itemCount,
+    Arg<DragStartBehavior>? dragStartBehavior,
+    required Arg<Preset<ImplicitScrolling>> implicitScrolling,
+    Arg<String?>? restorationId,
+    Arg<Clip>? clipBehavior,
+    Arg<HitTestBehavior>? hitTestBehavior,
+    Arg<bool>? padEnds,
+    Arg<bool?>? showScrollbar,
+    Arg<bool?>? focusable,
+    required Arg<Preset<String>> semanticsLabel,
+    required Arg<Preset<ScrollFocusStyle>> scrollFocusStyle,
+    required Arg<Preset<WidgetStyle>> style,
+  }) : this.scrollDirectionArg = $initArg(
+         'scrollDirection',
+         scrollDirection,
+         EnumArg<Axis>(Axis.horizontal, values: Axis.values),
+       )!,
+       this.reverseArg = $initArg('reverse', reverse, BoolArg(false))!,
+       this.controllerArg = $initArg('controller', controller, null)!,
+       this.physicsArg = $initArg('physics', physics, null)!,
+       this.pageSnappingArg = $initArg(
+         'pageSnapping',
+         pageSnapping,
+         BoolArg(true),
+       )!,
+       this.itemBuilderArg = $initArg('itemBuilder', itemBuilder, null)!,
+       this.findChildIndexCallbackArg = $initArg(
+         'findChildIndexCallback',
+         findChildIndexCallback,
+         null,
+       )!,
+       this.itemCountArg = $initArg(
+         'itemCount',
+         itemCount,
+         NullableIntArg(null),
+       )!,
+       this.dragStartBehaviorArg = $initArg(
+         'dragStartBehavior',
+         dragStartBehavior,
+         EnumArg<DragStartBehavior>(
+           DragStartBehavior.start,
+           values: DragStartBehavior.values,
+         ),
+       )!,
+       this.implicitScrollingArg = $initArg(
+         'implicitScrolling',
+         implicitScrolling,
+         null,
+       )!,
+       this.restorationIdArg = $initArg(
+         'restorationId',
+         restorationId,
+         NullableStringArg(null),
+       )!,
+       this.clipBehaviorArg = $initArg(
+         'clipBehavior',
+         clipBehavior,
+         EnumArg<Clip>(Clip.hardEdge, values: Clip.values),
+       )!,
+       this.hitTestBehaviorArg = $initArg(
+         'hitTestBehavior',
+         hitTestBehavior,
+         EnumArg<HitTestBehavior>(
+           HitTestBehavior.opaque,
+           values: HitTestBehavior.values,
+         ),
+       )!,
+       this.padEndsArg = $initArg('padEnds', padEnds, BoolArg(true))!,
+       this.showScrollbarArg = $initArg(
+         'showScrollbar',
+         showScrollbar,
+         NullableBoolArg(null),
+       )!,
+       this.focusableArg = $initArg(
+         'focusable',
+         focusable,
+         NullableBoolArg(null),
+       )!,
+       this.semanticsLabelArg = $initArg(
+         'semanticsLabel',
+         semanticsLabel,
+         null,
+       )!,
+       this.scrollFocusStyleArg = $initArg(
+         'scrollFocusStyle',
+         scrollFocusStyle,
+         null,
+       )!,
+       this.styleArg = $initArg('style', style, null)!;
+
+  PageViewLayoutKnobsArgs.fixed({
+    Axis scrollDirection = Axis.horizontal,
+    bool reverse = false,
+    required Preset<PageController> controller,
+    required Preset<ScrollPhysics> physics,
+    bool pageSnapping = true,
+    required Preset<Widget? Function(BuildContext, int)> itemBuilder,
+    required Preset<int? Function(Key)> findChildIndexCallback,
+    int? itemCount = null,
+    DragStartBehavior dragStartBehavior = DragStartBehavior.start,
+    required Preset<ImplicitScrolling> implicitScrolling,
+    String? restorationId = null,
+    Clip clipBehavior = Clip.hardEdge,
+    HitTestBehavior hitTestBehavior = HitTestBehavior.opaque,
+    bool padEnds = true,
+    bool? showScrollbar = null,
+    bool? focusable = null,
+    required Preset<String> semanticsLabel,
+    required Preset<ScrollFocusStyle> scrollFocusStyle,
+    required Preset<WidgetStyle> style,
+  }) : this.scrollDirectionArg = $initArg(
+         'scrollDirection',
+         Arg.fixed(scrollDirection),
+         null,
+       )!,
+       this.reverseArg = $initArg('reverse', Arg.fixed(reverse), null)!,
+       this.controllerArg = $initArg(
+         'controller',
+         Arg.fixed(controller),
+         null,
+       )!,
+       this.physicsArg = $initArg('physics', Arg.fixed(physics), null)!,
+       this.pageSnappingArg = $initArg(
+         'pageSnapping',
+         Arg.fixed(pageSnapping),
+         null,
+       )!,
+       this.itemBuilderArg = $initArg(
+         'itemBuilder',
+         Arg.fixed(itemBuilder),
+         null,
+       )!,
+       this.findChildIndexCallbackArg = $initArg(
+         'findChildIndexCallback',
+         Arg.fixed(findChildIndexCallback),
+         null,
+       )!,
+       this.itemCountArg = $initArg(
+         'itemCount',
+         itemCount == null ? null : Arg.fixed(itemCount),
+         null,
+       ),
+       this.dragStartBehaviorArg = $initArg(
+         'dragStartBehavior',
+         Arg.fixed(dragStartBehavior),
+         null,
+       )!,
+       this.implicitScrollingArg = $initArg(
+         'implicitScrolling',
+         Arg.fixed(implicitScrolling),
+         null,
+       )!,
+       this.restorationIdArg = $initArg(
+         'restorationId',
+         restorationId == null ? null : Arg.fixed(restorationId),
+         null,
+       ),
+       this.clipBehaviorArg = $initArg(
+         'clipBehavior',
+         Arg.fixed(clipBehavior),
+         null,
+       )!,
+       this.hitTestBehaviorArg = $initArg(
+         'hitTestBehavior',
+         Arg.fixed(hitTestBehavior),
+         null,
+       )!,
+       this.padEndsArg = $initArg('padEnds', Arg.fixed(padEnds), null)!,
+       this.showScrollbarArg = $initArg(
+         'showScrollbar',
+         showScrollbar == null ? null : Arg.fixed(showScrollbar),
+         null,
+       ),
+       this.focusableArg = $initArg(
+         'focusable',
+         focusable == null ? null : Arg.fixed(focusable),
+         null,
+       ),
+       this.semanticsLabelArg = $initArg(
+         'semanticsLabel',
+         Arg.fixed(semanticsLabel),
+         null,
+       )!,
+       this.scrollFocusStyleArg = $initArg(
+         'scrollFocusStyle',
+         Arg.fixed(scrollFocusStyle),
+         null,
+       )!,
+       this.styleArg = $initArg('style', Arg.fixed(style), null)!;
+
+  final Arg<Axis> scrollDirectionArg;
+
+  final Arg<bool> reverseArg;
+
+  final Arg<Preset<PageController>> controllerArg;
+
+  final Arg<Preset<ScrollPhysics>> physicsArg;
+
+  final Arg<bool> pageSnappingArg;
+
+  final Arg<Preset<Widget? Function(BuildContext, int)>> itemBuilderArg;
+
+  final Arg<Preset<int? Function(Key)>> findChildIndexCallbackArg;
+
+  final Arg<int?>? itemCountArg;
+
+  final Arg<DragStartBehavior> dragStartBehaviorArg;
+
+  final Arg<Preset<ImplicitScrolling>> implicitScrollingArg;
+
+  final Arg<String?>? restorationIdArg;
+
+  final Arg<Clip> clipBehaviorArg;
+
+  final Arg<HitTestBehavior> hitTestBehaviorArg;
+
+  final Arg<bool> padEndsArg;
+
+  final Arg<bool?>? showScrollbarArg;
+
+  final Arg<bool?>? focusableArg;
+
+  final Arg<Preset<String>> semanticsLabelArg;
+
+  final Arg<Preset<ScrollFocusStyle>> scrollFocusStyleArg;
+
+  final Arg<Preset<WidgetStyle>> styleArg;
+
+  Axis get scrollDirection => scrollDirectionArg.value;
+
+  bool get reverse => reverseArg.value;
+
+  Preset<PageController> get controller => controllerArg.value;
+
+  Preset<ScrollPhysics> get physics => physicsArg.value;
+
+  bool get pageSnapping => pageSnappingArg.value;
+
+  Preset<Widget? Function(BuildContext, int)> get itemBuilder =>
+      itemBuilderArg.value;
+
+  Preset<int? Function(Key)> get findChildIndexCallback =>
+      findChildIndexCallbackArg.value;
+
+  int? get itemCount => itemCountArg?.value;
+
+  DragStartBehavior get dragStartBehavior => dragStartBehaviorArg.value;
+
+  Preset<ImplicitScrolling> get implicitScrolling => implicitScrollingArg.value;
+
+  String? get restorationId => restorationIdArg?.value;
+
+  Clip get clipBehavior => clipBehaviorArg.value;
+
+  HitTestBehavior get hitTestBehavior => hitTestBehaviorArg.value;
+
+  bool get padEnds => padEndsArg.value;
+
+  bool? get showScrollbar => showScrollbarArg?.value;
+
+  bool? get focusable => focusableArg?.value;
+
+  Preset<String> get semanticsLabel => semanticsLabelArg.value;
+
+  Preset<ScrollFocusStyle> get scrollFocusStyle => scrollFocusStyleArg.value;
+
+  Preset<WidgetStyle> get style => styleArg.value;
+
+  @override
+  List<Arg?> get list => [
+    scrollDirectionArg,
+    reverseArg,
+    controllerArg,
+    physicsArg,
+    pageSnappingArg,
+    itemBuilderArg,
+    findChildIndexCallbackArg,
+    itemCountArg,
+    dragStartBehaviorArg,
+    implicitScrollingArg,
+    restorationIdArg,
+    clipBehaviorArg,
+    hitTestBehaviorArg,
+    padEndsArg,
+    showScrollbarArg,
+    focusableArg,
+    semanticsLabelArg,
+    scrollFocusStyleArg,
+    styleArg,
+  ];
+}

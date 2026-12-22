@@ -1,0 +1,59 @@
+name: stratum_ui_widgetbook
+description: Stratum UI component catalog app for the flutter_stratum_ui design system.
+publish_to: 'none'
+
+version: 1.0.0+1
+
+environment:
+  sdk: ^3.13.3
+
+dependencies:
+  flutter:
+    sdk: flutter
+  flutter_localizations:
+    sdk: flutter
+
+  flutter_stratum_ui:
+    path: ../../flutter_stratum_ui
+  widgetbook: 4.0.0-beta.15
+  url_launcher: ^6.3.3
+  flutter_markdown_plus: ^1.0.12
+  markdown: ^7.3.1
+  build: ^4.0.11
+  analyzer: ^14.7.0
+  dart_style: ^3.1.14
+  syntax_highlight: 0.4.0
+
+dev_dependencies:
+  flutter_test:
+    sdk: flutter
+
+  # WORKAROUND: build_runner 2.17.1 and later need build 5, while widgetbook
+  # 4.0.0-beta.15 needs build ^4. remove the pin, then add apps/widgetbook to
+  # the root workspace, when a widgetbook release accepts build 5.
+  build_runner: 2.16.2
+  cached_network_image: ^4.1.2
+  elek: ^0.1.1
+  flutter_cache_manager: ^3.6.0
+  flutter_lints: ^6.0.0
+  material_ui: ^1.11.1
+  path: ^1.9.1
+  yaml: ^3.1.4
+
+dependency_overrides:
+  # WORKAROUND: cross_cache 1.1.1 requires cross_file ^0.3.5+1; fork nontravis/flutter_chat_ui@fix/cross-cache-drop-cross-file; upstream flyerhq/flutter_chat_ui#903; remove when a cross_cache release resolves without this override (fork)
+  cross_cache:
+    git:
+      url: https://github.com/nontravis/flutter_chat_ui
+      ref: 218b1bb4b015d0053c5b1ae2bd7427bda2bce71d
+      path: packages/cross_cache
+
+flutter:
+  uses-material-design: true
+
+  assets:
+    - assets/sample_image.png
+    - assets/sample_sunset.png
+    - assets/sample_ocean.png
+    - assets/themes/default/
+    - assets/themes/default/illustrations/

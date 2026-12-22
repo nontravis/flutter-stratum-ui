@@ -6,7 +6,7 @@ from __future__ import annotations
 from pathlib import Path
 from typing import Final
 
-from stratum_e2e.paths import REPO_ROOT
+from stratum_e2e.paths import PACKAGE_ROOT, REPO_ROOT
 from stratum_e2e.round.app_build import AppBuild
 from stratum_e2e.round.capture import save_device_log
 from stratum_e2e.round.catalog import Target
@@ -30,7 +30,7 @@ def _resolve_app(state: RoundState, backends: Backends, target: Target) -> None:
         return
     log = state.open_round_dir(backends.now).item_dir(target.name, _RESOLVE_DIR) / "pub_get.log"
     version = _flutter_version(state, backends.runner)
-    backends.resolve(state.app_dir, REPO_ROOT, version, backends.runner, log)
+    backends.resolve(state.app_dir, PACKAGE_ROOT, REPO_ROOT, version, backends.runner, log)
     state.resolved = True
 
 
@@ -63,11 +63,15 @@ def app_build(state: RoundState, backends: Backends, target: Target) -> Path:
 def _build_once_more_on_failure(state: RoundState, backends: Backends, target: Target, log: Path) -> AppBuild:
     """Build the target's platform; after a `BuildFailure`, recorded as a build, build once more with no clean."""
     try:
-        return backends.build(state.app_dir, REPO_ROOT, target.platform, target.wasm, backends.runner, log)
+        return backends.build(
+            state.app_dir, PACKAGE_ROOT, REPO_ROOT, target.platform, target.wasm, backends.runner, log
+        )
     except BuildFailure as failed:
         state.recorder.build(target.name, failed.argv, failed.seconds, reused=False, ok=False)
     try:
-        return backends.build(state.app_dir, REPO_ROOT, target.platform, target.wasm, backends.runner, log)
+        return backends.build(
+            state.app_dir, PACKAGE_ROOT, REPO_ROOT, target.platform, target.wasm, backends.runner, log
+        )
     except BuildFailure as failed:
         state.recorder.build(target.name, failed.argv, failed.seconds, reused=False, ok=False)
         raise

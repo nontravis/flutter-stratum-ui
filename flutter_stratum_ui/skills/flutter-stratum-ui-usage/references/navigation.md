@@ -1,0 +1,324 @@
+# Navigation
+
+## Breadcrumb
+
+**When to use and not:** Show where a page sits in a deep hierarchy, one section per level from the root to the
+current page; for the steps of a task, use a stepper instead.
+
+**Short example:**
+
+```dart
+StratumBreadcrumb(
+  items: [
+    StratumBreadcrumbItem(label: 'Home', onPressed: goHome),
+    StratumBreadcrumbItem(label: 'Projects', onPressed: goProjects),
+    const StratumBreadcrumbItem(label: 'Stratum'),
+  ],
+)
+```
+
+**Key props:** `items` (required), `separator`, `semanticsLabel`, `currentPageLabel`, `size`, `customWidth`,
+`customHeight`, `metrics`, and `endsAtParent`.
+
+- **`StratumBreadcrumbItem`** — one section: `label`, `semanticLabel`, `onPressed`, `icon`, and `disabled`. Give a
+  non-empty `label`, or an `icon` with a non-empty `semanticLabel` for a section that draws the icon alone; an item
+  with neither fails a debug assert. With `endsAtParent` off, the last item is the page shown, so its `onPressed` and
+  `disabled` are ignored. An earlier section with an `onPressed` is a link; one without it is plain text with no hover, press, or
+  focus.
+- `endsAtParent: true` ends the trail at a parent page, not the page shown: the last section is a link with its own
+  `onPressed` and `disabled`, a Tab stop, the hover and press fills, and no `currentPageLabel` marker.
+- An empty `items` draws nothing.
+- In a parent narrower than the row, the middle labels shrink first, each to at least an ellipsis, then the first
+  and last labels shrink to a minimum; past that the row scrolls sideways, so every section stays reachable.
+  `customWidth` sets the width in px; without it the breadcrumb fills the width its parent gives.
+- Its min intrinsic width is the width below which the row scrolls, and its max intrinsic width is its natural width,
+  so a `Row`, `IntrinsicWidth`, or `Table` around it reads both.
+- A cut label shows its full text in a tooltip on a pointer rest, on a link's keyboard focus, or on a long press; the
+  page shown and a plain section open on a rest or a long press only. A long press never follows the link. The tooltip
+  needs an `Overlay` above the breadcrumb, as an app's `MaterialApp` or `WidgetsApp` gives.
+
+**Variants:** Three separators and the drawn size steps.
+
+- **`StratumBreadcrumbSeparator`** — `const StratumBreadcrumbSeparator.arrow()` (the default, a caret that points
+  left under right-to-left text), `.slash()`, or `.text('>')` for your own mark (not empty).
+- `size` picks the step; `customHeight` sets the height of each section link in px, and its text, icon, padding, and
+  gap take the largest step that fits it. `metrics` (`StratumBreadcrumbMetrics`) replaces the lengths of the step for
+  one breadcrumb, below a custom height.
+
+**Slots:** `icon` on an item draws before its label, sized and colored by the breadcrumb.
+
+**Responsive props:** `customWidth` and the shrink-then-scroll rule above.
+
+**Accessibility:** The breadcrumb reads as a navigation region named `semanticsLabel` (else the built-in label);
+each earlier section with an `onPressed` reads as a link by its full label, and the last reads as plain text that
+ends with `currentPageLabel` (else the built-in current page marker). An icon-only section reads its
+`semanticLabel` in place of the label.
+
+**Related:** Use a stepper for the steps of a task; use tabs to switch views in one place.
+
+**Catalog path:** Navigation / Breadcrumb
+
+## Tabs
+
+**When to use and not:** Switch between views that share one place on screen; for views in a fixed order, use a
+stepper instead. The bar draws only itself: place each tab's content yourself.
+
+**Short example:**
+
+```dart
+StratumTabs(
+  items: const [
+    StratumTabItem(label: 'Overview'),
+    StratumTabItem(label: 'Activity', closable: true),
+  ],
+  selectedIndex: index,
+  onSelected: (value) => setState(() => index = value),
+  onClose: (value) => setState(() => close(value)),
+)
+```
+
+**Key props:** `items` and `selectedIndex` (both required), `style`, `direction`, `iconPosition`, `size`,
+`customWidth`, `customHeight`, `metrics`, `onSelected`, `onClose`, `closeButtonLabel`, and `positionLabel`.
+
+- The bar is controlled: you own the list and the index. A tap on a tab calls `onSelected` with its index. A tap on
+  a close button calls `onClose` with the tab's index, then `onSelected` with the index to select in the list
+  without the closed tab, unless the selection needs no change. A closable tab acts on its close button only while
+  `onClose` is set.
+- A negative `selectedIndex` asserts in debug builds; an index past the last tab selects the last one.
+- **`StratumTabItem`** — `label` (required, not empty), `closable`, `badge`, `icon`, `disabled`, `showLabel`, and
+  `semanticsLabel`. A tab with `showLabel` false draws no label text and needs a `semanticsLabel`, which a screen
+  reader reads in place of `label` when set. A closable tab draws a close glyph after its label; `badge` is a slot
+  for a counter or badge, drawn after the label and before the glyph. A bar with its icons on top draws neither
+  part, and a debug build asserts on an item that sets one.
+- The selected tab's mark moves to the new tab with a slide on the theme's `fast` level, and jumps under reduced
+  motion.
+- The close glyph is a 7 px cross; its box is 16 px at small and 24 px at medium and large, and its hit area is at
+  least the platform's tap size, centered on the glyph.
+
+**Variants:** Four styles, two directions, and two icon positions.
+
+- **`StratumTabsStyle`** — `filled` (the default; tabs on a shaded track, the selected one a bordered card),
+  `underline` (bare tabs, the selected one underlined), `outline` (tabs joined into one outlined strip), and
+  `shaded` (separate tabs, the selected one with a quiet fill and border). In an outline bar the first tab rounds
+  its start corners and the last its end corners, so right-to-left text mirrors them; in a vertical outline bar the
+  first tab rounds its two top corners and the last its two bottom corners; a lone tab rounds all four.
+- **`StratumTabsDirection`** — `horizontal` (the default) or `vertical`, which stacks the tabs in a column. A
+  vertical bar takes no `underline` style: a debug build asserts and a release build draws filled. A vertical bar
+  is one column wide and its tabs fill it; a tab's label wraps inside the column and grows the tab taller, and its
+  content starts at the start edge of the tab.
+- **`StratumTabIconPosition`** — `start` (the default, the icon before the label) or `top` (the icon above it,
+  each centered on the tab; a vertical column is narrower then).
+- `customHeight` sets the height of each tab in px, and its text, padding, and corners take the largest step that
+  fits it; `customWidth` replaces the width the direction gives. `metrics` (`StratumTabsMetrics`) replaces the
+  lengths of the step for one bar; a vertical bar reads `verticalTabHeight`, `verticalTabGap`, and
+  `verticalColumnWidth`.
+
+**Slots:** `icon` and `badge` on an item.
+
+**Responsive props:** `size` picks the step; `customWidth` and `customHeight` set the bar's own lengths.
+
+**Accessibility:** The bar reads as a tab bar and each tab as one tab with its label, its place, its badge, and
+whether it is selected and enabled; a close button reads apart from its tab. `closeButtonLabel` replaces the
+built-in close label and `positionLabel` builds the place text such as "tab 2 of 5"; neither may be empty.
+
+**Related:** Place each tab's content beside the bar; a stepper fits views in a fixed order.
+
+**Catalog path:** Navigation / Tabs
+
+## Tree view
+
+**When to use and not:** Browse a nested set such as folders or categories as indented rows the user opens and
+closes; for a flat set, use a list instead.
+
+**Short example:**
+
+```dart
+SizedBox(
+  height: 320,
+  child: StratumTreeView(
+    nodes: const [
+      StratumTreeNode(
+        id: 'docs',
+        label: 'Docs',
+        children: [StratumTreeNode(id: 'readme', label: 'README')],
+      ),
+    ],
+    expandedIds: expanded,
+    selectedId: selected,
+    onSelected: (id) => setState(() => selected = id),
+    onExpandChanged: (id, open) => setState(
+      () => expanded = open ? {...expanded, id} : ({...expanded}..remove(id)),
+    ),
+  ),
+)
+```
+
+**Key props:** `nodes` (required), `expandedIds`, `selectedId`, `showGuideLines`, `size`, `customWidth`,
+`customHeight`, `metrics`, `onSelected`, `onExpandChanged`, `loadingLabel`, `levelLabel`, `positionLabel`,
+`expandedLabel`, and `collapsedLabel`.
+
+- The tree is controlled: a row is open when its id is in `expandedIds` and selected when its id is `selectedId`, so
+  fresh node objects with the same ids keep both. A change of `expandedIds` opens and closes rows with a slide on
+  the theme's `normal` level, a jump under reduced motion.
+- A tap on an expandable row's body selects it, through `onSelected`, and then asks `onExpandChanged` to toggle it;
+  a tap on its chevron only toggles. Enter acts on the tracked row as a tap on its body does.
+- **`StratumTreeNode`** — `id` (required, unique in the tree, not empty), `label` (required, not empty),
+  `trailingCaption`, `bottomCaption`, `icon`, `disabled`, `expandable`, `loading`, and `children`. An `expandable`
+  node shows its chevron before it has `children`, so you can fetch them when the user opens it; a `loading` node
+  draws a spinner at the end of its row.
+- A label or `bottomCaption` cut short shows its full text in a tooltip on a pointer rest or a long press; on the
+  row's keyboard focus the label's opens when the label is cut, else the cut caption's. A `trailingCaption` opens
+  none. A long press never selects the row. The tooltip needs an `Overlay` above the tree, as an app gives.
+- The tree scrolls its own rows and only rows on screen build, so its parent must bound its height: a debug build
+  asserts otherwise. It takes the full width its parent gives, or `customWidth` in px.
+- Keyboard: the tree is one Tab stop that tracks one row. The up and down arrows move to the previous and next
+  enabled row, the right arrow opens a closed row or enters an open one, and the left arrow closes an open row or
+  returns to its parent; both swap under right-to-left.
+
+**Variants:** With or without guide lines, and the drawn size steps.
+
+- `showGuideLines` paints a guide line in each level of the indent.
+- `customHeight` sets the height of every row in px, and the text, captions, icon, chevron, level space, padding,
+  and gap take the largest step that fits it. `metrics` (`StratumTreeViewMetrics`) replaces the lengths of the step
+  for one tree, below a custom height.
+
+**Slots:** `icon`, `trailingCaption`, and `bottomCaption` on a node.
+
+**Responsive props:** `customWidth` and `customHeight`; the tree scrolls inside the height its parent gives. Its rows
+pad by the media padding above and below, as a layout scroll view does, so the last row ends clear of a page's
+floating `bottom` and an arrow keeps the tracked row between those insets; wrap the tree in
+`MediaQuery.removePadding(context: context, removeTop: true, removeBottom: true, child: ...)` where it sits away from
+the screen edges.
+
+**Accessibility:** Each row reads as a list item with its text, captions, level, position, and open state; a
+loading row reads the loading label too, and the selected row reads as selected. A screen reader gets the open or
+close action on an enabled expandable row. `levelLabel`, `positionLabel`, `expandedLabel`, `collapsedLabel`, and
+`loadingLabel` replace the built-in texts; none may be empty.
+
+**Related:** A breadcrumb shows the path to one page of a hierarchy; a tree shows the hierarchy itself.
+
+**Catalog path:** Navigation / Tree view
+
+## Top navigation
+
+**When to use and not:** Give every page one consistent top bar for its page-level controls; for the main
+navigation in a side panel, use the side navigation instead. The bar draws only itself and keeps its look while
+the content under it scrolls.
+
+**Short example:** A modal-header-like bar with a title, a back control, and a close button. It pins the mobile
+look with `windowSize`, since a desktop title bar at the normal position draws no close button.
+
+```dart
+StratumTopNavigation(
+  type: StratumTopNavigationType.title,
+  windowSize: WindowSize.mobile,
+  title: 'Settings',
+  onBack: () => Navigator.of(context).pop(),
+  closeButton: StratumCloseButton(
+    semanticLabel: 'Close settings',
+    onPressed: dismiss,
+  ),
+)
+```
+
+**Key props:** `type`, `position`, `title`, `icon`, `brand`, `searchField`, `badge`, `breadcrumbs`, `sortButton`,
+`filterButton`, `closeButton`, `minimizeButton`, `searchButton`, `infoButton`, `moreButton`, `showSubMenu`, `left`,
+`center`, `right`, `onBack`, `onForward`, `backLabel`, `forwardLabel`, `fullWidth`, `primary`, and `windowSize`.
+`breadcrumbs` holds the parent pages only: the desktop title look draws it after the back and forward controls,
+then one trailing separator in the breadcrumb's own separator look, then the icon and the title, so leave the
+current page out of it. The bar ends the trail at a parent link, so give every item, the last included, its
+`onPressed`; the last one is a link too and reads no current page marker. With `breadcrumbs`, the title keeps its
+own width and the breadcrumbs shrink and scroll first.
+
+- A window of watch or mobile size draws the mobile look and a larger window the desktop look, from `windowSize`
+  or the nearest window size scope.
+- **Back control** — the `title` and `search` types draw it when `onBack` is set; `base` and `brand` draw none. The
+  mobile look draws a back button, the desktop look a back and forward pair, and the right side position a close
+  drawer button. `onForward` runs on the pair's forward half; null draws it disabled; on the mobile and right side looks, which draw
+  no pair, `onForward` and `forwardLabel` are dropped. Without `onBack` nothing draws, and a given `onForward` or
+  `forwardLabel` is dropped and reported.
+- `backLabel` and `forwardLabel` replace the built-in Back and Next names; leave them null to follow the app's
+  language.
+- `showSubMenu` true draws a caret at the row's end; it only shows a sub menu exists and takes no press.
+- `primary` true, the default, draws the bar at the top of the screen; pass `false` for a bar inside a modal or sheet,
+  which trims the top inset and height floor of the mobile and right-side looks from 20 and 72 px to 12 and 64 px.
+- `fullWidth` false stops the row at the theme's content width and centres it; true fills the bar. A capped row draws
+  `minimizeButton` outside the row, 8 px in from the bar's start edge and centred in height; when the room there is
+  short, the row moves toward the end just enough to clear it. A full-width bar draws it as the row's first part and
+  pushes the rest along. Pass `minimizeButton` as a `StratumIconButton` with `style: StratumButtonStyle.ghost` and
+  `size: WidgetSize.large`; any other look asserts in debug and still draws. A resize keeps focus and slot state.
+- The bar draws its back control, the back and forward pair, the close-drawer control, and the `sortButton`,
+  `filterButton`, and `closeButton` at their drawn size on every platform (40 px, the pair 80 px) and `minimizeButton`
+  at its own 48 px,
+  growing only each one's tap area and screen-reader node to the platform minimum, and keeps the paddings and heights
+  Figma draws. The `left`, `center`, and `right` slots, the `searchButton`, `infoButton`, and `moreButton`, and the
+  breadcrumbs keep their own platform tap target; a bar holding one taller than its row draws grows to hug it and
+  clips nothing.
+- Pass the bar in the page's top slot; it spans the width its parent gives, which must be bounded (inside a `Row`,
+  wrap it in `Expanded`), and is at least as high as its look draws it. The drawn bar follows its content in any
+  parent, with no wrapping: a slot child that fills its height does not stretch the bar, and one that forces an
+  infinite height raises a layout error. A tight parent (`Expanded`, `Positioned.fill`) gives the box the parent's
+  height, with the bar drawn at its top.
+- A bar with no `title` gives up room in a fixed order too, each part down to nothing before the next moves: the
+  `center` from 200 px on the desktop looks (it keeps no floor on the mobile and right-side looks), then the `right`
+  slot, then the `left` slot, each clipping its content. A search bar's field fills the room the other parts leave;
+  in a short row the `right` slot gives up first, the field keeps its least width, and the end controls clip last. The brand
+  part, the back and close-drawer controls, and the minimize button keep their size; the end controls of a search bar
+  clip last. The center sits on the bar's middle when it fits between the others, else right after the start cell. A
+  scroll view or other widget that fills its width in `left` or `right` needs a bounded width (a `SizedBox` with a
+  width) for the center to show. A row too short for `left` or `right` at its own width asks it for its least intrinsic
+  width, so a slot there holds no `LayoutBuilder`. A control clipped to nothing leaves the focus order and the screen
+  reader.
+- A bar that shows a `title` gives up room in its own fixed order, each part to its floor before the next moves:
+  the breadcrumbs to their least width, then the desktop `center` from 200 px to 0, the `right` slot to its content's
+  least width, then the title to its first four characters and an ellipsis. Only a row narrower than all of those
+  clips the `right` slot, then the end controls off the row's end edge. The icon, logo, back control, badge, and info
+  control keep their size. A row too short for `right` at its own width asks it for its least intrinsic width, so
+  `right` there holds no `LayoutBuilder`. A control clipped to nothing leaves the focus order and the screen reader.
+
+**Variants:** Four types and two positions.
+
+- **`StratumTopNavigationType`** — `base` (only the slots), `brand` (a brand mark), `search` (a search field), and
+  `title` (the page title).
+- **`StratumTopNavigationPosition`** — `normal` (across the top, the default) or `rightSide` (above a side drawer
+  on the right of the page). A mobile window ignores it.
+- A part the chosen look does not draw is dropped, and a debug build reports each one in a single error that names
+  the look; the bar still builds. Pick the look that draws the part:
+  - `title` and `badge` and `infoButton` need the `title` type, or the mobile `brand` look; `icon` needs `title`.
+  - `searchField` needs `search`; `brand` needs `brand`; a mobile `brand` bar draws `brand` as a 40 px logo.
+  - `sortButton`, `filterButton`, `closeButton`, and `moreButton` need a `search` bar, or a mobile or right side
+    `title` or mobile `brand` look; `searchButton` needs the same, except `search`.
+  - `center` needs `base` (mobile or desktop), or the desktop normal `brand` or `title` look; it drops on `search`,
+    the mobile `brand` and `title` looks, and the right side position.
+  - `breadcrumbs` and `minimizeButton` need the desktop normal look: `minimizeButton` on `base`, `brand`, and
+    `title`, `breadcrumbs` on `title` only.
+  - `left` needs `base`, or the desktop `brand` look with no `brand` given; it drops on `title`, `search`, and
+    the mobile `brand` look.
+  - `showSubMenu` needs a mobile or right side `title`, `search`, or the mobile `brand` look.
+
+**Slots:** Typed parts and free slots.
+
+- Typed parts take one component each: `searchField` (`StratumTextInput`, kept as built; give it the outline style and the medium size, other
+  values raise a debug report), `badge`
+  (`StratumBadge`), `breadcrumbs` (`StratumBreadcrumb`), `sortButton`, `filterButton`, `closeButton`, and
+  `minimizeButton`.
+- Free slots take any widget: `left`, `center`, `right`, `icon`, `brand`, `searchButton`, `infoButton`, and
+  `moreButton`.
+
+**Responsive props:** `windowSize` picks the mobile or desktop look; `fullWidth` and the row's content width cap
+set the bar's own width.
+
+**Accessibility:** The bar reads as one container and its `title` as a heading cut to one line; the back control
+reads by `backLabel` and the forward half by `forwardLabel`, each its built-in name when null.
+
+**Related:** Use tabs to switch views under the bar; use a breadcrumb for the path to the page.
+
+**Catalog path:** Navigation / Top navigation
+
+## Planned
+
+Not built yet. To use one now, follow Planned or missing components in [SKILL.md](../SKILL.md).
+
+- `StratumSideNavigation` (Side navigation): planned
+- `StratumTopAndBottomNavigation` (Top and bottom navigation): planned
+- `StratumPagination` (Pagination): planned

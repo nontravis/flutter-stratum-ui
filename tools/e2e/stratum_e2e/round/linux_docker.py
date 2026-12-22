@@ -30,7 +30,7 @@ ROUND_LABEL = "stratum-e2e-round=1"
 
 # Host-only trees the source sync leaves out of a target's work volume (`sync_command`). Anchored patterns name a path
 # under the repo root; the rest match at any depth. rsync never deletes an excluded path on the receiving side, so the
-# container keeps its own `build/`, `.dart_tool/`, and plugin lists beside each app folder between rounds.
+# container keeps its own `build/` and plugin lists beside each app folder and the root `.dart_tool/` between rounds.
 SYNC_EXCLUDES = (
     "/.git",  # version control; in a worktree a file, so no trailing slash
     "/.worktrees",  # other checkouts
@@ -218,11 +218,12 @@ def inner_command(files: Sequence[str], plain_name: str | None, report_name: str
 def linux_pub_gate() -> str:
     """The in-container script that runs `flutter pub get` unless the target's `.dart_tool` volume is current.
 
-    Current means: a package_config exists, every rootUri lies inside the container, and the lock hash equals the one
-    stored beside it. Offline against the mounted host pub cache first, then online.
+    Current means: the workspace root's package_config exists, every rootUri lies inside the container, and the
+    workspace root's lock hash equals the one stored in the app folder's `.dart_tool`. Offline against the mounted
+    host pub cache first, then online.
     """
     return (
-        r"""h=$(sha256sum pubspec.lock | cut -d" " -f1); pc=.dart_tool/package_config.json; """
+        f"""h=$(sha256sum {WORK_ROOT}/pubspec.lock | cut -d" " -f1); pc={WORK_ROOT}/.dart_tool/package_config.json; """
         r"""f=.dart_tool/.dt-lock-hash; """
         r"""current=0; if [ -f "$pc" ] && [ "$(cat "$f" 2>/dev/null)" = "$h" ] && """
         r"""! grep -Eo "\"rootUri\": *\"file:///[^/\"]+" "$pc" | grep -vqE "file:///(work|root)$"; """
@@ -256,7 +257,7 @@ def container_script(inner: str) -> str:
 
 def source_volume(target: str) -> str:
     """The named volume holding the target's work copy of the repo at `/work`: the synced source plus each app
-    folder's own `build/`, `.dart_tool/`, and plugin lists, kept between rounds."""
+    folder's own `build/` and plugin lists plus the workspace root's `.dart_tool/`, kept between rounds."""
     return f"{IMAGE_NAME}-src-{target}"
 
 
@@ -289,7 +290,8 @@ def docker_run_argv(
 
     The repo mounts read-only at `/host`, and the script syncs it into the target's source volume at `/work`, where
     `flutter pub get`, the build, and `flutter test` run, so the container never writes the host tree. Each app
-    folder keeps its own `build/` and `.dart_tool/` at its own path in that volume. The host pub cache mounts at
+    folder keeps its own `build/` at its own path in that volume, and the workspace shares the `.dart_tool/` at
+    `/work`. The host pub cache mounts at
     `/root/.pub-cache`, and `item_dir` at `/round`, the one mount a run's results leave through (the report). A
     `sequence` also mounts the home volume so the separate runs of its files share app data. `target` names every
     volume. The run carries `ROUND_LABEL` so a stray container is findable.

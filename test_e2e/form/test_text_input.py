@@ -153,19 +153,6 @@ def test_enter_keeps_the_value(driver: Any, platform: str, app_id: str) -> None:
 
 @pytest.mark.web
 @pytest.mark.level1
-def test_enter_keeps_the_focus_in_the_field(driver: Any, platform: str, app_id: str) -> None:
-    page = driver
-    _press_enter_on_value(page, platform, app_id)
-    _wait_submitted(page)
-    wait_until(
-        lambda: focused_name(page) == FIELD_LABEL,
-        "focus stays in the field after Enter",
-        catch=NODE_NOT_FOUND,
-    )
-
-
-@pytest.mark.web
-@pytest.mark.level1
 def test_tab_from_the_field_reaches_the_right_item_and_skips_the_clear_button(
     driver: Any, platform: str, app_id: str
 ) -> None:

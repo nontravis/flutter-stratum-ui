@@ -212,7 +212,7 @@ def test_default_android_home_honors_android_sdk_root_and_local_properties(
     monkeypatch.delenv("ANDROID_SDK_ROOT", raising=False)
     monkeypatch.setattr(Path, "home", lambda: tmp_path / "no-home")
     monkeypatch.setattr(appium_server, "REPO_ROOT", tmp_path)
-    app_dir = tmp_path / "test_app"
+    app_dir = tmp_path / "apps" / "test_app"
 
     root_sdk = _sdk(tmp_path / "root")
     monkeypatch.setenv("ANDROID_SDK_ROOT", str(root_sdk))

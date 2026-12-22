@@ -1,6 +1,6 @@
 """A cold start from a link opens the linked page after the splash on iOS.
 
-The test drives the deep link probe app (`test_app/lib/deep_link_probe.dart`), not a fixture, so
+The test drives the deep link probe app (`apps/test_app/lib/deep_link_probe.dart`), not a fixture, so
 it is out of default runs: build the probe, then select it with `-m deep_link_probe`. The probe
 holds its first frame for about 1 s, then shows a go_router app; the link opens `item 7`.
 """

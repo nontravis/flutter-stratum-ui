@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # Runs one package's tests through elek's result cache.
 # Usage: tools/elek_gate.sh <package dir> [--no-cache]
-# <package dir> is `.` (the package root) or `widgetbook`; run it from the package root.
+# <package dir> is `flutter_stratum_ui` or `apps/widgetbook`, relative to the working directory.
 set -euo pipefail
 
 readonly SHARDS=6
@@ -23,19 +23,20 @@ main() {
   package_dir="$(cd "${package_dir}" && pwd)"
 
   local name prefix outside_inputs=()
-  if [[ "${package_dir}" == "${root}" ]]; then
+  if [[ "${package_dir}" == "${root}/flutter_stratum_ui" ]]; then
     name=main
-    prefix=""
-  elif [[ "${package_dir}" == "${root}/widgetbook" ]]; then
+    prefix="flutter_stratum_ui/"
+  elif [[ "${package_dir}" == "${root}/apps/widgetbook" ]]; then
     name=widgetbook
-    prefix="widgetbook/"
-    # Read by its catalog tests from the package above; elek fingerprints neither file.
-    outside_inputs=(../assets/themes/default/theme.yaml ../pubspec.yaml)
+    prefix="apps/widgetbook/"
+    # Read by its catalog tests from the package; elek fingerprints neither file.
+    outside_inputs=(../../flutter_stratum_ui/assets/themes/default/theme.yaml ../../flutter_stratum_ui/pubspec.yaml)
   else
     echo "elek: unknown package dir ${package_dir}" >&2
     return 2
   fi
   cd "${package_dir}"
+  check_generated_files || return 1
 
   # elek fingerprints neither outside input, so the store is keyed by their digest: a green marker made under
   # other contents can never be reused, and checkouts that differ there do not share or invalidate each other.
@@ -56,6 +57,7 @@ main() {
     echo "elek: cannot read ${list}" >&2
     return 1
   fi
+  check_always_run_list "${list}" || return 1
   local always_run=()
   local file
   while IFS= read -r file; do
@@ -87,17 +89,45 @@ main() {
   return "${status}"
 }
 
+# Fails naming each generated file a fresh build_runner build changes, adds, or removes, so a stale committed
+# output fails the gate. It compares file digests, not git state, so a dirty working tree still checks.
+check_generated_files() {
+  local before after
+  before="$(generated_digests)"
+  if ! dart run build_runner build -d >/dev/null; then
+    echo "elek: build_runner build failed" >&2
+    return 1
+  fi
+  after="$(generated_digests)"
+  [[ "${before}" == "${after}" ]] && return 0
+  echo "elek: build_runner rewrote these generated files; run 'dart run build_runner build -d' and commit them:" >&2
+  diff <(echo "${before}") <(echo "${after}") | sed -n 's/^[<>] [0-9a-f]*  /  /p' | sort -u >&2
+  return 1
+}
+
+generated_digests() {
+  find lib test -type f \( -name '*.g.dart' -o -name '*.freezed.dart' \) -print0 | LC_ALL=C sort -z | xargs -0 shasum
+}
+
+# Fails naming the first listed path that starts with no package prefix, which would otherwise never run.
+check_always_run_list() {
+  local list="$1" line
+  while IFS= read -r line || [[ -n "${line}" ]]; do
+    [[ -z "${line}" || "${line}" == \#* ]] && continue
+    [[ "${line}" == flutter_stratum_ui/* || "${line}" == apps/widgetbook/* ]] && continue
+    echo "elek: ${list}: line has no package prefix: ${line}" >&2
+    return 1
+  done <"${list}"
+  return 0
+}
+
 # Prints the listed paths of one package, relative to that package, one per line.
 always_run_files() {
   local list="$1" prefix="$2"
   local line
   while IFS= read -r line || [[ -n "${line}" ]]; do
     [[ -z "${line}" || "${line}" == \#* ]] && continue
-    if [[ -n "${prefix}" ]]; then
-      [[ "${line}" == "${prefix}"* ]] && echo "${line#"${prefix}"}"
-    else
-      [[ "${line}" != widgetbook/* ]] && echo "${line}"
-    fi
+    [[ "${line}" == "${prefix}"* ]] && echo "${line#"${prefix}"}"
   done <"${list}"
   return 0
 }

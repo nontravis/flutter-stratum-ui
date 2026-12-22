@@ -1,0 +1,178 @@
+import 'package:flutter_stratum_ui/src/components/common/layout/container_layout.dart';
+import 'package:flutter_stratum_ui/src/components/common/model/widget_style.dart';
+import 'package:material_ui/material_ui.dart' hide Badge;
+import 'package:widgetbook/widgetbook.dart' hide ThemeMode;
+
+import '../shell/catalog_section.dart';
+import 'example_gallery.dart';
+
+/// The story names every component page uses, in display order.
+abstract final class StoryNames {
+  static const playground = 'Playground';
+  static const variants = 'Variants';
+  static const accessibility = 'Accessibility';
+
+  /// The one story of examples; each real use or Figma gallery is a `Scenario`
+  /// under it.
+  static const example = 'Example';
+
+  static const contrastAndLabels = 'Contrast and labels';
+  static const keyboardAndFocus = 'Keyboard and focus';
+  static const reducedMotion = 'Reduced motion';
+  static const textScale = 'Text scale';
+  static const targetSize = 'Target size';
+  static const screenReader = 'Screen reader';
+  static const everyTheme = 'Every theme';
+  static const highContrast = 'High contrast';
+  static const rightToLeft = 'Right to left';
+
+  /// The scenarios of the Accessibility story, in display order.
+  static const accessibilityScenarios = [
+    contrastAndLabels,
+    keyboardAndFocus,
+    reducedMotion,
+    textScale,
+    targetSize,
+    screenReader,
+    everyTheme,
+    highContrast,
+    rightToLeft,
+  ];
+
+  /// The last five scenarios of a Layout primitives page's Example story, in
+  /// display order. They carry no colon, so [ExampleScenario] keeps them as
+  /// written.
+  static const recipeScenarios = [
+    'Recipe - form row',
+    'Recipe - card',
+    'Recipe - list item',
+    'Recipe - toolbar',
+    'Recipe - page with a drawer',
+  ];
+}
+
+/// The full paths of the tile-grid pages: the Icons, Country flags, and
+/// Payment pages of the Icons & Logos folder.
+const _tileGridPagePaths = {
+  '${CatalogFolder.iconsAndLogos}/Icons',
+  '${CatalogFolder.iconsAndLogos}/Country flags',
+  '${CatalogFolder.iconsAndLogos}/Payment',
+};
+
+/// Whether [component] is a tile-grid page, whose tile grid and controls
+/// replace the story set.
+bool isTileGridPage(Component component) =>
+    _tileGridPagePaths.contains(component.fullPath);
+
+/// The fewest scenarios an Example story holds, and that count in words for
+/// the breach message.
+const _exampleScenarioMinimum = (count: 3, word: 'three');
+
+/// One message per breach of the story-set order, empty when [component]
+/// reads Playground, Variants, Accessibility (holding the nine
+/// [StoryNames.accessibilityScenarios] in that order), then one Example story
+/// that holds at least three scenarios of its own (a gallery page, whose
+/// Example is one gallery scenario, is exempt from that minimum), and empty
+/// for a tile-grid page, which keeps no story set.
+///
+/// A Layout primitives page's Example ends with the five
+/// [StoryNames.recipeScenarios], and no other page holds one.
+///
+/// Any other story name is a breach: a further use is a scenario of Example.
+List<String> storySetProblems(Component component) {
+  if (isTileGridPage(component)) return const [];
+  final names = [for (final story in component.stories) story.name];
+  final fixed = [
+    StoryNames.playground,
+    StoryNames.variants,
+    StoryNames.accessibility,
+    StoryNames.example,
+  ];
+  final path = component.fullPath;
+  final problems = <String>[
+    for (final name in fixed)
+      if (!names.contains(name)) '$path: missing story "$name"',
+    for (final name in names.toSet())
+      if (!fixed.contains(name))
+        '$path: "$name" is not a story of the page; show a use as a '
+            'scenario of "${StoryNames.example}"',
+    for (final name in fixed)
+      if (names.where((other) => other == name).length > 1)
+        '$path: story "$name" appears more than once',
+  ];
+  final present = names.where(fixed.contains).toSet().toList();
+  if (!_sameList(present, fixed.where(names.contains).toList())) {
+    problems.add('$path: stories must read ${fixed.join(', ')} in that order');
+  }
+  for (final story in component.stories) {
+    if (story.name != StoryNames.example) continue;
+    final scenarios = [for (final scenario in story.scenarios) scenario.name];
+    final own = [
+      for (final name in scenarios)
+        if (!StoryNames.recipeScenarios.contains(name)) name,
+    ];
+    if (!isGalleryPage(component) &&
+        own.length < _exampleScenarioMinimum.count) {
+      problems.add(
+        '$path: "${StoryNames.example}" needs at least '
+        '${_exampleScenarioMinimum.word} scenarios of its own, apart from the '
+        'recipe scenarios',
+      );
+    }
+    final isPrimitive = component.path == CatalogFolder.layoutPrimitives;
+    final recipes = scenarios.length >= StoryNames.recipeScenarios.length
+        ? scenarios.sublist(
+            scenarios.length - StoryNames.recipeScenarios.length,
+          )
+        : scenarios;
+    if (isPrimitive) {
+      final named = [
+        for (final name in scenarios)
+          if (StoryNames.recipeScenarios.contains(name)) name,
+      ];
+      if (!_sameList(recipes, StoryNames.recipeScenarios) ||
+          named.length != StoryNames.recipeScenarios.length) {
+        problems.add(
+          '$path: "${StoryNames.example}" must end with the scenarios '
+          '${StoryNames.recipeScenarios.join(', ')}',
+        );
+      }
+    } else {
+      for (final name in scenarios) {
+        if (StoryNames.recipeScenarios.contains(name)) {
+          problems.add(
+            '$path: "$name" is a recipe scenario; only a Layout primitives '
+            'page holds one',
+          );
+        }
+      }
+    }
+  }
+  for (final story in component.stories) {
+    if (story.name != StoryNames.accessibility) continue;
+    final scenarios = [for (final scenario in story.scenarios) scenario.name];
+    if (!_sameList(scenarios, StoryNames.accessibilityScenarios)) {
+      problems.add(
+        '$path: "${StoryNames.accessibility}" scenarios must read '
+        '${StoryNames.accessibilityScenarios.join(', ')} in that order',
+      );
+    }
+  }
+  return problems;
+}
+
+bool _sameList(List<String> a, List<String> b) =>
+    a.length == b.length &&
+    Iterable.generate(a.length).every((i) => a[i] == b[i]);
+
+/// [child] in a box of [height] (and [width] when set): the way to show a
+/// widget that fills its parent in a scrolling column, which leaves the height
+/// unbounded.
+Widget fixedBox({
+  double? width,
+  required double height,
+  required Widget child,
+}) => ContainerLayout(
+  style: WidgetStyle(width: width, height: height),
+  child: child,
+);

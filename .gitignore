@@ -15,9 +15,6 @@ GoogleService-Info.plist
 # ---------------------------------------------------------------------------
 # Dart / Flutter
 # ---------------------------------------------------------------------------
-# Packages do not commit pubspec.lock (https://dart.dev/guides/libraries/private-files#pubspeclock).
-# example/ is an app and keeps its own lockfile.
-/pubspec.lock
 .dart_tool/
 .packages
 .pub/
@@ -27,6 +24,8 @@ GoogleService-Info.plist
 .fvm/
 /build/
 /coverage/
+/flutter_stratum_ui/build/
+/flutter_stratum_ui/coverage/
 **/doc/api/
 .buildlog/
 migrate_working_dir/
@@ -81,7 +80,7 @@ benchmarks/
 # ---------------------------------------------------------------------------
 # elek (test result cache and bundles)
 # ---------------------------------------------------------------------------
-test/.bundle/
+**/test/.bundle/
 /.claude/
 
 # Orca workspace state

@@ -1,0 +1,1015 @@
+{
+  "@@locale": "en",
+  "closeButtonLabel": "Close",
+  "@closeButtonLabel": {
+    "description": "Close button label."
+  },
+  "expanded": "Expanded",
+  "@expanded": {
+    "description": "Announced when a section expands."
+  },
+  "collapsed": "Collapsed",
+  "@collapsed": {
+    "description": "Announced when a section collapses."
+  },
+  "removeItemLabel": "Remove {label}",
+  "@removeItemLabel": {
+    "description": "Remove item label: the screen-reader name of a control that removes an item, such as the close button of a removable badge or tag or the minus button of a stepper in delete mode, naming the item it removes.",
+    "placeholders": {
+      "label": {"type": "String"}
+    }
+  },
+  "increaseLabel": "Increase {target}",
+  "@increaseLabel": {
+    "description": "Increase label: the screen-reader name of the button that raises a number field's value, naming what the value counts.",
+    "placeholders": {
+      "target": {"type": "String"}
+    }
+  },
+  "decreaseLabel": "Decrease {target}",
+  "@decreaseLabel": {
+    "description": "Decrease label: the screen-reader name of the button that lowers a number field's value, naming what the value counts.",
+    "placeholders": {
+      "target": {"type": "String"}
+    }
+  },
+  "removedItemLabel": "Removed {label}",
+  "@removedItemLabel": {
+    "description": "Removed item label: announced when a removable tag is removed, naming the item.",
+    "placeholders": {
+      "label": {"type": "String"}
+    }
+  },
+  "loadingLabel": "Loading",
+  "@loadingLabel": {
+    "description": "Loading label."
+  },
+  "doneLabel": "Done",
+  "@doneLabel": {
+    "description": "Done label: announced when a loading indicator ends in success and the caller gave no success message."
+  },
+  "failedLabel": "Failed",
+  "@failedLabel": {
+    "description": "Failed label: announced when a loading indicator ends in error and the caller gave no error message."
+  },
+  "loadingMoreLabel": "Loading more",
+  "@loadingMoreLabel": {
+    "description": "Loading more label: what a screen reader reads and announces for the row at a list end that fetches its next items."
+  },
+  "progressCountLabel": "{completed} of {total}",
+  "@progressCountLabel": {
+    "description": "Progress count: how many steps are completed out of the total.",
+    "placeholders": {
+      "completed": {"type": "int"},
+      "total": {"type": "int"}
+    }
+  },
+  "requiredMarker": "Required",
+  "@requiredMarker": {
+    "description": "Required marker."
+  },
+  "showMenuLabel": "Show menu",
+  "@showMenuLabel": {
+    "description": "Show menu label: the last fallback of the tap surface's menu action label."
+  },
+  "retryLabel": "Retry",
+  "@retryLabel": {
+    "description": "Retry label."
+  },
+  "placeholderPageTitle": "Coming soon",
+  "@placeholderPageTitle": {
+    "description": "Placeholder page title."
+  },
+  "reorderMoveAnnouncement": "Moved to position {position} of {count}",
+  "@reorderMoveAnnouncement": {
+    "description": "Announced after the user moves a list item: its new position, counted from 1, and the item count.",
+    "placeholders": {
+      "position": {"type": "int"},
+      "count": {"type": "int"}
+    }
+  },
+  "reorderAtStartAnnouncement": "Already at the start of the list",
+  "@reorderAtStartAnnouncement": {
+    "description": "Announced when a reorder key would move the first list item before the start."
+  },
+  "reorderAtEndAnnouncement": "Already at the end of the list",
+  "@reorderAtEndAnnouncement": {
+    "description": "Announced when a reorder key would move the last list item past the end."
+  },
+  "drawerLabel": "Navigation menu",
+  "@drawerLabel": {
+    "description": "Drawer label: a page drawer's screen-reader name."
+  },
+  "dismissLabel": "Dismiss",
+  "@dismissLabel": {
+    "description": "Dismiss label: the modal layout's scrim-closing control fallback."
+  },
+  "dialogLabel": "Dialog",
+  "@dialogLabel": {
+    "description": "Dialog label: the modal layout's screen-reader name when it opens as a dialog."
+  },
+  "sheetLabel": "Sheet",
+  "@sheetLabel": {
+    "description": "Sheet label: the modal layout's screen-reader name when it opens as a sheet."
+  },
+  "backLabel": "Back",
+  "@backLabel": {
+    "description": "Back label: the screen-reader name of the Back button in the header of a modal layout page past the first."
+  },
+  "dividerLabel": "Resize panes",
+  "@dividerLabel": {
+    "description": "Divider label: a resizable split's divider."
+  },
+  "noticePositiveLabel": "Success",
+  "@noticePositiveLabel": {
+    "description": "Notice kind name: the notice host's announcement and the icon's accessible name for the positive kind."
+  },
+  "noticeInfoLabel": "Information",
+  "@noticeInfoLabel": {
+    "description": "Notice kind name: the notice host's announcement and the icon's accessible name for the info kind."
+  },
+  "noticeWarningLabel": "Warning",
+  "@noticeWarningLabel": {
+    "description": "Notice kind name: the notice host's announcement and the icon's accessible name for the warning kind."
+  },
+  "noticeNegativeLabel": "Error",
+  "@noticeNegativeLabel": {
+    "description": "Notice kind name: the notice host's announcement and the icon's accessible name for the negative kind."
+  },
+  "noticeShortcutHint": "Press {key} to reach it",
+  "@noticeShortcutHint": {
+    "description": "Notice shortcut hint: the end of the notice host's announcement, naming the first key of the host's shortcut into the newest notice.",
+    "placeholders": {
+      "key": {"type": "String"}
+    }
+  },
+  "removePhotoLabel": "Remove photo",
+  "@removePhotoLabel": {
+    "description": "Remove photo label: the image's close button name when the caller passes none."
+  },
+  "removeVideoLabel": "Remove video",
+  "@removeVideoLabel": {
+    "description": "Remove video label: the video's close button name when the caller passes none."
+  },
+  "imageUnavailableLabel": "Image unavailable",
+  "@imageUnavailableLabel": {
+    "description": "Image unavailable: the failed image's text when the caller passes no label."
+  },
+  "videoUnavailableLabel": "Video unavailable",
+  "@videoUnavailableLabel": {
+    "description": "Video unavailable: the failed video's text when the caller passes no label."
+  },
+  "videoKindLabel": "Video",
+  "@videoKindLabel": {
+    "description": "Video label prefix: the word a screen reader reads before the video's name."
+  },
+  "shiftKeyName": "Shift",
+  "@shiftKeyName": {
+    "description": "Shift key name: the word a screen reader reads for the Shift key, and the word a large shortcut cap shows in lower case."
+  },
+  "controlKeyName": "Control",
+  "@controlKeyName": {
+    "description": "Control key name: the word a screen reader reads for the Control key, and the word a large shortcut cap shows in lower case."
+  },
+  "optionKeyName": "Option",
+  "@optionKeyName": {
+    "description": "Option key name: the word a screen reader reads for the Option (Alt) key, and the word a large shortcut cap shows in lower case."
+  },
+  "commandKeyName": "Command",
+  "@commandKeyName": {
+    "description": "Command key name: the word a screen reader reads for the Command (Meta) key, and the word a large shortcut cap shows in lower case."
+  },
+  "escapeKeyName": "Escape",
+  "@escapeKeyName": {
+    "description": "Escape key name: the word a screen reader reads for the Escape key."
+  },
+  "spaceKeyName": "Space",
+  "@spaceKeyName": {
+    "description": "Space key name: the word a screen reader reads for the Space bar."
+  },
+  "upArrowKeyName": "Up arrow",
+  "@upArrowKeyName": {
+    "description": "Up arrow key name: the word a screen reader reads for the Up arrow key."
+  },
+  "downArrowKeyName": "Down arrow",
+  "@downArrowKeyName": {
+    "description": "Down arrow key name: the word a screen reader reads for the Down arrow key."
+  },
+  "leftArrowKeyName": "Left arrow",
+  "@leftArrowKeyName": {
+    "description": "Left arrow key name: the word a screen reader reads for the Left arrow key."
+  },
+  "rightArrowKeyName": "Right arrow",
+  "@rightArrowKeyName": {
+    "description": "Right arrow key name: the word a screen reader reads for the Right arrow key."
+  },
+  "returnKeyName": "Return",
+  "@returnKeyName": {
+    "description": "Return key name: the word a screen reader reads for the Return (Enter) key."
+  },
+  "backspaceKeyName": "Backspace",
+  "@backspaceKeyName": {
+    "description": "Backspace key name: the word a screen reader reads for the Backspace key."
+  },
+  "avatarNewCountLabel": "{count} new",
+  "@avatarNewCountLabel": {
+    "description": "Avatar new count: what a screen reader reads for the number of new items on an avatar's count badge.",
+    "placeholders": {
+      "count": {"type": "int"}
+    }
+  },
+  "avatarLabel": "Avatar",
+  "@avatarLabel": {
+    "description": "Avatar label: the name a screen reader reads for a pressable avatar that has no name of its own."
+  },
+  "escHintLabel": "ESC",
+  "@escHintLabel": {
+    "description": "ESC hint label: the text a modal close button draws on a desktop host, shown only on screen and never read by a screen reader."
+  },
+  "breadcrumbLabel": "Breadcrumb",
+  "@breadcrumbLabel": {
+    "description": "Breadcrumb label: the name a screen reader reads for the navigation region of a breadcrumb."
+  },
+  "currentPageMarker": "current page",
+  "@currentPageMarker": {
+    "description": "Current page marker: what a screen reader adds to the last breadcrumb section, which is the page shown."
+  },
+  "tabPositionLabel": "tab {n} of {count}",
+  "@tabPositionLabel": {
+    "description": "Tab position label: what a screen reader reads for a tab's place among the tabs.",
+    "placeholders": {
+      "n": {"type": "int"},
+      "count": {"type": "int"}
+    }
+  },
+  "treeLevelLabel": "level {n}",
+  "@treeLevelLabel": {
+    "description": "Tree level label: what a screen reader reads for the depth of a tree row.",
+    "placeholders": {
+      "n": {"type": "int"}
+    }
+  },
+  "treePositionLabel": "{n} of {count}",
+  "@treePositionLabel": {
+    "description": "Tree position label: what a screen reader reads for a tree row's place among its siblings.",
+    "placeholders": {
+      "n": {"type": "int"},
+      "count": {"type": "int"}
+    }
+  },
+  "externalLinkLabel": "opens in a new tab",
+  "@externalLinkLabel": {
+    "description": "External link label: what a screen reader reads after a link's text when the link opens outside the app."
+  },
+  "fileKindImage": "image",
+  "@fileKindImage": {
+    "description": "File kind image: the word a screen reader reads for a raster image file."
+  },
+  "fileKindVectorImage": "vector image",
+  "@fileKindVectorImage": {
+    "description": "File kind vector image: the word a screen reader reads for a vector image file."
+  },
+  "fileKindVideo": "video",
+  "@fileKindVideo": {
+    "description": "File kind video: the word a screen reader reads for a video file."
+  },
+  "fileKindAudio": "audio",
+  "@fileKindAudio": {
+    "description": "File kind audio: the word a screen reader reads for an audio file."
+  },
+  "fileKindDocument": "document",
+  "@fileKindDocument": {
+    "description": "File kind document: the word a screen reader reads for a document file such as a PDF or a word-processor file."
+  },
+  "fileKindSpreadsheet": "spreadsheet",
+  "@fileKindSpreadsheet": {
+    "description": "File kind spreadsheet: the word a screen reader reads for a spreadsheet file."
+  },
+  "fileKindPresentation": "presentation",
+  "@fileKindPresentation": {
+    "description": "File kind presentation: the word a screen reader reads for a presentation file."
+  },
+  "fileKindText": "text",
+  "@fileKindText": {
+    "description": "File kind text: the word a screen reader reads for a plain text file."
+  },
+  "fileKindCode": "code",
+  "@fileKindCode": {
+    "description": "File kind code: the word a screen reader reads for a source code or markup file."
+  },
+  "fileKindArchive": "archive",
+  "@fileKindArchive": {
+    "description": "File kind archive: the word a screen reader reads for a compressed archive file."
+  },
+  "fileKindFile": "file",
+  "@fileKindFile": {
+    "description": "File kind file: the word a screen reader reads for a file of any other kind."
+  },
+  "stepStatusNotStarted": "not started",
+  "@stepStatusNotStarted": {
+    "description": "Step status not started: the word a screen reader reads for a step that has not begun."
+  },
+  "stepStatusCurrent": "current",
+  "@stepStatusCurrent": {
+    "description": "Step status current: the word a screen reader reads for the step the user is on."
+  },
+  "stepStatusCompleted": "completed",
+  "@stepStatusCompleted": {
+    "description": "Step status completed: the word a screen reader reads for a finished step."
+  },
+  "stepStatusUnavailable": "unavailable",
+  "@stepStatusUnavailable": {
+    "description": "Step status unavailable: the word a screen reader reads for a step the user cannot reach."
+  },
+  "stepStatusWarning": "warning",
+  "@stepStatusWarning": {
+    "description": "Step status warning: the word a screen reader reads for a step that carries a warning."
+  },
+  "stepStatusError": "error",
+  "@stepStatusError": {
+    "description": "Step status error: the word a screen reader reads for a step that failed."
+  },
+  "stepPosition": "Step {position} of {total}",
+  "@stepPosition": {
+    "description": "Step position: where a step sits in its list, counted from 1.",
+    "placeholders": {
+      "position": {"type": "int"},
+      "total": {"type": "int"}
+    }
+  },
+  "chartUpPercent": "Up {percent} percent",
+  "@chartUpPercent": {
+    "description": "Chart up percent: what a screen reader reads for a chart change that rose, with the size of the rise.",
+    "placeholders": {
+      "percent": {"type": "String"}
+    }
+  },
+  "chartDownPercent": "Down {percent} percent",
+  "@chartDownPercent": {
+    "description": "Chart down percent: what a screen reader reads for a chart change that fell, with the size of the fall.",
+    "placeholders": {
+      "percent": {"type": "String"}
+    }
+  },
+  "chartNoChange": "No change",
+  "@chartNoChange": {
+    "description": "Chart no change: what a screen reader reads for a chart change of zero."
+  },
+  "chartToday": "Today",
+  "@chartToday": {
+    "description": "Chart today: the word on the chart marker that shows today's place in the period."
+  },
+  "chartNoData": "No data",
+  "@chartNoData": {
+    "description": "Chart no data: what a screen reader reads for a line, bar, or pie chart that has no points, bars, or slices to draw."
+  },
+  "chartTypeLine": "Line chart",
+  "@chartTypeLine": {
+    "description": "Chart type line: the word a screen reader reads first for a line chart."
+  },
+  "chartTypeBar": "Bar chart",
+  "@chartTypeBar": {
+    "description": "Chart type bar: the word a screen reader reads first for a bar chart."
+  },
+  "chartTypePie": "Pie chart",
+  "@chartTypePie": {
+    "description": "Chart type pie: the word a screen reader reads first for a pie chart."
+  },
+  "chartSummaryPeriod": "{from} to {to}",
+  "@chartSummaryPeriod": {
+    "description": "Chart summary period: the span a line or bar chart covers, read from its first date to its last.",
+    "placeholders": {
+      "from": {"type": "String"},
+      "to": {"type": "String"}
+    }
+  },
+  "chartLatest": "Latest {value}",
+  "@chartLatest": {
+    "description": "Chart latest: the last value of a line or bar chart, as the value text the chart shows.",
+    "placeholders": {
+      "value": {"type": "String"}
+    }
+  },
+  "chartPoint": "{label}, {value}",
+  "@chartPoint": {
+    "description": "Chart point: what a screen reader reads for one point or bar of a chart that has one series, its name or date then its value.",
+    "placeholders": {
+      "label": {"type": "String"},
+      "value": {"type": "String"}
+    }
+  },
+  "chartSeriesPoint": "{series}, {label}, {value}",
+  "@chartSeriesPoint": {
+    "description": "Chart series point: what a screen reader reads for one point of a line chart with two or more series, the series name, the date, then the value.",
+    "placeholders": {
+      "series": {"type": "String"},
+      "label": {"type": "String"},
+      "value": {"type": "String"}
+    }
+  },
+  "chartBucket": "{from} to {to}, low {low}, high {high}, last {last}",
+  "@chartBucket": {
+    "description": "Chart bucket: what a screen reader reads for a run of points or bars a chart with many of them groups into one stop, its first and last name or date and the values in it.",
+    "placeholders": {
+      "from": {"type": "String"},
+      "to": {"type": "String"},
+      "low": {"type": "String"},
+      "high": {"type": "String"},
+      "last": {"type": "String"}
+    }
+  },
+  "chartSeriesBucket": "{series}, {from} to {to}, low {low}, high {high}, last {last}",
+  "@chartSeriesBucket": {
+    "description": "Chart series bucket: what a screen reader reads for a run of points of one series of a line chart with two or more series.",
+    "placeholders": {
+      "series": {"type": "String"},
+      "from": {"type": "String"},
+      "to": {"type": "String"},
+      "low": {"type": "String"},
+      "high": {"type": "String"},
+      "last": {"type": "String"}
+    }
+  },
+  "chartSeriesSummary": "{series}, points: {count}, low {low}, high {high}, latest {latest}",
+  "@chartSeriesSummary": {
+    "description": "Chart series summary: what a screen reader reads for one series of a line chart with two or more series, before its points.",
+    "placeholders": {
+      "series": {"type": "String"},
+      "count": {"type": "int"},
+      "low": {"type": "String"},
+      "high": {"type": "String"},
+      "latest": {"type": "String"}
+    }
+  },
+  "chartSeriesNumbered": "Series {index}",
+  "@chartSeriesNumbered": {
+    "description": "Chart series numbered: the name a screen reader reads for a line series that has no label, counted from 1.",
+    "placeholders": {
+      "index": {"type": "int"}
+    }
+  },
+  "avatarGroupLabel": "{count, plural, =1{1 person} other{{count} people}}",
+  "@avatarGroupLabel": {
+    "description": "Avatar group label: the name a screen reader reads for a group of avatars, with the number of people in it.",
+    "placeholders": {
+      "count": {"type": "int"}
+    }
+  },
+  "avatarGroupOverflowLabel": "Show {count, plural, =1{1 more person} other{{count} more people}}",
+  "@avatarGroupOverflowLabel": {
+    "description": "Avatar group overflow label: the name a screen reader reads for the button or text that counts the people an avatar group does not show.",
+    "placeholders": {
+      "count": {"type": "int"}
+    }
+  },
+  "noResultsLabel": "No results",
+  "@noResultsLabel": {
+    "description": "No results label: the row a combobox list shows, and what a screen reader announces, when no option matches the typed text."
+  },
+  "resultCountLabel": "{count, plural, =1{1 result} other{{count} results}}",
+  "@resultCountLabel": {
+    "description": "Result count label: what a screen reader announces when a combobox list changes to this many matching options.",
+    "placeholders": {
+      "count": {"type": "int"}
+    }
+  },
+  "clearLabel": "Clear",
+  "@clearLabel": {
+    "description": "Clear label: the name a screen reader reads for the button that empties a field."
+  },
+  "showOptionsLabel": "Show {target} options",
+  "@showOptionsLabel": {
+    "description": "Show options label: the name a screen reader reads for a combobox's arrow button, after what the list changes.",
+    "placeholders": {
+      "target": {"type": "String"}
+    }
+  },
+  "editHint": "Press to edit",
+  "@editHint": {
+    "description": "Edit hint: what a screen reader reads after the name and text of an inline editable text, telling the user the text can be changed in place."
+  },
+  "numberValueLabel": "Number",
+  "@numberValueLabel": {
+    "description": "Number value label: the name a screen reader reads for a number field or stepper that has no label of its own, and what its increase and decrease buttons name."
+  },
+  "partlyOnLabel": "Partly on",
+  "@partlyOnLabel": {
+    "description": "Partly on label: what a screen reader reads as the value of a toggle that is neither on nor off, when the caller gave no mixed label."
+  },
+  "savingLabel": "Saving",
+  "@savingLabel": {
+    "description": "Saving label: what a screen reader reads as the value of a toggle while its change is being saved, when the caller gave no loading label."
+  },
+  "themeToggleLabel": "Theme",
+  "@themeToggleLabel": {
+    "description": "Theme toggle label: the name a screen reader reads for the button that chooses the app theme, before the current mode."
+  },
+  "lightModeName": "Light",
+  "@lightModeName": {
+    "description": "Light mode name: what a screen reader reads as the theme toggle's value while the app is in the light theme."
+  },
+  "darkModeName": "Dark",
+  "@darkModeName": {
+    "description": "Dark mode name: what a screen reader reads as the theme toggle's value while the app is in the dark theme."
+  },
+  "systemModeName": "System",
+  "@systemModeName": {
+    "description": "System mode name: what a screen reader reads as the theme toggle's value while the app follows the system theme."
+  },
+  "socialButtonLabel": "Continue with {name}",
+  "@socialButtonLabel": {
+    "description": "Social button label: the text a sign-in button shows and a screen reader reads, naming the identity provider, which stays in its own spelling.",
+    "placeholders": {
+      "name": {"type": "String"}
+    }
+  },
+  "walletButtonLabel": "{name}",
+  "@walletButtonLabel": {
+    "description": "Wallet button label: the text a connect-wallet button shows, the wallet's own name alone.",
+    "placeholders": {
+      "name": {"type": "String"}
+    }
+  },
+  "connectWalletLabel": "Connect {name}",
+  "@connectWalletLabel": {
+    "description": "Connect wallet label: what a screen reader reads for a connect-wallet button that has no label of its own, naming the wallet.",
+    "placeholders": {
+      "name": {"type": "String"}
+    }
+  },
+  "googlePlayBadgeLabel": "Get it on Google Play",
+  "@googlePlayBadgeLabel": {
+    "description": "Google Play badge label: the words the badge draws, which a screen reader reads in every language."
+  },
+  "appStoreBadgeLabel": "Download on the App Store",
+  "@appStoreBadgeLabel": {
+    "description": "App Store badge label: the words the badge draws, which a screen reader reads in every language."
+  },
+  "macAppStoreBadgeLabel": "Download on the Mac App Store",
+  "@macAppStoreBadgeLabel": {
+    "description": "Mac App Store badge label: the words the badge draws, which a screen reader reads in every language."
+  },
+  "galaxyStoreBadgeLabel": "Available on Galaxy Store",
+  "@galaxyStoreBadgeLabel": {
+    "description": "Galaxy Store badge label: the words the badge draws, which a screen reader reads in every language."
+  },
+  "appGalleryBadgeLabel": "Explore it on AppGallery",
+  "@appGalleryBadgeLabel": {
+    "description": "AppGallery badge label: the words the badge draws, which a screen reader reads in every language."
+  },
+  "ratingShownLabel": "Rated {label} out of 5",
+  "@ratingShownLabel": {
+    "description": "Rating shown label: what a screen reader reads for a rating row that only shows a score, after the caller's label or else the score.",
+    "placeholders": {
+      "label": {"type": "String"}
+    }
+  },
+  "ratingStarLabel": "{count, plural, =1{1 star} other{{count} stars}}",
+  "@ratingStarLabel": {
+    "description": "Rating star label: the name a screen reader reads for the star at this position of a rating row that collects a score.",
+    "placeholders": {
+      "count": {"type": "int"}
+    }
+  },
+  "ratingHeartLabel": "{count, plural, =1{1 heart} other{{count} hearts}}",
+  "@ratingHeartLabel": {
+    "description": "Rating heart label: the name a screen reader reads for the heart at this position of a rating row that collects a score.",
+    "placeholders": {
+      "count": {"type": "int"}
+    }
+  },
+  "ratingDotLabel": "{position} of 5",
+  "@ratingDotLabel": {
+    "description": "Rating dot label: the name a screen reader reads for the dot at this position of a rating row that collects a score.",
+    "placeholders": {
+      "position": {"type": "int"}
+    }
+  },
+  "ratingFaceAngryLabel": "Very dissatisfied",
+  "@ratingFaceAngryLabel": {
+    "description": "Rating angry face label: the name a screen reader reads for the angry face, the lowest of the five faces of an emoji rating."
+  },
+  "ratingFaceFrowningLabel": "Dissatisfied",
+  "@ratingFaceFrowningLabel": {
+    "description": "Rating frowning face label: the name a screen reader reads for the frowning face, the second of the five faces of an emoji rating."
+  },
+  "ratingFaceNeutralLabel": "Neutral",
+  "@ratingFaceNeutralLabel": {
+    "description": "Rating neutral face label: the name a screen reader reads for the neutral face, the middle of the five faces of an emoji rating."
+  },
+  "ratingFaceSmilingLabel": "Satisfied",
+  "@ratingFaceSmilingLabel": {
+    "description": "Rating smiling face label: the name a screen reader reads for the smiling face, the fourth of the five faces of an emoji rating."
+  },
+  "ratingFaceGrinningLabel": "Very satisfied",
+  "@ratingFaceGrinningLabel": {
+    "description": "Rating grinning face label: the name a screen reader reads for the grinning face, the highest of the five faces of an emoji rating."
+  },
+  "ratingNotRatedLabel": "Not rated",
+  "@ratingNotRatedLabel": {
+    "description": "Rating not rated label: what a screen reader reads for an emoji rating that only shows and has no face picked."
+  },
+  "yesterdayLabel": "Yesterday",
+  "@yesterdayLabel": {
+    "description": "Yesterday label: the divider of a chat where the day changes."
+  },
+  "relativeMinutesAgo": "{count} min ago",
+  "@relativeMinutesAgo": {
+    "description": "Relative minutes ago: the time of a message or comment sent this many minutes ago.",
+    "placeholders": {
+      "count": {"type": "int"}
+    }
+  },
+  "relativeHoursAgo": "{count} hr ago",
+  "@relativeHoursAgo": {
+    "description": "Relative hours ago: the time of a message or comment sent this many hours ago.",
+    "placeholders": {
+      "count": {"type": "int"}
+    }
+  },
+  "editedLabel": "Edited",
+  "@editedLabel": {
+    "description": "Edited label: the word beside the time of an edited comment or message."
+  },
+  "messageDeletedLabel": "Message deleted",
+  "@messageDeletedLabel": {
+    "description": "Message deleted label: the text that stands in place of a deleted message."
+  },
+  "sendFailedAnnouncement": "Message not sent. Retry",
+  "@sendFailedAnnouncement": {
+    "description": "Send failed announcement: what a screen reader announces when a message fails to send."
+  },
+  "newMessagesLabel": "{count, plural, =1{1 new message} other{{count} new messages}}",
+  "@newMessagesLabel": {
+    "description": "New messages label: the text of a chat's unread pill, with the number of new messages.",
+    "placeholders": {
+      "count": {"type": "int"}
+    }
+  },
+  "incomingMessageLabel": "{sender}: {text}",
+  "@incomingMessageLabel": {
+    "description": "Incoming message label: what a screen reader announces for a message that arrives, with its sender and text.",
+    "placeholders": {
+      "sender": {"type": "String"},
+      "text": {"type": "String"}
+    }
+  },
+  "commentCountLabel": "{count, plural, =1{1 comment} other{{count} comments}}",
+  "@commentCountLabel": {
+    "description": "Comment count label: the header of a comment list, with the number of comments.",
+    "placeholders": {
+      "count": {"type": "int"}
+    }
+  },
+  "noCommentsLabel": "No comments yet",
+  "@noCommentsLabel": {
+    "description": "No comments label: the text of a comment list that holds no comment."
+  },
+  "commentPostedAnnouncement": "Comment posted",
+  "@commentPostedAnnouncement": {
+    "description": "Comment posted announcement: what a screen reader announces when a comment posts."
+  },
+  "showMoreRepliesLabel": "Show {count, plural, =1{1 more reply} other{{count} more replies}}",
+  "@showMoreRepliesLabel": {
+    "description": "Show more replies label: the button that reveals the replies of a comment that are hidden, with their number.",
+    "placeholders": {
+      "count": {"type": "int"}
+    }
+  },
+  "loadMoreCommentsLabel": "Load more comments",
+  "@loadMoreCommentsLabel": {
+    "description": "Load more comments label: the button that loads the next comments of a comment list."
+  },
+  "replyToLabel": "Reply to {author}",
+  "@replyToLabel": {
+    "description": "Reply to label: the name of a reply form's field, with the author the reply answers.",
+    "placeholders": {
+      "author": {"type": "String"}
+    }
+  },
+  "likeCommentLabel": "Like {author}'s comment, {count, plural, =1{1 like} other{{count} likes}}",
+  "@likeCommentLabel": {
+    "description": "Like comment label: the name of a comment's like button, with the comment's author and its number of likes.",
+    "placeholders": {
+      "author": {"type": "String"},
+      "count": {"type": "int"}
+    }
+  },
+  "dislikeCommentLabel": "Dislike {author}'s comment, {count, plural, =1{1 dislike} other{{count} dislikes}}",
+  "@dislikeCommentLabel": {
+    "description": "Dislike comment label: the name of a comment's dislike button, with the comment's author and its number of dislikes.",
+    "placeholders": {
+      "author": {"type": "String"},
+      "count": {"type": "int"}
+    }
+  },
+  "highlightedLabel": "Highlighted",
+  "@highlightedLabel": {
+    "description": "Highlighted label: the text label of a highlighted comment."
+  },
+  "emptyChatLabel": "No messages yet",
+  "@emptyChatLabel": {
+    "description": "Empty chat label: the text above the composer of a chat that holds no message."
+  },
+  "postErrorText": "Couldn't post your comment.",
+  "@postErrorText": {
+    "description": "Post error text: the error text of a comment whose post failed."
+  },
+  "jumpToLatestLabel": "Jump to latest",
+  "@jumpToLatestLabel": {
+    "description": "Jump to latest label: the name of a chat's jump-to-latest button."
+  },
+  "typingLabel": "{name} is typing",
+  "@typingLabel": {
+    "description": "Typing label: the text of a chat's typing indicator, with the name of who types.",
+    "placeholders": {
+      "name": {"type": "String"}
+    }
+  },
+  "typingManyLabel": "{names} are typing",
+  "@typingManyLabel": {
+    "description": "Typing many label: the text of a chat's typing indicator when two or more people type, with their names.",
+    "placeholders": {
+      "names": {"type": "String"}
+    }
+  },
+  "messageOptionsLabel": "Message options",
+  "@messageOptionsLabel": {
+    "description": "Message options label: the name of the screen reader action and key that ask the app to open the menu of a chat message."
+  },
+  "originalMessageLabel": "Original message",
+  "@originalMessageLabel": {
+    "description": "Original message label: the author a quote shows while the quoted chat message is not loaded."
+  },
+  "sendingStatus": "Sending",
+  "@sendingStatus": {
+    "description": "Sending status: the status text of an own message that is on its way."
+  },
+  "sentStatus": "Sent",
+  "@sentStatus": {
+    "description": "Sent status: the status text of an own message that reached the chat."
+  },
+  "readStatus": "Read",
+  "@readStatus": {
+    "description": "Read status: the status text of an own message that the other side read."
+  },
+  "discardLabel": "Discard",
+  "@discardLabel": {
+    "description": "Discard label: the name of a failed message's discard button."
+  },
+  "replyLabel": "Reply",
+  "@replyLabel": {
+    "description": "Reply label: the name of a message's Reply button and Reply action, and the text of a comment's Reply button."
+  },
+  "stopLabel": "Stop",
+  "@stopLabel": {
+    "description": "Stop label: the name the send button takes while a response streams."
+  },
+  "copyLabel": "Copy",
+  "@copyLabel": {
+    "description": "Copy label: the name of an assistant message's copy button and of a code block's copy button."
+  },
+  "cutLabel": "Cut",
+  "@cutLabel": {
+    "description": "Cut label: the name of the text toolbar's Cut action."
+  },
+  "pasteLabel": "Paste",
+  "@pasteLabel": {
+    "description": "Paste label: the name of the text toolbar's Paste action."
+  },
+  "selectAllLabel": "Select all",
+  "@selectAllLabel": {
+    "description": "Select all label: the name of the text toolbar's Select all action."
+  },
+  "textActionsLabel": "Text actions",
+  "@textActionsLabel": {
+    "description": "Text actions label: the name a screen reader reads for the text toolbar's row of actions, read when the app gives none."
+  },
+  "regenerateLabel": "Regenerate",
+  "@regenerateLabel": {
+    "description": "Regenerate label: the name of an assistant message's regenerate button."
+  },
+  "alertNoteLabel": "Note",
+  "@alertNoteLabel": {
+    "description": "Alert note label: the title of a note alert in an assistant message."
+  },
+  "alertTipLabel": "Tip",
+  "@alertTipLabel": {
+    "description": "Alert tip label: the title of a tip alert in an assistant message."
+  },
+  "alertImportantLabel": "Important",
+  "@alertImportantLabel": {
+    "description": "Alert important label: the title of an important alert in an assistant message."
+  },
+  "alertWarningLabel": "Warning",
+  "@alertWarningLabel": {
+    "description": "Alert warning label: the title of a warning alert in an assistant message."
+  },
+  "alertCautionLabel": "Caution",
+  "@alertCautionLabel": {
+    "description": "Alert caution label: the title of a caution alert in an assistant message."
+  },
+  "editLabel": "Edit",
+  "@editLabel": {
+    "description": "Edit label: the text of a comment's own Edit action."
+  },
+  "deleteLabel": "Delete",
+  "@deleteLabel": {
+    "description": "Delete label: the text of a comment's own Delete action."
+  },
+  "saveLabel": "Save",
+  "@saveLabel": {
+    "description": "Save label: the text of the Save button of a comment's edit form."
+  },
+  "cancelLabel": "Cancel",
+  "@cancelLabel": {
+    "description": "Cancel label: the text of the Cancel button of a comment's forms."
+  },
+  "chatLoadErrorText": "Couldn't load the messages.",
+  "@chatLoadErrorText": {
+    "description": "Chat load error text: the error text of a chat whose first load failed."
+  },
+  "sendLabel": "Send",
+  "@sendLabel": {
+    "description": "Send label: the name of a chat composer's send button."
+  },
+  "attachFileLabel": "Attach file",
+  "@attachFileLabel": {
+    "description": "Attach file label: the name of a chat composer's attach file button."
+  },
+  "takePhotoLabel": "Take photo",
+  "@takePhotoLabel": {
+    "description": "Take photo label: the name of a chat composer's take photo button."
+  },
+  "addMediaLabel": "Add media",
+  "@addMediaLabel": {
+    "description": "Add media label: the name of a chat composer's add media button."
+  },
+  "addEmojiLabel": "Add emoji",
+  "@addEmojiLabel": {
+    "description": "Add emoji label: the name of a chat composer's add emoji button."
+  },
+  "messageFieldLabel": "Message {thread}",
+  "@messageFieldLabel": {
+    "description": "Message field label: the name of a chat composer's field, with the name of the thread.",
+    "placeholders": {
+      "thread": {"type": "String"}
+    }
+  },
+  "messagePlaceholder": "Send a message…",
+  "@messagePlaceholder": {
+    "description": "Message placeholder: the placeholder of a chat composer's field."
+  },
+  "commentPlaceholder": "Write a comment…",
+  "@commentPlaceholder": {
+    "description": "Comment placeholder: the placeholder of a top-level comment form."
+  },
+  "replyPlaceholder": "Write a reply…",
+  "@replyPlaceholder": {
+    "description": "Reply placeholder: the placeholder of a reply form."
+  },
+  "commentLabel": "Comment",
+  "@commentLabel": {
+    "description": "Comment label: the text of a top-level comment form's button."
+  },
+  "moreImagesLabel": "{count, plural, =1{1 more image} other{{count} more images}}",
+  "@moreImagesLabel": {
+    "description": "More images label: the name of a media attachment's overflow badge, with the number of images it hides.",
+    "placeholders": {
+      "count": {"type": "int"}
+    }
+  },
+  "moreFilesLabel": "{count, plural, =1{1 more file} other{{count} more files}}",
+  "@moreFilesLabel": {
+    "description": "More files label: the name of a file attachment's overflow count, with the number of files it hides.",
+    "placeholders": {
+      "count": {"type": "int"}
+    }
+  },
+  "noOptionsLabel": "No options",
+  "@noOptionsLabel": {
+    "description": "No options label: the text of a dropdown's empty row."
+  },
+  "pickedCountPhrase": "{count, plural, other{{count} selected}}",
+  "@pickedCountPhrase": {
+    "description": "Picked count phrase: the announcement of a tag dropdown's picked set, with the number of picked values.",
+    "placeholders": {
+      "count": {"type": "int"}
+    }
+  },
+  "moreItemsPhrase": "{count, plural, other{{count} more}}",
+  "@moreItemsPhrase": {
+    "description": "More items phrase: the reading of a tag dropdown's overflow count, with the number of hidden items.",
+    "placeholders": {
+      "count": {"type": "int"}
+    }
+  },
+  "mediaViewerLabel": "Media viewer",
+  "@mediaViewerLabel": {
+    "description": "Media viewer label: the name of the media viewer's modal route."
+  },
+  "zoomInLabel": "Zoom in",
+  "@zoomInLabel": {
+    "description": "Zoom in label: the name of the media viewer's zoom in button."
+  },
+  "zoomOutLabel": "Zoom out",
+  "@zoomOutLabel": {
+    "description": "Zoom out label: the name of the media viewer's zoom out button."
+  },
+  "nextLabel": "Next",
+  "@nextLabel": {
+    "description": "Next label: the name of the media viewer's next side button."
+  },
+  "previousLabel": "Previous",
+  "@previousLabel": {
+    "description": "Previous label: the name of the media viewer's previous side button."
+  },
+  "moreLabel": "More",
+  "@moreLabel": {
+    "description": "More label: the name of the media viewer's button that opens its menu of further actions."
+  },
+  "mediaPositionPhrase": "{position} of {count}",
+  "@mediaPositionPhrase": {
+    "description": "Media position phrase: the media viewer's counter, with the one-based item number and the item total.",
+    "placeholders": {
+      "position": {"type": "int"},
+      "count": {"type": "int"}
+    }
+  },
+  "mediaImagePhrase": "Image {position} of {count}",
+  "@mediaImagePhrase": {
+    "description": "Media image phrase: the label of a media viewer image with none of its own, with the one-based item number and the item total.",
+    "placeholders": {
+      "position": {"type": "int"},
+      "count": {"type": "int"}
+    }
+  },
+  "mediaVideoPhrase": "Video {position} of {count}",
+  "@mediaVideoPhrase": {
+    "description": "Media video phrase: the label of a media viewer video with none of its own, with the one-based item number and the item total.",
+    "placeholders": {
+      "position": {"type": "int"},
+      "count": {"type": "int"}
+    }
+  },
+  "qrCodeLabel": "QR code",
+  "@qrCodeLabel": {
+    "description": "QR code label: the name a screen reader reads for a QR code when the app gives none."
+  },
+  "barcodeLabel": "Barcode",
+  "@barcodeLabel": {
+    "description": "Barcode label: the name a screen reader reads for a barcode when the app gives none."
+  },
+  "codeExpiredText": "Code expired",
+  "@codeExpiredText": {
+    "description": "Code expired text: the text of an expired QR code or barcode, also announced to a screen reader."
+  },
+  "codeRefreshLabel": "Refresh",
+  "@codeRefreshLabel": {
+    "description": "Code refresh label: the name of an expired QR code or barcode's refresh button."
+  },
+  "codeErrorText": "Can't show code",
+  "@codeErrorText": {
+    "description": "Code error text: the text of a QR code or barcode whose data does not fit."
+  },
+  "tagAddedLabel": "Added {label}",
+  "@tagAddedLabel": {
+    "description": "Tag added label: announced when a tag input holds a newly committed value, naming the value.",
+    "placeholders": {
+      "label": {"type": "String"}
+    }
+  },
+  "tagDuplicateLabel": "{label} already added",
+  "@tagDuplicateLabel": {
+    "description": "Tag duplicate label: announced when a tag input skips a value it already holds, naming the value.",
+    "placeholders": {
+      "label": {"type": "String"}
+    }
+  },
+  "selectedTagLabel": "{label}, press Backspace to remove",
+  "@selectedTagLabel": {
+    "description": "Selected tag label: announced when a tag input tag becomes selected, naming the value and the key that removes it.",
+    "placeholders": {
+      "label": {"type": "String"}
+    }
+  },
+  "dropZoneLabel": "Drop files here or click to upload",
+  "@dropZoneLabel": {
+    "description": "Drop zone label: the line a file drop zone shows to tell the user what to do, until the app passes its own."
+  },
+  "dropZoneDragLabel": "Drop to start uploading",
+  "@dropZoneDragLabel": {
+    "description": "Drop zone drag label: the line a file drop zone shows in place of its label while a drag is over it, until the app passes its own."
+  },
+  "dropZoneFilesAdded": "{count, plural, =1{1 file added} other{{count} files added}}",
+  "@dropZoneFilesAdded": {
+    "description": "Drop zone files added: what a screen reader announces when files are dropped on a file drop zone, naming how many.",
+    "placeholders": {
+      "count": {"type": "int"}
+    }
+  },
+  "reorderHandleLabel": "Reorder",
+  "@reorderHandleLabel": {
+    "description": "Reorder handle label: the name of the button in a reorderable list item that drags the item or opens its menu of moves."
+  }
+}

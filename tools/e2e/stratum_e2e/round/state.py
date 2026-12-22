@@ -58,7 +58,7 @@ class Backends:
 
     runner: Runner
     booter_for: Callable[[Target], Booter]
-    resolve: Callable[[Path, Path, str, Runner, Path], None]
+    resolve: Callable[[Path, Path, Path, str, Runner, Path], None]
     build: Callable[..., AppBuild]
     run_plan: Callable[..., RunOutcome]
     memory_reasons: Callable[[], list[str]]
