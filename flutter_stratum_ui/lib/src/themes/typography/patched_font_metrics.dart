@@ -37,8 +37,9 @@ abstract final class PatchedFontMetrics {
     _changed();
   }
 
-  /// Notes that the plain Google face [family] is registered with the
-  /// engine, so text can draw in it.
+  /// Notes that the plain Google face [family], or an optical-center one the
+  /// patch could not read, is registered with the engine, so text can draw in
+  /// it.
   static void recordPlain(String family) {
     if (_plainFamilies.add(family)) _changed();
   }

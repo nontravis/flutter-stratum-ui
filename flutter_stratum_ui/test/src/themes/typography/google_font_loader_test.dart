@@ -329,6 +329,18 @@ void main() {
       }
     });
 
+    test('tells the theme once when an opted-in font registers '
+        'unpatched', () async {
+      final before = PatchedFontMetrics.generation;
+
+      await registeredBytes(
+        Uint8List.fromList([...'wOF2'.codeUnits, 0, 0, 0, 0]),
+      );
+
+      expect(PatchedFontMetrics.generation, before + 1);
+      expect(PatchedFontMetrics.of('Inter_regular_oc'), isNull);
+    });
+
     test('registers the patched bytes of an opted-in font the patch can '
         'read', () async {
       final source = File('test/fixtures/fonts/Inter-Regular.ttf')

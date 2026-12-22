@@ -226,8 +226,8 @@ abstract final class GoogleFontLoader {
 
   /// Registers [face] under [registered] from the one load of its original
   /// bytes, which the unpatched and the patched copy of a face share, and
-  /// records in `PatchedFontMetrics` a patched copy's metrics, or that an
-  /// unpatched copy is registered.
+  /// records in `PatchedFontMetrics` a patched copy's metrics, or that a copy
+  /// with its original metrics is registered.
   static Future<void> _load(
     _Face face,
     String registered,
@@ -243,8 +243,11 @@ abstract final class GoogleFontLoader {
       }
       final patch = original.patch ?? await _patch(original.bytes);
       await _register(registered, _applied(patch, original.bytes, name));
-      if (patch case Patched(:final metrics)) {
-        PatchedFontMetrics.record(registered, metrics);
+      switch (patch) {
+        case Patched(:final metrics):
+          PatchedFontMetrics.record(registered, metrics);
+        case Unpatched():
+          PatchedFontMetrics.recordPlain(registered);
       }
     } on Object catch (error) {
       _started.remove(registered);
