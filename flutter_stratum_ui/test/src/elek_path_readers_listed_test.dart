@@ -8,8 +8,6 @@ import 'package:analyzer/dart/ast/ast.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:path/path.dart' as p;
 
-import 'own_barrel_imports_test.dart' show isBarrel;
-
 const _packagePrefix = 'package:flutter_stratum_ui/';
 const _alwaysRunPath = '../tools/elek_always_run.txt';
 const _testRoots = ['test', '../apps/widgetbook/test'];
@@ -90,9 +88,17 @@ List<File> _dartFiles(String root) {
   ];
 }
 
+/// Whether [unit] declares nothing and exports unconditionally.
+bool _isBarrel(CompilationUnit unit) {
+  final exports = unit.directives.whereType<ExportDirective>().toList();
+  return unit.declarations.isEmpty &&
+      exports.isNotEmpty &&
+      exports.every((export) => export.configurations.isEmpty);
+}
+
 Set<String> _barrelPaths() => {
   for (final file in _dartFiles('lib'))
-    if (isBarrel(_parse(file.readAsStringSync()))) p.normalize(file.path),
+    if (_isBarrel(_parse(file.readAsStringSync()))) p.normalize(file.path),
 };
 
 Set<String> _alwaysRun() => {
