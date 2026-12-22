@@ -38,7 +38,11 @@ class LeakTrackingHelper extends AnalysisRule {
   ) {
     final file = StratumFile.of(context);
     if (file == null || !file.isTest || file.path == _helperFile) return;
-    registry.addMethodInvocation(this, _Visitor(this));
+    final visitor = _Visitor(this);
+    registry
+      ..addMethodInvocation(this, visitor)
+      ..addPrefixedIdentifier(this, visitor)
+      ..addPropertyAccess(this, visitor);
   }
 }
 
@@ -48,9 +52,20 @@ class _Visitor extends SimpleAstVisitor<void> {
   final LeakTrackingHelper rule;
 
   @override
-  void visitMethodInvocation(MethodInvocation node) {
-    if (node.methodName.name != _enableName) return;
-    final targetName = switch (node.target) {
+  void visitMethodInvocation(MethodInvocation node) =>
+      _check(node, node.target, node.methodName);
+
+  @override
+  void visitPrefixedIdentifier(PrefixedIdentifier node) =>
+      _check(node, node.prefix, node.identifier);
+
+  @override
+  void visitPropertyAccess(PropertyAccess node) =>
+      _check(node, node.target, node.propertyName);
+
+  void _check(AstNode node, Expression? target, SimpleIdentifier member) {
+    if (member.name != _enableName) return;
+    final targetName = switch (target) {
       SimpleIdentifier(:final name) => name,
       PrefixedIdentifier(:final identifier) => identifier.name,
       _ => null,

@@ -59,6 +59,25 @@ class LeakTrackingHelperTest extends _LeakTest {
     call: 'l.LeakTesting.enable()',
   );
 
+  Future<void> test_tornOffEnableIsReported() => assertReported(
+    'test/a_test.dart',
+    source:
+        "import 'package:test/leak.dart';\n"
+        'void run(void Function() f) {}\n'
+        'void main() { run(LeakTesting.enable); }',
+    call: 'LeakTesting.enable',
+  );
+
+  Future<void> test_tornOffEnableThroughAnImportPrefixIsReported() =>
+      assertReported(
+        'test/a_test.dart',
+        source:
+            "import 'package:test/leak.dart' as l;\n"
+            'void run(void Function() f) {}\n'
+            'void main() { run(l.LeakTesting.enable); }',
+        call: 'l.LeakTesting.enable',
+      );
+
   Future<void> test_anotherFileNamedLikeTheHelperIsReported() =>
       assertReported('test/other/leak_tracking.dart');
 
