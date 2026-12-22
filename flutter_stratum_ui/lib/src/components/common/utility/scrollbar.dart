@@ -347,8 +347,7 @@ class _StratumScrollbarState extends State<StratumScrollbar>
         arrow: misc.scrollbarWindowsArrow,
       ),
     };
-    final trackColor = style.trackColor ?? metrics.trackColor ?? track;
-    final borderColor = metrics.borderColor ?? border;
+    final trackColor = style.trackColor ?? track;
     final motion = theme.animation.fast;
     final axisDirection = _axisDirection;
     final vertical =
@@ -366,10 +365,10 @@ class _StratumScrollbarState extends State<StratumScrollbar>
       timeToFade: Duration.zero,
       radius: Radius.circular(style.thumbRadius ?? metrics.thumbRadius),
       thickness: thumbThickness,
-      thumbColor: style.thumbColor ?? metrics.thumbColor ?? thumb,
-      trackVisibility: draws && (trackColor != null || borderColor != null),
+      thumbColor: style.thumbColor ?? thumb,
+      trackVisibility: draws && (trackColor != null || border != null),
       trackColor: trackColor ?? const Color(0x00000000),
-      trackBorderColor: borderColor,
+      trackBorderColor: border,
       mouseCursor: const WidgetStatePropertyAll(SystemMouseCursors.basic),
       mainAxisMargin: metrics.mainPadding + metrics.buttonLength,
       padding: vertical
@@ -392,10 +391,7 @@ class _StratumScrollbarState extends State<StratumScrollbar>
       ),
     );
     final arrows =
-        draws &&
-        widget.look == StratumScrollbarLook.windows &&
-        _overflows &&
-        axisDirection != null;
+        draws && arrow != null && _overflows && axisDirection != null;
     // One structure for every look, so a change of look or of overflow never
     // remounts the scroll view.
     return NotificationListener<ScrollMetricsNotification>(
@@ -413,8 +409,7 @@ class _StratumScrollbarState extends State<StratumScrollbar>
                 barThickness: barThickness,
                 inset: inset,
                 fill: trackColor ?? const Color(0x00000000),
-                arrowColor:
-                    metrics.arrowColor ?? arrow ?? const Color(0x00000000),
+                arrowColor: arrow,
                 vertical: vertical,
                 isRtl: Directionality.of(context) == TextDirection.rtl,
               ),

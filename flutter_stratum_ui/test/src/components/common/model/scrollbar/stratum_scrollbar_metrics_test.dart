@@ -38,15 +38,5 @@ void main() {
         expect(StratumScrollbarMetrics.of(look), expected);
       });
     }
-
-    for (final look in StratumScrollbarLook.values) {
-      test('${look.name} look names no color, so the theme roles paint', () {
-        final metrics = StratumScrollbarMetrics.of(look);
-        expect(metrics.thumbColor, isNull);
-        expect(metrics.trackColor, isNull);
-        expect(metrics.borderColor, isNull);
-        expect(metrics.arrowColor, isNull);
-      });
-    }
   });
 }

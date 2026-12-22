@@ -1,4 +1,3 @@
-import 'package:flutter/painting.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/scrollbar/stratum_scrollbar_look.dart';
 import 'package:flutter_stratum_ui/src/themes/value_model.dart';
 import 'package:freezed_annotation/freezed_annotation.dart';
@@ -30,16 +29,6 @@ abstract class StratumScrollbarMetrics with _$StratumScrollbarMetrics {
     /// The thumb's corner radius.
     required double thumbRadius,
 
-    /// The thumb's color at rest; null reads the look's theme color.
-    Color? thumbColor,
-
-    /// The track's fill; null reads the look's theme color, if it has one.
-    Color? trackColor,
-
-    /// The hairline along the bar's content side; null reads the look's theme
-    /// color, if it has one.
-    Color? borderColor,
-
     /// The length along the scroll axis of an arrow button at each end; 0
     /// draws no buttons.
     @Default(0.0) double buttonLength,
@@ -49,9 +38,6 @@ abstract class StratumScrollbarMetrics with _$StratumScrollbarMetrics {
 
     /// The arrow glyph's size along the scroll axis.
     @Default(0.0) double arrowHeight,
-
-    /// The arrow glyph's color; null reads the look's theme color.
-    Color? arrowColor,
 
     /// How far one arrow press scrolls.
     @Default(40.0) double arrowStep,

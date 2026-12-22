@@ -2,9 +2,9 @@
 
 ## Unreleased
 
-- Breaking: `StratumScrollbarMetrics.of(StratumScrollbarLook.macOs)` and `.windows` give null `thumbColor`,
-  `trackColor`, `borderColor`, and `arrowColor`, each a light color literal before. The two looks paint the five
-  `misc.scrollbar-macos-*` and `misc.scrollbar-windows-*` theme roles, so they follow the mode's colors.
+- Breaking: `StratumScrollbarMetrics` drops `thumbColor`, `trackColor`, `borderColor`, and `arrowColor`; it holds sizes
+  only. Set a bar's thumb or track color with `customStyle`, or any of the colors with the `misc.scrollbar-*` theme
+  roles. The macOS and Windows looks now paint those roles, so they follow the mode's colors.
 - Breaking: `showModalLayout` is removed; no public function takes `ModalLayoutType` now. `showAutoModal` shows a
   centered modal at tablet width and above, else a floating or bottom sheet by the screen's corner radius, as
   `showModalLayout` did with no `type`; `showSheetModal`, `showFloatModal`, and `showCenterModal` show a bottom sheet, a

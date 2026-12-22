@@ -2743,8 +2743,7 @@ range.
 - **`StratumScrollbarMetrics`** — `StratumScrollbarMetrics.of(StratumScrollbarLook.macOs)` gives the sizes a
   look draws: `barThickness`, `crossPadding`, `mainPadding`, `thumbThickness`, `hoverThumbThickness`, `thumbRadius`,
   and, for the Windows arrows, `buttonLength`, `arrowStep`, `arrowRepeatDelay`, and `arrowRepeatInterval`.
-  Its color fields (`thumbColor`, `trackColor`, `borderColor`, `arrowColor`) are null on every look; the theme roles
-  above paint.
+  It holds no color; the theme roles above paint.
 - **`StratumScrollbarStyle`** — `StratumScrollbarStyle(thumbColor: color, trackColor: color, thumbRadius: 0,
   visibility: StratumScrollbarVisibility.always)` sets this bar's own thumb color, track fill, thumb radius, and
   visibility; a field left null takes the app-wide value below, then the look's, and a `visibility` null at both levels
