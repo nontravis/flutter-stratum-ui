@@ -1,4 +1,5 @@
 import 'package:flutter_stratum_ui/src/components/common/model/field/stratum_field_style.dart';
+import 'package:flutter_stratum_ui/src/components/common/model/pin_input/stratum_pin_input_custom_style.dart';
 import 'package:flutter_stratum_ui/src/themes/theme.dart';
 import 'package:material_ui/material_ui.dart' hide Badge;
 import 'package:meta/meta.dart';
@@ -28,12 +29,14 @@ final class PinCellLook {
   });
 
   /// Reads each value from the theme's tokens, with the colors and border
-  /// placement of an outline or shaded field box.
+  /// placement of an outline or shaded field box; a color [customStyle] sets
+  /// replaces the themed one in every state.
   static PinCellLook resolve(
     BuildContext context, {
     required StratumFieldStyle style,
     required PinCellState state,
     required bool isNegative,
+    StratumPinInputCustomStyle? customStyle,
   }) {
     final theme = StratumTheme.of(context);
     final colors = theme.color;
@@ -44,18 +47,22 @@ final class PinCellLook {
     final isShadedRest =
         isShaded && !isNegative && state == PinCellState.normal;
     return PinCellLook(
-      fill: isShaded
-          ? colors.background.control.inputShaded
-          : isNegative
-          ? colors.background.subtle.negative
-          : colors.background.control.inputOutlined,
-      borderColor: isNegative
-          ? colors.border.color.negative
-          : switch (state) {
-              PinCellState.focused => colors.border.defaults.active,
-              PinCellState.hovered => colors.border.defaults.hover,
-              PinCellState.normal => restBorder,
-            },
+      fill:
+          customStyle?.background ??
+          (isShaded
+              ? colors.background.control.inputShaded
+              : isNegative
+              ? colors.background.subtle.negative
+              : colors.background.control.inputOutlined),
+      borderColor:
+          customStyle?.borderColor ??
+          (isNegative
+              ? colors.border.color.negative
+              : switch (state) {
+                  PinCellState.focused => colors.border.defaults.active,
+                  PinCellState.hovered => colors.border.defaults.hover,
+                  PinCellState.normal => restBorder,
+                }),
       borderWidth: theme.border.md,
       borderAlign: isShadedRest
           ? BorderSide.strokeAlignInside

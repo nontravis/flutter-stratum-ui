@@ -945,6 +945,10 @@ whose length varies, such as a password, takes `StratumTextInput`. It takes type
   never wraps. A cell is 58 px high and grows with the text scale; a digit wider than its cell shrinks to fit it.
 - **Style** — `style` (`StratumFieldStyle.outline`, the default, or `.shaded`) sets how the cells are filled and
   bordered.
+- **Custom style** — `customStyle` (`StratumPinInputCustomStyle`) recolors one field: `background` and `borderColor` of
+  every cell, `digitColor` of the digit and the secure dot, `caretColor`, `errorTextColor`, and `referenceTextColor`. A
+  field left null keeps the theme. A set color shows in every state, so a custom border or fill hides the hover, focus,
+  and negative ones; the error text and the focus ring still show those states, and the ring keeps the theme's color.
 - **Error** — `errorText` set turns every cell negative (a shaded cell keeps its fill) and shows the text centered under
   the row, with no glyph. The app clears it. The row under the cells holds at least 24 px and one line of the error
   style even with no error, so a one-line error moves nothing; a longer text wraps and grows the row. It must not be
@@ -957,7 +961,8 @@ whose length varies, such as a password, takes `StratumTextInput`. It takes type
 **Short example:** `StratumPinInput(semanticLabel: 'Verification code', length: 4, onCompleted: verifyCode)`
 
 **Key props:** `semanticLabel`, `length`, `controller`, `focusNode`, `autofocus`, `secure`, `errorText`, `reference`,
-`referenceLabel`, `codeLengthLabel`, `style`, `disabled`, `onChanged`, and `onCompleted`, each described above.
+`referenceLabel`, `codeLengthLabel`, `style`, `customStyle`, `disabled`, `onChanged`, and `onCompleted`, each described
+above.
 
 **Variants:** `style` (`outline` or `shaded`), `secure`, the error look, and `disabled`.
 

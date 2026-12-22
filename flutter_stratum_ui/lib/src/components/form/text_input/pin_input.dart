@@ -11,6 +11,7 @@ import 'package:flutter_stratum_ui/src/components/common/layout/column_layout.da
 import 'package:flutter_stratum_ui/src/components/common/layout/row_layout.dart';
 import 'package:flutter_stratum_ui/src/components/common/layout/stack_layout.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/field/stratum_field_style.dart';
+import 'package:flutter_stratum_ui/src/components/common/model/pin_input/stratum_pin_input_custom_style.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/select_tooltip/stratum_select_tooltip_action.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/select_tooltip/stratum_select_tooltip_item.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/widget_style.dart';
@@ -75,6 +76,7 @@ class StratumPinInput extends StratumStatefulWidget {
     super.disabled,
     this.onChanged,
     this.onCompleted,
+    this.customStyle,
   }) : assert(semanticLabel != '', 'semanticLabel must not be empty.'),
        assert(
          length >= _minLength && length <= _maxLength,
@@ -130,6 +132,10 @@ class StratumPinInput extends StratumStatefulWidget {
   /// alone makes no call. It comes after [onChanged] with the same code, even
   /// when that one cleared the controller.
   final ValueChanged<String>? onCompleted;
+
+  /// Colors of this field alone; null keeps every themed color. The focus
+  /// ring keeps the theme's color.
+  final StratumPinInputCustomStyle? customStyle;
 
   @override
   State<StratumPinInput> createState() => _StratumPinInputState();
@@ -470,6 +476,7 @@ class _StratumPinInputState extends State<StratumPinInput> {
         caretIndex: caretIndex,
         isHovered: isHovered,
         isNegative: isNegative,
+        customStyle: widget.customStyle,
       ),
     );
   }
@@ -579,7 +586,10 @@ class _StratumPinInputState extends State<StratumPinInput> {
               errorText ?? '',
               textAlign: TextAlign.center,
               style: StratumTextStyle.paragraph.s14
-                  .color(theme.color.text.color.negative)
+                  .color(
+                    widget.customStyle?.errorTextColor ??
+                        theme.color.text.color.negative,
+                  )
                   .build(context),
             ),
           ),
@@ -596,7 +606,9 @@ class _StratumPinInputState extends State<StratumPinInput> {
     return Text(
       line,
       textAlign: TextAlign.center,
-      style: StratumTextStyle.body.s12.colorSecondary.build(context),
+      style: StratumTextStyle.body.s12.colorSecondary
+          .build(context)
+          .copyWith(color: widget.customStyle?.referenceTextColor),
     );
   }
 }

@@ -107,6 +107,7 @@ const _valueModelFiles = [
   'lib/src/components/common/model/icon/stratum_icon_metrics.dart',
   'lib/src/components/common/model/checkbox/stratum_checkbox_custom_style.dart',
   'lib/src/components/common/model/checkbox/stratum_checkbox_metrics.dart',
+  'lib/src/components/common/model/pin_input/stratum_pin_input_custom_style.dart',
   'lib/src/components/common/model/radio/stratum_radio_custom_style.dart',
   'lib/src/components/common/model/radio/stratum_radio_metrics.dart',
   'lib/src/components/common/model/toggle/stratum_toggle_custom_style.dart',

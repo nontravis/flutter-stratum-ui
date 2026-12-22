@@ -6,6 +6,7 @@ import 'package:flutter_stratum_ui/src/components/common/layout/container_layout
 import 'package:flutter_stratum_ui/src/components/common/layout/row_layout.dart';
 import 'package:flutter_stratum_ui/src/components/common/layout/stack_layout.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/field/stratum_field_style.dart';
+import 'package:flutter_stratum_ui/src/components/common/model/pin_input/stratum_pin_input_custom_style.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/widget_style.dart';
 import 'package:flutter_stratum_ui/src/components/common/style/text_style_builder.dart';
 import 'package:flutter_stratum_ui/src/components/common/utility/focus_border.dart';
@@ -33,6 +34,7 @@ class PinInputCells extends StatelessWidget {
     required this.caretIndex,
     required this.isHovered,
     required this.isNegative,
+    this.customStyle,
   });
 
   static const _cellMaxWidth = 48.0;
@@ -58,6 +60,9 @@ class PinInputCells extends StatelessWidget {
 
   /// Whether every cell draws the negative look.
   final bool isNegative;
+
+  /// Colors that replace the themed ones in every state.
+  final StratumPinInputCustomStyle? customStyle;
 
   @override
   Widget build(BuildContext context) {
@@ -89,7 +94,10 @@ class PinInputCells extends StatelessWidget {
                       style: style,
                       state: _stateOf(index),
                       isNegative: isNegative,
+                      customStyle: customStyle,
                     ),
+                    digitColor: customStyle?.digitColor,
+                    caretColor: customStyle?.caretColor,
                     animationStyle: fast,
                     caretCode: index == caretIndex ? code : null,
                   ),
@@ -112,6 +120,8 @@ class _PinCell extends StatelessWidget {
   const new({
     required this.glyph,
     required this.look,
+    required this.digitColor,
+    required this.caretColor,
     required this.animationStyle,
     required this.caretCode,
   });
@@ -123,6 +133,12 @@ class _PinCell extends StatelessWidget {
   final String? glyph;
 
   final PinCellLook look;
+
+  /// Replaces the themed color of the digit or dot.
+  final Color? digitColor;
+
+  /// Replaces the themed color of the caret.
+  final Color? caretColor;
 
   /// The motion of a change to the look and the ring.
   final AnimationStyle animationStyle;
@@ -152,6 +168,7 @@ class _PinCell extends StatelessWidget {
         ? null
         : _PinCaret(
             code: caretCode,
+            color: caretColor,
             height:
                 _caretHeight *
                 MediaQuery.textScalerOf(context).scale(text.fontSize!) /
@@ -188,7 +205,11 @@ class _PinCell extends StatelessWidget {
                     children: [
                       FittedBox(
                         fit: BoxFit.scaleDown,
-                        child: Text(glyph, maxLines: 1, style: text),
+                        child: Text(
+                          glyph,
+                          maxLines: 1,
+                          style: text.copyWith(color: digitColor),
+                        ),
                       ),
                       if (caret != null)
                         Positioned(
@@ -209,10 +230,13 @@ class _PinCell extends StatelessWidget {
 /// The blinking bar that marks where the next digit goes; it stays on, with no
 /// timer, under reduced motion.
 class _PinCaret extends StatefulWidget {
-  const new({required this.code, required this.height});
+  const new({required this.code, required this.color, required this.height});
 
   /// The code of the field; a change shows the caret at once.
   final String code;
+
+  /// Replaces the themed color of the bar.
+  final Color? color;
 
   final double height;
 
@@ -252,7 +276,9 @@ class _PinCaretState extends State<_PinCaret> {
       height: widget.height,
       child: _isShown
           ? ColoredBox(
-              color: StratumTheme.of(context).color.text.defaults.primary,
+              color:
+                  widget.color ??
+                  StratumTheme.of(context).color.text.defaults.primary,
             )
           : null,
     );
