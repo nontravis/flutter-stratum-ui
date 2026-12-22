@@ -1321,6 +1321,8 @@ when it closes.
 - **`MediaViewerFile`** — the file an item carries: `MediaViewerFile.bytes(bytes, name:)`,
   `MediaViewerFile.path(path, name:)`, or `MediaViewerFile.load((onProgress) async => bytes, name:)`, each with an
   optional `mimeType` and `byteSize`. The viewer reads a path or calls a loader only when something needs the file.
+  The viewer keeps the item in view and one neighbor each side, and other loaded files within a 64 MiB cap, least
+  recently viewed dropped first; a dropped file loads again when its page shows. Bytes you pass in are never dropped.
 - **`previewKindOf(file)`** — returns the `MediaViewerPreviewKind` the viewer previews a file as: `image`, `pdf`,
   `text`, `video`, `audio`, or `none`. A `mimeType` that names a kind decides; an empty or
   `application/octet-stream` one falls through to the extension of `name`.

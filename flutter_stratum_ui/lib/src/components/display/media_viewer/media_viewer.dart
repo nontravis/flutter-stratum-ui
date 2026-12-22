@@ -262,6 +262,7 @@ class MediaViewerState extends State<MediaViewer>
     _zoom.addListener(_syncLock);
     _pager.addListener(_onPagerChanged);
     _chrome.onHiddenWhileFocused = _itemFocus.requestFocus;
+    _keepAround(_current.value);
   }
 
   @override
@@ -351,8 +352,16 @@ class MediaViewerState extends State<MediaViewer>
       _files.release(item);
       _pages.clear();
     });
+    _keepAround(next);
     _current.value = next;
   }
+
+  /// Tells the file cache which files to keep: the item at [index] and one
+  /// neighbor each side.
+  void _keepAround(int index) => _files.keep([
+    for (var place = index - 1; place <= index + 1; place++)
+      if (place >= 0 && place < _items.length) _items[place],
+  ]);
 
   /// Makes [page] the item in view, returns its zoom to 1×, and drops the
   /// full detail of the item that leaves.
@@ -360,6 +369,7 @@ class MediaViewerState extends State<MediaViewer>
     if (page == _current.value || !mounted) return;
     _zoom.reset(animate: false);
     _isDetailed.value = false;
+    _keepAround(page);
     _current.value = page;
   }
 

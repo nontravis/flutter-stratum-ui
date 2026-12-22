@@ -39,16 +39,24 @@ final class MediaViewerFileFailed extends MediaViewerFileState {
   final Object error;
 }
 
+/// The bytes of loaded files the viewer keeps, counting every kept file.
+/// The item in view and one neighbor each side stay kept even when they
+/// alone pass it; other files fill only the room left.
+const int kMediaViewerFileCacheBytes = 64 * 1024 * 1024;
+
 /// Loads each item's file when a page or an action first needs it, keeps the
-/// bytes until the viewer closes, and tells each item's state.
+/// bytes within [kMediaViewerFileCacheBytes], and tells each item's state.
 ///
 /// An item is keyed by identity, never by value: comparing two files would
 /// walk their bytes. A failed load runs again on the next request, so an
-/// action's Retry and a page's Retry both start a fresh attempt. After
-/// [dispose] it frees every kept file and reads from the source on each
+/// action's Retry and a page's Retry both start a fresh attempt. A file the
+/// cache dropped goes back to idle and loads again on the next request.
+/// After [dispose] it frees every kept file and reads from the source on each
 /// request, so an action that outlives the viewer still gets its bytes.
 class MediaViewerFileCache {
   final _entries = Map<MediaViewerItem, _Entry>.identity();
+  final _window = Set<MediaViewerItem>.identity();
+  int _views = 0;
   bool _isDisposed = false;
 
   /// Tells where [item]'s file stands; a file already in memory is ready from
@@ -70,9 +78,33 @@ class MediaViewerFileCache {
     if (entry.state.value is MediaViewerFileFailed) _load(entry).ignore();
   }
 
+  /// Marks [items] as in view or beside it: they are most recently viewed and
+  /// never dropped. Then drops the least recently viewed other loaded files
+  /// until the total of every kept file, the window's included, is within the
+  /// cap, or only the window is left.
+  void keep(Iterable<MediaViewerItem> items) {
+    if (_isDisposed) return;
+    _window
+      ..clear()
+      ..addAll(items);
+    _views++;
+    for (final item in _window) {
+      _entryOf(item).lastViewed = _views;
+    }
+    _trim();
+  }
+
+  /// Whether [item] is in view or beside it, so the cache never drops its
+  /// file; a page loads a dropped file again only then, or the cache would
+  /// drop what the page just loaded.
+  bool isInWindow(MediaViewerItem item) => _window.contains(item);
+
   /// Frees [item]'s kept file, as when the viewer removes the item; a later
   /// request loads it afresh.
-  void release(MediaViewerItem item) => _entries.remove(item);
+  void release(MediaViewerItem item) {
+    _entries.remove(item);
+    _window.remove(item);
+  }
 
   /// Frees every kept file; a load in flight ends without a notification.
   void dispose() {
@@ -81,6 +113,7 @@ class MediaViewerFileCache {
       entry.state.dispose();
     }
     _entries.clear();
+    _window.clear();
   }
 
   _Entry _entryOf(MediaViewerItem item) => _entries.putIfAbsent(item, () {
@@ -113,11 +146,34 @@ class MediaViewerFileCache {
           entry.state.value = MediaViewerFileLoading(progress);
         }
       });
-      if (!_isDisposed) entry.state.value = MediaViewerFileReady(bytes);
+      if (!_isDisposed) {
+        entry.state.value = MediaViewerFileReady(bytes);
+        _trim();
+      }
       return bytes;
     } on Object catch (error) {
       if (!_isDisposed) entry.state.value = MediaViewerFileFailed(error);
       rethrow;
+    }
+  }
+
+  /// Drops the least recently viewed loaded files outside the window until
+  /// the kept total fits the cap, or only the window is left.
+  void _trim() {
+    final kept = [
+      for (final entry in _entries.values)
+        if (entry.isCounted) entry,
+    ];
+    var total = kept.fold(0, (sum, entry) => sum + entry.size);
+    final droppable = [
+      for (final entry in kept)
+        if (!_window.contains(entry.item)) entry,
+    ]..sort((a, b) => a.lastViewed.compareTo(b.lastViewed));
+    for (final entry in droppable) {
+      if (total <= kMediaViewerFileCacheBytes) return;
+      total -= entry.size;
+      entry.running = null;
+      entry.state.value = const MediaViewerFileIdle();
     }
   }
 
@@ -147,4 +203,18 @@ class _Entry {
   final MediaViewerItem item;
   final ValueNotifier<MediaViewerFileState> state;
   Future<Uint8List>? running;
+
+  /// The view counter of the last [MediaViewerFileCache.keep] that named the
+  /// item.
+  int lastViewed = 0;
+
+  /// Whether the cache loaded the file it holds; bytes the app passed in stay
+  /// uncounted, since dropping them would free nothing.
+  bool get isCounted =>
+      state.value is MediaViewerFileReady && item.file is! MediaViewerBytesFile;
+
+  int get size => switch (state.value) {
+    MediaViewerFileReady(:final bytes) => bytes.lengthInBytes,
+    _ => 0,
+  };
 }

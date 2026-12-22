@@ -89,7 +89,14 @@ class _MediaViewerFilePageState extends State<MediaViewerFilePage> {
   @override
   void initState() {
     super.initState();
+    _state.addListener(_reloadWhenDropped);
     _loadUnlessScrubbing();
+  }
+
+  @override
+  void dispose() {
+    _state.removeListener(_reloadWhenDropped);
+    super.dispose();
   }
 
   @override
@@ -98,8 +105,19 @@ class _MediaViewerFilePageState extends State<MediaViewerFilePage> {
     final isNew =
         !identical(oldWidget.item, widget.item) ||
         !identical(oldWidget.files, widget.files);
-    if (isNew) _state = widget.files.stateOf(widget.item);
+    if (isNew) {
+      _state.removeListener(_reloadWhenDropped);
+      _state = widget.files.stateOf(widget.item)
+        ..addListener(_reloadWhenDropped);
+    }
     if (isNew || oldWidget.isScrubbing) _loadUnlessScrubbing();
+  }
+
+  /// Loads the file again when the cache dropped it while this page is in
+  /// view or beside it.
+  void _reloadWhenDropped() {
+    if (_state.value is! MediaViewerFileIdle) return;
+    if (widget.files.isInWindow(widget.item)) _loadUnlessScrubbing();
   }
 
   void _loadUnlessScrubbing() {

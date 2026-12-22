@@ -62,6 +62,21 @@ void main() {
     return (file, completer, reports);
   }
 
+  /// A file whose loader hands [data] and counts its runs in [calls].
+  MediaViewerFile counted(
+    List<int> calls,
+    Uint8List Function() data, {
+    String name = 'slide.pdf',
+    String? mimeType,
+  }) => MediaViewerFile.load(
+    (_) async {
+      calls.add(calls.length);
+      return data();
+    },
+    name: name,
+    mimeType: mimeType,
+  );
+
   /// Opens the viewer on an image followed by [files] as file items.
   Future<void> open(
     WidgetTester tester,
@@ -296,6 +311,58 @@ void main() {
         expect(calls, 2);
       },
     );
+
+    testWidgets('paging back to a dropped file shows the spinner and loads '
+        'again', (tester) async {
+      final calls = <int>[];
+      final reloads = <Completer<Uint8List>>[];
+      final dropped = MediaViewerFile.load((_) {
+        calls.add(calls.length);
+        final completer = Completer<Uint8List>();
+        reloads.add(completer);
+        return completer.future;
+      }, name: 'slide.pdf');
+      final big = <int>[];
+      await open(tester, [
+        dropped,
+        counted(big, () => Uint8List(40 << 20)),
+        counted(big, () => Uint8List(40 << 20)),
+      ]);
+      await showItem(tester, 1);
+      reloads.single.complete(Uint8List(1 << 20));
+      await tester.pumpAndSettle();
+      await showItem(tester, 2);
+      await showItem(tester, 3);
+      await tester.pumpAndSettle();
+
+      await showItem(tester, 1);
+
+      expect(calls, hasLength(2));
+      expect(find.byType(StratumSpinner), findsOneWidget);
+      reloads.last.complete(Uint8List(1 << 20));
+      await tester.pumpAndSettle();
+      expect(find.byType(StratumSpinner), findsNothing);
+      expect(find.text('Cannot preview'), findsOneWidget);
+    });
+
+    testWidgets('paging to a neighbor reloads nothing', (tester) async {
+      final calls = <int>[];
+      await open(tester, [
+        counted(calls, () => Uint8List(40 << 20)),
+        counted(calls, () => Uint8List(40 << 20)),
+      ]);
+      await showItem(tester, 1);
+      await tester.pumpAndSettle();
+      await showItem(tester, 2);
+      await tester.pumpAndSettle();
+
+      await showItem(tester, 1);
+      await showItem(tester, 2);
+      await tester.pumpAndSettle();
+
+      expect(calls, hasLength(2));
+      expect(find.byType(StratumSpinner), findsNothing);
+    });
   });
 
   group('show the cannot-preview card', () {
@@ -651,6 +718,38 @@ void main() {
         );
       },
     );
+
+    testWidgets('a picture file that did not draw draws afresh when it '
+        'reloads after a drop', (tester) async {
+      final png = await pngOf(tester, width: 64, height: 48);
+      final calls = <int>[];
+      final picture = counted(
+        calls,
+        () => calls.length == 1 ? corruptPng() : png,
+        name: 'photo.png',
+        mimeType: 'image/png',
+      );
+      final big = <int>[];
+      await open(tester, [
+        picture,
+        counted(big, () => Uint8List(40 << 20)),
+        counted(big, () => Uint8List(40 << 20)),
+      ]);
+      await showItem(tester, 1);
+      await settleLoad(tester);
+      expect(find.text('Cannot preview'), findsOneWidget);
+      expect(tester.widget<MediaViewerZoom>(pageZoom()).controller, isNull);
+      await showItem(tester, 2);
+      await showItem(tester, 3);
+      await tester.pumpAndSettle();
+
+      await showItem(tester, 1);
+      await settleLoad(tester);
+
+      expect(calls, hasLength(2));
+      expect(find.text('Cannot preview'), findsNothing);
+      expect(tester.widget<MediaViewerZoom>(pageZoom()).controller, isNotNull);
+    });
 
     testWidgets('an image file that does not decode shows the card', (
       tester,
