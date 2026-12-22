@@ -2330,6 +2330,32 @@ void main() {
         );
       }
 
+      for (final (name, look, trackColor) in const [
+        ('the Windows look', StratumScrollbarLook.windows, null),
+        (
+          'a custom bar with a track color',
+          StratumScrollbarLook.custom,
+          Color(0xFF654321),
+        ),
+      ]) {
+        testWidgets('theme look: $name paints no track edge', (tester) async {
+          final controller = _controller();
+          await _pump(
+            tester,
+            controller,
+            look: look,
+            customStyle: StratumScrollbarStyle(
+              trackColor: trackColor,
+              visibility: StratumScrollbarVisibility.always,
+            ),
+          );
+          expect(
+            _paintedColors(tester, _bar, #drawLine, 2).where((c) => c.a > 0),
+            isEmpty,
+          );
+        });
+      }
+
       testWidgets(
         'custom style: one field shows and a second keeps the theme default',
         (tester) async {

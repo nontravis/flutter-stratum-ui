@@ -7,6 +7,7 @@
   the running platform never picks it.
 - New `StratumScrollbarStyle.look`: set it under `StratumScrollbar` in `componentPartDefaults` to pick one scrollbar
   look for the whole app, the layout scroll views included.
+- The scrollbar no longer paints a faint grey track edge on the Windows look, or on a custom bar with a track color.
 - In dark mode, an opaque scrollbar thumb now grows lighter, not darker, on hover and drag.
 - Breaking: `StratumScrollbarMetrics` drops `thumbColor`, `trackColor`, `borderColor`, and `arrowColor`; it holds sizes
   only. Set a bar's thumb or track color with `customStyle`, or any of the colors with the `misc.scrollbar-*` theme

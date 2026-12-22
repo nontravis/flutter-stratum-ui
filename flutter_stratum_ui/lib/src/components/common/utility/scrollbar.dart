@@ -377,7 +377,8 @@ class _StratumScrollbarState extends State<StratumScrollbar>
       thumbColor: style.thumbColor ?? thumb,
       trackVisibility: draws && (trackColor != null || border != null),
       trackColor: trackColor ?? const Color(0x00000000),
-      trackBorderColor: border,
+      // Null would make Flutter paint its own grey edge on a shown track.
+      trackBorderColor: border ?? const Color(0x00000000),
       mouseCursor: const WidgetStatePropertyAll(SystemMouseCursors.basic),
       mainAxisMargin: metrics.mainPadding + metrics.buttonLength,
       padding: vertical
