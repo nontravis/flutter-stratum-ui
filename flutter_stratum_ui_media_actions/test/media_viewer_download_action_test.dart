@@ -25,8 +25,15 @@ class _FakeSaver extends Fake implements FileSaver {
   /// What each call was given to save: a path, or a count of bytes.
   final List<String> sources = [];
 
-  void _source(String? filePath, Uint8List? bytes) =>
-      sources.add(filePath ?? '${bytes?.length} bytes');
+  /// What a path held when the plugin got it.
+  final List<List<int>> contents = [];
+
+  void _source(String? filePath, Uint8List? bytes) {
+    sources.add(filePath ?? '${bytes?.length} bytes');
+    if (filePath == null) return;
+    final file = File(filePath);
+    if (file.existsSync()) contents.add(file.readAsBytesSync());
+  }
 
   Future<String> _record(
     String route,
@@ -286,42 +293,77 @@ void main() {
     );
   });
 
+  /// Saves a file that lives at [path], which no route may read whole.
+  Future<MediaViewerActionOutcome> saveUnread(
+    String path,
+    TargetPlatform platform, {
+    bool isWeb = false,
+  }) =>
+      MediaViewerDownloadAction(
+        saver: saver,
+        platform: MediaViewerPlatform(isWeb: isWeb, targetPlatform: platform),
+      ).run(
+        MediaViewerActionRun(
+          context: _UnreadContext(),
+          item: MediaViewerItem.file(MediaViewerFile.path(path, name: 'a.mp4')),
+          file: () async => isWeb ? _bytes : fail('The file was read.'),
+          anchor: Rect.zero,
+        ),
+      );
+
+  /// A file of the reader's own, in a folder the test removes.
+  File ownFile() {
+    final folder = Directory.systemTemp.createTempSync('own');
+    addTearDown(() => folder.deleteSync(recursive: true));
+    return File('${folder.path}/a.mp4')..writeAsBytesSync(_bytes);
+  }
+
   test('a file on the device is saved by its path, unread', () async {
-    const item = MediaViewerItem.file(
-      MediaViewerFile.path('/videos/a.mp4', name: 'a.mp4'),
-    );
-    Future<MediaViewerActionOutcome> saveUnread(
-      TargetPlatform platform, {
-      bool isWeb = false,
-    }) =>
-        MediaViewerDownloadAction(
-          saver: saver,
-          platform: MediaViewerPlatform(isWeb: isWeb, targetPlatform: platform),
-        ).run(
-          MediaViewerActionRun(
-            context: _UnreadContext(),
-            item: item,
-            file: () async => isWeb ? _bytes : fail('The file was read.'),
-            anchor: Rect.zero,
-          ),
-        );
-
-    for (final platform in [
-      TargetPlatform.android,
-      TargetPlatform.iOS,
-      TargetPlatform.macOS,
-    ]) {
-      await saveUnread(platform);
+    for (final platform in [TargetPlatform.android, TargetPlatform.iOS]) {
+      await saveUnread('/videos/a.mp4', platform);
     }
-    await saveUnread(TargetPlatform.macOS, isWeb: true);
+    await saveUnread('/videos/a.mp4', TargetPlatform.macOS, isWeb: true);
 
-    expect(saver.sources, [
-      '/videos/a.mp4',
-      '/videos/a.mp4',
-      '/videos/a.mp4',
-      '3 bytes',
-    ]);
+    expect(saver.sources, ['/videos/a.mp4', '/videos/a.mp4', '3 bytes']);
   });
+
+  for (final platform in [
+    TargetPlatform.macOS,
+    TargetPlatform.windows,
+    TargetPlatform.linux,
+  ]) {
+    test('${platform.name} gives the dialog a private copy, never the file '
+        'itself, and removes it on every outcome', () async {
+      final own = ownFile();
+      final reported = <Object>[];
+      final onError = FlutterError.onError;
+      FlutterError.onError = (details) => reported.add(details.exception);
+      addTearDown(() => FlutterError.onError = onError);
+
+      expect(
+        await saveUnread(own.path, platform),
+        const MediaViewerActionOutcome.done(),
+      );
+      saver.dialogPath = null;
+      expect(
+        await saveUnread(own.path, platform),
+        const MediaViewerActionOutcome.cancelled(),
+      );
+      saver.error = Exception('disk full');
+      expect(
+        await saveUnread(own.path, platform),
+        isA<MediaViewerActionFailed>(),
+      );
+
+      expect(saver.sources, hasLength(3));
+      expect(saver.sources, isNot(contains(own.path)));
+      expect(saver.contents, [_bytes, _bytes, _bytes]);
+      for (final copy in saver.sources) {
+        expect(File(copy).parent.existsSync(), isFalse, reason: copy);
+      }
+      expect(own.readAsBytesSync(), _bytes);
+    });
+  }
 
   test('a cancelled picker shows nothing', () async {
     saver.dialogPath = null;

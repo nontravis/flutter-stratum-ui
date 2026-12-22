@@ -2,6 +2,8 @@ import 'package:file_saver/file_saver.dart';
 import 'package:flutter_stratum_ui/flutter_stratum_ui.dart';
 import 'package:flutter_stratum_ui_media_actions/src/media_viewer_error_report.dart';
 import 'package:flutter_stratum_ui_media_actions/src/media_viewer_file_name.dart';
+import 'package:flutter_stratum_ui_media_actions/src/media_viewer_local_files_stub.dart'
+    if (dart.library.io) 'package:flutter_stratum_ui_media_actions/src/media_viewer_local_files.dart';
 import 'package:flutter_stratum_ui_media_actions/src/media_viewer_platform.dart';
 
 /// Saves the item's file by the platform's own route: the gallery or
@@ -111,16 +113,23 @@ class MediaViewerDownloadAction extends MediaViewerReadyAction {
       return true;
     }
 
-    Future<bool> askWhere() async =>
+    Future<bool> askFor(String? source) async =>
         await saver.saveAs(
           name: name,
           bytes: bytes,
-          filePath: path,
+          filePath: source,
           fileExtension: extension,
           mimeType: MimeType.custom,
           customMimeType: mimeType,
         ) !=
         null;
+
+    // iOS stages a copy of its own; a desktop dialog writes straight over the
+    // file it is given when the reader picks that file.
+    Future<bool> askWhere() =>
+        path == null || platform.targetPlatform == TargetPlatform.iOS
+        ? askFor(path)
+        : withPrivateCopy(path, askFor);
 
     if (platform.isWeb) return saveInBrowser();
     return switch (platform.targetPlatform) {

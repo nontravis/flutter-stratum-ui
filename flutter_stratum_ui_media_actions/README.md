@@ -42,6 +42,9 @@ The file is saved under the last part of the item's name, without control or tex
 names that Windows refuses are replaced, a name with no extension gets one from its MIME type, and a long name is cut to
 255 bytes.
 
+On macOS, Windows, and Linux a file given by its path reaches the Save As dialog as a temporary copy, removed once the
+dialog closes, so picking the file itself as the target cannot empty it.
+
 It ends in a "Saved" Toast, in nothing when the dialog is cancelled, or in an error Toast with Retry.
 
 ### iOS
