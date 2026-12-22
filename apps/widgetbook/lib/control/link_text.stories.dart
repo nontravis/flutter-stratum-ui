@@ -1,8 +1,7 @@
 import 'package:flutter_falmodel/flutter_falmodel.dart' show FullWidgetState;
-import 'package:flutter_stratum_ui/src/components/common/layout/column_layout.dart';
+import 'package:flutter_stratum_ui/src/components/common/layout/row_layout.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/link_text/stratum_link_text_metrics.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/link_text/stratum_link_text_style.dart';
-import 'package:flutter_stratum_ui/src/components/common/model/widget_style.dart';
 import 'package:flutter_stratum_ui/src/components/control/link/link_text.dart';
 import 'package:flutter_stratum_ui/src/extensions/context_extension.dart';
 import 'package:flutter_stratum_ui/src/themes/constant/widget_size.dart';
@@ -15,6 +14,7 @@ import '../kit/docs/catalog_docs.dart';
 import '../kit/docs/catalog_usage.dart';
 import '../kit/docs/stratum_docs.dart';
 import '../kit/docs/usage_example.dart';
+import '../kit/example_gallery.dart';
 import '../kit/example_scenario.dart';
 import '../kit/playground_frame.dart';
 import '../kit/preset.dart';
@@ -286,78 +286,62 @@ final $Accessibility = _Story(
   setup: accessibilitySetup,
 );
 
-const _bankingScenario = 'Banking: recovering a password';
-const _ticketScenario = 'Ticketing: opening an event page';
-const _newsScenario = 'News: reading on after an article';
-const _signInTitle = SampleText(
-  th: 'เข้าสู่ระบบบัญชีของคุณ',
-  en: 'Sign in to your account',
-);
-const _forgotLabel = SampleText(th: 'ลืมรหัสผ่าน?', en: 'Forgot password?');
-const _eventTitle = SampleText(
-  th: 'คอนเสิร์ตริมแม่น้ำ 12 ธันวาคม',
-  en: 'Riverside concert, 12 December',
-);
-const _eventPlace = SampleText(
-  th: 'ลานริมน้ำ · ประตู 3',
-  en: 'Riverside plaza · Gate 3',
-);
-const _articleTitle = SampleText(
-  th: 'ราคาข้าวหอมมะลิทรงตัว',
-  en: 'Jasmine rice prices hold steady',
-);
-const _articleBody = SampleText(
-  th: 'ราคาข้าวหอมมะลิส่งออกยังอยู่ที่ตันละ 18,000 บาท',
-  en: 'Export jasmine rice stays at ฿18,000 per tonne.',
+const _consentLead = SampleText(th: 'ฉันยอมรับ', en: "I agree to Stratum's");
+const _addressLabel = SampleText(
+  th: 'https://stratumkit.com/',
+  en: 'https://stratumkit.com/',
 );
 
-Widget _bankingScene(BuildContext context) => ColumnLayout(
-  crossAxisAlignment: CrossAxisAlignment.start,
-  gap: context.theme.space.sm,
-  style: WidgetStyle(padding: EdgeInsets.all(context.theme.space.md)),
-  children: [
-    Text(_signInTitle.of(context)),
-    StratumLinkText(text: _forgotLabel.of(context), onPressed: () {}),
-  ],
-);
+/// The gap between the lead-in and the link on one line.
+const _leadGap = 6.0;
 
-Widget _ticketScene(BuildContext context) => ColumnLayout(
-  crossAxisAlignment: CrossAxisAlignment.start,
-  gap: context.theme.space.sm,
-  style: WidgetStyle(padding: EdgeInsets.all(context.theme.space.md)),
-  children: [
-    Text(_eventTitle.of(context)),
-    Text(_eventPlace.of(context)),
-    StratumLinkText(
+/// The Figma examples: the consent row, then three links of one size.
+final List<GalleryExample> _figmaExamples = [
+  (
+    caption: 'A consent line, "I agree to Stratum\'s terms & conditions"',
+    build: (context) => RowLayout(
+      gap: _leadGap,
+      crossAxisAlignment: CrossAxisAlignment.center,
+      children: [
+        Text(_consentLead.of(context)),
+        StratumLinkText(
+          text: _termsLabel.of(context),
+          size: WidgetSize.medium,
+          onPressed: reportCallback(context, 'onPressed'),
+        ),
+      ],
+    ),
+  ),
+  (
+    caption: 'A bare address on its own line',
+    build: (context) => StratumLinkText(
+      text: _addressLabel.of(context),
+      size: WidgetSize.medium,
+      onPressed: reportCallback(context, 'onPressed'),
+    ),
+  ),
+  (
+    caption: 'A link that leaves the product',
+    build: (context) => StratumLinkText(
       text: _eventLabel.of(context),
       isExternal: true,
-      onPressed: () {},
+      size: WidgetSize.medium,
+      onPressed: reportCallback(context, 'onPressed'),
     ),
-  ],
-);
-
-Widget _newsScene(BuildContext context) => ColumnLayout(
-  crossAxisAlignment: CrossAxisAlignment.start,
-  gap: context.theme.space.sm,
-  style: WidgetStyle(padding: EdgeInsets.all(context.theme.space.md)),
-  children: [
-    Text(_articleTitle.of(context)),
-    Text(_articleBody.of(context)),
-    StratumLinkText(
+  ),
+  (
+    caption: 'A quiet link after a content block',
+    build: (context) => StratumLinkText(
       text: _moreLabel.of(context),
       underlined: false,
-      size: WidgetSize.small,
-      onPressed: () {},
+      size: WidgetSize.medium,
+      onPressed: reportCallback(context, 'onPressed'),
     ),
-  ],
-);
+  ),
+];
 
 final $Example = _Story(
-  scenarios: [
-    ExampleScenario(name: _bankingScenario, scene: _bankingScene),
-    ExampleScenario(name: _ticketScenario, scene: _ticketScene),
-    ExampleScenario(name: _newsScenario, scene: _newsScene),
-  ],
+  scenarios: [ExampleGalleryScenario(examples: _figmaExamples)],
   args: _fixedKnobs(),
   builder: _frameChild,
   setup: exampleSetup,
