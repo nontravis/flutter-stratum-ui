@@ -1365,6 +1365,12 @@ when it closes.
   icon), the action's own `successText` for any other role (none when null), an error text with Retry for `failed()`,
   and "No app opens this file" for `noApp()`; `cancelled()` shows nothing. A `StratumToastHost` must sit above the
   viewer, which `StratumApplication` installs by default; a debug build asserts on the first press without one.
+  `item.file` reads the item's file, null on an image or video item with none; `builtInLabel` and `successText` get
+  `StratumLabels`, the built-in texts in the app's language.
+- **`MediaViewerActions.download()`** — from the opt-in package `flutter_stratum_ui_media_actions` (same repository,
+  path `flutter_stratum_ui_media_actions`): saves the item's file to the gallery or Downloads on Android, to Photos or
+  the document picker on iOS, through a Save As dialog on desktop, and as a browser download on the web. It shows on an
+  item with a file, and `label` replaces "Download". Its README lists the iOS, Android, and macOS setup.
 - **`MediaViewerDeleteAction`** — the ready Delete action:
   `MediaViewerAction.ready(MediaViewerDeleteAction(onDelete: (item) async => await remove(item)))`. `onDelete` deletes
   the item in your data and returns true when it did. With `confirm` on (the default) the press first opens a modal

@@ -81,7 +81,6 @@ sealed class MediaViewerItem with _$MediaViewerItem {
 
   /// The file the item carries; null for an image or a video with none.
   @override
-  @internal
   MediaViewerFile? get file => switch (this) {
     _MediaViewerImage(:final file) => file,
     _MediaViewerVideo(:final file) => file,
