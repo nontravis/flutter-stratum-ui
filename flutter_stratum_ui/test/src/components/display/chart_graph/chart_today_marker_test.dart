@@ -1,5 +1,3 @@
-import 'dart:math' as math;
-
 import 'package:fl_chart/fl_chart.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/chart/stratum_bar.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/chart/stratum_line_point.dart';
@@ -14,6 +12,7 @@ import 'package:material_ui/material_ui.dart' hide Badge;
 
 import '../../common/fakes/fake_stratum_theme.dart';
 import 'chart_drawn_rods.dart';
+import 'chart_painted_text.dart';
 
 final _from = DateTime(2026, 1, 1);
 final _to = DateTime(2026, 1, 11);
@@ -104,12 +103,6 @@ Rect _plotRect(WidgetTester tester, String name) {
   return tester.getRect(find.byType(plot));
 }
 
-double _ratio(Color a, Color b) {
-  final over = Color.alphaBlend(a, b).computeLuminance();
-  final under = b.computeLuminance();
-  return (math.max(over, under) + 0.05) / (math.min(over, under) + 0.05);
-}
-
 /// The themes whose today line sits under 3:1 on the page.
 // WORKAROUND: the `border.muted.gray` token reads 2.60:1 on the light page in
 // both light themes; remove when the theme raises its light value to 3:1.
@@ -126,8 +119,11 @@ void main() {
     };
     final ratios = {
       for (final MapEntry(:key, :value) in themes.entries)
-        key: _ratio(
-          value.color.border.muted.gray,
+        key: contrastRatio(
+          Color.alphaBlend(
+            value.color.border.muted.gray,
+            value.color.background.defaults.normal,
+          ),
           value.color.background.defaults.normal,
         ),
     };
@@ -136,6 +132,40 @@ void main() {
       for (final MapEntry(:key, :value) in ratios.entries)
         if (value < 3 && !_pageFailures.contains(key)) '$key $value',
     ], isEmpty);
+  });
+
+  testWidgets('contrast in every theme: the today label holds the text floor', (
+    tester,
+  ) async {
+    final themes = [
+      defaultThemeSet.light,
+      defaultThemeSet.dark!,
+      defaultThemeSet.highContrastLight!,
+      defaultThemeSet.highContrastDark!,
+    ];
+    for (final theme in themes) {
+      final page = theme.color.background.defaults.normal;
+      for (final chart in _charts.values) {
+        await tester.pumpWidget(
+          themedHost(
+            ColoredBox(
+              color: page,
+              child: chart(today: _middle),
+            ),
+            theme: theme,
+          ),
+        );
+        await tester.pumpAndSettle();
+        final label = find.byType(ChartTodayNode);
+
+        expect(paintedTextRatios(page, within: label), isNotEmpty);
+        expectListedTextGapRatios(theme);
+        expect(
+          lowContrastText(page, within: label, except: listedTextGaps(theme)),
+          isEmpty,
+        );
+      }
+    }
   });
 
   for (final MapEntry(key: name, value: chart) in _charts.entries) {

@@ -1,5 +1,3 @@
-import 'dart:math' as math;
-
 import 'package:fl_chart/fl_chart.dart';
 import 'package:flutter_stratum_ui/src/components/common/l10n/built_in_labels.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/chart/chart_compare.dart';
@@ -28,6 +26,7 @@ import 'package:material_ui/material_ui.dart' hide Badge;
 
 import '../../common/fakes/fake_stratum_theme.dart';
 import 'chart_drawn_rods.dart';
+import 'chart_painted_text.dart';
 import 'chart_reading_probe.dart';
 
 final _from = DateTime(2026, 1, 1);
@@ -116,50 +115,10 @@ Widget _highContrastHost(Widget child) => StratumThemeApplication(
   ),
 );
 
-double _ratio(Color a, Color b) {
-  final lighter = math.max(a.computeLuminance(), b.computeLuminance());
-  final darker = math.min(a.computeLuminance(), b.computeLuminance());
-  return (lighter + 0.05) / (darker + 0.05);
-}
-
-/// The contrast ratio of every text the chart paints, by its string, over
-/// [page]; a translucent text color blends over [page], and a text painted in
-/// a color of [except] is left out.
-Map<String, double> _paintedTextRatios(
-  WidgetTester tester,
-  Color page, {
-  Set<Color> except = const {},
-}) {
-  final texts = find.descendant(
-    of: find.byType(StratumLineChart),
-    matching: find.byType(RichText),
-  );
-  return {
-    for (final element in texts.evaluate())
-      if (!except.contains((element.widget as RichText).text.style!.color))
-        (element.widget as RichText).text.toPlainText(): _ratio(
-          Color.alphaBlend(
-            (element.widget as RichText).text.style!.color!,
-            page,
-          ),
-          page,
-        ),
-  };
-}
-
 /// A chart drawing every text it owns: numbers, both date rows, the today
 /// node, and the change beside the compare marker.
 Widget _chartWithAllText(List<StratumLineSeries> series) =>
     _chart(series, compareValue: 4, today: DateTime(2026, 1, 6));
-
-/// The painted text under the 4.5:1 WCAG ratio for small text.
-Map<String, double> _lowContrastText(
-  WidgetTester tester,
-  Color page, {
-  Set<Color> except = const {},
-}) =>
-    Map.of(_paintedTextRatios(tester, page, except: except))
-      ..removeWhere((_, ratio) => ratio >= 4.5);
 
 /// The theme and hue pairs whose line sits under 3:1 on the page.
 const _pageFailures = <String>{};
@@ -1208,7 +1167,7 @@ void main() {
         final page = value.color.background.defaults.normal;
         for (final color in ColorEnum.values) {
           final line = value.color.icon.color[color]!;
-          if (_ratio(line, page) < 3 &&
+          if (contrastRatio(line, page) < 3 &&
               !_pageFailures.contains('$key ${color.name}')) {
             failures.add('$key ${color.name}');
           }
@@ -1560,8 +1519,9 @@ void main() {
       await expectLater(tester, meetsGuideline(textContrastGuideline));
       await expectLater(tester, meetsGuideline(labeledTapTargetGuideline));
       final page = fakeTheme.color.background.defaults.normal;
-      expect(_paintedTextRatios(tester, page).keys, hasLength(greaterThan(4)));
-      expect(_lowContrastText(tester, page), isEmpty);
+      final chart = find.byType(StratumLineChart);
+      expect(paintedTextRatios(page, within: chart), hasLength(greaterThan(4)));
+      expect(lowContrastText(page, within: chart), isEmpty);
       handle.dispose();
     });
 
@@ -1621,30 +1581,15 @@ void main() {
         final page = theme.color.background.defaults.normal;
         // The default theme draws these text tokens under 4.5:1 as Figma
         // does; every other painted text and theme meets it.
-        final except = switch (theme) {
-          _ when theme == defaultThemeSet.light => {
-            theme.color.text.defaults.secondary,
-            theme.color.text.defaults.tertiary,
-          },
-          _ when theme == defaultThemeSet.dark => {
-            theme.color.text.defaults.tertiary,
-          },
-          _ => const <Color>{},
-        };
-        for (final (token, ratio) in [
-          if (theme == defaultThemeSet.light) ...[
-            (theme.color.text.defaults.secondary, '3.98'),
-            (theme.color.text.defaults.tertiary, '1.83'),
-          ],
-          if (theme == defaultThemeSet.dark)
-            (theme.color.text.defaults.tertiary, '2.25'),
-        ]) {
-          expect(
-            _ratio(Color.alphaBlend(token, page), page).toStringAsFixed(2),
-            ratio,
-          );
-        }
-        expect(_lowContrastText(tester, page, except: except), isEmpty);
+        expectListedTextGapRatios(theme);
+        expect(
+          lowContrastText(
+            page,
+            within: find.byType(StratumLineChart),
+            except: listedTextGaps(theme),
+          ),
+          isEmpty,
+        );
       }
       handle.dispose();
     });

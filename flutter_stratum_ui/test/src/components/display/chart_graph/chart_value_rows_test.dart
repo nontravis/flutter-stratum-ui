@@ -1,5 +1,3 @@
-import 'dart:math' as math;
-
 import 'package:fl_chart/fl_chart.dart';
 import 'package:flutter_stratum_ui/src/components/common/layout/container_layout.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/chart/stratum_bar.dart';
@@ -19,6 +17,7 @@ import 'package:material_ui/material_ui.dart' hide Badge;
 
 import '../../common/fakes/fake_stratum_theme.dart';
 import 'chart_drawn_rods.dart';
+import 'chart_painted_text.dart';
 
 final _from = DateTime(2026, 1, 1);
 final _to = DateTime(2026, 1, 11);
@@ -94,6 +93,14 @@ Widget _fixedWidth(double? width, Widget chart) =>
     width == null ? chart : SizedBox(width: width, child: chart);
 
 const _charts = <String, _ChartBuilder>{'line chart': _line, 'bar chart': _bar};
+
+/// The bundled themes of the package default.
+final List<StratumThemeData> _bundledThemes = [
+  defaultThemeSet.light,
+  defaultThemeSet.dark!,
+  defaultThemeSet.highContrastLight!,
+  defaultThemeSet.highContrastDark!,
+];
 
 /// The color of the line inside the [index]th row, or null when it has none.
 Color? _lineColorOf(WidgetTester tester, int index) {
@@ -332,6 +339,35 @@ void main() {
       });
     }
 
+    testWidgets('contrast in every theme: axis numbers hold the text floor', (
+      tester,
+    ) async {
+      for (final theme in _bundledThemes) {
+        final page = theme.color.background.defaults.normal;
+        for (final chart in _charts.values) {
+          await tester.pumpWidget(
+            themedHost(
+              ColoredBox(color: page, child: chart([4, 10])),
+              theme: theme,
+            ),
+          );
+          await tester.pumpAndSettle();
+          final numbers = find.byType(ChartEstimateLine);
+
+          expect(paintedTextRatios(page, within: numbers), isNotEmpty);
+          expectListedTextGapRatios(theme);
+          expect(
+            lowContrastText(
+              page,
+              within: numbers,
+              except: listedTextGaps(theme),
+            ),
+            isEmpty,
+          );
+        }
+      }
+    });
+
     test(
       'contrast in every theme: the base row meets 3:1 against the page',
       () {
@@ -343,7 +379,7 @@ void main() {
         };
         final ratios = {
           for (final MapEntry(:key, :value) in themes.entries)
-            key: _ratio(
+            key: contrastRatio(
               Color.alphaBlend(
                 value.color.border.defaults.normal,
                 value.color.background.defaults.normal,
@@ -371,11 +407,4 @@ List<double> _scaleOf(WidgetTester tester) {
   }
   final data = tester.widget<BarChart>(find.byType(BarChart)).data;
   return [data.minY, data.maxY];
-}
-
-/// The contrast ratio of two opaque colors.
-double _ratio(Color a, Color b) {
-  final lighter = math.max(a.computeLuminance(), b.computeLuminance());
-  final darker = math.min(a.computeLuminance(), b.computeLuminance());
-  return (lighter + 0.05) / (darker + 0.05);
 }

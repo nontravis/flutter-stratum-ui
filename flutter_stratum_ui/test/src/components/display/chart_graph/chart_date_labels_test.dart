@@ -15,6 +15,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart' hide Badge;
 
 import '../../common/fakes/fake_stratum_theme.dart';
+import 'chart_painted_text.dart';
 
 final _from = DateTime(2026, 1, 1);
 final _to = DateTime(2026, 1, 11);
@@ -446,6 +447,37 @@ void main() {
       });
     });
   }
+
+  testWidgets('contrast in every theme: dates hold the text floor', (
+    tester,
+  ) async {
+    final themes = [
+      defaultThemeSet.light,
+      defaultThemeSet.dark!,
+      defaultThemeSet.highContrastLight!,
+      defaultThemeSet.highContrastDark!,
+    ];
+    for (final theme in themes) {
+      final page = theme.color.background.defaults.normal;
+      for (final chart in _charts.values) {
+        await tester.pumpWidget(
+          themedHost(
+            ColoredBox(color: page, child: chart()),
+            theme: theme,
+          ),
+        );
+        await tester.pumpAndSettle();
+        final dates = find.byType(ChartDateRow);
+
+        expect(paintedTextRatios(page, within: dates), isNotEmpty);
+        expectListedTextGapRatios(theme);
+        expect(
+          lowContrastText(page, within: dates, except: listedTextGaps(theme)),
+          isEmpty,
+        );
+      }
+    }
+  });
 
   testWidgets('a date row measures to the height it draws', (tester) async {
     for (final (locale, width, bold, spaced) in [

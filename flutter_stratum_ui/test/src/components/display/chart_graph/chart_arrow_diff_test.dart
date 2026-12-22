@@ -1,5 +1,3 @@
-import 'dart:math' as math;
-
 import 'package:flutter/semantics.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/widget_style.dart';
 import 'package:flutter_stratum_ui/src/components/common/style/style_decoration.dart';
@@ -14,6 +12,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart' hide Badge;
 
 import '../../common/fakes/fake_stratum_theme.dart';
+import 'chart_painted_text.dart';
 
 Finder get _subject => find.byType(StratumChartArrowDiff);
 
@@ -72,13 +71,6 @@ Widget _inLocale(String language, Widget child) => Localizations(
   delegates: const [DefaultWidgetsLocalizations.delegate],
   child: child,
 );
-
-/// The contrast ratio of two opaque colors.
-double _ratio(Color a, Color b) {
-  final lighter = math.max(a.computeLuminance(), b.computeLuminance());
-  final darker = math.min(a.computeLuminance(), b.computeLuminance());
-  return (lighter + 0.05) / (darker + 0.05);
-}
 
 /// How many semantics nodes the tree holds under the test host.
 int _semanticsNodeCount(WidgetTester tester) {
@@ -378,6 +370,33 @@ void main() {
       handle.dispose();
     });
 
+    testWidgets('contrast in every theme: the percent text holds the text '
+        'floor', (tester) async {
+      for (final theme in themes.values) {
+        final page = theme.color.background.defaults.normal;
+        for (final percent in [1.54, -1.54]) {
+          await tester.pumpWidget(_pageHost(_diff(percent), theme: theme));
+          await tester.pumpAndSettle();
+
+          expect(
+            paintedTextRatios(page, within: _subject),
+            isNotEmpty,
+            reason: '$percent',
+          );
+          expectListedTextGapRatios(theme);
+          expect(
+            lowContrastText(
+              page,
+              within: _subject,
+              except: listedTextGaps(theme),
+            ),
+            isEmpty,
+            reason: '$percent',
+          );
+        }
+      }
+    });
+
     test('contrast in every theme: the arrow shaft, head, and base meet 3:1 '
         'against the page', () {
       final failures = [
@@ -388,7 +407,8 @@ void main() {
             ('positive shaft', value.color.border.color.positive),
             ('negative shaft', value.color.border.color.negative),
           ])
-            if (_ratio(color, value.color.background.defaults.normal) < 3)
+            if (contrastRatio(color, value.color.background.defaults.normal) <
+                3)
               '$key $name',
       ];
 
