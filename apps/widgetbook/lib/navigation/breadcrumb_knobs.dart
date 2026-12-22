@@ -14,10 +14,12 @@ class BreadcrumbKnobs {
     required this.separator,
     this.semanticsLabel,
     this.currentPageLabel,
+    this.endsAtParent = false,
     this.size,
     required this.customWidth,
     required this.customHeight,
     required this.metrics,
+    this.showLabel = true,
     this.showIcon = false,
     this.showDisabled = false,
   });
@@ -35,6 +37,13 @@ class BreadcrumbKnobs {
   final Preset<double> customWidth;
   final Preset<double> customHeight;
   final Preset<StratumBreadcrumbMetrics> metrics;
+
+  /// Whether the last section is a parent link, not the page shown.
+  final bool endsAtParent;
+
+  /// Whether every section draws its label; off draws each icon alone, with
+  /// the label as its semantic label.
+  final bool showLabel;
 
   /// Whether every section carries an icon before its label.
   final bool showIcon;

@@ -2,6 +2,7 @@ import 'package:flutter_stratum_ui/src/components/common/responsive/window_size_
 import 'package:flutter_stratum_ui/src/themes/animation.dart';
 import 'package:flutter_stratum_ui/src/themes/config/by_window_size.dart';
 import 'package:flutter_stratum_ui/src/themes/constant/widget_size.dart';
+import 'package:flutter_stratum_ui/src/themes/constant/window_size.dart';
 import 'package:flutter_stratum_ui/src/themes/focus_tokens.dart';
 import 'package:flutter_stratum_ui/src/themes/system/system_style.dart';
 import 'package:flutter_stratum_ui/src/themes/theme_application.dart';
@@ -51,6 +52,12 @@ class StratumTheme {
   /// Logical pixels for the current window size.
   StratumSpaceTokens get space =>
       StratumSpaceTokens((name) => _resolve(data.space, 'space', name));
+
+  /// Logical pixels of the space tokens at [size], whatever the current
+  /// window size is; reads no [WindowSizeScope].
+  StratumSpaceTokens spaceAt(WindowSize size) => StratumSpaceTokens(
+    (name) => _resolve(data.space, 'space', name, windowSize: size),
+  );
 
   /// Logical pixels for the current window size; write
   /// `BorderRadius.circular(theme.radius.lg)`.
@@ -114,8 +121,9 @@ class StratumTheme {
   double _resolve(
     Map<String, StratumByWindowSize<StratumDimension>> group,
     String groupName,
-    String name,
-  ) {
+    String name, {
+    WindowSize? windowSize,
+  }) {
     final token =
         group[name] ??
         (throw ArgumentError.value(
@@ -123,7 +131,9 @@ class StratumTheme {
           'path',
           'no token at this path in the theme data',
         ));
-    final value = token.valueForWindow(() => WindowSizeScope.of(_context));
+    final value = token.valueForWindow(
+      () => windowSize ?? WindowSizeScope.of(_context),
+    );
     return switch (value) {
       FixedDimension(:final px) => px,
       PercentDimension(:final ratio) =>

@@ -5,6 +5,7 @@ import 'package:flutter_falconx/flutter_falconx.dart' hide ImageDecoderCallback;
 import 'package:flutter_stratum_ui/src/application/app_config.dart';
 import 'package:flutter_stratum_ui/src/application/browser_context_menu.dart';
 import 'package:flutter_stratum_ui/src/components/common/deep_link/route_link_keeper.dart';
+import 'package:flutter_stratum_ui/src/components/common/hit_only_region.dart';
 import 'package:flutter_stratum_ui/src/components/common/keyboard_shortcuts/shortcut_setup.dart';
 import 'package:flutter_stratum_ui/src/components/common/layout/modal_pages.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/keyboard_shortcuts/stratum_shortcut_hint_visibility.dart';
@@ -420,13 +421,14 @@ class _StratumApplicationState extends State<StratumApplication> {
   /// The layers inside the app widget's builder, outer to inner:
   /// `StratumThemeApplication`, [StratumApplication.updateGate], the
   /// notice host, [StratumApplication.webZoom], the modal page header scope
-  /// (always, whatever [StratumApplication.notices] says), then the
+  /// (always, whatever [StratumApplication.notices] says), the root
+  /// [HitOnlyRegion], then the
   /// navigator `stratum.builder` is given.
   TransitionBuilder _inner(StratumThemeController controller) {
     return (context, child) {
       Widget w = ModalPageHeaderScope(
         builder: buildModalPageHeader,
-        child: child ?? const SizedBox.shrink(),
+        child: HitOnlyRegion(child: child ?? const SizedBox.shrink()),
       );
       final zoom = widget.webZoom;
       if (zoom != null) w = zoom(w);

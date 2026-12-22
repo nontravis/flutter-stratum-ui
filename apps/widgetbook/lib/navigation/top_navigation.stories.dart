@@ -1,6 +1,7 @@
 import 'package:flutter_stratum_ui/src/components/common/layout/container_layout.dart';
 import 'package:flutter_stratum_ui/src/components/common/layout/row_layout.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/breadcrumb/stratum_breadcrumb_item.dart';
+import 'package:flutter_stratum_ui/src/components/common/model/button/stratum_button_style.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/scroll.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/text_input/stratum_text_input_left_item.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/widget_style.dart';
@@ -16,6 +17,7 @@ import 'package:flutter_stratum_ui/src/components/navigation/top_navigation/top_
 import 'package:flutter_stratum_ui/src/components/navigation/top_navigation/top_navigation_options.dart';
 import 'package:flutter_stratum_ui/src/components/navigation/top_navigation/top_navigation_parts.dart';
 import 'package:flutter_stratum_ui/src/extensions/context_extension.dart';
+import 'package:flutter_stratum_ui/src/themes/constant/widget_size.dart';
 import 'package:flutter_stratum_ui/src/themes/constant/window_size.dart';
 import 'package:flutter_stratum_ui/src/themes/icons/phosphor_icons.g.dart';
 import 'package:material_ui/material_ui.dart' hide Badge;
@@ -172,11 +174,13 @@ final _breadcrumbs = <Preset<StratumBreadcrumb>>[
   const Preset.none(),
   Preset(
     'Breadcrumb trail',
-    (context) => StratumBreadcrumb(items: _trail(context)),
+    (context) =>
+        StratumBreadcrumb(items: _trail(context), size: WidgetSize.large),
   ),
   Preset(
     'Long breadcrumb trail',
-    (context) => StratumBreadcrumb(items: _longTrail(context)),
+    (context) =>
+        StratumBreadcrumb(items: _longTrail(context), size: WidgetSize.large),
   ),
 ];
 
@@ -218,31 +222,38 @@ final _minimizeButtons = <Preset<StratumIconButton>>[
   Preset(
     'Minimize button',
     (context) => StratumIconButton(
-      icon: PhosphorIconsRegular.arrowsInSimple,
+      icon: PhosphorIconsRegular.sidebarSimple,
       semanticLabel: _minimizeLabel.of(context),
+      style: StratumButtonStyle.ghost,
+      size: WidgetSize.large,
       onPressed: reportCallback(context, 'onMinimizePressed'),
     ),
   ),
 ];
 
+/// A trail section called [label] that reports its tap; the bar ends the trail
+/// at a parent link, so every section, the last included, is one.
+StratumBreadcrumbItem _link(BuildContext context, SampleText label) =>
+    StratumBreadcrumbItem(
+      label: label.of(context),
+      onPressed: reportCallback(context, '${label.en} pressed'),
+    );
+
 /// The sections of a trail from the home page to the editor.
 List<StratumBreadcrumbItem> _trail(BuildContext context) => [
-  StratumBreadcrumbItem(label: _homeLabel.of(context), onPressed: () {}),
-  StratumBreadcrumbItem(label: _projectsLabel.of(context), onPressed: () {}),
-  StratumBreadcrumbItem(label: _editorLabel.of(context)),
+  _link(context, _homeLabel),
+  _link(context, _projectsLabel),
+  _link(context, _editorLabel),
 ];
 
 /// A trail six sections deep, long enough to shrink beside a title.
 List<StratumBreadcrumbItem> _longTrail(BuildContext context) => [
-  StratumBreadcrumbItem(label: _homeLabel.of(context), onPressed: () {}),
-  StratumBreadcrumbItem(label: _workspaceLabel.of(context), onPressed: () {}),
-  StratumBreadcrumbItem(label: _projectsLabel.of(context), onPressed: () {}),
-  StratumBreadcrumbItem(
-    label: _designSystemLabel.of(context),
-    onPressed: () {},
-  ),
-  StratumBreadcrumbItem(label: _componentsLabel.of(context), onPressed: () {}),
-  StratumBreadcrumbItem(label: _editorLabel.of(context)),
+  _link(context, _homeLabel),
+  _link(context, _workspaceLabel),
+  _link(context, _projectsLabel),
+  _link(context, _designSystemLabel),
+  _link(context, _componentsLabel),
+  _link(context, _editorLabel),
 ];
 
 /// A cleared text knob reads `''`; the widget takes null for the built-in label.
@@ -461,7 +472,7 @@ Widget _editorScene(BuildContext context) => _desktop(
   StratumTopNavigation(
     windowSize: WindowSize.desktop,
     fullWidth: true,
-    left: StratumBreadcrumb(items: _trail(context)),
+    left: StratumBreadcrumb(items: _trail(context), size: WidgetSize.large),
     center: _group(context, _viewLinksGroup),
     right: _group(context, _askAiIconsModeGroup),
   ),
@@ -692,27 +703,165 @@ const _variants = <_Variant>[
   ),
 ];
 
-/// The bar of [variant] with every part its look draws, one slot for each cell
-/// of the row, and Figma's own sample title.
+/// A placeholder called [name] at the exact [width] and [height] of the part
+/// Figma draws in its place.
+Widget _sized(
+  SampleText name,
+  BuildContext context,
+  double width,
+  double height,
+) => StratumSlot(
+  name: name.of(context),
+  width: width,
+  height: height,
+  padding: EdgeInsets.zero,
+);
+
+/// The slot sizes Figma draws for a look: one set for desktop, one for mobile.
+final class _SlotSizes {
+  const _SlotSizes({
+    required this.left,
+    required this.center,
+    required this.right,
+  });
+
+  final Size left;
+  final Size center;
+  final Size right;
+}
+
+/// The slot sizes of a look that is tall or on a phone.
+const _touchSlots = _SlotSizes(
+  left: Size(69, 40),
+  center: Size(218, 40),
+  right: Size(77, 40),
+);
+
+/// The slot sizes Figma draws for [variant]; a desktop bar in the normal
+/// position has its own set for each type and width, and the left of a title
+/// bar, which has no left slot, is zero.
+_SlotSizes _slotSizesOf(_Variant variant) {
+  final isDesktopNormal =
+      variant.windowSize == WindowSize.desktop &&
+      variant.position == StratumTopNavigationPosition.normal;
+  if (!isDesktopNormal) return _touchSlots;
+  final isFull = variant.fullWidth;
+  return switch (variant.type) {
+    StratumTopNavigationType.brand => _SlotSizes(
+      left: const Size(184, 48),
+      center: Size(isFull ? 868 : 448, 32),
+      right: const Size(280, 32),
+    ),
+    StratumTopNavigationType.base => _SlotSizes(
+      left: const Size(280, 32),
+      center: Size(isFull ? 772 : 352, 32),
+      right: const Size(280, 32),
+    ),
+    _ => _SlotSizes(
+      left: Size.zero,
+      center: Size(isFull ? 800 : 380, 32),
+      right: const Size(77, 32),
+    ),
+  };
+}
+
+/// The side of the icon box on a desktop look.
+const _desktopIconSide = 20.0;
+
+/// The side of the icon box on a touch look.
+const _touchIconSide = 24.0;
+
+/// The side of the mobile brand logo.
+const _logoSide = 40.0;
+
+const _developmentLabel = SampleText(th: 'การพัฒนา', en: 'Development');
+const _backEndLabel = SampleText(th: 'แบ็กเอนด์', en: 'Back-End');
+const _iconGroup = SampleText(th: 'ไอคอน', en: 'Icon');
+
+/// A search field with the leading search icon Figma draws.
+StratumTextInput _variantSearchField(BuildContext context) => StratumTextInput(
+  placeholder: _searchLabel.of(context),
+  leftItem: const StratumTextInputLeftItem.icon(
+    icon: PhosphorIconsRegular.magnifyingGlass,
+  ),
+);
+
+/// Figma's trail: a logo-only first section, then Development and Back-End.
+StratumBreadcrumb _iconTrail(BuildContext context) => StratumBreadcrumb(
+  size: WidgetSize.large,
+  items: [
+    StratumBreadcrumbItem(
+      icon: _sized(_logoGroup, context, _touchIconSide, _touchIconSide),
+      semanticLabel: _homeLabel.of(context),
+      onPressed: () {},
+    ),
+    StratumBreadcrumbItem(
+      label: _developmentLabel.of(context),
+      onPressed: () {},
+    ),
+    StratumBreadcrumbItem(label: _backEndLabel.of(context), onPressed: () {}),
+  ],
+);
+
+/// The bar of [variant] with every part Figma shows by default, each slot at
+/// its Figma size, and Figma's own sample title. Figma hides the badge, info,
+/// more, close, caret, and minimize parts by default, so the bar passes none.
 StratumTopNavigation _variantBar(BuildContext context, _Variant variant) {
+  final platform = topNavigationPlatformOf(variant.windowSize);
   final plan = topNavigationPartPlanOf(
-    platform: topNavigationPlatformOf(variant.windowSize),
+    platform: platform,
     type: variant.type,
     position: variant.position,
   );
-  final brandDrawn = plan.brandLogo || plan.brandSpot;
+  final isDesktop = platform == TopNavigationPlatform.desktop;
+  final isRoomy =
+      !isDesktop || variant.position == StratumTopNavigationPosition.rightSide;
+  final sizes = _slotSizesOf(variant);
+  final iconSide = isRoomy ? _touchIconSide : _desktopIconSide;
   return StratumTopNavigation(
     windowSize: variant.windowSize,
     type: variant.type,
     fullWidth: variant.fullWidth,
     position: variant.position,
-    left: plan.left && !plan.brandSpot ? _group(context, _leftGroup) : null,
-    center: plan.center ? _group(context, _centerGroup) : null,
-    right: _group(context, _rightGroup),
+    left: plan.left && !plan.brandSpot
+        ? _sized(_leftGroup, context, sizes.left.width, sizes.left.height)
+        : null,
+    center: plan.center
+        ? _sized(_centerGroup, context, sizes.center.width, sizes.center.height)
+        : null,
+    right: _sized(_rightGroup, context, sizes.right.width, sizes.right.height),
     title: plan.title ? SampleTexts.title.of(context) : null,
-    brand: brandDrawn ? _group(context, _brandGroup) : null,
-    searchField: plan.searchField ? _searchField(context) : null,
+    icon: plan.icon ? _sized(_iconGroup, context, iconSide, iconSide) : null,
+    brand: plan.brandLogo
+        ? _sized(_brandGroup, context, _logoSide, _logoSide)
+        : plan.brandSpot
+        ? _sized(_brandGroup, context, sizes.left.width, sizes.left.height)
+        : null,
+    searchField: plan.searchField ? _variantSearchField(context) : null,
+    breadcrumbs: plan.breadcrumbs ? _iconTrail(context) : null,
+    sortButton: plan.actions
+        ? StratumSortButton(
+            semanticLabel: _sortLabel.of(context),
+            onPressed: () {},
+          )
+        : null,
+    filterButton: plan.actions
+        ? StratumFilterButton(
+            semanticLabel: _filterLabel.of(context),
+            onPressed: () {},
+          )
+        : null,
+    searchButton: plan.searchControl
+        ? StratumIconButton(
+            icon: PhosphorIconsRegular.magnifyingGlass,
+            semanticLabel: _searchLabel.of(context),
+            style: StratumButtonStyle.ghost,
+            size: WidgetSize.medium,
+            onPressed: () {},
+          )
+        : null,
     onBack: plan.back ? () {} : null,
+    onForward: plan.back && isDesktop && !isRoomy ? () {} : null,
   );
 }
 

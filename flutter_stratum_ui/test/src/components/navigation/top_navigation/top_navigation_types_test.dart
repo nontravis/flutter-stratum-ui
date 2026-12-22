@@ -1,8 +1,13 @@
+import 'dart:math' as math;
+
 import 'package:flutter/rendering.dart' show RenderParagraph;
 import 'package:flutter/semantics.dart' show SemanticsAction, SemanticsNode;
 import 'package:flutter_stratum_ui/src/components/common/ink_well.dart';
 import 'package:flutter_stratum_ui/src/components/common/layout/container_layout.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/breadcrumb/stratum_breadcrumb_item.dart';
+import 'package:flutter_stratum_ui/src/components/common/model/breadcrumb/stratum_breadcrumb_metrics.dart';
+import 'package:flutter_stratum_ui/src/components/common/model/breadcrumb/stratum_breadcrumb_separator.dart';
+import 'package:flutter_stratum_ui/src/components/common/model/button/stratum_button_style.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/field/stratum_field_style.dart';
 import 'package:flutter_stratum_ui/src/components/common/utility/caret.dart';
 import 'package:flutter_stratum_ui/src/components/control/back_button/back_button.dart';
@@ -16,12 +21,14 @@ import 'package:flutter_stratum_ui/src/components/display/badge_tag/badge.dart';
 import 'package:flutter_stratum_ui/src/components/form/text_input/text_input.dart';
 import 'package:flutter_stratum_ui/src/components/navigation/breadcrumb/breadcrumb.dart';
 import 'package:flutter_stratum_ui/src/components/navigation/breadcrumb/breadcrumb_fit.dart';
+import 'package:flutter_stratum_ui/src/components/navigation/breadcrumb/breadcrumb_separator.dart';
 import 'package:flutter_stratum_ui/src/components/navigation/top_navigation/top_navigation.dart';
 import 'package:flutter_stratum_ui/src/components/navigation/top_navigation/top_navigation_options.dart';
 import 'package:flutter_stratum_ui/src/components/navigation/top_navigation/top_navigation_parts.dart';
 import 'package:flutter_stratum_ui/src/components/navigation/top_navigation/top_navigation_title_split.dart';
 import 'package:flutter_stratum_ui/src/themes/constant/widget_size.dart';
 import 'package:flutter_stratum_ui/src/themes/constant/window_size.dart';
+import 'package:flutter_stratum_ui/src/themes/icons/phosphor_icons.g.dart';
 import 'package:flutter_stratum_ui/src/themes/theme.dart';
 import 'package:flutter_stratum_ui/src/themes/theme_application.dart';
 import 'package:flutter_stratum_ui/src/themes/theme_data.dart';
@@ -35,10 +42,15 @@ const _phone = Size(400, 800);
 const _title = 'Settings';
 const _actionSide = 40.0;
 const _iconBox = 24.0;
+const _desktopIconBox = 20.0;
+const _desktopTitlePad = 6.0;
+const _logoBox = 40.0;
 const _hairline = 0.5;
 
+const _minimizeSide = 48.0;
+
 /// Where the drawn minimize button's center sits from its cell's start.
-const double _minimizeDrawnCenter = 8 + _actionSide / 2;
+const double _minimizeDrawnCenter = 8 + _minimizeSide / 2;
 const _reportPrefix = 'StratumTopNavigation: ';
 const _field = StratumTextInput(placeholder: 'Search', size: WidgetSize.medium);
 
@@ -55,6 +67,8 @@ const _close = StratumCloseButton(semanticLabel: 'Close', onPressed: _noop);
 const _minimize = StratumIconButton(
   icon: Icons.minimize,
   semanticLabel: 'Minimize',
+  style: StratumButtonStyle.ghost,
+  size: WidgetSize.large,
   onPressed: _noop,
 );
 const _badge = StratumBadge(label: 'Beta');
@@ -261,6 +275,7 @@ StratumTopNavigation _titleBar({
   Widget? icon,
   StratumBadge? badge,
   Widget? infoButton,
+  StratumIconButton? minimizeButton,
   WindowSize window = WindowSize.desktop,
 }) => StratumTopNavigation(
   windowSize: window,
@@ -271,7 +286,16 @@ StratumTopNavigation _titleBar({
   badge: badge,
   infoButton: infoButton,
   breadcrumbs: breadcrumbs,
+  minimizeButton: minimizeButton,
 );
+
+StratumTopNavigation _minimizeBar(StratumIconButton button) =>
+    StratumTopNavigation(
+      windowSize: WindowSize.desktop,
+      type: StratumTopNavigationType.title,
+      title: _title,
+      minimizeButton: button,
+    );
 
 RenderTopNavigationTitleSplit _split(WidgetTester tester) =>
     tester.renderObject<RenderTopNavigationTitleSplit>(
@@ -336,6 +360,287 @@ List<String> _captureReports() {
   return reports;
 }
 
+/// A right or left slot that wraps at the space between its words, so it has a
+/// least width below its own.
+Widget _caption(String key) => Text(
+  '${key[0].toUpperCase()}${key.substring(1)} slot caption words',
+  key: Key(key),
+);
+
+/// The inset box the bar puts around the search field; the center cell is as
+/// wide as it.
+final Finder _fieldCell = find
+    .ancestor(
+      of: _in(find.byWidget(_field)),
+      matching: find.byType(ContainerLayout),
+    )
+    .first;
+
+/// A bar with no title that the give-way sweep pumps, and where each part it
+/// draws is.
+class _BareRow {
+  const new({
+    required this.name,
+    required this.bar,
+    required this.parts,
+    required this.fixed,
+    required this.slot,
+    this.center,
+  });
+
+  final String name;
+  final StratumTopNavigation bar;
+  final Map<String, Finder> parts;
+
+  /// The parts the row never resizes: the start-edge controls, the brand, the
+  /// minimize button.
+  final List<String> fixed;
+
+  /// The part that gives up room last among the three the order names: the
+  /// left slot or the search field, which holds its least width.
+  final String slot;
+
+  /// The center part that gives up room first, if the look has one.
+  final String? center;
+}
+
+List<_BareRow> _bareRows() => [
+  _BareRow(
+    name: 'desktop base',
+    bar: _bar(
+      window: WindowSize.desktop,
+      type: StratumTopNavigationType.base,
+      parts: const {'minimize'},
+      left: _caption('left'),
+      center: const SizedBox(key: Key('center'), width: 400, height: 40),
+      right: _caption('right'),
+    ),
+    parts: {
+      'minimize': _in(find.byWidget(_minimize)),
+      'left': _byKey('left'),
+      'center': _byKey('center'),
+      'right': _byKey('right'),
+    },
+    fixed: const ['minimize'],
+    slot: 'left',
+    center: 'center',
+  ),
+  _BareRow(
+    name: 'desktop brand',
+    bar: _bar(
+      window: WindowSize.desktop,
+      type: StratumTopNavigationType.brand,
+      parts: const {'minimize'},
+      brand: _stub('brand'),
+      center: const SizedBox(key: Key('center'), width: 400, height: 40),
+      right: _caption('right'),
+    ),
+    parts: {
+      'minimize': _in(find.byWidget(_minimize)),
+      'brand': _byKey('brand'),
+      'center': _byKey('center'),
+      'right': _byKey('right'),
+    },
+    fixed: const ['minimize', 'brand'],
+    slot: 'brand',
+    center: 'center',
+  ),
+  _BareRow(
+    name: 'mobile base',
+    bar: _bar(
+      window: WindowSize.mobile,
+      type: StratumTopNavigationType.base,
+      left: _caption('left'),
+      center: const SizedBox(key: Key('center'), width: 400, height: 40),
+      right: _caption('right'),
+    ),
+    parts: {
+      'left': _byKey('left'),
+      'center': _byKey('center'),
+      'right': _byKey('right'),
+    },
+    fixed: const [],
+    slot: 'left',
+    center: 'center',
+  ),
+  _BareRow(
+    name: 'right side base',
+    bar: _bar(
+      window: WindowSize.desktop,
+      type: StratumTopNavigationType.base,
+      position: StratumTopNavigationPosition.rightSide,
+      left: _caption('left'),
+      right: _caption('right'),
+    ),
+    parts: {'left': _byKey('left'), 'right': _byKey('right')},
+    fixed: const [],
+    slot: 'left',
+  ),
+  _BareRow(
+    name: 'right side brand',
+    bar: _bar(
+      window: WindowSize.desktop,
+      type: StratumTopNavigationType.brand,
+      position: StratumTopNavigationPosition.rightSide,
+      brand: _stub('brand'),
+      right: _caption('right'),
+    ),
+    parts: {'brand': _byKey('brand'), 'right': _byKey('right')},
+    fixed: const ['brand'],
+    slot: 'brand',
+  ),
+  _BareRow(
+    name: 'mobile brand with no title',
+    bar: _bar(
+      window: WindowSize.mobile,
+      type: StratumTopNavigationType.brand,
+      parts: const {'badge', 'info'},
+      brand: const Icon(Icons.star, key: Key('logo')),
+      right: _caption('right'),
+    ),
+    parts: {
+      'logo': _byKey('logo'),
+      'badge': _in(find.byType(StratumBadge)),
+      'info': _byKey('info'),
+      'right': _byKey('right'),
+    },
+    fixed: const ['logo'],
+    slot: 'badge',
+  ),
+  _BareRow(
+    name: 'right side search',
+    bar: _bar(
+      window: WindowSize.desktop,
+      type: StratumTopNavigationType.search,
+      position: StratumTopNavigationPosition.rightSide,
+      parts: const {'back', 'sort', 'more'},
+      showSubMenu: true,
+      searchField: _field,
+      right: _caption('right'),
+    ),
+    parts: {
+      'back': _in(find.byType(StratumCloseDrawerButton)),
+      'field': _fieldCell,
+      'right': _byKey('right'),
+      'sort': _in(find.byType(StratumSortButton)),
+      'more': _byKey('more'),
+      'caret': _in(find.byType(StratumCaret)),
+    },
+    fixed: const ['back'],
+    slot: 'field',
+  ),
+  _BareRow(
+    name: 'mobile search',
+    bar: _bar(
+      window: WindowSize.mobile,
+      type: StratumTopNavigationType.search,
+      parts: const {'back', 'sort', 'more'},
+      showSubMenu: true,
+      searchField: _field,
+      right: _caption('right'),
+    ),
+    parts: {
+      'back': _in(find.byType(StratumBackButton)),
+      'field': _fieldCell,
+      'right': _byKey('right'),
+      'sort': _in(find.byType(StratumSortButton)),
+      'more': _byKey('more'),
+      'caret': _in(find.byType(StratumCaret)),
+    },
+    fixed: const ['back'],
+    slot: 'field',
+  ),
+];
+
+/// [bar] in a row [width] px wide at the start of a wide view.
+Widget _inRow(Widget bar, double width) => Align(
+  alignment: AlignmentDirectional.topStart,
+  child: SizedBox(width: width, child: bar),
+);
+
+/// The rect [finder]'s box paints in: its layout rect cut by the row's clip and
+/// every clip of an end cell above it, since `getRect` knows no clip.
+Rect _paintedRect(WidgetTester tester, Finder finder) {
+  final box = tester.renderObject<RenderBox>(finder);
+  var rect = _rectOf(box);
+  RenderObject child = box;
+  for (var node = box.parent; node != null; node = node.parent) {
+    if (node is RenderTopNavigationSlots && node.clipsOverflow) {
+      rect = rect.intersect(_rectOf(node));
+    }
+    if (node is RenderTopNavigationEnd && child is RenderBox) {
+      final clip = node.clipRectOf(child);
+      if (clip != null) {
+        rect = rect.intersect(clip.shift(node.localToGlobal(Offset.zero)));
+      }
+    }
+    child = node;
+  }
+  return rect;
+}
+
+/// Where each part of a bare row sits at one width.
+class _BareShot {
+  const new({required this.painted, required this.laidOut});
+
+  final Map<String, Rect> painted;
+  final Map<String, Rect> laidOut;
+
+  double paintedWidth(String part) => math.max(0.0, painted[part]!.width);
+}
+
+Future<_BareShot> _bareShot(
+  WidgetTester tester,
+  _BareRow row, {
+  required double width,
+  required TextDirection direction,
+  required double scale,
+}) async {
+  await _pump(
+    tester,
+    _inRow(row.bar, width),
+    view: const Size(4000, 800),
+    textScale: scale,
+    textDirection: direction,
+  );
+  expect(
+    tester.takeException(),
+    isNull,
+    reason: '${row.name} ${direction.name} x$scale at $width',
+  );
+  return _BareShot(
+    painted: {
+      for (final entry in row.parts.entries)
+        entry.key: _paintedRect(tester, entry.value),
+    },
+    laidOut: {
+      for (final entry in row.parts.entries)
+        entry.key: _rectOf(tester.renderObject<RenderBox>(entry.value)),
+    },
+  );
+}
+
+/// The widths a bare row sweep steps through, from a full row down to 0.
+final List<double> _bareWidths = [
+  3000,
+  2000,
+  for (var width = 1400.0; width > 300; width -= 60) width,
+  for (var width = 300.0; width > 60; width -= 20) width,
+  for (var width = 60.0; width > 0; width -= 6) width,
+  0,
+];
+
+Iterable<({_BareRow row, TextDirection direction, double scale})>
+_bareCases() sync* {
+  for (final row in _bareRows()) {
+    for (final direction in TextDirection.values) {
+      for (final scale in const [1.0, 2.0]) {
+        yield (row: row, direction: direction, scale: scale);
+      }
+    }
+  }
+}
+
 /// A bar given a part its look does not draw.
 class _DropCase {
   const new({
@@ -387,10 +692,10 @@ void main() {
           'title',
           'badge',
           'info',
-          'right',
           'search',
           'sort',
           'filter',
+          'right',
           'more',
           'close',
           'caret',
@@ -399,8 +704,8 @@ void main() {
     );
 
     testWidgets(
-      'desktop title draws the minimize button, icon, title, badge, info, and '
-      'breadcrumbs',
+      'desktop title draws the minimize button, breadcrumbs, icon, title, '
+      'badge, and info',
       (tester) async {
         await _pump(
           tester,
@@ -413,11 +718,11 @@ void main() {
         );
         expect(_drawnOrder(tester, _namedParts()), [
           'minimize',
+          'breadcrumbs',
           'icon',
           'title',
           'badge',
           'info',
-          'breadcrumbs',
           'right',
         ]);
       },
@@ -440,11 +745,7 @@ void main() {
         final rowStart = (_wide.width - cap) / 2;
         final minimize = _in(find.byWidget(_minimize));
         expect(_startOf(tester, minimize), lessThan(rowStart));
-        expect(
-          tester.getCenter(minimize).dx,
-          StratumTheme.of(tester.element(_barFinder)).space.xs2 +
-              _minimizeDrawnCenter,
-        );
+        expect(tester.getCenter(minimize).dx, _minimizeDrawnCenter);
 
         await _pump(
           tester,
@@ -486,6 +787,7 @@ void main() {
       };
       for (final width in [800.0, 1000.0]) {
         for (final direction in TextDirection.values) {
+          _captureReports();
           for (final MapEntry(key: name, value: look) in looks.entries) {
             await _pump(
               tester,
@@ -504,6 +806,81 @@ void main() {
         }
       }
     });
+
+    testWidgets(
+      'the minimize button draws 8 px in from the bar start edge when the row '
+      'is capped, leads the row when it is full, and centres in height',
+      (tester) async {
+        for (final direction in TextDirection.values) {
+          final insets = <double>[];
+          for (final fullWidth in [false, true]) {
+            await _pump(
+              tester,
+              _bar(
+                window: WindowSize.desktop,
+                type: StratumTopNavigationType.title,
+                parts: const {'title', 'minimize'},
+                fullWidth: fullWidth,
+              ),
+              textDirection: direction,
+            );
+            final bar = tester.getRect(_barFinder);
+            final minimize = tester.getRect(_in(find.byWidget(_minimize)));
+            expect(minimize.size, const Size.square(_minimizeSide));
+            expect(bar.height, 64, reason: '${direction.name} $fullWidth');
+            expect(
+              minimize.center.dy,
+              closeTo(bar.center.dy, _tolerance),
+              reason: '${direction.name} fullWidth $fullWidth',
+            );
+            insets.add(
+              direction == TextDirection.ltr
+                  ? minimize.left - bar.left
+                  : bar.right - minimize.right,
+            );
+          }
+          final space = StratumTheme.of(tester.element(_barFinder)).space;
+          expect(insets.first, closeTo(8, _tolerance), reason: direction.name);
+          expect(
+            insets.last,
+            closeTo(space.xs + space.pageSpace + 8, _tolerance),
+            reason: direction.name,
+          );
+        }
+      },
+    );
+
+    testWidgets(
+      'a minimize button on a full-width bar beside a long title keeps the '
+      'title ellipsized with no overlap, in both directions',
+      (tester) async {
+        for (final direction in TextDirection.values) {
+          await _pump(
+            tester,
+            _titleBar(title: _longTitle, minimizeButton: _minimize),
+            view: const Size(420, 800),
+            textDirection: direction,
+          );
+          expect(tester.takeException(), isNull);
+          final bar = tester.getRect(_barFinder);
+          final minimize = tester.getRect(_in(find.byWidget(_minimize)));
+          final titleFinder = _in(find.text(_longTitle));
+          final title = tester.getRect(titleFinder);
+          expect(
+            tester.renderObject<RenderParagraph>(titleFinder).didExceedMaxLines,
+            isTrue,
+            reason: direction.name,
+          );
+          expect(minimize.overlaps(title), isFalse, reason: direction.name);
+          expect(bar.contains(title.topLeft), isTrue, reason: direction.name);
+          expect(
+            bar.contains(title.bottomRight),
+            isTrue,
+            reason: direction.name,
+          );
+        }
+      },
+    );
 
     testWidgets(
       'base draws only its slots on mobile, and the minimize button as well on '
@@ -596,11 +973,11 @@ void main() {
         );
         expect(
           _startOf(tester, _byKey('search')),
-          greaterThan(_startOf(tester, _byKey('right'))),
+          lessThan(_startOf(tester, _byKey('right'))),
         );
         expect(
           _startOf(tester, _byKey('more')),
-          greaterThan(_startOf(tester, _byKey('search'))),
+          greaterThan(_startOf(tester, _byKey('right'))),
         );
 
         await _pump(
@@ -711,10 +1088,10 @@ void main() {
           'title',
           'badge',
           'info',
-          'right',
           'search',
           'sort',
           'filter',
+          'right',
           'more',
           'close',
           'caret',
@@ -724,7 +1101,7 @@ void main() {
     );
 
     testWidgets(
-      'brand renders in the left spot on desktop and as a 24 px logo before '
+      'brand renders in the left spot on desktop and as a 40 px logo before '
       'the title on mobile',
       (tester) async {
         await _pump(
@@ -749,7 +1126,7 @@ void main() {
           ),
           view: _phone,
         );
-        expect(tester.getSize(_byKey('brand')), const Size(_iconBox, _iconBox));
+        expect(tester.getSize(_byKey('brand')), const Size(_logoBox, _logoBox));
         expect(
           _startOf(tester, _byKey('brand')),
           lessThan(_startOf(tester, _in(find.text(_title)))),
@@ -774,9 +1151,9 @@ void main() {
         );
         expect(_drawnOrder(tester, _namedParts()), [
           'field',
-          'right',
           'sort',
           'filter',
+          'right',
           'more',
           'close',
         ]);
@@ -810,9 +1187,9 @@ void main() {
         );
         expect(_drawnOrder(tester, _namedParts()), [
           'field',
-          'right',
           'sort',
           'filter',
+          'right',
           'more',
           'close',
         ]);
@@ -844,16 +1221,72 @@ void main() {
           'title',
           'badge',
           'info',
-          'right',
           'search',
           'sort',
           'filter',
+          'right',
           'more',
           'close',
           'caret',
         ]);
         expect(find.byType(StratumCloseDrawerButton), findsOneWidget);
         expect(tester.getSize(_barFinder).height, greaterThanOrEqualTo(72));
+      },
+    );
+
+    testWidgets(
+      'mobile and right side end controls run search, sort, filter, the right '
+      'slot, more, close, and the caret, mirrored in a right-to-left row',
+      (tester) async {
+        final looks = {
+          'mobile title': _bar(
+            window: WindowSize.mobile,
+            type: StratumTopNavigationType.title,
+            parts: _roomyTitleParts,
+            right: _stub('right'),
+            showSubMenu: true,
+          ),
+          'right side title': _bar(
+            window: WindowSize.desktop,
+            type: StratumTopNavigationType.title,
+            position: StratumTopNavigationPosition.rightSide,
+            parts: _roomyTitleParts,
+            right: _stub('right'),
+            showSubMenu: true,
+          ),
+        };
+        const order = [
+          'search',
+          'sort',
+          'filter',
+          'right',
+          'more',
+          'close',
+          'caret',
+        ];
+        for (final entry in looks.entries) {
+          for (final direction in TextDirection.values) {
+            await _pump(
+              tester,
+              entry.value,
+              view: const Size(1000, 800),
+              textDirection: direction,
+            );
+            final isLtr = direction == TextDirection.ltr;
+            final ends = [
+              for (final name in order)
+                if (isLtr)
+                  tester.getTopLeft(_namedParts()[name]!).dx
+                else
+                  -tester.getTopRight(_namedParts()[name]!).dx,
+            ];
+            expect(
+              ends,
+              orderedEquals([...ends]..sort()),
+              reason: '${entry.key} ${direction.name}',
+            );
+          }
+        }
       },
     );
 
@@ -904,6 +1337,54 @@ void main() {
         );
         expect(reports.join(), allOf(contains('searchField'), contains(wrong)));
         expect(find.byWidget(field), findsOneWidget);
+        reports.clear();
+      }
+    });
+
+    testWidgets('a minimize button that is not ghost and large asserts', (
+      tester,
+    ) async {
+      final reports = _captureReports();
+      const drawn = StratumIconButton(
+        icon: Icons.minimize,
+        semanticLabel: 'Minimize',
+        style: StratumButtonStyle.ghost,
+        size: WidgetSize.large,
+        onPressed: _noop,
+      );
+      await _pump(tester, _minimizeBar(drawn));
+      expect(reports, isEmpty);
+
+      const filled = StratumIconButton(
+        icon: Icons.minimize,
+        semanticLabel: 'Minimize',
+        size: WidgetSize.large,
+        onPressed: _noop,
+      );
+      const small = StratumIconButton(
+        icon: Icons.minimize,
+        semanticLabel: 'Minimize',
+        style: StratumButtonStyle.ghost,
+        size: WidgetSize.medium,
+        onPressed: _noop,
+      );
+      const unsized = StratumIconButton(
+        icon: Icons.minimize,
+        semanticLabel: 'Minimize',
+        style: StratumButtonStyle.ghost,
+        onPressed: _noop,
+      );
+      for (final (button, wrong) in [
+        (filled, 'style'),
+        (small, 'size'),
+        (unsized, 'size'),
+      ]) {
+        await _pump(tester, _minimizeBar(button));
+        expect(
+          reports.join(),
+          allOf(contains('minimizeButton'), contains(wrong)),
+        );
+        expect(find.byWidget(button), findsOneWidget);
         reports.clear();
       }
     });
@@ -1198,11 +1679,8 @@ void main() {
           for (final entry in actions.entries)
             entry.value: tester.getSize(_in(entry.key)),
         };
-        for (final entry in actions.entries) {
-          await _pump(tester, entry.value, view: _phone, textScale: 2);
-          final alone = tester.getSize(find.byWidget(entry.value));
-          expect(inBar[entry.value], alone);
-          expect(alone.shortestSide, greaterThanOrEqualTo(_actionSide));
+        for (final size in inBar.values) {
+          expect(size, const Size.square(_actionSide));
         }
       },
     );
@@ -1670,12 +2148,12 @@ void main() {
         await _pump(
           tester,
           _titleBar(breadcrumbs: _trail(6)),
-          view: const Size(700, 800),
+          view: const Size(740, 800),
         );
 
         final split = _split(tester);
-        final group = split.firstChild!;
-        final trail = split.lastChild!;
+        final group = split.lastChild!;
+        final trail = split.firstChild!;
         final room = split.constraints.maxWidth;
         expect(tester.takeException(), isNull);
         expect(
@@ -1686,14 +2164,14 @@ void main() {
           group.size.width,
           closeTo(group.getMaxIntrinsicWidth(double.infinity), _tolerance),
         );
-        final gap = _rectOf(trail).left - _rectOf(group).right;
+        final gap = _rectOf(group).left - _rectOf(trail).right;
         expect(gap, greaterThan(0));
         expect(
           group.size.width + gap + trail.size.width,
           closeTo(room, _tolerance),
         );
         expect(split.size.width, closeTo(room, _tolerance));
-        expect(_rectOf(trail).right, closeTo(_rectOf(split).right, _tolerance));
+        expect(_rectOf(group).right, closeTo(_rectOf(split).right, _tolerance));
       },
     );
 
@@ -1703,11 +2181,11 @@ void main() {
         await _pump(
           tester,
           _titleBar(title: _longTitle, breadcrumbs: _trail(6)),
-          view: const Size(560, 800),
+          view: const Size(760, 800),
         );
 
         final split = _split(tester);
-        final trail = split.lastChild!;
+        final trail = split.firstChild!;
         expect(tester.takeException(), isNull);
         expect(
           trail.size.width,
@@ -1729,8 +2207,8 @@ void main() {
       await _pump(tester, _titleBar(breadcrumbs: _crumbs), view: _wide);
 
       final split = _split(tester);
-      final group = split.firstChild!;
-      final trail = split.lastChild!;
+      final group = split.lastChild!;
+      final trail = split.firstChild!;
       expect(
         group.size.width,
         closeTo(group.getMaxIntrinsicWidth(double.infinity), _tolerance),
@@ -1739,7 +2217,7 @@ void main() {
         trail.size.width,
         closeTo(trail.getMaxIntrinsicWidth(double.infinity), _tolerance),
       );
-      expect(split.size.width, lessThan(split.constraints.maxWidth));
+      expect(split.size.width, lessThan(tester.getSize(_barFinder).width));
       expect(split.size.width, closeTo(split.getMaxIntrinsicWidth(0), 1));
     });
 
@@ -1758,8 +2236,8 @@ void main() {
         expect(split.size.width, lessThanOrEqualTo(split.constraints.maxWidth));
         expect(_fitRow(tester).scrolls, isTrue);
         expect(
-          split.firstChild!.size.width,
-          closeTo(split.firstChild!.getMinIntrinsicWidth(double.infinity), 1),
+          split.lastChild!.size.width,
+          closeTo(split.lastChild!.getMinIntrinsicWidth(double.infinity), 1),
         );
       },
     );
@@ -1779,24 +2257,31 @@ void main() {
           view: const Size(430, 800),
         );
 
-        final group = _split(tester).firstChild!;
+        final group = _split(tester).lastChild!;
         expect(tester.takeException(), isNull);
         expect(
           group.size.width,
           closeTo(group.getMinIntrinsicWidth(double.infinity), 1),
         );
-        expect(tester.getSize(_byKey('icon')), const Size(_iconBox, _iconBox));
+        expect(
+          tester.getSize(_byKey('icon')),
+          const Size(_desktopIconBox, _desktopIconBox),
+        );
         expect(tester.getSize(_byKey('info')), const Size(40, 40));
         expect(_in(find.byType(StratumBadge)), findsOneWidget);
         final titleText = _in(find.text(_longTitle));
-        final ellipsis = breadcrumbEllipsisWidth(
-          tester.element(titleText),
-          tester.widget<Text>(titleText).style!,
-        );
+        final floor = TextPainter(
+          text: TextSpan(
+            text: '${_longTitle.characters.take(4)}…',
+            style: tester.widget<Text>(titleText).style,
+          ),
+          textDirection: TextDirection.ltr,
+        )..layout();
+        addTearDown(floor.dispose);
         expect(
           tester.getSize(titleText).width,
-          closeTo(ellipsis, 1),
-          reason: 'the title shrinks to an ellipsis and no further',
+          closeTo(floor.width, 1),
+          reason: 'the title shrinks to four characters and an ellipsis',
         );
         expect(
           tester
@@ -1834,10 +2319,10 @@ void main() {
         };
 
         for (final entry in bars.entries) {
-          await _pump(tester, entry.value, view: const Size(720, 800));
+          await _pump(tester, entry.value, view: const Size(820, 800));
 
           final split = _split(tester);
-          final trail = split.lastChild!;
+          final trail = split.firstChild!;
           expect(tester.takeException(), isNull, reason: entry.key);
           expect(_byKey('part'), findsOneWidget, reason: entry.key);
           expect(
@@ -1846,8 +2331,8 @@ void main() {
             reason: entry.key,
           );
           expect(
-            _rectOf(split.firstChild!).right,
-            lessThanOrEqualTo(_rectOf(trail).left),
+            _rectOf(trail).right,
+            lessThanOrEqualTo(_rectOf(split.lastChild!).left),
             reason: entry.key,
           );
           expect(
@@ -1863,7 +2348,7 @@ void main() {
 
     testWidgets(
       'a caller part that answers no intrinsic size lays out beside the '
-      'breadcrumbs and a center field, which keeps 200 px',
+      'breadcrumbs and a center field',
       (tester) async {
         final builder = LayoutBuilder(
           builder: (context, constraints) =>
@@ -1886,11 +2371,6 @@ void main() {
 
           expect(tester.takeException(), isNull, reason: '$width');
           expect(_byKey('part'), findsOneWidget, reason: '$width');
-          expect(
-            _slotRow(tester, TextDirection.ltr).center.width,
-            greaterThanOrEqualTo(_centerFloor - _tolerance),
-            reason: '$width',
-          );
         }
       },
     );
@@ -1924,7 +2404,10 @@ void main() {
               ? parts[before + 1].left - parts[before].right
               : parts[before].left - parts[before + 1].right;
           expect(tester.takeException(), isNull, reason: direction.name);
-          expect(gapBetween(0), closeTo(space.xs4, _tolerance));
+          expect(
+            gapBetween(0),
+            closeTo(space.xs4 + _desktopTitlePad, _tolerance),
+          );
           expect(gapBetween(1), closeTo(space.xs2, _tolerance));
           expect(gapBetween(2), closeTo(space.xs2, _tolerance));
         }
@@ -1932,47 +2415,56 @@ void main() {
     );
 
     testWidgets(
-      'with a center field the breadcrumbs stay at their least width and the '
-      'center takes the rest of the row',
+      'with a center field the trail keeps its own width while the row has '
+      'room, then shrinks before the center gives up its room',
       (tester) async {
-        await _pump(
-          tester,
-          StratumTopNavigation(
-            windowSize: WindowSize.desktop,
-            type: StratumTopNavigationType.title,
-            fullWidth: true,
-            title: _title,
-            breadcrumbs: _trail(6),
-            center: _field,
-          ),
-          view: const Size(1400, 800),
+        final bar = StratumTopNavigation(
+          windowSize: WindowSize.desktop,
+          type: StratumTopNavigationType.title,
+          fullWidth: true,
+          title: _title,
+          breadcrumbs: _trail(3),
+          center: _field,
+        );
+        await _pump(tester, bar, view: const Size(1400, 800));
+        var trail = _split(tester).firstChild!;
+        final natural = trail.getMaxIntrinsicWidth(double.infinity);
+        final least = trail.getMinIntrinsicWidth(double.infinity);
+        expect(tester.takeException(), isNull);
+        expect(natural, greaterThan(least));
+        expect(trail.size.width, closeTo(natural, _tolerance));
+        expect(_in(find.text('Section number 0')).evaluate().length, 1);
+        expect(_fitRow(tester).scrolls, isFalse);
+        expect(
+          _slotRow(tester, TextDirection.ltr).center.width,
+          greaterThan(_centerFloor),
         );
 
-        final split = _split(tester);
-        final trail = split.lastChild!;
-        final slots = _slotRow(tester, TextDirection.ltr);
-        expect(tester.takeException(), isNull);
-        expect(
-          trail.size.width,
-          closeTo(trail.getMinIntrinsicWidth(double.infinity), _tolerance),
+        final start = _slotRow(tester, TextDirection.ltr).start.width;
+        final end = _slotRow(tester, TextDirection.ltr).end.width;
+        final holds = start + end + _centerFloor + 2 * _desktopGap;
+        // Narrower by less than the trail can give: the trail shrinks and the
+        // center keeps its floor.
+        await _pump(
+          tester,
+          bar,
+          view: Size(holds + 2 * 24 + 8 - (natural - least) / 2, 800),
         );
+        trail = _split(tester).firstChild!;
+        expect(trail.size.width, lessThan(natural));
+        expect(trail.size.width, greaterThan(least));
         expect(
-          split.firstChild!.size.width,
-          closeTo(
-            split.firstChild!.getMaxIntrinsicWidth(double.infinity),
-            _tolerance,
-          ),
+          _slotRow(tester, TextDirection.ltr).center.width,
+          closeTo(_centerFloor, 1),
         );
-        expect(slots.center.width, greaterThan(trail.size.width));
-        _expectCenterFills(slots, gap: _desktopGap);
       },
     );
 
     testWidgets(
-      'with a center field a long title is cut and the trail stays at its '
-      'least width before the center drops under 200 px',
+      'with a center field the trail stays at its least width and the center '
+      'gives up its room before a long title is cut',
       (tester) async {
-        for (final width in [900.0, 1200.0]) {
+        for (final width in [900.0]) {
           await _pump(
             tester,
             StratumTopNavigation(
@@ -1990,32 +2482,25 @@ void main() {
           final slots = _slotRow(tester, TextDirection.ltr);
           expect(tester.takeException(), isNull, reason: '$width');
           expect(
-            slots.center.width,
-            greaterThanOrEqualTo(_centerFloor - _tolerance),
-            reason: '$width',
-          );
-          expect(
-            split.lastChild!.size.width,
+            split.firstChild!.size.width,
             closeTo(
-              split.lastChild!.getMinIntrinsicWidth(double.infinity),
+              split.firstChild!.getMinIntrinsicWidth(double.infinity),
               _tolerance,
             ),
             reason: '$width',
           );
-          expect(
-            tester
-                .renderObject<RenderParagraph>(_in(find.text(_longTitle)))
-                .didExceedMaxLines,
-            isTrue,
-            reason: '$width',
-          );
+          final isCut = tester
+              .renderObject<RenderParagraph>(_in(find.text(_longTitle)))
+              .didExceedMaxLines;
+          expect(isCut, isTrue, reason: '$width: the title is cut');
+          expect(slots.center.width, closeTo(0, _tolerance), reason: '$width');
         }
       },
     );
 
     testWidgets(
       'with a center field a row the title floor and the breadcrumbs least '
-      'width already fill still leaves the center 200 px',
+      'width already fill leaves the center nothing',
       (tester) async {
         final bar = StratumTopNavigation(
           windowSize: WindowSize.desktop,
@@ -2031,12 +2516,13 @@ void main() {
         await _pump(tester, bar, view: Size(least - 40, 800));
 
         expect(tester.takeException(), isNull);
-        expect(_slotRow(tester, TextDirection.ltr).center.width, _centerFloor);
+        expect(_slotRow(tester, TextDirection.ltr).center.width, 0);
       },
     );
 
     testWidgets(
-      'a row the end cell leaves less than 200 px gives the center all of it',
+      'a row too narrow for the center floor shrinks the center below it and '
+      'keeps the left and right slots whole',
       (tester) async {
         await _pump(
           tester,
@@ -2052,19 +2538,19 @@ void main() {
 
         final slots = _slotRow(tester, TextDirection.ltr);
         expect(tester.takeException(), isNull);
-        expect(slots.start.width, 0);
+        expect(slots.start.width, 40);
+        expect(slots.end.width, 120);
         expect(
           slots.center.width,
-          closeTo(
-            slots.row.width - slots.end.width - 2 * _desktopGap,
-            _tolerance,
-          ),
+          closeTo(slots.row.width - 40 - 120 - 2 * _desktopGap, _tolerance),
         );
+        expect(slots.center.width, lessThan(_centerFloor));
       },
     );
 
     testWidgets(
-      'a base look with a wide left slot and a center keeps the center 200 px',
+      'a base look with a wide left slot and a center gives the center up '
+      'first, then the right slot, before the left slot clips',
       (tester) async {
         await _pump(
           tester,
@@ -2080,9 +2566,10 @@ void main() {
 
         final slots = _slotRow(tester, TextDirection.ltr);
         expect(tester.takeException(), isNull);
-        expect(slots.center.width, greaterThanOrEqualTo(_centerFloor));
+        expect(slots.center.width, 0);
+        expect(slots.end.width, 0);
         expect(slots.start.width, lessThan(2000));
-        expect(slots.center.left, greaterThanOrEqualTo(slots.start.right));
+        expect(slots.start.right, lessThanOrEqualTo(slots.end.left));
       },
     );
 
@@ -2130,50 +2617,60 @@ void main() {
       );
     });
 
-    testWidgets(
-      'right to left with a center slot mirrors the split and keeps the '
-      'center 200 px',
-      (tester) async {
-        for (final direction in TextDirection.values) {
-          await _pump(
-            tester,
-            StratumTopNavigation(
-              windowSize: WindowSize.desktop,
-              type: StratumTopNavigationType.title,
-              fullWidth: true,
-              title: _longTitle,
-              breadcrumbs: _trail(6),
-              center: _field,
-            ),
-            view: const Size(900, 800),
-            textDirection: direction,
-          );
-
-          final split = _split(tester);
-          final slots = _slotRow(tester, direction);
-          final group = _rectOf(split.firstChild!);
-          final trail = _rectOf(split.lastChild!);
-          expect(tester.takeException(), isNull, reason: direction.name);
-          expect(
-            slots.center.width,
-            greaterThanOrEqualTo(_centerFloor - _tolerance),
-            reason: direction.name,
-          );
-          if (direction == TextDirection.ltr) {
-            expect(group.right, lessThan(trail.left));
-            expect(trail.right, lessThanOrEqualTo(slots.center.left));
-          } else {
-            expect(trail.right, lessThan(group.left));
-            expect(slots.center.right, lessThanOrEqualTo(trail.left));
-          }
-        }
-      },
-    );
-
-    testWidgets('a trail of one, two, or no sections lays out without error', (
+    testWidgets('right to left with a center slot mirrors the split', (
       tester,
     ) async {
-      for (final count in [0, 1, 2]) {
+      for (final direction in TextDirection.values) {
+        await _pump(
+          tester,
+          StratumTopNavigation(
+            windowSize: WindowSize.desktop,
+            type: StratumTopNavigationType.title,
+            fullWidth: true,
+            title: _longTitle,
+            breadcrumbs: _trail(6),
+            center: _field,
+          ),
+          view: const Size(900, 800),
+          textDirection: direction,
+        );
+
+        final split = _split(tester);
+        final slots = _slotRow(tester, direction);
+        final group = _rectOf(split.lastChild!);
+        final trail = _rectOf(split.firstChild!);
+        expect(tester.takeException(), isNull, reason: direction.name);
+        if (direction == TextDirection.ltr) {
+          expect(trail.right, lessThan(group.left));
+          expect(group.right, lessThanOrEqualTo(slots.center.left));
+        } else {
+          expect(group.right, lessThan(trail.left));
+          expect(slots.center.right, lessThanOrEqualTo(group.left));
+        }
+      }
+    });
+
+    testWidgets('an empty trail lays out exactly like no trail', (
+      tester,
+    ) async {
+      await _pump(tester, _titleBar(), view: const Size(500, 800));
+      final bareTitle = tester.getTopLeft(_in(find.text(_title)));
+
+      await _pump(
+        tester,
+        _titleBar(breadcrumbs: _trail(0)),
+        view: const Size(500, 800),
+      );
+
+      expect(tester.takeException(), isNull);
+      expect(_in(find.byType(BreadcrumbSeparator)), findsNothing);
+      expect(tester.getTopLeft(_in(find.text(_title))), bareTitle);
+    });
+
+    testWidgets('a trail of one or two sections lays out without error', (
+      tester,
+    ) async {
+      for (final count in [1, 2]) {
         await _pump(
           tester,
           _titleBar(breadcrumbs: _trail(count)),
@@ -2201,18 +2698,18 @@ void main() {
         );
 
         final split = _split(tester);
-        final group = _rectOf(split.firstChild!);
-        final trail = _rectOf(split.lastChild!);
+        final group = _rectOf(split.lastChild!);
+        final trail = _rectOf(split.firstChild!);
         final whole = _rectOf(split);
         expect(tester.takeException(), isNull, reason: direction.name);
         if (direction == TextDirection.ltr) {
-          expect(group.left, closeTo(whole.left, _tolerance));
-          expect(trail.right, closeTo(whole.right, _tolerance));
-          expect(group.right, lessThan(trail.left));
-        } else {
-          expect(group.right, closeTo(whole.right, _tolerance));
           expect(trail.left, closeTo(whole.left, _tolerance));
+          expect(group.right, closeTo(whole.right, _tolerance));
           expect(trail.right, lessThan(group.left));
+        } else {
+          expect(trail.right, closeTo(whole.right, _tolerance));
+          expect(group.left, closeTo(whole.left, _tolerance));
+          expect(group.right, lessThan(trail.left));
         }
       }
     });
@@ -2249,5 +2746,476 @@ void main() {
         expect(_in(find.byType(StratumBreadcrumb)), findsOneWidget);
       },
     );
+  });
+
+  group('the desktop title look draws the trail before the title', () {
+    StratumTopNavigation trailBar(StratumBreadcrumb trail) =>
+        StratumTopNavigation(
+          windowSize: WindowSize.desktop,
+          type: StratumTopNavigationType.title,
+          fullWidth: true,
+          title: _title,
+          icon: const Icon(Icons.home, key: Key('icon')),
+          onBack: _noop,
+          onForward: _noop,
+          breadcrumbs: trail,
+        );
+
+    testWidgets(
+      'back and forward, the trail, one separator, the icon, and the title '
+      'run start to end, and mirror right to left',
+      (tester) async {
+        for (final direction in TextDirection.values) {
+          await _pump(tester, trailBar(_crumbs), textDirection: direction);
+
+          final trailing = find.descendant(
+            of: _in(find.byType(TopNavigationTitleSplit)),
+            matching: find.byType(BreadcrumbSeparator),
+          );
+          final parts = {
+            'back and forward': _in(find.byType(StratumBackForwardButton)),
+            'trail': _in(find.byType(StratumBreadcrumb)),
+            'separator': trailing.last,
+            'icon': _byKey('icon'),
+            'title': _in(find.text(_title)),
+          };
+          final centers = {
+            for (final entry in parts.entries)
+              entry.key: tester.getCenter(entry.value.first).dx,
+          };
+          final drawn = centers.keys.toList()
+            ..sort((a, b) => centers[a]!.compareTo(centers[b]!));
+          expect(tester.takeException(), isNull, reason: direction.name);
+          expect(
+            direction == TextDirection.ltr ? drawn : drawn.reversed.toList(),
+            ['back and forward', 'trail', 'separator', 'icon', 'title'],
+            reason: direction.name,
+          );
+        }
+      },
+    );
+
+    testWidgets('a slash trail ends in a slash before the title', (
+      tester,
+    ) async {
+      await _pump(
+        tester,
+        trailBar(
+          const StratumBreadcrumb(
+            separator: StratumBreadcrumbSeparator.slash(),
+            items: [
+              StratumBreadcrumbItem(label: 'Home', onPressed: _noop),
+              StratumBreadcrumbItem(label: 'Docs', onPressed: _noop),
+            ],
+          ),
+        ),
+      );
+
+      final slashes = _in(find.text('/'));
+      final mark = tester.getCenter(slashes.last).dx;
+      expect(tester.takeException(), isNull);
+      expect(slashes, findsNWidgets(2));
+      expect(
+        mark,
+        greaterThan(tester.getRect(_in(find.byType(StratumBreadcrumb))).right),
+      );
+      expect(mark, lessThan(tester.getCenter(_byKey('icon')).dx));
+    });
+
+    testWidgets('the trail separators are 16 by 24 boxes with a 16 caret', (
+      tester,
+    ) async {
+      await _pump(tester, trailBar(_crumbs));
+
+      final separators = find.descendant(
+        of: _in(find.byType(StratumBreadcrumb)),
+        matching: find.byType(BreadcrumbSeparator),
+      );
+      expect(separators, findsWidgets);
+      for (final separator in separators.evaluate()) {
+        expect(
+          tester.getSize(find.byWidget(separator.widget)),
+          const Size(16, 24),
+        );
+      }
+      expect(
+        tester.getSize(
+          find.descendant(
+            of: separators.first,
+            matching: find.byIcon(PhosphorIconsRegular.caretRight),
+          ),
+        ),
+        const Size.square(16),
+      );
+    });
+
+    testWidgets('the trailing separator follows the trail metrics', (
+      tester,
+    ) async {
+      final metrics = StratumBreadcrumbMetrics.of(WidgetSize.medium)
+          .copyWith(separatorHeight: 40);
+      await _pump(
+        tester,
+        trailBar(
+          StratumBreadcrumb(
+            metrics: metrics,
+            items: const [
+              StratumBreadcrumbItem(label: 'Home', onPressed: _noop),
+              StratumBreadcrumbItem(label: 'Docs', onPressed: _noop),
+            ],
+          ),
+        ),
+      );
+
+      final trailing = find.descendant(
+        of: _in(find.byType(TopNavigationTitleSplit)),
+        matching: find.byType(BreadcrumbSeparator),
+      );
+      expect(tester.takeException(), isNull);
+      expect(tester.getSize(trailing.last).height, 40);
+      expect(tester.getSize(trailing.first).height, 40);
+    });
+  });
+
+  group('StratumTopNavigation give-way order of a bar with no title', () {
+    testWidgets('width sweep: no two parts paint over each other and the fixed '
+        'parts keep their size, at every width down to 0', (tester) async {
+      _captureReports();
+      for (final test in _bareCases()) {
+        final wide = await _bareShot(
+          tester,
+          test.row,
+          width: _bareWidths.first,
+          direction: test.direction,
+          scale: test.scale,
+        );
+        for (final width in _bareWidths) {
+          final reason =
+              '${test.row.name} ${test.direction.name} x${test.scale} '
+              'at $width';
+          final shot = await _bareShot(
+            tester,
+            test.row,
+            width: width,
+            direction: test.direction,
+            scale: test.scale,
+          );
+          final names = test.row.parts.keys.toList();
+          for (var first = 0; first < names.length; first++) {
+            for (var second = first + 1; second < names.length; second++) {
+              final a = shot.painted[names[first]]!;
+              final b = shot.painted[names[second]]!;
+              if (a.width <= _tolerance || b.width <= _tolerance) continue;
+              expect(
+                a.deflate(0.01).overlaps(b.deflate(0.01)),
+                isFalse,
+                reason: '$reason: ${names[first]} over ${names[second]}',
+              );
+            }
+          }
+          for (final name in test.row.fixed) {
+            expect(
+              shot.laidOut[name]!.size,
+              wide.laidOut[name]!.size,
+              reason: '$reason: $name keeps its size',
+            );
+          }
+        }
+      }
+    });
+
+    testWidgets(
+      'width sweep: the center gives up room first, then the right slot, then '
+      'the left slot or the search field, each down to nothing before the next '
+      'moves',
+      (tester) async {
+        _captureReports();
+        for (final test in _bareCases()) {
+          final row = test.row;
+          final wide = await _bareShot(
+            tester,
+            row,
+            width: _bareWidths.first,
+            direction: test.direction,
+            scale: test.scale,
+          );
+          final rightFull = wide.paintedWidth('right');
+          final slotFull = row.slot == 'field'
+              ? tester
+                    .renderObject<RenderBox>(row.parts['field']!)
+                    .getMinIntrinsicWidth(double.infinity)
+              : wide.paintedWidth(row.slot);
+          for (final width in _bareWidths) {
+            final reason =
+                '${row.name} ${test.direction.name} x${test.scale} '
+                'at $width';
+            final shot = await _bareShot(
+              tester,
+              row,
+              width: width,
+              direction: test.direction,
+              scale: test.scale,
+            );
+            final centerGone =
+                row.center == null ||
+                shot.paintedWidth(row.center!) <= _tolerance;
+            final rightMoved = shot.paintedWidth('right') < rightFull - 0.5;
+            final rightGone = shot.paintedWidth('right') <= _tolerance;
+            final slotMoved = shot.paintedWidth(row.slot) < slotFull - 0.5;
+            if (rightMoved) {
+              expect(
+                centerGone,
+                isTrue,
+                reason: '$reason: right before center',
+              );
+            }
+            if (slotMoved) {
+              expect(
+                centerGone && rightGone,
+                isTrue,
+                reason:
+                    '$reason: ${row.slot} before the center and the right slot',
+              );
+            }
+          }
+        }
+      },
+    );
+
+    testWidgets(
+      'width sweep: a search row gives up its right slot first, the field then '
+      'holds its least width, and only then do the end controls clip',
+      (tester) async {
+        _captureReports();
+        for (final row in _bareRows().where((row) => row.slot == 'field')) {
+          for (final direction in TextDirection.values) {
+            final wide = await _bareShot(
+              tester,
+              row,
+              width: _bareWidths.first,
+              direction: direction,
+              scale: 1,
+            );
+            final least = tester
+                .renderObject<RenderBox>(row.parts['field']!)
+                .getMinIntrinsicWidth(double.infinity);
+            final rightFull = wide.paintedWidth('right');
+            expect(
+              wide.paintedWidth('field'),
+              greaterThan(least),
+              reason: '${row.name} fills at the widest row',
+            );
+            for (final width in _bareWidths) {
+              final reason = '${row.name} ${direction.name} at $width';
+              final shot = await _bareShot(
+                tester,
+                row,
+                width: width,
+                direction: direction,
+                scale: 1,
+              );
+              final field = shot.paintedWidth('field');
+              final rightGone = shot.paintedWidth('right') <= _tolerance;
+              final rightMoved = shot.paintedWidth('right') < rightFull - 0.5;
+              final endClipped =
+                  shot.painted['more']!.width <
+                  shot.laidOut['more']!.width - _tolerance;
+
+              if (field < least - 0.5) {
+                expect(
+                  shot.paintedWidth('more'),
+                  lessThanOrEqualTo(_tolerance),
+                  reason: '$reason: field cut only by the row edge',
+                );
+              }
+              if (rightMoved) {
+                expect(
+                  field,
+                  lessThanOrEqualTo(least + 0.5),
+                  reason: '$reason: right',
+                );
+              }
+              if (endClipped) {
+                expect(rightGone, isTrue, reason: '$reason: end after right');
+              }
+            }
+          }
+        }
+      },
+    );
+
+    testWidgets(
+      'a left slot that fills the width it is given takes the room the center '
+      'and the right slot give up, and paints over nothing',
+      (tester) async {
+        await _pump(
+          tester,
+          _inRow(
+            _bar(
+              window: WindowSize.desktop,
+              type: StratumTopNavigationType.base,
+              left: Row(children: [_stub('left')]),
+              center: const SizedBox(
+                key: Key('center'),
+                width: 300,
+                height: 40,
+              ),
+              right: const SizedBox(key: Key('right'), width: 120, height: 40),
+            ),
+            900,
+          ),
+          view: const Size(1200, 800),
+        );
+        expect(tester.takeException(), isNull);
+        expect(_paintedRect(tester, _byKey('center')).width, lessThan(0.5));
+        expect(_paintedRect(tester, _byKey('right')).width, lessThan(0.5));
+        expect(tester.getRect(_byKey('left')).right, lessThanOrEqualTo(900));
+      },
+    );
+
+    testWidgets(
+      'a left slot that answers no intrinsic size lays out in a row with room, '
+      'on every look that draws it',
+      (tester) async {
+        final builder = LayoutBuilder(
+          builder: (context, constraints) =>
+              const SizedBox(key: Key('left'), width: 100, height: 40),
+        );
+        final looks = {
+          'mobile base': (
+            WindowSize.mobile,
+            StratumTopNavigationPosition.normal,
+          ),
+          'desktop base': (
+            WindowSize.desktop,
+            StratumTopNavigationPosition.normal,
+          ),
+          'right side base': (
+            WindowSize.desktop,
+            StratumTopNavigationPosition.rightSide,
+          ),
+        };
+        _captureReports();
+        for (final MapEntry(key: name, value: look) in looks.entries) {
+          await _pump(
+            tester,
+            _bar(
+              window: look.$1,
+              type: StratumTopNavigationType.base,
+              position: look.$2,
+              left: builder,
+              right: _stub('right'),
+            ),
+            view: const Size(900, 800),
+          );
+          expect(tester.takeException(), isNull, reason: name);
+          expect(tester.getSize(_byKey('left')).width, 100, reason: name);
+        }
+      },
+    );
+
+    testWidgets(
+      'a mobile brand bar with no title keeps the logo its size in a narrow '
+      'row, whole in the part its cell never clips',
+      (tester) async {
+        final bar = _bar(
+          window: WindowSize.mobile,
+          type: StratumTopNavigationType.brand,
+          parts: const {'badge'},
+          brand: const Icon(Icons.star, key: Key('logo')),
+          right: _caption('right'),
+        );
+        await _pump(tester, _inRow(bar, 3000), view: const Size(4000, 800));
+        final full = tester.getSize(_byKey('logo'));
+        for (final width in [200.0, 80.0, 60.0, 52.0, 48.0, 44.0]) {
+          await _pump(tester, _inRow(bar, width), view: const Size(4000, 800));
+          expect(tester.takeException(), isNull, reason: '$width');
+          final logo = tester.renderObject<RenderBox>(_byKey('logo'));
+          expect(logo.size, full, reason: 'logo size at $width');
+          RenderObject child = logo;
+          while (child.parent is! RenderTopNavigationEnd) {
+            child = child.parent!;
+          }
+          final cell = child.parent! as RenderTopNavigationEnd;
+          expect(
+            child,
+            same(cell.firstChild),
+            reason: 'the logo sits in the part the cell clips at $width',
+          );
+          expect(cell.clipRectOf(child as RenderBox), isNull, reason: '$width');
+        }
+      },
+    );
+
+    testWidgets('a left slot clipped to nothing leaves the focus order and the '
+        'semantics tree, and one clipped in part keeps both', (tester) async {
+      final handle = tester.ensureSemantics();
+      final node = FocusNode(debugLabel: 'left');
+      addTearDown(node.dispose);
+      final row = _BareRow(
+        name: 'desktop base',
+        bar: _bar(
+          window: WindowSize.desktop,
+          type: StratumTopNavigationType.base,
+          left: Semantics(
+            label: 'Left control',
+            button: true,
+            child: Focus(
+              key: const Key('left'),
+              focusNode: node,
+              child: const SizedBox(width: 120, height: 40),
+            ),
+          ),
+          center: const SizedBox(width: 400, height: 40),
+          right: const SizedBox(width: 80, height: 40),
+        ),
+        parts: {'left': _byKey('left')},
+        fixed: const [],
+        slot: 'left',
+      );
+      Future<_BareShot> at(double width) async {
+        final shot = await _bareShot(
+          tester,
+          row,
+          width: width,
+          direction: TextDirection.ltr,
+          scale: 1,
+        );
+        await tester.pump();
+        return shot;
+      }
+
+      var partialWidth = -1.0;
+      for (final width in _bareWidths) {
+        final shot = await at(width);
+        if (shot.paintedWidth('left') > _tolerance &&
+            shot.laidOut['left']!.width - shot.paintedWidth('left') > 1) {
+          partialWidth = width;
+          break;
+        }
+      }
+      expect(partialWidth, greaterThanOrEqualTo(0));
+      node.requestFocus();
+      await tester.pump();
+      expect(node.hasFocus, isTrue);
+
+      await at(partialWidth);
+      expect(node.hasFocus, isTrue, reason: 'clipped in part');
+      expect(_in(find.bySemanticsLabel('Left control')), findsOneWidget);
+
+      var hiddenWidth = -1.0;
+      for (final width in _bareWidths) {
+        final shot = await at(width);
+        if (shot.laidOut['left']!.width > _tolerance &&
+            shot.paintedWidth('left') <= _tolerance) {
+          hiddenWidth = width;
+          break;
+        }
+      }
+      expect(hiddenWidth, greaterThanOrEqualTo(0));
+      expect(node.hasFocus, isFalse, reason: 'clipped to nothing');
+      expect(_in(find.bySemanticsLabel('Left control')), findsNothing);
+      handle.dispose();
+    });
   });
 }

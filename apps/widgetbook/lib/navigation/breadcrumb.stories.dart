@@ -50,7 +50,8 @@ final _docs = CatalogDocs(
   ],
   donts: [
     'Use a breadcrumb for steps of a task; a stepper takes those.',
-    'Pass an empty label; a debug build stops on it.',
+    'Pass an empty label, or an icon alone with no semantic label; a debug '
+        'build stops on it.',
   ],
   accessibility: [
     'A screen reader reads the row as a navigation region and each earlier '
@@ -59,6 +60,10 @@ final _docs = CatalogDocs(
     'The last section is plain text that a screen reader reads as the page '
         'shown; the currentPageLabel knob sets what it adds, and empty reads '
         'the built-in marker.',
+    'An item with an icon and no label draws the icon alone; a screen reader '
+        'reads its semantic label as the link.',
+    'The endsAtParent knob makes the last section a link too, with its own '
+        'tap, Tab stop, and no current page marker.',
     'An empty list draws nothing and adds no node.',
   ],
 );
@@ -132,14 +137,24 @@ final _separators = <RequiredPreset<StratumBreadcrumbSeparator>>[
 
 /// [items] with the Playground's icon and disabled knobs applied.
 List<StratumBreadcrumbItem> _decorated(
+  BuildContext context,
   List<StratumBreadcrumbItem> items, {
+  required bool endsAtParent,
+  required bool showLabel,
   required bool showIcon,
   required bool showDisabled,
 }) => [
   for (final (index, item) in items.indexed)
     item.copyWith(
-      icon: showIcon ? const Icon(PhosphorIconsRegular.house) : null,
+      label: showLabel ? item.label : null,
+      semanticLabel: showLabel ? null : item.label,
+      icon: showIcon || !showLabel
+          ? const Icon(PhosphorIconsRegular.house)
+          : null,
       disabled: showDisabled && index == 1,
+      onPressed: endsAtParent && index == items.length - 1
+          ? reportCallback(context, 'onPressed')
+          : item.onPressed,
     ),
 ];
 
@@ -154,6 +169,8 @@ BreadcrumbKnobsArgs _knobs() => BreadcrumbKnobsArgs(
   customWidth: presetKnob('customWidth', breadcrumbCustomWidthPresets),
   customHeight: presetKnob('customHeight', breadcrumbCustomHeightPresets),
   metrics: presetKnob('metrics', breadcrumbMetricsPresets),
+  endsAtParent: BoolArg(false),
+  showLabel: BoolArg(true),
   showIcon: BoolArg(false),
   showDisabled: BoolArg(false),
 );
@@ -163,7 +180,10 @@ final $Playground = _Story(
   setup: playgroundSetup,
   builder: (context, args) => StratumBreadcrumb(
     items: _decorated(
+      context,
       args.items.valueOf(context),
+      endsAtParent: args.endsAtParent,
+      showLabel: args.showLabel,
       showIcon: args.showIcon,
       showDisabled: args.showDisabled,
     ),
@@ -174,6 +194,7 @@ final $Playground = _Story(
     customWidth: args.customWidth.build(context),
     customHeight: args.customHeight.build(context),
     metrics: args.metrics.build(context),
+    endsAtParent: args.endsAtParent,
   ),
 );
 

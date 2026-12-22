@@ -1,7 +1,5 @@
-import 'dart:math' as math;
-
 import 'package:flutter_stratum_ui/src/components/common/base/stateless_widget.dart';
-import 'package:flutter_stratum_ui/src/components/common/ink_well.dart';
+import 'package:flutter_stratum_ui/src/components/common/hit_only_region.dart';
 import 'package:flutter_stratum_ui/src/components/common/l10n/built_in_labels.dart';
 import 'package:flutter_stratum_ui/src/components/common/layout/container_layout.dart';
 import 'package:flutter_stratum_ui/src/components/common/layout/row_layout.dart';
@@ -19,9 +17,12 @@ import 'package:flutter_stratum_ui/src/components/control/sort_button/sort_butto
 import 'package:flutter_stratum_ui/src/components/display/badge_tag/badge.dart';
 import 'package:flutter_stratum_ui/src/components/form/text_input/text_input.dart';
 import 'package:flutter_stratum_ui/src/components/navigation/breadcrumb/breadcrumb.dart';
+import 'package:flutter_stratum_ui/src/components/navigation/top_navigation/top_navigation_clip_focus.dart';
 import 'package:flutter_stratum_ui/src/components/navigation/top_navigation/top_navigation_height.dart';
 import 'package:flutter_stratum_ui/src/components/navigation/top_navigation/top_navigation_options.dart';
 import 'package:flutter_stratum_ui/src/components/navigation/top_navigation/top_navigation_parts.dart';
+import 'package:flutter_stratum_ui/src/components/navigation/top_navigation/top_navigation_title_split.dart';
+import 'package:flutter_stratum_ui/src/themes/constant/window_size.dart';
 import 'package:flutter_stratum_ui/src/themes/theme.dart';
 import 'package:material_ui/material_ui.dart' hide Badge;
 
@@ -39,6 +40,9 @@ const double _controlSide = 40;
 
 /// The top and bottom inset of the row on a desktop page.
 const double _desktopRowInset = 12;
+
+/// The side of the ghost large minimize button the bar asserts.
+const double _minimizeSide = 48;
 
 /// The gap between the slots of the row on a desktop page.
 const double _desktopRowGap = 12;
@@ -104,24 +108,33 @@ class StratumTopNavigation extends StratumStatelessWidget {
   });
 
   /// The content at the start of the row; null hides it.
+  ///
+  /// A row too short for it at its own width shrinks it to its content's least
+  /// intrinsic width, so it must answer an intrinsic width query there: no
+  /// layout builder.
   final Widget? left;
 
   /// The content in the middle of the row; null hides it.
   final Widget? center;
 
   /// The content at the end of the row; null hides it.
+  ///
+  /// A row too short for it at its own width shrinks it to its content's least
+  /// intrinsic width, so it must answer an intrinsic width query there: no
+  /// layout builder.
   final Widget? right;
 
   /// The page title shown after [left], read as a heading and cut to one
   /// line with an ellipsis; null hides it.
   final String? title;
 
-  /// The icon before the title, drawn in a 24 px box in the icon color; null
-  /// hides it.
+  /// The icon before the title, drawn in a 24 px box on the mobile and
+  /// right-side looks and a 20 px box on the desktop look, in the icon color;
+  /// null hides it.
   final Widget? icon;
 
   /// The brand part: the left spot of a desktop brand bar in place of
-  /// [left], or the 24 px logo before the title of a mobile brand bar; null
+  /// [left], or the 40 px logo before the title of a mobile brand bar; null
   /// hides it.
   final Widget? brand;
 
@@ -132,7 +145,9 @@ class StratumTopNavigation extends StratumStatelessWidget {
   /// The badge after the title; null hides it.
   final StratumBadge? badge;
 
-  /// The breadcrumb trail after the title; null hides it.
+  /// The parent pages' breadcrumb trail, drawn before the title and followed
+  /// by one separator; null hides it. Every item, the last included, is a
+  /// link when it has an `onPressed`.
   final StratumBreadcrumb? breadcrumbs;
 
   /// The sort button among the trailing actions; null hides it.
@@ -225,7 +240,7 @@ class StratumTopNavigation extends StratumStatelessWidget {
     );
     final parts = _parts().drawnBy(plan, misuse);
     assert(misuse.report(), 'Reporting a misuse always succeeds.');
-    final minimizeBeside = !fullWidth ? parts.minimizeCell() : null;
+    final minimizeBeside = !fullWidth ? parts.minimizeCell(theme) : null;
     final row = _row(
       context,
       theme,
@@ -235,49 +250,66 @@ class StratumTopNavigation extends StratumStatelessWidget {
       pair: pair,
       platform: platform,
       isRightSide: isRightSide,
-      minimize: fullWidth ? parts.minimizeCell() : null,
+      minimize: fullWidth ? parts.minimizeCell(theme) : null,
     );
+    final barPadding = _barPadding(theme, isTall: isTall, isMobile: isMobile);
     return TopNavigationHeight(
-      child: Semantics(
-        container: true,
-        child: ContainerLayout(
-          style: WidgetStyle(
-            backgroundColor: theme.color.background.defaults.normal,
-            minHeight: _floorOf(isTall),
-            padding: _barPadding(theme, isTall: isTall, isMobile: isMobile),
-            border: _hasHairline(isMobile: isMobile, isRightSide: isRightSide)
-                ? Border(
-                    bottom: BorderSide(
-                      color: theme.color.border.defaults.normal,
-                      width: _hairlineWidth,
-                    ),
+      child: HitOnlyRegion(
+        child: Semantics(
+          container: true,
+          child: ContainerLayout(
+            style: WidgetStyle(
+              backgroundColor: theme.color.background.defaults.normal,
+              minHeight: _floorOf(isTall),
+              padding: minimizeBeside == null
+                  ? barPadding
+                  : barPadding.copyWith(start: 0, end: 0),
+              border: _hasHairline(isMobile: isMobile, isRightSide: isRightSide)
+                  ? Border(
+                      bottom: BorderSide(
+                        color: theme.color.border.defaults.normal,
+                        width: _hairlineWidth,
+                      ),
+                    )
+                  : null,
+            ),
+            child: minimizeBeside == null
+                ? RowLayout(
+                    mainAxisAlignment: MainAxisAlignment.center,
+                    children: [Flexible(child: row)],
                   )
-                : null,
+                : _besideMinimize(
+                    minimizeBeside,
+                    row,
+                    barPadding.horizontal / 2,
+                  ),
           ),
-          child: minimizeBeside == null
-              ? RowLayout(
-                  mainAxisAlignment: MainAxisAlignment.center,
-                  children: [Flexible(child: row)],
-                )
-              : _besideMinimize(minimizeBeside, row),
         ),
       ),
     );
   }
 
-  /// A capped [row] with the minimize cell in Figma's spot at the bar's
-  /// start: the row stays centred while the room beside it holds the cell,
-  /// else moves toward the end just enough to clear it. The tree keeps one
-  /// shape at every width, so a resize keeps focus and slot state.
-  Widget _besideMinimize(Widget minimize, Widget row) => TopNavigationSlots(
-    gap: 0,
-    start: minimize,
-    center: row,
-    end: const SizedBox.shrink(),
-  );
+  /// A capped [row] with the minimize cell in Figma's spot, 8 px from the
+  /// bar box's own start edge, outside the bar padding, which [inset] keeps
+  /// around the row. The row stays centred while the room beside it holds the
+  /// cell, else moves toward the end just enough to clear it. The tree keeps
+  /// one shape at every width, so a resize keeps focus and slot state.
+  Widget _besideMinimize(Widget minimize, Widget row, double inset) =>
+      TopNavigationSlots(
+        gap: 0,
+        start: minimize,
+        center: ContainerLayout(
+          style: WidgetStyle(
+            padding: EdgeInsetsDirectional.symmetric(horizontal: inset),
+          ),
+          child: row,
+        ),
+        end: const SizedBox.shrink(),
+      );
 
   /// The row of start, center, and end cells, capped at the content width
-  /// unless [fullWidth]; [minimize] leads the start cell when given.
+  /// unless [fullWidth]; [minimize] leads the start cell when given and
+  /// reaches into the row's vertical inset, so the bar keeps its height.
   Widget _row(
     BuildContext context,
     StratumTheme theme,
@@ -301,42 +333,43 @@ class StratumTopNavigation extends StratumStatelessWidget {
       isRightSide: isRightSide,
       minimize: minimize,
     );
-    final end = parts.endCluster(right: right);
+    final isTitled = parts.title != null;
     final field = parts.searchField;
     final gap = isTall ? 0.0 : _desktopRowGap;
     final center = parts.center;
-    final desktopInset = math.max(0.0, _desktopRowInset - _tapOverhang);
     return ContainerLayout(
       style: WidgetStyle(
         maxWidth: fullWidth ? null : theme.layouts.maxWidthContent,
-        minHeight: _controlSide + 2 * _tapOverhang,
+        minHeight: _controlSide,
         padding: isTall
             ? EdgeInsetsDirectional.symmetric(
-                horizontal: theme.space.pageSpaceHalf,
+                horizontal: isRightSide
+                    ? theme.spaceAt(WindowSize.mobile).pageSpaceHalf
+                    : theme.space.pageSpaceHalf,
               )
             : EdgeInsetsDirectional.symmetric(
                 horizontal: theme.space.pageSpace,
-                vertical: desktopInset,
+                vertical: minimize == null
+                    ? _desktopRowInset
+                    : _desktopRowInset - (_minimizeSide - _controlSide) / 2,
               ),
       ),
-      child: field == null && center != null
-          ? TopNavigationSlots(
-              gap: gap,
-              centerFloor: isTall ? 0 : _centerFloor,
-              start: start ?? const SizedBox.shrink(),
-              center: center,
-              end: end ?? const SizedBox.shrink(),
-            )
-          : RowLayout(
-              mainAxisAlignment: MainAxisAlignment.spaceBetween,
-              gap: gap,
-              children: field == null
-                  ? [
-                      Flexible(child: start ?? const SizedBox.shrink()),
-                      end ?? const SizedBox.shrink(),
-                    ]
-                  : parts.searchCells(theme, field, start: start, end: end),
-            ),
+      child: TopNavigationSlots(
+        gap: gap,
+        centerFloor: isTall || field != null ? 0 : _centerFloor,
+        centerHoldsLeast: field != null,
+        giveWay: isTitled
+            ? topNavigationTitleGiveWay
+            : field == null
+            ? topNavigationBareGiveWay
+            : topNavigationSearchGiveWay,
+        hasCenter: field != null || center != null,
+        start: start,
+        center: field == null
+            ? center ?? const SizedBox.shrink()
+            : parts.searchCenter(theme, field),
+        end: parts.endCell(right: right),
+      ),
     );
   }
 
@@ -365,12 +398,6 @@ class StratumTopNavigation extends StratumStatelessWidget {
     return title == null || title.isEmpty ? null : title;
   }
 
-  /// How far the platform's tap target reaches past the top and bottom of a
-  /// drawn control; the design measures the bar's insets to the drawn
-  /// control, so the insets give this much to it.
-  double get _tapOverhang =>
-      math.max(0, (TapTargetSize.currentMinimum.height - _controlSide) / 2);
-
   double _floorOf(bool isTall) {
     if (isTall && !primary) return _shortFloor;
     if (isTall || type == StratumTopNavigationType.brand) return _tallFloor;
@@ -385,8 +412,8 @@ class StratumTopNavigation extends StratumStatelessWidget {
     final space = theme.space;
     if (isTall) {
       return EdgeInsetsDirectional.only(
-        top: math.max(0, (primary ? space.lg : space.sm) - _tapOverhang),
-        bottom: math.max(0, space.sm - _tapOverhang),
+        top: primary ? space.lg : space.sm,
+        bottom: space.sm,
         start: isMobile && type == StratumTopNavigationType.brand
             ? space.pageSpaceHalf
             : 0,
@@ -409,7 +436,7 @@ class StratumTopNavigation extends StratumStatelessWidget {
 
   /// The start cell in drawn order: [minimize] when the row holds it, the
   /// back control, the left part, and the title cluster.
-  Widget? _startCell(
+  Widget _startCell(
     BuildContext context,
     StratumTheme theme,
     TopNavigationPartPlan plan,
@@ -442,17 +469,75 @@ class StratumTopNavigation extends StratumStatelessWidget {
       title: title == null ? null : _title(title, titleStyle!),
       titleStyle: titleStyle,
     );
-    final leftPart = parts.brandSpot(theme, plan) ?? parts.left;
-    if (back == null && minimize == null && cluster == null) return leftPart;
-    return RowLayout(
-      mainAxisSize: MainAxisSize.min,
-      gap: theme.space.xs4,
-      children: [
-        ?minimize,
-        ?back,
-        ?leftPart,
-        if (cluster != null) Flexible(child: cluster),
-      ],
+    final brandSpot = parts.brandSpot(theme, plan);
+    if (title != null) {
+      final leftPart = brandSpot ?? parts.left;
+      final framedIcon = parts.framedIcon(theme, plan);
+      final leadParts = back == null && minimize == null && leftPart == null
+          ? null
+          : RowLayout(
+              mainAxisSize: MainAxisSize.min,
+              gap: theme.space.xs4,
+              children: TopNavigationClipFocus.each([
+                ?minimize,
+                ?back,
+                ?leftPart,
+              ]),
+            );
+      return TopNavigationStart(
+        gap: framedIcon != null
+            ? 0
+            : isDesktopTitle
+            ? _desktopRowGap
+            : theme.space.xs4,
+        inset: plan.titleInset ? theme.space.xs : 0,
+        lead: framedIcon == null
+            ? leadParts
+            : RowLayout(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  ?leadParts,
+                  TopNavigationClipFocus(child: framedIcon),
+                ],
+              ),
+        cluster: cluster!,
+      );
+    }
+    final fixed = [
+      ?minimize,
+      ?back,
+      ?brandSpot,
+      ...parts.titleLead(theme, plan),
+    ];
+    final framedIcon = parts.framedIcon(theme, plan);
+    final fixedRow = fixed.isEmpty
+        ? null
+        : RowLayout(
+            mainAxisSize: MainAxisSize.min,
+            gap: theme.space.xs4,
+            children: TopNavigationClipFocus.each(fixed),
+          );
+    final slot = parts.left ?? cluster;
+    return TopNavigationLead(
+      fixed: framedIcon == null
+          ? fixedRow ?? const SizedBox.shrink()
+          : RowLayout(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                ?fixedRow,
+                TopNavigationClipFocus(child: framedIcon),
+              ],
+            ),
+      slot: slot == null
+          ? const SizedBox.shrink()
+          : fixedRow == null && framedIcon == null
+          ? slot
+          : ContainerLayout(
+              style: WidgetStyle(
+                padding: EdgeInsetsDirectional.only(start: theme.space.xs4),
+              ),
+              child: slot,
+            ),
     );
   }
 
@@ -467,27 +552,27 @@ class StratumTopNavigation extends StratumStatelessWidget {
     if (onBack == null) return null;
     final labels = builtInLabelsOf(context);
     final back = backLabel ?? labels.backLabel;
-    if (isRightSide) {
-      return StratumCloseDrawerButton(
-        semanticLabel: back,
-        edge: StratumDrawerEdge.end,
-        style: StratumButtonStyle.ghost,
-        onPressed: onBack,
-      );
-    }
-    if (platform == TopNavigationPlatform.mobile) {
-      return StratumBackButton(
-        semanticLabel: back,
-        style: StratumButtonStyle.ghost,
-        onPressed: onBack,
-      );
-    }
-    return StratumBackForwardButton(
-      previousSemanticLabel: back,
-      nextSemanticLabel: pair.forwardLabel ?? labels.nextLabel,
-      style: StratumButtonStyle.ghost,
-      onPreviousPressed: onBack,
-      onNextPressed: pair.onForward,
+    return TopNavigationHitOnlyControl(
+      child: isRightSide
+          ? StratumCloseDrawerButton(
+              semanticLabel: back,
+              edge: StratumDrawerEdge.end,
+              style: StratumButtonStyle.ghost,
+              onPressed: onBack,
+            )
+          : platform == TopNavigationPlatform.mobile
+          ? StratumBackButton(
+              semanticLabel: back,
+              style: StratumButtonStyle.ghost,
+              onPressed: onBack,
+            )
+          : StratumBackForwardButton(
+              previousSemanticLabel: back,
+              nextSemanticLabel: pair.forwardLabel ?? labels.nextLabel,
+              style: StratumButtonStyle.ghost,
+              onPreviousPressed: onBack,
+              onNextPressed: pair.onForward,
+            ),
     );
   }
 
