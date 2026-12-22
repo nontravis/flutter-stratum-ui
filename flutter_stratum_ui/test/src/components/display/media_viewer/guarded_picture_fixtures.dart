@@ -56,3 +56,23 @@ ImageProvider sourceOf(ImageProvider provider) => switch (provider) {
   MediaViewerGuardedImage(:final inner) => sourceOf(inner),
   _ => provider,
 };
+
+/// A memory picture that calls [onGranted] each time its decode is granted a
+/// codec, so a test sees a decode the guard let through.
+class DecodeGrantedMemoryImage extends MemoryImage {
+  /// Creates a picture of [bytes] that reports each granted decode.
+  const new(super.bytes, {required this.onGranted});
+
+  /// Runs once per codec the decode callback hands back.
+  final VoidCallback onGranted;
+
+  @override
+  ImageStreamCompleter loadImage(
+    MemoryImage key,
+    ImageDecoderCallback decode,
+  ) => super.loadImage(key, (buffer, {getTargetSize}) async {
+    final codec = await decode(buffer, getTargetSize: getTargetSize);
+    onGranted();
+    return codec;
+  });
+}

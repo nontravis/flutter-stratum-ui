@@ -2,8 +2,10 @@ import 'dart:async';
 import 'dart:typed_data' show ByteData, Uint8List;
 import 'dart:ui' as ui;
 
+import 'package:flutter/foundation.dart' show SynchronousFuture, kIsWeb;
 import 'package:flutter/painting.dart';
 import 'package:flutter_stratum_ui/src/components/display/media_viewer/media_viewer_guarded_image.dart';
+import 'package:flutter_stratum_ui/src/components/display/media_viewer/media_viewer_image_header.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 import 'guarded_picture_fixtures.dart';
@@ -12,6 +14,27 @@ import 'guarded_picture_fixtures.dart';
 /// guard's own refusal.
 class _Decoded implements Exception {
   const new();
+}
+
+/// A picture that decodes [bytes] through the callback it is given, and is no
+/// [MemoryImage].
+class _BytesImage extends ImageProvider<_BytesImage> {
+  const new(this.bytes);
+
+  final Uint8List bytes;
+
+  @override
+  Future<_BytesImage> obtainKey(ImageConfiguration configuration) =>
+      SynchronousFuture<_BytesImage>(this);
+
+  @override
+  ImageStreamCompleter loadImage(
+    _BytesImage key,
+    ImageDecoderCallback decode,
+  ) => MultiFrameImageStreamCompleter(
+    codec: ui.ImmutableBuffer.fromUint8List(bytes).then(decode),
+    scale: 1,
+  );
 }
 
 /// What a load ended in: its error, or null when a picture arrived.
@@ -109,7 +132,38 @@ void main() {
     expect(outcome, isA<_Decoded>());
   });
 
-  testWidgets('a header that cannot be read fails the load', (tester) async {
+  testWidgets('a header cut short fails the load', (tester) async {
+    final (decode, calls) = countingDecode();
+    final bytes = hostilePng(10, 10).sublist(0, 20);
+
+    final outcome = await tester.runAsync(
+      () => _loadOutcome(MediaViewerGuardedImage(MemoryImage(bytes)), decode),
+    );
+
+    expect(calls(), 0);
+    expect(outcome, isA<StateError>());
+  });
+
+  testWidgets(
+    'bytes of no known format fail the load when the engine reads them',
+    (tester) async {
+      final (decode, calls) = countingDecode();
+      final bytes = Uint8List.fromList('not a picture'.codeUnits);
+
+      final outcome = await tester.runAsync(
+        () => _loadOutcome(MediaViewerGuardedImage(MemoryImage(bytes)), decode),
+      );
+
+      expect(calls(), 0);
+      expect(outcome, isNotNull);
+      expect(outcome, isNot(isA<_Decoded>()));
+    },
+    skip: kIsWeb,
+  );
+
+  testWidgets('on the web, bytes of no known format pass to the decode', (
+    tester,
+  ) async {
     final (decode, calls) = countingDecode();
     final bytes = Uint8List.fromList('not a picture'.codeUnits);
 
@@ -117,9 +171,43 @@ void main() {
       () => _loadOutcome(MediaViewerGuardedImage(MemoryImage(bytes)), decode),
     );
 
-    expect(calls(), 0);
-    expect(outcome, isNotNull);
-    expect(outcome, isNot(isA<_Decoded>()));
+    expect(calls(), 1);
+    expect(outcome, isA<_Decoded>());
+  }, skip: !kIsWeb);
+
+  testWidgets('a picture that is not a memory picture is read by the engine, '
+      'which the web has not', (tester) async {
+    final (decode, calls) = countingDecode();
+
+    final outcome = await tester.runAsync(
+      () => _loadOutcome(
+        MediaViewerGuardedImage(_BytesImage(hostilePng(16000, 16000))),
+        decode,
+      ),
+    );
+
+    expect(calls(), kIsWeb ? 1 : 0);
+    expect(outcome, kIsWeb ? isA<_Decoded>() : isA<StateError>());
+  });
+
+  test(
+    'a header whose sides multiply past 64 bits is still over the budget',
+    () {
+      expect(
+        isRefusedHeader(const MediaViewerImageSize(0xFFFFFFFF, 0xFFFFFFFF)),
+        isTrue,
+      );
+      expect(
+        isRefusedHeader(const MediaViewerImageSize(0xFFFFFFFF, 1)),
+        isTrue,
+      );
+      expect(isRefusedHeader(const MediaViewerImageSize(16384, 4096)), isFalse);
+    },
+  );
+
+  test('the engine reads a header off the web only', () {
+    expect(engineReadsHeader(isWeb: false), isTrue);
+    expect(engineReadsHeader(isWeb: true), isFalse);
   });
 
   testWidgets('a picture within the budget decodes as before', (tester) async {

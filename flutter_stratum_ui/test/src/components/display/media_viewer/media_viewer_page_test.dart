@@ -214,12 +214,20 @@ void main() {
 
     testWidgets('an image item whose picture is over the budget shows the '
         'failed look', (tester) async {
+      var granted = 0;
       await pumpPage(
         tester,
-        MediaViewerItem.image(MemoryImage(hostilePng(16000, 16000))),
+        MediaViewerItem.image(
+          DecodeGrantedMemoryImage(
+            hostilePng(16000, 16000),
+            onGranted: () => granted++,
+          ),
+        ),
+        isDetailed: true,
       );
       await _letLoadsFinish(tester);
 
+      expect(granted, 0);
       expect(find.byType(MediaPlaceholder), findsOneWidget);
       expect(find.text('Image unavailable'), findsOneWidget);
       expect(tester.takeException(), isNull);
@@ -230,9 +238,15 @@ void main() {
       tester.view.physicalSize = _window;
       tester.view.devicePixelRatio = 1;
       addTearDown(tester.view.reset);
+      var granted = 0;
       final hostile = [
         for (final height in [16000, 16001])
-          MediaViewerItem.image(MemoryImage(hostilePng(16000, height))),
+          MediaViewerItem.image(
+            DecodeGrantedMemoryImage(
+              hostilePng(16000, height),
+              onGranted: () => granted++,
+            ),
+          ),
       ];
       await tester.pumpWidget(
         MaterialApp(
@@ -264,6 +278,7 @@ void main() {
         findsNWidgets(2),
       );
       expect(find.text('Image unavailable'), findsWidgets);
+      expect(granted, 0);
       expect(tester.takeException(), isNull);
     });
   });

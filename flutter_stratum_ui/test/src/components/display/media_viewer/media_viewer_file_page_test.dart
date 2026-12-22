@@ -666,7 +666,7 @@ void main() {
     });
 
     testWidgets('a file whose header is over the budget shows the card and '
-        'decodes nothing', (tester) async {
+        'draws nothing', (tester) async {
       final file = imageFile(hostilePng(16000, 16000));
       await open(tester, [file]);
       await showItem(tester, 1);
