@@ -3,6 +3,7 @@ import 'dart:math' as math;
 import 'package:fl_chart/fl_chart.dart';
 import 'package:flutter_stratum_ui/src/components/common/l10n/built_in_labels.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/chart/stratum_bar.dart';
+import 'package:flutter_stratum_ui/src/components/common/model/chart/stratum_chart_layout.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/chart/stratum_chart_metrics.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/widget_style.dart';
 import 'package:flutter_stratum_ui/src/components/common/style/style_decoration.dart';
@@ -37,6 +38,7 @@ Widget _chart(
   bool loading = false,
   String? loadingLabel,
   String? noDataLabel,
+  StratumChartLayout layout = StratumChartLayout.full,
   String? chartTypeLabel,
   String? semanticsLabel,
   String Function(num value)? formatValue,
@@ -52,6 +54,7 @@ Widget _chart(
     from: _from,
     to: _to,
     color: color,
+    layout: layout,
     customHeight: customHeight,
     loading: loading,
     loadingLabel: loadingLabel,
@@ -259,7 +262,13 @@ void main() {
       );
       expect(
         tester.getSize(find.byType(StratumBarChart)),
-        Size(400, const StratumChartMetrics().defaultHeight),
+        Size(
+          400,
+          const StratumChartMetrics().defaultHeightOf(
+            StratumChartLayout.full,
+            isMirrored: false,
+          ),
+        ),
       );
 
       await tester.pumpWidget(
@@ -270,6 +279,22 @@ void main() {
       expect(
         tester.getSize(find.byType(StratumBarChart)),
         const Size(400, 120),
+      );
+    });
+
+    testWidgets('a compact bar chart with a negative bar takes the compact '
+        'mirrored height', (tester) async {
+      await tester.pumpWidget(
+        themedHost(
+          _chart(const [
+            StratumBar(label: 'a', value: -4),
+            StratumBar(label: 'b', value: 6),
+          ], layout: StratumChartLayout.compact),
+        ),
+      );
+      expect(
+        tester.getSize(find.byType(StratumBarChart)),
+        const Size(400, 300),
       );
     });
 

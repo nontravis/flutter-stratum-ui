@@ -229,7 +229,10 @@ void main() {
           expect(tester.takeException(), isNull);
           expect(
             tester.getSize(find.byType(ChartFrame)).height,
-            const StratumChartMetrics().defaultHeight,
+            const StratumChartMetrics().defaultHeightOf(
+              StratumChartLayout.full,
+              isMirrored: false,
+            ),
           );
         }
       });

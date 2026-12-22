@@ -3,6 +3,7 @@ import 'dart:math' as math;
 import 'package:fl_chart/fl_chart.dart';
 import 'package:flutter_stratum_ui/src/components/common/l10n/built_in_labels.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/chart/chart_compare.dart';
+import 'package:flutter_stratum_ui/src/components/common/model/chart/stratum_chart_layout.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/chart/stratum_chart_metrics.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/chart/stratum_line_point.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/chart/stratum_line_series.dart';
@@ -312,7 +313,13 @@ void main() {
       );
       expect(
         tester.getSize(find.byType(StratumLineChart)),
-        Size(400, const StratumChartMetrics().defaultHeight),
+        Size(
+          400,
+          const StratumChartMetrics().defaultHeightOf(
+            StratumChartLayout.full,
+            isMirrored: false,
+          ),
+        ),
       );
 
       await tester.pumpWidget(
@@ -325,6 +332,21 @@ void main() {
       expect(
         tester.getSize(find.byType(StratumLineChart)),
         const Size(400, 120),
+      );
+    });
+
+    testWidgets('a line chart over values below zero takes the mirrored '
+        'height', (tester) async {
+      await tester.pumpWidget(
+        themedHost(
+          _chart([
+            _series([-10, 0, 10]),
+          ]),
+        ),
+      );
+      expect(
+        tester.getSize(find.byType(StratumLineChart)),
+        const Size(400, 474),
       );
     });
 

@@ -1176,7 +1176,9 @@ chart `slices: [StratumPieSlice(label: 'Direct', value: 28, color: ColorEnum.bra
 - **Line and bar grid** — **`layout`** a `StratumChartLayout` (`full`, or `compact` with fewer rows and no numbers);
   **`showNumbers`**, **`showGridRows`**, **`showBaseRow`**, **`showTopDates`** and **`showBottomDates`** (the first and
   last date, one row above and one below the plot); **`formatValue`** words the numbers and the reading, such as with a
-  unit; **`customHeight`** replaces the frame's default height (`StratumChartMetrics.defaultHeight`, 268). The frame
+  unit; **`customHeight`** replaces the frame's default height (`StratumChartMetrics` `fullHeight` 268, `fullMirroredHeight` 474,
+  `compactHeight` 150, `compactMirroredHeight` 300; a value below zero picks the mirrored height, so the data's sign
+  sets the direction and a data change across zero changes the height at once). The frame
   keeps that height and never grows: a date label shows two lines at most and ends in an ellipsis; the compare marker
   gives way in a frame shorter than itself, whether `customHeight` or the parent's tight height sets it, and the summary
   still reads the change; when the date rows would leave the plot under half the frame (under the compare marker's

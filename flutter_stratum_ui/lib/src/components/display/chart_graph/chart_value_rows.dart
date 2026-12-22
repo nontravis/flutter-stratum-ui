@@ -71,6 +71,9 @@ class ChartGrid {
   /// The highest value the plot shows.
   double get maxY => ticks.last.toDouble();
 
+  /// Whether the ticks run below zero: the plot is mirrored about zero.
+  bool get isMirrored => minY < 0;
+
   /// Where the zero row sits from 0 at the top of the plot to 1 at the bottom.
   double get zeroFraction => maxY > minY ? (maxY / (maxY - minY)) : 1;
 
