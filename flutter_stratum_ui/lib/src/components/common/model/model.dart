@@ -6,6 +6,7 @@ export 'alert/stratum_alert_custom_style.dart';
 export 'alert/stratum_alert_metrics.dart';
 export 'alert/stratum_inline_alert_custom_style.dart';
 export 'alert/stratum_inline_alert_metrics.dart';
+export 'alert_modal/stratum_alert_modal_align.dart';
 export 'app_store_button/stratum_app_store_button_metrics.dart';
 export 'avatar/stratum_avatar_metrics.dart';
 export 'avatar/stratum_avatar_style.dart';

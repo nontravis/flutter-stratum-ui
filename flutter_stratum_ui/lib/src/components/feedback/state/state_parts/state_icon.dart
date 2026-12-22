@@ -19,6 +19,8 @@ class StateIcon extends StatelessWidget {
     this.kind = StratumStateKind.positive,
     this.brandMark,
     this.color,
+    this.glyphColor,
+    this.glyphShadows,
     this.themeMode,
   });
 
@@ -38,6 +40,12 @@ class StateIcon extends StatelessWidget {
   /// The square's color, which wins over the kind's colors; the mark stays the
   /// kind's.
   final Color? color;
+
+  /// The glyph's color in place of the kind's; the brand kind draws none.
+  final Color? glyphColor;
+
+  /// The shadows the glyph casts; null casts none.
+  final List<Shadow>? glyphShadows;
 
   /// The mark of the brand kind, in place of the theme's logo.
   final Widget? brandMark;
@@ -90,30 +98,37 @@ class StateIcon extends StatelessWidget {
 
   Widget _mark(StratumColorTokens c) {
     final inverse = c.icon.defaults.primaryInverse;
+    final glyph = glyphColor ?? inverse;
     return switch (kind) {
       StratumStateKind.positive => Icon(
         PhosphorIconsFill.checkFat,
-        color: inverse,
+        color: glyph,
+        shadows: glyphShadows,
         size: _checkInfoGlyph,
       ),
       StratumStateKind.info => Icon(
         PhosphorIconsFill.info,
-        color: inverse,
+        color: glyph,
+        shadows: glyphShadows,
         size: _checkInfoGlyph,
       ),
       StratumStateKind.warning => Icon(
         PhosphorIconsFill.warningDiamond,
-        color: inverse,
+        color: glyph,
+        shadows: glyphShadows,
         size: _warningGlyph,
       ),
       StratumStateKind.negative => Icon(
         PhosphorIconsFill.warning,
-        color: inverse,
+        color: glyph,
+        shadows: glyphShadows,
         size: _warningGlyph,
       ),
       StratumStateKind.search => Icon(
         PhosphorIconsRegular.magnifyingGlass,
-        color: color == null ? c.icon.defaults.primary : inverse,
+        color:
+            glyphColor ?? (color == null ? c.icon.defaults.primary : inverse),
+        shadows: glyphShadows,
         size: _searchGlyph,
       ),
       StratumStateKind.brand => StateLogo(

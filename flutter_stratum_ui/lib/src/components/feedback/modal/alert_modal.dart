@@ -1,0 +1,276 @@
+import 'package:flutter_stratum_ui/src/components/common/base/stateful_widget.dart';
+import 'package:flutter_stratum_ui/src/components/common/layout/column_layout.dart';
+import 'package:flutter_stratum_ui/src/components/common/layout/container_layout.dart';
+import 'package:flutter_stratum_ui/src/components/common/layout/modal_layout.dart';
+import 'package:flutter_stratum_ui/src/components/common/layout/modal_pages.dart';
+import 'package:flutter_stratum_ui/src/components/common/model/alert_modal/stratum_alert_modal_align.dart';
+import 'package:flutter_stratum_ui/src/components/common/model/modal_layout/modal_layout_style.dart';
+import 'package:flutter_stratum_ui/src/components/common/model/state_section/stratum_state_kind.dart';
+import 'package:flutter_stratum_ui/src/components/common/model/widget_style.dart';
+import 'package:flutter_stratum_ui/src/components/common/style/text_style_builder.dart';
+import 'package:flutter_stratum_ui/src/components/common/utility/space_directional.dart';
+import 'package:flutter_stratum_ui/src/components/feedback/state/state_parts/state_icon.dart';
+import 'package:flutter_stratum_ui/src/components/feedback/state/state_parts/state_wrap.dart';
+import 'package:flutter_stratum_ui/src/themes/constant/feedback_state.dart';
+import 'package:flutter_stratum_ui/src/themes/theme.dart';
+import 'package:material_ui/material_ui.dart' hide Badge;
+
+/// Asks the user to confirm one decision, or to acknowledge one outcome, on a
+/// [ModalLayout].
+///
+/// Also called: Alert dialog, Confirm dialog. It draws a graphic, the [title],
+/// and the [description], or [content] in their place. [feedbackState] picks
+/// the kind of the graphic's mark, `positive` when null. Inside another modal
+/// layout, such as a pushed page, it draws its content alone, and that
+/// layout's close button and size apply.
+///
+/// ## Use when
+///
+/// - A destructive or irreversible action needs a confirm before it runs
+/// - The user must acknowledge an outcome that blocks the next step
+///
+/// ## Don't use when
+///
+/// - The dialog needs inputs, a list, or more than one decision; use
+///   [ModalLayout] instead
+/// - The status stays on the page until resolved; use an alert or a toast
+class StratumAlertModal extends StratumStatefulWidget {
+  const new({
+    super.key,
+    required this.title,
+    required this.description,
+    this.content,
+    this.icon,
+    this.illustration,
+    this.showGraphic = true,
+    this.align = StratumAlertModalAlign.center,
+    this.showClose = true,
+    this.layoutSize = ModalLayoutSize.medium,
+    super.feedbackState,
+    super.themeMode,
+    this.customStyle,
+  }) : assert(title != '', 'A StratumAlertModal needs a title.'),
+       assert(description != '', 'A StratumAlertModal needs a description.'),
+       assert(
+         icon == null || illustration == null,
+         'A StratumAlertModal takes an icon or an illustration, not both.',
+       );
+
+  /// The outcome or the question, one short sentence.
+  final String title;
+
+  /// What happens next, one or two sentences.
+  final String description;
+
+  /// Drawn in place of the graphic, the title, and the description; null draws
+  /// those.
+  final Widget? content;
+
+  /// Drawn in the place of the kind's mark; a screen reader skips it.
+  final Widget? icon;
+
+  /// Drawn in a 256 x 194 box in the place of the kind's mark, beside the text
+  /// where both fit; a screen reader skips it. Not together with [icon].
+  final Widget? illustration;
+
+  /// Whether the mark, the [icon], or the [illustration] is drawn.
+  final bool showGraphic;
+
+  /// Where the graphic and the text sit across the card.
+  final StratumAlertModalAlign align;
+
+  /// Whether the centered modal shows its close button.
+  final bool showClose;
+
+  /// The width of the modal layout.
+  final ModalLayoutSize layoutSize;
+
+  /// The styles of the modal layout's parts, over the theme's; they draw
+  /// nothing when the alert sits inside another modal layout.
+  final ModalLayoutStyle? customStyle;
+
+  @override
+  State<StratumAlertModal> createState() => _StratumAlertModalState();
+}
+
+class _StratumAlertModalState extends State<StratumAlertModal> {
+  @override
+  Widget build(BuildContext context) {
+    // Read from here: below its own layout, the layout's page stack shows.
+    final nested = ModalPages.maybeOf(context) != null;
+    final body = _AlertContent(alert: widget, nested: nested);
+    if (nested) return body;
+    return ModalLayout(
+      size: widget.layoutSize,
+      showClose: widget.showClose,
+      customStyle: widget.customStyle,
+      body: body,
+    );
+  }
+}
+
+/// The padded graphic and text of an alert modal, or its passed content.
+///
+/// Its context sits under the alert's given theme mode, which the alert's own
+/// `State` context does not.
+class _AlertContent extends StatelessWidget {
+  const new({required this.alert, required this.nested});
+
+  /// The side lengths of the illustration's box.
+  static const Size _illustrationSize = Size(256, 194);
+
+  /// The least width the text keeps beside an illustration.
+  static const double _textMinWidth = 200;
+
+  /// The space between the title and the description.
+  static const double _textGap = 8;
+
+  static const List<Shadow> _raisedGlyphShadows = [
+    Shadow(
+      offset: Offset(0, 1.17),
+      blurRadius: 1.17,
+      color: Color.fromRGBO(0, 0, 0, 0.12),
+    ),
+    Shadow(blurRadius: 1.17, color: Color.fromRGBO(0, 0, 0, 0.15)),
+  ];
+
+  final StratumAlertModal alert;
+
+  /// Whether the alert draws inside another modal layout.
+  final bool nested;
+
+  bool get _centered => alert.align == StratumAlertModalAlign.center;
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = StratumTheme.of(context);
+    final space = theme.space;
+    final content = alert.content;
+    final drawsIllustration =
+        content == null && alert.showGraphic && alert.illustration != null;
+    return ContainerLayout(
+      style: WidgetStyle(
+        padding: SpaceDirectional.insetOnly(
+          start: space.xl,
+          top: content != null || drawsIllustration ? space.xl3 : space.xl4,
+          end: space.xl,
+          bottom: space.xl,
+        ),
+      ),
+      child: content ?? _messageOf(context, theme),
+    );
+  }
+
+  Widget _messageOf(BuildContext context, StratumTheme theme) {
+    final space = theme.space;
+    if (!alert.showGraphic) {
+      return _textOf(context, theme, reachesTop: true);
+    }
+    final illustration = alert.illustration;
+    if (illustration != null) {
+      // Outside the wrap, which asks its children for intrinsic sizes.
+      return LayoutBuilder(
+        builder: (_, constraints) => StateWrap(
+          gap: space.lg,
+          contentMinWidth: _textMinWidth,
+          center: _centered,
+          centerVertically: true,
+          graphicMinWidth: _centered ? _illustrationSize.width : 0,
+          graphic: ExcludeSemantics(
+            child: SizedBox.fromSize(
+              size: _illustrationSize,
+              child: illustration,
+            ),
+          ),
+          content: _textOf(
+            context,
+            theme,
+            reachesTop:
+                constraints.maxWidth >=
+                _illustrationSize.width + space.lg + _textMinWidth,
+          ),
+        ),
+      );
+    }
+    return ColumnLayout(
+      mainAxisSize: MainAxisSize.min,
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      gap: space.xl,
+      children: [
+        ContainerLayout(
+          style: WidgetStyle(
+            alignment: _centered
+                ? Alignment.center
+                : AlignmentDirectional.centerStart,
+          ),
+          child: _markOf(theme),
+        ),
+        _textOf(context, theme, reachesTop: false),
+      ],
+    );
+  }
+
+  Widget _markOf(StratumTheme theme) {
+    final icon = alert.icon;
+    if (icon != null) return ExcludeSemantics(child: icon);
+    final kind = alert.feedbackState ?? FeedbackState.positive;
+    final raised =
+        kind == FeedbackState.warning || kind == FeedbackState.negative;
+    return StateIcon(
+      kind: switch (kind) {
+        FeedbackState.positive => StratumStateKind.positive,
+        FeedbackState.negative => StratumStateKind.negative,
+        FeedbackState.warning => StratumStateKind.warning,
+        FeedbackState.info => StratumStateKind.info,
+      },
+      glyphColor: theme.color.icon.defaults.primaryOnColor,
+      glyphShadows: raised ? _raisedGlyphShadows : null,
+    );
+  }
+
+  /// The title and the description; [reachesTop] says the title can sit at
+  /// the top of the card, level with the close button.
+  Widget _textOf(
+    BuildContext context,
+    StratumTheme theme, {
+    required bool reachesTop,
+  }) {
+    final textAlign = _centered ? TextAlign.center : TextAlign.start;
+    // A sheet and an inline layout draw no close button.
+    final underClose =
+        reachesTop &&
+        !nested &&
+        alert.showClose &&
+        ModalLayoutScope.maybeOf(context)?.type == ModalLayoutType.modal;
+    return ColumnLayout(
+      mainAxisSize: MainAxisSize.min,
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      gap: _textGap,
+      children: [
+        ContainerLayout(
+          style: WidgetStyle(
+            padding: underClose
+                // Both sides keep a centered title over the description.
+                ? SpaceDirectional.insetOnly(
+                    start: _centered ? theme.space.xl : 0,
+                    end: theme.space.xl,
+                  )
+                : null,
+          ),
+          child: Text(
+            alert.title,
+            textAlign: textAlign,
+            style: StratumTextStyle.header.s18.colorPrimary.build(context),
+          ),
+        ),
+        Text(
+          alert.description,
+          textAlign: textAlign,
+          style: StratumTextStyle.paragraph.s16.regular.colorPrimary.build(
+            context,
+          ),
+        ),
+      ],
+    );
+  }
+}

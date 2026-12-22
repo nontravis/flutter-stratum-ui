@@ -6,6 +6,7 @@ export 'callout/inline_callout.dart';
 export 'indeterminate_progress_bar/indeterminate_progress_bar.dart';
 export 'list_skeleton/list_skeleton.dart';
 export 'loading_more/loading_more.dart';
+export 'modal/alert_modal.dart';
 export 'oval_skeleton/oval_skeleton.dart';
 export 'placeholder_page/placeholder_page.dart';
 export 'progress_bar/progress_bar.dart';

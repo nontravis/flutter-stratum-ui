@@ -1067,9 +1067,32 @@ and content that is still loading takes `StratumListSkeleton`.
 
 **Catalog path:** Feedback / State / Empty state section
 
+## Alert modal
+
+**When to use and not:** Ask the user to confirm one decision or acknowledge one outcome, such as before a delete; a
+form, a list, or more than one decision belongs on `ModalLayout`, and a status that stays on the page on
+`StratumAlert`.
+
+- **`StratumAlertModal(title:, description:)`** — the alert's content on a `ModalLayout`: a graphic, the title, and
+  the description. Both texts must not be empty; a debug build asserts.
+- **Kinds** — `feedbackState` picks the mark: `positive` (the default, a check), `negative` (a triangle), `warning`
+  (a diamond), or `info`.
+- **Slots** — `icon:` draws in the mark's place; `illustration:` draws there in a 256 x 194 box, beside the text where
+  both fit, else above it. Pass one of the two, not both; a screen reader skips the graphic. `content:` draws in place
+  of the graphic, the title, and the description.
+- **Look** — `showGraphic: false` hides the graphic; `align: StratumAlertModalAlign.start` starts the graphic and text
+  at the start edge instead of `center`.
+- **Surface** — `layoutSize:` (`ModalLayoutSize`, default `medium`), `showClose:` (the centered modal's close button,
+  default true), `customStyle:` (`ModalLayoutStyle`), and `themeMode:`.
+  `customStyle` draws nothing when the alert sits inside another modal layout.
+- **Inside another modal layout**, such as a pushed `ModalPage`, the alert draws its content alone; open it there with
+  `showClose` and `layoutSize` left to the outer layout.
+- It has no buttons yet.
+
+**Related:** `ModalLayout` and the show calls in [layout.md](layout.md).
+
 ## Planned
 
 Not built yet. To use one now, follow Planned or missing components in [SKILL.md](../SKILL.md).
 
-- `StratumModal` (Modal): planned
 - `StratumMarketingModal` (Marketing modal): planned
