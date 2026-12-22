@@ -2,6 +2,8 @@ import 'dart:convert';
 import 'dart:ui' as ui;
 
 import 'package:flutter_stratum_ui/flutter_stratum_ui.dart';
+import 'package:flutter_stratum_ui_media_actions/src/media_viewer_browser_clipboard_stub.dart'
+    if (dart.library.js_interop) 'package:flutter_stratum_ui_media_actions/src/media_viewer_browser_clipboard_web.dart';
 import 'package:flutter_stratum_ui_media_actions/src/media_viewer_error_report.dart';
 import 'package:flutter_stratum_ui_media_actions/src/media_viewer_platform.dart';
 import 'package:pasteboard/pasteboard.dart';
@@ -10,14 +12,17 @@ import 'package:pasteboard/pasteboard.dart';
 /// file as text. It hides for every other kind and on Linux.
 class MediaViewerCopyAction extends MediaViewerReadyAction {
   /// Creates the Copy action; [writeImage] replaces the plugin call that puts
-  /// a picture on the clipboard.
+  /// a picture on the clipboard, and [writeWebImage] the browser's own.
   const new({
     super.label,
     Future<void> Function(Uint8List bytes)? writeImage,
+    Future<void> Function(Future<Uint8List> png)? writeWebImage,
     this.platform = const MediaViewerPlatform(),
-  }) : _writeImage = writeImage;
+  }) : _writeImage = writeImage,
+       _writeWebImage = writeWebImage;
 
   final Future<void> Function(Uint8List bytes)? _writeImage;
+  final Future<void> Function(Future<Uint8List> png)? _writeWebImage;
 
   /// The platform that decides whether Copy shows and how it copies.
   final MediaViewerPlatform platform;
@@ -55,7 +60,7 @@ class MediaViewerCopyAction extends MediaViewerReadyAction {
       );
     }
     try {
-      await _copy(previewKindOf(file), await run.file());
+      await _copy(previewKindOf(file), run.file);
       return const MediaViewerActionOutcome.done();
     } on Object catch (error, stack) {
       reportActionError(error, stack, action: 'Copy');
@@ -63,24 +68,43 @@ class MediaViewerCopyAction extends MediaViewerReadyAction {
     }
   }
 
-  Future<void> _copy(MediaViewerPreviewKind kind, Uint8List bytes) async {
+  /// Nothing is awaited before the browser's write, which must start while
+  /// the press is being handled.
+  Future<void> _copy(
+    MediaViewerPreviewKind kind,
+    Future<Uint8List> Function() read,
+  ) async {
     if (kind == MediaViewerPreviewKind.text) {
-      await Clipboard.setData(ClipboardData(text: utf8.decode(bytes)));
+      await Clipboard.setData(ClipboardData(text: utf8.decode(await read())));
       return;
     }
-    // The bytes come from a stranger, and both the re-encode and the plugin
-    // decode them at full size.
+    if (platform.isWeb) {
+      // A browser's clipboard takes no picture format but PNG.
+      final write = _writeWebImage ?? writePictureToBrowserClipboard;
+      return write(_readPicture(read, asPng: true));
+    }
+    // Windows reads neither WebP nor HEIC, and fails only after it has
+    // emptied the clipboard.
+    final picture = await _readPicture(
+      read,
+      asPng: platform.targetPlatform == TargetPlatform.windows,
+    );
+    await (_writeImage ?? Pasteboard.writeImage)(picture);
+  }
+
+  /// The bytes come from a stranger, and both the re-encode and the plugin
+  /// decode them at full size.
+  Future<Uint8List> _readPicture(
+    Future<Uint8List> Function() read, {
+    required bool asPng,
+  }) async {
+    final bytes = await read();
     if (!canDecodeMediaPicture(bytes)) {
       throw StateError(
         'The file is no picture, or it is too large to decode safely.',
       );
     }
-    // A browser's clipboard takes no picture format but PNG, and Windows
-    // reads neither WebP nor HEIC, after it has emptied the clipboard.
-    final needsPng =
-        platform.isWeb || platform.targetPlatform == TargetPlatform.windows;
-    final picture = needsPng ? await _encodePng(bytes) : bytes;
-    await (_writeImage ?? Pasteboard.writeImage)(picture);
+    return asPng ? _encodePng(bytes) : bytes;
   }
 }
 

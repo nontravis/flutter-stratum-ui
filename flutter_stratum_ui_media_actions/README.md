@@ -71,8 +71,8 @@ for every other kind of file, and on Linux. It ends in a "Copied" Toast, or in a
 A picture that the viewer's decode budget refuses (over 256 MiB decoded, or a format whose header it cannot read)
 ends in the error Toast, and the clipboard is left as it was.
 
-On the web and on Windows the picture is copied as PNG. On the web the browser can still refuse the write, for example without permission, and
-the plugin does not report that, so "Copied" can show although nothing was copied.
+On the web and on Windows the picture is copied as PNG. On the web the action writes it through the browser's own
+clipboard and waits for the answer, so a refusal, for example without permission, ends in the error Toast.
 
 ### Android
 

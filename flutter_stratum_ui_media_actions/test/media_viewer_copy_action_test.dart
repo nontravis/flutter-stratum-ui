@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:convert';
 
 import 'package:flutter_stratum_ui/flutter_stratum_ui.dart';
@@ -52,6 +53,10 @@ void main() {
       if (error case final error?) throw error;
       pictures.add(bytes);
     },
+    writeWebImage: (png) async {
+      pictures.add(await png);
+      if (error case final error?) throw error;
+    },
     platform: MediaViewerPlatform(isWeb: isWeb, targetPlatform: platform),
   );
 
@@ -87,6 +92,41 @@ void main() {
 
     expect(outcome, const MediaViewerActionOutcome.done());
     expect(pictures.single.take(4), _pngSignature);
+  });
+
+  test('the web starts the write before the file arrives, and a refusal fails '
+      'the copy', () async {
+    final file = Completer<Uint8List>();
+    final written = <Future<Uint8List>>[];
+    final refused = Exception('NotAllowedError');
+    final reported = <Object>[];
+    final onError = FlutterError.onError;
+    FlutterError.onError = (details) => reported.add(details.exception);
+    addTearDown(() => FlutterError.onError = onError);
+
+    final outcome =
+        MediaViewerCopyAction(
+          writeWebImage: (png) {
+            written.add(png..ignore());
+            return Future.error(refused);
+          },
+          platform: const MediaViewerPlatform(
+            isWeb: true,
+            targetPlatform: TargetPlatform.macOS,
+          ),
+        ).run(
+          MediaViewerActionRun(
+            context: _UnreadContext(),
+            item: _item('a.png', _gif),
+            file: () => file.future,
+            anchor: Rect.zero,
+          ),
+        );
+
+    // No time has passed, so the browser still counts the press.
+    expect(written, hasLength(1));
+    expect(await outcome, MediaViewerActionOutcome.failed(refused));
+    expect(reported, [same(refused)]);
   });
 
   test('Copy hides for other kinds and on Linux', () {
