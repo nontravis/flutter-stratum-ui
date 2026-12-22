@@ -1,7 +1,6 @@
 import 'package:analyzer/analysis_rule/analysis_rule.dart';
 import 'package:analyzer/analysis_rule/rule_context.dart';
 import 'package:analyzer/analysis_rule/rule_visitor_registry.dart';
-import 'package:analyzer/dart/analysis/utilities.dart';
 import 'package:analyzer/dart/ast/ast.dart';
 import 'package:analyzer/dart/ast/visitor.dart';
 import 'package:analyzer/dart/element/element.dart';
@@ -10,6 +9,7 @@ import 'package:stratum_lint/src/barrel.dart';
 import 'package:stratum_lint/src/stratum_file.dart';
 
 const _packagePrefix = 'package:flutter_stratum_ui/';
+const _widgetbookFolder = '/apps/widgetbook';
 
 /// Reports an import of an export-only library of `flutter_stratum_ui`.
 class NoOwnBarrelImport extends AnalysisRule {
@@ -29,6 +29,8 @@ class NoOwnBarrelImport extends AnalysisRule {
         'import makes elek rerun every test on any edit.',
   );
 
+  final BarrelCache _barrels = BarrelCache();
+
   @override
   DiagnosticCode get diagnosticCode => code;
 
@@ -41,17 +43,28 @@ class NoOwnBarrelImport extends AnalysisRule {
     if (file == null) return;
     if (file.app == StratumApp.example) return;
     if (!file.isLib && !file.isTest) return;
-    final libFolder = '${context.package!.root.path}/lib/';
-    registry.addImportDirective(this, _Visitor(this, libFolder));
+    final root = context.package!.root.path.replaceAll(r'\', '/');
+    registry.addImportDirective(
+      this,
+      _Visitor(this, _barrels, _packageLibFolder(file.app, root)),
+    );
   }
+
+  /// The `lib/` folder of `flutter_stratum_ui`, as seen from an app at [root].
+  static String _packageLibFolder(StratumApp app, String root) =>
+      app == StratumApp.widgetbook
+      ? '${root.substring(0, root.length - _widgetbookFolder.length)}'
+            '/flutter_stratum_ui/lib/'
+      : '$root/lib/';
 }
 
 class _Visitor extends SimpleAstVisitor<void> {
-  _Visitor(this.rule, this.libFolder);
+  _Visitor(this.rule, this.barrels, this.libFolder);
 
   final NoOwnBarrelImport rule;
+  final BarrelCache barrels;
 
-  /// The `lib/` folder of the analyzed package, with a trailing slash.
+  /// The `lib/` folder of `flutter_stratum_ui`, with a trailing slash.
   final String libFolder;
 
   @override
@@ -65,18 +78,12 @@ class _Visitor extends SimpleAstVisitor<void> {
   void _check(StringLiteral literal, DirectiveUri? resolved) {
     if (resolved is! DirectiveUriWithSource) return;
     final source = resolved.source;
+    final path = source.fullName.replaceAll(r'\', '/');
     final isOwn =
         source.uri.toString().startsWith(_packagePrefix) ||
-        source.fullName.replaceAll(r'\', '/').startsWith(libFolder);
+        path.startsWith(libFolder);
     if (!isOwn) return;
-    if (!_isBarrel(source.contents.data)) return;
+    if (!barrels.isBarrel(path, () => source.contents.data)) return;
     rule.reportAtNode(literal, arguments: [literal.stringValue ?? '']);
-  }
-
-  /// A cheap text check first: only a file that says `export` can be one.
-  bool _isBarrel(String content) {
-    if (!content.contains('export')) return false;
-    final unit = parseString(content: content, throwIfDiagnostics: false).unit;
-    return isExportOnly(unit);
   }
 }
