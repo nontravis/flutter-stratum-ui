@@ -11,6 +11,9 @@
   dropdown lists, and the `StratumCombobox` list widen their end padding to the bar's 15 or 16 px, so the bar covers no
   tag, text, or row. A `StratumTextArea` with `maxLines: 1` scrolls sideways and grows its bottom padding instead. The
   custom look keeps its paddings.
+- The far arrow button of a Windows scrollbar now ends where its track ends when the scroll view has padding around it,
+  and the macOS and Windows bars of a resizable `StratumTextArea` run down to its resize corner. In the smallest box the
+  Windows thumb had only 2 px to travel.
 - The scrollbar no longer paints a faint grey track edge on the Windows look, or on a custom bar with a track color.
 - In dark mode, an opaque scrollbar thumb now grows lighter, not darker, on hover and drag.
 - Breaking: `StratumScrollbarMetrics` drops `thumbColor`, `trackColor`, `borderColor`, and `arrowColor`; it holds sizes

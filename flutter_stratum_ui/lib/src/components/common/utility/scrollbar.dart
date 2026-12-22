@@ -438,6 +438,7 @@ class _StratumScrollbarState extends State<StratumScrollbar>
         child: widget.child,
       ),
     );
+    final isRtl = Directionality.of(context) == TextDirection.rtl;
     final arrows =
         draws && arrow != null && _overflows && axisDirection != null;
     // One structure for every look, so a change of look or of overflow never
@@ -455,11 +456,12 @@ class _StratumScrollbarState extends State<StratumScrollbar>
               ..._arrowButtons(
                 metrics: metrics,
                 barThickness: barThickness,
-                inset: inset,
+                // A horizontal track lies at the start side of the viewport.
+                trackStart: vertical || !isRtl ? 0 : inset,
+                trackLength: _viewportExtent - inset,
                 fill: trackColor ?? const Color(0x00000000),
                 arrowColor: arrow,
                 vertical: vertical,
-                isRtl: Directionality.of(context) == TextDirection.rtl,
               ),
           ],
         ),
@@ -467,16 +469,20 @@ class _StratumScrollbarState extends State<StratumScrollbar>
     );
   }
 
-  /// The two arrow buttons at the ends of the bar, each pointing at the
+  /// The two arrow buttons at the ends of the track, each pointing at the
   /// screen edge it sits on whatever the text direction.
+  ///
+  /// The track is as long as the viewport, which a box with padding around its
+  /// scroll view outruns, so both buttons are placed from [trackStart], the
+  /// distance from the box's top or left edge.
   List<Widget> _arrowButtons({
     required StratumScrollbarMetrics metrics,
     required double barThickness,
-    required double inset,
+    required double trackStart,
+    required double trackLength,
     required Color fill,
     required Color arrowColor,
     required bool vertical,
-    required bool isRtl,
   }) {
     Widget button(AxisDirection arrow) => _WindowsArrowButton(
       arrow: arrow,
@@ -489,32 +495,30 @@ class _StratumScrollbarState extends State<StratumScrollbar>
       hidden: _hidden,
       onHoverChanged: _onArrowHeldChanged,
     );
+    final trackEnd = trackStart + trackLength;
     return vertical
         ? [
             PositionedDirectional(
               end: 0,
-              top: 0,
+              top: trackStart,
               child: button(AxisDirection.up),
             ),
             PositionedDirectional(
               end: 0,
-              bottom: inset,
+              top: trackEnd - metrics.buttonLength,
               child: button(AxisDirection.down),
             ),
           ]
         : [
-            // The track starts at the start side and its length insets the end
-            // side, so each button sits at its end of the track; each keeps the
-            // screen edge it points at.
-            PositionedDirectional(
-              start: 0,
+            Positioned(
+              left: trackStart,
               bottom: 0,
-              child: button(isRtl ? AxisDirection.right : AxisDirection.left),
+              child: button(AxisDirection.left),
             ),
-            PositionedDirectional(
-              end: inset,
+            Positioned(
+              left: trackEnd - metrics.buttonLength,
               bottom: 0,
-              child: button(isRtl ? AxisDirection.left : AxisDirection.right),
+              child: button(AxisDirection.right),
             ),
           ];
   }

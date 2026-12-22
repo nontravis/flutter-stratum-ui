@@ -600,6 +600,70 @@ void main() {
       });
     }
 
+    for (final (look, end) in const [
+      (StratumScrollbarLook.custom, 54.0),
+      (StratumScrollbarLook.macOs, 69.0),
+      (StratumScrollbarLook.windows, 54.0),
+    ]) {
+      testWidgets('resize: the ${look.name} thumb of the smallest box travels '
+          'from its start to $end px', (tester) async {
+        final controller = TextEditingController(text: _manyLines);
+        await tester.pumpWidget(
+          _host(
+            StratumComponentDefaults(
+              styles: const {},
+              parts: {
+                StratumScrollbar: StratumScrollbarStyle(
+                  look: look,
+                  visibility: StratumScrollbarVisibility.always,
+                ),
+              },
+              child: _area(controller: controller),
+            ),
+          ),
+        );
+        await tester.pump();
+        final metrics = StratumScrollbarMetrics.of(look);
+        expect(
+          _shownThumb(tester)!.top,
+          metrics.mainPadding + metrics.buttonLength,
+        );
+
+        final position = tester
+            .state<ScrollableState>(
+              find.descendant(of: _editable, matching: find.byType(Scrollable)),
+            )
+            .position;
+        position.jumpTo(position.maxScrollExtent);
+        await tester.pump();
+        expect(_shownThumb(tester)!.bottom, end);
+      });
+    }
+
+    testWidgets('resize: the Windows down arrow ends where the resize corner '
+        'starts', (tester) async {
+      await tester.pumpWidget(
+        _host(
+          StratumComponentDefaults(
+            styles: const {},
+            parts: const {
+              StratumScrollbar: StratumScrollbarStyle(
+                look: StratumScrollbarLook.windows,
+                visibility: StratumScrollbarVisibility.always,
+              ),
+            },
+            child: _area(controller: TextEditingController(text: _manyLines)),
+          ),
+        ),
+      );
+      await tester.pump();
+
+      expect(
+        tester.getRect(_arrowPainters.last).bottom,
+        tester.getRect(_corner).top,
+      );
+    });
+
     testWidgets('resize: the scrollbar thumb at the end of the text stays '
         'above the corner', (tester) async {
       await tester.pumpWidget(_host(_area()));

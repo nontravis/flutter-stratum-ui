@@ -2723,7 +2723,8 @@ range.
   controller's single position belongs to this scroll view (a desktop scroll view reads it only with `primary: true`), else it draws
   nothing and raises no error, under a route or without one. The scroll view's axis
   picks the bar's axis, and a vertical bar sits on the end side, the left, in a right-to-left app; a shortened
-  horizontal bar sits at the start side, with each Windows arrow at its end of the track. `look` (a
+  horizontal bar sits at the start side, with each Windows arrow at its end of the track. The track is as long as the
+  scroll view's viewport, so padding between the bar and the scroll view leaves the far end of the box empty. `look` (a
   `StratumScrollbarLook?`: `custom`, `macOs`, or `windows`; default null) picks the Figma `os` variant. A null `look`
   takes `customStyle.look`, then the app-wide `look` (see `StratumScrollbarStyle`), then `custom`; the running platform
   never picks it.

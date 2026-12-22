@@ -127,6 +127,26 @@ List<Color> _paintedColors(
   return colors;
 }
 
+/// The track the scrollbar paints now, on the screen, or null when it paints
+/// none.
+Rect? _track(WidgetTester tester) {
+  Rect? track;
+  final pattern = paints
+    ..something((method, arguments) {
+      if (method != #drawRect) return false;
+      track = arguments[0] as Rect;
+      return true;
+    });
+  (pattern as Matcher).matches(tester.renderObject(_bar), {});
+  return track?.shift(tester.getTopLeft(_bar));
+}
+
+/// The two Windows arrow buttons on the screen, top or left first.
+List<Rect> _arrowRects(WidgetTester tester) => [
+  for (final arrow in _arrowPainters.evaluate())
+    tester.getRect(find.byElementPredicate((element) => element == arrow)),
+]..sort((a, b) => (a.top + a.left).compareTo(b.top + b.left));
+
 /// The painters of the Windows arrow buttons.
 final Finder _arrowPainters = find.byWidgetPredicate(
   (widget) =>
@@ -822,6 +842,43 @@ void main() {
         expect(controller.offset, 0);
       },
     );
+
+    for (final (name, axis, host) in [
+      ('vertical', Axis.vertical, _ltrHost),
+      ('horizontal', Axis.horizontal, _ltrHost),
+      ('horizontal right-to-left', Axis.horizontal, _rtlHost),
+    ]) {
+      testWidgets('Windows arrows sit at the ends of the track of a $name '
+          'scroll view with padding around it', (tester) async {
+        final controller = _controller();
+        await tester.pumpWidget(
+          host(
+            SizedBox.square(
+              dimension: _viewport,
+              child: StratumScrollbar(
+                controller: controller,
+                look: StratumScrollbarLook.windows,
+                customStyle: _always,
+                child: Padding(
+                  padding: const EdgeInsets.all(12),
+                  child: ListView(
+                    controller: controller,
+                    scrollDirection: axis,
+                    children: const [SizedBox.square(dimension: 1000)],
+                  ),
+                ),
+              ),
+            ),
+          ),
+        );
+        await tester.pump();
+
+        final track = _track(tester)!;
+        final [first, last] = _arrowRects(tester);
+        expect(first.topLeft, track.topLeft);
+        expect(last.bottomRight, track.bottomRight);
+      });
+    }
 
     testWidgets('an arrow press scrolls nothing when the view refuses input', (
       tester,

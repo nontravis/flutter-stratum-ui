@@ -645,7 +645,8 @@ planned Rich text editor.
   line break and never submits a form.
 - **Room for the scrollbar** — under an app-wide macOS or Windows scrollbar look the end padding grows from 12 px to the
   bar's 15 or 16 px, so the bar covers no text. A box with `maxLines: 1` scrolls sideways and grows its bottom padding
-  from 8 px instead. The custom look keeps both paddings.
+  from 8 px instead. The custom look keeps both paddings. In a resizable box the macOS and Windows bars end where the
+  resize corner starts.
 - **Growing with the text** — `minLines` or `maxLines` (each at least 1, `minLines` no more than `maxLines`) makes the
   box grow with its text, from `minLines` lines (one when only `maxLines` is set) up to `maxLines` lines (no limit when
   only `minLines` is set), then the text scrolls inside. Such a box draws no resize corner and takes `customHeight` as
