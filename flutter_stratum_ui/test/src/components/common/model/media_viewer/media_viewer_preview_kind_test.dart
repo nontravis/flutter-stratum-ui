@@ -15,7 +15,6 @@ void main() {
     'a.gif': MediaViewerPreviewKind.image,
     'a.webp': MediaViewerPreviewKind.image,
     'a.heic': MediaViewerPreviewKind.image,
-    'a.svg': MediaViewerPreviewKind.svg,
     'a.pdf': MediaViewerPreviewKind.pdf,
     'a.txt': MediaViewerPreviewKind.text,
     'a.md': MediaViewerPreviewKind.text,
@@ -66,7 +65,6 @@ void main() {
     'image/webp': MediaViewerPreviewKind.image,
     'image/heic': MediaViewerPreviewKind.image,
     'image/heif': MediaViewerPreviewKind.image,
-    'image/svg+xml': MediaViewerPreviewKind.svg,
     'application/pdf': MediaViewerPreviewKind.pdf,
     'text/plain': MediaViewerPreviewKind.text,
     'text/markdown': MediaViewerPreviewKind.text,
@@ -129,6 +127,31 @@ void main() {
     expect(
       previewKindOf(_file('a.png', 'binary/octet-stream')),
       MediaViewerPreviewKind.image,
+    );
+  });
+
+  test('an svg extension with no MIME type is none', () {
+    expect(previewKindOf(_file('logo.svg')), MediaViewerPreviewKind.none);
+  });
+
+  test('an svg extension with a generic MIME type is none', () {
+    expect(
+      previewKindOf(_file('logo.svg', 'application/octet-stream')),
+      MediaViewerPreviewKind.none,
+    );
+  });
+
+  test('image/svg+xml is none', () {
+    expect(
+      previewKindOf(_file('logo', 'image/svg+xml')),
+      MediaViewerPreviewKind.none,
+    );
+  });
+
+  test('a svg name with a text MIME type is text', () {
+    expect(
+      previewKindOf(_file('logo.svg', 'text/xml')),
+      MediaViewerPreviewKind.text,
     );
   });
 

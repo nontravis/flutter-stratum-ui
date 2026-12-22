@@ -7,7 +7,6 @@ import 'package:flutter_stratum_ui/src/components/common/model/media_viewer/medi
 import 'package:flutter_stratum_ui/src/components/common/model/spinner/stratum_spinner_type.dart';
 import 'package:flutter_stratum_ui/src/components/display/media_viewer/media_viewer_cannot_preview.dart';
 import 'package:flutter_stratum_ui/src/components/display/media_viewer/media_viewer_file_cache.dart';
-import 'package:flutter_stratum_ui/src/components/display/media_viewer/media_viewer_svg_page.dart';
 import 'package:flutter_stratum_ui/src/components/display/media_viewer/media_viewer_zoom.dart';
 import 'package:material_ui/material_ui.dart' hide Badge;
 
@@ -17,10 +16,10 @@ import 'package:material_ui/material_ui.dart' hide Badge;
 /// Asks [files] for the file once the page shows, never while the strip
 /// scrubs past it, and reads the same cached file on every later view. A file
 /// that fails to load shows the cannot-preview card with the failure and a
-/// Retry button. A ready image or SVG draws inside the zoom; the spinner and
+/// Retry button. A ready image draws inside the zoom; the spinner and
 /// the load-failure card stay fixed at 1x, while the card of a file that
 /// loaded but does not draw sits in the zoom. An image draws through
-/// [imageBuilder], an SVG as a static picture, and every other kind shows the
+/// [imageBuilder], and every other kind shows the
 /// card for now.
 class MediaViewerFilePage extends StatefulWidget {
   const new({
@@ -149,14 +148,6 @@ class _MediaViewerFilePageState extends State<MediaViewerFilePage> {
     return switch (previewKindOf(file)) {
       MediaViewerPreviewKind.image => _zoomed(
         widget.imageBuilder(context, bytes, (_) => _card()),
-      ),
-      MediaViewerPreviewKind.svg => _zoomed(
-        MediaViewerSvgPage(
-          bytes: bytes,
-          file: file,
-          cannotPreviewLabel: widget.cannotPreviewLabel,
-          retryLabel: widget.retryLabel,
-        ),
       ),
       _ => _fixed(_card()),
     };

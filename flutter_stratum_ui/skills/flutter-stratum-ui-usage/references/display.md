@@ -1321,9 +1321,10 @@ when it closes.
 - **`MediaViewerFile`** — the file an item carries: `MediaViewerFile.bytes(bytes, name:)`,
   `MediaViewerFile.path(path, name:)`, or `MediaViewerFile.load((onProgress) async => bytes, name:)`, each with an
   optional `mimeType` and `byteSize`. The viewer reads a path or calls a loader only when something needs the file.
-- **`previewKindOf(file)`** — returns the `MediaViewerPreviewKind` the viewer previews a file as: `image`, `svg`, `pdf`,
+- **`previewKindOf(file)`** — returns the `MediaViewerPreviewKind` the viewer previews a file as: `image`, `pdf`,
   `text`, `video`, `audio`, or `none`. A `mimeType` that names a kind decides; an empty or
-  `application/octet-stream` one falls through to the extension of `name`. `html` and `eps` are `none`.
+  `application/octet-stream` one falls through to the extension of `name`.
+  `html`, `eps`, and `svg` are `none`: the viewer never parses an SVG, so an SVG file shows the cannot-preview card.
 - **`tag`** — a widget on the opener's screen wrapped in a `SharedElement` with the same tag makes the
   viewer enlarge from it, on the picture that widget already draws, and shrink back to the item in view. The flight
   starts from that widget's look, which a Stratum picture component gives it (else set `borderRadius` and `fit` on the

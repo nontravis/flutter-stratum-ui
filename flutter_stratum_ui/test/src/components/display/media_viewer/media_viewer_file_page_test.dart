@@ -1,5 +1,4 @@
 import 'dart:async';
-import 'dart:io' show HttpClient, HttpOverrides, SecurityContext;
 import 'dart:typed_data' show ByteData, Uint8List;
 import 'dart:ui' as ui;
 
@@ -12,12 +11,12 @@ import 'package:flutter_stratum_ui/src/components/common/model/media_viewer/medi
 import 'package:flutter_stratum_ui/src/components/common/model/spinner/stratum_spinner_type.dart';
 import 'package:flutter_stratum_ui/src/components/common/tap_target_padding.dart';
 import 'package:flutter_stratum_ui/src/components/control/button/button.dart';
+import 'package:flutter_stratum_ui/src/components/display/file/file_format.dart';
 import 'package:flutter_stratum_ui/src/components/display/file/file_mark.dart';
 import 'package:flutter_stratum_ui/src/components/display/media_viewer/media_viewer.dart';
 import 'package:flutter_stratum_ui/src/components/display/media_viewer/media_viewer_file_cache.dart';
 import 'package:flutter_stratum_ui/src/components/display/media_viewer/media_viewer_file_page.dart';
 import 'package:flutter_stratum_ui/src/components/display/media_viewer/media_viewer_page.dart';
-import 'package:flutter_stratum_ui/src/components/display/media_viewer/media_viewer_svg_page.dart';
 import 'package:flutter_stratum_ui/src/components/display/media_viewer/media_viewer_zoom.dart';
 import 'package:flutter_stratum_ui/src/components/display/media_viewer/show_media_viewer.dart';
 import 'package:flutter_stratum_ui/src/themes/theme_application.dart';
@@ -435,11 +434,13 @@ void main() {
     byteSize: data.length,
   );
 
-  Uint8List svgOf(String body) => Uint8List.fromList(
-    '<svg xmlns="http://www.w3.org/2000/svg" '
-            'xmlns:xlink="http://www.w3.org/1999/xlink" '
-            'width="10" height="10" viewBox="0 0 10 10">$body</svg>'
-        .codeUnits,
+  /// An SVG whose dash pattern makes a parser loop for a very long time.
+  final hostileSvg = Uint8List.fromList(
+    [
+      '<svg xmlns="http://www.w3.org/2000/svg" width="10" height="10">',
+      '<path d="M0 0H10" stroke="red" stroke-dasharray="0.0001 0.0001"/>',
+      '</svg>',
+    ].join().codeUnits,
   );
 
   /// Lets the real async work of an image or SVG load finish.
@@ -730,62 +731,36 @@ void main() {
   });
 
   group('preview an SVG file', () {
-    testWidgets('an SVG file draws with zoom', (tester) async {
-      final data = svgOf('<rect width="10" height="10" fill="red"/>');
-      await open(tester, [svgFile(data)]);
+    testWidgets('an SVG file shows the cannot-preview card with its name and '
+        'size', (tester) async {
+      await open(tester, [svgFile(hostileSvg)]);
       await showItem(tester, 1);
       await settleLoad(tester);
 
-      expect(find.byType(SvgPicture), findsOneWidget);
-      expect(find.text('Cannot preview'), findsNothing);
-      expect(tester.widget<MediaViewerZoom>(pageZoom()).controller, isNotNull);
-    });
-
-    testWidgets('an SVG over the cap or unparsable shows the card', (
-      tester,
-    ) async {
-      final big = svgOf('<!--${'x' * kMediaViewerSvgMaxBytes}-->');
-      await open(tester, [
-        svgFile(big),
-        svgFile(Uint8List.fromList('not an svg'.codeUnits)),
-      ]);
-      await showItem(tester, 1);
-      await settleLoad(tester);
-      expect(find.text('Cannot preview'), findsOneWidget);
-      expect(find.byType(SvgPicture), findsNothing);
-
-      await showItem(tester, 2);
-      await settleLoad(tester);
       expect(find.text('Cannot preview'), findsOneWidget);
       expect(find.text('logo.svg'), findsOneWidget);
+      expect(find.text('134 B'), findsOneWidget);
+      expect(find.byType(SvgPicture), findsNothing);
+      expect(tester.takeException(), isNull);
     });
 
-    testWidgets('an SVG with an external reference fetches nothing', (
-      tester,
-    ) async {
-      final requests = _RecordingHttp();
-      HttpOverrides.global = requests;
-      addTearDown(() => HttpOverrides.global = null);
-      final data = svgOf(
-        '<image href="https://example.com/a.png" width="10" height="10"/> '
-        '<image xlink:href="http://example.com/b.png" width="5" height="5"/>',
-      );
-      await open(tester, [svgFile(data)]);
+    testWidgets('an SVG file never reaches the SVG parser', (tester) async {
+      await open(tester, [svgFile(hostileSvg)]);
       await showItem(tester, 1);
       await settleLoad(tester);
 
-      expect(requests.count, 0);
-      expect(find.byType(SvgPicture), findsOneWidget);
+      expect(find.byType(SvgPicture), findsNothing);
+    });
+
+    testWidgets('an SVG file card keeps the vector mark', (tester) async {
+      await open(tester, [svgFile(hostileSvg)]);
+      await showItem(tester, 1);
+      await settleLoad(tester);
+
+      expect(
+        tester.widget<FileMark>(find.byType(FileMark)).format,
+        FileFormat.svg,
+      );
     });
   });
-}
-
-class _RecordingHttp extends HttpOverrides {
-  int count = 0;
-
-  @override
-  HttpClient createHttpClient(SecurityContext? context) {
-    count++;
-    throw StateError('network is off');
-  }
 }

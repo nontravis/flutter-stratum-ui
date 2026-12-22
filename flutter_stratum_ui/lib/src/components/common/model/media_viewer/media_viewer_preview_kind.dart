@@ -5,7 +5,6 @@ import 'package:flutter_stratum_ui/src/components/common/model/media_viewer/medi
 /// [none] marks a file the viewer cannot preview.
 enum MediaViewerPreviewKind {
   image,
-  svg,
   pdf,
   text,
   video,
@@ -31,7 +30,6 @@ enum MediaViewerPreviewKind {
     'gif': image,
     'webp': image,
     'heic': image,
-    'svg': svg,
     'pdf': pdf,
     'txt': text,
     'md': text,
@@ -72,7 +70,6 @@ enum MediaViewerPreviewKind {
     'image/webp': image,
     'image/heic': image,
     'image/heif': image,
-    'image/svg+xml': svg,
     'application/pdf': pdf,
     'text/plain': text,
     'text/markdown': text,

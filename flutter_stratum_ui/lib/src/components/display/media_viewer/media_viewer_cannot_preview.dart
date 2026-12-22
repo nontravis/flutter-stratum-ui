@@ -170,7 +170,6 @@ class MediaViewerCannotPreview extends StatelessWidget {
   static StratumFileKind _kindOf(MediaViewerFile file) =>
       switch (previewKindOf(file)) {
         MediaViewerPreviewKind.image => StratumFileKind.bitmap,
-        MediaViewerPreviewKind.svg => StratumFileKind.vector,
         MediaViewerPreviewKind.video => StratumFileKind.video,
         MediaViewerPreviewKind.audio => StratumFileKind.music,
         MediaViewerPreviewKind.pdf ||
