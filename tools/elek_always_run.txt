@@ -33,7 +33,6 @@ flutter_stratum_ui/test/src/components/navigation/tabs/tabs_exports_test.dart
 flutter_stratum_ui/test/src/components/navigation/tree_view/tree_view_exports_test.dart
 flutter_stratum_ui/test/src/components/navigation/breadcrumb/breadcrumb_exports_test.dart
 flutter_stratum_ui/test/src/components/common/layout/container_layout_source_test.dart
-flutter_stratum_ui/test/src/elek_path_readers_listed_test.dart
 flutter_stratum_ui/test/tools/gen_default_theme_yaml_fake_test.dart
 
 # Tests that import a package barrel on purpose (each carries an ignore_for_file for stratum_no_own_barrel_import); they reach the whole library.
