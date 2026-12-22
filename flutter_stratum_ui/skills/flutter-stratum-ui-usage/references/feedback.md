@@ -1119,6 +1119,11 @@ belongs on `StratumAlert` or `StratumAlertModal`.
 - **Buttons** — `primaryButton:`, `secondaryButton:`, and `tertiaryButton:` take a `StratumButton`; a button that sets no
   `style` or `size` draws filled brand, outline, or ghost, all large. A press runs the button's own `onPressed`.
   `actions:` draws a widget in the buttons' place. Both sit below `content`.
+- **Text input** — `textInput:` takes a `StratumTextInput` and draws it before the primary button, both on the field's
+  box line; the secondary and tertiary buttons are not drawn. The field takes the width left and keeps its own label,
+  error, and callbacks; it draws large unless it sets `size`. When a 200 px field, the gap, and the button do not fit,
+  or `actionsPosition` is `fullWidthStacked`, the button goes below at full width. The typed text stays. `actions:`
+  replaces the field too.
 - **Button position** — `actionsPosition:` (`StratumMarketingModalActionsPosition`): `start`, `center`, `fullWidth`
   (equal widths), or `fullWidthStacked`. Left unset, the buttons center in the `top` look and sit at the start beside the
   graphic. One row draws primary, secondary, tertiary.

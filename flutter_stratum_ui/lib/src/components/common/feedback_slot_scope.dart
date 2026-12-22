@@ -10,7 +10,8 @@ import 'package:material_ui/material_ui.dart' hide Badge;
 /// theme mode it sets none of from the scope, a `StratumLinkText` below it
 /// takes its outside mark, size, theme mode, and colors the same way, and
 /// either runs one [afterPress] after its own press: that of the nearest
-/// scope whose [slots] hold it and whose [afterPress] is set. A scope below
+/// scope whose [slots] hold it and whose [afterPress] is set. A
+/// `StratumTextInput` below it takes the size it sets none of. A scope below
 /// another takes each default it leaves null from the nearer scope above.
 class FeedbackSlotScope extends InheritedWidget {
   const new({
@@ -19,6 +20,7 @@ class FeedbackSlotScope extends InheritedWidget {
     this.buttonStyle,
     this.buttonSize,
     this.buttonThemeMode,
+    this.fieldSize,
     this.linkIsExternal,
     this.linkSize,
     this.linkThemeMode,
@@ -35,6 +37,9 @@ class FeedbackSlotScope extends InheritedWidget {
 
   /// The theme mode of a button that sets none; null leaves the button's own.
   final ThemeMode? buttonThemeMode;
+
+  /// The size of a text input that sets none; null leaves the field's own.
+  final WidgetSize? fieldSize;
 
   /// Whether a link below opens outside the app; null leaves the link's own.
   final bool? linkIsExternal;
@@ -60,6 +65,7 @@ class FeedbackSlotScope extends InheritedWidget {
     buttonStyle: buttonStyle ?? outer.buttonStyle,
     buttonSize: buttonSize ?? outer.buttonSize,
     buttonThemeMode: buttonThemeMode ?? outer.buttonThemeMode,
+    fieldSize: fieldSize ?? outer.fieldSize,
     linkIsExternal: linkIsExternal ?? outer.linkIsExternal,
     linkSize: linkSize ?? outer.linkSize,
     linkThemeMode: linkThemeMode ?? outer.linkThemeMode,
@@ -73,6 +79,7 @@ class FeedbackSlotScope extends InheritedWidget {
     buttonStyle: buttonStyle,
     buttonSize: buttonSize,
     buttonThemeMode: buttonThemeMode,
+    fieldSize: fieldSize,
     linkIsExternal: linkIsExternal,
     linkSize: linkSize,
     linkThemeMode: linkThemeMode,
@@ -120,6 +127,7 @@ class FeedbackSlotScope extends InheritedWidget {
       buttonStyle != oldWidget.buttonStyle ||
       buttonSize != oldWidget.buttonSize ||
       buttonThemeMode != oldWidget.buttonThemeMode ||
+      fieldSize != oldWidget.fieldSize ||
       linkIsExternal != oldWidget.linkIsExternal ||
       linkSize != oldWidget.linkSize ||
       linkThemeMode != oldWidget.linkThemeMode ||

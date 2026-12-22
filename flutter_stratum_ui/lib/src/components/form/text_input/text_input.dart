@@ -8,6 +8,7 @@ import 'package:flutter/services.dart';
 import 'package:flutter_stratum_ui/src/components/common/base/disabled.dart'
     show StratumDisabled, StratumDisabledScope;
 import 'package:flutter_stratum_ui/src/components/common/base/stateful_widget.dart';
+import 'package:flutter_stratum_ui/src/components/common/feedback_slot_scope.dart';
 import 'package:flutter_stratum_ui/src/components/common/keyboard_shortcuts/shortcut_hint.dart';
 import 'package:flutter_stratum_ui/src/components/common/keyboard_shortcuts/shown_shortcuts.dart';
 import 'package:flutter_stratum_ui/src/components/common/l10n/built_in_labels.dart';
@@ -213,6 +214,12 @@ class StratumTextInput extends StratumStatefulWidget {
 
   @override
   bool get dimsWhenDisabled => false;
+
+  @override
+  WidgetSize resolveDefaultSize(BuildContext context) =>
+      size ??
+      FeedbackSlotScope.maybeOf(context)?.fieldSize ??
+      super.resolveDefaultSize(context);
 
   @override
   State<StratumTextInput> createState() => _StratumTextInputState();

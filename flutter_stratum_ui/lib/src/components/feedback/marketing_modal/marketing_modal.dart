@@ -12,6 +12,7 @@ import 'package:flutter_stratum_ui/src/components/control/button/button.dart';
 import 'package:flutter_stratum_ui/src/components/display/illustration/illustration_tint.dart';
 import 'package:flutter_stratum_ui/src/components/feedback/marketing_modal/marketing_modal_look.dart';
 import 'package:flutter_stratum_ui/src/components/feedback/modal_parts/modal_action_row.dart';
+import 'package:flutter_stratum_ui/src/components/form/text_input/text_input.dart';
 import 'package:flutter_stratum_ui/src/themes/icons/phosphor_icons.g.dart';
 import 'package:flutter_stratum_ui/src/themes/theme.dart';
 import 'package:material_ui/material_ui.dart' hide Badge;
@@ -19,12 +20,13 @@ import 'package:material_ui/material_ui.dart' hide Badge;
 /// A promotional card that delivers one message in the page, with no backdrop.
 ///
 /// It draws a graphic, the [title], the [description], [content] below them,
-/// then its buttons, or [actions] in their place. The graphic is the one slot
-/// passed among [icon], [illustration], and [media]; with none, a lightbulb in
-/// the brand circle. The card fills its parent up to the greatest width of its
-/// look. With its graphic at the start or end and less width than that, it
-/// takes the whole look of [StratumMarketingModalPosition.top]. It reports no
-/// intrinsic size, so it cannot sit under [IntrinsicWidth] or
+/// then its buttons, or [actions] in their place. With a [textInput], the
+/// field and the primary button stand in the buttons' place. The graphic is
+/// the one slot passed among [icon], [illustration], and [media]; with none, a
+/// lightbulb in the brand circle. The card fills its parent up to the greatest
+/// width of its look. With its graphic at the start or end and less width than
+/// that, it takes the whole look of [StratumMarketingModalPosition.top]. It
+/// reports no intrinsic size, so it cannot sit under [IntrinsicWidth] or
 /// [IntrinsicHeight].
 ///
 /// ## Use when
@@ -48,6 +50,7 @@ class StratumMarketingModal extends StratumStatefulWidget {
     this.primaryButton,
     this.secondaryButton,
     this.tertiaryButton,
+    this.textInput,
     this.actions,
     this.actionsPosition,
     super.customWidth,
@@ -98,7 +101,11 @@ class StratumMarketingModal extends StratumStatefulWidget {
   /// A third action; unset style and size are ghost and large.
   final StratumButton? tertiaryButton;
 
-  /// Drawn in place of the buttons.
+  /// A field beside the primary button, large unless it sets a size. The
+  /// secondary and tertiary buttons are not drawn with it.
+  final StratumTextInput? textInput;
+
+  /// Drawn in place of the buttons and the field.
   final Widget? actions;
 
   /// Where the buttons sit; when null, at the center with the graphic on top
@@ -446,6 +453,7 @@ class _MarketingCard extends StatelessWidget {
     StratumTheme theme,
     MarketingModalLook look,
   ) => ModalActionRow.maybe(
+    field: modal.textInput,
     primary: modal.primaryButton,
     secondary: modal.secondaryButton,
     tertiary: modal.tertiaryButton,

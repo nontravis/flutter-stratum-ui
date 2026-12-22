@@ -7,10 +7,12 @@ import 'package:flutter_stratum_ui/src/components/common/model/marketing_modal/s
 import 'package:flutter_stratum_ui/src/components/common/model/marketing_modal/stratum_marketing_modal_position.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/widget_style.dart';
 import 'package:flutter_stratum_ui/src/components/common/style/text_style_builder.dart';
+import 'package:flutter_stratum_ui/src/components/common/utility/focus_border.dart';
 import 'package:flutter_stratum_ui/src/components/control/button/button.dart';
 import 'package:flutter_stratum_ui/src/components/display/illustration/illustration_tint.dart';
 import 'package:flutter_stratum_ui/src/components/feedback/marketing_modal/marketing_modal.dart';
 import 'package:flutter_stratum_ui/src/components/feedback/modal_parts/modal_action_row.dart';
+import 'package:flutter_stratum_ui/src/components/form/text_input/text_input.dart';
 import 'package:flutter_stratum_ui/src/themes/constant/widget_size.dart';
 import 'package:flutter_stratum_ui/src/themes/icons/phosphor_icons.g.dart';
 import 'package:flutter_stratum_ui/src/themes/theme.dart';
@@ -109,6 +111,18 @@ StratumMarketingModal _actionModal({
   actions: actions,
   actionsPosition: position,
 );
+
+StratumMarketingModal _fieldModal(StratumTextInput field) {
+  final (primary, secondary, tertiary) = _buttons();
+  return StratumMarketingModal(
+    title: _title,
+    description: _description,
+    textInput: field,
+    primaryButton: primary,
+    secondaryButton: secondary,
+    tertiaryButton: tertiary,
+  );
+}
 
 Finder get _card => find.byType(StratumMarketingModal);
 Finder get _bulb => find.byIcon(PhosphorIconsFill.lightbulbFilament);
@@ -1452,4 +1466,110 @@ void main() {
       expect(tester.widget<Text>(find.text(_title)).textAlign, TextAlign.start);
     },
   );
+
+  testWidgets("keeps the field's label, error, and submit action", (
+    tester,
+  ) async {
+    final handle = tester.ensureSemantics();
+    final submitted = <String>[];
+    await tester.pumpWidget(
+      themedHost(
+        _fieldModal(
+          StratumTextInput(
+            label: 'Email',
+            errorText: 'Enter an address',
+            onSubmitted: submitted.add,
+          ),
+        ),
+      ),
+    );
+
+    expect(
+      tester.getSemantics(find.byType(EditableText)),
+      isSemantics(label: 'Email', hint: 'Enter an address', isTextField: true),
+    );
+    expect(find.text(_buttonLabels.first), findsOneWidget);
+    expect(find.text(_buttonLabels[1]), findsNothing);
+
+    await tester.enterText(find.byType(EditableText), 'me@example.com');
+    await tester.testTextInput.receiveAction(TextInputAction.done);
+    expect(submitted, ['me@example.com']);
+    handle.dispose();
+  });
+
+  testWidgets('draws the field as tall as the large button unless it sets a '
+      'size', (tester) async {
+    double boxHeight() => tester
+        .getSize(
+          find.descendant(
+            of: find.byType(StratumTextInput),
+            matching: find.byType(StratumFocusBorder),
+          ),
+        )
+        .height;
+
+    await tester.pumpWidget(themedHost(_fieldModal(const StratumTextInput())));
+    await tester.pumpAndSettle();
+    final (_, _, buttonHeight) = _lookOf(tester, _buttonLabels.first);
+    expect(boxHeight(), buttonHeight);
+
+    await tester.pumpWidget(
+      themedHost(_fieldModal(const StratumTextInput(size: WidgetSize.small))),
+    );
+    await tester.pumpAndSettle();
+    expect(boxHeight(), lessThan(buttonHeight));
+  });
+
+  testWidgets(
+    'draws the actions widget in place of the buttons and the field',
+    (tester) async {
+      await tester.pumpWidget(
+        themedHost(
+          const StratumMarketingModal(
+            title: _title,
+            description: _description,
+            textInput: StratumTextInput(),
+            actions: SizedBox(key: _actionsKey, height: 20),
+          ),
+        ),
+      );
+
+      expect(find.byKey(_actionsKey), findsOneWidget);
+      expect(find.byType(StratumTextInput), findsNothing);
+      expect(find.byType(ModalActionRow), findsNothing);
+    },
+  );
+
+  testWidgets('keeps the primary button while the text input comes and goes', (
+    tester,
+  ) async {
+    final buttons = _buttons();
+    Future<void> pump({StratumTextInput? field}) => tester.pumpWidget(
+      themedHost(
+        StratumMarketingModal(
+          title: _title,
+          description: _description,
+          textInput: field,
+          primaryButton: buttons.$1,
+          secondaryButton: buttons.$2,
+          tertiaryButton: buttons.$3,
+        ),
+      ),
+    );
+    final primary = find.widgetWithText(StratumButton, _buttonLabels.first);
+
+    await pump();
+    final state = tester.state(primary);
+    await pump(field: const StratumTextInput());
+    expect(find.byType(StratumTextInput), findsOneWidget);
+    expect(find.text(_buttonLabels[1]), findsNothing);
+    expect(find.text(_buttonLabels[2]), findsNothing);
+    expect(tester.state(primary), same(state));
+
+    await pump();
+    expect(find.byType(StratumTextInput), findsNothing);
+    expect(find.text(_buttonLabels[1]), findsOneWidget);
+    expect(find.text(_buttonLabels[2]), findsOneWidget);
+    expect(tester.state(primary), same(state));
+  });
 }
