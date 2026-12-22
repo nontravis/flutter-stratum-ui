@@ -1,0 +1,137 @@
+import 'dart:convert';
+
+import 'package:flutter_stratum_ui/flutter_stratum_ui.dart';
+import 'package:flutter_stratum_ui_media_actions/flutter_stratum_ui_media_actions.dart';
+import 'package:flutter_stratum_ui_media_actions/src/media_viewer_copy_action.dart';
+import 'package:flutter_stratum_ui_media_actions/src/media_viewer_platform.dart';
+import 'package:flutter_test/flutter_test.dart';
+
+/// Fails the test on any read, so an action that touches it is caught.
+class _UnreadContext extends Fake implements BuildContext;
+
+/// A 1x1 GIF, a picture that is not already a PNG.
+final Uint8List _gif = base64Decode(
+  'R0lGODlhAQABAIAAAP///wAAACH5BAEAAAAALAAAAAABAAEAAAICRAEAOw==',
+);
+
+const List<int> _pngSignature = [0x89, 0x50, 0x4E, 0x47];
+
+MediaViewerItem _item(String name, Uint8List bytes) =>
+    MediaViewerItem.file(MediaViewerFile.bytes(bytes, name: name));
+
+void main() {
+  TestWidgetsFlutterBinding.ensureInitialized();
+
+  late List<Uint8List> pictures;
+  late List<String> strings;
+  Exception? error;
+
+  setUp(() {
+    pictures = [];
+    strings = [];
+    error = null;
+    TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
+        .setMockMethodCallHandler(SystemChannels.platform, (call) async {
+          if (call.method == 'Clipboard.setData') {
+            strings.add((call.arguments as Map)['text'] as String);
+          }
+          return null;
+        });
+  });
+
+  tearDown(() {
+    TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
+        .setMockMethodCallHandler(SystemChannels.platform, null);
+  });
+
+  MediaViewerCopyAction copy({
+    TargetPlatform platform = TargetPlatform.macOS,
+    bool isWeb = false,
+  }) => MediaViewerCopyAction(
+    writeImage: (bytes) async {
+      if (error case final error?) throw error;
+      pictures.add(bytes);
+    },
+    platform: MediaViewerPlatform(isWeb: isWeb, targetPlatform: platform),
+  );
+
+  Future<MediaViewerActionOutcome> run(
+    MediaViewerCopyAction action,
+    MediaViewerItem item,
+    Uint8List bytes,
+  ) => action.run(
+    MediaViewerActionRun(
+      context: _UnreadContext(),
+      item: item,
+      file: () async => bytes,
+      anchor: Rect.zero,
+    ),
+  );
+
+  test('Copy writes a picture file to the clipboard as a picture and a text '
+      'file as a string', () async {
+    const done = MediaViewerActionOutcome.done();
+    final text = utf8.encode('สวัสดี');
+
+    expect(await run(copy(), _item('a.gif', _gif), _gif), done);
+    expect(await run(copy(), _item('a.txt', text), text), done);
+
+    expect(pictures, [_gif]);
+    expect(strings, ['สวัสดี']);
+  });
+
+  testWidgets('the web copies the image as PNG', (tester) async {
+    final outcome = await tester.runAsync(
+      () => run(copy(isWeb: true), _item('a.gif', _gif), _gif),
+    );
+
+    expect(outcome, const MediaViewerActionOutcome.done());
+    expect(pictures.single.take(4), _pngSignature);
+  });
+
+  test('Copy hides for other kinds and on Linux', () {
+    final image = _item('a.png', _gif);
+    final text = _item('a.md', _gif);
+
+    for (final name in ['a.pdf', 'a.mp4', 'a.mp3', 'a.zip']) {
+      expect(copy().canRun(_item(name, _gif)), isFalse, reason: name);
+    }
+    for (final item in [image, text]) {
+      expect(copy().canRun(item), isTrue);
+      expect(copy(platform: TargetPlatform.linux).canRun(item), isFalse);
+      expect(
+        copy(platform: TargetPlatform.linux, isWeb: true).canRun(item),
+        isTrue,
+      );
+    }
+  });
+
+  test(
+    'a refused clipboard or a text that is no UTF-8 fails the copy',
+    () async {
+      error = Exception('refused');
+      final latin1Bytes = Uint8List.fromList([0xE9, 0x20]);
+
+      expect(
+        await run(copy(), _item('a.png', _gif), _gif),
+        MediaViewerActionOutcome.failed(error!),
+      );
+      expect(
+        await run(copy(), _item('a.txt', latin1Bytes), latin1Bytes),
+        isA<MediaViewerActionFailed>(),
+      );
+      expect(strings, isEmpty);
+    },
+  );
+
+  test('copy() lists the ready action, with the given label', () {
+    expect(
+      MediaViewerActions.copy(label: 'Take'),
+      isA<MediaViewerReadyEntry>().having(
+        (entry) => entry.action.label,
+        'label',
+        'Take',
+      ),
+    );
+  });
+}

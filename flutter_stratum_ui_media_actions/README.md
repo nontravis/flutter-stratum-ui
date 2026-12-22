@@ -21,7 +21,7 @@ List the actions you want on the viewer:
 showMediaViewer(
   context,
   items: items,
-  actions: [MediaViewerActions.download()],
+  actions: [MediaViewerActions.download(), MediaViewerActions.copy()],
 );
 ```
 
@@ -58,3 +58,37 @@ it; the action does not, and without it the save ends in the error Toast. Androi
 
 A sandboxed app needs the `com.apple.security.files.user-selected.read-write` entitlement to write the file the Save
 As dialog picks. Add it to `DebugProfile.entitlements` and `Release.entitlements`.
+
+## Copy
+
+`MediaViewerActions.copy()` puts a picture file on the clipboard as a picture, and a UTF-8 text file as text. It hides
+for every other kind of file, and on Linux. It ends in a "Copied" Toast, or in an error Toast with Retry.
+
+On the web the picture is copied as PNG. The browser can still refuse the write, for example without permission, and
+the plugin does not report that, so "Copied" can show although nothing was copied.
+
+### Android
+
+The plugin hands a copied picture over through a file provider. Add it inside `<application>` in
+`android/app/src/main/AndroidManifest.xml`:
+
+```xml
+<provider
+    android:name="androidx.core.content.FileProvider"
+    android:authorities="${applicationId}.provider"
+    android:exported="false"
+    android:grantUriPermissions="true">
+    <meta-data
+        android:name="android.support.FILE_PROVIDER_PATHS"
+        android:resource="@xml/provider_paths" />
+</provider>
+```
+
+and create `android/app/src/main/res/xml/provider_paths.xml`:
+
+```xml
+<?xml version="1.0" encoding="utf-8"?>
+<paths xmlns:android="http://schemas.android.com/apk/res/android">
+    <cache-path name="copied_pictures" path="." />
+</paths>
+```
