@@ -9,6 +9,7 @@ import 'package:flutter_stratum_ui/src/components/common/model/chart/stratum_cha
 import 'package:flutter_stratum_ui/src/components/common/model/widget_style.dart';
 import 'package:flutter_stratum_ui/src/components/common/style/text_style_builder.dart';
 import 'package:flutter_stratum_ui/src/components/display/chart_graph/chart_date_labels.dart';
+import 'package:flutter_stratum_ui/src/components/display/chart_graph/chart_text_height.dart';
 import 'package:flutter_stratum_ui/src/components/display/chart_graph/chart_ticks.dart';
 import 'package:flutter_stratum_ui/src/themes/theme.dart';
 import 'package:material_ui/material_ui.dart' hide Badge;
@@ -210,7 +211,11 @@ class ChartValueRows extends StatelessWidget {
   });
 
   final ChartGrid grid;
-  final Widget plot;
+
+  /// Builds the plot. Its top room is the height of the chart above it. Its
+  /// bottom room is the gap down to the bottom date row, 0 with no such row,
+  /// that a marker over the plot may reach into.
+  final Widget Function(double topRoom, double bottomRoom) plot;
   final double? compareHeight;
   final ChartDates? topDates;
   final ChartDates? bottomDates;
@@ -260,7 +265,29 @@ class ChartValueRows extends StatelessWidget {
     ({double plot, double dates, double dateGap}) starts,
     BoxConstraints constraints,
   ) {
-    final rows = StackLayout(
+    final style = chartDateStyle(context, grid.themeMode);
+    double costOf(ChartDates? dates) => dates == null
+        ? 0
+        : starts.dateGap +
+              ChartDateRow.heightAt(
+                context,
+                dates: dates,
+                style: style,
+                width: constraints.maxWidth - starts.dates,
+              );
+    final topCost = costOf(topDates);
+    final bottomCost = costOf(bottomDates);
+    final height = constraints.maxHeight;
+    final floor = compareHeight ?? height * _minPlotShare;
+    var shownTop = topDates;
+    var shownBottom = bottomDates;
+    double plotHeight() =>
+        height -
+        (shownTop == null ? 0 : topCost) -
+        (shownBottom == null ? 0 : bottomCost);
+    if (plotHeight() < floor) shownTop = null;
+    if (plotHeight() < floor) shownBottom = null;
+    Widget rows(double topRoom, double bottomRoom) => StackLayout(
       fit: StackFit.expand,
       clipBehavior: Clip.none,
       children: [
@@ -296,7 +323,7 @@ class ChartValueRows extends StatelessWidget {
           end: 0,
           top: 0,
           bottom: 0,
-          child: ExcludeSemantics(child: plot),
+          child: ExcludeSemantics(child: plot(topRoom, bottomRoom)),
         ),
         if (overlay != null)
           PositionedDirectional(
@@ -308,28 +335,6 @@ class ChartValueRows extends StatelessWidget {
           ),
       ],
     );
-    final style = chartDateStyle(context, grid.themeMode);
-    double costOf(ChartDates? dates) => dates == null
-        ? 0
-        : starts.dateGap +
-              ChartDateRow.heightAt(
-                context,
-                dates: dates,
-                style: style,
-                width: constraints.maxWidth - starts.dates,
-              );
-    final topCost = costOf(topDates);
-    final bottomCost = costOf(bottomDates);
-    final height = constraints.maxHeight;
-    final floor = compareHeight ?? height * _minPlotShare;
-    var shownTop = topDates;
-    var shownBottom = bottomDates;
-    double plotHeight() =>
-        height -
-        (shownTop == null ? 0 : topCost) -
-        (shownBottom == null ? 0 : bottomCost);
-    if (plotHeight() < floor) shownTop = null;
-    if (plotHeight() < floor) shownBottom = null;
     Widget dateRow(ChartDates dates) => Padding(
       padding: EdgeInsetsDirectional.only(start: starts.dates),
       child: ExcludeSemantics(
@@ -340,7 +345,12 @@ class ChartValueRows extends StatelessWidget {
       gap: starts.dateGap,
       children: [
         if (shownTop != null) dateRow(shownTop),
-        Expanded(child: rows),
+        Expanded(
+          child: rows(
+            shownTop == null ? 0 : topCost,
+            shownBottom == null ? 0 : starts.dateGap,
+          ),
+        ),
         if (shownBottom != null) dateRow(shownBottom),
       ],
     );
@@ -350,10 +360,13 @@ class ChartValueRows extends StatelessWidget {
   double _centerOf(num tick, double height) =>
       (grid.maxY - tick) / (grid.maxY - grid.minY) * height;
 
-  /// The size of the widest label at the text scale, never under the
+  /// The size of the widest label as `Text` draws it, never under the
   /// narrowest number column.
   Size _measure(BuildContext context, List<String> labels) {
-    final style = chartNumberStyle(context, grid.themeMode);
+    final style = chartDrawnStyle(
+      context,
+      chartNumberStyle(context, grid.themeMode),
+    );
     final direction = Directionality.of(context);
     final scaler = MediaQuery.textScalerOf(context);
     var width = _minNumberWidth;
@@ -363,6 +376,7 @@ class ChartValueRows extends StatelessWidget {
         text: TextSpan(text: label, style: style),
         textDirection: direction,
         textScaler: scaler,
+        locale: Localizations.maybeLocaleOf(context),
         maxLines: 1,
       )..layout();
       if (painter.width > width) width = painter.width;

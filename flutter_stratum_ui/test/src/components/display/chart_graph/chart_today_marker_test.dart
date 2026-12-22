@@ -1,8 +1,14 @@
+import 'dart:math' as math;
+
 import 'package:fl_chart/fl_chart.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/chart/stratum_bar.dart';
+import 'package:flutter_stratum_ui/src/components/common/model/chart/stratum_chart_layout.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/chart/stratum_line_point.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/chart/stratum_line_series.dart';
 import 'package:flutter_stratum_ui/src/components/display/chart_graph/bar_chart.dart';
+import 'package:flutter_stratum_ui/src/components/display/chart_graph/chart_date_labels.dart';
+import 'package:flutter_stratum_ui/src/components/display/chart_graph/chart_frame.dart';
+import 'package:flutter_stratum_ui/src/components/display/chart_graph/chart_semantics.dart';
 import 'package:flutter_stratum_ui/src/components/display/chart_graph/chart_today_marker.dart';
 import 'package:flutter_stratum_ui/src/components/display/chart_graph/line_chart.dart';
 import 'package:flutter_stratum_ui/src/themes/constant/color.dart';
@@ -32,6 +38,10 @@ typedef _ChartBuilder = Widget Function({
   DateTime? from,
   DateTime? to,
   bool positive,
+  bool compact,
+  bool loading,
+  String? semanticsLabel,
+  bool bottomDates,
 });
 
 Widget _line({
@@ -40,6 +50,10 @@ Widget _line({
   DateTime? from,
   DateTime? to,
   bool positive = false,
+  bool compact = false,
+  bool loading = false,
+  String? semanticsLabel,
+  bool bottomDates = true,
 }) => SizedBox(
   width: 400,
   child: StratumLineChart(
@@ -59,6 +73,10 @@ Widget _line({
     to: to ?? _to,
     today: today,
     todayLabel: todayLabel,
+    layout: compact ? StratumChartLayout.compact : StratumChartLayout.full,
+    loading: loading,
+    semanticsLabel: semanticsLabel,
+    showBottomDates: bottomDates,
   ),
 );
 
@@ -68,6 +86,10 @@ Widget _bar({
   DateTime? from,
   DateTime? to,
   bool positive = false,
+  bool compact = false,
+  bool loading = false,
+  String? semanticsLabel,
+  bool bottomDates = true,
 }) => SizedBox(
   width: 400,
   child: StratumBarChart(
@@ -79,6 +101,25 @@ Widget _bar({
     to: to ?? _to,
     today: today,
     todayLabel: todayLabel,
+    layout: compact ? StratumChartLayout.compact : StratumChartLayout.full,
+    loading: loading,
+    semanticsLabel: semanticsLabel,
+    showBottomDates: bottomDates,
+  ),
+);
+
+/// Matches the draw of the solid line from [from] to [to].
+bool Function(Symbol, List<dynamic>) _drawsLine(Offset from, Offset to) =>
+    (method, arguments) =>
+        method == #drawLine &&
+        ((arguments[0] as Offset) - from).distance < 0.5 &&
+        ((arguments[1] as Offset) - to).distance < 0.5;
+
+/// [child] at [scale] times the text size.
+Widget _scaled(double scale, Widget child) => Builder(
+  builder: (context) => MediaQuery(
+    data: MediaQuery.of(context).copyWith(textScaler: TextScaler.linear(scale)),
+    child: child,
   ),
 );
 
@@ -180,9 +221,14 @@ void main() {
         Widget widget, {
         Locale locale = const Locale('en'),
         TextDirection textDirection = TextDirection.ltr,
+        double textScale = 1,
       }) async {
         await tester.pumpWidget(
-          _host(widget, locale: locale, textDirection: textDirection),
+          _host(
+            _scaled(textScale, widget),
+            locale: locale,
+            textDirection: textDirection,
+          ),
         );
         await tester.pumpAndSettle();
         return (
@@ -192,21 +238,99 @@ void main() {
         );
       }
 
-      testWidgets("today marker reaches today's place with its label", (
+      /// The label and the day the card reads.
+      (Rect, Rect) texts(
+        WidgetTester tester, [
+        String label = 'Today',
+        String day = 'Tue 6',
+      ]) => (tester.getRect(find.text(label)), tester.getRect(find.text(day)));
+
+      /// Expects the card to stack its day under its label, ends aligned.
+      void expectStacked(
+        WidgetTester tester, {
+        String day = 'Tue 6',
+        TextDirection textDirection = TextDirection.ltr,
+      }) {
+        final (label, date) = texts(tester, 'Today', day);
+        expect(date.top, lessThanOrEqualTo(label.bottom));
+        expect(date.top, greaterThan(label.top + label.height / 2));
+        if (textDirection == TextDirection.ltr) {
+          expect(date.right, closeTo(label.right, 0.5));
+        } else {
+          expect(date.left, closeTo(label.left, 0.5));
+        }
+      }
+
+      testWidgets('today card follows the arrowhead in one row on the line', (
         tester,
       ) async {
         final (plot, line, node) = await pump(tester, chart(today: _middle));
+        final (label, date) = texts(tester);
+        final reach = line.width;
+        final y = line.center.dy - plot.top;
 
         expect(line.left, closeTo(plot.left, 1));
-        expect(line.width, closeTo(plot.width * share(5), 1));
+        expect(reach, closeTo(plot.width * share(5), 1));
         expect(line.center.dy, closeTo(plot.center.dy, 1));
-        expect(node.center.dx, closeTo(line.right, 1));
-        expect(node.bottom, lessThan(line.top));
-        expect(find.text('Today'), findsOneWidget);
-        expect(find.text('Tue 6'), findsOneWidget);
+        expect(node.left, closeTo(line.right + 10, 0.5));
+        expect(node.center.dy, closeTo(line.center.dy, 0.5));
+        expect(date.left, closeTo(label.right + 4, 0.5));
+        expect(label.top - node.top, closeTo(4, 0.5));
+        expect(
+          tester.renderObject(find.byType(ChartTodayMarker)),
+          paints
+            ..path(
+              includes: [Offset(reach + 0.5, y), Offset(reach + 1, y + 2)],
+              excludes: [Offset(reach + 5, y + 2.5), Offset(reach - 1, y)],
+            )
+            ..something(
+              _drawsLine(Offset(reach + 6, y), Offset(reach + 10, y)),
+            ),
+        );
       });
 
-      testWidgets('today marker sits on the zero row of all-positive data', (
+      testWidgets('today card with no room to the end edge sits below the line '
+          'on a joint', (tester) async {
+        final (plot, line, node) = await pump(tester, chart(today: _late));
+        final reach = line.width;
+        final y = line.center.dy - plot.top;
+
+        expect(node.top, closeTo(line.center.dy + 12, 0.5));
+        expect(node.right, closeTo(math.min(plot.right, line.right + 8), 0.5));
+        expect(node.bottom, lessThanOrEqualTo(plot.bottom + 0.5));
+        expectStacked(tester, day: 'Fri 9');
+        expect(
+          tester.renderObject(find.byType(ChartTodayMarker)),
+          paints
+            ..something(_drawsLine(Offset(reach, y), Offset(reach, y + 12))),
+        );
+        expect(
+          tester.renderObject(find.byType(ChartTodayMarker)),
+          isNot(paints..path()),
+        );
+      });
+
+      testWidgets('today card with no room below sits above the line', (
+        tester,
+      ) async {
+        final (plot, line, node) = await pump(
+          tester,
+          chart(today: _late, positive: true),
+        );
+        final reach = line.width;
+        final y = line.center.dy - plot.top;
+
+        expect(line.center.dy, closeTo(plot.bottom, 1));
+        expect(node.bottom, closeTo(line.center.dy - 12, 0.5));
+        expect(node.right, closeTo(math.min(plot.right, line.right + 8), 0.5));
+        expect(
+          tester.renderObject(find.byType(ChartTodayMarker)),
+          paints
+            ..something(_drawsLine(Offset(reach, y - 12), Offset(reach, y))),
+        );
+      });
+
+      testWidgets('today card on the bottom zero row is centered on the line', (
         tester,
       ) async {
         final (plot, line, node) = await pump(
@@ -215,8 +339,148 @@ void main() {
         );
 
         expect(line.center.dy, closeTo(plot.bottom, 1));
-        expect(node.bottom, lessThan(plot.bottom));
-        expect(node.top, greaterThanOrEqualTo(plot.top));
+        expect(node.left, closeTo(line.right + 10, 0.5));
+        expect(node.center.dy, closeTo(line.center.dy, 0.5));
+        expect(
+          node.bottom,
+          lessThanOrEqualTo(
+            tester.getRect(find.byType(ChartDateRow).last).top + 0.5,
+          ),
+        );
+      });
+
+      testWidgets(
+        'text scale: a taller today card on the bottom zero row moves '
+        'up clear of the date row',
+        (tester) async {
+          final (plot, line, node) = await pump(
+            tester,
+            chart(today: _early, positive: true),
+            textScale: 2,
+          );
+          final dates = tester.getRect(find.byType(ChartDateRow).last);
+
+          expect(node.left, closeTo(line.right + 10, 0.5));
+          expect(node.height / 2, greaterThan(dates.top - plot.bottom));
+          expect(node.bottom, closeTo(dates.top, 0.5));
+        },
+      );
+
+      testWidgets('today card of a compact chart stops at the date row', (
+        tester,
+      ) async {
+        final (plot, _, node) = await pump(
+          tester,
+          chart(today: _middle, positive: true, compact: true),
+        );
+        final dates = tester.getRect(find.byType(ChartDateRow).last);
+
+        expect(dates.top - plot.bottom, closeTo(8, 0.5));
+        expect(node.bottom, closeTo(dates.top, 0.5));
+      });
+
+      testWidgets(
+        'today card with no bottom date row stops at the frame edge',
+        (tester) async {
+          final (plot, line, node) = await pump(
+            tester,
+            chart(today: _middle, positive: true, bottomDates: false),
+          );
+          final y = line.center.dy - plot.top;
+
+          expect(
+            node.bottom,
+            closeTo(tester.getRect(find.byType(ChartFrame)).bottom, 0.5),
+          );
+          // Runs on behind the card, so its rounded corner leaves no gap.
+          expect(
+            tester.renderObject(find.byType(ChartTodayMarker)),
+            paints..something(
+              _drawsLine(Offset(line.width + 6, y), Offset(line.width + 18, y)),
+            ),
+          );
+        },
+      );
+
+      testWidgets('text scale: a today card taller than the plot keeps its top '
+          'inside the frame', (tester) async {
+        // All-positive data gives the 150 px compact frame.
+        final (plot, _, node) = await pump(
+          tester,
+          chart(
+            today: _middle,
+            todayLabel: 'Reported up to here ' * 12,
+            positive: true,
+            compact: true,
+          ),
+          textScale: 2,
+        );
+        final frame = tester.getRect(find.byType(ChartFrame));
+
+        expect(frame.height, 150);
+        expect(node.height, greaterThan(plot.height));
+        expect(node.top, greaterThanOrEqualTo(frame.top - 0.5));
+      });
+
+      testWidgets('today card wider than the plot starts at its start edge', (
+        tester,
+      ) async {
+        final label = 'Reported up to here ' * 5;
+        for (final direction in TextDirection.values) {
+          final (plot, _, node) = await pump(
+            tester,
+            chart(today: _middle, todayLabel: label),
+            textDirection: direction,
+          );
+
+          expect(node.left, closeTo(plot.left, 0.5));
+          expect(node.right, closeTo(plot.right, 0.5));
+        }
+      });
+
+      testWidgets('text scale: a today card that no longer fits moves off the '
+          'line', (tester) async {
+        final (_, line, row) = await pump(tester, chart(today: _middle));
+        expect(row.center.dy, closeTo(line.center.dy, 0.5));
+
+        final (plot, scaledLine, node) = await pump(
+          tester,
+          chart(today: _middle),
+          textScale: 2,
+        );
+
+        expect(node.top, closeTo(scaledLine.center.dy + 12, 0.5));
+        expect(node.right, lessThanOrEqualTo(plot.right + 0.5));
+        expect(tester.takeException(), isNull);
+      });
+
+      testWidgets('a today card with a long label moves off the line', (
+        tester,
+      ) async {
+        final (_, line, node) = await pump(
+          tester,
+          chart(today: _middle, todayLabel: 'Reported up to this day'),
+        );
+
+        expect(node.top, closeTo(line.center.dy + 12, 0.5));
+      });
+
+      testWidgets('text scale: a short compact chart keeps the today card '
+          'inside the plot', (tester) async {
+        for (final positive in [false, true]) {
+          for (final today in [_middle, _late]) {
+            final (plot, _, node) = await pump(
+              tester,
+              chart(today: today, positive: positive, compact: true),
+              textScale: 2,
+            );
+
+            expect(tester.takeException(), isNull);
+            expect(node.left, greaterThanOrEqualTo(plot.left - 0.5));
+            expect(node.right, lessThanOrEqualTo(plot.right + 0.5));
+            expect(node.bottom, lessThanOrEqualTo(plot.bottom + 0.5));
+          }
+        }
       });
 
       testWidgets('today label prop replaces the today word', (tester) async {
@@ -224,6 +488,59 @@ void main() {
 
         expect(find.text('Now'), findsOneWidget);
         expect(find.text('Today'), findsNothing);
+      });
+
+      /// What a screen reader reads for the whole chart.
+      Future<String> summary(
+        WidgetTester tester,
+        Widget widget, {
+        Locale locale = const Locale('en'),
+      }) async {
+        await tester.pumpWidget(_host(widget, locale: locale));
+        await tester.pump(const Duration(seconds: 1));
+        return tester.getSemantics(find.byType(ChartReading)).label;
+      }
+
+      testWidgets('screen reader: the summary names today after the period', (
+        tester,
+      ) async {
+        final handle = tester.ensureSemantics();
+        for (final (locale, label, words) in [
+          (const Locale('en'), null, 'Today Tue 6'),
+          (const Locale('en'), 'Now', 'Now Tue 6'),
+          (const Locale('th'), null, 'วันนี้ อังคารที่ 6'),
+        ]) {
+          final without = await summary(tester, chart(), locale: locale);
+          final latest = locale.languageCode == 'th' ? 'ล่าสุด' : 'Latest';
+          final read = await summary(
+            tester,
+            chart(today: _middle, todayLabel: label),
+            locale: locale,
+          );
+
+          expect(without, contains(', $latest'));
+          expect(read, without.replaceFirst(', $latest', ', $words, $latest'));
+        }
+        handle.dispose();
+      });
+
+      testWidgets('screen reader: the summary names no today the chart does '
+          'not draw', (tester) async {
+        final handle = tester.ensureSemantics();
+        final plain = await summary(tester, chart());
+
+        for (final today in [DateTime(2025, 12, 31), DateTime(2026, 1, 12)]) {
+          expect(await summary(tester, chart(today: today)), plain);
+        }
+        expect(
+          await summary(tester, chart(today: _middle, loading: true)),
+          await summary(tester, chart(loading: true)),
+        );
+        expect(
+          await summary(tester, chart(today: _middle, semanticsLabel: 'Sales')),
+          'Sales',
+        );
+        handle.dispose();
       });
 
       testWidgets('today label reads Thai under a Thai locale', (tester) async {
@@ -260,17 +577,48 @@ void main() {
       });
 
       testWidgets('today marker mirrors in right-to-left', (tester) async {
-        for (final (today, share) in [(_early, share(2)), (_late, share(8))]) {
-          final (plot, line, node) = await pump(
-            tester,
-            chart(today: today),
-            textDirection: TextDirection.rtl,
-          );
+        final (plot, line, node) = await pump(
+          tester,
+          chart(today: _early),
+          textDirection: TextDirection.rtl,
+        );
+        final (label, date) = texts(tester, 'Today', 'Sat 3');
+        final end = plot.width - line.width;
+        final y = line.center.dy - plot.top;
 
-          expect(line.right, closeTo(plot.right, 1));
-          expect(line.width, closeTo(plot.width * share, 1));
-          expect(node.center.dx, closeTo(line.left, 1));
-        }
+        expect(line.right, closeTo(plot.right, 1));
+        expect(line.width, closeTo(plot.width * share(2), 1));
+        expect(node.right, closeTo(line.left - 10, 0.5));
+        expect(date.right, closeTo(label.left - 4, 0.5));
+        expect(
+          tester.renderObject(find.byType(ChartTodayMarker)),
+          paints
+            ..path(
+              includes: [Offset(end - 0.5, y), Offset(end - 1, y + 2)],
+              excludes: [Offset(end - 5, y + 2.5), Offset(end + 1, y)],
+            )
+            ..something(_drawsLine(Offset(end - 6, y), Offset(end - 10, y))),
+        );
+      });
+
+      testWidgets('a today card below the line mirrors in right-to-left', (
+        tester,
+      ) async {
+        final (plot, line, node) = await pump(
+          tester,
+          chart(today: _late),
+          textDirection: TextDirection.rtl,
+        );
+
+        expect(node.top, closeTo(line.center.dy + 12, 0.5));
+        expect(node.left, closeTo(math.max(plot.left, line.left - 8), 0.5));
+        expectStacked(tester, day: 'Fri 9', textDirection: TextDirection.rtl);
+        final end = plot.width - line.width;
+        final y = line.center.dy - plot.top;
+        expect(
+          tester.renderObject(find.byType(ChartTodayMarker)),
+          paints..something(_drawsLine(Offset(end, y), Offset(end, y + 12))),
+        );
       });
 
       testWidgets('node stays inside the plot while the line keeps its place', (
@@ -299,14 +647,93 @@ void main() {
           chart(today: _middle, from: _middle, to: _middle),
         );
 
-        if (name == 'line chart') {
-          expect(line.width, closeTo(0, 1));
-          expect(node.left, greaterThanOrEqualTo(plot.left - 0.5));
-          expect(node.right, lessThanOrEqualTo(plot.right + 0.5));
-        } else {
-          expect(node.center.dx, closeTo(plot.center.dx, 1));
-        }
+        expect(
+          line.width,
+          closeTo(name == 'line chart' ? 0 : plot.width / 2, 1),
+        );
+        expect(node.left, greaterThanOrEqualTo(plot.left - 0.5));
+        expect(node.right, lessThanOrEqualTo(plot.right + 0.5));
       });
+    });
+  }
+
+  final emptyCharts =
+      <String, Widget Function(DateTime? today, {String? semanticsLabel})>{
+        'line chart': (today, {semanticsLabel}) => StratumLineChart(
+          series: const [],
+          from: _from,
+          to: _to,
+          today: today,
+          semanticsLabel: semanticsLabel,
+        ),
+        'bar chart': (today, {semanticsLabel}) => StratumBarChart(
+          bars: const [],
+          from: _from,
+          to: _to,
+          today: today,
+          semanticsLabel: semanticsLabel,
+        ),
+      };
+
+  for (final MapEntry(key: name, value: chart) in emptyCharts.entries) {
+    testWidgets('screen reader: an empty $name names the today it marks', (
+      tester,
+    ) async {
+      final handle = tester.ensureSemantics();
+      for (final (locale, words) in [
+        (const Locale('en'), 'Today Tue 6'),
+        (const Locale('th'), 'วันนี้ อังคารที่ 6'),
+      ]) {
+        Future<String> summary(DateTime? today) async {
+          await tester.pumpWidget(
+            _host(SizedBox(width: 400, child: chart(today)), locale: locale),
+          );
+          await tester.pumpAndSettle();
+          return tester.getSemantics(find.byType(ChartReading)).label;
+        }
+
+        final plain = await summary(null);
+        expect(await summary(DateTime(2026, 2, 1)), plain);
+        final read = await summary(_middle);
+
+        expect(find.byType(ChartTodayNode), findsOneWidget);
+        expect(read, '$plain, $words');
+      }
+      handle.dispose();
+    });
+  }
+
+  testWidgets('today joint reaches the card under a rounded corner at the '
+      'end', (tester) async {
+    await tester.pumpWidget(_host(_bar(today: _to)));
+    await tester.pumpAndSettle();
+
+    final plot = tester.getRect(find.byType(BarChart));
+    final line = tester.getRect(find.byType(ChartTodayLine));
+    final node = tester.getRect(find.byType(ChartTodayNode));
+    final y = line.center.dy - plot.top;
+    expect(node.right, closeTo(line.right, 0.5));
+    expect(
+      tester.renderObject(find.byType(ChartTodayMarker)),
+      paints..something(
+        _drawsLine(Offset(plot.width, y), Offset(plot.width, y + 20)),
+      ),
+    );
+  });
+
+  for (final MapEntry(key: name, value: chart) in emptyCharts.entries) {
+    testWidgets("screen reader: an empty $name with a caller's semantics label "
+        'reads the no-data word alone', (tester) async {
+      final handle = tester.ensureSemantics();
+      await tester.pumpWidget(
+        _host(
+          SizedBox(width: 400, child: chart(_middle, semanticsLabel: 'Sales')),
+        ),
+      );
+      await tester.pumpAndSettle();
+
+      expect(tester.getSemantics(find.byType(ChartReading)).label, 'No data');
+      handle.dispose();
     });
   }
 

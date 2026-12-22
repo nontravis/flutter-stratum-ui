@@ -55,10 +55,12 @@ import 'package:material_ui/material_ui.dart' hide Badge;
 ///
 /// ## Accessibility
 ///
-/// - Reads as one image whose summary names the chart type, the period, and
-///   the last bar's value, such as "Bar chart, Mar 1, 2025 to Mar 7, 2025,
+/// - Reads as one image whose summary names the chart type, the period, the
+///   today word with its weekday and day when it marks today, and the last
+///   bar's value, such as "Bar chart, Mar 1, 2025 to Mar 7, 2025,
 ///   Latest 9"; reads the loading word while loading and the no-data word
-///   with no bar
+///   with no bar, then the today word with its weekday and day when it marks
+///   today
 /// - Reads one node over each bar's slot, as "Mon, 4", so touch lands on the
 ///   bar under the finger; with more than 32 bars, neighboring bars share a
 ///   node read as first and last label, low, high, and last value
@@ -148,15 +150,20 @@ class StratumBarChart extends StratumStatefulWidget {
 
   /// The day to mark inside the period, or null for no marker.
   ///
-  /// A dashed line runs along the zero row from the start edge to a node
-  /// above it, reading the today word and the weekday and day; a day outside
-  /// [from] to [to] draws nothing, and the time of day counts for nothing.
+  /// A dashed line runs along the zero row from the start edge to today's
+  /// place, then an arrowhead and a card reading the today word and the
+  /// weekday and day. With no room up to the end edge the card sits below the
+  /// line, or above it with no room below. A card on the line stays
+  /// centered on it, moving up only to keep off the bottom dates and inside
+  /// the chart. A day outside [from] to [to] draws
+  /// nothing, and the time of day counts for nothing.
   /// Bars carry no dates: when there is one bar for each day of the period,
-  /// the node stands on today's bar; with any other count it stands at
-  /// today's date along the period.
+  /// the line ends at the middle of today's bar; with any other count it ends
+  /// at today's date along the period.
   final DateTime? today;
 
-  /// The word on the today node instead of the built-in one.
+  /// The word on the today card and in the summary instead of the built-in
+  /// one.
   final String? todayLabel;
 
   /// Returns the text of a value on the grid rows and in the label, such as
@@ -225,8 +232,9 @@ class _StratumBarChartState extends State<StratumBarChart> {
     );
     final format = ChartReadFormat.of(context, formatValue: widget.formatValue);
     final dates = ChartDates(from: widget.from, to: widget.to);
+    final today = _today();
     return ChartReading(
-      label: _label(context, format, values),
+      label: _label(context, format, values, today),
       child: ContainerLayout(
         style: widget.resolveStyle(
           context,
@@ -241,7 +249,7 @@ class _StratumBarChartState extends State<StratumBarChart> {
           overlay: _overlay(format, values),
           topDates: widget.showTopDates ? dates : null,
           bottomDates: widget.showBottomDates ? dates : null,
-          today: _today(),
+          today: today,
           plot: LayoutBuilder(
             builder: (context, constraints) {
               final drawn = widget.loading
@@ -297,15 +305,23 @@ class _StratumBarChartState extends State<StratumBarChart> {
     BuildContext context,
     ChartReadFormat format,
     List<double> values,
+    ChartToday? today,
   ) {
     final labels = format.labels;
     if (widget.loading) return widget.loadingLabel ?? labels.loadingLabel;
-    if (widget.bars.isEmpty) return widget.noDataLabel ?? labels.chartNoData;
+    if (widget.bars.isEmpty) {
+      return chartSummary(
+        format,
+        type: widget.noDataLabel ?? labels.chartNoData,
+        today: widget.semanticsLabel == null ? today?.readingOf(context) : null,
+      );
+    }
     return widget.semanticsLabel ??
         chartSummary(
           format,
           type: widget.chartTypeLabel ?? labels.chartTypeBar,
           period: ChartDates(from: widget.from, to: widget.to),
+          today: today?.readingOf(context),
           latest: values.last,
         );
   }

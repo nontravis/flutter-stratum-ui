@@ -56,10 +56,12 @@ while `context.reducesMotion` is true. It takes no touch, hover, or focus.
 
 ## Accessibility
 
-- Reads as one image whose summary names the chart type, the period, and
-  the last bar's value, such as "Bar chart, Mar 1, 2025 to Mar 7, 2025,
+- Reads as one image whose summary names the chart type, the period, the
+  today word with its weekday and day when it marks today, and the last
+  bar's value, such as "Bar chart, Mar 1, 2025 to Mar 7, 2025,
   Latest 9"; reads the loading word while loading and the no-data word
-  with no bar
+  with no bar, then the today word with its weekday and day when it marks
+  today
 - Reads one node over each bar's slot, as "Mon, 4", so touch lands on the
   bar under the finger; with more than 32 bars, neighboring bars share a
   node read as first and last label, low, high, and last value

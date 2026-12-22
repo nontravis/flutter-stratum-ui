@@ -109,7 +109,12 @@ class ChartFrame extends StatelessWidget {
   /// The plot sits at the same place in the same widgets whether or not a
   /// marker shows, so a marker toggling never remounts the engine and drops
   /// its animation.
-  Widget _marked(double baseline, {required bool showsCompare}) {
+  Widget _marked(
+    double baseline, {
+    required bool showsCompare,
+    double topRoom = 0,
+    double bottomRoom = 0,
+  }) {
     final today = this.today;
     final compare = this.compare;
     return TweenAnimationBuilder<double>(
@@ -123,7 +128,12 @@ class ChartFrame extends StatelessWidget {
         children: [
           plot!,
           if (!loading && today != null)
-            ChartTodayMarker(today: today, baseline: animatedBaseline),
+            ChartTodayMarker(
+              today: today,
+              baseline: animatedBaseline,
+              topRoom: topRoom,
+              bottomRoom: bottomRoom,
+            ),
           if (showsCompare && compare != null) _compareMarker(compare),
         ],
       ),
@@ -181,7 +191,12 @@ class ChartFrame extends StatelessWidget {
             child: switch (grid) {
               final grid? => ChartValueRows(
                 grid: grid,
-                plot: _marked(grid.zeroFraction, showsCompare: showsCompare),
+                plot: (topRoom, bottomRoom) => _marked(
+                  grid.zeroFraction,
+                  showsCompare: showsCompare,
+                  topRoom: topRoom,
+                  bottomRoom: bottomRoom,
+                ),
                 compareHeight: compareHeight,
                 topDates: topDates,
                 bottomDates: bottomDates,

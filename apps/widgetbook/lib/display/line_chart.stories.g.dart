@@ -65,9 +65,11 @@ true. It takes no touch, hover, or focus.
 ## Accessibility
 
 - Reads the loading word while loading and the no-data word with no point
-  in the period; else reads as one image whose summary names the chart
-  type, the period, the latest value of the first series, and the compare
-  marker's change, such as "Line chart, Mar 1, 2025 to Mar 31, 2025,
+  in the period, then the today word with its weekday and day when it marks
+  today; else reads as one image whose summary names the chart
+  type, the period, the today word with its weekday and day when it marks
+  today, the latest value of the first series, and the compare marker's
+  change, such as "Line chart, Mar 1, 2025 to Mar 31, 2025,
   Latest 5, Up 1.54 percent"
 - Reads one node for each series after the summary when there are two or
   more, naming its `label` (or "Series 1" by place), point count, low,

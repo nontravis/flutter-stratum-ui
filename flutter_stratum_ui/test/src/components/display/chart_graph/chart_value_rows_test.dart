@@ -1,5 +1,8 @@
+import 'dart:io' show File, Platform;
+
 import 'package:fl_chart/fl_chart.dart';
 import 'package:flutter/rendering.dart';
+import 'package:flutter/services.dart' show ByteData, FontLoader;
 import 'package:flutter_stratum_ui/src/components/common/layout/container_layout.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/chart/stratum_bar.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/chart/stratum_chart_layout.dart';
@@ -15,8 +18,10 @@ import 'package:flutter_stratum_ui/src/components/display/chart_graph/chart_valu
 import 'package:flutter_stratum_ui/src/components/display/chart_graph/line_chart.dart';
 import 'package:flutter_stratum_ui/src/themes/constant/color.dart';
 import 'package:flutter_stratum_ui/src/themes/theme_data.dart';
+import 'package:flutter_stratum_ui/src/themes/typography/typography.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart' hide Badge;
+import 'package:yaml/yaml.dart';
 
 import '../../common/fakes/fake_stratum_theme.dart';
 import 'chart_drawn_rods.dart';
@@ -146,7 +151,85 @@ double _inset(Rect frame, Rect part, TextDirection direction) =>
     ? part.left - frame.left
     : frame.right - part.right;
 
+/// A font family whose bold glyphs are wider than its regular ones, unlike
+/// the test font's.
+const _realFamily = 'ChartRowsRoboto';
+
+/// Loads [_realFamily] from the Roboto files every Flutter SDK caches.
+Future<void> _loadRealFont() async {
+  final root = Platform.environment['FLUTTER_ROOT'];
+  if (root == null) fail('FLUTTER_ROOT is unset; run under flutter test.');
+  final loader = FontLoader(_realFamily);
+  for (final weight in const ['Regular', 'Bold']) {
+    final file = File(
+      '$root/bin/cache/artifacts/material_fonts/Roboto-$weight.ttf',
+    );
+    loader.addFont(file.readAsBytes().then(ByteData.sublistView));
+  }
+  await loader.load();
+}
+
+/// The fake theme with every type drawn in [_realFamily] at weight 400.
+StratumThemeData _realFontTheme() {
+  const type =
+      '{ weight: 400, sizes: { s10: { spaceHeight: 4 }, '
+      's12: { spaceHeight: 4 } } }';
+  final document = loadYaml('''
+typography:
+  fonts:
+    real: { family: $_realFamily }
+  families:
+    default:
+      header: real
+      paragraph: real
+      body: real
+      table: real
+      number: real
+      code: real
+      mono: real
+  types:
+    header: $type
+    paragraph: $type
+    number: $type
+    code: $type
+    body: $type
+''') as YamlMap;
+  return fakeStratumTheme(
+    typography: StratumTypography.fromYaml(document['typography'] as YamlMap),
+  );
+}
+
 void main() {
+  testWidgets(
+    'every grid line starts at one place under the bold text setting',
+    (tester) async {
+      await tester.runAsync(_loadRealFont);
+      for (final chart in _charts.values) {
+        await tester.pumpWidget(
+          themedHost(
+            Builder(
+              builder: (context) => MediaQuery(
+                data: MediaQuery.of(context).copyWith(boldText: true),
+                child: chart([4, 1000000]),
+              ),
+            ),
+            theme: _realFontTheme(),
+          ),
+        );
+        final lines = find.descendant(
+          of: find.byType(ChartEstimateLine),
+          matching: find.byType(ContainerLayout),
+        );
+
+        final starts = {
+          for (var i = 0; i < lines.evaluate().length; i++)
+            tester.getRect(lines.at(i)).left,
+        };
+        expect(starts, hasLength(1), reason: '$starts');
+      }
+    },
+  );
+
   group('chart value rows', () {
     for (final entry in _charts.entries) {
       final name = entry.key;

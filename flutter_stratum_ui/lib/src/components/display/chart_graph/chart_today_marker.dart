@@ -1,7 +1,8 @@
+import 'dart:math' as math;
+
+import 'package:flutter/rendering.dart';
 import 'package:flutter_stratum_ui/src/components/common/l10n/built_in_labels.dart';
-import 'package:flutter_stratum_ui/src/components/common/layout/column_layout.dart';
 import 'package:flutter_stratum_ui/src/components/common/layout/container_layout.dart';
-import 'package:flutter_stratum_ui/src/components/common/layout/stack_layout.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/widget_style.dart';
 import 'package:flutter_stratum_ui/src/components/common/style/text_style_builder.dart';
 import 'package:flutter_stratum_ui/src/components/display/chart_graph/chart_date_labels.dart';
@@ -15,8 +16,20 @@ const double _lineThickness = 1;
 /// The length of each dash and of each gap between dashes.
 const double _dashLength = 4;
 
-/// The length of the pointer from the node down to the zero row.
-const double _pointerLength = 12;
+/// The side of the square that holds the arrowhead at the line's end.
+const double _arrowSize = 6;
+
+/// The length from the line's end to a card on the line, arrowhead included.
+const double _leadLength = 10;
+
+/// The length of the joint from the line's end to a card below or above it.
+const double _jointLength = 12;
+
+/// How far the card's lines overlap when the day sits under the label.
+const double _stackOverlap = 2;
+
+/// The room a width may miss by through rounding and still count as fitting.
+const double _fitTolerance = 0.01;
 
 /// The opacity of the node's label over its text color.
 const double _labelOpacity = 0.8;
@@ -57,6 +70,19 @@ class ChartToday {
   bool get isInPeriod =>
       !_day(date).isBefore(_day(from)) && !_day(date).isAfter(_day(to));
 
+  /// The word that names today: [label], else the built-in one.
+  String wordOf(BuildContext context) =>
+      label ?? builtInLabelsOf(context).chartToday;
+
+  /// The weekday and day of [date] in [context]'s locale.
+  String dayOf(BuildContext context) =>
+      chartWeekdayDayLabel(date, builtInLocaleOf(context));
+
+  /// The words the card shows, as one phrase, or null when [date] lies
+  /// outside the period and no card is drawn.
+  String? readingOf(BuildContext context) =>
+      isInPeriod ? '${wordOf(context)} ${dayOf(context)}' : null;
+
   /// Where [date] sits from 0 at the start to 1 at the end of the period.
   double get position {
     final span = drawnSpan;
@@ -73,111 +99,247 @@ class ChartToday {
 }
 
 /// The today marker over a plot: a dashed line along the zero row from the
-/// start edge to a node at today's place in the period, or nothing when
-/// today lies outside it.
+/// start edge to today's place in the period, then a card naming today, or
+/// nothing when today lies outside the period.
+///
+/// The card follows an arrowhead on the line. With no room up to the plot's
+/// end edge it sits below the line, or above it when the plot has no room
+/// below, joined by a short vertical line, and ends a little past that line.
+/// It stays inside the plot, except that a card on the line may reach
+/// [bottomRoom] below it and a card taller than the plot [topRoom] above it,
+/// and one wider than the plot starts at the start
+/// edge.
 ///
 /// [baseline] is the zero row's place from 0 at the top of the plot to 1 at
-/// the bottom. The start edge and the node follow the text direction, so
-/// right-to-left text mirrors both.
+/// the bottom. Right-to-left text mirrors the whole marker.
 ///
 /// Internal: no barrel exports this file.
 class ChartTodayMarker extends StatelessWidget {
-  const new({super.key, required this.today, required this.baseline});
+  const new({
+    super.key,
+    required this.today,
+    required this.baseline,
+    this.topRoom = 0,
+    this.bottomRoom = 0,
+  });
 
   final ChartToday today;
   final double baseline;
 
+  /// The height of the chart above the plot.
+  final double topRoom;
+
+  /// The free height under the plot, down to the bottom date row.
+  final double bottomRoom;
+
   @override
   Widget build(BuildContext context) {
     if (!today.isInPeriod) return const SizedBox.shrink();
-    final locale = builtInLocaleOf(context);
-    final label = today.label ?? builtInLabelsOf(context).chartToday;
-    final isRtl = Directionality.of(context) == TextDirection.rtl;
-    return LayoutBuilder(
-      builder: (context, constraints) {
-        final reach = today.position * constraints.maxWidth;
-        final top = baseline * constraints.maxHeight;
-        final theme = StratumTheme.of(context, themeMode: today.themeMode);
-        return StackLayout(
-          fit: StackFit.expand,
-          clipBehavior: Clip.none,
-          children: [
-            PositionedDirectional(
-              start: 0,
-              top: top - _lineThickness / 2,
-              width: reach,
-              height: _lineThickness,
-              child: ChartTodayLine(themeMode: today.themeMode),
-            ),
-            PositionedDirectional(
-              start: reach - _lineThickness / 2,
-              top: top - _pointerLength,
-              width: _lineThickness,
-              height: _pointerLength,
-              child: ContainerLayout(
-                style: WidgetStyle(
-                  backgroundColor: theme.color.border.muted.gray,
-                ),
-              ),
-            ),
-            CustomSingleChildLayout(
-              delegate: _NodeDelegate(
-                anchor: Offset(
-                  isRtl ? constraints.maxWidth - reach : reach,
-                  top,
-                ),
-              ),
-              child: ChartTodayNode(
-                label: label,
-                description: chartWeekdayDayLabel(today.date, locale),
-                themeMode: today.themeMode,
-              ),
-            ),
-          ],
-        );
-      },
+    final theme = StratumTheme.of(context, themeMode: today.themeMode);
+    return _TodayLayout(
+      position: today.position,
+      baseline: baseline,
+      topRoom: topRoom,
+      bottomRoom: bottomRoom,
+      joinInset: theme.space.xs2,
+      cornerRadius: theme.radius.sm,
+      color: theme.color.border.muted.gray,
+      textDirection: Directionality.of(context),
+      children: [
+        ChartTodayLine(themeMode: today.themeMode),
+        ChartTodayNode(
+          label: today.wordOf(context),
+          description: today.dayOf(context),
+          themeMode: today.themeMode,
+        ),
+      ],
     );
   }
 }
 
-/// The left edge of a box [width] wide centered on [anchorX] and kept inside
-/// a plot [plotWidth] wide; a box wider than the plot sits at 0.
-///
-/// Internal: no barrel exports this file.
-double centeredLeft(double anchorX, double width, double plotWidth) {
-  final room = plotWidth - width;
-  return (anchorX - width / 2).clamp(0.0, room < 0 ? 0.0 : room);
+/// Lays out the line and then the card of the today marker, and paints what
+/// joins them.
+class _TodayLayout extends MultiChildRenderObjectWidget {
+  const new({
+    required this.position,
+    required this.baseline,
+    required this.topRoom,
+    required this.bottomRoom,
+    required this.joinInset,
+    required this.cornerRadius,
+    required this.color,
+    required this.textDirection,
+    required super.children,
+  });
+
+  final double position;
+  final double baseline;
+  final double topRoom;
+  final double bottomRoom;
+  final double joinInset;
+
+  /// The card's corner radius.
+  final double cornerRadius;
+  final Color color;
+  final TextDirection textDirection;
+
+  @override
+  RenderObject createRenderObject(BuildContext context) =>
+      _RenderTodayLayout(this);
+
+  @override
+  void updateRenderObject(
+    BuildContext context,
+    covariant _RenderTodayLayout renderObject,
+  ) {
+    renderObject.marker = this;
+  }
 }
 
-/// Places the node above its [anchor] on the zero row, centered on it and
-/// kept inside the plot, so the node never passes an edge while the pointer
-/// stays at the anchor; with no room above the anchor, the node sits at the
-/// top of the plot, over the pointer.
-class _NodeDelegate extends SingleChildLayoutDelegate {
-  const new({required this.anchor});
+class _SlotParentData extends ContainerBoxParentData<RenderBox>;
 
-  /// The anchor in the plot's own coordinates, from its left edge.
-  final Offset anchor;
+class _RenderTodayLayout extends RenderBox
+    with
+        ContainerRenderObjectMixin<RenderBox, _SlotParentData>,
+        RenderBoxContainerDefaultsMixin<RenderBox, _SlotParentData> {
+  new(this._marker);
+
+  _TodayLayout _marker;
+
+  set marker(_TodayLayout value) {
+    _marker = value;
+    markNeedsLayout();
+  }
+
+  /// Whether the card follows the line, else sits below or above it.
+  bool _isOnLine = true;
+
+  Rect _card = Rect.zero;
+
+  bool get _isRtl => _marker.textDirection == TextDirection.rtl;
 
   @override
-  BoxConstraints getConstraintsForChild(BoxConstraints constraints) =>
-      constraints.loosen();
-
-  @override
-  Offset getPositionForChild(Size size, Size childSize) {
-    final room = size.height - childSize.height;
-    return Offset(
-      centeredLeft(anchor.dx, childSize.width, size.width),
-      (anchor.dy - _pointerLength - childSize.height).clamp(
-        0.0,
-        room < 0 ? 0.0 : room,
-      ),
-    );
+  void setupParentData(RenderBox child) {
+    if (child.parentData is! _SlotParentData) {
+      child.parentData = _SlotParentData();
+    }
   }
 
   @override
-  bool shouldRelayout(_NodeDelegate oldDelegate) =>
-      oldDelegate.anchor != anchor;
+  Size computeDryLayout(BoxConstraints constraints) => constraints.biggest;
+
+  @override
+  void performLayout() {
+    size = constraints.biggest;
+    final line = firstChild!;
+    final card = lastChild!;
+    final reach = _marker.position * size.width;
+    final y = _marker.baseline * size.height;
+    line.layout(BoxConstraints.tight(Size(reach, _lineThickness)));
+    _place(line, Rect.fromLTWH(0, y - _lineThickness / 2, reach, 0));
+
+    final rowWidth = card.getMaxIntrinsicWidth(double.infinity);
+    _isOnLine = reach + _leadLength + rowWidth <= size.width + _fitTolerance;
+    // The card lays its lines in one row only when given that width.
+    card.layout(
+      _isOnLine
+          ? BoxConstraints(minWidth: rowWidth, maxWidth: rowWidth)
+          : BoxConstraints(maxWidth: size.width),
+      parentUsesSize: true,
+    );
+    _card = _isOnLine
+        ? Offset(
+                reach + _leadLength,
+                _inside(
+                  y - card.size.height / 2,
+                  card.size.height,
+                  below: _marker.bottomRoom,
+                ),
+              ) &
+              card.size
+        : _offLine(card.size, reach, y);
+    _place(card, _card);
+  }
+
+  /// The card's place below the line, or above it with no room below, or,
+  /// with room on neither side, inside the plot on the roomier side.
+  Rect _offLine(Size card, double reach, double y) {
+    final below = y + _jointLength;
+    final above = y - _jointLength - card.height;
+    final fitsBelow = below + card.height <= size.height + _fitTolerance;
+    final top = fitsBelow || (above < -_fitTolerance && y < size.height / 2)
+        ? below
+        : above;
+    final lastLeft = math.max<double>(0, size.width - card.width);
+    final left = (reach + _marker.joinInset - card.width).clamp(0.0, lastLeft);
+    return Offset(left, _inside(top, card.height)) & card;
+  }
+
+  /// [top] moved so a box [height] tall stays inside the plot and [below]
+  /// under it. A box taller than both ends at their bottom, clear of the
+  /// dates, as far as its top stays inside the chart.
+  double _inside(double top, double height, {double below = 0}) {
+    final room = size.height + below - height;
+    return room < 0 ? math.max(room, -_marker.topRoom) : top.clamp(0.0, room);
+  }
+
+  /// Places [child] at [rect], given from the start edge.
+  void _place(RenderBox child, Rect rect) {
+    final left = _isRtl ? size.width - rect.left - rect.width : rect.left;
+    (child.parentData! as _SlotParentData).offset = Offset(left, rect.top);
+  }
+
+  @override
+  void paint(PaintingContext context, Offset offset) {
+    final line = firstChild!;
+    final card = lastChild!;
+    context.paintChild(line, offset + _offsetOf(line));
+    _paintJoin(context.canvas, offset);
+    context.paintChild(card, offset + _offsetOf(card));
+  }
+
+  Offset _offsetOf(RenderBox child) =>
+      (child.parentData! as _SlotParentData).offset;
+
+  /// Paints the arrowhead and lead to a card on the line, else the joint to a
+  /// card off it, when the card does not cover the line's end. A lead or
+  /// joint that meets a rounded corner runs on behind the card, which paints
+  /// over it, so no gap shows.
+  void _paintJoin(Canvas canvas, Offset offset) {
+    final reach = _marker.position * size.width;
+    final y = _marker.baseline * size.height;
+    Offset at(double fromStart, double top) =>
+        offset + Offset(_isRtl ? size.width - fromStart : fromStart, top);
+    final paint = Paint()
+      ..color = _marker.color
+      ..strokeWidth = _lineThickness;
+    final radius = _marker.cornerRadius;
+    double behind(double toEdge) => toEdge < radius ? radius : 0;
+    if (_isOnLine) {
+      final leadEnd =
+          reach +
+          _leadLength +
+          behind(math.min(y - _card.top, _card.bottom - y));
+      final head = [
+        at(reach, y - _arrowSize / 2),
+        at(reach + _arrowSize, y),
+        at(reach, y + _arrowSize / 2),
+      ];
+      canvas
+        ..drawPath(
+          Path()..addPolygon(head, true),
+          Paint()..color = _marker.color,
+        )
+        ..drawLine(at(reach + _arrowSize, y), at(leadEnd, y), paint);
+      return;
+    }
+    final depth = behind(math.min(reach - _card.left, _card.right - reach));
+    if (_card.top > y) {
+      canvas.drawLine(at(reach, y), at(reach, _card.top + depth), paint);
+    } else if (_card.bottom < y) {
+      canvas.drawLine(at(reach, _card.bottom - depth), at(reach, y), paint);
+    }
+  }
 }
 
 /// The dashed line of the today marker, filling the width it is given.
@@ -216,8 +378,9 @@ class _DashPainter extends CustomPainter {
   bool shouldRepaint(_DashPainter oldDelegate) => oldDelegate.color != color;
 }
 
-/// The node of the today marker: a small card with the [label] and, under
-/// it, the [description] of the day.
+/// The node of the today marker: a small card with the [label] and the
+/// [description] of the day, in one row when its least width is that row's
+/// width, else the description under the label.
 ///
 /// Internal: no barrel exports this file.
 class ChartTodayNode extends StatelessWidget {
@@ -240,15 +403,16 @@ class ChartTodayNode extends StatelessWidget {
       style: WidgetStyle(
         padding: EdgeInsets.symmetric(
           horizontal: theme.space.xs2,
-          vertical: theme.space.xs3,
+          vertical: theme.space.xs4,
         ),
         backgroundColor: theme.color.background.defaults.normal,
         border: Border.all(color: theme.color.border.muted.gray),
         borderRadius: BorderRadius.circular(theme.radius.sm),
         dropShadow: theme.shadow.level1,
       ),
-      child: ColumnLayout(
-        mainAxisSize: MainAxisSize.min,
+      child: _CardTexts(
+        gap: theme.space.xs4,
+        textDirection: Directionality.of(context),
         children: [
           Text(
             label,
@@ -266,4 +430,114 @@ class ChartTodayNode extends StatelessWidget {
       ),
     );
   }
+}
+
+/// Lays two texts in one row on a shared baseline, [gap] apart, when its
+/// least width takes the row, else the second under the first, their ends
+/// aligned.
+class _CardTexts extends MultiChildRenderObjectWidget {
+  const new({
+    required this.gap,
+    required this.textDirection,
+    required super.children,
+  });
+
+  final double gap;
+  final TextDirection textDirection;
+
+  @override
+  RenderObject createRenderObject(BuildContext context) =>
+      _RenderCardTexts(gap, textDirection);
+
+  @override
+  void updateRenderObject(
+    BuildContext context,
+    covariant _RenderCardTexts renderObject,
+  ) {
+    renderObject
+      ..gap = gap
+      ..textDirection = textDirection
+      ..markNeedsLayout();
+  }
+}
+
+class _RenderCardTexts extends RenderBox
+    with
+        ContainerRenderObjectMixin<RenderBox, _SlotParentData>,
+        RenderBoxContainerDefaultsMixin<RenderBox, _SlotParentData> {
+  new(this.gap, this.textDirection);
+
+  double gap;
+  TextDirection textDirection;
+
+  @override
+  void setupParentData(RenderBox child) {
+    if (child.parentData is! _SlotParentData) {
+      child.parentData = _SlotParentData();
+    }
+  }
+
+  @override
+  double computeMinIntrinsicWidth(double height) => math.max(
+    firstChild!.getMinIntrinsicWidth(height),
+    lastChild!.getMinIntrinsicWidth(height),
+  );
+
+  @override
+  double computeMaxIntrinsicWidth(double height) =>
+      firstChild!.getMaxIntrinsicWidth(height) +
+      gap +
+      lastChild!.getMaxIntrinsicWidth(height);
+
+  @override
+  void performLayout() {
+    final first = firstChild!;
+    final second = lastChild!;
+    final isRow =
+        constraints.minWidth >=
+        computeMaxIntrinsicWidth(double.infinity) - _fitTolerance;
+    final bounds = isRow
+        ? const BoxConstraints()
+        : BoxConstraints(maxWidth: constraints.maxWidth);
+    first.layout(bounds, parentUsesSize: true);
+    second.layout(bounds, parentUsesSize: true);
+    size = constraints.constrain(
+      isRow ? _row(first, second) : _stack(first, second),
+    );
+  }
+
+  Size _row(RenderBox first, RenderBox second) {
+    final width = first.size.width + gap + second.size.width;
+    double baselineOf(RenderBox child) =>
+        child.getDistanceToBaseline(TextBaseline.alphabetic)!;
+    final baseline = math.max(baselineOf(first), baselineOf(second));
+    final isRtl = textDirection == TextDirection.rtl;
+    var height = 0.0;
+    for (final (child, start) in [
+      (first, 0.0),
+      (second, width - second.size.width),
+    ]) {
+      final top = baseline - baselineOf(child);
+      _offsetOf(child, isRtl ? width - start - child.size.width : start, top);
+      height = math.max(height, top + child.size.height);
+    }
+    return Size(width, height);
+  }
+
+  Size _stack(RenderBox first, RenderBox second) {
+    final width = math.max(first.size.width, second.size.width);
+    final isRtl = textDirection == TextDirection.rtl;
+    double endAligned(RenderBox child) => isRtl ? 0 : width - child.size.width;
+    final secondTop = first.size.height - _stackOverlap;
+    _offsetOf(first, endAligned(first), 0);
+    _offsetOf(second, endAligned(second), secondTop);
+    return Size(width, secondTop + second.size.height);
+  }
+
+  void _offsetOf(RenderBox child, double left, double top) =>
+      (child.parentData! as _SlotParentData).offset = Offset(left, top);
+
+  @override
+  void paint(PaintingContext context, Offset offset) =>
+      defaultPaint(context, offset);
 }

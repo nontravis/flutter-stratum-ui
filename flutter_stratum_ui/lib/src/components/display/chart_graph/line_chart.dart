@@ -65,9 +65,11 @@ import 'package:material_ui/material_ui.dart' hide Badge;
 /// ## Accessibility
 ///
 /// - Reads the loading word while loading and the no-data word with no point
-///   in the period; else reads as one image whose summary names the chart
-///   type, the period, the latest value of the first series, and the compare
-///   marker's change, such as "Line chart, Mar 1, 2025 to Mar 31, 2025,
+///   in the period, then the today word with its weekday and day when it marks
+///   today; else reads as one image whose summary names the chart
+///   type, the period, the today word with its weekday and day when it marks
+///   today, the latest value of the first series, and the compare marker's
+///   change, such as "Line chart, Mar 1, 2025 to Mar 31, 2025,
 ///   Latest 5, Up 1.54 percent"
 /// - Reads one node for each series after the summary when there are two or
 ///   more, naming its `label` (or "Series 1" by place), point count, low,
@@ -178,13 +180,17 @@ class StratumLineChart extends StratumStatefulWidget {
 
   /// The day to mark inside the period, or null for no marker.
   ///
-  /// A dashed line runs along the zero row from the start edge to a node
-  /// above it at the start of this day, reading the today word and the weekday
-  /// and day; a day outside [from] to [to] draws nothing, and the time of day
-  /// counts for nothing.
+  /// A dashed line runs along the zero row from the start edge to the start
+  /// of this day, then an arrowhead and a card reading the today word and the
+  /// weekday and day. With no room up to the end edge the card sits below the
+  /// line, or above it with no room below. A card on the line stays
+  /// centered on it, moving up only to keep off the bottom dates and inside
+  /// the chart. A day outside [from] to [to] draws
+  /// nothing, and the time of day counts for nothing.
   final DateTime? today;
 
-  /// The word on the today node instead of the built-in one.
+  /// The word on the today card and in the summary instead of the built-in
+  /// one.
   final String? todayLabel;
 
   /// The value to compare the last point with, or null for no marker.
@@ -263,8 +269,9 @@ class _StratumLineChartState extends State<StratumLineChart> {
     ];
     final format = ChartReadFormat.of(context, formatValue: widget.formatValue);
     final dates = ChartDates(from: widget.from, to: widget.to);
+    final today = _today(span);
     return ChartReading(
-      label: _label(context, format, dated, placed),
+      label: _label(context, format, dated, placed, today),
       child: ContainerLayout(
         style: widget.resolveStyle(
           context,
@@ -279,7 +286,7 @@ class _StratumLineChartState extends State<StratumLineChart> {
           overlay: _overlay(format, dated, span),
           topDates: widget.showTopDates ? dates : null,
           bottomDates: widget.showBottomDates ? dates : null,
-          today: _today(span),
+          today: today,
           compare: _compare(grid, placed),
           plot: _directed(context, _plot(motion, series, grid)),
         ),
@@ -294,11 +301,16 @@ class _StratumLineChartState extends State<StratumLineChart> {
     ChartReadFormat format,
     List<List<StratumLinePoint>> dated,
     List<List<Offset>> placed,
+    ChartToday? today,
   ) {
     final labels = format.labels;
     if (widget.loading) return widget.loadingLabel ?? labels.loadingLabel;
     if (!dated.any((points) => points.isNotEmpty)) {
-      return widget.noDataLabel ?? labels.chartNoData;
+      return chartSummary(
+        format,
+        type: widget.noDataLabel ?? labels.chartNoData,
+        today: widget.semanticsLabel == null ? today?.readingOf(context) : null,
+      );
     }
     final custom = widget.semanticsLabel;
     if (custom != null) return custom;
@@ -307,6 +319,7 @@ class _StratumLineChartState extends State<StratumLineChart> {
       format,
       type: widget.chartTypeLabel ?? labels.chartTypeLine,
       period: ChartDates(from: widget.from, to: widget.to),
+      today: today?.readingOf(context),
       latest: dated.first.isEmpty ? null : dated.first.last.value,
       change: percent == null
           ? null
