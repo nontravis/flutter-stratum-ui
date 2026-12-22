@@ -1,4 +1,3 @@
-import 'package:flutter/foundation.dart' show ValueChanged, ValueListenable;
 import 'package:flutter_stratum_ui/src/components/common/loading/spinner.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/media_viewer/media_viewer_item.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/media_viewer/media_viewer_preview_kind.dart';
@@ -77,9 +76,8 @@ class MediaViewerFilePage extends StatefulWidget {
 }
 
 class _MediaViewerFilePageState extends State<MediaViewerFilePage> {
-  late ValueListenable<MediaViewerFileState> _state = widget.files.stateOf(
-    widget.item,
-  );
+  /// The page's hold on its file, so the cache keeps it while it is mounted.
+  late MediaViewerFileClaim _claim;
 
   /// The bytes that did not draw, so the card comes out of the zoom for them
   /// alone and a file that loads again draws afresh.
@@ -88,13 +86,13 @@ class _MediaViewerFilePageState extends State<MediaViewerFilePage> {
   @override
   void initState() {
     super.initState();
-    widget.files.windowChanges.addListener(_reloadWhenDropped);
+    _claim = widget.files.claim(widget.item);
     _loadUnlessScrubbing();
   }
 
   @override
   void dispose() {
-    widget.files.windowChanges.removeListener(_reloadWhenDropped);
+    _claim.giveBack();
     super.dispose();
   }
 
@@ -104,19 +102,12 @@ class _MediaViewerFilePageState extends State<MediaViewerFilePage> {
     final isNew =
         !identical(oldWidget.item, widget.item) ||
         !identical(oldWidget.files, widget.files);
-    if (!identical(oldWidget.files, widget.files)) {
-      oldWidget.files.windowChanges.removeListener(_reloadWhenDropped);
-      widget.files.windowChanges.addListener(_reloadWhenDropped);
+    if (isNew) {
+      final old = _claim;
+      _claim = widget.files.claim(widget.item);
+      old.giveBack();
     }
-    if (isNew) _state = widget.files.stateOf(widget.item);
     if (isNew || oldWidget.isScrubbing) _loadUnlessScrubbing();
-  }
-
-  /// Loads the file again when the cache dropped it and the window has come
-  /// back to this page's item.
-  void _reloadWhenDropped() {
-    if (_state.value is! MediaViewerFileIdle) return;
-    if (widget.files.isInWindow(widget.item)) _loadUnlessScrubbing();
   }
 
   void _loadUnlessScrubbing() {
@@ -125,7 +116,7 @@ class _MediaViewerFilePageState extends State<MediaViewerFilePage> {
 
   @override
   Widget build(BuildContext context) => ValueListenableBuilder(
-    valueListenable: _state,
+    valueListenable: _claim.state,
     builder: (context, state, _) => switch (state) {
       MediaViewerFileIdle() => _fixed(const SizedBox.shrink()),
       MediaViewerFileLoading(:final progress) => _fixed(

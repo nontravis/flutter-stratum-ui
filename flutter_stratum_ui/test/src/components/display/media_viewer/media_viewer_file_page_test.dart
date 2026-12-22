@@ -593,86 +593,73 @@ void main() {
     });
   });
 
-  group('reload a dropped file', () {
-    /// An item of [mib] MiB held in memory by a loader that runs [load].
-    MediaViewerItem sized(
-      int mib,
-      Future<Uint8List> Function(int run) load, {
-      String name = 'slide.pdf',
-      String? mimeType,
-      List<int>? calls,
-    }) => MediaViewerItem.file(
-      MediaViewerFile.load(
-        (_) {
-          calls?.add(calls.length);
-          return load(calls?.length ?? 1);
-        },
-        name: name,
-        mimeType: mimeType,
-      ),
-    );
+  group('keep the file of a page on screen', () {
+    MediaViewerFile big(List<int> calls) => MediaViewerFile.load((_) async {
+      calls.add(calls.length);
+      return Uint8List(40 << 20);
+    }, name: 'slide.pdf');
 
-    testWidgets('a mounted page whose file was dropped loads it again when '
-        'the window comes back to it', (tester) async {
-      final cache = MediaViewerFileCache();
-      addTearDown(cache.dispose);
-      final calls = <int>[];
-      final reload = Completer<Uint8List>();
-      final item = sized(
-        40,
-        (run) =>
-            run == 1 ? Future.syncValue(Uint8List(40 << 20)) : reload.future,
-        calls: calls,
-      );
-      final other = sized(40, (_) async => Uint8List(40 << 20));
-      cache.keep([item]);
-      await pumpPage(tester, item, cache);
-      await tester.pump();
-      cache.keep([other]);
-      await cache.bytesOf(other);
-      expect(cache.stateOf(item).value, isA<MediaViewerFileIdle>());
+    testWidgets('a page reached by a second swipe before the first settles '
+        'keeps its file and loads it once', (tester) async {
+      final near = <int>[];
+      final far = <int>[];
+      await open(tester, [big(near), big(far)], platform: TargetPlatform.iOS);
+      final state = tester.state<MediaViewerState>(find.byType(MediaViewer));
 
-      cache.keep([item]);
-      await tester.pump();
+      Future<void> swipe() async {
+        await tester.fling(
+          find.byType(MediaViewer),
+          const Offset(-250, 0),
+          2500,
+        );
+        await tester.pump(const Duration(milliseconds: 40));
+      }
 
-      expect(calls, hasLength(2));
-      expect(find.byType(StratumSpinner), findsOneWidget);
-      reload.complete(Uint8List(40 << 20));
-      await tester.pump();
-      expect(find.byType(StratumSpinner), findsNothing);
+      await swipe();
+      await swipe();
+      for (var i = 0; i < 4 && far.isEmpty; i++) {
+        await tester.pump(const Duration(milliseconds: 16));
+      }
+      expect(state.index, 0, reason: 'the swipes must not have settled yet');
+      expect(far, hasLength(1));
+      await tester.pumpAndSettle();
+
+      expect(state.index, 2);
+      expect(far, hasLength(1));
+      expect(find.byType(MediaViewerCannotPreview), findsOneWidget);
     });
 
-    testWidgets('a picture file that did not draw draws afresh when the same '
-        'page loads it again after a drop', (tester) async {
-      final png = await pngOf(tester, width: 64, height: 48);
-      final cache = MediaViewerFileCache();
-      addTearDown(cache.dispose);
-      final calls = <int>[];
-      final picture = sized(
-        0,
-        (run) async => run == 1 ? corruptPng() : png,
-        name: 'photo.png',
-        mimeType: 'image/png',
-        calls: calls,
-      );
-      final other = sized(70, (_) async => Uint8List(70 << 20));
-      cache.keep([picture]);
-      await pumpPage(tester, picture, cache);
+    testWidgets('an animated page left by a far jump keeps its picture for the '
+        'frame it still draws, and lets it go once it unmounts', (
+      tester,
+    ) async {
+      await open(tester, [
+        MediaViewerFile.load(
+          (_) async => animatedGif(40, 30, loops: true),
+          name: 'photo.gif',
+          mimeType: 'image/gif',
+        ),
+        MediaViewerFile.load(
+          (_) async => Uint8List(70 << 20),
+          name: 'slide.pdf',
+        ),
+        MediaViewerFile.bytes(Uint8List(1), name: 'note.bin'),
+      ]);
+      await showItem(tester, 2);
+      await showItem(tester, 1);
+      await settleLoad(tester);
+      final held = heldOf(decodesOf(tester).single);
+      expect(held.liveCodecs, 1);
+
+      tester.state<MediaViewerState>(find.byType(MediaViewer)).showItem(3);
+
+      expect(held.bytes, isNotNull);
+      expect(held.liveCodecs, 1);
       await tester.pump();
       await settleLoad(tester);
-      expect(find.byType(MediaViewerCannotPreview), findsOneWidget);
-      expect(decodesOf(tester), isEmpty);
-      cache.keep([other]);
-      await cache.bytesOf(other);
-      expect(cache.stateOf(picture).value, isA<MediaViewerFileIdle>());
-
-      cache.keep([picture]);
-      await tester.pump();
-      await settleLoad(tester);
-
-      expect(calls, hasLength(2));
-      expect(find.byType(MediaViewerCannotPreview), findsNothing);
-      expect(decodesOf(tester), hasLength(1));
+      expect(tester.takeException(), isNull);
+      expect(held.bytes, isNull);
+      expect(held.liveCodecs, 0);
     });
   });
 

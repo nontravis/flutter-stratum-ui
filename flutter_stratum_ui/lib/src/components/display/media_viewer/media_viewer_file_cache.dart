@@ -3,7 +3,7 @@ import 'dart:typed_data' show Uint8List;
 
 import 'package:desktop_drop/desktop_drop.dart' show XFile;
 import 'package:flutter/foundation.dart'
-    show Listenable, ValueChanged, ValueListenable, ValueNotifier;
+    show ValueChanged, ValueListenable, ValueNotifier;
 import 'package:flutter_stratum_ui/src/components/common/model/media_viewer/media_viewer_file.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/media_viewer/media_viewer_item.dart';
 import 'package:flutter_stratum_ui/src/components/display/media_viewer/media_viewer_held_image.dart';
@@ -44,9 +44,30 @@ final class MediaViewerFileFailed extends MediaViewerFileState {
   final Object error;
 }
 
+/// One mounted page's hold on its item's file: while it stands, the cache
+/// neither drops the file nor clears its holder.
+class MediaViewerFileClaim {
+  new _(this._cache, this._entry);
+
+  final MediaViewerFileCache _cache;
+  final _Entry _entry;
+  bool _isGivenBack = false;
+
+  /// Where the claimed file stands.
+  ValueListenable<MediaViewerFileState> get state => _entry.state;
+
+  /// Ends the claim; a second call does nothing. It notifies no listener
+  /// before it returns, so a page may call it while it unmounts.
+  void giveBack() {
+    if (_isGivenBack) return;
+    _isGivenBack = true;
+    _cache._giveBack(_entry);
+  }
+}
+
 /// The bytes of loaded files the viewer keeps, counting every kept file.
-/// The item in view and one neighbor each side stay kept even when they
-/// alone pass it; other files fill only the room left.
+/// The item in view, one neighbor each side, and each file a page claims stay
+/// kept even when they alone pass it; other files fill only the room left.
 const int kMediaViewerFileCacheBytes = 64 * 1024 * 1024;
 
 /// Loads each item's file when a page or an action first needs it, keeps the
@@ -61,12 +82,8 @@ const int kMediaViewerFileCacheBytes = 64 * 1024 * 1024;
 class MediaViewerFileCache {
   final _entries = Map<MediaViewerItem, _Entry>.identity();
   final _window = Set<MediaViewerItem>.identity();
-  final _views = ValueNotifier<int>(0);
+  int _views = 0;
   bool _isDisposed = false;
-
-  /// Notifies after each [keep], so a page beside the item in view can load a
-  /// file the cache dropped while the item stood outside the window.
-  Listenable get windowChanges => _views;
 
   /// Tells where [item]'s file stands; a file already in memory is ready from
   /// the first read, so its page draws no spinner frame.
@@ -80,6 +97,12 @@ class MediaViewerFileCache {
     return _load(_entryOf(item));
   }
 
+  /// Holds [item]'s file for a mounted page until the claim is given back.
+  MediaViewerFileClaim claim(MediaViewerItem item) {
+    final entry = _entryOf(item)..claims += 1;
+    return MediaViewerFileClaim._(this, entry);
+  }
+
   /// Loads [item]'s file again after a failure; any other state stays.
   void retry(MediaViewerItem item) {
     if (_isDisposed) return;
@@ -88,32 +111,30 @@ class MediaViewerFileCache {
   }
 
   /// Marks [items] as in view or beside it: they are most recently viewed and
-  /// never dropped. Then drops the least recently viewed other loaded files
-  /// until the total of every kept file, the window's included, is within the
-  /// cap, or only the window is left.
+  /// never dropped. Then drops the least recently viewed other unclaimed
+  /// loaded files until the total of every kept file is within the cap, or
+  /// only the window and the claimed files are left.
   void keep(Iterable<MediaViewerItem> items) {
     if (_isDisposed) return;
     _window
       ..clear()
       ..addAll(items);
-    final view = _views.value + 1;
+    _views++;
     for (final item in _window) {
-      _entryOf(item).lastViewed = view;
+      _entryOf(item).lastViewed = _views;
     }
     _trim();
-    _views.value = view;
   }
 
-  /// Whether [item] is in view or beside it, so the cache never drops its
-  /// file; a page loads a dropped file again only then, or the cache would
-  /// drop what the page just loaded.
-  bool isInWindow(MediaViewerItem item) => _window.contains(item);
-
   /// Frees [item]'s kept file, as when the viewer removes the item; a later
-  /// request loads it afresh.
+  /// request loads it afresh. A claimed file is freed once its last claim is
+  /// given back.
   void release(MediaViewerItem item) {
-    _entries.remove(item)?.letGo();
+    final entry = _entries.remove(item);
     _window.remove(item);
+    if (entry == null) return;
+    entry.isReleased = true;
+    if (entry.claims == 0) entry.letGo();
   }
 
   /// Frees every kept file; a load in flight ends without a notification.
@@ -126,7 +147,19 @@ class MediaViewerFileCache {
     }
     _entries.clear();
     _window.clear();
-    _views.dispose();
+  }
+
+  void _giveBack(_Entry entry) {
+    entry.claims -= 1;
+    if (entry.claims > 0) return;
+    if (entry.isReleased) {
+      entry.letGo();
+    } else if (!_isDisposed) {
+      // A trim notifies, which a build or an unmount under way must not hear.
+      scheduleMicrotask(() {
+        if (!_isDisposed) _trim();
+      });
+    }
   }
 
   _Entry _entryOf(MediaViewerItem item) => _entries.putIfAbsent(item, () {
@@ -140,7 +173,7 @@ class MediaViewerFileCache {
   Future<Uint8List> _load(_Entry entry) {
     // A request counts as a view, so a file asked for outside the window is
     // not the first one dropped.
-    entry.lastViewed = _views.value;
+    entry.lastViewed = _views;
     final state = entry.state.value;
     if (state is MediaViewerFileReady) return Future.syncValue(state.bytes);
     final running = entry.running;
@@ -174,8 +207,8 @@ class MediaViewerFileCache {
     }
   }
 
-  /// Drops the least recently viewed loaded files outside the window until
-  /// the kept total fits the cap, or only the window is left.
+  /// Drops the least recently viewed unclaimed loaded files outside the window
+  /// until the kept total fits the cap, or none of them is left.
   void _trim() {
     final kept = [
       for (final entry in _entries.values)
@@ -184,7 +217,7 @@ class MediaViewerFileCache {
     var total = kept.fold(0, (sum, entry) => sum + entry.size);
     final droppable = [
       for (final entry in kept)
-        if (!_window.contains(entry.item)) entry,
+        if (entry.claims == 0 && !_window.contains(entry.item)) entry,
     ]..sort((a, b) => a.lastViewed.compareTo(b.lastViewed));
     for (final entry in droppable) {
       if (total <= kMediaViewerFileCacheBytes) return;
@@ -226,6 +259,12 @@ class _Entry {
   /// The view counter when the item was last named by
   /// [MediaViewerFileCache.keep] or its file last requested.
   int lastViewed = 0;
+
+  /// How many mounted pages claim the file.
+  int claims = 0;
+
+  /// Whether the viewer removed the item while pages still claimed it.
+  bool isReleased = false;
 
   /// Clears the holder of the file the entry has ready.
   void letGo() {
