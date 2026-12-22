@@ -1,3 +1,8 @@
+// Each run builds a real analyzer collection and asserts results, never time:
+// the slowest took 74 s at load 75, so this leaves 10x for a slower machine.
+@Timeout(Duration(minutes: 13))
+library;
+
 import 'dart:io';
 
 import 'package:stratum_lint/src/rules/elek_path_reader_listed.dart';
