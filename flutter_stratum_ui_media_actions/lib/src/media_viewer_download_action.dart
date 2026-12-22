@@ -44,7 +44,14 @@ class MediaViewerDownloadAction extends MediaViewerReadyAction {
       );
     }
     try {
-      final isSaved = await _save(file, await run.file());
+      // A file on the device goes to the plugin by its path, which it copies
+      // without holding the whole file in memory. A browser takes only bytes.
+      final path = switch (file) {
+        MediaViewerPathFile(:final path) when !platform.isWeb => path,
+        _ => null,
+      };
+      final bytes = path == null ? await run.file() : null;
+      final isSaved = await _save(file, path: path, bytes: bytes);
       return isSaved
           ? const MediaViewerActionOutcome.done()
           : const MediaViewerActionOutcome.cancelled();
@@ -55,7 +62,11 @@ class MediaViewerDownloadAction extends MediaViewerReadyAction {
   }
 
   /// Returns false when the EndUser closed the picker or the dialog.
-  Future<bool> _save(MediaViewerFile file, Uint8List bytes) async {
+  Future<bool> _save(
+    MediaViewerFile file, {
+    required String? path,
+    required Uint8List? bytes,
+  }) async {
     final saver = _saver ?? FileSaver.instance;
     final declared = file.mimeType?.split(';').first.trim().toLowerCase() ?? '';
     final (:name, :extension) = safeFileName(file.name, mimeType: declared);
@@ -80,6 +91,7 @@ class MediaViewerDownloadAction extends MediaViewerReadyAction {
       await saver.saveToGallery(
         name: name,
         bytes: bytes,
+        filePath: path,
         fileExtension: extension,
         mimeType: MimeType.custom,
         customMimeType: mimeType,
@@ -91,6 +103,7 @@ class MediaViewerDownloadAction extends MediaViewerReadyAction {
       await saver.saveToDownloads(
         name: name,
         bytes: bytes,
+        filePath: path,
         fileExtension: extension,
         mimeType: MimeType.custom,
         customMimeType: mimeType,
@@ -102,6 +115,7 @@ class MediaViewerDownloadAction extends MediaViewerReadyAction {
         await saver.saveAs(
           name: name,
           bytes: bytes,
+          filePath: path,
           fileExtension: extension,
           mimeType: MimeType.custom,
           customMimeType: mimeType,

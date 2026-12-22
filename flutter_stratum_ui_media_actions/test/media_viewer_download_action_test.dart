@@ -22,6 +22,12 @@ class _FakeSaver extends Fake implements FileSaver {
   /// Holds every route open until completed.
   Completer<void>? gate;
 
+  /// What each call was given to save: a path, or a count of bytes.
+  final List<String> sources = [];
+
+  void _source(String? filePath, Uint8List? bytes) =>
+      sources.add(filePath ?? '${bytes?.length} bytes');
+
   Future<String> _record(
     String route,
     String name,
@@ -46,7 +52,10 @@ class _FakeSaver extends Fake implements FileSaver {
     MimeType mimeType = MimeType.other,
     String? customMimeType,
     Object? httpClient,
-  }) => _record('browser', name, fileExtension, customMimeType);
+  }) {
+    _source(filePath, bytes);
+    return _record('browser', name, fileExtension, customMimeType);
+  }
 
   @override
   Future<String?> saveAs({
@@ -63,6 +72,7 @@ class _FakeSaver extends Fake implements FileSaver {
     String? dialogTitle,
     Object? httpClient,
   }) async {
+    _source(filePath, bytes);
     await _record('dialog', name, fileExtension, customMimeType);
     return dialogPath;
   }
@@ -80,7 +90,10 @@ class _FakeSaver extends Fake implements FileSaver {
     String? customMimeType,
     String? album,
     Object? httpClient,
-  }) => _record('gallery', name, fileExtension, customMimeType);
+  }) {
+    _source(filePath, bytes);
+    return _record('gallery', name, fileExtension, customMimeType);
+  }
 
   @override
   Future<String?> saveToDownloads({
@@ -95,7 +108,10 @@ class _FakeSaver extends Fake implements FileSaver {
     String? customMimeType,
     String? subfolder,
     Object? httpClient,
-  }) => _record('downloads', name, fileExtension, customMimeType);
+  }) {
+    _source(filePath, bytes);
+    return _record('downloads', name, fileExtension, customMimeType);
+  }
 }
 
 /// Fails the test on any read, so an action that touches it is caught.
@@ -270,6 +286,43 @@ void main() {
     );
   });
 
+  test('a file on the device is saved by its path, unread', () async {
+    const item = MediaViewerItem.file(
+      MediaViewerFile.path('/videos/a.mp4', name: 'a.mp4'),
+    );
+    Future<MediaViewerActionOutcome> saveUnread(
+      TargetPlatform platform, {
+      bool isWeb = false,
+    }) =>
+        MediaViewerDownloadAction(
+          saver: saver,
+          platform: MediaViewerPlatform(isWeb: isWeb, targetPlatform: platform),
+        ).run(
+          MediaViewerActionRun(
+            context: _UnreadContext(),
+            item: item,
+            file: () async => isWeb ? _bytes : fail('The file was read.'),
+            anchor: Rect.zero,
+          ),
+        );
+
+    for (final platform in [
+      TargetPlatform.android,
+      TargetPlatform.iOS,
+      TargetPlatform.macOS,
+    ]) {
+      await saveUnread(platform);
+    }
+    await saveUnread(TargetPlatform.macOS, isWeb: true);
+
+    expect(saver.sources, [
+      '/videos/a.mp4',
+      '/videos/a.mp4',
+      '/videos/a.mp4',
+      '3 bytes',
+    ]);
+  });
+
   test('a cancelled picker shows nothing', () async {
     saver.dialogPath = null;
 
@@ -296,7 +349,7 @@ void main() {
     expect(reported.single.stack, isNotNull);
   });
 
-  /// Opens the real viewer on one picture file with Download listed.
+  /// Opens the real viewer on one file with Download listed.
   Future<void> pressDownload(WidgetTester tester) async {
     await tester.pumpWidget(
       MaterialApp(
