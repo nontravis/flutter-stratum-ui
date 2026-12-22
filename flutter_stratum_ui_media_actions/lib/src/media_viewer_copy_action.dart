@@ -178,7 +178,15 @@ Future<Uint8List> _encodePng(Uint8List bytes, {int? maxPixels}) async {
               _sizeWithin(maxPixels, width, height),
         );
   try {
-    final image = (await codec.getNextFrame()).image;
+    final frame = (await codec.getNextFrame()).image;
+    // The engine ignores the target size of an animated picture, so the frame
+    // it answers with is measured again.
+    final image = maxPixels == null
+        ? frame
+        : await _resize(
+            frame,
+            _sizeWithin(maxPixels, frame.width, frame.height),
+          );
     try {
       final data = await image.toByteData(format: ui.ImageByteFormat.png);
       if (data == null) throw StateError('The picture did not encode as PNG.');
@@ -188,6 +196,27 @@ Future<Uint8List> _encodePng(Uint8List bytes, {int? maxPixels}) async {
     }
   } finally {
     codec.dispose();
+  }
+}
+
+/// Redraws [image] at [size] and disposes it, or answers it as it is when
+/// [size] names none.
+Future<ui.Image> _resize(ui.Image image, ui.TargetImageSize size) async {
+  final ui.TargetImageSize(:width, :height) = size;
+  if (width == null || height == null) return image;
+  final recorder = ui.PictureRecorder();
+  ui.Canvas(recorder).drawImageRect(
+    image,
+    ui.Rect.fromLTWH(0, 0, image.width.toDouble(), image.height.toDouble()),
+    ui.Rect.fromLTWH(0, 0, width.toDouble(), height.toDouble()),
+    ui.Paint()..filterQuality = ui.FilterQuality.medium,
+  );
+  final picture = recorder.endRecording();
+  try {
+    return await picture.toImage(width, height);
+  } finally {
+    picture.dispose();
+    image.dispose();
   }
 }
 

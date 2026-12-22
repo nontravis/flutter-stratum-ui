@@ -29,6 +29,22 @@ Future<Uint8List> _png(int width, int height) async {
   return data!.buffer.asUint8List();
 }
 
+/// A GIF of the given screen with two 1x1 frames, under 100 bytes.
+Uint8List _animatedGif(int width, int height) {
+  const frame = [0x2C, 0, 0, 0, 0, 1, 0, 1, 0, 0, 2, 2, 0x44, 0x01, 0];
+  return Uint8List.fromList([
+    ...ascii.encode('GIF89a'),
+    width & 0xFF,
+    width >> 8,
+    height & 0xFF,
+    height >> 8,
+    ...[0x80, 0, 0, 0xFF, 0xFF, 0xFF, 0, 0, 0],
+    ...frame,
+    ...frame,
+    0x3B,
+  ]);
+}
+
 /// The width and height a PNG's header declares.
 (int, int) _sizeOf(Uint8List png) {
   final header = ByteData.sublistView(png, 16, 24);
@@ -374,6 +390,25 @@ void main() {
       false,
     ]);
   });
+
+  test('a phone copies a large animated picture smaller too', () async {
+    final animated = _animatedGif(5000, 4000);
+    expect(animated.length, lessThan(100));
+
+    for (final platform in [TargetPlatform.android]) {
+      pictures.clear();
+
+      expect(
+        await run(copy(platform: platform), _item('a.gif', animated), animated),
+        const MediaViewerActionOutcome.done(),
+      );
+
+      final (width, height) = _sizeOf(pictures.single);
+      expect(width * height, lessThanOrEqualTo(16 * 1000 * 1000));
+      expect(width * height, greaterThan(15 * 1000 * 1000));
+      expect(width / height, closeTo(1.25, 0.01));
+    }
+  }, timeout: const Timeout(Duration(minutes: 3)));
 
   test('copy() lists the ready action, with the given label', () {
     expect(
