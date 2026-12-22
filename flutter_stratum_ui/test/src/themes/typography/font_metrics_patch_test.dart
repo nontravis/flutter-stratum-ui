@@ -105,6 +105,16 @@ void main() {
         expect(before.hhea.ascent - after.hhea.ascent, patched.shift);
       });
 
+      test("reports the patched file's hhea metrics and units per em", () {
+        final after = _read(patched.bytes);
+        final data = ByteData.sublistView(patched.bytes);
+        final head = _tables(patched.bytes)['head']!.$2;
+
+        expect(patched.metrics.ascender, after.hhea.ascent);
+        expect(patched.metrics.descender, after.hhea.descent);
+        expect(patched.metrics.unitsPerEm, data.getUint16(head + 18));
+      });
+
       test('keeps the file checksum valid', () {
         final bytes = patched.bytes;
 

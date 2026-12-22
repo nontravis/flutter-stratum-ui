@@ -614,8 +614,8 @@ typography:
       });
     });
 
-    test('the wait asks the normal style only, and a patched family for '
-        'a font that opts in', () async {
+    test('the wait asks the normal style only, and both the patched and the '
+        'plain family for a font that opts in', () async {
       final calls = <(String, FontStyle?, bool)>[];
       final saved = GoogleFontsLookup.family;
       addTearDown(() => GoogleFontsLookup.family = saved);
@@ -643,8 +643,8 @@ typography:
 
       expect(calls.map((call) => call.$2).toSet(), {FontStyle.normal});
       expect(
-        calls.where((call) => call.$1 == 'Lato').map((call) => call.$3),
-        everyElement(isTrue),
+        calls.where((call) => call.$1 == 'Lato').map((call) => call.$3).toSet(),
+        {true, false},
       );
       expect(
         calls.where((call) => call.$1 == 'Lora').map((call) => call.$3),

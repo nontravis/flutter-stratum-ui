@@ -11,6 +11,7 @@ import 'package:flutter_stratum_ui/src/themes/tokens/theme_tokens.g.dart';
 import 'package:flutter_stratum_ui/src/themes/typography/dimension.dart';
 import 'package:flutter_stratum_ui/src/themes/typography/google_font_weights.dart';
 import 'package:flutter_stratum_ui/src/themes/typography/google_fonts_lookup.dart';
+import 'package:flutter_stratum_ui/src/themes/typography/patched_font_metrics.dart';
 import 'package:flutter_stratum_ui/src/themes/typography/text_size.dart';
 import 'package:flutter_stratum_ui/src/themes/typography/typography.dart';
 import 'package:material_ui/material_ui.dart' hide Badge;
@@ -26,9 +27,10 @@ abstract final class TypographyResolver {
   /// The most entries one theme's cache holds before it clears itself.
   static const maxCacheEntries = 512;
 
-  static final _caches = Expando<Map<_CacheKey, TextStyle>>(
+  static var _caches = Expando<Map<_CacheKey, TextStyle>>(
     'TypographyResolver cache',
   );
+  static int _cachedGeneration = PatchedFontMetrics.generation;
   static final _warned = <String>{};
   static final _warnedWeights = <(String, bool, FontWeight)>{};
 
@@ -43,6 +45,7 @@ abstract final class TypographyResolver {
     required WindowSize? windowSize,
     required TextScaler textScaler,
   }) {
+    _dropCachesOnNewMetrics();
     final cache = _caches[theme] ??= {};
     final key = (recipe, locale, windowSize, textScaler);
     if (cache[key] case final style?) return style;
@@ -94,7 +97,13 @@ abstract final class TypographyResolver {
     final weight = recipe.fontWeight ?? style.weight;
     final googleWeights = GoogleFontWeights.of(typography);
     final drawn = _snap(googleWeights, font, weight);
-    final primaryFamily = _familyOf(font, drawn, recipe.fontStyle);
+    final primaryFamily = _primaryFamilyOf(
+      font,
+      drawn,
+      recipe.fontStyle,
+      fontSize: textScaler.scale(sizes.drawnFontSize),
+      lineBox: sizes.drawnLineBox,
+    );
     final fallback = _fallback(
       typography,
       type,
@@ -123,6 +132,44 @@ abstract final class TypographyResolver {
           : null,
       decoration: recipe.textDecoration,
       shadows: recipe.textShadows,
+    );
+  }
+
+  /// Clears every theme's cache once `PatchedFontMetrics` learns a family,
+  /// so a style resolved before its font's metrics arrived picks again.
+  static void _dropCachesOnNewMetrics() {
+    if (_cachedGeneration == PatchedFontMetrics.generation) return;
+    _caches = Expando('TypographyResolver cache');
+    _cachedGeneration = PatchedFontMetrics.generation;
+  }
+
+  /// [font]'s family as [_familyOf] names it, except that a patched Google
+  /// face whose baseline rounding lifts text too high at [fontSize] in a
+  /// [lineBox] line gives way to its plain face
+  /// (`PatchedFontMetrics.roundsTooHigh`).
+  static String _primaryFamilyOf(
+    StratumFontData font,
+    FontWeight weight,
+    FontStyle? style, {
+    required double fontSize,
+    required double lineBox,
+  }) {
+    final family = _familyOf(font, weight, style);
+    final patchedGoogle =
+        font.source == StratumFontSource.google && font.opticalCenter;
+    final tooHigh =
+        patchedGoogle &&
+        PatchedFontMetrics.roundsTooHigh(
+          family,
+          fontSize: fontSize,
+          lineBox: lineBox,
+        );
+    if (!tooHigh) return family;
+    return GoogleFontsLookup.family(
+      font.family,
+      weight: weight,
+      style: style,
+      opticalCenter: false,
     );
   }
 

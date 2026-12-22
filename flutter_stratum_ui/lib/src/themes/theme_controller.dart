@@ -703,17 +703,23 @@ class StratumThemeController extends ChangeNotifier {
   /// set (`GoogleFontWeights.of`, the rule the resolver draws by too), in
   /// normal style, then waits for them up to the time limit; a timeout or a
   /// failure goes on with the fallback fonts.
+  ///
+  /// A font that opts into the optical center loads its plain face too: the
+  /// resolver draws a size in it when baseline rounding lifts the patched
+  /// face too high (`PatchedFontMetrics`).
   Future<void> _waitForGoogleFonts(StratumTypography typography) async {
     final weights = GoogleFontWeights.of(typography);
     if (weights.isEmpty) return;
     for (final MapEntry(:key, value: fontWeights) in weights.entries) {
       for (final weight in fontWeights) {
-        GoogleFontsLookup.family(
-          key.name,
-          weight: weight,
-          style: FontStyle.normal,
-          opticalCenter: key.opticalCenter,
-        );
+        for (final opticalCenter in {key.opticalCenter, false}) {
+          GoogleFontsLookup.family(
+            key.name,
+            weight: weight,
+            style: FontStyle.normal,
+            opticalCenter: opticalCenter,
+          );
+        }
       }
     }
     try {

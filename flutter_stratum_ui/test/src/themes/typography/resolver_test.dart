@@ -9,8 +9,10 @@ import 'package:flutter_stratum_ui/src/themes/constant/window_size.dart';
 import 'package:flutter_stratum_ui/src/themes/font_data.dart';
 import 'package:flutter_stratum_ui/src/themes/theme_data.dart';
 import 'package:flutter_stratum_ui/src/themes/typography/dimension.dart';
+import 'package:flutter_stratum_ui/src/themes/typography/font_metrics_patch.dart';
 import 'package:flutter_stratum_ui/src/themes/typography/google_font_weights.dart';
 import 'package:flutter_stratum_ui/src/themes/typography/google_fonts_lookup.dart';
+import 'package:flutter_stratum_ui/src/themes/typography/patched_font_metrics.dart';
 import 'package:flutter_stratum_ui/src/themes/typography/resolver.dart';
 import 'package:flutter_stratum_ui/src/themes/typography/typography.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -1166,6 +1168,65 @@ typography:
       resolve(StratumTextStyle.header);
 
       expect(calls, [('Kanit', true), ('Kanit2', false)]);
+    });
+
+    group('baseline rounding of a patched face', () {
+      const patchedInter = FontVerticalMetrics(
+        ascender: 1891,
+        descender: -587,
+        unitsPerEm: 2048,
+      );
+
+      setUp(() {
+        GoogleFontsLookup.exists = (name) => true;
+        GoogleFontsLookup.family = (
+          name, {
+          required weight,
+          required style,
+          required opticalCenter,
+        }) => '$name ${opticalCenter ? 'patched' : 'plain'}';
+        theme = _theme('''
+typography:
+  fonts:
+    inter: { family: "Google/Inter", opticalCenter: true }
+  families:
+    default:
+      header: inter
+      paragraph: inter
+      number: inter
+      code: inter
+      body: inter
+      table: inter
+  types:
+    header: { weight: 400, sizes: { s16: { spaceHeight: 8 } } }
+    paragraph: { weight: 400, sizes: { s16: { spaceHeight: 8 } } }
+    number: { weight: 400, sizes: { s16: { spaceHeight: 8 } } }
+    code: { weight: 400, sizes: { s16: { spaceHeight: 8 } } }
+    body:
+      weight: 400
+      sizes:
+        s14: { spaceHeight: 10 }
+        s16: { spaceHeight: 8 }
+''');
+      });
+      tearDown(PatchedFontMetrics.clear);
+
+      test('names the plain family for body s14 in a 24 px line once the '
+          'patched metrics are known, and the patched one for body s16', () {
+        PatchedFontMetrics.record('Inter patched', patchedInter);
+
+        expect(resolve(StratumTextStyle.body.s14).fontFamily, 'Inter plain');
+        expect(resolve(StratumTextStyle.body.s16).fontFamily, 'Inter patched');
+      });
+
+      test('drops a style resolved before the patched metrics arrived', () {
+        final before = resolve(StratumTextStyle.body.s14).fontFamily;
+
+        PatchedFontMetrics.record('Inter patched', patchedInter);
+
+        expect(before, 'Inter patched');
+        expect(resolve(StratumTextStyle.body.s14).fontFamily, 'Inter plain');
+      });
     });
 
     test('a bundled font never calls the Google Fonts seam', () {
