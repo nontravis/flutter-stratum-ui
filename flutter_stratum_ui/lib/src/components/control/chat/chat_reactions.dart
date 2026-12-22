@@ -169,7 +169,7 @@ class _PopState extends State<_Pop> with SingleTickerProviderStateMixin {
     vsync: this,
     value: 1,
   );
-  Curve _curve = Curves.linear;
+  Curve _curve = Curves.easeInOutSine;
   bool _started = false;
 
   @override

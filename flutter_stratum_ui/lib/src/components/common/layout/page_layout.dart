@@ -2246,7 +2246,7 @@ class _RenderBodyRoom extends RenderProxyBox {
     RenderObject? descendant,
     Rect? rect,
     Duration duration = Duration.zero,
-    Curve curve = Curves.ease,
+    Curve curve = Curves.easeInOutSine,
   }) {
     super.showOnScreen(
       descendant: descendant,
