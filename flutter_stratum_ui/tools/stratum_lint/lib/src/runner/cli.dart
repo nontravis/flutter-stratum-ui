@@ -1,6 +1,7 @@
 import 'dart:io';
 
 import 'package:analyzer/analysis_rule/analysis_rule.dart';
+import 'package:stratum_lint/src/elek_list.dart';
 import 'package:stratum_lint/src/rules.dart';
 import 'package:stratum_lint/src/runner/lint_cache.dart';
 import 'package:stratum_lint/src/runner/lint_finding.dart';
@@ -44,17 +45,13 @@ Future<int> runCli(
       ? null
       : prepareStore(
           cacheRoot: '$repo/$_rulePackage/.dart_tool/stratum_lint_cache',
-          salt: cacheSalt(
-            ruleLibDir: ruleLib,
-            repoRoot: repo,
-            readFiles: ruleReadFiles,
-          ),
+          salt: cacheSalt(ruleLibDir: ruleLib),
         );
 
   final unchecked = <String>[];
-  final List<LintFinding> findings;
+  final List<LintFinding> reported;
   try {
-    findings = await runLint(
+    reported = await runLint(
       roots: roots,
       repoRoot: repo,
       rules: rules ?? stratumRules,
@@ -65,9 +62,17 @@ Future<int> runCli(
     err.writeln('$_usage\n$error');
     return 2;
   }
+  final findings = withoutListed(reported, _readElekList(repo));
   findings.map((finding) => finding.format()).forEach(out.writeln);
   unchecked.map((line) => 'unchecked: $line').forEach(err.writeln);
   return findings.isEmpty && unchecked.isEmpty ? 0 : 1;
+}
+
+/// The list is read after the analysis, never before it, so an edit to it
+/// needs no new analysis.
+Set<String> _readElekList(String repo) {
+  final file = File('$repo/$elekListPath');
+  return file.existsSync() ? parseElekList(file.readAsStringSync()) : {};
 }
 
 String _normalize(String root) {

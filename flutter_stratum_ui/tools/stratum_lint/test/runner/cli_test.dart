@@ -1,5 +1,6 @@
 import 'dart:io';
 
+import 'package:stratum_lint/src/rules/elek_path_reader_listed.dart';
 import 'package:stratum_lint/src/runner/cli.dart';
 import 'package:test/test.dart';
 
@@ -104,6 +105,53 @@ void main() {
       '${repo.path}/flutter_stratum_ui/tools/stratum_lint/.dart_tool/stratum_lint_cache',
     ).listSync().where((e) => e.path.contains('store-'));
     expect(stores, hasLength(1));
+  });
+
+  test('a list edit between warm runs takes effect with no new store', () async {
+    _write('${repo.path}/tools/elek_always_run.txt', '');
+    _write(
+      '$fx/test/a_test.dart',
+      "import 'dart:io';\nfinal a = File('lib/a.dart');\n",
+    );
+    final cacheFolder = Directory(
+      '${repo.path}/flutter_stratum_ui/tools/stratum_lint/.dart_tool/stratum_lint_cache',
+    );
+    Future<int> warm() => runCli(
+      [fx],
+      out: StringBuffer(),
+      err: StringBuffer(),
+      workingDirectory: repo.path,
+      rules: [ElekPathReaderListed()],
+    );
+    List<String> stores() => [
+      for (final e in cacheFolder.listSync())
+        if (e.path.contains('store-')) e.path,
+    ];
+
+    expect(await warm(), 1);
+    final before = stores();
+    _write('${repo.path}/tools/elek_always_run.txt', 'fx/test/a_test.dart\n');
+    expect(await warm(), 0);
+    expect(stores(), before);
+    _write('${repo.path}/tools/elek_always_run.txt', '');
+    expect(await warm(), 1);
+    expect(stores(), before);
+  });
+
+  test('a generated test/.bundle folder is not analyzed', () async {
+    _write('${repo.path}/tools/elek_always_run.txt', '');
+    _write(
+      '$fx/test/.bundle/a_test.dart',
+      "import 'dart:io';\nfinal a = File('lib/a.dart');\n",
+    );
+    final code = await runCli(
+      ['--no-cache', fx],
+      out: StringBuffer(),
+      err: StringBuffer(),
+      workingDirectory: repo.path,
+      rules: [ElekPathReaderListed()],
+    );
+    expect(code, 0);
   });
 
   test('exits 0 and prints nothing on a clean root', () async {

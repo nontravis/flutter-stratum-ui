@@ -7,7 +7,3 @@ final List<AbstractAnalysisRule> stratumRules = [
   NoOwnBarrelImport(),
   ElekPathReaderListed(),
 ];
-
-/// Repo-relative non-Dart files a rule reads; a change to one moves the
-/// runner's cache.
-const List<String> ruleReadFiles = ['tools/elek_always_run.txt'];

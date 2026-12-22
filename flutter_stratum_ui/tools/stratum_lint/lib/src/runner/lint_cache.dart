@@ -6,17 +6,12 @@ import 'dart:io';
 import 'package:analyzer/src/summary/api_signature.dart';
 
 /// Hashes every `.dart` file under [ruleLibDir], the rule package's
-/// `pubspec.lock`, [dartVersion], and each of [readFiles] (paths relative to
-/// [repoRoot]; a missing file hashes as empty).
+/// `pubspec.lock`, and [dartVersion].
 ///
 /// The analyzer's cache key holds rule names only, so a store lives under this
-/// salt: a changed rule or a changed list a rule reads starts a fresh store.
-String cacheSalt({
-  required String ruleLibDir,
-  required String repoRoot,
-  required List<String> readFiles,
-  String? dartVersion,
-}) {
+/// salt: a changed rule starts a fresh store. A rule reads no file outside the
+/// one it analyzes, so no repository file belongs in the salt.
+String cacheSalt({required String ruleLibDir, String? dartVersion}) {
   final signature = ApiSignature();
   final sources =
       Directory(ruleLibDir)
@@ -34,12 +29,6 @@ String cacheSalt({
   signature
     ..addString(dartVersion ?? Platform.version)
     ..addBytes(lock.existsSync() ? lock.readAsBytesSync() : const <int>[]);
-  for (final name in readFiles) {
-    final file = File('$repoRoot/$name');
-    signature
-      ..addString(name)
-      ..addBytes(file.existsSync() ? file.readAsBytesSync() : const <int>[]);
-  }
   return signature.toHex();
 }
 

@@ -7,9 +7,9 @@ import 'package:analyzer/dart/element/element.dart';
 import 'package:analyzer/error/error.dart';
 import 'package:analyzer/file_system/file_system.dart';
 import 'package:stratum_lint/src/barrel.dart';
+import 'package:stratum_lint/src/elek_list.dart';
 import 'package:stratum_lint/src/stratum_file.dart';
 
-const _listPath = 'tools/elek_always_run.txt';
 const _packagePrefix = 'package:flutter_stratum_ui/';
 const _readHelper = 'exportLinesMatching';
 const _readTypes = {'File', 'Directory'};
@@ -30,28 +30,29 @@ final _directiveLine = RegExp(
   multiLine: true,
 );
 
-/// Reports a test that reads a source by path without being on the elek
-/// always-run list.
+/// Reports a test that reads a source by path.
+///
+/// The always-run list is not read here, so a list edit leaves the cached
+/// diagnostics valid; the runner drops the listed files' findings afterwards.
 class ElekPathReaderListed extends AnalysisRule {
   /// Creates the rule.
   ElekPathReaderListed()
     : super(
-        name: 'stratum_elek_path_reader_listed',
+        name: elekRuleName,
         description: 'A test that reads a source by path is on the elek always-run list.',
       );
 
   /// The diagnostic this rule reports.
   static const LintCode code = LintCode(
-    'stratum_elek_path_reader_listed',
+    elekRuleName,
     "Reads '{0}' by path, but '{1}' is not listed in "
-        'tools/elek_always_run.txt.',
+    'tools/elek_always_run.txt.',
     correctionMessage:
         "Add '{1}' to tools/elek_always_run.txt so elek reruns this test when "
         'that source changes.',
   );
 
   final BarrelCache _barrels = BarrelCache();
-  final ListedPathsCache _lists = ListedPathsCache();
 
   @override
   DiagnosticCode get diagnosticCode => code;
@@ -71,7 +72,6 @@ class ElekPathReaderListed extends AnalysisRule {
         packageRoot: context.package!.root.path,
         filePath: context.definingUnit.file.path,
         barrels: _barrels,
-        lists: _lists,
       ),
     );
     registry
@@ -82,24 +82,6 @@ class ElekPathReaderListed extends AnalysisRule {
   }
 }
 
-/// The trimmed, non-comment lines of each list file, read once per path.
-///
-/// A lint run does not edit files, so the first read stands.
-class ListedPathsCache {
-  final Map<String, Set<String>> _byPath = {};
-
-  /// The entries of the list at [path]; [readContent] runs only the first time
-  /// [path] is asked about.
-  Set<String> of(String path, String Function() readContent) =>
-      _byPath.putIfAbsent(path, () {
-        return {
-          for (final line in readContent().split('\n'))
-            if (line.trim().isNotEmpty && !line.trim().startsWith('#'))
-              line.trim(),
-        };
-      });
-}
-
 /// What the rule knows about one test file, found on first use.
 class _Scope {
   _Scope({
@@ -107,45 +89,32 @@ class _Scope {
     required this.packageRoot,
     required this.filePath,
     required this.barrels,
-    required this.lists,
   });
 
   final ResourceProvider provider;
   final String packageRoot;
   final String filePath;
   final BarrelCache barrels;
-  final ListedPathsCache lists;
 
   late final path = provider.pathContext;
 
   /// The nearest ancestor of the package holding the list; null when none.
   late final String? repoRoot = _findRepoRoot();
 
-  /// The file's list entry; null when there is no list to check.
+  /// The file's list entry; null when there is no list to name.
   late final String? entry = repoRoot == null
       ? null
       : path.relative(filePath, from: repoRoot).replaceAll(r'\', '/');
 
-  /// Whether the file is on the list; true when there is no list to check.
-  late final bool isListed = _isListed();
-
   String? _findRepoRoot() {
     var folder = path.dirname(packageRoot);
     while (true) {
-      if (provider.getFile(path.join(folder, _listPath)).exists) return folder;
+      if (provider.getFile(path.join(folder, elekListPath)).exists)
+        return folder;
       final parent = path.dirname(folder);
       if (parent == folder) return null;
       folder = parent;
     }
-  }
-
-  bool _isListed() {
-    final root = repoRoot;
-    if (root == null) return true;
-    final list = path.join(root, _listPath);
-    return lists
-        .of(list, () => provider.getFile(list).readAsStringSync())
-        .contains(entry);
   }
 
   /// The absolute path of the barrel that [uri] names, null when it names no
@@ -218,8 +187,9 @@ class _Visitor extends SimpleAstVisitor<void> {
   }
 
   void _report(AstNode node, String read) {
-    if (scope.isListed) return;
-    rule.reportAtNode(node, arguments: [read, scope.entry!]);
+    final entry = scope.entry;
+    if (entry == null) return;
+    rule.reportAtNode(node, arguments: [read, entry]);
   }
 
   static bool _isReadPath(String value) =>
