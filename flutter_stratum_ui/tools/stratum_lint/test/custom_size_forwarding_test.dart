@@ -302,6 +302,32 @@ class StratumThing extends StratumStatelessWidget {
 }
 ''');
 
+  Future<void> test_factoryDelegatingByADotShorthandPasses() => _expect('''
+class StratumThing extends StratumStatelessWidget {
+  const new({super.size, super.customWidth, super.customHeight});
+
+  factory StratumThing.wide() => .new(customWidth: 400);
+
+  factory StratumThing.tall() => ._(customHeight: 400);
+
+  const new _({super.size, super.customWidth, super.customHeight});
+}
+''');
+
+  Future<void> test_factoryDotShorthandToADroppingConstructorIsReported() =>
+      _expect(
+        '''
+class StratumThing extends StratumStatelessWidget {
+  const new({super.size, super.customWidth, super.customHeight});
+
+  factory StratumThing.plain() => ._();
+
+  const new _({super.size});
+}
+''',
+        reported: ['StratumThing'],
+      );
+
   Future<void> test_factoryBuildingAnotherClassIsReported() => _expect(
     '''
 class StratumThing extends StratumStatelessWidget {

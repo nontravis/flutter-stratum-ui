@@ -261,7 +261,8 @@ class _Component {
   }
 
   /// Where [constructor] hands over: `: this(...)`, a factory's redirect, or
-  /// a factory's `=>` body, when each builds this same class; null otherwise.
+  /// a factory's `=>` body, a dot shorthand included, when each builds this
+  /// same class; null otherwise.
   _HandOver? _handOverOf(_Constructor constructor) {
     for (final initializer in constructor.initializers) {
       if (initializer is RedirectingConstructorInvocation) {
@@ -272,6 +273,11 @@ class _Component {
     if (declaration?.factoryKeyword == null) return null;
     final body = declaration!.body;
     final created = body is ExpressionFunctionBody ? body.expression : null;
+    // A `=> .new()` body builds the factory's own class.
+    if (created is DotShorthandConstructorInvocation) {
+      final shorthand = created.constructorName.element;
+      return shorthand is ConstructorElement ? _HandOver(shorthand) : null;
+    }
     final target =
         declaration.redirectedConstructor ??
         (created is InstanceCreationExpression
