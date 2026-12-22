@@ -21,6 +21,7 @@ import 'package:flutter_stratum_ui/src/components/common/loading/loading_fractio
 import 'package:flutter_stratum_ui/src/components/common/model/media_viewer/media_viewer_item.dart';
 import 'package:flutter_stratum_ui/src/components/common/tap_target_padding.dart';
 import 'package:flutter_stratum_ui/src/components/display/media/media_placeholder.dart';
+import 'package:flutter_stratum_ui/src/components/display/media_viewer/media_viewer_guarded_image.dart';
 import 'package:flutter_stratum_ui/src/components/display/media_viewer/media_viewer_pager.dart';
 import 'package:flutter_stratum_ui/src/components/display/media_viewer/media_viewer_route.dart';
 import 'package:flutter_stratum_ui/src/components/display/media_viewer/media_viewer_strip_geometry.dart';
@@ -774,7 +775,7 @@ class _StripThumbnailState extends State<_StripThumbnail> {
   ImageProvider _previewOf(ImageProvider preview) => ResizeImage.resizeIfNeeded(
     (_widestSize.width * MediaQuery.devicePixelRatioOf(context)).ceil(),
     null,
-    preview,
+    MediaViewerGuardedImage(preview),
   );
 
   @override
@@ -814,7 +815,7 @@ class _StripThumbnailState extends State<_StripThumbnail> {
                   : picture == null
                   ? const SizedBox.shrink()
                   : CoverPicture(
-                      image: picture,
+                      image: MediaViewerGuardedImage(picture),
                       decodeBox: _widestSize,
                       fit: BoxFit.cover,
                       fadeDuration: loadingFillDuration(

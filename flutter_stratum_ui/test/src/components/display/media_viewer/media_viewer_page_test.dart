@@ -1,9 +1,12 @@
+import 'dart:typed_data' show Uint8List;
+
 import 'package:flutter_stratum_ui/src/components/common/ink_well.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/media_viewer/media_viewer_item.dart';
 import 'package:flutter_stratum_ui/src/components/control/back_button/back_button.dart';
 import 'package:flutter_stratum_ui/src/components/display/badge_tag/badge.dart';
 import 'package:flutter_stratum_ui/src/components/display/media/media_placeholder.dart';
 import 'package:flutter_stratum_ui/src/components/display/media_viewer/media_viewer.dart';
+import 'package:flutter_stratum_ui/src/components/display/media_viewer/media_viewer_guarded_image.dart';
 import 'package:flutter_stratum_ui/src/components/display/media_viewer/media_viewer_page.dart';
 import 'package:flutter_stratum_ui/src/components/display/media_viewer/media_viewer_strip.dart';
 import 'package:flutter_stratum_ui/src/components/display/media_viewer/show_media_viewer.dart';
@@ -16,6 +19,55 @@ import '../media/fake_picture.dart';
 
 const Size _window = Size(390, 844);
 const Duration _fade = Duration(milliseconds: 200);
+
+final List<int> _crcTable = List<int>.generate(256, (n) {
+  var c = n;
+  for (var k = 0; k < 8; k++) {
+    c = c & 1 == 1 ? 0xEDB88320 ^ (c >> 1) : c >> 1;
+  }
+  return c;
+});
+
+int _crc32(List<int> bytes) {
+  var c = 0xFFFFFFFF;
+  for (final byte in bytes) {
+    c = _crcTable[(c ^ byte) & 0xFF] ^ (c >> 8);
+  }
+  return c ^ 0xFFFFFFFF;
+}
+
+List<int> _be32(int value) => [
+  (value >> 24) & 0xFF,
+  (value >> 16) & 0xFF,
+  (value >> 8) & 0xFF,
+  value & 0xFF,
+];
+
+List<int> _chunk(String type, List<int> data) {
+  final body = [...type.codeUnits, ...data];
+  return [..._be32(data.length), ...body, ..._be32(_crc32(body))];
+}
+
+/// A zlib stream of 32 zero bytes, the data of a picture's one scanline.
+const List<int> _scanlineData = [120, 156, 99, 96, 192, 15, 0, 0, 32, 0, 1];
+
+/// A PNG whose header declares [width] by [height] pixels and whose data is a
+/// few bytes of one scanline, never the full picture.
+Uint8List _hostilePng(int width, int height) => Uint8List.fromList([
+  0x89, 0x50, 0x4E, 0x47, 0x0D, 0x0A, 0x1A, 0x0A, // signature
+  ..._chunk('IHDR', [..._be32(width), ..._be32(height), 8, 6, 0, 0, 0]),
+  ..._chunk('IDAT', _scanlineData),
+  ..._chunk('IEND', const []),
+]);
+
+/// Lets the real async work of every image load finish.
+Future<void> _letLoadsFinish(WidgetTester tester) async {
+  await tester.runAsync(
+    () => Future<void>.delayed(const Duration(milliseconds: 200)),
+  );
+  await tester.pump();
+  await tester.pump(const Duration(seconds: 1));
+}
 
 void main() {
   Future<void> pumpPage(
@@ -68,12 +120,15 @@ void main() {
     );
   }
 
+  /// [provider] without the guards and resizes the viewer wraps it in.
+  ImageProvider sourceOf(ImageProvider provider) => switch (provider) {
+    ResizeImage(:final imageProvider) => sourceOf(imageProvider),
+    MediaViewerGuardedImage(:final inner) => sourceOf(inner),
+    _ => provider,
+  };
+
   Finder shownAs(ImageProvider provider) => find.byWidgetPredicate(
-    (widget) =>
-        widget is Image &&
-        (widget.image == provider ||
-            (widget.image is ResizeImage &&
-                (widget.image as ResizeImage).imageProvider == provider)),
+    (widget) => widget is Image && sourceOf(widget.image) == provider,
   );
 
   int drawnPictures(WidgetTester tester) => tester
@@ -204,6 +259,61 @@ void main() {
 
       expect(find.text('Video unavailable'), findsOneWidget);
       expect(find.byType(StratumBadge), findsOneWidget);
+    });
+
+    testWidgets('an image item whose picture is over the budget shows the '
+        'failed look', (tester) async {
+      await pumpPage(
+        tester,
+        MediaViewerItem.image(MemoryImage(_hostilePng(16000, 16000))),
+      );
+      await _letLoadsFinish(tester);
+
+      expect(find.byType(MediaPlaceholder), findsOneWidget);
+      expect(find.text('Image unavailable'), findsOneWidget);
+      expect(tester.takeException(), isNull);
+    });
+
+    testWidgets('a strip thumbnail whose picture is over the budget shows '
+        'the failed look and throws nothing', (tester) async {
+      tester.view.physicalSize = _window;
+      tester.view.devicePixelRatio = 1;
+      addTearDown(tester.view.reset);
+      final hostile = [
+        for (final height in [16000, 16001])
+          MediaViewerItem.image(MemoryImage(_hostilePng(16000, height))),
+      ];
+      await tester.pumpWidget(
+        MaterialApp(
+          locale: const Locale('en'),
+          localizationsDelegates: GlobalMaterialLocalizations.delegates,
+          supportedLocales: const [Locale('en')],
+          builder: (context, child) => StratumThemeApplication(
+            themes: defaultThemeSet,
+            themeMode: ThemeMode.light,
+            child: child!,
+          ),
+          home: Builder(
+            builder: (context) => TextButton(
+              onPressed: () => showMediaViewer(context, items: hostile),
+              child: const Text('Open'),
+            ),
+          ),
+        ),
+      );
+      await tester.tap(find.text('Open'));
+      await tester.pumpAndSettle();
+      await _letLoadsFinish(tester);
+
+      expect(
+        find.descendant(
+          of: find.byType(MediaViewerStrip),
+          matching: find.byType(MediaPlaceholder),
+        ),
+        findsNWidgets(2),
+      );
+      expect(find.text('Image unavailable'), findsWidgets);
+      expect(tester.takeException(), isNull);
     });
   });
 

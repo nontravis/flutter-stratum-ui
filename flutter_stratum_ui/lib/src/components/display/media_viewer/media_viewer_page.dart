@@ -14,6 +14,7 @@ import 'package:flutter_stratum_ui/src/components/display/badge_tag/badge.dart';
 import 'package:flutter_stratum_ui/src/components/display/media/media_placeholder.dart';
 import 'package:flutter_stratum_ui/src/components/display/media_viewer/media_viewer_file_cache.dart';
 import 'package:flutter_stratum_ui/src/components/display/media_viewer/media_viewer_file_page.dart';
+import 'package:flutter_stratum_ui/src/components/display/media_viewer/media_viewer_guarded_image.dart';
 import 'package:flutter_stratum_ui/src/components/display/media_viewer/media_viewer_route.dart';
 import 'package:flutter_stratum_ui/src/components/display/media_viewer/media_viewer_strip_geometry.dart'
     show stripPictureBox;
@@ -246,14 +247,16 @@ class MediaViewerPage extends StatelessWidget {
     ImageProvider? source,
     WidgetBuilder? onFailed,
   }) {
-    final picture = source ?? item.picture;
+    final unguarded = source ?? item.picture;
     // A file item with no cover has no picture to draw yet.
-    if (picture == null) return const SizedBox.shrink();
+    if (unguarded == null) return const SizedBox.shrink();
+    // Every decode of the picture below sits over this one guard.
+    final picture = MediaViewerGuardedImage(unguarded);
     final preview = item.preview;
     final previewImage = preview == null
         ? null
         : Image(
-            image: _windowSized(context, preview),
+            image: _windowSized(context, MediaViewerGuardedImage(preview)),
             fit: BoxFit.contain,
             errorBuilder: (_, _, _) => const SizedBox.shrink(),
           );
@@ -261,7 +264,7 @@ class MediaViewerPage extends StatelessWidget {
     final cover = item.picture;
     Widget thumbnail() => cover == null
         ? const SizedBox.shrink()
-        : _thumbnailPicture(context, theme, cover);
+        : _thumbnailPicture(context, theme, MediaViewerGuardedImage(cover));
     final tag = item.tag;
     // The flight draws the opener's decode, so the page loads its own once
     // the route has opened; with no decode to fly, or motion reduced, it

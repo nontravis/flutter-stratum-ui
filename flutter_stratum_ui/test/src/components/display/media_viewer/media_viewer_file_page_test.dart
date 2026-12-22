@@ -15,8 +15,10 @@ import 'package:flutter_stratum_ui/src/components/control/button/button.dart';
 import 'package:flutter_stratum_ui/src/components/display/file/file_format.dart';
 import 'package:flutter_stratum_ui/src/components/display/file/file_mark.dart';
 import 'package:flutter_stratum_ui/src/components/display/media_viewer/media_viewer.dart';
+import 'package:flutter_stratum_ui/src/components/display/media_viewer/media_viewer_cannot_preview.dart';
 import 'package:flutter_stratum_ui/src/components/display/media_viewer/media_viewer_file_cache.dart';
 import 'package:flutter_stratum_ui/src/components/display/media_viewer/media_viewer_file_page.dart';
+import 'package:flutter_stratum_ui/src/components/display/media_viewer/media_viewer_guarded_image.dart';
 import 'package:flutter_stratum_ui/src/components/display/media_viewer/media_viewer_page.dart';
 import 'package:flutter_stratum_ui/src/components/display/media_viewer/media_viewer_zoom.dart';
 import 'package:flutter_stratum_ui/src/components/display/media_viewer/show_media_viewer.dart';
@@ -30,6 +32,55 @@ import '../media/fake_picture.dart';
 
 const Size _phone = Size(390, 844);
 final GlobalKey _openerKey = GlobalKey();
+
+final List<int> _crcTable = List<int>.generate(256, (n) {
+  var c = n;
+  for (var k = 0; k < 8; k++) {
+    c = c & 1 == 1 ? 0xEDB88320 ^ (c >> 1) : c >> 1;
+  }
+  return c;
+});
+
+int _crc32(List<int> bytes) {
+  var c = 0xFFFFFFFF;
+  for (final byte in bytes) {
+    c = _crcTable[(c ^ byte) & 0xFF] ^ (c >> 8);
+  }
+  return c ^ 0xFFFFFFFF;
+}
+
+List<int> _be32(int value) => [
+  (value >> 24) & 0xFF,
+  (value >> 16) & 0xFF,
+  (value >> 8) & 0xFF,
+  value & 0xFF,
+];
+
+List<int> _chunk(String type, List<int> data) {
+  final body = [...type.codeUnits, ...data];
+  return [..._be32(data.length), ...body, ..._be32(_crc32(body))];
+}
+
+/// A PNG whose 64 by 48 header reads fine and whose picture data is garbage,
+/// so only the decode fails.
+Uint8List _corruptPng() => Uint8List.fromList([
+  0x89, 0x50, 0x4E, 0x47, 0x0D, 0x0A, 0x1A, 0x0A, // signature
+  ..._chunk('IHDR', [..._be32(64), ..._be32(48), 8, 6, 0, 0, 0]),
+  ..._chunk('IDAT', List<int>.filled(40, 0xA5)),
+  ..._chunk('IEND', const []),
+]);
+
+/// A zlib stream of 32 zero bytes, the data of a picture's one scanline.
+const List<int> _scanlineData = [120, 156, 99, 96, 192, 15, 0, 0, 32, 0, 1];
+
+/// A PNG whose header declares [width] by [height] pixels and whose data is a
+/// few bytes of one scanline, never the full picture.
+Uint8List _hostilePng(int width, int height) => Uint8List.fromList([
+  0x89, 0x50, 0x4E, 0x47, 0x0D, 0x0A, 0x1A, 0x0A, // signature
+  ..._chunk('IHDR', [..._be32(width), ..._be32(height), 8, 6, 0, 0, 0]),
+  ..._chunk('IDAT', _scanlineData),
+  ..._chunk('IEND', const []),
+]);
 
 void main() {
   late ReadyPicture picture;
@@ -481,8 +532,11 @@ void main() {
     matching: find.byType(MediaViewerZoom),
   );
 
-  ImageProvider sourceOf(ImageProvider provider) =>
-      provider is ResizeImage ? sourceOf(provider.imageProvider) : provider;
+  ImageProvider sourceOf(ImageProvider provider) => switch (provider) {
+    ResizeImage(:final imageProvider) => sourceOf(imageProvider),
+    MediaViewerGuardedImage(:final inner) => sourceOf(inner),
+    _ => provider,
+  };
 
   /// Every picture of the file page decoded from the loaded bytes.
   List<ResizeImage> decodesOf(WidgetTester tester) => tester
@@ -666,6 +720,101 @@ void main() {
       expect(find.text('photo.png'), findsOneWidget);
     });
 
+    testWidgets('a file whose header is over the budget shows the card and '
+        'decodes nothing', (tester) async {
+      final file = imageFile(_hostilePng(16000, 16000));
+      await open(tester, [file]);
+      await showItem(tester, 1);
+      await settleLoad(tester);
+
+      expect(tester.takeException(), isNull);
+      expect(find.text('Cannot preview'), findsOneWidget);
+      expect(find.text('photo.png'), findsOneWidget);
+      expect(
+        tester
+            .widgetList<RawImage>(
+              find.descendant(
+                of: find.byType(MediaViewerFilePage),
+                matching: find.byType(RawImage),
+              ),
+            )
+            .where((raw) => raw.image != null),
+        isEmpty,
+      );
+    });
+
+    for (final (name, data) in [
+      ('does not decode', Uint8List.fromList('not a picture'.codeUnits)),
+      ('has a header over the budget', _hostilePng(16000, 16000)),
+      ('has a readable header and corrupt data', _corruptPng()),
+    ]) {
+      testWidgets('a file that loaded but does not draw shows its card '
+          'outside the zoom at 1x: it $name', (tester) async {
+        await open(tester, [imageFile(data)]);
+        await showItem(tester, 1);
+        await settleLoad(tester);
+
+        expect(find.text('Cannot preview'), findsOneWidget);
+        expect(tester.widget<MediaViewerZoom>(pageZoom()).controller, isNull);
+        expect(
+          find.ancestor(
+            of: find.byType(MediaViewerCannotPreview),
+            matching: find.byWidgetPredicate(
+              (widget) =>
+                  widget is MediaViewerZoom && widget.controller != null,
+            ),
+          ),
+          findsNothing,
+        );
+      });
+    }
+
+    testWidgets('an unreadable header shows the card with no error line and '
+        'no Retry', (tester) async {
+      await open(tester, [
+        imageFile(Uint8List.fromList('not a picture'.codeUnits)),
+      ]);
+      await showItem(tester, 1);
+      await settleLoad(tester);
+
+      expect(find.text('Cannot preview'), findsOneWidget);
+      expect(retryButton(), findsNothing);
+      expect(
+        tester
+            .widget<MediaViewerCannotPreview>(
+              find.byType(MediaViewerCannotPreview),
+            )
+            .error,
+        isNull,
+      );
+    });
+
+    testWidgets('a real photo file within the budget keeps its sharp zoom '
+        'decode', (tester) async {
+      final png = await pngOf(tester, width: 64, height: 48);
+      await open(
+        tester,
+        [imageFile(png)],
+        window: const Size(1200, 900),
+        devicePixelRatio: 3,
+      );
+      await showItem(tester, 1);
+      zoomOf(tester).zoomIn();
+      await tester.pump();
+      await settleLoad(tester);
+
+      final decodes = decodesOf(tester);
+      final detail = detailOf(tester, png);
+      expect(find.text('Cannot preview'), findsNothing);
+      expect(
+        decodes.any(
+          (decode) =>
+              decode.width == detail.width && decode.height == detail.height,
+        ),
+        isTrue,
+      );
+    });
+
     testWidgets('an image file that fails to load shows the card outside the '
         'zoom, and Retry loads the picture', (tester) async {
       final png = await pngOf(tester, width: 64, height: 48);
@@ -707,11 +856,7 @@ void main() {
         first: MediaViewerItem.image(pending, preview: preview),
       );
       Finder shownAs(ImageProvider provider) => find.byWidgetPredicate(
-        (widget) =>
-            widget is Image &&
-            (widget.image == provider ||
-                (widget.image is ResizeImage &&
-                    (widget.image as ResizeImage).imageProvider == provider)),
+        (widget) => widget is Image && sourceOf(widget.image) == provider,
       );
       expect(shownAs(preview), findsOneWidget);
 

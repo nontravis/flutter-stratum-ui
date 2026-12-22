@@ -19,6 +19,7 @@ import 'package:flutter_stratum_ui/src/animations/screen_transition.dart'
     show curveOf, durationOf;
 import 'package:flutter_stratum_ui/src/components/common/utility/zoom_gestures.dart';
 import 'package:flutter_stratum_ui/src/components/display/media_viewer/media_viewer_dismiss.dart';
+import 'package:flutter_stratum_ui/src/components/display/media_viewer/media_viewer_guarded_image.dart';
 import 'package:flutter_stratum_ui/src/components/display/media_viewer/media_viewer_wheel.dart';
 import 'package:flutter_stratum_ui/src/extensions/context_extension.dart';
 import 'package:flutter_stratum_ui/src/themes/theme.dart';
@@ -282,6 +283,7 @@ const int _detailPixelBudget = 16 * 1000 * 1000;
 
 /// Wraps [picture] to decode at up to the highest zoom's size over the
 /// window, capped to a pixel budget, keeping the window's aspect ratio.
+/// The decode is guarded against a header that declares a huge picture.
 ImageProvider mediaViewerDetailImage(
   BuildContext context,
   ImageProvider picture,
@@ -296,7 +298,9 @@ ImageProvider mediaViewerDetailImage(
   );
   final box = zoomed * fit;
   return ResizeImage(
-    picture,
+    picture is MediaViewerGuardedImage
+        ? picture
+        : MediaViewerGuardedImage(picture),
     width: fit < 1 ? box.width.floor() : box.width.ceil(),
     height: fit < 1 ? box.height.floor() : box.height.ceil(),
     policy: ResizeImagePolicy.fit,

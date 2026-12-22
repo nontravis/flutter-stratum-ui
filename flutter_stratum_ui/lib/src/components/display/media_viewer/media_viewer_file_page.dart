@@ -16,10 +16,10 @@ import 'package:material_ui/material_ui.dart' hide Badge;
 /// Asks [files] for the file once the page shows, never while the strip
 /// scrubs past it, and reads the same cached file on every later view. A file
 /// that fails to load shows the cannot-preview card with the failure and a
-/// Retry button. A ready image draws inside the zoom; the spinner and
-/// the load-failure card stay fixed at 1x, while the card of a file that
-/// loaded but does not draw sits in the zoom. An image draws through
-/// [imageBuilder]; every other kind shows the cannot-preview card.
+/// Retry button. A ready image draws inside the zoom only while it decodes;
+/// the spinner, the load-failure card, and the card of a file that loaded but
+/// does not draw stay fixed at 1x. An image draws through [imageBuilder];
+/// every other kind shows the cannot-preview card.
 class MediaViewerFilePage extends StatefulWidget {
   const new({
     super.key,
@@ -46,7 +46,7 @@ class MediaViewerFilePage extends StatefulWidget {
   final bool isScrubbing;
 
   /// Draws a ready image file from its bytes, in the box the page fills;
-  /// calls `onFailed` for the card when the bytes do not decode.
+  /// calls `onFailed` for the card when the bytes do not draw.
   final Widget Function(
     BuildContext context,
     Uint8List bytes,
@@ -81,6 +81,10 @@ class _MediaViewerFilePageState extends State<MediaViewerFilePage> {
   late ValueListenable<MediaViewerFileState> _state = widget.files.stateOf(
     widget.item,
   );
+
+  /// The bytes that did not draw, so the card comes out of the zoom for them
+  /// alone and a file that loads again draws afresh.
+  Uint8List? _undrawn;
 
   @override
   void initState() {
@@ -145,11 +149,23 @@ class _MediaViewerFilePageState extends State<MediaViewerFilePage> {
     final file = widget.item.file;
     if (file == null) return _fixed(const SizedBox.shrink());
     return switch (previewKindOf(file)) {
-      MediaViewerPreviewKind.image => _zoomed(
-        widget.imageBuilder(context, bytes, (_) => _card()),
+      MediaViewerPreviewKind.image when !identical(bytes, _undrawn) => _zoomed(
+        widget.imageBuilder(context, bytes, (_) {
+          _markUndrawn(bytes);
+          return _card();
+        }),
       ),
       _ => _fixed(_card()),
     };
+  }
+
+  /// Moves the card out of the zoom, after the frame that found [bytes] do
+  /// not draw.
+  void _markUndrawn(Uint8List bytes) {
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (!mounted || identical(bytes, _undrawn)) return;
+      setState(() => _undrawn = bytes);
+    });
   }
 
   Widget _card({Object? error, VoidCallback? onRetry}) {

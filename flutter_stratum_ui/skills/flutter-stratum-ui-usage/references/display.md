@@ -1325,6 +1325,9 @@ when it closes.
   `text`, `video`, `audio`, or `none`. A `mimeType` that names a kind decides; an empty or
   `application/octet-stream` one falls through to the extension of `name`.
   `html`, `eps`, and `svg` are `none`: the viewer never parses an SVG, so an SVG file shows the cannot-preview card.
+- **Picture size limit** — a picture whose header declares a decoded size over 256 MiB (width × height × 4 bytes), or
+  whose header the engine cannot read, decodes nothing: an image item shows the failed look, and a file shows the
+  cannot-preview card with no Retry.
 - **`tag`** — a widget on the opener's screen wrapped in a `SharedElement` with the same tag makes the
   viewer enlarge from it, on the picture that widget already draws, and shrink back to the item in view. The flight
   starts from that widget's look, which a Stratum picture component gives it (else set `borderRadius` and `fit` on the
