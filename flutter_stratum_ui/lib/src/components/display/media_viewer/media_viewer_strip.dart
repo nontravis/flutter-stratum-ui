@@ -15,10 +15,12 @@ import 'package:flutter_stratum_ui/src/animations/screen_transition.dart'
     show curveOf, durationOf;
 import 'package:flutter_stratum_ui/src/components/common/ink_well.dart';
 import 'package:flutter_stratum_ui/src/components/common/l10n/built_in_labels.dart';
+import 'package:flutter_stratum_ui/src/components/common/layout/container_layout.dart';
 import 'package:flutter_stratum_ui/src/components/common/layout/scroll_frame.dart'
     show ScrollViewBox;
 import 'package:flutter_stratum_ui/src/components/common/loading/loading_fraction.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/media_viewer/media_viewer_item.dart';
+import 'package:flutter_stratum_ui/src/components/common/model/widget_style.dart';
 import 'package:flutter_stratum_ui/src/components/common/tap_target_padding.dart';
 import 'package:flutter_stratum_ui/src/components/display/media/media_placeholder.dart';
 import 'package:flutter_stratum_ui/src/components/display/media_viewer/media_viewer_file_mark.dart';
@@ -32,6 +34,9 @@ import 'package:flutter_stratum_ui/src/themes/cover_picture.dart';
 import 'package:flutter_stratum_ui/src/themes/icons/phosphor_icons.g.dart';
 import 'package:flutter_stratum_ui/src/themes/theme.dart';
 import 'package:material_ui/material_ui.dart' hide Badge;
+
+/// The share of its tile's height a file mark takes.
+const double _markShare = 0.75;
 
 /// Draws the bottom row of thumbnails with the current one at the middle,
 /// where a tap picks an item, a drag or fling scrubs through the items, and
@@ -811,7 +816,18 @@ class _StripThumbnailState extends State<_StripThumbnail> {
       child: widget.isFailed
           ? _failedLook()
           : picture == null && file != null
-          ? MediaViewerFileMark(file: file, size: widget.height)
+          // The tile fills the crop, so the current one widens with it.
+          ? ContainerLayout(
+              style: WidgetStyle(
+                backgroundColor: theme.color.background.muted.gray,
+              ),
+              child: Center(
+                child: MediaViewerFileMark(
+                  file: file,
+                  size: widget.height * _markShare,
+                ),
+              ),
+            )
           : ValueListenableBuilder<bool>(
               valueListenable: MediaViewerRoute.isOpenedOf(context),
               builder: (context, isOpened, _) => !isOpened

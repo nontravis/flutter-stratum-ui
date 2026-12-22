@@ -2,6 +2,7 @@ import 'dart:typed_data' show Uint8List;
 
 import 'package:flutter/rendering.dart' show SliverLayoutDimensions;
 import 'package:flutter/widgets.dart';
+import 'package:flutter_stratum_ui/src/components/common/layout/container_layout.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/media_viewer/media_viewer_file.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/media_viewer/media_viewer_item.dart';
 import 'package:flutter_stratum_ui/src/components/display/file/file_mark.dart';
@@ -354,6 +355,51 @@ void main() {
         expect(drawn.width, lessThan(drawn.height));
       }
       expect(tester.takeException(), isNull);
+    });
+
+    testWidgets('color-only meaning: the current file mark tile is drawn '
+        'wider than its neighbor', (tester) async {
+      MediaViewerItem item(String name) =>
+          MediaViewerItem.file(MediaViewerFile.bytes(Uint8List(8), name: name));
+      await tester.pumpWidget(
+        MaterialApp(
+          builder: (context, child) => StratumThemeApplication(
+            themes: defaultThemeSet,
+            themeMode: ThemeMode.light,
+            child: child!,
+          ),
+          home: Builder(
+            builder: (context) => TextButton(
+              onPressed: () => showMediaViewer(
+                context,
+                items: [item('song.mp3'), item('clip.mp4')],
+              ),
+              child: const Text('Open'),
+            ),
+          ),
+        ),
+      );
+      await tester.tap(find.text('Open'));
+      await tester.pumpAndSettle();
+
+      // The box the tile paints, which is what an EndUser sees widen.
+      double tileWidth(int index) => tester
+          .getSize(
+            find
+                .ancestor(
+                  of: find
+                      .descendant(
+                        of: find.byType(MediaViewerStrip),
+                        matching: find.byType(FileMark),
+                      )
+                      .at(index),
+                  matching: find.byType(ContainerLayout),
+                )
+                .first,
+          )
+          .width;
+
+      expect(tileWidth(0), greaterThanOrEqualTo(tileWidth(1) * 1.25 - 0.01));
     });
   });
 }
