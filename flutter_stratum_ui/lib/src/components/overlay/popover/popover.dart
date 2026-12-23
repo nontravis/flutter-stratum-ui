@@ -568,11 +568,23 @@ class _PopoverScrollsState extends State<_PopoverScrolls> {
 
   FocusNode? get _bodyScroll => _scrollNodeAround(_bodyGroup, _contentGroup);
 
-  /// The popover's own scroll that holds focus; null when none does.
-  FocusNode? get _focusedScroll => [
-    _bodyScroll,
-    _outerScroll,
-  ].nonNulls.where((node) => node.hasPrimaryFocus).firstOrNull;
+  /// The popover's own scroll that holds focus, with no request for another
+  /// node waiting; null when none does.
+  FocusNode? get _focusedScroll => [_bodyScroll, _outerScroll].nonNulls
+      .where((node) => node.hasPrimaryFocus && _isLastAsked(node))
+      .firstOrNull;
+
+  /// Whether no other node was asked to take focus since [node] was: a request
+  /// enters the scope history at once, and moves focus only later.
+  static bool _isLastAsked(FocusNode node) {
+    var child = node;
+    for (var scope = child.enclosingScope; scope != null;) {
+      if (scope.focusedChild != child) return false;
+      child = scope;
+      scope = child.enclosingScope;
+    }
+    return true;
+  }
 
   /// The popover's scroll that can move, else its first control.
   FocusNode? get _liveStop =>

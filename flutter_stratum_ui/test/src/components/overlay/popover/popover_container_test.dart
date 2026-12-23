@@ -2889,6 +2889,117 @@ void main() {
       );
 
       testWidgets(
+        'keyboard and focus: on desktop a field of the page that asks for '
+        'focus while it is built keeps it when buttons are added to the '
+        'popover in the same frame',
+        (tester) async {
+          final asked = FocusNode(debugLabel: 'asked');
+          addTearDown(asked.dispose);
+          const content = SizedBox(height: 900);
+          Widget below(StratumPopover popover, {required bool isAsking}) =>
+              _app(
+                Column(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    SizedBox.square(
+                      dimension: 10,
+                      child: isAsking
+                          ? _AsksFocus(asked, isAfterFirstFrame: false)
+                          : null,
+                    ),
+                    _container(
+                      _glyph(),
+                      popover: popover,
+                      controller: controller,
+                    ),
+                  ],
+                ),
+                alignment: Alignment.topCenter,
+                textScale: 2,
+              );
+          _view(tester, const Size(640, 320));
+          await tester.pumpWidget(
+            below(const StratumPopover(content: content), isAsking: false),
+          );
+          controller.open();
+          await tester.pumpAndSettle();
+          await focusScroll(tester);
+
+          await tester.pumpWidget(
+            below(_fourButtons(content: content), isAsking: true),
+          );
+          await tester.pumpAndSettle();
+
+          expect(asked.hasPrimaryFocus, isTrue);
+        },
+        variant: TargetPlatformVariant.only(TargetPlatform.macOS),
+      );
+
+      testWidgets(
+        'keyboard and focus: on desktop a new field that asks for focus after '
+        'its first frame keeps it when a resize fits the popover in that frame',
+        (tester) async {
+          final asked = FocusNode(debugLabel: 'asked');
+          addTearDown(asked.dispose);
+          // The first box is the control the hand-over would pick.
+          Widget content({required bool isAsking}) => SizedBox(
+            height: 20,
+            child: Column(
+              children: [
+                const Focus(child: SizedBox.square(dimension: 10)),
+                if (isAsking) _AsksFocus(asked, isAfterFirstFrame: true),
+              ],
+            ),
+          );
+          await openAt(
+            tester,
+            _fourButtons(content: content(isAsking: false)),
+            height: 320,
+          );
+          final scroll = await focusScroll(tester);
+
+          _view(tester, const Size(640, 560));
+          await tester.pumpWidget(
+            build(_fourButtons(content: content(isAsking: true))),
+          );
+          await tester.pumpAndSettle();
+
+          expect(scroll.skipTraversal, isTrue);
+          expect(asked.hasPrimaryFocus, isTrue);
+        },
+        variant: TargetPlatformVariant.only(TargetPlatform.macOS),
+      );
+
+      testWidgets(
+        'keyboard and focus: on desktop a resize that fits the popover while '
+        'the app is inactive pulls no focus into it',
+        (tester) async {
+          addTearDown(
+            () => tester.binding.handleAppLifecycleStateChanged(
+              AppLifecycleState.resumed,
+            ),
+          );
+          await openAt(
+            tester,
+            _fourButtons(content: const SizedBox(height: 20)),
+            height: 320,
+          );
+          final scroll = await focusScroll(tester);
+          tester.binding.handleAppLifecycleStateChanged(
+            AppLifecycleState.inactive,
+          );
+          await tester.pumpAndSettle();
+          final rested = FocusManager.instance.primaryFocus;
+          expect(rested, isNot(same(scroll)));
+
+          await fitAt(tester, scroll, 560);
+
+          expect(FocusManager.instance.primaryFocus, same(rested));
+        },
+        variant: TargetPlatformVariant.only(TargetPlatform.macOS),
+      );
+
+      testWidgets(
         'keyboard and focus: on desktop a popover with no container moves '
         'focus from its body scroll to the outer scroll when its buttons join',
         (tester) async {
