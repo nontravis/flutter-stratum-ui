@@ -1,6 +1,7 @@
 import 'dart:math' as math;
 
 import 'package:flutter/foundation.dart' hide IterableFilter;
+import 'package:flutter/gestures.dart' show TapGestureRecognizer;
 import 'package:flutter_falconx/flutter_falconx.dart' hide ImageDecoderCallback;
 import 'package:flutter_stratum_ui/src/components/common/base/stateful_widget.dart';
 import 'package:flutter_stratum_ui/src/components/common/layout/stack_layout.dart';
@@ -8,6 +9,7 @@ import 'package:flutter_stratum_ui/src/components/common/model/scrollbar/stratum
 import 'package:flutter_stratum_ui/src/components/common/model/scrollbar/stratum_scrollbar_metrics.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/scrollbar/stratum_scrollbar_style.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/scrollbar/stratum_scrollbar_visibility.dart';
+import 'package:flutter_stratum_ui/src/components/common/utility/scrollbar_press_scope.dart';
 import 'package:flutter_stratum_ui/src/extensions/context_extension.dart';
 import 'package:flutter_stratum_ui/src/themes/component_defaults.dart';
 
@@ -336,6 +338,11 @@ class _StratumScrollbarState extends State<StratumScrollbar>
     final inset = length == null || _viewportExtent == 0
         ? 0.0
         : math.max(0.0, _viewportExtent - length);
+    final scrollView = ScrollConfiguration(
+      behavior: ScrollConfiguration.of(context).copyWith(scrollbars: false),
+      child: widget.child,
+    );
+    final pressScope = ScrollbarPressScope.maybeOf(context);
     final bar = _StratumRawScrollbar(
       controller: widget.controller,
       thumbVisibility: draws,
@@ -362,10 +369,8 @@ class _StratumScrollbarState extends State<StratumScrollbar>
       motionCurve: motion.curve ?? Curves.easeInOutSine,
       shown: _shown,
       onHeldChanged: _onHeldChanged,
-      child: ScrollConfiguration(
-        behavior: ScrollConfiguration.of(context).copyWith(scrollbars: false),
-        child: widget.child,
-      ),
+      pageExtent: pressScope?.pageExtent,
+      child: pressScope == null ? scrollView : _TrackTap(child: scrollView),
     );
     final arrows =
         draws &&
@@ -476,7 +481,11 @@ class _StratumRawScrollbar extends RawScrollbar {
     required this.motionCurve,
     required this.shown,
     required this.onHeldChanged,
+    this.pageExtent,
   });
+
+  /// See [ScrollbarPressScope.pageExtent]; null outside such a scope.
+  final ValueGetter<double>? pageExtent;
 
   /// The bar's thickness; the thumb's margin shrinks as the thumb grows.
   final double barThickness;
@@ -519,6 +528,22 @@ class _StratumRawScrollbarState
   /// Whether a mouse is over the strip, track or thumb.
   bool _onStrip = false;
   bool _reducesMotion = false;
+
+  late final _BarPainter _painter;
+
+  @override
+  ScrollbarPainter get scrollbarPainter => _painter;
+
+  /// Puts a [_BarPainter] in place of the painter the SDK makes, the only way
+  /// to change where a press counts.
+  @override
+  set scrollbarPainter(ScrollbarPainter made) {
+    _painter = _BarPainter(
+      color: made.color,
+      fadeoutOpacityAnimation: made.fadeoutOpacityAnimation,
+    );
+    made.dispose();
+  }
 
   @override
   void initState() {
@@ -574,6 +599,7 @@ class _StratumRawScrollbarState
         widget.hoverEmphasis * hover +
         (widget.dragEmphasis - widget.hoverEmphasis) * drag;
     final shown = widget.shown.value;
+    _painter.takesWholeBox = widget.pageExtent != null;
     scrollbarPainter
       ..thickness = thickness
       ..crossAxisMargin = (widget.barThickness - thickness) / 2
@@ -719,14 +745,24 @@ class _StratumRawScrollbarState
   @override
   // ignore: must_call_super, the SDK pages 80% of a viewport, not one.
   void handleTrackTapDown(TapDownDetails details) {
+    // A [_TrackTap] pages on the lift instead.
+    if (widget.pageExtent == null) pageToward(details.localPosition);
+  }
+
+  /// Whether a press at [global] belongs to the track, off the thumb.
+  bool isOnTrack(Offset global, PointerDeviceKind kind) =>
+      isPointerOverTrack(global, kind);
+
+  /// Scrolls one page from the thumb toward [local], a point of the bar's box.
+  void pageToward(Offset local) {
     final controller =
         widget.controller ?? PrimaryScrollController.maybeOf(context);
     if (controller == null || !controller.hasClients) return;
     final position = controller.position;
     if (!position.physics.shouldAcceptUserOffset(position)) return;
     final along = axisDirectionToAxis(position.axisDirection) == Axis.vertical
-        ? details.localPosition.dy
-        : details.localPosition.dx;
+        ? local.dy
+        : local.dx;
     final extent = position.maxScrollExtent - position.minScrollExtent;
     final tapped =
         scrollbarPainter.getTrackToScroll(along - widget.mainAxisMargin) /
@@ -735,8 +771,9 @@ class _StratumRawScrollbarState
     final past = (position.pixels - position.minScrollExtent) / extent;
     final towardEnd = tapped > (reversed ? 1 - past : past);
     final sign = towardEnd != reversed ? 1 : -1;
+    final page = widget.pageExtent?.call() ?? position.viewportDimension;
     position.moveTo(
-      (position.pixels + sign * position.viewportDimension).clamp(
+      (position.pixels + sign * page).clamp(
         position.minScrollExtent,
         position.maxScrollExtent,
       ),
@@ -744,6 +781,91 @@ class _StratumRawScrollbarState
       curve: widget.motionCurve,
     );
   }
+}
+
+/// The SDK's scrollbar painter, which can take a press across its whole box.
+class _BarPainter extends ScrollbarPainter {
+  new({required super.color, required super.fadeoutOpacityAnimation});
+
+  /// Whether a press beside the vertical bar, inside the box, counts as one on
+  /// the bar at the same height.
+  bool takesWholeBox = false;
+
+  Size _box = Size.zero;
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    _box = size;
+    super.paint(canvas, size);
+  }
+
+  /// A hit here would keep the press from the [_TrackTap] inside the bar.
+  @override
+  bool? hitTest(Offset? position) =>
+      takesWholeBox ? false : super.hitTest(position);
+
+  Offset _onBar(Offset position) {
+    if (!takesWholeBox || !(Offset.zero & _box).contains(position)) {
+      return position;
+    }
+    final center = crossAxisMargin + thickness / 2;
+    return Offset(
+      textDirection == TextDirection.rtl ? center : _box.width - center,
+      position.dy,
+    );
+  }
+
+  @override
+  bool hitTestInteractive(
+    Offset position,
+    PointerDeviceKind kind, {
+    bool forHover = false,
+  }) => super.hitTestInteractive(_onBar(position), kind, forHover: forHover);
+
+  @override
+  bool hitTestOnlyThumbInteractive(Offset position, PointerDeviceKind kind) =>
+      super.hitTestOnlyThumbInteractive(_onBar(position), kind);
+}
+
+/// Pages by a tap on the track around it, once the pointer lifts. It sits
+/// inside the bar, so it wins a plain tap before any recognizer outside.
+class _TrackTap extends StatelessWidget {
+  const new({required this.child});
+
+  final Widget child;
+
+  @override
+  Widget build(BuildContext context) {
+    _StratumRawScrollbarState? bar() =>
+        context.findAncestorStateOfType<_StratumRawScrollbarState>();
+    return RawGestureDetector(
+      behavior: HitTestBehavior.opaque,
+      excludeFromSemantics: true,
+      gestures: {
+        _TrackTapRecognizer:
+            GestureRecognizerFactoryWithHandlers<_TrackTapRecognizer>(
+              () => _TrackTapRecognizer(
+                isOnTrack: (event) =>
+                    bar()?.isOnTrack(event.position, event.kind) ?? false,
+              ),
+              (recognizer) =>
+                  recognizer.onTapUp = (details) =>
+                      bar()?.pageToward(details.localPosition),
+            ),
+      },
+      child: child,
+    );
+  }
+}
+
+class _TrackTapRecognizer extends TapGestureRecognizer {
+  new({required this.isOnTrack});
+
+  final bool Function(PointerDownEvent event) isOnTrack;
+
+  @override
+  bool isPointerAllowed(PointerDownEvent event) =>
+      isOnTrack(event) && super.isPointerAllowed(event);
 }
 
 /// An arrow button of the Windows look: one press scrolls a step toward the

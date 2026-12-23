@@ -1,3 +1,5 @@
+import 'dart:math' as math;
+
 import 'package:flutter/foundation.dart' show ValueListenable;
 import 'package:flutter/rendering.dart' show BoxHitTestResult, RenderProxyBox;
 import 'package:flutter_stratum_ui/src/components/common/ink_well.dart'
@@ -6,20 +8,25 @@ import 'package:flutter_stratum_ui/src/components/common/layout/stack_layout.dar
 import 'package:flutter_stratum_ui/src/components/common/model/scrollbar/stratum_scrollbar_style.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/scrollbar/stratum_scrollbar_visibility.dart';
 import 'package:flutter_stratum_ui/src/components/common/utility/scrollbar.dart';
+import 'package:flutter_stratum_ui/src/components/common/utility/scrollbar_press_scope.dart';
+import 'package:flutter_stratum_ui/src/components/display/media_viewer/media_viewer_zoom.dart';
 import 'package:flutter_stratum_ui/src/themes/theme.dart';
 import 'package:material_ui/material_ui.dart' hide Badge;
 
 /// Draws a scrollbar for the vertical scroll view inside [child], over
 /// [child] and between the viewer's chrome, on every platform.
 ///
-/// The bar stays in place and in reach while [child] zooms. A press on the
-/// track scrolls one viewport, so no drag is needed. A drag that starts on the
-/// track, off the thumb, goes to [child].
+/// The bar stays in place and in reach while [child] zooms, and takes a press
+/// across its whole box, the platform's tap target wide. A tap on the track
+/// scrolls by the room between the chrome, so no drag is needed and no line is
+/// passed over. Any other press on the track, off the thumb, goes to [child].
 class MediaViewerScrollbar extends StatefulWidget {
   const new({
     super.key,
     required this.controller,
     required this.insets,
+    required this.overlap,
+    this.zoom,
     required this.child,
   });
 
@@ -28,6 +35,12 @@ class MediaViewerScrollbar extends StatefulWidget {
 
   /// The room the chrome takes, which the bar keeps clear of.
   final ValueListenable<EdgeInsets> insets;
+
+  /// The length of [child] at 1x that a tap on the track keeps in view.
+  final double overlap;
+
+  /// The zoom around [child]; null on a page that is not in view.
+  final MediaViewerZoomController? zoom;
 
   final Widget child;
 
@@ -46,6 +59,14 @@ class MediaViewerScrollbarState extends State<MediaViewerScrollbar> {
   bool get _overflows {
     final metrics = _metrics;
     return metrics != null && metrics.maxScrollExtent > metrics.minScrollExtent;
+  }
+
+  /// How far a tap on the track scrolls: the part of [MediaViewerScrollbar]'s
+  /// child seen between the chrome, less the overlap.
+  double _pageExtent() {
+    final track = _track.currentContext?.size?.height ?? 0;
+    final seen = track / (widget.zoom?.scale ?? 1);
+    return math.max(seen - widget.overlap, seen / 2);
   }
 
   /// Whether the bar's box holds the point at [global].
@@ -113,16 +134,19 @@ class MediaViewerScrollbarState extends State<MediaViewerScrollbar> {
   Widget _bar(BuildContext context) =>
       NotificationListener<ScrollMetricsNotification>(
         onNotification: (_) => true,
-        child: StratumScrollbar(
-          controller: widget.controller,
-          customStyle: StratumScrollbarStyle(
-            visibility: StratumScrollbarVisibility.always,
-            thumbColor: StratumTheme.of(
-              context,
-              themeMode: ThemeMode.dark,
-            ).color.misc.scrollbar,
+        child: ScrollbarPressScope(
+          pageExtent: _pageExtent,
+          child: StratumScrollbar(
+            controller: widget.controller,
+            customStyle: StratumScrollbarStyle(
+              visibility: StratumScrollbarVisibility.always,
+              thumbColor: StratumTheme.of(
+                context,
+                themeMode: ThemeMode.dark,
+              ).color.misc.scrollbar,
+            ),
+            child: SizedBox.expand(key: _track),
           ),
-          child: SizedBox.expand(key: _track),
         ),
       );
 }

@@ -782,8 +782,44 @@ void main() {
 
   final bar = find.byType(StratumScrollbar);
 
+  /// The place on screen of the start of the numbered line [number].
+  Offset lineAt(WidgetTester tester, int number) {
+    final name = 'number $number of';
+    final block = paragraph(tester, name).text.toPlainText();
+    return placeOf(tester, name, block.indexOf(name));
+  }
+
+  /// The last numbered line drawn whole above [bottom].
+  int lastLineAbove(WidgetTester tester, double bottom) {
+    var line = 0;
+    while (lineAt(tester, line + 1).dy + 15 < bottom) {
+      line++;
+    }
+    return line;
+  }
+
+  for (final scale in const [1.0, 1.5]) {
+    testWidgets('pointer and drag: a press on the track keeps the last line '
+        'clear of the chrome in view, at ${scale}x', (tester) async {
+      await openText(tester, _lines(400));
+      if (scale > 1) viewer(tester).zoom.zoomIn();
+      await tester.pumpAndSettle();
+      final track = tester.getRect(bar);
+      final last = lastLineAbove(tester, track.bottom);
+      final before = lineAt(tester, last).dy;
+
+      await tester.tapAt(track.bottomRight - const Offset(5, 20));
+      await tester.pumpAndSettle();
+
+      final after = lineAt(tester, last).dy;
+      expect(after, greaterThan(track.top));
+      expect(before - after, greaterThan(track.height * 0.8));
+      done();
+    });
+  }
+
   testWidgets('drag alternative: on touch the scrollbar shows between the '
-      'chrome, and a press on its track scrolls one screen', (tester) async {
+      'chrome, and a press on its track scrolls', (tester) async {
     await openText(tester, _lines(400));
 
     expect(bar, findsOneWidget);
@@ -793,7 +829,7 @@ void main() {
 
     await tester.tapAt(track.bottomCenter - const Offset(0, 20));
     await tester.pumpAndSettle();
-    expect(scroll(tester).pixels, _phone.height);
+    expect(scroll(tester).pixels, greaterThan(track.height * 0.8));
     expect(isChromeShown(tester), isTrue);
     done();
   });
@@ -853,13 +889,14 @@ void main() {
   ) async {
     await openText(tester, _lines(400), platform: TargetPlatform.macOS);
 
+    final track = tester.getRect(bar);
     await tester.tapAt(
-      tester.getRect(bar).bottomRight - const Offset(5, 20),
+      track.bottomRight - const Offset(5, 20),
       kind: PointerDeviceKind.mouse,
     );
     await settleClicks(tester);
 
-    expect(scroll(tester).pixels, _phone.height);
+    expect(scroll(tester).pixels, greaterThan(track.height * 0.8));
     expect(isChromeShown(tester), isTrue);
     done();
   });
@@ -869,14 +906,74 @@ void main() {
     (TargetPlatform.iOS, 44.0),
     (TargetPlatform.macOS, 24.0),
   ]) {
-    testWidgets('target size: the scrollbar takes a press ${side}px wide on '
-        '${platform.name}', (tester) async {
-      await openText(tester, _lines(400), platform: platform);
+    for (final kind in const [
+      PointerDeviceKind.touch,
+      PointerDeviceKind.mouse,
+    ]) {
+      testWidgets('target size: the scrollbar takes a ${kind.name} press and '
+          'its thumb a drag ${side}px from the edge on ${platform.name}', (
+        tester,
+      ) async {
+        await openText(tester, _lines(400), platform: platform);
+        final track = tester.getRect(bar);
+        final inner = _phone.width - side + 1;
 
-      expect(tester.getSize(bar).width, greaterThanOrEqualTo(side));
-      done();
-    });
+        await tester.tapAt(Offset(inner, track.bottom - 20), kind: kind);
+        await settleClicks(tester);
+        expect(scroll(tester).pixels, greaterThan(0));
+        expect(isChromeShown(tester), isTrue);
+
+        scroll(tester).jumpTo(0);
+        await tester.pumpAndSettle();
+        await tester.dragFrom(
+          Offset(inner, track.top + 10),
+          const Offset(0, 100),
+          kind: kind,
+        );
+        await tester.pumpAndSettle();
+        expect(scroll(tester).pixels, greaterThan(500));
+        done();
+      });
+    }
   }
+
+  testWidgets('a finger that rests on the track scrolls nothing, and a second '
+      'one then zooms', (tester) async {
+    await openText(tester, _lines(400));
+    final track = tester.getRect(bar);
+
+    final first = await tester.startGesture(
+      track.centerRight - const Offset(20, 0),
+    );
+    await tester.pump(const Duration(milliseconds: 150));
+    expect(scroll(tester).pixels, 0);
+    final second = await tester.startGesture(tester.getCenter(page));
+    for (var i = 0; i < 12; i++) {
+      await second.moveBy(const Offset(-10, 0));
+      await tester.pump(const Duration(milliseconds: 16));
+    }
+    await first.up();
+    await second.up();
+    await tester.pumpAndSettle();
+
+    expect(viewer(tester).zoom.scale, greaterThan(1.2));
+    expect(scroll(tester).pixels, 0);
+    done();
+  });
+
+  testWidgets('a long press on the track selects the text under it and '
+      'scrolls nothing', (tester) async {
+    await openText(tester, _sized(8000));
+
+    await tester.longPressAt(
+      tester.getRect(bar).centerLeft + const Offset(10, 0),
+    );
+    await tester.pumpAndSettle();
+
+    expect(selected(tester, 'xxx'), isNotEmpty);
+    expect(scroll(tester).pixels, 0);
+    done();
+  });
 
   testWidgets('a text that fits shows no scrollbar', (tester) async {
     await openText(tester, 'short');

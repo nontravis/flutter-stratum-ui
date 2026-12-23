@@ -143,9 +143,16 @@ class _MediaViewerTextFileState extends State<MediaViewerTextFile> {
       );
     }
     final chrome = viewer?.chromeExtents ?? _noChrome;
+    final line = StratumTextStyle.body.s14.darkTheme.build(context);
+    final lineHeight =
+        MediaQuery.textScalerOf(context).scale(line.fontSize ?? 0) *
+        (line.height ?? 1);
     return MediaViewerScrollbar(
       controller: _scroll,
       insets: chrome,
+      // The line the chrome cuts, and one whole line to go on from.
+      overlap: lineHeight * 2,
+      zoom: widget.zoom,
       child: widget.zoomedBuilder(
         MediaViewerTextPage(
           blocks: content.blocks,
