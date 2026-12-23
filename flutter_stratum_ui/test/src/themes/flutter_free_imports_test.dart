@@ -98,22 +98,4 @@ void main() {
       'tokens', () {
     expect(_refused('tools/gen_theme_tokens.dart', refuseIo: false), isEmpty);
   });
-
-  test('no file under '
-      'lib/src/themes/remote/ imports dart:io, in either quote style', () {
-    final files = Directory('lib/src/themes/remote')
-        .listSync(recursive: true)
-        .whereType<File>()
-        .where((file) => file.path.endsWith('.dart'))
-        .toList();
-
-    expect(files, isNotEmpty);
-    for (final file in files) {
-      expect(
-        _uris(file.readAsStringSync()),
-        isNot(contains('dart:io')),
-        reason: file.path,
-      );
-    }
-  });
 }

@@ -29,7 +29,7 @@ double fieldLeadSide(WidgetSize fieldStep) =>
 /// The decorative icon a field draws before its text, sized to the field.
 ///
 /// A ghost glyph takes the secondary icon color; every other lead keeps its
-/// Icon colors. [opacity] below 1 fades the lead as a part of the field.
+/// Icon colors.
 ///
 /// Internal: no barrel exports this file.
 class FieldLead extends StatelessWidget {
@@ -37,7 +37,6 @@ class FieldLead extends StatelessWidget {
     super.key,
     required this.content,
     required this.fieldStep,
-    this.opacity = 1,
     required this.style,
   });
 
@@ -47,9 +46,6 @@ class FieldLead extends StatelessWidget {
   /// The size the field draws at.
   final WidgetSize fieldStep;
 
-  /// The share of the lead's color that shows, from 0 to 1.
-  final double opacity;
-
   /// How the lead draws its box.
   final StratumIconStyle style;
 
@@ -57,7 +53,7 @@ class FieldLead extends StatelessWidget {
   Widget build(BuildContext context) {
     final isGhostGlyph =
         content is StratumIconGlyph && style == StratumIconStyle.ghost;
-    final icon = StratumIcon.decorative(
+    return StratumIcon.decorative(
       content: content,
       style: style,
       size: fieldLeadStep(fieldStep),
@@ -71,6 +67,5 @@ class FieldLead extends StatelessWidget {
             )
           : null,
     );
-    return opacity < 1 ? Opacity(opacity: opacity, child: icon) : icon;
   }
 }

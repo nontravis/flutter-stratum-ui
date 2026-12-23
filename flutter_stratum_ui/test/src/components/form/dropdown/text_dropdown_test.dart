@@ -1094,6 +1094,79 @@ void main() {
     });
 
     group('disabled:', () {
+      testWidgets('disabled: the whole field fades once at the theme disabled '
+          'opacity', (tester) async {
+        final ink = fakeTheme.color.text.defaults;
+        final icons = fakeTheme.color.icon.defaults;
+        for (final (style, fill) in [
+          (StratumTextDropdownStyle.ghost, null),
+          (
+            StratumTextDropdownStyle.shaded,
+            fakeTheme.color.button.shaded.normal,
+          ),
+        ]) {
+          await tester.pumpWidget(
+            _host(
+              _Holder(
+                log: const [],
+                value: 0,
+                lead: _glyphLead,
+                style: style,
+                disabled: true,
+              ),
+            ),
+          );
+          await tester.pumpAndSettle();
+          final disabledOpacity = StratumThemeApplication.of(
+            tester.element(_subject),
+          ).opacity.disabled;
+          final fadedLayers = find.ancestor(
+            of: _box,
+            matching: find.byWidgetPredicate(
+              (widget) =>
+                  (widget is Opacity && widget.opacity < 1) ||
+                  (widget is AnimatedOpacity && widget.opacity < 1),
+            ),
+          );
+          expect(fadedLayers, findsOneWidget, reason: style.name);
+          expect(
+            find.descendant(
+              of: find.descendant(
+                of: _subject,
+                matching: find.byType(StratumDisabled),
+              ),
+              matching: fadedLayers,
+            ),
+            findsOneWidget,
+          );
+          expect(
+            tester.widget<AnimatedOpacity>(fadedLayers).opacity,
+            disabledOpacity,
+          );
+          for (final part in [
+            _box,
+            _lead,
+            find.text('Newest first'),
+            find.byType(StratumCaret),
+          ]) {
+            expect(_opacityAbove(tester, part), disabledOpacity);
+          }
+          expect(_fill(tester), fill, reason: style.name);
+          expect(
+            tester.widget<Text>(find.text('Newest first')).style!.color,
+            ink.primary,
+          );
+          expect(
+            tester.widget<StratumCaret>(find.byType(StratumCaret)).customColor,
+            icons.secondary,
+          );
+          expect(
+            tester.widget<StratumIcon>(_lead).customStyle?.foreground,
+            icons.secondary,
+          );
+        }
+      });
+
       testWidgets('the trigger draws faded, takes no focus, and reads as '
           'disabled', (tester) async {
         final handle = tester.ensureSemantics();
@@ -1125,7 +1198,7 @@ void main() {
         handle.dispose();
       });
 
-      testWidgets('a shaded trigger draws no fill while disabled', (
+      testWidgets('a shaded trigger keeps its rest fill while disabled', (
         tester,
       ) async {
         await tester.pumpWidget(
@@ -1139,7 +1212,7 @@ void main() {
           ),
         );
 
-        expect(_fill(tester), isNull);
+        expect(_fill(tester), fakeTheme.color.button.shaded.normal);
       });
 
       testWidgets('a tap, a key, and a screen reader tap leave the list '

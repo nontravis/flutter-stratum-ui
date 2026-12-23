@@ -874,6 +874,78 @@ void main() {
     });
 
     group('disabled:', () {
+      testWidgets('disabled: the whole field fades once at the theme disabled '
+          'opacity', (tester) async {
+        final icons = fakeTheme.color.icon.defaults;
+        for (final (style, fill) in [
+          (
+            StratumIconDropdownStyle.outline,
+            fakeTheme.color.background.control.inputOutlined,
+          ),
+          (
+            StratumIconDropdownStyle.shaded,
+            fakeTheme.color.button.shaded.normal,
+          ),
+          (StratumIconDropdownStyle.simple, null),
+        ]) {
+          await tester.pumpWidget(
+            _host(
+              _Holder(
+                log: const [],
+                value: 0,
+                badgeCount: 3,
+                style: style,
+                disabled: true,
+              ),
+            ),
+          );
+          await tester.pumpAndSettle();
+          final disabledOpacity = StratumThemeApplication.of(
+            tester.element(_subject),
+          ).opacity.disabled;
+          final fadedLayers = find.ancestor(
+            of: _box,
+            matching: find.byWidgetPredicate(
+              (widget) =>
+                  (widget is Opacity && widget.opacity < 1) ||
+                  (widget is AnimatedOpacity && widget.opacity < 1),
+            ),
+          );
+          expect(fadedLayers, findsOneWidget, reason: style.name);
+          expect(
+            find.descendant(
+              of: find.descendant(
+                of: _subject,
+                matching: find.byType(StratumDisabled),
+              ),
+              matching: fadedLayers,
+            ),
+            findsOneWidget,
+          );
+          expect(
+            tester.widget<AnimatedOpacity>(fadedLayers).opacity,
+            disabledOpacity,
+          );
+          for (final part in [
+            _box,
+            find.byIcon(Icons.sort),
+            find.byType(StratumBadge),
+            find.byType(StratumCaret),
+          ]) {
+            expect(_opacityAbove(tester, part), disabledOpacity);
+          }
+          expect(_fill(tester), fill, reason: style.name);
+          expect(
+            tester.widget<Icon>(find.byIcon(Icons.sort)).color,
+            icons.secondary,
+          );
+          expect(
+            tester.widget<StratumCaret>(find.byType(StratumCaret)).customColor,
+            icons.secondary,
+          );
+        }
+      });
+
       testWidgets('the trigger draws faded, takes no focus, and reads as '
           'disabled', (tester) async {
         final handle = tester.ensureSemantics();
@@ -903,24 +975,6 @@ void main() {
           );
         }
         handle.dispose();
-      });
-
-      testWidgets('the trigger draws the disabled fill, a tertiary caret, and '
-          'fades only the icon and badge once', (tester) async {
-        await tester.pumpWidget(
-          _host(
-            const _Holder(log: [], value: 0, badgeCount: 3, disabled: true),
-          ),
-        );
-
-        expect(_fill(tester), fakeTheme.color.background.control.inputDisabled);
-        expect(
-          tester.widget<StratumCaret>(find.byType(StratumCaret)).customColor,
-          fakeTheme.color.icon.defaults.tertiary,
-        );
-        expect(_opacityAbove(tester, find.byIcon(Icons.sort)), 0.5);
-        expect(_opacityAbove(tester, find.byType(StratumBadge)), 0.5);
-        expect(_opacityAbove(tester, find.byType(StratumCaret)), 1);
       });
 
       testWidgets('a tap, a key, and a screen reader tap leave the list '

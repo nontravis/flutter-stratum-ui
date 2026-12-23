@@ -246,9 +246,6 @@ class StratumTagDropdown<T extends Object> extends StratumStatefulWidget {
   final ValueChanged<Set<T>>? onChanged;
 
   @override
-  bool get dimsWhenDisabled => false;
-
-  @override
   State<StratumTagDropdown<T>> createState() => _StratumTagDropdownState<T>();
 }
 
@@ -358,7 +355,7 @@ class _StratumTagDropdownState<T extends Object>
     final hint = ShortcutHint.of(
       context,
       widget.shortcut,
-      componentDisabled: _isDisabled(context),
+      componentDisabled: widget.disabled,
       ownAction: _listController.open,
     );
     return Align(
@@ -518,20 +515,10 @@ class _StratumTagDropdownState<T extends Object>
     return parts.isEmpty ? null : parts.join('\n');
   }
 
-  /// Whether the field is disabled: its own `disabled`, or a disabled
-  /// component above it; the build reads it above the base's own scope.
-  bool _isDisabled(BuildContext context) =>
-      widget.disabled || StratumDisabledScope.of(context);
-
-  /// Whether the field's own disabled look draws: the ancestor that disables
-  /// it does not already fade it.
-  bool _fadesItself(BuildContext context) =>
-      _isDisabled(context) && !StratumDisabled.fadesOf(context);
-
-  /// The look state of the frame's: disabled, else the status message, else
-  /// focused (the open list included), else hovered.
+  /// The look state of the frame's: at rest while disabled, else the status
+  /// message, else focused (the open list included), else hovered.
   TagDropdownLookState _lookState(StratumFieldFrameState state) {
-    if (state.isDisabled) return TagDropdownLookState.disabled;
+    if (state.isDisabled) return TagDropdownLookState.normal;
     return switch (state.status) {
       StratumFieldStatus.error => TagDropdownLookState.negative,
       StratumFieldStatus.warning => TagDropdownLookState.warning,
@@ -541,16 +528,6 @@ class _StratumTagDropdownState<T extends Object>
       null => TagDropdownLookState.normal,
     };
   }
-
-  /// [child] at the look's disabled opacity while the field's own disabled
-  /// look draws.
-  Widget _fadeWhenDisabled(
-    BuildContext context,
-    TagDropdownLook look,
-    Widget child,
-  ) => _fadesItself(context)
-      ? Opacity(opacity: look.partOpacity, child: child)
-      : child;
 
   /// The field's row: the tags or the placeholder, then the spinner or the
   /// required mark, the caps, and the caret, with an item at either end. The
@@ -657,20 +634,16 @@ class _StratumTagDropdownState<T extends Object>
       crossAxisAlignment: CrossAxisAlignment.center,
       children: [
         if (widget.loading)
-          _buildSpinner(context, look, metrics)
+          _buildSpinner(look)
         else if (widget.isRequired && picked.isEmpty)
           _buildRequiredMark(context, look),
         if (_showsShortcut(hint)) _buildShortcut(hint, metrics),
         // The last part the field reads, so the count follows the tags.
         Semantics(
           label: picked.isEmpty ? null : _countLabel(context),
-          child: _fadeWhenDisabled(
-            context,
-            look,
-            StratumCaret(
-              customSize: dropdownCaretBox,
-              customColor: theme.color.icon.defaults.secondary,
-            ),
+          child: StratumCaret(
+            customSize: dropdownCaretBox,
+            customColor: theme.color.icon.defaults.secondary,
           ),
         ),
       ],
@@ -703,16 +676,11 @@ class _StratumTagDropdownState<T extends Object>
     );
   }
 
-  Widget _buildSpinner(
-    BuildContext context,
-    TagDropdownLook look,
-    StratumDropdownMetrics metrics,
-  ) {
-    final arc = Padding(
+  Widget _buildSpinner(TagDropdownLook look) {
+    return Padding(
       padding: EdgeInsetsDirectional.only(end: look.spinnerEndPadding),
       child: StratumSpinnerIndeterminate(customSize: look.spinnerSize),
     );
-    return _fadeWhenDisabled(context, look, arc);
   }
 
   /// The tags wrapped onto up to [StratumTagDropdown.maxLines] rows. On one
@@ -784,8 +752,7 @@ class _StratumTagDropdownState<T extends Object>
             padding: EdgeInsets.symmetric(vertical: inset),
             child: tags,
           );
-    final shown = Listener(onPointerDown: _focusOnPress, child: rows);
-    return _fadeWhenDisabled(context, look, shown);
+    return Listener(onPointerDown: _focusOnPress, child: rows);
   }
 
   /// The least width a tag shows at: its height plus its remove button, so

@@ -2,7 +2,6 @@ import 'package:flutter_stratum_ui/src/components/common/model/dropdown/stratum_
 import 'package:flutter_stratum_ui/src/components/common/model/dropdown/stratum_icon_dropdown_style.dart';
 import 'package:flutter_stratum_ui/src/themes/constant/widget_size.dart';
 import 'package:flutter_stratum_ui/src/themes/theme.dart';
-import 'package:flutter_stratum_ui/src/themes/theme_application.dart';
 import 'package:material_ui/material_ui.dart' hide Badge;
 import 'package:meta/meta.dart';
 
@@ -18,11 +17,11 @@ final class IconDropdownLook {
     required this.gap,
     required this.iconSize,
     required this.caretSize,
-    required this.iconOpacity,
   });
 
-  /// Reads each value from the theme's tokens: the disabled fill, else the
-  /// style's own with the expanded or hovered tier over it or in its place.
+  /// Reads each value from the theme's tokens: the style's own fill with the
+  /// expanded or hovered tier over it or in its place, and no tier while
+  /// disabled.
   static IconDropdownLook resolve(
     BuildContext context, {
     required StratumIconDropdownStyle style,
@@ -36,7 +35,7 @@ final class IconDropdownLook {
         ? null
         : _tier(tokens, style, isExpanded, isHovered);
     final isLaidOver = style == StratumIconDropdownStyle.outline;
-    final base = _base(tokens, style, isDisabled: isDisabled);
+    final base = _base(tokens, style);
     return IconDropdownLook(
       fill: tier != null && !isLaidOver ? tier : base,
       hoverOverlay: isLaidOver ? tier : null,
@@ -54,9 +53,6 @@ final class IconDropdownLook {
       gap: size == WidgetSize.large ? tokens.space.xs2 : tokens.space.xs3,
       iconSize: StratumDropdownMetrics.of(size).iconSize,
       caretSize: _caretSize,
-      iconOpacity: isDisabled
-          ? StratumThemeApplication.of(context).opacity.disabled
-          : 1,
     );
   }
 
@@ -87,9 +83,6 @@ final class IconDropdownLook {
 
   static const _caretSize = 16.0;
 
-  /// The opacity of the icon and the badge.
-  final double iconOpacity;
-
   /// [fill] with [hoverOverlay] laid over it; null draws none.
   Color? get composedFill {
     final overlay = hoverOverlay;
@@ -98,17 +91,8 @@ final class IconDropdownLook {
     return Color.alphaBlend(overlay, base);
   }
 
-  static Color? _base(
-    StratumTheme tokens,
-    StratumIconDropdownStyle style, {
-    required bool isDisabled,
-  }) {
+  static Color? _base(StratumTheme tokens, StratumIconDropdownStyle style) {
     final color = tokens.color;
-    if (isDisabled) {
-      return style == StratumIconDropdownStyle.simple
-          ? null
-          : color.background.control.inputDisabled;
-    }
     return switch (style) {
       StratumIconDropdownStyle.outline =>
         color.background.control.inputOutlined,

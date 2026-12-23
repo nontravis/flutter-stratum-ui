@@ -3,9 +3,7 @@
 //
 //   flutter run -d chrome -t lib/typography_demo.dart
 //   flutter run -d macos -t lib/typography_demo.dart
-//
-// ignore_for_file: implementation_imports
-import 'package:flutter_stratum_ui/src/src.dart';
+import 'package:flutter_stratum_ui/flutter_stratum_ui.dart';
 import 'package:stratum_ui_example/font_licenses.dart';
 
 Future<void> main() async {
