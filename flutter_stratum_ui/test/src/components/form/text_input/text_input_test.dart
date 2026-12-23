@@ -4089,6 +4089,58 @@ void main() {
       });
     }
 
+    for (final (look, platform) in const [
+      (StratumScrollbarLook.macOs, TargetPlatform.macOS),
+      (StratumScrollbarLook.windows, TargetPlatform.windows),
+    ]) {
+      testWidgets(
+        'pointer and drag: a mouse on the ${look.name} bar of a focused field '
+        'scrolls and keeps focus, selection, and value',
+        (tester) async {
+          final controller = TextEditingController(text: value * 4);
+          addTearDown(controller.dispose);
+          await tester.pumpWidget(
+            TapRegionSurface(
+              child: ColoredBox(
+                color: const Color(0x00000000),
+                child: _barHost(
+                  look: look,
+                  platform: platform,
+                  controller: controller,
+                ),
+              ),
+            ),
+          );
+          await tester.showKeyboard(_editable);
+          const selection = TextSelection(baseOffset: 0, extentOffset: 4);
+          controller.selection = selection;
+          await tester.pumpAndSettle();
+          final focusNode = tester.widget<EditableText>(_editable).focusNode;
+          final points = _barPoints(tester, look);
+
+          for (final press in [
+            () => _holdMouse(tester, points.track),
+            () => _dragMouse(tester, points.thumb, const Offset(0, 20)),
+            if (points.arrows.isNotEmpty)
+              () => _holdMouse(tester, points.arrows.last),
+          ]) {
+            _valuePosition(tester).jumpTo(0);
+            await tester.pumpAndSettle();
+            await press();
+
+            expect(focusNode.hasFocus, isTrue);
+            expect(controller.selection, selection);
+            expect(controller.text, value * 4);
+            expect(_valuePosition(tester).pixels, greaterThan(0));
+          }
+
+          await _holdMouse(tester, const Offset(1, 1));
+          expect(focusNode.hasFocus, isFalse);
+        },
+        variant: TargetPlatformVariant.only(platform),
+      );
+    }
+
     testWidgets('an unfocused multi-line field scrolls its own lines by '
         'wheel', (tester) async {
       await tester.pumpWidget(

@@ -147,40 +147,50 @@ class _StratumTextAreaEditorState extends State<StratumTextAreaEditor>
     );
     return SelectTooltipEditorScope(
       editableTextKey: editableTextKey,
-      child: selectionGestures.buildGestureDetector(
-        behavior: HitTestBehavior.translucent,
-        child: MouseRegion(
-          cursor: SystemMouseCursors.text,
-          child: StackLayout(
-            alignment: widget.contentAlignment,
-            fit: widget.expands ? StackFit.expand : StackFit.loose,
-            children: [
-              StratumScrollbar(
-                controller: _scroll,
-                customHeight: widget.scrollbarHeight,
-                // A disabled area takes no pointer input, so no bar part may
-                // show.
-                customStyle: isSelectionDisabled
-                    ? disabledScrollbarStyle
-                    : null,
+      child: StackLayout(
+        alignment: widget.contentAlignment,
+        fit: widget.expands ? StackFit.expand : StackFit.loose,
+        children: [
+          // Takes the room the bar leaves, where a placeholder outgrows the
+          // editor.
+          Positioned.fill(child: _selectable(const SizedBox.expand())),
+          // A mouse press outside the editor's tap region drops its focus.
+          TextFieldTapRegion(
+            child: StratumScrollbar(
+              controller: _scroll,
+              customHeight: widget.scrollbarHeight,
+              // A disabled area takes no pointer input, so no bar part may
+              // show.
+              customStyle: isSelectionDisabled ? disabledScrollbarStyle : null,
+              // The selection gestures sit under the bar, never above it, so a
+              // press on the bar leaves the caret.
+              child: _selectable(
                 // The text paints unclipped inside the padding and this clip
                 // cuts it at the editor's own edge, so the padding scrolls
                 // away with the text instead of leaving a fixed band.
-                child: ClipRect(
+                ClipRect(
                   child: Padding(
                     padding: textPadding,
                     child: _buildEditor(context),
                   ),
                 ),
               ),
-              _buildPlaceholder(context, textPadding),
-              ?widget.corner,
-            ],
+            ),
           ),
-        ),
+          _buildPlaceholder(context, textPadding),
+          ?widget.corner,
+        ],
       ),
     );
   }
+
+  /// [child] as a part that edits the value: a tap focuses the field and
+  /// places the caret, a long press or a right click selects, and the mouse
+  /// shows the text cursor.
+  Widget _selectable(Widget child) => selectionGestures.buildGestureDetector(
+    behavior: HitTestBehavior.translucent,
+    child: MouseRegion(cursor: SystemMouseCursors.text, child: child),
+  );
 
   /// The height of one line of the text at the current text scale.
   double _lineHeightOf(BuildContext context) {

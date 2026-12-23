@@ -1638,6 +1638,89 @@ void main() {
       );
     }
 
+    for (final (look, platform) in const [
+      (StratumScrollbarLook.macOs, TargetPlatform.macOS),
+      (StratumScrollbarLook.windows, TargetPlatform.windows),
+    ]) {
+      testWidgets(
+        'pointer and drag: a mouse on the ${look.name} bar of a focused box '
+        'scrolls and keeps focus, selection, and value',
+        (tester) async {
+          final controller = TextEditingController(text: _manyLines);
+          final focusNode = FocusNode();
+          addTearDown(controller.dispose);
+          addTearDown(focusNode.dispose);
+          await tester.pumpWidget(
+            TapRegionSurface(
+              child: ColoredBox(
+                color: const Color(0x00000000),
+                child: _host(
+                  StratumComponentDefaults(
+                    styles: const {},
+                    parts: {
+                      StratumScrollbar: StratumScrollbarStyle(
+                        look: look,
+                        visibility: StratumScrollbarVisibility.always,
+                      ),
+                    },
+                    child: _area(
+                      controller: controller,
+                      focusNode: focusNode,
+                      isResizable: false,
+                    ),
+                  ),
+                ),
+              ),
+            ),
+          );
+          await tester.showKeyboard(_editable);
+          const selection = TextSelection(baseOffset: 0, extentOffset: 4);
+          controller.selection = selection;
+          await tester.pumpAndSettle();
+          ScrollPosition position() =>
+              tester.widget<EditableText>(_editable).scrollController!.position;
+          Future<void> press(Offset at, {Offset by = Offset.zero}) async {
+            position().jumpTo(0);
+            await tester.pumpAndSettle();
+            final mouse = await tester.startGesture(
+              at,
+              kind: PointerDeviceKind.mouse,
+            );
+            await tester.pump(const Duration(milliseconds: 200));
+            // The first move passes the drag slop; the second one drags.
+            await mouse.moveBy(by);
+            await mouse.moveBy(by);
+            await mouse.up();
+            await mouse.removePointer();
+            await tester.pumpAndSettle();
+
+            expect(focusNode.hasFocus, isTrue);
+            expect(controller.selection, selection);
+            expect(controller.text, _manyLines);
+            expect(position().pixels, greaterThan(0));
+          }
+
+          final bar = tester.getRect(find.byType(StratumScrollbar));
+          final metrics = StratumScrollbarMetrics.of(look);
+          final x = bar.right - metrics.barThickness / 2;
+          final end = metrics.mainPadding + metrics.buttonLength;
+          // The track is as long as the viewport, which the box outruns.
+          final bottom = bar.top + position().viewportDimension;
+
+          await press(Offset(x, bottom - end - 2));
+          await press(Offset(x, bar.top + end + 4), by: const Offset(0, 20));
+          if (metrics.buttonLength > 0) {
+            await press(Offset(x, bottom - metrics.buttonLength / 2));
+          }
+
+          await tester.tapAt(const Offset(1, 1), kind: PointerDeviceKind.mouse);
+          await tester.pumpAndSettle();
+          expect(focusNode.hasFocus, isFalse);
+        },
+        variant: TargetPlatformVariant.only(platform),
+      );
+    }
+
     testWidgets('click in the box padding focuses the field', (tester) async {
       final focusNode = FocusNode();
       addTearDown(focusNode.dispose);

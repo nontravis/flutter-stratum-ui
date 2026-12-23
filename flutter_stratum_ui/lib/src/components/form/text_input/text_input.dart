@@ -472,9 +472,7 @@ class _StratumTextInputState extends State<StratumTextInput>
                     ),
                   RowSlot(
                     part: RowPart.value,
-                    child: _selectable(
-                      _buildValue(context, metrics, valuePadding),
-                    ),
+                    child: _buildValue(context, metrics, valuePadding),
                   ),
                   RowSlot(
                     part: endParts.isSpace ? RowPart.space : RowPart.fixed,
@@ -558,12 +556,12 @@ class _StratumTextInputState extends State<StratumTextInput>
     return max(0, room);
   }
 
-  /// The editor inside [padding]. Where the app's scroll behavior builds
-  /// scrollbars, a multi-line value takes one Stratum bar at the end of this
-  /// slot, as tall as its lines, in place of the editor's own bar, and keeps
-  /// the lines clear of a macOS or Windows one. As that own bar does, it shows
-  /// under a configuration that turns scrollbars off. A disabled field paints
-  /// no bar.
+  /// The selectable editor inside [padding]. Where the app's scroll behavior
+  /// builds scrollbars, a multi-line value takes one Stratum bar at the end of
+  /// this slot, as tall as its lines, in place of the editor's own bar, and
+  /// keeps the lines clear of a macOS or Windows one. As that own bar does, it
+  /// shows under a configuration that turns scrollbars off. A disabled field
+  /// paints no bar.
   Widget _buildValue(
     BuildContext context,
     StratumTextInputMetrics metrics,
@@ -583,31 +581,48 @@ class _StratumTextInputState extends State<StratumTextInput>
       dragDevices: leavesDrag ? const {PointerDeviceKind.trackpad} : null,
     );
     if (!hasBar) {
-      return Padding(
-        padding: padding,
-        child: _buildEditor(
-          context,
-          metrics,
-          leavesDrag ? editorBehavior : null,
+      return _selectable(
+        Padding(
+          padding: padding,
+          child: _buildEditor(
+            context,
+            metrics,
+            leavesDrag ? editorBehavior : null,
+          ),
         ),
       );
     }
     final cleared = clearOfScrollbar(context, padding);
-    return Padding(
-      padding: EdgeInsets.only(top: cleared.top, bottom: cleared.bottom),
-      child: StratumScrollbar(
-        controller: _scroll,
-        customStyle: StratumDisabledScope.of(context)
-            ? disabledScrollbarStyle
-            : null,
-        child: Padding(
-          padding: EdgeInsetsDirectional.only(
-            start: cleared.start,
-            end: cleared.end,
+    // The selection gestures sit under the bar, never above it, so a press on
+    // the bar leaves the caret. The layer behind takes the room above and below
+    // the bar.
+    return StackLayout(
+      fit: StackFit.passthrough,
+      clipBehavior: Clip.none,
+      children: [
+        Positioned.fill(child: _selectable(const SizedBox.expand())),
+        Padding(
+          padding: EdgeInsets.only(top: cleared.top, bottom: cleared.bottom),
+          // A mouse press outside the editor's tap region drops its focus.
+          child: TextFieldTapRegion(
+            child: StratumScrollbar(
+              controller: _scroll,
+              customStyle: StratumDisabledScope.of(context)
+                  ? disabledScrollbarStyle
+                  : null,
+              child: _selectable(
+                Padding(
+                  padding: EdgeInsetsDirectional.only(
+                    start: cleared.start,
+                    end: cleared.end,
+                  ),
+                  child: _buildEditor(context, metrics, editorBehavior),
+                ),
+              ),
+            ),
           ),
-          child: _buildEditor(context, metrics, editorBehavior),
         ),
-      ),
+      ],
     );
   }
 

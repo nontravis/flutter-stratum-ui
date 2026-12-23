@@ -67,6 +67,7 @@ Widget _host(
   double? pageHeight,
   TextDirection textDirection = TextDirection.ltr,
   bool desktop = false,
+  TargetPlatform platform = TargetPlatform.macOS,
   StratumScrollbarStyle scrollbar = const StratumScrollbarStyle(),
 }) {
   final field = SizedBox(
@@ -97,7 +98,7 @@ Widget _host(
           ? ScrollConfiguration(
               behavior: const MaterialScrollBehavior(),
               child: Theme(
-                data: ThemeData(platform: TargetPlatform.macOS),
+                data: ThemeData(platform: platform),
                 child: media,
               ),
             )
@@ -662,6 +663,85 @@ void main() {
       expect(find.bySemanticsLabel(long), findsWidgets);
       handle.dispose();
     });
+  });
+
+  group('StratumTagInput focused scrollbar', () {
+    for (final (look, platform) in const [
+      (StratumScrollbarLook.macOs, TargetPlatform.macOS),
+      (StratumScrollbarLook.windows, TargetPlatform.windows),
+    ]) {
+      testWidgets(
+        'pointer and drag: a mouse on the ${look.name} bar of a focused field '
+        'scrolls and keeps focus, selection, and value',
+        (tester) async {
+          final focusNode = FocusNode();
+          addTearDown(focusNode.dispose);
+          await tester.pumpWidget(
+            TapRegionSurface(
+              child: ColoredBox(
+                color: const Color(0x00000000),
+                child: _host(
+                  desktop: true,
+                  platform: platform,
+                  scrollbar: StratumScrollbarStyle(
+                    look: look,
+                    visibility: StratumScrollbarVisibility.always,
+                  ),
+                  StratumTagInput(
+                    label: 'Emails',
+                    value: _values(40),
+                    maxLines: 6,
+                    focusNode: focusNode,
+                    onChanged: (_) {},
+                  ),
+                ),
+              ),
+            ),
+          );
+          await tester.enterText(_input, 'draft');
+          final controller = tester.widget<EditableText>(_input).controller;
+          const selection = TextSelection(baseOffset: 0, extentOffset: 4);
+          controller.selection = selection;
+          await tester.pumpAndSettle();
+          Future<void> press(Offset at, {Offset by = Offset.zero}) async {
+            tester.state<ScrollableState>(_scrollable).position.jumpTo(0);
+            await tester.pumpAndSettle();
+            final mouse = await tester.startGesture(
+              at,
+              kind: PointerDeviceKind.mouse,
+            );
+            await tester.pump(const Duration(milliseconds: 200));
+            // The first move passes the drag slop; the second one drags.
+            await mouse.moveBy(by);
+            await mouse.moveBy(by);
+            await mouse.up();
+            await mouse.removePointer();
+            await tester.pumpAndSettle();
+
+            expect(focusNode.hasFocus, isTrue);
+            expect(controller.selection, selection);
+            expect(controller.text, 'draft');
+            expect(_offset(tester), greaterThan(0));
+          }
+
+          final rows = tester.getRect(_rows);
+          final metrics = StratumScrollbarMetrics.of(look);
+          final x = rows.right - metrics.barThickness / 2;
+          final end = metrics.mainPadding + metrics.buttonLength;
+
+          await press(Offset(x, rows.bottom - end - 2));
+          await press(Offset(x, rows.top + end + 4), by: const Offset(0, 20));
+          if (metrics.buttonLength > 0) {
+            await press(Offset(x, rows.bottom - metrics.buttonLength / 2));
+          }
+
+          await tester.tapAt(const Offset(1, 1), kind: PointerDeviceKind.mouse);
+          await tester.pumpAndSettle();
+          expect(focusNode.hasFocus, isFalse);
+        },
+        variant: TargetPlatformVariant.only(platform),
+      );
+    }
   });
 
   group('StratumTagInput disabled scrollbar', () {

@@ -18,6 +18,8 @@
   longer touches the text, and no line moves.
 - An unfocused multi-line `StratumTextInput` now scrolls its value by the wheel, a trackpad, and its scrollbar, which
   did nothing until the field had focus. A drag on the value still moves the page.
+- A mouse press on the scrollbar of a focused `StratumTextInput`, `StratumTextArea`, or `StratumTagInput` now only
+  scrolls and leaves focus, the caret, and the selection, where it dropped focus and moved the caret.
 - The far arrow button of a Windows scrollbar now ends where its track ends when the scroll view has padding around it,
   and the macOS and Windows bars of a resizable `StratumTextArea` run down to its resize corner.
 - A Windows scrollbar shorter than 54 px, such as the one of a one-row `StratumTagInput`, splits its length between its

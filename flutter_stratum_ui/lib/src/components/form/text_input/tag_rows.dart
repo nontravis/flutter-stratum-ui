@@ -45,6 +45,7 @@ class TagRows extends StatelessWidget {
     required this.isDragEnabled,
     required this.isDisabled,
     required this.padding,
+    required this.selectable,
     required this.child,
   }) : assert(maxLines >= 1, 'maxLines must be at least 1.');
 
@@ -66,6 +67,10 @@ class TagRows extends StatelessWidget {
   /// part.
   final EdgeInsetsGeometry padding;
 
+  /// Wraps the scroll view in the field's selection gestures. They sit under
+  /// the bar, never above it, so a press on the bar leaves the caret.
+  final Widget Function(Widget scrollView) selectable;
+
   /// The wrap, or a widget holding one, whose runs set the height.
   final Widget child;
 
@@ -84,13 +89,18 @@ class TagRows extends StatelessWidget {
           // and a tag stays clear of it by the padding. A scroll view is as
           // wide as its content, so the content takes the full width, and
           // the bar stays at the box edge when every run is short of it.
-          child: StratumScrollbar(
-            controller: controller,
-            customStyle: isDisabled ? disabledScrollbarStyle : null,
-            child: SingleChildScrollView(
+          // A mouse press outside the input's tap region drops its focus.
+          child: TextFieldTapRegion(
+            child: StratumScrollbar(
               controller: controller,
-              padding: padding,
-              child: SizedBox(width: double.infinity, child: child),
+              customStyle: isDisabled ? disabledScrollbarStyle : null,
+              child: selectable(
+                SingleChildScrollView(
+                  controller: controller,
+                  padding: padding,
+                  child: SizedBox(width: double.infinity, child: child),
+                ),
+              ),
             ),
           ),
         ),
