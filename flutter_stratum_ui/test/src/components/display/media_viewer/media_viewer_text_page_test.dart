@@ -318,6 +318,60 @@ void main() {
     done();
   });
 
+  testWidgets('keyboard and focus: Tab reaches Open with after an over-cap '
+      'text', (tester) async {
+    final action = FakeOpenWithAction();
+    await open(
+      tester,
+      utf8.encode(_sized(kMediaViewerTextMaxBytes + 1)),
+      platform: TargetPlatform.macOS,
+      openWith: action,
+    );
+    await scrollToEnd(tester);
+    final button = find.byType(MediaViewerOpenWithButton);
+    bool holdsFocus() => find
+        .descendant(
+          of: button,
+          matching: find.byElementPredicate(
+            (element) =>
+                identical(element, FocusManager.instance.primaryFocus?.context),
+          ),
+        )
+        .evaluate()
+        .isNotEmpty;
+
+    for (var i = 0; i < 8 && !holdsFocus(); i++) {
+      await tester.sendKeyEvent(LogicalKeyboardKey.tab);
+      await tester.pumpAndSettle();
+    }
+    expect(holdsFocus(), isTrue);
+    await tester.sendKeyEvent(LogicalKeyboardKey.enter);
+    await tester.pumpAndSettle();
+    expect(action.runs, hasLength(1));
+    done();
+  });
+
+  testWidgets('text scale: Open with after an over-cap text wraps at twice the '
+      'text size with no overflow', (tester) async {
+    await open(
+      tester,
+      utf8.encode(_sized(kMediaViewerTextMaxBytes + 1)),
+      window: const Size(320, 640),
+      textScale: 2,
+      openWith: FakeOpenWithAction(
+        label: 'Open this file with another app on the device',
+      ),
+    );
+    await scrollToEnd(tester);
+
+    final button = find.byType(MediaViewerOpenWithButton);
+    expect(tester.takeException(), isNull);
+    expect(tester.getSize(button).height, greaterThan(100));
+    expect(tester.getRect(button).left, greaterThanOrEqualTo(0));
+    expect(tester.getRect(button).right, lessThanOrEqualTo(320));
+    done();
+  });
+
   testWidgets('a whole text shows no Open with on its page', (tester) async {
     await open(tester, utf8.encode('short'), openWith: FakeOpenWithAction());
 
