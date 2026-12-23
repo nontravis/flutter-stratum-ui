@@ -450,6 +450,27 @@ void main() {
       expect(_errorIcon, findsNothing);
     });
 
+    testWidgets("an action's own success text wins over the text of its role", (
+      tester,
+    ) async {
+      final export = ending(
+        [const MediaViewerActionOutcome.done()],
+        label: 'Export',
+        success: 'Exported',
+      );
+      await open(
+        tester,
+        actions: [MediaViewerAction.ready(export)],
+        savedLabel: 'Gesichert',
+      );
+
+      await press(tester, 'Export');
+
+      expect(find.text('Exported'), findsOneWidget);
+      expect(find.text('Gesichert'), findsNothing);
+      await finish(tester);
+    });
+
     testWidgets('with no Toast host a debug build names the fix and the '
         'action still runs', (tester) async {
       final action = ending([const MediaViewerActionOutcome.done()]);

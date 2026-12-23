@@ -85,8 +85,8 @@ class MediaViewer extends StratumStatefulWidget {
   /// The zero-based place of the item shown first.
   final int initialIndex;
 
-  /// The app's own actions: the first two draw on the bar, the rest sit in
-  /// the More menu.
+  /// The app's own actions and the ready ones: the first two the item in view
+  /// can take draw on the bar, the rest sit in the More menu.
   final List<MediaViewerAction> actions;
 
   /// Show the file kinds the viewer cannot, such as a PDF; the first one that
@@ -119,10 +119,12 @@ class MediaViewer extends StratumStatefulWidget {
   final String Function(int position, int count, MediaViewerItem item)?
   positionLabelBuilder;
 
-  /// The Toast text after a download; null reads the built-in label.
+  /// The Toast text after a download whose action has no success text of its
+  /// own; null reads the built-in label.
   final String? savedLabel;
 
-  /// The Toast text after a copy; null reads the built-in label.
+  /// The Toast text after a copy whose action has no success text of its own;
+  /// null reads the built-in label.
   final String? copiedLabel;
 
   /// The Toast text when no app opens the file; null reads the built-in
@@ -512,11 +514,15 @@ class MediaViewerState extends State<MediaViewer>
       labels,
       openWithLabel: widget.openWithLabel,
     );
-    final successText = switch (action.role) {
-      MediaViewerReadyRole.download => savedLabel,
-      MediaViewerReadyRole.copy => copiedLabel,
-      _ => action.successText(labels),
-    };
+    final successText =
+        action.successText(labels) ??
+        switch (action.role) {
+          MediaViewerReadyRole.download => savedLabel,
+          MediaViewerReadyRole.copy => copiedLabel,
+          MediaViewerReadyRole.share ||
+          MediaViewerReadyRole.openWith ||
+          MediaViewerReadyRole.delete => null,
+        };
     final failedText = actionFailedLabel(name);
     final noApp = noAppLabel;
     final retry = retryLabel;
