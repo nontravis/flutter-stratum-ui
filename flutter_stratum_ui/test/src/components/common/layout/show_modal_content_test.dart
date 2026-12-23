@@ -1,14 +1,19 @@
 import 'dart:async';
 
+import 'package:flutter/semantics.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter/widgets.dart';
+import 'package:flutter_stratum_ui/src/components/common/l10n/built_in_labels.dart';
+import 'package:flutter_stratum_ui/src/components/common/layout/modal_content.dart';
 import 'package:flutter_stratum_ui/src/components/common/layout/modal_layout.dart';
 import 'package:flutter_stratum_ui/src/components/common/layout/modal_pages.dart';
+import 'package:flutter_stratum_ui/src/components/common/model/modal_layout/modal_content_spec.dart';
 import 'package:flutter_stratum_ui/src/components/control/back_button/modal_page_header.dart';
 import 'package:flutter_stratum_ui/src/components/control/button/button.dart';
 import 'package:flutter_stratum_ui/src/components/feedback/modal/alert_modal.dart';
 import 'package:flutter_stratum_ui/src/themes/icons/phosphor_icons.g.dart';
 import 'package:flutter_stratum_ui/src/themes/theme_application.dart';
+import 'package:flutter_stratum_ui/src/themes/theme_set.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart' show ThemeMode;
 
@@ -62,6 +67,10 @@ Future<_Shown> _open(
   required WidgetBuilder builder,
   bool dismissOnTapOutside = true,
   bool dismissOnDrag = true,
+  String? semanticsLabel,
+  bool settle = true,
+  StratumThemeSet? themes,
+  VoidCallback? beforeOpen,
 }) async {
   tester.view.physicalSize = size;
   tester.view.devicePixelRatio = 1;
@@ -76,7 +85,7 @@ Future<_Shown> _open(
         pageBuilder: (context, _, _) => builder(context),
       ),
       builder: (context, child) => StratumThemeApplication(
-        themes: defaultThemeSet,
+        themes: themes ?? defaultThemeSet,
         themeMode: ThemeMode.light,
         child: ModalPageHeaderScope(
           builder: buildModalPageHeader,
@@ -95,6 +104,7 @@ Future<_Shown> _open(
       ),
     ),
   );
+  beforeOpen?.call();
   unawaited(
     showModalByType<Object?>(
       home,
@@ -102,12 +112,13 @@ Future<_Shown> _open(
       builder: builder,
       dismissOnTapOutside: dismissOnTapOutside,
       dismissOnDrag: dismissOnDrag,
+      semanticsLabel: semanticsLabel,
     ).then((value) {
       shown.results++;
       shown.result = value;
     }),
   );
-  await tester.pumpAndSettle();
+  await (settle ? tester.pumpAndSettle() : tester.pump());
   return shown;
 }
 
@@ -162,6 +173,29 @@ Future<void> _pushAlertPage(WidgetTester tester) async {
 
 Widget _firstPage(BuildContext context) =>
     const ModalLayout(body: Text('First page'));
+
+const _alertName = 'Delete this file?, You cannot undo this.';
+
+/// The data of the nodes that scope and name a route, outermost first.
+List<SemanticsData> _namedScreens() => [
+  for (final node in find.semantics.byPredicate((node) {
+    final flags = node.getSemanticsData().flagsCollection;
+    return flags.scopesRoute && flags.namesRoute;
+  }).evaluate())
+    node.getSemanticsData(),
+];
+
+void _expectName(SemanticsData node, String label, SemanticsRole role) {
+  expect(node.label, label);
+  expect(node.role, role);
+}
+
+String _builtInLabel(WidgetTester tester, ModalLayoutType? type, Size size) {
+  final labels = builtInLabelsOf(tester.element(find.byType(ModalLayout)));
+  final isCentered =
+      type == ModalLayoutType.modal || (type == null && size == _wide);
+  return isCentered ? labels.dialogLabel : labels.sheetLabel;
+}
 
 void main() {
   for (final (name, type, size) in _calls) {
@@ -447,4 +481,134 @@ void main() {
 
     _expectClosedWithNull(shown);
   });
+
+  testWidgets('takes the dialog role for content that is not an alert', (
+    tester,
+  ) async {
+    final handle = tester.ensureSemantics();
+    final content = ModalContentController();
+    addTearDown(content.dispose);
+    content.attach(content, const ModalContentSpec(name: 'Rename file'));
+
+    await tester.pumpWidget(
+      Directionality(
+        textDirection: TextDirection.ltr,
+        child: ModalRouteSemantics(
+          label: null,
+          fallbackLabel: 'Dialog',
+          content: content,
+          child: const SizedBox.expand(),
+        ),
+      ),
+    );
+
+    _expectName(_namedScreens().single, 'Rename file', SemanticsRole.dialog);
+    handle.dispose();
+  });
+
+  for (final (name, type, size) in _calls) {
+    group('$name call', () {
+      testWidgets('names the dialog by its title and description in its first '
+          'frame', (tester) async {
+        final handle = tester.ensureSemantics();
+        SemanticsData? first;
+        void keepFirst() => first ??= _namedScreens().firstOrNull;
+        late SemanticsOwner semantics;
+        // With no fade, the first frame already holds the route node, so no
+        // later rebuild can name it in time.
+        await _open(
+          tester,
+          type: type,
+          size: size,
+          builder: (_) => _alert(),
+          themes: StratumThemeSet(light: motionTheme(normal: Duration.zero)),
+          beforeOpen: () {
+            semantics = tester.binding.renderViews.single.owner!.semanticsOwner!
+              ..addListener(keepFirst);
+          },
+          settle: false,
+        );
+        semantics.removeListener(keepFirst);
+
+        _expectName(first!, _alertName, SemanticsRole.alertDialog);
+        await tester.pumpAndSettle();
+        handle.dispose();
+      });
+
+      testWidgets('reads the label passed to the show call in place of the '
+          'title', (tester) async {
+        final handle = tester.ensureSemantics();
+        await _open(
+          tester,
+          type: type,
+          size: size,
+          builder: (_) => _alert(),
+          semanticsLabel: 'Confirm delete',
+        );
+
+        _expectName(
+          _namedScreens().single,
+          'Confirm delete, You cannot undo this.',
+          SemanticsRole.alertDialog,
+        );
+        handle.dispose();
+      });
+
+      testWidgets('names the dialog when passed content hides the title', (
+        tester,
+      ) async {
+        final handle = tester.ensureSemantics();
+        await _open(
+          tester,
+          type: type,
+          size: size,
+          builder: (_) => _alert(contentHeight: 48),
+        );
+
+        expect(find.text('Delete this file?'), findsNothing);
+        _expectName(
+          _namedScreens().single,
+          _alertName,
+          SemanticsRole.alertDialog,
+        );
+        handle.dispose();
+      });
+
+      testWidgets("takes the alert's name while its page shows and gives it "
+          'back after', (tester) async {
+        final handle = tester.ensureSemantics();
+        await _open(tester, type: type, size: size, builder: _firstPage);
+
+        await _pushAlertPage(tester);
+
+        final screens = _namedScreens();
+        expect(screens, hasLength(2));
+        _expectName(screens.first, _alertName, SemanticsRole.alertDialog);
+        _expectName(screens.last, 'Confirm', SemanticsRole.none);
+
+        await _esc(tester);
+
+        _expectName(
+          _namedScreens().single,
+          _builtInLabel(tester, type, size),
+          SemanticsRole.none,
+        );
+        handle.dispose();
+      });
+
+      testWidgets('keeps the built-in label and no role with no alert inside', (
+        tester,
+      ) async {
+        final handle = tester.ensureSemantics();
+        await _open(tester, type: type, size: size, builder: _firstPage);
+
+        _expectName(
+          _namedScreens().single,
+          _builtInLabel(tester, type, size),
+          SemanticsRole.none,
+        );
+        handle.dispose();
+      });
+    });
+  }
 }

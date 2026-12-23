@@ -1,5 +1,6 @@
 import 'dart:async';
 
+import 'package:flutter/semantics.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_stratum_ui/src/components/common/layout/column_layout.dart';
 import 'package:flutter_stratum_ui/src/components/common/layout/container_layout.dart';
@@ -873,6 +874,70 @@ void main() {
           const MinimumTapTargetGuideline(size: Size(24, 24), link: ''),
         ),
       );
+      handle.dispose();
+    });
+
+    testWidgets('screen reader: the graphic adds no node, the title is a '
+        'header, and the buttons follow the description', (tester) async {
+      final handle = tester.ensureSemantics();
+      Future<List<SemanticsNode>> nodesOf(StratumAlertModal alert) async {
+        await _pumpApp(tester);
+        unawaited(
+          showCenterModal<void>(_homeContext(tester), builder: (_) => alert),
+        );
+        await tester.pumpAndSettle();
+        final nodes = tester.semantics
+            .simulatedAccessibilityTraversal()
+            .toList();
+        await tester.pumpWidget(const SizedBox.shrink());
+        return nodes;
+      }
+
+      final buttons = _buttons();
+      StratumAlertModal alert({
+        bool showGraphic = true,
+        Widget? icon,
+        Widget? illustration,
+      }) => StratumAlertModal(
+        title: _title,
+        description: _description,
+        showGraphic: showGraphic,
+        icon: icon,
+        illustration: illustration,
+        primaryButton: buttons.$1,
+        secondaryButton: buttons.$2,
+        tertiaryButton: buttons.$3,
+      );
+      // The close button moves in reading order with the height of the
+      // graphic, so it is left out.
+      List<String> labelsOf(List<SemanticsNode> nodes) => [
+        for (final node in nodes)
+          if (node.getSemanticsData().label != 'Close')
+            node.getSemanticsData().label,
+      ];
+
+      final bare = await nodesOf(alert(showGraphic: false));
+      final labels = labelsOf(bare);
+      for (final graphic in [
+        alert(),
+        alert(
+          icon: Semantics(label: 'Trash', child: _icon),
+        ),
+        alert(
+          illustration: Semantics(label: 'Empty folder', child: _illustration),
+        ),
+      ]) {
+        expect(labelsOf(await nodesOf(graphic)), labels);
+      }
+      final title = bare
+          .map((node) => node.getSemanticsData())
+          .singleWhere((data) => data.label == _title);
+      expect(title.flagsCollection.isHeader, isTrue);
+      final description = labels.indexOf(_description);
+      expect(description, greaterThan(labels.indexOf(_title)));
+      for (final label in _buttonLabels) {
+        expect(labels.indexOf(label), greaterThan(description));
+      }
       handle.dispose();
     });
 

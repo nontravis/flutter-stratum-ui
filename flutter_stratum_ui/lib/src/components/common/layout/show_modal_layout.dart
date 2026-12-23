@@ -45,8 +45,10 @@ import 'package:smooth_sheets/smooth_sheets.dart'
 /// With [dismissOnDrag] false a sheet settles at half height instead of
 /// hidden, so a drag never dismisses it; a centered modal ignores it.
 ///
-/// [semanticsLabel] null gives the built-in dialog or sheet label; an empty
-/// string asserts in debug builds.
+/// A screen reader names the modal by [semanticsLabel]; null gives the
+/// built-in dialog or sheet label, and an empty string asserts in debug builds.
+/// With an alert modal in the layout, the name is [semanticsLabel], else the
+/// alert's title, then the alert's description.
 ///
 /// [useRootNavigator] false pushes the route on the nearest navigator, not
 /// the root one.
@@ -873,9 +875,9 @@ class _CurveSimulation extends Simulation {
 }
 
 /// The route state and semantics around the modal layout: a named route scope
-/// labeled [label], a focus scope that takes focus when it shows, Esc as a
-/// dismissal, a transparent [Material] so an SDK widget such as a list tile
-/// works in it, and the [ModalLayoutScope].
+/// of [ModalRouteSemantics], a focus scope that takes focus when it shows, Esc
+/// as a dismissal, a transparent [Material] so an SDK widget such as a list
+/// tile works in it, and the [ModalLayoutScope].
 class _RouteScope extends StatelessWidget {
   const new({
     required this.type,
@@ -896,8 +898,9 @@ class _RouteScope extends StatelessWidget {
 
   final ModalLayoutType type;
 
-  /// The route's label; null reads the built-in dialog label for a modal
-  /// and the sheet label for a sheet, in the current language.
+  /// The show call's label; null reads the name [content] attached, else the
+  /// built-in dialog label for a modal and the sheet label for a sheet, in the
+  /// current language.
   final String? label;
 
   final bool showBackground;
@@ -914,16 +917,13 @@ class _RouteScope extends StatelessWidget {
   final Widget child;
 
   @override
-  Widget build(BuildContext context) => Semantics(
-    scopesRoute: true,
-    namesRoute: true,
-    explicitChildNodes: true,
-    label:
-        label ??
-        switch (type) {
-          ModalLayoutType.modal => builtInLabelsOf(context).dialogLabel,
-          _ => builtInLabelsOf(context).sheetLabel,
-        },
+  Widget build(BuildContext context) => ModalRouteSemantics(
+    label: label,
+    fallbackLabel: switch (type) {
+      ModalLayoutType.modal => builtInLabelsOf(context).dialogLabel,
+      _ => builtInLabelsOf(context).sheetLabel,
+    },
+    content: content,
     // Esc sits above the focus scope so it also reaches a scope node that
     // holds focus itself, and it asks the route to pop through the
     // navigator, so a `PopScope` stays in charge. The route's own Esc

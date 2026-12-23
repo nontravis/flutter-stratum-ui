@@ -30,6 +30,10 @@ import 'package:material_ui/material_ui.dart' hide Badge;
 /// alert open. Inside another modal layout, such as a pushed page, it draws its
 /// content alone, and that layout's close button and size apply.
 ///
+/// In a modal route a screen reader reads it as an alert dialog named by the
+/// [title] and then the [description], also when [content] shows in their
+/// place; the show call's own label replaces the title. It skips the graphic.
+///
 /// ## Use when
 ///
 /// - A destructive or irreversible action needs a confirm before it runs
@@ -366,10 +370,13 @@ class _AlertContent extends StatelessWidget {
                   )
                 : null,
           ),
-          child: Text(
-            alert.title,
-            textAlign: textAlign,
-            style: StratumTextStyle.header.s18.colorPrimary.build(context),
+          child: Semantics(
+            header: true,
+            child: Text(
+              alert.title,
+              textAlign: textAlign,
+              style: StratumTextStyle.header.s18.colorPrimary.build(context),
+            ),
           ),
         ),
         Text(

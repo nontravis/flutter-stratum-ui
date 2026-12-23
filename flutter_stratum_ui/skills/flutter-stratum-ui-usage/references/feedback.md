@@ -1096,6 +1096,9 @@ form, a list, or more than one decision belongs on `ModalLayout`, and a status t
   outside does nothing, or when no scrim is left to tap. With the call's `dismissOnDrag: false`, a drag only resizes
   the sheet between half and full height and the handle takes no tap. On a pushed page, Esc and back leave only that
   page.
+- **Screen reader** — in a show call, the modal reads as an alert dialog named by the `title`, then the
+  `description`, also when `content:` shows in their place. The show call's `semanticsLabel:` replaces the title. The
+  title is a header. On a pushed page the modal takes the alert's name and role while that page shows.
 - **Button position** — `actionsPosition:` (`StratumAlertModalActionsPosition`): `fullWidth` (default, equal widths),
   `fullWidthStacked`, `start`, `end`, or `center`. In one row, `start` draws primary, secondary, tertiary; the others
   draw tertiary, secondary, primary.
