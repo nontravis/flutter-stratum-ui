@@ -97,6 +97,7 @@ void main() {
     double textScale = 1,
     String? cannotPreviewLabel,
     String? retryLabel,
+    String? fileFailedLabel,
     TargetPlatform platform = TargetPlatform.macOS,
   }) async {
     tester.view.physicalSize = window;
@@ -134,6 +135,7 @@ void main() {
         ],
         cannotPreviewLabel: cannotPreviewLabel,
         retryLabel: retryLabel,
+        fileFailedLabel: fileFailedLabel,
       ),
     );
     await tester.pumpAndSettle();
@@ -212,7 +214,7 @@ void main() {
     });
 
     testWidgets('a throwing loader falls back to the card with its failure '
-        'reason and a Retry button', (tester) async {
+        'line and a Retry button', (tester) async {
       final file = MediaViewerFile.load(
         (_) async => throw StateError('no network'),
         name: 'slide.txt',
@@ -222,10 +224,33 @@ void main() {
       await tester.pumpAndSettle();
 
       expect(find.text('Cannot preview'), findsOneWidget);
-      expect(find.text('Bad state: no network'), findsOneWidget);
+      expect(find.text("The file couldn't be opened."), findsOneWidget);
       expect(retryButton(), findsOneWidget);
       expect(find.byType(StratumSpinner), findsNothing);
     });
+
+    testWidgets(
+      'a failed load shows its own line and none of the thrown text',
+      (tester) async {
+        final handle = tester.ensureSemantics();
+        final file = MediaViewerFile.load(
+          (_) async => throw StateError('GET /slide.txt?token=abc failed'),
+          name: 'slide.txt',
+        );
+        await open(tester, [file]);
+        await showItem(tester, 1);
+        await tester.pumpAndSettle();
+
+        expect(find.text("The file couldn't be opened."), findsOneWidget);
+        expect(
+          find.bySemanticsLabel("The file couldn't be opened."),
+          findsOneWidget,
+        );
+        expect(find.textContaining('token=abc'), findsNothing);
+        expect(find.bySemanticsLabel(RegExp('token=abc')), findsNothing);
+        handle.dispose();
+      },
+    );
 
     testWidgets('Retry runs the loader again', (tester) async {
       var calls = 0;
@@ -242,7 +267,7 @@ void main() {
       await tester.pumpAndSettle();
 
       expect(calls, 2);
-      expect(find.text('Bad state: first try'), findsNothing);
+      expect(find.text("The file couldn't be opened."), findsNothing);
       expect(retryButton(), findsNothing);
       expect(find.text('Cannot preview'), findsOneWidget);
     });
@@ -293,7 +318,7 @@ void main() {
       await open(tester, [file]);
       await showItem(tester, 1);
       await tester.pumpAndSettle();
-      expect(find.text('Bad state: first try'), findsOneWidget);
+      expect(find.text("The file couldn't be opened."), findsOneWidget);
 
       await tester.tap(retryButton());
       await tester.pumpAndSettle();
@@ -437,7 +462,7 @@ void main() {
       await tester.pump();
 
       expect(find.text('Cannot preview'), findsOneWidget);
-      expect(find.text('Bad state: no network'), findsNothing);
+      expect(find.text("The file couldn't be opened."), findsNothing);
       expect(retryButton(), findsNothing);
     });
 
@@ -483,13 +508,21 @@ void main() {
         window: const Size(320, 640),
         textScale: 2,
         cannotPreviewLabel: long,
+        fileFailedLabel: long,
       );
       await showItem(tester, 1);
       await tester.pumpAndSettle();
 
       expect(tester.takeException(), isNull);
-      for (final text in [long, 'Bad state: $long', longName, '123456.8 GB']) {
-        final box = tester.renderObject<RenderParagraph>(find.text(text));
+      // The cannot-preview line and the failure line both read the long text.
+      expect(find.text(long), findsNWidgets(2));
+      for (final text in [
+        find.text(long).first,
+        find.text(long).last,
+        find.text(longName),
+        find.text('123456.8 GB'),
+      ]) {
+        final box = tester.renderObject<RenderParagraph>(text);
         expect(
           box.size.height,
           greaterThan(box.getMinIntrinsicHeight(double.infinity) * 1.5),
@@ -520,30 +553,37 @@ void main() {
       });
     }
 
-    testWidgets('the cannot-preview and retry params win on screen and in '
-        'semantics', (tester) async {
-      final handle = tester.ensureSemantics();
-      final file = MediaViewerFile.load(
-        (_) async => throw StateError('x'),
-        name: 'slide.txt',
-      );
-      await open(
-        tester,
-        [file],
-        cannotPreviewLabel: 'No preview here',
-        retryLabel: 'Try again',
-      );
-      await showItem(tester, 1);
-      await tester.pumpAndSettle();
+    testWidgets(
+      'the cannot-preview, retry, and failure params win on screen and in '
+      'semantics',
+      (tester) async {
+        final handle = tester.ensureSemantics();
+        final file = MediaViewerFile.load(
+          (_) async => throw StateError('x'),
+          name: 'slide.txt',
+        );
+        await open(
+          tester,
+          [file],
+          cannotPreviewLabel: 'No preview here',
+          retryLabel: 'Try again',
+          fileFailedLabel: 'That did not open',
+        );
+        await showItem(tester, 1);
+        await tester.pumpAndSettle();
 
-      expect(find.text('No preview here'), findsOneWidget);
-      expect(find.text('Cannot preview'), findsNothing);
-      expect(find.text('Try again'), findsOneWidget);
-      expect(find.bySemanticsLabel('No preview here'), findsOneWidget);
-      expect(find.bySemanticsLabel('Try again'), findsOneWidget);
-      expect(find.bySemanticsLabel('Retry'), findsNothing);
-      handle.dispose();
-    });
+        expect(find.text('No preview here'), findsOneWidget);
+        expect(find.text('Cannot preview'), findsNothing);
+        expect(find.text('Try again'), findsOneWidget);
+        expect(find.bySemanticsLabel('No preview here'), findsOneWidget);
+        expect(find.bySemanticsLabel('Try again'), findsOneWidget);
+        expect(find.bySemanticsLabel('Retry'), findsNothing);
+        expect(find.text('That did not open'), findsOneWidget);
+        expect(find.bySemanticsLabel('That did not open'), findsOneWidget);
+        expect(find.text("The file couldn't be opened."), findsNothing);
+        handle.dispose();
+      },
+    );
   });
 
   /// A PNG of [width] by [height] px.
@@ -1128,8 +1168,8 @@ void main() {
             .widget<MediaViewerCannotPreview>(
               find.byType(MediaViewerCannotPreview),
             )
-            .error,
-        isNull,
+            .hasFailed,
+        isFalse,
       );
     });
 
@@ -1176,7 +1216,7 @@ void main() {
       await showItem(tester, 1);
       await tester.pumpAndSettle();
 
-      expect(find.text('Bad state: first try'), findsOneWidget);
+      expect(find.text("The file couldn't be opened."), findsOneWidget);
       expect(tester.widget<MediaViewerZoom>(pageZoom()).controller, isNull);
 
       await tester.tap(retryButton());

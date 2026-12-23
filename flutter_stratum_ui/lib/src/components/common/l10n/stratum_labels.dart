@@ -1347,6 +1347,12 @@ abstract class StratumLabels {
   /// **'Cannot preview'**
   String get mediaViewerCannotPreview;
 
+  /// File failed text: the line of the media viewer's card for a file whose load failed.
+  ///
+  /// In en, this message translates to:
+  /// **'The file couldn\'t be opened.'**
+  String get mediaViewerFileFailed;
+
   /// PDF page name: the name of a media viewer PDF page, with the one-based page number and the page total.
   ///
   /// In en, this message translates to:

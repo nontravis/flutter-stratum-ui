@@ -835,6 +835,9 @@ class StratumLabelsEn extends StratumLabels {
   String get mediaViewerCannotPreview => 'Cannot preview';
 
   @override
+  String get mediaViewerFileFailed => 'The file couldn\'t be opened.';
+
+  @override
   String mediaViewerPdfPage(int page, int count) {
     return 'Page $page of $count';
   }

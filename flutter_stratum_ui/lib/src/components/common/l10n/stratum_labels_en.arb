@@ -1011,6 +1011,10 @@
   "@mediaViewerCannotPreview": {
     "description": "Cannot preview text: the line of the media viewer's card for a file it cannot show."
   },
+  "mediaViewerFileFailed": "The file couldn't be opened.",
+  "@mediaViewerFileFailed": {
+    "description": "File failed text: the line of the media viewer's card for a file whose load failed."
+  },
   "mediaViewerPdfPage": "Page {page} of {count}",
   "@mediaViewerPdfPage": {
     "description": "PDF page name: the name of a media viewer PDF page, with the one-based page number and the page total.",

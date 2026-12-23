@@ -46,6 +46,7 @@ Future<void> showMediaViewer(
   String? cannotPreviewLabel,
   String? openWithLabel,
   String? retryLabel,
+  String? fileFailedLabel,
   String Function(int page, int count)? pdfPageLabelBuilder,
   bool useRootNavigator = true,
 }) {
@@ -96,6 +97,7 @@ Future<void> showMediaViewer(
         cannotPreviewLabel: cannotPreviewLabel,
         openWithLabel: openWithLabel,
         retryLabel: retryLabel,
+        fileFailedLabel: fileFailedLabel,
         pdfPageLabelBuilder: pdfPageLabelBuilder,
       ),
     ),

@@ -43,6 +43,7 @@ class MediaViewerFilePage extends StatefulWidget {
     this.onWheelStep,
     this.cannotPreviewLabel,
     this.retryLabel,
+    this.fileFailedLabel,
   });
 
   /// The file item to draw.
@@ -82,6 +83,9 @@ class MediaViewerFilePage extends StatefulWidget {
 
   /// The Retry button's text; null reads the built-in text.
   final String? retryLabel;
+
+  /// The card's line after a failed load; null reads the built-in text.
+  final String? fileFailedLabel;
 
   @override
   State<MediaViewerFilePage> createState() => _MediaViewerFilePageState();
@@ -204,10 +208,10 @@ class _MediaViewerFilePageState extends State<MediaViewerFilePage> {
       MediaViewerFileLoading(:final progress) => _fixed(_spinner(progress)),
       MediaViewerFileReady() when isCard => _fixed(_arrivingCard(file)),
       MediaViewerFileReady(:final held) => _preview(file, held),
-      MediaViewerFileFailed(:final error) => _fixed(
+      MediaViewerFileFailed() => _fixed(
         _arrivingCard(
           file,
-          error: error,
+          hasFailed: true,
           onRetry: () => widget.files.retry(widget.item),
         ),
       ),
@@ -285,7 +289,7 @@ class _MediaViewerFilePageState extends State<MediaViewerFilePage> {
   /// the page knows the bytes do not draw, while the center holds the mark.
   Widget _arrivingCard(
     MediaViewerFile file, {
-    Object? error,
+    bool hasFailed = false,
     VoidCallback? onRetry,
     bool isInZoom = false,
   }) {
@@ -307,7 +311,7 @@ class _MediaViewerFilePageState extends State<MediaViewerFilePage> {
       ),
       child: _card(
         file,
-        error: error,
+        hasFailed: hasFailed,
         onRetry: onRetry,
         isShared: !isLanding && !isInZoom,
       ),
@@ -366,7 +370,7 @@ class _MediaViewerFilePageState extends State<MediaViewerFilePage> {
   /// one place may hold.
   Widget _card(
     MediaViewerFile file, {
-    Object? error,
+    bool hasFailed = false,
     VoidCallback? onRetry,
     required bool isShared,
   }) {
@@ -374,10 +378,11 @@ class _MediaViewerFilePageState extends State<MediaViewerFilePage> {
     return MediaViewerCannotPreview(
       file: file,
       loadedSize: _claim.loadedSize,
-      error: error,
+      hasFailed: hasFailed,
       onRetry: onRetry,
       cannotPreviewLabel: widget.cannotPreviewLabel,
       retryLabel: widget.retryLabel,
+      fileFailedLabel: widget.fileFailedLabel,
       wrapMark: tag == null ? null : (mark) => _shared(mark, tag),
     );
   }

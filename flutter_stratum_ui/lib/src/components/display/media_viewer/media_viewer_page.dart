@@ -58,6 +58,7 @@ class MediaViewerPage extends StatelessWidget {
     this.files,
     this.cannotPreviewLabel,
     this.retryLabel,
+    this.fileFailedLabel,
     this.onTap,
     this.onDoubleTap,
     this.onWheelStep,
@@ -102,6 +103,9 @@ class MediaViewerPage extends StatelessWidget {
 
   /// The cannot-preview card's Retry text; null reads the built-in text.
   final String? retryLabel;
+
+  /// The card's line after a failed load; null reads the built-in text.
+  final String? fileFailedLabel;
 
   /// Runs when the picture is tapped; null makes the picture take no tap.
   /// The picture adds no Tab stop and no button node.
@@ -202,6 +206,7 @@ class MediaViewerPage extends StatelessWidget {
             ),
             cannotPreviewLabel: cannotPreviewLabel,
             retryLabel: retryLabel,
+            fileFailedLabel: fileFailedLabel,
           ),
         ),
       ),

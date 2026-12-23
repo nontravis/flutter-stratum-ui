@@ -25,19 +25,21 @@ const double _minTarget = 44;
 /// name, and size centered, with the "Cannot preview" line under them.
 ///
 /// The name, the size, and both lines wrap, so nothing overflows at a large
-/// text scale; the mark keeps its size. When the load failed, the failure's
-/// [error] shows as a line after the card, with a Retry button when
-/// [onRetry] is set. Each button keeps the viewer's chrome target, the
-/// platform's minimum when that is larger. Reads every dark-theme token.
+/// text scale; the mark keeps its size. A load that failed adds a line after
+/// the card, never the thrown text, which may hold a token, a web address, or
+/// a path, with a Retry button when [onRetry] is set. Each button keeps the
+/// viewer's chrome target, the platform's minimum when that is larger. Reads
+/// every dark-theme token.
 class MediaViewerCannotPreview extends StatelessWidget {
   const new({
     super.key,
     required this.file,
     this.loadedSize,
-    this.error,
+    this.hasFailed = false,
     this.onRetry,
     this.cannotPreviewLabel,
     this.retryLabel,
+    this.fileFailedLabel,
     this.wrapMark,
   });
 
@@ -47,8 +49,8 @@ class MediaViewerCannotPreview extends StatelessWidget {
   /// The byte count a load of [file] told, shown when the file names none.
   final int? loadedSize;
 
-  /// Why the load failed; null shows no error line.
-  final Object? error;
+  /// Whether the load failed, which adds the failure line.
+  final bool hasFailed;
 
   /// Runs when Retry is pressed; null shows no Retry button.
   final VoidCallback? onRetry;
@@ -58,6 +60,9 @@ class MediaViewerCannotPreview extends StatelessWidget {
 
   /// The Retry button's text; null reads the built-in text.
   final String? retryLabel;
+
+  /// The failure line; null reads the built-in text.
+  final String? fileFailedLabel;
 
   /// Wraps the file mark, such as in the shared element a flight lands on.
   final Widget Function(Widget mark)? wrapMark;
@@ -69,7 +74,6 @@ class MediaViewerCannotPreview extends StatelessWidget {
   Widget build(BuildContext context) {
     final theme = StratumTheme.of(context);
     final labels = builtInLabelsOf(context);
-    final error = this.error;
     final onRetry = this.onRetry;
     final line = StratumTextStyle.body.s14.darkTheme;
     return Center(
@@ -89,9 +93,9 @@ class MediaViewerCannotPreview extends StatelessWidget {
                   textAlign: TextAlign.center,
                   style: line.colorPrimary.build(context),
                 ),
-                if (error != null)
+                if (hasFailed)
                   Text(
-                    '$error',
+                    fileFailedLabel ?? labels.mediaViewerFileFailed,
                     textAlign: TextAlign.center,
                     style: line.colorSecondary.build(context),
                   ),

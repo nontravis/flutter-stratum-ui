@@ -69,6 +69,7 @@ class MediaViewer extends StratumStatefulWidget {
     this.cannotPreviewLabel,
     this.openWithLabel,
     this.retryLabel,
+    this.fileFailedLabel,
     this.pdfPageLabelBuilder,
   }) : assert(items.length > 0, 'A MediaViewer needs at least one item.'),
        super(themeMode: ThemeMode.dark);
@@ -141,6 +142,10 @@ class MediaViewer extends StratumStatefulWidget {
 
   /// The card's Retry button's name; null reads the built-in label.
   final String? retryLabel;
+
+  /// The card's line for a file whose load failed; null reads the built-in
+  /// label.
+  final String? fileFailedLabel;
 
   /// Names a PDF page from its one-based number and the page count; null
   /// reads the built-in text.
@@ -250,6 +255,10 @@ class MediaViewerState extends State<MediaViewer>
   /// The card's Retry button's name.
   String get retryLabel =>
       widget.retryLabel ?? builtInLabelsOf(context).retryLabel;
+
+  /// The card's line for a file whose load failed.
+  String get fileFailedLabel =>
+      widget.fileFailedLabel ?? builtInLabelsOf(context).mediaViewerFileFailed;
 
   /// The name of the PDF page numbered [page] of [count].
   String pdfPageLabel(int page, int count) =>
@@ -718,6 +727,7 @@ class MediaViewerState extends State<MediaViewer>
               files: _files,
               cannotPreviewLabel: cannotPreviewLabel,
               retryLabel: retryLabel,
+              fileFailedLabel: fileFailedLabel,
             ),
           ),
         ),
