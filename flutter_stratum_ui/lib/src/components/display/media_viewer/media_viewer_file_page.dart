@@ -175,6 +175,9 @@ class _MediaViewerFilePageState extends State<MediaViewerFilePage> {
   /// Whether the file's content shows, so a card in its place is news.
   bool _hasContent = false;
 
+  /// Whether the page has started its first load, or the wait for it.
+  bool _hasStarted = false;
+
   /// The words that ended the last wait, and how many waits have ended, so
   /// each end is told once.
   String? _waitEnd;
@@ -187,7 +190,18 @@ class _MediaViewerFilePageState extends State<MediaViewerFilePage> {
   void initState() {
     super.initState();
     _claimFile();
-    _loadOnceResting();
+  }
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    if (_hasStarted) return;
+    _hasStarted = true;
+    // With reduced motion each step of a held arrow key lands at once, so a
+    // page it passes rests too, for less than the wait.
+    final hasJumpedHere =
+        context.reducesMotion && MediaViewerRoute.isOpenedOf(context).value;
+    _loadOnceResting(waitsStill: hasJumpedHere);
   }
 
   @override
@@ -231,13 +245,14 @@ class _MediaViewerFilePageState extends State<MediaViewerFilePage> {
   }
 
   /// Loads the file now when the pager rests, else once it does or stands
-  /// still, so a page passed by loads nothing.
-  void _loadOnceResting() {
+  /// still, so a page passed by loads nothing. With [waitsStill] only standing
+  /// still counts.
+  void _loadOnceResting({bool waitsStill = false}) {
     _restWait?.cancel();
     final file = widget.item.file;
     if (widget.isScrubbing || file == null || !_isLoadedToDraw(file)) return;
     void load() => widget.files.preview(widget.item);
-    bool isResting() => isMediaViewerPagerResting(context);
+    bool isResting() => !waitsStill && isMediaViewerPagerResting(context);
     if (isResting()) {
       load();
     } else {

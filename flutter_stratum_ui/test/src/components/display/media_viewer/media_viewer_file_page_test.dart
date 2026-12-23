@@ -235,6 +235,7 @@ void main() {
 
     for (final (name, isReduced, passBy) in <(String, bool, _PassBy)>[
       ('a held key', false, holdKey),
+      ('reduced motion: a held key', true, holdKey),
       (
         'quick swipes',
         false,
