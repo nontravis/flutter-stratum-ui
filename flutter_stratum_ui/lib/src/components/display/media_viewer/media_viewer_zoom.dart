@@ -376,9 +376,9 @@ class MediaViewerZoom extends StatefulWidget {
     required this.controller,
     required this.child,
     this.handOff,
+    this.scroller,
     this.onDoubleTap,
     this.onWheelStep,
-    this.scroller,
   });
 
   /// The transform this widget shows; null holds [child] at 1×.

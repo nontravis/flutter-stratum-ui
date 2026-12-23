@@ -64,12 +64,12 @@ class MediaViewerFilePage extends StatefulWidget {
     this.isScrubbing = false,
     this.zoom,
     this.handOff,
-    this.onDoubleTap,
-    this.onWheelStep,
     this.cannotPreviewLabel,
     this.retryLabel,
     this.fileFailedLabel,
     this.loadFailedLabel,
+    this.onDoubleTap,
+    this.onWheelStep,
   });
 
   /// The file item to draw.

@@ -56,12 +56,12 @@ class MediaViewerCannotPreview extends StatelessWidget {
     this.loadedSize,
     this.hasFailed = false,
     this.openWith,
-    this.onRetry,
     this.cannotPreviewLabel,
     this.retryLabel,
     this.fileFailedLabel,
     this.loadFailedLabel,
     this.wrapMark,
+    this.onRetry,
   });
 
   /// The file the card names.

@@ -44,8 +44,8 @@ class MediaViewerFileMark extends StatelessWidget {
   const new({
     super.key,
     required this.file,
-    required this.size,
     this.tile = const Size(fileMarkWidth, fileMarkHeight),
+    required this.size,
   });
 
   /// The file whose format, else preview kind, the mark shows.

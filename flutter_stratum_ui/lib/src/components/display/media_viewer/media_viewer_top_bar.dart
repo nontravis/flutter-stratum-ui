@@ -73,14 +73,14 @@ class MediaViewerTopBar extends StatelessWidget {
     required this.canZoomIn,
     required this.canZoomOut,
     required this.runner,
-    required this.onReadyPressed,
-    required this.onFocusLeaving,
     this.moreMenu,
     this.openWithLabel,
     this.zoomInLabel,
     this.zoomOutLabel,
     this.moreLabel,
     required this.onClose,
+    required this.onReadyPressed,
+    required this.onFocusLeaving,
   });
 
   /// The items the viewer holds; with none only the back arrow shows.

@@ -32,10 +32,10 @@ class MediaViewerPreviewedFile extends StatefulWidget {
     required this.fixedBuilder,
     required this.zoomedBuilder,
     required this.loadingBuilder,
-    required this.onShown,
     required this.cardBuilder,
     this.zoom,
     this.handOff,
+    required this.onShown,
   });
 
   final MediaViewerPreviewer previewer;

@@ -6,7 +6,7 @@ import 'package:flutter/widgets.dart';
 /// Without it Flutter returns focus to the control that held it before, which
 /// a next key press would then run.
 class MediaViewerLeavingFocus extends StatefulWidget {
-  const new({super.key, required this.onLeave, required this.child});
+  const new({super.key, required this.child, required this.onLeave});
 
   /// Moves focus on; runs before the focused control detaches.
   final VoidCallback onLeave;
