@@ -4,9 +4,20 @@ import 'package:flutter_test/flutter_test.dart';
 
 void main() {
   group('StratumMenuItemMetrics', () {
-    const small = StratumMenuItemMetrics(slotSide: 16, contentStart: 4);
-    const medium = StratumMenuItemMetrics(slotSide: 24, contentStart: 4);
-    const large = StratumMenuItemMetrics(slotSide: 24);
+    const small = StratumMenuItemMetrics(
+      slotSide: 16,
+      contentStart: 4,
+      leadStep: WidgetSize.tiny,
+    );
+    const medium = StratumMenuItemMetrics(
+      slotSide: 24,
+      contentStart: 4,
+      leadStep: WidgetSize.medium,
+    );
+    const large = StratumMenuItemMetrics(
+      slotSide: 24,
+      leadStep: WidgetSize.medium,
+    );
     for (final MapEntry(key: size, value: step) in {
       WidgetSize.extraTiny: small,
       WidgetSize.tiny: small,

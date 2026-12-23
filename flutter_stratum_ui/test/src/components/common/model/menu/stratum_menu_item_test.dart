@@ -1,10 +1,9 @@
-import 'dart:typed_data';
-
 import 'package:flutter/widgets.dart';
+import 'package:flutter_stratum_ui/src/components/common/model/icon/stratum_icon_content.dart';
+import 'package:flutter_stratum_ui/src/components/common/model/icon/stratum_icon_style.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/keyboard_shortcuts/stratum_keyboard_shortcut.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/menu/stratum_menu_item.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/menu/stratum_menu_item_badge.dart';
-import 'package:flutter_stratum_ui/src/components/common/model/menu/stratum_menu_item_lead.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/shortcut/stratum_key.dart';
 import 'package:flutter_test/flutter_test.dart';
 
@@ -21,42 +20,10 @@ StratumKeyboardShortcut _shortcutOf(String id, List<StratumKey> keys) =>
 void main() {
   const icon = IconData(0xe000);
 
-  group('StratumMenuItemLead', () {
-    test('an icon lead keeps its icon', () {
-      const lead = StratumMenuItemLead.icon(icon);
-
-      expect(lead, isA<StratumMenuItemLeadIcon>());
-      expect((lead as StratumMenuItemLeadIcon).icon, icon);
-    });
-
-    test('an avatar lead keeps its name and image', () {
-      final image = MemoryImage(Uint8List(0));
-      final lead = StratumMenuItemLead.avatar(
-        name: 'Jane Cooper',
-        image: image,
-      );
-
-      expect(lead, isA<StratumMenuItemLeadAvatar>());
-      expect((lead as StratumMenuItemLeadAvatar).name, 'Jane Cooper');
-      expect(lead.image, image);
-    });
-
-    test('leads with the same fields are equal', () {
-      expect(
-        const StratumMenuItemLead.icon(icon),
-        const StratumMenuItemLead.icon(icon),
-      );
-      expect(
-        const StratumMenuItemLead.avatar(name: 'Jane'),
-        isNot(const StratumMenuItemLead.avatar(name: 'Joe')),
-      );
-    });
-  });
-
   group('StratumMenuItem', () {
     test('an action row keeps every field it is given', () {
       const submenuRow = StratumMenuItem.action(label: 'Inner');
-      const lead = StratumMenuItemLead.icon(icon);
+      const lead = StratumIconContent.icon(icon);
       final shortcut = _shortcutOf('find', const [
         StratumKey.command(),
         StratumKey.character('K'),
@@ -66,6 +33,7 @@ void main() {
         label: 'Copy',
         description: 'Copy the selection',
         lead: lead,
+        leadStyle: StratumIconStyle.subtle,
         badge: const StratumMenuItemBadge.count(3),
         shortcut: shortcut,
         right: right,
@@ -80,6 +48,7 @@ void main() {
       expect(action.label, 'Copy');
       expect(action.description, 'Copy the selection');
       expect(action.lead, lead);
+      expect(action.leadStyle, StratumIconStyle.subtle);
       expect(action.badge, const StratumMenuItemBadge.count(3));
       expect(action.shortcut, shortcut);
       expect(action.right, right);
@@ -94,6 +63,7 @@ void main() {
       const action =
           StratumMenuItem.action(label: 'Copy') as StratumMenuItemAction;
 
+      expect(action.leadStyle, StratumIconStyle.ghost);
       expect(action.isDestructive, isFalse);
       expect(action.disabled, isFalse);
       expect(action.loading, isFalse);
@@ -120,7 +90,8 @@ void main() {
         StratumMenuItem.checkbox(
           label: 'Core',
           description: 'd',
-          lead: const StratumMenuItemLead.icon(icon),
+          lead: const StratumIconContent.icon(icon),
+          leadStyle: StratumIconStyle.filled,
           badge: const StratumMenuItemBadge.count(2),
           shortcut: shift,
           value: true,
@@ -131,7 +102,8 @@ void main() {
         StratumMenuItem.radio(
           label: 'Core',
           description: 'd',
-          lead: const StratumMenuItemLead.icon(icon),
+          lead: const StratumIconContent.icon(icon),
+          leadStyle: StratumIconStyle.filled,
           badge: const StratumMenuItemBadge.count(2),
           shortcut: shift,
           value: true,
@@ -142,7 +114,8 @@ void main() {
         StratumMenuItem.toggle(
           label: 'Core',
           description: 'd',
-          lead: const StratumMenuItemLead.icon(icon),
+          lead: const StratumIconContent.icon(icon),
+          leadStyle: StratumIconStyle.filled,
           badge: const StratumMenuItemBadge.count(2),
           shortcut: shift,
           value: true,
@@ -158,7 +131,8 @@ void main() {
       final checkbox = rows[0] as StratumMenuItemCheckbox;
       expect(checkbox.label, 'Core');
       expect(checkbox.description, 'd');
-      expect(checkbox.lead, const StratumMenuItemLead.icon(icon));
+      expect(checkbox.lead, const StratumIconContent.icon(icon));
+      expect(checkbox.leadStyle, StratumIconStyle.filled);
       expect(checkbox.badge, const StratumMenuItemBadge.count(2));
       expect(checkbox.shortcut, shift);
       expect(checkbox.value, isTrue);
@@ -168,7 +142,8 @@ void main() {
       final radio = rows[1] as StratumMenuItemRadio;
       expect(radio.label, 'Core');
       expect(radio.description, 'd');
-      expect(radio.lead, const StratumMenuItemLead.icon(icon));
+      expect(radio.lead, const StratumIconContent.icon(icon));
+      expect(radio.leadStyle, StratumIconStyle.filled);
       expect(radio.badge, const StratumMenuItemBadge.count(2));
       expect(radio.shortcut, shift);
       expect(radio.value, isTrue);
@@ -178,7 +153,8 @@ void main() {
       final toggle = rows[2] as StratumMenuItemToggle;
       expect(toggle.label, 'Core');
       expect(toggle.description, 'd');
-      expect(toggle.lead, const StratumMenuItemLead.icon(icon));
+      expect(toggle.lead, const StratumIconContent.icon(icon));
+      expect(toggle.leadStyle, StratumIconStyle.filled);
       expect(toggle.badge, const StratumMenuItemBadge.count(2));
       expect(toggle.shortcut, shift);
       expect(toggle.value, isTrue);

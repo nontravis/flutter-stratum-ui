@@ -68,7 +68,8 @@ class MenuItemKnobsArgs extends StoryArgs<MenuItemRow> {
     Arg<bool>? showSubmenu,
     Arg<String>? label,
     Arg<String>? description,
-    Arg<MenuRowLead>? lead,
+    required Arg<Preset<StratumIconContent>> lead,
+    Arg<StratumIconStyle>? leadStyle,
     required Arg<Preset<StratumMenuItemBadge>> badge,
     Arg<bool>? shortcut,
     Arg<SlotPreset>? right,
@@ -106,10 +107,14 @@ class MenuItemKnobsArgs extends StoryArgs<MenuItemRow> {
          description,
          StringArg('Helpful description of the option'),
        )!,
-       this.leadArg = $initArg(
-         'lead',
-         lead,
-         EnumArg<MenuRowLead>(MenuRowLead.none, values: MenuRowLead.values),
+       this.leadArg = $initArg('lead', lead, null)!,
+       this.leadStyleArg = $initArg(
+         'leadStyle',
+         leadStyle,
+         EnumArg<StratumIconStyle>(
+           StratumIconStyle.ghost,
+           values: StratumIconStyle.values,
+         ),
        )!,
        this.badgeArg = $initArg('badge', badge, null)!,
        this.shortcutArg = $initArg('shortcut', shortcut, BoolArg(true))!,
@@ -130,7 +135,8 @@ class MenuItemKnobsArgs extends StoryArgs<MenuItemRow> {
     bool showSubmenu = false,
     String label = 'Menu item',
     String description = 'Helpful description of the option',
-    MenuRowLead lead = MenuRowLead.none,
+    required Preset<StratumIconContent> lead,
+    StratumIconStyle leadStyle = StratumIconStyle.ghost,
     required Preset<StratumMenuItemBadge> badge,
     bool shortcut = true,
     SlotPreset right = SlotPreset.none,
@@ -161,6 +167,7 @@ class MenuItemKnobsArgs extends StoryArgs<MenuItemRow> {
          null,
        )!,
        this.leadArg = $initArg('lead', Arg.fixed(lead), null)!,
+       this.leadStyleArg = $initArg('leadStyle', Arg.fixed(leadStyle), null)!,
        this.badgeArg = $initArg('badge', Arg.fixed(badge), null)!,
        this.shortcutArg = $initArg('shortcut', Arg.fixed(shortcut), null)!,
        this.rightArg = $initArg('right', Arg.fixed(right), null)!,
@@ -183,7 +190,9 @@ class MenuItemKnobsArgs extends StoryArgs<MenuItemRow> {
 
   final Arg<String> descriptionArg;
 
-  final Arg<MenuRowLead> leadArg;
+  final Arg<Preset<StratumIconContent>> leadArg;
+
+  final Arg<StratumIconStyle> leadStyleArg;
 
   final Arg<Preset<StratumMenuItemBadge>> badgeArg;
 
@@ -211,7 +220,9 @@ class MenuItemKnobsArgs extends StoryArgs<MenuItemRow> {
 
   String get description => descriptionArg.value;
 
-  MenuRowLead get lead => leadArg.value;
+  Preset<StratumIconContent> get lead => leadArg.value;
+
+  StratumIconStyle get leadStyle => leadStyleArg.value;
 
   Preset<StratumMenuItemBadge> get badge => badgeArg.value;
 
@@ -234,6 +245,7 @@ class MenuItemKnobsArgs extends StoryArgs<MenuItemRow> {
     labelArg,
     descriptionArg,
     leadArg,
+    leadStyleArg,
     badgeArg,
     shortcutArg,
     rightArg,

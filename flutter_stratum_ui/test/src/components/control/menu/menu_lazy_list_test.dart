@@ -1,6 +1,6 @@
 import 'package:flutter/services.dart' show LogicalKeyboardKey;
+import 'package:flutter_stratum_ui/src/components/common/model/icon/stratum_icon_content.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/menu/stratum_menu_item.dart';
-import 'package:flutter_stratum_ui/src/components/common/model/menu/stratum_menu_item_lead.dart';
 import 'package:flutter_stratum_ui/src/components/control/menu/menu_item_row.dart';
 import 'package:flutter_stratum_ui/src/components/control/menu/menu_list.dart';
 import 'package:flutter_stratum_ui/src/components/control/menu/popup_menu.dart';
@@ -98,7 +98,7 @@ void main() {
         StratumMenuItem.radio(
           label: 'A radio row with a rather long label to set the width',
           description: 'Short note',
-          lead: const StratumMenuItemLead.icon(IconData(0xe001)),
+          lead: const StratumIconContent.icon(IconData(0xe001)),
           value: false,
           onChanged: (_) {},
         ),

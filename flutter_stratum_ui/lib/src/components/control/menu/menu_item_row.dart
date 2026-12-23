@@ -17,12 +17,14 @@ import 'package:flutter_stratum_ui/src/components/common/model/badge/stratum_bad
 import 'package:flutter_stratum_ui/src/components/common/model/badge/stratum_badge_variant.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/checkbox/stratum_checkbox_metrics.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/counter/stratum_counter_variant.dart';
+import 'package:flutter_stratum_ui/src/components/common/model/icon/stratum_icon_content.dart';
+import 'package:flutter_stratum_ui/src/components/common/model/icon/stratum_icon_custom_style.dart';
+import 'package:flutter_stratum_ui/src/components/common/model/icon/stratum_icon_style.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/interaction.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/interaction_state.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/keyboard_shortcuts/stratum_keyboard_shortcut.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/menu/stratum_menu_item.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/menu/stratum_menu_item_badge.dart';
-import 'package:flutter_stratum_ui/src/components/common/model/menu/stratum_menu_item_lead.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/menu/stratum_menu_item_metrics.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/radio/stratum_radio_metrics.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/text_input/stratum_text_input_left_item.dart';
@@ -41,10 +43,10 @@ import 'package:flutter_stratum_ui/src/components/control/menu/menu_more_button.
 import 'package:flutter_stratum_ui/src/components/control/menu/menu_row_badge_line.dart';
 import 'package:flutter_stratum_ui/src/components/control/radio/radio.dart';
 import 'package:flutter_stratum_ui/src/components/control/toggle/toggle.dart';
-import 'package:flutter_stratum_ui/src/components/display/avatar/circle_avatar.dart';
 import 'package:flutter_stratum_ui/src/components/display/badge_tag/badge.dart';
 import 'package:flutter_stratum_ui/src/components/display/badge_tag/counter.dart';
 import 'package:flutter_stratum_ui/src/components/display/divider/divider.dart';
+import 'package:flutter_stratum_ui/src/components/display/icon_logo/stratum_icon.dart';
 import 'package:flutter_stratum_ui/src/components/display/shortcut/shortcut_group.dart';
 import 'package:flutter_stratum_ui/src/components/feedback/oval_skeleton/oval_skeleton.dart';
 import 'package:flutter_stratum_ui/src/components/feedback/square_skeleton/square_skeleton.dart';
@@ -122,6 +124,7 @@ class _RowParts {
     required this.label,
     this.description,
     this.lead,
+    this.leadStyle = StratumIconStyle.ghost,
     this.badge,
     this.shortcut,
     this.right,
@@ -143,6 +146,7 @@ class _RowParts {
           label: item.label,
           description: item.description,
           lead: item.lead,
+          leadStyle: item.leadStyle,
           badge: item.badge,
           shortcut: item.shortcut,
           right: item.right,
@@ -157,6 +161,7 @@ class _RowParts {
           label: item.label,
           description: item.description,
           lead: item.lead,
+          leadStyle: item.leadStyle,
           badge: item.badge,
           shortcut: item.shortcut,
           disabled: item.disabled,
@@ -169,6 +174,7 @@ class _RowParts {
           label: item.label,
           description: item.description,
           lead: item.lead,
+          leadStyle: item.leadStyle,
           badge: item.badge,
           shortcut: item.shortcut,
           disabled: item.disabled,
@@ -181,6 +187,7 @@ class _RowParts {
           label: item.label,
           description: item.description,
           lead: item.lead,
+          leadStyle: item.leadStyle,
           badge: item.badge,
           shortcut: item.shortcut,
           disabled: item.disabled,
@@ -194,7 +201,8 @@ class _RowParts {
 
   final String label;
   final String? description;
-  final StratumMenuItemLead? lead;
+  final StratumIconContent? lead;
+  final StratumIconStyle leadStyle;
   final StratumMenuItemBadge? badge;
   final StratumKeyboardShortcut? shortcut;
   final Widget? right;
@@ -992,8 +1000,7 @@ class MenuItemRow extends StratumStatelessWidget {
       crossAxisAlignment: CrossAxisAlignment.start,
       gap: theme.space.xs4,
       children: [
-        if (lead != null)
-          ExcludeSemantics(child: _leadSlot(context, theme, row, lead)),
+        if (lead != null) ExcludeSemantics(child: _leadSlot(theme, row, lead)),
         if (row.selection case final selection?
             when _isLeadingControl(selection))
           ExcludeSemantics(
@@ -1010,13 +1017,12 @@ class MenuItemRow extends StratumStatelessWidget {
     );
   }
 
-  Widget _leadSlot(
-    BuildContext context,
-    StratumTheme theme,
-    _RowParts row,
-    StratumMenuItemLead lead,
-  ) {
+  Widget _leadSlot(StratumTheme theme, _RowParts row, StratumIconContent lead) {
     final side = _slotSide;
+    final isNegative =
+        row.isDestructive &&
+        row.leadStyle == StratumIconStyle.ghost &&
+        lead is StratumIconGlyph;
     return ContainerLayout(
       style: WidgetStyle(
         width: side,
@@ -1025,25 +1031,18 @@ class MenuItemRow extends StratumStatelessWidget {
       ),
       child: row.loading
           ? StratumOvalSkeleton(dimension: side)
-          : switch (lead) {
-              StratumMenuItemLeadIcon(:final icon) => Icon(
-                icon,
-                size: side,
-                color: _iconColorOf(theme, row),
-              ),
-              StratumMenuItemLeadAvatar(:final name, :final image) =>
-                StratumCircleAvatar.decorative(
-                  name: name,
-                  image: image,
-                  customSize: side,
-                ),
-            },
+          : StratumIcon.decorative(
+              content: lead,
+              style: row.leadStyle,
+              size: StratumMenuItemMetrics.of(_drawn).leadStep,
+              customStyle: isNegative
+                  ? StratumIconCustomStyle(
+                      foreground: theme.color.icon.color.negative,
+                    )
+                  : null,
+            ),
     );
   }
-
-  Color _iconColorOf(StratumTheme theme, _RowParts row) => row.isDestructive
-      ? theme.color.icon.color.negative
-      : theme.color.icon.defaults.primary;
 
   Widget _text(
     BuildContext context,

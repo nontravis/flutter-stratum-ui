@@ -8,10 +8,10 @@ import 'package:flutter_stratum_ui/src/components/common/l10n/stratum_labels.dar
 import 'package:flutter_stratum_ui/src/components/common/layout/column_layout.dart';
 import 'package:flutter_stratum_ui/src/components/common/layout/row_layout.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/button/stratum_button_style.dart';
+import 'package:flutter_stratum_ui/src/components/common/model/icon/stratum_icon_content.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/media_viewer/media_viewer_action.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/media_viewer/media_viewer_item.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/menu/stratum_menu_item.dart';
-import 'package:flutter_stratum_ui/src/components/common/model/menu/stratum_menu_item_lead.dart';
 import 'package:flutter_stratum_ui/src/components/common/style/text_style_builder.dart';
 import 'package:flutter_stratum_ui/src/components/common/tap_target_padding.dart';
 import 'package:flutter_stratum_ui/src/components/control/back_button/back_button.dart';
@@ -242,7 +242,7 @@ class MediaViewerTopBar extends StatelessWidget {
             for (final action in actions.skip(_barActionCount))
               StratumMenuItem.action(
                 label: action.label,
-                lead: StratumMenuItemLead.icon(action.icon),
+                lead: StratumIconContent.icon(action.icon),
                 onPressed: () => action.onPressed(items[index.value]),
               ),
           ],
@@ -268,7 +268,7 @@ class MediaViewerTopBar extends StatelessWidget {
     required VoidCallback onPressed,
   }) => StratumMenuItem.action(
     label: label,
-    lead: StratumMenuItemLead.icon(icon),
+    lead: StratumIconContent.icon(icon),
     disabled: !isEnabled,
     onPressed: onPressed,
   );

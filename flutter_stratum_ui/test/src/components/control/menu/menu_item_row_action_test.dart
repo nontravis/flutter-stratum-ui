@@ -6,12 +6,12 @@ import 'package:flutter_stratum_ui/src/components/common/keyboard_shortcuts/shor
 import 'package:flutter_stratum_ui/src/components/common/layout/container_layout.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/badge/stratum_badge_color.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/badge/stratum_badge_variant.dart';
+import 'package:flutter_stratum_ui/src/components/common/model/icon/stratum_icon_content.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/keyboard_shortcuts/stratum_keyboard_shortcut.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/keyboard_shortcuts/stratum_shortcut_hint_visibility.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/keyboard_shortcuts/stratum_shortcut_override.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/menu/stratum_menu_item.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/menu/stratum_menu_item_badge.dart';
-import 'package:flutter_stratum_ui/src/components/common/model/menu/stratum_menu_item_lead.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/shortcut/stratum_key.dart';
 import 'package:flutter_stratum_ui/src/components/common/style/text_style_builder.dart';
 import 'package:flutter_stratum_ui/src/components/common/utility/caret.dart';
@@ -215,7 +215,7 @@ void main() {
           _host(
             const StratumMenuItem.action(
               label: 'Copy',
-              lead: StratumMenuItemLead.icon(Icons.copy),
+              lead: StratumIconContent.icon(Icons.copy),
             ),
             size: step.size,
           ),
@@ -227,7 +227,7 @@ void main() {
           _host(
             const StratumMenuItem.action(
               label: 'Copy',
-              lead: StratumMenuItemLead.avatar(name: 'Jane Cooper'),
+              lead: StratumIconContent.circleAvatar(initials: 'JC'),
             ),
             size: step.size,
           ),
@@ -248,7 +248,7 @@ void main() {
             const StratumMenuItem.action(
               label: 'Delete filters',
               description: _description,
-              lead: StratumMenuItemLead.icon(Icons.delete),
+              lead: StratumIconContent.icon(Icons.delete),
               isDestructive: true,
             ),
             size: step.size,
@@ -277,7 +277,7 @@ void main() {
             const StratumMenuItem.action(
               label: 'Copy',
               description: _description,
-              lead: StratumMenuItemLead.icon(Icons.copy),
+              lead: StratumIconContent.icon(Icons.copy),
             ),
             size: step.size,
           ),
@@ -366,7 +366,7 @@ void main() {
               StratumMenuItem.action(
                 label: 'Copy',
                 description: _description,
-                lead: const StratumMenuItemLead.icon(Icons.copy),
+                lead: const StratumIconContent.icon(Icons.copy),
                 badge: const StratumMenuItemBadge.count(3),
                 shortcut: _copyShortcut(),
                 isDestructive: destructive,
@@ -399,7 +399,7 @@ void main() {
             StratumMenuItem.action(
               label: 'Copy',
               description: _description,
-              lead: const StratumMenuItemLead.icon(Icons.copy),
+              lead: const StratumIconContent.icon(Icons.copy),
               badge: const StratumMenuItemBadge.count(3),
               shortcut: _copyShortcut(),
             ),
@@ -420,7 +420,7 @@ void main() {
             StratumMenuItem.action(
               label: 'Copy',
               description: _description,
-              lead: const StratumMenuItemLead.icon(Icons.copy),
+              lead: const StratumIconContent.icon(Icons.copy),
               badge: const StratumMenuItemBadge.count(3),
               shortcut: _copyShortcut(),
               submenu: [const StratumMenuItem.action(label: 'Inner')],
@@ -454,7 +454,7 @@ void main() {
           _host(
             const StratumMenuItem.action(
               label: 'Copy',
-              lead: StratumMenuItemLead.icon(Icons.copy),
+              lead: StratumIconContent.icon(Icons.copy),
             ),
             size: step.size,
           ),
@@ -585,7 +585,7 @@ void main() {
         'mirrors the caret under right-to-left text', (tester) async {
       const item = StratumMenuItem.action(
         label: 'Recent',
-        lead: StratumMenuItemLead.icon(Icons.history),
+        lead: StratumIconContent.icon(Icons.history),
         submenu: [StratumMenuItem.action(label: 'File')],
       );
       double angleOf() {
@@ -632,7 +632,7 @@ void main() {
             description:
                 'A description that wraps onto a second line when '
                 'the text grows to twice its size',
-            lead: const StratumMenuItemLead.avatar(name: 'Jane Cooper'),
+            lead: const StratumIconContent.circleAvatar(initials: 'JC'),
             badge: const StratumMenuItemBadge.count(12),
             shortcut: _copyShortcut(),
             submenu: [const StratumMenuItem.action(label: 'Inner')],
@@ -825,7 +825,7 @@ void main() {
         _host(
           StratumMenuItem.action(
             label: 'Copy',
-            lead: const StratumMenuItemLead.icon(Icons.copy),
+            lead: const StratumIconContent.icon(Icons.copy),
             shortcut: _copyShortcut(),
             loading: true,
           ),

@@ -2,10 +2,11 @@ import 'package:flutter/semantics.dart' show SemanticsRole;
 import 'package:flutter_stratum_ui/src/components/common/keyboard_shortcuts/shortcut_scope.dart';
 import 'package:flutter_stratum_ui/src/components/common/layout/column_layout.dart';
 import 'package:flutter_stratum_ui/src/components/common/layout/container_layout.dart';
+import 'package:flutter_stratum_ui/src/components/common/model/icon/stratum_icon_content.dart';
+import 'package:flutter_stratum_ui/src/components/common/model/icon/stratum_icon_style.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/keyboard_shortcuts/stratum_keyboard_shortcut.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/menu/stratum_menu_item.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/menu/stratum_menu_item_badge.dart';
-import 'package:flutter_stratum_ui/src/components/common/model/menu/stratum_menu_item_lead.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/shortcut/stratum_key.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/widget_style.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/button/stratum_button_style.dart';
@@ -191,7 +192,8 @@ StratumMenuItem _itemOf(
   MenuRowKind kind, {
   required String label,
   String? description,
-  StratumMenuItemLead? lead,
+  StratumIconContent? lead,
+  StratumIconStyle leadStyle = StratumIconStyle.ghost,
   StratumMenuItemBadge? badge,
   StratumKeyboardShortcut? shortcut,
   Widget? right,
@@ -206,6 +208,7 @@ StratumMenuItem _itemOf(
     label: label,
     description: description,
     lead: lead,
+    leadStyle: leadStyle,
     badge: badge,
     shortcut: shortcut,
     right: right,
@@ -219,6 +222,7 @@ StratumMenuItem _itemOf(
     label: label,
     description: description,
     lead: lead,
+    leadStyle: leadStyle,
     badge: badge,
     shortcut: shortcut,
     value: value,
@@ -230,6 +234,7 @@ StratumMenuItem _itemOf(
     label: label,
     description: description,
     lead: lead,
+    leadStyle: leadStyle,
     badge: badge,
     shortcut: shortcut,
     value: value,
@@ -241,6 +246,7 @@ StratumMenuItem _itemOf(
     label: label,
     description: description,
     lead: lead,
+    leadStyle: leadStyle,
     badge: badge,
     shortcut: shortcut,
     value: value,
@@ -265,6 +271,7 @@ StratumMenuItem _itemOf(
 /// A fresh set of knobs: one per constructor param, then one per row part.
 MenuItemKnobsArgs _knobs() => MenuItemKnobsArgs(
   size: EnumArg<WidgetSize>(WidgetSize.large, name: 'size', values: _menuSizes),
+  lead: presetKnob('lead', menuLeadPresets),
   badge: PresetArg(
     menuCountBadgePreset,
     name: 'badge',
@@ -273,8 +280,10 @@ MenuItemKnobsArgs _knobs() => MenuItemKnobsArgs(
 );
 
 /// Knobs for a story that has no Playground: fixed, so the panel hides them.
-MenuItemKnobsArgs _fixedKnobs() =>
-    MenuItemKnobsArgs.fixed(badge: menuCountBadgePreset);
+MenuItemKnobsArgs _fixedKnobs() => MenuItemKnobsArgs.fixed(
+  lead: const Preset.none(),
+  badge: menuCountBadgePreset,
+);
 
 /// The page widget Widgetbook's builder must return; the frame stories show
 /// their own layout through `setup`, which drops this child.
@@ -323,15 +332,8 @@ MenuItemRow _playgroundRow(
     args.item,
     label: args.label,
     description: args.description.isEmpty ? null : args.description,
-    lead: switch (args.lead) {
-      MenuRowLead.none => null,
-      MenuRowLead.icon => StratumMenuItemLead.icon(
-        PhosphorIconsRegular.pencilSimple,
-      ),
-      MenuRowLead.avatar => const StratumMenuItemLead.avatar(
-        name: 'Somying Jaidee',
-      ),
-    },
+    lead: args.lead.build(context),
+    leadStyle: args.leadStyle,
     badge: args.badge.build(context),
     shortcut: args.shortcut ? _copyShortcut : null,
     right: slotFor(context, args.right, name: 'right'),
@@ -419,7 +421,7 @@ StratumMenuItem _sampleItem(
         ? _sampleSearch.of(context)
         : _sampleDescription.of(context),
     lead: isAction
-        ? StratumMenuItemLead.icon(PhosphorIconsRegular.pencilSimple)
+        ? const StratumIconContent.icon(PhosphorIconsRegular.pencilSimple)
         : null,
     badge: isAction || kind == MenuRowKind.groupHeading
         ? const StratumMenuItemBadge.count(3)
@@ -516,6 +518,53 @@ VariantSection _textBadgeSection(BuildContext context) {
   );
 }
 
+/// An action row with each content a lead takes.
+VariantSection _leadContentSection(BuildContext context) => VariantSection(
+  title: 'Lead content',
+  cells: [
+    for (final preset in menuLeadPresets)
+      if (preset.build(context) case final lead?)
+        VariantCell(
+          caption: preset.name,
+          child: _frame(
+            context,
+            _menuRow(
+              StratumMenuItem.action(
+                label: _sampleLabel.of(context),
+                lead: lead,
+                onPressed: () {},
+              ),
+            ),
+          ),
+        ),
+  ],
+);
+
+/// An action row with a glyph lead in each style.
+VariantSection _leadStyleSection(BuildContext context) => VariantSection(
+  title: 'Lead style',
+  cells: [
+    for (final style in StratumIconStyle.values)
+      VariantCell(
+        caption: style.name,
+        child: _frame(
+          context,
+          _menuRow(
+            StratumMenuItem.action(
+              label: _sampleLabel.of(context),
+              lead: const StratumIconContent.icon(
+                PhosphorIconsRegular.pencilSimple,
+                filled: PhosphorIconsFill.pencilSimple,
+              ),
+              leadStyle: style,
+              onPressed: () {},
+            ),
+          ),
+        ),
+      ),
+  ],
+);
+
 /// Every kind at every size, then the DISABLED and LOADING looks of the kinds
 /// that draw them.
 Widget _variantsGrid(BuildContext context) => VariantsGrid(
@@ -529,6 +578,8 @@ Widget _variantsGrid(BuildContext context) => VariantsGrid(
       right: slotFor(context, SlotPreset.text, name: 'right'),
     ),
     _textBadgeSection(context),
+    _leadContentSection(context),
+    _leadStyleSection(context),
     for (final kind in _disabledKinds)
       _variantSection(context, '${kind.title} disabled', kind, disabled: true),
     for (final kind in _loadingKinds)
@@ -555,7 +606,7 @@ Widget _row(BuildContext context) => _frame(
     StratumMenuItem.action(
       label: _sampleLabel.of(context),
       description: _sampleDescription.of(context),
-      lead: StratumMenuItemLead.icon(PhosphorIconsRegular.pencilSimple),
+      lead: const StratumIconContent.icon(PhosphorIconsRegular.pencilSimple),
       badge: const StratumMenuItemBadge.count(3),
       shortcut: _copyShortcut,
       onPressed: () {},
@@ -668,7 +719,7 @@ Widget _editorScene(BuildContext context) => _menuScene(context, [
   _menuRow(
     StratumMenuItem.action(
       label: _text(context, 'ลบตัวกรอง', 'Delete filters'),
-      lead: StratumMenuItemLead.icon(PhosphorIconsRegular.trash),
+      lead: const StratumIconContent.icon(PhosphorIconsRegular.trash),
       isDestructive: true,
       onPressed: () {},
     ),
@@ -784,14 +835,14 @@ Widget _searchScene(BuildContext context) => _menuScene(context, [
   _menuRow(
     StratumMenuItem.action(
       label: _text(context, 'สมหญิง ใจดี', 'Somying Jaidee'),
-      lead: const StratumMenuItemLead.avatar(name: 'Somying Jaidee'),
+      lead: const StratumIconContent.circleAvatar(initials: 'SJ'),
       onPressed: () {},
     ),
   ),
   _menuRow(
     StratumMenuItem.action(
       label: _text(context, 'อนันต์ สุขสันต์', 'Anan Suksan'),
-      lead: const StratumMenuItemLead.avatar(name: 'Anan Suksan'),
+      lead: const StratumIconContent.circleAvatar(initials: 'AS'),
       onPressed: () {},
     ),
   ),
@@ -814,7 +865,7 @@ Widget _storageScene(BuildContext context) => _menuScene(context, [
         'ใช้ไม่ได้ในโฟลเดอร์ที่เป็นของคนอื่น',
         'Not available in a folder owned by someone else',
       ),
-      lead: StratumMenuItemLead.icon(PhosphorIconsRegular.folder),
+      lead: const StratumIconContent.icon(PhosphorIconsRegular.folder),
       disabled: true,
       onPressed: () {},
     ),

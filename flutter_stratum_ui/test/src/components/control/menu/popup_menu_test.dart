@@ -7,9 +7,9 @@ import 'package:flutter/semantics.dart'
 import 'package:flutter/services.dart' show LogicalKeyboardKey;
 import 'package:flutter_stratum_ui/src/components/common/ink_well.dart';
 import 'package:flutter_stratum_ui/src/components/common/layout/container_layout.dart';
+import 'package:flutter_stratum_ui/src/components/common/model/icon/stratum_icon_content.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/menu/stratum_menu_item.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/menu/stratum_menu_item_badge.dart';
-import 'package:flutter_stratum_ui/src/components/common/model/menu/stratum_menu_item_lead.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/widget_style.dart';
 import 'package:flutter_stratum_ui/src/components/common/overlay/overlay_controller.dart';
 import 'package:flutter_stratum_ui/src/components/common/utility/focus_border.dart';
@@ -1710,7 +1710,7 @@ void main() {
       StratumMenuItem.radio(label: 'Newest', value: false, onChanged: (_) {}),
       const StratumMenuItem.action(
         label: 'Delete',
-        lead: StratumMenuItemLead.icon(PhosphorIconsRegular.trash),
+        lead: StratumIconContent.icon(PhosphorIconsRegular.trash),
         isDestructive: true,
       ),
     ];

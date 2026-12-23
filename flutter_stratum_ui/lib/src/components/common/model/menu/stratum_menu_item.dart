@@ -1,7 +1,8 @@
 import 'package:flutter/widgets.dart';
+import 'package:flutter_stratum_ui/src/components/common/model/icon/stratum_icon_content.dart';
+import 'package:flutter_stratum_ui/src/components/common/model/icon/stratum_icon_style.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/keyboard_shortcuts/stratum_keyboard_shortcut.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/menu/stratum_menu_item_badge.dart';
-import 'package:flutter_stratum_ui/src/components/common/model/menu/stratum_menu_item_lead.dart';
 import 'package:flutter_stratum_ui/src/themes/value_model.dart';
 import 'package:freezed_annotation/freezed_annotation.dart';
 
@@ -11,9 +12,10 @@ part 'generated/stratum_menu_item.freezed.dart';
 ///
 /// Each kind takes only the parts it draws, so a part a kind never shows
 /// cannot be passed. A null optional part is hidden. A `badge` is a short word
-/// or a number, and the row picks its size and color. A `shortcut` is declared
-/// and run by a scope above the menu; the row shows its resolved keys and
-/// binds none.
+/// or a number, and the row picks its size and color. A `lead` draws as an icon
+/// in its `leadStyle`, at a size the row picks, and is not read aloud. A
+/// `shortcut` is declared and run by a scope above the menu; the row shows its
+/// resolved keys and binds none.
 @valueModel
 sealed class StratumMenuItem with _$StratumMenuItem {
   /// A command or destination, closing the menu on press.
@@ -44,7 +46,8 @@ sealed class StratumMenuItem with _$StratumMenuItem {
   const factory action({
     required String label,
     String? description,
-    StratumMenuItemLead? lead,
+    StratumIconContent? lead,
+    @Default(StratumIconStyle.ghost) StratumIconStyle leadStyle,
     StratumMenuItemBadge? badge,
     StratumKeyboardShortcut? shortcut,
     Widget? right,
@@ -61,7 +64,8 @@ sealed class StratumMenuItem with _$StratumMenuItem {
   const factory checkbox({
     required String label,
     String? description,
-    StratumMenuItemLead? lead,
+    StratumIconContent? lead,
+    @Default(StratumIconStyle.ghost) StratumIconStyle leadStyle,
     StratumMenuItemBadge? badge,
     StratumKeyboardShortcut? shortcut,
     required bool value,
@@ -76,7 +80,8 @@ sealed class StratumMenuItem with _$StratumMenuItem {
   const factory radio({
     required String label,
     String? description,
-    StratumMenuItemLead? lead,
+    StratumIconContent? lead,
+    @Default(StratumIconStyle.ghost) StratumIconStyle leadStyle,
     StratumMenuItemBadge? badge,
     StratumKeyboardShortcut? shortcut,
     required bool value,
@@ -89,7 +94,8 @@ sealed class StratumMenuItem with _$StratumMenuItem {
   const factory toggle({
     required String label,
     String? description,
-    StratumMenuItemLead? lead,
+    StratumIconContent? lead,
+    @Default(StratumIconStyle.ghost) StratumIconStyle leadStyle,
     StratumMenuItemBadge? badge,
     StratumKeyboardShortcut? shortcut,
     required bool value,

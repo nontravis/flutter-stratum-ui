@@ -16,7 +16,8 @@ T _$identity<T>(T value) => value;
 mixin _$StratumMenuItemMetrics {
 
 /// The side of the square that holds the lead icon or avatar.
- double get slotSide;/// The start inset of the row's text, set on the steps where Figma leaves
+ double get slotSide;/// The size step the lead's icon component is drawn at.
+ WidgetSize get leadStep;/// The start inset of the row's text, set on the steps where Figma leaves
 /// it unbound to a spacing token; null follows the theme's `space.xs4`.
  double? get contentStart;
 /// Create a copy of StratumMenuItemMetrics
@@ -30,20 +31,20 @@ $StratumMenuItemMetricsCopyWith<StratumMenuItemMetrics> get copyWith => _$Stratu
 @override
 bool operator ==(Object other) {
   final _this = this as StratumMenuItemMetrics;
-  return identical(this, other) || (other.runtimeType == runtimeType&&other is StratumMenuItemMetrics&&(identical(other.slotSide, _this.slotSide) || other.slotSide == _this.slotSide)&&(identical(other.contentStart, _this.contentStart) || other.contentStart == _this.contentStart));
+  return identical(this, other) || (other.runtimeType == runtimeType&&other is StratumMenuItemMetrics&&(identical(other.slotSide, _this.slotSide) || other.slotSide == _this.slotSide)&&(identical(other.leadStep, _this.leadStep) || other.leadStep == _this.leadStep)&&(identical(other.contentStart, _this.contentStart) || other.contentStart == _this.contentStart));
 }
 
 
 @override
 int get hashCode {
   final _this = this as StratumMenuItemMetrics;
-  return Object.hash(runtimeType,_this.slotSide,_this.contentStart);
+  return Object.hash(runtimeType,_this.slotSide,_this.leadStep,_this.contentStart);
 }
 
 @override
 String toString() {
   final _this = this as StratumMenuItemMetrics;
-  return 'StratumMenuItemMetrics(slotSide: ${_this.slotSide}, contentStart: ${_this.contentStart})';
+  return 'StratumMenuItemMetrics(slotSide: ${_this.slotSide}, leadStep: ${_this.leadStep}, contentStart: ${_this.contentStart})';
 }
 
 
@@ -54,7 +55,7 @@ abstract mixin class $StratumMenuItemMetricsCopyWith<$Res>  {
   factory $StratumMenuItemMetricsCopyWith(StratumMenuItemMetrics value, $Res Function(StratumMenuItemMetrics) _then) = _$StratumMenuItemMetricsCopyWithImpl;
 @useResult
 $Res call({
- double slotSide, double? contentStart
+ double slotSide, WidgetSize leadStep, double? contentStart
 });
 
 
@@ -71,10 +72,11 @@ class _$StratumMenuItemMetricsCopyWithImpl<$Res>
 
 /// Create a copy of StratumMenuItemMetrics
 /// with the given fields replaced by the non-null parameter values.
-@pragma('vm:prefer-inline') @override $Res call({Object? slotSide = null,Object? contentStart = freezed,}) {
+@pragma('vm:prefer-inline') @override $Res call({Object? slotSide = null,Object? leadStep = null,Object? contentStart = freezed,}) {
   return _then(StratumMenuItemMetrics(
 slotSide: null == slotSide ? _self.slotSide : slotSide // ignore: cast_nullable_to_non_nullable
-as double,contentStart: freezed == contentStart ? _self.contentStart : contentStart // ignore: cast_nullable_to_non_nullable
+as double,leadStep: null == leadStep ? _self.leadStep : leadStep // ignore: cast_nullable_to_non_nullable
+as WidgetSize,contentStart: freezed == contentStart ? _self.contentStart : contentStart // ignore: cast_nullable_to_non_nullable
 as double?,
   ));
 }
@@ -87,11 +89,13 @@ as double?,
 
 
 class _StratumMenuItemMetrics extends StratumMenuItemMetrics {
-  const _StratumMenuItemMetrics({required this.slotSide, this.contentStart}): super._();
+  const _StratumMenuItemMetrics({required this.slotSide, required this.leadStep, this.contentStart}): super._();
   
 
 /// The side of the square that holds the lead icon or avatar.
 @override final  double slotSide;
+/// The size step the lead's icon component is drawn at.
+@override final  WidgetSize leadStep;
 /// The start inset of the row's text, set on the steps where Figma leaves
 /// it unbound to a spacing token; null follows the theme's `space.xs4`.
 @override final  double? contentStart;
@@ -106,18 +110,18 @@ _$StratumMenuItemMetricsCopyWith<_StratumMenuItemMetrics> get copyWith => __$Str
 
 @override
 bool operator ==(Object other) {
-    return identical(this, other) || (other.runtimeType == runtimeType&&other is _StratumMenuItemMetrics&&(identical(other.slotSide, slotSide) || other.slotSide == slotSide)&&(identical(other.contentStart, contentStart) || other.contentStart == contentStart));
+    return identical(this, other) || (other.runtimeType == runtimeType&&other is _StratumMenuItemMetrics&&(identical(other.slotSide, slotSide) || other.slotSide == slotSide)&&(identical(other.leadStep, leadStep) || other.leadStep == leadStep)&&(identical(other.contentStart, contentStart) || other.contentStart == contentStart));
 }
 
 
 @override
 int get hashCode {
-    return Object.hash(runtimeType,slotSide,contentStart);
+    return Object.hash(runtimeType,slotSide,leadStep,contentStart);
 }
 
 @override
 String toString() {
-    return 'StratumMenuItemMetrics(slotSide: $slotSide, contentStart: $contentStart)';
+    return 'StratumMenuItemMetrics(slotSide: $slotSide, leadStep: $leadStep, contentStart: $contentStart)';
 }
 
 
@@ -128,7 +132,7 @@ abstract mixin class _$StratumMenuItemMetricsCopyWith<$Res> implements $StratumM
   factory _$StratumMenuItemMetricsCopyWith(_StratumMenuItemMetrics value, $Res Function(_StratumMenuItemMetrics) _then) = __$StratumMenuItemMetricsCopyWithImpl;
 @override @useResult
 $Res call({
- double slotSide, double? contentStart
+ double slotSide, WidgetSize leadStep, double? contentStart
 });
 
 
@@ -145,10 +149,11 @@ class __$StratumMenuItemMetricsCopyWithImpl<$Res>
 
 /// Create a copy of StratumMenuItemMetrics
 /// with the given fields replaced by the non-null parameter values.
-@override @pragma('vm:prefer-inline') $Res call({Object? slotSide = null,Object? contentStart = freezed,}) {
+@override @pragma('vm:prefer-inline') $Res call({Object? slotSide = null,Object? leadStep = null,Object? contentStart = freezed,}) {
   return _then(_StratumMenuItemMetrics(
 slotSide: null == slotSide ? _self.slotSide : slotSide // ignore: cast_nullable_to_non_nullable
-as double,contentStart: freezed == contentStart ? _self.contentStart : contentStart // ignore: cast_nullable_to_non_nullable
+as double,leadStep: null == leadStep ? _self.leadStep : leadStep // ignore: cast_nullable_to_non_nullable
+as WidgetSize,contentStart: freezed == contentStart ? _self.contentStart : contentStart // ignore: cast_nullable_to_non_nullable
 as double?,
   ));
 }

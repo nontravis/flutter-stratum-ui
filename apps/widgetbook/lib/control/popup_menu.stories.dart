@@ -1,7 +1,7 @@
 import 'package:flutter_stratum_ui/src/components/common/layout/column_layout.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/button/stratum_button_style.dart';
+import 'package:flutter_stratum_ui/src/components/common/model/icon/stratum_icon_content.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/menu/stratum_menu_item.dart';
-import 'package:flutter_stratum_ui/src/components/common/model/menu/stratum_menu_item_lead.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/menu/stratum_menu_style.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/widget_style.dart';
 import 'package:flutter_stratum_ui/src/components/control/button/button.dart';
@@ -160,7 +160,7 @@ List<StratumMenuItem> _plainItems(BuildContext context) => [
   ),
   StratumMenuItem.action(
     label: PopupMenuTexts.delete.of(context),
-    lead: StratumMenuItemLead.icon(PhosphorIconsRegular.trash),
+    lead: const StratumIconContent.icon(PhosphorIconsRegular.trash),
     isDestructive: true,
     onPressed: () {},
   ),
@@ -367,12 +367,12 @@ Widget _accountScene(BuildContext context) => _scene(
   items: [
     StratumMenuItem.action(
       label: const SampleText(th: 'โปรไฟล์', en: 'Profile').of(context),
-      lead: StratumMenuItemLead.icon(PhosphorIconsRegular.user),
+      lead: const StratumIconContent.icon(PhosphorIconsRegular.user),
       onPressed: () {},
     ),
     StratumMenuItem.action(
       label: const SampleText(th: 'ตั้งค่า', en: 'Settings').of(context),
-      lead: StratumMenuItemLead.icon(PhosphorIconsRegular.gear),
+      lead: const StratumIconContent.icon(PhosphorIconsRegular.gear),
       onPressed: () {},
     ),
     const StratumMenuItem.divider(),

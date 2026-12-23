@@ -2791,6 +2791,7 @@ scrollbar.
   `StratumMenuItem.action(label: 'Copy', shortcut: <a StratumKeyboardShortcut>, onPressed: <run it>)` is a command;
   `isDestructive: true` draws the row for an action that deletes or cannot be undone, and it goes last, after a
   divider. The action, checkbox, radio, and toggle rows also take `description` (two lines at most), `lead`,
+  `leadStyle`,
   `badge` (a `StratumMenuItemBadge`), and `shortcut` (a `StratumKeyboardShortcut` that a `StratumShortcutScope`
   above the menu declares and runs; the row shows its resolved keys while the hint visibility shows them, ends its
   screen reader name with the key names, and binds no key), where each null part is hidden. An action row with a
@@ -2816,14 +2817,16 @@ scrollbar.
   badge's size and color: a count is filled red, and a text is subtle black, or subtle red on a destructive row.
   A long text takes at most half the row, or less when the parts beside it leave less room, and ends in an ellipsis.
   A count is never cut: when the row has no room for it, the whole count scales down.
-- **`StratumMenuItemLead`** — the mark before a label: `StratumMenuItemLead.icon(Icons.copy)` or
-  `StratumMenuItemLead.avatar(name: 'Jane Cooper', image: <an ImageProvider>)`, which shows the name's initials when
-  `image` is null.
+- **`lead` and `leadStyle`** — the mark before a label, a `StratumIconContent`: `StratumIconContent.icon(Icons.copy)`,
+  `.emoji('🎉')`, `.squareAvatar(initials: 'TH')`, or `.circleAvatar(initials: 'JC', image: <an ImageProvider>)`. An
+  avatar takes `initials`, not a name. `leadStyle` is a `StratumIconStyle`: `ghost` (default), `subtle`, or `filled`. The
+  row picks the lead's size. A ghost glyph is red on a destructive row, and every other lead keeps its own colors. See
+  [Icon](display.md#icon) for what each content and style draws.
 
-**Short example:** `StratumMenuItem.action(label: 'Copy', lead: StratumMenuItemLead.icon(Icons.copy), onPressed: <run
-it>)`
+**Short example:** `StratumMenuItem.action(label: 'Copy', lead: StratumIconContent.icon(Icons.copy), leadStyle:
+StratumIconStyle.subtle, onPressed: <run it>)`
 
-**Key props:** `label`, `description`, `lead`, `badge`, `shortcut`, `right`, `submenu`, `morePopover`,
+**Key props:** `label`, `description`, `lead`, `leadStyle`, `badge`, `shortcut`, `right`, `submenu`, `morePopover`,
 `moreButtonLabel`, `isDestructive`, `disabled`, `loading`, `value`, `onChanged`, `semanticLabel`, `placeholder`,
 `controller`, `child`, and `onPressed`, each described above. The row's lengths come from
 `StratumMenuItemMetrics.of(size)`, and a menu row takes no `metrics:`, unlike other components.
@@ -2837,7 +2840,8 @@ normal, disabled, or loading where it takes them.
 
 **Accessibility:** A row reads as a menu item, menu item checkbox, or menu item radio by its kind, with its checked
 state; a toggle reads its on or off state. A group heading reads as a heading, and a heading and a divider take no focus.
-A row or heading reads its badge once, as the value, and a loading row reads none.
+A row or heading reads its badge once, as the value, and a loading row reads none. The lead is not read, so the label
+carries the meaning.
 A slot with `onPressed` and a text field are named by `semanticLabel`. A row whose shortcut caps show ends its name with
 a comma and the key names, and the caps are not read again. A destructive row carries a verb label, so its red is not
 the only cue.

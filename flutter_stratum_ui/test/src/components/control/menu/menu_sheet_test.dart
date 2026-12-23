@@ -17,10 +17,10 @@ import 'package:flutter_stratum_ui/src/components/common/layout/modal_corner_ben
 import 'package:flutter_stratum_ui/src/components/common/layout/modal_layout.dart';
 import 'package:flutter_stratum_ui/src/components/common/layout/modal_pages.dart'
     show ModalPageHeaderScope;
+import 'package:flutter_stratum_ui/src/components/common/model/icon/stratum_icon_content.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/keyboard_shortcuts/stratum_keyboard_shortcut.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/keyboard_shortcuts/stratum_shortcut_hint_visibility.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/menu/stratum_menu_item.dart';
-import 'package:flutter_stratum_ui/src/components/common/model/menu/stratum_menu_item_lead.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/menu/stratum_menu_style.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/modal_layout/modal_layout_style.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/shortcut/stratum_key.dart';
@@ -1535,7 +1535,7 @@ void main() {
       StratumMenuItem.radio(label: 'Newest', value: false, onChanged: (_) {}),
       const StratumMenuItem.action(
         label: 'Delete',
-        lead: StratumMenuItemLead.icon(PhosphorIconsRegular.trash),
+        lead: StratumIconContent.icon(PhosphorIconsRegular.trash),
         isDestructive: true,
       ),
     ];

@@ -15,6 +15,9 @@ abstract class StratumMenuItemMetrics with _$StratumMenuItemMetrics {
     /// The side of the square that holds the lead icon or avatar.
     required double slotSide,
 
+    /// The size step the lead's icon component is drawn at.
+    required WidgetSize leadStep,
+
     /// The start inset of the row's text, set on the steps where Figma leaves
     /// it unbound to a spacing token; null follows the theme's `space.xs4`.
     double? contentStart,
@@ -33,9 +36,20 @@ abstract class StratumMenuItemMetrics with _$StratumMenuItemMetrics {
     WidgetSize.extraHuge => _large,
   };
 
-  static const _small = StratumMenuItemMetrics(slotSide: 16, contentStart: 4);
+  static const _small = StratumMenuItemMetrics(
+    slotSide: 16,
+    leadStep: WidgetSize.tiny,
+    contentStart: 4,
+  );
 
-  static const _medium = StratumMenuItemMetrics(slotSide: 24, contentStart: 4);
+  static const _medium = StratumMenuItemMetrics(
+    slotSide: 24,
+    leadStep: WidgetSize.medium,
+    contentStart: 4,
+  );
 
-  static const _large = StratumMenuItemMetrics(slotSide: 24);
+  static const _large = StratumMenuItemMetrics(
+    slotSide: 24,
+    leadStep: WidgetSize.medium,
+  );
 }

@@ -1,7 +1,7 @@
 import 'package:flutter/widgets.dart';
+import 'package:flutter_stratum_ui/src/components/common/model/icon/stratum_icon_content.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/menu/stratum_menu_item.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/menu/stratum_menu_item_badge.dart';
-import 'package:flutter_stratum_ui/src/components/common/model/menu/stratum_menu_item_lead.dart';
 import 'package:flutter_stratum_ui/src/components/control/menu/menu_item_row.dart';
 import 'package:flutter_stratum_ui/src/themes/constant/widget_size.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -31,7 +31,7 @@ final List<(String, StratumMenuItem)> _rows = [
     const StratumMenuItem.checkbox(
       label: 'Checkbox',
       description: _long,
-      lead: StratumMenuItemLead.icon(IconData(0xe000)),
+      lead: StratumIconContent.icon(IconData(0xe000)),
       value: true,
       onChanged: _change,
     ),

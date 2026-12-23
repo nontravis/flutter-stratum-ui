@@ -1,5 +1,9 @@
+import 'package:flutter_stratum_ui/src/components/common/model/badge/stratum_badge_color.dart';
+import 'package:flutter_stratum_ui/src/components/common/model/icon/stratum_icon_content.dart';
+import 'package:flutter_stratum_ui/src/components/common/model/icon/stratum_icon_style.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/menu/stratum_menu_item_badge.dart';
 import 'package:flutter_stratum_ui/src/themes/constant/widget_size.dart';
+import 'package:flutter_stratum_ui/src/themes/icons/phosphor_icons.g.dart';
 
 import '../kit/preset.dart';
 import '../kit/sample_text.dart';
@@ -23,14 +27,39 @@ enum MenuRowKind {
   final String title;
 }
 
-/// The leading mark the Playground gives a row that takes one.
-enum MenuRowLead { none, icon, avatar }
-
 const _sampleShortBadge = SampleText(th: 'ใหม่', en: 'New');
 const _sampleLongBadge = SampleText(
   th: 'รอผู้ดูแลตรวจสอบ',
   en: 'Waiting for review',
 );
+
+/// `None`, which draws no lead, then one content of each kind: a glyph, an
+/// emoji, a square avatar, and a circle avatar.
+final menuLeadPresets = <Preset<StratumIconContent>>[
+  const Preset.none(),
+  Preset(
+    'Glyph',
+    (context) => const StratumIconContent.icon(
+      PhosphorIconsRegular.pencilSimple,
+      filled: PhosphorIconsFill.pencilSimple,
+    ),
+  ),
+  Preset('Emoji', (context) => const StratumIconContent.emoji('🎉')),
+  Preset(
+    'Square avatar',
+    (context) => const StratumIconContent.squareAvatar(
+      initials: 'TH',
+      color: StratumBadgeColor.blue,
+    ),
+  ),
+  Preset(
+    'Circle avatar',
+    (context) => const StratumIconContent.circleAvatar(
+      initials: 'JC',
+      color: StratumBadgeColor.blue,
+    ),
+  ),
+];
 
 /// `None`, which draws no badge, then a count, a count past its max, a short
 /// text, and a long text.
@@ -71,7 +100,8 @@ class MenuItemKnobs {
     this.showSubmenu = false,
     this.label = 'Menu item',
     this.description = 'Helpful description of the option',
-    this.lead = MenuRowLead.none,
+    required this.lead,
+    this.leadStyle = StratumIconStyle.ghost,
     required this.badge,
     this.shortcut = true,
     this.right = SlotPreset.none,
@@ -96,7 +126,8 @@ class MenuItemKnobs {
 
   /// An empty text hides the description.
   final String description;
-  final MenuRowLead lead;
+  final Preset<StratumIconContent> lead;
+  final StratumIconStyle leadStyle;
   final Preset<StratumMenuItemBadge> badge;
   final bool shortcut;
 

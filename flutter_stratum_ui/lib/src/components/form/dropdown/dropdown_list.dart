@@ -1,7 +1,7 @@
 import 'package:flutter/widgets.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/dropdown/stratum_dropdown_option.dart';
+import 'package:flutter_stratum_ui/src/components/common/model/icon/stratum_icon_content.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/menu/stratum_menu_item.dart';
-import 'package:flutter_stratum_ui/src/components/common/model/menu/stratum_menu_item_lead.dart';
 
 /// The rows of a dropdown list: [loadingRowCount] loading rows while
 /// [loading], else one disabled row reading [emptyLabel]
@@ -105,8 +105,8 @@ List<StratumMenuItem>? _stateRows<T extends Object>({
   return null;
 }
 
-StratumMenuItemLead? _leadOf(StratumDropdownOption<Object> option) =>
-    option.icon == null ? null : StratumMenuItemLead.icon(option.icon!);
+StratumIconContent? _leadOf(StratumDropdownOption<Object> option) =>
+    option.icon == null ? null : StratumIconContent.icon(option.icon!);
 
 /// How many loading rows a loading list shows.
 const int loadingRowCount = 3;

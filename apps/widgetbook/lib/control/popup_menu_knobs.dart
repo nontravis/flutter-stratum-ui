@@ -1,5 +1,5 @@
+import 'package:flutter_stratum_ui/src/components/common/model/icon/stratum_icon_content.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/menu/stratum_menu_item.dart';
-import 'package:flutter_stratum_ui/src/components/common/model/menu/stratum_menu_item_lead.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/menu/stratum_menu_style.dart';
 import 'package:flutter_stratum_ui/src/components/common/keyboard_shortcuts/shortcut_scope.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/keyboard_shortcuts/stratum_keyboard_shortcut.dart';
@@ -97,7 +97,7 @@ List<StratumMenuItem> editCommands(BuildContext context) {
     const StratumMenuItem.divider(),
     StratumMenuItem.action(
       label: PopupMenuTexts.delete.of(context),
-      lead: StratumMenuItemLead.icon(PhosphorIconsRegular.trash),
+      lead: const StratumIconContent.icon(PhosphorIconsRegular.trash),
       isDestructive: true,
       onPressed: pressed,
     ),
