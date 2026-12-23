@@ -2038,7 +2038,8 @@ void main() {
   group('ScrollFocus label on an area that takes no focus', () {
     for (final focusable in [null, false]) {
       testWidgets(
-        'a list with focusable $focusable names its node and still scrolls',
+        'screen reader: a list with focusable $focusable names its node and '
+        'still scrolls',
         (tester) async {
           final handle = tester.ensureSemantics();
           // Left null, a list that overflows is a Tab stop on desktop.
@@ -2058,7 +2059,6 @@ void main() {
           );
 
           final list = tester.getSemantics(find.bySemanticsLabel('Results'));
-          expect(list.label, 'Results');
           expect(
             list.flagsCollection.isFocused,
             isStop ? Tristate.isFalse : Tristate.none,
@@ -2088,7 +2088,8 @@ void main() {
 
       // Left null, a desktop list is a Tab stop, which has a node of its own.
       testWidgets(
-        'a list with no label and focusable $focusable adds no node',
+        'screen reader: a list with no label and focusable $focusable adds no '
+        'node',
         (tester) async {
           final handle = tester.ensureSemantics();
           Widget list([ScrollController? controller]) => ListView(
@@ -2124,15 +2125,16 @@ void main() {
 
     for (final MapEntry(key: name, value: view) in _viewsWithNoFocus.entries) {
       testWidgets(
-        'a label set or cleared on $name keeps its items and offset',
+        'screen reader: a label set or cleared on $name keeps its items and '
+        'offset',
         (tester) async {
           final handle = tester.ensureSemantics();
           await tester.pumpWidget(_sized(view(null)));
-          final position =
-              tester
-                  .state<ScrollableState>(find.byType(Scrollable).last)
-                  .position
-                ..jumpTo(400);
+          // Looked up on each call: a remounted view has a new position.
+          ScrollPosition position() => tester
+              .state<ScrollableState>(find.byType(Scrollable).last)
+              .position;
+          position().jumpTo(400);
           await tester.pumpAndSettle();
           final shown = find.byType(_Alive).hitTestable().first;
           final item = tester.state(shown);
@@ -2147,7 +2149,7 @@ void main() {
             await tester.pumpAndSettle();
 
             expect(tester.state(shown), same(item));
-            expect(position.pixels, 400);
+            expect(position().pixels, 400);
             expect(
               find.semantics.descendant(
                 of: find.semantics.byLabel('Results'),
