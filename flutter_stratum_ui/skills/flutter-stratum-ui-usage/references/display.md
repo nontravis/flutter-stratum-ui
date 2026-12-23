@@ -1297,9 +1297,9 @@ minimums.
 
 ## Media viewer
 
-**When to use and not:** Open one full-screen viewer for the pictures and clips of a chat or a gallery, with zoom, paging,
-and your own actions; not for a picture inside a screen (use `StratumImage`) or to play a clip, since a video item shows
-its poster.
+**When to use and not:** Open one full-screen viewer for the pictures, clips, and files of a chat or a gallery, with
+zoom, paging, ready actions, and your own; not for a picture inside a screen (use `StratumImage`) or to play a clip or a
+sound, since a video item shows its poster and a video or audio file shows its file mark.
 
 **Short example:** `showMediaViewer(context, items: [MediaViewerItem.image(AssetImage(path), tag: 'a')],
 actions: [MediaViewerAction(icon: icon, label: 'Share', onPressed: share)])` opens the viewer over the app and completes
@@ -1312,10 +1312,10 @@ when it closes.
   `nextLabel`, `previousLabel`, `moreLabel`, `videoBadgeLabel`, and `positionLabelBuilder`, which also receives a file
   item and words its position as "File 3 of 10" by default. File and ready-action strings take `savedLabel`,
   `copiedLabel`, `noAppLabel`, `actionFailedLabelBuilder` (from the action's name), `emptyFileLabel`,
-  `tooLongLabel`, `cannotPreviewLabel`, `openWithLabel`, `retryLabel`, and `pdfPageLabelBuilder` (from the page and
-  the page count). A null label reads the built-in text in the app's language, English or Thai. It opens on the root
-  navigator; `useRootNavigator: false` keeps it in the nearest one. An empty list stops a debug build and opens
-  nothing in a release build; an index outside the list stops a debug build and falls to the nearest valid one in a
+  `tooLongLabel`, `cannotPreviewLabel`, `fileFailedLabel` (the card's line "The file couldn't be opened."),
+  `openWithLabel`, `retryLabel`, and `pdfPageLabelBuilder` (from the page and the page count). A null label reads the
+  built-in text in the app's language, English or Thai. It opens on the root navigator; `useRootNavigator: false` keeps
+  it in the nearest one. An empty list stops a debug build and opens nothing in a release build; an index outside the list stops a debug build and falls to the nearest valid one in a
   release build. While a viewer on the same navigator opens or closes, the call opens nothing and completes at once.
 - **`MediaViewerItem`** — `MediaViewerItem.image(picture, ...)` or `MediaViewerItem.video(poster, ...)`, each with an
   optional `preview` (a ThumbHash or a small `ImageProvider` shown before the picture), `caption`, `title` and
@@ -1335,6 +1335,15 @@ when it closes.
   `text`, `video`, `audio`, or `none`. A `mimeType` that names a kind decides; an empty or
   `application/octet-stream` one falls through to the extension of `name`.
   `html`, `eps`, and `svg` are `none`: the viewer never parses an SVG, so an SVG file shows the cannot-preview card.
+- **File pages** — what a file item shows follows `previewKindOf`. An `image` file decodes and zooms like a picture.
+  A UTF-8 `text` file shows as selectable text that scrolls and zooms, its first 512 KiB followed by a line saying the
+  file is too long (`tooLongLabel`) when there is more; an empty one reads "Empty file" (`emptyFileLabel`), and bytes
+  that are not UTF-8 show the cannot-preview card. A `video` or `audio` file shows its file mark and plays nothing; with
+  a `cover` it shows the cover. Every other file, a `pdf` among them, shows the cannot-preview card: the file mark, the
+  name, the size when known, and "Cannot preview" (`cannotPreviewLabel`). Only an image or a text file loads for its
+  page, once the page shows, behind a spinner that draws the loader's progress when it reports one; the card shows at
+  once and calls no loader. A load that fails shows the card with a Retry button. An image or a video item that also
+  has `file:` draws its picture, and the file serves its actions.
 - **Picture size limit** — a picture whose header declares a decoded size over 256 MiB (width × height × 4 bytes), or
   whose header the engine cannot read, decodes nothing: an image item shows the failed look, and a file shows the
   cannot-preview card with no Retry. An in-memory picture, such as a file, is checked first by reading its PNG, JPEG,
@@ -1360,7 +1369,7 @@ when it closes.
   (named by `moreLabel`), which shows once there are three or more actions. In a compact window, on any platform, the
   zoom commands sit in that menu too, so More always shows there, and
   the menu opens as the popup menu's bottom sheet. `onPressed` receives the item in view. The viewer saves, shares,
-  forwards, and deletes nothing itself.
+  forwards, and deletes nothing unless you list an action that does: your own, or a ready one.
 - **`MediaViewerAction.ready(action)`** — lists a ready action in the same `actions` list. Extend
   `MediaViewerReadyAction` to write one: set `role`, `icon`, `builtInLabel(labels)`, `canRun(item)`, and `run(run)`,
   and optionally `label`, `successText(labels)`, and `needsFile` (true by default). `run` gets a
@@ -1398,7 +1407,7 @@ when it closes.
   error Toast, whose Retry runs `onDelete` again with no second confirm. `label` replaces the "Delete" name on the
   button and in the modal. It takes no file, so any item shows it.
 
-**Variants:** image or video item; with or without a preview, caption, title, subtitle, and tag.
+**Variants:** image, video, or file item; with or without a preview, caption, title, subtitle, and tag.
 
 **Slots:** —
 
@@ -1406,8 +1415,9 @@ when it closes.
 safe area. On Android and iOS the status bar hides with the chrome and shows with it, and the app's own bar mode returns
 when the viewer closes; with a screen reader on, the chrome and the status bar stay.
 
-**Accessibility:** The viewer reads as a modal route, then one image node per item, and each action is also a custom
-action on the item. Every drag or pinch has a button or key, and Esc closes it. At 1x a trackpad swipe moves the item
+**Accessibility:** The viewer reads as a modal route, then one node per item (an image, or a named node holding a
+file's text or card), and each action is also a custom action on the item. Every drag or pinch has a button or key, and
+Esc closes it. On a text page Up and Down scroll the text. At 1x a trackpad swipe moves the item
 with the fingers and, once they lift, settles back unless it travelled 50 logical px and ended moving the same way, or
 flung past 650 logical px per second (a mostly vertical swipe moves no item), and a mouse wheel burst moves one item
 once it travels about 50 logical px; the counter, title, and strip change once the page rests; a zoomed item pans on

@@ -1,10 +1,21 @@
 import 'dart:async';
+import 'dart:convert' show utf8;
+import 'dart:typed_data' show Uint8List;
 import 'dart:ui' as ui;
 
 import 'package:flutter/services.dart' show LogicalKeyboardKey, rootBundle;
 import 'package:flutter_stratum_ui/src/animations/shared_element/shared_element_flight.dart';
+import 'package:flutter_stratum_ui/src/components/common/model/media_viewer/media_viewer_action.dart';
+import 'package:flutter_stratum_ui/src/components/common/model/media_viewer/media_viewer_file.dart';
+import 'package:flutter_stratum_ui/src/components/common/model/media_viewer/media_viewer_preview_kind.dart';
+import 'package:flutter_stratum_ui/src/components/common/model/media_viewer/media_viewer_ready_action.dart';
 import 'package:flutter_stratum_ui/src/components/common/utility/thumb_hash_image.dart';
+import 'package:flutter_stratum_ui/src/components/control/button/button.dart';
+import 'package:flutter_stratum_ui/src/components/control/toggle/right_toggle.dart';
 import 'package:flutter_stratum_ui/src/components/display/image/image.dart';
+import 'package:flutter_stratum_ui/src/components/display/media_viewer/media_viewer.dart';
+import 'package:flutter_stratum_ui/src/components/display/media_viewer/media_viewer_delete_action.dart';
+import 'package:flutter_stratum_ui/src/components/display/media_viewer/media_viewer_text_file.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart' hide Badge;
 import 'package:stratum_ui_widgetbook/display/image_knobs.dart'
@@ -105,7 +116,94 @@ Future<List<double>> _averageColour(ui.Image image) async {
 /// picture's average; a hash of another picture strays by far more.
 const _colourTolerance = 24.0;
 
+/// Opens the files scenario and its viewer, and returns the viewer's widget.
+///
+/// [confirm] false turns the scene's confirm toggle off first.
+Future<MediaViewer> _openFiles(
+  WidgetTester tester, {
+  bool confirm = true,
+}) async {
+  await openScenario<StratumButton>(
+    tester,
+    '${_page.fullPath}/${StoryNames.example}',
+    'Files and actions',
+    catalog: [_page],
+  );
+  if (!confirm) {
+    await tester.tap(find.byType(StratumRightToggle));
+    await tester.pumpAndSettle();
+  }
+  await tester.tap(find.byType(StratumButton));
+  // A spinner may still turn, so the frames are counted.
+  for (var i = 0; i < 10; i++) {
+    await tester.pump(_frame);
+  }
+  return tester.widget<MediaViewer>(find.byType(MediaViewer));
+}
+
+MediaViewerDeleteAction _deleteOf(MediaViewer viewer) => [
+  for (final action in viewer.actions)
+    if (action case MediaViewerReadyEntry(
+      :final MediaViewerDeleteAction action,
+    ))
+      action,
+].single;
+
+Uint8List _bytesOf(MediaViewerFile file) =>
+    (file as MediaViewerBytesFile).bytes;
+
 void main() {
+  testWidgets('the files and actions story opens a viewer whose pages cover '
+      'every file kind', (tester) async {
+    final viewer = await _openFiles(tester);
+
+    final files = {
+      for (final item in viewer.items) item.file!.name: item.file!,
+    };
+    expect({
+      for (final file in files.values) previewKindOf(file),
+    }, MediaViewerPreviewKind.values.toSet());
+    expect(previewKindOf(files['logo.svg']!), MediaViewerPreviewKind.none);
+    expect(_bytesOf(files['empty.txt']!), isEmpty);
+    expect(
+      _bytesOf(files['long-log.log']!).length,
+      greaterThan(kMediaViewerTextMaxBytes),
+    );
+    expect(
+      () => utf8.decode(_bytesOf(files['broken.txt']!)),
+      throwsFormatException,
+    );
+    final failing = files['unreachable.txt']! as MediaViewerLoadedFile;
+    await expectLater(failing.load((_) {}), throwsStateError);
+    expect(
+      [
+        for (final action in viewer.actions)
+          (action as MediaViewerReadyEntry).action.role,
+      ],
+      [
+        MediaViewerReadyRole.download,
+        MediaViewerReadyRole.copy,
+        MediaViewerReadyRole.delete,
+      ],
+    );
+    expect(_deleteOf(viewer).confirm, isTrue);
+    expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('the files and actions story deletes at once with its confirm '
+      'toggle off', (tester) async {
+    final viewer = await _openFiles(tester, confirm: false);
+    expect(_deleteOf(viewer).confirm, isFalse);
+
+    // Delete sits in More, whose menu opens on the root navigator, so the
+    // action is called as the viewer calls it.
+    expect(await _deleteOf(viewer).onDelete(viewer.items.first), isTrue);
+    await tester.pump(_frame);
+
+    expect(find.text('Delete called'), findsOneWidget);
+    expect(tester.takeException(), isNull);
+  });
+
   testWidgets('the viewer opened from a stage page flies from the '
       'thumbnail', (tester) async {
     final resting = await _openPlayground(tester);

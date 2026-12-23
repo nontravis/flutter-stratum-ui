@@ -12,16 +12,22 @@ import 'package:flutter_stratum_ui/src/components/common/model/media_viewer/medi
 import 'package:flutter_stratum_ui/src/components/common/model/widget_style.dart';
 import 'package:flutter_stratum_ui/src/components/control/button/button.dart';
 import 'package:flutter_stratum_ui/src/components/control/chat/media_attachment.dart';
+import 'package:flutter_stratum_ui/src/components/control/toggle/right_toggle.dart';
 import 'package:flutter_stratum_ui/src/components/display/image/image.dart';
 import 'package:flutter_stratum_ui/src/components/display/media_viewer/media_viewer.dart';
+import 'package:flutter_stratum_ui/src/components/display/media_viewer/media_viewer_delete_action.dart';
 import 'package:flutter_stratum_ui/src/components/display/media_viewer/show_media_viewer.dart';
 import 'package:flutter_stratum_ui/src/components/display/video/video.dart';
+import 'package:flutter_stratum_ui/src/components/feedback/toast/toast_host.dart';
 import 'package:flutter_stratum_ui/src/extensions/context_extension.dart';
 import 'package:flutter_stratum_ui/src/themes/icons/phosphor_icons.g.dart';
+import 'package:flutter_stratum_ui_media_actions/flutter_stratum_ui_media_actions.dart'
+    show MediaViewerActions;
 import 'package:material_ui/material_ui.dart' hide Badge;
 import 'package:widgetbook/widgetbook.dart' hide ThemeMode;
 
 import '../kit/accessibility_scenarios.dart';
+import '../kit/callback_report.dart';
 import '../kit/docs/catalog_docs.dart';
 import '../kit/docs/catalog_usage.dart';
 import '../kit/docs/stratum_docs.dart';
@@ -79,17 +85,20 @@ final _docs = CatalogDocs(
         'something while it loads.',
     'Pass your own actions; the viewer only calls onPressed with the item in '
         'view.',
+    'List a ready action, such as Delete, Download, or Copy, when the viewer '
+        'should run it and report the outcome.',
   ],
   donts: [
     'Pass an empty list; a debug build fails an assertion and a release '
         'build opens nothing.',
-    'Expect it to save, share, forward, or delete a picture; the app does '
-        'that in an action.',
-    'Expect it to play a video; a video item shows its poster.',
+    'Expect it to save, share, forward, or delete on its own; it does so '
+        'only through an action you list.',
+    'Expect it to play a video or a sound; a video item shows its poster, '
+        'and a video or audio file its file mark.',
   ],
   accessibility: [
-    'A screen reader reads a modal route, then one image node per item; '
-        'actions are custom actions on the item.',
+    'A screen reader reads a modal route, then one node per item; actions '
+        'are custom actions on the item.',
     'Tab cycles inside the viewer; Esc closes it and the arrow keys page, '
         'zoom, and pan.',
     'Every drag or pinch has a button or key: zoom buttons, previous and '
@@ -503,11 +512,89 @@ Widget _shopScene(BuildContext context) => Padding(
   ),
 );
 
+const _filesScenario = 'Files and actions';
+
+const _openFiles = SampleText(th: 'เปิดดูไฟล์', en: 'Open the files');
+
+const _confirmDelete = SampleText(
+  th: 'ถามยืนยันก่อนลบ',
+  en: 'Confirm before deleting',
+);
+
+/// One file item of every kind, opened with Download, Copy, and Delete.
+///
+/// The viewer is pushed on the scene's own navigator, so the Toast host above
+/// that navigator is above the viewer too, as a ready action needs.
+Widget _filesScene(BuildContext context) => StratumToastHost(
+  child: Navigator(
+    onDidRemovePage: (_) {},
+    pages: const [MaterialPage<void>(child: _FilesLauncher())],
+  ),
+);
+
+/// Opens the files viewer, with a toggle for Delete's `confirm`. The toggle
+/// sits in the scene because Widgetbook edits no knob on a scenario.
+class _FilesLauncher extends StatefulWidget {
+  const _FilesLauncher();
+
+  @override
+  State<_FilesLauncher> createState() => _FilesLauncherState();
+}
+
+class _FilesLauncherState extends State<_FilesLauncher> {
+  bool _isConfirmed = true;
+
+  @override
+  Widget build(BuildContext context) => Center(
+    child: ColumnLayout(
+      mainAxisSize: MainAxisSize.min,
+      gap: context.theme.space.md,
+      style: const WidgetStyle(width: _chatWidth),
+      children: [
+        StratumRightToggle(
+          value: _isConfirmed,
+          label: _confirmDelete.of(context),
+          onChanged: (value) => setState(() => _isConfirmed = value ?? true),
+        ),
+        StratumButton(
+          label: _openFiles.of(context),
+          onPressed: () => _showFiles(context, _isConfirmed),
+        ),
+      ],
+    ),
+  );
+}
+
+void _showFiles(BuildContext context, bool isConfirmed) {
+  final reportDelete = reportCallback(context, 'Delete');
+  unawaited(
+    showMediaViewer(
+      context,
+      items: mediaFileItems(context),
+      actions: [
+        MediaViewerActions.download(),
+        MediaViewerActions.copy(),
+        MediaViewerAction.ready(
+          MediaViewerDeleteAction(
+            confirm: isConfirmed,
+            onDelete: (item) async {
+              reportDelete();
+              return true;
+            },
+          ),
+        ),
+      ],
+      useRootNavigator: false,
+    ),
+  );
+}
+
 final $Example = _Story(
   scenarios: [
     ExampleScenario(name: _chatScenario, scene: _chatScene),
     ExampleScenario(name: _galleryScenario, scene: _galleryScene),
     ExampleScenario(name: _shopScenario, scene: _shopScene),
+    ExampleScenario(name: _filesScenario, scene: _filesScene),
   ],
   args: _fixedKnobs(),
   builder: _frameChild,

@@ -1,4 +1,9 @@
+import 'dart:convert' show utf8;
+import 'dart:typed_data' show Uint8List;
+
+import 'package:flutter/services.dart' show rootBundle;
 import 'package:flutter_stratum_ui/src/components/common/model/media_viewer/media_viewer_action.dart';
+import 'package:flutter_stratum_ui/src/components/common/model/media_viewer/media_viewer_file.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/media_viewer/media_viewer_item.dart';
 import 'package:flutter_stratum_ui/src/components/common/utility/thumb_hash_image.dart';
 import 'package:flutter_stratum_ui/src/themes/icons/phosphor_icons.g.dart';
@@ -313,3 +318,111 @@ final mediaPositionLabelPresets =
         return (position, count, item) => '$word $position/$count';
       }),
     ];
+
+// MARK: - File samples
+
+/// Comfortably over the 512 KiB the viewer's text page shows.
+const _longTextBytes = 600 * 1024;
+
+const _picturePath = 'assets/sample_sunset.png';
+
+const _svg =
+    '<svg xmlns="http://www.w3.org/2000/svg" width="24" height="24">'
+    '<circle cx="12" cy="12" r="10"/></svg>';
+
+const _notes =
+    'Trip notes\n\nบันทึกการเดินทาง\n\n'
+    '08:00 Meet at the pier.\n09:30 The boat leaves.\n'
+    '12:00 Lunch on the island.\n';
+
+/// Made up lines, numbered so the cut shows where it falls.
+final _longText = () {
+  final log = StringBuffer();
+  for (var line = 1; log.length < _longTextBytes; line++) {
+    log.writeln('$line: a sample log line that fills the file past the cap');
+  }
+  return utf8.encode(log.toString());
+}();
+
+/// One file item per page of the files example, each built afresh so a slow
+/// or failing load runs again on the next open.
+List<MediaViewerItem> mediaFileItems(BuildContext context) {
+  MediaViewerItem item(MediaViewerFile file, SampleText caption) =>
+      MediaViewerItem.file(
+        file,
+        title: file.name,
+        caption: caption.of(context),
+      );
+
+  return [
+    item(
+      MediaViewerFile.load((_) async {
+        final data = await rootBundle.load(_picturePath);
+        return data.buffer.asUint8List();
+      }, name: 'sunset.png'),
+      const SampleText(th: 'ไฟล์รูป ซูมได้', en: 'An image file, which zooms'),
+    ),
+    item(
+      MediaViewerFile.bytes(utf8.encode(_svg), name: 'logo.svg'),
+      const SampleText(
+        th: 'ไฟล์ SVG แสดงการ์ดที่พรีวิวไม่ได้',
+        en: 'An SVG file shows the cannot-preview card',
+      ),
+    ),
+    item(
+      MediaViewerFile.bytes(utf8.encode(_notes), name: 'trip-notes.txt'),
+      const SampleText(th: 'ไฟล์ข้อความ', en: 'A text file'),
+    ),
+    item(
+      MediaViewerFile.bytes(utf8.encode(''), name: 'empty.txt'),
+      const SampleText(th: 'ไฟล์ข้อความว่าง', en: 'An empty text file'),
+    ),
+    item(
+      MediaViewerFile.bytes(_longText, name: 'long-log.log'),
+      const SampleText(
+        th: 'ข้อความยาวเกินเพดาน ถูกตัดท้าย',
+        en: 'A text over the cap, cut at the end',
+      ),
+    ),
+    item(
+      MediaViewerFile.bytes(
+        // 0xFF starts no UTF-8 character.
+        Uint8List.fromList(const [0x48, 0x69, 0xFF, 0xFE]),
+        name: 'broken.txt',
+      ),
+      const SampleText(
+        th: 'ข้อความที่ไม่ใช่ UTF-8',
+        en: 'A text that is not UTF-8',
+      ),
+    ),
+    item(
+      MediaViewerFile.bytes(Uint8List(1024), name: 'voice-memo.mp3'),
+      const SampleText(th: 'ไฟล์เสียงไม่มีปก', en: 'Audio with no cover'),
+    ),
+    item(
+      MediaViewerFile.bytes(Uint8List(2048), name: 'boat-trip.mp4'),
+      const SampleText(th: 'ไฟล์วิดีโอไม่มีปก', en: 'Video with no cover'),
+    ),
+    item(
+      MediaViewerFile.bytes(utf8.encode('%PDF-1.4'), name: 'ticket.pdf'),
+      const SampleText(
+        th: 'PDF ที่ยังไม่มีตัวพรีวิว',
+        en: 'A PDF with no previewer',
+      ),
+    ),
+    item(
+      MediaViewerFile.bytes(Uint8List(4096), name: 'backup.zip'),
+      const SampleText(th: 'ไฟล์ที่ไม่รู้จักชนิด', en: 'An unknown kind'),
+    ),
+    item(
+      MediaViewerFile.load(
+        (_) async => throw StateError('The sample file is unreachable.'),
+        name: 'unreachable.txt',
+      ),
+      const SampleText(
+        th: 'โหลดไม่สำเร็จ มีปุ่มลองใหม่',
+        en: 'A load that fails, with Retry',
+      ),
+    ),
+  ];
+}
