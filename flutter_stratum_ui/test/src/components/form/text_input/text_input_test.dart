@@ -4,7 +4,7 @@ import 'package:flutter/foundation.dart'
     show debugDefaultTargetPlatformOverride;
 import 'package:flutter/gestures.dart' show PointerDeviceKind;
 import 'package:flutter/rendering.dart'
-    show RenderObject, RenderParagraph, RenderProxyBox;
+    show PaintingContext, RenderObject, RenderParagraph, RenderProxyBox;
 import 'package:flutter/semantics.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_stratum_ui/src/components/common/base/disabled.dart'
@@ -49,6 +49,7 @@ import 'package:material_ui/material_ui.dart' hide Badge;
 import '../../common/fakes/cursor_probe.dart'
     show enabledTapCursor, withCursorSentinel;
 import '../../common/fakes/fake_stratum_theme.dart';
+import '../../common/fakes/windows_arrow_finder.dart';
 
 const _parentWidth = 360.0;
 
@@ -524,6 +525,27 @@ Finder get _barPainters => find.descendant(
         widget is CustomPaint && widget.foregroundPainter is ScrollbarPainter,
   ),
 );
+
+/// The colors with some opacity that the field's scrollbar painter draws,
+/// thumb, track, and track edge, apart from what the value paints under it.
+List<Color> _barInk(WidgetTester tester) {
+  final painter = tester.widget<CustomPaint>(_barPainters).foregroundPainter!;
+  final size = tester.getSize(_barPainters);
+  final ink = <Color>[];
+  final pattern = paints
+    ..something((method, arguments) {
+      for (final paint in arguments.whereType<Paint>()) {
+        if (paint.color.a > 0) ink.add(paint.color);
+      }
+      return false;
+    });
+  (pattern as Matcher).matches(
+    (PaintingContext context, Offset offset) =>
+        painter.paint(context.canvas, size),
+    {},
+  );
+  return ink;
+}
 
 /// The boxes of the value's glyphs, in global coordinates.
 List<Rect> _glyphBoxes(WidgetTester tester, String value) {
@@ -3757,6 +3779,12 @@ void main() {
           expect(_barPainters, findsOneWidget);
           final bar = tester.getRect(_barPainters);
           final thickness = StratumScrollbarMetrics.of(look).barThickness;
+          final editable = tester.getRect(_editable);
+          if (direction == TextDirection.ltr) {
+            expect(editable.right, lessThanOrEqualTo(bar.right - thickness));
+          } else {
+            expect(editable.left, greaterThanOrEqualTo(bar.left + thickness));
+          }
           for (final glyphs in _glyphBoxes(tester, value)) {
             if (direction == TextDirection.ltr) {
               expect(glyphs.right, lessThanOrEqualTo(bar.right - thickness));
@@ -3813,6 +3841,11 @@ void main() {
         );
         await tester.pumpAndSettle();
         final enabled = tester.getRect(_editable);
+        expect(_barInk(tester), isNotEmpty);
+        expect(
+          windowsArrowPainters,
+          findsNWidgets(look == StratumScrollbarLook.windows ? 2 : 0),
+        );
 
         await tester.pumpWidget(
           _barHost(
@@ -3825,10 +3858,8 @@ void main() {
         await tester.pumpAndSettle();
 
         expect(tester.getRect(_editable), enabled);
-        final bar = tester.widget<StratumScrollbar>(
-          find.byType(StratumScrollbar),
-        );
-        expect(bar.customStyle?.thumbColor, const Color(0x00000000));
+        expect(_barInk(tester), isEmpty);
+        expect(windowsArrowPainters, findsNothing);
       });
     }
 
