@@ -39,7 +39,8 @@ class MediaViewerScrollbar extends StatefulWidget {
   /// The length of [child] at 1x that a tap on the track keeps in view.
   final double overlap;
 
-  /// The zoom around [child]; null on a page that is not in view.
+  /// The zoom around [child], whose side buttons stay clear of the bar; null
+  /// on a page that is not in view.
   final MediaViewerZoomController? zoom;
 
   final Widget child;
@@ -59,6 +60,29 @@ class MediaViewerScrollbarState extends State<MediaViewerScrollbar> {
   bool get _overflows {
     final metrics = _metrics;
     return metrics != null && metrics.maxScrollExtent > metrics.minScrollExtent;
+  }
+
+  @override
+  void didUpdateWidget(MediaViewerScrollbar oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (oldWidget.zoom == widget.zoom) return;
+    oldWidget.zoom?.sideRoom.drop(this);
+    _syncSideRoom();
+  }
+
+  @override
+  void dispose() {
+    widget.zoom?.sideRoom.drop(this);
+    super.dispose();
+  }
+
+  void _syncSideRoom() {
+    final room = widget.zoom?.sideRoom;
+    if (_overflows) {
+      room?.hold(this, TapTargetSize.currentMinimum.width);
+    } else {
+      room?.drop(this);
+    }
   }
 
   /// How far a tap on the track scrolls: the part of [MediaViewerScrollbar]'s
@@ -82,6 +106,7 @@ class MediaViewerScrollbarState extends State<MediaViewerScrollbar> {
     _metrics = metrics;
     if (_overflows != didOverflow) {
       setState(() {});
+      _syncSideRoom();
     } else {
       _tellBar();
     }
@@ -118,8 +143,11 @@ class MediaViewerScrollbarState extends State<MediaViewerScrollbar> {
           valueListenable: widget.insets,
           builder: (context, insets, bar) {
             WidgetsBinding.instance.addPostFrameCallback((_) => _tellBar());
+            final sides = MediaQuery.viewPaddingOf(context);
             return PositionedDirectional(
-              end: 0,
+              end: Directionality.of(context) == TextDirection.rtl
+                  ? sides.left
+                  : sides.right,
               top: insets.top,
               bottom: insets.bottom,
               width: TapTargetSize.currentMinimum.width,

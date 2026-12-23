@@ -1,12 +1,15 @@
 import 'dart:math' as math;
 
 import 'package:flutter/foundation.dart' show ValueListenable;
+import 'package:flutter_stratum_ui/src/animations/screen_transition.dart'
+    show curveOf, durationOf;
 import 'package:flutter_stratum_ui/src/components/common/ink_well.dart'
     show TapTargetSize;
 import 'package:flutter_stratum_ui/src/components/common/l10n/built_in_labels.dart';
 import 'package:flutter_stratum_ui/src/components/common/layout/stack_layout.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/button/stratum_button_style.dart';
 import 'package:flutter_stratum_ui/src/components/control/icon_button/icon_button.dart';
+import 'package:flutter_stratum_ui/src/extensions/context_extension.dart';
 import 'package:flutter_stratum_ui/src/themes/icons/phosphor_icons.g.dart';
 import 'package:flutter_stratum_ui/src/themes/theme.dart';
 import 'package:material_ui/material_ui.dart' hide Badge;
@@ -21,6 +24,7 @@ class MediaViewerSideButtons extends StatefulWidget {
     super.key,
     required this.index,
     required this.count,
+    required this.endRoom,
     this.previousLabel,
     this.nextLabel,
     required this.onPrevious,
@@ -32,6 +36,10 @@ class MediaViewerSideButtons extends StatefulWidget {
 
   /// How many items the viewer holds.
   final int count;
+
+  /// The width the item in view keeps at the end side, which the button there
+  /// moves clear of.
+  final ValueListenable<double> endRoom;
 
   /// Called when the previous button is pressed.
   final VoidCallback onPrevious;
@@ -114,6 +122,7 @@ class _MediaViewerSideButtonsState extends State<MediaViewerSideButtons> {
       0.0,
       StratumTheme.of(context).space.pageSpaceHalf - extra,
     );
+    final motion = StratumTheme.of(context).animation.normal;
     return StackLayout(
       fit: StackFit.expand,
       children: [
@@ -128,14 +137,25 @@ class _MediaViewerSideButtonsState extends State<MediaViewerSideButtons> {
             onPressed: widget.onPrevious,
           ),
         if (_hasNext)
-          _side(
+          ValueListenableBuilder<double>(
             key: const ValueKey(_Side.next),
-            focusNode: _nextFocus,
-            alignment: AlignmentDirectional.centerEnd,
-            gap: gap,
-            icon: PhosphorIconsRegular.caretRight,
-            label: widget.nextLabel ?? labels.nextLabel,
-            onPressed: widget.onNext,
+            valueListenable: widget.endRoom,
+            builder: (context, room, button) => AnimatedPadding(
+              padding: EdgeInsetsDirectional.only(end: room),
+              duration: context.reducesMotion
+                  ? Duration.zero
+                  : durationOf(motion),
+              curve: curveOf(motion),
+              child: button,
+            ),
+            child: _side(
+              focusNode: _nextFocus,
+              alignment: AlignmentDirectional.centerEnd,
+              gap: gap,
+              icon: PhosphorIconsRegular.caretRight,
+              label: widget.nextLabel ?? labels.nextLabel,
+              onPressed: widget.onNext,
+            ),
           ),
       ],
     );
@@ -143,7 +163,7 @@ class _MediaViewerSideButtonsState extends State<MediaViewerSideButtons> {
 
   /// A button at [alignment], its icon mirrored under right-to-left text.
   Widget _side({
-    required Key key,
+    Key? key,
     required FocusNode focusNode,
     required AlignmentDirectional alignment,
     required double gap,

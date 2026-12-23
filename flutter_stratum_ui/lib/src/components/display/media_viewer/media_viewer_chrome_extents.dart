@@ -12,6 +12,41 @@ class MediaViewerChromeExtents extends ValueNotifier<EdgeInsets> {
   new() : super(EdgeInsets.zero);
 }
 
+/// The width the item in view keeps for itself at its end side, which the side
+/// button there stays clear of.
+class MediaViewerSideRoom extends ValueNotifier<double> {
+  new() : super(0);
+
+  Object? _holder;
+  bool _isDisposed = false;
+
+  /// Keeps [width] for [holder] until it drops it or another one holds.
+  void hold(Object holder, double width) {
+    _holder = holder;
+    _setAfterFrame(width);
+  }
+
+  /// Gives the room back, unless another holder has taken it since.
+  void drop(Object holder) {
+    if (!identical(_holder, holder)) return;
+    _holder = null;
+    _setAfterFrame(0);
+  }
+
+  /// A listener rebuilds, which a build or an unmount under way may not ask
+  /// for.
+  void _setAfterFrame(double width) =>
+      SchedulerBinding.instance.addPostFrameCallback((_) {
+        if (!_isDisposed) value = width;
+      });
+
+  @override
+  void dispose() {
+    _isDisposed = true;
+    super.dispose();
+  }
+}
+
 /// Reports the height [child] lays out at to [extents], after the frame.
 class MediaViewerChromeExtent extends SingleChildRenderObjectWidget {
   const new({

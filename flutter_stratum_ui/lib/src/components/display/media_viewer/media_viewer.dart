@@ -759,6 +759,7 @@ class MediaViewerState extends State<MediaViewer>
             MediaViewerSideButtons(
               index: _current,
               count: _items.length,
+              endRoom: _zoom.sideRoom,
               previousLabel: widget.previousLabel,
               nextLabel: widget.nextLabel,
               onPrevious: () => _pageBy(-1),

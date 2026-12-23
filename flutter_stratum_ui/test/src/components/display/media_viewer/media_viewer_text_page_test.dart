@@ -13,6 +13,7 @@ import 'package:flutter_stratum_ui/src/components/common/loading/spinner.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/media_viewer/media_viewer_file.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/media_viewer/media_viewer_item.dart';
 import 'package:flutter_stratum_ui/src/components/common/utility/scrollbar.dart';
+import 'package:flutter_stratum_ui/src/components/control/icon_button/icon_button.dart';
 import 'package:flutter_stratum_ui/src/components/display/media_viewer/media_viewer.dart';
 import 'package:flutter_stratum_ui/src/components/display/media_viewer/media_viewer_cannot_preview.dart';
 import 'package:flutter_stratum_ui/src/components/display/media_viewer/media_viewer_caption.dart';
@@ -972,6 +973,48 @@ void main() {
 
     expect(selected(tester, 'xxx'), isNotEmpty);
     expect(scroll(tester).pixels, 0);
+    done();
+  });
+
+  Finder sideButton(String label) => find.byWidgetPredicate(
+    (widget) => widget is StratumIconButton && widget.semanticLabel == label,
+  );
+
+  testWidgets('the side button stays clear of the scrollbar, and at the edge '
+      'where there is none', (tester) async {
+    await openText(tester, _lines(400));
+    expect(
+      tester.getRect(sideButton('Next')).overlaps(tester.getRect(bar)),
+      isFalse,
+    );
+    final previous = tester.getRect(sideButton('Previous'));
+
+    viewer(tester).showItem(0);
+    await tester.pumpAndSettle();
+    expect(bar, findsNothing);
+    expect(
+      _phone.width - tester.getRect(sideButton('Next')).right,
+      previous.left,
+    );
+    viewer(tester).showItem(1);
+    await tester.pumpAndSettle();
+    expect(
+      tester.getRect(sideButton('Next')).overlaps(tester.getRect(bar)),
+      isFalse,
+    );
+    done();
+  });
+
+  testWidgets('the scrollbar stays clear of a cutout at the end side', (
+    tester,
+  ) async {
+    const inset = FakeViewPadding(right: 44);
+    tester.view
+      ..viewPadding = inset
+      ..padding = inset;
+    await open(tester, utf8.encode(_lines(400)), window: const Size(844, 390));
+
+    expect(tester.getRect(bar).right, 800);
     done();
   });
 
