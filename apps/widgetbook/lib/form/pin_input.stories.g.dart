@@ -26,7 +26,11 @@ one-time password or a PIN.
 
 It takes typed, autofilled, and pasted digits into [controller], one tap
 target over the whole row. A paste replaces the whole code; a long press or
-a right click opens a menu that holds Paste. An error text and a reference
+a right click opens a menu that holds Paste. Undo and redo do nothing in it,
+so a code the app cleared stays cleared. It never asks the platform to save
+the code; inside an app's own [AutofillGroup] the platform may still offer
+to, and `onDisposeAction: AutofillContextAction.cancel` on that group stops
+it. An error text and a reference
 line sit under the cells. The cells share the parent's width, so the parent
 must bound it. A screen reader reads the field as one text field as large as
 the row, its error as the hint, and hears a new error once.
