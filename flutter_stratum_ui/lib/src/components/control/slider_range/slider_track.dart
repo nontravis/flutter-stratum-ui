@@ -20,6 +20,7 @@ import 'package:flutter_stratum_ui/src/components/common/utility/focus_visibilit
 import 'package:flutter_stratum_ui/src/components/control/slider_range/slider_geometry.dart';
 import 'package:flutter_stratum_ui/src/components/control/slider_range/slider_parts.dart';
 import 'package:flutter_stratum_ui/src/components/control/slider_range/slider_scale.dart';
+import 'package:flutter_stratum_ui/src/components/control/slider_range/slider_tooltip.dart';
 import 'package:flutter_stratum_ui/src/extensions/context_extension.dart';
 import 'package:flutter_stratum_ui/src/themes/constant/focus_type.dart';
 import 'package:flutter_stratum_ui/src/themes/constant/widget_size.dart';
@@ -195,6 +196,11 @@ SliderTrackLengths sliderTrackLengthsOf(WidgetSize step) => switch (step) {
 /// horizontal track under right-to-left text. A screen reader reads each
 /// handle as a slider, with no action on a track that takes no input.
 ///
+/// With [showTooltip], a track that takes input shows one value above the
+/// handle that a hover, the focus ring, or a drag came to last, and keeps it
+/// while the mouse is on it. A value with no text opens none. Escape closes it
+/// until one of the three begins again, a hover only after the mouse has left.
+///
 /// The box is as thick as the rail, and the handles and their rings paint past
 /// it. Internal: no barrel exports this file.
 @internal
@@ -248,6 +254,7 @@ class SliderTrack extends StatefulWidget {
   /// The text of a value; null takes the text of the [scale].
   final String Function(double value)? valueText;
 
+  /// Whether a handle in use shows its value in a tooltip.
   final bool showTooltip;
   final ThemeMode? themeMode;
 
@@ -352,6 +359,12 @@ class _SliderTrackState extends State<SliderTrack>
 
   _Drag? _drag;
 
+  final SliderTooltipUse _tooltip = SliderTooltipUse();
+  bool _isTooltipSyncQueued = false;
+
+  /// The handle whose tooltip the mouse is on.
+  SliderHandle? _tooltipHover;
+
   /// Runs for [_kAfterLift] from the lift of a drag, until a new pointer, a
   /// key, a screen reader action, or a dropped pointer state ends it sooner.
   Timer? _afterLift;
@@ -404,6 +417,8 @@ class _SliderTrackState extends State<SliderTrack>
     if (changesForm || changesAxis || !_canChange) _dropPointer();
     // The resting mouse was measured along the old axis.
     if (changesAxis) _mouse = null;
+    // A tooltip that leaves the tree reports no exit of the mouse.
+    if (changesForm || !widget.showTooltip) _tooltipHover = null;
     if (target == _to && !changesForm) return;
     _from = _shown();
     _to = target;
@@ -426,6 +441,7 @@ class _SliderTrackState extends State<SliderTrack>
     _glide.dispose();
     _startFocus.dispose();
     _endFocus.dispose();
+    _tooltip.dispose();
     super.dispose();
   }
 
@@ -480,34 +496,45 @@ class _SliderTrackState extends State<SliderTrack>
     final disabled = StratumDisabledScope.of(context);
     final takes = !disabled && _canChange;
     final hovered = takes ? _lit() : null;
+    if (widget.showTooltip || _tooltip.isInUse) _queueTooltipSync();
     final rail = WidgetStyle(
       backgroundColor: look.rail,
       borderRadius: BorderRadius.circular(lengths.railRadius),
     );
 
-    bool isRinged(SliderHandle which) =>
-        _focusOf(which).hasPrimaryFocus &&
-        FocusVisibility.instance.showsRing(FocusType.focusedVisible);
+    Widget tooltipped(SliderHandle which, Widget box) => widget.showTooltip
+        ? SliderHandleTooltip(
+            controller: _tooltip.controllerOf(which),
+            text: _textOf(_shownValue(which)),
+            onEscape: _holdTooltipClosed,
+            onHover: (isOn) => _setTooltipHover(which, isOn),
+            themeMode: widget.themeMode,
+            child: box,
+          )
+        : box;
 
     Widget handle(SliderHandle which) => _buildSlider(
       context,
       which,
       takes: takes,
-      child: SliderHandleBox(
-        key: Key('slider_track.handle.${which.name}'),
-        color: which == _pressed
-            ? look.handlePressed
-            : which == hovered
-            ? look.handleHovered
-            : look.handle,
-        ring: look.ring,
-        ringWidth: isRange ? lengths.rangeRingWidth : lengths.ringWidth,
-        radius: isRange
-            ? _outerCorners(which, isReversed)
-            : BorderRadius.circular(_kPillRadius),
-        isFocusRinged: isRinged(which),
-        duration: durationOf(_motion),
-        curve: curveOf(_motion),
+      child: tooltipped(
+        which,
+        SliderHandleBox(
+          key: Key('slider_track.handle.${which.name}'),
+          color: which == _pressed
+              ? look.handlePressed
+              : which == hovered
+              ? look.handleHovered
+              : look.handle,
+          ring: look.ring,
+          ringWidth: isRange ? lengths.rangeRingWidth : lengths.ringWidth,
+          radius: isRange
+              ? _outerCorners(which, isReversed)
+              : BorderRadius.circular(_kPillRadius),
+          isFocusRinged: _isRinged(which),
+          duration: durationOf(_motion),
+          curve: curveOf(_motion),
+        ),
       ),
     );
 
@@ -524,7 +551,7 @@ class _SliderTrackState extends State<SliderTrack>
           isRange: isRange,
           isReversed: isReversed,
           fractions: _shown(),
-          isStartOnTop: isRange && isRinged(SliderHandle.start),
+          isStartOnTop: isRange && _isRinged(SliderHandle.start),
           children: [
             ContainerLayout(key: const Key('slider_track.rail'), style: rail),
             ContainerLayout(
@@ -550,7 +577,6 @@ class _SliderTrackState extends State<SliderTrack>
   }) {
     final focus = _focusOf(which);
     final order = which == SliderHandle.start ? 0.0 : 1.0;
-    final text = widget.valueText ?? widget.scale.textOf;
     final raised = takes ? _nudgedValue(which, 1) : null;
     final lowered = takes ? _nudgedValue(which, -1) : null;
     return Semantics(
@@ -567,9 +593,9 @@ class _SliderTrackState extends State<SliderTrack>
           : null,
       sortKey: OrdinalSortKey(order),
       label: _nameOf(context, which),
-      value: text(_shownValue(which)),
-      increasedValue: raised == null ? null : text(raised),
-      decreasedValue: lowered == null ? null : text(lowered),
+      value: _textOf(_shownValue(which)),
+      increasedValue: raised == null ? null : _textOf(raised),
+      decreasedValue: lowered == null ? null : _textOf(lowered),
       onIncrease: raised == null ? null : () => _nudge(which, 1),
       onDecrease: lowered == null ? null : () => _nudge(which, -1),
       child: FocusTraversalOrder(
@@ -588,6 +614,14 @@ class _SliderTrackState extends State<SliderTrack>
 
   FocusNode _focusOf(SliderHandle which) =>
       which == SliderHandle.start ? _startFocus : _endFocus;
+
+  /// Whether the focus border shows around [which].
+  bool _isRinged(SliderHandle which) =>
+      _focusOf(which).hasPrimaryFocus &&
+      FocusVisibility.instance.showsRing(FocusType.focusedVisible);
+
+  String _textOf(double value) =>
+      (widget.valueText ?? widget.scale.textOf)(value);
 
   /// The name of the slider, followed on a range by the word for [which].
   String _nameOf(BuildContext context, SliderHandle which) {
@@ -684,6 +718,69 @@ class _SliderTrackState extends State<SliderTrack>
   void _run(_Values values) {
     widget.onChanged?.call(values.start, values.end);
     widget.onChangeEnd?.call(values.start, values.end);
+  }
+
+  // MARK: - Tooltip
+
+  /// Sets the tooltip after the frame, since an overlay cannot open or close
+  /// during a build. Every change of a way in rebuilds the parts.
+  void _queueTooltipSync() {
+    if (_isTooltipSyncQueued) return;
+    _isTooltipSyncQueued = true;
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      _isTooltipSyncQueued = false;
+      if (!mounted) return;
+      final ways = _tooltipWays();
+      _tooltip.update(
+        hover: ways.hover,
+        focus: ways.focus,
+        drag: ways.drag,
+        blank: {
+          for (final handle in _handles)
+            if (_textOf(_shownValue(handle)).isEmpty) handle,
+        },
+      );
+    });
+  }
+
+  List<SliderHandle> get _handles => [
+    if (widget.start != null) SliderHandle.start,
+    SliderHandle.end,
+  ];
+
+  void _setTooltipHover(SliderHandle which, bool isOn) {
+    if (!mounted) return;
+    final next = isOn ? which : (_tooltipHover == which ? null : _tooltipHover);
+    if (next != _tooltipHover) setState(() => _tooltipHover = next);
+  }
+
+  /// Escape can itself bring the focus ring up, so the ways are read now.
+  void _holdTooltipClosed() {
+    final ways = _tooltipWays();
+    _tooltip.holdClosed(hover: ways.hover, focus: ways.focus, drag: ways.drag);
+  }
+
+  /// The handle each way into the tooltip is on; none while the tooltip is off
+  /// or the track takes no input.
+  ({SliderHandle? hover, SliderHandle? focus, SliderHandle? drag})
+  _tooltipWays() {
+    final takes = !StratumDisabledScope.of(context) && _canChange;
+    if (!widget.showTooltip || !takes) {
+      return (hover: null, focus: null, drag: null);
+    }
+    // The open tooltip the mouse is on keeps its handle, whichever handle the
+    // track below it would light.
+    // A tooltip removed at once reports no exit of the mouse, so a closed one
+    // is forgotten.
+    final held = _tooltipHover;
+    if (held != null && !_tooltip.controllerOf(held).isOpen) {
+      _tooltipHover = null;
+    }
+    return (
+      hover: _tooltipHover ?? _lit(),
+      focus: _handles.where(_isRinged).firstOrNull,
+      drag: _drag?.handle,
+    );
   }
 
   // MARK: - Pointer
@@ -809,11 +906,12 @@ class _SliderTrackState extends State<SliderTrack>
     // Two handles on one value wait for the first move to say which.
     final isShared = widget.start != null && _to.start == _to.end;
     if (drag.handle == null && isShared && offset == drag.down) return;
+    final isNewHandle = drag.handle == null;
     final handle = drag.handle ??= _nearest(
       drag.down,
       direction: offset - drag.down,
     );
-    if (_pressed != handle) setState(() => _pressed = handle);
+    if (isNewHandle || _pressed != handle) setState(() => _pressed = handle);
     final values = _valuesAt(handle, offset);
     if (values.of(handle) == (drag.reported ?? _held()).of(handle)) return;
     drag.reported = values;
