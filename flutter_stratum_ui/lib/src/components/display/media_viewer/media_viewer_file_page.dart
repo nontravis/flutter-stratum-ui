@@ -1,3 +1,5 @@
+import 'dart:math' as math;
+
 import 'package:flutter_stratum_ui/src/animations/screen_transition.dart'
     show curveOf, durationOf;
 import 'package:flutter_stratum_ui/src/animations/shared_element/shared_element.dart';
@@ -31,7 +33,8 @@ import 'package:material_ui/material_ui.dart' hide Badge;
 /// image, text, and previewed file zoom; the rest stays at 1x. A video or
 /// audio file shows its file mark, and every other kind the card.
 /// The card, the mark, and a text cut short each show an Open with button when
-/// the viewer lists that action and it takes the item.
+/// the viewer lists that action and it takes the item. The card and the mark
+/// keep clear of the viewer's bars, and scroll when the room between is short.
 ///
 /// When a tagged item has no cover, its mark flies as a shared element. It
 /// lands on the card's own mark when the kind has no preview, else at the
@@ -130,6 +133,10 @@ class _MediaViewerFilePageState extends State<MediaViewerFilePage> {
 
   /// The previewers that threw when asked for a kind, never asked again.
   final _broken = Set<MediaViewerPreviewer>.identity();
+
+  /// The room the viewer's bars take, as of the last time the page was in view,
+  /// so another item's caption never moves this one.
+  EdgeInsets? _room;
 
   /// Tells whether a button or a text of the page holds focus; it takes none.
   final _pageFocus = FocusNode(canRequestFocus: false, skipTraversal: true);
@@ -258,20 +265,46 @@ class _MediaViewerFilePageState extends State<MediaViewerFilePage> {
     final mark = MediaViewerFileMark(file: file, size: mediaViewerPageMarkSize);
     final shown = tag == null ? mark : _shared(mark, tag);
     final openWith = _openWith();
-    if (openWith == null) return Center(child: shown);
+    if (openWith == null) return _betweenBars(Center(child: shown));
     final space = StratumTheme.of(context).space;
-    return Center(
-      child: SingleChildScrollView(
-        child: Padding(
-          padding: EdgeInsets.all(space.lg),
-          child: ColumnLayout(
-            mainAxisSize: MainAxisSize.min,
-            crossAxisAlignment: CrossAxisAlignment.center,
-            gap: space.md,
-            children: [shown, openWith],
+    return _betweenBars(
+      Center(
+        child: SingleChildScrollView(
+          child: Padding(
+            padding: EdgeInsets.all(space.lg),
+            child: ColumnLayout(
+              mainAxisSize: MainAxisSize.min,
+              crossAxisAlignment: CrossAxisAlignment.center,
+              gap: space.md,
+              children: [shown, openWith],
+            ),
           ),
         ),
       ),
+    );
+  }
+
+  /// Gives [child] the room between the viewer's bars, shown or hidden.
+  Widget _betweenBars(Widget child) {
+    final viewer = context.findAncestorStateOfType<MediaViewerState>();
+    if (viewer == null) return child;
+    final insets = MediaQuery.viewPaddingOf(context);
+    return ValueListenableBuilder(
+      valueListenable: viewer.chromeExtents,
+      builder: (context, extents, child) {
+        if (widget.zoom != null || _room == null) _room = extents;
+        final room = _room!;
+        return Padding(
+          padding: EdgeInsets.fromLTRB(
+            insets.left,
+            room.top,
+            insets.right,
+            math.max(room.bottom, insets.bottom),
+          ),
+          child: child,
+        );
+      },
+      child: child,
     );
   }
 
@@ -498,17 +531,19 @@ class _MediaViewerFilePageState extends State<MediaViewerFilePage> {
     required bool isShared,
   }) {
     final tag = isShared ? _markTag : null;
-    return MediaViewerCannotPreview(
-      file: file,
-      loadedSize: _claim.loadedSize,
-      hasFailed: hasFailed,
-      openWith: _openWith(),
-      onRetry: onRetry,
-      cannotPreviewLabel: widget.cannotPreviewLabel,
-      retryLabel: widget.retryLabel,
-      fileFailedLabel: widget.fileFailedLabel,
-      loadFailedLabel: widget.loadFailedLabel,
-      wrapMark: tag == null ? null : (mark) => _shared(mark, tag),
+    return _betweenBars(
+      MediaViewerCannotPreview(
+        file: file,
+        loadedSize: _claim.loadedSize,
+        hasFailed: hasFailed,
+        openWith: _openWith(),
+        onRetry: onRetry,
+        cannotPreviewLabel: widget.cannotPreviewLabel,
+        retryLabel: widget.retryLabel,
+        fileFailedLabel: widget.fileFailedLabel,
+        loadFailedLabel: widget.loadFailedLabel,
+        wrapMark: tag == null ? null : (mark) => _shared(mark, tag),
+      ),
     );
   }
 }
