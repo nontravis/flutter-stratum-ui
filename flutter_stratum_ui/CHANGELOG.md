@@ -9,11 +9,13 @@
   look for the whole app, the layout scroll views included.
 - Under an app-wide macOS or Windows scrollbar look, `StratumTagInput` and `StratumTextArea` widen their end padding
   to the bar's 15 or 16 px, so the bar covers no tag or text. A multi-line `StratumTextInput` widens its end padding
-  the same way where it draws a scrollbar, as on desktop platforms. That field now draws the app's look on every page,
-  where it drew the Material scrollbar outside a Stratum scroll view. A `StratumTextArea` with `maxLines: 1` scrolls
+  the same way where it draws a scrollbar, as on desktop platforms. A `StratumTextArea` with `maxLines: 1` scrolls
   sideways and grows its bottom padding instead. The `StratumPopupMenu`, dropdown, and `StratumCombobox` lists, in a
   popup or a sheet, widen theirs the same way where they draw a scrollbar, so the bar covers no row. The custom look
   keeps its paddings.
+- A multi-line `StratumTextInput` on desktop draws the Stratum scrollbar on every page, in the default look too, where
+  it drew the Material one outside a Stratum scroll view. The bar moved out into the gap beside the value, so it no
+  longer touches the text, and no line moves.
 - The far arrow button of a Windows scrollbar now ends where its track ends when the scroll view has padding around it,
   and the macOS and Windows bars of a resizable `StratumTextArea` run down to its resize corner.
 - A Windows scrollbar shorter than 54 px, such as the one of a one-row `StratumTagInput`, splits its length between its

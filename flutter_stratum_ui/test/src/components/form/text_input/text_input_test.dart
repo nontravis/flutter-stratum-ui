@@ -488,13 +488,14 @@ Widget _barHost({
   int maxLines = 3,
   bool disabled = false,
   bool clearable = true,
+  ScrollBehavior behavior = const MaterialScrollBehavior(),
 }) => _host(
   Directionality(
     textDirection: textDirection,
     child: Theme(
       data: ThemeData(platform: platform),
       child: ScrollConfiguration(
-        behavior: const MaterialScrollBehavior(),
+        behavior: behavior,
         child: StratumComponentDefaults(
           styles: const {},
           parts: {
@@ -3777,6 +3778,7 @@ void main() {
           final bar = tester.getRect(_barPainters);
           final thickness = StratumScrollbarMetrics.of(look).barThickness;
           final editable = tester.getRect(_editable);
+          expect((bar.top, bar.bottom), (editable.top, editable.bottom));
           if (direction == TextDirection.ltr) {
             expect(editable.right, lessThanOrEqualTo(bar.right - thickness));
           } else {
@@ -3866,6 +3868,20 @@ void main() {
         expect(windowsArrowPainters, findsNothing);
       });
     }
+
+    testWidgets('a page whose own bar turns the inner ones off leaves the '
+        'field its bar', (tester) async {
+      await tester.pumpWidget(
+        _barHost(
+          look: StratumScrollbarLook.custom,
+          controller: valued(),
+          behavior: const MaterialScrollBehavior().copyWith(scrollbars: false),
+        ),
+      );
+      await tester.pumpAndSettle();
+
+      expect(_barPainters, findsOneWidget);
+    });
 
     testWidgets('the custom look draws the Stratum bar and keeps the value '
         'beside its own padding', (tester) async {

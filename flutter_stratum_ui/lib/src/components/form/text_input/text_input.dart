@@ -559,9 +559,10 @@ class _StratumTextInputState extends State<StratumTextInput>
 
   /// The editor inside [padding]. Where the app's scroll behavior builds
   /// scrollbars, a multi-line value takes one Stratum bar at the end of this
-  /// slot, in place of the editor's own bar, and keeps its lines clear of a
-  /// macOS or Windows one. As that own bar does, it shows under a configuration
-  /// that turns scrollbars off. A disabled field paints no bar.
+  /// slot, as tall as its lines, in place of the editor's own bar, and keeps
+  /// the lines clear of a macOS or Windows one. As that own bar does, it shows
+  /// under a configuration that turns scrollbars off. A disabled field paints
+  /// no bar.
   Widget _buildValue(
     BuildContext context,
     StratumTextInputMetrics metrics,
@@ -578,17 +579,24 @@ class _StratumTextInputState extends State<StratumTextInput>
         child: _buildEditor(context, metrics, null),
       );
     }
-    return StratumScrollbar(
-      controller: _scroll,
-      customStyle: StratumDisabledScope.of(context)
-          ? disabledScrollbarStyle
-          : null,
-      child: Padding(
-        padding: clearOfScrollbar(context, padding),
-        child: _buildEditor(
-          context,
-          metrics,
-          behavior.copyWith(scrollbars: false, overscroll: false),
+    final cleared = clearOfScrollbar(context, padding);
+    return Padding(
+      padding: EdgeInsets.only(top: cleared.top, bottom: cleared.bottom),
+      child: StratumScrollbar(
+        controller: _scroll,
+        customStyle: StratumDisabledScope.of(context)
+            ? disabledScrollbarStyle
+            : null,
+        child: Padding(
+          padding: EdgeInsetsDirectional.only(
+            start: cleared.start,
+            end: cleared.end,
+          ),
+          child: _buildEditor(
+            context,
+            metrics,
+            behavior.copyWith(scrollbars: false, overscroll: false),
+          ),
         ),
       ),
     );
