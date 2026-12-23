@@ -490,30 +490,22 @@ class MediaViewerState extends State<MediaViewer>
   /// outcome as a Toast when it ends.
   ///
   /// The Toast shows through the host found now, so it still shows, and its
-  /// Retry still runs, after the viewer closed. A debug build asserts when no
-  /// Toast host sits above the viewer, so the first press shows the missing
-  /// host rather than a later failure; a release build runs the action and
-  /// shows no Toast.
+  /// Retry still runs, after the viewer closed. With no Toast host above the
+  /// viewer the action runs and ends as ever, and only its Toast is left out; a
+  /// debug build reports the missing host at the press.
   Future<void> runReady(
     MediaViewerReadyAction action,
     MediaViewerItem item,
     Rect anchor,
   ) {
     final host = StratumToastHost.maybeOf(context);
-    assert(
-      host != null,
-      'The media viewer needs a StratumToastHost above it to show the '
-      'outcome of an action. Wrap the app root in one, for example '
-      'MaterialApp(builder: (context, child) => '
-      'StratumToastHost(child: child!)).',
-    );
+    assert(host != null || _debugReportNoHost());
     final run = MediaViewerActionRun(
       context: context,
       item: item,
       file: () => _files.bytesOf(item),
       anchor: anchor,
     );
-    if (host == null) return _runner.press(action, run, onOutcome: (_) {});
     final labels = builtInLabelsOf(context);
     final name = readyActionName(
       action,
@@ -556,15 +548,33 @@ class MediaViewerState extends State<MediaViewer>
     return _runner.press(action, run, onOutcome: report);
   }
 
+  /// Reports the missing Toast host rather than throwing, so the action a
+  /// debug build runs ends as it does in a release build.
+  static bool _debugReportNoHost() {
+    FlutterError.reportError(
+      FlutterErrorDetails(
+        exception: AssertionError(
+          'The media viewer needs a StratumToastHost above it to show the '
+          'outcome of an action. Wrap the app root in one, for example '
+          'MaterialApp(builder: (context, child) => '
+          'StratumToastHost(child: child!)).',
+        ),
+        library: 'flutter_stratum_ui',
+        context: ErrorDescription('while running a media viewer action'),
+      ),
+    );
+    return true;
+  }
+
   /// Shows [message] through [host], with [retryButton] when set; an empty
-  /// message or a host gone from the tree shows nothing.
+  /// message, no host, or a host gone from the tree shows nothing.
   static void _showToast(
-    StratumToastHostState host,
+    StratumToastHostState? host,
     String message,
     FeedbackState kind, {
     StratumButton? retryButton,
   }) {
-    if (message.isEmpty || !host.mounted) return;
+    if (host == null || message.isEmpty || !host.mounted) return;
     host.show(
       StratumToastRequest(
         message: message,

@@ -53,6 +53,7 @@ void main() {
     String? promptLabel,
     bool reduceMotion = false,
     double textScale = 1,
+    bool hasHost = true,
     List<MediaViewerItem>? items,
   }) async {
     tester.view.physicalSize = _tablet;
@@ -80,7 +81,7 @@ void main() {
           child: StratumThemeApplication(
             themes: defaultThemeSet,
             themeMode: ThemeMode.light,
-            child: StratumToastHost(child: child!),
+            child: hasHost ? StratumToastHost(child: child!) : child!,
           ),
         ),
         home: SizedBox(key: _openerKey),
@@ -317,6 +318,19 @@ void main() {
 
       expect(deleted, [shown[0]]);
       expect(find.byType(MediaViewer), findsNothing);
+    });
+
+    testWidgets('with no Toast host a delete still removes the item, and the '
+        'missing host is reported', (tester) async {
+      final viewer = await open(tester, confirm: false, hasHost: false);
+      await tester.tap(barDelete());
+      await tester.pumpAndSettle();
+
+      expect(tester.takeException(), isAssertionError);
+      expect(deleted, [shown[1]]);
+      expect(viewer.index, 1);
+      expect(find.text('2 of 2'), findsOneWidget);
+      expect(find.text('two'), findsNothing);
     });
 
     testWidgets('a success shows no Toast', (tester) async {

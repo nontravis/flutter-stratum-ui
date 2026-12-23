@@ -1407,7 +1407,8 @@ when it closes.
   ends, a Toast tells the outcome: "Saved" for a `download` role and "Copied" for a `copy` role (each with a check
   icon), the action's own `successText` for any other role (none when null), an error text with Retry for `failed()`,
   and "No app opens this file" for `noApp()`; `cancelled()` shows nothing. A `StratumToastHost` must sit above the
-  viewer, which `StratumApplication` installs by default; a debug build asserts on the first press without one.
+  viewer, which `StratumApplication` installs by default; without one the action still runs with no Toast, and a debug build
+  reports the missing host.
   `item.file` reads the item's file, null on an image or video item with none; `builtInLabel` and `successText` get
   `StratumLabels`, the built-in texts in the app's language.
 - **`MediaViewerActions.download()`** — from the opt-in package `flutter_stratum_ui_media_actions` (same repository,

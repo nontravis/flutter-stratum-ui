@@ -53,8 +53,8 @@ String readyActionName(
 /// in view can take, and a More menu holding the other ones. An action the
 /// item cannot take hides, leaving no gap, so the bar changes as the page
 /// settles; focus on a button that goes moves by [onFocusLeaving], never to
-/// another button. In a compact window the zoom commands sit first in More instead,
-/// which then always shows.
+/// another button. In a compact window the zoom commands sit first in More
+/// instead, which then always shows.
 ///
 /// A title taller than the bar's room scrolls inside it; the buttons stay.
 ///

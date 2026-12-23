@@ -32,7 +32,7 @@ final GlobalKey _openerKey = GlobalKey();
 final Finder _checkIcon = find.byIcon(PhosphorIconsFill.checkCircle);
 final Finder _errorIcon = find.byIcon(PhosphorIconsFill.warningCircle);
 
-/// The assertion message a debug build raises when no Toast host sits above
+/// The assertion message a debug build reports when no Toast host sits above
 /// the viewer.
 final Matcher _namesTheHost = isA<AssertionError>().having(
   (error) => error.message.toString(),
@@ -450,9 +450,8 @@ void main() {
       expect(_errorIcon, findsNothing);
     });
 
-    testWidgets('with no Toast host a debug build asserts and names the fix', (
-      tester,
-    ) async {
+    testWidgets('with no Toast host a debug build names the fix and the '
+        'action still runs', (tester) async {
       final action = ending([const MediaViewerActionOutcome.done()]);
       await open(
         tester,
@@ -463,6 +462,7 @@ void main() {
       await press(tester, 'Save');
 
       expect(tester.takeException(), _namesTheHost);
+      expect(runs, hasLength(1));
     });
 
     testWidgets('the saved and copied text params win on screen and in '
