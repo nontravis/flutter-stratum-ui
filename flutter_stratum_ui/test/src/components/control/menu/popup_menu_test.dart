@@ -32,6 +32,21 @@ import 'package:material_ui/material_ui.dart' hide Badge;
 import '../../common/fakes/cursor_probe.dart';
 import '../../common/fakes/fake_stratum_theme.dart';
 
+/// An app's own bar, which needs the position of an attached controller.
+class _PositionReadingBehavior extends ScrollBehavior {
+  const new();
+
+  @override
+  Widget buildScrollbar(
+    BuildContext context,
+    Widget child,
+    ScrollableDetails details,
+  ) {
+    details.controller!.position;
+    return child;
+  }
+}
+
 const _triggerKey = Key('trigger');
 const _afterKey = Key('after');
 const _name = 'Edit';
@@ -73,6 +88,7 @@ Widget _app({
   bool underCursorSentinel = false,
   Widget? behindTrigger,
   StratumScrollbarLook? scrollbarLook,
+  ScrollBehavior? scrollBehavior,
 }) => WidgetsApp(
   color: const Color(0xFF000000),
   pageRouteBuilder: <T>(settings, builder) => PageRouteBuilder<T>(
@@ -80,7 +96,13 @@ Widget _app({
     pageBuilder: (context, _, _) => builder(context),
   ),
   home: StratumThemeApplication(
-    themes: defaultThemeSet,
+    themes: scrollBehavior == null
+        ? defaultThemeSet
+        : StratumThemeSet(
+            light: defaultThemeSet.light.copyWith(
+              scrollBehavior: scrollBehavior,
+            ),
+          ),
     themeMode: themeMode,
     highContrast: highContrast,
     componentPartDefaults: (_) => {
@@ -960,6 +982,21 @@ void main() {
         );
       });
     }
+
+    testWidgets('a menu opens under an app bar that reads the scroll position '
+        'when the look takes no room', (tester) async {
+      await tester.pumpWidget(
+        _app(
+          pressed: pressed,
+          controller: controller,
+          scrollBehavior: const _PositionReadingBehavior(),
+        ),
+      );
+      await _openByTap(tester);
+
+      expect(tester.takeException(), isNull);
+      expect(_row('Copy'), findsOneWidget);
+    });
 
     testWidgets('the windows look adds no room beside the rows of a menu on a '
         'touch platform, where no bar draws', (tester) async {

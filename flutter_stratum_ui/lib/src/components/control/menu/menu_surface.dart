@@ -35,10 +35,13 @@ double menuSurfacePadding(StratumTheme theme, WidgetSize step) =>
 
 /// [padding] with its end grown to the room a macOS or Windows scrollbar
 /// takes, where the scroll view of a menu at [context] draws a scrollbar.
+/// The probe runs only when a look takes room.
 EdgeInsetsDirectional _clearOfMenuScrollbar(
   BuildContext context,
   EdgeInsetsDirectional padding,
 ) {
+  final cleared = clearOfScrollbar(context, padding);
+  if (cleared == padding) return padding;
   final controller = ScrollController();
   const probe = SizedBox.shrink();
   final built = resolveScrollBehavior(context).buildScrollbar(
@@ -47,7 +50,7 @@ EdgeInsetsDirectional _clearOfMenuScrollbar(
     ScrollableDetails.vertical(controller: controller),
   );
   controller.dispose();
-  return identical(built, probe) ? padding : clearOfScrollbar(context, padding);
+  return identical(built, probe) ? padding : cleared;
 }
 
 /// The padding the menu list of a sheet scrolls in: [padding], which is equal
