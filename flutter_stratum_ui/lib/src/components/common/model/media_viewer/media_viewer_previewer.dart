@@ -72,5 +72,8 @@ final class MediaViewerPreviewRequest {
   final Widget Function() loading;
 
   /// Builds the cannot-preview card, which never shows the error.
+  ///
+  /// The viewer reports the error once for the file, as silent, through
+  /// [FlutterError.reportError], so do not report it yourself.
   final Widget Function(Object error) cannotPreview;
 }

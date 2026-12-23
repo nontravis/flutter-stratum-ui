@@ -1371,7 +1371,8 @@ when it closes.
 - **`MediaViewerPreviewer`** — extend it to show another kind: `canPreview(kind)` and `build(context, request)`. When
   either throws, the viewer shows the card and reports the error through `FlutterError.reportError`. The
   `MediaViewerPreviewRequest` holds `bytes`, `file`, `isInView`, `view` (notifies as the pages move or zoom),
-  `pageLabel(page, count)`, `loading()`, and `cannotPreview(error)`. Its `pages(count:, aspectRatioOf:, pageBuilder:)`,
+  `pageLabel(page, count)`, `loading()`, and `cannotPreview(error)`, which shows the
+  card and reports the error once, marked `silent`, so report it nowhere else. Its `pages(count:, aspectRatioOf:, pageBuilder:)`,
   a `MediaViewerPageScroll`, builds the viewer's own page scroll with its zoom, keys, scrollbar, and drag to close;
   `aspectRatioOf(index)` is width over height, and your `pageBuilder` only fills each page's box.
 - **Picture size limit** — a picture whose header declares a decoded size over 256 MiB (width × height × 4 bytes), or

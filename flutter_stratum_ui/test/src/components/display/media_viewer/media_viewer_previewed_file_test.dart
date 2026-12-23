@@ -189,9 +189,22 @@ void main() {
   });
 
   testWidgets('a previewer that cannot show the file leads to the card with '
-      'the failure line and no thrown text', (tester) async {
+      'the failure line, and its error is reported once and never shown', (
+    tester,
+  ) async {
+    final reported = <FlutterErrorDetails>[];
+    final onError = FlutterError.onError;
+    FlutterError.onError = reported.add;
+    addTearDown(() => FlutterError.onError = onError);
     await open(tester, _PagesPreviewer(0, (_) => 1));
+    // A rebuild asks for the card again.
+    tester.view.physicalSize = _phone.flipped;
+    await tester.pumpAndSettle();
+    FlutterError.onError = onError;
 
+    expect(reported.single.exception, isStateError);
+    expect(reported.single.library, 'flutter_stratum_ui');
+    expect(reported.single.silent, isTrue);
     expect(find.byType(MediaViewerCannotPreview), findsOneWidget);
     expect(find.text("The file couldn't be opened."), findsOneWidget);
     expect(find.textContaining('secret'), findsNothing);

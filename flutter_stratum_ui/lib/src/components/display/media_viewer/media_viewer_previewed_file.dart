@@ -76,6 +76,9 @@ class _MediaViewerPreviewedFileState extends State<MediaViewerPreviewedFile> {
 
   late Listenable _view = _viewOf(widget.zoom);
 
+  /// Whether the previewer's own failure has been reported.
+  bool _hasReported = false;
+
   /// Whether the previewer threw, after which it builds no more.
   bool _hasThrown = false;
 
@@ -112,7 +115,10 @@ class _MediaViewerPreviewedFileState extends State<MediaViewerPreviewedFile> {
         view: _view,
         pageLabel: pageLabel,
         loading: () => widget.fixedBuilder(widget.loadingBuilder()),
-        cannotPreview: (_) => widget.fixedBuilder(widget.cardBuilder()),
+        cannotPreview: (error) {
+          _reportFailure(error);
+          return widget.fixedBuilder(widget.cardBuilder());
+        },
         pages:
             ({required count, required aspectRatioOf, required pageBuilder}) =>
                 MediaViewerScrollbar(
@@ -136,6 +142,23 @@ class _MediaViewerPreviewedFileState extends State<MediaViewerPreviewedFile> {
                     _scroll,
                   ),
                 ),
+      ),
+    );
+  }
+
+  /// Reports the [error] the previewer gave for the file, once however often it
+  /// builds.
+  void _reportFailure(Object error) {
+    if (_hasReported) return;
+    _hasReported = true;
+    FlutterError.reportError(
+      FlutterErrorDetails(
+        exception: error,
+        stack: error is Error ? error.stackTrace : null,
+        library: 'flutter_stratum_ui',
+        context: ErrorDescription('while previewing a media viewer file'),
+        // The file is at fault, so a crash reporter may skip it.
+        silent: true,
       ),
     );
   }
