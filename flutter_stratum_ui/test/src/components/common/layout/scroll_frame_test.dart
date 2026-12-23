@@ -2305,16 +2305,17 @@ void main() {
       expect(page(tester), 4);
     }, variant: TargetPlatformVariant.only(TargetPlatform.macOS));
 
-    testWidgets('End is ignored when the page count is unknown', (
-      tester,
-    ) async {
+    testWidgets('End is handled and moves nothing, and Home goes to the first '
+        'page, when the page count is unknown', (tester) async {
       await focusView(tester, themedHost(pages(count: null)));
-
       await _key(tester, LogicalKeyboardKey.pageDown);
-      expect(await tester.sendKeyEvent(LogicalKeyboardKey.end), isFalse);
-      await tester.pumpAndSettle();
 
+      expect(await tester.sendKeyEvent(LogicalKeyboardKey.end), isTrue);
+      await tester.pumpAndSettle();
       expect(page(tester), 1);
+
+      await _key(tester, LogicalKeyboardKey.home);
+      expect(page(tester), 0);
     }, variant: TargetPlatformVariant.only(TargetPlatform.macOS));
 
     testWidgets("the caller's PageController drives the keys", (tester) async {

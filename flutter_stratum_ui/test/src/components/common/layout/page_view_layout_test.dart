@@ -637,6 +637,30 @@ void main() {
       );
     }
 
+    testWidgets('End in a page view of unknown count leaves the list around '
+        'it in place', (tester) async {
+      final pages = controller();
+      final outer = scroll();
+      await tester.pumpWidget(
+        around(
+          pages,
+          outer,
+          at: 0,
+          view: PageViewLayout.builder(
+            controller: pages,
+            itemBuilder: (_, _) => const SizedBox(key: probe),
+          ),
+        ),
+      );
+      await focusPages(tester);
+
+      expect(await tester.sendKeyEvent(LogicalKeyboardKey.end), isTrue);
+      await tester.pumpAndSettle();
+
+      expect(outer.offset, 0);
+      expect(pages.page, 0);
+    }, variant: macOS);
+
     testWidgets('a held Page Down stops on the last page', (tester) async {
       final pages = controller();
       final outer = scroll();

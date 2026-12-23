@@ -102,12 +102,13 @@ reading order on every platform: an app's `FocusTraversalOrder` on the items doe
 Pass `semanticsLabel` to a focusable view: its Tab stop has no other accessible name for a screen reader to read
 (WCAG 4.1.2); null leaves it unnamed, and an empty text asserts in debug builds on every scroll layout.
 
-A key a view cannot use goes on to the view around it, else to the platform default: Page Up, Page Down, Home, and End
-while its content fits, and Page Up or Page Down once it rests at that end. Home and End stay with a view that can
-scroll, and the arrows on a view that fits keep the platform default, which moves focus. A held
-page key stays with the view that took the press and stops at its end; only a new press goes on. Inside an open menu,
-drawer, sheet, modal, popover, tooltip, media viewer, or update dialog, Page Up, Page Down, Home, and End never scroll
-the page behind it.
+On web and desktop, a key a view cannot use goes on to the view around it, else to the platform default: Page Up, Page
+Down, Home, and End while its content fits, and Page Up or Page Down once it rests at that end. Home and End stay with a
+view that can scroll, and the arrows on a view that fits keep the platform default, which moves focus on desktop. A held
+page key stays with the view that took the press and stops at its end; only a new press goes on. On Android and iOS
+these rules hold only between views that are all set `focusable: true`. On every platform, inside an open menu, drawer,
+sheet, modal, popover, tooltip, media viewer, or update dialog, Page Up, Page Down, Home, and End never scroll the page
+behind it.
 `ScrollFocus` is the scrolling area's focus host: `componentPartDefaults: (theme) => {ScrollFocus:
 ScrollFocusStyle(focus: StratumFocusBorderStyle(...))}` restyles every scrolling area's ring, and each scroll
 view's `scrollFocusStyle` one area's; the window check counts a second ring's width.

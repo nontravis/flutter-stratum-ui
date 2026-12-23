@@ -331,10 +331,11 @@ enum ScrollFocusMode {
 /// In [ScrollFocusMode.pages] the view is a [PageView]. The arrows along
 /// [axis] go to the page on that side of the screen, Page Down and Page Up
 /// to the next and the previous page, and Home and End to the first and
-/// the last page; End needs [pageCount]. A page change slides over the
-/// theme's `slow` level, or jumps when the app or the platform asks for
-/// less motion or the level has no duration; Home and End always jump. A
-/// key during a slide counts from the slide's target page. A key that would
+/// the last page; End needs [pageCount], and without it moves nothing. A
+/// page change slides over the theme's `slow` level, or jumps when the app
+/// or the platform asks for less motion or the level has no duration; Home
+/// and End always jump. A key during a slide counts from the slide's target
+/// page. A key that would
 /// go past the first or last page is not handled, except that a view still
 /// sliding to that page keeps Page Up and Page Down. The page view
 /// never inherits the [PrimaryScrollController]: [controller] must be a
@@ -1006,7 +1007,8 @@ class _ScrollFocusState extends State<ScrollFocus> with WidgetsBindingObserver {
       target = 0;
       jump = true;
     } else if (key == LogicalKeyboardKey.end) {
-      if (count == null) return KeyEventResult.ignored;
+      // Handled, so End never goes on to the area around this view.
+      if (count == null) return KeyEventResult.handled;
       target = count - 1;
       jump = true;
     } else if (key == LogicalKeyboardKey.pageDown) {

@@ -2366,6 +2366,41 @@ void main() {
     );
 
     testWidgets(
+      'keyboard and focus: on desktop a popover whose body shrank keeps focus '
+      'when its buttons join a scroll that fits',
+      (tester) async {
+        debugDefaultTargetPlatformOverride = TargetPlatform.macOS;
+        addTearDown(() => debugDefaultTargetPlatformOverride = null);
+        _view(tester, const Size(640, 900));
+        Widget build(double bodyHeight) => _app(
+          _container(
+            _glyph(),
+            popover: _fourButtons(content: SizedBox(height: bodyHeight)),
+            controller: controller,
+          ),
+          alignment: Alignment.topCenter,
+        );
+        await tester.pumpWidget(build(2000));
+        controller.open();
+        await tester.pumpAndSettle();
+        FocusManager.instance.rootScope.descendants
+            .firstWhere(
+              (node) =>
+                  node.debugLabel == 'ScrollFocus' && !node.skipTraversal,
+            )
+            .requestFocus();
+        await tester.pumpAndSettle();
+        await tester.pumpWidget(build(40));
+        await tester.pumpAndSettle();
+
+        _view(tester, const Size(640, 400));
+        await tester.pumpAndSettle();
+
+        expect(_hasFocusIn(_button(_tertiary)), isTrue);
+      },
+    );
+
+    testWidgets(
       'keyboard and focus: a popover that opens with a body that fits focuses '
       'a button',
       (tester) async {

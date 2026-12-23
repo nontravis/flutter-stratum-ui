@@ -455,8 +455,8 @@ enum _ButtonRole {
 /// buttons are pinned; once they join, the outer scroll, and the body drops
 /// its own scroll, never its controls. Built only with buttons, so the
 /// popover always holds a control. A flip moves focus that sat on the stop
-/// that goes to the one that comes, or, with no body, to the first button the
-/// opening focus would pick.
+/// that goes to the one that comes, or, when none comes, as with no body or
+/// with content that fits, to the first button the opening focus would pick.
 /// The first layout may join them a frame after the opening focus picked its
 /// stop from the pinned tree; focus still on that stop then goes to the outer
 /// scroll, where it is one, so the arrows read the popover from the top.
@@ -580,7 +580,7 @@ class _RowJoiningScrollState extends State<_RowJoiningScroll> {
     if (!(going?.hasPrimaryFocus ?? false) && !isOnOpeningStop) return;
     WidgetsBinding.instance.addPostFrameCallback((_) {
       if (!mounted) return;
-      (_isJoined ? _outerStop : _bodyStop ?? _firstStop)?.requestFocus();
+      ((_isJoined ? _outerStop : _bodyStop) ?? _firstStop)?.requestFocus();
     });
   }
 
