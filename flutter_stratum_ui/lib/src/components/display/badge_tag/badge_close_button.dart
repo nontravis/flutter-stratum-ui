@@ -57,6 +57,8 @@ const _chipTallTarget = 4096.0;
 /// - A button named [semanticsLabel], the item it removes, never a bare close
 /// - One Tab stop; Enter, Space, Delete, and Backspace call [onPressed]
 /// - Takes no tap or focus under a disabled ancestor
+// An internal part, sized by its owner's metrics.
+// ignore: stratum_lint/stratum_custom_size_forwarding
 class StratumBadgeCloseButton extends StratumStatefulWidget {
   const new({
     super.key,

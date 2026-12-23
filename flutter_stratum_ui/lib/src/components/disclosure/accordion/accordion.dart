@@ -10,8 +10,8 @@ import 'package:flutter_stratum_ui/src/components/common/model/accordion/stratum
 import 'package:flutter_stratum_ui/src/components/common/model/accordion/stratum_accordion_custom_style.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/accordion/stratum_accordion_metrics.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/accordion/stratum_accordion_style.dart';
+import 'package:flutter_stratum_ui/src/components/common/model/text_style/stratum_text_style.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/widget_style.dart';
-import 'package:flutter_stratum_ui/src/components/common/style/text_style_builder.dart';
 import 'package:flutter_stratum_ui/src/components/common/utility/show.dart';
 import 'package:flutter_stratum_ui/src/components/common/utility/space_directional.dart';
 import 'package:flutter_stratum_ui/src/components/disclosure/accordion/accordion_group.dart'

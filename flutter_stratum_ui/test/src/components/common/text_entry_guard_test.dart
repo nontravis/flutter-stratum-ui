@@ -1,4 +1,5 @@
-// The public library, to prove the guard is exported.
+// Imports the package barrel on purpose, to prove the guard is public.
+// ignore_for_file: stratum_lint/stratum_no_own_barrel_import
 import 'package:flutter_stratum_ui/flutter_stratum_ui.dart';
 import 'package:flutter_test/flutter_test.dart';
 

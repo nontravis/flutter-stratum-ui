@@ -8,10 +8,11 @@ import 'package:flutter_stratum_ui/src/components/common/base/disabled.dart'
 import 'package:flutter_stratum_ui/src/components/common/ink_well.dart';
 import 'package:flutter_stratum_ui/src/components/common/l10n/built_in_labels.dart';
 import 'package:flutter_stratum_ui/src/components/common/layout/container_layout.dart';
+import 'package:flutter_stratum_ui/src/components/common/layout/row_layout.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/link_text/stratum_link_text_metrics.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/link_text/stratum_link_text_style.dart';
+import 'package:flutter_stratum_ui/src/components/common/model/text_style/stratum_text_style.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/widget_style.dart';
-import 'package:flutter_stratum_ui/src/components/common/style/text_style_builder.dart';
 import 'package:flutter_stratum_ui/src/themes/constant/widget_size.dart';
 import 'package:flutter_stratum_ui/src/themes/icons/phosphor_icons.g.dart';
 import 'package:flutter_stratum_ui/src/themes/theme.dart';
@@ -385,7 +386,7 @@ class _ExternalTail extends StatelessWidget {
       applyTextScaling: true,
       color: iconColor,
     );
-    return Row(
+    return RowLayout(
       mainAxisSize: MainAxisSize.min,
       // A last word that wraps leaves the icon and its underline on its last
       // line.
