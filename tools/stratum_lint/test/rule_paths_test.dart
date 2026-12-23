@@ -2,9 +2,9 @@ import 'dart:io';
 
 import 'package:test/test.dart';
 
-/// The bases a rule's path is relative to: the checked package, two folders
-/// above the rule package, and the repository that holds it.
-const _bases = ['../..', '../../..'];
+/// The bases a rule's path is relative to: the checked package and the
+/// repository that holds it.
+const _bases = ['../../flutter_stratum_ui', '../..'];
 
 /// A whole string literal that is a path under one of [_bases]; a
 /// message's closing period is not part of it.

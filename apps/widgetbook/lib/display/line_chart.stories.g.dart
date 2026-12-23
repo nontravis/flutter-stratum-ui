@@ -41,13 +41,15 @@ the last point of the first series with a dashed arrow and its percent.
 While [loading] the plot is a placeholder line in the skeleton shimmer, held
 still while motion is reduced; with no point in the period the grid draws
 with no lines and reads the no-data word. Fills the parent's width at the
-default chart height, or at [customHeight], and keeps that height; the
-parent must give a bounded width. A date label shows two lines at most and
+default chart height of its layout, taller when a value is below zero, or
+at [customHeight], and keeps that height; the parent must give a bounded
+width. A date label shows two lines at most and
 ends in an ellipsis when cut. The compare marker gives way in a frame
 shorter than itself, whether [customHeight] or the parent sets it, and the
 summary still reads the change. When the date rows would leave the plot
 under half the height (under the compare marker's height while one shows),
-the top date row hides first, then the bottom one. The lines move to new
+or the today card would cover them, the top date row hides first, then the
+bottom one. The lines move to new
 values over the theme's motion, at once while `context.reducesMotion` is
 true. It takes no touch, hover, or focus.
 
@@ -64,9 +66,11 @@ true. It takes no touch, hover, or focus.
 ## Accessibility
 
 - Reads the loading word while loading and the no-data word with no point
-  in the period; else reads as one image whose summary names the chart
-  type, the period, the latest value of the first series, and the compare
-  marker's change, such as "Line chart, Mar 1, 2025 to Mar 31, 2025,
+  in the period, then the today word with its weekday and day when it marks
+  today; else reads as one image whose summary names the chart
+  type, the period, the today word with its weekday and day when it marks
+  today, the latest value of the first series, and the compare marker's
+  change, such as "Line chart, Mar 1, 2025 to Mar 31, 2025,
   Latest 5, Up 1.54 percent"
 - Reads one node for each series after the summary when there are two or
   more, naming its `label` (or "Series 1" by place), point count, low,

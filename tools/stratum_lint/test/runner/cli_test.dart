@@ -18,13 +18,10 @@ void main() {
   setUp(() {
     repo = Directory.systemTemp.createTempSync('cli_test');
     _write(
-      '${repo.path}/flutter_stratum_ui/tools/stratum_lint/pubspec.yaml',
+      '${repo.path}/tools/stratum_lint/pubspec.yaml',
       'name: stratum_lint\n',
     );
-    _write(
-      '${repo.path}/flutter_stratum_ui/tools/stratum_lint/lib/rule.dart',
-      'class Rule {}\n',
-    );
+    _write('${repo.path}/tools/stratum_lint/lib/rule.dart', 'class Rule {}\n');
     fx = '${repo.path}/fx';
     _write('$fx/pubspec.yaml', 'name: fx\nenvironment:\n  sdk: ^3.14.0\n');
     _write(
@@ -126,13 +123,10 @@ void main() {
     ]..sort();
     Future<String> lint(String checkout) async {
       _write(
-        '$checkout/flutter_stratum_ui/tools/stratum_lint/pubspec.yaml',
+        '$checkout/tools/stratum_lint/pubspec.yaml',
         'name: stratum_lint\n',
       );
-      _write(
-        '$checkout/flutter_stratum_ui/tools/stratum_lint/lib/rule.dart',
-        'class Rule {}\n',
-      );
+      _write('$checkout/tools/stratum_lint/lib/rule.dart', 'class Rule {}\n');
       _write(
         '$checkout/fx/pubspec.yaml',
         'name: fx\nenvironment:\n  sdk: ^3.14.0\n',
