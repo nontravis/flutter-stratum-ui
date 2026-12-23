@@ -17,11 +17,13 @@ import 'package:flutter_stratum_ui/src/components/common/model/menu/stratum_menu
 import 'package:flutter_stratum_ui/src/components/common/model/menu/stratum_menu_item_lead.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/text_style/stratum_text_style.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/widget_style.dart';
+import 'package:flutter_stratum_ui/src/components/common/overlay/overlay_controller.dart';
 import 'package:flutter_stratum_ui/src/components/common/tap_target_padding.dart';
 import 'package:flutter_stratum_ui/src/components/control/back_button/back_button.dart';
 import 'package:flutter_stratum_ui/src/components/control/icon_button/icon_button.dart';
 import 'package:flutter_stratum_ui/src/components/control/menu/popup_menu.dart';
 import 'package:flutter_stratum_ui/src/components/display/media_viewer/media_viewer_action_runner.dart';
+import 'package:flutter_stratum_ui/src/components/display/media_viewer/media_viewer_leaving_focus.dart';
 import 'package:flutter_stratum_ui/src/components/display/media_viewer/media_viewer_scroll_box.dart';
 import 'package:flutter_stratum_ui/src/components/display/media_viewer/media_viewer_zoom.dart';
 import 'package:flutter_stratum_ui/src/extensions/context_extension.dart';
@@ -50,7 +52,8 @@ String readyActionName(
 /// The trailing buttons are zoom out, zoom in, the first two actions the item
 /// in view can take, and a More menu holding the other ones. An action the
 /// item cannot take hides, leaving no gap, so the bar changes as the page
-/// settles. In a compact window the zoom commands sit first in More instead,
+/// settles; focus on a button that goes moves by [onFocusLeaving], never to
+/// another button. In a compact window the zoom commands sit first in More instead,
 /// which then always shows.
 ///
 /// A title taller than the bar's room scrolls inside it; the buttons stay.
@@ -71,6 +74,8 @@ class MediaViewerTopBar extends StatelessWidget {
     required this.canZoomOut,
     required this.runner,
     required this.onReadyPressed,
+    required this.onFocusLeaving,
+    this.moreMenu,
     this.openWithLabel,
     this.zoomInLabel,
     this.zoomOutLabel,
@@ -112,6 +117,12 @@ class MediaViewerTopBar extends StatelessWidget {
     Rect anchor,
   )
   onReadyPressed;
+
+  /// Called when the button that holds focus is about to leave the bar.
+  final VoidCallback onFocusLeaving;
+
+  /// Opens and closes the More menu; null uses the menu's own.
+  final StratumOverlayController? moreMenu;
 
   /// The name of an Open with action that has no label of its own; null reads
   /// the built-in label.
@@ -167,8 +178,8 @@ class MediaViewerTopBar extends StatelessWidget {
           valueListenable: index,
           builder: (context, page, _) {
             final shown = [
-              for (final action in actions)
-                if (action.canTake(items[page])) action,
+              for (final (place, action) in actions.indexed)
+                if (action.canTake(items[page])) (place, action),
             ];
             return RowLayout(
               children: [
@@ -194,13 +205,23 @@ class MediaViewerTopBar extends StatelessWidget {
                     onPressed: zoom.zoomIn,
                   ),
                 ],
-                for (final action in shown.take(_barActionCount))
-                  _actionButton(action, labels),
+                for (final (place, action) in shown.take(_barActionCount))
+                  _leaving(
+                    // Two actions may be equal, so the place names one.
+                    key: ValueKey(place),
+                    child: _actionButton(action, labels),
+                  ),
                 if (isCompact || shown.length > _barActionCount)
-                  _more(
-                    labels,
-                    isCompact: isCompact,
-                    rest: shown.skip(_barActionCount),
+                  _leaving(
+                    key: const ValueKey(_moreKey),
+                    child: _more(
+                      labels,
+                      isCompact: isCompact,
+                      rest: [
+                        for (final (_, action) in shown.skip(_barActionCount))
+                          action,
+                      ],
+                    ),
                   ),
               ],
             );
@@ -209,6 +230,11 @@ class MediaViewerTopBar extends StatelessWidget {
       ),
     );
   }
+
+  /// A button that comes and goes with the item in view, keyed so it never
+  /// takes over the focus of the one it replaces.
+  Widget _leaving({required Key key, required Widget child}) =>
+      MediaViewerLeavingFocus(key: key, onLeave: onFocusLeaving, child: child);
 
   static IconData _iconOf(MediaViewerAction action) => switch (action) {
     MediaViewerAppAction(:final icon) => icon,
@@ -333,6 +359,7 @@ class MediaViewerTopBar extends StatelessWidget {
       builder: (context, _) => _withTarget(
         StratumPopupMenu(
           triggerLabel: label,
+          controller: moreMenu,
           themeMode: ThemeMode.dark,
           items: [
             if (isCompact) ...[
@@ -491,6 +518,9 @@ const double _rowHeight = 40;
 /// scrolls: with the counter's row below, about the third the caption takes,
 /// so the page keeps the rest.
 const double _maxHeightShare = 0.25;
+
+/// The key of the More button beside the action buttons.
+const String _moreKey = 'more';
 
 /// How many of the app's actions draw as bar buttons before More.
 const int _barActionCount = 2;

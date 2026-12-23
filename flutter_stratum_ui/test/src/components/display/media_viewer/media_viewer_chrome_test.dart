@@ -6,6 +6,7 @@ import 'package:flutter/foundation.dart'
 import 'package:flutter/gestures.dart'
     show PointerDeviceKind, kDoubleTapTimeout;
 import 'package:flutter/rendering.dart' show RenderBox, RenderParagraph;
+import 'package:flutter/services.dart' show LogicalKeyboardKey;
 import 'package:flutter_stratum_ui/src/components/common/ink_well.dart';
 import 'package:flutter_stratum_ui/src/components/common/l10n/stratum_labels.dart';
 import 'package:flutter_stratum_ui/src/components/common/layout/container_layout.dart';
@@ -1128,6 +1129,7 @@ void main() {
               onClose: () {},
               runner: MediaViewerActionRunner(),
               onReadyPressed: (_, _, _) {},
+              onFocusLeaving: () {},
             ),
           ),
         ),
@@ -1518,6 +1520,135 @@ void main() {
             .map((element) => (element.widget as Text).data),
         ['Zoom out', 'Zoom in'],
       );
+    });
+  });
+
+  group('focus of a bar button that leaves with its item', () {
+    late List<String> ran;
+
+    setUp(() => ran = []);
+
+    /// An image with a file, which Save takes, then one without, which hides
+    /// Save.
+    List<MediaViewerItem> fileThenNone(ReadyPicture picture) => [
+      MediaViewerItem.image(
+        picture,
+        file: MediaViewerFile.bytes(Uint8List(1), name: 'a.png'),
+      ),
+      MediaViewerItem.image(picture),
+    ];
+
+    MediaViewerAction recorded(String label) =>
+        action(label, (_) => ran.add(label));
+
+    bool hasFocusIn(Finder owner) {
+      final focused = FocusManager.instance.primaryFocus?.context;
+      return focused != null &&
+          find
+              .ancestor(
+                of: find.byElementPredicate((element) => element == focused),
+                matching: owner,
+              )
+              .evaluate()
+              .isNotEmpty;
+    }
+
+    Future<void> tabTo(WidgetTester tester, String label) async {
+      for (var i = 0; i < 20 && !hasFocusIn(iconButton(label)); i++) {
+        await tester.sendKeyEvent(LogicalKeyboardKey.tab);
+        await tester.pump();
+      }
+      expect(hasFocusIn(iconButton(label)), isTrue);
+    }
+
+    testWidgets('keyboard and focus: an action button that hides gives its '
+        'focus to the item, and Enter runs no other action', (tester) async {
+      await open(
+        tester,
+        window: _tablet,
+        itemsOf: fileThenNone,
+        actions: [
+          const MediaViewerAction.ready(_FakeReadyAction(label: 'Save')),
+          recorded('Two'),
+          recorded('Three'),
+        ],
+      );
+      await tabTo(tester, 'Save');
+
+      await tester.sendKeyEvent(LogicalKeyboardKey.arrowRight);
+      await tester.pumpAndSettle();
+      expect(iconButton('Save'), findsNothing);
+      expect(hasFocusIn(find.byType(MediaViewerTopBar)), isFalse);
+      await tester.sendKeyEvent(LogicalKeyboardKey.enter);
+      await tester.pumpAndSettle();
+
+      expect(ran, isEmpty);
+      expect(find.byType(MenuList), findsNothing);
+      await tester.sendKeyEvent(LogicalKeyboardKey.arrowLeft);
+      await tester.pumpAndSettle();
+      expect(iconButton('Save'), findsOneWidget);
+    });
+
+    testWidgets('keyboard and focus: an action button that stays keeps its '
+        'focus as another one hides', (tester) async {
+      await open(
+        tester,
+        window: _tablet,
+        itemsOf: fileThenNone,
+        actions: [
+          const MediaViewerAction.ready(_FakeReadyAction(label: 'Save')),
+          recorded('Two'),
+          recorded('Three'),
+        ],
+      );
+      await tabTo(tester, 'Two');
+
+      await tester.sendKeyEvent(LogicalKeyboardKey.arrowRight);
+      await tester.pumpAndSettle();
+
+      expect(hasFocusIn(iconButton('Two')), isTrue);
+    });
+
+    testWidgets('keyboard and focus: a More button that leaves gives its '
+        'focus to the item', (tester) async {
+      await open(
+        tester,
+        window: _tablet,
+        itemsOf: fileThenNone,
+        actions: [
+          const MediaViewerAction.ready(_FakeReadyAction(label: 'Save')),
+          recorded('Two'),
+          recorded('Three'),
+        ],
+      );
+      await tabTo(tester, 'More');
+
+      await tester.sendKeyEvent(LogicalKeyboardKey.arrowRight);
+      await tester.pumpAndSettle();
+      expect(iconButton('More'), findsNothing);
+      expect(hasFocusIn(find.byType(MediaViewerTopBar)), isFalse);
+      await tester.sendKeyEvent(LogicalKeyboardKey.enter);
+      await tester.pumpAndSettle();
+
+      expect(ran, isEmpty);
+    });
+
+    testWidgets('an open More menu closes when the item in view changes', (
+      tester,
+    ) async {
+      await open(
+        tester,
+        window: _tablet,
+        count: 3,
+        actions: [for (var i = 1; i <= 4; i++) recorded('Act $i')],
+      );
+      await openMore(tester);
+      expect(menuRow('Act 3'), findsOneWidget);
+
+      tester.state<MediaViewerState>(find.byType(MediaViewer)).showItem(1);
+      await tester.pumpAndSettle();
+
+      expect(find.byType(MenuList), findsNothing);
     });
   });
 

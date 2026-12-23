@@ -19,6 +19,7 @@ import 'package:flutter_stratum_ui/src/components/common/model/media_viewer/medi
 import 'package:flutter_stratum_ui/src/components/common/model/media_viewer/media_viewer_previewer.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/media_viewer/media_viewer_ready_action.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/toast/stratum_toast_layout.dart';
+import 'package:flutter_stratum_ui/src/components/common/overlay/overlay_controller.dart';
 import 'package:flutter_stratum_ui/src/components/control/button/button.dart';
 import 'package:flutter_stratum_ui/src/components/display/media_viewer/media_viewer_action_runner.dart';
 import 'package:flutter_stratum_ui/src/components/display/media_viewer/media_viewer_band.dart';
@@ -28,6 +29,7 @@ import 'package:flutter_stratum_ui/src/components/display/media_viewer/media_vie
 import 'package:flutter_stratum_ui/src/components/display/media_viewer/media_viewer_counter.dart';
 import 'package:flutter_stratum_ui/src/components/display/media_viewer/media_viewer_dismiss.dart';
 import 'package:flutter_stratum_ui/src/components/display/media_viewer/media_viewer_file_cache.dart';
+import 'package:flutter_stratum_ui/src/components/display/media_viewer/media_viewer_leaving_focus.dart';
 import 'package:flutter_stratum_ui/src/components/display/media_viewer/media_viewer_page.dart';
 import 'package:flutter_stratum_ui/src/components/display/media_viewer/media_viewer_page_gap.dart';
 import 'package:flutter_stratum_ui/src/components/display/media_viewer/media_viewer_pager.dart';
@@ -181,6 +183,7 @@ class MediaViewerState extends State<MediaViewer>
   final _isDetailed = ValueNotifier<bool>(false);
   final _runner = MediaViewerActionRunner();
   final _files = MediaViewerFileCache();
+  final _moreMenu = StratumOverlayController();
 
   /// The viewer's own copy of the items, so a delete never changes the list
   /// the app passed; a removal replaces it with a shorter list.
@@ -376,6 +379,7 @@ class MediaViewerState extends State<MediaViewer>
     _isScrubbing.dispose();
     _runner.dispose();
     _files.dispose();
+    _moreMenu.dispose();
     super.dispose();
   }
 
@@ -399,6 +403,7 @@ class MediaViewerState extends State<MediaViewer>
       _ => removed < _items.length - 1 ? removed : removed - 1,
     };
     if (removed == shown) {
+      _moreMenu.close();
       keepFocusFromPage();
       _zoom.reset(animate: false);
       _isDetailed.value = false;
@@ -436,6 +441,8 @@ class MediaViewerState extends State<MediaViewer>
   /// full detail of the item that leaves.
   void _commit(int page) {
     if (page == _current.value || !mounted) return;
+    // The menu's rows run on the item in view, so none outlasts its item.
+    _moreMenu.close();
     keepFocusFromPage();
     _zoom.reset(animate: false);
     _isDetailed.value = false;
@@ -813,7 +820,10 @@ class MediaViewerState extends State<MediaViewer>
     key: ValueKey(order),
     visibility: _chrome,
     order: order,
-    child: child,
+    child: MediaViewerLeavingFocus(
+      onLeave: _itemFocus.requestFocus,
+      child: child,
+    ),
   );
 
   /// The controls inside the notch and bar [insets], each band reaching its
@@ -867,6 +877,8 @@ class MediaViewerState extends State<MediaViewer>
                         runner: _runner,
                         onReadyPressed: (action, item, anchor) =>
                             unawaited(runReady(action, item, anchor)),
+                        onFocusLeaving: _itemFocus.requestFocus,
+                        moreMenu: _moreMenu,
                         openWithLabel: widget.openWithLabel,
                         zoomInLabel: widget.zoomInLabel,
                         zoomOutLabel: widget.zoomOutLabel,
