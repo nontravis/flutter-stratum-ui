@@ -102,22 +102,34 @@ Iterable<AnimatedOpacity> _fadesAbove(WidgetTester tester, Finder finder) =>
         )
         .where((fade) => fade.opacity < 1);
 
-/// The color of the end handle while a mouse rests on it, then while it
+/// The colors a track paints at one moment.
+class _Colors {
+  new(WidgetTester tester)
+    : handle = _color(tester, _endHandle),
+      fill = _color(tester, _fill),
+      rail = _color(tester, _rail);
+
+  final Color? handle;
+  final Color? fill;
+  final Color? rail;
+}
+
+/// The track's colors while a mouse rests on the end handle, then while it
 /// presses it.
-Future<(Color?, Color?)> _hoverAndPress(WidgetTester tester) async {
+Future<List<_Colors>> _hoverAndPress(WidgetTester tester) async {
   final center = tester.getCenter(find.byKey(_endHandle));
   final mouse = await tester.createGesture(kind: PointerDeviceKind.mouse);
   await mouse.addPointer(location: Offset.zero);
   await mouse.moveTo(center);
   await tester.pumpAndSettle();
-  final hovered = _color(tester, _endHandle);
+  final hovered = _Colors(tester);
   await mouse.down(center);
   await tester.pumpAndSettle();
-  final pressed = _color(tester, _endHandle);
+  final pressed = _Colors(tester);
   await mouse.up();
   await mouse.removePointer();
   await tester.pumpAndSettle();
-  return (hovered, pressed);
+  return [hovered, pressed];
 }
 
 void main() {
@@ -197,15 +209,25 @@ void main() {
         await _pump(tester, _track(colored: colored), theme: theme);
         expect(_color(tester, _endHandle), isSameColorAs(normal));
 
-        final (hovered, pressed) = await _hoverAndPress(tester);
+        final [hovered, pressed] = await _hoverAndPress(tester);
 
-        expect(hovered, isSameColorAs(hover), reason: 'colored: $colored');
-        expect(pressed, isSameColorAs(active), reason: 'colored: $colored');
-        expect(_color(tester, _fill), isSameColorAs(normal));
         expect(
-          _color(tester, _rail),
-          isSameColorAs(theme.color.background.defaults.surfaceStrong),
+          hovered.handle,
+          isSameColorAs(hover),
+          reason: 'colored: $colored',
         );
+        expect(
+          pressed.handle,
+          isSameColorAs(active),
+          reason: 'colored: $colored',
+        );
+        for (final colors in [hovered, pressed]) {
+          expect(colors.fill, isSameColorAs(normal));
+          expect(
+            colors.rail,
+            isSameColorAs(theme.color.background.defaults.surfaceStrong),
+          );
+        }
       }
     });
 
@@ -318,14 +340,15 @@ void main() {
         );
         expect(_color(tester, _endHandle), isSameColorAs(_custom));
 
-        final (hovered, pressed) = await _hoverAndPress(tester);
+        final [hovered, pressed] = await _hoverAndPress(tester);
 
-        expect(hovered, isSameColorAs(_custom));
-        expect(pressed, isSameColorAs(_custom));
-        expect(
-          _color(tester, _fill),
-          isSameColorAs(fakeTheme.color.button.primary.normal),
-        );
+        for (final colors in [hovered, pressed]) {
+          expect(colors.handle, isSameColorAs(_custom));
+          expect(
+            colors.fill,
+            isSameColorAs(fakeTheme.color.button.primary.normal),
+          );
+        }
       },
     );
 

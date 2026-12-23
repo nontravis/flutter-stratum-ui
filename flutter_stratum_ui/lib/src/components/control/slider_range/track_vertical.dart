@@ -1,5 +1,6 @@
 import 'package:flutter_stratum_ui/src/components/common/base/stateless_widget.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/slider_range/stratum_slider_metrics.dart';
+import 'package:flutter_stratum_ui/src/components/common/model/slider_range/stratum_track_custom_style.dart';
 import 'package:flutter_stratum_ui/src/components/control/slider_range/slider_asserts.dart';
 import 'package:flutter_stratum_ui/src/components/control/slider_range/slider_lengths.dart';
 import 'package:flutter_stratum_ui/src/components/control/slider_range/slider_scale.dart';
@@ -27,9 +28,10 @@ const String _kOwner = 'StratumTrackVertical';
 /// release build gets no grown touch area.
 ///
 /// The minimum is at the bottom. The track fills a height its parent fixes,
-/// else it is 280 px high, and [customHeight] sets that length. [customWidth]
-/// sets the rail's thickness, and the handles take the largest step whose
-/// thickness fits it.
+/// else it takes the track length of its metrics, 280 px by default, and
+/// [customHeight] sets that length. [customWidth] sets the rail's thickness.
+/// With no [metrics], the handles take the largest step whose thickness fits
+/// it.
 ///
 /// ## Use when
 ///
@@ -78,6 +80,8 @@ class StratumTrackVertical extends StratumStatelessWidget {
     super.themeMode,
     this._onChanged,
     this._onChangeEnd,
+    this.customStyle,
+    this.metrics,
   }) : startValue = null,
        endValue = null,
        minimumName = null,
@@ -107,6 +111,8 @@ class StratumTrackVertical extends StratumStatelessWidget {
     super.themeMode,
     ValueChanged<RangeValues>? onChanged,
     ValueChanged<RangeValues>? onChangeEnd,
+    this.customStyle,
+    this.metrics,
   }) : value = null,
        _end = endValue,
        _onChanged = null,
@@ -156,6 +162,15 @@ class StratumTrackVertical extends StratumStatelessWidget {
   /// The name a screen reader reads. Required, since the track draws no text.
   final String? semanticLabel;
 
+  /// This track's own colors, over the theme's; each null field keeps the
+  /// themed color.
+  final StratumTrackCustomStyle? customStyle;
+
+  /// The lengths this track draws in place of its step's; null draws the step.
+  /// [customWidth] still wins over the thickness, and [customHeight] or a
+  /// height the parent fixes over the track length.
+  final StratumSliderMetrics? metrics;
+
   /// The value of a one-value track, else the end value of a range.
   final double _end;
 
@@ -180,14 +195,16 @@ class StratumTrackVertical extends StratumStatelessWidget {
       boxOf: StratumSliderMetrics.thicknessOf,
       steps: StratumSliderMetrics.steps,
     );
-    final drawn = StratumSliderMetrics.of(
-      sliderStepOf(
-        fit.width,
-        thicknessOf: StratumSliderMetrics.thicknessOf,
-        steps: StratumSliderMetrics.steps,
-        orElse: resolveDefaultSize(context),
-      ),
-    );
+    final drawn =
+        metrics ??
+        StratumSliderMetrics.of(
+          sliderStepOf(
+            fit.width,
+            thicknessOf: StratumSliderMetrics.thicknessOf,
+            steps: StratumSliderMetrics.steps,
+            orElse: resolveDefaultSize(context),
+          ),
+        );
     final lengths = sliderTrackLengths(
       drawn.copyWith(thickness: fit.width ?? drawn.thickness),
     );
@@ -197,7 +214,14 @@ class StratumTrackVertical extends StratumStatelessWidget {
       start: start,
       end: _end,
       lengths: lengths,
-      look: sliderTrackLook(resolveTheme(context).color, colored: colored),
+      look: sliderTrackLook(
+        resolveTheme(context).color,
+        colored: colored,
+        rail: customStyle?.rail,
+        fill: customStyle?.fill,
+        handle: customStyle?.handle,
+        handleRing: customStyle?.handleRing,
+      ),
       length: fit.height,
       semanticLabel: semanticLabel ?? '',
       startWord: minimumName,

@@ -2206,7 +2206,11 @@ takes `StratumTrackHorizontal`.
   no grown touch area.
 
 **Key props:** those of `StratumTrackHorizontal`, with the axes swapped: `customHeight` is the length (else a height the
-parent fixes, else 280 px), and `customWidth` the rail's thickness.
+parent fixes, else 280 px), and `customWidth` the rail's thickness. `customStyle`, a `StratumTrackCustomStyle`, sets the
+`rail`, `fill`, `handle` (rest, hover, and press), and `handleRing` colors. `metrics`, a `StratumSliderMetrics`, replaces
+the step's lengths, such as `StratumSliderMetrics.of(WidgetSize.large).copyWith(handle: 24)`: a track reads `thickness`,
+`trackLength`, `railRadius`, `handle`, `handleRadius`, `rangeHandle`, `ringWidth`, `rangeRingWidth`, and
+`rangeCornerRadius` (`handle` is also the width of a range's handles), and `customWidth` and `customHeight` still win.
 
 **Accessibility:** As `StratumTrackHorizontal`, except that no arrow swaps under right-to-left text.
 
