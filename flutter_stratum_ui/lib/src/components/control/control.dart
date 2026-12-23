@@ -40,6 +40,8 @@ export 'radio/right_radio.dart';
 export 'rating/emoji_rating.dart';
 export 'rating/rating.dart';
 export 'reorder_handle/reorder_handle.dart';
+export 'slider_range/track_horizontal.dart';
+export 'slider_range/track_vertical.dart';
 export 'social_button/social_button.dart';
 export 'sort_button/sort_button.dart';
 export 'split_button/split_button.dart';

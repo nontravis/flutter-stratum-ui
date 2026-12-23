@@ -2105,6 +2105,53 @@ tap-target size. The symbol size keeps at any text scale, and only the label gro
 
 **Catalog path:** Control / Rating
 
+## Track horizontal
+
+**When to use and not:** Place a bare horizontal slider inside a control of your own, such as a media timeline or a
+volume bar, or in a dense layout with no room for a label. It draws no text, so a form field needs a slider with its
+label and scale instead. A vertical axis takes `StratumTrackVertical`.
+
+- **`StratumTrackHorizontal`** — add `StratumTrackHorizontal(value: position, maximum: 51, semanticLabel: 'Playback
+  position', onChanged: <keep the value>)` for one value, or `StratumTrackHorizontal.range(startValue: from, endValue:
+  to, semanticLabel: 'Clip', onChanged: <keep the RangeValues>)` for two. The app holds the value: pass each new one back,
+  else the handle stays where the app holds it. The track needs a `semanticLabel`, and the app needs a
+  `StratumApplication`, or a `HitOnlyRegion` of its own, above the track: a debug build stops on an assertion without one,
+  and a release build gets no grown touch area.
+
+**Key props:** `value`, or `startValue` and `endValue`; `minimum` (0), `maximum` (100), and `step` (null is continuous);
+`onChanged` and `onChangeEnd` (`ValueChanged<double>`, or `ValueChanged<RangeValues>` on a range), where no `onChanged`
+only shows the value; `colored` (true takes the brand color); `valueText` for the words of a value; `showTooltip`;
+`minimumName` and `maximumName` on a range; `size`; `customWidth` for the length (else a bounded width, else 280 px);
+`customHeight` for the rail's thickness; `disabled`; `themeMode`.
+
+**Accessibility:** Each handle is one slider named by `semanticLabel`, followed on a range by "Minimum" or "Maximum" in
+English or Thai, with increase and decrease actions, and one Tab stop, the start handle first. Arrows move by a step,
+Page Up and Page Down by ten, and Home and End as far as the handle may go; Left and Right swap under right-to-left
+text. The track takes a tap or a drag, also in the platform's minimum target around it, and jumps with no glide under
+reduced motion. Word the value in the user's unit with `valueText`, such as minutes and seconds.
+
+**Related:** `StratumTrackVertical`.
+
+## Track vertical
+
+**When to use and not:** Place a bare vertical slider inside a control of your own, such as a mixer channel or an
+equalizer band. It draws no text, so a form field needs a slider with its label and scale instead. A horizontal axis
+takes `StratumTrackHorizontal`.
+
+- **`StratumTrackVertical`** — add `StratumTrackVertical(value: gain, minimum: -12, maximum: 12, semanticLabel: 'Bass',
+  onChanged: <keep the value>)` for one value, or `StratumTrackVertical.range(startValue: from, endValue: to,
+  semanticLabel: 'Fade range', onChanged: <keep the RangeValues>)` for two. The minimum is at the bottom. The app holds
+  the value: pass each new one back. The track needs a `semanticLabel`, and the app needs a `StratumApplication`, or a
+  `HitOnlyRegion` of its own, above the track: a debug build stops on an assertion without one, and a release build gets
+  no grown touch area.
+
+**Key props:** those of `StratumTrackHorizontal`, with the axes swapped: `customHeight` is the length (else a height the
+parent fixes, else 280 px), and `customWidth` the rail's thickness.
+
+**Accessibility:** As `StratumTrackHorizontal`, except that no arrow swaps under right-to-left text.
+
+**Related:** `StratumTrackHorizontal`.
+
 ## Comment
 
 **When to use and not:** Show one posted comment or reply with its author, time, body, reactions, and a Reply action, in

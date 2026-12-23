@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- New `StratumTrackHorizontal` and `StratumTrackVertical`, bare slider tracks for one value or, with `.range`, two, to
+  place inside a control of your own.
 - Breaking: the getter `StratumColorTokens.misc.sliderDisabled` and the `byName` key `misc.slider-disabled` are gone. A
   theme file that sets `color.<set>.misc.slider-disabled` still loads and changes nothing; an alias that names it fails
   as `unknown_alias`.
