@@ -12,9 +12,12 @@ import 'package:flutter_stratum_ui/src/components/common/model/media_viewer/medi
 import 'package:flutter_stratum_ui/src/components/common/utility/thumb_hash_image.dart';
 import 'package:flutter_stratum_ui/src/components/control/button/button.dart';
 import 'package:flutter_stratum_ui/src/components/control/toggle/right_toggle.dart';
+import 'package:flutter_stratum_ui/src/components/display/file/file_mark.dart';
 import 'package:flutter_stratum_ui/src/components/display/image/image.dart';
 import 'package:flutter_stratum_ui/src/components/display/media_viewer/media_viewer.dart';
+import 'package:flutter_stratum_ui/src/components/display/media_viewer/media_viewer_cannot_preview.dart';
 import 'package:flutter_stratum_ui/src/components/display/media_viewer/media_viewer_delete_action.dart';
+import 'package:flutter_stratum_ui/src/components/display/media_viewer/media_viewer_page.dart';
 import 'package:flutter_stratum_ui/src/components/display/media_viewer/media_viewer_text_file.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart' hide Badge;
@@ -189,6 +192,77 @@ void main() {
     );
     expect(_deleteOf(viewer).confirm, isTrue);
     expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('each page of the files and actions story lands on the look of '
+      'its kind', (tester) async {
+    final viewer = await _openFiles(tester);
+    final state = tester.state<MediaViewerState>(find.byType(MediaViewer));
+
+    /// The page of the file named [name], once it shows and has loaded.
+    Future<Finder> show(String name) async {
+      final index = viewer.items.indexWhere((item) => item.file!.name == name);
+      state.showItem(index);
+      // An asset loads and a long text is checked off the fake clock, and a
+      // spinner never settles.
+      for (var i = 0; i < 10; i++) {
+        await tester.runAsync(
+          () => Future<void>.delayed(const Duration(milliseconds: 20)),
+        );
+        await tester.pump(_frame);
+      }
+      return find.byWidgetPredicate(
+        (widget) =>
+            widget is MediaViewerPage &&
+            identical(widget.item, viewer.items[index]),
+      );
+    }
+
+    Finder on(Finder page, Finder matching) =>
+        find.descendant(of: page, matching: matching);
+    final card = find.byType(MediaViewerCannotPreview);
+    final retry = find.widgetWithText(StratumButton, 'Retry');
+
+    var page = await show('sunset.png');
+    expect(on(page, find.byType(RawImage)), findsOneWidget);
+    expect(on(page, card), findsNothing);
+
+    page = await show('trip-notes.txt');
+    expect(on(page, find.textContaining('Meet at the pier.')), findsOneWidget);
+    expect(on(page, card), findsNothing);
+
+    page = await show('empty.txt');
+    expect(on(page, find.text('Empty file')), findsOneWidget);
+
+    page = await show('long-log.log');
+    final tooLong = on(page, find.textContaining('This file is too long'));
+    final position = tester
+        .state<ScrollableState>(on(page, find.byType(Scrollable)).first)
+        .position;
+    // The list is lazy, so its end moves as more of it is laid out.
+    for (var i = 0; i < 20 && tooLong.evaluate().isEmpty; i++) {
+      position.jumpTo(position.maxScrollExtent);
+      await tester.pump(_frame);
+    }
+    expect(tooLong, findsOneWidget);
+
+    for (final name in ['logo.svg', 'broken.txt', 'ticket.pdf', 'backup.zip']) {
+      page = await show(name);
+      expect(on(page, card), findsOneWidget, reason: name);
+      expect(on(page, retry), findsNothing, reason: name);
+    }
+
+    for (final name in ['voice-memo.mp3', 'boat-trip.mp4']) {
+      page = await show(name);
+      expect(on(page, find.byType(FileMark)), findsOneWidget, reason: name);
+      expect(on(page, card), findsNothing, reason: name);
+    }
+    expect(tester.takeException(), isNull);
+
+    page = await show('unreachable.txt');
+    expect(tester.takeException(), isStateError);
+    expect(on(page, find.text("The file couldn't be opened.")), findsOneWidget);
+    expect(on(page, retry), findsOneWidget);
   });
 
   testWidgets('the files and actions story deletes at once with its confirm '
