@@ -5,10 +5,13 @@ import 'package:flutter_stratum_ui/src/animations/shared_element/shared_element.
 import 'package:flutter_stratum_ui/src/components/common/ink_well.dart';
 import 'package:flutter_stratum_ui/src/components/common/layout/column_layout.dart';
 import 'package:flutter_stratum_ui/src/components/common/layout/container_layout.dart';
+import 'package:flutter_stratum_ui/src/components/common/layout/modal_layout.dart'
+    show ModalLayout;
 import 'package:flutter_stratum_ui/src/components/common/layout/wrap_layout.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/chat/stratum_chat_attachment.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/media_viewer/media_viewer_action.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/media_viewer/media_viewer_item.dart';
+import 'package:flutter_stratum_ui/src/components/common/model/media_viewer/media_viewer_previewer.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/widget_style.dart';
 import 'package:flutter_stratum_ui/src/components/control/button/button.dart';
 import 'package:flutter_stratum_ui/src/components/control/chat/media_attachment.dart';
@@ -16,18 +19,19 @@ import 'package:flutter_stratum_ui/src/components/control/toggle/right_toggle.da
 import 'package:flutter_stratum_ui/src/components/display/image/image.dart';
 import 'package:flutter_stratum_ui/src/components/display/media_viewer/media_viewer.dart';
 import 'package:flutter_stratum_ui/src/components/display/media_viewer/media_viewer_delete_action.dart';
+import 'package:flutter_stratum_ui/src/components/display/media_viewer/media_viewer_delete_confirm.dart';
+import 'package:flutter_stratum_ui/src/components/display/media_viewer/media_viewer_file_mark.dart';
 import 'package:flutter_stratum_ui/src/components/display/media_viewer/show_media_viewer.dart';
 import 'package:flutter_stratum_ui/src/components/display/video/video.dart';
 import 'package:flutter_stratum_ui/src/components/feedback/toast/toast_host.dart';
 import 'package:flutter_stratum_ui/src/extensions/context_extension.dart';
 import 'package:flutter_stratum_ui/src/themes/icons/phosphor_icons.g.dart';
 import 'package:flutter_stratum_ui_media_actions/flutter_stratum_ui_media_actions.dart'
-    show MediaViewerActions, MediaViewerPdfPreviewer;
+    show MediaViewerPdfPreviewer;
 import 'package:material_ui/material_ui.dart' hide Badge;
 import 'package:widgetbook/widgetbook.dart' hide ThemeMode;
 
 import '../kit/accessibility_scenarios.dart';
-import '../kit/callback_report.dart';
 import '../kit/docs/catalog_docs.dart';
 import '../kit/docs/catalog_usage.dart';
 import '../kit/docs/stratum_docs.dart';
@@ -99,8 +103,9 @@ final _docs = CatalogDocs(
         'and a video or audio file its file mark.',
   ],
   accessibility: [
-    'A screen reader reads a modal route, then one node per item; actions '
-        'are custom actions on the item.',
+    'A screen reader reads a modal route, then one node per item, which '
+        'offers next, previous, zoom, and close as actions; every other '
+        'action stays a button on the bar or in More.',
     'Tab cycles inside the viewer; Esc closes it and the arrow keys page, '
         'zoom, and pan.',
     'Every drag or pinch has a button or key: zoom buttons, previous and '
@@ -129,6 +134,15 @@ const _thumbnailSide = 72.0;
 const _viewerHeight = 480.0;
 
 const _openViewer = SampleText(th: 'เปิดตัวดูภาพ', en: 'Open the viewer');
+
+/// [child] on a navigator of its own under a Toast host, so the viewer it
+/// opens there sits under that host too, as a ready action needs.
+Widget _ownNavigator(Widget child) => StratumToastHost(
+  child: Navigator(
+    onDidRemovePage: (_) {},
+    pages: [MaterialPage<void>(child: child)],
+  ),
+);
 
 /// Opens the viewer on [items] at [index]; each story chooses the other
 /// arguments of `showMediaViewer`.
@@ -172,16 +186,22 @@ class _MediaLauncherState extends State<_MediaLauncher> {
     unawaited(widget.open(context, items, index));
   }
 
-  Widget _picture(BuildContext context, MediaSample sample) => sample.isVideo
-      ? StratumVideo(
-          poster: sample.thumbnail,
-          semanticLabel: sample.name.of(context),
-        )
-      : StratumImage(
-          image: sample.thumbnail,
-          semanticLabel: sample.name.of(context),
-          thumbHash: sample.previewHash,
-        );
+  Widget _picture(BuildContext context, MediaSample sample) {
+    final name = sample.name.of(context);
+    if (sample.file case final file?) {
+      return Semantics(
+        label: name,
+        child: MediaViewerFileMark(file: file, size: _thumbnailSide),
+      );
+    }
+    return sample.isVideo
+        ? StratumVideo(poster: sample.thumbnail, semanticLabel: name)
+        : StratumImage(
+            image: sample.thumbnail,
+            semanticLabel: name,
+            thumbHash: sample.previewHash,
+          );
+  }
 
   Widget _thumbnail(BuildContext context, int index) {
     final sample = widget.samples[index];
@@ -232,9 +252,10 @@ MediaViewerKnobsArgs _knobs() => MediaViewerKnobsArgs(
   initialIndex: IntArg(
     0,
     name: 'initialIndex',
-    style: const SliderIntArgStyle(min: 0, max: 3, divisions: 3),
+    style: const SliderIntArgStyle(min: 0, max: 6, divisions: 6),
   ),
   actions: presetKnob('actions', mediaActionPresets),
+  previewers: presetKnob('previewers', mediaPreviewerPresets),
   semanticLabel: presetKnob('semanticLabel', mediaSemanticLabelPresets),
   zoomInLabel: presetKnob('zoomInLabel', mediaZoomInLabelPresets),
   zoomOutLabel: presetKnob('zoomOutLabel', mediaZoomOutLabelPresets),
@@ -246,12 +267,33 @@ MediaViewerKnobsArgs _knobs() => MediaViewerKnobsArgs(
     'positionLabelBuilder',
     mediaPositionLabelPresets,
   ),
+  savedLabel: presetKnob('savedLabel', mediaSavedLabelPresets),
+  copiedLabel: presetKnob('copiedLabel', mediaCopiedLabelPresets),
+  noAppLabel: presetKnob('noAppLabel', mediaNoAppLabelPresets),
+  actionFailedLabelBuilder: presetKnob(
+    'actionFailedLabelBuilder',
+    mediaActionFailedLabelPresets,
+  ),
+  emptyFileLabel: presetKnob('emptyFileLabel', mediaEmptyFileLabelPresets),
+  tooLongLabel: presetKnob('tooLongLabel', mediaTooLongLabelPresets),
+  cannotPreviewLabel: presetKnob(
+    'cannotPreviewLabel',
+    mediaCannotPreviewLabelPresets,
+  ),
+  openWithLabel: presetKnob('openWithLabel', mediaOpenWithLabelPresets),
+  retryLabel: presetKnob('retryLabel', mediaRetryLabelPresets),
+  fileFailedLabel: presetKnob('fileFailedLabel', mediaFileFailedLabelPresets),
+  pdfPageLabelBuilder: presetKnob(
+    'pdfPageLabelBuilder',
+    mediaPdfPageLabelPresets,
+  ),
 );
 
 /// Knobs for a story that has no Playground: fixed, so the panel hides them.
 MediaViewerKnobsArgs _fixedKnobs() => MediaViewerKnobsArgs.fixed(
   items: mediaSetPresets.first,
   actions: mediaActionPresets.first,
+  previewers: mediaPreviewerPresets.first,
   semanticLabel: mediaSemanticLabelPresets.first,
   zoomInLabel: mediaZoomInLabelPresets.first,
   zoomOutLabel: mediaZoomOutLabelPresets.first,
@@ -260,6 +302,17 @@ MediaViewerKnobsArgs _fixedKnobs() => MediaViewerKnobsArgs.fixed(
   moreLabel: mediaMoreLabelPresets.first,
   videoBadgeLabel: mediaVideoBadgeLabelPresets.first,
   positionLabelBuilder: mediaPositionLabelPresets.first,
+  savedLabel: mediaSavedLabelPresets.first,
+  copiedLabel: mediaCopiedLabelPresets.first,
+  noAppLabel: mediaNoAppLabelPresets.first,
+  actionFailedLabelBuilder: mediaActionFailedLabelPresets.first,
+  emptyFileLabel: mediaEmptyFileLabelPresets.first,
+  tooLongLabel: mediaTooLongLabelPresets.first,
+  cannotPreviewLabel: mediaCannotPreviewLabelPresets.first,
+  openWithLabel: mediaOpenWithLabelPresets.first,
+  retryLabel: mediaRetryLabelPresets.first,
+  fileFailedLabel: mediaFileFailedLabelPresets.first,
+  pdfPageLabelBuilder: mediaPdfPageLabelPresets.first,
 );
 
 /// The page widget Widgetbook's builder must return; the stories show their
@@ -281,6 +334,7 @@ Widget _playgroundLauncher(BuildContext context, MediaViewerKnobsArgs args) {
       items: items,
       initialIndex: index,
       actions: args.actions.build(context) ?? const [],
+      previewers: args.previewers.build(context) ?? const [],
       semanticLabel: args.semanticLabel.build(context),
       zoomInLabel: args.zoomInLabel.build(context),
       zoomOutLabel: args.zoomOutLabel.build(context),
@@ -289,6 +343,17 @@ Widget _playgroundLauncher(BuildContext context, MediaViewerKnobsArgs args) {
       moreLabel: args.moreLabel.build(context),
       videoBadgeLabel: args.videoBadgeLabel.build(context),
       positionLabelBuilder: args.positionLabelBuilder.build(context),
+      savedLabel: args.savedLabel.build(context),
+      copiedLabel: args.copiedLabel.build(context),
+      noAppLabel: args.noAppLabel.build(context),
+      actionFailedLabelBuilder: args.actionFailedLabelBuilder.build(context),
+      emptyFileLabel: args.emptyFileLabel.build(context),
+      tooLongLabel: args.tooLongLabel.build(context),
+      cannotPreviewLabel: args.cannotPreviewLabel.build(context),
+      openWithLabel: args.openWithLabel.build(context),
+      retryLabel: args.retryLabel.build(context),
+      fileFailedLabel: args.fileFailedLabel.build(context),
+      pdfPageLabelBuilder: args.pdfPageLabelBuilder.build(context),
       useRootNavigator: false,
     ),
   );
@@ -299,7 +364,7 @@ final $Playground = _Story(
   builder: _frameChild,
   setup: (context, child, args) => alignedPlaygroundSetup(
     context,
-    _playgroundLauncher(context, args),
+    _ownNavigator(Center(child: _playgroundLauncher(context, args))),
     args,
     Alignment.center,
   ),
@@ -340,7 +405,8 @@ final $Variants = _Story(
   ),
 );
 
-/// The viewer itself, drawn in place at [_viewerHeight], over [samples].
+/// The viewer itself, drawn in place at [_viewerHeight], over [samples], with
+/// a share action and a Delete whose press asks first.
 Widget _inlineViewer(List<MediaSample> samples) => Builder(
   builder: (context) => fixedBox(
     height: _viewerHeight,
@@ -352,14 +418,43 @@ Widget _inlineViewer(List<MediaSample> samples) => Builder(
           label: _share.of(context),
           onPressed: (item) {},
         ),
+        MediaViewerAction.ready(
+          MediaViewerDeleteAction(onDelete: (item) async => true),
+        ),
       ],
+      previewers: const [MediaViewerPdfPreviewer()],
     ),
   ),
 );
 
 const _share = SampleText(th: 'แชร์', en: 'Share');
 
-Widget _accessible(BuildContext context) => _inlineViewer(mediaGallerySamples);
+Widget _accessible(BuildContext context) => _inlineViewer([
+  ...mediaGallerySamples,
+  mediaMarkSample,
+  mediaCardSample,
+  mediaTextSample,
+  mediaPdfSample,
+]);
+
+const _deletePrompt = SampleText(
+  th: 'ลบรายการนี้ใช่ไหม',
+  en: 'Delete this item?',
+);
+const _delete = SampleText(th: 'ลบ', en: 'Delete');
+const _cancel = SampleText(th: 'ยกเลิก', en: 'Cancel');
+
+/// The question Delete asks, drawn in place in its modal layout.
+Widget _inlineDeletePrompt(BuildContext context) => ModalLayout(
+  showClose: false,
+  body: MediaViewerDeletePrompt(
+    prompt: _deletePrompt.of(context),
+    deleteLabel: _delete.of(context),
+    cancelLabel: _cancel.of(context),
+    autofocus: false,
+    onAnswered: (_) {},
+  ),
+);
 
 /// The states the High contrast scenario shows, each with its cue that is no
 /// color.
@@ -379,6 +474,49 @@ final _contrastStates = [
       en: 'The Video badge text over the poster',
     ),
     build: (context) => _inlineViewer([mediaVideoSample]),
+  ),
+  AccessibilityState(
+    name: const SampleText(th: 'หน้าไฟล์', en: 'File page'),
+    cue: const SampleText(
+      th: 'เครื่องหมายไฟล์พร้อมชนิดของไฟล์',
+      en: 'The file mark with the kind of the file',
+    ),
+    build: (context) => _inlineViewer([mediaMarkSample]),
+  ),
+  AccessibilityState(
+    name: const SampleText(
+      th: 'การ์ดที่พรีวิวไม่ได้',
+      en: 'Cannot-preview card',
+    ),
+    cue: const SampleText(
+      th: 'ชื่อไฟล์ ขนาด และข้อความบอกว่าพรีวิวไม่ได้',
+      en: 'The name, the size, and a line that says so',
+    ),
+    build: (context) => _inlineViewer([mediaCardSample]),
+  ),
+  AccessibilityState(
+    name: const SampleText(th: 'หน้าข้อความ', en: 'Text page'),
+    cue: const SampleText(
+      th: 'ข้อความของไฟล์ เลือกและเลื่อนได้',
+      en: 'The text of the file, which selects and scrolls',
+    ),
+    build: (context) => _inlineViewer([mediaTextSample]),
+  ),
+  AccessibilityState(
+    name: const SampleText(th: 'หน้า PDF', en: 'PDF page'),
+    cue: const SampleText(
+      th: 'หน้าของไฟล์ อ่านว่าหน้าที่เท่าไรจากกี่หน้า',
+      en: 'The pages of the file, each read as its page of the count',
+    ),
+    build: (context) => _inlineViewer([mediaPdfSample]),
+  ),
+  AccessibilityState(
+    name: const SampleText(th: 'คำถามก่อนลบ', en: 'Delete prompt'),
+    cue: const SampleText(
+      th: 'คำถามและชื่อปุ่ม "ลบ" กับ "ยกเลิก"',
+      en: 'The question and the words on Delete and Cancel',
+    ),
+    build: _inlineDeletePrompt,
   ),
 ];
 
@@ -416,6 +554,7 @@ const _gestureAlternatives = [
 final $Accessibility = _Story(
   scenarios: accessibilityScenarios(
     build: _accessible,
+    wrap: (_, child) => StratumToastHost(child: child!),
     states: _contrastStates,
     gestureAlternatives: _gestureAlternatives,
   ),
@@ -443,7 +582,7 @@ Widget _chatScene(BuildContext context) {
     for (final sample in samples)
       StratumChatAttachmentMedia(
         id: sample.id,
-        image: sample.picture,
+        image: sample.picture!,
         aspectRatio: _chatRatio,
         name: '${sample.id}.png',
         tag: _chatTag(sample),
@@ -528,14 +667,8 @@ const _previewPdf = SampleText(th: 'พรีวิวไฟล์ PDF', en: 'Pr
 /// One file item of every kind, opened with Download, Copy, Open with, and
 /// Delete.
 ///
-/// The viewer is pushed on the scene's own navigator, so the Toast host above
-/// that navigator is above the viewer too, as a ready action needs.
-Widget _filesScene(BuildContext context) => StratumToastHost(
-  child: Navigator(
-    onDidRemovePage: (_) {},
-    pages: const [MaterialPage<void>(child: _FilesLauncher())],
-  ),
-);
+Widget _filesScene(BuildContext context) =>
+    _ownNavigator(const _FilesLauncher());
 
 /// Opens the files viewer, with a toggle for Delete's `confirm` and one for the
 /// PDF previewer. The toggles sit in the scene because Widgetbook edits no knob
@@ -586,26 +719,12 @@ void _showFiles(
   required bool isConfirmed,
   required bool isPdfShown,
 }) {
-  final reportDelete = reportCallback(context, 'Delete');
   unawaited(
     showMediaViewer(
       context,
       items: mediaFileItems(context),
       previewers: [if (isPdfShown) const MediaViewerPdfPreviewer()],
-      actions: [
-        MediaViewerActions.download(),
-        MediaViewerActions.copy(),
-        MediaViewerActions.openWith(),
-        MediaViewerAction.ready(
-          MediaViewerDeleteAction(
-            confirm: isConfirmed,
-            onDelete: (item) async {
-              reportDelete();
-              return true;
-            },
-          ),
-        ),
-      ],
+      actions: mediaReadyActions(context, isConfirmed: isConfirmed),
       useRootNavigator: false,
     ),
   );

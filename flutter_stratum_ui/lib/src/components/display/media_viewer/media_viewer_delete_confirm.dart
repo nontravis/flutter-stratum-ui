@@ -25,39 +25,52 @@ Future<bool> confirmDelete(
   final isConfirmed = await showCenterModal<bool>(
     context,
     semanticsLabel: prompt,
-    builder: (_) => ModalLayout(
+    builder: (context) => ModalLayout(
       showClose: false,
-      body: _DeleteConfirm(
+      body: MediaViewerDeletePrompt(
         prompt: prompt,
         deleteLabel: deleteLabel,
         cancelLabel: cancelLabel,
+        onAnswered: (isConfirmed) => Navigator.pop(context, isConfirmed),
       ),
     ),
   );
   return isConfirmed ?? false;
 }
 
-class _DeleteConfirm extends StatefulWidget {
+/// The question and its two buttons, the body of the confirm's modal.
+class MediaViewerDeletePrompt extends StatefulWidget {
   const new({
+    super.key,
     required this.prompt,
     required this.deleteLabel,
     required this.cancelLabel,
+    this.autofocus = true,
+    required this.onAnswered,
   });
 
   final String prompt;
   final String deleteLabel;
   final String cancelLabel;
 
+  /// Whether Cancel takes focus once the prompt shows.
+  final bool autofocus;
+
+  /// Called with true for [deleteLabel] and false for [cancelLabel].
+  final ValueChanged<bool> onAnswered;
+
   @override
-  State<_DeleteConfirm> createState() => _DeleteConfirmState();
+  State<MediaViewerDeletePrompt> createState() =>
+      _MediaViewerDeletePromptState();
 }
 
-class _DeleteConfirmState extends State<_DeleteConfirm> {
+class _MediaViewerDeletePromptState extends State<MediaViewerDeletePrompt> {
   final _cancelFocus = FocusNode(debugLabel: 'Cancel delete');
 
   @override
   void initState() {
     super.initState();
+    if (!widget.autofocus) return;
     WidgetsBinding.instance.addPostFrameCallback((_) {
       if (mounted) _cancelFocus.requestFocus();
     });
@@ -92,13 +105,13 @@ class _DeleteConfirmState extends State<_DeleteConfirm> {
               child: StratumButton(
                 label: widget.cancelLabel,
                 style: StratumButtonStyle.outline,
-                onPressed: () => Navigator.pop(context, false),
+                onPressed: () => widget.onAnswered(false),
               ),
             ),
             StratumButton(
               label: widget.deleteLabel,
               style: StratumButtonStyle.destructive,
-              onPressed: () => Navigator.pop(context, true),
+              onPressed: () => widget.onAnswered(true),
             ),
           ],
         ),

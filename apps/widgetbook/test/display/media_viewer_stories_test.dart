@@ -17,6 +17,7 @@ import 'package:flutter_stratum_ui/src/components/display/image/image.dart';
 import 'package:flutter_stratum_ui/src/components/display/media_viewer/media_viewer.dart';
 import 'package:flutter_stratum_ui/src/components/display/media_viewer/media_viewer_cannot_preview.dart';
 import 'package:flutter_stratum_ui/src/components/display/media_viewer/media_viewer_delete_action.dart';
+import 'package:flutter_stratum_ui/src/components/display/media_viewer/media_viewer_delete_confirm.dart';
 import 'package:flutter_stratum_ui/src/components/display/media_viewer/media_viewer_page.dart';
 import 'package:flutter_stratum_ui/src/components/display/media_viewer/media_viewer_text_file.dart';
 import 'package:flutter_stratum_ui_media_actions/flutter_stratum_ui_media_actions.dart'
@@ -253,6 +254,12 @@ void main() {
       page = await show(name);
       expect(on(page, card), findsOneWidget, reason: name);
       expect(on(page, retry), findsNothing, reason: name);
+      // The PDF engine's own words on the broken file go to the error channel.
+      expect(
+        tester.takeException()?.toString(),
+        name == 'ticket.pdf' ? contains('PDF does not open') : isNull,
+        reason: name,
+      );
     }
 
     for (final name in ['voice-memo.mp3', 'boat-trip.mp4']) {
@@ -279,6 +286,35 @@ void main() {
     await tester.pump(_frame);
 
     expect(find.text('Delete called'), findsOneWidget);
+    expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('the Accessibility story shows a file page, a card, a text page, '
+      'a PDF page, and the delete prompt', (tester) async {
+    await openAccessibilityScenario<MediaViewer>(
+      tester,
+      _page,
+      StoryNames.highContrast,
+    );
+    for (var i = 0; i < 10; i++) {
+      await tester.pump(_frame);
+    }
+
+    final shown = [
+      for (final viewer in tester.widgetList<MediaViewer>(
+        find.byType(MediaViewer),
+      ))
+        ?viewer.items.single.file?.name,
+    ];
+    expect(shown, [
+      'boat-trip.mp4',
+      'backup.zip',
+      'trip-notes.txt',
+      'itinerary.pdf',
+    ]);
+    expect(find.byType(MediaViewerCannotPreview), findsOneWidget);
+    expect(find.textContaining('Meet at the pier.'), findsOneWidget);
+    expect(find.byType(MediaViewerDeletePrompt), findsOneWidget);
     expect(tester.takeException(), isNull);
   });
 
