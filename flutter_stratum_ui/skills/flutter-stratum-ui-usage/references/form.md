@@ -157,7 +157,8 @@ a status message. A list the user filters by typing takes Combobox, and a list o
   shows `placeholder` in the box in place of a label; write it as a prompt, never as a real option.
 - **The list** — a tap, Enter, Space, or Down Arrow opens it, as wide as the field and no taller than the window, and
   scrolls inside past that. It opens on the picked row, else on the first row that is not disabled, with focus on that
-  row. Under an app-wide macOS or Windows scrollbar look its end padding widens to the bar's 15 or 16 px.
+  row. Under an app-wide macOS or Windows scrollbar look its end padding widens to the bar's 15 or 16 px where the
+  list draws a scrollbar, as on desktop.
   Rows are built as they scroll into view, so a list of hundreds of options opens at once. Esc or a tap outside
   closes it with no change, and so does Tab in the list beside the field; in the list sheet Tab never closes it.
 - **Picking** — a pick closes the list, puts focus back on the field, and calls `onChanged` with the option's value

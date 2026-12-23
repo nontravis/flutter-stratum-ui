@@ -2730,8 +2730,9 @@ range.
   never picks it.
   By default the thumb shows while the content scrolls and fades out after it rests, and nothing draws while the content
   fits; `always` keeps the thumb visible while the content overflows. The
-  thumb thickens and grows stronger under the pointer, and stronger still while dragged, darker in light mode and
-  lighter in dark mode, on the theme's `fast` level with `Curves.easeInOutSine`; under reduced motion the thickness
+  thumb grows stronger under the pointer, and stronger still while dragged, darker in light mode and
+  lighter in dark mode, on the theme's `fast` level with `Curves.easeInOutSine`; the `custom` and `macOs` thumbs also
+  thicken, while the `windows` thumb already fills its bar and changes color only. Under reduced motion the thickness
   jumps and the color still fades. Pressing the track scrolls one viewport toward the press. The `windows` look adds an
   arrow button at each end: one press scrolls one step toward the arrow, holding repeats it, and the arrows keep their
   physical direction in a right-to-left app; a track shorter than 54 px, with no room for a thumb, is split between the
