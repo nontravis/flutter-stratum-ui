@@ -20,7 +20,6 @@ import 'package:material_ui/material_ui.dart' hide Badge;
 
 import '../../common/fakes/cursor_probe.dart';
 import '../../common/fakes/fake_stratum_theme.dart';
-import 'load_reports.dart';
 
 const Size _phone = Size(390, 844);
 
@@ -247,15 +246,22 @@ void main() {
     }
   });
 
-  testFailedLoads('the file-failed param wins on screen and in semantics', (
+  testWidgets('the file-failed param wins on screen and in semantics', (
     tester,
   ) async {
     final handle = tester.ensureSemantics();
+    final reported = <FlutterErrorDetails>[];
+    final onError = FlutterError.onError;
+    FlutterError.onError = reported.add;
+    addTearDown(() => FlutterError.onError = onError);
     await open(
       tester,
       _PagesPreviewer(0, (_) => 1),
       fileFailedLabel: 'That did not open',
     );
+    FlutterError.onError = onError;
+
+    expect(reported.single.exception, isStateError);
 
     expect(find.text('That did not open'), findsOneWidget);
     expect(find.bySemanticsLabel('That did not open'), findsOneWidget);

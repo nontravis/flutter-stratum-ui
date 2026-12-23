@@ -14,7 +14,7 @@ class _UndrawnPdf implements MediaViewerPdfSource, MediaViewerPdfDocument {
 
   @override
   MediaViewerPdfOpening open(Uint8List bytes) =>
-      MediaViewerPdfOpening(document: Future.value(this), cancel: () {});
+      MediaViewerPdfOpening(document: Future.syncValue(this), cancel: () {});
 
   @override
   double aspectRatioOf(int index) => 1;
