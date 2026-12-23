@@ -219,7 +219,7 @@ void main() {
 
         expect(saver.calls, [
           'gallery a jpg image/jpeg',
-          'dialog b zip application/octet-stream',
+          'dialog b zip application/zip',
         ]);
       },
     );
@@ -261,10 +261,43 @@ void main() {
 
     expect(saver.calls, [
       'dialog x png image/png',
-      'dialog c txt application/octet-stream',
+      'dialog c txt text/plain',
       'dialog file  application/octet-stream',
       'dialog file  application/octet-stream',
     ]);
+  });
+
+  test("off the web the sender's declared type never reaches the "
+      'system', () async {
+    const package = 'application/vnd.android.package-archive';
+    for (final (name, mimeType) in [
+      ('holiday.jpg', package),
+      ('holiday', package),
+      ('page.html', 'text/html'),
+      ('clip.flv', 'video/x-flv'),
+      // The extension of a TypeScript file is one of video too.
+      ('main.ts', 'text/plain'),
+      ('clip.ts', 'video/mp2t'),
+    ]) {
+      await save(TargetPlatform.android, _item(name, mimeType: mimeType));
+    }
+
+    expect(saver.calls, [
+      'downloads holiday jpg image/jpeg',
+      'downloads holiday  application/octet-stream',
+      'downloads page html application/octet-stream',
+      'gallery clip flv video/x-flv',
+      'downloads main ts application/octet-stream',
+      'gallery clip ts video/mp2t',
+    ]);
+  });
+
+  test('a name of 100,000 dots is cleaned in a small fixed time', () async {
+    final watch = Stopwatch()..start();
+    await save(TargetPlatform.macOS, _item('${'.' * 100000}a'));
+
+    expect(watch.elapsed, lessThan(const Duration(seconds: 1)));
+    expect(saver.calls, ['dialog file a application/octet-stream']);
   });
 
   /// The name and extension the save dialog gets for a file called [name].
@@ -636,6 +669,10 @@ void main() {
       'text/html': 'application/octet-stream',
       'image/svg+xml': 'application/octet-stream',
       'application/xhtml+xml': 'application/octet-stream',
+      // A browser guesses from the content for the first, and reads the last
+      // of the second.
+      'image/é': 'application/octet-stream',
+      'image/png,text/html': 'application/octet-stream',
     };
 
     for (final MapEntry(:key, :value) in types.entries) {

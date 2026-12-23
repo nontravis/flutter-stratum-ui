@@ -181,6 +181,14 @@ void main() {
     }
   });
 
+  test('a name of 100,000 dots tells in a small fixed time whether Open with '
+      'shows', () {
+    final watch = Stopwatch()..start();
+    actionOn(TargetPlatform.android).canRun(_item('${'.' * 100000}a'));
+
+    expect(watch.elapsed, lessThan(const Duration(seconds: 1)));
+  });
+
   test('the opened file has the cleaned name', () async {
     await openWith(TargetPlatform.macOS, _item('../../b\u202E.txt'));
     await openWith(

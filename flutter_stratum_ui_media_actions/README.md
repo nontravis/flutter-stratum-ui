@@ -47,7 +47,7 @@ those out.
 | Web                   | Browser download     | Browser download     |
 
 The file is saved under the last part of the item's name, without control, invisible, or text-direction characters, and
-with each run of spaces cut to one. Characters and
+with each line break or run of spaces cut to one space. Characters and
 names that Windows refuses are replaced, and a long name is cut to 255 bytes. A name with no extension gets one from its
 MIME type. A picture, video, audio, or PDF file whose extension belongs to another kind of file gets the right one added, so
 `holiday.hta` sent as `image/gif` is saved as `holiday.hta.gif`; text files keep the name they came with.
@@ -57,7 +57,9 @@ dialog closes, so picking the file itself as the target cannot empty it. Saving 
 twice, once in the temporary folder (held in memory on many Linux systems) and once where it is saved. A copy left
 behind because the app closed while the dialog was open is removed by a later save, a day or more on.
 
-On the web only a picture, video, audio, or PDF file keeps its type; any other goes to the browser as
+The `mimeType` you declare names a missing extension and picks the route. It never reaches the system: the type handed on
+comes from the final extension, else it is `application/octet-stream`, so a file named `holiday.jpg` is never saved as an
+app. On the web only a picture, video, audio, or PDF type goes to the browser, and SVG goes as
 `application/octet-stream`, so a web view that opens the file instead of saving it cannot run it.
 
 A saved file may come from a stranger. On Windows the action marks it as downloaded from the internet, so the system
