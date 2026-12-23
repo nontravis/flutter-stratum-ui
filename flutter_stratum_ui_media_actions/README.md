@@ -240,6 +240,17 @@ on the web.
 All PDF pages on screen share 16 megapixels (64 MB), so a very large page draws coarser. Zooming in draws the part in
 view sharp again.
 
+### Keep the engine current
+
+PDFium is native code that reads the file inside your app, with no sandbox around it. A flaw in it gives a crafted PDF
+your app's data and rights, and new flaws are published about every month. Your app resolves its own version of `pdfrx`,
+so keep it current: run `flutter pub upgrade pdfrx pdfrx_engine pdfium_dart pdfium_flutter`, and release when it moves.
+
+`pdfrx` 3.8.2 holds PDFium 158.0.8125.0 on Android, iOS, macOS, Windows, and Linux, and 149.0.7811.0 on the web, where
+the browser's own sandbox is around it. Both are older than 159.0.8154.107, which fixes published flaws that a crafted
+PDF can use. Until `pdfrx` ships a newer one, list the previewer only for files from people your app trusts, or check
+the files on a server first.
+
 ### Files made to stall
 
 PDFium reads one file at a time for the whole app, and nothing can stop it. A small file can be built to keep it busy for
