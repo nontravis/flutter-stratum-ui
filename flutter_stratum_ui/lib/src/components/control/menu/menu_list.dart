@@ -1110,6 +1110,7 @@ class _MenuListState extends State<MenuList> {
     }
     if (identical(primary, moreNode) &&
         event.logicalKey == _arrowTowardStart(context)) {
+      _focusMovedByKey();
       rowNode.requestFocus();
       return KeyEventResult.handled;
     }
@@ -1336,8 +1337,8 @@ class _SubmenuRow extends StatefulWidget {
   /// The parent menu's hover handling of the row.
   final ValueChanged<bool> onHover;
 
-  /// Tells the parent menu that a key moved focus to [moreButton], so the row
-  /// draws its focus ring once focus is back.
+  /// Tells the parent menu that a key moved focus between the row and
+  /// [moreButton], so the row draws its focus ring again.
   final VoidCallback onFocusMovedByKey;
 
   /// Closes the whole menu chain; a press in the submenu runs it.
@@ -1506,6 +1507,7 @@ class _SubmenuRowState extends State<_SubmenuRow> {
     final isOnButton = moreNode != null && identical(primary, moreNode);
     final key = event.logicalKey;
     if (isOnButton && key == _arrowTowardStart(context)) {
+      widget.onFocusMovedByKey();
       widget.rowNode.requestFocus();
       return KeyEventResult.handled;
     }

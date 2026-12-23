@@ -243,6 +243,19 @@ void main() {
       expect(menu.controller.isOpen, isTrue);
     });
 
+    testWidgets('keyboard and focus: Esc after a click on the button returns '
+        'focus to the button', (tester) async {
+      await _open(tester);
+
+      await tester.tap(_buttonOf('Favorites'), kind: PointerDeviceKind.mouse);
+      await tester.pumpAndSettle();
+      expect(find.text(_detail), findsOneWidget);
+      await _key(tester, LogicalKeyboardKey.escape);
+
+      expect(find.text(_detail), findsNothing);
+      expect(_hasFocusIn(_buttonOf('Favorites')), isTrue);
+    });
+
     testWidgets('keyboard and focus: Up and Down Arrow stop on the button, '
         'then move on', (tester) async {
       await _open(tester);

@@ -283,6 +283,33 @@ void main() {
       expect(controller.isOpen, isTrue);
     });
 
+    testWidgets('keyboard and focus: Esc after a tap or a screen reader tap '
+        'returns focus to the button', (tester) async {
+      final handle = tester.ensureSemantics();
+      await tester.pumpWidget(
+        _menuApp(controller: controller, pressed: pressed),
+      );
+      await tester.tap(find.byKey(_triggerKey));
+      await tester.pumpAndSettle();
+
+      for (final open in [
+        () => tester.tap(_button),
+        () async => tester.semantics.tap(find.semantics.byLabel(_label)),
+      ]) {
+        await _key(tester, LogicalKeyboardKey.arrowDown);
+        expect(_hasFocusIn(_button), isFalse);
+        await open();
+        await tester.pumpAndSettle();
+        expect(find.text(_detail), findsOneWidget);
+
+        await _key(tester, LogicalKeyboardKey.escape);
+
+        expect(find.text(_detail), findsNothing);
+        expect(_hasFocusIn(_button), isTrue);
+      }
+      handle.dispose();
+    });
+
     testWidgets('a tap inside the popover keeps the menu open', (tester) async {
       await tester.pumpWidget(
         _menuApp(controller: controller, pressed: pressed),

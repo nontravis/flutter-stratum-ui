@@ -151,13 +151,22 @@ class _MenuMoreButtonState extends State<MenuMoreButton> {
     WidgetsBinding.instance.addPostFrameCallback((_) => dispose());
   }
 
-  static void _noPress() {}
+  /// Focuses a button in a menu row as a press opens its popover, which gives
+  /// focus back to what held it: a press moves no focus by itself, and the
+  /// popover looks for its trigger among Tab stops, which this button is not.
+  void _focusOnPress() {
+    if (widget.inMenuRow) _takeFocus();
+  }
+
+  void _takeFocus() {
+    _node.requestFocus();
+    FocusManager.instance.applyFocusChangesIfNeeded();
+  }
 
   /// Pushes the popover content on [pages], with focus on the button first so
   /// a pop gives it back there.
   void _openPage(ModalPages pages) {
-    _node.requestFocus();
-    FocusManager.instance.applyFocusChangesIfNeeded();
+    _takeFocus();
     _pageContent.value = widget.popover;
     _isPageOpen = true;
     final padding = MenuSheetScope.maybeOf(context)?.bodyPadding;
@@ -224,7 +233,7 @@ class _MenuMoreButtonState extends State<MenuMoreButton> {
         canRequestFocus: false,
         skipTraversal: true,
         onKeyEvent: _onKey,
-        child: _button(onPressed: _noPress),
+        child: _button(onPressed: _focusOnPress),
       ),
     );
   }

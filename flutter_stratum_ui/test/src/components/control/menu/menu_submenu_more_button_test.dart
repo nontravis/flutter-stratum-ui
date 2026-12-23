@@ -179,14 +179,20 @@ Future<TestGesture> _mouse(WidgetTester tester) async {
   return mouse;
 }
 
-/// The focus ring the row [label] draws around itself.
-FullWidgetState _ringOf(WidgetTester tester, String label) => tester
+/// Clicks the more button of 'Project' with [mouse].
+Future<void> _clickButton(WidgetTester tester, TestGesture mouse) async {
+  final center = tester.getCenter(_button);
+  await mouse.moveTo(center);
+  await mouse.down(center);
+  await mouse.up();
+  await tester.pumpAndSettle();
+}
+
+/// The focus ring [target] draws around itself.
+FullWidgetState _ringOf(WidgetTester tester, Finder target) => tester
     .widget<StratumFocusBorder>(
       find
-          .descendant(
-            of: _row(label),
-            matching: find.byType(StratumFocusBorder),
-          )
+          .descendant(of: target, matching: find.byType(StratumFocusBorder))
           .first,
     )
     .state;
@@ -469,23 +475,73 @@ void main() {
         expect(_hasFocusIn(find.byKey(_detailKey)), isTrue);
       });
 
-      testWidgets('the focus ring draws once arrows bring focus back from the '
-          'button to a row the pointer rested on', (tester) async {
+      for (final (name, reach)
+          in <(String, Future<void> Function(WidgetTester, TestGesture))>[
+            (
+              'an arrow',
+              (tester, _) => _key(tester, LogicalKeyboardKey.arrowRight),
+            ),
+            (
+              'a click and Esc',
+              (tester, mouse) async {
+                await _clickButton(tester, mouse);
+                await _key(tester, LogicalKeyboardKey.escape);
+              },
+            ),
+          ]) {
+        testWidgets('the focus ring draws once an arrow brings focus back from '
+            'the button to a row the pointer rested on, reached by $name', (
+          tester,
+        ) async {
+          FocusVisibility.resetForTesting();
+          final mouse = await _mouse(tester);
+          await _open(tester, project: _project(hasSubmenu: hasSubmenu));
+          await _key(tester, LogicalKeyboardKey.arrowDown);
+          await mouse.moveTo(tester.getCenter(find.text('Project')));
+          await tester.pump(menuSubmenuOpenDelay);
+          await tester.pumpAndSettle();
+          expect(_ringOf(tester, _row('Project')), FullWidgetState.normal);
+
+          await reach(tester, mouse);
+          expect(_hasFocusIn(_button), isTrue);
+          await _key(tester, LogicalKeyboardKey.arrowLeft);
+
+          expect(_isRowFocused('Project'), isTrue);
+          expect(_ringOf(tester, _row('Project')), FullWidgetState.focused);
+        });
+      }
+
+      testWidgets('keyboard and focus: Esc after a click on the button returns '
+          'focus to the button', (tester) async {
+        final mouse = await _mouse(tester);
+        final controller = await _open(
+          tester,
+          project: _project(hasSubmenu: hasSubmenu),
+        );
+
+        await _clickButton(tester, mouse);
+        expect(find.text(_detail), findsOneWidget);
+        await _key(tester, LogicalKeyboardKey.escape);
+
+        expect(find.text(_detail), findsNothing);
+        expect(_hasFocusIn(_button), isTrue);
+        expect(controller.isOpen, isTrue);
+      });
+
+      testWidgets('keyboard and focus: a second click on the button closes the '
+          'popover and leaves focus on the button with no focus ring', (
+        tester,
+      ) async {
         FocusVisibility.resetForTesting();
         final mouse = await _mouse(tester);
         await _open(tester, project: _project(hasSubmenu: hasSubmenu));
-        await _key(tester, LogicalKeyboardKey.arrowDown);
-        await mouse.moveTo(tester.getCenter(find.text('Project')));
-        await tester.pump(menuSubmenuOpenDelay);
-        await tester.pumpAndSettle();
-        expect(_ringOf(tester, 'Project'), FullWidgetState.normal);
 
-        await _key(tester, LogicalKeyboardKey.arrowRight);
+        await _clickButton(tester, mouse);
+        await _clickButton(tester, mouse);
+
+        expect(find.text(_detail), findsNothing);
         expect(_hasFocusIn(_button), isTrue);
-        await _key(tester, LogicalKeyboardKey.arrowLeft);
-
-        expect(_isRowFocused('Project'), isTrue);
-        expect(_ringOf(tester, 'Project'), FullWidgetState.focused);
+        expect(_ringOf(tester, _button), FullWidgetState.normal);
       });
     });
   }
