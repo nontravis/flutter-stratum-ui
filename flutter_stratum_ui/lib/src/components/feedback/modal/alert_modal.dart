@@ -1,10 +1,12 @@
 import 'package:flutter_stratum_ui/src/components/common/base/stateful_widget.dart';
 import 'package:flutter_stratum_ui/src/components/common/layout/column_layout.dart';
 import 'package:flutter_stratum_ui/src/components/common/layout/container_layout.dart';
+import 'package:flutter_stratum_ui/src/components/common/layout/modal_content.dart';
 import 'package:flutter_stratum_ui/src/components/common/layout/modal_layout.dart';
 import 'package:flutter_stratum_ui/src/components/common/layout/modal_pages.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/alert_modal/stratum_alert_modal_actions_position.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/alert_modal/stratum_alert_modal_align.dart';
+import 'package:flutter_stratum_ui/src/components/common/model/modal_layout/modal_content_spec.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/modal_layout/modal_layout_style.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/state_section/stratum_state_kind.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/widget_style.dart';
@@ -54,6 +56,7 @@ class StratumAlertModal extends StratumStatefulWidget {
     this.actions,
     this.actionsPosition = StratumAlertModalActionsPosition.fullWidth,
     this.showClose = true,
+    this.dismissOnTapOutside = false,
     this.layoutSize = ModalLayoutSize.medium,
     super.feedbackState,
     super.themeMode,
@@ -106,6 +109,9 @@ class StratumAlertModal extends StratumStatefulWidget {
   /// Whether the centered modal shows its close button.
   final bool showClose;
 
+  /// Whether a tap outside closes the modal; the show call must allow it too.
+  final bool dismissOnTapOutside;
+
   /// The width of the modal layout.
   final ModalLayoutSize layoutSize;
 
@@ -118,6 +124,30 @@ class StratumAlertModal extends StratumStatefulWidget {
 }
 
 class _StratumAlertModalState extends State<StratumAlertModal> {
+  /// Null outside a modal route, where nothing closes on the alert's behalf.
+  ModalContentController? _content;
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    final content = ModalContentScope.maybeOf(context);
+    if (content != _content) _content?.detach(this);
+    _content = content;
+    _attach();
+  }
+
+  @override
+  void didUpdateWidget(StratumAlertModal oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    _attach();
+  }
+
+  @override
+  void dispose() {
+    _content?.detach(this);
+    super.dispose();
+  }
+
   @override
   Widget build(BuildContext context) {
     // Read from here: below its own layout, the layout's page stack shows.
@@ -131,6 +161,16 @@ class _StratumAlertModalState extends State<StratumAlertModal> {
       body: body,
     );
   }
+
+  void _attach() => _content?.attach(
+    this,
+    ModalContentSpec(
+      isAlertDialog: true,
+      name: widget.title,
+      description: widget.description,
+      dismissOnTapOutside: widget.dismissOnTapOutside,
+    ),
+  );
 }
 
 /// The padded graphic and text of an alert modal, or its passed content.

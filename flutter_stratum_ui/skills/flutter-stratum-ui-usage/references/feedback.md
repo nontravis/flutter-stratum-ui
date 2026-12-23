@@ -1090,6 +1090,12 @@ form, a list, or more than one decision belongs on `ModalLayout`, and a status t
 - **Buttons** — `primaryButton:`, `secondaryButton:`, and `tertiaryButton:` take a `StratumButton`; a button that sets no
   `style` or `size` draws filled brand, outline, or ghost, all large. A press runs the button's own `onPressed` and
   leaves the alert open. `actions:` draws a widget in the buttons' place.
+- **Closing** — in every show call, a tap outside does nothing unless `dismissOnTapOutside: true` (default false)
+  and the call's own `dismissOnTapOutside` also allows it. Esc, back, and a drag down on a sheet close the modal with
+  null, also with `showClose: false`, and run no button's handler. A tap on a sheet's handle closes it while a tap
+  outside does nothing, or when no scrim is left to tap. With the call's `dismissOnDrag: false`, a drag only resizes
+  the sheet between half and full height and the handle takes no tap. On a pushed page, Esc and back leave only that
+  page.
 - **Button position** — `actionsPosition:` (`StratumAlertModalActionsPosition`): `fullWidth` (default, equal widths),
   `fullWidthStacked`, `start`, `end`, or `center`. In one row, `start` draws primary, secondary, tertiary; the others
   draw tertiary, secondary, primary.

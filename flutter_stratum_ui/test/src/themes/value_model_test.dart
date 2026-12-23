@@ -41,6 +41,7 @@ const _valueModelFiles = [
   'lib/src/components/common/model/interaction_state.dart',
   'lib/src/components/common/model/scroll.dart',
   'lib/src/components/common/model/focus_group.dart',
+  'lib/src/components/common/model/modal_layout/modal_content_spec.dart',
   'lib/src/components/common/model/modal_layout/modal_layout_style.dart',
   'lib/src/components/common/model/page_layout/page_areas.dart',
   'lib/src/components/common/model/page_layout/page_layout_style.dart',

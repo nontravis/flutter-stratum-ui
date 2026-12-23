@@ -5,6 +5,7 @@ import 'package:flutter_falconx/flutter_falconx.dart' hide ImageDecoderCallback;
 import 'package:flutter_stratum_ui/src/components/common/ink_well.dart';
 import 'package:flutter_stratum_ui/src/components/common/l10n/built_in_labels.dart';
 import 'package:flutter_stratum_ui/src/components/common/layout/container_layout.dart';
+import 'package:flutter_stratum_ui/src/components/common/layout/modal_content.dart';
 import 'package:flutter_stratum_ui/src/components/common/layout/modal_layout.dart';
 import 'package:flutter_stratum_ui/src/components/common/layout/modal_pages.dart'
     show ModalPagesController;
@@ -40,6 +41,7 @@ import 'package:smooth_sheets/smooth_sheets.dart'
 /// With [dismissOnTapOutside] false a tap on the scrim or beside a narrower
 /// sheet does nothing; with [showBackground] false that tap lands on the page
 /// behind. Esc, back, and the close button still dismiss it.
+/// An alert modal in the layout also refuses that tap, unless it allows one.
 /// With [dismissOnDrag] false a sheet settles at half height instead of
 /// hidden, so a drag never dismisses it; a centered modal ignores it.
 ///
@@ -209,15 +211,21 @@ Future<T?> pushModalLayoutRoute<T>(
       transitionCurve: curve,
       barrierLabel: labels.dismissLabel,
       barrierDismissible: dismissOnTapOutside,
-      barrierBuilder: (route, _) => carry(
-        Scrim(
-          animation: route.animation!.drive(CurveTween(curve: curve)),
-          showBackground: showBackground && !route.offstage,
-          inverse: inverseBackground,
-          dismissible: dismissOnTapOutside,
-          onDismiss: (route as _PagedRoute<T>).closeWhole,
-        ),
-      ),
+      barrierBuilder: (route, _) {
+        final paged = route as _PagedRoute<T>;
+        return carry(
+          ListenableBuilder(
+            listenable: paged.content.settled,
+            builder: (_, _) => Scrim(
+              animation: route.animation!.drive(CurveTween(curve: curve)),
+              showBackground: showBackground && !route.offstage,
+              inverse: inverseBackground,
+              dismissible: paged.allowsTapOutside(dismissOnTapOutside),
+              onDismiss: paged.closeWhole,
+            ),
+          ),
+        );
+      },
       builder: (context) => carry(
         _SheetContent(
           type: shown,
@@ -272,6 +280,14 @@ mixin _PagedRoute<T> on ModalRoute<T> {
   /// The page stack of the modal layout this route shows.
   final ModalPagesController pages = ModalPagesController();
 
+  /// What the content of the layout asks of this route.
+  final ModalContentController content = ModalContentController();
+
+  /// Whether a tap outside dismisses: the call's [callAllows] and the
+  /// content must both allow it.
+  bool allowsTapOutside(bool callAllows) =>
+      callAllows && (content.spec?.dismissOnTapOutside ?? true);
+
   /// The app's guard wins; else a page past the first shows, and the route
   /// refuses the pop to leave that page in [onPopInvokedWithResult].
   @override
@@ -305,6 +321,7 @@ mixin _PagedRoute<T> on ModalRoute<T> {
   @override
   void dispose() {
     pages.dispose();
+    content.dispose();
     super.dispose();
   }
 
@@ -383,7 +400,7 @@ class _ModalLayoutRoute<T> extends PopupRoute<T>
 
   final bool inverseBackground;
 
-  /// Whether a tap outside the modal layout dismisses it.
+  /// Whether the call lets a tap outside dismiss the modal layout.
   final bool dismissOnTapOutside;
 
   @override
@@ -399,16 +416,19 @@ class _ModalLayoutRoute<T> extends PopupRoute<T>
   Color? get barrierColor => null;
 
   @override
-  bool get barrierDismissible => dismissOnTapOutside;
+  bool get barrierDismissible => allowsTapOutside(dismissOnTapOutside);
 
   @override
   Widget buildModalBarrier() => carry(
-    Scrim(
-      animation: animation!.drive(CurveTween(curve: curve)),
-      showBackground: showBackground,
-      inverse: inverseBackground,
-      dismissible: dismissOnTapOutside,
-      onDismiss: closeWhole,
+    ListenableBuilder(
+      listenable: content.settled,
+      builder: (_, _) => Scrim(
+        animation: animation!.drive(CurveTween(curve: curve)),
+        showBackground: showBackground,
+        inverse: inverseBackground,
+        dismissible: barrierDismissible,
+        onDismiss: closeWhole,
+      ),
     ),
   );
 
@@ -444,6 +464,7 @@ class _ModalLayoutRoute<T> extends PopupRoute<T>
                 onDismiss: closeWhole,
                 onPop: popOne,
                 pages: pages,
+                content: content,
                 child: builder(context),
               ),
             ),
@@ -485,6 +506,9 @@ class _SheetLayoutRoute<T> extends ModalSheetRoute<T>
 
   @override
   final Duration reverseTransitionDuration;
+
+  @override
+  bool get barrierDismissible => allowsTapOutside(super.barrierDismissible);
 
   @override
   Widget buildTransitions(
@@ -532,8 +556,8 @@ class _SheetContent extends StatefulWidget {
   /// Whether a drag may settle the sheet hidden and so dismiss it.
   final bool dismissOnDrag;
 
-  /// Whether a tap on the scrim dismisses the route; when it does, a tap on
-  /// the handle does not.
+  /// Whether the call lets a tap on the scrim dismiss the route; while such a
+  /// tap dismisses, a tap on the handle does not.
   final bool dismissOnTapOutside;
 
   final WidgetBuilder builder;
@@ -753,23 +777,31 @@ class _SheetContentState extends State<_SheetContent> {
               builder: (context) => PrimaryScrollController(
                 controller: PrimaryScrollController.of(context),
                 automaticallyInheritForPlatforms: TargetPlatform.values.toSet(),
-                child: _RouteScope(
-                  type: widget.type,
-                  label: widget.label,
-                  showBackground: widget.showBackground,
-                  reachesTop: _reachesTop,
-                  pulledUp: _pulledUp,
-                  // With no scrim left to tap, a pointer user keeps a non-drag
-                  // way out through the handle.
-                  handleTapDismisses:
-                      !widget.dismissOnTapOutside || _noScrimLeft,
-                  dismissOnDrag: widget.dismissOnDrag,
-                  dragsSheet: true,
-                  onDismiss: _route.closeWhole,
-                  onPop: _route.popOne,
-                  onPageSwitched: _returnToFull,
-                  pages: _route.pages,
+                child: ListenableBuilder(
+                  listenable: _route.content.settled,
+                  // Built outside, so the app's content never rebuilds for
+                  // what it attached itself.
                   child: widget.builder(context),
+                  builder: (_, child) => _RouteScope(
+                    type: widget.type,
+                    label: widget.label,
+                    showBackground: widget.showBackground,
+                    reachesTop: _reachesTop,
+                    pulledUp: _pulledUp,
+                    // With no scrim left to tap, a pointer user keeps a
+                    // non-drag way out through the handle.
+                    handleTapDismisses:
+                        !_route.allowsTapOutside(widget.dismissOnTapOutside) ||
+                        _noScrimLeft,
+                    dismissOnDrag: widget.dismissOnDrag,
+                    dragsSheet: true,
+                    onDismiss: _route.closeWhole,
+                    onPop: _route.popOne,
+                    onPageSwitched: _returnToFull,
+                    pages: _route.pages,
+                    content: _route.content,
+                    child: child!,
+                  ),
                 ),
               ),
             ),
@@ -853,6 +885,7 @@ class _RouteScope extends StatelessWidget {
     required this.onPop,
     this.onPageSwitched,
     required this.pages,
+    required this.content,
     this.reachesTop = false,
     this.pulledUp = false,
     this.handleTapDismisses = true,
@@ -872,6 +905,7 @@ class _RouteScope extends StatelessWidget {
   final VoidCallback onPop;
   final VoidCallback? onPageSwitched;
   final ModalPagesController pages;
+  final ModalContentController content;
   final bool reachesTop;
   final bool pulledUp;
   final bool handleTapDismisses;
@@ -923,7 +957,7 @@ class _RouteScope extends StatelessWidget {
               handleTapDismisses: handleTapDismisses,
               dismissOnDrag: dismissOnDrag,
               dragsSheet: dragsSheet,
-              child: child,
+              child: ModalContentScope(controller: content, child: child),
             ),
           ),
         ),

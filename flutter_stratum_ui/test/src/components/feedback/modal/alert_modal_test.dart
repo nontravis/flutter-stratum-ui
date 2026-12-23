@@ -1,5 +1,6 @@
 import 'dart:async';
 
+import 'package:flutter/services.dart';
 import 'package:flutter_stratum_ui/src/components/common/layout/column_layout.dart';
 import 'package:flutter_stratum_ui/src/components/common/layout/container_layout.dart';
 import 'package:flutter_stratum_ui/src/components/common/layout/modal_layout.dart';
@@ -830,6 +831,31 @@ void main() {
 
     expect(presses, 1);
     expect(_layout, findsOneWidget);
+  });
+
+  testWidgets('hides the close button when asked and still closes on Esc', (
+    tester,
+  ) async {
+    await _pumpApp(tester);
+    var closed = 0;
+    unawaited(
+      showCenterModal<void>(
+        _homeContext(tester),
+        builder: (_) => const StratumAlertModal(
+          title: _title,
+          description: _description,
+          showClose: false,
+        ),
+      ).then((_) => closed++),
+    );
+    await tester.pumpAndSettle();
+    expect(find.byIcon(PhosphorIconsRegular.x), findsNothing);
+
+    await tester.sendKeyEvent(LogicalKeyboardKey.escape);
+    await tester.pumpAndSettle();
+
+    expect(_layout, findsNothing);
+    expect(closed, 1);
   });
 
   group('StratumAlertModal accessibility gate', () {
