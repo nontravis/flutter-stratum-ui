@@ -3,7 +3,7 @@ import 'dart:io' show File;
 import 'dart:typed_data' show Uint8List;
 
 import 'package:cross_file_io/cross_file_io.dart';
-
+import 'package:flutter/rendering.dart' show RenderParagraph;
 import 'package:flutter_stratum_ui/src/components/common/l10n/stratum_labels.dart';
 import 'package:flutter_stratum_ui/src/components/common/loading/spinner_indeterminate.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/media_viewer/media_viewer_action.dart';
@@ -20,6 +20,7 @@ import 'package:flutter_stratum_ui/src/components/display/media_viewer/show_medi
 import 'package:flutter_stratum_ui/src/components/feedback/toast/toast_host.dart';
 import 'package:flutter_stratum_ui/src/themes/icons/phosphor_icons.g.dart';
 import 'package:flutter_stratum_ui/src/themes/theme_application.dart';
+import 'package:flutter_stratum_ui/src/themes/theme_set.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart' hide Badge;
 
@@ -50,13 +51,17 @@ void main() {
     required List<MediaViewerAction> actions,
     int count = 2,
     bool hasHost = true,
+    ThemeMode mode = ThemeMode.light,
+    StratumHighContrastMode highContrast = StratumHighContrastMode.off,
+    double textScale = 1,
+    Size window = _tablet,
     String? savedLabel,
     String? copiedLabel,
     String? noAppLabel,
     String Function(String action)? actionFailedLabelBuilder,
     String? retryLabel,
   }) async {
-    tester.view.physicalSize = _tablet;
+    tester.view.physicalSize = window;
     tester.view.devicePixelRatio = 1;
     addTearDown(tester.view.reset);
     late ReadyPicture picture;
@@ -67,10 +72,15 @@ void main() {
       MaterialApp(
         supportedLocales: const [Locale('en'), Locale('th')],
         localizationsDelegates: GlobalMaterialLocalizations.delegates,
-        builder: (context, child) => StratumThemeApplication(
-          themes: defaultThemeSet,
-          themeMode: ThemeMode.light,
-          child: hasHost ? StratumToastHost(child: child!) : child!,
+        builder: (context, child) => MediaQuery(
+          data: MediaQuery.of(context)
+              .copyWith(textScaler: TextScaler.linear(textScale)),
+          child: StratumThemeApplication(
+            themes: defaultThemeSet,
+            themeMode: mode,
+            highContrast: highContrast,
+            child: hasHost ? StratumToastHost(child: child!) : child!,
+          ),
         ),
         home: SizedBox(key: _openerKey),
       ),
@@ -283,6 +293,137 @@ void main() {
       expect(runs.single.item, widget.items[0]);
       expect(find.text('Saved'), findsOneWidget);
       await finish(tester);
+    });
+  });
+
+  group('accessibility gate of a busy action', () {
+    /// Opens the viewer on Save, Pin, and a third action whose run never ends,
+    /// starts Save and the third, and leaves More open on its busy row.
+    Future<Completer<MediaViewerActionOutcome>> openBusy(
+      WidgetTester tester, {
+      ThemeMode mode = ThemeMode.light,
+      StratumHighContrastMode highContrast = StratumHighContrastMode.off,
+      double textScale = 1,
+      Size window = _tablet,
+    }) async {
+      final (save, completer) = pending();
+      final export = _FakeReadyAction(
+        label: 'Export',
+        onRun: (_) => completer.future,
+      );
+      await open(
+        tester,
+        mode: mode,
+        highContrast: highContrast,
+        textScale: textScale,
+        window: window,
+        actions: [
+          MediaViewerAction.ready(save),
+          MediaViewerAction(
+            icon: PhosphorIconsRegular.shareNetwork,
+            label: 'Pin',
+            onPressed: (_) {},
+          ),
+          MediaViewerAction.ready(export),
+        ],
+      );
+      Future<void> openMore() async {
+        await tester.tap(iconButton('More'));
+        await tester.pump();
+        await tester.pump(const Duration(milliseconds: 600));
+      }
+
+      await press(tester, 'Save');
+      await openMore();
+      await tester.tap(
+        find.descendant(
+          of: find.byType(MenuList),
+          matching: find.text('Export'),
+        ),
+      );
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 600));
+      await openMore();
+      expect(find.bySemanticsLabel('Export, Loading'), findsOneWidget);
+      return completer;
+    }
+
+    Future<void> end(
+      WidgetTester tester,
+      Completer<MediaViewerActionOutcome> completer,
+    ) async {
+      completer.complete(const MediaViewerActionOutcome.cancelled());
+      await finish(tester);
+    }
+
+    testWidgets('contrast in every theme: the busy More row and the busy '
+        'button pass in every bundled theme', (tester) async {
+      final handle = tester.ensureSemantics();
+      for (final mode in [ThemeMode.light, ThemeMode.dark]) {
+        for (final contrast in [
+          StratumHighContrastMode.off,
+          StratumHighContrastMode.on,
+        ]) {
+          await tester.pumpWidget(const SizedBox());
+          final completer = await openBusy(
+            tester,
+            mode: mode,
+            highContrast: contrast,
+          );
+          await expectLater(
+            tester,
+            meetsGuideline(textContrastGuideline),
+            reason: '$mode $contrast',
+          );
+          await expectLater(tester, meetsGuideline(labeledTapTargetGuideline));
+          await end(tester, completer);
+        }
+      }
+      handle.dispose();
+    });
+
+    for (final (name, window) in [
+      ('the menu', _tablet),
+      ('the sheet of a phone', const Size(360, 640)),
+    ]) {
+      testWidgets('text scale: the busy More row at twice the text size '
+          'overflows nothing in $name', (tester) async {
+        final handle = tester.ensureSemantics();
+        final completer = await openBusy(tester, textScale: 2, window: window);
+
+        expect(tester.takeException(), isNull);
+        final row = find.descendant(
+          of: find.byType(MenuList),
+          matching: find.text('Export'),
+        );
+        expect(
+          tester.renderObject<RenderParagraph>(row).didExceedMaxLines,
+          isFalse,
+        );
+        await end(tester, completer);
+        handle.dispose();
+      });
+    }
+
+    testWidgets('color-only meaning: a busy action also shows a spinner under '
+        'high contrast', (tester) async {
+      final handle = tester.ensureSemantics();
+      final completer = await openBusy(
+        tester,
+        highContrast: StratumHighContrastMode.on,
+      );
+
+      for (final owner in [iconButton('Save'), find.byType(MenuList)]) {
+        expect(
+          find.descendant(
+            of: owner,
+            matching: find.byType(StratumSpinnerIndeterminate),
+          ),
+          findsOneWidget,
+        );
+      }
+      await end(tester, completer);
+      handle.dispose();
     });
   });
 

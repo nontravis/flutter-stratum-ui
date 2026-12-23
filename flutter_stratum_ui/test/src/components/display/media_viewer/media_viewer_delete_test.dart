@@ -2,8 +2,10 @@ import 'dart:async';
 import 'dart:convert' show utf8;
 import 'dart:typed_data' show Uint8List;
 
+import 'package:flutter/foundation.dart' show defaultTargetPlatform;
 import 'package:flutter/gestures.dart' show kTouchSlop;
-import 'package:flutter/services.dart' show LogicalKeyboardKey;
+import 'package:flutter/services.dart'
+    show LogicalKeyboardKey, SystemMouseCursors;
 import 'package:flutter_stratum_ui/src/components/common/layout/modal_layout.dart';
 import 'package:flutter_stratum_ui/src/components/common/loading/spinner.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/media_viewer/media_viewer_action.dart';
@@ -23,9 +25,11 @@ import 'package:flutter_stratum_ui/src/components/display/media_viewer/show_medi
 import 'package:flutter_stratum_ui/src/components/feedback/toast/toast_host.dart';
 import 'package:flutter_stratum_ui/src/themes/icons/phosphor_icons.g.dart';
 import 'package:flutter_stratum_ui/src/themes/theme_application.dart';
+import 'package:flutter_stratum_ui/src/themes/theme_set.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart' hide Badge;
 
+import '../../common/fakes/cursor_probe.dart';
 import '../../common/fakes/fake_stratum_theme.dart';
 import '../media/fake_picture.dart';
 import 'fake_open_with_action.dart';
@@ -59,6 +63,8 @@ void main() {
     double textScale = 1,
     bool hasHost = true,
     bool isPopBlocked = false,
+    ThemeMode mode = ThemeMode.light,
+    StratumHighContrastMode highContrast = StratumHighContrastMode.off,
     List<MediaViewerAction> otherActions = const [],
     String Function(int position, int count, MediaViewerItem item)?
     positionLabelBuilder,
@@ -88,7 +94,8 @@ void main() {
           ),
           child: StratumThemeApplication(
             themes: defaultThemeSet,
-            themeMode: ThemeMode.light,
+            themeMode: mode,
+            highContrast: highContrast,
             child: hasHost ? StratumToastHost(child: child!) : child!,
           ),
         ),
@@ -304,6 +311,102 @@ void main() {
       expect(find.text(_prompt), findsNothing);
       expect(deleted, [shown[1]]);
     });
+  });
+
+  group('accessibility gate of the delete prompt', () {
+    /// The prompt's words but the Delete label, whose light theme colors are
+    /// the destructive button's own look, under the ratio by design.
+    final ownWords = CustomMinimumContrastGuideline(
+      finder: find.byWidgetPredicate(
+        (widget) =>
+            widget is Text &&
+            (widget.data == _prompt || widget.data == 'Cancel'),
+      ),
+    );
+
+    testWidgets('contrast and labels: the prompt text and its buttons pass', (
+      tester,
+    ) async {
+      final handle = tester.ensureSemantics();
+      await open(tester);
+      await pressBarDelete(tester);
+
+      await expectLater(tester, meetsGuideline(ownWords));
+      await expectLater(tester, meetsGuideline(labeledTapTargetGuideline));
+      handle.dispose();
+    });
+
+    testWidgets('contrast in every theme: the prompt text and its buttons pass '
+        'in every bundled theme', (tester) async {
+      final handle = tester.ensureSemantics();
+      for (final mode in [ThemeMode.light, ThemeMode.dark]) {
+        for (final contrast in [
+          StratumHighContrastMode.off,
+          StratumHighContrastMode.on,
+        ]) {
+          await tester.pumpWidget(const SizedBox());
+          await open(tester, mode: mode, highContrast: contrast);
+          await pressBarDelete(tester);
+
+          expect(find.text(_prompt), findsOneWidget);
+          await expectLater(
+            tester,
+            meetsGuideline(
+              mode == ThemeMode.light ? ownWords : textContrastGuideline,
+            ),
+            reason: '$mode $contrast',
+          );
+        }
+      }
+      handle.dispose();
+    });
+
+    testWidgets(
+      'target size: the prompt buttons meet the platform size',
+      (tester) async {
+        final handle = tester.ensureSemantics();
+        await open(tester);
+        await pressBarDelete(tester);
+
+        await expectLater(
+          tester,
+          meetsGuideline(switch (defaultTargetPlatform) {
+            TargetPlatform.android => androidTapTargetGuideline,
+            TargetPlatform.iOS => iOSTapTargetGuideline,
+            _ => const MinimumTapTargetGuideline(size: Size(24, 24), link: ''),
+          }),
+        );
+        handle.dispose();
+      },
+      variant: const TargetPlatformVariant({
+        TargetPlatform.android,
+        TargetPlatform.iOS,
+        TargetPlatform.macOS,
+      }),
+    );
+
+    testWidgets(
+      'mouse cursor: the prompt buttons show the cursor of a tap surface and '
+      'the prompt text shows the arrow',
+      (tester) async {
+        final plain = await plainInkWellCursor(tester, themedHost);
+        await open(tester);
+        await pressBarDelete(tester);
+
+        for (final label in ['Cancel', 'Delete']) {
+          expect(
+            await cursorAt(tester, tester.getCenter(dialogButton(label))),
+            plain,
+            reason: label,
+          );
+        }
+        expect(
+          await cursorAt(tester, tester.getCenter(find.text(_prompt))),
+          SystemMouseCursors.basic,
+        );
+      },
+      variant: TargetPlatformVariant.only(TargetPlatform.macOS),
+    );
   });
 
   group('remove the item after a delete', () {
