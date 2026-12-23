@@ -1763,6 +1763,46 @@ void main() {
       expect(focusNode.hasFocus, isFalse);
     }, variant: TargetPlatformVariant.only(TargetPlatform.macOS));
 
+    testWidgets('a right click at the caret of a box focused by code opens the '
+        'selection menu', (tester) async {
+      final controller = TextEditingController(text: 'alpha beta')
+        ..selection = const TextSelection.collapsed(offset: 0);
+      final focusNode = FocusNode();
+      addTearDown(controller.dispose);
+      addTearDown(focusNode.dispose);
+      await tester.pumpWidget(
+        Localizations(
+          locale: const Locale('en'),
+          delegates: const [
+            DefaultWidgetsLocalizations.delegate,
+            DefaultMaterialLocalizations.delegate,
+            DefaultCupertinoLocalizations.delegate,
+          ],
+          child: _host(
+            _area(label: null, controller: controller, focusNode: focusNode),
+          ),
+        ),
+      );
+      focusNode.requestFocus();
+      await tester.pumpAndSettle();
+
+      await tester.tapAt(
+        Offset(
+          tester.getRect(_box.first).left + 3,
+          tester.getRect(_editable).top + 12,
+        ),
+        kind: PointerDeviceKind.mouse,
+        buttons: kSecondaryButton,
+      );
+      await tester.pumpAndSettle();
+
+      final overlay = tester
+          .state<EditableTextState>(_editable)
+          .selectionOverlay;
+      expect(overlay?.toolbarIsVisible, isTrue);
+      expect(controller.selection, const TextSelection.collapsed(offset: 0));
+    }, variant: TargetPlatformVariant.only(TargetPlatform.macOS));
+
     testWidgets('click in the box padding focuses the field', (tester) async {
       final focusNode = FocusNode();
       addTearDown(focusNode.dispose);
