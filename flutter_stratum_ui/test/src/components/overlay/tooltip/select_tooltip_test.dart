@@ -9,6 +9,7 @@ import 'package:flutter_stratum_ui/src/components/common/ink_well.dart'
     show TapTargetSize;
 import 'package:flutter_stratum_ui/src/components/common/keyboard_shortcuts/shortcut_scope.dart';
 import 'package:flutter_stratum_ui/src/components/common/keyboard_shortcuts/shortcut_setup.dart';
+import 'package:flutter_stratum_ui/src/components/common/layout/list_view_layout.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/keyboard_shortcuts/stratum_keyboard_shortcut.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/keyboard_shortcuts/stratum_shortcut_hint_visibility.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/overlay/stratum_overlay_side.dart';
@@ -1289,5 +1290,54 @@ void main() {
       expect(find.byType(MenuItemRow), findsNWidgets(8));
       expect(find.text('More'), findsNothing);
     });
+  });
+
+  group('StratumSelectTooltip list over a scrolling page', () {
+    testWidgets('keyboard and focus: scroll keys in the list leave the page '
+        'still', (tester) async {
+      final page = ScrollController();
+      addTearDown(page.dispose);
+      // The page is the primary scroll view above the app, which a page key
+      // from the root overlay falls back to once nothing nearer scrolls.
+      await tester.pumpWidget(
+        PrimaryScrollController(
+          controller: page,
+          child: MaterialApp(
+            home: _themeHost(
+              ListViewLayout.builder(
+                controller: page,
+                itemCount: 30,
+                itemBuilder: (_, _) => const SizedBox(height: 100),
+              ),
+            ),
+          ),
+        ),
+      );
+      page.jumpTo(100);
+      await tester.pumpAndSettle();
+      // The root overlay, where a text field's context menu puts the list.
+      final entry = OverlayEntry(
+        builder: (_) => _themeHost(_list(onDismiss: _noop)),
+      );
+      addTearDown(entry.dispose);
+      tester
+          .state<NavigatorState>(find.byType(Navigator))
+          .overlay!
+          .insert(entry);
+      await tester.pumpAndSettle();
+      expect(_focusedRow(tester), 'Cut');
+
+      for (final key in [
+        LogicalKeyboardKey.pageDown,
+        LogicalKeyboardKey.pageUp,
+        LogicalKeyboardKey.home,
+        LogicalKeyboardKey.end,
+      ]) {
+        await tester.sendKeyEvent(key);
+        await tester.pumpAndSettle();
+        expect(page.offset, 100, reason: key.keyLabel);
+      }
+      entry.remove();
+    }, variant: TargetPlatformVariant.only(TargetPlatform.macOS));
   });
 }

@@ -101,6 +101,13 @@ reading order on every platform: an app's `FocusTraversalOrder` on the items doe
 `OrderedTraversalPolicy` around the view; only a `FocusTraversalGroup` inside an item keeps its own order.
 Pass `semanticsLabel` to a focusable view: its Tab stop has no other accessible name for a screen reader to read
 (WCAG 4.1.2); null leaves it unnamed, and an empty text asserts in debug builds on every scroll layout.
+
+A key a view cannot use goes on to the view around it, else to the platform default: Page Up, Page Down, Home, and End
+while its content fits, and Page Up or Page Down once it rests at that end. Home and End stay with a view that can
+scroll, and the arrows on a view that fits keep the platform default, which moves focus. A held
+page key stays with the view that took the press and stops at its end; only a new press goes on. Inside an open menu,
+drawer, sheet, modal, popover, tooltip, media viewer, or update dialog, Page Up, Page Down, Home, and End never scroll
+the page behind it.
 `ScrollFocus` is the scrolling area's focus host: `componentPartDefaults: (theme) => {ScrollFocus:
 ScrollFocusStyle(focus: StratumFocusBorderStyle(...))}` restyles every scrolling area's ring, and each scroll
 view's `scrollFocusStyle` one area's; the window check counts a second ring's width.
@@ -309,7 +316,8 @@ beside `style`, which draws the box.
   needs `showScrollbar: false` when the body is a `TabBarView`. Where a desktop scrollbar shows, it is the Stratum scrollbar, on-scroll by default (the SDK
   one with no Stratum theme above).
   Keyboard: the body's scroll keys act on one joined range, header extent then list extent — a key that would collapse
-  past the header's end spills the remainder into the list, and Home/End expand or fully collapse the header.
+  past the header's end spills the remainder into the list, and Home/End expand or fully collapse the header. Page Up
+  and Page Down go on to a view around the layout only once that whole range rests at its end.
 
 ## Spacing
 

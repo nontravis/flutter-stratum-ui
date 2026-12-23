@@ -2,6 +2,12 @@
 
 ## Unreleased
 
+- Wherever a hardware keyboard sends the keys, Android and iOS included, a key that a scrolling area cannot use goes on
+  to the area around it, else to the platform default: Page Up, Page Down, Home, and End while its content fits, and
+  Page Up or Page Down once it rests at that end, so an inner list no longer traps them. The arrows on an area that fits
+  keep moving focus. A held page key stops at the end of the area that took the press. Inside an open menu, drawer,
+  sheet, modal, popover, tooltip, media viewer, or update dialog, Page Up, Page Down, Home, and End no longer scroll
+  the page behind it.
 - On web and desktop a scrolling area, a scrolling box included, is a Tab stop only while it can scroll, so Tab passes
   over content that fits. Pass `focusable: true` to keep the stop. `ScrollFocus.focusable` widens from `bool` to
   `bool?`, where null is the platform default.

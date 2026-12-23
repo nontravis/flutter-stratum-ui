@@ -9,6 +9,7 @@ import 'package:flutter_stratum_ui/src/components/common/layout/column_layout.da
 import 'package:flutter_stratum_ui/src/components/common/layout/container_layout.dart';
 import 'package:flutter_stratum_ui/src/components/common/layout/page_areas.dart';
 import 'package:flutter_stratum_ui/src/components/common/layout/page_drawer.dart';
+import 'package:flutter_stratum_ui/src/components/common/layout/scroll_key_layer.dart';
 import 'package:flutter_stratum_ui/src/components/common/layout/side_divider.dart';
 import 'package:flutter_stratum_ui/src/components/common/layout/split_layout.dart';
 import 'package:flutter_stratum_ui/src/components/common/layout/stack_layout.dart';
@@ -1303,34 +1304,38 @@ class _PageLayoutState extends State<PageLayout>
   Widget _drawerPage(BuildContext context, PageDrawerSide side) {
     final start = side == PageDrawerSide.left;
     final style = _style(context);
-    return Semantics(
-      scopesRoute: true,
-      namesRoute: true,
-      explicitChildNodes: true,
-      label:
-          _sideOf(side).semanticsLabel ?? builtInLabelsOf(context).drawerLabel,
-      child: CallbackShortcuts(
-        bindings: {
-          const SingleActivator(LogicalKeyboardKey.escape): () =>
-              _closePage(context),
-        },
-        // The route's own scope holds focus after the push, above any key
-        // binding inside the page; this scope takes it, so Esc reaches the
-        // binding above.
-        child: FocusScope(
-          autofocus: true,
-          child: IconTheme.merge(
-            data: IconThemeData(
-              color: context.theme.color.icon.defaults.primary,
-            ),
-            child: _slotBox(
-              start ? _Slot.left : _Slot.right,
-              _slotOf(side) ?? const SizedBox.shrink(),
-              WidgetStyle(
-                backgroundColor: context.theme.color.background.defaults.normal,
-              ).merge(start ? style.left : style.right),
-              (insets: _insets(context), textStyle: _textStyle(context)),
-              edges: (top: true, bottom: true, start: true, end: true),
+    return ScrollKeyLayer(
+      child: Semantics(
+        scopesRoute: true,
+        namesRoute: true,
+        explicitChildNodes: true,
+        label:
+            _sideOf(side).semanticsLabel ??
+            builtInLabelsOf(context).drawerLabel,
+        child: CallbackShortcuts(
+          bindings: {
+            const SingleActivator(LogicalKeyboardKey.escape): () =>
+                _closePage(context),
+          },
+          // The route's own scope holds focus after the push, above any key
+          // binding inside the page; this scope takes it, so Esc reaches the
+          // binding above.
+          child: FocusScope(
+            autofocus: true,
+            child: IconTheme.merge(
+              data: IconThemeData(
+                color: context.theme.color.icon.defaults.primary,
+              ),
+              child: _slotBox(
+                start ? _Slot.left : _Slot.right,
+                _slotOf(side) ?? const SizedBox.shrink(),
+                WidgetStyle(
+                  backgroundColor:
+                      context.theme.color.background.defaults.normal,
+                ).merge(start ? style.left : style.right),
+                (insets: _insets(context), textStyle: _textStyle(context)),
+                edges: (top: true, bottom: true, start: true, end: true),
+              ),
             ),
           ),
         ),

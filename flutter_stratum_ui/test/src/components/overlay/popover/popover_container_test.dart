@@ -29,6 +29,7 @@ import 'package:material_ui/material_ui.dart' hide Badge;
 
 import '../../common/fakes/cursor_probe.dart';
 import '../../common/fakes/fake_stratum_theme.dart';
+import '../../common/fakes/scroll_keys.dart';
 
 const _triggerKey = Key('trigger');
 const _otherKey = Key('other');
@@ -3038,5 +3039,85 @@ void main() {
 
     // custom style: n/a. The container has no customStyle; the popover's look
     // is the one Figma draws.
+  });
+
+  group('StratumPopoverContainer inside a scrolling page', () {
+    for (final (name, height) in [
+      ('its body scroll', 900.0),
+      ('a button', 20.0),
+    ]) {
+      testWidgets(
+        'keyboard and focus: scroll keys in an open popover leave the page '
+        'still with focus on $name',
+        (tester) async {
+          final page = ScrollController();
+          addTearDown(page.dispose);
+          await tester.pumpWidget(
+            _app(
+              listOf(
+                controller: page,
+                children: [
+                  const SizedBox(height: 400),
+                  Align(
+                    child: _container(
+                      _glyph(),
+                      popover: _popoverWith(content: SizedBox(height: height)),
+                      controller: controller,
+                    ),
+                  ),
+                  const SizedBox(height: 3000),
+                ],
+              ),
+            ),
+          );
+          page.jumpTo(200);
+          await tester.pumpAndSettle();
+          controller.open();
+          await tester.pumpAndSettle();
+          if (height > 100) {
+            final scroll = tester
+                .state<ScrollableState>(
+                  find
+                      .descendant(
+                        of: _popover,
+                        matching: find.byType(Scrollable),
+                      )
+                      .first,
+                )
+                .position;
+            tester
+                .widget<Focus>(
+                  find
+                      .descendant(
+                        of: _popover,
+                        matching: find.byWidgetPredicate(
+                          (widget) =>
+                              widget is Focus &&
+                              widget.focusNode?.debugLabel == 'ScrollFocus',
+                        ),
+                      )
+                      .first,
+                )
+                .focusNode!
+                .requestFocus();
+            scroll.jumpTo(scroll.maxScrollExtent);
+            await tester.pumpAndSettle();
+          }
+          expect(_hasFocusIn(_popover), isTrue);
+
+          for (final key in [
+            LogicalKeyboardKey.pageDown,
+            LogicalKeyboardKey.pageUp,
+            LogicalKeyboardKey.home,
+            LogicalKeyboardKey.end,
+          ]) {
+            await tester.sendKeyEvent(key);
+            await tester.pumpAndSettle();
+            expect(page.offset, 200, reason: key.keyLabel);
+          }
+        },
+        variant: TargetPlatformVariant.only(TargetPlatform.macOS),
+      );
+    }
   });
 }

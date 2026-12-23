@@ -305,6 +305,53 @@ void main() {
       expect(_outer(tester).pixels, 50);
       expect(_inner(tester).pixels, 0);
     }, variant: _desktop);
+
+    testWidgets('Page Down leaves a nested scroll view only past its header '
+        'and its list', (tester) async {
+      final page = ScrollController();
+      addTearDown(page.dispose);
+      final rows = <Widget>[
+        SizedBox(
+          height: 300,
+          child: NestedScrollViewLayout(
+            headerSliverBuilder: _headerSlivers,
+            body: ListViewLayout.builder(
+              itemCount: 10,
+              itemBuilder: (_, index) => Focus(
+                debugLabel: 'row $index',
+                child: const SizedBox(height: 40),
+              ),
+            ),
+          ),
+        ),
+        const SizedBox(height: 3000),
+      ];
+      await tester.pumpWidget(
+        MaterialApp(
+          home: ListViewLayout.builder(
+            controller: page,
+            itemCount: rows.length,
+            itemBuilder: (_, index) => rows[index],
+          ),
+        ),
+      );
+      _listStopOf('row 0').requestFocus();
+      await tester.pump();
+
+      // A page of the body is 80 px while the header is open, so the joined
+      // range takes several presses.
+      bool isAtEnd() => _inner(tester).pixels == _inner(tester).maxScrollExtent;
+      for (var press = 0; press < 10 && !isAtEnd(); press++) {
+        await _key(tester, LogicalKeyboardKey.pageDown);
+        expect(page.offset, 0);
+      }
+      expect(_outer(tester).pixels, _header);
+      expect(isAtEnd(), isTrue);
+
+      await _key(tester, LogicalKeyboardKey.pageDown);
+
+      expect(page.offset, greaterThan(0));
+    }, variant: _desktop);
   });
 
   group('NestedScrollViewLayout focus', () {

@@ -18,6 +18,7 @@ import 'package:flutter_stratum_ui/src/components/common/layout/page_view_layout
 import 'package:flutter_stratum_ui/src/components/common/layout/reorderable_list_view_layout.dart';
 import 'package:flutter_stratum_ui/src/components/common/layout/row_layout.dart';
 import 'package:flutter_stratum_ui/src/components/common/layout/scroll_frame.dart';
+import 'package:flutter_stratum_ui/src/components/common/layout/scroll_key_layer.dart';
 import 'package:flutter_stratum_ui/src/components/common/layout/stratum_scrollbar_behavior.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/focus_border/stratum_focus_border_style.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/focus_group.dart';
@@ -41,6 +42,7 @@ import 'package:material_ui/material_ui.dart' hide Badge;
 import '../fakes/assertion_matchers.dart';
 import '../fakes/cursor_probe.dart';
 import '../fakes/fake_stratum_theme.dart';
+import '../fakes/scroll_keys.dart';
 
 class _BouncingBehavior extends ScrollBehavior {
   const new();
@@ -356,6 +358,128 @@ Widget _cell(Widget row) {
     height: 300,
     child: Align(alignment: Alignment.topLeft, child: row),
   );
+}
+
+/// Keeps a lazy item, and the focus and scroll offset inside it, once the
+/// list around it scrolls it out of view.
+class _Alive extends StatefulWidget {
+  const new({required this.child});
+
+  final Widget child;
+
+  @override
+  State<_Alive> createState() => _AliveState();
+}
+
+class _AliveState extends State<_Alive> with AutomaticKeepAliveClientMixin {
+  @override
+  bool get wantKeepAlive => true;
+
+  @override
+  Widget build(BuildContext context) {
+    super.build(context);
+    return widget.child;
+  }
+}
+
+/// A full-window page list on [outer] of 50 rows, 100 px high, whose row
+/// [at] holds [inner].
+Widget _around(Widget inner, {required ScrollController outer, int at = 0}) {
+  return ListViewLayout.builder(
+    controller: outer,
+    itemCount: 50,
+    itemBuilder: (_, index) => index == at
+        ? _Alive(child: SizedBox(height: 100, child: inner))
+        : const SizedBox(height: 100),
+  );
+}
+
+/// A list of [count] rows, 20 px high, whose row [focusAt] takes [node].
+Widget _rows(
+  int count, {
+  ScrollController? controller,
+  FocusNode? node,
+  int focusAt = 0,
+}) {
+  return ListViewLayout.builder(
+    controller: controller,
+    itemCount: count,
+    itemBuilder: (_, index) => node != null && index == focusAt
+        ? Focus(focusNode: node, child: const SizedBox(height: 20))
+        : const SizedBox(height: 20),
+  );
+}
+
+const ValueKey<String> _probe = ValueKey('probe');
+
+/// A list of [count] rows, 20 px high, the first under [_probe].
+Widget _probed(int count, {ScrollController? controller, bool? focusable}) {
+  return ListViewLayout.builder(
+    controller: controller,
+    focusable: focusable,
+    itemCount: count,
+    itemBuilder: (_, index) =>
+        SizedBox(key: index == 0 ? _probe : null, height: 20),
+  );
+}
+
+/// Focuses [node], else the own node of the list that holds [_probe].
+Future<void> _focus(WidgetTester tester, [FocusNode? node]) async {
+  final target =
+      (node ?? scrollFocusNodeOf(tester.element(find.byKey(_probe)))!)
+        ..requestFocus();
+  await tester.pump();
+  expect(target.hasPrimaryFocus, isTrue);
+}
+
+/// Presses [key] and keeps it held.
+Future<void> _down(WidgetTester tester, LogicalKeyboardKey key) async {
+  await tester.sendKeyDownEvent(key);
+  await tester.pumpAndSettle();
+}
+
+/// Repeats the held [key] [times] times, settling each; whether each was
+/// handled.
+Future<List<bool>> _repeat(
+  WidgetTester tester,
+  LogicalKeyboardKey key, [
+  int times = 1,
+]) async {
+  final handled = <bool>[];
+  for (var i = 0; i < times; i++) {
+    handled.add(await tester.sendKeyRepeatEvent(key));
+    await tester.pumpAndSettle();
+  }
+  return handled;
+}
+
+const List<LogicalKeyboardKey> _layerKeys = [
+  LogicalKeyboardKey.pageDown,
+  LogicalKeyboardKey.pageUp,
+  LogicalKeyboardKey.home,
+  LogicalKeyboardKey.end,
+];
+
+/// A page list on [page] with [layer], 200 px high, as an open layer in
+/// its fifth row, under the app's default shortcuts.
+Widget _underPage(Widget layer, {required ScrollController page}) {
+  return MaterialApp(
+    home: ListViewLayout.builder(
+      controller: page,
+      itemCount: 30,
+      itemBuilder: (_, index) => index == 4
+          ? _Alive(
+              child: SizedBox(height: 200, child: ScrollKeyLayer(child: layer)),
+            )
+          : const SizedBox(height: 100),
+    ),
+  );
+}
+
+/// Scrolls [page] to 400, where the layer's row shows.
+Future<void> _scrollPage(WidgetTester tester, ScrollController page) async {
+  page.jumpTo(400);
+  await tester.pumpAndSettle();
 }
 
 /// The side the ring of the only [ScrollFocus] paints, from the
@@ -1028,11 +1152,15 @@ void main() {
       expect(await _tabInto(tester, box(focusable: null)), 'ScrollFocus');
     }, variant: TargetPlatformVariant.only(TargetPlatform.macOS));
 
-    testWidgets('resolves a null focusable to false on Android', (
-      tester,
-    ) async {
-      expect(await _tabInto(tester, box(focusable: null)), 'after');
-    }, variant: TargetPlatformVariant.only(TargetPlatform.android));
+    testWidgets(
+      'resolves a null focusable to false on Android',
+      (tester) async {
+        expect(await _tabInto(tester, box(focusable: null)), 'after');
+      },
+      variant: TargetPlatformVariant.only(TargetPlatform.android),
+      // Web counts as a desktop on every platform it reports.
+      skip: kIsWeb,
+    );
   });
 
   group('layout scroll views pad by the media padding along their axis', () {
@@ -3875,6 +4003,749 @@ void main() {
         isSemantics(isFocusable: true, isFocused: false),
       );
       semantics.dispose();
+    }, variant: macOS);
+  });
+
+  group('keys an area cannot use', () {
+    final desktop = TargetPlatformVariant.desktop();
+
+    for (final (key, moved) in [
+      (LogicalKeyboardKey.pageDown, greaterThan(100.0)),
+      (LogicalKeyboardKey.end, greaterThan(100.0)),
+      (LogicalKeyboardKey.home, equals(0.0)),
+      (LogicalKeyboardKey.pageUp, equals(0.0)),
+    ]) {
+      testWidgets(
+        '${key.keyLabel} from a list that fits scrolls the list around it',
+        (tester) async {
+          final outer = _controller();
+          final inner = _controller();
+          final item = _node();
+          await tester.pumpWidget(
+            MaterialApp(
+              home: _around(
+                _rows(1, controller: inner, node: item),
+                outer: outer,
+                at: 2,
+              ),
+            ),
+          );
+          outer.jumpTo(100);
+          await tester.pumpAndSettle();
+          await _focus(tester, item);
+
+          await _key(tester, key);
+
+          expect(outer.offset, moved);
+          expect(inner.offset, 0);
+        },
+        variant: desktop,
+      );
+    }
+
+    testWidgets('Page Down on an item in a list that fits scrolls the list '
+        'around it', (tester) async {
+      final outer = _controller();
+      final item = _node();
+      await tester.pumpWidget(
+        MaterialApp(
+          home: _around(_rows(1, node: item), outer: outer),
+        ),
+      );
+      await _focus(tester, item);
+
+      await _key(tester, LogicalKeyboardKey.pageDown);
+
+      expect(outer.offset, greaterThan(0));
+    }, variant: desktop);
+
+    testWidgets('a list set focusable that fits leaves its keys to the list '
+        'around it', (tester) async {
+      final outer = _controller();
+      await tester.pumpWidget(
+        MaterialApp(home: _around(_probed(1, focusable: true), outer: outer)),
+      );
+      await _focus(tester);
+
+      await _key(tester, LogicalKeyboardKey.pageDown);
+
+      expect(outer.offset, greaterThan(0));
+    }, variant: desktop);
+
+    testWidgets('a list that fits with nothing around it handles no key', (
+      tester,
+    ) async {
+      await tester.pumpWidget(
+        themedHost(
+          SizedBox(width: 200, height: 200, child: _probed(1, focusable: true)),
+        ),
+      );
+      await _focus(tester);
+
+      for (final key in [..._layerKeys, LogicalKeyboardKey.arrowDown]) {
+        expect(await tester.sendKeyEvent(key), isFalse, reason: key.keyLabel);
+      }
+    }, variant: desktop);
+  });
+
+  group('arrows on a list that fits', () {
+    testWidgets('Arrow Down moves focus out of it, and the list around it '
+        'stays', (tester) async {
+      final outer = _controller();
+      await tester.pumpWidget(
+        MaterialApp(home: _around(_probed(1, focusable: true), outer: outer)),
+      );
+      await _focus(tester);
+      final inner = FocusManager.instance.primaryFocus;
+
+      await _key(tester, LogicalKeyboardKey.arrowDown);
+
+      expect(FocusManager.instance.primaryFocus, isNot(inner));
+      expect(outer.offset, 0);
+    }, variant: TargetPlatformVariant.desktop());
+  });
+
+  group('a page key at the end of an inner area', () {
+    final desktop = TargetPlatformVariant.desktop();
+
+    testWidgets('Page Down at the end of an inner list scrolls the list '
+        'around it', (tester) async {
+      final outer = _controller();
+      final inner = _controller();
+      final item = _node();
+      await tester.pumpWidget(
+        MaterialApp(
+          home: _around(
+            _rows(10, controller: inner, node: item, focusAt: 9),
+            outer: outer,
+          ),
+        ),
+      );
+      inner.jumpTo(inner.position.maxScrollExtent);
+      await tester.pumpAndSettle();
+      await _focus(tester, item);
+
+      await _key(tester, LogicalKeyboardKey.pageDown);
+
+      expect(outer.offset, greaterThan(0));
+      expect(inner.offset, inner.position.maxScrollExtent);
+    }, variant: desktop);
+
+    testWidgets('Page Up at the start of an inner list scrolls the list '
+        'around it', (tester) async {
+      final outer = _controller();
+      await tester.pumpWidget(
+        MaterialApp(home: _around(_probed(10), outer: outer, at: 5)),
+      );
+      outer.jumpTo(400);
+      await tester.pumpAndSettle();
+      await _focus(tester);
+
+      await _key(tester, LogicalKeyboardKey.pageUp);
+
+      expect(outer.offset, lessThan(400));
+    }, variant: desktop);
+
+    for (final (end, kind, horizontal) in [
+      ('start', 'reversed list', false),
+      ('end', 'horizontal row', true),
+    ]) {
+      testWidgets(
+        'Page Down at the $end of a $kind inner area scrolls the list '
+        'around it',
+        (tester) async {
+          final outer = _controller();
+          final inner = _controller();
+          await tester.pumpWidget(
+            MaterialApp(
+              home: _around(
+                ListViewLayout.builder(
+                  controller: inner,
+                  scrollDirection: horizontal ? Axis.horizontal : Axis.vertical,
+                  reverse: !horizontal,
+                  itemCount: 50,
+                  itemBuilder: (_, index) => SizedBox(
+                    key: index == (horizontal ? 49 : 0) ? _probe : null,
+                    width: 40,
+                    height: 20,
+                  ),
+                ),
+                outer: outer,
+              ),
+            ),
+          );
+          if (horizontal) inner.jumpTo(inner.position.maxScrollExtent);
+          await tester.pumpAndSettle();
+          await _focus(tester);
+          final resting = inner.offset;
+
+          await _key(tester, LogicalKeyboardKey.pageDown);
+
+          expect(outer.offset, greaterThan(0));
+          expect(inner.offset, resting);
+        },
+        variant: desktop,
+      );
+    }
+
+    for (final (key, atEnd) in [
+      (LogicalKeyboardKey.end, true),
+      (LogicalKeyboardKey.home, false),
+      (LogicalKeyboardKey.arrowDown, true),
+      (LogicalKeyboardKey.arrowUp, false),
+    ]) {
+      testWidgets(
+        '${key.keyLabel} at the end of an inner list stays inside it',
+        (tester) async {
+          final outer = _controller();
+          final inner = _controller();
+          await tester.pumpWidget(
+            MaterialApp(
+              home: _around(
+                _probed(10, controller: inner),
+                outer: outer,
+                at: 2,
+              ),
+            ),
+          );
+          outer.jumpTo(100);
+          await tester.pumpAndSettle();
+          await _focus(tester);
+          if (atEnd) inner.jumpTo(inner.position.maxScrollExtent);
+          await tester.pumpAndSettle();
+
+          await _key(tester, key);
+
+          expect(outer.offset, 100);
+        },
+        variant: desktop,
+      );
+    }
+
+    testWidgets('Page Down keeps to an inner list that still moves toward its '
+        'end', (tester) async {
+      final outer = _controller();
+      final inner = _controller();
+      await tester.pumpWidget(
+        MaterialApp(
+          home: _around(_probed(9, controller: inner), outer: outer),
+        ),
+      );
+      await _focus(tester);
+
+      await tester.sendKeyEvent(LogicalKeyboardKey.pageDown);
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 10));
+      await _key(tester, LogicalKeyboardKey.pageDown);
+
+      expect(outer.offset, 0);
+      expect(inner.offset, inner.position.maxScrollExtent);
+      await _key(tester, LogicalKeyboardKey.pageDown);
+      expect(outer.offset, greaterThan(0));
+    }, variant: desktop);
+
+    testWidgets(
+      'reduced motion: Page Down passed on to the list around it jumps',
+      (tester) async {
+        final outer = _controller();
+        final inner = _controller();
+        await tester.pumpWidget(
+          MaterialApp(
+            builder: (context, child) => MediaQuery(
+              data: MediaQuery.of(context).copyWith(disableAnimations: true),
+              child: child!,
+            ),
+            home: _around(_probed(10, controller: inner), outer: outer),
+          ),
+        );
+        await _focus(tester);
+        inner.jumpTo(inner.position.maxScrollExtent);
+        await tester.pumpAndSettle();
+
+        await tester.sendKeyEvent(LogicalKeyboardKey.pageDown);
+        await tester.pump();
+
+        expect(outer.offset, 480);
+      },
+      variant: desktop,
+    );
+  });
+
+  group('a held page key', () {
+    final desktop = TargetPlatformVariant.desktop();
+
+    // The hold's keyboard handler lives exactly as long as the hold.
+    tearDown(() => expect(debugIsPageKeyHeld, isFalse));
+
+    testWidgets('a held Page Down stops at the end of the inner list', (
+      tester,
+    ) async {
+      final outer = _controller();
+      final inner = _controller();
+      await tester.pumpWidget(
+        MaterialApp(
+          home: _around(_probed(30, controller: inner), outer: outer),
+        ),
+      );
+      await _focus(tester);
+
+      await _down(tester, LogicalKeyboardKey.pageDown);
+      expect(debugIsPageKeyHeld, isTrue);
+      final handled = await _repeat(tester, LogicalKeyboardKey.pageDown, 10);
+      await tester.sendKeyUpEvent(LogicalKeyboardKey.pageDown);
+
+      expect(handled, everyElement(isTrue));
+      expect(inner.offset, inner.position.maxScrollExtent);
+      expect(outer.offset, 0);
+    }, variant: desktop);
+
+    testWidgets('a new Page Down after a held one scrolls the list around it', (
+      tester,
+    ) async {
+      final outer = _controller();
+      await tester.pumpWidget(
+        MaterialApp(home: _around(_probed(10), outer: outer)),
+      );
+      await _focus(tester);
+      await _down(tester, LogicalKeyboardKey.pageDown);
+      await _repeat(tester, LogicalKeyboardKey.pageDown, 3);
+      await tester.sendKeyUpEvent(LogicalKeyboardKey.pageDown);
+      expect(outer.offset, 0);
+
+      await _key(tester, LogicalKeyboardKey.pageDown);
+
+      expect(outer.offset, greaterThan(0));
+    }, variant: desktop);
+
+    testWidgets('a Page Down whose release never reached the app holds back '
+        'no later press', (tester) async {
+      final outer = _controller();
+      final inner = _controller();
+      final away = _node();
+      await tester.pumpWidget(
+        MaterialApp(
+          home: Column(
+            children: [
+              Expanded(
+                child: _around(_probed(9, controller: inner), outer: outer),
+              ),
+              Focus(focusNode: away, child: const SizedBox(height: 20)),
+            ],
+          ),
+        ),
+      );
+      await _focus(tester);
+      final list = FocusManager.instance.primaryFocus;
+      await _down(tester, LogicalKeyboardKey.pageDown);
+      await _focus(tester, away);
+      inner.jumpTo(inner.position.maxScrollExtent);
+      await tester.pumpAndSettle();
+      await _focus(tester, list);
+
+      // Another physical key: the first one still counts as down.
+      await tester.sendKeyDownEvent(
+        LogicalKeyboardKey.pageDown,
+        physicalKey: PhysicalKeyboardKey.numpad3,
+      );
+      await tester.pumpAndSettle();
+
+      expect(outer.offset, greaterThan(0));
+      await tester.sendKeyUpEvent(
+        LogicalKeyboardKey.pageDown,
+        physicalKey: PhysicalKeyboardKey.numpad3,
+      );
+      await tester.sendKeyUpEvent(LogicalKeyboardKey.pageDown);
+    }, variant: desktop);
+
+    testWidgets('holding a Page Down that reached the outer list moves only '
+        'that list', (tester) async {
+      final outer = _controller();
+      final inner = _controller();
+      await tester.pumpWidget(
+        MaterialApp(
+          home: _around(_probed(10, controller: inner), outer: outer, at: 5),
+        ),
+      );
+      await _focus(tester);
+      inner.jumpTo(inner.position.maxScrollExtent);
+      await tester.pumpAndSettle();
+      await _down(tester, LogicalKeyboardKey.pageDown);
+      inner.jumpTo(0);
+      await tester.pumpAndSettle();
+
+      var last = outer.offset;
+      expect(last, greaterThan(0));
+      for (var i = 0; i < 3; i++) {
+        await _repeat(tester, LogicalKeyboardKey.pageDown);
+        expect(outer.offset, greaterThan(last));
+        expect(inner.offset, 0);
+        last = outer.offset;
+      }
+      await tester.sendKeyUpEvent(LogicalKeyboardKey.pageDown);
+    }, variant: desktop);
+
+    testWidgets('a held Page Down stays with a list that stops overflowing', (
+      tester,
+    ) async {
+      final outer = _controller();
+      final count = ValueNotifier(50);
+      addTearDown(count.dispose);
+      await tester.pumpWidget(
+        MaterialApp(
+          home: _around(
+            ValueListenableBuilder(
+              valueListenable: count,
+              builder: (_, value, _) => _probed(value),
+            ),
+            outer: outer,
+          ),
+        ),
+      );
+      await _focus(tester);
+      await _down(tester, LogicalKeyboardKey.pageDown);
+
+      count.value = 2;
+      await tester.pumpAndSettle();
+      final handled = await _repeat(tester, LogicalKeyboardKey.pageDown, 3);
+      await tester.sendKeyUpEvent(LogicalKeyboardKey.pageDown);
+
+      expect(handled, everyElement(isTrue));
+      expect(outer.offset, 0);
+    }, variant: desktop);
+
+    for (final (removed, suffix) in [
+      (false, ''),
+      (true, ', also once the list that took it is removed'),
+    ]) {
+      testWidgets(
+        'a held Page Down never starts on the list focus moved to$suffix',
+        (tester) async {
+          final outer = _controller();
+          final item = _node();
+          final shows = ValueNotifier(true);
+          addTearDown(shows.dispose);
+          await tester.pumpWidget(
+            MaterialApp(
+              home: listOf(
+                controller: outer,
+                children: [
+                  _Alive(
+                    child: ValueListenableBuilder(
+                      valueListenable: shows,
+                      builder: (_, value, _) => SizedBox(
+                        height: 100,
+                        child: value ? _probed(30) : null,
+                      ),
+                    ),
+                  ),
+                  _Alive(
+                    child: Focus(
+                      focusNode: item,
+                      child: const SizedBox(height: 100),
+                    ),
+                  ),
+                  const SizedBox(height: 3000),
+                ],
+              ),
+            ),
+          );
+          await _focus(tester, item);
+          await _key(tester, LogicalKeyboardKey.pageDown);
+          expect(outer.offset, greaterThan(0));
+          outer.jumpTo(0);
+          await tester.pumpAndSettle();
+          await _focus(tester);
+          await _down(tester, LogicalKeyboardKey.pageDown);
+
+          await _focus(tester, item);
+          if (removed) {
+            shows.value = false;
+            await tester.pumpAndSettle();
+          }
+          await _repeat(tester, LogicalKeyboardKey.pageDown, 3);
+          await tester.sendKeyUpEvent(LogicalKeyboardKey.pageDown);
+
+          expect(outer.offset, 0);
+          await _key(tester, LogicalKeyboardKey.pageDown);
+          expect(outer.offset, greaterThan(0));
+        },
+        variant: desktop,
+      );
+    }
+
+    testWidgets('a held Page Down that no list took goes on with the platform '
+        'default', (tester) async {
+      final plain = _controller();
+      await tester.pumpWidget(
+        MaterialApp(
+          home: ListView(
+            controller: plain,
+            children: [
+              _Alive(child: SizedBox(height: 100, child: _probed(1))),
+              const SizedBox(height: 5000),
+            ],
+          ),
+        ),
+      );
+      scrollFocusNodeOf(tester.element(find.byKey(_probe)))!.requestFocus();
+      await tester.pump();
+
+      await _down(tester, LogicalKeyboardKey.pageDown);
+      var last = plain.offset;
+      expect(last, greaterThan(0));
+      for (var i = 0; i < 3; i++) {
+        await _repeat(tester, LogicalKeyboardKey.pageDown);
+        expect(plain.offset, greaterThan(last));
+        last = plain.offset;
+      }
+      await tester.sendKeyUpEvent(LogicalKeyboardKey.pageDown);
+    }, variant: desktop);
+  });
+
+  group('scroll keys in an open layer', () {
+    final macOS = TargetPlatformVariant.only(TargetPlatform.macOS);
+
+    tearDown(() => expect(debugIsPageKeyHeld, isFalse));
+
+    for (final key in _layerKeys) {
+      final backward =
+          key == LogicalKeyboardKey.pageUp || key == LogicalKeyboardKey.home;
+      for (final (content, rows, ownNode) in [
+        ('a list at its end and an item focused', 30, false),
+        ('a list at its end and its own node focused', 30, true),
+        ('a list that fits and an item focused', 1, false),
+        ('a list that fits and its own node focused', 1, true),
+        ('no list', 0, false),
+      ]) {
+        testWidgets(
+          '${key.keyLabel} in an open layer with $content leaves the page '
+          'still',
+          (tester) async {
+            final page = _controller();
+            final inner = _controller();
+            final item = _node();
+            final focusAt = backward || rows < 2 ? 0 : rows - 1;
+            await tester.pumpWidget(
+              _underPage(
+                page: page,
+                rows == 0
+                    ? Focus(focusNode: item, child: const SizedBox(height: 20))
+                    : ListViewLayout.builder(
+                        controller: inner,
+                        focusable: true,
+                        itemCount: rows,
+                        itemBuilder: (_, index) => index != focusAt
+                            ? const SizedBox(height: 20)
+                            : Focus(
+                                focusNode: item,
+                                child: const SizedBox(key: _probe, height: 20),
+                              ),
+                      ),
+              ),
+            );
+            await _scrollPage(tester, page);
+            if (rows > 1 && !backward) {
+              inner.jumpTo(inner.position.maxScrollExtent);
+              await tester.pumpAndSettle();
+            }
+            await _focus(tester, ownNode ? null : item);
+
+            await _key(tester, key);
+
+            expect(page.offset, 400);
+          },
+          variant: macOS,
+        );
+      }
+    }
+
+    testWidgets(
+      'Page Down in an open layer never scrolls a plain Flutter list '
+      'behind it',
+      (tester) async {
+        final page = _controller();
+        final item = _node();
+        final layer = ScrollKeyLayer(
+          child: Focus(focusNode: item, child: const SizedBox(height: 20)),
+        );
+        await tester.pumpWidget(
+          MaterialApp(
+            home: ListView(
+              controller: page,
+              children: [
+                const SizedBox(height: 400),
+                layer,
+                const SizedBox(height: 3000),
+              ],
+            ),
+          ),
+        );
+        await _scrollPage(tester, page);
+        await _focus(tester, item);
+        for (final key in _layerKeys) {
+          await _key(tester, key);
+          expect(page.offset, 400, reason: key.keyLabel);
+        }
+
+        await tester.pumpWidget(
+          MaterialApp(
+            home: PrimaryScrollController(
+              controller: page,
+              child: Column(
+                children: [
+                  Expanded(
+                    child: ListView(
+                      primary: true,
+                      children: const [SizedBox(height: 3000)],
+                    ),
+                  ),
+                  layer,
+                ],
+              ),
+            ),
+          ),
+        );
+        await _scrollPage(tester, page);
+        await _focus(tester, item);
+        for (final key in _layerKeys) {
+          await _key(tester, key);
+          expect(page.offset, 400, reason: key.keyLabel);
+        }
+      },
+      variant: const TargetPlatformVariant({
+        TargetPlatform.macOS,
+        TargetPlatform.android,
+      }),
+    );
+
+    testWidgets("Page Down in an open layer scrolls the layer's own list", (
+      tester,
+    ) async {
+      final page = _controller();
+      final inner = _controller();
+      await tester.pumpWidget(
+        _underPage(page: page, _probed(30, controller: inner)),
+      );
+      await _scrollPage(tester, page);
+      await _focus(tester);
+      await _key(tester, LogicalKeyboardKey.pageDown);
+      expect(inner.offset, greaterThan(0));
+      expect(page.offset, 400);
+
+      final plain = _controller();
+      final item = _node();
+      await tester.pumpWidget(
+        _underPage(
+          page: page,
+          ListView(
+            controller: plain,
+            children: [
+              Focus(focusNode: item, child: const SizedBox(height: 20)),
+              const SizedBox(height: 2000),
+            ],
+          ),
+        ),
+      );
+      await _focus(tester, item);
+      await _key(tester, LogicalKeyboardKey.pageDown);
+      expect(plain.offset, greaterThan(0));
+      expect(page.offset, 400);
+    }, variant: macOS);
+
+    testWidgets('Page Down in a layer opened from another layer scrolls its '
+        'own list', (tester) async {
+      final page = _controller();
+      final plain = _controller();
+      final item = _node();
+      await tester.pumpWidget(
+        _underPage(
+          page: page,
+          ScrollKeyLayer(
+            child: ListView(
+              controller: plain,
+              children: [
+                Focus(focusNode: item, child: const SizedBox(height: 20)),
+                const SizedBox(height: 2000),
+              ],
+            ),
+          ),
+        ),
+      );
+      await _scrollPage(tester, page);
+      await _focus(tester, item);
+
+      await _key(tester, LogicalKeyboardKey.pageDown);
+
+      expect(plain.offset, greaterThan(0));
+      expect(page.offset, 400);
+    }, variant: macOS);
+
+    testWidgets('Page Down held while focus moves into a layer leaves the page '
+        'still', (tester) async {
+      final page = _controller();
+      final outside = _node();
+      final inside = _node();
+      await tester.pumpWidget(
+        MaterialApp(
+          home: listOf(
+            controller: page,
+            children: [
+              _Alive(
+                child: Focus(
+                  focusNode: outside,
+                  child: const SizedBox(height: 100),
+                ),
+              ),
+              _Alive(
+                child: ScrollKeyLayer(
+                  child: Focus(
+                    focusNode: inside,
+                    child: const SizedBox(height: 20),
+                  ),
+                ),
+              ),
+              const SizedBox(height: 3000),
+            ],
+          ),
+        ),
+      );
+      await _focus(tester, outside);
+      await _down(tester, LogicalKeyboardKey.pageDown);
+      final pressed = page.offset;
+      expect(pressed, greaterThan(0));
+
+      await _focus(tester, inside);
+      await _repeat(tester, LogicalKeyboardKey.pageDown, 3);
+      await tester.sendKeyUpEvent(LogicalKeyboardKey.pageDown);
+
+      expect(page.offset, pressed);
+    }, variant: macOS);
+
+    testWidgets('Page Down from a plain focus scope in the page scrolls the '
+        'page', (tester) async {
+      final page = _controller();
+      final item = _node();
+      await tester.pumpWidget(
+        MaterialApp(
+          home: listOf(
+            controller: page,
+            children: [
+              FocusScope(
+                child: Focus(
+                  focusNode: item,
+                  child: const SizedBox(height: 20),
+                ),
+              ),
+              const SizedBox(height: 3000),
+            ],
+          ),
+        ),
+      );
+      await _focus(tester, item);
+
+      await _key(tester, LogicalKeyboardKey.pageDown);
+
+      expect(page.offset, greaterThan(0));
     }, variant: macOS);
   });
 }

@@ -68,6 +68,9 @@ const _docs = CatalogDocs(
   accessibility: [
     'On web and desktop the list is a Tab stop while it can scroll; its '
         'arrows, Page Up, Page Down, Home, and End scroll it.',
+    'A page key at the end of the list, and a page key, Home, or End on a '
+        'list that fits, goes on to the area around it; a held page key '
+        'stops at the end.',
     'The semanticsLabel knob names the list for a screen reader.',
   ],
 );

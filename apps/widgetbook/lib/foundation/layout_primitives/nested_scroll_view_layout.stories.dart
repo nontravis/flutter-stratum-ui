@@ -70,6 +70,8 @@ const _docs = CatalogDocs(
     'An arrow or a page first collapses or expands the header and then '
         'scrolls the body; Home expands the header and returns the body to '
         'its start.',
+    'A page key goes on to the area around the layout only once the header '
+        'and the body rest at that end.',
   ],
 );
 
