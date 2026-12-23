@@ -30,10 +30,10 @@ class PinInputCells extends StatelessWidget {
     required this.code,
     required this.length,
     required this.secure,
-    required this.style,
     required this.caretIndex,
     required this.isHovered,
     required this.isNegative,
+    required this.style,
     this.customStyle,
   });
 

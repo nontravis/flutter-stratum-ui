@@ -9,9 +9,9 @@ import 'package:material_ui/material_ui.dart' hide Badge;
 class PinFieldSemantics extends SingleChildRenderObjectWidget {
   const new({
     super.key,
+    required super.child,
     required this.onPaste,
     required this.onSetText,
-    required super.child,
   });
 
   /// Replaces the code with the clipboard's digits.

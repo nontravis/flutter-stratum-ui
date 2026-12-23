@@ -19,7 +19,7 @@ Future<void> _pump(
   WidgetTester tester, {
   StratumPinInputCustomStyle? customStyle,
   bool secure = false,
-  bool autofocus = true,
+  bool disabled = false,
   String? errorText = _error,
 }) async {
   await tester.pumpWidget(const SizedBox.shrink());
@@ -33,7 +33,8 @@ Future<void> _pump(
           semanticLabel: 'Code',
           controller: controller,
           secure: secure,
-          autofocus: autofocus,
+          autofocus: true,
+          disabled: disabled,
           errorText: errorText,
           reference: _reference,
           customStyle: customStyle,
@@ -65,12 +66,12 @@ Finder _inCells(Finder matching) =>
 }
 
 /// The color of every part a custom style can set.
-Map<String, Color> _colors(WidgetTester tester, {String glyph = '1'}) {
+Map<String, Color> _colors(WidgetTester tester) {
   final box = _box(tester);
   return {
     'background': box.fill,
     'borderColor': box.border,
-    'digitColor': tester.widget<Text>(_inCells(find.text(glyph))).style!.color!,
+    'digitColor': tester.widget<Text>(_inCells(find.text('1'))).style!.color!,
     'caretColor': tester
         .widget<ColoredBox>(_inCells(find.byType(ColoredBox)))
         .color,
@@ -121,6 +122,36 @@ void main() {
     );
 
     expect(tester.widget<Text>(find.text('\u2022')).style!.color, _custom);
+  });
+
+  testWidgets('a disabled field keeps its custom colors and fades once', (
+    tester,
+  ) async {
+    const style = StratumPinInputCustomStyle(
+      background: _custom,
+      borderColor: _custom,
+      digitColor: _custom,
+      errorTextColor: _custom,
+      referenceTextColor: _custom,
+    );
+    await _pump(tester, customStyle: style, disabled: true);
+
+    final box = _box(tester);
+    for (final color in [
+      box.fill,
+      box.border,
+      tester.widget<Text>(_inCells(find.text('1'))).style!.color!,
+      tester.widget<Text>(find.text(_error)).style!.color!,
+      tester.widget<Text>(find.text(_referenceLine)).style!.color!,
+    ]) {
+      expect(color, isSameColorAs(_custom));
+    }
+    expect(
+      find.byWidgetPredicate(
+        (widget) => widget is AnimatedOpacity && widget.opacity < 1,
+      ),
+      findsOneWidget,
+    );
   });
 
   testWidgets('a custom border and fill hold on hover, on focus, and with an '

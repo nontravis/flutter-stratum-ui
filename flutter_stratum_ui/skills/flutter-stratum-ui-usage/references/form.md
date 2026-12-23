@@ -947,8 +947,9 @@ whose length varies, such as a password, takes `StratumTextInput`. It takes type
   bordered.
 - **Custom style** — `customStyle` (`StratumPinInputCustomStyle`) recolors one field: `background` and `borderColor` of
   every cell, `digitColor` of the digit and the secure dot, `caretColor`, `errorTextColor`, and `referenceTextColor`. A
-  field left null keeps the theme. A set color shows in every state, so a custom border or fill hides the hover, focus,
-  and negative ones; the error text and the focus ring still show those states, and the ring keeps the theme's color.
+  field left null keeps the theme. A set color shows in every state, so a custom border hides the hover, focus, and
+  negative borders, and a custom background hides the negative fill. The error text and the focus ring, which keeps the
+  theme's color, still show the negative and focus states; hover no longer shows.
 - **Error** — `errorText` set turns every cell negative (a shaded cell keeps its fill) and shows the text centered under
   the row, with no glyph. The app clears it. The row under the cells holds at least 24 px and one line of the error
   style even with no error, so a one-line error moves nothing; a longer text wraps and grows the row. It must not be
@@ -979,7 +980,7 @@ Figma look.
 
 **Related:** `StratumTextInput` takes one value of any length.
 
-**Catalog path:** —
+**Catalog path:** Form / Text input / Pin input
 
 ## Drop zone
 
