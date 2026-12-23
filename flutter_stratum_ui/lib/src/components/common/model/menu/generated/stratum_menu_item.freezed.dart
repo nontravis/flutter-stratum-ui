@@ -623,7 +623,7 @@ as ValueChanged<String>?,
 
 
 class StratumMenuItemGroupHeading implements StratumMenuItem {
-  const StratumMenuItemGroupHeading(this.label, {this.badge, this.lead, this.leadStyle = StratumIconStyle.ghost, this.right});
+  const StratumMenuItemGroupHeading(this.label, {this.badge, this.lead, this.leadStyle = StratumIconStyle.ghost, this.right, this.morePopover, this.moreButtonLabel}): assert(morePopover == null || (moreButtonLabel != null && moreButtonLabel.length > 0), 'A more popover needs a moreButtonLabel');
   
 
  final  String label;
@@ -631,6 +631,8 @@ class StratumMenuItemGroupHeading implements StratumMenuItem {
  final  StratumIconContent? lead;
 @JsonKey() final  StratumIconStyle leadStyle;
  final  Widget? right;
+ final  Widget? morePopover;
+ final  String? moreButtonLabel;
 
 /// Create a copy of StratumMenuItem
 /// with the given fields replaced by the non-null parameter values.
@@ -642,18 +644,18 @@ $StratumMenuItemGroupHeadingCopyWith<StratumMenuItemGroupHeading> get copyWith =
 
 @override
 bool operator ==(Object other) {
-    return identical(this, other) || (other.runtimeType == runtimeType&&other is StratumMenuItemGroupHeading&&(identical(other.label, label) || other.label == label)&&(identical(other.badge, badge) || other.badge == badge)&&(identical(other.lead, lead) || other.lead == lead)&&(identical(other.leadStyle, leadStyle) || other.leadStyle == leadStyle)&&(identical(other.right, right) || other.right == right));
+    return identical(this, other) || (other.runtimeType == runtimeType&&other is StratumMenuItemGroupHeading&&(identical(other.label, label) || other.label == label)&&(identical(other.badge, badge) || other.badge == badge)&&(identical(other.lead, lead) || other.lead == lead)&&(identical(other.leadStyle, leadStyle) || other.leadStyle == leadStyle)&&(identical(other.right, right) || other.right == right)&&(identical(other.morePopover, morePopover) || other.morePopover == morePopover)&&(identical(other.moreButtonLabel, moreButtonLabel) || other.moreButtonLabel == moreButtonLabel));
 }
 
 
 @override
 int get hashCode {
-    return Object.hash(runtimeType,label,badge,lead,leadStyle,right);
+    return Object.hash(runtimeType,label,badge,lead,leadStyle,right,morePopover,moreButtonLabel);
 }
 
 @override
 String toString() {
-    return 'StratumMenuItem.groupHeading(label: $label, badge: $badge, lead: $lead, leadStyle: $leadStyle, right: $right)';
+    return 'StratumMenuItem.groupHeading(label: $label, badge: $badge, lead: $lead, leadStyle: $leadStyle, right: $right, morePopover: $morePopover, moreButtonLabel: $moreButtonLabel)';
 }
 
 
@@ -664,7 +666,7 @@ abstract mixin class $StratumMenuItemGroupHeadingCopyWith<$Res> implements $Stra
   factory $StratumMenuItemGroupHeadingCopyWith(StratumMenuItemGroupHeading value, $Res Function(StratumMenuItemGroupHeading) _then) = _$StratumMenuItemGroupHeadingCopyWithImpl;
 @useResult
 $Res call({
- String label, StratumMenuItemBadge? badge, StratumIconContent? lead, StratumIconStyle leadStyle, Widget? right
+ String label, StratumMenuItemBadge? badge, StratumIconContent? lead, StratumIconStyle leadStyle, Widget? right, Widget? morePopover, String? moreButtonLabel
 });
 
 
@@ -681,14 +683,16 @@ class _$StratumMenuItemGroupHeadingCopyWithImpl<$Res>
 
 /// Create a copy of StratumMenuItem
 /// with the given fields replaced by the non-null parameter values.
-@pragma('vm:prefer-inline') $Res call({Object? label = null,Object? badge = freezed,Object? lead = freezed,Object? leadStyle = null,Object? right = freezed,}) {
+@pragma('vm:prefer-inline') $Res call({Object? label = null,Object? badge = freezed,Object? lead = freezed,Object? leadStyle = null,Object? right = freezed,Object? morePopover = freezed,Object? moreButtonLabel = freezed,}) {
   return _then(StratumMenuItemGroupHeading(
 null == label ? _self.label : label // ignore: cast_nullable_to_non_nullable
 as String,badge: freezed == badge ? _self.badge : badge // ignore: cast_nullable_to_non_nullable
 as StratumMenuItemBadge?,lead: freezed == lead ? _self.lead : lead // ignore: cast_nullable_to_non_nullable
 as StratumIconContent?,leadStyle: null == leadStyle ? _self.leadStyle : leadStyle // ignore: cast_nullable_to_non_nullable
 as StratumIconStyle,right: freezed == right ? _self.right : right // ignore: cast_nullable_to_non_nullable
-as Widget?,
+as Widget?,morePopover: freezed == morePopover ? _self.morePopover : morePopover // ignore: cast_nullable_to_non_nullable
+as Widget?,moreButtonLabel: freezed == moreButtonLabel ? _self.moreButtonLabel : moreButtonLabel // ignore: cast_nullable_to_non_nullable
+as String?,
   ));
 }
 

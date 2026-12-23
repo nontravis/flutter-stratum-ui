@@ -112,17 +112,26 @@ sealed class StratumMenuItem with _$StratumMenuItem {
     ValueChanged<String>? onChanged,
   }) = StratumMenuItemTextField;
 
-  /// A title over a group of rows; it takes no focus and no tap.
+  /// A title over a group of rows; the title takes no focus and no tap.
   ///
   /// Only a heading takes [right], drawn at its end after the badge. The
   /// content is for the eye alone: it takes no tap and no focus, and a screen
-  /// reader reads nothing for it.
+  /// reader reads nothing for it. [morePopover] adds a more button after it, as
+  /// on an action row, named by [moreButtonLabel] for a screen reader; Up and
+  /// Down Arrow stop on the button.
+  @Assert(
+    'morePopover == null || '
+        '(moreButtonLabel != null && moreButtonLabel.length > 0)',
+    'A more popover needs a moreButtonLabel',
+  )
   const factory groupHeading(
     String label, {
     StratumMenuItemBadge? badge,
     StratumIconContent? lead,
     @Default(StratumIconStyle.ghost) StratumIconStyle leadStyle,
     Widget? right,
+    Widget? morePopover,
+    String? moreButtonLabel,
   }) = StratumMenuItemGroupHeading;
 
   /// A line between groups; it takes no focus.

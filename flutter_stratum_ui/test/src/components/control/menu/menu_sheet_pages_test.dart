@@ -1037,7 +1037,129 @@ void main() {
       });
     }
   });
+
+  group("a heading's more button in a sheet", () {
+    Future<_Menu> openHeading(WidgetTester tester, {bool isRtl = false}) =>
+        _open(tester, isRtl: isRtl, itemsOf: _headingItems);
+
+    for (final (name, press) in <(String, Future<void> Function(WidgetTester))>[
+      ('a tap', (tester) => tester.tap(_headingButton)),
+      (
+        'Enter',
+        (tester) async {
+          await tester.sendKeyEvent(LogicalKeyboardKey.arrowDown);
+          await tester.pump();
+          await tester.sendKeyEvent(LogicalKeyboardKey.enter);
+        },
+      ),
+      (
+        'Space',
+        (tester) async {
+          await tester.sendKeyEvent(LogicalKeyboardKey.arrowDown);
+          await tester.pump();
+          await tester.sendKeyEvent(LogicalKeyboardKey.space);
+        },
+      ),
+    ]) {
+      testWidgets("a heading's more button opens its content as a page titled "
+          "with the heading's label, by $name", (tester) async {
+        final menu = await openHeading(tester);
+
+        await press(tester);
+        await tester.pumpAndSettle();
+
+        expect(find.byType(ModalLayout), findsOneWidget);
+        expect(menu.routes.open, hasLength(_routesWithSheet));
+        expect(_headerTitle('Favorites'), findsOneWidget);
+        expect(find.text(_closeLabel), findsOneWidget);
+        expect(find.byType(StratumPopover), findsNothing);
+        expect(_overlayMenu, findsNothing);
+      });
+    }
+
+    for (final (name, leave) in <(String, Future<void> Function(WidgetTester))>[
+      ('Esc', (tester) => tester.sendKeyEvent(LogicalKeyboardKey.escape)),
+      ('the Back button', (tester) => tester.tap(_backButton)),
+    ]) {
+      testWidgets("popping that page returns focus to the heading's button, by "
+          '$name', (tester) async {
+        final menu = await openHeading(tester);
+        await tester.tap(_headingButton);
+        await tester.pumpAndSettle();
+        expect(_headerTitle('Favorites'), findsOneWidget);
+
+        await leave(tester);
+        await tester.pumpAndSettle();
+
+        expect(find.byType(ModalLayout), findsOneWidget);
+        expect(menu.routes.open, hasLength(_routesWithSheet));
+        expect(find.text(_closeLabel), findsNothing);
+        expect(_hasFocusIn(find.byType(MenuMoreButton)), isTrue);
+      });
+    }
+
+    for (final isRtl in [false, true]) {
+      testWidgets("the arrow toward the start on a heading's button pops the "
+          'page it sits on, ${isRtl ? 'rtl' : 'ltr'}', (tester) async {
+        final menu = await openHeading(tester, isRtl: isRtl);
+        await _openSharePage(tester);
+        await tester.sendKeyEvent(LogicalKeyboardKey.arrowDown);
+        await tester.pump();
+        expect(_hasFocusIn(find.byType(MenuMoreButton)), isTrue);
+
+        await tester.sendKeyEvent(menu.towardStart);
+        await tester.pumpAndSettle();
+
+        expect(_headerTitle('Share'), findsNothing);
+        expect(find.byType(ModalLayout), findsOneWidget);
+        expect(_hasFocusIn(_row('Share')), isTrue);
+      });
+    }
+
+    testWidgets('keyboard and focus: a page with only disabled rows and a '
+        "heading's button opens on that button", (tester) async {
+      await _open(
+        tester,
+        itemsOf: (menu) => [
+          StratumMenuItem.action(
+            label: 'Share',
+            submenu: [
+              const StratumMenuItem.action(label: 'Email', disabled: true),
+              _heading(menu),
+            ],
+          ),
+        ],
+      );
+
+      await _openSharePage(tester);
+
+      expect(_headerTitle('Share'), findsOneWidget);
+      expect(_hasFocusIn(find.byType(MenuMoreButton)), isTrue);
+    });
+  });
 }
+
+/// A heading whose more button shows the same content as a row's does.
+StratumMenuItem _heading(_Menu menu) => StratumMenuItem.groupHeading(
+  'Favorites',
+  morePopover: _MoreContent(menu: menu),
+  moreButtonLabel: _headingMoreLabel,
+);
+
+List<StratumMenuItem> _headingItems(_Menu menu) => [
+  StratumMenuItem.action(
+    label: 'Share',
+    submenu: [
+      const StratumMenuItem.action(label: 'Email'),
+      _heading(menu),
+    ],
+  ),
+  _heading(menu),
+];
+
+const _headingMoreLabel = 'More about Favorites';
+
+Finder get _headingButton => find.bySemanticsLabel(_headingMoreLabel);
 
 const _moreLabel = 'More about Item';
 const _closeLabel = 'Close actions';

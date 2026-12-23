@@ -193,12 +193,15 @@ void main() {
     test('a group heading keeps every field it is given', () {
       const lead = StratumIconContent.icon(icon);
       const right = SizedBox();
+      const popover = Text('Group details');
       const item = StratumMenuItem.groupHeading(
         'Favorites',
         badge: StratumMenuItemBadge.count(4),
         lead: lead,
         leadStyle: StratumIconStyle.subtle,
         right: right,
+        morePopover: popover,
+        moreButtonLabel: 'More about Favorites',
       ) as StratumMenuItemGroupHeading;
 
       expect(item.label, 'Favorites');
@@ -206,6 +209,8 @@ void main() {
       expect(item.lead, lead);
       expect(item.leadStyle, StratumIconStyle.subtle);
       expect(item.right, right);
+      expect(item.morePopover, popover);
+      expect(item.moreButtonLabel, 'More about Favorites');
     });
 
     test('a group heading defaults to a ghost lead style', () {
@@ -297,6 +302,20 @@ void main() {
         ),
         throwsAssertionError,
       );
+    });
+
+    test('a heading refuses a more popover with no name', () {
+      for (final name in [null, '']) {
+        expect(
+          () => StratumMenuItem.groupHeading(
+            'Favorites',
+            morePopover: const SizedBox(),
+            moreButtonLabel: name,
+          ),
+          throwsAssertionError,
+          reason: 'name: $name',
+        );
+      }
     });
 
     test('an action with a submenu and a press fails to build', () {

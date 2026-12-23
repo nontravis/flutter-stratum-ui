@@ -43,8 +43,9 @@ Future<void> pushPopOnce(
 /// to the platform minimum through the icon button's tap surface. Enter, Space,
 /// and a tap open the popover and Esc closes it with focus back on the button.
 /// Outside a menu row Down Arrow opens it as well; with [inMenuRow] Down Arrow
-/// stays with the list around it, and the button takes no Tab stop, so Right
-/// Arrow on the row is its one key path.
+/// stays with the list around it, and the button takes no Tab stop: on an
+/// action row the arrow key toward the end of the text reaches it, and on a
+/// group heading Up and Down Arrow do.
 ///
 /// With [isInSheet] the button opens [popover] as a page of the menu sheet it
 /// sits in, titled [pageTitle], and the content's popover close pops that page.
@@ -68,12 +69,12 @@ class MenuMoreButton extends StatefulWidget {
   /// The button's screen-reader name; names the popover's region too.
   final String semanticLabel;
 
-  /// Whether the button sits on a menu row, whose list owns Down Arrow and
-  /// the Tab order.
+  /// Whether the button sits on a menu row or group heading, whose list owns
+  /// Down Arrow and the Tab order.
   final bool inMenuRow;
 
-  /// The title of the page [popover] opens as in a sheet, the row's label; null
-  /// takes [semanticLabel].
+  /// The title of the page [popover] opens as in a sheet, the label of the row
+  /// or group heading; null takes [semanticLabel].
   final String? pageTitle;
 
   /// Whether the button sits in a menu sheet, where [popover] opens as a page

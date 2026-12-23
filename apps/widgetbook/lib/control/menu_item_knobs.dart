@@ -111,7 +111,8 @@ class MenuItemKnobs {
 
   final MenuRowKind item;
 
-  /// The button an action row draws at its end; a kind with none ignores it.
+  /// The button an action row or a group heading draws at its end; a kind with
+  /// none ignores it.
   final SlotPreset moreButton;
   final bool isInMenu;
 

@@ -12,6 +12,8 @@ import 'package:flutter_stratum_ui/src/components/common/model/widget_style.dart
 import 'package:flutter_stratum_ui/src/components/common/model/button/stratum_button_style.dart';
 import 'package:flutter_stratum_ui/src/components/control/button/button.dart';
 import 'package:flutter_stratum_ui/src/components/control/menu/menu_item_row.dart';
+import 'package:flutter_stratum_ui/src/components/control/menu/menu_more_button.dart'
+    show MenuMoreButton;
 import 'package:flutter_stratum_ui/src/components/control/menu/popup_menu.dart';
 import 'package:flutter_stratum_ui/src/extensions/context_extension.dart';
 import 'package:flutter_stratum_ui/src/themes/constant/widget_size.dart';
@@ -94,6 +96,8 @@ final _docs = CatalogDocs(
         'drawn only and takes no focus of its own.',
     'A group heading row reads as a heading and takes no focus, and its lead '
         'and right slot are not read; a divider row takes no focus.',
+    'A more button on a group heading reads after the heading, as a button '
+        'named by its label, and the up and down arrows stop on it.',
     'While its shortcut caps show, the row name ends with the key names after '
         'a comma; the caps are not read a second time.',
     'A row with a shortcut and no press action runs the shortcut on a press; '
@@ -127,6 +131,14 @@ const _sampleDescription = SampleText(
   en: 'Helpful description of the option',
 );
 const _sampleGroup = SampleText(th: 'ชื่อกลุ่ม', en: 'Group heading');
+const _sampleMoreLabel = SampleText(
+  th: 'เพิ่มเติมเกี่ยวกับกลุ่ม',
+  en: 'More about the group',
+);
+const _sampleGroupDetail = SampleText(
+  th: 'รายละเอียดของกลุ่ม',
+  en: 'Details of the group',
+);
 const _sampleSearch = SampleText(th: 'ค้นหา', en: 'Search');
 const _sampleSubmenuFirst = SampleText(th: 'ตัวเลือกแรก', en: 'First option');
 const _sampleSubmenuSecond = SampleText(
@@ -496,6 +508,29 @@ VariantSection _variantSection(
   ],
 );
 
+/// A group heading with a more button at each size.
+VariantSection _headingMoreButtonSection(BuildContext context) =>
+    VariantSection(
+      title: 'Group heading with a more button',
+      cells: [
+        for (final size in _menuSizes)
+          VariantCell(
+            caption: size.name,
+            child: _frame(
+              context,
+              MenuItemRow(
+                item: _sampleItem(context, MenuRowKind.groupHeading),
+                moreButton: MenuMoreButton(
+                  popover: Text(_sampleGroupDetail.of(context)),
+                  semanticLabel: _sampleMoreLabel.of(context),
+                ),
+                size: size,
+              ),
+            ),
+          ),
+      ],
+    );
+
 /// A text badge on the three rows that color or place it differently.
 VariantSection _textBadgeSection(BuildContext context) {
   final badge = StratumMenuItemBadge.text(
@@ -594,6 +629,7 @@ Widget _variantsGrid(BuildContext context) => VariantsGrid(
       MenuRowKind.groupHeading,
       right: slotFor(context, SlotPreset.text, name: 'right'),
     ),
+    _headingMoreButtonSection(context),
     _textBadgeSection(context),
     _leadContentSection(context),
     _leadStyleSection(context),

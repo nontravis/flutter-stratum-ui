@@ -299,10 +299,11 @@ class MenuItemRow extends StratumStatelessWidget {
   /// Called with true as the pointer enters the row and false as it leaves.
   final ValueChanged<bool>? onHover;
 
-  /// The more button an action row draws at its end, which the list builds so
-  /// it can move focus to it; null draws none. The row reserves the button's
-  /// place and leaves its tap area to grow over the row's own height, so the
-  /// button never makes the row taller.
+  /// The more button an action row or a group heading draws at its end, which
+  /// the list builds so it can move focus to it; null draws none. An action row
+  /// leaves the button's tap area to grow over its own height, so the button
+  /// never makes it taller; a heading grows around its line on iOS and Android
+  /// until the tap area fits inside it.
   final Widget? moreButton;
 
   /// Whether a menu's semantics hold the row, which then reads by a menu role
@@ -750,15 +751,16 @@ class MenuItemRow extends StratumStatelessWidget {
   /// as tall as it was.
   Widget _moreSlot(StratumTheme theme, Widget more) {
     final padding = _paddingOf(theme);
-    final area = TapTargetSize.currentMinimum;
-    final overWidth = math.max(0, area.width - menuMoreButtonSide);
-    final overHeight = math.max(0, area.height - menuMoreButtonSide);
+    final overHeight = math.max(
+      0,
+      TapTargetSize.currentMinimum.height - menuMoreButtonSide,
+    );
     return PositionedDirectional(
       top: math.max(
         0,
         padding + (_slotSide - menuMoreButtonSide - overHeight) / 2,
       ),
-      end: math.max(0, padding - overWidth / 2),
+      end: _moreEndOffset(padding),
       child: more,
     );
   }
@@ -790,20 +792,21 @@ class MenuItemRow extends StratumStatelessWidget {
     final badge = heading.badge;
     final lead = heading.lead;
     final right = heading.right;
-    final padding = _drawn == WidgetSize.large
-        ? EdgeInsetsDirectional.fromSTEB(
-            space.md,
-            space.md,
-            space.md,
-            space.xs3,
-          )
-        : EdgeInsetsDirectional.fromSTEB(
-            space.sm,
-            space.xs,
-            space.sm,
-            space.xs3,
-          );
-    return Semantics(
+    final more = moreButton;
+    // What the button's tap area needs above and below the line.
+    final reach = more == null
+        ? 0.0
+        : (TapTargetSize.currentMinimum.height - _slotSide) / 2;
+    final (side, above) = _drawn == WidgetSize.large
+        ? (space.md, space.md)
+        : (space.sm, space.xs);
+    final padding = EdgeInsetsDirectional.fromSTEB(
+      side,
+      math.max(above, reach),
+      side,
+      math.max(space.xs3, reach),
+    );
+    final title = Semantics(
       container: true,
       header: true,
       label: label,
@@ -841,6 +844,10 @@ class MenuItemRow extends StratumStatelessWidget {
                       end: right == null ? null : _rightSlot(right),
                     ),
                   ),
+                  if (more != null)
+                    const ContainerLayout(
+                      style: WidgetStyle(width: menuMoreButtonSide),
+                    ),
                 ],
               ),
             ),
@@ -848,6 +855,33 @@ class MenuItemRow extends StratumStatelessWidget {
         ),
       ),
     );
+    if (more == null) return title;
+    return StackLayout(
+      fit: StackFit.passthrough,
+      clipBehavior: Clip.none,
+      children: [title, _headingMoreSlot(padding, more)],
+    );
+  }
+
+  /// [more] centered on a heading's line, over the place the line reserves for
+  /// it, in a heading padded by [padding].
+  ///
+  /// The box reaches as far above the line as [padding] does below it, so its
+  /// middle is the line's at any line height. It stays inside the heading,
+  /// since nothing outside a row's box takes a tap.
+  Widget _headingMoreSlot(EdgeInsetsDirectional padding, Widget more) =>
+      PositionedDirectional(
+        top: math.max(0, padding.top - padding.bottom),
+        bottom: 0,
+        end: _moreEndOffset(padding.end),
+        child: Center(child: more),
+      );
+
+  /// How far from the row's end edge a more button's tap area starts, so the
+  /// drawn button inside it sits [padding] from that edge.
+  double _moreEndOffset(double padding) {
+    final overWidth = TapTargetSize.currentMinimum.width - menuMoreButtonSide;
+    return math.max(0, padding - math.max(0, overWidth) / 2);
   }
 
   Widget _divider(StratumTheme theme) {

@@ -2815,7 +2815,11 @@ scrollbar.
   nothing for it. It shows at its own width while the label and the badge fit beside it. When they do not, it keeps half
   the heading, or the room they leave when that is more, and the rest is cut off rather than scaled, wrapped, or
   ellipsized. The content gets less than half beside a count badge, which keeps its width, or when the `lead` and the
-  padding leave less.
+  padding leave less. A group heading also takes `morePopover` with its `moreButtonLabel`, which draw a more button at its
+  end, after `right`; a debug build asserts on a missing or empty `moreButtonLabel`. A tap, Enter, or Space on the button
+  opens the popover, and the heading itself still takes no press. Up and Down Arrow stop on the button, while opening the
+  menu, Home, End, and a typed character skip it; a menu with no row and no text field to focus opens on it. On iOS and
+  Android the heading is a little taller, so the button's tap area fits inside it.
 - **`StratumMenuItemBadge`** — what a row or group heading shows as its badge: `StratumMenuItemBadge.text('New')` for a
   short word, a short status included, or `StratumMenuItemBadge.count(12)` for a number. `max` defaults to 99, and a
   larger count shows as `99+`. A debug build asserts on an empty text and on a `max` of zero or below. The row picks the
@@ -2846,6 +2850,7 @@ normal, disabled, or loading where it takes them.
 
 **Accessibility:** A row reads as a menu item, menu item checkbox, or menu item radio by its kind, with its checked
 state; a toggle reads its on or off state. A group heading reads as a heading, and a heading and a divider take no focus.
+A heading with a more button reads first, then the button, named by `moreButtonLabel`.
 A row or heading reads its badge once, as the value, and a loading row reads none. The lead is not read, so the label
 carries the meaning.
 A slot with `onPressed` and a text field are named by `semanticLabel`. A row whose shortcut caps show ends its name with
@@ -2872,7 +2877,8 @@ dropdown.
   trigger. In a sheet Tab and Shift+Tab never close it: the rows are one Tab stop, so Tab moves focus on to the sheet's
   next stop (its drag handle) and Shift+Tab to the previous one, wrapping at either end, and a Tab back into the rows
   lands on the row that last held focus; on a submenu page the page's Back button is the first stop, before the rows, and
-  a sheet whose rows all take no focus opens with focus on its drag handle. A route pushed over the menu closes it too.
+  a sheet whose rows all take no focus opens with focus on its text field, else on its first group heading's more button,
+  else on its drag handle. A route pushed over the menu closes it too.
   A press on a control inside `child` that takes the tap itself, such as a plain `GestureDetector` or a second Stratum
   tap surface, runs that control and leaves the menu as it was; only the first Stratum tap surface in `child`, the one
   that names the trigger and takes a tap, or a child with no tap of its own opens it, and `controller` (a
@@ -2887,7 +2893,8 @@ dropdown.
   arrow key toward the start of the text leaves a page with focus back on the row; a pick on any page closes the whole sheet.
   In a sheet a row's more button opens its `morePopover` content as a page titled with the row's label, in place of the popover;
   the popover's own close (`StratumPopoverScope.maybeOf(context)?.close()`, as the Popover's buttons call it) leaves that one
-  page with focus back on the more button, and a row pick in a menu list inside the content closes the whole sheet.
+  page with focus back on the more button, and a row pick in a menu list inside the content closes the whole sheet. A group
+  heading's more button does the same, with its page titled with the heading's label.
   `useRootNavigator` (default true) opens the sheet on the root navigator; false opens it on the nearest one, as the show functions
   do, for a menu inside a nested navigator such as a tab.
 - **`StratumPopupMenu.atPoint`** — `StratumPopupMenu.atPoint(label: 'Message actions', items: <rows>, controller:

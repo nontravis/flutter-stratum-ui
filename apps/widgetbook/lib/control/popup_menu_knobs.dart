@@ -48,6 +48,14 @@ abstract final class PopupMenuTexts {
   static const paste = SampleText(th: 'วาง', en: 'Paste');
   static const delete = SampleText(th: 'ลบตัวกรอง', en: 'Delete filters');
   static const sortBy = SampleText(th: 'เรียงตาม', en: 'Sort by');
+  static const sortByMore = SampleText(
+    th: 'เพิ่มเติมเกี่ยวกับการเรียง',
+    en: 'More about sorting',
+  );
+  static const sortByDetail = SampleText(
+    th: 'ลำดับนี้ใช้กับทุกรายการ',
+    en: 'The order applies to every item.',
+  );
   static const newest = SampleText(th: 'ใหม่สุดก่อน', en: 'Newest first');
   static const oldest = SampleText(th: 'เก่าสุดก่อน', en: 'Oldest first');
   static const shared = SampleText(th: 'แชร์ให้ฉัน', en: 'Shared with me');
@@ -108,7 +116,11 @@ List<StratumMenuItem> editCommands(BuildContext context) {
 List<StratumMenuItem> sortAndFilter(BuildContext context) {
   final changed = reportValue<bool>(context, 'onChanged');
   return [
-    StratumMenuItem.groupHeading(PopupMenuTexts.sortBy.of(context)),
+    StratumMenuItem.groupHeading(
+      PopupMenuTexts.sortBy.of(context),
+      morePopover: Text(PopupMenuTexts.sortByDetail.of(context)),
+      moreButtonLabel: PopupMenuTexts.sortByMore.of(context),
+    ),
     StratumMenuItem.radio(
       label: PopupMenuTexts.newest.of(context),
       value: true,
