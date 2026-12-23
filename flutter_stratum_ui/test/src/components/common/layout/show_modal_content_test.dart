@@ -1368,6 +1368,50 @@ void main() {
         );
       });
 
+      for (final (frame, starts) in [
+        (16, 'mid way'),
+        (250, 'in the frame the settle ends in'),
+      ]) {
+        testWidgets('brings a sheet flung down back to full height when '
+            'loading starts $starts', (tester) async {
+          final loading = _flag();
+          final shown = await _open(
+            tester,
+            type: type,
+            size: _phone,
+            builder: (_) => _busyAlert(loading),
+          );
+          final layout = tester.getRect(find.byType(ModalLayout));
+          await tester.fling(
+            find.byType(ModalLayout),
+            const Offset(0, 200),
+            3000,
+          );
+          await tester.pump();
+          await tester.pump(const Duration(milliseconds: 16));
+          final falling = tester.getRect(find.byType(ModalLayout)).top;
+          expect(falling, greaterThan(layout.top));
+          expect(falling, lessThan(_phone.height));
+
+          loading.value = true;
+          var lowest = falling;
+          for (var elapsed = 0; elapsed < 500; elapsed += frame) {
+            await tester.pump(Duration(milliseconds: frame));
+            final top = tester.getRect(find.byType(ModalLayout)).top;
+            if (top > lowest) lowest = top;
+          }
+          await _pumpLoading(tester);
+
+          _expectOpen(shown);
+          // A settle that ended in one long frame had already left the window.
+          if (frame == 16) expect(lowest, lessThan(_phone.height));
+          expect(
+            tester.getRect(find.byType(ModalLayout)).top,
+            moreOrLessEquals(layout.top, epsilon: 1),
+          );
+        });
+      }
+
       testWidgets('leaves a half-height sheet where it rests while loading', (
         tester,
       ) async {

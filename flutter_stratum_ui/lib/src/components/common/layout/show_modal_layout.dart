@@ -682,6 +682,9 @@ class _SheetContentState extends State<_SheetContent> {
   /// asks once each time it settles there.
   var _hidden = false;
 
+  /// Whether the last settle to start ends on the hidden resting height.
+  var _settlesHidden = false;
+
   /// Hidden, half, and full resting heights.
   static const _dismissibleGrid = SheetSnapGrid(
     snaps: [SheetOffset(0), SheetOffset(0.5), SheetOffset(1)],
@@ -726,10 +729,13 @@ class _SheetContentState extends State<_SheetContent> {
     super.dispose();
   }
 
-  /// Drops the hidden resting height while the route loads.
+  /// Drops the hidden resting height while the route loads, and brings back a
+  /// sheet already on its way there.
   void _onContent() {
     final loading = _route.isLoading;
-    if (loading != _loading) setState(() => _loading = loading);
+    if (loading == _loading) return;
+    setState(() => _loading = loading);
+    if (loading && _settlesHidden && _route.pointers.isEmpty) _moveToFull();
   }
 
   void _onMoved() {
@@ -777,6 +783,9 @@ class _SheetContentState extends State<_SheetContent> {
   /// later refusal takes that one path, also when the refusal opens a dialog
   /// over the sheet, and a scope still hears the attempt.
   Future<void> _settleHidden() async {
+    // The settle ends ahead of this frame's build, which may start loading.
+    await WidgetsBinding.instance.endOfFrame;
+    if (!mounted) return;
     final route = ModalRoute.of(context);
     if (route is! _PagedRoute<Object?> || !route.isActive) return;
     if (route.isCurrent) {
@@ -795,21 +804,21 @@ class _SheetContentState extends State<_SheetContent> {
     WidgetsBinding.instance
       ..ensureVisualUpdate()
       ..addPostFrameCallback((_) {
-        if (!mounted) return;
-        unawaited(
-          _controller.animateTo(
-            const SheetOffset(1),
-            duration: _physics.duration > Duration.zero
-                ? _physics.duration
-                // WORKAROUND: smooth_sheets 1.3.0 animateTo asserts a
-                // non-zero duration and exposes no jump; remove when it
-                // does.
-                : const Duration(microseconds: 1),
-            curve: _physics.curve,
-          ),
-        );
+        if (mounted) _moveToFull();
       });
   }
+
+  void _moveToFull() => unawaited(
+    _controller.animateTo(
+      const SheetOffset(1),
+      duration: _physics.duration > Duration.zero
+          ? _physics.duration
+          // WORKAROUND: smooth_sheets 1.3.0 animateTo asserts a non-zero
+          // duration and exposes no jump; remove when it does.
+          : const Duration(microseconds: 1),
+      curve: _physics.curve,
+    ),
+  );
 
   /// The route this sheet sits in.
   _PagedRoute<Object?> get _route =>
@@ -837,6 +846,8 @@ class _SheetContentState extends State<_SheetContent> {
           ? Duration.zero
           : snap.duration ?? Duration.zero,
       curve: snap.curve ?? Curves.easeInOutSine,
+      onSettle: (target) =>
+          _settlesHidden = target <= Tolerance.defaultTolerance.distance,
     );
     // A mouse drags the sheet and its body's scroll views as touch does, on
     // top of the devices the app's scroll behavior lets drag.
@@ -914,10 +925,17 @@ class _SheetContentState extends State<_SheetContent> {
 /// height over [duration] on [curve], and at once when [duration] is zero,
 /// instead of the package spring.
 class _SnapPhysics extends BouncingSheetPhysics {
-  const new({required this.duration, required this.curve});
+  const new({
+    required this.duration,
+    required this.curve,
+    required this.onSettle,
+  });
 
   final Duration duration;
   final Curve curve;
+
+  /// Hears the offset each settle ends on, as it starts.
+  final ValueChanged<double> onSettle;
 
   @override
   Simulation? createBallisticSimulation(
@@ -928,6 +946,7 @@ class _SnapPhysics extends BouncingSheetPhysics {
     final target = snapGrid
         .getSnapOffset(metrics, metrics.offset, velocity)
         .resolve(metrics);
+    onSettle(target);
     if ((target - metrics.offset).abs() < Tolerance.defaultTolerance.distance) {
       return null;
     }
