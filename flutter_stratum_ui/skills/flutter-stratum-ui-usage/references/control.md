@@ -2739,7 +2739,8 @@ range.
   two arrows. `customWidth` (logical px, finite and above 0) sets the bar's thickness, which the thumb follows;
   `customHeight` sets the bar's length along the scroll axis, shorter than the viewport; `customStyle` sets this bar's
   own look. The bar hides the scroll view's built-in scrollbar. A mouse over the shown thumb, track, or Windows arrow
-  shows the arrow cursor, even inside a text field. It takes no focus and adds no screen reader node.
+  shows the arrow cursor, even inside a text field. It takes no focus and adds no screen reader node. A
+  disabled `StratumTextArea`, `StratumTextInput`, or `StratumTagInput` draws no part of its bar, in any look.
 - **`StratumScrollbarLook`** — `custom` is the Stratum bar: an 8 px bar with a 4 px thumb colored by the theme's
   `misc.scrollbar` token; `macOs` is a 15 px bar with an 11 px pill thumb (`misc.scrollbar-macos-thumb`) and a hairline
   edge (`misc.scrollbar-macos-border`) over no track; `windows` is a 16 px bar with a square thumb
