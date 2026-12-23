@@ -1721,6 +1721,48 @@ void main() {
       );
     }
 
+    testWidgets('pointer and drag: a mouse on the resize corner of a focused '
+        'box keeps focus and selection, a press outside drops focus', (
+      tester,
+    ) async {
+      final controller = TextEditingController(text: _manyLines);
+      final focusNode = FocusNode();
+      addTearDown(controller.dispose);
+      addTearDown(focusNode.dispose);
+      await tester.pumpWidget(
+        TapRegionSurface(
+          child: ColoredBox(
+            color: const Color(0x00000000),
+            child: _host(_area(controller: controller, focusNode: focusNode)),
+          ),
+        ),
+      );
+      await tester.showKeyboard(_editable);
+      const selection = TextSelection(baseOffset: 0, extentOffset: 4);
+      controller.selection = selection;
+      await tester.pumpAndSettle();
+      final height = _boxHeight(tester);
+
+      await tester.tap(_corner, kind: PointerDeviceKind.mouse);
+      await tester.pumpAndSettle();
+      expect(focusNode.hasFocus, isTrue);
+      expect(controller.selection, selection);
+
+      await tester.drag(
+        _corner,
+        const Offset(0, 40),
+        kind: PointerDeviceKind.mouse,
+      );
+      await tester.pumpAndSettle();
+      expect(_boxHeight(tester), greaterThan(height));
+      expect(focusNode.hasFocus, isTrue);
+      expect(controller.selection, selection);
+
+      await tester.tapAt(const Offset(1, 1), kind: PointerDeviceKind.mouse);
+      await tester.pumpAndSettle();
+      expect(focusNode.hasFocus, isFalse);
+    }, variant: TargetPlatformVariant.only(TargetPlatform.macOS));
+
     testWidgets('click in the box padding focuses the field', (tester) async {
       final focusNode = FocusNode();
       addTearDown(focusNode.dispose);

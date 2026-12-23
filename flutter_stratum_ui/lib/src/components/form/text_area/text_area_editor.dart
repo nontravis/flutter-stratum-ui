@@ -147,16 +147,17 @@ class _StratumTextAreaEditorState extends State<StratumTextAreaEditor>
     );
     return SelectTooltipEditorScope(
       editableTextKey: editableTextKey,
-      child: StackLayout(
-        alignment: widget.contentAlignment,
-        fit: widget.expands ? StackFit.expand : StackFit.loose,
-        children: [
-          // Takes the room the bar leaves, where a placeholder outgrows the
-          // editor.
-          Positioned.fill(child: _selectable(const SizedBox.expand())),
-          // A mouse press outside the editor's tap region drops its focus.
-          TextFieldTapRegion(
-            child: StratumScrollbar(
+      // A mouse press outside the editor's tap region drops its focus, so the
+      // region holds the bar and the corner too.
+      child: TextFieldTapRegion(
+        child: StackLayout(
+          alignment: widget.contentAlignment,
+          fit: widget.expands ? StackFit.expand : StackFit.loose,
+          children: [
+            // Takes the room the bar leaves, where a placeholder outgrows the
+            // editor.
+            Positioned.fill(child: _selectable(const SizedBox.expand())),
+            StratumScrollbar(
               controller: _scroll,
               customHeight: widget.scrollbarHeight,
               // A disabled area takes no pointer input, so no bar part may
@@ -176,10 +177,10 @@ class _StratumTextAreaEditorState extends State<StratumTextAreaEditor>
                 ),
               ),
             ),
-          ),
-          _buildPlaceholder(context, textPadding),
-          ?widget.corner,
-        ],
+            _buildPlaceholder(context, textPadding),
+            ?widget.corner,
+          ],
+        ),
       ),
     );
   }
