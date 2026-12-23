@@ -793,6 +793,67 @@ void main() {
       });
     }
 
+    testWidgets('an answer that also takes the callbacks away is drawn at '
+        'once', (tester) async {
+      final app = _App(end: 20, holds: false);
+      await tester.pumpWidget(_gliding(app.track()));
+      await _liftedDrag(tester, _at(tester, 20), [_at(tester, 70)]);
+
+      app.change(
+        () => app
+          ..end = 70
+          ..hasCallbacks = false,
+      );
+      await tester.pump();
+
+      expect(
+        tester.getCenter(find.byKey(_endHandle)).dx,
+        closeTo(_at(tester, 70).dx, 1),
+      );
+    });
+
+    for (final (wait, shown) in const [(299, 70.0), (300, 20.0)]) {
+      testWidgets('a value $wait ms after the lift is drawn '
+          '${shown == 70 ? 'at once' : 'with a glide'}', (tester) async {
+        final app = _App(end: 20, holds: false);
+        await tester.pumpWidget(_gliding(app.track()));
+        await _liftedDrag(tester, _at(tester, 20), [_at(tester, 70)]);
+        await tester.pump(Duration(milliseconds: wait));
+
+        app.change(() => app.end = 70);
+        await tester.pump();
+
+        expect(
+          tester.getCenter(find.byKey(_endHandle)).dx,
+          closeTo(_at(tester, shown).dx, 1),
+        );
+        await tester.pumpAndSettle();
+      });
+    }
+
+    testWidgets('a value after the callbacks left and came back glides', (
+      tester,
+    ) async {
+      final app = _App(end: 20, holds: false);
+      await tester.pumpWidget(_gliding(app.track()));
+      await _liftedDrag(tester, _at(tester, 20), [_at(tester, 70)]);
+      app.change(() => app.hasCallbacks = false);
+      await tester.pump();
+
+      app.change(
+        () => app
+          ..end = 70
+          ..hasCallbacks = true,
+      );
+      await tester.pump();
+
+      expect(
+        tester.getCenter(find.byKey(_endHandle)).dx,
+        closeTo(_at(tester, 20).dx, 1),
+      );
+      await tester.pumpAndSettle();
+    });
+
     testWidgets('a tap right after a drag glides', (tester) async {
       final app = _App(end: 20);
       await tester.pumpWidget(_gliding(app.track()));
@@ -809,6 +870,10 @@ void main() {
         closeTo(_at(tester, 70).dx, 1),
       );
       await tester.pumpAndSettle();
+      expect(
+        tester.getCenter(find.byKey(_endHandle)).dx,
+        closeTo(_at(tester, 30).dx, 1),
+      );
     });
 
     testWidgets('the change end takes the other value the app holds now', (

@@ -1,28 +1,31 @@
 import 'dart:async';
 import 'dart:math' as math;
+import 'dart:ui' show SemanticsHitTestBehavior;
 
+import 'package:flutter/foundation.dart' show defaultTargetPlatform;
 import 'package:flutter/gestures.dart';
 import 'package:flutter/rendering.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_stratum_ui/src/animations/screen_transition.dart'
     show curveOf, durationOf, unitRange;
 import 'package:flutter_stratum_ui/src/components/common/base/disabled.dart'
     show StratumDisabledScope;
 import 'package:flutter_stratum_ui/src/components/common/ink_well.dart'
     show TapTargetSize;
+import 'package:flutter_stratum_ui/src/components/common/l10n/built_in_labels.dart';
 import 'package:flutter_stratum_ui/src/components/common/layout/container_layout.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/widget_style.dart';
 import 'package:flutter_stratum_ui/src/components/common/tap_target_padding.dart';
-import 'package:flutter_stratum_ui/src/components/common/utility/premultiplied_color_tween.dart';
+import 'package:flutter_stratum_ui/src/components/common/utility/focus_visibility.dart';
 import 'package:flutter_stratum_ui/src/components/control/slider_range/slider_geometry.dart';
+import 'package:flutter_stratum_ui/src/components/control/slider_range/slider_parts.dart';
 import 'package:flutter_stratum_ui/src/components/control/slider_range/slider_scale.dart';
 import 'package:flutter_stratum_ui/src/extensions/context_extension.dart';
+import 'package:flutter_stratum_ui/src/themes/constant/focus_type.dart';
 import 'package:flutter_stratum_ui/src/themes/constant/widget_size.dart';
 import 'package:flutter_stratum_ui/src/themes/tokens/theme_tokens.g.dart';
 import 'package:material_ui/material_ui.dart' hide Badge;
 import 'package:meta/meta.dart';
-
-/// The length of a track that no parent bounds and no length sets.
-const double _kDefaultLength = 280;
 
 /// A radius large enough to round a one-value handle into a circle.
 const double _kPillRadius = 99;
@@ -30,6 +33,9 @@ const double _kPillRadius = 99;
 /// How long after the lift of a drag a change is still drawn at once, so an
 /// app that answers late does not make the handles glide.
 const Duration _kAfterLift = Duration(milliseconds: 300);
+
+/// How many steps Page Up and Page Down move.
+const int _kPageSteps = 10;
 
 /// The drawn lengths of one size of a track, in logical px: the rail's
 /// thickness and corners, a one-value handle's side and ring, and a range
@@ -183,6 +189,12 @@ SliderTrackLengths sliderTrackLengthsOf(WidgetSize step) => switch (step) {
 /// track needs above it. A swipe across the axis stays with the page, and so
 /// does every trackpad scroll.
 ///
+/// Each handle is then one Tab stop, the start one first, and ringed while the
+/// keyboard moves it. The arrows move it by a step, Page Up and Page Down by
+/// ten, and Home and End as far as it may go; only Left and Right swap, on a
+/// horizontal track under right-to-left text. A screen reader reads each
+/// handle as a slider, with no action on a track that takes no input.
+///
 /// The box is as thick as the rail, and the handles and their rings paint past
 /// it. Internal: no barrel exports this file.
 @internal
@@ -243,29 +255,12 @@ class SliderTrack extends StatefulWidget {
   /// The handles move when the app passes the values back.
   final void Function(double? start, double end)? onChanged;
 
-  /// Called once after a tap or drag that called [onChanged], with its last
-  /// values.
+  /// Called once after a tap, drag, key, or screen reader action that called
+  /// [onChanged], with its last values.
   final void Function(double? start, double end)? onChangeEnd;
 
   @override
   State<SliderTrack> createState() => _SliderTrackState();
-}
-
-/// The fractions of the scale the two handles stand at; the start one is
-/// 0 on a one-value track.
-@immutable
-final class _Fractions {
-  const new({required this.start, required this.end});
-
-  final double start;
-  final double end;
-
-  @override
-  bool operator ==(Object other) =>
-      other is _Fractions && other.start == start && other.end == end;
-
-  @override
-  int get hashCode => Object.hash(start, end);
 }
 
 /// The values of a track, the lower one as the start of a range.
@@ -337,14 +332,28 @@ class _SliderTrackState extends State<SliderTrack>
     vsync: this,
     value: 1,
   );
-  late _Fractions _from;
-  late _Fractions _to;
+  late SliderFractions _from;
+  late SliderFractions _to;
   AnimationStyle _motion = AnimationStyle.noAnimation;
+
+  final FocusNode _startFocus = FocusNode(debugLabel: 'SliderTrack.start');
+  final FocusNode _endFocus = FocusNode(debugLabel: 'SliderTrack.end');
+
+  /// Keeps the start handle first where it is not first in reading order.
+  final FocusTraversalPolicy _traversal = OrderedTraversalPolicy();
+
+  /// What redraws the parts: the glide, and what shows a focus ring.
+  late final Listenable _redraws = Listenable.merge([
+    _glide,
+    _startFocus,
+    _endFocus,
+    FocusVisibility.instance,
+  ]);
 
   _Drag? _drag;
 
-  /// Runs for [_kAfterLift] from the lift of a drag, until a new pointer or a
-  /// dropped pointer state ends it sooner.
+  /// Runs for [_kAfterLift] from the lift of a drag, until a new pointer, a
+  /// key, a screen reader action, or a dropped pointer state ends it sooner.
   Timer? _afterLift;
   SliderHandle? _pressed;
 
@@ -361,7 +370,7 @@ class _SliderTrackState extends State<SliderTrack>
   bool get _isReversed =>
       !_isHorizontal || Directionality.of(context) == TextDirection.rtl;
 
-  /// Whether the app and the scale let a pointer change the values.
+  /// Whether the app and the scale let the EndUser change the values.
   bool get _canChange => widget.onChanged != null && widget.scale.isUsable;
 
   // MARK: - Lifecycle
@@ -389,6 +398,8 @@ class _SliderTrackState extends State<SliderTrack>
     final target = _target();
     final changesForm = (oldWidget.start == null) != (widget.start == null);
     final changesAxis = oldWidget.axis != widget.axis;
+    // Read first: an answer can take the callbacks away in the same rebuild.
+    final justLifted = _afterLift?.isActive ?? false;
     // A new axis disposes of the drag recognizer with no end call.
     if (changesForm || changesAxis || !_canChange) _dropPointer();
     // The resting mouse was measured along the old axis.
@@ -397,7 +408,7 @@ class _SliderTrackState extends State<SliderTrack>
     _from = _shown();
     _to = target;
     // A dragged handle stays under the pointer.
-    final follows = _drag != null || (_afterLift?.isActive ?? false);
+    final follows = _drag != null || justLifted;
     final duration = follows ? Duration.zero : durationOf(_motion);
     if (changesForm || duration == Duration.zero) {
       _from = target;
@@ -413,6 +424,8 @@ class _SliderTrackState extends State<SliderTrack>
   void dispose() {
     _afterLift?.cancel();
     _glide.dispose();
+    _startFocus.dispose();
+    _endFocus.dispose();
     super.dispose();
   }
 
@@ -450,7 +463,7 @@ class _SliderTrackState extends State<SliderTrack>
             excludeFromSemantics: true,
             gestures: takes ? _gestures() : const {},
             child: AnimatedBuilder(
-              animation: _glide,
+              animation: _redraws,
               builder: (context, _) => _buildParts(context),
             ),
           ),
@@ -464,47 +477,213 @@ class _SliderTrackState extends State<SliderTrack>
     final look = widget.look;
     final isRange = widget.start != null;
     final isReversed = _isReversed;
-    final hovered = !StratumDisabledScope.of(context) && _canChange
-        ? _lit()
-        : null;
+    final disabled = StratumDisabledScope.of(context);
+    final takes = !disabled && _canChange;
+    final hovered = takes ? _lit() : null;
     final rail = WidgetStyle(
       backgroundColor: look.rail,
       borderRadius: BorderRadius.circular(lengths.railRadius),
     );
 
-    Widget handle(SliderHandle which) => _SliderHandle(
-      key: Key('slider_track.handle.${which.name}'),
-      color: which == _pressed
-          ? look.handlePressed
-          : which == hovered
-          ? look.handleHovered
-          : look.handle,
-      ring: look.ring,
-      ringWidth: isRange ? lengths.rangeRingWidth : lengths.ringWidth,
-      radius: isRange
-          ? _outerCorners(which, isReversed)
-          : BorderRadius.circular(_kPillRadius),
-      duration: durationOf(_motion),
-      curve: curveOf(_motion),
+    bool isRinged(SliderHandle which) =>
+        _focusOf(which).hasPrimaryFocus &&
+        FocusVisibility.instance.showsRing(FocusType.focusedVisible);
+
+    Widget handle(SliderHandle which) => _buildSlider(
+      context,
+      which,
+      takes: takes,
+      child: SliderHandleBox(
+        key: Key('slider_track.handle.${which.name}'),
+        color: which == _pressed
+            ? look.handlePressed
+            : which == hovered
+            ? look.handleHovered
+            : look.handle,
+        ring: look.ring,
+        ringWidth: isRange ? lengths.rangeRingWidth : lengths.ringWidth,
+        radius: isRange
+            ? _outerCorners(which, isReversed)
+            : BorderRadius.circular(_kPillRadius),
+        isFocusRinged: isRinged(which),
+        duration: durationOf(_motion),
+        curve: curveOf(_motion),
+      ),
     );
 
-    return _SliderParts(
-      axis: widget.axis,
-      length: widget.length,
-      lengths: lengths,
-      isRange: isRange,
-      isReversed: isReversed,
-      fractions: _shown(),
-      children: [
-        ContainerLayout(key: const Key('slider_track.rail'), style: rail),
-        ContainerLayout(
-          key: const Key('slider_track.fill'),
-          style: rail.copyWith(backgroundColor: look.fill),
+    // Its own node, so the sort keys order the two handles alone.
+    return Semantics(
+      container: true,
+      explicitChildNodes: true,
+      child: FocusTraversalGroup(
+        policy: _traversal,
+        child: SliderParts(
+          axis: widget.axis,
+          length: widget.length,
+          lengths: lengths,
+          isRange: isRange,
+          isReversed: isReversed,
+          fractions: _shown(),
+          isStartOnTop: isRange && isRinged(SliderHandle.start),
+          children: [
+            ContainerLayout(key: const Key('slider_track.rail'), style: rail),
+            ContainerLayout(
+              key: const Key('slider_track.fill'),
+              style: rail.copyWith(backgroundColor: look.fill),
+            ),
+            if (isRange) handle(SliderHandle.start),
+            handle(SliderHandle.end),
+          ],
         ),
-        if (isRange) handle(SliderHandle.start),
-        handle(SliderHandle.end),
-      ],
+      ),
     );
+  }
+
+  // MARK: - Keys and Screen Reader
+
+  /// [child] as the slider of [which]: its Tab stop and its semantics node.
+  Widget _buildSlider(
+    BuildContext context,
+    SliderHandle which, {
+    required bool takes,
+    required Widget child,
+  }) {
+    final focus = _focusOf(which);
+    final order = which == SliderHandle.start ? 0.0 : 1.0;
+    final text = widget.valueText ?? widget.scale.textOf;
+    final raised = takes ? _nudgedValue(which, 1) : null;
+    final lowered = takes ? _nudgedValue(which, -1) : null;
+    return Semantics(
+      key: ValueKey(which),
+      // The web slider input would otherwise take the pointer.
+      hitTestBehavior: SemanticsHitTestBehavior.transparent,
+      container: true,
+      slider: true,
+      enabled: !StratumDisabledScope.of(context),
+      focusable: takes,
+      focused: takes ? focus.hasPrimaryFocus : null,
+      onFocus: takes && defaultTargetPlatform != TargetPlatform.iOS
+          ? focus.requestFocus
+          : null,
+      sortKey: OrdinalSortKey(order),
+      label: _nameOf(context, which),
+      value: text(_shownValue(which)),
+      increasedValue: raised == null ? null : text(raised),
+      decreasedValue: lowered == null ? null : text(lowered),
+      onIncrease: raised == null ? null : () => _nudge(which, 1),
+      onDecrease: lowered == null ? null : () => _nudge(which, -1),
+      child: FocusTraversalOrder(
+        order: NumericFocusOrder(order),
+        child: Focus(
+          focusNode: focus,
+          canRequestFocus: takes,
+          skipTraversal: !takes,
+          includeSemantics: false,
+          onKeyEvent: (_, event) => _handleKey(which, event),
+          child: child,
+        ),
+      ),
+    );
+  }
+
+  FocusNode _focusOf(SliderHandle which) =>
+      which == SliderHandle.start ? _startFocus : _endFocus;
+
+  /// The name of the slider, followed on a range by the word for [which].
+  String _nameOf(BuildContext context, SliderHandle which) {
+    if (widget.start == null) return widget.semanticLabel;
+    final labels = builtInLabelsOf(context);
+    final word = which == SliderHandle.start
+        ? widget.startWord ?? labels.sliderMinimumLabel
+        : widget.endWord ?? labels.sliderMaximumLabel;
+    return '${widget.semanticLabel} $word';
+  }
+
+  /// The value [which] is drawn at: the held one, at the nearer end when it is
+  /// off the scale, and at the minimum of an unusable one.
+  double _shownValue(SliderHandle which) {
+    final scale = widget.scale;
+    final held = _held().of(which);
+    if (!scale.isUsable || held.isNaN || held < scale.min) return scale.min;
+    return math.min(held, scale.max);
+  }
+
+  /// The values that moving [which] to [moved] gives; null when that does not
+  /// take the handle past its shown value in [direction], 1 up or -1 down.
+  _Values? _moveOf(SliderHandle which, double moved, int direction) {
+    final values = _withMoved(which, moved);
+    final travel = values.of(which) - _shownValue(which);
+    return travel * direction > 0 ? values : null;
+  }
+
+  /// The value of [which] one screen reader action in [direction] away; null
+  /// when the action would not move the handle that way.
+  double? _nudgedValue(SliderHandle which, int direction) {
+    final nudged = widget.scale.nudged(_held().of(which), direction);
+    return _moveOf(which, nudged, direction)?.of(which);
+  }
+
+  void _nudge(SliderHandle which, int direction) => _pick(
+    which,
+    widget.scale.nudged(_held().of(which), direction),
+    direction,
+  );
+
+  /// Takes a key of the slider also when it changes nothing, so the app's
+  /// directional focus never leaves it at an end.
+  KeyEventResult _handleKey(SliderHandle which, KeyEvent event) {
+    if (event is KeyUpEvent || !_canChange) return KeyEventResult.ignored;
+    final keyboard = HardwareKeyboard.instance;
+    final isChord =
+        keyboard.isShiftPressed ||
+        keyboard.isControlPressed ||
+        keyboard.isAltPressed ||
+        keyboard.isMetaPressed;
+    final move = _keyMoveOf(which, event.logicalKey);
+    if (isChord || move == null) return KeyEventResult.ignored;
+    _pick(which, move.value, move.direction);
+    return KeyEventResult.handled;
+  }
+
+  /// The value [key] sends [which] to, and the direction it moves it in; null
+  /// for a key the slider leaves alone.
+  ({double value, int direction})? _keyMoveOf(
+    SliderHandle which,
+    LogicalKeyboardKey key,
+  ) {
+    final scale = widget.scale;
+    final held = _held().of(which);
+    final isMirrored =
+        _isHorizontal && Directionality.of(context) == TextDirection.rtl;
+    final rightward = isMirrored ? -1 : 1;
+    ({double value, int direction}) by(int steps) =>
+        (value: scale.moved(held, steps), direction: steps.sign);
+    if (key == LogicalKeyboardKey.arrowUp) return by(1);
+    if (key == LogicalKeyboardKey.arrowDown) return by(-1);
+    if (key == LogicalKeyboardKey.arrowRight) return by(rightward);
+    if (key == LogicalKeyboardKey.arrowLeft) return by(-rightward);
+    if (key == LogicalKeyboardKey.pageUp) return by(_kPageSteps);
+    if (key == LogicalKeyboardKey.pageDown) return by(-_kPageSteps);
+    if (key == LogicalKeyboardKey.home) {
+      return (value: scale.min, direction: -1);
+    }
+    if (key == LogicalKeyboardKey.end) return (value: scale.max, direction: 1);
+    return null;
+  }
+
+  /// Puts [which] at [moved] for a key or a screen reader action, which ends
+  /// the time after a drag as a new pointer does. While a drag runs it does
+  /// nothing, so the drag ends once with its own value.
+  void _pick(SliderHandle which, double moved, int direction) {
+    if (_drag != null) return;
+    _afterLift?.cancel();
+    if (_moveOf(which, moved, direction) case final values?) _run(values);
+  }
+
+  /// Runs both callbacks for [values].
+  void _run(_Values values) {
+    widget.onChanged?.call(values.start, values.end);
+    widget.onChangeEnd?.call(values.start, values.end);
   }
 
   // MARK: - Pointer
@@ -613,10 +792,9 @@ class _SliderTrackState extends State<SliderTrack>
     if (_drag != null) return;
     final offset = _along(details.localPosition);
     final handle = _nearest(offset);
+    _focusOf(handle).requestFocus();
     final values = _valuesAt(handle, offset);
-    if (values.of(handle) == _held().of(handle)) return;
-    widget.onChanged?.call(values.start, values.end);
-    widget.onChangeEnd?.call(values.start, values.end);
+    if (values.of(handle) != _held().of(handle)) _run(values);
   }
 
   void _handleDragStart(DragStartDetails details) {
@@ -649,6 +827,9 @@ class _SliderTrackState extends State<SliderTrack>
     // The press of this pointer can outlive the drag's claim on it.
     setState(_dropPointer);
     _afterLift = Timer(_kAfterLift, () {});
+    if (drag?.handle case final moved? when _canChange) {
+      _focusOf(moved).requestFocus();
+    }
     final last = drag?.reported;
     if (last == null || !_canChange) return;
     final handle = drag!.handle!;
@@ -703,21 +884,24 @@ class _SliderTrackState extends State<SliderTrack>
   // MARK: - Private Methods
 
   /// The fractions of the widget's values, the lower one as the start.
-  _Fractions _target() {
+  SliderFractions _target() {
     final end = widget.scale.fractionOf(widget.end);
     final startValue = widget.start;
-    if (startValue == null) return _Fractions(start: 0, end: end);
+    if (startValue == null) return SliderFractions(start: 0, end: end);
     final start = widget.scale.fractionOf(startValue);
-    return _Fractions(start: math.min(start, end), end: math.max(start, end));
+    return SliderFractions(
+      start: math.min(start, end),
+      end: math.max(start, end),
+    );
   }
 
   /// The fractions of the current frame of the glide. Both ends move by the
   /// same share, held in 0 to 1 under an overshooting curve, so the handles
   /// never cross or leave the rail.
-  _Fractions _shown() {
+  SliderFractions _shown() {
     final t = unitRange.transform(curveOf(_motion).transform(_glide.value));
     double between(double from, double to) => from + (to - from) * t;
-    return _Fractions(
+    return SliderFractions(
       start: between(_from.start, _to.start),
       end: between(_from.end, _to.end),
     );
@@ -737,218 +921,4 @@ class _SliderTrackState extends State<SliderTrack>
         ? BorderRadius.vertical(top: radius)
         : BorderRadius.vertical(bottom: radius);
   }
-}
-
-/// Sizes a track and lays its parts out at [fractions]: the rail, the fill,
-/// the start handle of a range, then the end handle.
-///
-/// It answers intrinsic sizes and a dry layout, so it builds in a parent that
-/// sizes itself to its content, such as an alert dialog.
-class _SliderParts extends MultiChildRenderObjectWidget {
-  const new({
-    required this.axis,
-    required this.length,
-    required this.lengths,
-    required this.isRange,
-    required this.isReversed,
-    required this.fractions,
-    required super.children,
-  });
-
-  final Axis axis;
-  final double? length;
-  final SliderTrackLengths lengths;
-  final bool isRange;
-  final bool isReversed;
-  final _Fractions fractions;
-
-  @override
-  _RenderSliderParts createRenderObject(BuildContext context) =>
-      _RenderSliderParts(this);
-
-  @override
-  void updateRenderObject(
-    BuildContext context,
-    _RenderSliderParts renderObject,
-  ) {
-    renderObject.parts = this;
-  }
-}
-
-class _SliderPartData extends ContainerBoxParentData<RenderBox>;
-
-class _RenderSliderParts extends RenderBox
-    with
-        ContainerRenderObjectMixin<RenderBox, _SliderPartData>,
-        RenderBoxContainerDefaultsMixin<RenderBox, _SliderPartData> {
-  new(this._parts);
-
-  // MARK: - Properties
-
-  _SliderParts _parts;
-
-  set parts(_SliderParts value) {
-    final old = _parts;
-    _parts = value;
-    if (value.axis != old.axis ||
-        value.length != old.length ||
-        value.lengths != old.lengths ||
-        value.isRange != old.isRange ||
-        value.isReversed != old.isReversed ||
-        value.fractions != old.fractions) {
-      markNeedsLayout();
-    }
-  }
-
-  bool get _isHorizontal => _parts.axis == Axis.horizontal;
-
-  double get _ownLength => _parts.length ?? _kDefaultLength;
-
-  double get _ownWidth => _isHorizontal ? _ownLength : _parts.lengths.thickness;
-
-  double get _ownHeight =>
-      _isHorizontal ? _parts.lengths.thickness : _ownLength;
-
-  // MARK: - Layout
-
-  @override
-  void setupParentData(RenderBox child) {
-    if (child.parentData is! _SliderPartData) {
-      child.parentData = _SliderPartData();
-    }
-  }
-
-  @override
-  double computeMinIntrinsicWidth(double height) => _ownWidth;
-
-  @override
-  double computeMaxIntrinsicWidth(double height) => _ownWidth;
-
-  @override
-  double computeMinIntrinsicHeight(double width) => _ownHeight;
-
-  @override
-  double computeMaxIntrinsicHeight(double width) => _ownHeight;
-
-  @override
-  double? computeDryBaseline(
-    BoxConstraints constraints,
-    TextBaseline baseline,
-  ) => null;
-
-  @override
-  Size computeDryLayout(BoxConstraints constraints) {
-    final fillsWidth =
-        _isHorizontal && _parts.length == null && constraints.hasBoundedWidth;
-    return constraints.constrain(
-      Size(fillsWidth ? constraints.maxWidth : _ownWidth, _ownHeight),
-    );
-  }
-
-  @override
-  void performLayout() {
-    size = computeDryLayout(constraints);
-    final lengths = _parts.lengths;
-    final fractions = _parts.fractions;
-    final along = _isHorizontal ? size.width : size.height;
-    final across = _isHorizontal ? size.height : size.width;
-    final extent = _parts.isRange ? lengths.rangeHandle : lengths.handle;
-    final geometry = SliderGeometry(
-      length: along,
-      handleExtent: extent,
-      isRange: _parts.isRange,
-      isReversed: _parts.isReversed,
-    );
-    final startCenter = geometry.centerOf(fractions.start, SliderHandle.start);
-    final endCenter = geometry.centerOf(fractions.end, SliderHandle.end);
-    final fillFrom = _parts.isRange
-        ? startCenter
-        : (_parts.isReversed ? along : 0.0);
-    // A track with no room puts a point past an end; the fill stays on it.
-    final fillLow = math.min(fillFrom, endCenter).clamp(0.0, along);
-    final fillHigh = math.max(fillFrom, endCenter).clamp(0.0, along);
-
-    var child = firstChild!;
-    void place(double from, double to, double crossExtent) {
-      final placed = child;
-      final data = placed.parentData! as _SliderPartData;
-      final cross = (across - crossExtent) / 2;
-      data.offset = _isHorizontal ? Offset(from, cross) : Offset(cross, from);
-      placed.layout(
-        BoxConstraints.tight(
-          _isHorizontal
-              ? Size(to - from, crossExtent)
-              : Size(crossExtent, to - from),
-        ),
-      );
-      if (data.nextSibling case final next?) child = next;
-    }
-
-    void placeHandle(double center) =>
-        place(center - extent / 2, center + extent / 2, lengths.handle);
-
-    place(0, along, lengths.thickness);
-    place(fillLow, fillHigh, lengths.thickness);
-    if (_parts.isRange) placeHandle(startCenter);
-    placeHandle(endCenter);
-  }
-
-  // MARK: - Painting and Hit Testing
-
-  @override
-  void paint(PaintingContext context, Offset offset) =>
-      defaultPaint(context, offset);
-
-  @override
-  bool hitTestChildren(BoxHitTestResult result, {required Offset position}) =>
-      defaultHitTestChildren(result, position: position);
-}
-
-/// One handle: [color] with a ring outside its box, crossfading to a new color
-/// over [duration] on [curve].
-class _SliderHandle extends ImplicitlyAnimatedWidget {
-  const new({
-    super.key,
-    required this.color,
-    required this.ring,
-    required this.ringWidth,
-    required this.radius,
-    required super.duration,
-    required super.curve,
-  });
-
-  final Color color;
-  final Color ring;
-  final double ringWidth;
-  final BorderRadius radius;
-
-  @override
-  ImplicitlyAnimatedWidgetState<_SliderHandle> createState() =>
-      _SliderHandleState();
-}
-
-class _SliderHandleState extends AnimatedWidgetBaseState<_SliderHandle> {
-  PremultipliedColorTween? _color;
-
-  @override
-  void forEachTween(TweenVisitor<dynamic> visitor) {
-    _color = visitor(
-      _color,
-      widget.color,
-      (value) => PremultipliedColorTween(begin: value as Color),
-    ) as PremultipliedColorTween?;
-  }
-
-  @override
-  Widget build(BuildContext context) => ContainerLayout(
-    style: WidgetStyle(
-      backgroundColor: _color!.evaluate(animation),
-      borderRadius: widget.radius,
-      border: Border.all(
-        color: widget.ring,
-        width: widget.ringWidth,
-        strokeAlign: BorderSide.strokeAlignOutside,
-      ),
-    ),
-  );
 }
