@@ -4,7 +4,6 @@ import 'dart:typed_data' show Uint8List;
 
 import 'package:flutter/foundation.dart'
     show debugDefaultTargetPlatformOverride;
-import 'package:flutter/semantics.dart' show SemanticsNode;
 import 'package:flutter_stratum_ui/src/components/common/model/media_viewer/media_viewer_action.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/media_viewer/media_viewer_file.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/media_viewer/media_viewer_item.dart';
@@ -254,26 +253,15 @@ void main() {
         'a live region says the end of the load for one frame', (tester) async {
       final handle = tester.ensureSemantics();
       await open(tester, [waiting()], platform: TargetPlatform.android);
-      List<String> live() {
-        final labels = <String>[];
-        void visit(SemanticsNode node) {
-          final data = node.getSemanticsData();
-          if (data.flagsCollection.isLiveRegion) labels.add(data.label);
-          node.visitChildren((child) {
-            visit(child);
-            return true;
-          });
-        }
-
-        visit(tester.binding.pipelineOwner.semanticsOwner!.rootSemanticsNode!);
-        return labels;
-      }
+      final live = find.semantics.byPredicate(
+        (node) => node.getSemanticsData().flagsCollection.isLiveRegion,
+      );
 
       loads.last.completeError(StateError('offline'));
       final spoken = <String>[];
       for (var i = 0; i < 10; i++) {
         await tester.pump(const Duration(milliseconds: 20));
-        spoken.addAll(live());
+        spoken.addAll(live.evaluate().map((node) => node.label));
       }
 
       expect(spoken, [_loadFailed]);
