@@ -69,7 +69,7 @@ void main() {
       );
 
       final disabled = await _resolve(tester, isDisabled: true);
-      expect(disabled.fill, _tokens.color.background.control.inputDisabled);
+      expect(disabled.fill, _tokens.color.background.control.inputOutlined);
       expect(disabled.hoverOverlay, isNull);
     });
 
@@ -82,7 +82,7 @@ void main() {
       expect(normal.fill, _tokens.color.button.shaded.normal);
       expect(expanded.fill, _tokens.color.button.shaded.active);
       expect(hovered.fill, _tokens.color.button.shaded.hover);
-      expect(disabled.fill, _tokens.color.background.control.inputDisabled);
+      expect(disabled.fill, _tokens.color.button.shaded.normal);
       expect(expanded.hoverOverlay, isNull);
     });
 
@@ -162,16 +162,6 @@ void main() {
         expect(look.iconSize, icon);
       });
     }
-
-    testWidgets('opacity: only a disabled trigger fades its icon and badge', (
-      tester,
-    ) async {
-      final enabled = await _resolve(tester);
-      final disabled = await _resolve(tester, isDisabled: true);
-
-      expect(enabled.iconOpacity, 1);
-      expect(disabled.iconOpacity, fakeTheme.opacity.disabled);
-    });
 
     testWidgets('right to left: the icon sits at the start and the caret at '
         'the end', (tester) async {

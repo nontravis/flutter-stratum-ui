@@ -951,17 +951,69 @@ void main() {
       });
     }
 
-    testWidgets("disabled: the box draws the frame's disabled fill and "
-        'border at full strength, with no fade over them', (tester) async {
-      await tester.pumpWidget(_host(_area(disabled: true)));
-      final style = tester.widget<ContainerLayout>(_box.first).style!;
+    testWidgets('disabled: the whole field fades once at the theme disabled '
+        'opacity', (tester) async {
+      Widget field(TextEditingController controller, StratumFieldStyle style) =>
+          _host(
+            _area(
+              controller: controller,
+              helper: _helper,
+              style: style,
+              disabled: true,
+            ),
+          );
+      final controller = TextEditingController(text: 'typed');
+      addTearDown(controller.dispose);
+      final empty = TextEditingController();
+      addTearDown(empty.dispose);
+      final colors = fakeTheme.color;
+      final off = fakeTheme.opacity.disabled;
 
-      expect(
-        style.backgroundColor,
-        fakeTheme.color.background.control.inputDisabled,
-      );
-      expect(style.border!.top.color, fakeTheme.color.border.defaults.normal);
-      expect(_opacityAbove(tester, _box.first), 1);
+      for (final (style, fill) in [
+        (StratumFieldStyle.outline, colors.background.control.inputOutlined),
+        (StratumFieldStyle.shaded, colors.background.control.inputShaded),
+      ]) {
+        await tester.pumpWidget(const SizedBox.shrink());
+        await tester.pumpWidget(field(controller, style));
+        final fadedLayers = find.ancestor(
+          of: _box.first,
+          matching: find.byWidgetPredicate(
+            (widget) =>
+                (widget is Opacity && widget.opacity < 1) ||
+                (widget is AnimatedOpacity && widget.opacity < 1),
+          ),
+        );
+        expect(fadedLayers, findsOneWidget);
+        expect(
+          find.descendant(
+            of: find.descendant(
+              of: _subject,
+              matching: find.byType(StratumDisabled),
+            ),
+            matching: fadedLayers,
+          ),
+          findsOneWidget,
+        );
+        expect(tester.widget<AnimatedOpacity>(fadedLayers).opacity, off);
+        for (final part in [
+          _box.first,
+          find.text(_label),
+          find.text(_helper),
+          _glyph,
+        ]) {
+          expect(_opacityAbove(tester, part), moreOrLessEquals(off));
+        }
+        expect(_fill(tester), isSameColorAs(fill));
+        final editable = tester.widget<EditableText>(_editable);
+        expect(editable.style.color, colors.text.defaults.primary);
+        expect(editable.cursorColor, colors.text.defaults.primary);
+
+        await tester.pumpWidget(field(empty, style));
+        expect(
+          tester.widget<Text>(find.text(_placeholder)).style!.color,
+          colors.text.defaults.secondary,
+        );
+      }
     });
 
     for (final (platform, scale) in [
@@ -999,29 +1051,6 @@ void main() {
         if (scale == 1) expect(top, closeTo(9, 0.6));
       });
     }
-
-    testWidgets('disabled: the text and the placeholder read in the tertiary '
-        'ink and the resize glyph at the disabled opacity', (tester) async {
-      await tester.pumpWidget(
-        _host(
-          _area(
-            controller: TextEditingController(text: 'typed'),
-            disabled: true,
-          ),
-        ),
-      );
-      final tertiary = fakeTheme.color.text.defaults.tertiary;
-
-      expect(tester.widget<EditableText>(_editable).style.color, tertiary);
-      expect(_opacityAbove(tester, _glyph), fakeTheme.opacity.disabled);
-
-      await tester.pumpWidget(const SizedBox.shrink());
-      await tester.pumpWidget(_host(_area(disabled: true)));
-      expect(
-        tester.widget<Text>(find.text(_placeholder)).style!.color,
-        tertiary,
-      );
-    });
 
     // Points inside each bar of the design's 8 point glyph, and points just
     // past each bar's end, where a round stroke cap would reach.

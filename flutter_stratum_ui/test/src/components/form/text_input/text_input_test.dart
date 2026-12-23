@@ -59,6 +59,7 @@ const _shortHeight = 40.0;
 const _tallHeight = 56.0;
 const _placeholder = 'name@example.com';
 const _label = 'Email address';
+const _helper = 'Helper words';
 const _requiredMark = '\u2731';
 const _lineHeight = 24.0;
 const _twoLineValue = 'wrap this value twice';
@@ -1788,21 +1789,66 @@ void main() {
       expect(_ringAlpha(tester), idle);
     });
 
-    testWidgets('disabled: the value and the placeholder take the tertiary '
-        'text color', (tester) async {
-      await tester.pumpWidget(
-        _host(
-          const StratumTextInput(placeholder: _placeholder, disabled: true),
-        ),
-      );
-      final dim = _text.tertiary;
-      expect(_placeholderColor(tester), isSameColorAs(dim));
+    testWidgets('disabled: the whole field fades once at the theme disabled '
+        'opacity', (tester) async {
       final controller = TextEditingController(text: 'ann');
       addTearDown(controller.dispose);
-      await tester.pumpWidget(
-        _host(StratumTextInput(controller: controller, disabled: true)),
+      Widget field(TextEditingController controller) => _host(
+        StratumTextInput(
+          controller: controller,
+          label: _label,
+          helperText: _helper,
+          placeholder: _placeholder,
+          isRequired: true,
+          leftItem: const StratumTextInputLeftItem.icon(icon: IconData(0xe001)),
+          disabled: true,
+        ),
       );
-      expect(_valueColor(tester), isSameColorAs(dim));
+      await tester.pumpWidget(field(controller));
+      final disabledOpacity = StratumThemeApplication.of(
+        tester.element(_subject),
+      ).opacity.disabled;
+      final fadedLayers = find.ancestor(
+        of: _box,
+        matching: find.byWidgetPredicate(
+          (widget) =>
+              (widget is Opacity && widget.opacity < 1) ||
+              (widget is AnimatedOpacity && widget.opacity < 1),
+        ),
+      );
+      expect(fadedLayers, findsOneWidget);
+      expect(
+        find.descendant(
+          of: find.descendant(
+            of: _subject,
+            matching: find.byType(StratumDisabled),
+          ),
+          matching: fadedLayers,
+        ),
+        findsOneWidget,
+      );
+      expect(
+        tester.widget<AnimatedOpacity>(fadedLayers).opacity,
+        disabledOpacity,
+      );
+      expect(_opacityAbove(tester, _box), moreOrLessEquals(disabledOpacity));
+      expect(_opacityAbove(tester, find.text(_label)), disabledOpacity);
+      expect(_opacityAbove(tester, find.text(_helper)), disabledOpacity);
+      expect(
+        _fill(tester),
+        isSameColorAs(fakeTheme.color.background.control.inputOutlined),
+      );
+      expect(_valueColor(tester), isSameColorAs(_text.primary));
+      expect(tester.widget<EditableText>(_editable).cursorColor, _text.primary);
+      expect(
+        tester.widget<Icon>(find.byType(Icon).first).color,
+        fakeTheme.color.icon.defaults.secondary,
+      );
+      final empty = TextEditingController();
+      addTearDown(empty.dispose);
+      await tester.pumpWidget(field(empty));
+      expect(_placeholderColor(tester), isSameColorAs(_text.secondary));
+      expect(_markColor(tester), isSameColorAs(_text.secondary));
     });
 
     testWidgets('enabled: a filled value takes the primary text color', (
@@ -1814,14 +1860,14 @@ void main() {
       expect(_valueColor(tester), isSameColorAs(_text.primary));
     });
 
-    testWidgets('required: the mark takes the secondary text color '
-        'enabled and the tertiary disabled', (tester) async {
+    testWidgets('required: the mark takes the secondary text color enabled '
+        'and disabled', (tester) async {
       await tester.pumpWidget(_host(const StratumTextInput(isRequired: true)));
       expect(_markColor(tester), isSameColorAs(_text.secondary));
       await tester.pumpWidget(
         _host(const StratumTextInput(isRequired: true, disabled: true)),
       );
-      expect(_markColor(tester), isSameColorAs(_text.tertiary));
+      expect(_markColor(tester), isSameColorAs(_text.secondary));
     });
 
     testWidgets('required: a tap on the mark focuses the field', (
@@ -2197,51 +2243,34 @@ void main() {
       }),
     );
 
-    for (final ancestorFades in [false, true]) {
-      testWidgets('disabled: ${ancestorFades ? 'under' : 'with no'} fading '
-          'ancestor the value, the placeholder, and the mark paint '
-          '${ancestorFades ? 'their enabled alpha under that one fade' : 'the '
-                    'tertiary text color'}', (tester) async {
-        Widget field(StratumTextInput input) => _host(
-          ancestorFades
-              ? StratumDisabled(disabled: true, opacity: 0.5, child: input)
-              : input,
-        );
-        double painted(Color color, Finder part) =>
-            color.a * _opacityAbove(tester, part);
-        final fade = ancestorFades ? 0.5 : 1.0;
-        final empty = ancestorFades ? _text.secondary : _text.tertiary;
-        final filled = ancestorFades ? _text.primary : _text.tertiary;
-        await tester.pumpWidget(
-          field(
-            StratumTextInput(
-              placeholder: _placeholder,
-              isRequired: true,
-              disabled: !ancestorFades,
-            ),
-          ),
-        );
-        expect(
-          painted(_placeholderColor(tester), find.text(_placeholder)),
-          moreOrLessEquals(empty.a * fade),
-        );
-        expect(
-          painted(_markColor(tester), find.text(_requiredMark)),
-          moreOrLessEquals(empty.a * fade),
-        );
-        final controller = TextEditingController(text: 'ann');
-        addTearDown(controller.dispose);
-        await tester.pumpWidget(
-          field(
-            StratumTextInput(controller: controller, disabled: !ancestorFades),
-          ),
-        );
-        expect(
-          painted(_valueColor(tester), _editable),
-          moreOrLessEquals(filled.a * fade),
-        );
-      });
-    }
+    testWidgets('disabled: under a fading ancestor the value, the '
+        'placeholder, and the mark paint their enabled alpha under that one '
+        'fade', (tester) async {
+      Widget field(StratumTextInput input) =>
+          _host(StratumDisabled(disabled: true, opacity: 0.5, child: input));
+      double painted(Color color, Finder part) =>
+          color.a * _opacityAbove(tester, part);
+      await tester.pumpWidget(
+        field(
+          const StratumTextInput(placeholder: _placeholder, isRequired: true),
+        ),
+      );
+      expect(
+        painted(_placeholderColor(tester), find.text(_placeholder)),
+        moreOrLessEquals(_text.secondary.a * 0.5),
+      );
+      expect(
+        painted(_markColor(tester), find.text(_requiredMark)),
+        moreOrLessEquals(_text.secondary.a * 0.5),
+      );
+      final controller = TextEditingController(text: 'ann');
+      addTearDown(controller.dispose);
+      await tester.pumpWidget(field(StratumTextInput(controller: controller)));
+      expect(
+        painted(_valueColor(tester), _editable),
+        moreOrLessEquals(_text.primary.a * 0.5),
+      );
+    });
 
     testWidgets('controller: a field whose app controller is dropped keeps '
         'its text', (tester) async {
@@ -2440,8 +2469,9 @@ void main() {
         handle.dispose();
       });
 
-      testWidgets("disabled: the spinner draws at the loading part's "
-          'disabled opacity', (tester) async {
+      testWidgets('disabled: the spinner fades once with the whole field', (
+        tester,
+      ) async {
         await tester.pumpWidget(
           _host(const StratumTextInput(disabled: true, loading: true)),
         );

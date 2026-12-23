@@ -19,8 +19,8 @@ final class TextDropdownLook {
     required this.caretWidth,
   });
 
-  /// Reads each value from the theme's tokens: no fill while disabled, else
-  /// the expanded fill, else the hovered one, else the style's own.
+  /// Reads each value from the theme's tokens: the style's own fill while
+  /// disabled, else the expanded fill, else the hovered one, else its own.
   static TextDropdownLook resolve(
     BuildContext context, {
     required StratumTextDropdownStyle style,
@@ -96,14 +96,15 @@ final class TextDropdownLook {
     required bool isDisabled,
   }) {
     final button = tokens.color.button;
-    if (isDisabled) return null;
+    final rest = isShaded ? button.shaded.normal : null;
+    if (isDisabled) return rest;
     if (isExpanded) {
       return isShaded ? button.shaded.active : button.secondary.active;
     }
     if (isHovered) {
       return isShaded ? button.shaded.hover : button.secondary.hover;
     }
-    return isShaded ? button.shaded.normal : null;
+    return rest;
   }
 
   /// The sides take 16 px at the large step and 10 px below it; above and
