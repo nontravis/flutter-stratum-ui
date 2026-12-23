@@ -232,6 +232,7 @@ void main() {
         expect([first, midway, leaving, left], everyElement(settled));
         expect(midwayOpacity, greaterThan(firstOpacity));
         expect(midwayOpacity, lessThan(1));
+        expect(leftOpacity, greaterThan(0));
         expect(leftOpacity, lessThan(1));
       });
     }
