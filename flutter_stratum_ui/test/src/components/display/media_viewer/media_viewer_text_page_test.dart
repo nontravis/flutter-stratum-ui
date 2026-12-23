@@ -1326,17 +1326,25 @@ void main() {
     done();
   });
 
-  testWidgets('the text waits behind the spinner while a finger moves the '
-      'pager, and shows once it rests', (tester) async {
-    await openText(tester, 'hello there', platform: TargetPlatform.iOS);
+  /// Drags the item before the text aside, and holds the finger down.
+  Future<TestGesture> dragToText(WidgetTester tester, String text) async {
+    await openText(tester, text, platform: TargetPlatform.iOS);
     viewer(tester).showItem(0);
     await tester.pumpAndSettle();
-
     final finger = await tester.startGesture(_phone.center(Offset.zero));
     for (var i = 0; i < 8; i++) {
       await finger.moveBy(const Offset(-30, 0));
       await tester.pump(const Duration(milliseconds: 16));
     }
+    return finger;
+  }
+
+  testWidgets('a long text waits behind the spinner while a finger moves the '
+      'pager, and shows once it rests', (tester) async {
+    final finger = await dragToText(
+      tester,
+      _sized(kMediaViewerTextInstantBytes + 1),
+    );
     await tester.pump(const Duration(seconds: 1));
     expect(find.byType(MediaViewerTextFile), findsOneWidget);
     expect(page, findsNothing);
@@ -1345,19 +1353,47 @@ void main() {
     await finger.up();
     await tester.pumpAndSettle();
     expect(viewer(tester).index, 1);
-    expect(find.text('hello there'), findsOneWidget);
+    expect(page, findsOneWidget);
     expect(find.byType(StratumSpinner), findsNothing);
     done();
   });
 
-  testWidgets('the text waits until the viewer has opened', (tester) async {
-    await open(tester, utf8.encode('hello there'), settles: false);
+  testWidgets('a short text shows at once while a finger moves the pager', (
+    tester,
+  ) async {
+    final finger = await dragToText(
+      tester,
+      _sized(kMediaViewerTextInstantBytes),
+    );
+
+    expect(page, findsOneWidget);
+    expect(find.byType(StratumSpinner), findsNothing);
+    await finger.up();
+    await tester.pumpAndSettle();
+    done();
+  });
+
+  testWidgets('a long text waits until the viewer has opened', (tester) async {
+    await open(
+      tester,
+      utf8.encode(_sized(kMediaViewerTextInstantBytes + 1)),
+      settles: false,
+    );
     await tester.pump(const Duration(milliseconds: 100));
     expect(find.byType(MediaViewerTextFile), findsOneWidget);
     expect(page, findsNothing);
 
     await tester.pumpAndSettle();
+    expect(page, findsOneWidget);
+    done();
+  });
+
+  testWidgets('a short text shows while the viewer opens', (tester) async {
+    await open(tester, utf8.encode('hello there'), settles: false);
+
     expect(find.text('hello there'), findsOneWidget);
+    expect(find.byType(StratumSpinner), findsNothing);
+    await tester.pumpAndSettle();
     done();
   });
 

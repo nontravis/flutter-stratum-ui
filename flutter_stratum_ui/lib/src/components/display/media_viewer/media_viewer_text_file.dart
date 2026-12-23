@@ -24,6 +24,10 @@ const int kMediaViewerTextMaxBytes = 512 * 1024;
 /// The bytes checked in one event-loop turn, so a frame can run between two.
 const int kMediaViewerTextSliceBytes = 256 * 1024;
 
+/// The most bytes of a text that shows at once, even while the viewer moves:
+/// its first frame is short enough.
+const int kMediaViewerTextInstantBytes = 32 * 1024;
+
 /// The most UTF-16 units of text one block lays out; one more when a code point
 /// crosses that length.
 const int kMediaViewerTextBlockLength = 1000;
@@ -36,9 +40,9 @@ const int kMediaViewerTextBlockLines = 50;
 /// the empty-file line, or the card for bytes that are not UTF-8.
 ///
 /// The check reads the whole file once, a slice per event-loop turn, and stops
-/// when the page leaves. The first frame of a text is a long one, so a checked
-/// text waits behind the spinner until the pager rests and the viewer has
-/// opened. Give each file its own key.
+/// when the page leaves. The first frame of a text over
+/// [kMediaViewerTextInstantBytes] is a long one, so it waits behind the spinner
+/// until the pager rests and the viewer has opened. Give each file its own key.
 class MediaViewerTextFile extends StatefulWidget {
   const new({
     super.key,
@@ -119,7 +123,7 @@ class _MediaViewerTextFileState extends State<MediaViewerTextFile> {
     }
     if (end < bytes.length) {
       _nextSlice = Timer(Duration.zero, () => _checkFrom(end, bytes, check));
-    } else if (_isResting()) {
+    } else if (end <= kMediaViewerTextInstantBytes || _isResting()) {
       _show(bytes);
     } else {
       _restWait = MediaViewerRestWait(context, _isResting, () => _show(bytes));
