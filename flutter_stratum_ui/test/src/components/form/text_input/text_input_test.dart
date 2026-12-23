@@ -491,6 +491,7 @@ Widget _barHost({
   bool clearable = true,
   ScrollBehavior behavior = const MaterialScrollBehavior(),
   double scale = 1,
+  ScrollController? page,
 }) => _host(
   scale: scale,
   Directionality(
@@ -509,11 +510,14 @@ Widget _barHost({
           },
           child: StratumDisabled(
             disabled: disabled,
-            child: StratumTextInput(
-              controller: controller,
-              maxLines: maxLines,
-              isClearable: clearable,
-              rightItem: const StratumTextInputRightItem.suffix('kg'),
+            child: _inPage(
+              page,
+              StratumTextInput(
+                controller: controller,
+                maxLines: maxLines,
+                isClearable: clearable,
+                rightItem: const StratumTextInputRightItem.suffix('kg'),
+              ),
             ),
           ),
         ),
@@ -521,6 +525,25 @@ Widget _barHost({
     ),
   ),
 );
+
+/// [field] as it is, or in a 250 point high page that [page] scrolls, with
+/// room to scroll above and below it.
+Widget _inPage(ScrollController? page, Widget field) => page == null
+    ? field
+    : SizedBox(
+        height: 250,
+        child: SingleChildScrollView(
+          controller: page,
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              const SizedBox(height: 100),
+              field,
+              const SizedBox(height: 400),
+            ],
+          ),
+        ),
+      );
 
 Finder get _barPainters => find.descendant(
   of: _subject,
@@ -4140,6 +4163,71 @@ void main() {
         variant: TargetPlatformVariant.only(platform),
       );
     }
+
+    testWidgets('an unfocused multi-line field scrolls its own lines by '
+        'trackpad', (tester) async {
+      await tester.pumpWidget(
+        _barHost(look: StratumScrollbarLook.custom, controller: valued()),
+      );
+      await tester.pumpAndSettle();
+      final center = tester.getCenter(_editable);
+      final pointer = TestPointer(1, PointerDeviceKind.trackpad);
+
+      await tester.sendEventToBinding(pointer.panZoomStart(center));
+      for (var i = 1; i <= 6; i++) {
+        await tester.sendEventToBinding(
+          pointer.panZoomUpdate(center, pan: Offset(0, -10.0 * i)),
+        );
+        await tester.pump();
+      }
+      await tester.sendEventToBinding(pointer.panZoomEnd());
+      await tester.pumpAndSettle();
+
+      expect(
+        tester.widget<EditableText>(_editable).focusNode.hasFocus,
+        isFalse,
+      );
+      expect(_valuePosition(tester).pixels, greaterThan(0));
+    });
+
+    testWidgets('in a scrolling page the wheel scrolls the value and, at '
+        'either end of it, the page', (tester) async {
+      final page = ScrollController();
+      addTearDown(page.dispose);
+      await tester.pumpWidget(
+        _barHost(
+          look: StratumScrollbarLook.custom,
+          controller: valued(),
+          page: page,
+        ),
+      );
+      await tester.pumpAndSettle();
+      page.jumpTo(50);
+      await tester.pumpAndSettle();
+      Future<void> wheel(double by) async {
+        await tester.sendEventToBinding(
+          PointerScrollEvent(
+            position: tester.getCenter(_editable),
+            scrollDelta: Offset(0, by),
+          ),
+        );
+        await tester.pumpAndSettle();
+      }
+
+      final end = _valuePosition(tester).maxScrollExtent;
+      await wheel(10);
+      expect((_valuePosition(tester).pixels, page.offset), (10, 50));
+
+      _valuePosition(tester).jumpTo(end);
+      await tester.pumpAndSettle();
+      await wheel(10);
+      expect((_valuePosition(tester).pixels, page.offset), (end, 60));
+
+      _valuePosition(tester).jumpTo(0);
+      await tester.pumpAndSettle();
+      await wheel(-10);
+      expect((_valuePosition(tester).pixels, page.offset), (0, 50));
+    });
 
     testWidgets('an unfocused multi-line field scrolls its own lines by '
         'wheel', (tester) async {
