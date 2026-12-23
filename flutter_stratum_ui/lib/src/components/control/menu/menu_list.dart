@@ -517,29 +517,32 @@ class _MenuListState extends State<MenuList> {
         !_isFocusInside) {
       return;
     }
-    final row = _rowHolding(primary);
-    if (!wasInside && _isTabHeld && _returnsToHeldRow(row)) return;
-    _lastHeld = row ?? primary;
+    if (!wasInside && _isTabHeld && _returnsToHeldRow(primary)) return;
+    _lastHeld = _rowHolding(primary) ?? primary;
   }
 
   bool get _isTabHeld => HardwareKeyboard.instance.logicalKeysPressed.contains(
     LogicalKeyboardKey.tab,
   );
 
-  /// Moves focus to the row that last held it when a Tab entered the list on
-  /// [entered] instead and that row is not built, as the scope follows the rows
-  /// still built; whether it did. A held row that no longer takes focus is
+  /// Scrolls to the row that last held focus once a Tab has entered the list on
+  /// [entered], and moves focus there when it entered on another one; whether
+  /// it did. The scope gives focus back with no scroll, and to an earlier row
+  /// once the held one left the tree. A held row that no longer takes focus is
   /// forgotten.
-  bool _returnsToHeldRow(FocusNode? entered) {
+  bool _returnsToHeldRow(FocusNode entered) {
     final held = _lastHeld;
     final index = held == null ? -1 : _rowNodes.indexOf(held);
-    if (index < 0 || identical(held, entered)) return false;
+    if (index < 0) return false;
     if (!_stops.contains(index)) {
       _lastHeld = null;
       return false;
     }
-    if (_stopNodeOf(index).context?.mounted ?? false) return false;
-    _focusRow(index);
+    if (!identical(_rowHolding(entered), held)) {
+      _focusRow(index);
+    } else if (entered.context case final context? when context.mounted) {
+      _bringIntoView(context);
+    }
     return true;
   }
 

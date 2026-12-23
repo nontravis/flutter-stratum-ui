@@ -2855,6 +2855,67 @@ void main() {
       expect(_hasFocusIn(find.byType(MenuMoreButton)), isTrue);
     });
 
+    for (final (name, held, drags) in <(String, StratumMenuItem, List<double>)>[
+      ('row that is built out of view', _heldRow, const [200]),
+      (
+        "heading's more button that is built out of view",
+        _headingWithMore,
+        const [200],
+      ),
+      ('row that left the tree and came back', _heldRow, const [600, -600]),
+    ]) {
+      testWidgets('keyboard and focus: Shift+Tab back into a lazy list shows '
+          'and focuses the last held $name', (tester) async {
+        _phone(tester);
+        final controller = StratumOverlayController();
+        addTearDown(controller.dispose);
+        await tester.pumpWidget(
+          _nestedApp(
+            controller,
+            useRoot: true,
+            isLazy: true,
+            items: [
+              for (var i = 0; i < 30; i++)
+                StratumMenuItem.action(label: 'Row $i'),
+              held,
+              for (var i = 30; i < 40; i++)
+                StratumMenuItem.action(label: 'Row $i'),
+            ],
+          ),
+        );
+        await tester.pumpAndSettle();
+        controller.open();
+        await tester.pumpAndSettle();
+        for (var i = 0; i < 30; i++) {
+          await tester.sendKeyEvent(LogicalKeyboardKey.arrowDown);
+          await tester.pump();
+        }
+        await tester.pumpAndSettle();
+        final label = held is StratumMenuItemGroupHeading
+            ? 'Favorites'
+            : 'Held';
+
+        await _pressTab(tester);
+        for (final distance in drags) {
+          await tester.drag(_rowsInSheet, Offset(0, distance));
+          await tester.pumpAndSettle();
+          expect(find.text(label), distance > 0 ? findsNothing : findsOne);
+        }
+        expect(find.text(label, skipOffstage: false), findsOneWidget);
+        await _pressTab(tester, isBackward: true);
+        await tester.pumpAndSettle();
+
+        expect(find.text(label), findsOneWidget);
+        expect(_hasFocusIn(_rowNamed(label)), isTrue);
+        expect(
+          tester
+              .getRect(_rowsInSheet)
+              .contains(tester.getCenter(find.text(label))),
+          isTrue,
+        );
+      });
+    }
+
     testWidgets('keyboard and focus: a sheet with only disabled rows and a '
         "heading's button opens on that button, and Tab into the list lands "
         'there', (tester) async {
@@ -3069,6 +3130,8 @@ Future<void> _pressTab(WidgetTester tester, {bool isBackward = false}) async {
 Finder _rowNamed(String label) => find.widgetWithText(MenuItemRow, label);
 
 const _scrolledLazyList = 'lazy list whose heading scrolled out of view';
+
+const _heldRow = StratumMenuItem.action(label: 'Held');
 
 const _headingWithMore = StratumMenuItem.groupHeading(
   'Favorites',
