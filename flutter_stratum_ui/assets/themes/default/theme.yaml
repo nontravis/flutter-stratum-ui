@@ -627,6 +627,11 @@ color:
       rating-emoji-selected-parts: "{palette.gray.900}"
       rating-star: "{palette.amber.400}"
       scrollbar: "{transparent.black.20}"
+      scrollbar-macos-border: "#DEDEDE"
+      scrollbar-macos-thumb: "#0000003D"
+      scrollbar-windows-arrow: "#505050"
+      scrollbar-windows-thumb: "#C1C1C1"
+      scrollbar-windows-track: "#F1F1F1"
       sheet-handle: "{transparent.black.35}"
       slider-disabled: "{palette.gray.400}"
     shadow:
@@ -962,6 +967,11 @@ color:
       rating-emoji-selected-parts: "{palette.gray.900}"
       rating-star: "{palette.amber.400}"
       scrollbar: "{transparent.white.20}"
+      scrollbar-macos-border: "#3D3D3D"
+      scrollbar-macos-thumb: "#6B6B6B"
+      scrollbar-windows-arrow: "#FFFFFF"
+      scrollbar-windows-thumb: "#686868"
+      scrollbar-windows-track: "#424242"
       sheet-handle: "{transparent.white.35}"
       slider-disabled: "{palette.gray.500}"
     shadow:

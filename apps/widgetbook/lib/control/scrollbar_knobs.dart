@@ -25,14 +25,14 @@ enum ScrollbarContent {
 class ScrollbarKnobs {
   const ScrollbarKnobs({
     this.child = ScrollbarContent.verticalList,
-    this.look = StratumScrollbarLook.custom,
+    this.look,
     required this.customWidth,
     required this.customHeight,
     required this.customStyle,
   });
 
   final ScrollbarContent child;
-  final StratumScrollbarLook look;
+  final StratumScrollbarLook? look;
   final Preset<double> customWidth;
   final Preset<double> customHeight;
   final Preset<StratumScrollbarStyle> customStyle;
@@ -47,7 +47,7 @@ final scrollbarCustomWidthPresets = customSizePresets(const [12.0, 20.0]);
 final scrollbarCustomHeightPresets = customSizePresets(const [120.0, 160.0]);
 
 /// `None`, which keeps the look's own values and runs on-scroll, then the two
-/// modes and three styles that set one field each.
+/// modes and four styles that set one field each.
 final scrollbarCustomStylePresets = <Preset<StratumScrollbarStyle>>[
   const Preset.none(),
   Preset(
@@ -61,6 +61,11 @@ final scrollbarCustomStylePresets = <Preset<StratumScrollbarStyle>>[
     (context) => const StratumScrollbarStyle(
       visibility: StratumScrollbarVisibility.onScroll,
     ),
+  ),
+  Preset(
+    'Windows look',
+    (context) =>
+        const StratumScrollbarStyle(look: StratumScrollbarLook.windows),
   ),
   Preset(
     'Brand thumb',

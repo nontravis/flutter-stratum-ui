@@ -13,9 +13,14 @@ import 'package:flutter_stratum_ui/src/components/common/model/field/stratum_fie
 import 'package:flutter_stratum_ui/src/components/common/model/menu/stratum_menu_item.dart'
     show StratumMenuItemRadio;
 import 'package:flutter_stratum_ui/src/components/common/model/menu/stratum_menu_style.dart';
+import 'package:flutter_stratum_ui/src/components/common/model/scrollbar/stratum_scrollbar_look.dart';
+import 'package:flutter_stratum_ui/src/components/common/model/scrollbar/stratum_scrollbar_metrics.dart';
+import 'package:flutter_stratum_ui/src/components/common/model/scrollbar/stratum_scrollbar_style.dart';
+import 'package:flutter_stratum_ui/src/components/common/model/scrollbar/stratum_scrollbar_visibility.dart';
 import 'package:flutter_stratum_ui/src/components/common/style/animated_styled_box.dart';
 import 'package:flutter_stratum_ui/src/components/common/utility/caret.dart';
 import 'package:flutter_stratum_ui/src/components/common/utility/focus_border.dart';
+import 'package:flutter_stratum_ui/src/components/common/utility/scrollbar.dart';
 import 'package:flutter_stratum_ui/src/components/control/menu/menu_item_row.dart';
 import 'package:flutter_stratum_ui/src/components/control/radio/radio.dart';
 import 'package:flutter_stratum_ui/src/components/form/combobox/combobox.dart';
@@ -148,6 +153,8 @@ Widget _app({
   bool? nestedUseRoot,
   bool disabled = false,
   WindowSize? givenWindowSize,
+  StratumScrollbarStyle? scrollbar,
+  TextDirection textDirection = TextDirection.ltr,
 }) => WidgetsApp(
   color: const Color(0xFF000000),
   pageRouteBuilder: <T>(settings, builder) => PageRouteBuilder<T>(
@@ -158,8 +165,9 @@ Widget _app({
     themes: defaultThemeSet,
     themeMode: themeMode,
     highContrast: highContrast,
+    componentPartDefaults: (_) => {StratumScrollbar: ?scrollbar},
     child: Directionality(
-      textDirection: TextDirection.ltr,
+      textDirection: textDirection,
       child: MediaQuery(
         data: MediaQuery.of(context).copyWith(
           disableAnimations: reducedMotion ? true : null,
@@ -216,6 +224,13 @@ Widget _app({
 );
 
 Finder get _sheet => find.byType(ModalLayout);
+
+/// A scrollbar of [look] that stays in view while its list overflows.
+StratumScrollbarStyle _alwaysShown(StratumScrollbarLook look) =>
+    StratumScrollbarStyle(
+      look: look,
+      visibility: StratumScrollbarVisibility.always,
+    );
 
 /// The focus node of the open sheet's drag handle.
 FocusNode _handleNode(WidgetTester tester) {
@@ -347,6 +362,34 @@ Future<void> _pressAltUp(WidgetTester tester) async {
 }
 
 void main() {
+  for (final direction in TextDirection.values) {
+    testWidgets('a ${direction.name} sheet row ends before a windows scrollbar '
+        'on a narrow desktop window', (tester) async {
+      tester.view.physicalSize = const Size(500, 800);
+      tester.view.devicePixelRatio = 1;
+      addTearDown(tester.view.reset);
+      await tester.pumpWidget(
+        _app(
+          textDirection: direction,
+          scrollbar: _alwaysShown(StratumScrollbarLook.windows),
+          optionsBuilder: (_) => [for (var i = 0; i < 40; i++) 'City $i'],
+        ),
+      );
+      await _openByArrowButton(tester);
+
+      final list = tester.getRect(
+        find.descendant(of: _sheet, matching: find.byType(ListView)),
+      );
+      final row = tester.getRect(_sheetRows.first);
+      expect(
+        direction == TextDirection.ltr
+            ? list.right - row.right
+            : row.left - list.left,
+        StratumScrollbarMetrics.of(StratumScrollbarLook.windows).barThickness,
+      );
+    }, variant: TargetPlatformVariant.only(TargetPlatform.windows));
+  }
+
   group('Combobox below the tablet window size', () {
     testWidgets('the arrow button opens a ModalLayout with the text field '
         'above the matching rows', (tester) async {
