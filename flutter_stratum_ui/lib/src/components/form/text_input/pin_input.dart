@@ -1,6 +1,7 @@
 import 'dart:async';
 import 'dart:math' as math;
 
+import 'package:flutter/foundation.dart' show defaultTargetPlatform;
 import 'package:flutter/gestures.dart' show PointerDeviceKind;
 import 'package:flutter/semantics.dart' show SemanticsService;
 import 'package:flutter/services.dart';
@@ -21,8 +22,8 @@ import 'package:flutter_stratum_ui/src/components/common/utility/hover_builder.d
 import 'package:flutter_stratum_ui/src/components/form/common/field_cursor_region.dart';
 import 'package:flutter_stratum_ui/src/components/form/common/select_tooltip_editor.dart';
 import 'package:flutter_stratum_ui/src/components/form/common/text_selection_handles.dart';
-import 'package:flutter_stratum_ui/src/components/form/text_input/browser_paste/browser_paste_none.dart'
-    if (dart.library.js_interop) 'package:flutter_stratum_ui/src/components/form/text_input/browser_paste/browser_paste_web.dart';
+import 'package:flutter_stratum_ui/src/components/form/text_input/browser_input/browser_input_none.dart'
+    if (dart.library.js_interop) 'package:flutter_stratum_ui/src/components/form/text_input/browser_input/browser_input_web.dart';
 import 'package:flutter_stratum_ui/src/components/form/text_input/pin_code.dart';
 import 'package:flutter_stratum_ui/src/components/form/text_input/pin_input_cells.dart';
 import 'package:flutter_stratum_ui/src/components/form/text_input/pin_input_semantics.dart';
@@ -47,7 +48,11 @@ const Set<PointerDeviceKind> _longPressDevices = {
 ///
 /// It takes typed, autofilled, and pasted digits into [controller], one tap
 /// target over the whole row. A paste replaces the whole code; a long press or
-/// a right click opens a menu that holds Paste. An error text and a reference
+/// a right click opens a menu that holds Paste. Undo and redo do nothing in it,
+/// so a code the app cleared stays cleared. It never asks the platform to save
+/// the code; inside an app's own [AutofillGroup] the platform may still offer
+/// to, and `onDisposeAction: AutofillContextAction.cancel` on that group stops
+/// it. An error text and a reference
 /// line sit under the cells. The cells share the parent's width, so the parent
 /// must bound it. A screen reader reads the field as one text field as large as
 /// the row, its error as the hint, and hears a new error once.
@@ -152,6 +157,9 @@ class _StratumPinInputState extends State<StratumPinInput> {
   FocusNode get _focusNode =>
       widget.focusNode ?? (_ownFocusNode ??= FocusNode());
 
+  /// The node [_releaseSystemUndo] listens to.
+  late FocusNode _listenedFocusNode;
+
   /// Reaches the hidden editor, to open its keyboard.
   final GlobalKey<EditableTextState> editableTextKey =
       GlobalKey<EditableTextState>();
@@ -172,8 +180,9 @@ class _StratumPinInputState extends State<StratumPinInput> {
   /// applies to it.
   bool _isReplacing = false;
 
-  /// Ends the listening to the page's paste events; null without focus.
-  VoidCallback? _stopBrowserPaste;
+  /// Hands the browser's paste and history back to the page; null without
+  /// focus.
+  VoidCallback? _stopBrowserGuard;
 
   bool _announcePending = false;
 
@@ -186,6 +195,9 @@ class _StratumPinInputState extends State<StratumPinInput> {
   void initState() {
     super.initState();
     _listen();
+    _listenedFocusNode = _focusNode..addListener(_releaseSystemUndo);
+    // A node handed over with the focus reports no change.
+    _releaseSystemUndo();
     // A full code the app hands over in rule is not news to it.
     _isFull =
         _code.length == widget.length && codeOf(_code, widget.length) == _code;
@@ -205,6 +217,17 @@ class _StratumPinInputState extends State<StratumPinInput> {
       _ownFocusNode?.dispose();
       _ownFocusNode = null;
     }
+    if (_listenedFocusNode != _focusNode) {
+      _listenedFocusNode.removeListener(_releaseSystemUndo);
+      _listenedFocusNode = _focusNode..addListener(_releaseSystemUndo);
+      // A node detached while focused reports no focus loss.
+      _stopBrowserGuard?.call();
+      _stopBrowserGuard = null;
+    }
+    // The app's controller keeps its code when the field takes over.
+    if (oldWidget.controller != null && widget.controller == null) {
+      _ownController = TextEditingController.fromValue(_listened.value);
+    }
     final isSwapped = _listened != _controller;
     final isResized = oldWidget.length != widget.length;
     if (isSwapped) {
@@ -223,8 +246,9 @@ class _StratumPinInputState extends State<StratumPinInput> {
 
   @override
   void dispose() {
-    _stopBrowserPaste?.call();
+    _stopBrowserGuard?.call();
     _listened.removeListener(_onText);
+    _listenedFocusNode.removeListener(_releaseSystemUndo);
     _ownController?.dispose();
     _ownFocusNode?.dispose();
     super.dispose();
@@ -339,6 +363,18 @@ class _StratumPinInputState extends State<StratumPinInput> {
     _listened.selection = TextSelection.collapsed(offset: end);
   }
 
+  /// Takes the iOS undo manager back from the editor, which claims it on every
+  /// change of its focused node: an undo would bring back a cleared code.
+  void _releaseSystemUndo() {
+    if (defaultTargetPlatform != TargetPlatform.iOS) return;
+    // After the editor's claim, whose listener runs after this one.
+    scheduleMicrotask(() {
+      if (!mounted || !_focusNode.hasFocus) return;
+      UndoManager.client = null;
+      UndoManager.setUndoState();
+    });
+  }
+
   void _focusField() {
     _focusNode.requestFocus();
     // Reopens a keyboard the user closed while the field kept focus.
@@ -353,7 +389,9 @@ class _StratumPinInputState extends State<StratumPinInput> {
         text: code,
         selection: TextSelection.collapsed(offset: code.length),
       ),
-      null,
+      // Any other cause makes the editor take the focus, which a late
+      // clipboard read must not do.
+      SelectionChangedCause.keyboard,
     );
     _isReplacing = false;
   }
@@ -423,8 +461,13 @@ class _StratumPinInputState extends State<StratumPinInput> {
 
   void _onFocusChange(bool hasFocus) {
     _keepCaretAtEnd();
-    _stopBrowserPaste?.call();
-    _stopBrowserPaste = hasFocus ? listenToBrowserPaste(_pasteText) : null;
+    _stopBrowserGuard?.call();
+    _stopBrowserGuard = hasFocus
+        ? guardBrowserInput(
+            onPaste: _pasteText,
+            currentText: () => _controller.text,
+          )
+        : null;
     // The caret cell follows the focus.
     setState(() {});
   }
@@ -506,19 +549,22 @@ class _StratumPinInputState extends State<StratumPinInput> {
             skipTraversal: true,
             includeSemantics: false,
             onFocusChange: _onFocusChange,
-            child: _buildPasteKeys(_buildEditor(context)),
+            child: _buildEditorKeys(_buildEditor(context)),
           ),
         ),
       ),
     );
   }
 
-  /// Takes the paste keys from [editor], whose own paste inserts at the caret.
-  Widget _buildPasteKeys(Widget editor) => Actions(
+  /// Takes the paste, undo, and redo keys from [editor]: its paste inserts at
+  /// the caret, and its undo brings back a code the app cleared.
+  Widget _buildEditorKeys(Widget editor) => Actions(
     actions: {
       PasteTextIntent: CallbackAction<PasteTextIntent>(
         onInvoke: (_) => unawaited(_pasteCode()),
       ),
+      UndoTextIntent: DoNothingAction(),
+      RedoTextIntent: DoNothingAction(),
     },
     child: editor,
   );
@@ -543,10 +589,13 @@ class _StratumPinInputState extends State<StratumPinInput> {
         rendererIgnoresPointer: true,
         textAlign: TextAlign.center,
         textDirection: TextDirection.ltr,
-        keyboardType: TextInputType.number,
+        keyboardType: TextInputType.numberWithOptions(password: widget.secure),
         obscureText: widget.secure,
         autocorrect: false,
         enableSuggestions: false,
+        // The SDK's autofill group leaves this out of the configuration it
+        // attaches, so the platform gets it only with a later config update.
+        enableIMEPersonalizedLearning: false,
         autofillHints: const [AutofillHints.oneTimeCode],
         inputFormatters: [TextInputFormatter.withFunction(_formatEdit)],
         selectionControls: textSelectionHandlesOf(Theme.of(context).platform),
@@ -603,12 +652,17 @@ class _StratumPinInputState extends State<StratumPinInput> {
         widget.referenceLabel?.call(reference) ??
         builtInLabelsOf(context).pinReferenceLabel(reference);
     assert(line != '', 'referenceLabel must not return empty text.');
-    return Text(
-      line,
-      textAlign: TextAlign.center,
-      style: StratumTextStyle.body.s12.colorSecondary
-          .build(context)
-          .copyWith(color: widget.customStyle?.referenceTextColor),
+    // A node of its own: plain text would merge into the container above,
+    // which a screen reader reads before the field.
+    return Semantics(
+      container: true,
+      child: Text(
+        line,
+        textAlign: TextAlign.center,
+        style: StratumTextStyle.body.s12.colorSecondary
+            .build(context)
+            .copyWith(color: widget.customStyle?.referenceTextColor),
+      ),
     );
   }
 }

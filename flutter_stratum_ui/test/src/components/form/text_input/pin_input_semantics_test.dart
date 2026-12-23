@@ -243,6 +243,8 @@ void main() {
       await _perform(tester, SemanticsAction.setText, '98');
       expect(handles.controller.text, '98', reason: 'focused: $focused');
       expect(changed, ['7', '98'], reason: 'focused: $focused');
+      // Neither action moves the focus: a clipboard read may come late.
+      expect(handles.focusNode.hasFocus, focused, reason: 'focused: $focused');
       await tester.pumpWidget(const SizedBox());
     }
     handle.dispose();
@@ -394,6 +396,45 @@ void main() {
     );
     handle.dispose();
   });
+
+  for (final (host, wrap) in <(String, Widget Function(Widget))>[
+    (
+      'a disabled component',
+      (field) => StratumDisabled(disabled: true, child: field),
+    ),
+    ('a card', (field) => Card(child: field)),
+    (
+      'a semantics container',
+      (field) => Semantics(container: true, child: field),
+    ),
+    ('a list', (field) => ListView(shrinkWrap: true, children: [field])),
+    ('its own disabled prop', (field) => field),
+  ]) {
+    testWidgets('the reference reads after the field inside $host', (
+      tester,
+    ) async {
+      final handle = tester.ensureSemantics();
+      await tester.pumpWidget(
+        _host(
+          wrap(
+            _field(
+              reference: _reference,
+              disabled: host == 'its own disabled prop',
+            ),
+          ),
+        ),
+      );
+
+      expect(
+        [
+          for (final node in tester.semantics.simulatedAccessibilityTraversal())
+            if (node.label.isNotEmpty) node.label,
+        ],
+        [_name, _referenceLine],
+      );
+      handle.dispose();
+    });
+  }
 
   testWidgets('no reference leaves no text after the field', (tester) async {
     final handle = tester.ensureSemantics();

@@ -469,4 +469,24 @@ void main() {
     expect(handles.focusNode.hasFocus, isFalse);
     expect(handles.controller.text, '12');
   });
+
+  testWidgets('a late read of another code replaces it and takes no focus', (
+    tester,
+  ) async {
+    final gate = Completer<void>();
+    _mockClipboard(tester, '987654', readGate: gate.future);
+    final handles = _handles();
+    await tester.pumpWidget(_app(_field(handles)));
+    await _type(tester, '12');
+    await _pressPasteKeys(tester);
+    handles.focusNode.unfocus();
+    await tester.pump();
+
+    gate.complete();
+    await tester.pump(_settle);
+
+    expect(handles.controller.text, '987654');
+    expect(handles.focusNode.hasFocus, isFalse);
+    expect(tester.testTextInput.isVisible, isFalse);
+  });
 }

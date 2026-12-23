@@ -524,6 +524,25 @@ void main() {
     expect(calls.completed, ['12346']);
   });
 
+  testWidgets("dropping the app's controller keeps the code and reports "
+      'nothing', (tester) async {
+    for (final code in ['427', '427190']) {
+      final calls = _Calls();
+      await tester.pumpWidget(
+        _host(_field(calls, controller: _controllerOf(code))),
+      );
+
+      await tester.pumpWidget(_host(_field(calls)));
+      await tester.pump();
+
+      expect(_editor(tester).controller.text, code);
+      expect(_drawn(tester), code);
+      expect(calls.changed, isEmpty);
+      expect(calls.completed, isEmpty);
+      await tester.pumpWidget(const SizedBox());
+    }
+  });
+
   testWidgets('autofocus takes focus at first show', (tester) async {
     await tester.pumpWidget(_host(_field(_Calls(), autofocus: true)));
     await tester.pump();

@@ -916,8 +916,9 @@ whose length varies, such as a password, takes `StratumTextInput`. It takes type
 - **`StratumPinInput`** — `StratumPinInput(semanticLabel: 'Verification code', controller: codeController)`.
   `semanticLabel` is required and not empty. `length` sets the number of cells, 4 to 8 and 6 by default; a debug build
   asserts outside that range. `controller` holds the code and `focusNode` moves and reports the focus; with none the
-  field keeps its own. The cells draw the ASCII digits of the controller text, up to `length`, and nothing else in it.
-  `autofocus` true takes the focus when the field first shows; later, request it on `focusNode`.
+  field keeps its own, and a rebuild that drops the app's `controller` keeps its code. The cells draw the ASCII digits
+  of the controller text, up to `length`, and nothing else in it. `autofocus` true takes the focus when the field first
+  shows; later, request it on `focusNode`.
 - **Focus and pointer** — while focused, the next cell to fill, or the last cell of a full code, draws the focus ring
   and a blinking caret; the caret stays steady and colors change at once under reduced motion. A pointer over the row
   draws the hover border on every cell and the text cursor.
@@ -927,19 +928,26 @@ whose length varies, such as a password, takes `StratumTextInput`. It takes type
 - **Screen-reader name** — `semanticLabel`, then the number of digits, `6-digit code` in English or Thai by the app's
   locale. `codeLengthLabel` builds that second part from `length` and must not return empty text.
 - **Reading the code** — `onChanged` gets the whole code after each edit of the user: typing, Backspace, autofill, or a
-  paste. A write to `controller` or a selection change makes no call. `onCompleted` gets the code once when it goes from fewer
-  digits than `length` to `length`, by the user or by the app; it does not repeat while the code stays full, and a
+  paste. A write to `controller` or a selection change makes no call. `onCompleted` gets the code once when it goes from
+  fewer digits than `length` to `length`, by the user or by the app; it does not repeat while the code stays full, and a
   shorter `length` alone makes no call. The field then keeps its focus, keyboard, and digits.
 - **Controller value** — text that holds anything but digits, or more than `length` of them, is written back as the
   cells draw it: at once for a later write, and after the frame at first show, after a new `controller`, or after a
   shorter `length`.
-- **Typing and autofill** — the field opens the number keyboard and takes `0` to `9` only; a digit past the last cell is
-  dropped. It offers the platform's one-time-code autofill, which replaces the whole code, and never asks the platform to
-  save it. The caret stays after the last digit, so Backspace empties the last filled cell. A tap anywhere on the row,
-  as wide as the parent, focuses the field, and the field is one Tab stop.
+- **Typing and autofill** — the field opens the number keyboard, or the password number keyboard while `secure` is true.
+  It takes `0` to `9` only; a digit past the last cell is dropped. It offers the platform's one-time-code autofill,
+  which replaces the whole code, and never asks the platform to save it. Inside an app's own `AutofillGroup` the
+  platform may still offer to save the code: that group decides for all its fields, and `onDisposeAction:
+  AutofillContextAction.cancel` on it stops the offer. The caret stays after the last digit, so Backspace empties the
+  last filled cell. A tap anywhere on the row, as wide as the parent, focuses the field, and the field is one Tab stop.
+- **No undo** — undo and redo do nothing in the field, by key or by the iOS gestures, so a code the app cleared
+  stays cleared.
 - **Paste** — a paste by the menu, the paste keys, or the browser replaces the whole code with the ASCII digits of the
-  pasted text, up to `length`; a text with no such digit changes nothing. A keyboard's own clipboard suggestion arrives
-  as typing: fewer digits than `length` join the typed ones, and a whole code replaces them.
+  pasted text, up to `length`; a text with no such digit changes nothing. A clipboard read that ends after the focus has
+  left replaces the code and does not take the focus back. A screen reader's paste and set text move no focus either. On
+  the web the field takes a browser paste only while focused and only when it starts inside the Flutter view, so a paste
+  into the host page stays with the page. A keyboard's own clipboard suggestion arrives as typing: fewer digits than
+  `length` join the typed ones, and a whole code replaces them.
 - **Menu** — a touch or stylus long press, a right click, the menu key, or Shift+F10 opens the select tooltip with Paste
   alone, with no selection handle and no highlight. No text on the clipboard opens no menu, except on the web: the
   browser does not say what the clipboard holds, so the menu always shows Paste there. Items that the app-wide select
@@ -961,8 +969,8 @@ whose length varies, such as a password, takes `StratumTextInput`. It takes type
   style even with no error, so a one-line error moves nothing; a longer text wraps and grows the row. It must not be
   empty.
 - **Reference** — `reference` set draws one centered line under the error row, `Reference: {reference}` in English or
-  Thai by the app's locale. `referenceLabel` builds the whole line in place of it and must not return empty text.
-  `reference` must not be empty.
+  Thai by the app's locale. A screen reader reads it as its own text after the field. `referenceLabel` builds the whole
+  line in place of it and must not return empty text. `reference` must not be empty.
 - **`disabled`** — true fades the whole field, error row and reference line included, at the theme's disabled opacity.
 
 **Short example:** `StratumPinInput(semanticLabel: 'Verification code', length: 4, onCompleted: verifyCode)`

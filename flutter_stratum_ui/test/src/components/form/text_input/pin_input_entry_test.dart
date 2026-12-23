@@ -1,3 +1,4 @@
+import 'package:flutter/foundation.dart';
 import 'package:flutter/gestures.dart' show PointerDeviceKind;
 import 'package:flutter/services.dart';
 import 'package:flutter_stratum_ui/src/components/common/layout/container_layout.dart';
@@ -116,6 +117,60 @@ Future<void> _type(
 TextSelection _endOf(String text) =>
     TextSelection.collapsed(offset: text.length);
 
+/// Longer than the editor waits before it records a value for undo.
+const _undoThrottle = Duration(seconds: 1);
+
+/// A focused field that took a whole code the app has since cleared.
+Future<
+  ({
+    TextEditingController controller,
+    FocusNode focusNode,
+    List<String> completed,
+  })
+>
+_pumpClearedByApp(WidgetTester tester) async {
+  final handles = _handles();
+  final completed = <String>[];
+  await tester.pumpWidget(
+    _host(
+      StratumPinInput(
+        semanticLabel: 'Verification code',
+        controller: handles.controller,
+        focusNode: handles.focusNode,
+        onCompleted: completed.add,
+      ),
+    ),
+  );
+  await _type(tester, handles.controller, '123456');
+  await tester.pump(_undoThrottle);
+  handles.controller.clear();
+  await tester.pump(_undoThrottle);
+  return (
+    controller: handles.controller,
+    focusNode: handles.focusNode,
+    completed: completed,
+  );
+}
+
+Future<void> _refocus(WidgetTester tester, FocusNode focusNode) async {
+  focusNode.unfocus();
+  await tester.pump();
+  focusNode.requestFocus();
+  await tester.pump();
+}
+
+/// The undo or redo of the iOS keyboard and gestures.
+Future<void> _platformUndo(WidgetTester tester, String direction) async {
+  await tester.binding.defaultBinaryMessenger.handlePlatformMessage(
+    SystemChannels.undoManager.name,
+    SystemChannels.undoManager.codec.encodeMethodCall(
+      MethodCall('UndoManagerClient.handleUndo', [direction]),
+    ),
+    (_) {},
+  );
+  await tester.pump();
+}
+
 void main() {
   testWidgets('typed digits fill the cells in order', (tester) async {
     final handles = _handles();
@@ -173,7 +228,16 @@ void main() {
       final keyboard = client['inputType']! as Map<String, dynamic>;
       final autofill = client['autofill']! as Map<String, dynamic>;
       expect(keyboard['name'], 'TextInputType.number');
+      expect(keyboard['password'], secure);
       expect(autofill['hints'], [AutofillHints.oneTimeCode]);
+      // What the editor asks for: the autofill group drops it on the way.
+      expect(
+        tester
+            .state<EditableTextState>(_editable)
+            .textInputConfiguration
+            .enableIMEPersonalizedLearning,
+        isFalse,
+      );
       expect(client['obscureText'], secure);
       expect(client['autocorrect'], isFalse);
       expect(client['enableSuggestions'], isFalse);
@@ -218,6 +282,101 @@ void main() {
         .map((call) => call.arguments);
     expect(saves, [false]);
   });
+
+  testWidgets('undo and redo keys leave a code the app cleared empty', (
+    tester,
+  ) async {
+    final field = await _pumpClearedByApp(tester);
+    await _refocus(tester, field.focusNode);
+    final modifier = defaultTargetPlatform == TargetPlatform.macOS
+        ? LogicalKeyboardKey.metaLeft
+        : LogicalKeyboardKey.controlLeft;
+
+    for (final isRedo in [false, true]) {
+      await tester.sendKeyDownEvent(modifier);
+      if (isRedo) {
+        await tester.sendKeyDownEvent(LogicalKeyboardKey.shiftLeft);
+      }
+      await tester.sendKeyEvent(LogicalKeyboardKey.keyZ);
+      if (isRedo) await tester.sendKeyUpEvent(LogicalKeyboardKey.shiftLeft);
+      await tester.sendKeyUpEvent(modifier);
+      await tester.pump(_undoThrottle);
+
+      expect(field.controller.text, '', reason: 'redo: $isRedo');
+    }
+    expect(field.completed, ['123456']);
+  }, variant: TargetPlatformVariant.desktop());
+
+  testWidgets('the iOS undo channel leaves a code the app cleared empty, after '
+      'every focus gain', (tester) async {
+    final states = <Object?>[];
+    tester.binding.defaultBinaryMessenger.setMockMethodCallHandler(
+      SystemChannels.undoManager,
+      (call) async {
+        states.add(call.arguments);
+        return null;
+      },
+    );
+    addTearDown(
+      () => tester.binding.defaultBinaryMessenger.setMockMethodCallHandler(
+        SystemChannels.undoManager,
+        null,
+      ),
+    );
+    final field = await _pumpClearedByApp(tester);
+
+    for (var gain = 1; gain <= 3; gain++) {
+      expect(UndoManager.client, isNull, reason: 'focus gain $gain');
+      expect(states.last, {
+        'canUndo': false,
+        'canRedo': false,
+      }, reason: 'focus gain $gain');
+      await _platformUndo(tester, 'undo');
+      await _platformUndo(tester, 'redo');
+      expect(field.controller.text, '', reason: 'focus gain $gain');
+      await _refocus(tester, field.focusNode);
+    }
+    expect(field.completed, ['123456']);
+  }, variant: TargetPlatformVariant.only(TargetPlatform.iOS));
+
+  testWidgets('a swapped or autofocused focus node gives iOS no undo', (
+    tester,
+  ) async {
+    final first = _handles();
+    final second = _handles();
+    Widget field(FocusNode focusNode) => _host(
+      StratumPinInput(
+        semanticLabel: 'Verification code',
+        focusNode: focusNode,
+        autofocus: true,
+      ),
+    );
+    await tester.pumpWidget(field(first.focusNode));
+    await tester.pump();
+    expect(first.focusNode.hasFocus, isTrue);
+    expect(UndoManager.client, isNull, reason: 'autofocus');
+
+    await tester.pumpWidget(field(second.focusNode));
+    second.focusNode.requestFocus();
+    await tester.pump();
+
+    expect(second.focusNode.hasFocus, isTrue);
+    expect(UndoManager.client, isNull, reason: 'swapped node');
+
+    // A new field state takes the node over while it keeps the focus.
+    await tester.pumpWidget(
+      _host(
+        StratumPinInput(
+          key: UniqueKey(),
+          semanticLabel: 'Verification code',
+          focusNode: second.focusNode,
+        ),
+      ),
+    );
+    await tester.pump();
+
+    expect(UndoManager.client, isNull, reason: 'replaced field');
+  }, variant: TargetPlatformVariant.only(TargetPlatform.iOS));
 
   testWidgets('pointer and drag: one tap on a cell, a gap, or the space '
       'beside the cells focuses the field', (tester) async {

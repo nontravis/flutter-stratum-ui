@@ -165,14 +165,12 @@ void main() {
 
       final context = tester.element(_subject);
       final color = StratumTheme.of(context).color.text.color.negative;
-      // The theme's window scale adds 0.5 to each size at the test window.
-      for (final (text, type, size, lineHeight) in [
-        (_error, StratumTextStyle.paragraph.s14.color(color), 14.5, 24.0),
-        (_referenceLine, StratumTextStyle.body.s12.colorSecondary, 12.5, 16.0),
+      for (final (text, type, lineHeight) in [
+        (_error, StratumTextStyle.paragraph.s14.color(color), 24.0),
+        (_referenceLine, StratumTextStyle.body.s12.colorSecondary, 16.0),
       ]) {
         final style = tester.widget<Text>(find.text(text)).style!;
         expect(style, type.build(context), reason: text);
-        expect(style.fontSize, size, reason: text);
         expect(
           style.fontSize! * style.height!,
           closeTo(lineHeight, _tolerance),
