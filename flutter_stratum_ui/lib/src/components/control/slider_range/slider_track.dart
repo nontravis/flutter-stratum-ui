@@ -143,6 +143,20 @@ WidgetSize sliderStepOf(
   );
 }
 
+/// The track's callback for [one] or [range]; null with neither, so a track
+/// with no callback takes no input.
+@internal
+void Function(double? start, double end)? sliderReportOf(
+  ValueChanged<double>? one,
+  ValueChanged<RangeValues>? range,
+) {
+  if (range != null) {
+    return (start, end) => range(RangeValues(start ?? end, end));
+  }
+  if (one != null) return (_, end) => one(end);
+  return null;
+}
+
 /// The drawn lengths of a step; a size the design lacks takes its nearest step.
 @internal
 SliderTrackLengths sliderTrackLengthsOf(WidgetSize step) => switch (step) {

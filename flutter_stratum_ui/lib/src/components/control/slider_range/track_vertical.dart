@@ -212,8 +212,8 @@ class StratumTrackVertical extends StratumStatelessWidget {
       valueText: valueText,
       showTooltip: showTooltip,
       themeMode: themeMode,
-      onChanged: _reportOf(_onChanged, _onRangeChanged),
-      onChangeEnd: _reportOf(_onChangeEnd, _onRangeChangeEnd),
+      onChanged: sliderReportOf(_onChanged, _onRangeChanged),
+      onChangeEnd: sliderReportOf(_onChangeEnd, _onRangeChangeEnd),
     );
   }
 
@@ -221,17 +221,4 @@ class StratumTrackVertical extends StratumStatelessWidget {
 
   static double _thicknessOf(WidgetSize step) =>
       sliderTrackLengthsOf(step).thickness;
-
-  /// The track's callback for [one] or [range]; null with neither, so a track
-  /// with no callback takes no input.
-  static void Function(double? start, double end)? _reportOf(
-    ValueChanged<double>? one,
-    ValueChanged<RangeValues>? range,
-  ) {
-    if (range != null) {
-      return (start, end) => range(RangeValues(start ?? end, end));
-    }
-    if (one != null) return (_, end) => one(end);
-    return null;
-  }
 }

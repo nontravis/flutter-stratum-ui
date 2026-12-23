@@ -45,6 +45,7 @@ class HorizontalSliderFrame extends StatelessWidget {
     required this.labelStyle,
     required this.helperStyle,
     required this.boundaryStyle,
+    this.keepsOwnWidth = false,
   });
 
   /// Drawn above everything, and left to the track to read out.
@@ -80,6 +81,10 @@ class HorizontalSliderFrame extends StatelessWidget {
   /// The style of [minLabel] and [maxLabel].
   final TextStyle boundaryStyle;
 
+  /// Whether the frame takes the width its track asks for, up to its parent's,
+  /// also where the parent bounds more; a parent must leave its minimum at 0.
+  final bool keepsOwnWidth;
+
   @override
   Widget build(BuildContext context) {
     final label = _shown(this.label);
@@ -95,13 +100,14 @@ class HorizontalSliderFrame extends StatelessWidget {
     );
     final ends = min == null && max == null ? null : _ends(min, max);
     return _OwnWidth(
+      always: keepsOwnWidth,
       child: ColumnLayout(
         mainAxisSize: MainAxisSize.min,
         crossAxisAlignment: CrossAxisAlignment.stretch,
         gap: lengths.gap,
         children: [
           if (label != null)
-            _NoIntrinsicWidth(
+            _YieldsToTrack(
               child: ExcludeSemantics(child: Text(label, style: labelStyle)),
             ),
           if (position == StratumSliderMinMaxPosition.top) ?ends,
@@ -120,7 +126,7 @@ class HorizontalSliderFrame extends StatelessWidget {
             body,
           if (position == StratumSliderMinMaxPosition.bottom) ?ends,
           if (helper != null)
-            _NoIntrinsicWidth(
+            _YieldsToTrack(
               child: Padding(
                 padding: EdgeInsets.only(top: lengths.helperInset),
                 child: Text(helper, style: helperStyle),
@@ -131,7 +137,7 @@ class HorizontalSliderFrame extends StatelessWidget {
     );
   }
 
-  Widget _ends(String? min, String? max) => _NoIntrinsicWidth(
+  Widget _ends(String? min, String? max) => _YieldsToTrack(
     child: RowLayout(
       crossAxisAlignment: CrossAxisAlignment.end,
       gap: lengths.boundaryGap,
@@ -209,7 +215,9 @@ class VerticalSliderFrame extends StatelessWidget {
       children: [
         if (max != null) _boundary(max),
         if (height == null)
-          body
+          // Loose, so a room shorter than the track shrinks it, as a narrow
+          // parent does a horizontal one.
+          Flexible(child: body)
         else
           Expanded(
             child: SizedBox(
@@ -252,19 +260,52 @@ class VerticalSliderFrame extends StatelessWidget {
   );
 }
 
-/// Gives [child] its own intrinsic width where the parent bounds none.
+/// Gives [child] its own intrinsic width where the parent bounds none, and
+/// with [always] also under a wider parent. It answers its heights at the
+/// width it lays [child] out at.
 class _OwnWidth extends SingleChildRenderObjectWidget {
-  const new({required super.child});
+  const new({required this.always, required super.child});
+
+  final bool always;
 
   @override
-  RenderObject createRenderObject(BuildContext context) => _RenderOwnWidth();
+  RenderObject createRenderObject(BuildContext context) =>
+      _RenderOwnWidth(always);
+
+  @override
+  void updateRenderObject(BuildContext context, _RenderOwnWidth renderObject) {
+    renderObject.always = always;
+  }
 }
 
 class _RenderOwnWidth extends RenderProxyBox {
+  new(this._always);
+
+  bool _always;
+  set always(bool value) {
+    if (value == _always) return;
+    _always = value;
+    markNeedsLayout();
+  }
+
+  /// The width [child] takes where the parent allows up to [maxWidth].
+  double _widthFor(RenderBox child, double maxWidth) =>
+      !_always && maxWidth.isFinite
+      ? maxWidth
+      : math.min(child.getMaxIntrinsicWidth(double.infinity), maxWidth);
+
   BoxConstraints _bounded(RenderBox child, BoxConstraints constraints) =>
-      constraints.hasBoundedWidth
+      !_always && constraints.hasBoundedWidth
       ? constraints
-      : constraints.tighten(width: child.getMaxIntrinsicWidth(double.infinity));
+      : constraints.tighten(width: _widthFor(child, constraints.maxWidth));
+
+  @override
+  double computeMinIntrinsicHeight(double width) =>
+      child!.getMinIntrinsicHeight(_widthFor(child!, width));
+
+  @override
+  double computeMaxIntrinsicHeight(double width) =>
+      child!.getMaxIntrinsicHeight(_widthFor(child!, width));
 
   @override
   Size computeDryLayout(covariant BoxConstraints constraints) {
@@ -289,21 +330,25 @@ class _RenderOwnWidth extends RenderProxyBox {
   }
 }
 
-/// Keeps a text from widening a frame that takes its track's width.
-class _NoIntrinsicWidth extends SingleChildRenderObjectWidget {
+/// Keeps a text from widening a frame that takes its track's width, and from
+/// taking a pointer in the track's reach beside it.
+class _YieldsToTrack extends SingleChildRenderObjectWidget {
   const new({required super.child});
 
   @override
   RenderObject createRenderObject(BuildContext context) =>
-      _RenderNoIntrinsicWidth();
+      _RenderYieldsToTrack();
 }
 
-class _RenderNoIntrinsicWidth extends RenderProxyBox {
+class _RenderYieldsToTrack extends RenderProxyBox {
   @override
   double computeMinIntrinsicWidth(double height) => 0;
 
   @override
   double computeMaxIntrinsicWidth(double height) => 0;
+
+  @override
+  bool hitTest(BoxHitTestResult result, {required Offset position}) => false;
 }
 
 enum _Side { min, body, max }

@@ -51,17 +51,15 @@ void assertSliderRange({
 }
 
 /// Fails a debug assertion that names `semanticLabel` when a slider of [owner]
-/// has no name: [semanticLabel], else the visible [label], is null or empty.
+/// has no name: [semanticLabel] is null or empty.
 @internal
 void assertSliderNamed({
   required String owner,
   required String? semanticLabel,
-  String? label,
 }) {
-  final name = semanticLabel ?? label;
   assert(
-    name != null && name.isNotEmpty,
+    semanticLabel != null && semanticLabel.isNotEmpty,
     '$owner.semanticLabel must name the slider, such as "Volume", but it is '
-    '${name == null ? 'null' : 'empty'}.',
+    '${semanticLabel == null ? 'null' : 'empty'}.',
   );
 }

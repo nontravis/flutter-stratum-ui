@@ -2105,6 +2105,61 @@ tap-target size. The symbol size keeps at any text scale, and only the label gro
 
 **Catalog path:** Control / Rating
 
+## Horizontal slider
+
+**When to use and not:** Pick a value, or a range, where the place on a scale says more than the number, such as volume,
+price, or an age. When a person knows the exact number, use a number input. A vertical axis takes
+`StratumVerticalSlider`, and a control that brings its own text takes `StratumTrackHorizontal`.
+
+- **`StratumHorizontalSlider`** — add `StratumHorizontalSlider(label: 'Volume', value: volume, onChanged: <keep the
+  value>)` for one value, or `StratumHorizontalSlider.range(label: 'Price', startValue: from, endValue: to, onChanged:
+  <keep the RangeValues>)` for two. The app holds the value: pass each new one back, else the handle stays where the app
+  holds it. The slider needs a `label` or a `semanticLabel`, and the app needs a `StratumApplication`, or a
+  `HitOnlyRegion` of its own, above the slider: a debug build stops on an assertion without one, and a release build gets
+  no grown touch area.
+
+**Key props:** `label` and `helperText` above and below; `minLabel`, `maxLabel`, and `minMaxPosition`
+(`StratumSliderMinMaxPosition`); `showTickMark` (true) and `tickLabels` (two or more texts in place of the ticks, shown
+also with the ticks off); `value`, or `startValue` and `endValue`; `minimum` (0), `maximum` (100), and `step` (null is
+continuous); `onChanged` and `onChangeEnd` (`ValueChanged<double>`, or `ValueChanged<RangeValues>` on a range), where no
+`onChanged` only shows the value; `colored` (true takes the brand color); `valueText`; `showTooltip`; `semanticLabel`;
+`minimumName` and `maximumName` on a range; `size`; `customWidth` for the most the track takes, where a narrower parent or
+boundary labels beside it make it shorter (else a bounded width, else a 280 px track); `customHeight` for the rail's
+thickness; `disabled`; `themeMode`.
+
+- **`StratumSliderMinMaxPosition`** — where `minLabel` and `maxLabel` stand: `none` (the default, no boundary labels),
+  `top`, `bottom`, or `leftRight`.
+
+**Accessibility:** Each handle is one slider named by `semanticLabel`, else by `label`, followed on a range by "Minimum"
+or "Maximum" in English or Thai, with increase and decrease actions, and one Tab stop, the start handle first. No tick
+or tick label is read. Arrows, Page Up, Page Down, Home, and End move a handle as on `StratumTrackHorizontal`. Text
+grows and wraps with the text scale, and middle tick labels that would touch drop out.
+
+**Related:** `StratumVerticalSlider`, `StratumTrackHorizontal`.
+
+## Vertical slider
+
+**When to use and not:** Pick a value, or a range, that goes up and down, such as a mixer channel or a thermostat. It
+has no label and no helper text: a form field that needs them takes `StratumHorizontalSlider`, and a fader that brings
+its own text takes `StratumTrackVertical`.
+
+- **`StratumVerticalSlider`** — add `StratumVerticalSlider(semanticLabel: 'Speed', value: speed, minimum: 0.5, maximum:
+  2, minLabel: 'Slower', maxLabel: 'Faster', onChanged: <keep the value>)` for one value, or
+  `StratumVerticalSlider.range(semanticLabel: 'Target', startValue: from, endValue: to, onChanged: <keep the
+  RangeValues>)` for two. The minimum is at the bottom. The app holds the value: pass each new one back. The slider
+  needs a `semanticLabel`, and the app needs a `StratumApplication`, or a `HitOnlyRegion` of its own, above the slider:
+  a debug build stops on an assertion without one, and a release build gets no grown touch area.
+
+**Key props:** `maxLabel` above and `minLabel` below; `showTickMark` and `tickLabels`; then the props of
+`StratumHorizontalSlider` from `value` on, with the axes swapped: `customHeight` is the most the track takes, where
+less room makes it shorter (else a height the parent fixes, else 280 px with the labels), and `customWidth` the rail's
+thickness. The ticks and tick labels hang past the slider's trailing edge, outside its width, so leave room there.
+
+**Accessibility:** As `StratumHorizontalSlider`, except that the name is `semanticLabel` alone and no arrow swaps under
+right-to-left text.
+
+**Related:** `StratumHorizontalSlider`, `StratumTrackVertical`.
+
 ## Track horizontal
 
 **When to use and not:** Place a bare horizontal slider inside a control of your own, such as a media timeline or a
@@ -2761,8 +2816,8 @@ message holds its pictures and files in.
 **When to use and not:** Show the scroll position of a panel of fixed size whose content overflows, such as a sidebar, a
 modal body, a code block, or a log viewer, with a handle that shows while the content scrolls. Dense content that
 needs a handle at once, such as a data table or terminal output, sets `visibility` to `always`. A page that scrolls as a
-whole, or a list that draws its own handle, takes none; a value the user sets on a range takes the planned Slider and
-range.
+whole, or a list that draws its own handle, takes none; a value the user sets on a range takes
+`StratumHorizontalSlider`.
 
 - **`StratumScrollbar`** — wrap a scroll view: `StratumScrollbar(controller: feedController, child:
   ListView.builder(controller: feedController, ...))`. `child` (the scroll view) is required; pass the scroll view's own
@@ -2957,5 +3012,4 @@ Not built yet. To use one now, follow Planned or missing components in [SKILL.md
 - `StratumMoreButton` (MoreButton): planned
 - `StratumColorPicker` (Color picker): planned
 - `StratumMenu` (Menu): planned
-- `StratumSliderAndRange` (Slider and range): planned
 - `StratumVideoPlayer` (Video player): planned

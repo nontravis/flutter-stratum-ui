@@ -81,26 +81,9 @@ void main() {
 
     expect(() => assertSliderNamed(owner: _owner, semanticLabel: null), names);
     expect(() => assertSliderNamed(owner: _owner, semanticLabel: ''), names);
-    expect(
-      () => assertSliderNamed(owner: _owner, semanticLabel: null, label: ''),
-      names,
-    );
-    expect(
-      () =>
-          assertSliderNamed(owner: _owner, semanticLabel: '', label: 'Volume'),
-      names,
-    );
   });
 
-  test('a label alone or a semantic label alone names the slider', () {
-    expect(
-      () => assertSliderNamed(
-        owner: _owner,
-        semanticLabel: null,
-        label: 'Volume',
-      ),
-      returnsNormally,
-    );
+  test('a semantic label names the slider', () {
     expect(
       () => assertSliderNamed(owner: _owner, semanticLabel: 'Volume'),
       returnsNormally,
