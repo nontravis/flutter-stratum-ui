@@ -155,6 +155,7 @@ void main() {
       final drag = await tester.startGesture(const Offset(300, 420));
       await drag.moveBy(const Offset(-30, 0));
       await drag.moveBy(const Offset(-30, 0));
+      await tester.pump();
       await tester.pump(const Duration(seconds: 1));
       await tester.pump();
       expect(retry, findsNWidgets(2));

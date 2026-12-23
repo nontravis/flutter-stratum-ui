@@ -54,6 +54,9 @@ Finder cardMark() => find.descendant(
   matching: find.byType(FileMark),
 );
 
+/// Moves the viewer past several items without a rest.
+typedef _PassBy = Future<void> Function(WidgetTester tester);
+
 void main() {
   late ReadyPicture picture;
   late MediaViewerFile bytes;
@@ -213,6 +216,118 @@ void main() {
       expect(calls, hasLength(1));
       completer.complete(_notText(1));
       await tester.pumpAndSettle();
+    });
+
+    for (final (name, passBy) in <(String, _PassBy)>[
+      (
+        'a held key',
+        (tester) async {
+          await tester.sendKeyDownEvent(LogicalKeyboardKey.arrowRight);
+          for (var i = 0; i < 4; i++) {
+            await tester.pump(const Duration(milliseconds: 35));
+            await tester.sendKeyRepeatEvent(LogicalKeyboardKey.arrowRight);
+          }
+          await tester.sendKeyUpEvent(LogicalKeyboardKey.arrowRight);
+        },
+      ),
+      (
+        'quick swipes',
+        (tester) async {
+          for (var i = 0; i < 5; i++) {
+            await tester.fling(
+              find.byType(MediaViewer),
+              const Offset(-250, 0),
+              2500,
+            );
+            await tester.pump(const Duration(milliseconds: 40));
+          }
+        },
+      ),
+    ]) {
+      testWidgets('$name past five files loads only the one the pager rests '
+          'on', (tester) async {
+        final loaded = <int>[];
+        await open(tester, [
+          for (var i = 1; i <= 5; i++)
+            MediaViewerFile.load((_) async {
+              loaded.add(i);
+              return _notText(1);
+            }, name: '$i.txt'),
+        ], platform: TargetPlatform.iOS);
+
+        await passBy(tester);
+        expect(loaded, isEmpty);
+        await tester.pumpAndSettle();
+
+        expect(
+          tester.state<MediaViewerState>(find.byType(MediaViewer)).index,
+          5,
+        );
+        expect(loaded, [5]);
+      });
+    }
+
+    testWidgets('a page a finger holds half in view loads after a short wait', (
+      tester,
+    ) async {
+      final calls = <int>[];
+      final (file, completer, _) = pending(calls: calls);
+      await open(tester, [file], platform: TargetPlatform.iOS);
+
+      final finger = await tester.startGesture(_phone.center(Offset.zero));
+      for (var i = 0; i < 5; i++) {
+        await finger.moveBy(const Offset(-30, 0));
+        await tester.pump(const Duration(milliseconds: 16));
+      }
+      expect(calls, isEmpty);
+
+      await tester.pump(const Duration(seconds: 1));
+      expect(calls, hasLength(1));
+      completer.complete(_notText(1));
+      await finger.up();
+      await tester.pumpAndSettle();
+      expect(calls, hasLength(1));
+    });
+
+    testWidgets('a page passed while the strip scrubs shows its cover, else '
+        'its mark, and loads nothing', (tester) async {
+      final calls = <int>[];
+      final cache = MediaViewerFileCache();
+      addTearDown(cache.dispose);
+      final cover = ReadyPicture(
+        await tester.runAsync(() => createTestImage(width: 8, height: 4)) ??
+            (throw StateError('no image')),
+      );
+      final onPage = find.descendant(
+        of: find.byType(MediaViewerFilePage),
+        matching: find.byType(FileMark),
+      );
+      final file = counted(calls, () => _notText(1));
+
+      await pumpPage(
+        tester,
+        MediaViewerItem.file(file),
+        cache,
+        isScrubbing: true,
+      );
+      expect(onPage, findsOneWidget);
+
+      final covered = MediaViewerItem.file(file, cover: cover);
+      await pumpPage(tester, covered, cache, isScrubbing: true);
+      expect(onPage, findsNothing);
+      expect(
+        find.descendant(
+          of: find.byType(MediaViewerFilePage),
+          matching: find.byType(Image),
+        ),
+        findsOneWidget,
+      );
+      expect(calls, isEmpty);
+
+      await pumpPage(tester, covered, cache);
+      await tester.pumpAndSettle();
+      expect(calls, hasLength(1));
+      expect(find.byType(MediaViewerCannotPreview), findsOneWidget);
     });
 
     testWidgets('a loading page shows a centered spinner, determinate with '
@@ -999,14 +1114,11 @@ void main() {
 
       await swipe();
       await swipe();
-      for (var i = 0; i < 4 && far.isEmpty; i++) {
-        await tester.pump(const Duration(milliseconds: 16));
-      }
       expect(state.index, 0, reason: 'the swipes must not have settled yet');
-      expect(far, hasLength(1));
       await tester.pumpAndSettle();
 
       expect(state.index, 2);
+      expect(near, isEmpty);
       expect(far, hasLength(1));
       expect(find.byType(MediaViewerCannotPreview), findsOneWidget);
     });

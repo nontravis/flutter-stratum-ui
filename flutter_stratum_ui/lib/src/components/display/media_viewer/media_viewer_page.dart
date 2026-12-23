@@ -213,6 +213,7 @@ class MediaViewerPage extends StatelessWidget {
                       onDrawn: onDrawn,
                       onFailed: onFailed,
                     ),
+            standInBuilder: _thumbnail,
             cannotPreviewLabel: cannotPreviewLabel,
             retryLabel: retryLabel,
             fileFailedLabel: fileFailedLabel,
@@ -287,15 +288,6 @@ class MediaViewerPage extends StatelessWidget {
             fit: BoxFit.contain,
             errorBuilder: (_, _, _) => const SizedBox.shrink(),
           );
-    // A file item's bytes never decode as its thumbnail, only its cover does.
-    final cover = item.picture;
-    Widget thumbnail() => cover == null
-        ? _mark()
-        : _thumbnailPicture(
-            context,
-            theme,
-            mediaViewerGuardedImage(context, cover),
-          );
     final tag = item.tag;
     // The flight draws the opener's decode, so the page loads its own once
     // the route has opened; with no decode to fly, or motion reduced, it
@@ -306,7 +298,7 @@ class MediaViewerPage extends StatelessWidget {
         !context.reducesMotion &&
         MediaViewerRoute.isCarriedOf(context, tag);
     final windowPicture = isScrubbing
-        ? previewImage ?? thumbnail()
+        ? previewImage ?? _thumbnail(context)
         : CoverPicture(
             image: picture,
             fit: BoxFit.contain,
@@ -314,7 +306,7 @@ class MediaViewerPage extends StatelessWidget {
             fadeCurve: curveOf(theme.animation.normal),
             placeholderBuilder: preview == null && !wasScrubbed
                 ? null
-                : (_) => previewImage ?? thumbnail(),
+                : (_) => previewImage ?? _thumbnail(context),
             // The flight's crossfade into the picture is the only fade at the
             // hand-off, so a carried picture shows at once.
             skipsFirstFade: (_) => isCarried,
@@ -366,20 +358,21 @@ class MediaViewerPage extends StatelessWidget {
   }
 
   /// The picture as its strip thumbnail decodes it, the same provider, so
-  /// the decode the thumbnail made is the one drawn.
-  Widget _thumbnailPicture(
-    BuildContext context,
-    StratumTheme theme,
-    ImageProvider picture,
-  ) => Image(
-    image: CoverResizeImage(
-      picture,
-      box: stripPictureBox(theme.space.xl6),
-      devicePixelRatio: MediaQuery.devicePixelRatioOf(context),
-    ),
-    fit: BoxFit.contain,
-    errorBuilder: (_, _, _) => const SizedBox.shrink(),
-  );
+  /// the decode the thumbnail made is the one drawn; a file item with no cover
+  /// shows its mark, since its bytes never decode as a thumbnail.
+  Widget _thumbnail(BuildContext context) {
+    final picture = item.picture;
+    if (picture == null) return _mark();
+    return Image(
+      image: CoverResizeImage(
+        mediaViewerGuardedImage(context, picture),
+        box: stripPictureBox(StratumTheme.of(context).space.xl6),
+        devicePixelRatio: MediaQuery.devicePixelRatioOf(context),
+      ),
+      fit: BoxFit.contain,
+      errorBuilder: (_, _, _) => const SizedBox.shrink(),
+    );
+  }
 
   /// The picture decoded at up to the highest zoom's size, capped to
   /// the pixel budget, drawn only once it has a frame, over the same box

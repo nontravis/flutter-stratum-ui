@@ -17,6 +17,7 @@ import 'package:flutter_stratum_ui/src/components/display/media_viewer/media_vie
 import 'package:flutter_stratum_ui/src/components/display/media_viewer/media_viewer_file_cache.dart';
 import 'package:flutter_stratum_ui/src/components/display/media_viewer/media_viewer_file_mark.dart';
 import 'package:flutter_stratum_ui/src/components/display/media_viewer/media_viewer_held_image.dart';
+import 'package:flutter_stratum_ui/src/components/display/media_viewer/media_viewer_pager_rest.dart';
 import 'package:flutter_stratum_ui/src/components/display/media_viewer/media_viewer_previewed_file.dart';
 import 'package:flutter_stratum_ui/src/components/display/media_viewer/media_viewer_route.dart';
 import 'package:flutter_stratum_ui/src/components/display/media_viewer/media_viewer_text_file.dart';
@@ -27,13 +28,18 @@ import 'package:flutter_stratum_ui/src/themes/constant/feedback_state.dart';
 import 'package:flutter_stratum_ui/src/themes/theme.dart';
 import 'package:material_ui/material_ui.dart' hide Badge;
 
+/// How long the pager stands still between two pages, as under a finger that
+/// holds it, before the files of both load.
+const Duration _stillTime = Duration(milliseconds: 300);
+
 /// The page of a file item: its preview, or the cannot-preview card.
 ///
 /// Only an image, a UTF-8 text file, or a file one of the viewer's previewers
 /// takes loads for its page, up to [kMediaViewerMaxPreviewBytes]; a larger one
-/// shows the card. It loads from [files], once the page shows, never while
-/// the strip scrubs past it. A centered spinner shows meanwhile. A load that
-/// fails shows the card with that line and a Retry button. Only a ready
+/// shows the card. It loads from [files] once the pager rests or stands still,
+/// never while the strip scrubs past it, when its cover or mark
+/// stands in. A centered spinner shows while it loads. A load that fails shows
+/// the card with its own line and a Retry button. Only a ready
 /// image, text, and previewed file zoom; the rest stays at 1x. A video or
 /// audio file shows its file mark, and every other kind the card.
 /// The card, the mark, and a text cut short each show an Open with button when
@@ -54,6 +60,7 @@ class MediaViewerFilePage extends StatefulWidget {
     required this.name,
     required this.files,
     required this.imageBuilder,
+    required this.standInBuilder,
     this.isScrubbing = false,
     this.zoom,
     this.handOff,
@@ -88,6 +95,9 @@ class MediaViewerFilePage extends StatefulWidget {
     required WidgetBuilder onFailed,
   })
   imageBuilder;
+
+  /// Draws the item's cover, else its mark, for a page the strip scrubs past.
+  final WidgetBuilder standInBuilder;
 
   /// Zooms and pans a ready picture; null holds it at 1x.
   final MediaViewerZoomController? zoom;
@@ -136,8 +146,8 @@ class _MediaViewerFilePageState extends State<MediaViewerFilePage> {
   /// flight keeps its element.
   final GlobalKey _markKey = GlobalKey();
 
-  /// The bytes whose content shows after a wait of its own: a long text once
-  /// checked, or a previewed file once it has pages.
+  /// The bytes whose content shows after a wait of its own: a text once checked
+  /// and the viewer rests, or a previewed file once it has pages.
   MediaViewerHeldBytes? _checked;
 
   /// Whether a card has taken the shared mark over from the page's center,
@@ -150,6 +160,9 @@ class _MediaViewerFilePageState extends State<MediaViewerFilePage> {
   /// The room the viewer's bars take, as of the last time the page was in view,
   /// so another item's caption never moves this one.
   EdgeInsets? _room;
+
+  /// The wait for the pager to rest before the file loads.
+  MediaViewerRestWait? _restWait;
 
   /// Whether the page shows a spinner whose end is still to be told.
   bool _isWaiting = false;
@@ -166,11 +179,12 @@ class _MediaViewerFilePageState extends State<MediaViewerFilePage> {
   void initState() {
     super.initState();
     _claimFile();
-    _loadUnlessScrubbing();
+    _loadOnceResting();
   }
 
   @override
   void dispose() {
+    _restWait?.cancel();
     _claim.state.removeListener(_keepFocus);
     _claim.giveBack();
     _pageFocus.dispose();
@@ -204,13 +218,27 @@ class _MediaViewerFilePageState extends State<MediaViewerFilePage> {
       old.giveBack();
       _hasHandedOver = false;
     }
-    if (isNew || oldWidget.isScrubbing) _loadUnlessScrubbing();
+    if (isNew || oldWidget.isScrubbing) _loadOnceResting();
   }
 
-  void _loadUnlessScrubbing() {
+  /// Loads the file now when the pager rests, else once it does or stands
+  /// still, so a page passed by loads nothing.
+  void _loadOnceResting() {
+    _restWait?.cancel();
     final file = widget.item.file;
     if (widget.isScrubbing || file == null || !_isLoadedToDraw(file)) return;
-    widget.files.preview(widget.item);
+    void load() => widget.files.preview(widget.item);
+    bool isResting() => isMediaViewerPagerResting(context);
+    if (isResting()) {
+      load();
+    } else {
+      _restWait = MediaViewerRestWait(
+        context,
+        isResting,
+        load,
+        stillTime: _stillTime,
+      );
+    }
   }
 
   bool _isLoadedToDraw(MediaViewerFile file) => switch (previewKindOf(file)) {
@@ -409,7 +437,12 @@ class _MediaViewerFilePageState extends State<MediaViewerFilePage> {
       _ => false,
     };
     final content = switch (state) {
-      MediaViewerFileIdle() => _fixed(const SizedBox.shrink()),
+      // The landing mark already stands in for the content.
+      MediaViewerFileIdle() => _fixed(
+        widget.isScrubbing && !_isLanding
+            ? widget.standInBuilder(context)
+            : const SizedBox.shrink(),
+      ),
       MediaViewerFileLoading(:final progress) => _fixed(_spinner(progress)),
       MediaViewerFileReady() when isCard => _fixed(
         _arrivingCard(file, hasFailed: _previewerOf(file) != null),
@@ -432,18 +465,13 @@ class _MediaViewerFilePageState extends State<MediaViewerFilePage> {
     );
   }
 
-  /// Whether [state] has content to show; a long text has once it is checked,
-  /// and a previewed file once it has pages.
+  /// Whether [state] has content to show; a text or a previewed file has once
+  /// it says so.
   bool _isArrived(MediaViewerFile file, MediaViewerFileState state) =>
       switch (state) {
-        MediaViewerFileReady(:final bytes, :final held) =>
-          switch (previewKindOf(file)) {
-            MediaViewerPreviewKind.image => true,
-            MediaViewerPreviewKind.text =>
-              bytes.length <= kMediaViewerTextSliceBytes ||
-                  identical(held, _checked),
-            _ => identical(held, _checked),
-          },
+        MediaViewerFileReady(:final held) =>
+          previewKindOf(file) == MediaViewerPreviewKind.image ||
+              identical(held, _checked),
         _ => false,
       };
 
