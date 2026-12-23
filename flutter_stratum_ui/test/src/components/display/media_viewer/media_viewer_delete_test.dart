@@ -6,7 +6,10 @@ import 'package:flutter/foundation.dart' show defaultTargetPlatform;
 import 'package:flutter/gestures.dart' show kTouchSlop;
 import 'package:flutter/services.dart'
     show LogicalKeyboardKey, SystemMouseCursors;
+import 'package:flutter_stratum_ui/src/components/common/layout/modal_corner_bend.dart'
+    show ModalShapeSurface;
 import 'package:flutter_stratum_ui/src/components/common/layout/modal_layout.dart';
+import 'package:flutter_stratum_ui/src/components/common/layout/wrap_layout.dart';
 import 'package:flutter_stratum_ui/src/components/common/loading/spinner.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/media_viewer/media_viewer_action.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/media_viewer/media_viewer_action_outcome.dart';
@@ -24,6 +27,7 @@ import 'package:flutter_stratum_ui/src/components/display/media_viewer/media_vie
 import 'package:flutter_stratum_ui/src/components/display/media_viewer/show_media_viewer.dart';
 import 'package:flutter_stratum_ui/src/components/feedback/toast/toast_host.dart';
 import 'package:flutter_stratum_ui/src/themes/icons/phosphor_icons.g.dart';
+import 'package:flutter_stratum_ui/src/themes/theme.dart';
 import 'package:flutter_stratum_ui/src/themes/theme_application.dart';
 import 'package:flutter_stratum_ui/src/themes/theme_set.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -63,6 +67,7 @@ void main() {
     double textScale = 1,
     bool hasHost = true,
     bool isPopBlocked = false,
+    Size window = _tablet,
     ThemeMode mode = ThemeMode.light,
     StratumHighContrastMode highContrast = StratumHighContrastMode.off,
     List<MediaViewerAction> otherActions = const [],
@@ -70,7 +75,7 @@ void main() {
     positionLabelBuilder,
     List<MediaViewerItem>? items,
   }) async {
-    tester.view.physicalSize = _tablet;
+    tester.view.physicalSize = window;
     tester.view.devicePixelRatio = 1;
     addTearDown(tester.view.reset);
     late ReadyPicture picture;
@@ -302,6 +307,39 @@ void main() {
       expect(dialogButton('Cancel').hitTestable(), findsOneWidget);
       expect(dialogButton('Delete').hitTestable(), findsOneWidget);
     });
+
+    for (final width in [320.0, 390.0, 800.0]) {
+      for (final scale in [1.0, 2.0]) {
+        testWidgets('the prompt keeps a gap to all four edges of its modal in '
+            'a $width px window at ${scale}x text', (tester) async {
+          await open(tester, window: Size(width, 900), textScale: scale);
+          await tester.tap(barDelete());
+          await tester.pump();
+          await tester.pump(const Duration(milliseconds: 600));
+
+          final gap = StratumTheme.of(tester.element(find.text(_prompt)))
+              .space
+              .lg;
+          final surface = tester.getRect(
+            find
+                .descendant(
+                  of: find.byType(ModalLayout),
+                  matching: find.byType(ModalShapeSurface),
+                )
+                .first,
+          );
+          final prompt = tester.getRect(find.text(_prompt));
+          final buttons = tester
+              .getRect(find.byType(WrapLayout))
+              .expandToInclude(tester.getRect(dialogButton('Delete')));
+          expect(prompt.left - surface.left, closeTo(gap, 0.5));
+          expect(prompt.top - surface.top, closeTo(gap, 0.5));
+          expect(surface.right - buttons.right, closeTo(gap, 0.5));
+          expect(surface.bottom - buttons.bottom, closeTo(gap, 0.5));
+          expect(tester.takeException(), isNull);
+        });
+      }
+    }
 
     testWidgets('confirm off runs onDelete at once', (tester) async {
       await open(tester, confirm: false);

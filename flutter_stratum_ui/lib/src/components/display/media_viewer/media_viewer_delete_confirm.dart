@@ -6,6 +6,7 @@ import 'package:flutter_stratum_ui/src/components/common/layout/show_modal_layou
 import 'package:flutter_stratum_ui/src/components/common/layout/wrap_layout.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/button/stratum_button_style.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/text_style/stratum_text_style.dart';
+import 'package:flutter_stratum_ui/src/components/common/model/widget_style.dart';
 import 'package:flutter_stratum_ui/src/components/control/button/button.dart';
 import 'package:flutter_stratum_ui/src/components/control/button/button_focus_node.dart';
 import 'package:flutter_stratum_ui/src/themes/theme.dart';
@@ -86,6 +87,8 @@ class _MediaViewerDeletePromptState extends State<MediaViewerDeletePrompt> {
   Widget build(BuildContext context) {
     final space = StratumTheme.of(context).space;
     return ColumnLayout(
+      // The modal pads no slot of its own.
+      style: WidgetStyle(padding: EdgeInsets.all(space.lg)),
       crossAxisAlignment: CrossAxisAlignment.stretch,
       mainAxisSize: MainAxisSize.min,
       gap: space.md,
