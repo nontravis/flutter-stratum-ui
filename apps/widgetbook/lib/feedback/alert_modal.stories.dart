@@ -6,14 +6,12 @@ import 'package:flutter_stratum_ui/src/components/common/layout/column_layout.da
 import 'package:flutter_stratum_ui/src/components/common/layout/container_layout.dart';
 import 'package:flutter_stratum_ui/src/components/common/layout/custom_scroll_view_layout.dart';
 import 'package:flutter_stratum_ui/src/components/common/layout/modal_layout.dart';
-import 'package:flutter_stratum_ui/src/components/common/layout/row_layout.dart';
 import 'package:flutter_stratum_ui/src/components/common/layout/show_modal_layout.dart';
 import 'package:flutter_stratum_ui/src/components/common/layout/wrap_layout.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/alert_modal/stratum_alert_modal_actions_position.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/alert_modal/stratum_alert_modal_align.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/button/stratum_button_style.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/modal_layout/modal_layout_style.dart';
-import 'package:flutter_stratum_ui/src/components/common/model/scroll.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/step/stratum_step_status.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/widget_style.dart';
 import 'package:flutter_stratum_ui/src/components/common/responsive/device_window.dart';
@@ -193,12 +191,8 @@ final _descriptions = <RequiredPreset<String>>[
 ];
 
 final _primaryButtons = <Preset<StratumButton>>[
-  _buttonPreset('primaryButton', _primaryLabel),
-  _buttonPreset(
-    'primaryButton',
-    const SampleText(th: 'ลบถาวร', en: 'Destructive'),
-    StratumButtonStyle.destructive,
-  ),
+  _buttonPreset('primaryButton', _primaryLabel, StratumButtonStyle.destructive),
+  _buttonPreset('primaryButton', const SampleText(th: 'ยืนยัน', en: 'Confirm')),
   const Preset.none(),
 ];
 
@@ -521,8 +515,18 @@ StratumAlertModal _figmaAlert(
   secondaryButton: _button(context, _figmaButton),
 );
 
-/// One Figma variant at its frame width; a wider frame than the window
-/// scrolls.
+/// [child] at the Figma frame [width], or at the stage's own where that is
+/// narrower, so a centered card never sits past the edge of the stage.
+Widget _framed(double width, Widget child) => Builder(
+  builder: (context) => ContainerLayout(
+    style: WidgetStyle(
+      width: math.min(width, MediaQuery.sizeOf(context).width),
+    ),
+    child: child,
+  ),
+);
+
+/// One Figma variant at its frame width, or the stage's.
 VariantCell _cell(
   String caption,
   StratumAlertModal alert, {
@@ -530,15 +534,7 @@ VariantCell _cell(
   double width = _cellWidth,
 }) => VariantCell(
   caption: caption,
-  child: RowLayout(
-    scroll: const Scroll(),
-    children: [
-      ContainerLayout(
-        style: WidgetStyle(width: width),
-        child: _inline(alert, type: type),
-      ),
-    ],
-  ),
+  child: _framed(width, _inline(alert, type: type)),
 );
 
 const _styles = [
@@ -1038,9 +1034,9 @@ GalleryExample _galleryExample(
   SampleText? note,
 }) => (
   caption: caption,
-  build: (context) => SizedBox(
-    width: _cellWidth,
-    child: ColumnLayout(
+  build: (context) => _framed(
+    _cellWidth,
+    ColumnLayout(
       mainAxisSize: MainAxisSize.min,
       crossAxisAlignment: CrossAxisAlignment.stretch,
       gap: context.theme.space.sm,

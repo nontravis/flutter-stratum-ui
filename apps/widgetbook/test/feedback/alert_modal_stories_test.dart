@@ -1,10 +1,13 @@
 import 'package:flutter_stratum_ui/src/components/common/layout/modal_layout.dart';
+import 'package:flutter_stratum_ui/src/components/common/model/button/stratum_button_style.dart';
 import 'package:flutter_stratum_ui/src/components/control/button/button.dart';
 import 'package:flutter_stratum_ui/src/components/feedback/modal/alert_modal.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:stratum_ui_widgetbook/feedback/alert_modal.stories.dart';
+import 'package:stratum_ui_widgetbook/kit/example_gallery.dart';
 import 'package:stratum_ui_widgetbook/kit/story_set.dart';
+import 'package:stratum_ui_widgetbook/kit/variants_grid.dart';
 import 'package:widgetbook/widgetbook.dart' show Story;
 
 import '../render/knob_driver.dart';
@@ -70,7 +73,50 @@ void _expectCloseOnCard(WidgetTester tester) {
   expect(checked, greaterThan(0));
 }
 
+/// Fails unless the phone stage of type [stage] shows each card whole across,
+/// in its middle.
+void _expectCardsCentered(WidgetTester tester, Type stage) {
+  final shown = tester.getRect(find.byType(stage));
+  final cards = find.byType(ModalLayout, skipOffstage: false);
+  expect(cards, findsWidgets);
+  for (final element in cards.evaluate()) {
+    final box = element.renderObject! as RenderBox;
+    final card = MatrixUtils.transformRect(
+      box.getTransformTo(null),
+      Offset.zero & box.size,
+    );
+    expect(card.left, greaterThanOrEqualTo(shown.left - 0.01));
+    expect(card.right, lessThanOrEqualTo(shown.right + 0.01));
+    // A sheet's 380 px cell starts at the edge of the 390 px stage.
+    expect(card.center.dx, closeTo(shown.center.dx, 6));
+  }
+}
+
 void main() {
+  testWidgets('each Variants card shows whole in the middle of a phone stage', (
+    tester,
+  ) async {
+    await _open(tester, _story(StoryNames.variants).path);
+    _expectCardsCentered(tester, VariantsGrid);
+  });
+
+  testWidgets('each Example card shows whole in the middle of a phone stage', (
+    tester,
+  ) async {
+    await _open(tester, _story(StoryNames.example).scenarios.single.path);
+    _expectCardsCentered(tester, ExampleGallery);
+  });
+
+  testWidgets('the Delete preset draws a destructive button', (tester) async {
+    await _open(tester, _story(StoryNames.playground).path);
+
+    final delete = tester.widget<StratumButton>(
+      find.widgetWithText(StratumButton, 'Delete'),
+    );
+
+    expect(delete.style, StratumButtonStyle.destructive);
+  });
+
   testWidgets('each Variants close button sits on its card', (tester) async {
     await _open(tester, _story(StoryNames.variants).path);
     _expectCloseOnCard(tester);
