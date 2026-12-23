@@ -1,3 +1,4 @@
+import 'dart:async' show unawaited;
 import 'dart:convert';
 
 import 'package:flutter_stratum_ui/flutter_stratum_ui.dart';
@@ -8,17 +9,35 @@ const mediaViewerFixtureOpenLabel = 'Open viewer';
 /// The name of the page button that only counts, to tell page focus apart.
 const mediaViewerFixturePageControlLabel = 'Page control';
 
+/// The name of the page button that opens the viewer on files.
+const mediaViewerFixtureOpenFilesLabel = 'Open files';
+
+/// The name of the fake ready action, and the Toast its success shows.
+const mediaViewerFixtureKeepLabel = 'Keep';
+const mediaViewerFixtureKeptText = 'Kept';
+
+/// The names of the two files: one draws its file mark, the other the card.
+const mediaViewerFixtureMarkFile = 'clip.mp4';
+const mediaViewerFixtureCardFile = 'backup.zip';
+
 /// A one-pixel PNG, so the viewer has pictures with no network or asset.
 const _pixel =
     'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR4nGNgYGD4DwABBAEA'
     'gnr4tQAAAABJRU5ErkJggg==';
 
-/// Fixture for the media viewer's modal name and focus trap.
+/// Fixture for the media viewer's modal name and focus trap, its file pages,
+/// a ready action, and the delete prompt.
 ///
-/// A page with button `Open viewer`, which opens the viewer on two images, and
-/// button `Page control` with text `page taps: <n>`. The open viewer is one
-/// modal route named `Media viewer`; the page's nodes leave the accessibility
-/// tree while it is open, and Tab never reaches them.
+/// A page with button `Open viewer`, which opens the viewer on two images,
+/// button `Page control` with text `page taps: <n>`, and button `Open files`,
+/// which opens it on a video file's mark and a cannot-preview card, with the
+/// actions `Keep`, which ends in the Toast `Kept`, and `Delete`, which asks
+/// first. The open viewer is one modal route named `Media viewer`; the page's
+/// nodes leave the accessibility tree while it is open, and Tab never reaches
+/// them.
+///
+/// The page has a navigator of its own under a Toast host, so the viewer sits
+/// under that host as a ready action needs.
 class MediaViewerFixture extends StatefulWidget {
   const MediaViewerFixture({super.key});
 
@@ -34,7 +53,20 @@ class _MediaViewerFixtureState extends State<MediaViewerFixture> {
   // MARK: - Build
 
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context) => StratumToastHost(
+    child: Navigator(
+      onDidRemovePage: (_) {},
+      pages: [
+        MaterialPage<void>(
+          child: Material(child: Builder(builder: _page)),
+        ),
+      ],
+    ),
+  );
+
+  // MARK: - Private Methods
+
+  Widget _page(BuildContext context) {
     return ColumnLayout(
       mainAxisAlignment: MainAxisAlignment.center,
       children: [
@@ -44,23 +76,72 @@ class _MediaViewerFixtureState extends State<MediaViewerFixture> {
         ),
         Text('page taps: $_pageTaps'),
         FilledButton(
-          onPressed: _open,
+          onPressed: () => _open(context),
           child: const Text(mediaViewerFixtureOpenLabel),
+        ),
+        FilledButton(
+          onPressed: () => _openFiles(context),
+          child: const Text(mediaViewerFixtureOpenFilesLabel),
         ),
       ],
     );
   }
 
-  // MARK: - Private Methods
-
-  void _open() {
+  void _open(BuildContext context) {
     final bytes = base64Decode(_pixel);
+    unawaited(
+      showMediaViewer(
+        context,
+        items: [
+          MediaViewerItem.image(MemoryImage(bytes), semanticLabel: 'First'),
+          MediaViewerItem.image(MemoryImage(bytes), semanticLabel: 'Second'),
+        ],
+        useRootNavigator: false,
+      ),
+    );
+  }
+
+  void _openFiles(BuildContext context) => unawaited(
     showMediaViewer(
       context,
       items: [
-        MediaViewerItem.image(MemoryImage(bytes), semanticLabel: 'First'),
-        MediaViewerItem.image(MemoryImage(bytes), semanticLabel: 'Second'),
+        for (final name in [
+          mediaViewerFixtureMarkFile,
+          mediaViewerFixtureCardFile,
+        ])
+          MediaViewerItem.file(MediaViewerFile.bytes(Uint8List(4), name: name)),
       ],
-    );
-  }
+      actions: [
+        const MediaViewerAction.ready(_KeepAction()),
+        MediaViewerAction.ready(
+          MediaViewerDeleteAction(onDelete: (_) async => true),
+        ),
+      ],
+      useRootNavigator: false,
+    ),
+  );
+}
+
+/// A ready action that needs no plugin and always succeeds.
+class _KeepAction extends MediaViewerReadyAction {
+  const _KeepAction() : super(label: mediaViewerFixtureKeepLabel);
+
+  @override
+  MediaViewerReadyRole get role => MediaViewerReadyRole.share;
+
+  @override
+  IconData get icon => PhosphorIconsRegular.bookmarkSimple;
+
+  @override
+  String builtInLabel(StratumLabels labels) => mediaViewerFixtureKeepLabel;
+
+  @override
+  String successText(StratumLabels labels) => mediaViewerFixtureKeptText;
+
+  @override
+  bool canRun(MediaViewerItem item) => true;
+
+  @override
+  Future<MediaViewerActionOutcome> run(MediaViewerActionRun run) async =>
+      const MediaViewerActionOutcome.done();
 }
