@@ -557,43 +557,40 @@ class _StratumTextInputState extends State<StratumTextInput>
     return max(0, room);
   }
 
-  /// The editor inside [padding]. A multi-line value under a macOS or Windows
-  /// scrollbar look, where the app's scroll behavior builds scrollbars, takes
-  /// one bar at the end of this slot and keeps its lines clear of it; the
-  /// editor's own bar would draw over them. As that own bar does, it shows
-  /// under a configuration that turns scrollbars off. A disabled field shows
-  /// neither.
+  /// The editor inside [padding]. Where the app's scroll behavior builds
+  /// scrollbars, a multi-line value takes one Stratum bar at the end of this
+  /// slot, in place of the editor's own bar, and keeps its lines clear of a
+  /// macOS or Windows one. As that own bar does, it shows under a configuration
+  /// that turns scrollbars off. A disabled field paints no bar.
   Widget _buildValue(
     BuildContext context,
     StratumTextInputMetrics metrics,
     EdgeInsetsDirectional padding,
   ) {
     final behavior = ScrollConfiguration.of(context);
-    final cleared = _isMultiLine
-        ? clearOfBuiltScrollbar(
-            context,
-            padding,
-            // EditableText turns scrollbars on for more than one line.
-            behavior.copyWith(scrollbars: true),
-          )
-        : padding;
-    final takesBar = cleared != padding;
-    final isDisabled = StratumDisabledScope.of(context);
-    final editor = Padding(
-      padding: cleared,
-      child: _buildEditor(
-        context,
-        metrics,
-        takesBar || isDisabled
-            ? behavior.copyWith(scrollbars: false, overscroll: false)
-            : null,
-      ),
-    );
-    if (!takesBar) return editor;
+    // EditableText turns scrollbars on for more than one line.
+    final hasBar =
+        _isMultiLine &&
+        buildsScrollbar(context, behavior.copyWith(scrollbars: true));
+    if (!hasBar) {
+      return Padding(
+        padding: padding,
+        child: _buildEditor(context, metrics, null),
+      );
+    }
     return StratumScrollbar(
       controller: _scroll,
-      customStyle: isDisabled ? disabledScrollbarStyle : null,
-      child: editor,
+      customStyle: StratumDisabledScope.of(context)
+          ? disabledScrollbarStyle
+          : null,
+      child: Padding(
+        padding: clearOfScrollbar(context, padding),
+        child: _buildEditor(
+          context,
+          metrics,
+          behavior.copyWith(scrollbars: false, overscroll: false),
+        ),
+      ),
     );
   }
 

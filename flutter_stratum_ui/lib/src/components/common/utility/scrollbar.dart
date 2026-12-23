@@ -68,6 +68,14 @@ EdgeInsetsDirectional clearOfBuiltScrollbar(
 ) {
   final cleared = clearOfScrollbar(context, padding);
   if (cleared == padding) return padding;
+  return buildsScrollbar(context, behavior) ? cleared : padding;
+}
+
+/// Whether [behavior] builds a scrollbar over a vertical scroll view at
+/// [context].
+///
+/// Internal: `utility.dart` hides it.
+bool buildsScrollbar(BuildContext context, ScrollBehavior behavior) {
   final controller = ScrollController();
   const probe = SizedBox.shrink();
   final built = behavior.buildScrollbar(
@@ -76,7 +84,7 @@ EdgeInsetsDirectional clearOfBuiltScrollbar(
     ScrollableDetails.vertical(controller: controller),
   );
   controller.dispose();
-  return identical(built, probe) ? padding : cleared;
+  return !identical(built, probe);
 }
 
 /// The bar style of a disabled field, which paints no part. The look is pinned

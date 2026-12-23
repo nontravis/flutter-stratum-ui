@@ -3832,7 +3832,9 @@ void main() {
           expect(await editableRect(look), plain);
         },
       );
+    }
 
+    for (final look in StratumScrollbarLook.values) {
       testWidgets('turning a field off under the ${look.name} look moves no '
           'line and paints no bar', (tester) async {
         final controller = valued();
@@ -3863,45 +3865,23 @@ void main() {
       });
     }
 
-    testWidgets('the custom look keeps the value beside its own padding', (
-      tester,
-    ) async {
+    testWidgets('the custom look draws the Stratum bar and keeps the value '
+        'beside its own padding', (tester) async {
       await tester.pumpWidget(
         _barHost(look: StratumScrollbarLook.custom, controller: valued()),
       );
       await tester.pumpAndSettle();
 
-      expect(find.byType(StratumScrollbar), findsNothing);
+      expect(_barPainters, findsOneWidget);
+      expect(
+        _barInk(tester).single,
+        isSameColorAs(fakeTheme.color.misc.scrollbar),
+      );
       expect(
         tester.getRect(find.byType(ClearButton)).left -
             tester.getRect(_editable).right,
         StratumTextInputMetrics.of(WidgetSize.medium).itemGap,
       );
-    });
-
-    testWidgets('turning a field off under the custom look takes its bar away '
-        'and moves no line', (tester) async {
-      final controller = valued();
-      const look = StratumScrollbarLook.custom;
-      await tester.pumpWidget(
-        _barHost(look: look, controller: controller, clearable: false),
-      );
-      await tester.pumpAndSettle();
-      final enabled = tester.getRect(_editable);
-      expect(_barPainters, findsOneWidget);
-
-      await tester.pumpWidget(
-        _barHost(
-          look: look,
-          controller: controller,
-          clearable: false,
-          disabled: true,
-        ),
-      );
-      await tester.pumpAndSettle();
-
-      expect(_barPainters, findsNothing);
-      expect(tester.getRect(_editable), enabled);
     });
   });
 

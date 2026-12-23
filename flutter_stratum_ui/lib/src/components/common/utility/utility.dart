@@ -4,6 +4,7 @@ export 'focus_builder.dart';
 export 'hover_builder.dart';
 export 'scrollbar.dart'
     hide
+        buildsScrollbar,
         clearOfBuiltScrollbar,
         clearOfScrollbar,
         disabledScrollbarStyle,
