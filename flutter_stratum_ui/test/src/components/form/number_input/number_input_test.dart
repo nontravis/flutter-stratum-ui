@@ -14,6 +14,7 @@ import 'package:flutter_stratum_ui/src/components/common/model/field/stratum_fie
 import 'package:flutter_stratum_ui/src/components/common/style/style_decoration.dart';
 import 'package:flutter_stratum_ui/src/components/common/utility/caret.dart';
 import 'package:flutter_stratum_ui/src/components/form/number_input/number_input.dart';
+import 'package:flutter_stratum_ui/src/themes/animation.dart';
 import 'package:flutter_stratum_ui/src/themes/constant/widget_size.dart';
 import 'package:flutter_stratum_ui/src/themes/theme_application.dart';
 import 'package:flutter_stratum_ui/src/themes/theme_data.dart';
@@ -147,6 +148,31 @@ Widget _pageHost(Widget child, {StratumThemeData? theme}) {
   );
 }
 
+/// [fakeTheme] with its default motion level, which the disabled fade runs on,
+/// apart from the `fast` level of a field's own changes.
+final StratumThemeData _slowDefault = fakeTheme.copyWith(
+  animation: fakeTheme.animation.copyWith(
+    defaultLevel: StratumMotionLevel.normal,
+  ),
+);
+
+/// The motion settings a disabled toggle runs under: whether the app disables
+/// animations, and what the platform asks for.
+const _motions = [
+  ('motion on', false, FakeAccessibilityFeatures()),
+  ('app disables animations', true, FakeAccessibilityFeatures()),
+  (
+    'platform reduces motion',
+    false,
+    FakeAccessibilityFeatures(reduceMotion: true),
+  ),
+  (
+    'platform disables animations',
+    false,
+    FakeAccessibilityFeatures(disableAnimations: true),
+  ),
+];
+
 /// The product of every opacity above [target].
 double _opacityAbove(WidgetTester tester, Finder target) {
   var product = 1.0;
@@ -182,6 +208,13 @@ Finder get _down => _caret(StratumCaretDirection.down);
 /// The chip around [glyph]: the nearest layout above the glyph.
 Finder _chip(Finder glyph) =>
     find.ancestor(of: glyph, matching: find.byType(ContainerLayout)).first;
+
+/// The opacity the chip around [glyph] dims to: its nearest animated fade.
+double _dimOf(WidgetTester tester, Finder glyph) => tester
+    .widget<AnimatedOpacity>(
+      find.ancestor(of: glyph, matching: find.byType(AnimatedOpacity)).first,
+    )
+    .opacity;
 
 String _text(WidgetTester tester) =>
     tester.widget<EditableText>(_editable).controller.text;
@@ -496,33 +529,138 @@ void main() {
   group('StratumNumberInput disabled look', () {
     final tokens = fakeTheme.color;
 
-    for (final style in StratumFieldStyle.values) {
-      testWidgets(
-        '${style.name}: the box draws the disabled fill of the '
-        'frame with no fade over it, and the number reads in the tertiary ink',
-        (tester) async {
-          await tester.pumpWidget(_host(_input(style: style, disabled: true)));
+    testWidgets('disabled: the whole field fades once at the theme disabled '
+        'opacity', (tester) async {
+      final off = fakeTheme.opacity.disabled;
+      for (final (style, fill) in [
+        (StratumFieldStyle.outline, tokens.background.control.inputOutlined),
+        (StratumFieldStyle.shaded, tokens.background.control.inputShaded),
+      ]) {
+        await tester.pumpWidget(const SizedBox());
+        await tester.pumpWidget(
+          _host(_input(style: style, helper: _helper, disabled: true)),
+        );
 
+        final fadedLayers = find.ancestor(
+          of: _box,
+          matching: find.byWidgetPredicate(
+            (widget) =>
+                (widget is Opacity && widget.opacity < 1) ||
+                (widget is AnimatedOpacity && widget.opacity < 1),
+          ),
+        );
+        expect(fadedLayers, findsOneWidget);
+        expect(
+          find.descendant(
+            of: find.descendant(
+              of: _subject,
+              matching: find.byType(StratumDisabled),
+            ),
+            matching: fadedLayers,
+          ),
+          findsOneWidget,
+        );
+        expect(tester.widget<AnimatedOpacity>(fadedLayers).opacity, off);
+        for (final part in [
+          _box,
+          find.text(_label),
+          find.text(_helper),
+          _editable,
+          _up,
+          _down,
+        ]) {
+          expect(_opacityAbove(tester, part), moreOrLessEquals(off));
+        }
+        expect(
+          tester.widget<ContainerLayout>(_box).style!.backgroundColor,
+          fill,
+        );
+        final editable = tester.widget<EditableText>(_editable);
+        expect(editable.style.color, tokens.text.defaults.primary);
+        expect(editable.cursorColor, tokens.text.defaults.primary);
+        for (final glyph in [_up, _down]) {
           expect(
-            tester.widget<ContainerLayout>(_box).style!.backgroundColor,
-            tokens.background.control.inputDisabled,
+            tester.widget<StratumCaret>(glyph).customColor,
+            tokens.icon.defaults.secondary,
           );
-          expect(_opacityAbove(tester, _box), 1);
-          expect(
-            tester.widget<EditableText>(_editable).style.color,
-            tokens.text.defaults.tertiary,
-          );
-        },
+        }
+      }
+    });
+
+    testWidgets('disabled field: the number buttons show the field fade once, '
+        'at a bound too', (tester) async {
+      final off = fakeTheme.opacity.disabled;
+
+      await tester.pumpWidget(
+        _host(_input(value: 10, max: 10, disabled: true)),
       );
+      await tester.pumpAndSettle();
+      for (final glyph in [_up, _down]) {
+        expect(_dimOf(tester, glyph), 1);
+        expect(_opacityAbove(tester, glyph), moreOrLessEquals(off));
+      }
+
+      await tester.pumpWidget(_host(_input(value: 10, max: 10)));
+      await tester.pumpAndSettle();
+      expect(_dimOf(tester, _up), off);
+      expect(_dimOf(tester, _down), 1);
+    });
+
+    for (final style in StratumFieldStyle.values) {
+      for (final (motion, appDisables, platform) in _motions) {
+        for (final turns in ['disabled', 'enabled']) {
+          testWidgets('the ${style.name} chip at a bound keeps between its two '
+              'looks as the field turns $turns, $motion', (tester) async {
+            tester.platformDispatcher.accessibilityFeaturesTestValue = platform;
+            addTearDown(
+              tester.platformDispatcher.clearAccessibilityFeaturesTestValue,
+            );
+            final off = _slowDefault.opacity.disabled;
+            // Two tweens of one timing cross a little above the dim both
+            // end on.
+            final peak = off + (1 - off) * (1 - off) / 4;
+            Widget field({required bool disabled}) => _host(
+              MediaQuery(
+                data: MediaQueryData(disableAnimations: appDisables),
+                child: _input(
+                  value: 0,
+                  min: 0,
+                  style: style,
+                  disabled: disabled,
+                ),
+              ),
+              theme: _slowDefault,
+            );
+            final disabled = turns == 'disabled';
+            await tester.pumpWidget(field(disabled: !disabled));
+            await tester.pumpAndSettle();
+
+            await tester.pumpWidget(field(disabled: disabled));
+            for (var at = 0; at <= 250; at += 25) {
+              expect(
+                _opacityAbove(tester, _down),
+                inInclusiveRange(off - 0.001, peak + 0.001),
+                reason: '$at ms',
+              );
+              await tester.pump(const Duration(milliseconds: 25));
+            }
+          });
+        }
+      }
     }
 
-    testWidgets('the glyphs fade once: the caret chips by none of their own', (
+    testWidgets('a disabled field inside a disabled card fades once', (
       tester,
     ) async {
-      await tester.pumpWidget(_host(_input(disabled: true)));
+      await tester.pumpWidget(
+        _host(StratumDisabled(disabled: true, child: _input(disabled: true))),
+      );
+      await tester.pumpAndSettle();
 
-      expect(_opacityAbove(tester, _up), 1);
-      expect(_opacityAbove(tester, _down), 1);
+      expect(
+        _opacityAbove(tester, _editable),
+        moreOrLessEquals(fakeTheme.opacity.disabled),
+      );
     });
 
     testWidgets('under a fading ancestor the number keeps its usual ink and '
@@ -540,21 +678,8 @@ void main() {
       expect(_opacityAbove(tester, _down), fakeTheme.opacity.disabled);
       expect(
         tester.widget<ContainerLayout>(_box).style!.backgroundColor,
-        tokens.background.control.inputDisabled,
+        tokens.background.control.inputOutlined,
       );
-    });
-
-    testWidgets('the shaded chips fade once while disabled and the outline '
-        'chips keep their ink', (tester) async {
-      await tester.pumpWidget(
-        _host(_input(style: StratumFieldStyle.shaded, disabled: true)),
-      );
-      expect(_opacityAbove(tester, _up), fakeTheme.opacity.disabled);
-      expect(_opacityAbove(tester, _down), fakeTheme.opacity.disabled);
-
-      await tester.pumpWidget(const SizedBox());
-      await tester.pumpWidget(_host(_input(disabled: true)));
-      expect(_opacityAbove(tester, _up), 1);
     });
 
     testWidgets('under a fading ancestor the shaded chips take that one fade '
@@ -576,8 +701,8 @@ void main() {
         'disabled editable one', (tester) async {
       await tester.pumpWidget(_host(_input(readOnly: true, disabled: true)));
 
-      expect(_opacityAbove(tester, _up), 1);
-      expect(_opacityAbove(tester, _down), 1);
+      expect(_opacityAbove(tester, _up), fakeTheme.opacity.disabled);
+      expect(_opacityAbove(tester, _down), fakeTheme.opacity.disabled);
     });
   });
 
@@ -640,6 +765,82 @@ void main() {
       expect(log, [6, 7, 8]);
       await tester.pump(const Duration(seconds: 1));
       expect(log, [6, 7, 8]);
+    });
+
+    for (final (moment, held, byAncestor) in [
+      ('before the repeat starts', const Duration(milliseconds: 300), false),
+      ('while it repeats', const Duration(milliseconds: 650), false),
+      ('by an ancestor mid-repeat', const Duration(milliseconds: 650), true),
+    ]) {
+      testWidgets('hold: a field that turns disabled $moment sends no '
+          'further step, also once enabled under the same press', (
+        tester,
+      ) async {
+        final log = <num>[];
+        num value = 5;
+        var isOff = false;
+        late StateSetter rebuild;
+        await tester.pumpWidget(
+          _host(
+            StatefulBuilder(
+              builder: (context, setState) {
+                rebuild = setState;
+                final field = _input(
+                  value: value,
+                  disabled: !byAncestor && isOff,
+                  onChanged: (next) {
+                    log.add(next);
+                    setState(() => value = next);
+                  },
+                );
+                return byAncestor
+                    ? StratumDisabled(disabled: isOff, child: field)
+                    : field;
+              },
+            ),
+          ),
+        );
+        Color? fill() =>
+            tester.widget<ContainerLayout>(_chip(_up)).style?.backgroundColor;
+        final idle = fill();
+        final gesture = await tester.startGesture(tester.getCenter(_up));
+        await tester.pump(held);
+        expect(fill(), isNot(idle));
+        final sent = [...log];
+
+        rebuild(() => isOff = true);
+        await tester.pump();
+        await tester.pump(const Duration(seconds: 1));
+        expect(log, sent);
+        expect(fill(), idle);
+
+        rebuild(() => isOff = false);
+        await tester.pump();
+        await tester.pump(const Duration(seconds: 1));
+        expect(fill(), idle);
+        await gesture.up();
+        await tester.pump();
+        expect(log, sent);
+      });
+    }
+
+    testWidgets('hold: a field the app removes under a held press sends no '
+        'further step and takes the release without an error', (tester) async {
+      final log = <num>[];
+      await tester.pumpWidget(_host(_controlled(log)));
+      final gesture = await tester.startGesture(tester.getCenter(_up));
+      await tester.pump(const Duration(milliseconds: 450));
+      final sent = [...log];
+      expect(sent, isNotEmpty);
+
+      await tester.pumpWidget(_host(const SizedBox()));
+      await tester.pump(const Duration(seconds: 1));
+      await gesture.up();
+      // The tap surface waits this long for a second tap.
+      await tester.pump(kDoubleTapTimeout);
+
+      expect(tester.takeException(), isNull);
+      expect(log, sent);
     });
 
     testWidgets('steps: a drag that starts on a chip scrolls and never steps '
@@ -747,18 +948,8 @@ void main() {
         'changes nothing', (tester) async {
       final log = <num>[];
       await tester.pumpWidget(_host(_controlled(log, value: 1, min: 1)));
-      double opacityOf(Finder glyph) {
-        final dimmers = find.ancestor(
-          of: glyph,
-          matching: find.byType(Opacity),
-        );
-        return dimmers.evaluate().isEmpty
-            ? 1
-            : tester.widget<Opacity>(dimmers.first).opacity;
-      }
-
-      expect(opacityOf(_down), lessThan(1));
-      expect(opacityOf(_up), 1);
+      expect(_opacityAbove(tester, _down), lessThan(1));
+      expect(_opacityAbove(tester, _up), 1);
       await tester.tap(_down);
       await tester.pump();
       expect(log, isEmpty);
@@ -966,14 +1157,7 @@ void main() {
       await tester.tap(_up);
       await tester.pump();
       expect(log, isEmpty);
-      expect(
-        tester
-            .widget<Opacity>(
-              find.ancestor(of: _up, matching: find.byType(Opacity)).first,
-            )
-            .opacity,
-        lessThan(1),
-      );
+      expect(_opacityAbove(tester, _up), lessThan(1));
     });
 
     testWidgets('clamping: leaving with an out-of-range typed value clamps '
@@ -1424,6 +1608,35 @@ void main() {
       handle.dispose();
     });
 
+    testWidgets('keyboard and focus: a disabled field takes no focus and no '
+        'Tab stop', (tester) async {
+      final other = FocusNode();
+      addTearDown(other.dispose);
+      await tester.pumpWidget(
+        _keyboardHost(
+          ColumnLayout(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              _input(disabled: true),
+              Focus(
+                focusNode: other,
+                child: const SizedBox(width: 20, height: 20),
+              ),
+            ],
+          ),
+        ),
+      );
+      final field = tester.widget<EditableText>(_editable).focusNode
+        ..requestFocus();
+      await tester.pump();
+      expect(field.hasFocus, isFalse);
+
+      await tester.sendKeyEvent(LogicalKeyboardKey.tab);
+      await tester.pump();
+      expect(field.hasFocus, isFalse);
+      expect(other.hasFocus, isTrue);
+    });
+
     testWidgets('keyboard and focus: Tab reaches the field with a ring and '
         'Tab again leaves it', (tester) async {
       final other = FocusNode();
@@ -1811,11 +2024,7 @@ void main() {
         );
         await tester.pumpAndSettle();
         final ink = tester.widget<StratumCaret>(_up).customColor!;
-        final dim = tester
-            .widget<Opacity>(
-              find.ancestor(of: _up, matching: find.byType(Opacity)).first,
-            )
-            .opacity;
+        final dim = _opacityAbove(tester, _up);
         final under = Color.alphaBlend(_fill(tester), page);
         final dimmed = ink.withValues(alpha: ink.a * dim);
         final chip = _contrast(dimmed, under);
