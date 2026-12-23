@@ -33,7 +33,8 @@ To show PDF files inside the viewer, list the previewer too: `previewers: const 
 
 An action shows only on an item that carries a file. A failure goes to `FlutterError.onError`, marked `silent` when the
 file or the reader caused it (a refused file, a refused permission, your loader failing), so a crash reporter can leave
-those out.
+those out. A report can hold paths, file names, and addresses, so scrub it before it leaves the device; a refused launch
+of another app is reported by its error code alone.
 
 ## Download
 
@@ -47,7 +48,7 @@ those out.
 | Web                   | Browser download     | Browser download     |
 
 The file is saved under the last part of the item's name, without control, invisible, or text-direction characters, and
-with each run of spaces cut to one. Characters and
+with each line break or run of spaces cut to one space. Characters and
 names that Windows refuses are replaced, and a long name is cut to 255 bytes. A name with no extension gets one from its
 MIME type. A picture, video, audio, or PDF file whose extension belongs to another kind of file gets the right one added, so
 `holiday.hta` sent as `image/gif` is saved as `holiday.hta.gif`; text files keep the name they came with.
@@ -57,7 +58,9 @@ dialog closes, so picking the file itself as the target cannot empty it. Saving 
 twice, once in the temporary folder (held in memory on many Linux systems) and once where it is saved. A copy left
 behind because the app closed while the dialog was open is removed by a later save, a day or more on.
 
-On the web only a picture, video, audio, or PDF file keeps its type; any other goes to the browser as
+The `mimeType` you declare names a missing extension and picks the route. It never reaches the system: the type handed on
+comes from the final extension, else it is `application/octet-stream`, so a file named `holiday.jpg` is never saved as an
+app. On the web only a picture, video, audio, or PDF type goes to the browser, and SVG goes as
 `application/octet-stream`, so a web view that opens the file instead of saving it cannot run it.
 
 A saved file may come from a stranger. On Windows the action marks it as downloaded from the internet, so the system
@@ -100,11 +103,14 @@ An app without the sandbox marks no saved file, so Gatekeeper does not check wha
 `MediaViewerActions.copy()` puts a picture file on the clipboard as a picture, and a UTF-8 text file as text. It hides
 for every other kind of file, and on Linux. It ends in a "Copied" Toast, or in an error Toast with Retry.
 
-A text file over 256 KiB on Android, or 8 MiB elsewhere, ends in the error Toast: Android drops a longer clipboard
-without saying so.
+A file that cannot be copied ends in the "Copy doesn't work with this file." Toast, with no Retry, and the clipboard is
+left as it was:
 
-A picture that the viewer's decode budget refuses (over 256 MiB decoded, or a format whose header it cannot read)
-ends in the error Toast, and the clipboard is left as it was.
+- A text file over 256 KiB on Android, or 8 MiB elsewhere: Android drops a longer clipboard without saying so. Copy hides
+  for it when the size is known, from the bytes or from your `byteSize`.
+- A text file that is not UTF-8.
+- A picture that does not decode, or that the viewer's decode budget refuses (over 256 MiB decoded, or a format whose
+  header it cannot read).
 
 A picture is copied as PNG on every platform, and only after it has decoded, so a broken file leaves the clipboard as it
 was. An animated picture copies its first frame. On Android and iOS a picture over 16 megapixels is copied smaller,
@@ -166,11 +172,28 @@ gives no reason when it opens nothing, so there every refusal reads as "No app o
 
 It hides for a file that would run, install, or lead to a program on any platform, such as `.exe`, `.bat`, `.js`, `.py`,
 `.sh`, `.lnk`, `.dmg`, or `.apk`, judged by the cleaned name the file would get. It also hides for a name that ends up
-with no extension, since the system would judge that file by its content. Download still saves both.
+with no extension, since the system would judge that file by its content. Linux judges an extension it does not know the
+same way, so there Open with shows only for known document, picture, video, and audio extensions, and a Windows program
+under such a name ends in the "Open with doesn't work with this file." Toast. Download still saves all of these.
+
+Some files that open can hold code. A web page (`.html`, `.htm`, `.mht`) and an SVG picture open in a browser, which runs
+their script or can show a fake sign-in page. An Office document with macros (`.docm`, `.xlsm`) opens in the office app,
+which asks first only where the copy carries the internet mark. On Linux, which has no mark, a file with one of these
+extensions hides, but a page or an SVG picture named `.png`, or another extension Linux knows two types for, can still
+open as what it is. If your app
+takes files from people it does not trust, refuse them before you give the viewer the file.
 
 The other app gets a copy under the cleaned name that Download uses, never your own file, so what the reader edits there
 does not come back. The copy sits in a private temporary folder. It goes when nothing opened it, and at the next Open
-with otherwise, so one copy stays until then or until the system clears the folder.
+with otherwise. Until then it outlives its item: deleting the item in the viewer, or signing out, leaves it. Remove it
+yourself at app start, at sign-out, and after a delete:
+
+```dart
+await MediaViewerActions.removeOpenedCopies();
+```
+
+The call leaves a copy that is opening at that moment, and does nothing on the web. On macOS, Windows, and Linux a
+Download of a file given by its path also removes the copies older than a day.
 
 On Windows the copy is marked as downloaded from the internet, and a copy that takes no mark does not open. On macOS it
 is quarantined; there the system marks what a sandboxed app writes, and a copy that takes no mark still opens. Android,
@@ -218,6 +241,17 @@ on the web.
 
 All PDF pages on screen share 16 megapixels (64 MB), so a very large page draws coarser. Zooming in draws the part in
 view sharp again.
+
+### Keep the engine current
+
+PDFium is native code that reads the file inside your app, with no sandbox around it. A flaw in it gives a crafted PDF
+your app's data and rights, and new flaws are published about every month. Your app resolves its own version of `pdfrx`,
+so keep it current: run `flutter pub upgrade pdfrx pdfrx_engine pdfium_dart pdfium_flutter`, and release when it moves.
+
+`pdfrx` 3.8.2 holds PDFium 158.0.8125.0 on Android, iOS, macOS, Windows, and Linux, and 149.0.7811.0 on the web, where
+the browser's own sandbox is around it. Both are older than 159.0.8154.107, which fixes published flaws that a crafted
+PDF can use. Until `pdfrx` ships a newer one, list the previewer only for files from people your app trusts, or check
+the files on a server first.
 
 ### Files made to stall
 

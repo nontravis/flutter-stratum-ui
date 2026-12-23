@@ -27,7 +27,8 @@ const int _maxAndroidTextBytes = 256 * 1024;
 const int _maxTextBytes = 8 * 1024 * 1024;
 
 /// Copies the item's file to the clipboard: a picture as a picture, a text
-/// file as text. It hides for every other kind and on Linux.
+/// file as text. It hides for every other kind, for a text known to be too
+/// long, and on Linux.
 class MediaViewerCopyAction extends MediaViewerReadyAction {
   /// Creates the Copy action; [writeImage] replaces the plugin call that puts
   /// a picture on the clipboard, and [writeWebImage] the browser's own.
@@ -55,18 +56,26 @@ class MediaViewerCopyAction extends MediaViewerReadyAction {
   String builtInLabel(StratumLabels labels) => labels.mediaViewerCopy;
 
   @override
-  String successText(StratumLabels labels) => labels.mediaViewerCopied;
-
-  @override
   bool canRun(MediaViewerItem item) {
     if (!platform.isWeb && platform.targetPlatform == TargetPlatform.linux) {
       return false;
     }
     final file = item.file;
     if (file == null) return false;
-    final kind = previewKindOf(file);
-    return kind == MediaViewerPreviewKind.image ||
-        kind == MediaViewerPreviewKind.text;
+    return switch (previewKindOf(file)) {
+      MediaViewerPreviewKind.image => true,
+      MediaViewerPreviewKind.text => _fitsAsText(file),
+      _ => false,
+    };
+  }
+
+  /// Whether no size [file] is known to have is over the text limit.
+  bool _fitsAsText(MediaViewerFile file) {
+    final held = switch (file) {
+      MediaViewerBytesFile(:final bytes) => bytes.length,
+      _ => 0,
+    };
+    return math.max(held, file.byteSize ?? 0) <= _textLimit;
   }
 
   @override
@@ -90,6 +99,9 @@ class MediaViewerCopyAction extends MediaViewerReadyAction {
     try {
       await _copy(file, read);
       return const MediaViewerActionOutcome.done();
+    } on MediaViewerRefusal catch (error, stack) {
+      reportActionError(error, stack, action: 'Copy');
+      return const MediaViewerActionOutcome.unsupported();
     } on Object catch (error, stack) {
       // The viewer reported it when its load failed.
       if (!identical(error, loaderError)) {
@@ -122,9 +134,8 @@ class MediaViewerCopyAction extends MediaViewerReadyAction {
     int? byteSize,
     Future<Uint8List> Function() read,
   ) async {
-    final maxBytes = _isAndroidApp ? _maxAndroidTextBytes : _maxTextBytes;
     void check(int length) {
-      if (length > maxBytes) {
+      if (length > _textLimit) {
         throw const MediaViewerRefusal('The text is too long to copy.');
       }
     }
@@ -144,6 +155,8 @@ class MediaViewerCopyAction extends MediaViewerReadyAction {
     }
     await Clipboard.setData(ClipboardData(text: text));
   }
+
+  int get _textLimit => _isAndroidApp ? _maxAndroidTextBytes : _maxTextBytes;
 
   bool get _isAndroidApp =>
       !platform.isWeb && platform.targetPlatform == TargetPlatform.android;

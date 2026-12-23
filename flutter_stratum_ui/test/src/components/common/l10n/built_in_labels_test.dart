@@ -495,6 +495,48 @@ void main() {
       expect(labels.mediaVideoPhrase(3, 10), 'วิดีโอที่ 3 จาก 10');
     });
 
+    test('the failed and unsupported texts read well with every built-in '
+        'action name', () {
+      final en = builtInLabelsFor(const Locale('en'));
+      final th = builtInLabelsFor(const Locale('th'));
+      List<String> namesOf(StratumLabels labels) => [
+        labels.mediaViewerShare,
+        labels.mediaViewerDownload,
+        labels.mediaViewerCopy,
+        labels.mediaViewerOpenWith,
+        labels.deleteLabel,
+      ];
+
+      expect(namesOf(en).map(en.mediaViewerActionFailed), [
+        'Share failed. Try again.',
+        'Download failed. Try again.',
+        'Copy failed. Try again.',
+        'Open with failed. Try again.',
+        'Delete failed. Try again.',
+      ]);
+      expect(namesOf(th).map(th.mediaViewerActionFailed), [
+        'แชร์ไม่สำเร็จ ลองอีกครั้ง',
+        'ดาวน์โหลดไม่สำเร็จ ลองอีกครั้ง',
+        'คัดลอกไม่สำเร็จ ลองอีกครั้ง',
+        'เปิดด้วยไม่สำเร็จ ลองอีกครั้ง',
+        'ลบไม่สำเร็จ ลองอีกครั้ง',
+      ]);
+      expect(namesOf(en).map(en.mediaViewerActionUnsupported), [
+        "Share doesn't work with this file.",
+        "Download doesn't work with this file.",
+        "Copy doesn't work with this file.",
+        "Open with doesn't work with this file.",
+        "Delete doesn't work with this file.",
+      ]);
+      expect(namesOf(th).map(th.mediaViewerActionUnsupported), [
+        'แชร์ใช้กับไฟล์นี้ไม่ได้',
+        'ดาวน์โหลดใช้กับไฟล์นี้ไม่ได้',
+        'คัดลอกใช้กับไฟล์นี้ไม่ได้',
+        'เปิดด้วยใช้กับไฟล์นี้ไม่ได้',
+        'ลบใช้กับไฟล์นี้ไม่ได้',
+      ]);
+    });
+
     test('every new viewer string has an English and a Thai entry', () {
       final en = builtInLabelsFor(const Locale('en'));
       final th = builtInLabelsFor(const Locale('th'));
@@ -515,14 +557,6 @@ void main() {
       expect(th.mediaViewerCopied, 'คัดลอกแล้ว');
       expect(en.mediaViewerNoApp, 'No app opens this file');
       expect(th.mediaViewerNoApp, 'ไม่มีแอปที่เปิดไฟล์นี้ได้');
-      expect(
-        en.mediaViewerActionFailed('Download'),
-        "Couldn't Download. Try again.",
-      );
-      expect(
-        th.mediaViewerActionFailed('ดาวน์โหลด'),
-        'ไม่สามารถดาวน์โหลดได้ ลองอีกครั้ง',
-      );
       expect(en.mediaViewerDeletePrompt, 'Delete this item?');
       expect(th.mediaViewerDeletePrompt, 'ลบรายการนี้ไหม');
       expect(en.mediaViewerEmptyFile, 'Empty file');

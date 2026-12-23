@@ -592,6 +592,7 @@ class MediaViewerState extends State<MediaViewer>
           MediaViewerReadyRole.delete => null,
         };
     final failedText = actionFailedLabel(name);
+    final unsupportedText = labels.mediaViewerActionUnsupported(name);
     final noApp = noAppLabel;
     final retry = retryLabel;
     void report(MediaViewerActionOutcome outcome) {
@@ -603,6 +604,8 @@ class MediaViewerState extends State<MediaViewer>
           if (successText != null) {
             _showToast(host, successText, FeedbackState.positive);
           }
+        case MediaViewerActionUnsupported():
+          _showToast(host, unsupportedText, FeedbackState.negative);
         case MediaViewerActionNoApp():
           _showToast(host, noApp, FeedbackState.negative);
         case MediaViewerActionFailed():

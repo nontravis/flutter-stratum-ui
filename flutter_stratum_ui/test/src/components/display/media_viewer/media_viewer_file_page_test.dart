@@ -676,6 +676,42 @@ void main() {
       handle.dispose();
     });
 
+    testWidgets("a card shows and reads a stranger's name without the "
+        'characters that fool a reader', (tester) async {
+      final handle = tester.ensureSemantics();
+      await open(tester, [
+        MediaViewerFile.bytes(Uint8List(2048), name: 'photo\u202Egpj.apk\nok'),
+        MediaViewerFile.bytes(Uint8List(2048), name: '${'x' * 5000}\u202E.apk'),
+      ]);
+      await showItem(tester, 1);
+      await tester.pumpAndSettle();
+
+      expect(find.text('photogpj.apk ok'), findsOneWidget);
+      expect(
+        find.bySemanticsLabel(RegExp(r'^photogpj\.apk ok, .*2 KB$')),
+        findsOneWidget,
+      );
+
+      await showItem(tester, 2);
+      await tester.pumpAndSettle();
+      expect(find.textContaining(RegExp(r'^x+…x+\.apk$')), findsOneWidget);
+      handle.dispose();
+    });
+
+    testWidgets('a card whose file name shows nothing names the kind of file '
+        'once', (tester) async {
+      final handle = tester.ensureSemantics();
+      await open(tester, [
+        MediaViewerFile.bytes(Uint8List(2048), name: ' \u202E '),
+      ]);
+      await showItem(tester, 1);
+      await tester.pumpAndSettle();
+
+      expect(find.text('file'), findsOneWidget);
+      expect(find.bySemanticsLabel('file, 2 KB'), findsOneWidget);
+      handle.dispose();
+    });
+
     testWidgets('long card text wraps', (tester) async {
       final long = 'a long line of text ' * 6;
       final longName = '${'very-long-name ' * 6}.zip';
@@ -873,7 +909,7 @@ void main() {
       await tester.tap(openWithButton());
       await tester.pump();
       await tester.pump(const Duration(seconds: 1));
-      expect(find.text("Couldn't Pick an app. Try again."), findsOneWidget);
+      expect(find.text('Pick an app failed. Try again.'), findsOneWidget);
       await tester.pumpAndSettle(const Duration(seconds: 12));
       handle.dispose();
     });

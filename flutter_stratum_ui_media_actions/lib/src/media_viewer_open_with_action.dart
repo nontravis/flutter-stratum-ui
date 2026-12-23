@@ -11,8 +11,9 @@ import 'package:url_launcher/url_launcher.dart';
 /// the default app or the system's list of apps on Android, and a preview with
 /// its own open menu on iOS.
 ///
-/// It hides on the web, for a file that would run as a program, and for one
-/// whose name has no extension.
+/// It hides on the web, for a file that would run as a program, for one whose
+/// name has no extension, and on Linux for one that is no known document,
+/// picture, video, or sound.
 class MediaViewerOpenWithAction extends MediaViewerReadyAction {
   /// Creates the Open with action; [openOnPhone] and [launch] replace the
   /// plugin calls, and [markDownloaded] the write that marks the copy as come
@@ -50,7 +51,11 @@ class MediaViewerOpenWithAction extends MediaViewerReadyAction {
   @override
   bool canRun(MediaViewerItem item) {
     final file = item.file;
-    return !platform.isWeb && file != null && _isSafeToOpen(_nameOf(file));
+    if (platform.isWeb || file == null) return false;
+    final name = _nameOf(file);
+    return _isSafeToOpen(name) &&
+        (platform.targetPlatform != TargetPlatform.linux ||
+            _linuxExtensions.contains(_extensionOf(name)));
   }
 
   @override
@@ -86,6 +91,9 @@ class MediaViewerOpenWithAction extends MediaViewerReadyAction {
       return isOpened
           ? const MediaViewerActionOutcome.done()
           : const MediaViewerActionOutcome.noApp();
+    } on MediaViewerRefusal catch (error, stack) {
+      reportActionError(error, stack, action: 'Open with');
+      return const MediaViewerActionOutcome.unsupported();
     } on Object catch (error, stack) {
       // The viewer reported it when its load failed.
       if (!identical(error, loaderError)) {
@@ -127,19 +135,29 @@ class MediaViewerOpenWithAction extends MediaViewerReadyAction {
     return switch (result.type) {
       ResultType.done => true,
       ResultType.noAppToOpen => false,
-      final type => throw PlatformException(
-        code: type.name,
-        message: result.message,
-      ),
+      // The message may hold the file's path, which a report must not carry.
+      final type => throw PlatformException(code: type.name),
     };
   }
 
-  Future<bool> _launchFile(String path) =>
-      (_launch ?? launchUrl)(Uri.file(path));
+  /// Keeps only the code of a refused launch: its message holds the file's
+  /// address, with the reader's account name and the sender's file name.
+  Future<bool> _launchFile(String path) async {
+    try {
+      return await (_launch ?? launchUrl)(Uri.file(path));
+    } on PlatformException catch (error, stack) {
+      Error.throwWithStackTrace(PlatformException(code: error.code), stack);
+    }
+  }
 
   /// The plugin gives every refused launch on Linux one code. The file was
   /// just written, so a missing app is the reason left.
   Future<bool> _launchOnLinux(String path) async {
+    // Linux judges a file by its content when its database holds two types for
+    // the extension, as it does for png, and Wine then runs a program.
+    if (await isWindowsProgram(path)) {
+      throw const MediaViewerRefusal('The file is a Windows program.');
+    }
     try {
       return await _launchFile(path);
     } on PlatformException catch (error, stack) {
@@ -198,35 +216,61 @@ const Map<String, String> _missingTypes = {
   'json': 'application/json',
 };
 
+/// What Open with takes on Linux, which judges an extension it does not know
+/// by the content, so a list of programs cannot be complete there.
+const Set<String> _linuxExtensions = {
+  ...pictureExtensions,
+  ...playerExtensions,
+  'pdf', 'txt', 'log', 'md', 'csv', 'tsv', 'json', 'rtf', 'epub', //
+  'doc', 'docx', 'xls', 'xlsx', 'ppt', 'pptx', 'odt', 'ods', 'odp',
+};
+
+/// What runs, installs, or leads to a program.
+///
+/// Compared on 2026-12-24 with version 70 of Chromium's list,
+/// components/safe_browsing/content/resources/download_file_types/
+/// download_file_types.asciipb.
 const Set<String> _programExtensions = {
   // Windows programs, installers, and system parts.
   'exe', 'com', 'scr', 'pif', 'cpl', 'dll', 'ocx', 'sys', 'drv', 'gadget', //
   'msi', 'msp', 'mst', 'msu', 'msix', 'msixbundle', 'appx', 'appxbundle', //
   'appinstaller', 'application', 'xbap', 'xll', 'diagcab', 'inf', 'reg', //
-  'ppkg', 'vsix', 'ins', 'isp', //
+  'ppkg', 'vsix', 'ins', 'isp', 'diagpkg', 'diagcfg', 'job', 'manifest', //
   // Windows scripts.
   'bat', 'cmd', 'ps1', 'ps1xml', 'ps2', 'ps2xml', 'psc1', 'psc2', 'psd1', //
   'psm1', 'vb', 'vbe', 'vbs', 'js', 'jse', 'ws', 'wsf', 'wsc', 'wsh', 'sct', //
   'hta', 'chm', 'hlp', 'msc', 'ahk', 'au3', 'msh', 'msh1', 'msh2', 'mshxml', //
+  'msh1xml', 'msh2xml', 'vbscript', 'vsmacros', //
   // Shortcuts and settings that lead to a program.
   'lnk', 'url', 'website', 'scf', 'appref-ms', 'library-ms', 'search-ms', //
   'searchconnector-ms', 'settingcontent-ms', 'theme', 'themepack', //
   'deskthemepack', 'rdp', 'jnlp', 'webloc', 'inetloc', 'fileloc', 'ftploc', //
-  'afploc', 'desktop', 'shb', 'shs', 'xnk',
-  // Database projects that run their code on opening.
-  'ade', 'adp', 'mde', 'accde',
+  'afploc', 'atloc', 'desktop', 'shb', 'shs', 'xnk', 'grp', //
+  'internetconnect', 'networkconnect', //
+  // Spreadsheets that fetch from an address or run a command.
+  'iqy', 'slk', //
+  // Access databases and shortcuts, which run their code on opening.
+  'ade', 'adp', 'mde', 'mda', 'mdb', 'accda', 'accdb', 'accde', 'accdr', //
+  'mad', 'maf', 'mag', 'mam', 'maq', 'mar', 'mas', 'mat', 'mau', 'mav', //
+  'maw', 'mdt', 'mdw', 'mdz', //
   // Disk images, which lose the internet mark of what they hold.
-  'iso', 'img', 'vhd', 'vhdx', 'dmg', 'sparseimage', 'sparsebundle',
+  'iso', 'img', 'vhd', 'vhdx', 'dmg', 'sparseimage', 'sparsebundle', 'smi', //
+  'toast', 'udif', 'ndif', 'dc42', 'diskcopy42', 'dvdr', 'cdr', 'imgpart', //
+  'dmgpart',
   // macOS programs, scripts, and installers.
   'app', 'command', 'tool', 'terminal', 'term', 'action', 'workflow', //
   'scpt', 'scptd', 'applescript', 'pkg', 'mpkg', 'prefpane', 'saver', //
-  'kext', 'shortcut', //
+  'kext', 'shortcut', 'xip', 'osax', 'osas', 'service', 'configprofile', //
+  'dylib', //
   // Unix programs, scripts, and packages.
   'sh', 'bash', 'zsh', 'csh', 'tcsh', 'ksh', 'fish', 'run', 'bin', 'out', //
   'elf', 'appimage', 'deb', 'rpm', 'snap', 'flatpak', 'flatpakref', //
   'flatpakrepo', //
   // Programs and scripts of a runtime found on every desktop.
-  'jar', 'py', 'pyw', 'pyc', 'pyz', 'pyzw', 'rb', 'rbw', 'pl', 'php', 'tcl', //
+  'jar', 'class', 'py', 'pyw', 'pyc', 'pyz', 'pyzw', 'rb', 'rbw', 'pl', //
+  'php', 'tcl', //
+  // Extensions of a browser and an office program.
+  'crx', 'oxt', //
   // Phone apps and profiles.
   'apk', 'apks', 'apkm', 'xapk', 'aab', 'ipa', 'mobileconfig', //
   'mobileprovision',

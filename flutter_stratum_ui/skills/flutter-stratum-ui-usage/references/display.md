@@ -1342,6 +1342,10 @@ when it closes.
   of your own loader, and pass `byteSize` when you know it.
 - **`canDecodeMediaPicture(bytes)`** — true when the header names a picture (PNG, JPEG, GIF, WebP, BMP, HEIF still)
   within the viewer's 256 MiB decode budget, and false for any other format, AVIF among them; ask it before you decode a stranger's picture yourself.
+- **`cleanFileName(name)`** — a stranger's file name without control, hidden, and text-direction characters, a line
+  break or a run of spaces cut to one space; empty when nothing visible is left. The card shows and reads its file's
+  name this way, cut in the middle past 255 characters, or the kind of file when the name is empty. Call it before your
+  own screen shows such a name.
 - **`previewKindOf(file)`** — returns the `MediaViewerPreviewKind` the viewer previews a file as: `image`, `pdf`,
   `text`, `video`, `audio`, or `none`. Any `mimeType` but an empty, `application/octet-stream`, or
   `binary/octet-stream` one decides, an unknown one too (`application/zip` is `none` whatever the name); those three
@@ -1366,7 +1370,8 @@ when it closes.
   (`pdfPageLabelBuilder`), and shows that phrase until it has drawn. A locked, broken, or empty PDF shows the card with
   its failure line and no Retry. A file built to stall the PDF engine shows the card after 15 seconds, and then no PDF
   opens until the engine finishes or the app restarts. Its memory can grow meanwhile until a phone's system ends the
-  app, so check a stranger's PDF on a server first. The package's README lists the limits, the build needs, and the web
+  app, so check a stranger's PDF on a server first. PDFium reads the file inside the app with no sandbox, so keep
+  `pdfrx` current. The package's README lists the limits, the build needs, and the web
   files.
 - **`MediaViewerPreviewer`** — extend it to show another kind: `canPreview(kind)` and `build(context, request)`. When
   either throws, the viewer shows the card and reports the error through `FlutterError.reportError`. The
@@ -1405,7 +1410,8 @@ when it closes.
   `MediaViewerReadyAction` to write one: set `role`, `icon`, `builtInLabel(labels)`, `canRun(item)`, and `run(run)`,
   and optionally `label`, `successText(labels)`, and `needsFile` (true by default). `run` gets a
   `MediaViewerActionRun` (`context`, `item`, `file()`, and `anchor`, the pressed button's rect) and returns a
-  `MediaViewerActionOutcome`: `done()`, `cancelled()`, `failed(error)`, or `noApp()`; it never throws one. The top bar
+  `MediaViewerActionOutcome`: `done()`, `cancelled()`, `failed(error)`, `unsupported()` (the file does not fit the action), or `noApp()`; it never
+  throws one. The top bar
   hides an action the item in view cannot take (it needs a file the item lacks, or `canRun` is false), with no gap,
   never disabled, and counts the first two it can take, so the bar changes as the page settles.
   `MediaViewerAction.ready` makes a `MediaViewerReadyEntry`; `role` is a `MediaViewerReadyRole`:
@@ -1413,7 +1419,8 @@ when it closes.
   nothing. While a ready action
   runs, its button, or its More row, shows a spinner and reads as busy, and a second press does nothing. When it
   ends, a Toast tells the outcome: the action's own `successText` with a check icon, else "Saved" (`savedLabel`) for a
-  `download` role and "Copied" (`copiedLabel`) for a `copy` role, and none for any other role; an error text with Retry for `failed()`,
+  `download` role and "Copied" (`copiedLabel`) for a `copy` role, and none for any other role; "Download failed. Try
+  again." with Retry for `failed()`, "Download doesn't work with this file." with no Retry for `unsupported()`,
   and "No app opens this file" for `noApp()`; `cancelled()` shows nothing. A `StratumToastHost` must sit above the
   viewer, which `StratumApplication` installs by default; without one the action still runs with no Toast, and a debug build
   reports the missing host.
@@ -1428,20 +1435,24 @@ when it closes.
 - **`MediaViewerActions.copy()`** — from the same package: copies a picture file as a picture (PNG on every
   platform; Android and iOS copy one over 16 megapixels smaller, and
   off the web no side passes 8192 pixels) and a UTF-8 text file as text, up to 256 KiB on
-  Android and 8 MiB elsewhere. A longer text fails, as does a picture that `canDecodeMediaPicture` refuses or that does
-  not decode. It shows only on those two kinds, and never on Linux; `label` replaces "Copy". Android needs
+  Android and 8 MiB elsewhere. It hides for a text known to be longer, so pass `byteSize`; one that turns out longer, a
+  text that is not UTF-8, and a picture that `canDecodeMediaPicture` refuses or that does not decode end in the
+  "Copy doesn't work with this file." Toast. It shows only on those two kinds, and never on Linux; `label` replaces "Copy". Android needs
   the file provider its README lists.
 - **`MediaViewerActions.openWith()`** — from the same package: opens a copy of the item's file in another app, on
   Android in the person's default app for the type its extension names when one is set, else from the system's list of
   apps; on iOS in a preview with a share button first, or from the "Open in" menu for a type with no preview; and in
   the default app on desktop. It hides on the web, and for a file that runs, installs, or leads to a program on any
-  platform (`.exe`, `.js`, `.sh`, `.apk`, and the like). It also hides for a file whose name ends up with no
+  platform (`.exe`, `.js`, `.sh`, `.apk`, and the like). On Linux it shows only for known document, picture, video, and
+  audio extensions. Elsewhere web pages, SVG pictures, and Office documents with macros do open, so refuse those yourself
+  when they come from people your app does not trust. It also hides for a file whose name ends up with no
   extension, whatever `mimeType` says when the package knows no extension for it; a known one adds its own first
   (`invoice` sent as `image/png` opens as `invoice.png`). Download still saves such a file. Listed, it also shows as a
   button on the page, the same run as the one on the bar: on the cannot-preview card (before Retry), under the mark of
   a video or audio file with no cover, and after a text cut short. Any ready action whose `role` is `openWith` gets
   that button. Its name is its own `label`, else `openWithLabel`, else "Open with". What the reader edits in the other
-  app does not come back. Its README lists the Android permissions to remove.
+  app does not come back. Its README lists the Android permissions to remove. The opened copy outlives its item, so call
+  `MediaViewerActions.removeOpenedCopies()` at app start, at sign-out, and after a delete.
 - **`MediaViewerDeleteAction`** — the ready Delete action:
   `MediaViewerAction.ready(MediaViewerDeleteAction(onDelete: (item) async => await remove(item)))`. `onDelete` deletes
   the item in your data and returns true when it did. With `confirm` on (the default) the press first opens a modal

@@ -35,6 +35,12 @@ Future<void> quarantine(String path) async {
   }
 }
 
+/// Whether the file at [path] starts as every Windows program does.
+Future<bool> isWindowsProgram(String path) async {
+  final start = await File(path).openRead(0, 2).expand((part) => part).toList();
+  return start.length == 2 && start[0] == 0x4D && start[1] == 0x5A;
+}
+
 /// How the folder of a private copy is named, so that a sweep removes this
 /// package's own folders only.
 const String _copyFolderPrefix = 'stratum_media_actions_';
@@ -68,28 +74,41 @@ Future<T> withPrivateCopy<T>(
   }
 }
 
-/// An app closed or killed while its dialog was open leaves a copy behind. One
-/// that cannot be removed fails no save.
-Future<void> _removeLeftoverCopies(DateTime now) async {
+/// Removes the copies this package left a day or more before [now].
+///
+/// An app closed or killed while its dialog was open leaves a saved file's copy
+/// behind, and a copy that was opened stays until the next open.
+Future<void> _removeLeftoverCopies(DateTime now) {
+  final openedPrefix = _openedFolderPrefix;
+  return _removeFolders(
+    (folder, name) =>
+        (name.startsWith(_copyFolderPrefix) || name.startsWith(openedPrefix)) &&
+        now.difference(folder.statSync().modified) >= _leftoverAge,
+    action: 'Download',
+  );
+}
+
+/// Removes each temporary folder [isDue] picks, but for one whose open still
+/// runs. One that cannot be removed fails nothing: Windows keeps a file another
+/// app still holds open, and a later call tries again.
+Future<void> _removeFolders(
+  bool Function(Directory folder, String name) isDue, {
+  required String action,
+}) async {
   try {
     await for (final entry in Directory.systemTemp.list(followLinks: false)) {
-      final name = entry.path.split(Platform.pathSeparator).last;
-      if (entry is Directory && name.startsWith(_copyFolderPrefix)) {
-        await _removeIfLeftover(entry, now);
+      if (entry is! Directory) continue;
+      try {
+        final name = _nameOf(entry);
+        if (!_runningOpens.contains(name) && isDue(entry, name)) {
+          await entry.delete(recursive: true);
+        }
+      } on FileSystemException catch (error, stack) {
+        reportActionError(error, stack, action: action, isExpected: true);
       }
     }
   } on FileSystemException catch (error, stack) {
-    reportActionError(error, stack, action: 'Download', isExpected: true);
-  }
-}
-
-Future<void> _removeIfLeftover(Directory folder, DateTime now) async {
-  try {
-    if (now.difference(folder.statSync().modified) >= _leftoverAge) {
-      await folder.delete(recursive: true);
-    }
-  } on FileSystemException catch (error, stack) {
-    reportActionError(error, stack, action: 'Download', isExpected: true);
+    reportActionError(error, stack, action: action, isExpected: true);
   }
 }
 
@@ -98,6 +117,10 @@ String get _appName => Platform.resolvedExecutable
     .split(Platform.pathSeparator)
     .last
     .replaceAll(RegExp('[^A-Za-z0-9]+'), '-');
+
+/// How the folder of an opened file is named. The temporary folder of a desktop
+/// is shared by every app of the user, so the name holds this app's.
+String get _openedFolderPrefix => 'media_viewer_open_with_${_appName}_';
 
 /// The names of the folders whose open still runs, which a second viewer's open
 /// must not remove.
@@ -118,11 +141,9 @@ Future<bool> openPrivateCopy({
   required Uint8List? bytes,
   required Future<bool> Function(String copyPath) open,
 }) async {
-  // The temporary folder of a desktop is shared by every app of the user.
-  final prefix = 'media_viewer_open_with_${_appName}_';
-  await _removeOpenedCopies(prefix);
+  await removeOpenedCopies();
   // Made and noted in one step, so no other open sees it in between.
-  final folder = Directory.systemTemp.createTempSync(prefix);
+  final folder = Directory.systemTemp.createTempSync(_openedFolderPrefix);
   _runningOpens.add(_nameOf(folder));
   var isOpened = false;
   try {
@@ -136,30 +157,23 @@ Future<bool> openPrivateCopy({
     return isOpened = await open(copy.path);
   } finally {
     _runningOpens.remove(_nameOf(folder));
-    if (!isOpened) await _removeOpenedCopy(folder);
+    if (!isOpened) await _removeUnopenedCopy(folder);
   }
 }
 
-Future<void> _removeOpenedCopies(String prefix) async {
-  try {
-    await for (final entry in Directory.systemTemp.list(followLinks: false)) {
-      if (entry is! Directory) continue;
-      final name = _nameOf(entry);
-      if (name.startsWith(prefix) && !_runningOpens.contains(name)) {
-        await _removeOpenedCopy(entry);
-      }
-    }
-  } on FileSystemException catch (error, stack) {
-    reportActionError(error, stack, action: 'Open with', isExpected: true);
-  }
-}
-
-/// Windows keeps a file that another app still holds open; the next open tries
-/// again.
-Future<void> _removeOpenedCopy(Directory folder) async {
+Future<void> _removeUnopenedCopy(Directory folder) async {
   try {
     await folder.delete(recursive: true);
   } on FileSystemException catch (error, stack) {
     reportActionError(error, stack, action: 'Open with', isExpected: true);
   }
+}
+
+/// Removes the files this app opened, except one whose open still runs.
+Future<void> removeOpenedCopies() {
+  final prefix = _openedFolderPrefix;
+  return _removeFolders(
+    (_, name) => name.startsWith(prefix),
+    action: 'Open with',
+  );
 }

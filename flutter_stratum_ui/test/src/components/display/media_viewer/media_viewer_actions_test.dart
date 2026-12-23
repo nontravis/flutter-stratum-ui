@@ -162,9 +162,8 @@ void main() {
   }
 
   group('busy', () {
-    testWidgets('a running ready action shows a spinner and reads as busy', (
-      tester,
-    ) async {
+    testWidgets('screen reader: a running ready action shows a spinner and '
+        'reads as busy', (tester) async {
       final semantics = tester.ensureSemantics();
       final (action, completer) = pending();
       await open(tester, actions: [MediaViewerAction.ready(action)]);
@@ -468,7 +467,7 @@ void main() {
 
       await press(tester, 'Save');
 
-      expect(find.text("Couldn't Save. Try again."), findsOneWidget);
+      expect(find.text('Save failed. Try again.'), findsOneWidget);
       expect(_errorIcon, findsOneWidget);
       await tester.pumpAndSettle();
       await tester.tap(find.widgetWithText(StratumButton, 'Retry'));
@@ -503,7 +502,7 @@ void main() {
       await tester.pump(const Duration(milliseconds: 400));
       await tester.pumpAndSettle();
 
-      expect(find.text("Couldn't Save. Try again."), findsOneWidget);
+      expect(find.text('Save failed. Try again.'), findsOneWidget);
       await tester.tap(find.widgetWithText(StratumButton, 'Retry'));
       await tester.pump();
       await tester.pump(const Duration(milliseconds: 400));
@@ -547,7 +546,7 @@ void main() {
       await press(tester, 'Save');
 
       expect(tester.takeException(), isStateError);
-      expect(find.text("Couldn't Save. Try again."), findsOneWidget);
+      expect(find.text('Save failed. Try again.'), findsOneWidget);
       expect(find.widgetWithText(StratumButton, 'Retry'), findsOneWidget);
       await finish(tester);
     });
@@ -559,6 +558,19 @@ void main() {
       await press(tester, 'Save');
 
       expect(find.text('No app opens this file'), findsOneWidget);
+      expect(_errorIcon, findsOneWidget);
+      expect(find.byType(StratumButton), findsNothing);
+      await finish(tester);
+    });
+
+    testWidgets('a file that does not fit the action shows an error Toast '
+        'with no Retry', (tester) async {
+      final action = ending([const MediaViewerActionOutcome.unsupported()]);
+      await open(tester, actions: [MediaViewerAction.ready(action)]);
+
+      await press(tester, 'Save');
+
+      expect(find.text("Save doesn't work with this file."), findsOneWidget);
       expect(_errorIcon, findsOneWidget);
       expect(find.byType(StratumButton), findsNothing);
       await finish(tester);
@@ -606,7 +618,7 @@ void main() {
       await press(tester, 'Save');
       final success = tester.takeAnnouncements().single.message;
 
-      expect(failure, contains("Couldn't Save. Try again."));
+      expect(failure, contains('Save failed. Try again.'));
       expect(success, contains('Saved'));
       await finish(tester);
     });
@@ -710,6 +722,104 @@ void main() {
       expect(find.text('Retry'), findsNothing);
       await finish(tester);
       semantics.dispose();
+    });
+  });
+
+  group('accessibility gate', () {
+    /// Actions of which the third, a ready one, sits in More.
+    List<MediaViewerAction> withMore(MediaViewerReadyAction action) => [
+      for (final label in ['One', 'Two'])
+        MediaViewerAction(
+          icon: PhosphorIconsRegular.shareNetwork,
+          label: label,
+          onPressed: (_) {},
+        ),
+      MediaViewerAction.ready(action),
+    ];
+
+    testWidgets('contrast and labels: a busy action and a failed one pass', (
+      tester,
+    ) async {
+      final semantics = tester.ensureSemantics();
+      final (action, completer) = pending();
+      await open(tester, actions: [MediaViewerAction.ready(action)]);
+
+      await press(tester, 'Save');
+      await expectLater(tester, meetsGuideline(textContrastGuideline));
+      await expectLater(tester, meetsGuideline(labeledTapTargetGuideline));
+
+      completer.complete(const MediaViewerActionOutcome.failed('x'));
+      await tester.pumpAndSettle();
+      expect(find.text('Save failed. Try again.'), findsOneWidget);
+      await expectLater(tester, meetsGuideline(textContrastGuideline));
+      await expectLater(tester, meetsGuideline(labeledTapTargetGuideline));
+      await finish(tester);
+      semantics.dispose();
+    });
+
+    testWidgets('text scale: a busy More row and a failed action show no '
+        'overflow at twice the text size', (tester) async {
+      final (action, completer) = pending();
+      await open(tester, actions: withMore(action), textScale: 2);
+      await tester.tap(iconButton('More'));
+      await tester.pumpAndSettle();
+      await tester.tap(
+        find.descendant(of: find.byType(MenuList), matching: find.text('Save')),
+      );
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 600));
+      await tester.tap(iconButton('More'));
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 600));
+
+      expect(
+        find.descendant(
+          of: find.byType(MenuList),
+          matching: find.byType(StratumSpinnerIndeterminate),
+        ),
+        findsOneWidget,
+      );
+      expect(tester.takeException(), isNull);
+
+      completer.complete(const MediaViewerActionOutcome.failed('x'));
+      await tester.pump();
+      await tester.pump(const Duration(seconds: 1));
+      expect(find.text('Save failed. Try again.'), findsOneWidget);
+      expect(tester.takeException(), isNull);
+      await finish(tester);
+    });
+
+    testWidgets('target size: a busy action keeps its size', (tester) async {
+      final (action, completer) = pending();
+      await open(tester, actions: [MediaViewerAction.ready(action)]);
+      final idle = tester.getSize(iconButton('Save'));
+
+      await press(tester, 'Save');
+
+      expect(tester.getSize(iconButton('Save')), idle);
+      expect(idle.shortestSide, greaterThanOrEqualTo(44));
+      completer.complete(const MediaViewerActionOutcome.cancelled());
+      await finish(tester);
+    });
+
+    testWidgets('color-only meaning: under high contrast a busy action shows '
+        'a spinner, and a failed one an icon and a text', (tester) async {
+      final (action, completer) = pending();
+      await open(
+        tester,
+        actions: [MediaViewerAction.ready(action)],
+        highContrast: StratumHighContrastMode.on,
+      );
+
+      await press(tester, 'Save');
+      expect(find.byType(StratumSpinnerIndeterminate), findsOneWidget);
+
+      completer.complete(const MediaViewerActionOutcome.failed('x'));
+      await tester.pump();
+      await tester.pump(const Duration(seconds: 1));
+      expect(_errorIcon, findsOneWidget);
+      expect(find.text('Save failed. Try again.'), findsOneWidget);
+      await finish(tester);
     });
   });
 

@@ -9,10 +9,17 @@ Future<void> quarantine(String path) =>
     throw UnsupportedError('There are no local files on the web.');
 
 /// The stand-in on the web, which has no local files.
+Future<bool> isWindowsProgram(String path) =>
+    throw UnsupportedError('There are no local files on the web.');
+
+/// The stand-in on the web, which has no local files.
 Future<T> withPrivateCopy<T>(
   String path,
   Future<T> Function(String copyPath) use,
 ) => throw UnsupportedError('There are no local files on the web.');
+
+/// The stand-in on the web, where no copy is ever made.
+Future<void> removeOpenedCopies() async {}
 
 /// The stand-in on the web, which has no local files.
 Future<bool> openPrivateCopy({

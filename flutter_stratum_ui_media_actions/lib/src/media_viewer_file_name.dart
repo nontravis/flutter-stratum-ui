@@ -1,4 +1,5 @@
 import 'dart:convert';
+import 'dart:math' as math;
 
 import 'package:flutter_stratum_ui/flutter_stratum_ui.dart';
 
@@ -8,19 +9,7 @@ const String _replacement = '_';
 /// The longest name most file systems hold, in UTF-8 bytes.
 const int _maxNameBytes = 255;
 
-final RegExp _pathSeparator = RegExp(r'[/\\]');
-
-/// Control characters, characters nobody sees, and the marks that reorder
-/// text, which can show `gpj.exe` as `exe.jpg`.
-final RegExp _hiddenCharacters = RegExp(
-  r'[\x00-\x1F\x7F-\x9F\u00AD\u061C\u115F\u1160\u180E\u200B\u200E\u200F'
-  r'\u202A-\u202E\u2060-\u2064\u2066-\u2069\u2800\u3164\uFEFF\uFFA0]',
-);
-
-/// A long run of spaces pushes the extension out of a name field's view.
-final RegExp _whiteSpaceRun = RegExp(r'\s+');
 final RegExp _windowsInvalidCharacters = RegExp('[<>:"|?*%]');
-final RegExp _trailingDotsAndSpaces = RegExp(r'[. ]+$');
 
 /// The device names Windows refuses, with or without an extension.
 final RegExp _windowsDeviceName = RegExp(
@@ -70,19 +59,96 @@ const Map<String, String> _extensionByMimeType = {
   'text/csv': 'csv',
 };
 
+/// The type each extension names, for a system that is told one.
+///
+/// It holds what [playerExtensions] and [pictureExtensions] do, since a
+/// gallery takes no file without a picture or video type.
+const Map<String, String> _mimeTypeByExtension = {
+  'jpg': 'image/jpeg',
+  'jpeg': 'image/jpeg',
+  'jfif': 'image/jpeg',
+  'png': 'image/png',
+  'gif': 'image/gif',
+  'webp': 'image/webp',
+  'heic': 'image/heic',
+  'heif': 'image/heif',
+  'avif': 'image/avif',
+  'bmp': 'image/bmp',
+  'tif': 'image/tiff',
+  'tiff': 'image/tiff',
+  'svg': 'image/svg+xml',
+  'mp4': 'video/mp4',
+  'm4v': 'video/x-m4v',
+  'mov': 'video/quicktime',
+  'qt': 'video/quicktime',
+  'mkv': 'video/x-matroska',
+  'webm': 'video/webm',
+  'avi': 'video/x-msvideo',
+  'flv': 'video/x-flv',
+  'wmv': 'video/x-ms-wmv',
+  'ogv': 'video/ogg',
+  'mpg': 'video/mpeg',
+  'mpeg': 'video/mpeg',
+  'ts': 'video/mp2t',
+  'mts': 'video/mp2t',
+  'm2ts': 'video/mp2t',
+  '3gp': 'video/3gpp',
+  '3gpp': 'video/3gpp',
+  '3g2': 'video/3gpp2',
+  'mp3': 'audio/mpeg',
+  'm4a': 'audio/mp4',
+  'm4b': 'audio/mp4',
+  'aac': 'audio/aac',
+  'wav': 'audio/wav',
+  'ogg': 'audio/ogg',
+  'oga': 'audio/ogg',
+  'opus': 'audio/opus',
+  'flac': 'audio/flac',
+  'wma': 'audio/x-ms-wma',
+  'aif': 'audio/aiff',
+  'aiff': 'audio/aiff',
+  'amr': 'audio/amr',
+  'weba': 'audio/webm',
+  'mka': 'audio/x-matroska',
+  'pdf': 'application/pdf',
+  'json': 'application/json',
+  'zip': 'application/zip',
+  'txt': 'text/plain',
+  'md': 'text/markdown',
+  'csv': 'text/csv',
+};
+
+const String _unknownMimeType = 'application/octet-stream';
+
+/// The type the system is told for a file saved with [extension].
+///
+/// The sender's declared type is never used: a system that trusts it over the
+/// name would save a `holiday.jpg` as the app it declares. [isVideo] tells an
+/// MPEG clip from a TypeScript file, which share an extension.
+String mimeTypeOfExtension(String extension, {required bool isVideo}) {
+  final key = extension.toLowerCase();
+  if (key == 'ts' && !isVideo) return _unknownMimeType;
+  return _mimeTypeByExtension[key] ?? _unknownMimeType;
+}
+
+/// The type a browser is told for a file saved with [extension].
+///
+/// A page type, opened by a web view that ignores the download, would run its
+/// script in the app's own origin. So only a picture, video, audio, or PDF
+/// keeps its type, and an SVG picture, which can hold a script, does not.
+String browserMimeTypeOfExtension(String extension, {required bool isVideo}) {
+  final mimeType = mimeTypeOfExtension(extension, isVideo: isVideo);
+  final isShown =
+      mimeType == 'application/pdf' ||
+      mimeType != 'image/svg+xml' &&
+          const {'image', 'video', 'audio'}.contains(mimeType.split('/').first);
+  return isShown ? mimeType : _unknownMimeType;
+}
+
 /// What a video or a sound may be called: none of these runs as a program, and
 /// playlists, which point at addresses, stay out.
-const Set<String> _playerExtensions = {
-  'mp4',
-  'm4v',
-  'mov',
-  'qt',
-  'mkv',
-  'webm',
-  'avi',
-  'flv',
-  'wmv',
-  'ogv',
+const Set<String> playerExtensions = {
+  'mp4', 'm4v', 'mov', 'qt', 'mkv', 'webm', 'avi', 'flv', 'wmv', 'ogv', //
   'mpg', //
   'mpeg', 'ts', 'mts', 'm2ts', '3gp', '3gpp', '3g2', 'mp3', 'm4a', 'm4b', //
   'aac', 'wav', 'ogg', 'oga', 'opus', 'flac', 'wma', 'aif', 'aiff', 'amr', //
@@ -90,7 +156,7 @@ const Set<String> _playerExtensions = {
 };
 
 /// What a picture may be called. SVG stays out, since it can run script.
-const Set<String> _pictureExtensions = {
+const Set<String> pictureExtensions = {
   'jpg', 'jpeg', 'jfif', 'png', 'gif', 'webp', 'heic', 'heif', 'avif', 'bmp', //
   'tif', 'tiff',
 };
@@ -113,12 +179,12 @@ bool _mayKeep(
 }) {
   final family = mimeType.split('/').first;
   if (_fallbackExtensions.containsKey(family)) {
-    return _playerExtensions.contains(extension);
+    return playerExtensions.contains(extension);
   }
   if (mimeType == 'application/pdf' || mimeType == 'image/svg+xml') {
     return extension == own;
   }
-  return family != 'image' || _pictureExtensions.contains(extension);
+  return family != 'image' || pictureExtensions.contains(extension);
 }
 
 /// Makes a stranger's [fileName] safe to hand to a plugin, as a name and an
@@ -132,14 +198,15 @@ bool _mayKeep(
   String fileName, {
   required String mimeType,
 }) {
-  var segment = fileName
-      .split(_pathSeparator)
-      .last
-      .replaceAll(_hiddenCharacters, '')
-      .replaceAll(_whiteSpaceRun, ' ')
-      .replaceAll(_windowsInvalidCharacters, _replacement)
-      .replaceAll(_trailingDotsAndSpaces, '')
-      .trimLeft();
+  final lastSeparator = math.max(
+    fileName.lastIndexOf('/'),
+    fileName.lastIndexOf(r'\'),
+  );
+  // The cleaner reads the end of a long name only, so no name takes long.
+  var segment = _withoutTrailingDots(
+    cleanFileName(fileName.substring(lastSeparator + 1))
+        .replaceAll(_windowsInvalidCharacters, _replacement),
+  );
   if (segment.isEmpty) segment = _fallbackName;
   if (_windowsDeviceName.hasMatch(segment)) segment = '$_replacement$segment';
 
@@ -179,6 +246,16 @@ String _cutToBytes(String name, int maxBytes) {
     if (bytes > maxBytes) break;
     kept.write(character);
   }
-  final cut = kept.toString().replaceAll(_trailingDotsAndSpaces, '');
+  final cut = _withoutTrailingDots(kept.toString());
   return cut.isEmpty ? _fallbackName : cut;
+}
+
+/// Drops the dots and spaces at the end, which Windows refuses. A loop, since
+/// an expression tries again from every dot of a long run.
+String _withoutTrailingDots(String name) {
+  var end = name.length;
+  while (end > 0 && (name[end - 1] == '.' || name[end - 1] == ' ')) {
+    end--;
+  }
+  return name.substring(0, end);
 }

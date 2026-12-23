@@ -988,9 +988,16 @@
   "@mediaViewerNoApp": {
     "description": "No app text: the media viewer's notice when no app opens a file."
   },
-  "mediaViewerActionFailed": "Couldn't {action}. Try again.",
+  "mediaViewerActionFailed": "{action} failed. Try again.",
   "@mediaViewerActionFailed": {
     "description": "Action failed text: the media viewer's error notice, with the name of the action that failed.",
+    "placeholders": {
+      "action": {"type": "String"}
+    }
+  },
+  "mediaViewerActionUnsupported": "{action} doesn't work with this file.",
+  "@mediaViewerActionUnsupported": {
+    "description": "Action unsupported text: the media viewer's error notice for a file an action cannot take, with the name of the action.",
     "placeholders": {
       "action": {"type": "String"}
     }

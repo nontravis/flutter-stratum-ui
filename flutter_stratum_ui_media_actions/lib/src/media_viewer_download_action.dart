@@ -36,9 +36,6 @@ class MediaViewerDownloadAction extends MediaViewerReadyAction {
   String builtInLabel(StratumLabels labels) => labels.mediaViewerDownload;
 
   @override
-  String successText(StratumLabels labels) => labels.mediaViewerSaved;
-
-  @override
   bool canRun(MediaViewerItem item) => true;
 
   @override
@@ -89,16 +86,15 @@ class MediaViewerDownloadAction extends MediaViewerReadyAction {
     final saver = _saver ?? FileSaver.instance;
     final declared = file.mimeType?.split(';').first.trim().toLowerCase() ?? '';
     final (:name, :extension) = safeFileName(file.name, mimeType: declared);
-    final resolvedType = _mimeTypeOf(declared, extension);
-    final mimeType = platform.isWeb
-        ? _browserTypeOf(resolvedType)
-        : resolvedType;
     final kind = previewKindOf(file);
+    final isVideo = kind == MediaViewerPreviewKind.video;
+    final mimeType = platform.isWeb
+        ? browserMimeTypeOfExtension(extension, isVideo: isVideo)
+        : mimeTypeOfExtension(extension, isVideo: isVideo);
     // A name such as `.png` reads as a picture but gives no type, and the
     // gallery refuses a file without one.
     final isMedia =
-        (kind == MediaViewerPreviewKind.image ||
-            kind == MediaViewerPreviewKind.video) &&
+        (kind == MediaViewerPreviewKind.image || isVideo) &&
         (mimeType.startsWith('image/') || mimeType.startsWith('video/'));
 
     Future<bool> saveInBrowser() async {
@@ -178,46 +174,4 @@ class MediaViewerDownloadAction extends MediaViewerReadyAction {
       reportActionError(error, stack, action: 'Download', isExpected: true);
     }
   }
-}
-
-const String _unknownMimeType = 'application/octet-stream';
-
-/// The pictures and clips the viewer knows by extension, which the gallery
-/// takes only with a media type.
-const Map<String, String> _mediaMimeTypes = {
-  'jpg': 'image/jpeg',
-  'jpeg': 'image/jpeg',
-  'png': 'image/png',
-  'gif': 'image/gif',
-  'webp': 'image/webp',
-  'heic': 'image/heic',
-  'mp4': 'video/mp4',
-  'mov': 'video/quicktime',
-  'm4v': 'video/x-m4v',
-  'webm': 'video/webm',
-  'mkv': 'video/x-matroska',
-  'avi': 'video/x-msvideo',
-};
-
-/// The type handed to a browser. A stranger's page type, opened by a web view
-/// that ignores the download, would run its script in the app's own origin, so
-/// only a picture, video, audio, or PDF keeps its type.
-String _browserTypeOf(String mimeType) {
-  // An SVG picture is a document too, and can hold a script.
-  final isShown =
-      mimeType == 'application/pdf' ||
-      (!mimeType.contains('xml') &&
-          (mimeType.startsWith('image/') ||
-              mimeType.startsWith('video/') ||
-              mimeType.startsWith('audio/')));
-  return isShown ? mimeType : _unknownMimeType;
-}
-
-String _mimeTypeOf(String declared, String extension) {
-  final isGeneric =
-      declared.isEmpty ||
-      declared == _unknownMimeType ||
-      declared == 'binary/octet-stream';
-  if (!isGeneric) return declared;
-  return _mediaMimeTypes[extension.toLowerCase()] ?? _unknownMimeType;
 }

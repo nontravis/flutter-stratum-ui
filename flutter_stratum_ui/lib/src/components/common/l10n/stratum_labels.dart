@@ -1320,8 +1320,14 @@ abstract class StratumLabels {
   /// Action failed text: the media viewer's error notice, with the name of the action that failed.
   ///
   /// In en, this message translates to:
-  /// **'Couldn\'t {action}. Try again.'**
+  /// **'{action} failed. Try again.'**
   String mediaViewerActionFailed(String action);
+
+  /// Action unsupported text: the media viewer's error notice for a file an action cannot take, with the name of the action.
+  ///
+  /// In en, this message translates to:
+  /// **'{action} doesn\'t work with this file.'**
+  String mediaViewerActionUnsupported(String action);
 
   /// Delete prompt: the question of the media viewer's delete confirm.
   ///

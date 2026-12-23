@@ -818,7 +818,12 @@ class StratumLabelsEn extends StratumLabels {
 
   @override
   String mediaViewerActionFailed(String action) {
-    return 'Couldn\'t $action. Try again.';
+    return '$action failed. Try again.';
+  }
+
+  @override
+  String mediaViewerActionUnsupported(String action) {
+    return '$action doesn\'t work with this file.';
   }
 
   @override

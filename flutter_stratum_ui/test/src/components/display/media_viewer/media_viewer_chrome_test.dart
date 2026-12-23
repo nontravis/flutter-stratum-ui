@@ -2033,7 +2033,7 @@ void main() {
       expect(state.savedLabel, 'Saved');
       expect(state.copiedLabel, 'Copied');
       expect(state.noAppLabel, 'No app opens this file');
-      expect(state.actionFailedLabel('Copy'), "Couldn't Copy. Try again.");
+      expect(state.actionFailedLabel('Copy'), 'Copy failed. Try again.');
       expect(state.emptyFileLabel, 'Empty file');
       expect(
         state.tooLongLabel,

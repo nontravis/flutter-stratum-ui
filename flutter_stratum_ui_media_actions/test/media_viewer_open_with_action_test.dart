@@ -1,8 +1,10 @@
 import 'dart:async';
+import 'dart:convert' show ascii;
 import 'dart:io';
 
 import 'package:flutter_stratum_ui/flutter_stratum_ui.dart';
 import 'package:flutter_stratum_ui_media_actions/flutter_stratum_ui_media_actions.dart';
+import 'package:flutter_stratum_ui_media_actions/src/media_viewer_local_files.dart';
 import 'package:flutter_stratum_ui_media_actions/src/media_viewer_open_with_action.dart';
 import 'package:flutter_stratum_ui_media_actions/src/media_viewer_platform.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -181,6 +183,14 @@ void main() {
     }
   });
 
+  test('a name of 100,000 dots tells in a small fixed time whether Open with '
+      'shows', () {
+    final watch = Stopwatch()..start();
+    actionOn(TargetPlatform.android).canRun(_item('${'.' * 100000}a'));
+
+    expect(watch.elapsed, lessThan(const Duration(seconds: 1)));
+  });
+
   test('the opened file has the cleaned name', () async {
     await openWith(TargetPlatform.macOS, _item('../../b\u202E.txt'));
     await openWith(
@@ -196,9 +206,14 @@ void main() {
       'Windows': [
         ...['exe', 'bat', 'cmd', 'com', 'msi', 'ps1', 'vbs', 'js', 'lnk'],
         ...['ppkg', 'msh', 'shb', 'shs', 'ins', 'vsix', 'accde', 'xnk'],
-        ...['scr', 'hta', 'url', 'reg', 'iso', 'py'],
+        ...['scr', 'hta', 'url', 'reg', 'iso', 'py', 'diagpkg', 'iqy', 'job'],
+        ...['mdb', 'accdb', 'maw', 'mdz', 'vbscript', 'manifest', 'grp', 'slk'],
       ],
-      'macOS': ['app', 'command', 'terminal', 'scpt', 'pkg', 'dmg', 'fileloc'],
+      'macOS': [
+        ...['app', 'command', 'terminal', 'scpt', 'pkg', 'dmg', 'fileloc'],
+        ...['smi', 'toast', 'cdr', 'dmgpart', 'xip', 'osax', 'service'],
+        ...['configprofile', 'atloc', 'dylib'],
+      ],
       'Linux': ['sh', 'desktop', 'appimage', 'run', 'deb', 'jar'],
       'phone': ['apk', 'xapk', 'ipa', 'mobileconfig'],
     };
@@ -267,6 +282,50 @@ void main() {
     }
   });
 
+  test('Linux opens only documents and media it knows by extension', () {
+    final linux = actionOn(TargetPlatform.linux);
+
+    for (final name in [
+      ...['invoice.xyz', 'invoice.pdf.xyz', 'a.zip', 'a.html', 'a.svg'],
+      ...['a.docm', 'a.xml'],
+    ]) {
+      expect(linux.canRun(_item(name)), isFalse, reason: name);
+    }
+    for (final name in [
+      ...['a.pdf', 'a.docx', 'a.ODT', 'a.txt', 'a.csv'],
+      ...['a.png', 'a.mp4', 'a.ogg'],
+    ]) {
+      expect(linux.canRun(_item(name)), isTrue, reason: name);
+    }
+    expect(
+      actionOn(TargetPlatform.windows).canRun(_item('invoice.xyz')),
+      isTrue,
+    );
+  });
+
+  test('Linux never opens a Windows program under the name of a picture, '
+      'which it could judge by content', () async {
+    collectReports();
+    final program = ascii.encode('MZ and the rest');
+
+    final outcome = await openWith(
+      TargetPlatform.linux,
+      _item('a.png'),
+      file: () async => program,
+    );
+
+    expect(outcome, const MediaViewerActionOutcome.unsupported());
+    expect(steps, isEmpty);
+    expect(
+      await openWith(
+        TargetPlatform.linux,
+        _item('a.txt'),
+        file: () async => ascii.encode('M'),
+      ),
+      done,
+    );
+  });
+
   group('the opened copy', () {
     test('stays after the open, alone in a folder that the next open '
         'removes', () async {
@@ -298,6 +357,45 @@ void main() {
       expect(first.parent.existsSync(), isFalse);
     });
 
+    test('goes when the app asks, except one whose open still runs', () async {
+      await openWith(TargetPlatform.linux, _item('a.txt'));
+      final opened = File(paths.single);
+      final gate = phoneGate = Completer<void>();
+      final running = openWith(TargetPlatform.android, _item('b.txt'));
+      while (paths.length < 2) {
+        await Future<void>.delayed(const Duration(milliseconds: 5));
+      }
+      // The second open removes the first copy, so another stands in for it.
+      final left = Directory('${opened.parent.path}left')..createSync();
+      File('${left.path}/a.txt').writeAsBytesSync(_bytes);
+
+      await MediaViewerActions.removeOpenedCopies();
+
+      expect(left.existsSync(), isFalse);
+      expect(File(paths.last).existsSync(), isTrue);
+
+      gate.complete();
+      expect(await running, done);
+      await MediaViewerActions.removeOpenedCopies();
+      expect(File(paths.last).parent.existsSync(), isFalse);
+    });
+
+    test('goes a day later when Download saves a file by its path', () async {
+      await openWith(TargetPlatform.linux, _item('a.txt'));
+      final opened = File(paths.single);
+      final folder = Directory.systemTemp.createTempSync('own');
+      addTearDown(() => folder.deleteSync(recursive: true));
+      final own = File('${folder.path}/a.txt')..writeAsBytesSync(_bytes);
+
+      Future<void> saveAfter(Duration age) =>
+          withPrivateCopy(own.path, (_) async {}, now: DateTime.now().add(age));
+
+      await saveAfter(const Duration(hours: 23));
+      expect(opened.existsSync(), isTrue);
+      await saveAfter(const Duration(days: 2));
+      expect(opened.parent.existsSync(), isFalse);
+    });
+
     test('leaves the folder of another app alone', () async {
       final other = Directory.systemTemp.createTempSync(
         'media_viewer_open_with_another-app_',
@@ -305,6 +403,7 @@ void main() {
       addTearDown(() => other.deleteSync(recursive: true));
 
       await openWith(TargetPlatform.linux, _item('a.txt'));
+      await MediaViewerActions.removeOpenedCopies();
 
       expect(other.existsSync(), isTrue);
     });
@@ -391,13 +490,43 @@ void main() {
   test('Linux, which names no reason for a refused launch, ends as no app and '
       'reports it silently', () async {
     final reported = collectReports();
-    final error = PlatformException(code: 'Launch Error');
-    onLaunch = () async => throw error;
+    onLaunch = () async => throw PlatformException(code: 'Launch Error');
 
     expect(await openWith(TargetPlatform.linux, _item('a.xyz')), noApp);
 
-    expect(reported.single.exception, same(error));
+    expect(reported.single.exception, isA<PlatformException>());
     expect(reported.single.silent, isTrue);
+  });
+
+  test('a failed launch is reported by its error code, with no path or file '
+      'name', () async {
+    final reported = collectReports();
+    phoneAnswer = ResultType.error;
+    onLaunch = () async => throw PlatformException(
+      code: 'open_error',
+      message: 'Failed to open file:///C:/Users/jane/secret.pdf',
+      details: 'secret.pdf',
+    );
+
+    for (final platform in [
+      TargetPlatform.android,
+      TargetPlatform.windows,
+      TargetPlatform.linux,
+    ]) {
+      await openWith(platform, _item('secret.pdf'));
+    }
+
+    expect(
+      reported.map((report) {
+        final error = report.exception as PlatformException;
+        return (error.code, error.message, error.details);
+      }),
+      [
+        ('error', null, null),
+        ('open_error', null, null),
+        ('open_error', null, null),
+      ],
+    );
   });
 
   test('a failed open is reported and removes the copy', () async {

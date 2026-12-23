@@ -19,6 +19,10 @@ sealed class MediaViewerActionOutcome with _$MediaViewerActionOutcome {
   /// The action failed; [error] is what went wrong.
   const factory failed(Object error) = MediaViewerActionFailed;
 
+  /// The file does not fit the action, such as a text too long to copy, so
+  /// running it again ends the same way.
+  const factory unsupported() = MediaViewerActionUnsupported;
+
   /// No app on the device opens the file.
   const factory noApp() = MediaViewerActionNoApp;
 }
