@@ -1189,6 +1189,8 @@ form, a list, or more than one decision belongs on `ModalLayout`, and a status t
 
 **Related:** `ModalLayout` and the show calls in [layout.md](layout.md).
 
+**Catalog path:** Feedback / Alert modal
+
 ## Marketing modal
 
 **Use for:** announcing one new feature or upgrade offer in the page, with no backdrop. An error or a system status
