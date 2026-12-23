@@ -32,4 +32,15 @@ while lsof -nP -iTCP:"$port" -sTCP:LISTEN >/dev/null 2>&1; do
 done
 
 echo "Catalog: http://$host:$port/"
-exec python3 -m http.server "$port" --bind "$host" --directory "$web_dir"
+# The app fetches every font at once. The five waiting connections of `python3 -m http.server`
+# are too few: the rest are reset, and icons draw as empty boxes.
+exec python3 -c '
+import functools, http.server, sys
+
+class CatalogServer(http.server.ThreadingHTTPServer):
+    request_queue_size = 256
+
+host, port, folder = sys.argv[1:]
+handler = functools.partial(http.server.SimpleHTTPRequestHandler, directory=folder)
+CatalogServer((host, int(port)), handler).serve_forever()
+' "$host" "$port" "$web_dir"
