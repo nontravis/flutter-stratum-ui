@@ -486,6 +486,9 @@ class _PopoverScrollsState extends State<_PopoverScrolls> {
   /// Keeps the body's State while its own scroll comes and goes.
   final GlobalKey _bodyKey = GlobalKey();
 
+  /// Reaches the row's placement.
+  final GlobalKey _rowKey = GlobalKey();
+
   /// Bounds the search for the outer scroll's stop.
   final FocusNode _outerGroup = _group('Popover outer scroll');
 
@@ -503,6 +506,10 @@ class _PopoverScrollsState extends State<_PopoverScrolls> {
 
   /// Whether the pending flip joins the row because of the first layout.
   bool _isOpeningJoin = false;
+
+  /// Whether focus left a scroll that a flip replaced and has yet to be handed
+  /// on.
+  bool _isHandOverDue = false;
 
   /// Whether the popover still has the row, or the lack of one, that it opened
   /// with.
@@ -570,6 +577,13 @@ class _PopoverScrollsState extends State<_PopoverScrolls> {
   FocusNode? get _popoverItself =>
       _outerGroup.ancestors.where((node) => node.canRequestFocus).firstOrNull;
 
+  /// Whether the last layout placed the row as the tree has it; true with no
+  /// row.
+  bool get _isPlacementSettled {
+    final row = _rowKey.currentContext?.findRenderObject();
+    return row is! _RenderRowPlacement || row.isSettled;
+  }
+
   /// The first Tab stop of the content in reading order outside an
   /// [OpeningFocusSkip], else the first stop, as the popover's opening focus
   /// picks it.
@@ -594,7 +608,7 @@ class _PopoverScrollsState extends State<_PopoverScrolls> {
 
   /// Reads, before the flip rebuilds the tree, whether focus sits on a scroll
   /// of the popover's own, or on the opening focus's stop when the first layout
-  /// joins the row, and then hands it on once the new tree is laid out.
+  /// joins the row; either makes a hand-over due, tried after this frame.
   ///
   /// It runs from build, after the focus changes queued with the placement
   /// report have applied, such as the popover's opening focus.
@@ -603,10 +617,22 @@ class _PopoverScrollsState extends State<_PopoverScrolls> {
     _isFlipPending = false;
     final isOnOpeningStop =
         _isOpeningJoin && (_firstStop?.hasPrimaryFocus ?? false);
-    if (_focusedScroll == null && !isOnOpeningStop) return;
-    WidgetsBinding.instance.addPostFrameCallback((_) {
-      if (mounted) (_liveStop ?? _popoverItself)?.requestFocus();
-    });
+    if (_focusedScroll != null || isOnOpeningStop) _isHandOverDue = true;
+    if (!_isHandOverDue) return;
+    WidgetsBinding.instance.addPostFrameCallback((_) => _handOver());
+  }
+
+  /// Hands focus on once the row's placement is settled. A layout that placed
+  /// the row otherwise leads to another flip, which tries again, so the stop is
+  /// picked from the tree that stays. A popover that has meanwhile stopped
+  /// taking focus, as a closing one does, gets none.
+  void _handOver() {
+    if (!mounted || !_isHandOverDue || !_isPlacementSettled) return;
+    _isHandOverDue = false;
+    if (_outerGroup.ancestors.any((node) => !node.descendantsAreFocusable)) {
+      return;
+    }
+    (_liveStop ?? _popoverItself)?.requestFocus();
   }
 
   /// Moves focus off a scroll of the popover's own that a layout left with
@@ -671,6 +697,7 @@ class _PopoverScrollsState extends State<_PopoverScrolls> {
                 focusNode: _contentGroup,
                 includeSemantics: false,
                 child: _RowPlacement(
+                  key: _rowKey,
                   heightLimit: widget.heightLimit,
                   bottom: widget.bottom,
                   isJoined: _isJoined,
@@ -718,6 +745,7 @@ typedef _PlacedCallback = void Function(
 /// the caller follows a new placement.
 class _RowPlacement extends MultiChildRenderObjectWidget {
   const new({
+    super.key,
     required this.heightLimit,
     required this.bottom,
     required this.isJoined,
@@ -787,6 +815,9 @@ class _RenderRowPlacement extends RenderBox
   bool _isReportPending = false;
   bool _placedJoined = false;
   bool _hasLaidOut = false;
+
+  /// Whether the last layout placed the row as the caller built it.
+  bool get isSettled => _placedJoined == _isJoined;
 
   double _heightLimit;
   set heightLimit(double value) {

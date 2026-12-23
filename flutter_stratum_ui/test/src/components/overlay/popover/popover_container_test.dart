@@ -2721,6 +2721,69 @@ void main() {
         variant: TargetPlatformVariant.only(TargetPlatform.macOS),
       );
 
+      testWidgets(
+        'keyboard and focus: on desktop buttons added to an open popover that '
+        'join its scroll at once move focus from the body scroll to the outer '
+        'scroll, never to a button, and leave the scroll where it was',
+        (tester) async {
+          const content = SizedBox(height: 900);
+          await openAt(
+            tester,
+            const StratumPopover(content: content),
+            height: 320,
+          );
+          await focusScroll(tester);
+          ScrollPosition scrolled() => tester
+              .state<ScrollableState>(
+                find.descendant(
+                  of: _popover,
+                  matching: find.byType(Scrollable),
+                ),
+              )
+              .position;
+          final offset = scrolled().pixels;
+          bool isOnButton() =>
+              FocusManager.instance.primaryFocus?.context
+                  ?.findAncestorWidgetOfExactType<StratumButton>() !=
+              null;
+
+          await tester.pumpWidget(build(_fourButtons(content: content)));
+          expect(isOnButton(), isFalse);
+          while (tester.binding.hasScheduledFrame) {
+            await tester.pump(_tick);
+            expect(isOnButton(), isFalse);
+          }
+
+          expectOnMovableScroll();
+          expect(scrolled().pixels, offset);
+        },
+        variant: TargetPlatformVariant.only(TargetPlatform.macOS),
+      );
+
+      testWidgets(
+        'keyboard and focus: on desktop a popover that closes before its added '
+        'buttons join its scroll takes no focus back',
+        (tester) async {
+          const content = SizedBox(height: 900);
+          await openAt(
+            tester,
+            const StratumPopover(content: content),
+            height: 320,
+          );
+          await focusScroll(tester);
+          await tester.pumpWidget(build(_fourButtons(content: content)));
+          final rested = FocusManager.instance.primaryFocus;
+
+          controller.close();
+          await tester.pump(_tick);
+          await tester.pump(_tick);
+
+          expect(_popover, findsOneWidget);
+          expect(FocusManager.instance.primaryFocus, same(rested));
+        },
+        variant: TargetPlatformVariant.only(TargetPlatform.macOS),
+      );
+
       for (final (name, height) in [
         ('outer scroll', 320.0),
         ('body scroll', 640.0),
