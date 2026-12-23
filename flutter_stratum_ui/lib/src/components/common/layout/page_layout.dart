@@ -874,7 +874,8 @@ class _PageLayoutState extends State<PageLayout>
               skipTraversal: true,
               includeSemantics: false,
               descendantsAreFocusable: !widget.loading,
-              descendantsAreTraversable: !widget.loading,
+              // Not `descendantsAreTraversable`: a `Focus` with its own node that
+              // rebuilds under it stays skipped by Tab after loading ends.
               child: FocusTraversalGroup(
                 policy: OrderedTraversalPolicy(),
                 child: _DrawerReader(

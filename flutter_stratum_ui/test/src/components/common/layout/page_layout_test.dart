@@ -1402,6 +1402,30 @@ void main() {
       expect(node.hasFocus, isTrue);
     });
 
+    testWidgets('Tab reaches the body once loading ends', (tester) async {
+      final node = FocusNode();
+      addTearDown(node.dispose);
+      Widget page(bool loading) => _host(
+        PageLayout(
+          loading: loading,
+          body: Focus(
+            focusNode: node,
+            child: const SizedBox.square(dimension: 48),
+          ),
+        ),
+      );
+      await tester.pumpWidget(page(false));
+      await tester.pumpWidget(page(true));
+      await tester.pump(const Duration(milliseconds: 500));
+
+      await tester.pumpWidget(page(false));
+      await tester.pumpAndSettle();
+      await tester.sendKeyEvent(LogicalKeyboardKey.tab);
+      await tester.pump();
+
+      expect(node.hasPrimaryFocus, isTrue);
+    });
+
     testWidgets('a dialog opened during loading keeps '
         'its focus when loading ends', (tester) async {
       _view(tester);
