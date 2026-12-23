@@ -1,0 +1,16 @@
+name: stratum_lint
+description: Analyzer plugin that enforces the Stratum UI code conventions.
+publish_to: none
+
+environment:
+  sdk: ^3.14.0
+
+dependencies:
+  # analysis_server_plugin pins analyzer exactly; bump both together.
+  analysis_server_plugin: 0.3.27
+  analyzer: 14.8.0
+
+dev_dependencies:
+  analyzer_testing: 0.4.6
+  test: ^1.32.0
+  test_reflective_loader: ^0.6.0

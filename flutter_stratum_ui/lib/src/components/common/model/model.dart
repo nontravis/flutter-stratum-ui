@@ -207,6 +207,7 @@ export 'text_input/stratum_text_input_right_item.dart';
 export 'text_skeleton/stratum_text_skeleton_align.dart';
 export 'text_skeleton/stratum_text_skeleton_length.dart';
 export 'text_skeleton/stratum_text_skeleton_metrics.dart';
+export 'text_style/stratum_text_style.dart';
 export 'toast/stratum_toast_layout.dart';
 export 'toast/stratum_toast_metrics.dart';
 export 'toast/stratum_toast_placement.dart';

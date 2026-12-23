@@ -99,15 +99,17 @@ class ChartReadFormat {
   }
 }
 
-/// Returns the one-line summary of a chart: the [type] word, then the
-/// [period] it covers, its [latest] value, and its [change], each only when
-/// given.
+/// Returns the one-line summary of a chart: the [type] word, or the no-data
+/// word of an empty chart, then the
+/// [period] it covers, the [today] it marks, its [latest] value, and its
+/// [change], each only when given.
 ///
 /// Internal: no barrel exports this file.
 String chartSummary(
   ChartReadFormat format, {
   required String type,
   ChartDates? period,
+  String? today,
   num? latest,
   String? change,
 }) {
@@ -118,6 +120,7 @@ String chartSummary(
         format.date(period.from),
         format.date(period.to),
       ),
+    ?today,
     if (latest != null) format.labels.chartLatest(format.value(latest)),
     ?change,
   ].join(_partSeparator);

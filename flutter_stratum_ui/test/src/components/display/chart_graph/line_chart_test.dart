@@ -1,8 +1,7 @@
-import 'dart:math' as math;
-
 import 'package:fl_chart/fl_chart.dart';
 import 'package:flutter_stratum_ui/src/components/common/l10n/built_in_labels.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/chart/chart_compare.dart';
+import 'package:flutter_stratum_ui/src/components/common/model/chart/stratum_chart_layout.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/chart/stratum_chart_metrics.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/chart/stratum_line_point.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/chart/stratum_line_series.dart';
@@ -27,6 +26,7 @@ import 'package:material_ui/material_ui.dart' hide Badge;
 
 import '../../common/fakes/fake_stratum_theme.dart';
 import 'chart_drawn_rods.dart';
+import 'chart_painted_text.dart';
 import 'chart_reading_probe.dart';
 
 final _from = DateTime(2026, 1, 1);
@@ -115,50 +115,10 @@ Widget _highContrastHost(Widget child) => StratumThemeApplication(
   ),
 );
 
-double _ratio(Color a, Color b) {
-  final lighter = math.max(a.computeLuminance(), b.computeLuminance());
-  final darker = math.min(a.computeLuminance(), b.computeLuminance());
-  return (lighter + 0.05) / (darker + 0.05);
-}
-
-/// The contrast ratio of every text the chart paints, by its string, over
-/// [page]; a translucent text color blends over [page], and a text painted in
-/// [except] is left out.
-Map<String, double> _paintedTextRatios(
-  WidgetTester tester,
-  Color page, {
-  Color? except,
-}) {
-  final texts = find.descendant(
-    of: find.byType(StratumLineChart),
-    matching: find.byType(RichText),
-  );
-  return {
-    for (final element in texts.evaluate())
-      if ((element.widget as RichText).text.style!.color != except)
-        (element.widget as RichText).text.toPlainText(): _ratio(
-          Color.alphaBlend(
-            (element.widget as RichText).text.style!.color!,
-            page,
-          ),
-          page,
-        ),
-  };
-}
-
 /// A chart drawing every text it owns: numbers, both date rows, the today
 /// node, and the change beside the compare marker.
 Widget _chartWithAllText(List<StratumLineSeries> series) =>
     _chart(series, compareValue: 4, today: DateTime(2026, 1, 6));
-
-/// The painted text under the 4.5:1 WCAG ratio for small text.
-Map<String, double> _lowContrastText(
-  WidgetTester tester,
-  Color page, {
-  Color? except,
-}) =>
-    Map.of(_paintedTextRatios(tester, page, except: except))
-      ..removeWhere((_, ratio) => ratio >= 4.5);
 
 /// The theme and hue pairs whose line sits under 3:1 on the page.
 const _pageFailures = <String>{};
@@ -208,7 +168,7 @@ Future<double> _dateRowGap(WidgetTester tester) async {
     themedHost(
       Builder(
         builder: (context) {
-          gap = StratumTheme.of(context).space.xs3;
+          gap = StratumTheme.of(context).space.sm;
           return const SizedBox.shrink();
         },
       ),
@@ -312,7 +272,13 @@ void main() {
       );
       expect(
         tester.getSize(find.byType(StratumLineChart)),
-        Size(400, const StratumChartMetrics().defaultHeight),
+        Size(
+          400,
+          const StratumChartMetrics().defaultHeightOf(
+            StratumChartLayout.full,
+            isMirrored: false,
+          ),
+        ),
       );
 
       await tester.pumpWidget(
@@ -325,6 +291,21 @@ void main() {
       expect(
         tester.getSize(find.byType(StratumLineChart)),
         const Size(400, 120),
+      );
+    });
+
+    testWidgets('a line chart over values below zero takes the mirrored '
+        'height', (tester) async {
+      await tester.pumpWidget(
+        themedHost(
+          _chart([
+            _series([-10, 0, 10]),
+          ]),
+        ),
+      );
+      expect(
+        tester.getSize(find.byType(StratumLineChart)),
+        const Size(400, 474),
       );
     });
 
@@ -843,7 +824,7 @@ void main() {
           await _dateRowGap(tester);
       final markerHeight = await _markerHeight(tester, 150);
       // The bottom row fits above half the frame, the top row does not.
-      final height = rowCost * 3;
+      final height = rowCost * 2.25;
       expect(height, lessThan(markerHeight));
 
       await tester.pumpWidget(
@@ -1152,6 +1133,18 @@ void main() {
       expect(tester.getSize(find.byType(StratumLineChart)), normal);
     });
 
+    testWidgets('loading chart with a negative value keeps the mirrored '
+        'height', (tester) async {
+      final series = [
+        _series([-4, 2, 6]),
+      ];
+      await tester.pumpWidget(themedHost(_chart(series, loading: true)));
+      expect(tester.getSize(find.byType(StratumLineChart)).height, 474);
+
+      await tester.pumpWidget(themedHost(_chart(series)));
+      expect(tester.getSize(find.byType(StratumLineChart)).height, 474);
+    });
+
     test('an empty loading or no-data label asserts', () {
       expect(
         () => StratumLineChart(
@@ -1186,7 +1179,7 @@ void main() {
         final page = value.color.background.defaults.normal;
         for (final color in ColorEnum.values) {
           final line = value.color.icon.color[color]!;
-          if (_ratio(line, page) < 3 &&
+          if (contrastRatio(line, page) < 3 &&
               !_pageFailures.contains('$key ${color.name}')) {
             failures.add('$key ${color.name}');
           }
@@ -1538,8 +1531,9 @@ void main() {
       await expectLater(tester, meetsGuideline(textContrastGuideline));
       await expectLater(tester, meetsGuideline(labeledTapTargetGuideline));
       final page = fakeTheme.color.background.defaults.normal;
-      expect(_paintedTextRatios(tester, page).keys, hasLength(greaterThan(4)));
-      expect(_lowContrastText(tester, page), isEmpty);
+      final chart = find.byType(StratumLineChart);
+      expect(paintedTextRatios(page, within: chart), hasLength(greaterThan(4)));
+      expect(lowContrastText(page, within: chart), isEmpty);
       handle.dispose();
     });
 
@@ -1597,12 +1591,21 @@ void main() {
         await tester.pumpAndSettle();
         await expectLater(tester, meetsGuideline(textContrastGuideline));
         final page = theme.color.background.defaults.normal;
-        // The light theme draws the secondary text token under 4.5:1 as
-        // Figma does; every other painted text and theme meets it.
-        final except = theme == defaultThemeSet.light
-            ? theme.color.text.defaults.secondary
-            : null;
-        expect(_lowContrastText(tester, page, except: except), isEmpty);
+        // The default theme draws these text tokens under 4.5:1 as Figma
+        // does; every other painted text and theme meets it.
+        expectListedTextGapRatios(theme);
+        expect(
+          paintedTextRatios(page, within: find.byType(StratumLineChart)),
+          hasLength(greaterThan(4)),
+        );
+        expect(
+          lowContrastText(
+            page,
+            within: find.byType(StratumLineChart),
+            except: listedTextGaps(theme),
+          ),
+          isEmpty,
+        );
       }
       handle.dispose();
     });

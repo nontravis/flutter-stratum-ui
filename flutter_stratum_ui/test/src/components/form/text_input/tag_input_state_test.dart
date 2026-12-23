@@ -1,8 +1,10 @@
+import 'package:flutter/gestures.dart' show PointerDeviceKind;
 import 'package:flutter/semantics.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_falmodel/flutter_falmodel.dart' show FullWidgetState;
 import 'package:flutter_stratum_ui/src/components/common/base/disabled.dart'
     show StratumDisabled;
+import 'package:flutter_stratum_ui/src/components/common/layout/container_layout.dart';
 import 'package:flutter_stratum_ui/src/components/common/loading/spinner_indeterminate.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/text_input/stratum_text_input_left_item.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/text_input/stratum_text_input_right_item.dart';
@@ -19,8 +21,11 @@ import 'package:material_ui/material_ui.dart' hide Badge;
 
 import '../../common/fakes/cursor_probe.dart';
 import '../../common/fakes/fake_stratum_theme.dart';
+import '../common/drawn_look.dart';
 
 const _label = 'Emails';
+const _helper = 'Helper words';
+const _placeholder = 'Add emails';
 const _disabledOpacity = 0.31;
 
 Finder get _subject => find.byType(StratumTagInput);
@@ -351,6 +356,112 @@ void main() {
       );
     });
 
+    testWidgets('a right button item with no press action draws at the '
+        "theme's disabled opacity, reads as disabled, and takes no Tab stop "
+        'or press, under the forbidden c‍ursor', (tester) async {
+      final handle = tester.ensureSemantics();
+      final focusNode = FocusNode();
+      final after = FocusNode();
+      addTearDown(focusNode.dispose);
+      addTearDown(after.dispose);
+      await tester.pumpWidget(
+        _host(
+          Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              _field(
+                focusNode: focusNode,
+                rightItem: const StratumTextInputRightItem.button(
+                  label: 'Add',
+                  onPressed: null,
+                ),
+              ),
+              Focus(
+                focusNode: after,
+                child: const SizedBox.square(dimension: 8),
+              ),
+            ],
+          ),
+        ),
+      );
+      await tester.pumpAndSettle();
+
+      expect(_opacityOf(find.text('Add')), _disabledOpacity);
+      expect(
+        tester.getSemantics(find.bySemanticsLabel('Add')),
+        isSemantics(
+          label: 'Add',
+          isButton: true,
+          hasEnabledState: true,
+          isEnabled: false,
+          hasTapAction: false,
+        ),
+      );
+      expect(
+        await cursorAt(tester, tester.getCenter(find.text('Add'))),
+        SystemMouseCursors.forbidden,
+      );
+      focusNode.requestFocus();
+      await tester.pump();
+      await _press(tester, LogicalKeyboardKey.tab);
+      expect(after.hasFocus, isTrue);
+      handle.dispose();
+    });
+
+    testWidgets('a disabled field fades a right button item with no press '
+        'action once', (tester) async {
+      await tester.pumpWidget(
+        _host(
+          _field(
+            disabled: true,
+            rightItem: const StratumTextInputRightItem.button(
+              label: 'Add',
+              onPressed: null,
+            ),
+          ),
+        ),
+      );
+      await tester.pumpAndSettle();
+
+      expect(_opacityOf(find.text('Add')), _disabledOpacity);
+    });
+
+    testWidgets('disabled field: each item, tag, tag remove button, and '
+        'dropdown item draws at full opacity under the field fade', (
+      tester,
+    ) async {
+      for (final field in [
+        ({required bool disabled}) => _field(
+          disabled: disabled,
+          leftItem: const StratumTextInputLeftItem.icon(icon: IconData(0xe001)),
+        ),
+      ]) {
+        Future<List<(String, Color?, double)>> draw(Widget child) async {
+          await tester.pumpWidget(_host(child));
+          await tester.pumpAndSettle();
+          return drawnLook(_subject);
+        }
+
+        await tester.pumpWidget(const SizedBox());
+        final enabled = await draw(field(disabled: false));
+
+        expect(
+          await draw(field(disabled: true)),
+          fadedLook(enabled, _disabledOpacity),
+        );
+        expect(
+          await draw(
+            StratumDisabled(
+              disabled: true,
+              dims: false,
+              child: field(disabled: false),
+            ),
+          ),
+          enabled,
+        );
+      }
+    });
+
     testWidgets("disabled fades to the theme's disabled opacity and takes no "
         'focus, tap, or key', (tester) async {
       final focusNode = FocusNode();
@@ -389,6 +500,146 @@ void main() {
       expect(calls, isEmpty);
       expect(_selected(tester), isEmpty);
       expect(_tags, findsNWidgets(2));
+    });
+
+    testWidgets('disabled: the whole field fades once at the theme disabled '
+        'opacity', (tester) async {
+      Widget field(List<String> value) => _host(
+        StratumTagInput(
+          label: _label,
+          helperText: _helper,
+          placeholder: _placeholder,
+          value: value,
+          disabled: true,
+          leftItem: const StratumTextInputLeftItem.icon(icon: IconData(0xe001)),
+          onChanged: (_) {},
+        ),
+      );
+      await tester.pumpWidget(field(const ['a']));
+      await tester.pumpAndSettle();
+      final box = find
+          .descendant(of: _subject, matching: find.byType(ContainerLayout))
+          .first;
+      final fadedLayers = find.ancestor(
+        of: box,
+        matching: find.byWidgetPredicate(
+          (widget) =>
+              (widget is Opacity && widget.opacity < 1) ||
+              (widget is AnimatedOpacity && widget.opacity < 1),
+        ),
+      );
+      expect(fadedLayers, findsOneWidget);
+      expect(
+        find.descendant(
+          of: find.descendant(
+            of: _subject,
+            matching: find.byType(StratumDisabled),
+          ),
+          matching: fadedLayers,
+        ),
+        findsOneWidget,
+      );
+      expect(
+        tester.widget<AnimatedOpacity>(fadedLayers).opacity,
+        _disabledOpacity,
+      );
+      for (final part in [
+        find.text(_label),
+        find.text(_helper),
+        _tag('a'),
+        find.byType(TextInputItem),
+      ]) {
+        expect(_opacityOf(part), _disabledOpacity);
+      }
+      final ink = _theme.color.text.defaults;
+      expect(
+        tester.widget<ContainerLayout>(box).style!.backgroundColor,
+        _theme.color.background.control.inputOutlined,
+      );
+      final editable = tester.widget<EditableText>(_input);
+      expect(editable.style.color, ink.primary);
+      expect(editable.cursorColor, ink.primary);
+      expect(
+        tester
+            .widget<Icon>(
+              find.descendant(
+                of: find.byType(TextInputItem),
+                matching: find.byType(Icon),
+              ),
+            )
+            .color,
+        _theme.color.icon.defaults.secondary,
+      );
+
+      await tester.pumpWidget(field(const []));
+      await tester.pumpAndSettle();
+      expect(
+        tester.widget<Text>(find.text(_placeholder)).style!.color,
+        ink.secondary,
+      );
+    });
+
+    testWidgets('a disabled field with an error, focused and hovered, '
+        'draws the normal look', (tester) async {
+      final box = find
+          .descendant(of: _subject, matching: find.byType(ContainerLayout))
+          .first;
+      final focusNode = FocusNode();
+      addTearDown(focusNode.dispose);
+      Widget field({required bool disabled}) => _host(
+        StratumTagInput(
+          label: _label,
+          value: const ['a'],
+          onChanged: (_) {},
+          errorText: 'Required',
+          focusNode: focusNode,
+          disabled: disabled,
+        ),
+      );
+      await tester.pumpWidget(field(disabled: false));
+      focusNode.requestFocus();
+      final mouse = await tester.createGesture(kind: PointerDeviceKind.mouse);
+      await mouse.addPointer(location: tester.getCenter(box));
+      addTearDown(mouse.removePointer);
+      await tester.pumpAndSettle();
+
+      await tester.pumpWidget(field(disabled: true));
+      await tester.pumpAndSettle();
+
+      final style = tester.widget<ContainerLayout>(box).style!;
+      expect(
+        style.backgroundColor,
+        _theme.color.background.control.inputOutlined,
+      );
+      expect(style.border!.top.color, _theme.color.border.defaults.normal);
+    });
+
+    testWidgets('toggling disabled keeps the typed text, the tags, and the '
+        'open-able list', (tester) async {
+      final calls = <List<String>>[];
+      Widget field({required bool disabled}) =>
+          _host(_field(disabled: disabled, onChanged: calls.add));
+      await tester.pumpWidget(field(disabled: false));
+      await tester.enterText(_input, 'ann');
+      await tester.pump();
+
+      await tester.pumpWidget(field(disabled: true));
+      await tester.pumpAndSettle();
+      expect(_typed(tester), 'ann');
+      expect(_tags, findsNWidgets(2));
+      expect(calls, isEmpty);
+      expect(_opacityOf(_input), _disabledOpacity);
+
+      await tester.pumpWidget(field(disabled: false));
+      await tester.pumpAndSettle();
+      expect(_typed(tester), 'ann');
+      expect(_opacityOf(_input), 1);
+      await tester.showKeyboard(_input);
+      await tester.testTextInput.receiveAction(TextInputAction.done);
+      await tester.pump();
+      expect(calls, [
+        ['a', 'b', 'ann'],
+      ]);
     });
 
     testWidgets('disabled keeps the remove buttons drawn and they take no '

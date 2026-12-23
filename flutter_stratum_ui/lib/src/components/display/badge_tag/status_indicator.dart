@@ -4,8 +4,8 @@ import 'package:flutter_stratum_ui/src/components/common/model/status_dot/stratu
 import 'package:flutter_stratum_ui/src/components/common/model/status_indicator/stratum_dot_position.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/status_indicator/stratum_status_indicator_metrics.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/status_indicator/stratum_status_indicator_variant.dart';
+import 'package:flutter_stratum_ui/src/components/common/model/text_style/stratum_text_style.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/widget_style.dart';
-import 'package:flutter_stratum_ui/src/components/common/style/text_style_builder.dart';
 import 'package:flutter_stratum_ui/src/components/common/utility/space_directional.dart';
 import 'package:flutter_stratum_ui/src/components/display/badge_tag/chip_row.dart';
 import 'package:flutter_stratum_ui/src/components/display/badge_tag/chip_style_of.dart';

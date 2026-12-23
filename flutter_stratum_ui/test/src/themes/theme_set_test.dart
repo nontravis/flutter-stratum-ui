@@ -717,7 +717,7 @@ void main() {
     expect(StratumThemeSet(light: light).copyWith(dark: light).dark, light);
   });
 
-  test('Review Focus 1: two parses of one config differ, since the token '
+  test('two parses of one config differ, since the token '
       'groups compare by identity', () {
     expect(
       StratumThemeSet.fromConfig(defaultThemeConfig),

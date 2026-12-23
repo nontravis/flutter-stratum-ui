@@ -6,8 +6,8 @@ import 'package:flutter_stratum_ui/src/components/common/model/chip_style/stratu
 import 'package:flutter_stratum_ui/src/components/common/model/counter/stratum_counter_metrics.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/counter/stratum_counter_variant.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/interaction.dart';
+import 'package:flutter_stratum_ui/src/components/common/model/text_style/stratum_text_style.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/widget_style.dart';
-import 'package:flutter_stratum_ui/src/components/common/style/text_style_builder.dart';
 import 'package:flutter_stratum_ui/src/components/display/badge_tag/counter.dart';
 import 'package:flutter_stratum_ui/src/themes/config/by_window_size.dart';
 import 'package:flutter_stratum_ui/src/themes/constant/color.dart';

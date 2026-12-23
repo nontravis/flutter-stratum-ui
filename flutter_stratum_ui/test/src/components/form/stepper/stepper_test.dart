@@ -14,6 +14,7 @@ import 'package:flutter_stratum_ui/src/components/common/style/style_decoration.
 import 'package:flutter_stratum_ui/src/components/common/utility/focus_border.dart';
 import 'package:flutter_stratum_ui/src/components/form/field/field_frame.dart';
 import 'package:flutter_stratum_ui/src/components/form/stepper/stepper.dart';
+import 'package:flutter_stratum_ui/src/themes/animation.dart';
 import 'package:flutter_stratum_ui/src/themes/constant/widget_size.dart';
 import 'package:flutter_stratum_ui/src/themes/icons/phosphor_icons.g.dart';
 import 'package:flutter_stratum_ui/src/themes/theme_application.dart';
@@ -144,6 +145,31 @@ Widget _pageHost(Widget child, {StratumThemeData? theme}) {
   );
 }
 
+/// [fakeTheme] with its default motion level, which the disabled fade runs on,
+/// apart from the `fast` level of a field's own changes.
+final StratumThemeData _slowDefault = fakeTheme.copyWith(
+  animation: fakeTheme.animation.copyWith(
+    defaultLevel: StratumMotionLevel.normal,
+  ),
+);
+
+/// The motion settings a disabled toggle runs under: whether the app disables
+/// animations, and what the platform asks for.
+const _motions = [
+  ('motion on', false, FakeAccessibilityFeatures()),
+  ('app disables animations', true, FakeAccessibilityFeatures()),
+  (
+    'platform reduces motion',
+    false,
+    FakeAccessibilityFeatures(reduceMotion: true),
+  ),
+  (
+    'platform disables animations',
+    false,
+    FakeAccessibilityFeatures(disableAnimations: true),
+  ),
+];
+
 /// The product of every opacity above [target].
 double _opacityAbove(WidgetTester tester, Finder target) {
   var product = 1.0;
@@ -206,10 +232,15 @@ Future<void> _leave(WidgetTester tester) async {
 Color? _fillOf(WidgetTester tester, Finder glyph) =>
     tester.widget<ContainerLayout>(_button(glyph)).style?.backgroundColor;
 
-double _opacityOf(WidgetTester tester, Finder glyph) {
-  final style = tester.widget<ContainerLayout>(_button(glyph)).style;
-  return style?.opacity ?? 1;
-}
+/// The opacity the button around [glyph] dims to: the nearest animated fade
+/// around its fill box.
+double _opacityOf(WidgetTester tester, Finder glyph) => tester
+    .widget<AnimatedOpacity>(
+      find
+          .ancestor(of: _button(glyph), matching: find.byType(AnimatedOpacity))
+          .first,
+    )
+    .opacity;
 
 /// The WCAG contrast ratio of [ink], laid over the opaque [page].
 double _contrast(Color ink, Color page) {
@@ -267,40 +298,156 @@ void main() {
   group('StratumStepper disabled look', () {
     final tokens = fakeTheme.color;
 
-    for (final style in StratumFieldStyle.values) {
-      testWidgets(
-        '${style.name}: the box draws the disabled fill of the '
-        'frame with no fade over it, and the number reads in the tertiary ink',
-        (tester) async {
-          await tester.pumpWidget(
-            _host(_stepper(style: style, disabled: true)),
-          );
+    testWidgets('disabled: the whole field fades once at the theme disabled '
+        'opacity', (tester) async {
+      final off = fakeTheme.opacity.disabled;
+      for (final style in StratumFieldStyle.values) {
+        final outline = style == StratumFieldStyle.outline;
+        await tester.pumpWidget(const SizedBox());
+        await tester.pumpWidget(
+          _host(_stepper(style: style, min: 3, error: _error, disabled: true)),
+        );
 
-          final box = style == StratumFieldStyle.outline
-              ? find
-                    .descendant(of: _subject, matching: find.byType(RowLayout))
-                    .first
-              : _cell;
-          final fill = style == StratumFieldStyle.outline
-              ? tester.widget<RowLayout>(box).style!.backgroundColor
-              : tester.widget<ContainerLayout>(box).style!.backgroundColor;
-          expect(fill, tokens.background.control.inputDisabled);
-          expect(_opacityAbove(tester, box), 1);
+        final box = outline
+            ? find
+                  .descendant(of: _subject, matching: find.byType(RowLayout))
+                  .first
+            : _cell;
+        final fadedLayers = find.ancestor(
+          of: box,
+          matching: find.byWidgetPredicate(
+            (widget) =>
+                (widget is Opacity && widget.opacity < 1) ||
+                (widget is AnimatedOpacity && widget.opacity < 1),
+          ),
+        );
+        expect(fadedLayers, findsOneWidget);
+        expect(
+          find.descendant(
+            of: find.descendant(
+              of: _subject,
+              matching: find.byType(StratumDisabled),
+            ),
+            matching: fadedLayers,
+          ),
+          findsOneWidget,
+        );
+        expect(tester.widget<AnimatedOpacity>(fadedLayers).opacity, off);
+        // The minus button sits at its bound and takes no second fade.
+        for (final part in [
+          box,
+          find.textContaining(_error),
+          _editable,
+          _minus,
+          _plus,
+        ]) {
+          expect(_opacityAbove(tester, part), moreOrLessEquals(off));
+        }
+        final fill = outline
+            ? tester.widget<RowLayout>(box).style!.backgroundColor
+            : tester.widget<ContainerLayout>(box).style!.backgroundColor;
+        expect(
+          fill,
+          outline
+              ? tokens.background.control.inputOutlined
+              : tokens.background.control.inputShaded,
+        );
+        final editable = tester.widget<EditableText>(_editable);
+        expect(editable.style.color, tokens.text.defaults.primary);
+        expect(editable.cursorColor, tokens.text.defaults.primary);
+        for (final glyph in [_minus, _plus]) {
           expect(
-            tester.widget<EditableText>(_editable).style.color,
-            tokens.text.defaults.tertiary,
+            tester.widget<Icon>(glyph).color,
+            tokens.icon.defaults.primary,
           );
-        },
-      );
+          expect(
+            _fillOf(tester, glyph),
+            outline
+                ? tokens.background.control.inputOutlined
+                : tokens.button.shaded.normal,
+          );
+        }
+      }
+    });
+
+    for (final style in StratumFieldStyle.values) {
+      for (final (motion, appDisables, platform) in _motions) {
+        for (final turns in ['disabled', 'enabled']) {
+          testWidgets('the ${style.name} button at a bound keeps between its '
+              'two looks as the stepper turns $turns, $motion', (tester) async {
+            tester.platformDispatcher.accessibilityFeaturesTestValue = platform;
+            addTearDown(
+              tester.platformDispatcher.clearAccessibilityFeaturesTestValue,
+            );
+            final off = _slowDefault.opacity.disabled;
+            // Two tweens of one timing cross a little above the dim both
+            // end on.
+            final peak = off + (1 - off) * (1 - off) / 4;
+            Widget field({required bool disabled}) => _host(
+              MediaQuery(
+                data: MediaQueryData(disableAnimations: appDisables),
+                child: _stepper(
+                  value: 0,
+                  min: 0,
+                  style: style,
+                  disabled: disabled,
+                ),
+              ),
+              theme: _slowDefault,
+            );
+            final disabled = turns == 'disabled';
+            await tester.pumpWidget(field(disabled: !disabled));
+            await tester.pumpAndSettle();
+
+            await tester.pumpWidget(field(disabled: disabled));
+            for (var at = 0; at <= 250; at += 25) {
+              expect(
+                _opacityAbove(tester, _minus),
+                inInclusiveRange(off - 0.001, peak + 0.001),
+                reason: '$at ms',
+              );
+              await tester.pump(const Duration(milliseconds: 25));
+            }
+          });
+        }
+      }
     }
 
-    testWidgets('the buttons fade once at the disabled opacity', (
-      tester,
-    ) async {
-      await tester.pumpWidget(_host(_stepper(disabled: true)));
+    testWidgets('disabled: in the dark theme the buttons rest on the enabled '
+        'fill of their style', (tester) async {
+      final dark = defaultThemeSet.dark!;
+      for (final (style, rest) in [
+        (
+          StratumFieldStyle.outline,
+          dark.color.background.control.inputOutlined,
+        ),
+        (StratumFieldStyle.shaded, dark.color.button.shaded.normal),
+      ]) {
+        await tester.pumpWidget(const SizedBox());
+        await tester.pumpWidget(
+          _host(_stepper(style: style, disabled: true), theme: dark),
+        );
 
-      expect(_opacityAbove(tester, _plus), fakeTheme.opacity.disabled);
-      expect(_opacityAbove(tester, _minus), fakeTheme.opacity.disabled);
+        expect(_fillOf(tester, _minus), rest);
+        expect(_fillOf(tester, _plus), rest);
+      }
+    });
+
+    testWidgets('disabled field: the number buttons show the field fade once, '
+        'at a bound too', (tester) async {
+      final off = fakeTheme.opacity.disabled;
+
+      await tester.pumpWidget(_host(_stepper(max: 3, disabled: true)));
+      await tester.pumpAndSettle();
+      for (final glyph in [_plus, _minus]) {
+        expect(_opacityOf(tester, glyph), 1);
+        expect(_opacityAbove(tester, glyph), moreOrLessEquals(off));
+      }
+
+      await tester.pumpWidget(_host(_stepper(max: 3)));
+      await tester.pumpAndSettle();
+      expect(_opacityOf(tester, _plus), off);
+      expect(_opacityOf(tester, _minus), 1);
     });
 
     testWidgets('under a fading ancestor the number keeps its usual ink and '
@@ -325,7 +472,7 @@ void main() {
             )
             .style!
             .backgroundColor,
-        tokens.background.control.inputDisabled,
+        tokens.background.control.inputOutlined,
       );
     });
 
@@ -479,7 +626,7 @@ void main() {
       await tester.tap(_minus, warnIfMissed: false);
       await tester.pump();
       expect(log, isEmpty);
-      // The box keeps its disabled fill; each button fades once.
+      // Each button sits under the field's one fade.
       expect(_opacityAbove(tester, _plus), fakeTheme.opacity.disabled);
       expect(_opacityAbove(tester, _minus), fakeTheme.opacity.disabled);
     });
@@ -558,6 +705,81 @@ void main() {
       await gesture.up();
       await tester.pump();
       expect(log, [2, 1]);
+    });
+
+    for (final (moment, held, byAncestor) in [
+      ('before the repeat starts', const Duration(milliseconds: 300), false),
+      ('while it repeats', const Duration(milliseconds: 650), false),
+      ('by an ancestor mid-repeat', const Duration(milliseconds: 650), true),
+    ]) {
+      testWidgets('hold: a stepper that turns disabled $moment sends no '
+          'further step, also once enabled under the same press', (
+        tester,
+      ) async {
+        final log = <num>[];
+        num value = 3;
+        var isOff = false;
+        late StateSetter rebuild;
+        await tester.pumpWidget(
+          _host(
+            StatefulBuilder(
+              builder: (context, setState) {
+                rebuild = setState;
+                final field = _stepper(
+                  value: value,
+                  disabled: !byAncestor && isOff,
+                  onChanged: (next) {
+                    log.add(next);
+                    setState(() => value = next);
+                  },
+                );
+                return byAncestor
+                    ? StratumDisabled(disabled: isOff, child: field)
+                    : field;
+              },
+            ),
+          ),
+        );
+        Color? fill() => _fillOf(tester, _plus);
+        final idle = fill();
+        final gesture = await tester.startGesture(tester.getCenter(_plus));
+        await tester.pump(held);
+        expect(fill(), isNot(idle));
+        final sent = [...log];
+
+        rebuild(() => isOff = true);
+        await tester.pump();
+        await tester.pump(const Duration(seconds: 1));
+        expect(log, sent);
+        expect(fill(), idle);
+
+        rebuild(() => isOff = false);
+        await tester.pump();
+        await tester.pump(const Duration(seconds: 1));
+        expect(fill(), idle);
+        await gesture.up();
+        await tester.pump();
+        expect(log, sent);
+      });
+    }
+
+    testWidgets('hold: a stepper the app removes under a held press sends no '
+        'further step and takes the release without an error', (tester) async {
+      final log = <num>[];
+      await tester.pumpWidget(_host(_controlled(log)));
+      final gesture = await tester.startGesture(tester.getCenter(_plus));
+      await tester.pump(const Duration(milliseconds: 450));
+      final sent = [...log];
+      expect(sent, isNotEmpty);
+
+      await tester.pumpWidget(_host(const SizedBox()));
+      await tester.pump(const Duration(seconds: 1));
+      await gesture.up();
+      // The tap surface waits this long for a second tap.
+      await tester.pump(kDoubleTapTimeout);
+
+      expect(tester.takeException(), isNull);
+      expect(log, sent);
     });
 
     testWidgets('hold: a drag that starts on a button scrolls and never '

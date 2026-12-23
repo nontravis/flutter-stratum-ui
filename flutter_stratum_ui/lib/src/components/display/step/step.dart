@@ -17,8 +17,8 @@ import 'package:flutter_stratum_ui/src/components/common/model/interaction.dart'
 import 'package:flutter_stratum_ui/src/components/common/model/step/stratum_step_status.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/step/stratum_step_style.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/step/stratum_steps_metrics.dart';
+import 'package:flutter_stratum_ui/src/components/common/model/text_style/stratum_text_style.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/widget_style.dart';
-import 'package:flutter_stratum_ui/src/components/common/style/text_style_builder.dart';
 import 'package:flutter_stratum_ui/src/components/common/utility/premultiplied_color_tween.dart';
 import 'package:flutter_stratum_ui/src/components/common/utility/space_directional.dart';
 import 'package:flutter_stratum_ui/src/components/display/step/steps_scope.dart';

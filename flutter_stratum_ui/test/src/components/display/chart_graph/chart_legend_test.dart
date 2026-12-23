@@ -1,5 +1,3 @@
-import 'dart:math' as math;
-
 import 'package:flutter/semantics.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/widget_style.dart';
@@ -17,6 +15,7 @@ import 'package:material_ui/material_ui.dart' hide Badge;
 import 'package:skeletonizer/skeletonizer.dart';
 
 import '../../common/fakes/fake_stratum_theme.dart';
+import 'chart_painted_text.dart';
 
 Finder get _subject => find.byType(StratumChartLegend);
 
@@ -71,13 +70,6 @@ Widget _inLocale(String language, Widget child) => Localizations(
   delegates: const [DefaultWidgetsLocalizations.delegate],
   child: child,
 );
-
-/// The contrast ratio of two opaque colors.
-double _ratio(Color a, Color b) {
-  final lighter = math.max(a.computeLuminance(), b.computeLuminance());
-  final darker = math.min(a.computeLuminance(), b.computeLuminance());
-  return (lighter + 0.05) / (darker + 0.05);
-}
 
 /// How many semantics nodes the tree holds under the test host.
 int _semanticsNodeCount(WidgetTester tester) {
@@ -347,7 +339,7 @@ void main() {
       final failures = [
         for (final MapEntry(:key, :value) in themes.entries)
           for (final color in ColorEnum.values)
-            if (_ratio(
+            if (contrastRatio(
                   value.color.icon.color[color]!,
                   value.color.background.defaults.normal,
                 ) <

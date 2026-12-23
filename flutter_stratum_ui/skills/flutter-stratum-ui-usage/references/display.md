@@ -1176,14 +1176,19 @@ chart `slices: [StratumPieSlice(label: 'Direct', value: 28, color: ColorEnum.bra
 - **Line and bar grid** — **`layout`** a `StratumChartLayout` (`full`, or `compact` with fewer rows and no numbers);
   **`showNumbers`**, **`showGridRows`**, **`showBaseRow`**, **`showTopDates`** and **`showBottomDates`** (the first and
   last date, one row above and one below the plot); **`formatValue`** words the numbers and the reading, such as with a
-  unit; **`customHeight`** replaces the frame's default height (`StratumChartMetrics.defaultHeight`, 268). The frame
+  unit; **`customHeight`** replaces the frame's default height (`StratumChartMetrics` `fullHeight` 268, `fullMirroredHeight` 474,
+  `compactHeight` 150, `compactMirroredHeight` 300; a value below zero picks the mirrored height, so the data's sign
+  sets the direction and a data change across zero changes the height at once). The frame
   keeps that height and never grows: a date label shows two lines at most and ends in an ellipsis; the compare marker
   gives way in a frame shorter than itself, whether `customHeight` or the parent's tight height sets it, and the summary
   still reads the change; when the date rows would leave the plot under half the frame (under the compare marker's
-  height while one shows), the top date row hides first, then the bottom one.
-- **`today`** (line and bar) — a day to mark inside the period with a dashed line and a node; **`todayLabel`** replaces
-  the word. A bar chart with one bar a day stands the node on today's bar. **`compareValue`** (line) — marks the change
-  from it to the first series' last point with a dashed arrow and its percent; 0 or a non-finite value draws none.
+  height while one shows), or the today card would cover them, the top date row hides first, then the bottom one.
+- **`today`** (line and bar) — a day to mark inside the period with a dashed line, an arrowhead, and a card;
+  **`todayLabel`** replaces the word. With no room up to the plot's end edge the card sits below the line, or above it
+  with no room below. On a zero line at the plot's bottom the card stays centered on the line,
+  moving up only as far as needed to stay clear of the bottom dates. A bar chart with one bar a day ends the line at the
+  middle of today's bar. **`compareValue`** (line) — marks the change from it to the first series' last point with a
+  dashed arrow and its percent; 0 or a non-finite value draws none.
 - **`loading`**, **`loadingLabel`**, **`noDataLabel`** — a shimmer plot held still under reduced motion, and the words
   read while loading and with no data; the grid still draws, empty.
 - **`chartTypeLabel`**, **`semanticsLabel`** (and **`upLabel`**, **`downLabel`** on the line chart) — replace the type
@@ -1204,11 +1209,12 @@ layout; loading and no data.
 
 **Responsive props:** —
 
-**Accessibility:** A line or bar chart reads as one image: the type word, the period, the latest value, and the change,
-over one node per bar or point (with more than 32, neighboring points share a node read as first and last date, low,
-high, and last value); points on one day read their time of day, and each series of two or more reads its own summary
-node. A pie reads its type word over one node per drawn slice, such as "Direct, 28%", and a slice under 1% reads
-"<1%"; with more than 32 drawn slices, neighboring slices share a node that reads each one in order.
+**Accessibility:** A line or bar chart reads as one image: the type word, the period, the today word with its weekday
+and day when it marks today, the latest value, and the change, over one node per bar or point (with more than 32,
+neighboring points share a node read as first and last date, low, high, and last value); points on one day read their
+time of day, and each series of two or more reads its own summary node. With no data it reads the no-data word, then
+today when marked. A pie reads its type word over one node per drawn slice, such as "Direct, 28%", and a slice under 1%
+reads "<1%"; with more than 32 drawn slices, neighboring slices share a node that reads each one in order.
 Color never carries the meaning alone: pair each series with a `StratumChartLegend` or a label beside the chart. The
 charts take no touch, hover, or focus, and hold still under reduced motion.
 
