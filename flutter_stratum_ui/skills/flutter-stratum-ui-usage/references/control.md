@@ -2799,18 +2799,23 @@ scrollbar.
   or disabled is dimmed, takes no focus, and runs nothing, unless it has a `morePopover` or is `loading`, which keep it
   from going inert. A checkbox, radio, or toggle row only shows
   the keys, and keeps its own press. Those four and the slot take `disabled`, which fades the row; those four take
-  `loading`, which draws a skeleton in its place. An action row also takes `right` (a custom end widget), `submenu` (a list of rows that opens beside the row
+  `loading`, which draws a skeleton in its place. An action row also takes `submenu` (a list of rows that opens beside the row
   and shows a caret; in a sheet it opens as a page of that sheet instead, see Popup menu), and `morePopover` (the content of a more button's popover, a plain `Widget`) with its
   `moreButtonLabel`; in a sheet the more button opens that content as a page of the sheet instead, titled with the row's label, see Popup menu. A row with a `submenu` runs no `onPressed` and takes no `morePopover`; a `morePopover` needs a not
   empty `moreButtonLabel`; a debug build asserts on each.
 - **Choice rows** — `StratumMenuItem.checkbox`, `.radio`, and `.toggle(label:, value:, onChanged:)`. A checkbox or
   toggle row flips `value` and keeps the menu open; a radio row sends a pick (`true`), never a clear, and closes it.
-  They take no submenu, more button, or right slot.
+  They take no submenu or more button.
 - **Other rows** — `StratumMenuItem.textField(semanticLabel:, controller:, placeholder:, onChanged:)` is a search field
   named by its required `semanticLabel`; `StratumMenuItem.groupHeading('Favorites', badge: StratumMenuItemBadge.count(4))` is a title that takes
   no focus and no tap; `StratumMenuItem.divider()` is a line that takes no focus; `StratumMenuItem.slot(child:,
   semanticLabel:, disabled:, onPressed:)` is a row the app draws, and a slot with `onPressed` needs a `semanticLabel`
-  (a debug build asserts without one).
+  (a debug build asserts without one). A group heading also takes `lead` and `leadStyle`, and `right`, a custom widget
+  at its end after the badge. The `right` content is drawn only: it takes no tap and no focus, and a screen reader reads
+  nothing for it. It shows at its own width while the label and the badge fit beside it. When they do not, it keeps half
+  the heading, or the room they leave when that is more, and the rest is cut off rather than scaled, wrapped, or
+  ellipsized. The content gets less than half beside a count badge, which keeps its width, or when the `lead` and the
+  padding leave less.
 - **`StratumMenuItemBadge`** — what a row or group heading shows as its badge: `StratumMenuItemBadge.text('New')` for a
   short word, a short status included, or `StratumMenuItemBadge.count(12)` for a number. `max` defaults to 99, and a
   larger count shows as `99+`. A debug build asserts on an empty text and on a `max` of zero or below. The row picks the
@@ -2820,7 +2825,8 @@ scrollbar.
 - **`lead` and `leadStyle`** — the mark before a label, a `StratumIconContent`: `StratumIconContent.icon(Icons.copy)`,
   `.emoji('🎉')`, `.squareAvatar(initials: 'TH')`, or `.circleAvatar(initials: 'JC', image: <an ImageProvider>)`. An
   avatar takes `initials`, not a name. `leadStyle` is a `StratumIconStyle`: `ghost` (default), `subtle`, or `filled`. The
-  row picks the lead's size. A ghost glyph is red on a destructive row, and every other lead keeps its own colors. See
+  row picks the lead's size, and a group heading draws it at 24 px at every size. A ghost glyph is red on a destructive
+  row, and every other lead keeps its own colors. See
   [Icon](display.md#icon) for what each content and style draws.
 
 **Short example:** `StratumMenuItem.action(label: 'Copy', lead: StratumIconContent.icon(Icons.copy), leadStyle:

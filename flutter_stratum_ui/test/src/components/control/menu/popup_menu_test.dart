@@ -869,8 +869,8 @@ void main() {
           controller: controller,
           items: [
             const StratumMenuItem.action(label: 'Short'),
-            const StratumMenuItem.action(
-              label: 'Wide',
+            const StratumMenuItem.groupHeading(
+              'Wide',
               right: SizedBox(width: 400, height: 8),
             ),
           ],
@@ -1272,6 +1272,37 @@ void main() {
             expect(_hasFocusIn(_row('Apple')), isTrue);
           },
         );
+
+        testWidgets('arrow keys pass over a heading with a lead, a right slot, '
+            'and no submenu', (tester) async {
+          if (platform != null) _platform(platform);
+          await tester.pumpWidget(
+            _app(
+              pressed: pressed,
+              controller: controller,
+              items: [
+                const StratumMenuItem.action(label: 'Copy'),
+                StratumMenuItem.groupHeading(
+                  'Nuts',
+                  lead: const StratumIconContent.icon(
+                    PhosphorIconsRegular.copy,
+                  ),
+                  right: StratumInkWell(
+                    onTap: () {},
+                    child: const SizedBox.square(dimension: 24),
+                  ),
+                ),
+                const StratumMenuItem.action(label: 'Paste'),
+              ],
+            ),
+          );
+          await _openByTap(tester);
+          expect(_hasFocusIn(_row('Copy')), isTrue);
+
+          await press(tester, LogicalKeyboardKey.arrowDown);
+
+          expect(_hasFocusIn(_row('Paste')), isTrue);
+        });
 
         testWidgets(
           'Down Arrow past the last enabled row and Up Arrow past the '

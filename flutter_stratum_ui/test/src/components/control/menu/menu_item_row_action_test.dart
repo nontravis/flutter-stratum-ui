@@ -493,56 +493,6 @@ void main() {
           BorderRadius.circular(step.radius(_theme(tester))),
         );
       });
-
-      testWidgets('pads its right slot 8 px above and below and keeps the '
-          'row height', (tester) async {
-        const shortKey = Key('short');
-        const tallKey = Key('tall');
-        Widget row(Widget right) => _host(
-          StratumMenuItem.action(
-            label: 'Copy',
-            description: _description,
-            right: right,
-          ),
-          size: step.size,
-        );
-
-        await tester.pumpWidget(
-          row(const SizedBox(key: shortKey, width: 20, height: 8)),
-        );
-        final top = tester.getTopLeft(_row).dy;
-        final rowPadding = step.size == WidgetSize.large
-            ? _theme(tester).space.sm
-            : _theme(tester).space.xs2;
-
-        expect(_heightOf(tester), step.height);
-        expect(
-          tester.getTopLeft(find.byKey(shortKey)).dy,
-          top + rowPadding + 8,
-        );
-
-        await tester.pumpWidget(
-          row(const SizedBox(key: tallKey, width: 20, height: 16)),
-        );
-
-        expect(_heightOf(tester), step.height);
-        expect(tester.getTopLeft(find.byKey(tallKey)).dy, top + rowPadding + 8);
-
-        final overflowing = step.height - 2 * rowPadding - 16 + 10;
-        await tester.pumpWidget(
-          row(SizedBox(key: tallKey, width: 20, height: overflowing)),
-        );
-
-        expect(
-          _heightOf(tester),
-          2 * rowPadding + 16 + overflowing,
-          reason: 'a right slot taller than the content grows the row',
-        );
-        expect(
-          tester.getTopLeft(find.byKey(tallKey)).dy,
-          tester.getTopLeft(_row).dy + rowPadding + 8,
-        );
-      });
     });
   }
 

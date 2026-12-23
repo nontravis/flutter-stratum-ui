@@ -131,7 +131,7 @@ class MenuItemKnobs {
   final Preset<StratumMenuItemBadge> badge;
   final bool shortcut;
 
-  /// What an action row draws in its right slot; a kind with none ignores it.
+  /// What a group heading draws in its right slot; a kind with none ignores it.
   final SlotPreset right;
   final bool disabled;
   final bool loading;

@@ -82,8 +82,9 @@ final _docs = CatalogDocs(
     'Use it when a full menu surface is needed; a popup menu draws the '
         'surface and the row inside it.',
     'Use it for a row of a list, table, or side navigation.',
-    'Give a checkbox, radio, or toggle row a submenu, a more button, or a '
-        'right slot.',
+    'Give a checkbox, radio, or toggle row a submenu or a more button.',
+    'Give any row but a group heading a right slot, or put a control in that '
+        'slot, which takes no tap and no focus.',
   ],
   accessibility: [
     'In a menu, the row reads as a menu item, a menu item checkbox, or a '
@@ -91,8 +92,8 @@ final _docs = CatalogDocs(
         'toggle row announces on or off.',
     'The whole row is one tap target; its checkbox, radio, or toggle is '
         'drawn only and takes no focus of its own.',
-    'A group heading row reads as a heading and takes no focus; a divider '
-        'row takes no focus.',
+    'A group heading row reads as a heading and takes no focus, and its lead '
+        'and right slot are not read; a divider row takes no focus.',
     'While its shortcut caps show, the row name ends with the key names after '
         'a comma; the caps are not read a second time.',
     'A row with a shortcut and no press action runs the shortcut on a press; '
@@ -211,7 +212,6 @@ StratumMenuItem _itemOf(
     leadStyle: leadStyle,
     badge: badge,
     shortcut: shortcut,
-    right: right,
     isDestructive: kind == MenuRowKind.destructiveAction,
     disabled: disabled,
     loading: loading,
@@ -258,7 +258,13 @@ StratumMenuItem _itemOf(
     semanticLabel: label,
     placeholder: description,
   ),
-  MenuRowKind.groupHeading => StratumMenuItem.groupHeading(label, badge: badge),
+  MenuRowKind.groupHeading => StratumMenuItem.groupHeading(
+    label,
+    badge: badge,
+    lead: lead,
+    leadStyle: leadStyle,
+    right: right,
+  ),
   MenuRowKind.divider => const StratumMenuItem.divider(),
   MenuRowKind.slot => StratumMenuItem.slot(
     child: Text(label),
@@ -403,6 +409,7 @@ Widget _playgroundSetup(
 StratumMenuItem _sampleItem(
   BuildContext context,
   MenuRowKind kind, {
+  StratumIconContent? lead,
   Widget? right,
   bool disabled = false,
   bool loading = false,
@@ -420,9 +427,11 @@ StratumMenuItem _sampleItem(
     description: kind == MenuRowKind.textField
         ? _sampleSearch.of(context)
         : _sampleDescription.of(context),
-    lead: isAction
-        ? const StratumIconContent.icon(PhosphorIconsRegular.pencilSimple)
-        : null,
+    lead:
+        lead ??
+        (isAction
+            ? const StratumIconContent.icon(PhosphorIconsRegular.pencilSimple)
+            : null),
     badge: isAction || kind == MenuRowKind.groupHeading
         ? const StratumMenuItemBadge.count(3)
         : null,
@@ -459,6 +468,7 @@ VariantSection _variantSection(
   BuildContext context,
   String title,
   MenuRowKind kind, {
+  StratumIconContent? lead,
   Widget? right,
   bool disabled = false,
   bool loading = false,
@@ -474,6 +484,7 @@ VariantSection _variantSection(
             _sampleItem(
               context,
               kind,
+              lead: lead,
               right: right,
               disabled: disabled,
               loading: loading,
@@ -573,8 +584,14 @@ Widget _variantsGrid(BuildContext context) => VariantsGrid(
       _variantSection(context, kind.title, kind),
     _variantSection(
       context,
-      'Action with a right slot',
-      MenuRowKind.action,
+      'Group heading with a lead',
+      MenuRowKind.groupHeading,
+      lead: const StratumIconContent.emoji('🎉'),
+    ),
+    _variantSection(
+      context,
+      'Group heading with a right slot',
+      MenuRowKind.groupHeading,
       right: slotFor(context, SlotPreset.text, name: 'right'),
     ),
     _textBadgeSection(context),

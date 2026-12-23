@@ -1,12 +1,16 @@
+import 'package:flutter_stratum_ui/src/components/common/layout/container_layout.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/icon/stratum_icon_content.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/icon/stratum_icon_metrics.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/icon/stratum_icon_style.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/menu/stratum_menu_item.dart';
+import 'package:flutter_stratum_ui/src/components/common/model/menu/stratum_menu_item_badge.dart';
+import 'package:flutter_stratum_ui/src/components/common/utility/caret.dart';
 import 'package:flutter_stratum_ui/src/components/control/menu/menu_item_row.dart';
 import 'package:flutter_stratum_ui/src/components/display/icon_logo/stratum_icon.dart';
 import 'package:flutter_stratum_ui/src/components/feedback/oval_skeleton/oval_skeleton.dart';
 import 'package:flutter_stratum_ui/src/themes/constant/widget_size.dart';
 import 'package:flutter_stratum_ui/src/themes/icons/phosphor_icons.g.dart';
+import 'package:flutter_stratum_ui/src/themes/theme.dart';
 import 'package:flutter_stratum_ui/src/themes/theme_data.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart' hide Badge;
@@ -81,6 +85,7 @@ Widget _host(
   StratumMenuItem item, {
   WidgetSize size = WidgetSize.large,
   double textScale = 1,
+  double width = 320,
   TextDirection textDirection = TextDirection.ltr,
   StratumThemeData? theme,
 }) => themedHost(
@@ -89,13 +94,15 @@ Widget _host(
   MediaQuery(
     data: MediaQueryData(textScaler: TextScaler.linear(textScale)),
     child: SizedBox(
-      width: 320,
+      width: width,
       child: MenuItemRow(item: item, size: size),
     ),
   ),
 );
 
 final Finder _icon = find.byType(StratumIcon);
+
+final Finder _row = find.byType(MenuItemRow);
 
 /// The glyph, emoji, or initials text the lead paints.
 RichText _painted(WidgetTester tester) => tester.widget<RichText>(
@@ -309,5 +316,147 @@ void main() {
 
     expect(labels.first, isNot(labels.last));
     expect(glyphs.first, isNot(glyphs.last));
+  });
+
+  testWidgets('the heading lead keeps one side across the row sizes and leads '
+      'the label', (tester) async {
+    for (final (size, height) in [
+      (WidgetSize.large, 46.0),
+      (WidgetSize.medium, 40.0),
+      (WidgetSize.small, 40.0),
+    ]) {
+      for (final direction in TextDirection.values) {
+        await tester.pumpWidget(
+          _host(
+            const StratumMenuItem.groupHeading('Favorites', lead: _glyph),
+            size: size,
+            textDirection: direction,
+          ),
+        );
+        final reason = '${size.name}, ${direction.name}';
+        final gap = StratumTheme.of(tester.element(_row)).space.xs2;
+        final icon = tester.getRect(_icon);
+        final label = tester.getRect(find.text('Favorites'));
+
+        expect(icon.size, const Size.square(24), reason: reason);
+        expect(
+          tester.widget<StratumIcon>(_icon).size,
+          WidgetSize.medium,
+          reason: reason,
+        );
+        expect(
+          direction == TextDirection.ltr
+              ? label.left - icon.right
+              : icon.left - label.right,
+          gap,
+          reason: reason,
+        );
+        expect(tester.getSize(_row).height, height, reason: reason);
+      }
+    }
+  });
+
+  testWidgets('a heading draws each lead content and style', (tester) async {
+    for (final MapEntry(key: name, value: lead) in _leads.entries) {
+      await tester.pumpWidget(
+        _host(StratumMenuItem.groupHeading('Favorites', lead: lead)),
+      );
+
+      expect(tester.widget<StratumIcon>(_icon).content, lead, reason: name);
+      expect(tester.getSize(_icon), const Size.square(24), reason: name);
+    }
+
+    for (final (style, drawn) in [
+      (StratumIconStyle.ghost, PhosphorIconsRegular.copy),
+      (StratumIconStyle.subtle, PhosphorIconsFill.copy),
+      (StratumIconStyle.filled, PhosphorIconsFill.copy),
+    ]) {
+      await tester.pumpWidget(
+        _host(
+          StratumMenuItem.groupHeading(
+            'Favorites',
+            lead: _glyph,
+            leadStyle: style,
+          ),
+        ),
+      );
+
+      expect(tester.widget<StratumIcon>(_icon).style, style);
+      expect(tester.widget<Icon>(find.byType(Icon)).icon, drawn);
+    }
+  });
+
+  testWidgets('a lead leaves a heading with no submenu inert, with no caret', (
+    tester,
+  ) async {
+    const heading = StratumMenuItem.groupHeading('Favorites', lead: _glyph);
+    await tester.pumpWidget(_host(heading));
+
+    expect(_icon, findsOneWidget);
+    expect(find.byType(StratumCaret), findsNothing);
+    expect(MenuItemRow.takesFocus(heading, tester.element(_row)), isFalse);
+    expect(
+      find.descendant(
+        of: _row,
+        matching: find.byWidgetPredicate(
+          (widget) =>
+              (widget is Focus &&
+                  widget.canRequestFocus &&
+                  !widget.skipTraversal) ||
+              (widget is ContainerLayout && widget.interaction != null),
+        ),
+      ),
+      findsNothing,
+    );
+  });
+
+  testWidgets(
+    'screen reader: a heading with a lead and a badge reads its label '
+    'and the badge value alone',
+    (tester) async {
+      final handle = tester.ensureSemantics();
+      const badge = StratumMenuItemBadge.text('New');
+      await tester.pumpWidget(
+        _host(const StratumMenuItem.groupHeading('Favorites', badge: badge)),
+      );
+      final bare = semanticsNodeCount(tester);
+
+      await tester.pumpWidget(
+        _host(
+          const StratumMenuItem.groupHeading(
+            'Favorites',
+            badge: badge,
+            lead: _emoji,
+          ),
+        ),
+      );
+
+      expect(_icon, findsOneWidget);
+      expect(semanticsNodeCount(tester), bare);
+      expect(
+        tester.getSemantics(find.bySemanticsLabel('Favorites')),
+        matchesSemantics(label: 'Favorites', value: 'New', isHeader: true),
+      );
+      expect(find.bySemanticsLabel(RegExp('🎉')), findsNothing);
+      handle.dispose();
+    },
+  );
+
+  testWidgets('text scale: a heading with a lead and a long badge overflows '
+      'nothing at twice the text size', (tester) async {
+    await tester.pumpWidget(
+      _host(
+        const StratumMenuItem.groupHeading(
+          'Favorites',
+          lead: _glyph,
+          badge: StratumMenuItemBadge.text('Recently updated by your team'),
+        ),
+        width: 200,
+        textScale: 2,
+      ),
+    );
+
+    expect(tester.takeException(), isNull);
+    expect(_icon, findsOneWidget);
   });
 }

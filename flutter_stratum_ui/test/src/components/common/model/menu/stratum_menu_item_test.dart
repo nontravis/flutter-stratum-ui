@@ -28,7 +28,6 @@ void main() {
         StratumKey.command(),
         StratumKey.character('K'),
       ]);
-      const right = SizedBox();
       final item = StratumMenuItem.action(
         label: 'Copy',
         description: 'Copy the selection',
@@ -36,7 +35,6 @@ void main() {
         leadStyle: StratumIconStyle.subtle,
         badge: const StratumMenuItemBadge.count(3),
         shortcut: shortcut,
-        right: right,
         submenu: [submenuRow],
         isDestructive: true,
         disabled: true,
@@ -51,7 +49,6 @@ void main() {
       expect(action.leadStyle, StratumIconStyle.subtle);
       expect(action.badge, const StratumMenuItemBadge.count(3));
       expect(action.shortcut, shortcut);
-      expect(action.right, right);
       expect(action.submenu, const [submenuRow]);
       expect(action.isDestructive, isTrue);
       expect(action.disabled, isTrue);
@@ -193,14 +190,30 @@ void main() {
       );
     });
 
-    test('a group heading keeps its label and count', () {
+    test('a group heading keeps every field it is given', () {
+      const lead = StratumIconContent.icon(icon);
+      const right = SizedBox();
       const item = StratumMenuItem.groupHeading(
         'Favorites',
         badge: StratumMenuItemBadge.count(4),
+        lead: lead,
+        leadStyle: StratumIconStyle.subtle,
+        right: right,
       ) as StratumMenuItemGroupHeading;
 
       expect(item.label, 'Favorites');
       expect(item.badge, const StratumMenuItemBadge.count(4));
+      expect(item.lead, lead);
+      expect(item.leadStyle, StratumIconStyle.subtle);
+      expect(item.right, right);
+    });
+
+    test('a group heading defaults to a ghost lead style', () {
+      const item = StratumMenuItem.groupHeading(
+        'Favorites',
+      ) as StratumMenuItemGroupHeading;
+
+      expect(item.leadStyle, StratumIconStyle.ghost);
     });
 
     test('a divider builds its own kind', () {

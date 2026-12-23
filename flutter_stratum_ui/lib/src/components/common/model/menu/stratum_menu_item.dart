@@ -13,9 +13,9 @@ part 'generated/stratum_menu_item.freezed.dart';
 /// Each kind takes only the parts it draws, so a part a kind never shows
 /// cannot be passed. A null optional part is hidden. A `badge` is a short word
 /// or a number, and the row picks its size and color. A `lead` draws as an icon
-/// in its `leadStyle`, at a size the row picks, and is not read aloud. A
-/// `shortcut` is declared and run by a scope above the menu; the row shows its
-/// resolved keys and binds none.
+/// in its `leadStyle`, at a size the row or heading picks, and is not read
+/// aloud. A `shortcut` is declared and run by a scope above the menu; the row
+/// shows its resolved keys and binds none.
 @valueModel
 sealed class StratumMenuItem with _$StratumMenuItem {
   /// A command or destination, closing the menu on press.
@@ -50,7 +50,6 @@ sealed class StratumMenuItem with _$StratumMenuItem {
     @Default(StratumIconStyle.ghost) StratumIconStyle leadStyle,
     StratumMenuItemBadge? badge,
     StratumKeyboardShortcut? shortcut,
-    Widget? right,
     List<StratumMenuItem>? submenu,
     Widget? morePopover,
     String? moreButtonLabel,
@@ -114,8 +113,17 @@ sealed class StratumMenuItem with _$StratumMenuItem {
   }) = StratumMenuItemTextField;
 
   /// A title over a group of rows; it takes no focus and no tap.
-  const factory groupHeading(String label, {StratumMenuItemBadge? badge}) =
-      StratumMenuItemGroupHeading;
+  ///
+  /// Only a heading takes [right], drawn at its end after the badge. The
+  /// content is for the eye alone: it takes no tap and no focus, and a screen
+  /// reader reads nothing for it.
+  const factory groupHeading(
+    String label, {
+    StratumMenuItemBadge? badge,
+    StratumIconContent? lead,
+    @Default(StratumIconStyle.ghost) StratumIconStyle leadStyle,
+    Widget? right,
+  }) = StratumMenuItemGroupHeading;
 
   /// A line between groups; it takes no focus.
   const factory divider() = StratumMenuItemDivider;

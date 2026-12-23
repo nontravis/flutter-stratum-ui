@@ -1,6 +1,7 @@
 import 'package:flutter/services.dart' show LogicalKeyboardKey;
 import 'package:flutter_stratum_ui/src/components/common/model/icon/stratum_icon_content.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/menu/stratum_menu_item.dart';
+import 'package:flutter_stratum_ui/src/components/common/model/menu/stratum_menu_item_badge.dart';
 import 'package:flutter_stratum_ui/src/components/control/menu/menu_item_row.dart';
 import 'package:flutter_stratum_ui/src/components/control/menu/menu_list.dart';
 import 'package:flutter_stratum_ui/src/components/control/menu/popup_menu.dart';
@@ -11,13 +12,13 @@ import '../../common/fakes/fake_stratum_theme.dart';
 
 const _triggerKey = Key('trigger');
 
-/// Rows with a right slot, which the list does not measure, so it lays them
+/// Rows with a badge, which the list does not measure, so it lays them
 /// out one after another and reaches a far row over several frames.
 List<StratumMenuItem> _rows(int count) => [
   for (var i = 0; i < count; i++)
     StratumMenuItem.action(
       label: 'Row $i',
-      right: const SizedBox.square(dimension: 8),
+      badge: const StratumMenuItemBadge.count(1),
       onPressed: () {},
     ),
 ];

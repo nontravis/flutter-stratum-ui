@@ -1,10 +1,18 @@
 import 'dart:math' as math;
 
+import 'package:flutter/foundation.dart' show precisionErrorTolerance;
 import 'package:flutter/rendering.dart'
-    show BoxHitTestResult, BoxParentData, PipelineOwner, RenderProxyBox;
+    show
+        BoxHitTestResult,
+        BoxParentData,
+        ClipRectLayer,
+        LayerHandle,
+        PipelineOwner,
+        RenderProxyBox;
 import 'package:material_ui/material_ui.dart' hide Badge;
 
-/// The most of its row a text badge takes.
+/// The most of its row a text badge takes, and the least an end part that has
+/// to be cut keeps.
 const double _maxRowShare = 0.5;
 
 /// Wraps a whole menu row, padding included, and hands the row's max width to
@@ -38,30 +46,38 @@ class _RenderMenuRowWidth extends RenderProxyBox {
   }
 }
 
-/// The [label] of a menu row and, [gap] after it, the [badge], both centered
-/// on the cross axis.
+/// The [label] of a menu row, the [badge] [gap] after it, and the [end] part
+/// [gap] after that, all centered on the cross axis.
 ///
 /// The badge keeps its own width while the line has room, and the label takes
 /// what is left. With [capsBadge] the badge also takes at most half the width
 /// of the [MenuRowWidth] above.
+///
+/// The end part keeps its own width while the label and the badge fit beside
+/// it. Past that it keeps half the width of the [MenuRowWidth] above, or the
+/// room the other two leave when that is more, and the rest is clipped. It gets
+/// less than half beside a badge without [capsBadge], which keeps its width, or
+/// when the line has less, as beside a heading's lead and padding.
 class MenuRowBadgeLine
     extends SlottedMultiChildRenderObjectWidget<MenuRowLineSlot, RenderBox> {
   const new({
     super.key,
     required this.label,
     this.badge,
+    this.end,
     required this.capsBadge,
     required this.gap,
   });
 
   final Widget label;
   final Widget? badge;
+  final Widget? end;
 
-  /// Whether the badge stops at half the row, as a text does and a count does
-  /// not.
+  /// Whether the badge stops at half the row and shrinks, as a text does; a
+  /// count does neither, and the end part gives way to it.
   final bool capsBadge;
 
-  /// The space between the label and the badge, in logical px.
+  /// The space between two parts of the line, in logical px.
   final double gap;
 
   @override
@@ -71,6 +87,7 @@ class MenuRowBadgeLine
   Widget? childForSlot(MenuRowLineSlot slot) => switch (slot) {
     MenuRowLineSlot.label => label,
     MenuRowLineSlot.badge => badge,
+    MenuRowLineSlot.end => end,
   };
 
   @override
@@ -94,7 +111,7 @@ class MenuRowBadgeLine
 }
 
 /// The parts of a [MenuRowBadgeLine].
-enum MenuRowLineSlot { label, badge }
+enum MenuRowLineSlot { label, badge, end }
 
 /// The size of each part of a line for one constraint.
 class _LineFit {
@@ -102,6 +119,8 @@ class _LineFit {
     required this.labelConstraints,
     required this.label,
     required this.badge,
+    required this.end,
+    required this.endWidth,
     required this.size,
   });
 
@@ -110,6 +129,12 @@ class _LineFit {
 
   /// Null while the line has no badge.
   final Size? badge;
+
+  /// The end part's own size; null while the line has none.
+  final Size? end;
+
+  /// The width the line gives the end part, which clips what passes it.
+  final double endWidth;
 
   /// The size of the whole line.
   final Size size;
@@ -153,6 +178,13 @@ class RenderMenuRowBadgeLine extends RenderBox
 
   RenderBox? get _badge => childForSlot(MenuRowLineSlot.badge);
 
+  RenderBox? get _end => childForSlot(MenuRowLineSlot.end);
+
+  final LayerHandle<ClipRectLayer> _endClip = LayerHandle<ClipRectLayer>();
+
+  /// The box the end part paints in; null while the end part fits its box.
+  Rect? _endCut;
+
   @override
   void attach(PipelineOwner owner) {
     super.attach(owner);
@@ -171,6 +203,12 @@ class RenderMenuRowBadgeLine extends RenderBox
     super.detach();
   }
 
+  @override
+  void dispose() {
+    _endClip.layer = null;
+    super.dispose();
+  }
+
   /// The widest the badge may be in a line of [lineWidth].
   double _badgeLimit(double lineWidth) {
     if (!lineWidth.isFinite) return double.infinity;
@@ -179,9 +217,41 @@ class RenderMenuRowBadgeLine extends RenderBox
     return _capsBadge ? math.min(rowWidth * _maxRowShare, room) : room;
   }
 
-  /// What a badge of [badgeWidth] leaves the label in a line of [lineWidth].
-  double _labelRoom(double lineWidth, double badgeWidth) =>
-      math.max(0, lineWidth - _gap - badgeWidth);
+  /// The width a line of [lineWidth] gives an end part that is [endOwn] wide.
+  double _endWidth(double lineWidth, double endOwn) {
+    if (!lineWidth.isFinite) return endOwn;
+    final badge = _badge;
+    final badgeShown = badge == null
+        ? null
+        : math.min(
+            badge.getMaxIntrinsicWidth(double.infinity),
+            _badgeLimit(lineWidth),
+          );
+    var others = _label.getMaxIntrinsicWidth(double.infinity);
+    var most = lineWidth - _gap;
+    if (badgeShown != null) {
+      others += _gap + badgeShown;
+      if (!_capsBadge) most -= _gap + badgeShown;
+    }
+    final half = (_row?._rowWidth ?? double.infinity) * _maxRowShare;
+    final left = lineWidth - _gap - others;
+    final room = math.max(0.0, math.min(math.max(half, left), most));
+    // A hugging line sums its parts and takes them apart again, which may
+    // leave the end part a rounding error short.
+    return endOwn - room > precisionErrorTolerance ? room : endOwn;
+  }
+
+  /// What an end part of [endWidth] takes of the line, its gap included.
+  double _endSpace(double endWidth) => endWidth > 0 ? _gap + endWidth : 0;
+
+  /// The height an end part of [endWidth] and [endHeight] gives the line: none
+  /// while it has no width, as it then draws nothing.
+  double _endHeight(double endWidth, double endHeight) =>
+      endWidth > 0 ? endHeight : 0;
+
+  /// What a part of [partWidth] and its gap leave of a line of [lineWidth].
+  double _roomBeside(double lineWidth, double partWidth) =>
+      math.max(0, lineWidth - _gap - partWidth);
 
   _LineFit _fit(
     BoxConstraints constraints,
@@ -189,19 +259,27 @@ class RenderMenuRowBadgeLine extends RenderBox
   ) {
     final lineWidth = constraints.maxWidth;
     final maxHeight = constraints.maxHeight;
+    final end = _end;
+    final endSize = end == null
+        ? null
+        : measure(end, BoxConstraints(maxHeight: maxHeight));
+    final endWidth = endSize == null
+        ? 0.0
+        : _endWidth(lineWidth, endSize.width);
+    final textWidth = math.max(0.0, lineWidth - _endSpace(endWidth));
     final badge = _badge;
     final badgeSize = badge == null
         ? null
         : measure(
             badge,
             BoxConstraints(
-              maxWidth: _badgeLimit(lineWidth),
+              maxWidth: _badgeLimit(textWidth),
               maxHeight: maxHeight,
             ),
           );
     final labelWidth = badgeSize == null
-        ? lineWidth
-        : _labelRoom(lineWidth, badgeSize.width);
+        ? textWidth
+        : _roomBeside(textWidth, badgeSize.width);
     final labelConstraints = BoxConstraints(
       minWidth: labelWidth.isFinite ? labelWidth : 0,
       maxWidth: labelWidth,
@@ -209,15 +287,23 @@ class RenderMenuRowBadgeLine extends RenderBox
     );
     final labelSize = measure(_label, labelConstraints);
     final natural =
-        labelSize.width + (badgeSize == null ? 0 : _gap + badgeSize.width);
+        labelSize.width +
+        (badgeSize == null ? 0 : _gap + badgeSize.width) +
+        _endSpace(endWidth);
     return _LineFit(
       labelConstraints: labelConstraints,
       label: labelSize,
       badge: badgeSize,
+      end: endSize,
+      endWidth: endWidth,
       size: constraints.constrain(
         Size(
           lineWidth.isFinite ? lineWidth : natural,
-          math.max(labelSize.height, badgeSize?.height ?? 0),
+          [
+            labelSize.height,
+            badgeSize?.height ?? 0,
+            _endHeight(endWidth, endSize?.height ?? 0),
+          ].reduce(math.max),
         ),
       ),
     );
@@ -232,15 +318,41 @@ class RenderMenuRowBadgeLine extends RenderBox
     size = fit.size;
     final isLeftToRight = _textDirection == TextDirection.ltr;
     _place(_label, fit.label, atLeft: isLeftToRight);
+    var badgeInset = 0.0;
+    _endCut = null;
+    if ((_end, fit.end) case (final end?, final endSize?)) {
+      badgeInset = _endSpace(fit.endWidth);
+      // The end part starts where its box does, so a cut takes its tail.
+      _place(
+        end,
+        endSize,
+        atLeft: !isLeftToRight,
+        inset: fit.endWidth - endSize.width,
+      );
+      if (endSize.width > fit.endWidth) {
+        _endCut = Rect.fromLTWH(
+          isLeftToRight ? size.width - fit.endWidth : 0,
+          _centeredTop(size, endSize),
+          fit.endWidth,
+          endSize.height,
+        );
+      }
+    }
     if ((_badge, fit.badge) case (final badge?, final badgeSize?)) {
-      _place(badge, badgeSize, atLeft: !isLeftToRight);
+      _place(badge, badgeSize, atLeft: !isLeftToRight, inset: badgeInset);
     }
   }
 
-  /// Sets [child] at the left or right edge, centered on the cross axis.
-  void _place(RenderBox child, Size childSize, {required bool atLeft}) {
+  /// Sets [child] [inset] px in from the left or right edge, centered on the
+  /// cross axis.
+  void _place(
+    RenderBox child,
+    Size childSize, {
+    required bool atLeft,
+    double inset = 0,
+  }) {
     (child.parentData! as BoxParentData).offset = Offset(
-      atLeft ? 0 : size.width - childSize.width,
+      atLeft ? inset : size.width - inset - childSize.width,
       _centeredTop(size, childSize),
     );
   }
@@ -277,7 +389,10 @@ class RenderMenuRowBadgeLine extends RenderBox
 
   double _intrinsicWidth(double Function(RenderBox child) widthOf) {
     final badge = _badge;
-    return widthOf(_label) + (badge == null ? 0 : _gap + widthOf(badge));
+    final end = _end;
+    return widthOf(_label) +
+        (badge == null ? 0 : _gap + widthOf(badge)) +
+        (end == null ? 0 : _endSpace(widthOf(end)));
   }
 
   @override
@@ -292,16 +407,29 @@ class RenderMenuRowBadgeLine extends RenderBox
     double width,
     double Function(RenderBox child, double width) heightOf,
   ) {
+    var textWidth = width;
+    var endHeight = 0.0;
+    if (_end case final end?) {
+      final endWidth = _endWidth(
+        width,
+        end.getMaxIntrinsicWidth(double.infinity),
+      );
+      textWidth = math.max(0, width - _endSpace(endWidth));
+      endHeight = _endHeight(endWidth, heightOf(end, double.infinity));
+    }
     final badge = _badge;
-    if (badge == null) return heightOf(_label, width);
+    if (badge == null) {
+      return math.max(endHeight, heightOf(_label, textWidth));
+    }
     final badgeWidth = math.min(
       badge.getMaxIntrinsicWidth(double.infinity),
-      _badgeLimit(width),
+      _badgeLimit(textWidth),
     );
-    return math.max(
-      heightOf(_label, _labelRoom(width, badgeWidth)),
+    return [
+      endHeight,
+      heightOf(_label, _roomBeside(textWidth, badgeWidth)),
       heightOf(badge, badgeWidth),
-    );
+    ].reduce(math.max);
   }
 
   @override
@@ -318,17 +446,36 @@ class RenderMenuRowBadgeLine extends RenderBox
 
   @override
   void paint(PaintingContext context, Offset offset) {
-    for (final child in children) {
-      context.paintChild(
-        child,
-        offset + (child.parentData! as BoxParentData).offset,
-      );
+    for (final child in [_label, ?_badge]) {
+      _paintChild(context, offset, child);
     }
+    final end = _end;
+    final cut = _endCut;
+    if (end == null || cut == null) {
+      _endClip.layer = null;
+      if (end != null) _paintChild(context, offset, end);
+      return;
+    }
+    _endClip.layer = context.pushClipRect(
+      needsCompositing,
+      offset,
+      cut,
+      (context, offset) => _paintChild(context, offset, end),
+      oldLayer: _endClip.layer,
+    );
+  }
+
+  void _paintChild(PaintingContext context, Offset offset, RenderBox child) {
+    context.paintChild(
+      child,
+      offset + (child.parentData! as BoxParentData).offset,
+    );
   }
 
   @override
   bool hitTestChildren(BoxHitTestResult result, {required Offset position}) {
     for (final child in children) {
+      if (child == _end && !(_endCut?.contains(position) ?? true)) continue;
       final isHit = result.addWithPaintOffset(
         offset: (child.parentData! as BoxParentData).offset,
         position: position,

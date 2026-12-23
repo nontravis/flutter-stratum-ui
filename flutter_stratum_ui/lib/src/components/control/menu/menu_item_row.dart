@@ -73,11 +73,14 @@ const double _destructiveDescriptionOpacity = 0.6;
 /// The opacity of a disabled destructive row's description, except at medium.
 const double _disabledDestructiveDescriptionOpacity = 0.4;
 
-/// The inset above and below a row's right slot.
+/// The inset above and below a group heading's right slot.
 const double _rightInset = 8;
 
 /// The opacity of a disabled row's lead, badge, shortcut, and caret.
 const double _disabledPartOpacity = 0.5;
+
+/// The step of a group heading's lead, one for every row size.
+const WidgetSize _headingLeadStep = WidgetSize.medium;
 
 /// The side of the caret that opens a submenu.
 const double _caretSide = 16;
@@ -127,7 +130,6 @@ class _RowParts {
     this.leadStyle = StratumIconStyle.ghost,
     this.badge,
     this.shortcut,
-    this.right,
     this.hasSubmenu = false,
     this.hasMorePopover = false,
     this.isDestructive = false,
@@ -149,7 +151,6 @@ class _RowParts {
           leadStyle: item.leadStyle,
           badge: item.badge,
           shortcut: item.shortcut,
-          right: item.right,
           hasSubmenu: item.submenu != null,
           hasMorePopover: item.morePopover != null,
           isDestructive: item.isDestructive,
@@ -205,7 +206,6 @@ class _RowParts {
   final StratumIconStyle leadStyle;
   final StratumMenuItemBadge? badge;
   final StratumKeyboardShortcut? shortcut;
-  final Widget? right;
   final bool hasSubmenu;
   final bool hasMorePopover;
   final bool isDestructive;
@@ -364,8 +364,8 @@ class MenuItemRow extends StratumStatelessWidget {
 
   /// The height this row draws at [width], read from the row's own sizes and
   /// text rather than by laying it out; null for a row with a part this does
-  /// not measure: a loading row, a badge, a shortcut, a right slot, a submenu,
-  /// a more button, or a kind other than action, checkbox, radio, or toggle.
+  /// not measure: a loading row, a badge, a shortcut, a submenu, a more button,
+  /// or a kind other than action, checkbox, radio, or toggle.
   ///
   /// A list that knows its row heights scrolls to any row at once.
   double? measureHeight(
@@ -419,11 +419,11 @@ class MenuItemRow extends StratumStatelessWidget {
 
   /// The parts of this row when it is one this class measures, else null: an
   /// action, checkbox, radio, or toggle row with no loading, badge, shortcut
-  /// caps at [context], right slot, submenu, or more button.
+  /// caps at [context], submenu, or more button.
   _RowParts? _measuredParts(BuildContext context) {
     final isMeasured = switch (item) {
-      StratumMenuItemAction(:final right, :final submenu, :final morePopover) =>
-        right == null && submenu == null && morePopover == null,
+      StratumMenuItemAction(:final submenu, :final morePopover) =>
+        submenu == null && morePopover == null,
       StratumMenuItemCheckbox() ||
       StratumMenuItemRadio() ||
       StratumMenuItemToggle() => true,
@@ -533,7 +533,6 @@ class MenuItemRow extends StratumStatelessWidget {
       row?.loading,
       row?.badge != null,
       row == null ? null : _drawsCaps(context, row),
-      row?.right != null,
       row?.hasSubmenu,
       item is StratumMenuItemAction &&
           (item as StratumMenuItemAction).morePopover != null,
@@ -590,11 +589,10 @@ class MenuItemRow extends StratumStatelessWidget {
   Widget build(BuildContext context) {
     final theme = StratumTheme.of(context);
     return switch (item) {
-      StratumMenuItemGroupHeading(:final label, :final badge) => _heading(
+      final StratumMenuItemGroupHeading heading => _heading(
         context,
         theme,
-        label,
-        badge,
+        heading,
       ),
       StratumMenuItemDivider() => _divider(theme),
       final StratumMenuItemTextField field => _textField(theme, field),
@@ -785,10 +783,13 @@ class MenuItemRow extends StratumStatelessWidget {
   Widget _heading(
     BuildContext context,
     StratumTheme theme,
-    String label,
-    StratumMenuItemBadge? badge,
+    StratumMenuItemGroupHeading heading,
   ) {
     final space = theme.space;
+    final label = heading.label;
+    final badge = heading.badge;
+    final lead = heading.lead;
+    final right = heading.right;
     final padding = _drawn == WidgetSize.large
         ? EdgeInsetsDirectional.fromSTEB(
             space.md,
@@ -814,16 +815,33 @@ class MenuItemRow extends StratumStatelessWidget {
             padding: padding,
             child: ContainerLayout(
               style: WidgetStyle(minHeight: _slotSide),
-              child: MenuRowBadgeLine(
+              child: RowLayout(
+                crossAxisAlignment: CrossAxisAlignment.center,
                 gap: space.xs2,
-                capsBadge: badge is StratumMenuItemBadgeText,
-                label: Text(
-                  label,
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
-                  style: _labelType.colorSecondary.build(context),
-                ),
-                badge: badge == null ? null : _badge(badge, isHeading: true),
+                children: [
+                  if (lead != null)
+                    StratumIcon.decorative(
+                      content: lead,
+                      style: heading.leadStyle,
+                      size: _headingLeadStep,
+                    ),
+                  Expanded(
+                    child: MenuRowBadgeLine(
+                      gap: space.xs2,
+                      capsBadge: badge is StratumMenuItemBadgeText,
+                      label: Text(
+                        label,
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: _labelType.colorSecondary.build(context),
+                      ),
+                      badge: badge == null
+                          ? null
+                          : _badge(badge, isHeading: true),
+                      end: right == null ? null : _rightSlot(right),
+                    ),
+                  ),
+                ],
               ),
             ),
           ),
@@ -1007,8 +1025,6 @@ class MenuItemRow extends StratumStatelessWidget {
             child: _controlSlot(theme, row, selection, controlState),
           ),
         Expanded(child: _text(context, theme, row, hint, controlState)),
-        if (row.right case final right?)
-          ExcludeSemantics(child: _rightSlot(right)),
         if (row.hasSubmenu && !row.loading)
           ExcludeSemantics(child: _caret(theme, row)),
         if (moreButton != null)
@@ -1308,11 +1324,17 @@ class MenuItemRow extends StratumStatelessWidget {
     return _disabledDestructiveDescriptionOpacity;
   }
 
-  Widget _rightSlot(Widget right) => ContainerLayout(
-    style: const WidgetStyle(
-      padding: EdgeInsetsDirectional.symmetric(vertical: _rightInset),
+  /// [right] as a group heading draws it: a picture, which takes no tap and no
+  /// focus.
+  Widget _rightSlot(Widget right) => ExcludeFocus(
+    child: IgnorePointer(
+      child: ContainerLayout(
+        style: const WidgetStyle(
+          padding: EdgeInsetsDirectional.symmetric(vertical: _rightInset),
+        ),
+        child: right,
+      ),
     ),
-    child: right,
   );
 
   Widget _caret(StratumTheme theme, _RowParts row) => _dimmed(
