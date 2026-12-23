@@ -1,4 +1,5 @@
 import 'dart:async';
+import 'dart:convert' show utf8;
 import 'dart:typed_data' show Uint8List;
 
 import 'package:flutter/gestures.dart' show kTouchSlop;
@@ -404,6 +405,76 @@ void main() {
       await tester.pumpAndSettle();
 
       expect(pageInView(), same(before));
+    });
+
+    testWidgets('a delete of an earlier item leaves the page in view mounted '
+        'and zoomed', (tester) async {
+      final done = Completer<bool>();
+      outcome = (_) => done.future;
+      final viewer = await open(tester, initialIndex: 0, confirm: false);
+      await tester.tap(barDelete());
+      await tester.pump();
+      viewer.showItem(2);
+      await tester.pump(const Duration(milliseconds: 600));
+      viewer.zoom.zoomIn();
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 600));
+      final scale = viewer.zoom.scale;
+      expect(scale, greaterThan(1));
+      Element pageInView() => tester.element(
+        find.byWidgetPredicate(
+          (widget) =>
+              widget is MediaViewerPage && identical(widget.item, shown[2]),
+        ),
+      );
+      final before = pageInView();
+
+      done.complete(true);
+      await tester.pumpAndSettle();
+
+      expect(viewer.index, 1);
+      expect(find.text('2 of 2'), findsOneWidget);
+      expect(pageInView(), same(before));
+      expect(viewer.zoom.scale, scale);
+    });
+
+    testWidgets('a delete of an earlier item keeps the scroll place and the '
+        'selection of the text in view', (tester) async {
+      final done = Completer<bool>();
+      outcome = (_) => done.future;
+      final text = [for (var i = 0; i < 400; i++) 'line $i'].join('\n');
+      final viewer = await open(
+        tester,
+        initialIndex: 0,
+        confirm: false,
+        items: [
+          MediaViewerItem.file(
+            MediaViewerFile.bytes(Uint8List(1), name: 'note.bin'),
+          ),
+          MediaViewerItem.file(
+            MediaViewerFile.bytes(utf8.encode(text), name: 'log.txt'),
+          ),
+        ],
+      );
+      await tester.tap(barDelete());
+      await tester.pump();
+      viewer.showItem(1);
+      await tester.pump(const Duration(milliseconds: 600));
+      await tester.pump(const Duration(milliseconds: 600));
+      viewer.zoom.scrollBy(700);
+      await tester.pump();
+      expect(viewer.zoom.scroller!.offset, 700);
+      final region = find.byType(SelectableRegion);
+      final selection = tester.state<SelectableRegionState>(region)
+        ..selectAll();
+      await tester.pump();
+
+      done.complete(true);
+      await tester.pumpAndSettle();
+
+      expect(viewer.index, 0);
+      expect(viewer.zoom.scroller!.offset, 700);
+      expect(tester.state<SelectableRegionState>(region), same(selection));
     });
 
     testWidgets('a delete that ends while a page settles lands on a valid '

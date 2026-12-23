@@ -302,7 +302,7 @@ class MediaViewerTopBar extends StatelessWidget {
         final subtitle = _textOrNull(item.subtitle);
         if (title == null && subtitle == null) return const SizedBox.shrink();
         return MediaViewerScrollBox(
-          key: ValueKey(index),
+          key: ObjectKey(item),
           child: Padding(
             padding: EdgeInsetsDirectional.symmetric(
               horizontal: StratumTheme.of(context).space.sm,

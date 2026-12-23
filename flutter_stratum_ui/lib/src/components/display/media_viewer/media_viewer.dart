@@ -191,10 +191,12 @@ class MediaViewerState extends State<MediaViewer>
   /// the app passed; a removal replaces it with a shorter list.
   late List<MediaViewerItem> _items = List.of(widget.items);
 
-  /// How many removals reached each page place, so a page whose place a
-  /// removal shifted builds afresh for the item that moved into it, and a page
-  /// before the removed place keeps its state.
-  final _epochs = <int, int>{};
+  /// The key of each item's page, which moves with the item, so a page whose
+  /// place a removal shifted keeps its state. A key per place, as the app may
+  /// list one item twice.
+  late final List<Key> _pageKeys = [
+    for (var place = 0; place < widget.items.length; place++) ValueKey(place),
+  ];
 
   /// Whether the strip is being scrubbed; a page built meanwhile draws from
   /// its thumbnail, and loads its full picture once the strip rests.
@@ -412,18 +414,16 @@ class MediaViewerState extends State<MediaViewer>
     }
     _isScrubbing.value = false;
     setState(() {
-      for (var place = removed; place < _items.length; place++) {
-        _epochs[place] = (_epochs[place] ?? 0) + 1;
-      }
+      _pageKeys.removeAt(removed);
       _items = [..._items]..removeAt(removed);
       _files.release(item);
       _pages.clear();
     });
-    // The jump settles at once and keeps the files around the settled page,
-    // so the items must already be the shorter list.
+    // The place comes before the jump, whose settle would else commit a page
+    // change and reset the zoom of an item that stays in view.
+    _current.value = next;
     if (_pager.hasClients) _pager.jumpToPage(next);
     _keepAround(next);
-    _current.value = next;
   }
 
   /// Tells the file cache which files to keep: the item at [index] and one
@@ -501,7 +501,7 @@ class MediaViewerState extends State<MediaViewer>
     Rect anchor,
   ) {
     final host = StratumToastHost.maybeOf(context);
-    assert(host != null || _debugReportNoHost());
+    assert(host != null || _debugReportNoHost(), 'It reports, never fails.');
     final run = MediaViewerActionRun(
       context: context,
       item: item,
@@ -749,6 +749,7 @@ class MediaViewerState extends State<MediaViewer>
                                       isLocked: isLocked,
                                       onSettled: _onSettled,
                                       itemBuilder: _page,
+                                      indexOfPageKey: _pageKeys.indexOf,
                                     ),
                               ),
                             ),
@@ -766,41 +767,37 @@ class MediaViewerState extends State<MediaViewer>
     );
   }
 
-  Widget _page(BuildContext context, int index) =>
-      _pages[index] ??= KeyedSubtree(
-        key: ValueKey('${_epochs[index] ?? 0}:$index'),
-        child: _PageSlot(
-          key: ValueKey(index),
-          index: index,
-          current: _current,
-          looks: _currentLooks,
-          scrubbing: _isScrubbing,
-          builder: (context, isCurrent, scrub) => MediaViewerPageGap(
-            controller: _pager,
-            index: index,
-            child: MediaViewerPage(
-              item: _items[index],
-              position: index + 1,
-              count: _items.length,
-              zoom: isCurrent ? _zoom : null,
-              handOff: _pager,
-              isDetailed: isCurrent && _isDetailed.value,
-              isScrubbing: scrub == _Scrub.scrubbing,
-              wasScrubbed: scrub != _Scrub.none,
-              onTap: _chrome.tap,
-              onDoubleTap: _chrome.doubleTapped,
-              onWheelStep: _onWheelStep,
-              customActions: isCurrent ? _itemActions(context) : null,
-              videoBadgeLabel: widget.videoBadgeLabel,
-              positionLabelBuilder: widget.positionLabelBuilder,
-              files: _files,
-              cannotPreviewLabel: cannotPreviewLabel,
-              retryLabel: retryLabel,
-              fileFailedLabel: fileFailedLabel,
-            ),
-          ),
-        ),
-      );
+  Widget _page(BuildContext context, int index) => _pages[index] ??= _PageSlot(
+    key: _pageKeys[index],
+    index: index,
+    current: _current,
+    looks: _currentLooks,
+    scrubbing: _isScrubbing,
+    builder: (context, isCurrent, scrub) => MediaViewerPageGap(
+      controller: _pager,
+      index: index,
+      child: MediaViewerPage(
+        item: _items[index],
+        position: index + 1,
+        count: _items.length,
+        zoom: isCurrent ? _zoom : null,
+        handOff: _pager,
+        isDetailed: isCurrent && _isDetailed.value,
+        isScrubbing: scrub == _Scrub.scrubbing,
+        wasScrubbed: scrub != _Scrub.none,
+        onTap: _chrome.tap,
+        onDoubleTap: _chrome.doubleTapped,
+        onWheelStep: _onWheelStep,
+        customActions: isCurrent ? _itemActions(context) : null,
+        videoBadgeLabel: widget.videoBadgeLabel,
+        positionLabelBuilder: widget.positionLabelBuilder,
+        files: _files,
+        cannotPreviewLabel: cannotPreviewLabel,
+        retryLabel: retryLabel,
+        fileFailedLabel: fileFailedLabel,
+      ),
+    ),
+  );
 
   /// The screen-reader actions of the item in view: each one the chrome's
   /// button of the same name, absent where that button is disabled or gone.
