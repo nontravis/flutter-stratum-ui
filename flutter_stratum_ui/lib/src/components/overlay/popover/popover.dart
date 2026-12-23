@@ -443,15 +443,16 @@ enum _ButtonRole {
 /// the platforms that give a scroll one: the body's own scroll while the
 /// buttons are pinned or there are none; once they join, the outer scroll,
 /// and the body drops its own scroll, never its controls. A flip, and buttons
-/// added or removed, replace these scrolls: focus on one of them goes to the
-/// one that moves, else to the first control the opening focus would pick,
-/// else to the popover itself. A layout that leaves the focused one unable to
-/// move does the same, but with no control focus stays on it. The first layout
-/// of a popover opened with buttons may join them a frame after the opening
-/// focus picked its stop from the pinned tree; focus still on that stop then
-/// goes to the outer scroll, where it is one, so the arrows read the popover
-/// from the top. Otherwise the body and the buttons keep their state and
-/// focus.
+/// added or removed, replace these scrolls: focus on one of them waits on the
+/// content until the row is placed, then goes to the one that moves, else to
+/// the first control the opening focus would pick, else to the popover itself.
+/// A control or node that takes focus in between keeps it. A layout that
+/// leaves the focused scroll unable to move hands it on by the same order, but
+/// with no control focus stays. The first layout of a popover opened with
+/// buttons may join them a frame after the opening focus picked its stop from
+/// the pinned tree; focus still on that stop then goes to the outer scroll,
+/// where it is one, so the arrows read the popover from the top. Otherwise the
+/// body and the buttons keep their state and focus.
 class _PopoverScrolls extends StatefulWidget {
   const new({
     required this.body,
@@ -489,8 +490,12 @@ class _PopoverScrollsState extends State<_PopoverScrolls> {
   /// Reaches the row's placement.
   final GlobalKey _rowKey = GlobalKey();
 
-  /// Bounds the search for the outer scroll's stop.
-  final FocusNode _outerGroup = _group('Popover outer scroll');
+  /// Bounds the search for the outer scroll's stop, and holds focus while a
+  /// scroll that had it is replaced; never a Tab stop.
+  final FocusNode _outerGroup = FocusNode(
+    debugLabel: 'Popover outer scroll',
+    skipTraversal: true,
+  );
 
   /// Sits right inside the outer scroll, around the content.
   final FocusNode _contentGroup = _group('Popover content');
@@ -507,9 +512,9 @@ class _PopoverScrollsState extends State<_PopoverScrolls> {
   /// Whether the pending flip joins the row because of the first layout.
   bool _isOpeningJoin = false;
 
-  /// Whether focus left a scroll that a flip replaced and has yet to be handed
-  /// on.
-  bool _isHandOverDue = false;
+  /// Where focus waits for a due hand-over: [_outerGroup], off a scroll that a
+  /// flip replaces, or the opening focus's stop. Null when none is due.
+  FocusNode? _handOverFrom;
 
   /// Whether the popover still has the row, or the lack of one, that it opened
   /// with.
@@ -606,32 +611,37 @@ class _PopoverScrollsState extends State<_PopoverScrolls> {
     });
   }
 
-  /// Reads, before the flip rebuilds the tree, whether focus sits on a scroll
-  /// of the popover's own, or on the opening focus's stop when the first layout
-  /// joins the row; either makes a hand-over due, tried after this frame.
+  /// Makes a hand-over due, before the flip rebuilds the tree, when focus
+  /// sits on a scroll of the popover's own, which it leaves for [_outerGroup]
+  /// at once, or on the opening focus's stop as the first layout joins the row.
   ///
   /// It runs from build, after the focus changes queued with the placement
-  /// report have applied, such as the popover's opening focus.
+  /// report have applied, such as the popover's opening focus, and before the
+  /// content asks for any of its own, which therefore wins.
   void _prepareHandOver() {
     if (!_isFlipPending) return;
     _isFlipPending = false;
-    final isOnOpeningStop =
-        _isOpeningJoin && (_firstStop?.hasPrimaryFocus ?? false);
-    if (_focusedScroll != null || isOnOpeningStop) _isHandOverDue = true;
-    if (!_isHandOverDue) return;
+    if (_focusedScroll != null) {
+      _handOverFrom = _outerGroup..requestFocus();
+    } else if (_isOpeningJoin) {
+      final stop = _firstStop;
+      if (stop?.hasPrimaryFocus ?? false) _handOverFrom = stop;
+    }
+    if (_handOverFrom == null) return;
     WidgetsBinding.instance.addPostFrameCallback((_) => _handOver());
   }
 
-  /// Hands focus on once the row's placement is settled. A layout that placed
-  /// the row otherwise leads to another flip, which tries again, so the stop is
-  /// picked from the tree that stays. A popover that has meanwhile stopped
-  /// taking focus, as a closing one does, gets none.
+  /// Hands focus on once the row's placement is settled, if it still waits
+  /// where [_prepareHandOver] left it. A layout that placed the row otherwise
+  /// leads to another flip, which tries again, so the stop is picked from the
+  /// tree that stays.
   void _handOver() {
-    if (!mounted || !_isHandOverDue || !_isPlacementSettled) return;
-    _isHandOverDue = false;
-    if (_outerGroup.ancestors.any((node) => !node.descendantsAreFocusable)) {
-      return;
-    }
+    final from = _handOverFrom;
+    if (!mounted || from == null || !_isPlacementSettled) return;
+    _handOverFrom = null;
+    // A request made in this frame is still queued.
+    FocusManager.instance.applyFocusChangesIfNeeded();
+    if (!from.hasPrimaryFocus) return;
     (_liveStop ?? _popoverItself)?.requestFocus();
   }
 

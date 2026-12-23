@@ -108,6 +108,35 @@ StratumPopover _fourButtons({Widget? link, Widget? content}) => StratumPopover(
   onNegativePressed: () {},
 );
 
+/// A focusable box that asks for focus by itself, while it is built or, when
+/// [isAfterFirstFrame], once its first frame is done.
+class _AsksFocus extends StatefulWidget {
+  const new(this.node, {required this.isAfterFirstFrame});
+
+  final FocusNode node;
+  final bool isAfterFirstFrame;
+
+  @override
+  State<_AsksFocus> createState() => _AsksFocusState();
+}
+
+class _AsksFocusState extends State<_AsksFocus> {
+  @override
+  void initState() {
+    super.initState();
+    if (!widget.isAfterFirstFrame) return widget.node.requestFocus();
+    WidgetsBinding.instance.addPostFrameCallback(
+      (_) => widget.node.requestFocus(),
+    );
+  }
+
+  @override
+  Widget build(BuildContext context) => Focus(
+    focusNode: widget.node,
+    child: const SizedBox.square(dimension: 10),
+  );
+}
+
 /// A bare text field for the popover's slot.
 Widget _field(FocusNode node, TextEditingController text) => SizedBox(
   height: 40,
@@ -2723,8 +2752,8 @@ void main() {
 
       testWidgets(
         'keyboard and focus: on desktop buttons added to an open popover that '
-        'join its scroll at once move focus from the body scroll to the outer '
-        'scroll, never to a button, and leave the scroll where it was',
+        'join its scroll at once keep focus in the popover and move it to the '
+        'outer scroll, at its top, never to a button',
         (tester) async {
           const content = SizedBox(height: 900);
           await openAt(
@@ -2741,13 +2770,13 @@ void main() {
                 ),
               )
               .position;
-          final offset = scrolled().pixels;
           bool isOnButton() =>
               FocusManager.instance.primaryFocus?.context
                   ?.findAncestorWidgetOfExactType<StratumButton>() !=
               null;
 
           await tester.pumpWidget(build(_fourButtons(content: content)));
+          expect(_hasFocusIn(_popover), isTrue);
           expect(isOnButton(), isFalse);
           while (tester.binding.hasScheduledFrame) {
             await tester.pump(_tick);
@@ -2755,14 +2784,14 @@ void main() {
           }
 
           expectOnMovableScroll();
-          expect(scrolled().pixels, offset);
+          expect(scrolled().pixels, 0);
         },
         variant: TargetPlatformVariant.only(TargetPlatform.macOS),
       );
 
       testWidgets(
         'keyboard and focus: on desktop a popover that closes before its added '
-        'buttons join its scroll takes no focus back',
+        'buttons join its scroll gives focus back to the trigger',
         (tester) async {
           const content = SizedBox(height: 900);
           await openAt(
@@ -2772,14 +2801,125 @@ void main() {
           );
           await focusScroll(tester);
           await tester.pumpWidget(build(_fourButtons(content: content)));
-          final rested = FocusManager.instance.primaryFocus;
 
           controller.close();
           await tester.pump(_tick);
           await tester.pump(_tick);
 
           expect(_popover, findsOneWidget);
-          expect(FocusManager.instance.primaryFocus, same(rested));
+          expect(_hasFocusIn(_trigger), isTrue);
+        },
+        variant: TargetPlatformVariant.only(TargetPlatform.macOS),
+      );
+
+      for (final (moment, isAfterFirstFrame) in [
+        ('while it is built', false),
+        ('after its first frame', true),
+      ]) {
+        testWidgets(
+          'keyboard and focus: on desktop a new field that asks for focus '
+          '$moment '
+          'keeps it when buttons added with it join the scroll',
+          (tester) async {
+            final asked = FocusNode(debugLabel: 'asked');
+            addTearDown(asked.dispose);
+            Widget content({required bool isAsking}) => SizedBox(
+              height: 900,
+              child: Align(
+                alignment: Alignment.topCenter,
+                child: isAsking
+                    ? _AsksFocus(asked, isAfterFirstFrame: isAfterFirstFrame)
+                    : null,
+              ),
+            );
+            await openAt(
+              tester,
+              StratumPopover(content: content(isAsking: false)),
+              height: 320,
+            );
+            await focusScroll(tester);
+
+            await tester.pumpWidget(
+              build(_fourButtons(content: content(isAsking: true))),
+            );
+            await tester.pumpAndSettle();
+
+            expect(asked.hasPrimaryFocus, isTrue);
+          },
+          variant: TargetPlatformVariant.only(TargetPlatform.macOS),
+        );
+      }
+
+      testWidgets(
+        'keyboard and focus: on desktop focus that the app moves outside, '
+        'before added buttons join the scroll, stays outside',
+        (tester) async {
+          final outside = FocusNode(debugLabel: 'outside');
+          addTearDown(outside.dispose);
+          const content = SizedBox(height: 900);
+          Widget beside(StratumPopover popover) => _app(
+            Column(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                _container(_glyph(), popover: popover, controller: controller),
+                Focus(
+                  focusNode: outside,
+                  child: const SizedBox.square(dimension: 10),
+                ),
+              ],
+            ),
+            alignment: Alignment.topCenter,
+            textScale: 2,
+          );
+          _view(tester, const Size(640, 320));
+          await tester.pumpWidget(
+            beside(const StratumPopover(content: content)),
+          );
+          controller.open();
+          await tester.pumpAndSettle();
+          await focusScroll(tester);
+
+          await tester.pumpWidget(beside(_fourButtons(content: content)));
+          outside.requestFocus();
+          await tester.pumpAndSettle();
+
+          expect(outside.hasPrimaryFocus, isTrue);
+        },
+        variant: TargetPlatformVariant.only(TargetPlatform.macOS),
+      );
+
+      testWidgets(
+        'keyboard and focus: on desktop a popover with no container moves '
+        'focus from its body scroll to the outer scroll when its buttons join',
+        (tester) async {
+          final outside = FocusNode(debugLabel: 'outside');
+          addTearDown(outside.dispose);
+          _view(tester, const Size(640, 640));
+          await tester.pumpWidget(
+            _app(
+              Column(
+                children: [
+                  Focus(
+                    focusNode: outside,
+                    autofocus: true,
+                    child: const SizedBox.square(dimension: 10),
+                  ),
+                  Expanded(
+                    child: _fourButtons(content: const SizedBox(height: 600)),
+                  ),
+                ],
+              ),
+              textScale: 2,
+            ),
+          );
+          await tester.pumpAndSettle();
+          final body = await focusScroll(tester);
+
+          _view(tester, const Size(640, 320));
+          await tester.pumpAndSettle();
+
+          expectOnMovableScroll();
+          expect(FocusManager.instance.primaryFocus, isNot(same(body)));
         },
         variant: TargetPlatformVariant.only(TargetPlatform.macOS),
       );
