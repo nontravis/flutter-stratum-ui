@@ -28,6 +28,10 @@ const int kMediaViewerTextSliceBytes = 256 * 1024;
 /// crosses that length.
 const int kMediaViewerTextBlockLength = 1000;
 
+/// The most line ends in one block, so a run of blank lines makes no block far
+/// taller than the rest.
+const int kMediaViewerTextBlockLines = 50;
+
 /// A loaded text file: a spinner while its bytes are checked, then its text,
 /// the empty-file line, or the card for bytes that are not UTF-8.
 ///
@@ -238,6 +242,8 @@ class _TextContent {
   /// before the character that reaches the limit.
   static int _blockEnd(String text, int start) {
     var limit = start + kMediaViewerTextBlockLength;
+    final lastLine = _lastLineEnd(text, start, math.min(limit, text.length));
+    if (lastLine != null) return lastLine;
     if (limit >= text.length) return text.length;
     if (_isHighSurrogate(text.codeUnitAt(limit - 1))) limit++;
     final window = text.substring(start, limit);
@@ -251,6 +257,17 @@ class _TextContent {
     // No written character is this long. Laid out whole, a crafted run of
     // combining marks stalls the app, so it is cut between two code points.
     return limit;
+  }
+
+  /// Past the last line end a block at [start] may hold; null when fewer lie
+  /// before [end].
+  static int? _lastLineEnd(String text, int start, int end) {
+    var at = start - 1;
+    for (var line = 0; line < kMediaViewerTextBlockLines; line++) {
+      at = text.indexOf('\n', at + 1);
+      if (at < 0 || at >= end) return null;
+    }
+    return at + 1;
   }
 
   static bool _isHighSurrogate(int unit) => unit & 0xFC00 == 0xD800;

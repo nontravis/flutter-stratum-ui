@@ -62,6 +62,7 @@ void main() {
     bool isAccessible = false,
     bool settles = true,
     String? caption,
+    TextDirection? appDirection,
     FakeOpenWithAction? openWith,
   }) async {
     tester.view.physicalSize = window;
@@ -86,7 +87,12 @@ void main() {
           child: StratumThemeApplication(
             themes: defaultThemeSet,
             themeMode: ThemeMode.light,
-            child: openWith == null ? child! : StratumToastHost(child: child!),
+            child: Directionality(
+              textDirection: appDirection ?? Directionality.of(context),
+              child: openWith == null
+                  ? child!
+                  : StratumToastHost(child: child!),
+            ),
           ),
         ),
         home: SizedBox(key: _openerKey),
@@ -1190,6 +1196,22 @@ void main() {
     expect(built(tester).first, startsWith('Line number 0 of'));
     expect(most, inInclusiveRange(1, 30));
     debugOnRebuildDirtyWidget = null;
+    done();
+  });
+
+  testWidgets('blank lines split into blocks too, so a jump into them lays '
+      'out only what is near the screen', (tester) async {
+    await openText(tester, '${'\n' * 20000}${_lines(2000)}');
+
+    expect(
+      built(tester).first,
+      '\n' * (kMediaViewerTextBlockLines - 1),
+      reason: 'the next block starts the next line on its own',
+    );
+    expect(built(tester).length, lessThan(5));
+    scroll(tester).jumpTo(scroll(tester).maxScrollExtent * 0.9);
+    await tester.pump();
+    expect(built(tester).length, lessThan(12));
     done();
   });
 
