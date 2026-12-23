@@ -38,6 +38,7 @@ import 'package:flutter_stratum_ui/src/components/common/utility/hover_builder.d
 import 'package:flutter_stratum_ui/src/components/control/checkbox/checkbox.dart';
 import 'package:flutter_stratum_ui/src/components/control/menu/menu_more_button.dart'
     show menuMoreButtonSide;
+import 'package:flutter_stratum_ui/src/components/control/menu/menu_row_badge_line.dart';
 import 'package:flutter_stratum_ui/src/components/control/radio/radio.dart';
 import 'package:flutter_stratum_ui/src/components/control/toggle/toggle.dart';
 import 'package:flutter_stratum_ui/src/components/display/avatar/circle_avatar.dart';
@@ -723,11 +724,14 @@ class MenuItemRow extends StratumStatelessWidget {
             child: surface,
           );
     final more = moreButton;
-    if (more == null) return ringed;
-    return StackLayout(
-      fit: StackFit.passthrough,
-      clipBehavior: Clip.none,
-      children: [ringed, _moreSlot(theme, more)],
+    return MenuRowWidth(
+      child: more == null
+          ? ringed
+          : StackLayout(
+              fit: StackFit.passthrough,
+              clipBehavior: Clip.none,
+              children: [ringed, _moreSlot(theme, more)],
+            ),
     );
   }
 
@@ -796,25 +800,23 @@ class MenuItemRow extends StratumStatelessWidget {
       label: label,
       value: badge?.shownText,
       child: ExcludeSemantics(
-        child: _face(
-          theme,
-          padding: padding,
-          child: ContainerLayout(
-            style: WidgetStyle(minHeight: _slotSide),
-            child: RowLayout(
-              crossAxisAlignment: CrossAxisAlignment.center,
-              gap: space.xs2,
-              children: [
-                Expanded(
-                  child: Text(
-                    label,
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
-                    style: _labelType.colorSecondary.build(context),
-                  ),
+        child: MenuRowWidth(
+          child: _face(
+            theme,
+            padding: padding,
+            child: ContainerLayout(
+              style: WidgetStyle(minHeight: _slotSide),
+              child: MenuRowBadgeLine(
+                gap: space.xs2,
+                capsBadge: badge is StratumMenuItemBadgeText,
+                label: Text(
+                  label,
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: _labelType.colorSecondary.build(context),
                 ),
-                if (badge != null) _badge(badge, isHeading: true),
-              ],
+                badge: badge == null ? null : _badge(badge, isHeading: true),
+              ),
             ),
           ),
         ),
@@ -1087,18 +1089,25 @@ class MenuItemRow extends StratumStatelessWidget {
         crossAxisAlignment: CrossAxisAlignment.center,
         gap: theme.space.xs2,
         children: [
-          Expanded(child: ExcludeSemantics(child: _label(context, theme, row))),
-          if (showsExtras && badge != null)
-            ExcludeSemantics(
-              child: _dimmed(
-                row.disabled,
-                _badge(
-                  badge,
-                  isHeading: false,
-                  isDestructive: row.isDestructive,
-                ),
+          Expanded(
+            child: ExcludeSemantics(
+              child: MenuRowBadgeLine(
+                gap: theme.space.xs2,
+                capsBadge: badge is StratumMenuItemBadgeText,
+                label: _label(context, theme, row),
+                badge: showsExtras && badge != null
+                    ? _dimmed(
+                        row.disabled,
+                        _badge(
+                          badge,
+                          isHeading: false,
+                          isDestructive: row.isDestructive,
+                        ),
+                      )
+                    : null,
               ),
             ),
+          ),
           if (showsExtras && caps != null)
             ExcludeSemantics(
               child: _dimmed(
@@ -1117,7 +1126,8 @@ class MenuItemRow extends StratumStatelessWidget {
 
   /// [badge] as a row or heading draws it, at the size the row picks: a text in
   /// a subtle black badge, red with [isDestructive], and a number in a filled
-  /// red counter on every row.
+  /// red counter on every row. A counter with too little room scales down
+  /// whole, since a cut number reads as another number.
   Widget _badge(
     StratumMenuItemBadge badge, {
     required bool isHeading,
@@ -1132,12 +1142,15 @@ class MenuItemRow extends StratumStatelessWidget {
         variant: StratumBadgeVariant.subtle,
         color: isDestructive ? StratumBadgeColor.red : StratumBadgeColor.black,
       ),
-      StratumMenuItemBadgeCount(:final count, :final max) => StratumCounter(
-        count: count,
-        max: max,
-        size: size,
-        variant: StratumCounterVariant.filled,
-        color: StratumBadgeColor.red,
+      StratumMenuItemBadgeCount(:final count, :final max) => ContainerLayout(
+        fit: BoxFit.scaleDown,
+        child: StratumCounter(
+          count: count,
+          max: max,
+          size: size,
+          variant: StratumCounterVariant.filled,
+          color: StratumBadgeColor.red,
+        ),
       ),
     };
   }

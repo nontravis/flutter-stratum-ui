@@ -1,14 +1,23 @@
+import 'package:flutter/rendering.dart' show RenderBox, RenderParagraph;
 import 'package:flutter/semantics.dart' show SemanticsNode;
+import 'package:flutter_stratum_ui/src/components/common/keyboard_shortcuts/shortcut_scope.dart';
+import 'package:flutter_stratum_ui/src/components/common/keyboard_shortcuts/shortcut_setup.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/badge/stratum_badge_color.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/badge/stratum_badge_variant.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/counter/stratum_counter_variant.dart';
+import 'package:flutter_stratum_ui/src/components/common/model/keyboard_shortcuts/stratum_keyboard_shortcut.dart';
+import 'package:flutter_stratum_ui/src/components/common/model/keyboard_shortcuts/stratum_shortcut_hint_visibility.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/menu/stratum_menu_item.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/menu/stratum_menu_item_badge.dart';
+import 'package:flutter_stratum_ui/src/components/common/model/menu/stratum_menu_item_lead.dart';
+import 'package:flutter_stratum_ui/src/components/common/model/shortcut/stratum_key.dart';
 import 'package:flutter_stratum_ui/src/components/common/style/style_decoration.dart';
 import 'package:flutter_stratum_ui/src/components/control/menu/menu_item_row.dart';
+import 'package:flutter_stratum_ui/src/components/control/menu/menu_row_badge_line.dart';
 import 'package:flutter_stratum_ui/src/components/display/badge_tag/badge.dart';
 import 'package:flutter_stratum_ui/src/components/display/badge_tag/counter.dart';
 import 'package:flutter_stratum_ui/src/themes/constant/widget_size.dart';
+import 'package:flutter_stratum_ui/src/themes/icons/phosphor_icons.g.dart';
 import 'package:flutter_stratum_ui/src/themes/system/system_bars.dart'
     show contrastRatio;
 import 'package:flutter_stratum_ui/src/themes/theme.dart';
@@ -38,6 +47,17 @@ const List<StratumMenuItemBadge> _badges = [
   StratumMenuItemBadge.text('New'),
   StratumMenuItemBadge.count(3),
 ];
+
+/// The rows whose long text badge is measured, each at one size.
+const List<(_Kind, WidgetSize)> _cappedRows = [
+  (_Kind.action, WidgetSize.large),
+  (_Kind.toggle, WidgetSize.small),
+  (_Kind.heading, WidgetSize.large),
+];
+
+const _longText = StratumMenuItemBadge.text(
+  'Waiting for a second review from the team',
+);
 
 StratumMenuItem _item(
   _Kind kind,
@@ -84,14 +104,46 @@ StratumMenuItem _item(
 Widget _host(
   StratumMenuItem item, {
   WidgetSize size = WidgetSize.large,
+  double width = 320,
+  double textScale = 1,
+  TextDirection textDirection = TextDirection.ltr,
   StratumThemeData? theme,
 }) => themedHost(
   theme: theme,
-  SizedBox(
-    width: 320,
-    child: MenuItemRow(item: item, size: size),
+  textDirection: textDirection,
+  MediaQuery(
+    data: MediaQueryData(textScaler: TextScaler.linear(textScale)),
+    child: SizedBox(
+      width: width,
+      child: MenuItemRow(item: item, size: size),
+    ),
   ),
 );
+
+/// A large action row of [width] that shows [badge] and four key caps.
+Widget _hostWithKeyCaps(StratumMenuItemBadge badge, {required double width}) {
+  final shortcut = StratumKeyboardShortcut(
+    id: 'copy',
+    keys: const [
+      StratumKey.primary(),
+      StratumKey.shift(),
+      StratumKey.option(),
+      StratumKey.character('C'),
+    ],
+    onInvoked: () {},
+  );
+  return ShortcutSetup(
+    overrides: const {},
+    hintVisibility: StratumShortcutHintVisibility.always,
+    child: StratumShortcutScope(
+      shortcuts: [shortcut],
+      child: _host(
+        StratumMenuItem.action(label: 'Copy', badge: badge, shortcut: shortcut),
+        width: width,
+      ),
+    ),
+  );
+}
 
 /// The badge widget the row draws, a text's or a count's.
 Finder _badgeOf(StratumMenuItemBadge badge) => switch (badge) {
@@ -102,6 +154,15 @@ Finder _badgeOf(StratumMenuItemBadge badge) => switch (badge) {
 Text _painted(WidgetTester tester, StratumMenuItemBadge badge) => tester.widget(
   find.descendant(of: _badgeOf(badge), matching: find.byType(Text)),
 );
+
+RenderParagraph _paragraphOf(WidgetTester tester, StratumMenuItemBadge badge) =>
+    tester.renderObject(
+      find.descendant(of: _badgeOf(badge), matching: find.byType(RichText)),
+    );
+
+/// Whether the text of [badge] is cut and ends in an ellipsis.
+bool _isCut(WidgetTester tester, StratumMenuItemBadge badge) =>
+    _paragraphOf(tester, badge).didExceedMaxLines;
 
 /// The fill of the box [badge] paints.
 Color _fillOf(WidgetTester tester, StratumMenuItemBadge badge) {
@@ -119,9 +180,10 @@ Color _fillOf(WidgetTester tester, StratumMenuItemBadge badge) {
   return decoration.color!;
 }
 
-/// The node the row or heading reads as, named by its label.
+/// The node the row or heading reads as, whose label starts with its own text;
+/// a shortcut adds its keys after that.
 SemanticsNode _node(WidgetTester tester) =>
-    tester.getSemantics(find.bySemanticsLabel('Copy'));
+    tester.getSemantics(find.bySemanticsLabel(RegExp('^Copy')));
 
 void main() {
   group('the menu row badge', () {
@@ -353,5 +415,213 @@ void main() {
         },
       );
     }
+
+    for (final (kind, size) in _cappedRows) {
+      testWidgets('a text wider than half the row shows on one line and ends '
+          'in an ellipsis (${kind.name})', (tester) async {
+        final handle = tester.ensureSemantics();
+        await tester.pumpWidget(_host(_item(kind, _longText), size: size));
+
+        expect(
+          tester.getSize(_badgeOf(_longText)).width,
+          lessThanOrEqualTo(160),
+        );
+        expect(_isCut(tester, _longText), isTrue);
+        expect(_node(tester).value, _longText.shownText);
+        handle.dispose();
+      });
+
+      testWidgets('text scale: a long text badge stays on one line at twice '
+          'the text size with no overflow (${kind.name})', (tester) async {
+        await tester.pumpWidget(
+          _host(_item(kind, _longText), size: size, textScale: 2),
+        );
+
+        expect(tester.takeException(), isNull);
+        expect(
+          tester.getSize(_badgeOf(_longText)).width,
+          lessThanOrEqualTo(160),
+        );
+        expect(_isCut(tester, _longText), isTrue);
+      });
+
+      testWidgets('sits at the end of the line under right-to-left text '
+          '(${kind.name})', (tester) async {
+        final badge = _badges.first;
+        await tester.pumpWidget(_host(_item(kind, badge), size: size));
+        final fromEnd =
+            tester.getRect(find.byType(MenuItemRow)).right -
+            tester.getRect(_badgeOf(badge)).right;
+
+        await tester.pumpWidget(
+          _host(
+            _item(kind, badge),
+            size: size,
+            textDirection: TextDirection.rtl,
+          ),
+        );
+
+        final drawn = tester.getRect(_badgeOf(badge));
+        expect(
+          drawn.left - tester.getRect(find.byType(MenuItemRow)).left,
+          moreOrLessEquals(fromEnd),
+        );
+        expect(
+          tester.getRect(find.text('Copy')).left,
+          greaterThanOrEqualTo(drawn.right),
+        );
+      });
+    }
+
+    testWidgets('a text badge follows a new row width while its line keeps its '
+        'own', (tester) async {
+      Widget rowOf(double width) => themedHost(
+        SizedBox(
+          width: width,
+          child: MenuRowWidth(
+            child: Align(
+              child: SizedBox(
+                width: 200,
+                child: MenuRowBadgeLine(
+                  label: const Text('Copy'),
+                  badge: StratumBadge(label: _longText.shownText, maxLines: 1),
+                  capsBadge: true,
+                  gap: 8,
+                ),
+              ),
+            ),
+          ),
+        ),
+      );
+      await tester.pumpWidget(rowOf(600));
+      expect(tester.getSize(_badgeOf(_longText)).width, greaterThan(120));
+
+      await tester.pumpWidget(rowOf(240));
+
+      expect(tester.getSize(find.byType(MenuRowBadgeLine)).width, 200);
+      expect(tester.getSize(_badgeOf(_longText)).width, lessThanOrEqualTo(120));
+    });
+
+    testWidgets('a row aligned by baseline lines up with the label, not the '
+        'badge', (tester) async {
+      await tester.pumpWidget(
+        themedHost(
+          const Row(
+            crossAxisAlignment: CrossAxisAlignment.baseline,
+            textBaseline: TextBaseline.alphabetic,
+            children: [
+              Text('Beside'),
+              SizedBox(
+                width: 200,
+                child: MenuRowBadgeLine(
+                  label: Text('Copy'),
+                  badge: SizedBox(width: 40, height: 60),
+                  capsBadge: false,
+                  gap: 8,
+                ),
+              ),
+            ],
+          ),
+        ),
+      );
+
+      final labelTop = tester.getRect(find.text('Copy')).top;
+      expect(tester.getRect(find.text('Beside')).top, labelTop);
+      final line = tester.renderObject<RenderBox>(
+        find.byType(MenuRowBadgeLine),
+      );
+      final label = tester.renderObject<RenderBox>(find.text('Copy'));
+      expect(
+        line.getDryBaseline(line.constraints, TextBaseline.alphabetic),
+        labelTop -
+            tester.getRect(find.byType(MenuRowBadgeLine)).top +
+            label.getDryBaseline(label.constraints, TextBaseline.alphabetic)!,
+      );
+    });
+
+    testWidgets('a text narrower than half the row shows in full beside a lead '
+        'and a toggle', (tester) async {
+      const badge = StratumMenuItemBadge.text('In review 12');
+      await tester.pumpWidget(
+        _host(
+          StratumMenuItem.toggle(
+            label: 'Copy',
+            lead: const StratumMenuItemLead.icon(PhosphorIconsRegular.copy),
+            badge: badge,
+            value: false,
+            onChanged: (_) {},
+          ),
+          size: WidgetSize.small,
+        ),
+      );
+
+      final drawn = tester.getRect(_badgeOf(badge));
+      final line = drawn.right - tester.getRect(find.text('Copy')).left;
+      expect(drawn.width, greaterThan(line / 2));
+      expect(drawn.width, lessThan(160));
+      expect(_isCut(tester, badge), isFalse);
+    });
+
+    testWidgets('a count wider than half the row keeps its width while the '
+        'line has room', (tester) async {
+      const badge = StratumMenuItemBadge.count(100000, max: 99999);
+      await tester.pumpWidget(_host(_item(_Kind.action, badge)));
+      final alone = tester.getRect(_badgeOf(badge)).width;
+      expect(alone, greaterThan(75));
+
+      await tester.pumpWidget(_host(_item(_Kind.action, badge), width: 150));
+
+      expect(tester.getRect(_badgeOf(badge)).width, alone);
+    });
+
+    for (final badge in const [
+      StratumMenuItemBadge.count(120, max: 999),
+      StratumMenuItemBadge.count(120),
+    ]) {
+      testWidgets('a count with no room beside key caps scales down whole '
+          '(${badge.shownText})', (tester) async {
+        final handle = tester.ensureSemantics();
+        await tester.pumpWidget(_hostWithKeyCaps(badge, width: 320));
+        final alone = tester.getRect(_badgeOf(badge));
+        final value = _node(tester).value;
+
+        await tester.pumpWidget(_hostWithKeyCaps(badge, width: 150));
+
+        expect(tester.takeException(), isNull);
+        final drawn = tester.getRect(_badgeOf(badge));
+        final line = tester.getRect(find.byType(MenuRowBadgeLine));
+        expect(drawn.width, lessThan(alone.width));
+        expect(
+          drawn.width / drawn.height,
+          moreOrLessEquals(alone.width / alone.height, epsilon: 0.01),
+        );
+        expect(drawn.left, greaterThanOrEqualTo(line.left));
+        expect(drawn.right, lessThanOrEqualTo(line.right));
+        final text = _paragraphOf(tester, badge);
+        expect(text.text.toPlainText(), badge.shownText);
+        expect(
+          text.size.width,
+          greaterThanOrEqualTo(text.getMaxIntrinsicWidth(double.infinity)),
+        );
+        expect(value, badge.shownText);
+        expect(_node(tester).value, value);
+        handle.dispose();
+      });
+    }
+
+    testWidgets('a badge under half the row shrinks to an ellipsis beside key '
+        'caps', (tester) async {
+      const badge = StratumMenuItemBadge.text('Updated');
+      await tester.pumpWidget(_host(_item(_Kind.action, badge), width: 200));
+      final alone = tester.getSize(_badgeOf(badge)).width;
+      expect(alone, lessThan(100));
+      expect(_isCut(tester, badge), isFalse);
+
+      await tester.pumpWidget(_hostWithKeyCaps(badge, width: 200));
+
+      expect(tester.takeException(), isNull);
+      expect(tester.getSize(_badgeOf(badge)).width, lessThan(alone));
+      expect(_isCut(tester, badge), isTrue);
+    });
   });
 }

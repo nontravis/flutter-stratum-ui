@@ -18,6 +18,7 @@ import 'package:flutter_stratum_ui/src/components/control/menu/menu_item_row.dar
 import 'package:flutter_stratum_ui/src/components/control/menu/menu_list.dart';
 import 'package:flutter_stratum_ui/src/components/control/menu/point_menu_controller.dart';
 import 'package:flutter_stratum_ui/src/components/control/menu/popup_menu.dart';
+import 'package:flutter_stratum_ui/src/components/display/badge_tag/badge.dart';
 import 'package:flutter_stratum_ui/src/components/form/text_input/text_input.dart';
 import 'package:flutter_stratum_ui/src/themes/constant/widget_size.dart';
 import 'package:flutter_stratum_ui/src/themes/icons/phosphor_icons.g.dart';
@@ -1130,6 +1131,31 @@ void main() {
       await _openByTap(tester);
 
       expect(tester.getSize(_row('Row 0')).height, 48);
+    });
+
+    testWidgets('an open menu that hugs its rows draws a long text badge with '
+        'no layout error', (tester) async {
+      await tester.pumpWidget(
+        _app(
+          pressed: pressed,
+          controller: controller,
+          items: const [
+            StratumMenuItem.action(
+              label: 'Copy',
+              badge: StratumMenuItemBadge.text(
+                'Waiting for a second review from the team',
+              ),
+            ),
+          ],
+        ),
+      );
+      await _openByTap(tester);
+
+      expect(tester.takeException(), isNull);
+      expect(
+        tester.getSize(find.byType(StratumBadge)).width,
+        lessThanOrEqualTo(tester.getSize(_row('Copy')).width / 2),
+      );
     });
 
     testWidgets('Tab closes a scrolling desktop menu and moves focus to the '

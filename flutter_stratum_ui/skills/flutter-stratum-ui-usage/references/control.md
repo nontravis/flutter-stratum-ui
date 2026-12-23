@@ -2814,6 +2814,8 @@ scrollbar.
   short word, a short status included, or `StratumMenuItemBadge.count(12)` for a number. `max` defaults to 99, and a
   larger count shows as `99+`. A debug build asserts on an empty text and on a `max` of zero or below. The row picks the
   badge's size and color: a count is filled red, and a text is subtle black, or subtle red on a destructive row.
+  A long text takes at most half the row, or less when the parts beside it leave less room, and ends in an ellipsis.
+  A count is never cut: when the row has no room for it, the whole count scales down.
 - **`StratumMenuItemLead`** — the mark before a label: `StratumMenuItemLead.icon(Icons.copy)` or
   `StratumMenuItemLead.avatar(name: 'Jane Cooper', image: <an ImageProvider>)`, which shows the name's initials when
   `image` is null.
