@@ -125,6 +125,7 @@ export 'media_viewer/media_viewer_action_outcome.dart';
 export 'media_viewer/media_viewer_file.dart';
 export 'media_viewer/media_viewer_item.dart';
 export 'media_viewer/media_viewer_preview_kind.dart';
+export 'media_viewer/media_viewer_previewer.dart';
 export 'media_viewer/media_viewer_ready_action.dart';
 export 'menu/stratum_menu_item.dart';
 export 'menu/stratum_menu_item_lead.dart';

@@ -1308,7 +1308,8 @@ when it closes.
 **Key props:**
 
 - **`showMediaViewer`** — the call that opens the viewer as a route over the whole window: `items` (at least one),
-  `initialIndex` (0 by default), `actions`, and the label overrides `semanticLabel`, `zoomInLabel`, `zoomOutLabel`,
+  `initialIndex` (0 by default), `actions`, `previewers` (none by default), and the label overrides
+  `semanticLabel`, `zoomInLabel`, `zoomOutLabel`,
   `nextLabel`, `previousLabel`, `moreLabel`, `videoBadgeLabel`, and `positionLabelBuilder`, which also receives a file
   item and words its position as "File 3 of 10" by default. File and ready-action strings take `savedLabel`,
   `copiedLabel`, `noAppLabel`, `actionFailedLabelBuilder` (from the action's name), `emptyFileLabel`,
@@ -1339,11 +1340,26 @@ when it closes.
   A UTF-8 `text` file shows as selectable text that scrolls and zooms, its first 512 KiB followed by a line saying the
   file is too long (`tooLongLabel`) when there is more; an empty one reads "Empty file" (`emptyFileLabel`), and bytes
   that are not UTF-8 show the cannot-preview card. A `video` or `audio` file shows its file mark and plays nothing; with
-  a `cover` it shows the cover. Every other file, a `pdf` among them, shows the cannot-preview card: the file mark, the
-  name, the size when known, and "Cannot preview" (`cannotPreviewLabel`). Only an image or a text file loads for its
-  page, once the page shows, behind a spinner that draws the loader's progress when it reports one; the card shows at
+  a `cover` it shows the cover. A `pdf` file shows its pages when `previewers` lists a
+  PDF previewer. Every other file, and a `pdf` with no previewer, shows the cannot-preview card: the file mark, the
+  name, the size when known, and "Cannot preview" (`cannotPreviewLabel`). Only an image, a text file, or a file a
+  previewer takes loads for its page, once the page shows, behind a spinner that draws the loader's progress
+  when it reports one; the card shows at
   once and calls no loader. A load that fails shows the card with a Retry button. An image or a video item that also
   has `file:` draws its picture, and the file serves its actions.
+- **`previewers`** — a `List<MediaViewerPreviewer>` for the kinds the viewer cannot show itself (`pdf` and `none`); the
+  first whose `canPreview(kind)` is true shows the file. For a PDF, list `MediaViewerPdfPreviewer()` from the opt-in
+  package `flutter_stratum_ui_media_actions`: `previewers: const [MediaViewerPdfPreviewer()]`. It shows the pages in one
+  vertical scroll and runs no script, form action, or link of the file. A page reads "Page 2 of 9"
+  (`pdfPageLabelBuilder`), and shows that phrase until it has drawn. A locked, broken, or empty PDF shows the card with
+  its failure line and no Retry. A file built to stall the PDF engine shows the card after 15 seconds, and then no PDF
+  opens until the engine finishes or the app restarts; check a stranger's PDF on a server first. The package's README
+  lists the limits, the build needs, and the web files.
+- **`MediaViewerPreviewer`** — extend it to show another kind: `canPreview(kind)` and `build(context, request)`. The
+  `MediaViewerPreviewRequest` holds `bytes`, `file`, `isInView`, `view` (notifies as the pages move or zoom),
+  `pageLabel(page, count)`, `loading()`, and `cannotPreview(error)`. Its `pages(count:, aspectRatioOf:, pageBuilder:)`,
+  a `MediaViewerPageScroll`, builds the viewer's own page scroll with its zoom, keys, scrollbar, and drag to close;
+  `aspectRatioOf(index)` is width over height, and your `pageBuilder` only fills each page's box.
 - **Picture size limit** — a picture whose header declares a decoded size over 256 MiB (width × height × 4 bytes), or
   whose header the engine cannot read, decodes nothing: an image item shows the failed look, and a file shows the
   cannot-preview card with no Retry. An in-memory picture, such as a file, is checked first by reading its PNG, JPEG,
@@ -1425,7 +1441,8 @@ when the viewer closes; with a screen reader on, the chrome and the status bar s
 
 **Accessibility:** The viewer reads as a modal route, then one node per item (an image, or a named node holding a
 file's text or card), and each action is also a custom action on the item. Every drag or pinch has a button or key, and
-Esc closes it. On a text page Up and Down scroll the text. At 1x a trackpad swipe moves the item
+Esc closes it. On a text page Up and Down scroll the text; on a PDF page they scroll too,
+and PageUp and PageDown step to the previous and next page. At 1x a trackpad swipe moves the item
 with the fingers and, once they lift, settles back unless it travelled 50 logical px and ended moving the same way, or
 flung past 650 logical px per second (a mostly vertical swipe moves no item), and a mouse wheel burst moves one item
 once it travels about 50 logical px; the counter, title, and strip change once the page rests; a zoomed item pans on

@@ -16,6 +16,7 @@ import 'package:flutter_stratum_ui/src/components/common/model/feedback_accent/s
 import 'package:flutter_stratum_ui/src/components/common/model/media_viewer/media_viewer_action.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/media_viewer/media_viewer_action_outcome.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/media_viewer/media_viewer_item.dart';
+import 'package:flutter_stratum_ui/src/components/common/model/media_viewer/media_viewer_previewer.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/media_viewer/media_viewer_ready_action.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/toast/stratum_toast_layout.dart';
 import 'package:flutter_stratum_ui/src/components/control/button/button.dart';
@@ -52,6 +53,7 @@ class MediaViewer extends StratumStatefulWidget {
     required this.items,
     this.initialIndex = 0,
     this.actions = const [],
+    this.previewers = const [],
     this.semanticLabel,
     this.zoomInLabel,
     this.zoomOutLabel,
@@ -84,6 +86,10 @@ class MediaViewer extends StratumStatefulWidget {
   /// The app's own actions: the first two draw on the bar, the rest sit in
   /// the More menu.
   final List<MediaViewerAction> actions;
+
+  /// Show the file kinds the viewer cannot, such as a PDF; the first one that
+  /// can preview a kind does.
+  final List<MediaViewerPreviewer> previewers;
 
   /// The route's screen-reader name; null reads the built-in label.
   final String? semanticLabel;
@@ -280,6 +286,23 @@ class MediaViewerState extends State<MediaViewer>
   String pdfPageLabel(int page, int count) =>
       widget.pdfPageLabelBuilder?.call(page, count) ??
       builtInLabelsOf(context).mediaViewerPdfPage(page, count);
+
+  /// Steps the pages of the item in view by 1 or -1, and what set it.
+  ValueChanged<int>? _pageStepper;
+  Object? _pageStepperHolder;
+
+  /// Gives the PageUp and PageDown keys to [stepper] until [holder] drops it.
+  void holdPageStepper(Object holder, ValueChanged<int> stepper) {
+    _pageStepperHolder = holder;
+    _pageStepper = stepper;
+  }
+
+  /// Takes the page keys back from [holder], unless another item has them.
+  void dropPageStepper(Object holder) {
+    if (!identical(_pageStepperHolder, holder)) return;
+    _pageStepperHolder = null;
+    _pageStepper = null;
+  }
 
   /// Shows the item at [index] at once, with no page animation.
   @visibleForTesting
@@ -626,6 +649,8 @@ class MediaViewerState extends State<MediaViewer>
           SingleActivator(LogicalKeyboardKey.arrowRight): _PageIntent(
             isRight: true,
           ),
+          SingleActivator(LogicalKeyboardKey.pageUp): _StepIntent(-1),
+          SingleActivator(LogicalKeyboardKey.pageDown): _StepIntent(1),
         },
         child: Actions(
           actions: {
@@ -640,6 +665,7 @@ class MediaViewerState extends State<MediaViewer>
               canPageBy: _canPageBy,
               pageBy: _pageBy,
             ),
+            _StepIntent: _StepAction(() => _pageStepper),
           },
           child: MediaViewerZoomKeys(
             controller: _zoom,
@@ -1032,6 +1058,29 @@ class _PageIntent extends Intent {
   const new({required this.isRight});
 
   final bool isRight;
+}
+
+/// A step to the next (1) or previous (-1) page of an item that has pages.
+class _StepIntent extends Intent {
+  const new(this.step);
+
+  final int step;
+}
+
+/// Steps the pages of the item in view; with none, the key bubbles on.
+class _StepAction extends Action<_StepIntent> {
+  new(this.stepper);
+
+  final ValueGetter<ValueChanged<int>?> stepper;
+
+  @override
+  bool isEnabled(_StepIntent intent) => stepper() != null;
+
+  @override
+  Object? invoke(_StepIntent intent) {
+    stepper()?.call(intent.step);
+    return null;
+  }
 }
 
 /// Pages only an item at 1× with a neighbor that way, so any other press

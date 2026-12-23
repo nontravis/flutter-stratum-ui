@@ -344,6 +344,43 @@ final _longText = () {
   return utf8.encode(log.toString());
 }();
 
+/// A PDF of three A6 pages, each with one line of text.
+final _pdf = () {
+  const lines = ['Day 1: the pier', 'Day 2: the island', 'Day 3: home'];
+  final kids = [
+    for (var page = 0; page < lines.length; page++) '${4 + page * 2} 0 R',
+  ];
+  final objects = [
+    '<</Type/Catalog/Pages 2 0 R>>',
+    '<</Type/Pages/Count ${lines.length}/Kids[${kids.join(' ')}]>>',
+    '<</Type/Font/Subtype/Type1/BaseFont/Helvetica>>',
+    for (final (page, line) in lines.indexed) ...[
+      '<</Type/Page/Parent 2 0 R/MediaBox[0 0 298 420]'
+          '/Resources<</Font<</F 3 0 R>>>>/Contents ${5 + page * 2} 0 R>>',
+      _pdfText('BT /F 24 Tf 32 340 Td ($line) Tj ET'),
+    ],
+  ];
+  final file = StringBuffer('%PDF-1.4\n');
+  final offsets = <String>[];
+  for (final (index, object) in objects.indexed) {
+    offsets.add('${file.length}'.padLeft(10, '0'));
+    file.write('${index + 1} 0 obj\n$object\nendobj\n');
+  }
+  final table = file.length;
+  file.write('xref\n0 ${objects.length + 1}\n0000000000 65535 f \n');
+  for (final offset in offsets) {
+    file.write('$offset 00000 n \n');
+  }
+  file.write(
+    'trailer\n<</Size ${objects.length + 1}/Root 1 0 R>>\n'
+    'startxref\n$table\n%%EOF\n',
+  );
+  return utf8.encode('$file');
+}();
+
+String _pdfText(String commands) =>
+    '<</Length ${commands.length}>>\nstream\n$commands\nendstream';
+
 /// One file item per page of the files example, each built afresh so a slow
 /// or failing load runs again on the next open.
 List<MediaViewerItem> mediaFileItems(BuildContext context) {
@@ -404,11 +441,15 @@ List<MediaViewerItem> mediaFileItems(BuildContext context) {
       const SampleText(th: 'ไฟล์วิดีโอไม่มีปก', en: 'Video with no cover'),
     ),
     item(
-      MediaViewerFile.bytes(utf8.encode('%PDF-1.4'), name: 'ticket.pdf'),
+      MediaViewerFile.bytes(_pdf, name: 'itinerary.pdf'),
       const SampleText(
-        th: 'PDF ที่ยังไม่มีตัวพรีวิว',
-        en: 'A PDF with no previewer',
+        th: 'ไฟล์ PDF แสดงเมื่อเปิดตัวพรีวิว',
+        en: 'A PDF, which shows with the previewer on',
       ),
+    ),
+    item(
+      MediaViewerFile.bytes(utf8.encode('%PDF-1.4'), name: 'ticket.pdf'),
+      const SampleText(th: 'PDF ที่เสีย', en: 'A broken PDF'),
     ),
     item(
       MediaViewerFile.bytes(Uint8List(4096), name: 'backup.zip'),
