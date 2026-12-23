@@ -6,6 +6,7 @@ import 'package:flutter_stratum_ui/src/components/common/layout/modal_layout.dar
 import 'package:flutter_stratum_ui/src/components/common/layout/modal_pages.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/alert_modal/stratum_alert_modal_actions_position.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/alert_modal/stratum_alert_modal_align.dart';
+import 'package:flutter_stratum_ui/src/components/common/model/button/stratum_button_style.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/modal_layout/modal_content_spec.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/modal_layout/modal_layout_style.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/state_section/stratum_state_kind.dart';
@@ -14,6 +15,7 @@ import 'package:flutter_stratum_ui/src/components/common/style/text_style_builde
 import 'package:flutter_stratum_ui/src/components/common/utility/space_directional.dart';
 import 'package:flutter_stratum_ui/src/components/control/button/button.dart';
 import 'package:flutter_stratum_ui/src/components/feedback/modal_parts/modal_action_row.dart';
+import 'package:flutter_stratum_ui/src/components/feedback/modal_parts/modal_first_focus.dart';
 import 'package:flutter_stratum_ui/src/components/feedback/state/state_parts/state_icon.dart';
 import 'package:flutter_stratum_ui/src/components/feedback/state/state_parts/state_wrap.dart';
 import 'package:flutter_stratum_ui/src/themes/constant/feedback_state.dart';
@@ -29,6 +31,12 @@ import 'package:material_ui/material_ui.dart' hide Badge;
 /// `positive` when null. A press runs the button's own handler and leaves the
 /// alert open. Inside another modal layout, such as a pushed page, it draws its
 /// content alone, and that layout's close button and size apply.
+///
+/// A modal route opens with the focus on the first button that can take it,
+/// by rank: primary, secondary, tertiary, each one whose style is destructive
+/// only after all the others. With no such button, on the first control of the
+/// content and actions, else on the alert itself. The focused one is scrolled
+/// into view.
 ///
 /// In a modal route a screen reader reads it as an alert dialog named by the
 /// [title] and then the [description], also when [content] shows in their
@@ -131,6 +139,10 @@ class _StratumAlertModalState extends State<StratumAlertModal> {
   /// Null outside a modal route, where nothing closes on the alert's behalf.
   ModalContentController? _content;
 
+  final FocusNode _primaryFocus = FocusNode(debugLabel: 'AlertPrimary');
+  final FocusNode _secondaryFocus = FocusNode(debugLabel: 'AlertSecondary');
+  final FocusNode _tertiaryFocus = FocusNode(debugLabel: 'AlertTertiary');
+
   @override
   void didChangeDependencies() {
     super.didChangeDependencies();
@@ -149,6 +161,9 @@ class _StratumAlertModalState extends State<StratumAlertModal> {
   @override
   void dispose() {
     _content?.detach(this);
+    _primaryFocus.dispose();
+    _secondaryFocus.dispose();
+    _tertiaryFocus.dispose();
     super.dispose();
   }
 
@@ -156,7 +171,17 @@ class _StratumAlertModalState extends State<StratumAlertModal> {
   Widget build(BuildContext context) {
     // Read from here: below its own layout, the layout's page stack shows.
     final nested = ModalPages.maybeOf(context) != null;
-    final body = _AlertContent(alert: widget, nested: nested);
+    Widget body = _AlertContent(
+      alert: widget,
+      nested: nested,
+      primaryFocus: _primaryFocus,
+      secondaryFocus: _secondaryFocus,
+      tertiaryFocus: _tertiaryFocus,
+    );
+    // An alert drawn in a page, not opened over it, leaves the focus alone.
+    if (_content != null) {
+      body = ModalFirstFocus(preferred: _focusOrder, child: body);
+    }
     if (nested) return body;
     return ModalLayout(
       size: widget.layoutSize,
@@ -164,6 +189,21 @@ class _StratumAlertModalState extends State<StratumAlertModal> {
       customStyle: widget.customStyle,
       body: body,
     );
+  }
+
+  /// The buttons' nodes by rank, those of destructive buttons last.
+  List<FocusNode> get _focusOrder {
+    final ranked = [
+      (widget.primaryButton, _primaryFocus),
+      (widget.secondaryButton, _secondaryFocus),
+      (widget.tertiaryButton, _tertiaryFocus),
+    ];
+    return [
+      for (final destructive in [false, true])
+        for (final (button, node) in ranked)
+          if ((button?.style == StratumButtonStyle.destructive) == destructive)
+            node,
+    ];
   }
 
   void _attach() => _content?.attach(
@@ -182,7 +222,13 @@ class _StratumAlertModalState extends State<StratumAlertModal> {
 /// Its context sits under the alert's given theme mode, which the alert's own
 /// `State` context does not.
 class _AlertContent extends StatelessWidget {
-  const new({required this.alert, required this.nested});
+  const new({
+    required this.alert,
+    required this.nested,
+    required this.primaryFocus,
+    required this.secondaryFocus,
+    required this.tertiaryFocus,
+  });
 
   /// The side lengths of the illustration's box.
   static const Size _illustrationSize = Size(256, 194);
@@ -206,6 +252,10 @@ class _AlertContent extends StatelessWidget {
 
   /// Whether the alert draws inside another modal layout.
   final bool nested;
+
+  final FocusNode primaryFocus;
+  final FocusNode secondaryFocus;
+  final FocusNode tertiaryFocus;
 
   bool get _centered => alert.align == StratumAlertModalAlign.center;
 
@@ -260,6 +310,9 @@ class _AlertContent extends StatelessWidget {
       primary: alert.primaryButton,
       secondary: alert.secondaryButton,
       tertiary: alert.tertiaryButton,
+      primaryFocus: primaryFocus,
+      secondaryFocus: secondaryFocus,
+      tertiaryFocus: tertiaryFocus,
       flow: switch (position) {
         StratumAlertModalActionsPosition.start => ModalActionsFlow.start,
         StratumAlertModalActionsPosition.end => ModalActionsFlow.end,

@@ -14,6 +14,7 @@ import 'package:flutter/rendering.dart'
 import 'package:flutter_stratum_ui/src/components/common/feedback_slot_scope.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/button/stratum_button_style.dart';
 import 'package:flutter_stratum_ui/src/components/control/button/button.dart';
+import 'package:flutter_stratum_ui/src/components/control/button/button_focus_node.dart';
 import 'package:flutter_stratum_ui/src/themes/constant/widget_size.dart';
 import 'package:material_ui/material_ui.dart' hide Badge;
 
@@ -47,6 +48,9 @@ class ModalActionRow extends StatelessWidget {
     required this.primary,
     required this.secondary,
     required this.tertiary,
+    required this.primaryFocus,
+    required this.secondaryFocus,
+    required this.tertiaryFocus,
     required this.flow,
     required this.primaryLast,
     required this.gap,
@@ -60,6 +64,9 @@ class ModalActionRow extends StatelessWidget {
     StratumButton? primary,
     StratumButton? secondary,
     StratumButton? tertiary,
+    FocusNode? primaryFocus,
+    FocusNode? secondaryFocus,
+    FocusNode? tertiaryFocus,
     required ModalActionsFlow flow,
     required bool primaryLast,
     required double gap,
@@ -72,6 +79,9 @@ class ModalActionRow extends StatelessWidget {
       primary: primary,
       secondary: others.$1,
       tertiary: others.$2,
+      primaryFocus: primaryFocus,
+      secondaryFocus: secondaryFocus,
+      tertiaryFocus: tertiaryFocus,
       flow: flow,
       primaryLast: primaryLast,
       gap: gap,
@@ -83,6 +93,11 @@ class ModalActionRow extends StatelessWidget {
   final StratumButton? primary;
   final StratumButton? secondary;
   final StratumButton? tertiary;
+
+  /// The node each button takes in place of one of its own.
+  final FocusNode? primaryFocus;
+  final FocusNode? secondaryFocus;
+  final FocusNode? tertiaryFocus;
   final ModalActionsFlow flow;
 
   /// Whether one row draws tertiary, secondary, primary from its start; a row
@@ -105,9 +120,9 @@ class ModalActionRow extends StatelessWidget {
           fieldSize: WidgetSize.large,
           child: field,
         ),
-      _slot(primary, StratumButtonStyle.filledBrand),
-      _slot(secondary, StratumButtonStyle.outline),
-      _slot(tertiary, StratumButtonStyle.ghost),
+      _slot(primary, StratumButtonStyle.filledBrand, primaryFocus),
+      _slot(secondary, StratumButtonStyle.outline, secondaryFocus),
+      _slot(tertiary, StratumButtonStyle.ghost, tertiaryFocus),
     ].nonNulls.toList();
     return _ActionLayout(
       flow: flow,
@@ -121,14 +136,20 @@ class ModalActionRow extends StatelessWidget {
     );
   }
 
-  Widget? _slot(StratumButton? button, StratumButtonStyle style) {
+  Widget? _slot(
+    StratumButton? button,
+    StratumButtonStyle style,
+    FocusNode? focusNode,
+  ) {
     if (button == null) return null;
     return FeedbackSlotScope(
       // Keeps a button's state when a neighbour comes or goes.
       key: ValueKey(style),
       buttonStyle: style,
       buttonSize: WidgetSize.large,
-      child: button,
+      child: focusNode == null
+          ? button
+          : ButtonFocusNode(focusNode: focusNode, child: button),
     );
   }
 }

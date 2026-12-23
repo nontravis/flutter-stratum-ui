@@ -1096,6 +1096,14 @@ form, a list, or more than one decision belongs on `ModalLayout`, and a status t
   outside does nothing, or when no scrim is left to tap. With the call's `dismissOnDrag: false`, a drag only resizes
   the sheet between half and full height and the handle takes no tap. On a pushed page, Esc and back leave only that
   page.
+- **First focus** — in a show call, or on a pushed `ModalPage`, focus starts on the first button that can take it, by
+  rank: primary, secondary, tertiary. A button whose own `style` is `destructive` ranks after all the others, so it
+  starts with the focus only when no other button can. A disabled button is passed over. With no button that can, focus
+  starts on the first control of the content and actions, else on the alert itself, where Tab reaches the close button
+  in the centered look. A long alert scrolls to the focused control. It is placed once; a later rebuild leaves focus
+  where the user put it. Closing gives focus back to the control that opened the modal.
+- **Cancel button** — give a destructive alert a cancel button as its `secondaryButton`; nothing in the component
+  enforces this, and with no other button the focus starts on the destructive one.
 - **Screen reader** — in a show call, the modal reads as an alert dialog named by the `title`, then the
   `description`, also when `content:` shows in their place. The show call's `semanticsLabel:` replaces the title. The
   title is a header. On a pushed page the modal takes the alert's name and role while that page shows.

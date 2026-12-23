@@ -71,6 +71,7 @@ Future<_Shown> _open(
   bool settle = true,
   StratumThemeSet? themes,
   VoidCallback? beforeOpen,
+  FocusNode? opener,
 }) async {
   tester.view.physicalSize = size;
   tester.view.devicePixelRatio = 1;
@@ -92,18 +93,25 @@ Future<_Shown> _open(
           child: child!,
         ),
       ),
-      home: Builder(
-        builder: (context) {
-          home = context;
-          return GestureDetector(
-            behavior: HitTestBehavior.opaque,
-            onTap: () => shown.pageTaps++,
-            child: const SizedBox.expand(),
-          );
-        },
+      home: Focus(
+        focusNode: opener,
+        child: Builder(
+          builder: (context) {
+            home = context;
+            return GestureDetector(
+              behavior: HitTestBehavior.opaque,
+              onTap: () => shown.pageTaps++,
+              child: const SizedBox.expand(),
+            );
+          },
+        ),
       ),
     ),
   );
+  if (opener != null) {
+    opener.requestFocus();
+    await tester.pump();
+  }
   beforeOpen?.call();
   unawaited(
     showModalByType<Object?>(
@@ -329,6 +337,49 @@ void main() {
         await _esc(tester);
         _expectClosedWithNull(shown);
       });
+    });
+  }
+
+  for (final (name, type, size) in _calls) {
+    testWidgets('puts focus back on the opener after each way of closing the '
+        '$name call', (tester) async {
+      final isCentered =
+          type == ModalLayoutType.modal || (type == null && size == _wide);
+      Future<void> close(WidgetTester tester) async {
+        await tester.tap(find.byIcon(PhosphorIconsRegular.x));
+        await tester.pumpAndSettle();
+      }
+
+      for (final act in [
+        _esc,
+        _back,
+        _tapOutside,
+        if (isCentered) close else ...[_dragDown, _tapHandle],
+      ]) {
+        final opener = FocusNode();
+        addTearDown(opener.dispose);
+        await _open(
+          tester,
+          type: type,
+          size: size,
+          // A tap on the handle closes only while a tap outside does nothing.
+          builder: (_) =>
+              _alert(dismissOnTapOutside: act != _tapHandle, onPrimary: () {}),
+          opener: opener,
+        );
+        expect(
+          FocusManager.instance.primaryFocus?.context
+              ?.findAncestorWidgetOfExactType<StratumButton>()
+              ?.label,
+          'Delete',
+        );
+
+        await act(tester);
+
+        expect(find.byType(ModalLayout), findsNothing);
+        expect(opener.hasPrimaryFocus, isTrue);
+        await tester.pumpWidget(const SizedBox.shrink());
+      }
     });
   }
 

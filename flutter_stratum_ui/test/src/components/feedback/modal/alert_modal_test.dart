@@ -6,6 +6,7 @@ import 'package:flutter_stratum_ui/src/components/common/layout/column_layout.da
 import 'package:flutter_stratum_ui/src/components/common/layout/container_layout.dart';
 import 'package:flutter_stratum_ui/src/components/common/layout/modal_layout.dart';
 import 'package:flutter_stratum_ui/src/components/common/layout/modal_pages.dart';
+import 'package:flutter_stratum_ui/src/components/common/layout/row_layout.dart';
 import 'package:flutter_stratum_ui/src/components/common/layout/show_modal_layout.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/alert_modal/stratum_alert_modal_actions_position.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/alert_modal/stratum_alert_modal_align.dart';
@@ -14,11 +15,15 @@ import 'package:flutter_stratum_ui/src/components/common/model/modal_layout/moda
 import 'package:flutter_stratum_ui/src/components/common/model/widget_style.dart';
 import 'package:flutter_stratum_ui/src/components/common/style/style_decoration.dart';
 import 'package:flutter_stratum_ui/src/components/common/style/text_style_builder.dart';
+import 'package:flutter_stratum_ui/src/components/common/utility/focus_border.dart';
 import 'package:flutter_stratum_ui/src/components/control/back_button/modal_page_header.dart';
 import 'package:flutter_stratum_ui/src/components/control/button/button.dart';
+import 'package:flutter_stratum_ui/src/components/control/toggle/toggle.dart';
 import 'package:flutter_stratum_ui/src/components/feedback/modal/alert_modal.dart';
 import 'package:flutter_stratum_ui/src/components/feedback/modal_parts/modal_action_row.dart';
+import 'package:flutter_stratum_ui/src/components/feedback/modal_parts/modal_first_focus.dart';
 import 'package:flutter_stratum_ui/src/components/feedback/state/state_parts/state_icon.dart';
+import 'package:flutter_stratum_ui/src/components/form/text_input/text_input.dart';
 import 'package:flutter_stratum_ui/src/themes/constant/feedback_state.dart';
 import 'package:flutter_stratum_ui/src/themes/constant/widget_size.dart';
 import 'package:flutter_stratum_ui/src/themes/icons/phosphor_icons.g.dart';
@@ -30,6 +35,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart' hide Badge;
 
 import '../../common/fakes/fake_stratum_theme.dart';
+import '../../common/layout/show_modal_by_type.dart';
 
 const _title = 'Delete this file?';
 const _description = 'You cannot undo this.';
@@ -97,6 +103,12 @@ _Buttons _buttons({
   StratumButton(label: _buttonLabels[0], onPressed: onPrimary ?? () {}),
   StratumButton(label: _buttonLabels[1], onPressed: onSecondary ?? () {}),
   StratumButton(label: _buttonLabels[2], onPressed: onTertiary ?? () {}),
+);
+
+StratumButton _destructive() => StratumButton(
+  label: _buttonLabels.first,
+  style: StratumButtonStyle.destructive,
+  onPressed: () {},
 );
 
 /// The drawn fill, border, and box height of the button labelled [label].
@@ -237,6 +249,60 @@ Future<FocusNode> _focusFirst(WidgetTester tester) async {
   expect(node.hasPrimaryFocus, isTrue);
   return node;
 }
+
+/// The two show calls a first focus is checked through.
+const _shows = <(String, ModalLayoutType)>[
+  ('center call', ModalLayoutType.modal),
+  ('sheet call', ModalLayoutType.bottomSheet),
+];
+
+Future<void> _show(
+  WidgetTester tester,
+  ModalLayoutType type,
+  WidgetBuilder builder,
+) async {
+  await tester.pumpWidget(const SizedBox.shrink());
+  await _pumpApp(tester);
+  unawaited(
+    showModalByType<void>(_homeContext(tester), type, builder: builder),
+  );
+  await tester.pumpAndSettle();
+}
+
+/// The nearest [T] around the focused node, or null.
+T? _focused<T extends Widget>() => FocusManager.instance.primaryFocus?.context
+    ?.findAncestorWidgetOfExactType<T>();
+
+String? _focusedButton() => _focused<StratumButton>()?.label;
+
+Future<void> _press(WidgetTester tester, LogicalKeyboardKey key) async {
+  await tester.sendKeyEvent(key);
+  await tester.pumpAndSettle();
+}
+
+/// The alpha of the ring around the button labelled [label], the last
+/// `drawDRRect` under it.
+double _ringAlpha(WidgetTester tester, String label) {
+  var alpha = 0.0;
+  expect(
+    tester.renderObject(
+      find.descendant(
+        of: find.widgetWithText(StratumButton, label),
+        matching: find.byType(StratumFocusBorder),
+      ),
+    ),
+    paints..everything((method, arguments) {
+      if (method == #drawDRRect) {
+        alpha = arguments.whereType<Paint>().single.color.a;
+      }
+      return true;
+    }),
+  );
+  return alpha;
+}
+
+StratumToggle _toggle() =>
+    StratumToggle(value: false, semanticLabel: 'Email me', onChanged: (_) {});
 
 void main() {
   testWidgets('draws the mark of its kind', (tester) async {
@@ -859,7 +925,362 @@ void main() {
     expect(closed, 1);
   });
 
+  for (final (name, type) in _shows) {
+    group('first focus in the $name', () {
+      testWidgets('starts on the secondary button when the primary one is '
+          'destructive', (tester) async {
+        await _show(
+          tester,
+          type,
+          (_) => _actionAlert(
+            buttons: (_destructive(), _buttons().$2, _buttons().$3),
+          ),
+        );
+
+        expect(_focusedButton(), _buttonLabels[1]);
+      });
+
+      testWidgets('starts on a destructive button that stands alone', (
+        tester,
+      ) async {
+        await _show(
+          tester,
+          type,
+          (_) => _actionAlert(buttons: (_destructive(), null, null)),
+        );
+
+        expect(_focusedButton(), _buttonLabels[0]);
+      });
+
+      testWidgets('starts on another control when the primary button is '
+          'disabled', (tester) async {
+        final disabled = StratumButton(
+          label: _buttonLabels[0],
+          disabled: true,
+          onPressed: () {},
+        );
+        await _show(
+          tester,
+          type,
+          (_) => _actionAlert(buttons: (disabled, _buttons().$2, null)),
+        );
+        expect(_focusedButton(), _buttonLabels[1]);
+
+        await _show(
+          tester,
+          type,
+          (_) => StratumAlertModal(
+            title: _title,
+            description: _description,
+            content: _toggle(),
+            primaryButton: disabled,
+          ),
+        );
+
+        expect(_focused<StratumToggle>(), isNotNull);
+      });
+
+      testWidgets('starts on the first control of its content when it has no '
+          'button', (tester) async {
+        await _show(
+          tester,
+          type,
+          (_) => StratumAlertModal(
+            title: _title,
+            description: _description,
+            content: _toggle(),
+            actions: const StratumTextInput(label: 'Link'),
+          ),
+        );
+        expect(_focused<StratumToggle>(), isNotNull);
+
+        await _show(
+          tester,
+          type,
+          (_) => const StratumAlertModal(
+            title: _title,
+            description: _description,
+            actions: StratumTextInput(label: 'Link'),
+          ),
+        );
+
+        expect(_focused<StratumTextInput>(), isNotNull);
+      });
+
+      testWidgets('does not take focus back when it rebuilds', (tester) async {
+        final title = ValueNotifier(_title);
+        addTearDown(title.dispose);
+        await _show(
+          tester,
+          type,
+          (_) => ValueListenableBuilder(
+            valueListenable: title,
+            builder: (_, value, _) => StratumAlertModal(
+              title: value,
+              description: _description,
+              primaryButton: _buttons().$1,
+              secondaryButton: _buttons().$2,
+            ),
+          ),
+        );
+        expect(_focusedButton(), _buttonLabels[0]);
+        await _press(tester, LogicalKeyboardKey.tab);
+        final moved = FocusManager.instance.primaryFocus;
+
+        title.value = 'Delete it?';
+        await tester.pumpAndSettle();
+
+        expect(find.text('Delete it?'), findsOneWidget);
+        expect(FocusManager.instance.primaryFocus, same(moved));
+        expect(_focusedButton(), isNot(_buttonLabels[0]));
+      });
+    });
+  }
+
+  testWidgets('passes over a button that left before the focus was placed', (
+    tester,
+  ) async {
+    final gone = FocusNode();
+    final other = FocusNode();
+    addTearDown(gone.dispose);
+    addTearDown(other.dispose);
+    Future<void> pump({required bool holdsGone, required bool isReady}) =>
+        tester.pumpWidget(
+          themedHost(
+            ModalFirstFocus(
+              preferred: [gone],
+              isReady: isReady,
+              child: ColumnLayout(
+                children: [
+                  if (holdsGone)
+                    Focus(focusNode: gone, child: const SizedBox()),
+                  Focus(focusNode: other, child: const SizedBox()),
+                ],
+              ),
+            ),
+          ),
+        );
+    await pump(holdsGone: true, isReady: false);
+    await pump(holdsGone: false, isReady: false);
+
+    await pump(holdsGone: false, isReady: true);
+    await tester.pump();
+
+    expect(other.hasPrimaryFocus, isTrue);
+  });
+
+  testWidgets('rests on the alert itself when it holds no control', (
+    tester,
+  ) async {
+    for (final (name, type) in _shows) {
+      await _show(tester, type, (_) => _alert());
+
+      expect(
+        FocusManager.instance.primaryFocus,
+        isA<FocusScopeNode>(),
+        reason: name,
+      );
+      expect(_focused<ModalLayout>(), isNull, reason: name);
+      if (type != ModalLayoutType.modal) continue;
+
+      await _press(tester, LogicalKeyboardKey.tab);
+
+      expect(
+        find.descendant(
+          of: find.byElementPredicate(
+            (element) => element == FocusManager.instance.primaryFocus!.context,
+          ),
+          matching: find.byIcon(PhosphorIconsRegular.x),
+        ),
+        findsOneWidget,
+      );
+    }
+  });
+
+  testWidgets('starts on the first button by rank that is not destructive', (
+    tester,
+  ) async {
+    final disabled = StratumButton(
+      label: _buttonLabels[1],
+      disabled: true,
+      onPressed: () {},
+    );
+    for (final (buttons, expected) in [
+      ((_destructive(), disabled, _buttons().$3), _buttonLabels[2]),
+      ((_destructive(), null, _buttons().$3), _buttonLabels[2]),
+      ((_destructive(), disabled, null), _buttonLabels[0]),
+    ]) {
+      await _show(
+        tester,
+        ModalLayoutType.modal,
+        (_) => _actionAlert(buttons: buttons),
+      );
+
+      expect(_focusedButton(), expected);
+    }
+  });
+
+  for (final (name, type) in _shows) {
+    testWidgets('scrolls the button it starts on into view in the $name of a '
+        'tall alert', (tester) async {
+      const window = Size(400, 420);
+      tester.platformDispatcher.textScaleFactorTestValue = 2;
+      addTearDown(tester.platformDispatcher.clearTextScaleFactorTestValue);
+      await _pumpApp(tester);
+      tester.view.physicalSize = window;
+      unawaited(
+        showModalByType<void>(
+          _homeContext(tester),
+          type,
+          builder: (_) => StratumAlertModal(
+            title: _longTitle,
+            description: _longTitle,
+            primaryButton: _buttons().$1,
+          ),
+        ),
+      );
+      await tester.pumpAndSettle();
+
+      expect(_focusedButton(), _buttonLabels[0]);
+      final button = find.widgetWithText(StratumButton, _buttonLabels[0]);
+      expect(tester.getRect(button).bottom, lessThanOrEqualTo(window.height));
+      expect(button.hitTestable(), findsOneWidget);
+    });
+  }
+
+  testWidgets('starts on the secondary button of a destructive alert pushed as '
+      'a page', (tester) async {
+    await _show(
+      tester,
+      ModalLayoutType.modal,
+      (_) => const ModalLayout(body: Text('First page')),
+    );
+
+    unawaited(
+      ModalPages.of(tester.element(find.text('First page'))).push<void>(
+        ModalPage(
+          title: 'Confirm',
+          body: _actionAlert(
+            buttons: (_destructive(), _buttons().$2, null),
+            position: StratumAlertModalActionsPosition.start,
+          ),
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+
+    expect(_focusedButton(), _buttonLabels[1]);
+  });
+
+  testWidgets('searches its content in Tab order, one traversal group after '
+      'another', (tester) async {
+    final lower = FocusNode();
+    final higher = FocusNode();
+    addTearDown(lower.dispose);
+    addTearDown(higher.dispose);
+
+    await tester.pumpWidget(
+      themedHost(
+        ModalFirstFocus(
+          preferred: const [],
+          child: RowLayout(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              FocusTraversalGroup(
+                child: ColumnLayout(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    const SizedBox.square(dimension: 50),
+                    Focus(
+                      focusNode: lower,
+                      child: const SizedBox.square(dimension: 50),
+                    ),
+                  ],
+                ),
+              ),
+              FocusTraversalGroup(
+                child: Focus(
+                  focusNode: higher,
+                  child: const SizedBox.square(dimension: 50),
+                ),
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+    await tester.pump();
+
+    expect(lower.hasPrimaryFocus, isTrue);
+  });
+
+  testWidgets('passes over a skipped node in the search', (tester) async {
+    final skipped = FocusNode();
+    final other = FocusNode();
+    addTearDown(skipped.dispose);
+    addTearDown(other.dispose);
+
+    await tester.pumpWidget(
+      themedHost(
+        ModalFirstFocus(
+          preferred: const [],
+          skipped: [skipped],
+          child: ColumnLayout(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              Focus(focusNode: skipped, child: const SizedBox(height: 48)),
+              Focus(focusNode: other, child: const SizedBox(height: 48)),
+            ],
+          ),
+        ),
+      ),
+    );
+    await tester.pump();
+
+    expect(other.hasPrimaryFocus, isTrue);
+  });
+
   group('StratumAlertModal accessibility gate', () {
+    for (final (name, type) in _shows) {
+      testWidgets('keyboard and focus: the $name opens on the primary button '
+          'with its ring visible after a key press, Tab cycles inside, and '
+          'Enter runs the focused button', (tester) async {
+        final pressed = <int>[];
+        await _show(
+          tester,
+          type,
+          (_) => _actionAlert(
+            buttons: _buttons(
+              onPrimary: () => pressed.add(0),
+              onSecondary: () => pressed.add(1),
+              onTertiary: () => pressed.add(2),
+            ),
+          ),
+        );
+        expect(_focusedButton(), _buttonLabels[0]);
+        await _press(tester, LogicalKeyboardKey.shiftLeft);
+        expect(_ringAlpha(tester, _buttonLabels[0]), greaterThan(0));
+        expect(_ringAlpha(tester, _buttonLabels[1]), 0);
+
+        final visited = <String?>{};
+        for (var stop = 0; stop < 8; stop++) {
+          await _press(tester, LogicalKeyboardKey.tab);
+          expect(_focused<ModalLayout>(), isNotNull);
+          visited.add(_focusedButton());
+        }
+        expect(visited, containsAll(_buttonLabels));
+
+        for (var stop = 0; stop < 8; stop++) {
+          if (_focusedButton() == _buttonLabels[1]) break;
+          await _press(tester, LogicalKeyboardKey.tab);
+        }
+        await _press(tester, LogicalKeyboardKey.enter);
+
+        expect(pressed, [1]);
+      });
+    }
+
     testWidgets('target size: every target meets the platform size', (
       tester,
     ) async {
