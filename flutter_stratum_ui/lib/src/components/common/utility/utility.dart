@@ -1,4 +1,5 @@
 export 'caret.dart' hide CaretPainter;
+export 'file_name.dart' hide shownFileName;
 export 'focus_border.dart' hide focusBorderOutsideReach, focusStyleOver;
 export 'focus_builder.dart';
 export 'hover_builder.dart';

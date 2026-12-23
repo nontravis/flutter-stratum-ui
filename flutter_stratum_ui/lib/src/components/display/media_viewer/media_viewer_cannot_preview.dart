@@ -14,6 +14,7 @@ import 'package:flutter_stratum_ui/src/components/common/model/media_viewer/medi
 import 'package:flutter_stratum_ui/src/components/common/model/media_viewer/media_viewer_ready_action.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/text_style/stratum_text_style.dart';
 import 'package:flutter_stratum_ui/src/components/common/tap_target_padding.dart';
+import 'package:flutter_stratum_ui/src/components/common/utility/file_name.dart';
 import 'package:flutter_stratum_ui/src/components/control/button/button.dart';
 import 'package:flutter_stratum_ui/src/components/display/file/file_format.dart';
 import 'package:flutter_stratum_ui/src/components/display/media_viewer/media_viewer.dart';
@@ -135,7 +136,8 @@ class MediaViewerCannotPreview extends StatelessWidget {
   }
 
   /// The mark beside the name and the size, as one node that reads "name,
-  /// kind, size". The name and the size wrap; the mark keeps its size.
+  /// kind, size". The name and the size wrap; the mark keeps its size. A name
+  /// with nothing to show gives way to the kind.
   Widget _fileRow(
     BuildContext context,
     StratumTheme theme,
@@ -150,13 +152,11 @@ class MediaViewerCannotPreview extends StatelessWidget {
       tile: Size(metrics.markWidth, metrics.markHeight),
     );
     final details = _sizeText(_size);
+    final name = shownFileName(file.name);
+    final kindWord = fileKindWord(format, kind, labels);
     return RowLayout(
       semantics: SemanticsProperties(
-        label: [
-          file.name,
-          fileKindWord(format, kind, labels),
-          ?details,
-        ].join(', '),
+        label: [if (name.isNotEmpty) name, kindWord, ?details].join(', '),
       ),
       mainAxisSize: MainAxisSize.min,
       crossAxisAlignment: CrossAxisAlignment.center,
@@ -170,7 +170,7 @@ class MediaViewerCannotPreview extends StatelessWidget {
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 Text(
-                  file.name,
+                  name.isEmpty ? kindWord : name,
                   style: StratumTextStyle.body.s14.darkTheme.colorPrimary.build(
                     context,
                   ),
