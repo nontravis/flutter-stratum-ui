@@ -42,9 +42,9 @@ import 'package:material_ui/material_ui.dart' hide Badge;
 /// by rank: primary, secondary, tertiary, each one whose style is destructive
 /// only after all the others. With no such button, on the first control of the
 /// content and actions, else on the alert itself. The focused one is scrolled
-/// into view. In an alert so long that this would scroll the title, or the start
-/// of the [content] in its place, away, the focus rests on the alert itself,
-/// nothing scrolls, and Tab goes on in reading order.
+/// into view. In an alert so long that this would scroll the title, or the
+/// start of the [content] in its place, away, the focus rests on the alert
+/// itself, nothing scrolls, and Tab goes on in reading order.
 ///
 /// In a modal route a screen reader reads it as an alert dialog named by the
 /// [title] and then the [description], also when [content] shows in their
