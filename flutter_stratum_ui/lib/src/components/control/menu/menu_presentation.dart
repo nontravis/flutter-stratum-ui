@@ -8,11 +8,11 @@ import 'package:flutter_stratum_ui/src/components/common/layout/modal_layout.dar
 import 'package:flutter_stratum_ui/src/components/common/layout/show_modal_layout.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/menu/stratum_menu_style.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/modal_layout/modal_layout_style.dart';
+import 'package:flutter_stratum_ui/src/components/common/model/text_style/stratum_text_style.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/widget_style.dart';
 import 'package:flutter_stratum_ui/src/components/common/responsive/device_window.dart';
 import 'package:flutter_stratum_ui/src/components/common/responsive/window_size_scope.dart'
     show givenSubtree;
-import 'package:flutter_stratum_ui/src/components/common/style/text_style_builder.dart';
 import 'package:flutter_stratum_ui/src/components/common/utility/focus_border.dart'
     show focusBorderOutsideReach;
 import 'package:flutter_stratum_ui/src/components/overlay/tooltip/stratum_text.dart';

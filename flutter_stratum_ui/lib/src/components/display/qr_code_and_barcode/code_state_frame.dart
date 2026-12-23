@@ -7,8 +7,8 @@ import 'package:flutter_stratum_ui/src/components/common/l10n/built_in_labels.da
 import 'package:flutter_stratum_ui/src/components/common/layout/column_layout.dart';
 import 'package:flutter_stratum_ui/src/components/common/layout/container_layout.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/button/stratum_button_style.dart';
+import 'package:flutter_stratum_ui/src/components/common/model/text_style/stratum_text_style.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/widget_style.dart';
-import 'package:flutter_stratum_ui/src/components/common/style/text_style_builder.dart';
 import 'package:flutter_stratum_ui/src/components/common/utility/space_directional.dart';
 import 'package:flutter_stratum_ui/src/components/control/button/button.dart';
 import 'package:flutter_stratum_ui/src/components/feedback/square_skeleton/square_skeleton.dart';

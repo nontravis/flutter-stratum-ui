@@ -1,6 +1,9 @@
 @TestOn('vm')
 library;
 
+// Imports the package barrel on purpose, to prove these symbols are public.
+// ignore_for_file: stratum_lint/stratum_no_own_barrel_import
+
 import 'dart:io';
 
 import 'package:flutter_stratum_ui/flutter_stratum_ui.dart';

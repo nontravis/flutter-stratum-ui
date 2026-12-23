@@ -51,6 +51,8 @@ int avatarGroupHeadcount({required int? total, required int memberCount}) =>
 ///   press or focus
 /// - The secondary text on the surface fill is under 4.5:1 in the default
 ///   theme; that gap is the theme's, and [textColor] replaces it
+// An internal part, sized by its owner's metrics.
+// ignore: stratum_lint/stratum_custom_size_forwarding
 class StratumAvatarOverflowButton extends StratumStatefulWidget {
   const new({
     super.key,

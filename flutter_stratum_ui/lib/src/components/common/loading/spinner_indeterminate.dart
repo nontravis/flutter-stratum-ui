@@ -52,6 +52,8 @@ import 'package:material_ui/material_ui.dart' hide Badge;
 /// passed explicitly, so no Material `Theme` or `ProgressIndicatorTheme`
 /// above it changes those three; a `ProgressIndicatorTheme.controller`
 /// above still drives the spin.
+// The fill constructor takes its parent's side, so it has no custom size.
+// ignore: stratum_lint/stratum_custom_size_forwarding
 class StratumSpinnerIndeterminate extends StratumStatelessWidget {
   const new({
     super.key,
