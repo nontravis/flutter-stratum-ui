@@ -31,6 +31,7 @@ import 'package:flutter_stratum_ui/src/themes/tokens/theme_tokens.g.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart' hide Badge;
 
+import '../../common/fakes/cursor_probe.dart';
 import '../../common/fakes/fake_stratum_theme.dart';
 import '../common/drawn_look.dart';
 
@@ -1095,6 +1096,76 @@ void main() {
 
         expect(_opacityOf(_editable), _disabledOpacity);
         expect(_opacityOf(find.text(_prefix)), _disabledOpacity);
+      });
+
+      testWidgets('disabled: a button item with no press action draws at the '
+          "theme's disabled opacity, reads as disabled, and takes no Tab stop "
+          'or press, under the forbidden c‍ursor', (tester) async {
+        final handle = tester.ensureSemantics();
+        final focusNode = FocusNode();
+        final after = FocusNode();
+        addTearDown(focusNode.dispose);
+        addTearDown(after.dispose);
+        await tester.pumpWidget(
+          _host(
+            theme: _fadeTheme,
+            Column(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                StratumTextInput(
+                  focusNode: focusNode,
+                  rightItem: const StratumTextInputRightItem.button(
+                    label: _buttonLabel,
+                    onPressed: null,
+                  ),
+                ),
+                StratumTextInput(focusNode: after),
+              ],
+            ),
+          ),
+        );
+        await tester.pumpAndSettle();
+
+        expect(_opacityOf(find.text(_buttonLabel)), _disabledOpacity);
+        expect(
+          tester.getSemantics(find.bySemanticsLabel(_buttonLabel)),
+          isSemantics(
+            label: _buttonLabel,
+            isButton: true,
+            hasEnabledState: true,
+            isEnabled: false,
+            hasTapAction: false,
+          ),
+        );
+        expect(
+          await cursorAt(tester, tester.getCenter(find.text(_buttonLabel))),
+          SystemMouseCursors.forbidden,
+        );
+        focusNode.requestFocus();
+        await tester.pump();
+        await tester.sendKeyEvent(LogicalKeyboardKey.tab);
+        await tester.pump();
+        expect(after.hasFocus, isTrue);
+        handle.dispose();
+      });
+
+      testWidgets('a disabled field fades a button item with no press action '
+          'once', (tester) async {
+        await tester.pumpWidget(
+          _host(
+            theme: _fadeTheme,
+            const StratumTextInput(
+              disabled: true,
+              rightItem: StratumTextInputRightItem.button(
+                label: _buttonLabel,
+                onPressed: null,
+              ),
+            ),
+          ),
+        );
+        await tester.pumpAndSettle();
+
+        expect(_opacityOf(find.text(_buttonLabel)), _disabledOpacity);
       });
 
       testWidgets('enabled: an item draws at full opacity', (tester) async {

@@ -369,6 +369,10 @@ class TextInputItem extends StatelessWidget {
     return isBanded ? BandCenter(shrinksWidth: false, child: label) : label;
   }
 
+  /// Stands in for a missing press action: the button is disabled then, so it
+  /// never runs, and a button node still needs a callback to read as a button.
+  static void _inert() {}
+
   /// The Figma right button. Its layout keeps the drawn height, grown only
   /// by the label's scaled line, so the platform tap minimum never grows the
   /// box; the tap still lands on the drawn button.
@@ -391,7 +395,8 @@ class TextInputItem extends StatelessWidget {
         label: label,
         style: StratumButtonStyle.shaded,
         size: metrics.buttonSize,
-        onPressed: onPressed,
+        disabled: onPressed == null,
+        onPressed: onPressed ?? _inert,
         customStyle: StratumButtonCustomStyle(
           height: buttonHeight,
           padding: metrics.buttonContentPadding,

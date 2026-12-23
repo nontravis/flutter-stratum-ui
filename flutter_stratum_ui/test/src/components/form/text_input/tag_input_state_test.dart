@@ -356,6 +356,76 @@ void main() {
       );
     });
 
+    testWidgets('a right button item with no press action draws at the '
+        "theme's disabled opacity, reads as disabled, and takes no Tab stop "
+        'or press, under the forbidden c‍ursor', (tester) async {
+      final handle = tester.ensureSemantics();
+      final focusNode = FocusNode();
+      final after = FocusNode();
+      addTearDown(focusNode.dispose);
+      addTearDown(after.dispose);
+      await tester.pumpWidget(
+        _host(
+          Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              _field(
+                focusNode: focusNode,
+                rightItem: const StratumTextInputRightItem.button(
+                  label: 'Add',
+                  onPressed: null,
+                ),
+              ),
+              Focus(
+                focusNode: after,
+                child: const SizedBox.square(dimension: 8),
+              ),
+            ],
+          ),
+        ),
+      );
+      await tester.pumpAndSettle();
+
+      expect(_opacityOf(find.text('Add')), _disabledOpacity);
+      expect(
+        tester.getSemantics(find.bySemanticsLabel('Add')),
+        isSemantics(
+          label: 'Add',
+          isButton: true,
+          hasEnabledState: true,
+          isEnabled: false,
+          hasTapAction: false,
+        ),
+      );
+      expect(
+        await cursorAt(tester, tester.getCenter(find.text('Add'))),
+        SystemMouseCursors.forbidden,
+      );
+      focusNode.requestFocus();
+      await tester.pump();
+      await _press(tester, LogicalKeyboardKey.tab);
+      expect(after.hasFocus, isTrue);
+      handle.dispose();
+    });
+
+    testWidgets('a disabled field fades a right button item with no press '
+        'action once', (tester) async {
+      await tester.pumpWidget(
+        _host(
+          _field(
+            disabled: true,
+            rightItem: const StratumTextInputRightItem.button(
+              label: 'Add',
+              onPressed: null,
+            ),
+          ),
+        ),
+      );
+      await tester.pumpAndSettle();
+
+      expect(_opacityOf(find.text('Add')), _disabledOpacity);
+    });
+
     testWidgets('disabled field: each item, tag, tag remove button, and '
         'dropdown item draws at full opacity under the field fade', (
       tester,
