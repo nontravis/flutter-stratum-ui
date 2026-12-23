@@ -1,5 +1,6 @@
 import 'dart:async';
 import 'dart:convert';
+import 'dart:io';
 import 'dart:ui' as ui;
 
 import 'package:flutter_stratum_ui/flutter_stratum_ui.dart';
@@ -11,6 +12,18 @@ import 'package:flutter_test/flutter_test.dart';
 
 /// Fails the test on any read, so an action that touches it is caught.
 class _UnreadContext extends Fake implements BuildContext;
+
+/// The main package's default theme, which the viewer reads.
+final StratumThemeSet _themes = StratumThemeSet.fromConfig(
+  StratumThemeConfig.parse(
+    base: StratumThemeSource(
+      id: 'stratum-default',
+      folder: 'packages/flutter_stratum_ui/assets/themes/default',
+      yaml: File('../flutter_stratum_ui/assets/themes/default/theme.yaml')
+          .readAsStringSync(),
+    ),
+  ),
+);
 
 /// A 1x1 GIF, a picture that is not already a PNG.
 final Uint8List _gif = base64Decode(
@@ -264,6 +277,36 @@ void main() {
   test('Copy leaves its success text to the viewer', () async {
     final labels = await StratumLabels.delegate.load(const Locale('en'));
     expect(copy().successText(labels), isNull);
+  });
+
+  testWidgets("a copied file shows the app's own copied text", (tester) async {
+    await tester.pumpWidget(
+      MaterialApp(
+        builder: (context, child) => StratumThemeApplication(
+          themes: _themes,
+          themeMode: ThemeMode.light,
+          child: StratumToastHost(child: child!),
+        ),
+        home: const SizedBox.expand(),
+      ),
+    );
+    unawaited(
+      showMediaViewer(
+        tester.element(find.byType(SizedBox).first),
+        items: [_item('a.txt', utf8.encode('hello'))],
+        actions: [MediaViewerAction.ready(copy())],
+        copiedLabel: 'Taken',
+      ),
+    );
+    await tester.pumpAndSettle();
+    await tester.tap(find.bySemanticsLabel('Copy'));
+    await tester.pump();
+    await tester.pump(const Duration(seconds: 1));
+
+    expect(strings, ['hello']);
+    expect(find.text('Taken'), findsOneWidget);
+    expect(find.text('Copied'), findsNothing);
+    await tester.pumpAndSettle(const Duration(seconds: 10));
   });
 
   test('a refused clipboard fails the copy, and a text that is no UTF-8 does '

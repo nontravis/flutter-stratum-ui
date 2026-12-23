@@ -722,7 +722,7 @@ void main() {
   });
 
   /// Opens the real viewer on one file with Download listed.
-  Future<void> pressDownload(WidgetTester tester) async {
+  Future<void> pressDownload(WidgetTester tester, {String? savedLabel}) async {
     await tester.pumpWidget(
       MaterialApp(
         builder: (context, child) => StratumThemeApplication(
@@ -737,6 +737,7 @@ void main() {
       showMediaViewer(
         tester.element(find.byType(SizedBox).first),
         items: [_item('a.zip')],
+        savedLabel: savedLabel,
         actions: [
           MediaViewerAction.ready(
             MediaViewerDownloadAction(
@@ -779,6 +780,15 @@ void main() {
     expect(find.byType(StratumSpinnerIndeterminate), findsNothing);
     await tester.pumpAndSettle(const Duration(seconds: 10));
     semantics.dispose();
+  });
+
+  testWidgets("a saved file shows the app's own saved text", (tester) async {
+    await pressDownload(tester, savedLabel: 'Kept');
+    await tester.pump(const Duration(seconds: 1));
+
+    expect(find.text('Kept'), findsOneWidget);
+    expect(find.text('Saved'), findsNothing);
+    await tester.pumpAndSettle(const Duration(seconds: 10));
   });
 
   testWidgets('a refused permission shows the error Toast', (tester) async {
