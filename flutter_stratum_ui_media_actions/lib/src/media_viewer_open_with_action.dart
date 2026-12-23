@@ -7,8 +7,9 @@ import 'package:flutter_stratum_ui_media_actions/src/media_viewer_platform.dart'
 import 'package:open_filex/open_filex.dart';
 import 'package:url_launcher/url_launcher.dart';
 
-/// Opens a copy of the item's file in another app: through the system's own
-/// choice of apps on Android and iOS, and in the default app on desktop.
+/// Opens a copy of the item's file in another app: the default app on desktop,
+/// the default app or the system's list of apps on Android, and a preview with
+/// its own open menu on iOS.
 ///
 /// It hides on the web, for a file that would run as a program, and for one
 /// whose name has no extension.
