@@ -126,8 +126,8 @@ abstract final class CatalogFolder {
   /// Icon dropdown pages, as the Figma file groups them on its Dropdown page.
   static const dropdown = '$_formLabel/Dropdown';
 
-  /// The Form folder holding the Text input and Tag input pages, as the Figma
-  /// file groups them on its Text input page.
+  /// The Form folder holding the Text input, Tag input, and Pin input pages,
+  /// as the Figma file groups them on its Text input page.
   static const textInput = '$_formLabel/Text input';
 
   /// The Form folder holding the Drop zone page, and later the File drop zone

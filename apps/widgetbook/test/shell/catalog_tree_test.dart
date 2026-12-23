@@ -260,7 +260,11 @@ void main() {
       CatalogFolder.qrCodeAndBarcode,
       ['QR code', 'Barcode'],
     ),
-    ('Text input', CatalogFolder.textInput, ['Text input', 'Tag input']),
+    (
+      'Text input',
+      CatalogFolder.textInput,
+      ['Text input', 'Tag input', 'Pin input'],
+    ),
     (
       'Shortcut',
       CatalogFolder.shortcut,

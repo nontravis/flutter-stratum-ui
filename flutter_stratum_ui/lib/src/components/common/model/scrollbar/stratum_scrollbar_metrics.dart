@@ -1,4 +1,3 @@
-import 'package:flutter/painting.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/scrollbar/stratum_scrollbar_look.dart';
 import 'package:flutter_stratum_ui/src/themes/value_model.dart';
 import 'package:freezed_annotation/freezed_annotation.dart';
@@ -30,15 +29,6 @@ abstract class StratumScrollbarMetrics with _$StratumScrollbarMetrics {
     /// The thumb's corner radius.
     required double thumbRadius,
 
-    /// The thumb's color at rest; null reads the theme's scrollbar color.
-    Color? thumbColor,
-
-    /// The track's fill; null draws none.
-    Color? trackColor,
-
-    /// The hairline along the bar's content side; null draws none.
-    Color? borderColor,
-
     /// The length along the scroll axis of an arrow button at each end; 0
     /// draws no buttons.
     @Default(0.0) double buttonLength,
@@ -48,9 +38,6 @@ abstract class StratumScrollbarMetrics with _$StratumScrollbarMetrics {
 
     /// The arrow glyph's size along the scroll axis.
     @Default(0.0) double arrowHeight,
-
-    /// The arrow glyph's color.
-    Color? arrowColor,
 
     /// How far one arrow press scrolls.
     @Default(40.0) double arrowStep,
@@ -94,8 +81,6 @@ abstract class StratumScrollbarMetrics with _$StratumScrollbarMetrics {
     thumbThickness: 11,
     hoverThumbThickness: 13,
     thumbRadius: 11,
-    thumbColor: Color(0x3D000000),
-    borderColor: Color(0xFFDEDEDE),
   );
 
   static const _windows = StratumScrollbarMetrics(
@@ -105,11 +90,8 @@ abstract class StratumScrollbarMetrics with _$StratumScrollbarMetrics {
     thumbThickness: 16,
     hoverThumbThickness: 16,
     thumbRadius: 0,
-    thumbColor: Color(0xFFC1C1C1),
-    trackColor: Color(0xFFF1F1F1),
     buttonLength: 18,
     arrowWidth: 10,
     arrowHeight: 5,
-    arrowColor: Color(0xFF505050),
   );
 }

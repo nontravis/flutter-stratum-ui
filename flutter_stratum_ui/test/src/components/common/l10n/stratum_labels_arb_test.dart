@@ -35,6 +35,8 @@ const _placeholders = <String, Object>{
   'text': 'Hello',
   'author': 'Jane Cooper',
   'thread': 'Support team',
+  'length': 6,
+  'reference': 'A1B2',
 };
 
 /// Each built-in string kind's ARB key and the generated getter that
@@ -343,6 +345,10 @@ final _getters = <String, String Function(StratumLabels)>{
   'dropZoneFilesAdded': (labels) =>
       labels.dropZoneFilesAdded(_placeholders['count']! as int),
   'reorderHandleLabel': (labels) => labels.reorderHandleLabel,
+  'pinCodeLengthLabel': (labels) =>
+      labels.pinCodeLengthLabel(_placeholders['length']! as int),
+  'pinReferenceLabel': (labels) =>
+      labels.pinReferenceLabel(_placeholders['reference']! as String),
 };
 
 /// The message entries of the ARB file [name]: every key not starting
@@ -391,9 +397,9 @@ void main() {
   final en = _messages('stratum_labels_en.arb');
   final th = _messages('stratum_labels_th.arb');
 
-  test('the table holds exactly the 204 built-in string kinds', () {
+  test('the table holds exactly the 206 built-in string kinds', () {
     expect(en.keys.toSet(), _getters.keys.toSet());
-    expect(_getters, hasLength(204));
+    expect(_getters, hasLength(206));
   });
 
   test('the back label reads in English and Thai', () {

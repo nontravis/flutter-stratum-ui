@@ -89,7 +89,9 @@ visible as removable tags take a tag dropdown, and a field with no predefined op
   hugs its content (the text, the clear button, and the arrow button), and a parent that forces a width keeps the box
   that wide. The list hugs its rows from the field's width or 200 px, whichever is wider, up to the window edge;
   `customHeight` sets the height of the box, at least 24 px (a smaller value asserts in debug and draws 24 px), and
-  picks the step that fits it.
+  picks the step that fits it. Under an app-wide macOS or Windows scrollbar look the list's end padding, beside the
+  field or in the sheet, widens to the bar's 15 or 16 px where the list draws a scrollbar, as on desktop platforms, so
+  the bar covers no row.
 - **`StratumComboboxMetrics`** — `StratumComboboxMetrics.of(size)` holds the sizes the field draws: `height`,
   `buttonWidth`, `iconSize`, `spinnerSize`, `clearSide`, `clearGlyphSize`, `clearInset`,
   `dividerThickness`, `horizontalPadding`, `gap` (the space after the text), `iconGap`, `leadingSpacer` (the space at the box's start, before the lead),
@@ -158,7 +160,9 @@ a status message. A list the user filters by typing takes Combobox, and a list o
   shows `placeholder` in the box in place of a label; write it as a prompt, never as a real option.
 - **The list** — a tap, Enter, Space, or Down Arrow opens it, as wide as the field and no taller than the window, and
   scrolls inside past that. It opens on the picked row, else on the first row that is not disabled, with focus on that
-  row. Rows are built as they scroll into view, so a list of hundreds of options opens at once. Esc or a tap outside
+  row. Under an app-wide macOS or Windows scrollbar look its end padding widens to the bar's 15 or 16 px where the
+  list draws a scrollbar, as on desktop.
+  Rows are built as they scroll into view, so a list of hundreds of options opens at once. Esc or a tap outside
   closes it with no change, and so does Tab in the list beside the field; in the list sheet Tab never closes it.
 - **Picking** — a pick closes the list, puts focus back on the field, and calls `onChanged` with the option's value
   once; picking the value the field already holds sends nothing. You hold the pick: the field shows `value`.
@@ -647,6 +651,10 @@ planned Rich text editor.
   never in place of the label. Text taller than the box scrolls inside it under the Stratum scrollbar, which shows
   while the text scrolls, with the arrow cursor over the bar; by default the box never grows by itself. Enter inserts a
   line break and never submits a form.
+- **Room for the scrollbar** — under an app-wide macOS or Windows scrollbar look the end padding grows from 12 px to the
+  bar's 15 or 16 px, so the bar covers no text. A box with `maxLines: 1` scrolls sideways and grows its bottom padding
+  from 8 px instead. The custom look keeps both paddings. In a resizable box the macOS and Windows bars end where the
+  resize corner starts.
 - **Growing with the text** — `minLines` or `maxLines` (each at least 1, `minLines` no more than `maxLines`) makes the
   box grow with its text, from `minLines` lines (one when only `maxLines` is set) up to `maxLines` lines (no limit when
   only `minLines` is set), then the text scrolls inside. Such a box draws no resize corner and takes `customHeight` as
@@ -717,7 +725,8 @@ Number input.
   grows one line per wrapped line up to `maxLines`, then keeps its height and the value scrolls vertically, but only
   while the field has focus; unfocused, a vertical drag moves the page. The placeholder wraps up to `maxLines` and
   ends with an ellipsis. An obscured field keeps one line whatever `maxLines` says. Typed and pasted line breaks never
-  enter the value, at any `maxLines`; Enter sends the value.
+  enter the value, at any `maxLines`; Enter sends the value. Under an app-wide macOS or Windows scrollbar look a
+  multi-line field's end padding widens to the bar's 15 or 16 px where it draws a scrollbar, as on desktop.
 - **Size** — `size` picks the Figma step (small 32 px, medium 40 px, large 48 px high), and the theme's default
   applies when null; the box never draws shorter than its step. `customHeight` sets the box height, at least 24 px (a smaller value asserts in debug and draws 24 px), and picks
   the largest step that fits it for the text and the parts inside, so 36 px takes the 32 px step. The field fills the
@@ -810,7 +819,8 @@ removable tag in the field. One value takes `StratumTextInput`; values picked fr
 - **Rows** — `maxLines` (default 3, at least 1; a debug build asserts below 1) is the most rows the box grows to, one
   row at a time, at every text scale. Past it the box keeps its height and the rows scroll, with no "+N" count. The
   box's padding scrolls away with the rows: the rows clip at the box's inner edge, a row at either end sits one padding
-  from it, and the scrollbar draws at the box's end edge, clear of every tag. Typed
+  from it, and the scrollbar draws at the box's end edge, clear of every tag; under an
+  app-wide macOS or Windows look the end padding widens to the bar's 15 or 16 px. Typed
   text that wraps onto many lines (a long URL) counts as one row and scrolls inside the rows. A drag
   scrolls the rows only while the field has focus, so a drag before focus scrolls the page; the wheel and a trackpad
   scroll them at any time. Typing or selecting a tag scrolls its row into view, with no animation under reduced motion.
@@ -907,6 +917,94 @@ adds a glyph beside its color.
 `StratumFieldFrame` draws the label, the message, and the focus ring; `StratumTag` in `display.md` draws a tag.
 
 **Catalog path:** Form / Text input / Tag input
+
+## Pin input
+
+**When to use and not:** Show a code of a fixed length, one digit per cell, such as a one-time password or a PIN. A value
+whose length varies, such as a password, takes `StratumTextInput`. It takes typed, autofilled, and pasted digits.
+
+- **`StratumPinInput`** — `StratumPinInput(semanticLabel: 'Verification code', controller: codeController)`.
+  `semanticLabel` is required and not empty. `length` sets the number of cells, 4 to 8 and 6 by default; a debug build
+  asserts outside that range. `controller` holds the code and `focusNode` moves and reports the focus; with none the
+  field keeps its own, and a rebuild that drops the app's `controller` keeps its code. The cells draw the ASCII digits
+  of the controller text, up to `length`, and nothing else in it. `autofocus` true takes the focus when the field first
+  shows; later, request it on `focusNode`.
+- **Focus and pointer** — while focused, the next cell to fill, or the last cell of a full code, draws the focus ring
+  and a blinking caret; the caret stays steady and colors change at once under reduced motion. A pointer over the row
+  draws the hover border on every cell and the text cursor.
+- **Disabled** — `disabled`, or a disabled component above, fades the whole field, error and reference lines included,
+  drops focus and closes the keyboard, takes no input, and shows the forbidden cursor. The cells draw no error or hover
+  look then, and a screen reader still reads the error text as the hint.
+- **Screen-reader name** — `semanticLabel`, then the number of digits, `6-digit code` in English or Thai by the app's
+  locale. `codeLengthLabel` builds that second part from `length` and must not return empty text.
+- **Reading the code** — `onChanged` gets the whole code after each edit of the user: typing, Backspace, autofill, or a
+  paste. A write to `controller` or a selection change makes no call. `onCompleted` gets the code once when it goes from
+  fewer digits than `length` to `length`, by the user or by the app; it does not repeat while the code stays full, and a
+  shorter `length` alone makes no call. The field then keeps its focus, keyboard, and digits.
+- **Controller value** — text that holds anything but digits, or more than `length` of them, is written back as the
+  cells draw it: at once for a later write, and after the frame at first show, after a new `controller`, or after a
+  shorter `length`.
+- **Typing and autofill** — the field opens the number keyboard, or the password number keyboard while `secure` is true.
+  It takes `0` to `9` only; a digit past the last cell is dropped. It offers the platform's one-time-code autofill,
+  which replaces the whole code, and never asks the platform to save it. Inside an app's own `AutofillGroup` the
+  platform may still offer to save the code: that group decides for all its fields, and `onDisposeAction:
+  AutofillContextAction.cancel` on it stops the offer. The caret stays after the last digit, so Backspace empties the
+  last filled cell. A tap anywhere on the row, as wide as the parent, focuses the field, and the field is one Tab stop.
+- **No undo** — undo and redo do nothing in the field, by key or by the iOS gestures, so a code the app cleared
+  stays cleared.
+- **Paste** — a paste by the menu, the paste keys, or the browser replaces the whole code with the ASCII digits of the
+  pasted text, up to `length`; a text with no such digit changes nothing. A clipboard read that ends after the focus has
+  left replaces the code and does not take the focus back. A screen reader's paste and set text move no focus either. On
+  the web the field takes a browser paste only while focused and only when it starts inside the Flutter view, so a paste
+  into the host page stays with the page. A keyboard's own clipboard suggestion arrives as typing: fewer digits than
+  `length` join the typed ones, and a whole code replaces them.
+- **Menu** — a touch or stylus long press, a right click, the menu key, or Shift+F10 opens the select tooltip with Paste
+  alone, with no selection handle and no highlight. No text on the clipboard opens no menu, except on the web: the
+  browser does not say what the clipboard holds, so the menu always shows Paste there. Items that the app-wide select
+  tooltip callback adds stay beside Paste; its Cut, Copy, and Select all do not.
+- **Cells** — a filled cell shows a dot while `secure` is true, its default, and its digit while `secure` is false; an
+  empty cell shows its box alone. The cells stay left to right under right-to-left text.
+- **Width and height** — the cells share the parent's width with a 12 px gap, each at most 48 px wide, and the row is
+  centered. The parent must bound the width, as for `StratumTextInput`; a narrow parent shrinks the cells and the row
+  never wraps. A cell is 58 px high and grows with the text scale; a digit wider than its cell shrinks to fit it.
+- **Style** — `style` (`StratumFieldStyle.outline`, the default, or `.shaded`) sets how the cells are filled and
+  bordered.
+- **Custom style** — `customStyle` (`StratumPinInputCustomStyle`) recolors one field: `background` and `borderColor` of
+  every cell, `digitColor` of the digit and the secure dot, `caretColor`, `errorTextColor`, and `referenceTextColor`. A
+  field left null keeps the theme. A set color shows in every state, so a custom border hides the hover, focus, and
+  negative borders, and a custom background hides the negative fill. The error text and the focus ring, which keeps the
+  theme's color, still show the negative and focus states; hover no longer shows.
+- **Error** — `errorText` set turns every cell negative (a shaded cell keeps its fill) and shows the text centered under
+  the row, with no glyph. The app clears it. The row under the cells holds at least 24 px and one line of the error
+  style even with no error, so a one-line error moves nothing; a longer text wraps and grows the row. It must not be
+  empty.
+- **Reference** — `reference` set draws one centered line under the error row, `Reference: {reference}` in English or
+  Thai by the app's locale. A screen reader reads it as its own text after the field. `referenceLabel` builds the whole
+  line in place of it and must not return empty text. `reference` must not be empty.
+- **`disabled`** — true fades the whole field, error row and reference line included, at the theme's disabled opacity.
+
+**Short example:** `StratumPinInput(semanticLabel: 'Verification code', length: 4, onCompleted: verifyCode)`
+
+**Key props:** `semanticLabel`, `length`, `controller`, `focusNode`, `autofocus`, `secure`, `errorText`, `reference`,
+`referenceLabel`, `codeLengthLabel`, `style`, `customStyle`, `disabled`, `onChanged`, and `onCompleted`, each described
+above.
+
+**Variants:** `style` (`outline` or `shaded`), `secure`, the error look, and `disabled`.
+
+**Slots:** —
+
+**Responsive props:** —
+
+**Accessibility:** A screen reader reads one text field as large as the row, with no node for a cell: the name, the
+digits (the platform's secure reading while `secure` is true), and the error text as its hint. It offers tap, paste, and
+set text, which follow the paste rule above; empty set text clears the code, and a disabled field offers none of the
+three. A new or changed error is announced once, and one shown at first build or cleared is not. The reference line
+reads as its own text after the field. In the light theme the reference line measures 3.98:1 on the page: that is the
+Figma look.
+
+**Related:** `StratumTextInput` takes one value of any length.
+
+**Catalog path:** Form / Text input / Pin input
 
 ## Drop zone
 
