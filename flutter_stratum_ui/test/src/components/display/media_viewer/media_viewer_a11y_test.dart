@@ -40,6 +40,7 @@ import 'package:material_ui/material_ui.dart' hide Badge;
 import '../../common/fakes/cursor_probe.dart';
 import '../../common/fakes/fake_stratum_theme.dart';
 import '../media/fake_picture.dart';
+import 'load_reports.dart';
 
 const Size _phone = Size(390, 844);
 const Size _tablet = Size(800, 844);
@@ -1092,7 +1093,7 @@ void main() {
         MediaViewerItem.file(failing(name)),
     ];
 
-    testWidgets("keyboard and focus: Tab reaches the card's buttons after "
+    testFailedLoads("keyboard and focus: Tab reaches the card's buttons after "
         'More and before previous', (tester) async {
       await openFiles(
         tester,
@@ -1126,7 +1127,7 @@ void main() {
       }
     });
 
-    testWidgets('keyboard and focus: paging away from a card whose button '
+    testFailedLoads('keyboard and focus: paging away from a card whose button '
         'holds focus keeps focus on the new page', (tester) async {
       await openFiles(tester, failingItems());
       for (var i = 0; i < 6 && !holdsFocus(retryOn(1)); i++) {

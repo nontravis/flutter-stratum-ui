@@ -1342,8 +1342,9 @@ when it closes.
   a `cover` it shows the cover. Every other file, a `pdf` among them, shows the cannot-preview card: the file mark, the
   name, the size when known, and "Cannot preview" (`cannotPreviewLabel`). Only an image or a text file loads for its
   page, once the page shows, behind a spinner that draws the loader's progress when it reports one; the card shows at
-  once and calls no loader. A load that fails shows the card with a Retry button. An image or a video item that also
-  has `file:` draws its picture, and the file serves its actions.
+  once and calls no loader. A load that fails shows the card with a Retry button. Each failed load is also reported
+  once through `FlutterError.reportError`, marked `silent`; none of the thrown text reaches the screen. An image or a
+  video item that also has `file:` draws its picture, and the file serves its actions.
 - **Picture size limit** — a picture whose header declares a decoded size over 256 MiB (width × height × 4 bytes), or
   whose header the engine cannot read, decodes nothing: an image item shows the failed look, and a file shows the
   cannot-preview card with no Retry. An in-memory picture, such as a file, is checked first by reading its PNG, JPEG,

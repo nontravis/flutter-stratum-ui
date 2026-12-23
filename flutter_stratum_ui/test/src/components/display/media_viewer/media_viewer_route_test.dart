@@ -33,6 +33,7 @@ import 'package:material_ui/material_ui.dart' hide Badge;
 import '../../common/fakes/fake_stratum_theme.dart';
 import '../media/fake_picture.dart';
 import 'guarded_picture_fixtures.dart';
+import 'load_reports.dart';
 
 const Size _window = Size(390, 844);
 const Size _thumbSize = Size(40, 40);
@@ -2261,81 +2262,88 @@ void main() {
       expect(calls, 0);
     });
 
-    testWidgets('a file that fails after the mark has landed fades from the '
-        'center mark into the card, and a retry leaves the center to the '
-        'spinner', (tester) async {
-      final loads = [Completer<Uint8List>(), Completer<Uint8List>()];
-      var calls = 0;
-      await pumpApp(tester);
-      await show(tester, [
-        item(
-          MediaViewerFile.load((_) => loads[calls++].future, name: 'notes.txt'),
-        ),
-        ...items(),
-      ]);
-      await tester.pump(const Duration(seconds: 1));
-      await tester.pump(const Duration(seconds: 1));
-      final landed = tester.getRect(centerMark());
+    testFailedLoads(
+      'a file that fails after the mark has landed fades from the '
+      'center mark into the card, and a retry leaves the center to the '
+      'spinner',
+      (tester) async {
+        final loads = [Completer<Uint8List>(), Completer<Uint8List>()];
+        var calls = 0;
+        await pumpApp(tester);
+        await show(tester, [
+          item(
+            MediaViewerFile.load(
+              (_) => loads[calls++].future,
+              name: 'notes.txt',
+            ),
+          ),
+          ...items(),
+        ]);
+        await tester.pump(const Duration(seconds: 1));
+        await tester.pump(const Duration(seconds: 1));
+        final landed = tester.getRect(centerMark());
 
-      loads.first.completeError(StateError('offline'));
-      await tester.pump();
-      expect(_opacityOver(centerMark().evaluate().single), 1);
-      expect(_opacityOver(cardMark().evaluate().single), 0);
-      await tester.pump(const Duration(milliseconds: 50));
-      expect(tester.getRect(centerMark()), landed);
-      expect(
-        _opacityOver(centerMark().evaluate().single),
-        inExclusiveRange(0, 1),
-      );
-      final card = tester.getRect(cardMark());
-      expect(
-        _opacityOver(cardMark().evaluate().single),
-        inExclusiveRange(0, 1),
-      );
+        loads.first.completeError(StateError('offline'));
+        await tester.pump();
+        expect(_opacityOver(centerMark().evaluate().single), 1);
+        expect(_opacityOver(cardMark().evaluate().single), 0);
+        await tester.pump(const Duration(milliseconds: 50));
+        expect(tester.getRect(centerMark()), landed);
+        expect(
+          _opacityOver(centerMark().evaluate().single),
+          inExclusiveRange(0, 1),
+        );
+        final card = tester.getRect(cardMark());
+        expect(
+          _opacityOver(cardMark().evaluate().single),
+          inExclusiveRange(0, 1),
+        );
 
-      await tester.pumpAndSettle();
-      expect(centerMark(), findsNothing);
-      expect(tester.getRect(cardMark()), card);
-      expect(_opacityOver(cardMark().evaluate().single), 1);
+        await tester.pumpAndSettle();
+        expect(centerMark(), findsNothing);
+        expect(tester.getRect(cardMark()), card);
+        expect(_opacityOver(cardMark().evaluate().single), 1);
 
-      await tester.tap(find.text('Retry'));
-      await tester.pump();
-      await tester.pump(const Duration(seconds: 1));
-      expect(calls, 2);
-      expect(_opacityOver(centerMark().evaluate().single), 0);
-      expect(
-        tester.getCenter(find.byType(StratumSpinner)),
-        (Offset.zero & _window).center,
-      );
-      loads.last.complete(Uint8List.fromList('hello'.codeUnits));
-      await tester.pumpAndSettle();
-      expect(find.text('hello'), findsOneWidget);
-    });
+        await tester.tap(find.text('Retry'));
+        await tester.pump();
+        await tester.pump(const Duration(seconds: 1));
+        expect(calls, 2);
+        expect(_opacityOver(centerMark().evaluate().single), 0);
+        expect(
+          tester.getCenter(find.byType(StratumSpinner)),
+          (Offset.zero & _window).center,
+        );
+        loads.last.complete(Uint8List.fromList('hello'.codeUnits));
+        await tester.pumpAndSettle();
+        expect(find.text('hello'), findsOneWidget);
+      },
+    );
 
-    testWidgets('reduced motion: a file that fails shows its card at once', (
-      tester,
-    ) async {
-      final load = Completer<Uint8List>();
-      await pumpApp(
-        tester,
-        media: (data) => data.copyWith(disableAnimations: true),
-      );
-      await show(tester, [
-        item(MediaViewerFile.load((_) => load.future, name: 'notes.txt')),
-        ...items(),
-      ]);
-      await tester.pump(const Duration(seconds: 1));
-      await tester.pump(const Duration(seconds: 1));
+    testFailedLoads(
+      'reduced motion: a file that fails shows its card at once',
+      (tester) async {
+        final load = Completer<Uint8List>();
+        await pumpApp(
+          tester,
+          media: (data) => data.copyWith(disableAnimations: true),
+        );
+        await show(tester, [
+          item(MediaViewerFile.load((_) => load.future, name: 'notes.txt')),
+          ...items(),
+        ]);
+        await tester.pump(const Duration(seconds: 1));
+        await tester.pump(const Duration(seconds: 1));
 
-      load.completeError(StateError('offline'));
-      // Nothing animates, so the failure must arrive before the frame.
-      await tester.idle();
-      await tester.pump();
+        load.completeError(StateError('offline'));
+        // Nothing animates, so the failure must arrive before the frame.
+        await tester.idle();
+        await tester.pump();
 
-      expect(centerMark(), findsNothing);
-      expect(_opacityOver(cardMark().evaluate().single), 1);
-      await tester.pumpAndSettle();
-    });
+        expect(centerMark(), findsNothing);
+        expect(_opacityOver(cardMark().evaluate().single), 1);
+        await tester.pumpAndSettle();
+      },
+    );
 
     testWidgets('the mark stays over a long text until its check ends', (
       tester,
@@ -2380,7 +2388,7 @@ void main() {
       'a text file that is not UTF-8': () =>
           MediaViewerFile.bytes(Uint8List.fromList([0xFF]), name: 'notes.txt'),
     }.entries) {
-      testWidgets('${entry.key} flies its mark to the mark of the card and '
+      testFailedLoads('${entry.key} flies its mark to the mark of the card and '
           'back', (tester) async {
         await pumpApp(tester);
         await show(tester, [item(entry.value()), ...items()]);

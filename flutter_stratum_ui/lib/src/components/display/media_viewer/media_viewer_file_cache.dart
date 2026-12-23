@@ -3,7 +3,13 @@ import 'dart:typed_data' show Uint8List;
 
 import 'package:desktop_drop/desktop_drop.dart' show XFile;
 import 'package:flutter/foundation.dart'
-    show ValueChanged, ValueListenable, ValueNotifier;
+    show
+        ErrorDescription,
+        FlutterError,
+        FlutterErrorDetails,
+        ValueChanged,
+        ValueListenable,
+        ValueNotifier;
 import 'package:flutter_stratum_ui/src/components/common/model/media_viewer/media_viewer_file.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/media_viewer/media_viewer_item.dart';
 import 'package:flutter_stratum_ui/src/components/display/media_viewer/media_viewer_held_image.dart';
@@ -37,11 +43,9 @@ final class MediaViewerFileReady extends MediaViewerFileState {
   final MediaViewerHeldBytes held;
 }
 
-/// The last load threw [error].
+/// The last load threw.
 final class MediaViewerFileFailed extends MediaViewerFileState {
-  const new(this.error);
-
-  final Object error;
+  const new();
 }
 
 /// One mounted page's hold on its item's file: while it stands, the cache
@@ -81,6 +85,7 @@ const int kMediaViewerFileCacheBytes = 64 * 1024 * 1024;
 /// walk their bytes. A failed load runs again on the next request, so an
 /// action's Retry and a page's Retry both start a fresh attempt. A file the
 /// cache dropped goes back to idle and loads again on the next request.
+/// Each failed load is reported once through [FlutterError.reportError].
 /// After [dispose] it frees every kept file and reads from the source on each
 /// request, so an action that outlives the viewer still gets its bytes.
 class MediaViewerFileCache {
@@ -207,8 +212,18 @@ class MediaViewerFileCache {
         _trim();
       }
       return bytes;
-    } on Object catch (error) {
-      if (!_isDisposed) entry.state.value = MediaViewerFileFailed(error);
+    } on Object catch (error, stack) {
+      FlutterError.reportError(
+        FlutterErrorDetails(
+          exception: error,
+          stack: stack,
+          library: 'flutter_stratum_ui',
+          context: ErrorDescription('while loading a media viewer file'),
+          // The app's loader or file failed, so a crash reporter may skip it.
+          silent: true,
+        ),
+      );
+      if (!_isDisposed) entry.state.value = const MediaViewerFileFailed();
       rethrow;
     }
   }

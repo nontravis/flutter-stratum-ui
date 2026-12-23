@@ -2,6 +2,7 @@ import 'dart:async';
 import 'dart:typed_data' show Uint8List;
 import 'dart:ui' as ui;
 
+import 'package:flutter/foundation.dart' show FlutterError, FlutterErrorDetails;
 import 'package:flutter_stratum_ui/src/components/common/model/media_viewer/media_viewer_file.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/media_viewer/media_viewer_item.dart';
 import 'package:flutter_stratum_ui/src/components/display/media_viewer/media_viewer_file_cache.dart';
@@ -273,5 +274,29 @@ void main() {
       expect(held.bytes, isNull);
       cache = MediaViewerFileCache();
     });
+  });
+
+  group('report a failed load', () {
+    test(
+      'a failed load is reported once, however many requests join it',
+      () async {
+        final reported = <FlutterErrorDetails>[];
+        final old = FlutterError.onError;
+        FlutterError.onError = reported.add;
+        addTearDown(() => FlutterError.onError = old);
+        final error = StateError('offline');
+        final item = MediaViewerItem.file(
+          MediaViewerFile.load((_) async => throw error, name: 'f.txt'),
+        );
+
+        final first = expectLater(cache.bytesOf(item), throwsStateError);
+        final second = expectLater(cache.bytesOf(item), throwsStateError);
+        await Future.wait([first, second]);
+
+        expect(reported.single.exception, same(error));
+        expect(reported.single.library, 'flutter_stratum_ui');
+        expect(reported.single.silent, isTrue);
+      },
+    );
   });
 }
