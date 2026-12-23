@@ -248,7 +248,10 @@ class ChartValueRows extends StatelessWidget {
             : 0.0;
         final numberWidth = math.max(0.0, gutter - theme.space.xs3);
         final lines = grid.hasNumbers
-            ? math.max(numberWidth, _measure(context, [text(0)]).width) +
+            ? math.max(
+                    numberWidth,
+                    _measure(context, [text(0)], floor: 0).width,
+                  ) +
                   theme.space.xs3
             : 0.0;
         final starts = switch (grid.layout) {
@@ -378,16 +381,20 @@ class ChartValueRows extends StatelessWidget {
   double _centerOf(num tick, double height) =>
       (grid.maxY - tick) / (grid.maxY - grid.minY) * height;
 
-  /// The size of the widest label as `Text` draws it, never under the
-  /// narrowest number column.
-  Size _measure(BuildContext context, List<String> labels) {
+  /// The size of the widest label as `Text` draws it, never narrower than
+  /// [floor].
+  Size _measure(
+    BuildContext context,
+    List<String> labels, {
+    double floor = _minNumberWidth,
+  }) {
     final style = chartDrawnStyle(
       context,
       chartNumberStyle(context, grid.themeMode),
     );
     final direction = Directionality.of(context);
     final scaler = MediaQuery.textScalerOf(context);
-    var width = _minNumberWidth;
+    var width = floor;
     var height = 0.0;
     for (final label in labels) {
       final painter = TextPainter(

@@ -926,15 +926,23 @@ void main() {
     });
   }
 
-  for (final (name, compact, direction, today, format) in [
-    ('a full chart', false, TextDirection.ltr, _middle, null),
-    ('a full chart on the first day', false, TextDirection.ltr, _from, null),
+  for (final (name, compact, direction, today, format, width) in [
+    ('a full chart', false, TextDirection.ltr, _middle, null, 400.0),
+    (
+      'a full chart on the first day',
+      false,
+      TextDirection.ltr,
+      _from,
+      null,
+      400.0,
+    ),
     (
       'a full chart with wide numbers',
       false,
       TextDirection.ltr,
       _middle,
       _wide,
+      400.0,
     ),
     (
       'a full chart with a number past its column',
@@ -942,9 +950,11 @@ void main() {
       TextDirection.ltr,
       _middle,
       _huge,
+      400.0,
     ),
-    ('a compact chart', true, TextDirection.ltr, _middle, null),
-    ('a right-to-left chart', false, TextDirection.rtl, _middle, null),
+    ('a compact chart', true, TextDirection.ltr, _middle, null, 400.0),
+    ('a right-to-left chart', false, TextDirection.rtl, _middle, null, 400.0),
+    ('a narrow full chart', false, TextDirection.ltr, _middle, null, 80.0),
   ]) {
     testWidgets('today dashes of $name start where the grid lines start', (
       tester,
@@ -952,7 +962,7 @@ void main() {
       await tester.pumpWidget(
         _host(
           SizedBox(
-            width: 400,
+            width: width,
             child: StratumLineChart(
               series: [
                 StratumLineSeries(
