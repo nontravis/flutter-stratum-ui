@@ -3,14 +3,18 @@ import 'package:flutter_stratum_ui/src/animations/screen_transition.dart'
 import 'package:flutter_stratum_ui/src/animations/shared_element/shared_element.dart';
 import 'package:flutter_stratum_ui/src/components/common/l10n/built_in_labels.dart';
 import 'package:flutter_stratum_ui/src/components/common/layout/column_layout.dart';
+import 'package:flutter_stratum_ui/src/components/common/layout/container_layout.dart';
 import 'package:flutter_stratum_ui/src/components/common/layout/stack_layout.dart';
 import 'package:flutter_stratum_ui/src/components/common/loading/spinner.dart';
+import 'package:flutter_stratum_ui/src/components/common/loading/spinner_indeterminate.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/media_viewer/media_viewer_file.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/media_viewer/media_viewer_item.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/media_viewer/media_viewer_preview_kind.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/media_viewer/media_viewer_previewer.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/spinner/stratum_spinner_type.dart';
+import 'package:flutter_stratum_ui/src/components/common/model/widget_style.dart';
 import 'package:flutter_stratum_ui/src/components/display/media_viewer/media_viewer.dart';
+import 'package:flutter_stratum_ui/src/components/display/media_viewer/media_viewer_band.dart';
 import 'package:flutter_stratum_ui/src/components/display/media_viewer/media_viewer_between_bars.dart';
 import 'package:flutter_stratum_ui/src/components/display/media_viewer/media_viewer_cannot_preview.dart';
 import 'package:flutter_stratum_ui/src/components/display/media_viewer/media_viewer_file_cache.dart';
@@ -36,8 +40,9 @@ const Duration _stillTime = Duration(milliseconds: 300);
 /// Only an image, a UTF-8 text file, or a file one of the viewer's previewers
 /// takes loads for its page, up to [kMediaViewerMaxPreviewBytes]; a larger one
 /// shows the card. It loads from [files] once the pager rests or stands still,
-/// never while the strip scrubs past it, when its cover or mark
-/// stands in. A centered spinner shows while it loads. A load that fails shows
+/// never while the strip scrubs past it, when its cover or mark stands in. A
+/// centered spinner, over the item's cover, shows from the page's first frame
+/// until the file has loaded. A load that fails shows
 /// the card with its own line and a Retry button. Only a ready
 /// image, text, and previewed file zoom; the rest stays at 1x. A video or
 /// audio file shows its file mark, and every other kind the card.
@@ -51,7 +56,8 @@ const Duration _stillTime = Duration(milliseconds: 300);
 /// content, or into the card when there is none to draw.
 ///
 /// While the page is in view, a screen reader hears each wait for its file
-/// end: in [name] when the content shows, else in the card's own words.
+/// start once and end: in [name] when the content shows, else in the card's own
+/// words, which it hears too when content gives way to the card.
 class MediaViewerFilePage extends StatefulWidget {
   const new({
     super.key,
@@ -162,6 +168,13 @@ class _MediaViewerFilePageState extends State<MediaViewerFilePage> {
   /// Whether the page shows a spinner whose end is still to be told.
   bool _isWaiting = false;
 
+  /// Keeps the one spinner through a file's load and its opening, since a new
+  /// one would say again that the file loads.
+  final GlobalKey _spinnerKey = GlobalKey();
+
+  /// Whether the file's content shows, so a card in its place is news.
+  bool _hasContent = false;
+
   /// The words that ended the last wait, and how many waits have ended, so
   /// each end is told once.
   String? _waitEnd;
@@ -212,6 +225,7 @@ class _MediaViewerFilePageState extends State<MediaViewerFilePage> {
       _claimFile();
       old.giveBack();
       _hasHandedOver = false;
+      _hasContent = false;
     }
     if (isNew || oldWidget.isScrubbing) _loadOnceResting();
   }
@@ -323,6 +337,11 @@ class _MediaViewerFilePageState extends State<MediaViewerFilePage> {
   /// Marks the bytes in [held] as shown.
   void _onShown(MediaViewerHeldBytes held) {
     setState(() => _checked = held);
+    _onContent();
+  }
+
+  void _onContent() {
+    _hasContent = true;
     _endWait(widget.name);
   }
 
@@ -408,12 +427,11 @@ class _MediaViewerFilePageState extends State<MediaViewerFilePage> {
     };
     final content = switch (state) {
       // The landing mark already stands in for the content.
-      MediaViewerFileIdle() => _fixed(
-        widget.isScrubbing && !_isLanding
-            ? widget.standInBuilder(context)
-            : const SizedBox.shrink(),
+      MediaViewerFileIdle() when widget.isScrubbing => _fixed(
+        _isLanding ? const SizedBox.shrink() : widget.standInBuilder(context),
       ),
-      MediaViewerFileLoading(:final progress) => _fixed(_spinner(progress)),
+      MediaViewerFileIdle() => _fixed(_waiting(null)),
+      MediaViewerFileLoading(:final progress) => _fixed(_waiting(progress)),
       MediaViewerFileReady() when isCard => _fixed(
         _arrivingCard(file, hasFailed: _previewerOf(file) != null),
       ),
@@ -445,18 +463,46 @@ class _MediaViewerFilePageState extends State<MediaViewerFilePage> {
         _ => false,
       };
 
-  /// The spinner at the center, or below the landing mark that holds it.
+  /// The look of a page whose file is on its way: the spinner, over the item's
+  /// cover when it has one.
+  Widget _waiting(double? progress) => StackLayout(
+    fit: StackFit.expand,
+    children: [
+      if (widget.item.picture != null) widget.standInBuilder(context),
+      _spinner(progress),
+    ],
+  );
+
+  /// The spinner at the center, or below the landing mark that holds it. Over a
+  /// cover it stands on the chrome's dark ground. A page beside the one in view
+  /// shows a spinner that says nothing.
   Widget _spinner(double? progress) {
     _isWaiting = true;
+    final theme = StratumTheme.of(context);
     return Center(
       child: Transform.translate(
         offset: Offset(0, _isLanding ? mediaViewerPageMarkSize : 0),
-        child: StratumSpinner(
-          type: progress == null
-              ? StratumSpinnerType.indeterminate
-              : StratumSpinnerType.progress,
-          value: progress,
-          themeMode: ThemeMode.dark,
+        child: ContainerLayout(
+          style: WidgetStyle(
+            padding: EdgeInsets.all(theme.space.xs2),
+            borderRadius: BorderRadius.circular(theme.radius.full),
+            backgroundColor: widget.item.picture == null
+                ? null
+                : mediaViewerBandColor(theme),
+          ),
+          child: widget.zoom == null
+              ? const StratumSpinnerIndeterminate(
+                  size: null,
+                  themeMode: ThemeMode.dark,
+                )
+              : StratumSpinner(
+                  key: _spinnerKey,
+                  type: progress == null
+                      ? StratumSpinnerType.indeterminate
+                      : StratumSpinnerType.progress,
+                  value: progress,
+                  themeMode: ThemeMode.dark,
+                ),
         ),
       ),
     );
@@ -557,7 +603,7 @@ class _MediaViewerFilePageState extends State<MediaViewerFilePage> {
         widget.imageBuilder(
           context,
           held,
-          onDrawn: () => _endWait(widget.name),
+          onDrawn: _onContent,
           onFailed: (_) => undrawn(),
         ),
       );
@@ -620,6 +666,10 @@ class _MediaViewerFilePageState extends State<MediaViewerFilePage> {
     required bool isShared,
   }) {
     final tag = isShared ? _markTag : null;
+    if (_hasContent) {
+      _hasContent = false;
+      _isWaiting = true;
+    }
     _endWait(_cardWords(hasFailed: hasFailed, isLoadFailed: onRetry != null));
     return _betweenBars(
       MediaViewerCannotPreview(

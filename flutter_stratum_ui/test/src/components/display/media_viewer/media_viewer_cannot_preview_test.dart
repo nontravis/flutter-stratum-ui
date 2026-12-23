@@ -3,12 +3,14 @@ import 'dart:convert' show utf8;
 import 'dart:typed_data' show Uint8List;
 
 import 'package:flutter/foundation.dart'
-    show debugDefaultTargetPlatformOverride;
+    show FlutterError, FlutterErrorDetails, debugDefaultTargetPlatformOverride;
 import 'package:flutter/semantics.dart' show CustomSemanticsAction;
 import 'package:flutter/services.dart' show LogicalKeyboardKey;
 import 'package:flutter_stratum_ui/src/components/common/model/media_viewer/media_viewer_action.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/media_viewer/media_viewer_file.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/media_viewer/media_viewer_item.dart';
+import 'package:flutter_stratum_ui/src/components/common/model/media_viewer/media_viewer_preview_kind.dart';
+import 'package:flutter_stratum_ui/src/components/common/model/media_viewer/media_viewer_previewer.dart';
 import 'package:flutter_stratum_ui/src/components/control/button/button.dart';
 import 'package:flutter_stratum_ui/src/components/control/icon_button/icon_button.dart';
 import 'package:flutter_stratum_ui/src/components/display/media_viewer/media_viewer.dart';
@@ -33,6 +35,33 @@ import 'load_reports.dart';
 const Size _phone = Size(390, 844);
 const String _loadFailed = "Couldn't load the file. Try again.";
 
+/// Shows its loading look until [show], then one page until [fail].
+class _SlowPreviewer extends MediaViewerPreviewer {
+  final _stage = ValueNotifier<int>(0);
+
+  void show() => _stage.value = 1;
+
+  void fail() => _stage.value = 2;
+
+  @override
+  bool canPreview(MediaViewerPreviewKind kind) => true;
+
+  @override
+  Widget build(BuildContext context, MediaViewerPreviewRequest request) =>
+      ValueListenableBuilder(
+        valueListenable: _stage,
+        builder: (context, stage, _) => switch (stage) {
+          0 => request.loading(),
+          1 => request.pages(
+            count: 1,
+            aspectRatioOf: (_) => 1,
+            pageBuilder: (_, _) => const SizedBox.expand(),
+          ),
+          _ => request.cannotPreview(StateError('no page')),
+        },
+      );
+}
+
 void main() {
   /// Opens the viewer on [files], listing an Open with action.
   Future<void> open(
@@ -46,6 +75,7 @@ void main() {
     bool disableAnimations = false,
     String? openWithLabel,
     String? caption,
+    List<MediaViewerPreviewer> previewers = const [],
   }) async {
     tester.view.physicalSize = window;
     tester.view.devicePixelRatio = 1;
@@ -79,6 +109,7 @@ void main() {
             MediaViewerItem.file(file, caption: caption),
         ],
         openWithLabel: openWithLabel,
+        previewers: previewers,
         actions: [MediaViewerAction.ready(FakeOpenWithAction())],
       ),
     );
@@ -386,6 +417,70 @@ void main() {
       await settle(tester);
       expect(find.text('hello'), findsOneWidget);
       expect(heard(tester), ['Loading', 'File 1 of 1']);
+    });
+
+    testWidgets('screen reader: the wait for a file a previewer opens is heard '
+        'once, through its load and its opening', (tester) async {
+      final previewer = _SlowPreviewer();
+      useAnnouncements(tester);
+      await open(tester, [waiting('a.pdf')], previewers: [previewer]);
+      loads.last.complete(Uint8List(8));
+      await settle(tester);
+      previewer.show();
+      await settle(tester);
+
+      expect(heard(tester), ['Loading', 'File 1 of 1']);
+    });
+
+    testWidgets('screen reader: pages that give way to the card are heard as '
+        'the card', (tester) async {
+      final reported = <FlutterErrorDetails>[];
+      final onError = FlutterError.onError;
+      FlutterError.onError = reported.add;
+      addTearDown(() => FlutterError.onError = onError);
+      final previewer = _SlowPreviewer();
+      useAnnouncements(tester);
+      await open(tester, [waiting('a.pdf')], previewers: [previewer]);
+      loads.last.complete(Uint8List(8));
+      await settle(tester);
+      previewer.show();
+      await settle(tester);
+      heard(tester);
+
+      previewer.fail();
+      await settle(tester);
+      FlutterError.onError = onError;
+
+      expect(reported.single.silent, isTrue);
+      expect(find.text('Cannot preview'), findsOneWidget);
+      expect(heard(tester), ["Cannot preview, The file couldn't be opened."]);
+    });
+
+    testWidgets('screen reader: a page a swipe only touches says no wait, and '
+        'one it lands on says it once', (tester) async {
+      useAnnouncements(tester);
+      await open(tester, [song(), waiting()], platform: TargetPlatform.iOS);
+      heard(tester);
+
+      Future<TestGesture> swipe(int moves) async {
+        final finger = await tester.startGesture(_phone.center(Offset.zero));
+        for (var i = 0; i < moves; i++) {
+          await finger.moveBy(const Offset(-30, 0));
+          await tester.pump(const Duration(milliseconds: 16));
+        }
+        return finger;
+      }
+
+      final back = await swipe(3);
+      expect(find.byType(MediaViewerFilePage), findsNWidgets(2));
+      await tester.pump(const Duration(milliseconds: 100));
+      await back.up();
+      await settle(tester);
+      expect(heard(tester), isEmpty);
+
+      await (await swipe(8)).up();
+      await settle(tester);
+      expect(heard(tester), ['Loading']);
     });
 
     testWidgets('screen reader: a loaded file that cannot be shown is heard as '

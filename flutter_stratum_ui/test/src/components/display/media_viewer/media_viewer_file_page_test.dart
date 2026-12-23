@@ -7,6 +7,7 @@ import 'package:flutter/foundation.dart'
 import 'package:flutter/rendering.dart' show RenderParagraph;
 import 'package:flutter/services.dart' show LogicalKeyboardKey;
 import 'package:flutter_stratum_ui/src/components/common/loading/spinner.dart';
+import 'package:flutter_stratum_ui/src/components/common/loading/spinner_indeterminate.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/file/stratum_file_kind.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/media_viewer/media_viewer_action.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/media_viewer/media_viewer_action_outcome.dart';
@@ -106,9 +107,11 @@ void main() {
     WidgetTester tester,
     List<MediaViewerFile> files, {
     MediaViewerItem? first,
+    List<MediaViewerItem> rest = const [],
     Size window = _phone,
     double devicePixelRatio = 1,
     double textScale = 1,
+    bool disableAnimations = false,
     String? cannotPreviewLabel,
     String? retryLabel,
     String? loadFailedLabel,
@@ -131,8 +134,10 @@ void main() {
         supportedLocales: const [Locale('en'), Locale('th')],
         localizationsDelegates: GlobalMaterialLocalizations.delegates,
         builder: (context, child) => MediaQuery(
-          data: MediaQuery.of(context)
-              .copyWith(textScaler: TextScaler.linear(textScale)),
+          data: MediaQuery.of(context).copyWith(
+            textScaler: TextScaler.linear(textScale),
+            disableAnimations: disableAnimations,
+          ),
           child: StratumThemeApplication(
             themes: defaultThemeSet,
             themeMode: ThemeMode.light,
@@ -148,6 +153,7 @@ void main() {
         items: [
           first ?? MediaViewerItem.image(picture),
           for (final file in files) MediaViewerItem.file(file),
+          ...rest,
         ],
         cannotPreviewLabel: cannotPreviewLabel,
         retryLabel: retryLabel,
@@ -218,20 +224,20 @@ void main() {
       await tester.pumpAndSettle();
     });
 
-    for (final (name, passBy) in <(String, _PassBy)>[
-      (
-        'a held key',
-        (tester) async {
-          await tester.sendKeyDownEvent(LogicalKeyboardKey.arrowRight);
-          for (var i = 0; i < 4; i++) {
-            await tester.pump(const Duration(milliseconds: 35));
-            await tester.sendKeyRepeatEvent(LogicalKeyboardKey.arrowRight);
-          }
-          await tester.sendKeyUpEvent(LogicalKeyboardKey.arrowRight);
-        },
-      ),
+    Future<void> holdKey(WidgetTester tester) async {
+      await tester.sendKeyDownEvent(LogicalKeyboardKey.arrowRight);
+      for (var i = 0; i < 4; i++) {
+        await tester.pump(const Duration(milliseconds: 35));
+        await tester.sendKeyRepeatEvent(LogicalKeyboardKey.arrowRight);
+      }
+      await tester.sendKeyUpEvent(LogicalKeyboardKey.arrowRight);
+    }
+
+    for (final (name, isReduced, passBy) in <(String, bool, _PassBy)>[
+      ('a held key', false, holdKey),
       (
         'quick swipes',
+        false,
         (tester) async {
           for (var i = 0; i < 5; i++) {
             await tester.fling(
@@ -247,16 +253,24 @@ void main() {
       testWidgets('$name past five files loads only the one the pager rests '
           'on', (tester) async {
         final loaded = <int>[];
-        await open(tester, [
-          for (var i = 1; i <= 5; i++)
-            MediaViewerFile.load((_) async {
-              loaded.add(i);
-              return _notText(1);
-            }, name: '$i.txt'),
-        ], platform: TargetPlatform.iOS);
+        await open(
+          tester,
+          [
+            for (var i = 1; i <= 5; i++)
+              MediaViewerFile.load((_) async {
+                loaded.add(i);
+                return _notText(1);
+              }, name: '$i.txt'),
+          ],
+          platform: TargetPlatform.iOS,
+          disableAnimations: isReduced,
+        );
 
         await passBy(tester);
         expect(loaded, isEmpty);
+        for (var i = 0; i < 40; i++) {
+          await tester.pump(const Duration(milliseconds: 16));
+        }
         await tester.pumpAndSettle();
 
         expect(
@@ -288,6 +302,53 @@ void main() {
       await tester.pumpAndSettle();
       expect(calls, hasLength(1));
     });
+
+    for (final hasCover in [true, false]) {
+      testWidgets('a page swiped into view shows the loading look before it '
+          'loads, ${hasCover ? 'over its cover' : 'alone with no cover'}', (
+        tester,
+      ) async {
+        final calls = <int>[];
+        final (file, completer, _) = pending(calls: calls);
+        final cover = ReadyPicture(
+          await tester.runAsync(() => createTestImage(width: 8, height: 4)) ??
+              (throw StateError('no image')),
+        );
+        await open(
+          tester,
+          [],
+          rest: [MediaViewerItem.file(file, cover: hasCover ? cover : null)],
+          platform: TargetPlatform.iOS,
+        );
+        Finder onPage(Type type) => find.descendant(
+          of: find.byType(MediaViewerFilePage),
+          matching: find.byType(type),
+        );
+        void expectLook() {
+          expect(onPage(StratumSpinnerIndeterminate), findsOneWidget);
+          expect(onPage(Image), hasCover ? findsOneWidget : findsNothing);
+        }
+
+        final finger = await tester.startGesture(_phone.center(Offset.zero));
+        for (var i = 0; i < 5; i++) {
+          await finger.moveBy(const Offset(-40, 0));
+          await tester.pump(const Duration(milliseconds: 16));
+        }
+        expect(calls, isEmpty);
+        expectLook();
+        await finger.up();
+        await tester.pump(const Duration(milliseconds: 16));
+        expectLook();
+        await tester.pump(const Duration(seconds: 1));
+        await tester.pump();
+        expect(calls, hasLength(1));
+        expectLook();
+
+        completer.complete(_notText(1));
+        await tester.pumpAndSettle();
+        expect(onPage(StratumSpinnerIndeterminate), findsNothing);
+      });
+    }
 
     testWidgets('a page passed while the strip scrubs shows its cover, else '
         'its mark, and loads nothing', (tester) async {

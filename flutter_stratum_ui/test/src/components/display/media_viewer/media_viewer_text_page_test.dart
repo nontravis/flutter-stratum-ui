@@ -11,6 +11,7 @@ import 'package:flutter/services.dart'
     show LogicalKeyboardKey, MethodCall, SystemChannels;
 import 'package:flutter_stratum_ui/src/components/common/layout/container_layout.dart';
 import 'package:flutter_stratum_ui/src/components/common/loading/spinner.dart';
+import 'package:flutter_stratum_ui/src/components/common/loading/spinner_indeterminate.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/media_viewer/media_viewer_action.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/media_viewer/media_viewer_file.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/media_viewer/media_viewer_item.dart';
@@ -1409,13 +1410,13 @@ void main() {
     await tester.pump(const Duration(seconds: 1));
     expect(find.byType(MediaViewerTextFile), findsOneWidget);
     expect(page, findsNothing);
-    expect(find.byType(StratumSpinner), findsOneWidget);
+    expect(find.byType(StratumSpinnerIndeterminate), findsOneWidget);
 
     await finger.up();
     await tester.pumpAndSettle();
     expect(viewer(tester).index, 1);
     expect(page, findsOneWidget);
-    expect(find.byType(StratumSpinner), findsNothing);
+    expect(find.byType(StratumSpinnerIndeterminate), findsNothing);
     done();
   });
 
