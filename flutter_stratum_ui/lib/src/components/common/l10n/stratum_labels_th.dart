@@ -816,4 +816,14 @@ class StratumLabelsTh extends StratumLabels {
 
   @override
   String get reorderHandleLabel => 'จัดลำดับ';
+
+  @override
+  String pinCodeLengthLabel(int length) {
+    return 'รหัส $length หลัก';
+  }
+
+  @override
+  String pinReferenceLabel(String reference) {
+    return 'อ้างอิง: $reference';
+  }
 }
