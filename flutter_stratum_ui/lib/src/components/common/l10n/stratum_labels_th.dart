@@ -816,4 +816,10 @@ class StratumLabelsTh extends StratumLabels {
 
   @override
   String get reorderHandleLabel => 'จัดลำดับ';
+
+  @override
+  String get sliderMinimumLabel => 'ค่าต่ำสุด';
+
+  @override
+  String get sliderMaximumLabel => 'ค่าสูงสุด';
 }

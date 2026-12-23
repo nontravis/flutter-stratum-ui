@@ -1340,6 +1340,18 @@ abstract class StratumLabels {
   /// In en, this message translates to:
   /// **'Reorder'**
   String get reorderHandleLabel;
+
+  /// Slider minimum label: the word a range slider's start handle takes after the slider's name, such as "Price Minimum".
+  ///
+  /// In en, this message translates to:
+  /// **'Minimum'**
+  String get sliderMinimumLabel;
+
+  /// Slider maximum label: the word a range slider's end handle takes after the slider's name, such as "Price Maximum".
+  ///
+  /// In en, this message translates to:
+  /// **'Maximum'**
+  String get sliderMaximumLabel;
 }
 
 class _StratumLabelsDelegate extends LocalizationsDelegate<StratumLabels> {

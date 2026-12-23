@@ -839,4 +839,10 @@ class StratumLabelsEn extends StratumLabels {
 
   @override
   String get reorderHandleLabel => 'Reorder';
+
+  @override
+  String get sliderMinimumLabel => 'Minimum';
+
+  @override
+  String get sliderMaximumLabel => 'Maximum';
 }
