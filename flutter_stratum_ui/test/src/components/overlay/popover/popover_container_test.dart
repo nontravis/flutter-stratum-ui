@@ -1,7 +1,7 @@
 import 'dart:ui' show Tristate;
 
 import 'package:flutter/foundation.dart'
-    show TargetPlatform, debugDefaultTargetPlatformOverride;
+    show TargetPlatform, ValueListenable, debugDefaultTargetPlatformOverride;
 import 'package:flutter/gestures.dart' show PointerDeviceKind;
 import 'package:flutter/semantics.dart';
 import 'package:flutter/services.dart' show LogicalKeyboardKey;
@@ -2995,6 +2995,108 @@ void main() {
           await fitAt(tester, scroll, 560);
 
           expect(FocusManager.instance.primaryFocus, same(rested));
+        },
+        variant: TargetPlatformVariant.only(TargetPlatform.macOS),
+      );
+
+      /// Opens [popover] on a page pushed over a home that keeps a navigator of
+      /// its own, focuses its scroll, then pops a page of that navigator, which
+      /// rewrites the focus history around the popover's page and moves no
+      /// focus.
+      Future<FocusNode> focusScrollOverANestedPop(
+        WidgetTester tester,
+        ValueListenable<StratumPopover> popover,
+      ) async {
+        final nested = GlobalKey<NavigatorState>();
+        final root = GlobalKey<NavigatorState>();
+        PageRoute<void> page(WidgetBuilder builder) => PageRouteBuilder<void>(
+          pageBuilder: (context, _, _) => builder(context),
+        );
+        _view(tester, const Size(640, 320));
+        await tester.pumpWidget(
+          WidgetsApp(
+            navigatorKey: root,
+            color: const Color(0xFF000000),
+            pageRouteBuilder: <T>(settings, builder) => PageRouteBuilder<T>(
+              settings: settings,
+              pageBuilder: (context, _, _) => builder(context),
+            ),
+            builder: (context, child) => MediaQuery(
+              data: MediaQuery.of(context)
+                  .copyWith(textScaler: const TextScaler.linear(2)),
+              child: StratumThemeApplication(
+                themes: defaultThemeSet,
+                themeMode: ThemeMode.light,
+                child: child!,
+              ),
+            ),
+            home: Navigator(
+              key: nested,
+              onGenerateRoute: (settings) => page((_) => const SizedBox()),
+            ),
+          ),
+        );
+        nested.currentState!.push(page((_) => const SizedBox()));
+        await tester.pumpAndSettle();
+        root.currentState!.push(
+          page(
+            (_) => Align(
+              alignment: Alignment.topCenter,
+              child: ValueListenableBuilder<StratumPopover>(
+                valueListenable: popover,
+                builder: (context, popover, _) => _container(
+                  _glyph(),
+                  popover: popover,
+                  controller: controller,
+                ),
+              ),
+            ),
+          ),
+        );
+        await tester.pumpAndSettle();
+        controller.open();
+        await tester.pumpAndSettle();
+        final scroll = await focusScroll(tester);
+
+        nested.currentState!.pop();
+        await tester.pumpAndSettle();
+
+        expect(scroll.hasPrimaryFocus, isTrue);
+        return scroll;
+      }
+
+      testWidgets(
+        'keyboard and focus: on desktop a resize that fits the popover moves '
+        'focus to its first button after a nested navigator under its page '
+        'popped',
+        (tester) async {
+          final popover = ValueNotifier(
+            _fourButtons(content: const SizedBox(height: 20)),
+          );
+          addTearDown(popover.dispose);
+          final scroll = await focusScrollOverANestedPop(tester, popover);
+
+          await fitAt(tester, scroll, 560);
+
+          expect(_hasFocusIn(_button(_tertiary)), isTrue);
+        },
+        variant: TargetPlatformVariant.only(TargetPlatform.macOS),
+      );
+
+      testWidgets(
+        'keyboard and focus: on desktop buttons added to the popover move '
+        'focus to the scroll that can move after a nested navigator under its '
+        'page popped',
+        (tester) async {
+          const content = SizedBox(height: 900);
+          final popover = ValueNotifier(const StratumPopover(content: content));
+          addTearDown(popover.dispose);
+          await focusScrollOverANestedPop(tester, popover);
+
+          popover.value = _fourButtons(content: content);
+          await tester.pumpAndSettle();
+
+          expectOnMovableScroll();
         },
         variant: TargetPlatformVariant.only(TargetPlatform.macOS),
       );
