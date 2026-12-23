@@ -275,7 +275,6 @@ final class StratumColorTokens {
     'misc.rating-star': misc.ratingStar,
     'misc.scrollbar': misc.scrollbar,
     'misc.sheet-handle': misc.sheetHandle,
-    'misc.slider-disabled': misc.sliderDisabled,
     'shadow.primary': shadow.primary,
     'shadow.secondary': shadow.secondary,
     'state.hover': state.hover,
@@ -1432,8 +1431,7 @@ final class StratumColorMiscTokens {
       ratingEmojiSelectedParts = _color(colors, 'misc.rating-emoji-selected-parts'),
       ratingStar = _color(colors, 'misc.rating-star'),
       scrollbar = _color(colors, 'misc.scrollbar'),
-      sheetHandle = _color(colors, 'misc.sheet-handle'),
-      sliderDisabled = _color(colors, 'misc.slider-disabled');
+      sheetHandle = _color(colors, 'misc.sheet-handle');
 
   /// `misc.highlight`
   final Color highlight;
@@ -1455,9 +1453,6 @@ final class StratumColorMiscTokens {
 
   /// `misc.sheet-handle`
   final Color sheetHandle;
-
-  /// `misc.slider-disabled`
-  final Color sliderDisabled;
 }
 
 /// The `shadow` group of each color set.

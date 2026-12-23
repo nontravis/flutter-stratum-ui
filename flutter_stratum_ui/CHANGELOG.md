@@ -2,6 +2,9 @@
 
 ## Unreleased
 
+- Breaking: the getter `StratumColorTokens.misc.sliderDisabled` and the `byName` key `misc.slider-disabled` are gone. A
+  theme file that sets `color.<set>.misc.slider-disabled` still loads and changes nothing; an alias that names it fails
+  as `unknown_alias`.
 - Breaking: `showModalLayout` is removed; no public function takes `ModalLayoutType` now. `showAutoModal` shows a
   centered modal at tablet width and above, else a floating or bottom sheet by the screen's corner radius, as
   `showModalLayout` did with no `type`; `showSheetModal`, `showFloatModal`, and `showCenterModal` show a bottom sheet, a

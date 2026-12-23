@@ -68,10 +68,10 @@ void main() {
 
   test('parses alone into the Figma token counts', () {
     expect(config.name, 'stratum-default');
-    expect(config.color.light, hasLength(303));
-    expect(config.color.dark, hasLength(303));
-    expect(config.color.highContrastLight, hasLength(303));
-    expect(config.color.highContrastDark, hasLength(303));
+    expect(config.color.light, hasLength(302));
+    expect(config.color.dark, hasLength(302));
+    expect(config.color.highContrastLight, hasLength(302));
+    expect(config.color.highContrastDark, hasLength(302));
     expect(config.palette, hasLength(27 * 11));
     expect(config.radius, hasLength(18));
     expect(
@@ -281,6 +281,12 @@ void main() {
     expect([dark.r, dark.g, dark.b], everyElement(1));
     expect(config.color.highContrastLight['misc.sheet-handle'], light);
     expect(config.color.highContrastDark['misc.sheet-handle'], dark);
+  });
+
+  test('the light and dark sets hold no disabled slider color', () {
+    for (final colorSet in [config.color.light, config.color.dark]) {
+      expect(colorSet.keys, isNot(contains('misc.slider-disabled')));
+    }
   });
 
   test('the rating misc colors are the same in light and dark', () {
@@ -699,7 +705,7 @@ void main() {
     );
   });
 
-  test('the raw yaml gives each color set 303 leaves, each an alias or a '
+  test('the raw yaml gives each color set 302 leaves, each an alias or a '
       'quoted hex color', () {
     final color = (loadYaml(text) as YamlMap)['color'] as YamlMap;
 
@@ -707,7 +713,7 @@ void main() {
       final leaves = <Object?>[];
       _collectLeaves(color[set], leaves);
 
-      expect(leaves, hasLength(303), reason: 'color.$set');
+      expect(leaves, hasLength(302), reason: 'color.$set');
       expect(leaves, everyElement(matches(_aliasOrHex)), reason: 'color.$set');
     }
   });
