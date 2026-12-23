@@ -13,8 +13,10 @@ import 'package:flutter_stratum_ui/src/animations/shared_element/shared_element_
 import 'package:flutter_stratum_ui/src/components/common/ink_well.dart';
 import 'package:flutter_stratum_ui/src/components/common/layout/container_layout.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/media_viewer/media_viewer_action.dart';
+import 'package:flutter_stratum_ui/src/components/common/model/media_viewer/media_viewer_action_outcome.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/media_viewer/media_viewer_file.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/media_viewer/media_viewer_item.dart';
+import 'package:flutter_stratum_ui/src/components/common/model/media_viewer/media_viewer_ready_action.dart';
 import 'package:flutter_stratum_ui/src/components/common/utility/focus_border.dart';
 import 'package:flutter_stratum_ui/src/components/control/back_button/back_button.dart';
 import 'package:flutter_stratum_ui/src/components/control/button/button.dart';
@@ -22,6 +24,7 @@ import 'package:flutter_stratum_ui/src/components/control/icon_button/icon_butto
 import 'package:flutter_stratum_ui/src/components/control/menu/popup_menu.dart';
 import 'package:flutter_stratum_ui/src/components/display/media_viewer/media_viewer.dart';
 import 'package:flutter_stratum_ui/src/components/display/media_viewer/media_viewer_band.dart';
+import 'package:flutter_stratum_ui/src/components/display/media_viewer/media_viewer_cannot_preview.dart';
 import 'package:flutter_stratum_ui/src/components/display/media_viewer/media_viewer_chrome_visibility.dart';
 import 'package:flutter_stratum_ui/src/components/display/media_viewer/media_viewer_dismiss.dart';
 import 'package:flutter_stratum_ui/src/components/display/media_viewer/media_viewer_page.dart';
@@ -29,6 +32,7 @@ import 'package:flutter_stratum_ui/src/components/display/media_viewer/media_vie
 import 'package:flutter_stratum_ui/src/components/display/media_viewer/media_viewer_strip.dart';
 import 'package:flutter_stratum_ui/src/components/display/media_viewer/media_viewer_top_bar.dart';
 import 'package:flutter_stratum_ui/src/components/display/media_viewer/show_media_viewer.dart';
+import 'package:flutter_stratum_ui/src/components/feedback/toast/toast_host.dart';
 import 'package:flutter_stratum_ui/src/themes/cover_picture.dart';
 import 'package:flutter_stratum_ui/src/themes/icons/phosphor_icons.g.dart';
 import 'package:flutter_stratum_ui/src/themes/theme.dart';
@@ -40,6 +44,7 @@ import 'package:material_ui/material_ui.dart' hide Badge;
 import '../../common/fakes/cursor_probe.dart';
 import '../../common/fakes/fake_stratum_theme.dart';
 import '../media/fake_picture.dart';
+import 'fake_open_with_action.dart';
 import 'load_reports.dart';
 
 const Size _phone = Size(390, 844);
@@ -1018,6 +1023,7 @@ void main() {
       int initialIndex = 0,
       Size window = _phone,
       List<String> actions = const [],
+      MediaViewerReadyAction? openWith,
     }) async {
       debugDefaultTargetPlatformOverride = TargetPlatform.macOS;
       addTearDown(() => debugDefaultTargetPlatformOverride = null);
@@ -1030,7 +1036,7 @@ void main() {
           builder: (context, child) => StratumThemeApplication(
             themes: defaultThemeSet,
             themeMode: ThemeMode.light,
-            child: child!,
+            child: StratumToastHost(child: child!),
           ),
           home: SizedBox(key: _openerKey),
         ),
@@ -1047,11 +1053,17 @@ void main() {
                 label: label,
                 onPressed: (_) {},
               ),
+            if (openWith != null) MediaViewerAction.ready(openWith),
           ],
         ),
       );
       await tester.pumpAndSettle();
     }
+
+    Finder openWithOn(int position) => find.descendant(
+      of: pageAt(position),
+      matching: find.byType(MediaViewerOpenWithButton),
+    );
 
     Finder retryOn(int position) => find.descendant(
       of: pageAt(position),
@@ -1086,6 +1098,15 @@ void main() {
       await tester.sendKeyEvent(LogicalKeyboardKey.tab);
       if (isBack) await tester.sendKeyUpEvent(LogicalKeyboardKey.shiftLeft);
       await tester.pumpAndSettle();
+    }
+
+    /// Tabs until [stop] holds focus.
+    Future<void> tabTo(WidgetTester tester, Finder stop) async {
+      for (var i = 0; i < 12 && !holdsFocus(stop); i++) {
+        await tester.sendKeyEvent(LogicalKeyboardKey.tab);
+        await tester.pumpAndSettle();
+      }
+      expect(holdsFocus(stop), isTrue);
     }
 
     List<MediaViewerItem> failingItems() => [
@@ -1144,6 +1165,100 @@ void main() {
       expect(holdsFocus(retryOn(2)), isTrue);
     });
 
+    testFailedLoads(
+      'keyboard and focus: Retry leaves focus on the item, and Tab '
+      'reaches Retry again when the load fails again',
+      (tester) async {
+        final again = Completer<Uint8List>();
+        var calls = 0;
+        final file = MediaViewerFile.load((_) {
+          calls++;
+          return calls == 1
+              ? Future.error(StateError('offline'))
+              : again.future;
+        }, name: 'one.txt');
+        await openFiles(
+          tester,
+          [
+            MediaViewerItem.file(failing('zero.txt')),
+            MediaViewerItem.file(file),
+            MediaViewerItem.file(failing('two.txt')),
+          ],
+          initialIndex: 1,
+          actions: ['Share', 'Save', 'Print'],
+        );
+        await tabTo(tester, retryOn(2));
+
+        // The spinner never settles, so the frames are counted.
+        await tester.sendKeyEvent(LogicalKeyboardKey.enter);
+        await tester.pump();
+        await tester.pump(const Duration(seconds: 1));
+        expect(holdsFocus(find.byType(StratumPopupMenu)), isFalse);
+        await tester.sendKeyEvent(LogicalKeyboardKey.enter);
+        await tester.pump();
+        await tester.pump(const Duration(seconds: 1));
+        expect(find.text('Print'), findsNothing);
+
+        again.completeError(StateError('offline'));
+        await tester.pumpAndSettle();
+        await pressTab(tester);
+        expect(holdsFocus(retryOn(2)), isTrue);
+      },
+    );
+
+    testFailedLoads('keyboard and focus: a reload run by Open with on a failed '
+        "card keeps focus on the item's page", (tester) async {
+      final again = Completer<Uint8List>();
+      var calls = 0;
+      final file = MediaViewerFile.load((_) {
+        calls++;
+        return calls == 1 ? Future.error(StateError('offline')) : again.future;
+      }, name: 'one.txt');
+      await openFiles(
+        tester,
+        [
+          MediaViewerItem.file(failing('zero.txt')),
+          MediaViewerItem.file(file),
+          MediaViewerItem.file(failing('two.txt')),
+        ],
+        initialIndex: 1,
+        actions: ['Share', 'Save', 'Print'],
+        openWith: _ReadingOpenWith(),
+      );
+      await tabTo(tester, openWithOn(2));
+
+      await tester.sendKeyEvent(LogicalKeyboardKey.enter);
+      await tester.pump();
+      await tester.pump(const Duration(seconds: 1));
+      expect(holdsFocus(find.byType(StratumPopupMenu)), isFalse);
+      await tester.sendKeyEvent(LogicalKeyboardKey.tab);
+      await tester.pump();
+      expect(holdsFocus(iconButton('Previous')), isTrue);
+
+      again.complete(utf8.encode('hello'));
+      await tester.pumpAndSettle();
+    });
+
+    testWidgets('keyboard and focus: Open with keeps focus while it runs on a '
+        'card that stays up', (tester) async {
+      final gate = Completer<void>();
+      await openFiles(tester, [
+        MediaViewerItem.file(
+          MediaViewerFile.bytes(Uint8List(8), name: 'one.pdf'),
+        ),
+      ], openWith: FakeOpenWithAction(gate: gate));
+      await tabTo(tester, openWithOn(1));
+
+      await tester.sendKeyEvent(LogicalKeyboardKey.enter);
+      await tester.pump();
+      await tester.pump(const Duration(seconds: 1));
+      expect(holdsFocus(openWithOn(1)), isTrue);
+
+      gate.complete();
+      await tester.pumpAndSettle();
+      expect(holdsFocus(openWithOn(1)), isTrue);
+    });
+
     testWidgets('keyboard and focus: Tab from a selection on a text page '
         'goes on to previous', (tester) async {
       await openFiles(
@@ -1167,6 +1282,15 @@ void main() {
       expect(holdsFocus(iconButton('Previous')), isTrue);
     });
   });
+}
+
+/// An Open with action that reads the file before it ends, as a real one does.
+class _ReadingOpenWith extends FakeOpenWithAction {
+  @override
+  Future<MediaViewerActionOutcome> run(MediaViewerActionRun run) async {
+    await run.file();
+    return super.run(run);
+  }
 }
 
 double _luminance(Color color) => color.computeLuminance();

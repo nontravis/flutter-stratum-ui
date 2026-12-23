@@ -119,17 +119,36 @@ class _MediaViewerFilePageState extends State<MediaViewerFilePage> {
   /// where it then never shows again.
   bool _hasHandedOver = false;
 
+  /// Tells whether a button or a text of the page holds focus; it takes none.
+  final _pageFocus = FocusNode(canRequestFocus: false, skipTraversal: true);
+
   @override
   void initState() {
     super.initState();
-    _claim = widget.files.claim(widget.item);
+    _claimFile();
     _loadUnlessScrubbing();
   }
 
   @override
   void dispose() {
+    _claim.state.removeListener(_keepFocus);
     _claim.giveBack();
+    _pageFocus.dispose();
     super.dispose();
+  }
+
+  void _claimFile() {
+    _claim = widget.files.claim(widget.item);
+    _claim.state.addListener(_keepFocus);
+  }
+
+  /// Takes focus to the item before a load replaces the card that holds it,
+  /// whether Retry or an action started the load.
+  void _keepFocus() {
+    final file = widget.item.file;
+    if (!_pageFocus.hasFocus || file == null || !_isLoadedToDraw(file)) return;
+    if (_claim.state.value is! MediaViewerFileLoading) return;
+    context.findAncestorStateOfType<MediaViewerState>()?.keepFocusFromPage();
   }
 
   @override
@@ -140,7 +159,8 @@ class _MediaViewerFilePageState extends State<MediaViewerFilePage> {
         !identical(oldWidget.files, widget.files);
     if (isNew) {
       final old = _claim;
-      _claim = widget.files.claim(widget.item);
+      old.state.removeListener(_keepFocus);
+      _claimFile();
       old.giveBack();
       _hasHandedOver = false;
     }
@@ -160,7 +180,13 @@ class _MediaViewerFilePageState extends State<MediaViewerFilePage> {
       };
 
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context) => Focus(
+    focusNode: _pageFocus,
+    includeSemantics: false,
+    child: _page(context),
+  );
+
+  Widget _page(BuildContext context) {
     final file = widget.item.file;
     if (file == null) return _fixed(const SizedBox.shrink());
     if (isPlayableFile(file)) return _fixed(_playable(file));

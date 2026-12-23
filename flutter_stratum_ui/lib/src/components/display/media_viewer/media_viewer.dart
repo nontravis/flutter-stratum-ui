@@ -376,7 +376,7 @@ class MediaViewerState extends State<MediaViewer>
       _ => removed < _items.length - 1 ? removed : removed - 1,
     };
     if (removed == shown) {
-      _keepFocusFromPage();
+      keepFocusFromPage();
       _zoom.reset(animate: false);
       _isDetailed.value = false;
     }
@@ -405,7 +405,7 @@ class MediaViewerState extends State<MediaViewer>
 
   /// Takes focus off a control of the page that is about to leave, so it
   /// stays on the item rather than dropping with the page.
-  void _keepFocusFromPage() {
+  void keepFocusFromPage() {
     if (_itemFocus.hasFocus) _itemFocus.requestFocus();
   }
 
@@ -413,7 +413,7 @@ class MediaViewerState extends State<MediaViewer>
   /// full detail of the item that leaves.
   void _commit(int page) {
     if (page == _current.value || !mounted) return;
-    _keepFocusFromPage();
+    keepFocusFromPage();
     _zoom.reset(animate: false);
     _isDetailed.value = false;
     _keepAround(page);

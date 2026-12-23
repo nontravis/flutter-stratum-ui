@@ -26,6 +26,7 @@ import 'package:material_ui/material_ui.dart' hide Badge;
 import '../../common/fakes/fake_stratum_theme.dart';
 import '../media/fake_picture.dart';
 import 'guarded_picture_fixtures.dart';
+import 'load_reports.dart';
 
 const Size _tablet = Size(800, 1000);
 const String _prompt = 'Delete this item?';
@@ -583,6 +584,50 @@ void main() {
       expect(tester.takeException(), isNull);
       expect(held.bytes, isNull);
       expect(held.liveCodecs, 0);
+    });
+  });
+
+  group('keep focus on the page after a delete', () {
+    testFailedLoads('keyboard and focus: a delete that ends with focus on the '
+        "card's button leaves Tab on the next page's button", (tester) async {
+      final ended = Completer<bool>();
+      outcome = (_) => ended.future;
+      await open(
+        tester,
+        confirm: false,
+        items: [
+          for (final name in ['one.txt', 'two.txt', 'three.txt'])
+            MediaViewerItem.file(
+              MediaViewerFile.load(
+                (_) async => throw StateError('offline'),
+                name: name,
+              ),
+            ),
+        ],
+      );
+      Finder retry() =>
+          find.widgetWithText(StratumButton, 'Retry').hitTestable();
+      // The busy Delete spins, so the frames are counted, not settled.
+      Future<void> pressTab() async {
+        await tester.sendKeyEvent(LogicalKeyboardKey.tab);
+        await tester.pump();
+        await tester.pump(const Duration(milliseconds: 600));
+      }
+
+      await tester.tap(barDelete());
+      await tester.pump();
+      for (var i = 0; i < 12 && !hasFocusIn(retry()); i++) {
+        await pressTab();
+      }
+      expect(hasFocusIn(retry()), isTrue);
+
+      ended.complete(true);
+      await tester.pumpAndSettle();
+      expect(FocusManager.instance.primaryFocus, isNot(isA<FocusScopeNode>()));
+      // Focus stays on the item, not back on a control focused before.
+      expect(hasFocusIn(barDelete()), isFalse);
+      await pressTab();
+      expect(hasFocusIn(retry()), isTrue);
     });
   });
 
