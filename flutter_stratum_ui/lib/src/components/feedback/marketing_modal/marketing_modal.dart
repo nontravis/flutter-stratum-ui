@@ -1,5 +1,6 @@
 import 'dart:math' as math;
 
+import 'package:flutter/semantics.dart';
 import 'package:flutter_stratum_ui/src/components/common/base/stateful_widget.dart';
 import 'package:flutter_stratum_ui/src/components/common/ink_well.dart';
 import 'package:flutter_stratum_ui/src/components/common/l10n/built_in_labels.dart';
@@ -270,16 +271,23 @@ class _MarketingCard extends StatelessWidget {
           children: [
             FocusTraversalOrder(
               order: const NumericFocusOrder(1),
-              // A group of its own, so an order the app's content sets never
-              // sorts against the card's.
-              child: FocusTraversalGroup(
-                child: ContainerLayout(
-                  style: style,
-                  child: onTop
-                      ? _stacked(context, theme, look)
-                      : _mediaBeside(look)
-                      ? _besideMedia(context, theme, look)
-                      : _beside(context, theme, look),
+              // A screen reader orders by place, where the close button comes
+              // before the title: the sort keys read it last, as Tab does.
+              child: Semantics(
+                container: true,
+                explicitChildNodes: true,
+                sortKey: const OrdinalSortKey(0),
+                // A group of its own, so an order the app's content sets never
+                // sorts against the card's.
+                child: FocusTraversalGroup(
+                  child: ContainerLayout(
+                    style: style,
+                    child: onTop
+                        ? _stacked(context, theme, look)
+                        : _mediaBeside(look)
+                        ? _besideMedia(context, theme, look)
+                        : _beside(context, theme, look),
+                  ),
                 ),
               ),
             ),
@@ -316,17 +324,21 @@ class _MarketingCard extends StatelessWidget {
       end: end + theme.space.sm - (target.width - side) / 2,
       width: target.width,
       height: target.height,
-      child: Center(
-        child: FocusTraversalOrder(
-          order: const NumericFocusOrder(2),
-          child: _CloseButton(
-            label:
-                modal.closeLabel ?? builtInLabelsOf(context).closeButtonLabel,
-            onPicture:
-                _graphic == MarketingGraphic.media &&
-                look.arrangement != MarketingArrangement.graphicStart,
-            themeMode: modal.themeMode,
-            onClose: onClose,
+      child: Semantics(
+        container: true,
+        sortKey: const OrdinalSortKey(1),
+        child: Center(
+          child: FocusTraversalOrder(
+            order: const NumericFocusOrder(2),
+            child: _CloseButton(
+              label:
+                  modal.closeLabel ?? builtInLabelsOf(context).closeButtonLabel,
+              onPicture:
+                  _graphic == MarketingGraphic.media &&
+                  look.arrangement != MarketingArrangement.graphicStart,
+              themeMode: modal.themeMode,
+              onClose: onClose,
+            ),
           ),
         ),
       ),

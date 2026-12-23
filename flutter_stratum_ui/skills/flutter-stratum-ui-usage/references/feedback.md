@@ -1132,6 +1132,10 @@ belongs on `StratumAlert` or `StratumAlertModal`.
   control outside the card, else the previous one, then calls `onClose`. The card never hides itself: the app removes
   it. `closeLabel:` is the button's spoken name, else the built-in "Close"; it must not be empty. Over media at the end
   or top, the button sits on a dark disc.
+- **Screen reader** — the title reads as a heading, then the description, `content:`, and the buttons; the close button
+  reads last, as Tab reaches it. A `media:` widget reads as its own semantics say, so give one that shows the feature a
+  label.
+- **Appearing** — the card takes no focus, announces nothing, runs no motion, and leaves the page behind it usable.
 
 **Catalog path:** Feedback / Marketing modal
 

@@ -26,6 +26,7 @@ import 'package:flutter_stratum_ui/src/themes/theme_data.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart' hide Badge;
 
+import '../../common/fakes/announce_recorder.dart';
 import '../../common/fakes/cursor_probe.dart';
 import '../../common/fakes/fake_stratum_theme.dart';
 import '../message_look_helpers.dart';
@@ -332,6 +333,12 @@ class _StatefulState extends State<_Stateful> {
   Widget build(BuildContext context) => const SizedBox(height: 48);
 }
 
+/// The labels a screen reader walks, in its own order.
+List<String> _readingOrder(WidgetTester tester) => [
+  for (final node in tester.semantics.simulatedAccessibilityTraversal())
+    if (node.label.isNotEmpty) node.label,
+];
+
 /// Focuses the first control Tab reaches and returns its node.
 Future<FocusNode> _focusFirst(WidgetTester tester) async {
   final node = FocusManager.instance.rootScope.traversalDescendants.first
@@ -531,44 +538,6 @@ void main() {
       IllustrationTint.maybeOf(tester.element(find.byKey(_illustrationKey))),
       fakeTheme.color.icon.defaults.primary,
     );
-  });
-
-  testWidgets('screen reader: the icon and the illustration are hidden', (
-    tester,
-  ) async {
-    final handle = tester.ensureSemantics();
-    final graphic = Semantics(
-      label: 'Sparkles',
-      child: const SizedBox.expand(),
-    );
-
-    for (final modal in [
-      StratumMarketingModal(
-        title: _title,
-        description: _description,
-        icon: graphic,
-      ),
-      StratumMarketingModal(
-        title: _title,
-        description: _description,
-        illustration: graphic,
-      ),
-    ]) {
-      await tester.pumpWidget(themedHost(modal));
-      expect(find.bySemanticsLabel('Sparkles'), findsNothing);
-    }
-    handle.dispose();
-  });
-
-  testWidgets('screen reader: the title reads as a heading', (tester) async {
-    final handle = tester.ensureSemantics();
-    await tester.pumpWidget(themedHost(_modal()));
-
-    expect(
-      tester.getSemantics(find.text(_title)),
-      matchesSemantics(label: _title, isHeader: true),
-    );
-    handle.dispose();
   });
 
   testWidgets('refuses two graphic slots', (tester) async {
@@ -1859,5 +1828,165 @@ void main() {
     );
 
     expect(await cursorAt(tester, tester.getCenter(_closeGlyph)), plain);
+  });
+
+  testWidgets('screen reader: title (header), description, content, then '
+      'controls, in that order; a labeled icon and illustration add no node', (
+    tester,
+  ) async {
+    final handle = tester.ensureSemantics();
+    final graphic = Semantics(
+      label: 'Sparkles',
+      child: const SizedBox.expand(),
+    );
+    final (primary, secondary, tertiary) = _buttons();
+
+    for (final (icon, illustration) in [(graphic, null), (null, graphic)]) {
+      await tester.pumpWidget(
+        keyboardHost(
+          StratumMarketingModal(
+            title: _title,
+            description: _description,
+            icon: icon,
+            illustration: illustration,
+            content: const Text('Offer ends Friday.'),
+            primaryButton: primary,
+            secondaryButton: secondary,
+            tertiaryButton: tertiary,
+          ),
+        ),
+      );
+
+      expect(_readingOrder(tester), [
+        _title,
+        _description,
+        'Offer ends Friday.',
+        ..._buttonLabels,
+      ]);
+      expect(
+        tester.getSemantics(find.text(_title)),
+        matchesSemantics(label: _title, isHeader: true),
+      );
+    }
+    handle.dispose();
+  });
+
+  testWidgets('screen reader: the close button reads last with media at each '
+      'position', (tester) async {
+    _useView(tester, const Size(1200, 900));
+    final handle = tester.ensureSemantics();
+    final (primary, secondary, tertiary) = _buttons();
+
+    for (final position in StratumMarketingModalPosition.values) {
+      // Only a host with a text direction orders by place, as an app does.
+      await tester.pumpWidget(
+        keyboardHost(
+          StratumMarketingModal(
+            title: _title,
+            description: _description,
+            position: position,
+            media: Semantics(
+              label: 'The new editor',
+              child: const SizedBox.expand(),
+            ),
+            content: const Text('Offer ends Friday.'),
+            primaryButton: primary,
+            secondaryButton: secondary,
+            tertiaryButton: tertiary,
+            onClose: () {},
+          ),
+        ),
+      );
+
+      // Where the picture falls follows its own place on the card.
+      expect(
+        _readingOrder(tester).where((label) => label != 'The new editor'),
+        [_title, _description, 'Offer ends Friday.', ..._buttonLabels, 'Close'],
+        reason: '$position',
+      );
+    }
+    handle.dispose();
+  });
+
+  testWidgets('reads the picture as its own widget says', (tester) async {
+    final handle = tester.ensureSemantics();
+    await tester.pumpWidget(
+      themedHost(
+        StratumMarketingModal(
+          title: _title,
+          description: _description,
+          media: Semantics(
+            label: 'The new editor',
+            image: true,
+            child: const SizedBox.expand(),
+          ),
+        ),
+      ),
+    );
+
+    expect(
+      tester.getSemantics(find.bySemanticsLabel('The new editor')),
+      matchesSemantics(label: 'The new editor', isImage: true),
+    );
+    handle.dispose();
+  });
+
+  testWidgets('takes no focus and says nothing when it appears', (
+    tester,
+  ) async {
+    final handle = tester.ensureSemantics();
+    final announced = announceRecorder(tester);
+    Widget page({required bool offered}) => keyboardHost(
+      Column(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          StratumButton(label: 'Before', onPressed: () {}),
+          if (offered) _actionModal(buttons: _buttons(), onClose: () {}),
+        ],
+      ),
+    );
+    await tester.pumpWidget(page(offered: false));
+    await tabUntil(tester, 'Before');
+
+    await tester.pumpWidget(page(offered: true));
+    await tester.pumpAndSettle();
+
+    expect(focusedPart(), 'Before');
+    expect(announced, isEmpty);
+    expect(
+      find.semantics.byPredicate((node) => node.flagsCollection.isLiveRegion),
+      findsNothing,
+    );
+    handle.dispose();
+  });
+
+  testWidgets('lets the page behind it work', (tester) async {
+    var taps = 0;
+    await tester.pumpWidget(
+      themedHost(
+        Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            StratumButton(label: 'Page action', onPressed: () => taps++),
+            _modal(onClose: () {}),
+          ],
+        ),
+      ),
+    );
+
+    await tester.tap(find.text('Page action'));
+
+    expect(taps, 1);
+  });
+
+  testWidgets('runs no motion of its own', (tester) async {
+    await tester.pumpWidget(themedHost(const SizedBox.shrink()));
+
+    await tester.pumpWidget(
+      themedHost(_actionModal(buttons: _buttons(), onClose: () {})),
+    );
+    await tester.pump();
+
+    expect(tester.hasRunningAnimations, isFalse);
   });
 }
