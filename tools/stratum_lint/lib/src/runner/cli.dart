@@ -9,7 +9,7 @@ import 'package:stratum_lint/src/runner/lint_runner.dart';
 import 'package:stratum_lint/src/runner/package_resolution.dart';
 
 const _usage = 'usage: stratum_lint [--no-cache] [<root>...]';
-const _rulePackage = 'flutter_stratum_ui/tools/stratum_lint';
+const _rulePackage = 'tools/stratum_lint';
 const _defaultRoots = ['flutter_stratum_ui', 'apps/widgetbook', 'apps/example'];
 
 /// Runs the lint over [args]; returns 0 when clean, 1 on findings or unchecked
