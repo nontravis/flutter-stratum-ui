@@ -1,7 +1,8 @@
 import 'dart:collection' show SplayTreeMap;
 import 'dart:math' as math;
 
-import 'package:flutter/foundation.dart' show ValueListenable, clampDouble;
+import 'package:flutter/foundation.dart'
+    show ErrorDescription, ValueListenable, clampDouble;
 import 'package:flutter/gestures.dart' show PointerDeviceKind;
 import 'package:flutter/rendering.dart' show RenderAbstractViewport;
 import 'package:flutter_stratum_ui/src/components/common/l10n/built_in_labels.dart';
@@ -75,6 +76,9 @@ class _MediaViewerPreviewedFileState extends State<MediaViewerPreviewedFile> {
 
   late Listenable _view = _viewOf(widget.zoom);
 
+  /// Whether the previewer threw, after which it builds no more.
+  bool _hasThrown = false;
+
   Listenable _viewOf(MediaViewerZoomController? zoom) =>
       Listenable.merge([_scroll, zoom?.transformation]);
 
@@ -100,8 +104,7 @@ class _MediaViewerPreviewedFileState extends State<MediaViewerPreviewedFile> {
     final pageLabel =
         viewer?.pdfPageLabel ?? builtInLabelsOf(context).mediaViewerPdfPage;
     final chrome = viewer?.chromeExtents ?? _noChrome;
-    return widget.previewer.build(
-      context,
+    return _built(
       MediaViewerPreviewRequest(
         bytes: bytes,
         file: widget.file,
@@ -135,6 +138,26 @@ class _MediaViewerPreviewedFileState extends State<MediaViewerPreviewedFile> {
                 ),
       ),
     );
+  }
+
+  /// What the previewer builds from [request], or the card once it threw.
+  Widget _built(MediaViewerPreviewRequest request) {
+    if (!_hasThrown) {
+      try {
+        return widget.previewer.build(context, request);
+      } on Object catch (error, stack) {
+        _hasThrown = true;
+        FlutterError.reportError(
+          FlutterErrorDetails(
+            exception: error,
+            stack: stack,
+            library: 'flutter_stratum_ui',
+            context: ErrorDescription('while a media viewer previewer built'),
+          ),
+        );
+      }
+    }
+    return widget.fixedBuilder(widget.cardBuilder());
   }
 }
 

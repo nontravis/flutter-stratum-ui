@@ -2,7 +2,7 @@ import 'dart:async';
 import 'dart:typed_data' show Uint8List;
 
 import 'package:flutter/foundation.dart'
-    show debugDefaultTargetPlatformOverride;
+    show FlutterError, FlutterErrorDetails, debugDefaultTargetPlatformOverride;
 import 'package:flutter/gestures.dart' show PointerDeviceKind;
 import 'package:flutter/services.dart' show LogicalKeyboardKey;
 import 'package:flutter_stratum_ui/src/components/common/model/media_viewer/media_viewer_file.dart';
@@ -50,15 +50,32 @@ class _PagesPreviewer extends MediaViewerPreviewer {
         );
 }
 
+/// Throws from [canPreview], or else from [build].
+class _BrokenPreviewer extends MediaViewerPreviewer {
+  const new({required this.throwsOnAsk});
+
+  final bool throwsOnAsk;
+
+  @override
+  bool canPreview(MediaViewerPreviewKind kind) =>
+      throwsOnAsk ? throw StateError('secret') : true;
+
+  @override
+  Widget build(BuildContext context, MediaViewerPreviewRequest request) =>
+      throw StateError('secret');
+}
+
 void main() {
   Future<void> open(
     WidgetTester tester,
     MediaViewerPreviewer previewer, {
+    MediaViewerPreviewer? second,
     MediaViewerFile? file,
+    TargetPlatform platform = TargetPlatform.android,
   }) async {
     tester.view.physicalSize = _phone;
     tester.view.devicePixelRatio = 1;
-    debugDefaultTargetPlatformOverride = TargetPlatform.android;
+    debugDefaultTargetPlatformOverride = platform;
     addTearDown(tester.view.reset);
     await tester.pumpWidget(
       MaterialApp(
@@ -78,7 +95,7 @@ void main() {
             file ?? MediaViewerFile.bytes(Uint8List(8), name: 'a.pdf'),
           ),
         ],
-        previewers: [previewer],
+        previewers: [previewer, ?second],
       ),
     );
     await tester.pumpAndSettle();
@@ -176,6 +193,70 @@ void main() {
     expect(find.byType(MediaViewerCannotPreview), findsOneWidget);
     expect(find.text("The file couldn't be opened."), findsOneWidget);
     expect(find.textContaining('secret'), findsNothing);
+  });
+
+  for (final (name, throwsOnAsk) in [
+    ('asked for a kind', true),
+    ('building', false),
+  ]) {
+    testWidgets('a previewer that throws while $name leads to the card, and '
+        'its error is reported once and never shown', (tester) async {
+      final reported = <FlutterErrorDetails>[];
+      final onError = FlutterError.onError;
+      FlutterError.onError = reported.add;
+      addTearDown(() => FlutterError.onError = onError);
+
+      await open(tester, _BrokenPreviewer(throwsOnAsk: throwsOnAsk));
+      FlutterError.onError = onError;
+
+      expect(find.byType(MediaViewerCannotPreview), findsOneWidget);
+      expect(find.byType(ErrorWidget), findsNothing);
+      expect(find.textContaining('secret'), findsNothing);
+      expect(reported.single.exception, isStateError);
+      expect(reported.single.silent, isFalse);
+    });
+  }
+
+  testWidgets('the first of two previewers for one kind shows the file', (
+    tester,
+  ) async {
+    await open(
+      tester,
+      _PagesPreviewer(1, (_) => 1),
+      second: _PagesPreviewer(9, (_) => 1),
+    );
+
+    expect(find.bySemanticsLabel('Page 1 of 1'), findsOneWidget);
+  });
+
+  testWidgets('a mouse drag of the scrollbar thumb scrolls the pages with the '
+      'thumb', (tester) async {
+    await open(
+      tester,
+      _PagesPreviewer(9, (_) => 0.7),
+      platform: TargetPlatform.macOS,
+    );
+    final before = tester.getTopLeft(page(0)).dy;
+    final track = tester.getRect(find.byType(StratumScrollbar).first);
+
+    final mouse = await tester.startGesture(
+      Offset(track.right - 5, restingTop(tester) + 40),
+      kind: PointerDeviceKind.mouse,
+    );
+    await tester.pump();
+    for (var i = 0; i < 5; i++) {
+      await mouse.moveBy(const Offset(0, 20));
+      await tester.pump();
+    }
+    await mouse.up();
+    await tester.pumpAndSettle();
+
+    // Pages dragged by themselves would follow the mouse down.
+    expect(
+      page(0).evaluate().isEmpty ||
+          tester.getTopLeft(page(0)).dy < before - 200,
+      isTrue,
+    );
   });
 
   testWidgets('a kind the viewer shows itself never goes to a previewer', (

@@ -123,6 +123,9 @@ class _MediaViewerFilePageState extends State<MediaViewerFilePage> {
   /// where it then never shows again.
   bool _hasHandedOver = false;
 
+  /// The previewers that threw when asked for a kind, never asked again.
+  final _broken = Set<MediaViewerPreviewer>.identity();
+
   /// Tells whether a button or a text of the page holds focus; it takes none.
   final _pageFocus = FocusNode(canRequestFocus: false, skipTraversal: true);
 
@@ -182,8 +185,8 @@ class _MediaViewerFilePageState extends State<MediaViewerFilePage> {
     _ => _previewerOf(file) != null,
   };
 
-  /// The app's previewer for [file]; null when none takes its kind, and for a
-  /// kind the viewer shows itself.
+  /// The app's previewer for [file]; null when none takes its kind or one
+  /// throws when asked, and for a kind the viewer shows itself.
   MediaViewerPreviewer? _previewerOf(MediaViewerFile file) {
     final kind = previewKindOf(file);
     if (kind == MediaViewerPreviewKind.image ||
@@ -194,7 +197,21 @@ class _MediaViewerFilePageState extends State<MediaViewerFilePage> {
     final viewer = context.findAncestorStateOfType<MediaViewerState>();
     for (final previewer
         in viewer?.widget.previewers ?? const <MediaViewerPreviewer>[]) {
-      if (previewer.canPreview(kind)) return previewer;
+      if (_broken.contains(previewer)) return null;
+      try {
+        if (previewer.canPreview(kind)) return previewer;
+      } on Object catch (error, stack) {
+        _broken.add(previewer);
+        FlutterError.reportError(
+          FlutterErrorDetails(
+            exception: error,
+            stack: stack,
+            library: 'flutter_stratum_ui',
+            context: ErrorDescription('while asking a media viewer previewer'),
+          ),
+        );
+        return null;
+      }
     }
     return null;
   }

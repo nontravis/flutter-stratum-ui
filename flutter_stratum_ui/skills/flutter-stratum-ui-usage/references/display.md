@@ -1362,7 +1362,8 @@ when it closes.
   its failure line and no Retry. A file built to stall the PDF engine shows the card after 15 seconds, and then no PDF
   opens until the engine finishes or the app restarts; check a stranger's PDF on a server first. The package's README
   lists the limits, the build needs, and the web files.
-- **`MediaViewerPreviewer`** — extend it to show another kind: `canPreview(kind)` and `build(context, request)`. The
+- **`MediaViewerPreviewer`** — extend it to show another kind: `canPreview(kind)` and `build(context, request)`. When
+  either throws, the viewer shows the card and reports the error through `FlutterError.reportError`. The
   `MediaViewerPreviewRequest` holds `bytes`, `file`, `isInView`, `view` (notifies as the pages move or zoom),
   `pageLabel(page, count)`, `loading()`, and `cannotPreview(error)`. Its `pages(count:, aspectRatioOf:, pageBuilder:)`,
   a `MediaViewerPageScroll`, builds the viewer's own page scroll with its zoom, keys, scrollbar, and drag to close;

@@ -8,7 +8,9 @@ import 'package:flutter_stratum_ui/src/components/common/model/media_viewer/medi
 ///
 /// List it in the viewer's `previewers`. The viewer asks the first one that
 /// can preview the kind, and none for an image, a text, a video, or an audio
-/// file, which it handles alone.
+/// file, which it handles alone. When [canPreview] or [build] throws, the
+/// viewer reports the error through [FlutterError.reportError] and shows the
+/// cannot-preview card.
 abstract class MediaViewerPreviewer {
   /// Creates a previewer.
   const new();
