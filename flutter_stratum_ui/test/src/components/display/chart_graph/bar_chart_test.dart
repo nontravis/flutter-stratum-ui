@@ -1,8 +1,7 @@
-import 'dart:math' as math;
-
 import 'package:fl_chart/fl_chart.dart';
 import 'package:flutter_stratum_ui/src/components/common/l10n/built_in_labels.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/chart/stratum_bar.dart';
+import 'package:flutter_stratum_ui/src/components/common/model/chart/stratum_chart_layout.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/chart/stratum_chart_metrics.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/widget_style.dart';
 import 'package:flutter_stratum_ui/src/components/common/style/style_decoration.dart';
@@ -25,6 +24,7 @@ import 'package:material_ui/material_ui.dart' hide Badge;
 
 import '../../common/fakes/fake_stratum_theme.dart';
 import 'chart_drawn_rods.dart';
+import 'chart_painted_text.dart';
 import 'chart_reading_probe.dart';
 
 final _from = DateTime(2026, 1, 1);
@@ -37,6 +37,7 @@ Widget _chart(
   bool loading = false,
   String? loadingLabel,
   String? noDataLabel,
+  StratumChartLayout layout = StratumChartLayout.full,
   String? chartTypeLabel,
   String? semanticsLabel,
   String Function(num value)? formatValue,
@@ -52,6 +53,7 @@ Widget _chart(
     from: _from,
     to: _to,
     color: color,
+    layout: layout,
     customHeight: customHeight,
     loading: loading,
     loadingLabel: loadingLabel,
@@ -91,12 +93,6 @@ Widget _highContrastHost(Widget child) => StratumThemeApplication(
     child: Center(child: child),
   ),
 );
-
-double _ratio(Color a, Color b) {
-  final lighter = math.max(a.computeLuminance(), b.computeLuminance());
-  final darker = math.min(a.computeLuminance(), b.computeLuminance());
-  return (lighter + 0.05) / (darker + 0.05);
-}
 
 void main() {
   group('StratumBarChart', () {
@@ -259,7 +255,13 @@ void main() {
       );
       expect(
         tester.getSize(find.byType(StratumBarChart)),
-        Size(400, const StratumChartMetrics().defaultHeight),
+        Size(
+          400,
+          const StratumChartMetrics().defaultHeightOf(
+            StratumChartLayout.full,
+            isMirrored: false,
+          ),
+        ),
       );
 
       await tester.pumpWidget(
@@ -270,6 +272,22 @@ void main() {
       expect(
         tester.getSize(find.byType(StratumBarChart)),
         const Size(400, 120),
+      );
+    });
+
+    testWidgets('a compact bar chart with a negative bar takes the compact '
+        'mirrored height', (tester) async {
+      await tester.pumpWidget(
+        themedHost(
+          _chart(const [
+            StratumBar(label: 'a', value: -4),
+            StratumBar(label: 'b', value: 6),
+          ], layout: StratumChartLayout.compact),
+        ),
+      );
+      expect(
+        tester.getSize(find.byType(StratumBarChart)),
+        const Size(400, 300),
       );
     });
 
@@ -533,6 +551,37 @@ void main() {
       expect(tester.getSize(find.byType(StratumBarChart)), normal);
     });
 
+    for (final (layout, height) in [
+      (StratumChartLayout.full, 474.0),
+      (StratumChartLayout.compact, 300.0),
+    ]) {
+      testWidgets('loading chart with a negative bar keeps the ${layout.name} '
+          'mirrored height', (tester) async {
+        const bars = [
+          StratumBar(label: 'a', value: -4),
+          StratumBar(label: 'b', value: 6),
+        ];
+        await tester.pumpWidget(
+          themedHost(_chart(bars, layout: layout, loading: true)),
+        );
+        expect(tester.getSize(find.byType(StratumBarChart)).height, height);
+
+        await tester.pumpWidget(themedHost(_chart(bars, layout: layout)));
+        expect(tester.getSize(find.byType(StratumBarChart)).height, height);
+      });
+    }
+
+    testWidgets('loading chart with only positive bars keeps the unmirrored '
+        'height', (tester) async {
+      await tester.pumpWidget(
+        themedHost(
+          _chart(const [StratumBar(label: 'a', value: 6)], loading: true),
+        ),
+      );
+
+      expect(tester.getSize(find.byType(StratumBarChart)).height, 268);
+    });
+
     test('an empty loading or no-data label asserts', () {
       expect(
         () => StratumBarChart(
@@ -567,7 +616,7 @@ void main() {
         final page = value.color.background.defaults.normal;
         for (final color in ColorEnum.values) {
           final bar = value.color.icon.color[color]!;
-          if (_ratio(bar, page) < 3) failures.add('$key ${color.name}');
+          if (contrastRatio(bar, page) < 3) failures.add('$key ${color.name}');
         }
       }
 
@@ -793,6 +842,42 @@ void main() {
         await expectLater(tester, meetsGuideline(textContrastGuideline));
       }
       handle.dispose();
+    });
+
+    testWidgets('contrast in every theme: painted bar chart text holds the '
+        'text floor', (tester) async {
+      final themes = [
+        defaultThemeSet.light,
+        defaultThemeSet.dark!,
+        defaultThemeSet.highContrastLight!,
+        defaultThemeSet.highContrastDark!,
+      ];
+      for (final theme in themes) {
+        final page = theme.color.background.defaults.normal;
+        await tester.pumpWidget(
+          _pageHost(
+            SizedBox(
+              width: 400,
+              child: StratumBarChart(
+                bars: bars,
+                from: _from,
+                to: _to,
+                today: DateTime(2026, 1, 4),
+              ),
+            ),
+            theme: theme,
+          ),
+        );
+        await tester.pumpAndSettle();
+        final chart = find.byType(StratumBarChart);
+
+        expect(paintedTextRatios(page, within: chart), isNotEmpty);
+        expectListedTextGapRatios(theme);
+        expect(
+          lowContrastText(page, within: chart, except: listedTextGaps(theme)),
+          isEmpty,
+        );
+      }
     });
 
     testWidgets('color-only meaning: under high contrast each bar reads its '
