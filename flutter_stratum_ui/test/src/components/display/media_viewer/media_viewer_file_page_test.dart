@@ -1211,6 +1211,42 @@ void main() {
       expect(tester.takeException(), isNull);
     });
 
+    testWidgets('closing the viewer leaves no decode of its files in the image '
+        'cache', (tester) async {
+      final png = await pngOf(tester, width: 64, height: 48);
+      await open(tester, [
+        imageFile(png),
+        MediaViewerFile.bytes(
+          animatedGif(40, 30, loops: true),
+          name: 'photo.gif',
+          mimeType: 'image/gif',
+        ),
+      ]);
+      final decodes = <ImageProvider>[];
+      for (final index in [1, 2]) {
+        await showItem(tester, index);
+        await settleLoad(tester);
+        zoomOf(tester).zoomIn();
+        await tester.pump();
+        await settleLoad(tester);
+        decodes.addAll(decodesOf(tester));
+      }
+      Future<List<bool>> cached() async => [
+        for (final decode in decodes)
+          PaintingBinding.instance.imageCache.containsKey(
+            await decode.obtainKey(ImageConfiguration.empty),
+          ),
+      ];
+      expect(decodes, hasLength(4));
+      expect(await cached(), everyElement(isTrue));
+
+      Navigator.of(tester.element(find.byType(MediaViewer))).pop();
+      await tester.pumpAndSettle();
+
+      expect(await cached(), everyElement(isFalse));
+      expect(tester.takeException(), isNull);
+    });
+
     testWidgets('closing the viewer leaves no bytes behind', (tester) async {
       final png = await pngOf(tester, width: 64, height: 48);
       await open(tester, [imageFile(png)]);
