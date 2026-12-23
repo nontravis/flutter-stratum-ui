@@ -18,6 +18,7 @@ import 'package:flutter_stratum_ui/src/themes/theme_application.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart' hide Badge;
 
+import '../../common/fakes/cursor_probe.dart';
 import '../../common/fakes/fake_stratum_theme.dart';
 
 const Size _phone = Size(390, 844);
@@ -178,6 +179,20 @@ void main() {
     await tester.pumpAndSettle();
 
     expect(tester.getTopLeft(page(0)).dy, closeTo(before - 200, 25));
+  });
+
+  testWidgets('mouse cursor: a page shows the cursor of a tap surface', (
+    tester,
+  ) async {
+    debugDefaultTargetPlatformOverride = TargetPlatform.macOS;
+    final plain = await plainInkWellCursor(tester, themedHost);
+    await open(
+      tester,
+      _PagesPreviewer(9, (_) => 0.7),
+      platform: TargetPlatform.macOS,
+    );
+
+    expect(await cursorAt(tester, _phone.center(Offset.zero)), plain);
   });
 
   testWidgets('pages longer than the screen show the scrollbar', (

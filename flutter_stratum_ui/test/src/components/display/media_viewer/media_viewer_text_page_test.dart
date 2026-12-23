@@ -26,6 +26,7 @@ import 'package:flutter_stratum_ui/src/components/display/media_viewer/media_vie
 import 'package:flutter_stratum_ui/src/components/display/media_viewer/show_media_viewer.dart';
 import 'package:flutter_stratum_ui/src/components/feedback/toast/toast_host.dart';
 import 'package:flutter_stratum_ui/src/themes/theme_application.dart';
+import 'package:flutter_stratum_ui/src/themes/theme_set.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart' hide Badge;
 
@@ -63,6 +64,9 @@ void main() {
     bool settles = true,
     String? caption,
     TextDirection? appDirection,
+    bool disableAnimations = false,
+    ThemeMode mode = ThemeMode.light,
+    StratumHighContrastMode highContrast = StratumHighContrastMode.off,
     FakeOpenWithAction? openWith,
   }) async {
     tester.view.physicalSize = window;
@@ -83,10 +87,12 @@ void main() {
           data: MediaQuery.of(context).copyWith(
             textScaler: TextScaler.linear(textScale),
             accessibleNavigation: isAccessible,
+            disableAnimations: disableAnimations,
           ),
           child: StratumThemeApplication(
             themes: defaultThemeSet,
-            themeMode: ThemeMode.light,
+            themeMode: mode,
+            highContrast: highContrast,
             child: Directionality(
               textDirection: appDirection ?? Directionality.of(context),
               child: openWith == null
@@ -1548,6 +1554,48 @@ void main() {
     await scrollToEnd(tester);
 
     await expectLater(tester, meetsGuideline(textContrastGuideline));
+    done();
+  });
+
+  for (final mode in [ThemeMode.light, ThemeMode.dark]) {
+    for (final contrast in [
+      StratumHighContrastMode.off,
+      StratumHighContrastMode.on,
+    ]) {
+      testWidgets('contrast in every theme: the text, the too-long line, and '
+          'the empty-file line pass in ${mode.name} with high contrast '
+          '${contrast.name}', (tester) async {
+        await open(
+          tester,
+          utf8.encode('short ${_sized(kMediaViewerTextMaxBytes)}'),
+          mode: mode,
+          highContrast: contrast,
+        );
+        await expectLater(tester, meetsGuideline(textContrastGuideline));
+        await scrollToEnd(tester);
+        expect(find.textContaining('too long'), findsOneWidget);
+        await expectLater(tester, meetsGuideline(textContrastGuideline));
+
+        await tester.pumpWidget(const SizedBox.shrink());
+        await open(tester, const [], mode: mode, highContrast: contrast);
+        expect(find.text('Empty file'), findsOneWidget);
+        await expectLater(tester, meetsGuideline(textContrastGuideline));
+        done();
+      });
+    }
+  }
+
+  testWidgets('reduced motion: a press on the scrollbar track lands in its '
+      'first frame', (tester) async {
+    await open(tester, utf8.encode(_lines(400)), disableAnimations: true);
+
+    await tester.tapAt(tester.getRect(bar).bottomRight - const Offset(5, 20));
+    await tester.pump();
+    final first = scroll(tester).pixels;
+    await tester.pumpAndSettle();
+
+    expect(first, greaterThan(0));
+    expect(scroll(tester).pixels, first);
     done();
   });
 
