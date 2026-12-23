@@ -31,7 +31,7 @@ import 'package:flutter_stratum_ui/src/components/common/model/illustration/stra
 import 'package:flutter_stratum_ui/src/components/common/model/step/stratum_step_style.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/text_style/stratum_text_style.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/text_input/stratum_text_input_right_item.dart';
-import 'package:flutter_stratum_ui/src/components/control/toggle/right_toggle.dart';
+import 'package:flutter_stratum_ui/src/components/control/toggle/left_toggle.dart';
 import 'package:flutter_stratum_ui/src/components/control/toggle/toggle_group.dart';
 import 'package:flutter_stratum_ui/src/components/display/illustration/stratum_illustration.dart';
 import 'package:flutter_stratum_ui/src/themes/icons/phosphor_icons.g.dart';
@@ -897,7 +897,7 @@ class _AccountsState extends State<_Accounts> {
     size: WidgetSize.large,
     children: [
       for (final (index, account) in _accounts.indexed)
-        StratumRightToggle(
+        StratumLeftToggle(
           value: _values[index],
           label: account.of(context),
           style: StratumFieldStyle.shaded,
