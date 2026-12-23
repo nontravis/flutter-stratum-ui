@@ -102,43 +102,39 @@ class MediaViewerCannotPreview extends StatelessWidget {
     final labels = builtInLabelsOf(context);
     final onRetry = this.onRetry;
     final line = StratumTextStyle.body.s14.darkTheme;
-    return Center(
-      child: SingleChildScrollView(
-        child: Padding(
-          padding: EdgeInsets.all(theme.space.lg),
-          child: ConstrainedBox(
-            constraints: BoxConstraints(maxWidth: theme.layouts.maxWidthRead),
-            child: ColumnLayout(
-              mainAxisSize: MainAxisSize.min,
-              crossAxisAlignment: CrossAxisAlignment.center,
-              gap: theme.space.md,
-              children: [
-                _fileRow(context, theme, labels),
-                Text(
-                  onRetry == null
-                      ? cannotPreviewLabel ?? labels.mediaViewerCannotPreview
-                      : loadFailedLabel ?? labels.mediaViewerLoadFailed,
-                  textAlign: TextAlign.center,
-                  style: line.colorPrimary.build(context),
-                ),
-                if (hasFailed)
-                  Text(
-                    fileFailedLabel ?? labels.mediaViewerFileFailed,
-                    textAlign: TextAlign.center,
-                    style: line.colorSecondary.build(context),
-                  ),
-                ?openWith,
-                if (onRetry != null)
-                  _withTarget(
-                    StratumButton(
-                      label: retryLabel ?? labels.retryLabel,
-                      themeMode: ThemeMode.dark,
-                      onPressed: onRetry,
-                    ),
-                  ),
-              ],
+    return Padding(
+      padding: EdgeInsets.all(theme.space.lg),
+      child: ConstrainedBox(
+        constraints: BoxConstraints(maxWidth: theme.layouts.maxWidthRead),
+        child: ColumnLayout(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.center,
+          gap: theme.space.md,
+          children: [
+            _fileRow(context, theme, labels),
+            Text(
+              onRetry == null
+                  ? cannotPreviewLabel ?? labels.mediaViewerCannotPreview
+                  : loadFailedLabel ?? labels.mediaViewerLoadFailed,
+              textAlign: TextAlign.center,
+              style: line.colorPrimary.build(context),
             ),
-          ),
+            if (hasFailed)
+              Text(
+                fileFailedLabel ?? labels.mediaViewerFileFailed,
+                textAlign: TextAlign.center,
+                style: line.colorSecondary.build(context),
+              ),
+            ?openWith,
+            if (onRetry != null)
+              _withTarget(
+                StratumButton(
+                  label: retryLabel ?? labels.retryLabel,
+                  themeMode: ThemeMode.dark,
+                  onPressed: onRetry,
+                ),
+              ),
+          ],
         ),
       ),
     );

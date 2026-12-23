@@ -5,14 +5,17 @@ import 'dart:typed_data' show Uint8List;
 import 'package:flutter/foundation.dart'
     show debugDefaultTargetPlatformOverride;
 import 'package:flutter/semantics.dart' show CustomSemanticsAction;
+import 'package:flutter/services.dart' show LogicalKeyboardKey;
 import 'package:flutter_stratum_ui/src/components/common/model/media_viewer/media_viewer_action.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/media_viewer/media_viewer_file.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/media_viewer/media_viewer_item.dart';
 import 'package:flutter_stratum_ui/src/components/control/button/button.dart';
 import 'package:flutter_stratum_ui/src/components/control/icon_button/icon_button.dart';
 import 'package:flutter_stratum_ui/src/components/display/media_viewer/media_viewer.dart';
+import 'package:flutter_stratum_ui/src/components/display/media_viewer/media_viewer_band.dart';
 import 'package:flutter_stratum_ui/src/components/display/media_viewer/media_viewer_cannot_preview.dart';
 import 'package:flutter_stratum_ui/src/components/display/media_viewer/media_viewer_counter.dart';
+import 'package:flutter_stratum_ui/src/components/display/media_viewer/media_viewer_file_mark.dart';
 import 'package:flutter_stratum_ui/src/components/display/media_viewer/media_viewer_file_page.dart';
 import 'package:flutter_stratum_ui/src/components/display/media_viewer/media_viewer_strip.dart';
 import 'package:flutter_stratum_ui/src/components/display/media_viewer/show_media_viewer.dart';
@@ -42,6 +45,7 @@ void main() {
     TargetPlatform platform = TargetPlatform.macOS,
     bool disableAnimations = false,
     String? openWithLabel,
+    String? caption,
   }) async {
     tester.view.physicalSize = window;
     tester.view.devicePixelRatio = 1;
@@ -70,7 +74,10 @@ void main() {
     unawaited(
       showMediaViewer(
         tester.element(find.byType(SizedBox).first),
-        items: [for (final file in files) MediaViewerItem.file(file)],
+        items: [
+          for (final file in files)
+            MediaViewerItem.file(file, caption: caption),
+        ],
         openWithLabel: openWithLabel,
         actions: [MediaViewerAction.ready(FakeOpenWithAction())],
       ),
@@ -105,14 +112,47 @@ void main() {
   }
 
   group('stay clear of the bars', () {
+    ScrollPosition scrollOf(WidgetTester tester) => tester
+        .state<ScrollableState>(
+          find
+              .descendant(
+                of: find.byType(MediaViewerFilePage),
+                matching: find.byType(Scrollable),
+              )
+              .first,
+        )
+        .position;
+
+    double counterEnd(WidgetTester tester) =>
+        tester.getRect(find.byType(MediaViewerCounter)).bottom;
+
+    /// Where the bottom band starts.
+    double bandStart(WidgetTester tester) => tester
+        .getRect(
+          find
+              .ancestor(
+                of: find.byType(MediaViewerStrip),
+                matching: find.byType(MediaViewerBand),
+              )
+              .first,
+        )
+        .top;
+
+    final mark = find.descendant(
+      of: find.byType(MediaViewerFilePage),
+      matching: find.byType(MediaViewerFileMark),
+    );
+
     for (final (window, scale) in const [
       (Size(568, 320), 1.0),
       (Size(568, 320), 2.0),
       (_phone, 2.0),
     ]) {
       testFailedLoads('text scale: at ${scale}x in a ${window.width} by '
-          '${window.height} window no part of the card or the mark page sits '
-          'under a bar, and each button scrolls into reach', (tester) async {
+          '${window.height} window the card and the mark page start below the '
+          'top bars and scroll to an end above the bottom ones', (
+        tester,
+      ) async {
         await open(
           tester,
           [failing(), song()],
@@ -120,32 +160,95 @@ void main() {
           textScale: scale,
         );
 
+        for (final (index, last) in [(0, retry), (1, openWith)]) {
+          await showItem(tester, index);
+          expect(
+            tester.getRect(mark).top,
+            greaterThanOrEqualTo(counterEnd(tester)),
+          );
+          final scroll = scrollOf(tester);
+          scroll.jumpTo(scroll.maxScrollExtent);
+          await tester.pump();
+          expect(
+            tester.getRect(last).bottom,
+            lessThanOrEqualTo(bandStart(tester)),
+          );
+          expect(tester.takeException(), isNull);
+        }
+      });
+    }
+
+    for (final scale in [1.0, 2.0]) {
+      testFailedLoads('text scale: at ${scale}x a long caption in a short '
+          'window leaves the card the whole window to scroll in once a tap '
+          'hides the chrome', (tester) async {
+        const window = Size(568, 320);
+        await open(
+          tester,
+          [failing(), song()],
+          window: window,
+          textScale: scale,
+          caption: List.filled(20, 'a caption of many words').join(' '),
+        );
+
+        await tester.tapAt(const Offset(20, 160));
+        await tester.pump(const Duration(seconds: 1));
+        await tester.pump(const Duration(seconds: 1));
         for (final (index, buttons) in [
           (0, [openWith, retry]),
           (1, [openWith]),
         ]) {
           await showItem(tester, index);
-          final top = tester.getRect(find.byType(MediaViewerCounter)).bottom;
-          final bottom = tester.getRect(find.byType(MediaViewerStrip)).top;
-          final room = tester.getRect(
-            find
-                .descendant(
-                  of: find.byType(MediaViewerFilePage),
-                  matching: find.byType(SingleChildScrollView),
-                )
-                .first,
-          );
-          expect(room.top, greaterThanOrEqualTo(top));
-          expect(room.bottom, lessThanOrEqualTo(bottom));
+          expect(scrollOf(tester).viewportDimension, window.height);
           for (final button in buttons) {
             await tester.ensureVisible(button);
             await tester.pump();
-            expect(room.contains(tester.getCenter(button)), isTrue);
+            final rect = tester.getRect(button);
+            expect(rect.top, greaterThanOrEqualTo(0));
+            expect(rect.bottom, lessThanOrEqualTo(window.height));
           }
-          expect(tester.takeException(), isNull);
         }
       });
     }
+
+    testFailedLoads('a card that fits stays centered between the bars', (
+      tester,
+    ) async {
+      await open(tester, [failing(), song()], caption: 'A caption');
+
+      final card = tester.getRect(mark).expandToInclude(tester.getRect(retry));
+      final above = card.top - counterEnd(tester);
+      expect(bandStart(tester) - card.bottom, closeTo(above, 12));
+      expect(scrollOf(tester).maxScrollExtent, 0);
+    });
+
+    testFailedLoads('keyboard and focus: Tab brings each button of a card '
+        'that scrolls out from under the bars', (tester) async {
+      await open(
+        tester,
+        [failing(), song()],
+        window: const Size(568, 320),
+        textScale: 2,
+      );
+
+      for (final button in [openWith, retry, openWith]) {
+        bool hasFocus() {
+          final focus = FocusManager.instance.primaryFocus;
+          return focus != null &&
+              tester.getRect(button).contains(focus.rect.center);
+        }
+
+        for (var i = 0; i < 20 && !hasFocus(); i++) {
+          await tester.sendKeyEvent(LogicalKeyboardKey.tab);
+          await tester.pump();
+        }
+        await tester.pump();
+        expect(hasFocus(), isTrue);
+        final rect = tester.getRect(button);
+        expect(rect.top, greaterThanOrEqualTo(counterEnd(tester)));
+        expect(rect.bottom, lessThanOrEqualTo(bandStart(tester)));
+      }
+    });
 
     testFailedLoads("a neighbor's caption moves no card", (tester) async {
       await open(tester, [failing(), failing()]);

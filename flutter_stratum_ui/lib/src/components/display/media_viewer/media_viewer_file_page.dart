@@ -1,5 +1,3 @@
-import 'dart:math' as math;
-
 import 'package:flutter_stratum_ui/src/animations/screen_transition.dart'
     show curveOf, durationOf;
 import 'package:flutter_stratum_ui/src/animations/shared_element/shared_element.dart';
@@ -13,6 +11,7 @@ import 'package:flutter_stratum_ui/src/components/common/model/media_viewer/medi
 import 'package:flutter_stratum_ui/src/components/common/model/media_viewer/media_viewer_previewer.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/spinner/stratum_spinner_type.dart';
 import 'package:flutter_stratum_ui/src/components/display/media_viewer/media_viewer.dart';
+import 'package:flutter_stratum_ui/src/components/display/media_viewer/media_viewer_between_bars.dart';
 import 'package:flutter_stratum_ui/src/components/display/media_viewer/media_viewer_cannot_preview.dart';
 import 'package:flutter_stratum_ui/src/components/display/media_viewer/media_viewer_file_cache.dart';
 import 'package:flutter_stratum_ui/src/components/display/media_viewer/media_viewer_file_mark.dart';
@@ -156,10 +155,6 @@ class _MediaViewerFilePageState extends State<MediaViewerFilePage> {
 
   /// The previewers that threw when asked for a kind, never asked again.
   final _broken = Set<MediaViewerPreviewer>.identity();
-
-  /// The room the viewer's bars take, as of the last time the page was in view,
-  /// so another item's caption never moves this one.
-  EdgeInsets? _room;
 
   /// The wait for the pager to rest before the file loads.
   MediaViewerRestWait? _restWait;
@@ -361,48 +356,23 @@ class _MediaViewerFilePageState extends State<MediaViewerFilePage> {
     final mark = MediaViewerFileMark(file: file, size: mediaViewerPageMarkSize);
     final shown = tag == null ? mark : _shared(mark, tag);
     final openWith = _openWith();
-    if (openWith == null) return _betweenBars(Center(child: shown));
+    if (openWith == null) return _betweenBars(shown);
     final space = StratumTheme.of(context).space;
     return _betweenBars(
-      Center(
-        child: SingleChildScrollView(
-          child: Padding(
-            padding: EdgeInsets.all(space.lg),
-            child: ColumnLayout(
-              mainAxisSize: MainAxisSize.min,
-              crossAxisAlignment: CrossAxisAlignment.center,
-              gap: space.md,
-              children: [shown, openWith],
-            ),
-          ),
+      Padding(
+        padding: EdgeInsets.all(space.lg),
+        child: ColumnLayout(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.center,
+          gap: space.md,
+          children: [shown, openWith],
         ),
       ),
     );
   }
 
-  /// Gives [child] the room between the viewer's bars, shown or hidden.
-  Widget _betweenBars(Widget child) {
-    final viewer = context.findAncestorStateOfType<MediaViewerState>();
-    if (viewer == null) return child;
-    final insets = MediaQuery.viewPaddingOf(context);
-    return ValueListenableBuilder(
-      valueListenable: viewer.chromeExtents,
-      builder: (context, extents, child) {
-        if (widget.zoom != null || _room == null) _room = extents;
-        final room = _room!;
-        return Padding(
-          padding: EdgeInsets.fromLTRB(
-            insets.left,
-            room.top,
-            insets.right,
-            math.max(room.bottom, insets.bottom),
-          ),
-          child: child,
-        );
-      },
-      child: child,
-    );
-  }
+  Widget _betweenBars(Widget child) =>
+      MediaViewerBetweenBars(isInView: widget.zoom != null, child: child);
 
   Widget _shared(Widget mark, Object tag) => SharedElement(
     key: _markKey,
