@@ -16,6 +16,8 @@
 - A multi-line `StratumTextInput` on desktop draws the Stratum scrollbar on every page, in the default look too, where
   it drew the Material one outside a Stratum scroll view. The bar moved out into the gap beside the value, so it no
   longer touches the text, and no line moves.
+- An unfocused multi-line `StratumTextInput` now scrolls its value by the wheel, a trackpad, and its scrollbar, which
+  did nothing until the field had focus. A drag on the value still moves the page.
 - The far arrow button of a Windows scrollbar now ends where its track ends when the scroll view has padding around it,
   and the macOS and Windows bars of a resizable `StratumTextArea` run down to its resize corner.
 - A Windows scrollbar shorter than 54 px, such as the one of a one-row `StratumTagInput`, splits its length between its

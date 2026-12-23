@@ -1,5 +1,6 @@
 import 'dart:math';
 
+import 'package:flutter/gestures.dart' show PointerDeviceKind;
 import 'package:flutter/rendering.dart'
     show RenderProxyBox, SemanticsConfiguration;
 import 'package:flutter/semantics.dart'
@@ -573,10 +574,22 @@ class _StratumTextInputState extends State<StratumTextInput>
     final hasBar =
         _isMultiLine &&
         buildsScrollbar(context, behavior.copyWith(scrollbars: true));
+    // An unfocused multi-line value leaves a drag to the page; its bar, the
+    // wheel, and a trackpad still scroll it.
+    final leavesDrag = _isMultiLine && !_hasFocus;
+    final editorBehavior = behavior.copyWith(
+      scrollbars: false,
+      overscroll: false,
+      dragDevices: leavesDrag ? const {PointerDeviceKind.trackpad} : null,
+    );
     if (!hasBar) {
       return Padding(
         padding: padding,
-        child: _buildEditor(context, metrics, null),
+        child: _buildEditor(
+          context,
+          metrics,
+          leavesDrag ? editorBehavior : null,
+        ),
       );
     }
     final cleared = clearOfScrollbar(context, padding);
@@ -592,11 +605,7 @@ class _StratumTextInputState extends State<StratumTextInput>
             start: cleared.start,
             end: cleared.end,
           ),
-          child: _buildEditor(
-            context,
-            metrics,
-            behavior.copyWith(scrollbars: false, overscroll: false),
-          ),
+          child: _buildEditor(context, metrics, editorBehavior),
         ),
       ),
     );
@@ -837,10 +846,6 @@ class _StratumTextInputState extends State<StratumTextInput>
         actionsBuilder: widget.selectionActionsBuilder,
       ),
       maxLines: widget.obscureText ? 1 : widget.maxLines,
-      // An unfocused multi-line value leaves a vertical drag to the page.
-      scrollPhysics: _isMultiLine && !_hasFocus
-          ? const NeverScrollableScrollPhysics()
-          : null,
       minLines: 1,
       keyboardType: widget.keyboardType ?? _fallbackKeyboardType,
       textInputAction: widget.textInputAction ?? TextInputAction.done,
