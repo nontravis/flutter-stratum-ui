@@ -384,15 +384,21 @@ const _variants = [
   ),
 ];
 
-/// [child] at [width], scrolling in a window narrower than it.
-Widget _framed(Widget child, {double width = _fieldWidth}) => RowLayout(
-  scroll: const Scroll(),
-  children: [
-    ContainerLayout(
-      style: WidgetStyle(width: width),
-      child: child,
-    ),
-  ],
+/// [child] at [width], scrolling in a window narrower than it, with room
+/// around it for the border a cell draws outside its box.
+Widget _framed(Widget child, {double width = _fieldWidth}) => Builder(
+  builder: (context) => RowLayout(
+    scroll: const Scroll(),
+    children: [
+      ContainerLayout(
+        style: WidgetStyle(
+          width: width,
+          margin: EdgeInsets.all(context.theme.border.md),
+        ),
+        child: child,
+      ),
+    ],
+  ),
 );
 
 /// Every Figma variant, a section per style.
