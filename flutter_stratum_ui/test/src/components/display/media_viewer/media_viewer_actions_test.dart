@@ -591,6 +591,26 @@ void main() {
       expect(_errorIcon, findsNothing);
     });
 
+    testWidgets('screen reader: the outcome of an action is announced', (
+      tester,
+    ) async {
+      final action = ending([
+        MediaViewerActionOutcome.failed(StateError('denied')),
+        const MediaViewerActionOutcome.done(),
+      ]);
+      await open(tester, actions: [MediaViewerAction.ready(action)]);
+      tester.takeAnnouncements();
+
+      await press(tester, 'Save');
+      final failure = tester.takeAnnouncements().single.message;
+      await press(tester, 'Save');
+      final success = tester.takeAnnouncements().single.message;
+
+      expect(failure, contains("Couldn't Save. Try again."));
+      expect(success, contains('Saved'));
+      await finish(tester);
+    });
+
     testWidgets("an action's own success text wins over the text of its role", (
       tester,
     ) async {
