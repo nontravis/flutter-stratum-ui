@@ -1,9 +1,11 @@
 import 'dart:async';
+import 'dart:convert' show utf8;
 import 'dart:math' as math;
 
 import 'package:flutter/foundation.dart'
     show debugDefaultTargetPlatformOverride;
-import 'package:flutter/gestures.dart' show kDoubleTapTimeout;
+import 'package:flutter/gestures.dart'
+    show PointerDeviceKind, kDoubleTapTimeout;
 import 'package:flutter/semantics.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_stratum_ui/src/animations/shared_element/shared_element.dart';
@@ -11,9 +13,11 @@ import 'package:flutter_stratum_ui/src/animations/shared_element/shared_element_
 import 'package:flutter_stratum_ui/src/components/common/ink_well.dart';
 import 'package:flutter_stratum_ui/src/components/common/layout/container_layout.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/media_viewer/media_viewer_action.dart';
+import 'package:flutter_stratum_ui/src/components/common/model/media_viewer/media_viewer_file.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/media_viewer/media_viewer_item.dart';
 import 'package:flutter_stratum_ui/src/components/common/utility/focus_border.dart';
 import 'package:flutter_stratum_ui/src/components/control/back_button/back_button.dart';
+import 'package:flutter_stratum_ui/src/components/control/button/button.dart';
 import 'package:flutter_stratum_ui/src/components/control/icon_button/icon_button.dart';
 import 'package:flutter_stratum_ui/src/components/control/menu/popup_menu.dart';
 import 'package:flutter_stratum_ui/src/components/display/media_viewer/media_viewer.dart';
@@ -997,6 +1001,169 @@ void main() {
       );
 
       expect(counter(), isNot(isSameColorAs(normal)));
+    });
+  });
+
+  group('file pages', () {
+    /// A text file whose load fails, so its page shows the card with Retry.
+    MediaViewerFile failing(String name) => MediaViewerFile.load(
+      (_) async => throw StateError('no network'),
+      name: name,
+    );
+
+    Future<void> openFiles(
+      WidgetTester tester,
+      List<MediaViewerItem> items, {
+      int initialIndex = 0,
+      Size window = _phone,
+      List<String> actions = const [],
+    }) async {
+      debugDefaultTargetPlatformOverride = TargetPlatform.macOS;
+      addTearDown(() => debugDefaultTargetPlatformOverride = null);
+      tester.view.physicalSize = window;
+      tester.view.devicePixelRatio = 1;
+      addTearDown(tester.view.reset);
+      await tester.pumpWidget(
+        MaterialApp(
+          localizationsDelegates: GlobalMaterialLocalizations.delegates,
+          builder: (context, child) => StratumThemeApplication(
+            themes: defaultThemeSet,
+            themeMode: ThemeMode.light,
+            child: child!,
+          ),
+          home: SizedBox(key: _openerKey),
+        ),
+      );
+      unawaited(
+        showMediaViewer(
+          tester.element(find.byKey(_openerKey)),
+          items: items,
+          initialIndex: initialIndex,
+          actions: [
+            for (final label in actions)
+              MediaViewerAction(
+                icon: PhosphorIconsRegular.shareNetwork,
+                label: label,
+                onPressed: (_) {},
+              ),
+          ],
+        ),
+      );
+      await tester.pumpAndSettle();
+    }
+
+    Finder retryOn(int position) => find.descendant(
+      of: pageAt(position),
+      matching: find.byWidgetPredicate(
+        (widget) => widget is StratumButton && widget.label == 'Retry',
+      ),
+    );
+
+    Finder thumbnail(int index) => find
+        .descendant(
+          of: find.byType(MediaViewerStrip),
+          matching: find.byType(StratumInkWell),
+        )
+        .at(index);
+
+    bool holdsFocus(Finder finder) {
+      final focused = FocusManager.instance.primaryFocus?.context;
+      return focused != null &&
+          find
+              .descendant(
+                of: finder,
+                matching: find.byElementPredicate(
+                  (element) => identical(element, focused),
+                ),
+              )
+              .evaluate()
+              .isNotEmpty;
+    }
+
+    Future<void> pressTab(WidgetTester tester, {bool isBack = false}) async {
+      if (isBack) await tester.sendKeyDownEvent(LogicalKeyboardKey.shiftLeft);
+      await tester.sendKeyEvent(LogicalKeyboardKey.tab);
+      if (isBack) await tester.sendKeyUpEvent(LogicalKeyboardKey.shiftLeft);
+      await tester.pumpAndSettle();
+    }
+
+    List<MediaViewerItem> failingItems() => [
+      for (final name in ['one.txt', 'two.txt', 'three.txt'])
+        MediaViewerItem.file(failing(name)),
+    ];
+
+    testWidgets("keyboard and focus: Tab reaches the card's buttons after "
+        'More and before previous', (tester) async {
+      await openFiles(
+        tester,
+        failingItems(),
+        initialIndex: 1,
+        actions: ['Share', 'Save', 'Print'],
+      );
+      final stops = <Finder>[
+        find.byType(StratumBackButton),
+        iconButton('Share'),
+        iconButton('Save'),
+        find.byType(StratumPopupMenu),
+        retryOn(2),
+        iconButton('Previous'),
+        iconButton('Next'),
+        thumbnail(0),
+        thumbnail(1),
+        thumbnail(2),
+      ];
+
+      for (var round = 0; round < 2; round++) {
+        for (final stop in stops) {
+          await pressTab(tester);
+          expect(holdsFocus(stop), isTrue, reason: '$stop in round $round');
+        }
+      }
+      // The last stop holds focus, so Shift+Tab walks the rest backwards.
+      for (final stop in stops.reversed.skip(1)) {
+        await pressTab(tester, isBack: true);
+        expect(holdsFocus(stop), isTrue, reason: '$stop going back');
+      }
+    });
+
+    testWidgets('keyboard and focus: paging away from a card whose button '
+        'holds focus keeps focus on the new page', (tester) async {
+      await openFiles(tester, failingItems());
+      for (var i = 0; i < 6 && !holdsFocus(retryOn(1)); i++) {
+        await pressTab(tester);
+      }
+      expect(holdsFocus(retryOn(1)), isTrue);
+
+      await tester.sendKeyEvent(LogicalKeyboardKey.arrowRight);
+      await tester.pumpAndSettle();
+
+      expect(FocusManager.instance.primaryFocus, isNot(isA<FocusScopeNode>()));
+      expect(holdsFocus(find.byType(MediaViewer)), isTrue);
+      await pressTab(tester);
+      expect(holdsFocus(retryOn(2)), isTrue);
+    });
+
+    testWidgets('keyboard and focus: Tab from a selection on a text page '
+        'goes on to previous', (tester) async {
+      await openFiles(
+        tester,
+        [
+          for (final name in ['one.txt', 'two.txt', 'three.txt'])
+            MediaViewerItem.file(
+              MediaViewerFile.bytes(utf8.encode('hello there'), name: name),
+            ),
+        ],
+        initialIndex: 1,
+        window: _tablet,
+      );
+      await tester.tap(find.text('hello there'), kind: PointerDeviceKind.mouse);
+      // The click's own toggle of the chrome runs before Tab does.
+      await tester.pump(kDoubleTapTimeout);
+      await tester.pumpAndSettle();
+
+      await pressTab(tester);
+
+      expect(holdsFocus(iconButton('Previous')), isTrue);
     });
   });
 }

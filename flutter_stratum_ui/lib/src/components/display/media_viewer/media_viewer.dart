@@ -351,6 +351,7 @@ class MediaViewerState extends State<MediaViewer>
       _ => removed < _items.length - 1 ? removed : removed - 1,
     };
     if (removed == shown) {
+      _keepFocusFromPage();
       _zoom.reset(animate: false);
       _isDetailed.value = false;
     }
@@ -377,10 +378,17 @@ class MediaViewerState extends State<MediaViewer>
       if (place >= 0 && place < _items.length) _items[place],
   ]);
 
+  /// Takes focus off a control of the page that is about to leave, so it
+  /// stays on the item rather than dropping with the page.
+  void _keepFocusFromPage() {
+    if (_itemFocus.hasFocus) _itemFocus.requestFocus();
+  }
+
   /// Makes [page] the item in view, returns its zoom to 1×, and drops the
   /// full detail of the item that leaves.
   void _commit(int page) {
     if (page == _current.value || !mounted) return;
+    _keepFocusFromPage();
     _zoom.reset(animate: false);
     _isDetailed.value = false;
     _keepAround(page);
@@ -638,25 +646,33 @@ class MediaViewerState extends State<MediaViewer>
                           ),
                         ),
                       ),
-                      child: Focus(
-                        focusNode: _itemFocus,
-                        child: Listener(
-                          onPointerDown: (event) => _chrome.pointerDown(
-                            event.pointer,
-                            event.position,
-                          ),
-                          onPointerUp: (event) =>
-                              _chrome.pointerReleased(event.pointer),
-                          onPointerCancel: (event) =>
-                              _chrome.pointerReleased(event.pointer),
-                          child: ValueListenableBuilder<bool>(
-                            valueListenable: _isLocked,
-                            builder: (context, isLocked, _) => MediaViewerPager(
-                              controller: _pager,
-                              itemCount: _items.length,
-                              isLocked: isLocked,
-                              onSettled: _onSettled,
-                              itemBuilder: _page,
+                      // The page's buttons take their Tab stops between
+                      // the top bar and the side buttons.
+                      child: FocusTraversalOrder(
+                        order: const NumericFocusOrder(_pageOrder),
+                        child: FocusTraversalGroup(
+                          child: Focus(
+                            focusNode: _itemFocus,
+                            child: Listener(
+                              onPointerDown: (event) => _chrome.pointerDown(
+                                event.pointer,
+                                event.position,
+                              ),
+                              onPointerUp: (event) =>
+                                  _chrome.pointerReleased(event.pointer),
+                              onPointerCancel: (event) =>
+                                  _chrome.pointerReleased(event.pointer),
+                              child: ValueListenableBuilder<bool>(
+                                valueListenable: _isLocked,
+                                builder: (context, isLocked, _) =>
+                                    MediaViewerPager(
+                                      controller: _pager,
+                                      itemCount: _items.length,
+                                      isLocked: isLocked,
+                                      onSettled: _onSettled,
+                                      itemBuilder: _page,
+                                    ),
+                              ),
                             ),
                           ),
                         ),
@@ -972,12 +988,13 @@ class _PageSlotState extends State<_PageSlot> {
   );
 }
 
-/// The Tab order of the chrome: the top bar, the side buttons, the caption,
-/// then the strip.
+/// The viewer's Tab order: the top bar, the page's own controls, the side
+/// buttons, the caption, then the strip.
 const double _topOrder = 0;
-const double _sideOrder = 1;
-const double _captionOrder = 2;
-const double _stripOrder = 3;
+const double _pageOrder = 1;
+const double _sideOrder = 2;
+const double _captionOrder = 3;
+const double _stripOrder = 4;
 
 /// A step to the item on the arrow key's side of the screen.
 class _PageIntent extends Intent {
