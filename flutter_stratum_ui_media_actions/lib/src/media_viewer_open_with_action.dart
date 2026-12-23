@@ -21,6 +21,7 @@ class MediaViewerOpenWithAction extends MediaViewerReadyAction {
     Future<OpenResult> Function(String path)? openOnPhone,
     Future<bool> Function(Uri file)? launch,
     Future<void> Function(String path)? markDownloaded,
+    this.iosAnswerLimit = const Duration(seconds: 2),
     this.platform = const MediaViewerPlatform(),
   }) : _openOnPhone = openOnPhone,
        _launch = launch,
@@ -29,6 +30,9 @@ class MediaViewerOpenWithAction extends MediaViewerReadyAction {
   final Future<OpenResult> Function(String path)? _openOnPhone;
   final Future<bool> Function(Uri file)? _launch;
   final Future<void> Function(String path)? _markDownloaded;
+
+  /// How long the action waits for the iOS plugin to answer.
+  final Duration iosAnswerLimit;
 
   /// The platform that decides whether Open with shows and how it opens.
   final MediaViewerPlatform platform;
@@ -95,8 +99,15 @@ class MediaViewerOpenWithAction extends MediaViewerReadyAction {
   /// Returns false when no app opens the file at [path].
   Future<bool> _open(String path) async {
     switch (platform.targetPlatform) {
-      case TargetPlatform.android || TargetPlatform.iOS:
-        return _openByChooser(path);
+      case TargetPlatform.android:
+        return _openOnPhonePlugin(path);
+      case TargetPlatform.iOS:
+        // WORKAROUND: open_filex 5.0.0 answers on iOS only once its preview or
+        // menu closes, and never when it can show neither; remove when it
+        // answers as soon as it shows one or fails to. The copy stays, as
+        // another app may still read it.
+        return _openOnPhonePlugin(path)
+            .timeout(iosAnswerLimit, onTimeout: () => true);
       case TargetPlatform.windows:
         // Without the mark Windows would open a stranger's file unwarned.
         await (_markDownloaded ?? markAsDownloaded)(path);
@@ -109,7 +120,7 @@ class MediaViewerOpenWithAction extends MediaViewerReadyAction {
     }
   }
 
-  Future<bool> _openByChooser(String path) async {
+  Future<bool> _openOnPhonePlugin(String path) async {
     final result = await (_openOnPhone ?? OpenFilex.open)(path);
     return switch (result.type) {
       ResultType.done => true,

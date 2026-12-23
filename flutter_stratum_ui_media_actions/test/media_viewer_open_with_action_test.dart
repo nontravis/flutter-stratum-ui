@@ -29,6 +29,9 @@ MediaViewerItem _item(String name, {String? mimeType}) => MediaViewerItem.file(
   MediaViewerFile.bytes(_bytes, name: name, mimeType: mimeType),
 );
 
+/// Short, so a test that runs into it stays quick.
+const Duration _answerLimit = Duration(milliseconds: 100);
+
 String _nameOf(String path) => path.split(Platform.pathSeparator).last;
 
 void main() {
@@ -51,6 +54,9 @@ void main() {
   /// Thrown by the marking when set.
   Exception? markError;
 
+  /// Holds the phone's plugin from answering until completed.
+  Completer<void>? phoneGate;
+
   setUp(() {
     steps = [];
     paths = [];
@@ -58,6 +64,7 @@ void main() {
     phoneAnswer = ResultType.done;
     onLaunch = () async => true;
     markError = null;
+    phoneGate = null;
   });
 
   tearDown(() {
@@ -78,7 +85,8 @@ void main() {
     bool isWeb = false,
   }) => MediaViewerOpenWithAction(
     openOnPhone: (path) async {
-      note('chooser', path);
+      note('phone', path);
+      await phoneGate?.future;
       return OpenResult(type: phoneAnswer, message: 'answer');
     },
     launch: (uri) {
@@ -89,6 +97,7 @@ void main() {
       steps.add('mark ${_nameOf(path)}');
       if (markError case final error?) throw error;
     },
+    iosAnswerLimit: _answerLimit,
     platform: MediaViewerPlatform(isWeb: isWeb, targetPlatform: platform),
   );
 
@@ -115,7 +124,7 @@ void main() {
   }
 
   test(
-    'Open with uses the chooser on mobile and the default app on desktop',
+    'Open with uses the phone plugin on mobile and the default app on desktop',
     () async {
       for (final platform in [
         TargetPlatform.android,
@@ -128,8 +137,8 @@ void main() {
       }
 
       expect(steps, [
-        'chooser a.pdf',
-        'chooser a.pdf',
+        'phone a.pdf',
+        'phone a.pdf',
         'mark a.pdf',
         'default app a.pdf',
         'mark a.pdf',
@@ -295,6 +304,34 @@ void main() {
     );
   });
 
+  test('iOS ends as done when the plugin never answers, keeps the copy, and '
+      'ignores a late answer', () async {
+    final reported = collectReports();
+    for (final late in [ResultType.noAppToOpen, ResultType.error]) {
+      final gate = phoneGate = Completer<void>();
+      phoneAnswer = late;
+
+      final outcome = await openWith(
+        TargetPlatform.iOS,
+        _item('a.pdf'),
+      ).timeout(const Duration(seconds: 5));
+      expect(outcome, done);
+
+      gate.complete();
+      await Future<void>.delayed(const Duration(milliseconds: 50));
+      expect(File(paths.last).existsSync(), isTrue, reason: late.name);
+    }
+    expect(reported, isEmpty);
+  });
+
+  test('Android waits for an answer past the iOS limit', () async {
+    final gate = phoneGate = Completer<void>();
+    phoneAnswer = ResultType.noAppToOpen;
+    Timer(_answerLimit * 3, gate.complete);
+
+    expect(await openWith(TargetPlatform.android, _item('a.xyz')), noApp);
+  });
+
   test('no app, on a phone or a desktop, ends as no app and removes the '
       'copy', () async {
     phoneAnswer = ResultType.noAppToOpen;
@@ -395,7 +432,10 @@ void main() {
   }, skip: Platform.isMacOS ? false : 'needs the macOS xattr tool');
 
   /// Opens the real viewer on one file and presses Open with on the bar.
-  Future<void> pressOpenWith(WidgetTester tester) async {
+  Future<void> pressOpenWith(
+    WidgetTester tester, {
+    TargetPlatform platform = TargetPlatform.android,
+  }) async {
     await tester.pumpWidget(
       MaterialApp(
         builder: (context, child) => StratumThemeApplication(
@@ -410,7 +450,7 @@ void main() {
       showMediaViewer(
         tester.element(find.byType(SizedBox).first),
         items: [_item('a.zip')],
-        actions: [MediaViewerAction.ready(actionOn(TargetPlatform.android))],
+        actions: [MediaViewerAction.ready(actionOn(platform))],
       ),
     );
     await tester.pumpAndSettle();
@@ -435,16 +475,29 @@ void main() {
 
     await pressOpenWith(tester);
 
-    expect(steps, ['chooser a.zip']);
+    expect(steps, ['phone a.zip']);
     expect(find.text('No app opens this file'), findsOneWidget);
     expect(find.text('Retry'), findsNothing);
     await tester.pumpAndSettle(const Duration(seconds: 10));
   });
 
+  testWidgets('on iOS a plugin that never answers leaves the button busy only '
+      'to the limit, with no Toast', (tester) async {
+    phoneGate = Completer<void>();
+
+    await pressOpenWith(tester, platform: TargetPlatform.iOS);
+    await tester.pumpAndSettle();
+
+    expect(steps, ['phone a.zip']);
+    expect(find.byType(StratumSpinnerIndeterminate), findsNothing);
+    expect(find.text('No app opens this file'), findsNothing);
+    expect(find.text('Retry'), findsNothing);
+  });
+
   testWidgets('an opened file shows no Toast', (tester) async {
     await pressOpenWith(tester);
 
-    expect(steps, ['chooser a.zip']);
+    expect(steps, ['phone a.zip']);
     expect(find.text('No app opens this file'), findsNothing);
     expect(find.text('Saved'), findsNothing);
     expect(find.text('Retry'), findsNothing);

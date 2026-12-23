@@ -194,5 +194,6 @@ it from outside input.
 
 ### iOS
 
-The plugin needs iOS 13 or later. It answers once the reader closes the preview or the menu, and the button stays busy
-until then. When iOS can show neither, the plugin never answers, so the button stays busy until the viewer closes.
+The plugin needs iOS 13 or later. It answers only once the reader closes the preview or the menu, and never when iOS can
+show neither. The action therefore waits 2 seconds and then ends with no Toast, so a file that no app takes can end with
+nothing shown.
