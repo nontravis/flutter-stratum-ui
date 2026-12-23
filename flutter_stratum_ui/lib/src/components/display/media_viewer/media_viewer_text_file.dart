@@ -16,6 +16,7 @@ import 'package:flutter_stratum_ui/src/components/display/media_viewer/media_vie
 import 'package:flutter_stratum_ui/src/components/display/media_viewer/media_viewer_text_page.dart';
 import 'package:flutter_stratum_ui/src/components/display/media_viewer/media_viewer_zoom.dart';
 import 'package:flutter_stratum_ui/src/themes/theme.dart';
+import 'package:intl/intl.dart' show Bidi;
 import 'package:material_ui/material_ui.dart' hide Badge;
 import 'package:meta/meta.dart' show visibleForTesting;
 
@@ -234,13 +235,15 @@ class _TextContent {
 }
 
 /// Splits [text], whose line ends are line feeds, into the blocks that lay out
-/// alone.
+/// alone, each of lines that read in one direction.
 @visibleForTesting
 List<String> mediaViewerTextBlocks(String text) {
   final blocks = <String>[];
+  final isMixed = Bidi.hasAnyRtl(text);
   var start = 0;
   while (start < text.length) {
-    final end = _blockEnd(text, start);
+    var end = _blockEnd(text, start);
+    if (isMixed) end = _directionEnd(text, start, end);
     blocks.add(text.substring(start, end));
     start = end;
   }
@@ -280,6 +283,22 @@ int? _lastLineEnd(String text, int start, int end) {
 }
 
 const int _lineFeed = 0x0A;
+
+/// Where the first line between [start] and [end] begins that reads against the
+/// lines before it, else [end]; a line with no letter goes with the others.
+int _directionEnd(String text, int start, int end) {
+  TextDirection? direction;
+  var line = start;
+  while (line < end) {
+    final feed = text.substring(line, end).indexOf('\n');
+    final next = feed < 0 ? end : line + feed + 1;
+    final own = MediaViewerTextPage.directionOf(text.substring(line, next));
+    if (direction != null && own != null && own != direction) return line;
+    direction ??= own;
+    line = next;
+  }
+  return end;
+}
 
 bool _isHighSurrogate(int unit) => unit & 0xFC00 == 0xD800;
 

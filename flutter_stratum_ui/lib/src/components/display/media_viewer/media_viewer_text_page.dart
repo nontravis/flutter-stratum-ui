@@ -72,6 +72,15 @@ class MediaViewerTextPage extends StatefulWidget {
   /// [onTap] ran for the first.
   final VoidCallback? onMultiClick;
 
+  static final _letter = RegExp(r'\p{L}', unicode: true);
+
+  /// The direction of the first letter of [text]; null when it has none.
+  static TextDirection? directionOf(String text) {
+    final letter = _letter.stringMatch(text);
+    if (letter == null) return null;
+    return Bidi.startsWithRtl(letter) ? TextDirection.rtl : TextDirection.ltr;
+  }
+
   @override
   State<MediaViewerTextPage> createState() => _MediaViewerTextPageState();
 }
@@ -232,22 +241,13 @@ class _MediaViewerTextPageState extends State<MediaViewerTextPage>
             child: Text(
               // The next block starts the next line on its own.
               _endsLine(text) ? text.substring(0, text.length - 1) : text,
-              textDirection: _directionOf(text),
+              textDirection: MediaViewerTextPage.directionOf(text),
               style: style.colorPrimary.build(context),
             ),
           ),
         ),
       ),
     );
-  }
-
-  static final _letter = RegExp(r'\p{L}', unicode: true);
-
-  /// The direction of the first letter of [text]; null when it has none.
-  static TextDirection? _directionOf(String text) {
-    final letter = _letter.stringMatch(text);
-    if (letter == null) return null;
-    return Bidi.startsWithRtl(letter) ? TextDirection.rtl : TextDirection.ltr;
   }
 
   static bool _endsLine(String block) => block.endsWith('\n');

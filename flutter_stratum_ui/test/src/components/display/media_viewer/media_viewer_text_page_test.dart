@@ -1436,6 +1436,27 @@ void main() {
     expect(blocks.join().length, text.length);
   });
 
+  testWidgets('one Arabic line between Latin lines reads from the right alone, '
+      'and the copy keeps every line end', (tester) async {
+    const arabic = '\u0645\u0631\u062D\u0628\u0627.';
+    const text = 'first [ok].\n12:00\n$arabic\n[42]\nthird [ok].\nfourth.';
+    await openText(tester, text, platform: TargetPlatform.macOS);
+
+    expect(built(tester), [
+      'first [ok].\n12:00',
+      '$arabic\n[42]',
+      'third [ok].\nfourth.',
+    ]);
+    expect(paragraph(tester, 'first').textDirection, TextDirection.ltr);
+    expect(paragraph(tester, arabic).textDirection, TextDirection.rtl);
+    expect(paragraph(tester, 'third').textDirection, TextDirection.ltr);
+    await click(tester, placeOf(tester, 'first', 0));
+    await selectAll(tester);
+    expect(await copy(tester), text);
+    await settleClicks(tester);
+    done();
+  });
+
   testWidgets('a long line is cut at a character edge, never inside one', (
     tester,
   ) async {
@@ -1459,12 +1480,11 @@ void main() {
     );
 
     expect(tester.takeException(), isNull);
-    expect(
-      built(tester).single,
-      'one\ntwo\nthree\tfour\n'
-      '\u0645\u0631\u062D\u0628\u0627\n'
+    expect(built(tester), [
+      'one\ntwo\nthree\tfour',
+      '\u0645\u0631\u062D\u0628\u0627',
       '\u0E17\u0E35\u0E48\u0E19\u0E35\u0E48',
-    );
+    ]);
     done();
   });
 
