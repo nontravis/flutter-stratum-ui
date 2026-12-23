@@ -1238,7 +1238,10 @@ void main() {
     }
   });
 
-  for (final (name, type) in _shows) {
+  for (final (name, type) in [
+    ..._shows,
+    ('float call', ModalLayoutType.floating),
+  ]) {
     group('$name of an alert taller than the window', () {
       const window = Size(320, 568);
       final button = find.widgetWithText(StratumButton, _buttonLabels[0]);
@@ -1321,6 +1324,48 @@ void main() {
         expect(_focusedButton(), isNull);
         expect(_focused<StratumAlertModal>(), isNotNull);
       });
+
+      for (final tapsButton in [false, true]) {
+        testWidgets('stays where it is scrolled to when loading ends after '
+            '${tapsButton ? 'a tap on a button' : 'the app started it'}', (
+          tester,
+        ) async {
+          final loading = ValueNotifier(false);
+          addTearDown(loading.dispose);
+          await open(
+            tester,
+            (_) => ValueListenableBuilder(
+              valueListenable: loading,
+              builder: (_, value, _) => StratumAlertModal(
+                title: _title,
+                description: _description,
+                primaryButton: StratumButton(
+                  label: _buttonLabels[0],
+                  onPressed: () => loading.value = true,
+                ),
+                secondaryButton: _buttons().$2,
+                loading: value,
+              ),
+            ),
+          );
+          if (tapsButton) {
+            await tester.ensureVisible(button);
+            await tester.pumpAndSettle();
+            await tester.tap(button);
+          } else {
+            loading.value = true;
+          }
+          final offset = scroll(tester).pixels;
+          expect(offset, tapsButton ? greaterThan(0) : 0);
+          await _pumpFrames(tester);
+
+          loading.value = false;
+          await tester.pumpAndSettle();
+
+          expect(scroll(tester).pixels, offset);
+          expect(_focused<StratumAlertModal>(), isNotNull);
+        });
+      }
 
       testWidgets('shows the button that held the focus after loading', (
         tester,

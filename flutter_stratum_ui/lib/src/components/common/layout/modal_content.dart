@@ -10,6 +10,12 @@ import 'package:meta/meta.dart';
 /// Internal: `layout.dart` does not export it.
 @internal
 class ModalContentController {
+  new({this._isRouteCurrent = _always});
+
+  static bool _always() => true;
+
+  final ValueGetter<bool> _isRouteCurrent;
+
   /// Shut from the moment [spec] turns loading until [reopen].
   final ModalFocusGate focus = ModalFocusGate();
 
@@ -36,9 +42,17 @@ class ModalContentController {
 
   void detach(Object owner) => _update(() => _specs.remove(owner));
 
-  /// Lets focus into the content again, unless [spec] is loading once more.
+  /// Lets focus into the content again after this frame, unless [spec] is
+  /// loading by then. Call again when the route or its scope gets the focus
+  /// back, since [focus] waits for both.
   void reopen() {
-    if (!_disposed && !_isLoading) focus.open();
+    if (!focus.isShut) return;
+    SchedulerBinding.instance
+      ..addPostFrameCallback((_) {
+        if (_disposed || _isLoading) return;
+        focus.open(isCurrent: _isRouteCurrent());
+      })
+      ..ensureVisualUpdate();
   }
 
   bool get _isLoading => spec?.loading ?? false;

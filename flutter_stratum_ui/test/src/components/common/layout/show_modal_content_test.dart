@@ -304,6 +304,24 @@ Future<void> _tabTo(WidgetTester tester, String label) async {
   expect(_focusedButton(), label);
 }
 
+/// Opens a dialog with one button over the open modal.
+void _openDialog(WidgetTester tester) => unawaited(
+  showModalByType<void>(
+    tester.element(find.byType(ModalLayout)),
+    ModalLayoutType.modal,
+    builder: (_) => StratumAlertModal(
+      title: 'Could not delete the file',
+      description: 'Try again.',
+      primaryButton: _button('OK'),
+    ),
+  ),
+);
+
+Future<void> _closeDialog(WidgetTester tester) async {
+  Navigator.of(tester.element(find.text('OK'))).pop();
+  await tester.pumpAndSettle();
+}
+
 /// The page stack of the open modal layout.
 ModalPages _pages(WidgetTester tester) => ModalPages.of(
   find
@@ -1350,6 +1368,172 @@ void main() {
           expect(_focusedButton(), 'Save a copy');
         });
       }
+
+      testWidgets('gives focus back to a control the app moved it to in the '
+          'turn loading starts', (tester) async {
+        final loading = _flag();
+        final hasPanel = _flag(value: true);
+        await _open(
+          tester,
+          type: type,
+          size: size,
+          builder: (_) => ListenableBuilder(
+            listenable: Listenable.merge([loading, hasPanel]),
+            builder: (_, _) => StratumAlertModal(
+              title: 'Move this file?',
+              description: 'It leaves this folder.',
+              content: RowLayout(
+                children: [
+                  StratumButton(label: 'Folder', onPressed: () {}),
+                  if (hasPanel.value) _button('Inbox'),
+                ],
+              ),
+              primaryButton: _button('Move'),
+              loading: loading.value,
+            ),
+          ),
+        );
+        await _tabTo(tester, 'Inbox');
+
+        hasPanel.value = false;
+        WidgetsBinding.instance.addPostFrameCallback(
+          (_) => Focus.of(tester.element(find.text('Folder'))).requestFocus(),
+        );
+        await _setLoading(tester, loading);
+        loading.value = false;
+        await tester.pumpAndSettle();
+
+        expect(_focusedButton(), 'Folder');
+      });
+
+      testWidgets('takes a safe button when the last one left as loading '
+          'started, though the destructive one held the focus before it', (
+        tester,
+      ) async {
+        var hasTertiary = true;
+        final loading = _flag();
+        await _open(
+          tester,
+          type: type,
+          size: size,
+          builder: (_) => ValueListenableBuilder(
+            valueListenable: loading,
+            builder: (_, value, _) => StratumAlertModal(
+              title: 'Delete this file?',
+              description: 'You cannot undo this.',
+              primaryButton: _button('Remove', isDestructive: true),
+              secondaryButton: _button('Keep'),
+              tertiaryButton: hasTertiary ? _button('Archive') : null,
+              loading: value,
+            ),
+          ),
+        );
+        for (final label in ['Remove', 'Archive']) {
+          Focus.of(tester.element(find.text(label))).requestFocus();
+          await tester.pump();
+          expect(_focusedButton(), label);
+        }
+
+        hasTertiary = false;
+        await _setLoading(tester, loading);
+        loading.value = false;
+        await tester.pumpAndSettle();
+
+        expect(_focusedButton(), 'Keep');
+      });
+
+      for (final opensFirst in [false, true]) {
+        testWidgets('gives focus back once a dialog opened '
+            '${opensFirst ? 'while loading' : 'as loading ends'} closes', (
+          tester,
+        ) async {
+          final loading = _flag();
+          await _open(
+            tester,
+            type: type,
+            size: size,
+            builder: (_) => _busyAlert(loading),
+          );
+          await _tabTo(tester, 'Cancel');
+          await _setLoading(tester, loading);
+
+          if (opensFirst) {
+            _openDialog(tester);
+            await _pumpLoading(tester);
+            loading.value = false;
+          } else {
+            loading.value = false;
+            _openDialog(tester);
+          }
+          await tester.pumpAndSettle();
+          expect(_focusedButton(), 'OK');
+
+          await _closeDialog(tester);
+
+          expect(_focusedButton(), 'Cancel');
+        });
+      }
+
+      testWidgets('gives focus back to the pusher of a page popped under a '
+          'dialog', (tester) async {
+        final loading = _flag();
+        await _open(
+          tester,
+          type: type,
+          size: size,
+          builder: (_) => ModalLayout(
+            body: RowLayout(children: [_button('One'), _button('Two')]),
+          ),
+        );
+        await _tabTo(tester, 'Two');
+        final pages = _pages(tester);
+        unawaited(
+          pages.push<void>(
+            ModalPage(title: 'Confirm', body: _busyAlert(loading)),
+          ),
+        );
+        await tester.pumpAndSettle();
+        await _setLoading(tester, loading);
+
+        loading.value = false;
+        pages.pop<void>();
+        _openDialog(tester);
+        await tester.pumpAndSettle();
+        expect(_focusedButton(), 'OK');
+
+        await _closeDialog(tester);
+
+        expect(_focusedButton(), 'Two');
+      });
+
+      testWidgets('leaves the opener its focus when the modal goes away under '
+          'a dialog', (tester) async {
+        final loading = _flag();
+        final opener = FocusNode();
+        addTearDown(opener.dispose);
+        await _open(
+          tester,
+          type: type,
+          size: size,
+          builder: (_) => _busyAlert(loading),
+          opener: opener,
+        );
+        await _setLoading(tester, loading);
+        final context = tester.element(find.byType(StratumAlertModal));
+        final route = ModalRoute.of(context)!;
+        final navigator = Navigator.of(context);
+        loading.value = false;
+        _openDialog(tester);
+        await tester.pumpAndSettle();
+
+        navigator.removeRoute(route);
+        await tester.pumpAndSettle();
+        expect(_focusedButton(), 'OK');
+        await _closeDialog(tester);
+
+        expect(opener.hasPrimaryFocus, isTrue);
+        expect(tester.takeException(), isNull);
+      });
 
       testWidgets('takes a safe button, not the destructive one, when the '
           'button that held the focus left while loading', (tester) async {

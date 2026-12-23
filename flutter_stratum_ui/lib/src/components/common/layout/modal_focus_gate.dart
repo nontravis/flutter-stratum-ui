@@ -6,13 +6,21 @@ import 'package:meta/meta.dart';
 /// Moves focus to one place in a modal, and returns whether it could.
 typedef ModalFocusRequest = bool Function();
 
+class _Rank {
+  const new({required this.take, required this.isRanked});
+
+  final ModalFocusRequest take;
+  final bool Function(FocusNode node) isRanked;
+}
+
 /// Decides when focus may enter the content of one modal route, and where it
 /// lands once loading has kept it out.
 ///
 /// While open, a request runs at once. While shut, it is kept, and [open]
-/// serves the control that held focus, then the requests from the latest one,
-/// then the content's own ranks, then the shown page's first stop, then the
-/// first Tab stop.
+/// serves the control that held focus, then a control outside the ranks that
+/// got it after that, then the requests from the latest one, then the
+/// content's own ranks, then the shown page's first stop, then the first Tab
+/// stop.
 ///
 /// Internal: `layout.dart` does not export it.
 @internal
@@ -29,11 +37,15 @@ class ModalFocusGate {
   /// The node inside that held focus when the gate shut.
   FocusNode? _held;
 
+  /// The node inside that got the focus after [_held] had lost it: one the app
+  /// chose, or one Flutter fell back on.
+  FocusNode? _moved;
+
   final List<ModalFocusRequest> _requests = [];
   ModalFocusRequest? _pageStop;
 
   /// By owner in attach order, so a page's rank comes after the one it covers.
-  final Map<Object, ModalFocusRequest> _ranks = {};
+  final Map<Object, _Rank> _ranks = {};
 
   bool get isShut => _isShut;
 
@@ -42,11 +54,20 @@ class ModalFocusGate {
   FocusNode? get focused =>
       _isShut ? _held : FocusManager.instance.primaryFocus;
 
-  void dispose() => node.dispose();
+  void dispose() {
+    _clear();
+    _ranks.clear();
+    node.dispose();
+  }
 
   /// Registers how [owner]'s content picks a control when neither the held one
-  /// nor a kept request can take focus.
-  void attachRank(Object owner, ModalFocusRequest take) => _ranks[owner] = take;
+  /// nor a kept request can take focus. [isRanked] tells the nodes it picks
+  /// from.
+  void attachRank(
+    Object owner,
+    ModalFocusRequest take, {
+    required bool Function(FocusNode node) isRanked,
+  }) => _ranks[owner] = _Rank(take: take, isRanked: isRanked);
 
   void detachRank(Object owner) => _ranks.remove(owner);
 
@@ -77,29 +98,65 @@ class ModalFocusGate {
     _held = node.hasFocus ? FocusManager.instance.primaryFocus : null;
   }
 
-  /// Places the focus, unless it has left the route's scope, where loading
-  /// parked it, such as to a dialog opened on top. Call after the frame that
-  /// lets the content take focus.
-  void open() {
-    if (!_isShut) return;
+  /// Takes note of a focus that moved inside since [shut]; call before the
+  /// content stops taking focus.
+  void noteMove() {
+    if (!_isShut || !node.hasFocus) return;
+    final now = FocusManager.instance.primaryFocus;
     final held = _held;
+    if (now == null || now == held) return;
+    if (held == null || _canTakeFocus(held)) {
+      _held = now;
+    } else {
+      _moved = now;
+    }
+  }
+
+  /// Places the focus, unless it sits inside already. Keeps everything for a
+  /// later call while the focus is outside the route's scope, where loading
+  /// parked it, or the route is not [isCurrent], such as under a dialog. Call
+  /// after the frame that lets the content take focus.
+  void open({required bool isCurrent}) {
+    if (!_isShut) return;
+    final isAsked = _held != null || _requests.isNotEmpty || _pageStop != null;
+    final isInside = node.hasFocus;
+    final scopeHasFocus = node.enclosingScope?.hasPrimaryFocus ?? false;
+    if (isAsked && !isInside && !(isCurrent && scopeHasFocus)) return;
+    final held = _held;
+    final moved = _moved;
     final waiting = [
       ..._requests.reversed,
-      ..._ranks.values.toList().reversed,
+      for (final rank in _ranks.values.toList().reversed) rank.take,
       ?_pageStop,
     ];
-    final isAsked = held != null || _requests.isNotEmpty || _pageStop != null;
     _isShut = false;
-    _held = null;
-    _requests.clear();
-    _pageStop = null;
-    if (!isAsked || !(node.enclosingScope?.hasPrimaryFocus ?? false)) return;
-    // A node that left the tree keeps its context, never its parent.
-    if (held != null && held.parent != null && held.canRequestFocus) {
-      return requestFocusInViewports(held);
+    _clear();
+    if (!isAsked || isInside) return;
+    if (held != null && _canTakeFocus(held)) return _giveBack(held);
+    if (moved != null && _canTakeFocus(moved) && !_isRanked(moved)) {
+      return _giveBack(moved);
     }
     if (waiting.any((take) => take())) return;
     final stop = firstTabStopIn(node, reveal: false);
     if (stop != null) requestFocusInViewports(stop);
   }
+
+  void _clear() {
+    _held = null;
+    _moved = null;
+    _requests.clear();
+    _pageStop = null;
+  }
+
+  bool _isRanked(FocusNode node) =>
+      _ranks.values.any((rank) => rank.isRanked(node));
+
+  /// A node that left the tree keeps its context, never its parent.
+  static bool _canTakeFocus(FocusNode node) =>
+      node.parent != null && node.canRequestFocus;
+
+  /// Reveals only a Tab stop: a long content that held the focus itself is
+  /// taller than its viewport, so revealing it would scroll it to one end.
+  static void _giveBack(FocusNode node) =>
+      node.skipTraversal ? node.requestFocus() : requestFocusInViewports(node);
 }

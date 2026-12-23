@@ -289,7 +289,9 @@ mixin _PageAreasWake<T> on ModalRoute<T> {
 /// every page.
 mixin _PagedRoute<T> on ModalRoute<T> {
   /// What the content of the layout asks of this route.
-  final ModalContentController content = ModalContentController();
+  late final ModalContentController content = ModalContentController(
+    isRouteCurrent: () => isCurrent,
+  );
 
   /// The page stack of the modal layout this route shows.
   late final ModalPagesController pages = ModalPagesController(
@@ -1097,6 +1099,9 @@ class _RouteScope extends StatelessWidget {
         child: FocusScope(
           autofocus: true,
           onKeyEvent: _onKey,
+          onFocusChange: (hasFocus) {
+            if (hasFocus) content.reopen();
+          },
           child: ListenableBuilder(
             listenable: content.settled,
             child: Material(
@@ -1151,18 +1156,19 @@ class _LoadingHold extends StatefulWidget {
 }
 
 class _LoadingHoldState extends State<_LoadingHold> {
+  /// Runs too when the route becomes current again, as a dialog over it closes.
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    if (ModalRoute.isCurrentOf(context) ?? true) widget.content.reopen();
+  }
+
   @override
   void didUpdateWidget(_LoadingHold oldWidget) {
     super.didUpdateWidget(oldWidget);
-    if (!widget.loading) {
-      if (widget.content.focus.isShut) {
-        WidgetsBinding.instance.addPostFrameCallback((_) {
-          if (mounted) widget.content.reopen();
-        });
-      }
-      return;
-    }
+    if (!widget.loading) return widget.content.reopen();
     if (oldWidget.loading) return;
+    widget.content.focus.noteMove();
     // After this frame, so a sheet has dropped its hidden resting height.
     WidgetsBinding.instance.addPostFrameCallback((_) {
       widget.pointers.toList().forEach(GestureBinding.instance.cancelPointer);

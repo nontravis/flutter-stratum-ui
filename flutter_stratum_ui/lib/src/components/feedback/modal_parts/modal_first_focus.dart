@@ -72,7 +72,7 @@ class _ModalFirstFocusState extends State<ModalFirstFocus> {
     final gate = ModalContentScope.maybeOf(context)?.focus;
     if (gate != _gate) {
       _gate?.detachRank(this);
-      _gate = gate?..attachRank(this, _takeByRank);
+      _gate = gate?..attachRank(this, _takeByRank, isRanked: _isRanked);
     }
     _schedule();
   }
@@ -152,6 +152,9 @@ class _ModalFirstFocusState extends State<ModalFirstFocus> {
     if (target != null) requestFocusInViewports(target);
     return target != null;
   }
+
+  bool _isRanked(FocusNode node) =>
+      node == _content || widget.preferred.contains(node);
 
   FocusNode? _target() {
     for (final node in widget.preferred) {
