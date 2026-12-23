@@ -4,6 +4,7 @@ import 'dart:math' as math;
 
 import 'package:flutter/foundation.dart'
     show ValueListenable, internal, listEquals;
+import 'package:flutter/scheduler.dart' show SchedulerBinding, SchedulerPhase;
 import 'package:flutter/semantics.dart' show SemanticsRole;
 import 'package:flutter/services.dart'
     show
@@ -97,13 +98,13 @@ bool get _isModified {
 /// move focus over the rows that take it, wrapping at either end; a typed
 /// letter jumps to the next enabled row whose label starts with the letters
 /// typed within [menuTypeAheadReset]; a pointer that rests on a row for
-/// [menuHoverRest] moves focus to it, unless the row's own popover is open. On
-/// a row with a more button, the arrow key toward the end of the text moves
-/// focus to the button and the one toward the start moves it back; when the row
-/// has a submenu too, the arrow toward the end on the button opens it. Up and
-/// Down Arrow also stop on the more button of a group heading, whose arrow
-/// toward the start leaves the list as a row's does; focus goes there on
-/// opening only in a list with no row and no text field that takes it.
+/// [menuHoverRest] after it moved there moves focus to it, unless the row's own
+/// popover is open. On a row with a more button, the arrow key toward the end
+/// of the text moves focus to the button and the one toward the start moves it
+/// back; when the row has a submenu too, the arrow toward the end on the button
+/// opens it. Up and Down Arrow also stop on the more button of a group heading,
+/// whose arrow toward the start leaves the list as a row's does; focus goes
+/// there on opening only in a list with no row and no text field that takes it.
 ///
 /// A list [isInSheet] is one Tab stop of its sheet: Tab or Shift+Tab on a row
 /// moves focus to the sheet's next or previous stop, and a Tab back into the
@@ -1048,15 +1049,18 @@ class _MenuListState extends State<MenuList> {
         listPadding: widget.listPadding,
       );
     }
-    final row = MenuItemRow(
-      item: item,
-      size: step,
-      onPressed: MenuList._closesOnPress(item) ? _closeMenu : null,
-      focusNode: takesFocus ? rowNode : null,
-      drawsFocusRing: !identical(rowNode, _hoverFocused),
+    final row = _PointerEntry(
       onHover: takesFocus ? (hovered) => _onRowHover(index, hovered) : null,
-      moreButton: more,
-      isInMenu: true,
+      builder: (onHover) => MenuItemRow(
+        item: item,
+        size: step,
+        onPressed: MenuList._closesOnPress(item) ? _closeMenu : null,
+        focusNode: takesFocus ? rowNode : null,
+        drawsFocusRing: !identical(rowNode, _hoverFocused),
+        onHover: onHover,
+        moreButton: more,
+        isInMenu: true,
+      ),
     );
     if (more != null && takesFocus) {
       return Focus(
@@ -1277,6 +1281,53 @@ class _LeaveListAction extends Action<Intent> {
     _list._leaveList(isForward: isForward);
     return null;
   }
+}
+
+/// Reports a row's hover to [onHover] once the pointer itself moves over the
+/// row.
+///
+/// A row also comes under a still pointer, as when a page over it closes or
+/// the list scrolls. The user did not point at that row, so a rest there would
+/// take focus from where a key or the closed page put it; the hover counts from
+/// the pointer's next move.
+class _PointerEntry extends StatefulWidget {
+  const new({required this.onHover, required this.builder});
+
+  /// Null for a row that takes no focus, which reports no hover.
+  final ValueChanged<bool>? onHover;
+
+  /// Builds the row, which reports its raw hover to the callback it is handed.
+  final Widget Function(ValueChanged<bool>? onHover) builder;
+
+  @override
+  State<_PointerEntry> createState() => _PointerEntryState();
+}
+
+class _PointerEntryState extends State<_PointerEntry> {
+  /// Whether the row came under a pointer that has not moved since.
+  bool _isPointerStill = false;
+
+  void _onRawHover(bool hovered) {
+    // The framework finds what moved under a still pointer after a frame, and
+    // what the pointer moved onto as its event arrives.
+    _isPointerStill =
+        hovered &&
+        SchedulerBinding.instance.schedulerPhase ==
+            SchedulerPhase.postFrameCallbacks;
+    if (!_isPointerStill) widget.onHover?.call(hovered);
+  }
+
+  void _onPointerMove() {
+    if (!_isPointerStill) return;
+    _isPointerStill = false;
+    widget.onHover?.call(true);
+  }
+
+  @override
+  Widget build(BuildContext context) => Listener(
+    onPointerHover: (_) => _onPointerMove(),
+    child: widget.builder(widget.onHover == null ? null : _onRawHover),
+  );
 }
 
 /// A submenu row and the submenu it opens beside itself.
@@ -1554,16 +1605,19 @@ class _SubmenuRowState extends State<_SubmenuRow> {
       onKeyEvent: _onRowKey,
       child: ListenableBuilder(
         listenable: _controller,
-        builder: (context, _) => MenuItemRow(
-          item: widget.item,
-          size: widget.size,
-          onPressed: _openAndEnter,
-          focusNode: widget.rowNode,
-          drawsFocusRing: widget.drawsFocusRing,
+        builder: (context, _) => _PointerEntry(
           onHover: _onHover,
-          moreButton: widget.moreButton,
-          isInMenu: true,
-          isExpanded: _controller.isOpen,
+          builder: (onHover) => MenuItemRow(
+            item: widget.item,
+            size: widget.size,
+            onPressed: _openAndEnter,
+            focusNode: widget.rowNode,
+            drawsFocusRing: widget.drawsFocusRing,
+            onHover: onHover,
+            moreButton: widget.moreButton,
+            isInMenu: true,
+            isExpanded: _controller.isOpen,
+          ),
         ),
       ),
     );

@@ -1202,6 +1202,106 @@ void main() {
       expect(_hasFocusIn(find.byType(MenuMoreButton)), isTrue);
     });
   });
+
+  group('a mouse press on a more button in a sheet', () {
+    // Frame by frame, as a page covers its row before a rest on it ends.
+    Future<void> pumpFrames(WidgetTester tester) async {
+      for (var i = 0; i < 40; i++) {
+        await tester.pump(const Duration(milliseconds: 16));
+      }
+    }
+
+    /// Enters the row of [button] and presses the button before a rest.
+    Future<TestGesture> press(WidgetTester tester, Finder button) async {
+      final mouse = await tester.createGesture(kind: PointerDeviceKind.mouse);
+      await mouse.addPointer(location: Offset.zero);
+      addTearDown(mouse.removePointer);
+      final center = tester.getCenter(button);
+      await mouse.moveTo(center);
+      await tester.pump(menuHoverRest ~/ 4);
+      await mouse.down(center);
+      await mouse.up();
+      return mouse;
+    }
+
+    for (final (name, itemsOf, label, other) in [
+      ('a row with both parts', _bothItems, _moreLabel, 'Copy'),
+      ('a row with only a more button', _moreItems, _moreLabel, 'Share'),
+      ('a group heading', _headingItems, _headingMoreLabel, 'Share'),
+    ]) {
+      Finder button() => find.bySemanticsLabel(label);
+
+      void expectBackOnButton(_Menu menu) {
+        expect(find.text(_closeLabel), findsNothing);
+        expect(menu.controller.isOpen, isTrue);
+        expect(_hasFocusIn(button()), isTrue);
+      }
+
+      testWidgets('keyboard and focus: Esc returns focus to the button of '
+          '$name under a still pointer', (tester) async {
+        final menu = await _open(tester, itemsOf: itemsOf);
+        await press(tester, button());
+        await pumpFrames(tester);
+        expect(find.text(_closeLabel), findsOneWidget);
+
+        await tester.sendKeyEvent(LogicalKeyboardKey.escape);
+        await pumpFrames(tester);
+
+        expectBackOnButton(menu);
+      });
+
+      testWidgets('keyboard and focus: Esc returns focus to the button of '
+          '$name when another row comes back under the pointer', (
+        tester,
+      ) async {
+        final menu = await _open(tester, itemsOf: itemsOf);
+        final otherRow = tester.getCenter(_row(other));
+        final mouse = await press(tester, button());
+        await pumpFrames(tester);
+        await mouse.moveTo(otherRow);
+        await pumpFrames(tester);
+
+        await tester.sendKeyEvent(LogicalKeyboardKey.escape);
+        await pumpFrames(tester);
+
+        expectBackOnButton(menu);
+      });
+
+      testWidgets('keyboard and focus: the pointer on another row as the page '
+          'of $name slides in changes nothing under the page', (tester) async {
+        final menu = await _open(tester, itemsOf: itemsOf);
+        final mouse = await press(tester, button());
+        await tester.pump();
+        await mouse.moveTo(tester.getCenter(_row(other)));
+        await pumpFrames(tester);
+        expect(find.text(_closeLabel), findsOneWidget);
+
+        await tester.sendKeyEvent(LogicalKeyboardKey.escape);
+        await pumpFrames(tester);
+
+        expectBackOnButton(menu);
+      });
+    }
+
+    testWidgets('a rest moves focus again once the pointer moves after the '
+        'page closed, on the same row and on another', (tester) async {
+      await _open(tester, itemsOf: _bothItems);
+      final mouse = await press(tester, _moreButton);
+      await pumpFrames(tester);
+      await tester.sendKeyEvent(LogicalKeyboardKey.escape);
+      await pumpFrames(tester);
+      expect(_hasFocusIn(_moreButton), isTrue);
+
+      await mouse.moveBy(const Offset(-1, 0));
+      await tester.pump(menuHoverRest);
+      expect(_hasFocusIn(_moreButton), isFalse);
+      expect(_hasFocusIn(_row('Share')), isTrue);
+
+      await mouse.moveTo(tester.getCenter(_row('Copy')));
+      await tester.pump(menuHoverRest);
+      expect(_hasFocusIn(_row('Copy')), isTrue);
+    });
+  });
 }
 
 /// A heading whose more button shows the same content as a row's does.
