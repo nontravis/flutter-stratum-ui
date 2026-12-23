@@ -27,20 +27,20 @@ $StratumChartMetricsCopyWith<StratumChartMetrics> get copyWith => _$StratumChart
 @override
 bool operator ==(Object other) {
   final _this = this as StratumChartMetrics;
-  return identical(this, other) || (other.runtimeType == runtimeType&&other is StratumChartMetrics&&(identical(other.defaultHeight, _this.defaultHeight) || other.defaultHeight == _this.defaultHeight));
+  return identical(this, other) || (other.runtimeType == runtimeType&&other is StratumChartMetrics&&(identical(other.fullHeight, _this.fullHeight) || other.fullHeight == _this.fullHeight)&&(identical(other.fullMirroredHeight, _this.fullMirroredHeight) || other.fullMirroredHeight == _this.fullMirroredHeight)&&(identical(other.compactHeight, _this.compactHeight) || other.compactHeight == _this.compactHeight)&&(identical(other.compactMirroredHeight, _this.compactMirroredHeight) || other.compactMirroredHeight == _this.compactMirroredHeight));
 }
 
 
 @override
 int get hashCode {
   final _this = this as StratumChartMetrics;
-  return Object.hash(runtimeType,_this.defaultHeight);
+  return Object.hash(runtimeType,_this.fullHeight,_this.fullMirroredHeight,_this.compactHeight,_this.compactMirroredHeight);
 }
 
 @override
 String toString() {
   final _this = this as StratumChartMetrics;
-  return 'StratumChartMetrics(defaultHeight: ${_this.defaultHeight})';
+  return 'StratumChartMetrics(fullHeight: ${_this.fullHeight}, fullMirroredHeight: ${_this.fullMirroredHeight}, compactHeight: ${_this.compactHeight}, compactMirroredHeight: ${_this.compactMirroredHeight})';
 }
 
 
@@ -51,7 +51,7 @@ abstract mixin class $StratumChartMetricsCopyWith<$Res>  {
   factory $StratumChartMetricsCopyWith(StratumChartMetrics value, $Res Function(StratumChartMetrics) _then) = _$StratumChartMetricsCopyWithImpl;
 @useResult
 $Res call({
- double defaultHeight
+ double fullHeight, double fullMirroredHeight, double compactHeight, double compactMirroredHeight
 });
 
 
@@ -68,9 +68,12 @@ class _$StratumChartMetricsCopyWithImpl<$Res>
 
 /// Create a copy of StratumChartMetrics
 /// with the given fields replaced by the non-null parameter values.
-@pragma('vm:prefer-inline') @override $Res call({Object? defaultHeight = null,}) {
+@pragma('vm:prefer-inline') @override $Res call({Object? fullHeight = null,Object? fullMirroredHeight = null,Object? compactHeight = null,Object? compactMirroredHeight = null,}) {
   return _then(StratumChartMetrics(
-defaultHeight: null == defaultHeight ? _self.defaultHeight : defaultHeight // ignore: cast_nullable_to_non_nullable
+fullHeight: null == fullHeight ? _self.fullHeight : fullHeight // ignore: cast_nullable_to_non_nullable
+as double,fullMirroredHeight: null == fullMirroredHeight ? _self.fullMirroredHeight : fullMirroredHeight // ignore: cast_nullable_to_non_nullable
+as double,compactHeight: null == compactHeight ? _self.compactHeight : compactHeight // ignore: cast_nullable_to_non_nullable
+as double,compactMirroredHeight: null == compactMirroredHeight ? _self.compactMirroredHeight : compactMirroredHeight // ignore: cast_nullable_to_non_nullable
 as double,
   ));
 }

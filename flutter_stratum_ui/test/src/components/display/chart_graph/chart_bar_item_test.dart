@@ -1,5 +1,3 @@
-import 'dart:math' as math;
-
 import 'package:flutter/semantics.dart';
 import 'package:flutter_falconx/flutter_falconx.dart' hide ImageDecoderCallback;
 import 'package:flutter_stratum_ui/src/components/common/model/widget_style.dart';
@@ -15,6 +13,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:skeletonizer/skeletonizer.dart';
 
 import '../../common/fakes/fake_stratum_theme.dart';
+import 'chart_painted_text.dart';
 
 const _bar = Size(12, 100);
 
@@ -87,13 +86,6 @@ Widget _inLocale(String language, Widget child) => Localizations(
   child: child,
 );
 
-/// The contrast ratio of two opaque colors.
-double _ratio(Color a, Color b) {
-  final lighter = math.max(a.computeLuminance(), b.computeLuminance());
-  final darker = math.min(a.computeLuminance(), b.computeLuminance());
-  return (lighter + 0.05) / (darker + 0.05);
-}
-
 /// The contrast of [color]'s bar fill against the page and against the track
 /// composited on the page, in [theme].
 ({double page, double track}) _barPair(
@@ -103,7 +95,7 @@ double _ratio(Color a, Color b) {
   final page = theme.color.background.defaults.normal;
   final track = Color.alphaBlend(theme.color.background.control.progress, page);
   final fill = theme.color.icon.color[color]!;
-  return (page: _ratio(fill, page), track: _ratio(fill, track));
+  return (page: contrastRatio(fill, page), track: contrastRatio(fill, track));
 }
 
 /// The theme and hue pairs whose fill sits under 3:1 on the track.
