@@ -1075,6 +1075,30 @@ form, a list, or more than one decision belongs on `ModalLayout`, and a status t
 
 - **`StratumAlertModal(title:, description:)`** — the alert's content on a `ModalLayout`: a graphic, the title, and
   the description. Both texts must not be empty; a debug build asserts.
+- **`showAlertModal(context, builder:)`** — opens the alert in the look `showAutoModal` picks and completes with the
+  value a button pops with, else null. It also takes `semanticsLabel:` and `useRootNavigator:`. For a fixed look, call
+  `showCenterModal`, `showFloatModal`, or `showSheetModal` with the same `builder`.
+
+  ```dart
+  final confirmed = await showAlertModal<bool>(
+    context,
+    builder: (modalContext) => StratumAlertModal(
+      title: 'Delete this file?',
+      description: 'You cannot undo this.',
+      feedbackState: FeedbackState.negative,
+      primaryButton: StratumButton(
+        label: 'Delete',
+        style: StratumButtonStyle.destructive,
+        onPressed: () => Navigator.of(modalContext).pop(true),
+      ),
+      secondaryButton: StratumButton(
+        label: 'Cancel',
+        onPressed: () => Navigator.of(modalContext).pop(false),
+      ),
+    ),
+  );
+  ```
+
 - **Kinds** — `feedbackState` picks the mark: `positive` (the default, a check), `negative` (a triangle), `warning`
   (a diamond), or `info`.
 - **Slots** — `icon:` draws in the mark's place; `illustration:` draws there in a 256 x 194 box, beside the text where

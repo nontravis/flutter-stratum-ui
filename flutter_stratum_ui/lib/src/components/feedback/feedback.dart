@@ -8,6 +8,7 @@ export 'list_skeleton/list_skeleton.dart';
 export 'loading_more/loading_more.dart';
 export 'marketing_modal/marketing_modal.dart';
 export 'modal/alert_modal.dart';
+export 'modal/show_alert_modal.dart';
 export 'oval_skeleton/oval_skeleton.dart';
 export 'placeholder_page/placeholder_page.dart';
 export 'progress_bar/progress_bar.dart';

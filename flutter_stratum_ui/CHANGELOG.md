@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- New `StratumAlertModal`, an alert that asks the user to confirm one decision or acknowledge one outcome, and
+  `showAlertModal`, which opens it in the look the window and the screen corners pick.
 - Breaking: `showModalLayout` is removed; no public function takes `ModalLayoutType` now. `showAutoModal` shows a
   centered modal at tablet width and above, else a floating or bottom sheet by the screen's corner radius, as
   `showModalLayout` did with no `type`; `showSheetModal`, `showFloatModal`, and `showCenterModal` show a bottom sheet, a
