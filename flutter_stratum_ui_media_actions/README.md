@@ -1,0 +1,141 @@
+# flutter_stratum_ui_media_actions
+
+Ready actions for the media viewer of `flutter_stratum_ui`. It is opt-in: an app that does not depend on it carries
+none of its plugins.
+
+## Install
+
+The package lives in the same repository as `flutter_stratum_ui`, so add it as a git dependency with its own path:
+
+```yaml
+dependencies:
+  flutter_stratum_ui_media_actions:
+    git:
+      url: <the repository you take flutter_stratum_ui from>
+      path: flutter_stratum_ui_media_actions
+```
+
+List the actions you want on the viewer:
+
+```dart
+showMediaViewer(
+  context,
+  items: items,
+  actions: [MediaViewerActions.download(), MediaViewerActions.copy()],
+);
+```
+
+An action shows only on an item that carries a file. A failure goes to `FlutterError.onError`, marked `silent` when the
+file or the reader caused it (a refused file, a refused permission, your loader failing), so a crash reporter can leave
+those out.
+
+## Download
+
+`MediaViewerActions.download()` saves the file by the platform's own route:
+
+| Platform              | Picture or video     | Any other file       |
+|-----------------------|----------------------|----------------------|
+| Android               | Gallery              | Downloads            |
+| iOS                   | Photos               | Document picker      |
+| macOS, Windows, Linux | Save As dialog       | Save As dialog       |
+| Web                   | Browser download     | Browser download     |
+
+The file is saved under the last part of the item's name, without control, invisible, or text-direction characters, and
+with each run of spaces cut to one. Characters and
+names that Windows refuses are replaced, and a long name is cut to 255 bytes. A name with no extension gets one from its
+MIME type. A picture, video, audio, or PDF file whose extension belongs to another kind of file gets the right one added, so
+`holiday.hta` sent as `image/gif` is saved as `holiday.hta.gif`; text files keep the name they came with.
+
+On macOS, Windows, and Linux a file given by its path reaches the Save As dialog as a temporary copy, removed once the
+dialog closes, so picking the file itself as the target cannot empty it. Saving such a file therefore needs room for it
+twice, once in the temporary folder (held in memory on many Linux systems) and once where it is saved. A copy left
+behind because the app closed while the dialog was open is removed by a later save, a day or more on.
+
+On the web only a picture, video, audio, or PDF file keeps its type; any other goes to the browser as
+`application/octet-stream`, so a web view that opens the file instead of saving it cannot run it.
+
+A saved file may come from a stranger. On Windows the action marks it as downloaded from the internet, so the system
+warns before it runs it; a drive that keeps no such mark still saves the file. A sandboxed macOS app gets the same from
+the system.
+
+It ends in a "Saved" Toast, in nothing when the dialog is cancelled, or in an error Toast with Retry.
+
+### iOS
+
+Add to `ios/Runner/Info.plist`:
+
+```xml
+<key>NSPhotoLibraryAddUsageDescription</key>
+<string>Saves pictures and videos to your library.</string>
+```
+
+### Android
+
+The `file_saver` plugin adds `INTERNET`, and `WRITE_EXTERNAL_STORAGE` up to Android 9, to your app's merged manifest.
+
+On Android 9 and below, saving needs the `WRITE_EXTERNAL_STORAGE` permission, granted at run time. Your app asks for
+it; the action does not, and without it the save ends in the error Toast. Android 10 and later need no permission.
+
+### macOS
+
+A sandboxed app needs the `com.apple.security.files.user-selected.read-write` entitlement to write the file the Save
+As dialog picks. Add it to `DebugProfile.entitlements` and `Release.entitlements`.
+
+An app without the sandbox marks no saved file, so Gatekeeper does not check what a stranger sent. Set
+`LSFileQuarantineEnabled` in `macos/Runner/Info.plist`:
+
+```xml
+<key>LSFileQuarantineEnabled</key>
+<true/>
+```
+
+## Copy
+
+`MediaViewerActions.copy()` puts a picture file on the clipboard as a picture, and a UTF-8 text file as text. It hides
+for every other kind of file, and on Linux. It ends in a "Copied" Toast, or in an error Toast with Retry.
+
+A text file over 256 KiB on Android, or 8 MiB elsewhere, ends in the error Toast: Android drops a longer clipboard
+without saying so.
+
+A picture that the viewer's decode budget refuses (over 256 MiB decoded, or a format whose header it cannot read)
+ends in the error Toast, and the clipboard is left as it was.
+
+A picture is copied as PNG on every platform, and only after it has decoded, so a broken file leaves the clipboard as it
+was. An animated picture copies its first frame. On Android and iOS a picture over 16 megapixels is copied smaller,
+since a larger one can run the app out of memory. Off the web, a side longer than 8192 pixels is cut to that, with the other in
+proportion. On the web the action writes through the browser's own clipboard and waits for
+the answer, so a refusal, for example without permission, ends in the error Toast.
+
+### Android
+
+The plugin hands a copied picture over through a file provider. Add it inside `<application>` in
+`android/app/src/main/AndroidManifest.xml`:
+
+```xml
+<provider
+    android:name="androidx.core.content.FileProvider"
+    android:authorities="${applicationId}.provider"
+    android:exported="false"
+    android:grantUriPermissions="true">
+    <meta-data
+        android:name="android.support.FILE_PROVIDER_PATHS"
+        android:resource="@xml/provider_paths" />
+</provider>
+```
+
+and create `android/app/src/main/res/xml/provider_paths.xml`:
+
+```xml
+<?xml version="1.0" encoding="utf-8"?>
+<paths xmlns:android="http://schemas.android.com/apk/res/android">
+    <cache-path name="copied_pictures" path="." />
+</paths>
+```
+
+The plugin writes each copied picture to the root of your app's cache folder and deletes none of them, so they stay
+until the system or your app clears the cache. The provider above therefore has to map the whole cache folder. It is not
+exported, but any code of yours that builds a URI for it from outside input could hand out any file in that folder.
+
+### Windows
+
+The plugin passes a copied picture through a file in the temporary folder, which stays there when the copy fails.

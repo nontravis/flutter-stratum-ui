@@ -55,7 +55,8 @@ final class MediaViewerActionRun {
   });
 
   /// The viewer's context, for a dialog or a platform call that needs one.
-  /// Do not use it after an `await`.
+  /// Do not use it after an `await`; a Retry after the viewer closed finds it
+  /// unmounted.
   final BuildContext context;
 
   /// The item in view when the action was pressed.

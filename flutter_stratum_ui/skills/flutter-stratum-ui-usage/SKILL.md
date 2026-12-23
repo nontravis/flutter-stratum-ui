@@ -160,7 +160,7 @@ Open only the reference your task needs.
 | `StratumIllustration`                 | Illustration                | built                                     |
 | `StratumImage`                        | Image                       | built                                     |
 | `StratumNetworkImage`                 | Image                       | built                                     |
-| `showMediaViewer`, `MediaViewerItem`, `MediaViewerFile`, `MediaViewerPreviewKind`, `previewKindOf`, `MediaViewerAction`, `MediaViewerAppAction`, `MediaViewerReadyEntry`, `MediaViewerReadyAction`, `MediaViewerReadyRole`, `MediaViewerDeleteAction`, `MediaViewerActionRun`, `MediaViewerActionOutcome` | Media viewer | built                  |
+| `showMediaViewer`, `MediaViewerItem`, `MediaViewerFile`, `MediaViewerPreviewKind`, `previewKindOf`, `canDecodeMediaPicture`, `MediaViewerAction`, `MediaViewerAppAction`, `MediaViewerReadyEntry`, `MediaViewerReadyAction`, `MediaViewerReadyRole`, `MediaViewerDeleteAction`, `MediaViewerActionRun`, `MediaViewerActionOutcome`, `StratumLabels`, `MediaViewerActions` (package `flutter_stratum_ui_media_actions`) | Media viewer | built                  |
 | `StratumShortcut`, `StratumKey`       | Shortcut                    | built                                     |
 | `StratumShortcutGroup`                | Shortcut group              | built                                     |
 | `StratumLargeShortcut`                | Large shortcut              | built                                     |

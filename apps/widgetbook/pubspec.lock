@@ -557,6 +557,14 @@ packages:
       url: "https://pub.dev"
     source: hosted
     version: "7.0.1"
+  file_saver:
+    dependency: transitive
+    description:
+      name: file_saver
+      sha256: fdb82a10b134b6bd03c48599268eb4ca04d5424029d73b30733327f4957c4037
+      url: "https://pub.dev"
+    source: hosted
+    version: "0.7.0"
   fixnum:
     dependency: transitive
     description:
@@ -832,6 +840,13 @@ packages:
     dependency: "direct main"
     description:
       path: "../../flutter_stratum_ui"
+      relative: true
+    source: path
+    version: "1.1.0"
+  flutter_stratum_ui_media_actions:
+    dependency: "direct main"
+    description:
+      path: "../../flutter_stratum_ui_media_actions"
       relative: true
     source: path
     version: "1.1.0"
@@ -1245,6 +1260,14 @@ packages:
       url: "https://pub.dev"
     source: hosted
     version: "4.1.0"
+  pasteboard:
+    dependency: transitive
+    description:
+      name: pasteboard
+      sha256: "7b1c7ed83b4ff27acced26e96b87c16ac37fb6c57d7886eb3130faccb28b2cc2"
+      url: "https://pub.dev"
+    source: hosted
+    version: "0.6.2"
   path:
     dependency: "direct dev"
     description:

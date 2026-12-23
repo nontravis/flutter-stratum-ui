@@ -1321,8 +1321,11 @@ when it closes.
 - **`MediaViewerFile`** — the file an item carries: `MediaViewerFile.bytes(bytes, name:)`,
   `MediaViewerFile.path(path, name:)`, or `MediaViewerFile.load((onProgress) async => bytes, name:)`, each with an
   optional `mimeType` and `byteSize`. The viewer reads a path or calls a loader only when something needs the file.
+  Never build a path from a stranger's input, and resolve links first: an action saves whatever the path leads to.
   The viewer keeps the item in view and one neighbor each side, and other loaded files within a 64 MiB cap, least
   recently viewed dropped first; a dropped file loads again when its page shows. Bytes you pass in are never dropped.
+- **`canDecodeMediaPicture(bytes)`** — true when the header names a picture (PNG, JPEG, GIF, WebP, BMP, HEIF, AVIF)
+  within the viewer's 256 MiB decode budget; ask it before you decode a stranger's picture yourself.
 - **`previewKindOf(file)`** — returns the `MediaViewerPreviewKind` the viewer previews a file as: `image`, `pdf`,
   `text`, `video`, `audio`, or `none`. A `mimeType` that names a kind decides; an empty or
   `application/octet-stream` one falls through to the extension of `name`.
@@ -1365,6 +1368,20 @@ when it closes.
   icon), the action's own `successText` for any other role (none when null), an error text with Retry for `failed()`,
   and "No app opens this file" for `noApp()`; `cancelled()` shows nothing. A `StratumToastHost` must sit above the
   viewer, which `StratumApplication` installs by default; a debug build asserts on the first press without one.
+  `item.file` reads the item's file, null on an image or video item with none; `builtInLabel` and `successText` get
+  `StratumLabels`, the built-in texts in the app's language.
+- **`MediaViewerActions.download()`** — from the opt-in package `flutter_stratum_ui_media_actions` (same repository,
+  path `flutter_stratum_ui_media_actions`): saves the item's file to the gallery or Downloads on Android, to Photos or
+  the document picker on iOS, through a Save As dialog on desktop, and as a browser download on the web. It shows on an
+  item with a file, and `label` replaces "Download". It cleans the file's name, adds the right extension to a picture,
+  video, audio, or PDF file that carries one of another kind, and marks a file saved on Windows as downloaded. Its README lists the
+  iOS, Android, and macOS setup.
+- **`MediaViewerActions.copy()`** — from the same package: copies a picture file as a picture (PNG on every
+  platform; Android and iOS copy one over 16 megapixels smaller, and
+  off the web no side passes 8192 pixels) and a UTF-8 text file as text, up to 256 KiB on
+  Android and 8 MiB elsewhere. A longer text fails, as does a picture that `canDecodeMediaPicture` refuses or that does
+  not decode. It shows only on those two kinds, and never on Linux; `label` replaces "Copy". Android needs
+  the file provider its README lists.
 - **`MediaViewerDeleteAction`** — the ready Delete action:
   `MediaViewerAction.ready(MediaViewerDeleteAction(onDelete: (item) async => await remove(item)))`. `onDelete` deletes
   the item in your data and returns true when it did. With `confirm` on (the default) the press first opens a modal
