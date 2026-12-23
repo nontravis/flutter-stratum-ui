@@ -2366,8 +2366,9 @@ void main() {
     );
 
     testWidgets(
-      'keyboard and focus: on desktop a popover whose body shrank keeps focus '
-      'when its buttons join a scroll that fits',
+      'keyboard and focus: on desktop a popover whose body shrank until it '
+      'fits hands focus to its first button, which keeps it when the buttons '
+      'join',
       (tester) async {
         debugDefaultTargetPlatformOverride = TargetPlatform.macOS;
         addTearDown(() => debugDefaultTargetPlatformOverride = null);
@@ -2385,13 +2386,13 @@ void main() {
         await tester.pumpAndSettle();
         FocusManager.instance.rootScope.descendants
             .firstWhere(
-              (node) =>
-                  node.debugLabel == 'ScrollFocus' && !node.skipTraversal,
+              (node) => node.debugLabel == 'ScrollFocus' && !node.skipTraversal,
             )
             .requestFocus();
         await tester.pumpAndSettle();
         await tester.pumpWidget(build(40));
         await tester.pumpAndSettle();
+        expect(_hasFocusIn(_button(_tertiary)), isTrue);
 
         _view(tester, const Size(640, 400));
         await tester.pumpAndSettle();
@@ -2399,6 +2400,437 @@ void main() {
         expect(_hasFocusIn(_button(_tertiary)), isTrue);
       },
     );
+
+    group('focus on the scrolls of the popover', () {
+      Widget build(StratumPopover popover, {double textScale = 2}) => _app(
+        _container(_glyph(), popover: popover, controller: controller),
+        alignment: Alignment.topCenter,
+        textScale: textScale,
+      );
+
+      /// Opens [popover] under the screen's top, in a view [height] tall.
+      Future<void> openAt(
+        WidgetTester tester,
+        StratumPopover popover, {
+        required double height,
+        double textScale = 2,
+      }) async {
+        _view(tester, Size(640, height));
+        await tester.pumpWidget(build(popover, textScale: textScale));
+        controller.open();
+        await tester.pumpAndSettle();
+      }
+
+      /// Focuses the popover's scroll that can move, and returns its node.
+      Future<FocusNode> focusScroll(WidgetTester tester) async {
+        final node = FocusManager.instance.rootScope.descendants.firstWhere(
+          (node) => node.debugLabel == 'ScrollFocus' && !node.skipTraversal,
+        )..requestFocus();
+        await tester.pumpAndSettle();
+        expect(node.hasPrimaryFocus, isTrue);
+        return node;
+      }
+
+      /// Makes the view [height] tall, where [node] stays in the tree and can
+      /// no longer move.
+      Future<void> fitAt(
+        WidgetTester tester,
+        FocusNode node,
+        double height,
+      ) async {
+        _view(tester, Size(640, height));
+        await tester.pumpAndSettle();
+        expect(node.context, isNotNull);
+        expect(node.skipTraversal, isTrue);
+      }
+
+      testWidgets(
+        'keyboard and focus: on desktop a resize that fits buttons still '
+        'joined to the content moves focus to the first button, and a shorter '
+        'view leaves it there',
+        (tester) async {
+          await openAt(
+            tester,
+            _fourButtons(content: const SizedBox(height: 20)),
+            height: 320,
+          );
+          final scroll = await focusScroll(tester);
+
+          await fitAt(tester, scroll, 560);
+
+          expect(_hasFocusIn(_button(_tertiary)), isTrue);
+
+          _view(tester, const Size(640, 320));
+          await tester.pumpAndSettle();
+
+          expect(scroll.skipTraversal, isFalse);
+          expect(_hasFocusIn(_button(_tertiary)), isTrue);
+        },
+        variant: TargetPlatformVariant.only(TargetPlatform.macOS),
+      );
+
+      testWidgets(
+        'keyboard and focus: on desktop a resize that fits the body above '
+        'pinned buttons moves focus from the body to the first button',
+        (tester) async {
+          await openAt(
+            tester,
+            _fourButtons(content: const SizedBox(height: 400)),
+            height: 640,
+          );
+          final scroll = await focusScroll(tester);
+
+          await fitAt(tester, scroll, 1000);
+
+          expect(_hasFocusIn(_button(_tertiary)), isTrue);
+        },
+        variant: TargetPlatformVariant.only(TargetPlatform.macOS),
+      );
+
+      testWidgets(
+        'keyboard and focus: on desktop a resize that fits a popover with no '
+        'buttons moves focus from its scroll to its link',
+        (tester) async {
+          await openAt(
+            tester,
+            StratumPopover(
+              title: _title,
+              link: StratumLinkText(text: 'More', onPressed: () {}),
+              content: const SizedBox(height: 600),
+            ),
+            height: 400,
+          );
+          final scroll = await focusScroll(tester);
+
+          await fitAt(tester, scroll, 1200);
+
+          expect(_hasFocusIn(find.byType(StratumLinkText)), isTrue);
+        },
+        variant: TargetPlatformVariant.only(TargetPlatform.macOS),
+      );
+
+      testWidgets(
+        'keyboard and focus: on desktop a popover with no control keeps focus '
+        'on its scroll when a resize fits it',
+        (tester) async {
+          await openAt(
+            tester,
+            const StratumPopover(content: SizedBox(height: 600)),
+            height: 400,
+          );
+          final scroll = await focusScroll(tester);
+
+          await fitAt(tester, scroll, 1200);
+
+          expect(scroll.hasPrimaryFocus, isTrue);
+        },
+        variant: TargetPlatformVariant.only(TargetPlatform.macOS),
+      );
+
+      testWidgets(
+        'keyboard and focus: on desktop a popover that closes in the frame '
+        'that fits its scroll leaves focus on the trigger',
+        (tester) async {
+          await openAt(
+            tester,
+            _fourButtons(content: const SizedBox(height: 20)),
+            height: 320,
+          );
+          await focusScroll(tester);
+
+          _view(tester, const Size(640, 560));
+          controller.close();
+          await tester.pumpAndSettle();
+
+          expect(tester.takeException(), isNull);
+          expect(_popover, findsNothing);
+          expect(_hasFocusIn(_trigger), isTrue);
+        },
+        variant: TargetPlatformVariant.only(TargetPlatform.macOS),
+      );
+
+      testWidgets(
+        'text scale: a popover that drops buttons joined to its content '
+        'scrolls its body again, with no overflow',
+        (tester) async {
+          const content = SizedBox(height: 600);
+          await openAt(tester, _fourButtons(content: content), height: 320);
+
+          await tester.pumpWidget(
+            build(const StratumPopover(content: content)),
+          );
+          await tester.pumpAndSettle();
+
+          expect(tester.takeException(), isNull);
+          expect(_popover, findsOneWidget);
+        },
+      );
+
+      /// Expects focus on a scroll of the popover that can move.
+      void expectOnMovableScroll() {
+        final focused = FocusManager.instance.primaryFocus!;
+        expect(focused.debugLabel, 'ScrollFocus');
+        expect(focused.skipTraversal, isFalse);
+        expect(_hasFocusIn(_popover), isTrue);
+      }
+
+      testWidgets(
+        'keyboard and focus: on desktop focus on the body scroll of a popover '
+        'whose buttons join moves to the outer scroll',
+        (tester) async {
+          await openAt(
+            tester,
+            _fourButtons(content: const SizedBox(height: 600)),
+            height: 640,
+          );
+          final body = await focusScroll(tester);
+
+          _view(tester, const Size(640, 320));
+          await tester.pumpAndSettle();
+
+          expectOnMovableScroll();
+          expect(FocusManager.instance.primaryFocus, isNot(same(body)));
+        },
+        variant: TargetPlatformVariant.only(TargetPlatform.macOS),
+      );
+
+      testWidgets(
+        'keyboard and focus: on desktop a focused button that is not the first '
+        'control keeps focus when a resize lets the popover fit',
+        (tester) async {
+          await openAt(
+            tester,
+            _fourButtons(content: const SizedBox(height: 20)),
+            height: 320,
+          );
+          final scroll = await focusScroll(tester);
+          await _tab(tester);
+          expect(_hasFocusIn(_button(_negative)), isTrue);
+          final focused = FocusManager.instance.primaryFocus;
+
+          await fitAt(tester, scroll, 560);
+
+          expect(FocusManager.instance.primaryFocus, same(focused));
+        },
+        variant: TargetPlatformVariant.only(TargetPlatform.macOS),
+      );
+
+      testWidgets(
+        'keyboard and focus: on desktop a list of the app inside the popover '
+        'moves no focus when it gains a control',
+        (tester) async {
+          final isLoaded = ValueNotifier<bool>(false);
+          addTearDown(isLoaded.dispose);
+          final content = SizedBox(
+            height: 600,
+            child: ValueListenableBuilder<bool>(
+              valueListenable: isLoaded,
+              builder: (context, loaded, _) => Align(
+                alignment: Alignment.topCenter,
+                child: SizedBox(
+                  height: 100,
+                  child: ListView(
+                    primary: false,
+                    children: [
+                      if (loaded) ...[
+                        const Focus(child: SizedBox(height: 40)),
+                        const SizedBox(height: 400),
+                      ],
+                    ],
+                  ),
+                ),
+              ),
+            ),
+          );
+          await openAt(
+            tester,
+            StratumPopover(content: content),
+            height: 400,
+            textScale: 1,
+          );
+          final scroll = await focusScroll(tester);
+          await fitAt(tester, scroll, 1200);
+
+          isLoaded.value = true;
+          await tester.pumpAndSettle();
+
+          expect(scroll.hasPrimaryFocus, isTrue);
+        },
+        variant: TargetPlatformVariant.only(TargetPlatform.macOS),
+      );
+
+      testWidgets(
+        'keyboard and focus: on desktop buttons added to an open popover leave '
+        'focus on its link',
+        (tester) async {
+          final link = StratumLinkText(text: 'More', onPressed: () {});
+          await openAt(
+            tester,
+            StratumPopover(title: _title, link: link),
+            height: 320,
+          );
+          expect(_hasFocusIn(find.byType(StratumLinkText)), isTrue);
+
+          await tester.pumpWidget(build(_fourButtons(link: link)));
+          await tester.pumpAndSettle();
+
+          expect(_hasFocusIn(find.byType(StratumLinkText)), isTrue);
+        },
+        variant: TargetPlatformVariant.only(TargetPlatform.macOS),
+      );
+
+      testWidgets(
+        'keyboard and focus: on desktop buttons added back to an open popover '
+        'leave focus on its link',
+        (tester) async {
+          final link = StratumLinkText(text: 'More', onPressed: () {});
+          await openAt(tester, _fourButtons(link: link), height: 320);
+          await tester.pumpWidget(
+            build(StratumPopover(title: _title, link: link)),
+          );
+          await tester.pumpAndSettle();
+          Focus.of(tester.element(find.text('More'))).requestFocus();
+          await tester.pumpAndSettle();
+          expect(_hasFocusIn(find.byType(StratumLinkText)), isTrue);
+
+          await tester.pumpWidget(build(_fourButtons(link: link)));
+          await tester.pumpAndSettle();
+
+          expect(_hasFocusIn(find.byType(StratumLinkText)), isTrue);
+        },
+        variant: TargetPlatformVariant.only(TargetPlatform.macOS),
+      );
+
+      testWidgets(
+        'keyboard and focus: on desktop buttons added to an open popover move '
+        'focus from its body scroll to the body scroll that replaces it',
+        (tester) async {
+          const content = SizedBox(height: 900);
+          await openAt(
+            tester,
+            const StratumPopover(content: content),
+            height: 640,
+          );
+          await focusScroll(tester);
+
+          await tester.pumpWidget(build(_fourButtons(content: content)));
+          await tester.pumpAndSettle();
+
+          expectOnMovableScroll();
+        },
+        variant: TargetPlatformVariant.only(TargetPlatform.macOS),
+      );
+
+      for (final (name, height) in [
+        ('outer scroll', 320.0),
+        ('body scroll', 640.0),
+      ]) {
+        testWidgets(
+          'keyboard and focus: on desktop removing every button moves focus '
+          'from the $name to the scroll that remains',
+          (tester) async {
+            const content = SizedBox(height: 900);
+            await openAt(
+              tester,
+              _fourButtons(content: content),
+              height: height,
+            );
+            await focusScroll(tester);
+
+            await tester.pumpWidget(
+              build(const StratumPopover(content: content)),
+            );
+            await tester.pumpAndSettle();
+
+            expectOnMovableScroll();
+          },
+          variant: TargetPlatformVariant.only(TargetPlatform.macOS),
+        );
+      }
+
+      testWidgets(
+        'keyboard and focus: on desktop removing every button from a popover '
+        'that then fits moves focus from its scroll to its link',
+        (tester) async {
+          final link = StratumLinkText(text: 'More', onPressed: () {});
+          final field = FocusNode(debugLabel: 'field');
+          addTearDown(field.dispose);
+          final text = TextEditingController();
+          addTearDown(text.dispose);
+          final content = SizedBox(
+            height: 300,
+            child: Align(
+              alignment: Alignment.topCenter,
+              child: _field(field, text),
+            ),
+          );
+          await openAt(
+            tester,
+            _fourButtons(link: link, content: content),
+            height: 640,
+          );
+          // The control focus would fall back to with no hand-over.
+          field.requestFocus();
+          await tester.pumpAndSettle();
+          await focusScroll(tester);
+
+          await tester.pumpWidget(
+            build(StratumPopover(link: link, content: content)),
+          );
+          await tester.pumpAndSettle();
+
+          expect(_hasFocusIn(find.byType(StratumLinkText)), isTrue);
+        },
+        variant: TargetPlatformVariant.only(TargetPlatform.macOS),
+      );
+
+      testWidgets(
+        'keyboard and focus: on desktop removing every button, which leaves no '
+        'control, keeps focus in the popover',
+        (tester) async {
+          await openAt(tester, _fourButtons(), height: 320);
+          await focusScroll(tester);
+
+          await tester.pumpWidget(
+            build(
+              const StratumPopover(title: _title, description: _description),
+            ),
+          );
+          await tester.pumpAndSettle();
+
+          expect(
+            FocusManager.instance.primaryFocus?.debugLabel,
+            'PopoverTrigger popover',
+          );
+        },
+        variant: TargetPlatformVariant.only(TargetPlatform.macOS),
+      );
+
+      testWidgets(
+        'keyboard and focus: on a touch platform a focused button keeps focus '
+        'when a resize fits buttons still joined to the content',
+        (tester) async {
+          await openAt(
+            tester,
+            _fourButtons(content: const SizedBox(height: 20)),
+            height: 320,
+          );
+          await _shiftTab(tester);
+          expect(_hasFocusIn(_button(_negative)), isTrue);
+          final focused = FocusManager.instance.primaryFocus;
+
+          _view(tester, const Size(640, 560));
+          await tester.pumpAndSettle();
+
+          expect(FocusManager.instance.primaryFocus, same(focused));
+          expect(_hasFocusIn(_button(_negative)), isTrue);
+        },
+        variant: const TargetPlatformVariant({
+          TargetPlatform.android,
+          TargetPlatform.iOS,
+        }),
+      );
+    });
 
     testWidgets(
       'keyboard and focus: a popover that opens with a body that fits focuses '

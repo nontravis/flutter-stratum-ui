@@ -222,14 +222,10 @@ class StratumPopover extends StratumStatelessWidget {
           if (!constraints.hasBoundedHeight) {
             return _column([?body, ?buttons], bottom: bottom);
           }
-          if (buttons == null) {
-            return _column([
-              if (body != null) Flexible(child: _scrolling(body)),
-            ], bottom: bottom);
-          }
-          return _RowJoiningScroll(
+          return _PopoverScrolls(
             body: body,
             buttons: buttons,
+            mayHoldControls: _mayHoldControls,
             heightLimit: constraints.maxHeight,
             bottom: bottom,
           );
@@ -237,24 +233,6 @@ class StratumPopover extends StratumStatelessWidget {
       ),
     );
   }
-
-  Widget _column(List<Widget> children, {required double bottom}) =>
-      ColumnLayout(
-        mainAxisSize: MainAxisSize.min,
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        style: WidgetStyle(padding: EdgeInsets.only(bottom: bottom)),
-        children: children,
-      );
-
-  /// [body] in a scroll of its own, for the room left under the popover's
-  /// height limit.
-  ///
-  /// A popover with no control of its own, nor an image, link, or slot that
-  /// may hold one, is read, never tabbed into: its scroll takes no focus.
-  Widget _scrolling(Widget body) => ExcludeFocus(
-    excluding: !_mayHoldControls,
-    child: ContainerLayout(scroll: const Scroll(), child: body),
-  );
 
   /// The parts of the full look each carry the 16 px above them and, but the
   /// slot, the 16 px at each side; the slot spans the full width and sits right
@@ -432,6 +410,15 @@ class StratumPopover extends StratumStatelessWidget {
   static bool _isShown(String? text) => text != null && text.isNotEmpty;
 }
 
+/// The popover's parts in a column as tall as they are, [bottom] px above its
+/// lower edge.
+Widget _column(List<Widget> children, {required double bottom}) => ColumnLayout(
+  mainAxisSize: MainAxisSize.min,
+  crossAxisAlignment: CrossAxisAlignment.stretch,
+  style: WidgetStyle(padding: EdgeInsets.only(bottom: bottom)),
+  children: children,
+);
+
 /// A popover button's role, in the Figma order, with its look and whether it
 /// shares the room its line leaves.
 enum _ButtonRole {
@@ -446,44 +433,52 @@ enum _ButtonRole {
   final bool fills;
 }
 
-/// The body scrolling above the buttons, which stay pinned under it while
-/// they take at most half of [heightLimit], and otherwise scroll with it,
+/// The popover's scrolls under [heightLimit], and the focus on them.
+///
+/// The body scrolls in the room above the buttons, which stay pinned under it
+/// while they take at most half of the limit, and otherwise scroll with it,
 /// after it, so no part overflows.
 ///
 /// The scroll that moves is the one that exists and owns the Tab stop, on
 /// the platforms that give a scroll one: the body's own scroll while the
-/// buttons are pinned; once they join, the outer scroll, and the body drops
-/// its own scroll, never its controls. Built only with buttons, so the
-/// popover always holds a control. A flip moves focus that sat on the stop
-/// that goes to the one that comes, or, when none comes, as with no body or
-/// with content that fits, to the first button the opening focus would pick.
-/// The first layout may join them a frame after the opening focus picked its
-/// stop from the pinned tree; focus still on that stop then goes to the outer
-/// scroll, where it is one, so the arrows read the popover from the top.
-/// Otherwise the body and the buttons keep their state and focus across a
-/// flip.
-class _RowJoiningScroll extends StatefulWidget {
+/// buttons are pinned or there are none; once they join, the outer scroll,
+/// and the body drops its own scroll, never its controls. A flip, and buttons
+/// added or removed, replace these scrolls: focus on one of them goes to the
+/// one that moves, else to the first control the opening focus would pick,
+/// else to the popover itself. A layout that leaves the focused one unable to
+/// move does the same, but with no control focus stays on it. The first layout
+/// of a popover opened with buttons may join them a frame after the opening
+/// focus picked its stop from the pinned tree; focus still on that stop then
+/// goes to the outer scroll, where it is one, so the arrows read the popover
+/// from the top. Otherwise the body and the buttons keep their state and
+/// focus.
+class _PopoverScrolls extends StatefulWidget {
   const new({
     required this.body,
     required this.buttons,
+    required this.mayHoldControls,
     required this.heightLimit,
     required this.bottom,
   });
 
   final Widget? body;
-  final Widget buttons;
+  final Widget? buttons;
+
+  /// Whether the popover may hold a control: without one it is read, never
+  /// tabbed into, so its scroll takes no focus.
+  final bool mayHoldControls;
 
   /// The most height the popover's content may take, in px.
   final double heightLimit;
 
-  /// The inset in px under the buttons, inside [heightLimit].
+  /// The inset in px under the last part, inside [heightLimit].
   final double bottom;
 
   @override
-  State<_RowJoiningScroll> createState() => _RowJoiningScrollState();
+  State<_PopoverScrolls> createState() => _PopoverScrollsState();
 }
 
-class _RowJoiningScrollState extends State<_RowJoiningScroll> {
+class _PopoverScrollsState extends State<_PopoverScrolls> {
   /// Keeps the content's State while the outer scroll gains or loses its Tab
   /// stop, which rebuilds the widgets around the content.
   final GlobalKey _contentKey = GlobalKey();
@@ -501,13 +496,30 @@ class _RowJoiningScrollState extends State<_RowJoiningScroll> {
   final FocusNode _bodyGroup = _group('Popover body');
 
   bool _isJoined = false;
+
+  /// Whether the next build replaces the popover's scrolls: the row joins or
+  /// leaves the outer scroll, or appears or goes.
   bool _isFlipPending = false;
 
   /// Whether the pending flip joins the row because of the first layout.
   bool _isOpeningJoin = false;
 
+  /// Whether the popover still has the row, or the lack of one, that it opened
+  /// with.
+  bool _hasOpeningRow = true;
+
   static FocusNode _group(String label) =>
       FocusNode(debugLabel: label, canRequestFocus: false, skipTraversal: true);
+
+  @override
+  void didUpdateWidget(_PopoverScrolls oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if ((widget.buttons == null) == (oldWidget.buttons == null)) return;
+    _isJoined = false;
+    _isFlipPending = true;
+    _isOpeningJoin = false;
+    _hasOpeningRow = false;
+  }
 
   @override
   void dispose() {
@@ -529,8 +541,7 @@ class _RowJoiningScrollState extends State<_RowJoiningScroll> {
   }
 
   /// The own node of the scroll right around [group], below [limit], a Tab
-  /// stop or not: the one a flip removes may hold focus while its content
-  /// fits.
+  /// stop or not: it may hold focus while its content fits.
   static FocusNode? _scrollNodeAround(FocusNode group, FocusNode limit) {
     final context = group.context;
     final node = context == null ? null : scrollFocusNodeOf(context);
@@ -540,6 +551,24 @@ class _RowJoiningScrollState extends State<_RowJoiningScroll> {
   FocusNode? get _outerStop => _stopAround(_contentGroup, _outerGroup);
 
   FocusNode? get _bodyStop => _stopAround(_bodyGroup, _contentGroup);
+
+  FocusNode? get _outerScroll => _scrollNodeAround(_contentGroup, _outerGroup);
+
+  FocusNode? get _bodyScroll => _scrollNodeAround(_bodyGroup, _contentGroup);
+
+  /// The popover's own scroll that holds focus; null when none does.
+  FocusNode? get _focusedScroll => [
+    _bodyScroll,
+    _outerScroll,
+  ].nonNulls.where((node) => node.hasPrimaryFocus).firstOrNull;
+
+  /// The popover's scroll that can move, else its first control.
+  FocusNode? get _liveStop =>
+      (_isJoined ? _outerStop : _bodyStop) ?? _firstStop;
+
+  /// The node around the popover's content that may take focus itself.
+  FocusNode? get _popoverItself =>
+      _outerGroup.ancestors.where((node) => node.canRequestFocus).firstOrNull;
 
   /// The first Tab stop of the content in reading order outside an
   /// [OpeningFocusSkip], else the first stop, as the popover's opening focus
@@ -559,39 +588,76 @@ class _RowJoiningScrollState extends State<_RowJoiningScroll> {
     setState(() {
       _isJoined = isJoined;
       _isFlipPending = true;
-      _isOpeningJoin = isFirstLayout && isJoined;
+      _isOpeningJoin = _hasOpeningRow && isFirstLayout && isJoined;
     });
   }
 
-  /// Reads, before the flip rebuilds the tree, whether focus sits on the stop
-  /// the flip removes, or on the opening focus's stop when the first layout
-  /// joins the row, and then hands it to the stop the flip adds.
+  /// Reads, before the flip rebuilds the tree, whether focus sits on a scroll
+  /// of the popover's own, or on the opening focus's stop when the first layout
+  /// joins the row, and then hands it on once the new tree is laid out.
   ///
   /// It runs from build, after the focus changes queued with the placement
   /// report have applied, such as the popover's opening focus.
   void _prepareHandOver() {
     if (!_isFlipPending) return;
     _isFlipPending = false;
-    final going = _isJoined
-        ? _scrollNodeAround(_bodyGroup, _contentGroup)
-        : _scrollNodeAround(_contentGroup, _outerGroup);
     final isOnOpeningStop =
         _isOpeningJoin && (_firstStop?.hasPrimaryFocus ?? false);
-    if (!(going?.hasPrimaryFocus ?? false) && !isOnOpeningStop) return;
+    if (_focusedScroll == null && !isOnOpeningStop) return;
     WidgetsBinding.instance.addPostFrameCallback((_) {
-      if (!mounted) return;
-      ((_isJoined ? _outerStop : _bodyStop) ?? _firstStop)?.requestFocus();
+      if (mounted) (_liveStop ?? _popoverItself)?.requestFocus();
     });
   }
+
+  /// Moves focus off a scroll of the popover's own that a layout left with
+  /// nothing to move. Only that scroll's own metrics count, not those of a
+  /// scroll view inside it. A pending flip hands focus over itself, once it has
+  /// built the scroll that stays: until then the going one may look still.
+  bool _handleMetrics(ScrollMetricsNotification notification) {
+    if (notification.depth == 0 &&
+        !_isFlipPending &&
+        (_focusedScroll?.skipTraversal ?? false)) {
+      _liveStop?.requestFocus();
+    }
+    return false;
+  }
+
+  /// [scroll], one of the popover's own, watched for the loss of its range.
+  Widget _watched(Widget scroll) =>
+      NotificationListener<ScrollMetricsNotification>(
+        onNotification: _handleMetrics,
+        child: scroll,
+      );
 
   @override
   Widget build(BuildContext context) {
     _prepareHandOver();
-    final body = widget.body;
+    final buttons = widget.buttons;
     return Focus(
       focusNode: _outerGroup,
       includeSemantics: false,
-      child: CustomScrollViewLayout(
+      child: buttons == null ? _bodyAlone() : _outerScrolling(buttons),
+    );
+  }
+
+  /// The body scrolling in the popover's whole room, with no row under it.
+  Widget _bodyAlone() {
+    final body = widget.body;
+    return Focus(
+      focusNode: _contentGroup,
+      includeSemantics: false,
+      child: _column([
+        if (body != null) Flexible(child: _bodySlot(body)),
+      ], bottom: widget.bottom),
+    );
+  }
+
+  /// The body and [buttons] in the outer scroll, which takes focus once they
+  /// join it.
+  Widget _outerScrolling(Widget buttons) {
+    final body = widget.body;
+    return _watched(
+      CustomScrollViewLayout(
         shrinkWrap: true,
         focusable: _isJoined ? null : false,
         slivers: [
@@ -609,7 +675,7 @@ class _RowJoiningScrollState extends State<_RowJoiningScroll> {
                   bottom: widget.bottom,
                   isJoined: _isJoined,
                   onPlaced: _onPlaced,
-                  children: [if (body != null) _bodySlot(body), widget.buttons],
+                  children: [if (body != null) _bodySlot(body), buttons],
                 ),
               ),
             ),
@@ -619,16 +685,19 @@ class _RowJoiningScrollState extends State<_RowJoiningScroll> {
     );
   }
 
-  /// [body] in its own scroll while the buttons are pinned, and bare once
-  /// they join the outer scroll, where it never scrolls by itself.
+  /// [body] in its own scroll while the buttons are pinned or there are none,
+  /// and bare once they join the outer scroll, where it never scrolls by
+  /// itself.
   Widget _bodySlot(Widget body) {
     final kept = KeyedSubtree(
       key: _bodyKey,
       child: Focus(focusNode: _bodyGroup, includeSemantics: false, child: body),
     );
-    return _isJoined
-        ? kept
-        : ContainerLayout(scroll: const Scroll(), child: kept);
+    if (_isJoined) return kept;
+    return ExcludeFocus(
+      excluding: !widget.mayHoldControls,
+      child: _watched(ContainerLayout(scroll: const Scroll(), child: kept)),
+    );
   }
 }
 
