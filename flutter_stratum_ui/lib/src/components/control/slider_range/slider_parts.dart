@@ -220,13 +220,13 @@ class RenderSliderParts extends RenderBox
 class SliderHandleBox extends ImplicitlyAnimatedWidget {
   const new({
     super.key,
-    required this.color,
     required this.ring,
     required this.ringWidth,
     required this.radius,
     required this.isFocusRinged,
     required super.duration,
     required super.curve,
+    required this.color,
   });
 
   final Color color;

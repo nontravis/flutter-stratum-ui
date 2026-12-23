@@ -138,10 +138,10 @@ class SliderHandleTooltip extends StatelessWidget {
     super.key,
     required this.controller,
     required this.text,
+    required this.child,
+    required this.themeMode,
     required this.onEscape,
     required this.onHover,
-    required this.themeMode,
-    required this.child,
   });
 
   // MARK: - Properties

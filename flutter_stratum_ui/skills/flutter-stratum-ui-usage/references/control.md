@@ -2109,7 +2109,9 @@ tap-target size. The symbol size keeps at any text scale, and only the label gro
 
 **When to use and not:** Pick a value, or a range, where the place on a scale says more than the number, such as volume,
 price, or an age. When a person knows the exact number, use a number input. A vertical axis takes
-`StratumVerticalSlider`, and a control that brings its own text takes `StratumTrackHorizontal`.
+`StratumVerticalSlider`, and a control that brings its own text takes `StratumTrackHorizontal`. Write `label` as a short
+noun phrase in sentence case, the boundary labels as the real limits with units, and `helperText` as one line on what the
+setting changes.
 
 - **`StratumHorizontalSlider`** — add `StratumHorizontalSlider(label: 'Volume', value: volume, onChanged: <keep the
   value>)` for one value, or `StratumHorizontalSlider.range(label: 'Price', startValue: from, endValue: to, onChanged:
@@ -2139,15 +2141,18 @@ the theme's; `metrics`, a `StratumSliderMetrics` that replaces the step's length
 **Accessibility:** Each handle is one slider named by `semanticLabel`, else by `label`, followed on a range by "Minimum"
 or "Maximum" in English or Thai, with increase and decrease actions, and one Tab stop, the start handle first. No tick
 or tick label is read. Arrows, Page Up, Page Down, Home, and End move a handle as on `StratumTrackHorizontal`. Text
-grows and wraps with the text scale, and middle tick labels that would touch drop out.
+grows and wraps with the text scale, and middle tick labels that would touch drop out. The pointer area is wider than the
+drawn track, and a disabled slider, or one that only shows its value, takes no Tab stop.
 
 **Related:** `StratumVerticalSlider`, `StratumTrackHorizontal`.
 
+**Catalog path:** Control / Slider, range / Horizontal slider
+
 ## Vertical slider
 
-**When to use and not:** Pick a value, or a range, that goes up and down, such as a mixer channel or a thermostat. It
-has no label and no helper text: a form field that needs them takes `StratumHorizontalSlider`, and a fader that brings
-its own text takes `StratumTrackVertical`.
+**When to use and not:** Pick a value, or a range, that goes up and down, such as a mixer channel or a thermostat, or
+where the space is taller than it is wide. It has no label and no helper text: a form field that needs them takes `StratumHorizontalSlider`, and a fader that brings
+its own text takes `StratumTrackVertical`. Write the boundary labels as the real limits with units.
 
 - **`StratumVerticalSlider`** — add `StratumVerticalSlider(semanticLabel: 'Speed', value: speed, minimum: 0.5, maximum:
   2, minLabel: 'Slower', maxLabel: 'Faster', onChanged: <keep the value>)` for one value, or
@@ -2173,6 +2178,8 @@ a height the parent fixes, else 280 px with the labels.
 right-to-left text.
 
 **Related:** `StratumHorizontalSlider`, `StratumTrackVertical`.
+
+**Catalog path:** Control / Slider, range / Vertical slider
 
 ## Track horizontal
 
@@ -2202,14 +2209,17 @@ handle: 24)`, where a track reads `thickness`, `trackLength`, `railRadius`, `han
 English or Thai, with increase and decrease actions, and one Tab stop, the start handle first. Arrows move by a step,
 Page Up and Page Down by ten, and Home and End as far as the handle may go; Left and Right swap under right-to-left
 text. The track takes a tap or a drag, also in the platform's minimum target around it, and jumps with no glide under
-reduced motion. Word the value in the user's unit with `valueText`, such as minutes and seconds.
+reduced motion. A disabled track, or one that only shows its value, takes no Tab stop. Name it from the text beside it,
+and word the value in the user's unit with `valueText`, such as minutes and seconds.
 
 **Related:** `StratumTrackVertical`.
+
+**Catalog path:** Control / Slider, range / Track horizontal
 
 ## Track vertical
 
 **When to use and not:** Place a bare vertical slider inside a control of your own, such as a mixer channel or an
-equalizer band. It draws no text, so a form field needs a slider with its label and scale instead. A horizontal axis
+equalizer band, or in a dense layout with no room for a label. It draws no text, so a form field needs a slider with its label and scale instead. A horizontal axis
 takes `StratumTrackHorizontal`.
 
 - **`StratumTrackVertical`** — add `StratumTrackVertical(value: gain, minimum: -12, maximum: 12, semanticLabel: 'Bass',
@@ -2229,6 +2239,8 @@ the step's lengths, such as `StratumSliderMetrics.of(WidgetSize.large).copyWith(
 **Accessibility:** As `StratumTrackHorizontal`, except that no arrow swaps under right-to-left text.
 
 **Related:** `StratumTrackHorizontal`.
+
+**Catalog path:** Control / Slider, range / Track vertical
 
 ## Comment
 

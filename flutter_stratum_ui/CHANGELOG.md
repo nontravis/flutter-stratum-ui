@@ -4,7 +4,9 @@
 
 - New `StratumTrackHorizontal` and `StratumTrackVertical`, bare slider tracks for one value or, with `.range`, two, to
   place inside a control of your own, and `StratumHorizontalSlider` and `StratumVerticalSlider`, whole sliders with
-  boundary labels, ticks, and, on the horizontal one, a label and helper text.
+  boundary labels, ticks, and, on the horizontal one, a label and helper text. All four take `metrics`, a
+  `StratumSliderMetrics`, and `customStyle`: a `StratumTrackCustomStyle` on the tracks, a
+  `StratumHorizontalSliderCustomStyle` or a `StratumVerticalSliderCustomStyle` on the sliders.
 - Breaking: the getter `StratumColorTokens.misc.sliderDisabled` and the `byName` key `misc.slider-disabled` are gone. A
   theme file that sets `color.<set>.misc.slider-disabled` still loads and changes nothing; an alias that names it fails
   as `unknown_alias`.

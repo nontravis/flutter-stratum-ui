@@ -1,3 +1,4 @@
+import 'package:flutter_stratum_ui/src/components/common/hit_only_region.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart' hide Badge;
 import 'package:stratum_ui_widgetbook/shell/stage_addon.dart';
@@ -29,5 +30,19 @@ void main() {
 
     expect(find.text('first'), findsNothing);
     expect(find.text('second'), findsOneWidget);
+  });
+
+  testWidgets('the stage places one hit-only region above the '
+      'story', (tester) async {
+    final story = GlobalKey();
+    await tester.pumpWidget(_staged(SizedBox(key: story)));
+
+    expect(
+      find.ancestor(
+        of: find.byKey(story),
+        matching: find.byType(HitOnlyRegion),
+      ),
+      findsOneWidget,
+    );
   });
 }
