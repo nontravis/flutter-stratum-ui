@@ -16,7 +16,8 @@ import 'package:flutter/gestures.dart'
         kDoubleTapTimeout,
         kPrecisePointerHitSlop,
         kPrimaryButton;
-import 'package:flutter/rendering.dart' show SelectedContent;
+import 'package:flutter/rendering.dart'
+    show ClearSelectionEvent, SelectedContent, SelectionEvent, SelectionResult;
 import 'package:flutter/services.dart' show HardwareKeyboard;
 import 'package:flutter_stratum_ui/src/components/common/layout/container_layout.dart';
 import 'package:flutter_stratum_ui/src/components/common/layout/scroll_frame.dart';
@@ -202,6 +203,9 @@ class _MediaViewerTextPageState extends State<MediaViewerTextPage> {
               ),
               (recognizer) => recognizer
                 ..useSettings(MediaQuery.maybeGestureSettingsOf(context))
+                // The scrollbar keeps the finger that drags its thumb.
+                ..canShare = ((event) => !_isOnBar(event.position))
+                ..onSharedPinch = _takeBackLongPress
                 ..onStart = _onTouchStart
                 ..onUpdate = _onTouchUpdate
                 ..onEnd = _onTouchEnd,
@@ -325,6 +329,13 @@ class _MediaViewerTextPageState extends State<MediaViewerTextPage> {
   void _clearSelection() =>
       _selection.currentState?.selectableRegion.clearSelection();
 
+  /// Drops what a long press selected, and keeps that press, which goes on
+  /// until its finger lifts, from selecting during the pinch.
+  void _takeBackLongPress() {
+    _clearSelection();
+    _joined.isHeld = true;
+  }
+
   void _onTap() {
     if (_didStopFling) return;
     _clearSelection();
@@ -361,7 +372,10 @@ class _MediaViewerTextPageState extends State<MediaViewerTextPage> {
   void _onPointerEnd(PointerEvent event) {
     _pointers.remove(event.pointer);
     _isPullAllowed = false;
-    if (_pointers.isEmpty) _hold?.cancel();
+    if (_pointers.isEmpty) {
+      _hold?.cancel();
+      _joined.isHeld = false;
+    }
     final dismiss = _dismissing;
     _dismissing = null;
     if (event is PointerCancelEvent) {
@@ -612,6 +626,15 @@ class _JoinedSelection extends StaticSelectionContainerDelegate {
   new(this._read);
 
   final ValueGetter<String?> _read;
+
+  /// Whether nothing may select or move an edge.
+  bool isHeld = false;
+
+  @override
+  SelectionResult dispatchSelectionEvent(SelectionEvent event) =>
+      isHeld && event is! ClearSelectionEvent
+      ? SelectionResult.none
+      : super.dispatchSelectionEvent(event);
 
   @override
   SelectedContent? getSelectedContent() {

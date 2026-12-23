@@ -478,6 +478,36 @@ void main() {
     done();
   });
 
+  testWidgets('a second finger zooms after the first has rested long enough '
+      'to select, and the selection goes', (tester) async {
+    await openText(tester, _lines(200));
+    final center = tester.getCenter(page);
+
+    final first = await tester.startGesture(center - const Offset(0, 20));
+    await tester.pump(const Duration(milliseconds: 700));
+    expect(selected(tester, 'number 0 '), isNotEmpty);
+    final second = await tester.startGesture(center + const Offset(0, 20));
+    for (var i = 0; i < 8; i++) {
+      await first.moveBy(const Offset(0, -10));
+      await second.moveBy(const Offset(0, 10));
+      await tester.pump(const Duration(milliseconds: 16));
+    }
+    expect(selected(tester, 'number 0 '), isEmpty);
+    await first.up();
+    await second.up();
+    await tester.pumpAndSettle();
+
+    expect(viewer(tester).zoom.scale, greaterThan(1.5));
+    expect(scroll(tester).pixels, 0);
+    expect(selected(tester, 'number 0 '), isEmpty);
+    expect(find.byType(AdaptiveTextSelectionToolbar), findsNothing);
+
+    await tester.longPressAt(center);
+    await tester.pumpAndSettle();
+    expect(selected(tester, 'number 0 '), isNotEmpty);
+    done();
+  });
+
   testWidgets('a pinch keeps the text between the fingers between them', (
     tester,
   ) async {
