@@ -1892,7 +1892,24 @@ void main() {
     }, variant: TargetPlatformVariant.only(TargetPlatform.android));
 
     group('ring under automatic strategy', () {
-      Future<FocusNode> pumpFocusedArea(WidgetTester tester) async {
+      /// The color of the ring the area paints, the last `drawDRRect` under
+      /// its focus border.
+      Color ringColor(WidgetTester tester) {
+        late Color color;
+        expect(
+          tester.renderObject(find.byType(StratumFocusBorder)),
+          paints..everything((method, arguments) {
+            if (method == #drawDRRect) {
+              color = arguments.whereType<Paint>().single.color;
+            }
+            return true;
+          }),
+        );
+        return color;
+      }
+
+      /// Tabs onto the area and returns the ring's color before the Tab.
+      Future<Color> pumpFocusedArea(WidgetTester tester) async {
         final before = _node();
         await tester.pumpWidget(
           themedHost(
@@ -1902,53 +1919,49 @@ void main() {
             ),
           ),
         );
+        final idle = ringColor(tester);
         await _tabIn(tester, before);
-        return before;
+        await tester.pumpAndSettle();
+        return idle;
       }
-
-      bool areaRing(WidgetTester tester) =>
-          tester
-              .widget<StratumFocusBorder>(find.byType(StratumFocusBorder))
-              .state ==
-          FullWidgetState.focused;
 
       testWidgets('keyboard and focus: a mouse press after Tab hides the '
           "scrolling area's ring, and a key brings it back", (tester) async {
-        await pumpFocusedArea(tester);
+        final idle = await pumpFocusedArea(tester);
         expect(_viewportFocused(), isTrue);
-        expect(areaRing(tester), isTrue);
+        expect(ringColor(tester), isNot(isSameColorAs(idle)));
 
         final mouse = await tester.createGesture(kind: PointerDeviceKind.mouse);
         await mouse.down(tester.getCenter(find.byKey(const ValueKey(0))));
         await mouse.up();
-        await tester.pump();
+        await tester.pumpAndSettle();
 
         expect(_viewportFocused(), isTrue);
-        expect(areaRing(tester), isFalse);
+        expect(ringColor(tester), isSameColorAs(idle));
 
         await tester.sendKeyEvent(LogicalKeyboardKey.keyA);
-        await tester.pump();
+        await tester.pumpAndSettle();
 
         expect(_viewportFocused(), isTrue);
-        expect(areaRing(tester), isTrue);
+        expect(ringColor(tester), isNot(isSameColorAs(idle)));
       }, variant: TargetPlatformVariant.only(TargetPlatform.macOS));
 
       testWidgets(
         'keyboard and focus: a wheel scroll over the focused area keeps its '
         'ring',
         (tester) async {
-          await pumpFocusedArea(tester);
+          final idle = await pumpFocusedArea(tester);
           final pointer = TestPointer(1, PointerDeviceKind.mouse);
           await tester.sendEventToBinding(
             pointer.hover(tester.getCenter(find.byKey(const ValueKey(0)))),
           );
 
           await tester.sendEventToBinding(pointer.scroll(const Offset(0, 40)));
-          await tester.pump();
+          await tester.pumpAndSettle();
 
           expect(_pixels(tester), greaterThan(0));
           expect(_viewportFocused(), isTrue);
-          expect(areaRing(tester), isTrue);
+          expect(ringColor(tester), isNot(isSameColorAs(idle)));
         },
         variant: TargetPlatformVariant.only(TargetPlatform.macOS),
       );
@@ -2261,20 +2274,30 @@ void main() {
       expect(page(tester), 1);
     }, variant: TargetPlatformVariant.only(TargetPlatform.macOS));
 
-    testWidgets('reduced motion jumps to the page', (tester) async {
-      await focusView(
-        tester,
-        MediaQuery(
-          data: const MediaQueryData(disableAnimations: true),
-          child: themedHost(pages()),
-        ),
-      );
+    for (final source in ['app', 'platform']) {
+      testWidgets('reduced motion: with $source reduced motion a page key '
+          'jumps to the page', (tester) async {
+        if (source == 'platform') {
+          tester.platformDispatcher.accessibilityFeaturesTestValue =
+              const FakeAccessibilityFeatures(reduceMotion: true);
+          addTearDown(
+            tester.platformDispatcher.clearAccessibilityFeaturesTestValue,
+          );
+        }
+        await focusView(
+          tester,
+          MediaQuery(
+            data: MediaQueryData(disableAnimations: source == 'app'),
+            child: themedHost(pages()),
+          ),
+        );
 
-      await tester.sendKeyEvent(LogicalKeyboardKey.arrowRight);
-      await tester.pump();
+        await tester.sendKeyEvent(LogicalKeyboardKey.pageDown);
+        await tester.pump();
 
-      expect(page(tester), 1);
-    }, variant: TargetPlatformVariant.only(TargetPlatform.macOS));
+        expect(page(tester), 1);
+      }, variant: TargetPlatformVariant.only(TargetPlatform.macOS));
+    }
 
     testWidgets('a key during a slide counts from its target page', (
       tester,
