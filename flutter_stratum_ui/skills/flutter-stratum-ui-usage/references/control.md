@@ -2124,8 +2124,14 @@ also with the ticks off); `value`, or `startValue` and `endValue`; `minimum` (0)
 continuous); `onChanged` and `onChangeEnd` (`ValueChanged<double>`, or `ValueChanged<RangeValues>` on a range), where no
 `onChanged` only shows the value; `colored` (true takes the brand color); `valueText`; `showTooltip`; `semanticLabel`;
 `minimumName` and `maximumName` on a range; `size`; `customWidth` for the most the track takes, where a narrower parent or
-boundary labels beside it make it shorter (else a bounded width, else a 280 px track); `customHeight` for the rail's
-thickness; `disabled`; `themeMode`.
+boundary labels beside it make it shorter (else a bounded width, else a 280 px track, which `metrics.trackLength`
+changes); `customHeight` for the rail's thickness; `disabled`; `themeMode`; `customStyle`, a `StratumHorizontalSliderCustomStyle` whose `rail`, `fill`, `handle` (rest,
+hover, and press), `handleRing`, `label`, `boundaryLabel`, `helper`, and `marks` (ticks and tick labels) colors replace
+the theme's; `metrics`, a `StratumSliderMetrics` that replaces the step's lengths and text styles, such as
+`StratumSliderMetrics.of(WidgetSize.large).copyWith(handle: 24)`, with `thickness`, `trackLength`, `railRadius`,
+`handle`, `handleRadius`, `rangeHandle`, `ringWidth`, `rangeRingWidth`, `rangeCornerRadius`, `marksGap`,
+`sideTrackBottomInset`, `sideLabelGap`, `rowLabelGap`, `helperInset`, `labelStyle`, `boundaryLabelStyle`,
+`helperStyle`, and `markStyle`; `customWidth` and `customHeight` still win.
 
 - **`StratumSliderMinMaxPosition`** — where `minLabel` and `maxLabel` stand: `none` (the default, no boundary labels),
   `top`, `bottom`, or `leftRight`.
