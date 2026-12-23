@@ -325,9 +325,6 @@ class StratumTagInput extends StratumStatefulWidget {
   final ValueChanged<List<String>>? onChanged;
 
   @override
-  bool get dimsWhenDisabled => false;
-
-  @override
   State<StratumTagInput> createState() => _StratumTagInputState();
 }
 
@@ -504,7 +501,7 @@ class _StratumTagInputState extends State<StratumTagInput>
     final hint = ShortcutHint.of(
       context,
       widget.shortcut,
-      componentDisabled: _isDisabled,
+      componentDisabled: widget.disabled,
       ownAction: _focusInput,
     );
     final field = Align(
@@ -1009,10 +1006,10 @@ class _StratumTagInputState extends State<StratumTagInput>
 
   bool get _hasLabel => widget.label != null && widget.label != '';
 
-  /// The look state of the frame's status message, else focused, else
-  /// hovered, else at rest.
+  /// The look state: at rest while disabled, else the frame's status message,
+  /// else focused, else hovered.
   TagInputLookState _lookState(StratumFieldFrameState state) {
-    if (state.isDisabled) return TagInputLookState.disabled;
+    if (state.isDisabled) return TagInputLookState.normal;
     return switch (state.status) {
       StratumFieldStatus.error => TagInputLookState.negative,
       StratumFieldStatus.warning => TagInputLookState.warning,
@@ -1021,15 +1018,6 @@ class _StratumTagInputState extends State<StratumTagInput>
       null when state.isHovered => TagInputLookState.hovered,
       null => TagInputLookState.normal,
     };
-  }
-
-  /// [child], a part the field draws with no disabled look of its own, at the
-  /// look's part opacity while the field is disabled, unless a disabled
-  /// component above already fades the whole field, so a part fades once. It
-  /// keeps one place in the tree whether or not it fades.
-  Widget _fadePart(BuildContext context, TagInputLook look, Widget child) {
-    final opacity = StratumDisabled.fadesOf(context) ? 1.0 : look.partOpacity;
-    return Opacity(opacity: opacity, child: child);
   }
 
   Widget _buildBox(
@@ -1208,10 +1196,7 @@ class _StratumTagInputState extends State<StratumTagInput>
       mainAxisSize: MainAxisSize.min,
       crossAxisAlignment: CrossAxisAlignment.center,
       children: [
-        if (widget.loading)
-          _buildSpinner(context, look)
-        else
-          const SizedBox.shrink(),
+        if (widget.loading) _buildSpinner(look) else const SizedBox.shrink(),
         if (_showsKeys(hint)) _buildShortcut(look, hint),
         if (_showsMark) _buildRequiredMark(context, look, metrics),
       ],
@@ -1260,15 +1245,11 @@ class _StratumTagInputState extends State<StratumTagInput>
 
   /// The spinner of a loading field, at the box's end. The text
   /// field's node reads the busy words, so the arc adds no node.
-  Widget _buildSpinner(BuildContext context, TagInputLook look) {
-    return _fadePart(
-      context,
-      look,
-      Padding(
-        padding: look.spinnerPadding,
-        child: ExcludeSemantics(
-          child: StratumSpinnerIndeterminate(customSize: look.spinnerSize),
-        ),
+  Widget _buildSpinner(TagInputLook look) {
+    return Padding(
+      padding: look.spinnerPadding,
+      child: ExcludeSemantics(
+        child: StratumSpinnerIndeterminate(customSize: look.spinnerSize),
       ),
     );
   }
@@ -1315,17 +1296,13 @@ class _StratumTagInputState extends State<StratumTagInput>
                   ),
                   child: Semantics(
                     explicitChildNodes: true,
-                    child: _fadePart(
-                      context,
-                      look,
-                      StratumTag(
-                        label: value,
-                        size: look.tagSize,
-                        maxLines: 1,
-                        removeLabel: _removeLabelOf(value),
-                        closeTrimmedTargetWidth: _minimumRemoveWidth,
-                        onRemove: _canRemove ? () => _removeDrawn(index) : null,
-                      ),
+                    child: StratumTag(
+                      label: value,
+                      size: look.tagSize,
+                      maxLines: 1,
+                      removeLabel: _removeLabelOf(value),
+                      closeTrimmedTargetWidth: _minimumRemoveWidth,
+                      onRemove: _canRemove ? () => _removeDrawn(index) : null,
                     ),
                   ),
                 ),
