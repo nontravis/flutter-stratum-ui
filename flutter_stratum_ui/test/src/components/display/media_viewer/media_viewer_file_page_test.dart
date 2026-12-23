@@ -759,7 +759,7 @@ void main() {
       await tester.tap(openWithButton());
       await tester.pump();
       await tester.pump(const Duration(seconds: 1));
-      expect(find.text("Couldn't Pick an app. Try again."), findsOneWidget);
+      expect(find.text('Pick an app failed. Try again.'), findsOneWidget);
       await tester.pumpAndSettle(const Duration(seconds: 12));
       handle.dispose();
     });
