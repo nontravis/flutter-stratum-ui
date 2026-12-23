@@ -72,7 +72,7 @@ const _docs = CatalogDocs(
         'its start.',
     'On web and desktop, a page key goes on to the area around the layout '
         'only once the header and the body rest at that end.',
-    'On Android and iOS it goes on only when the body scroll view and the '
+    'On Android and iOS the same holds when the body scroll view and the '
         'area around the layout are both set focusable: true.',
   ],
 );

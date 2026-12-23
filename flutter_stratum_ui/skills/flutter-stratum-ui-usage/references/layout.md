@@ -317,8 +317,8 @@ beside `style`, which draws the box.
   needs `showScrollbar: false` when the body is a `TabBarView`. Where a desktop scrollbar shows, it is the Stratum scrollbar, on-scroll by default (the SDK
   one with no Stratum theme above).
   Keyboard: the body's scroll keys act on one joined range, header extent then list extent — a key that would collapse
-  past the header's end spills the remainder into the list, and Home/End expand or fully collapse the header. Page Up
-  and Page Down go on to a view around the layout only once that whole range rests at its end.
+  past the header's end spills the remainder into the list, and Home/End expand or fully collapse the header. On
+  web and desktop, Page Up and Page Down go on to a view around the layout only once that whole range rests at its end.
 
 ## Spacing
 

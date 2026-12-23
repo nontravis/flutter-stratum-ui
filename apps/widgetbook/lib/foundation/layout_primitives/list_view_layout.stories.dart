@@ -71,8 +71,8 @@ const _docs = CatalogDocs(
     'On web and desktop, a page key at the end of the list, and a page key, '
         'Home, or End on a list that fits, goes on to the area around it; a '
         'held page key stops at the end.',
-    'On Android and iOS those keys go on only when the list and the area '
-        'around it are both set focusable: true.',
+    'On Android and iOS the same holds when the list and the area around '
+        'it are both set focusable: true.',
     'The semanticsLabel knob names the list for a screen reader.',
   ],
 );

@@ -107,7 +107,7 @@ class PageViewLayout extends StatelessWidget {
   final ChildIndexGetter? findChildIndexCallback;
 
   /// The page count of [PageViewLayout.builder]; null builds pages without
-  /// end, and End then does nothing.
+  /// end, and a view that takes keys then keeps End and moves nothing.
   final int? itemCount;
   final DragStartBehavior dragStartBehavior;
 

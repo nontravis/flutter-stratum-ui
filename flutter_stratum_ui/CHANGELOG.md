@@ -6,9 +6,9 @@
   default: Page Up, Page Down, Home, and End while its content fits, and Page Up or Page Down once it rests at that end,
   so an inner list no longer traps them. The arrows on an area that fits keep their platform default. A held page key
   stops at the end of the area that took the press. On Android and iOS this holds only between areas that are all set
-  `focusable: true`. In a page view with no page count, End moves nothing, neither the view nor an area around it. On
-  every platform, inside an open menu, drawer, sheet, modal, popover, tooltip, media viewer, or update dialog, Page Up,
-  Page Down, Home, and End no longer scroll the page behind it.
+  `focusable: true`. A page view that takes keys and has no page count keeps End and moves nothing. On every platform,
+  inside an open menu, drawer, sheet, modal, popover, tooltip, media viewer, or update dialog, Page Up, Page Down, Home,
+  and End no longer scroll the page behind it.
 - On web and desktop a scrolling area, a scrolling box included, is a Tab stop only while it can scroll, so Tab passes
   over content that fits. Pass `focusable: true` to keep the stop. `ScrollFocus.focusable` widens from `bool` to
   `bool?`, where null is the platform default.
