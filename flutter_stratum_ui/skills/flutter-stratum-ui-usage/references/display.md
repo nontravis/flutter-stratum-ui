@@ -1332,9 +1332,10 @@ when it closes.
 - **`canDecodeMediaPicture(bytes)`** — true when the header names a picture (PNG, JPEG, GIF, WebP, BMP, HEIF still)
   within the viewer's 256 MiB decode budget, and false for any other format, AVIF among them; ask it before you decode a stranger's picture yourself.
 - **`previewKindOf(file)`** — returns the `MediaViewerPreviewKind` the viewer previews a file as: `image`, `pdf`,
-  `text`, `video`, `audio`, or `none`. A `mimeType` that names a kind decides; an empty or
-  `application/octet-stream` one falls through to the extension of `name`.
-  `html`, `eps`, and `svg` are `none`: the viewer never parses an SVG, so an SVG file shows the cannot-preview card.
+  `text`, `video`, `audio`, or `none`. Any `mimeType` but an empty, `application/octet-stream`, or
+  `binary/octet-stream` one decides, an unknown one too (`application/zip` is `none` whatever the name); those three
+  fall through to the extension of `name`. `html`, `eps`, and `svg` are `none`: the viewer never parses an SVG, so an
+  SVG file shows the cannot-preview card.
 - **File pages** — what a file item shows follows `previewKindOf`. An `image` file decodes and zooms like a picture.
   A UTF-8 `text` file shows as selectable text that scrolls and zooms, its first 512 KiB followed by a line saying the
   file is too long (`tooLongLabel`) when there is more; an empty one reads "Empty file" (`emptyFileLabel`), and bytes
@@ -1398,14 +1399,17 @@ when it closes.
   Android and 8 MiB elsewhere. A longer text fails, as does a picture that `canDecodeMediaPicture` refuses or that does
   not decode. It shows only on those two kinds, and never on Linux; `label` replaces "Copy". Android needs
   the file provider its README lists.
-- **`MediaViewerActions.openWith()`** — from the same package: opens a copy of the item's file in another app, by the
-  system's choice of apps on Android, a preview or the "Open in" menu on iOS, and the default app on desktop. It hides
-  on the web, and for a file that runs, installs, or leads to a program on any platform (`.exe`, `.js`, `.sh`, `.apk`,
-  and the like). Listed, it also shows as a button on the page, the same run as the one on the bar: on the
-  cannot-preview card (before Retry), under the mark of a video or audio file with no cover, and after a text cut
-  short. Any ready action whose `role` is `openWith` gets that button. Its name is its own `label`, else
-  `openWithLabel`, else "Open with". What the reader edits in the other app does not come back. Its README lists the
-  Android permissions to remove.
+- **`MediaViewerActions.openWith()`** — from the same package: opens a copy of the item's file in another app, on
+  Android in the person's default app for the type its extension names when one is set, else from the system's list of
+  apps; on iOS in a preview with a share button first, or from the "Open in" menu for a type with no preview; and in
+  the default app on desktop. It hides on the web, and for a file that runs, installs, or leads to a program on any
+  platform (`.exe`, `.js`, `.sh`, `.apk`, and the like). It also hides for a file whose name ends up with no
+  extension, whatever `mimeType` says when the package knows no extension for it; a known one adds its own first
+  (`invoice` sent as `image/png` opens as `invoice.png`). Download still saves such a file. Listed, it also shows as a
+  button on the page, the same run as the one on the bar: on the cannot-preview card (before Retry), under the mark of
+  a video or audio file with no cover, and after a text cut short. Any ready action whose `role` is `openWith` gets
+  that button. Its name is its own `label`, else `openWithLabel`, else "Open with". What the reader edits in the other
+  app does not come back. Its README lists the Android permissions to remove.
 - **`MediaViewerDeleteAction`** — the ready Delete action:
   `MediaViewerAction.ready(MediaViewerDeleteAction(onDelete: (item) async => await remove(item)))`. `onDelete` deletes
   the item in your data and returns true when it did. With `confirm` on (the default) the press first opens a modal
@@ -1425,18 +1429,18 @@ safe area. On Android and iOS the status bar hides with the chrome and shows wit
 when the viewer closes; with a screen reader on, the chrome and the status bar stay.
 
 **Accessibility:** The viewer reads as a modal route, then one node per item (an image, or a named node holding a
-file's text or card), and each action is also a custom action on the item. Every drag or pinch has a button or key, and
-Esc closes it. On a text page Up and Down scroll the text. At 1x a trackpad swipe moves the item
+file's text or card), and the item in view offers next, previous, zoom in, zoom out, and close as custom actions, each
+while it can work. Your actions and the ready ones are not among them: they stay buttons. Every drag or pinch has a
+button or key, and Esc closes it. On a text page Up and Down scroll the text. At 1x a trackpad swipe moves the item
 with the fingers and, once they lift, settles back unless it travelled 50 logical px and ended moving the same way, or
 flung past 650 logical px per second (a mostly vertical swipe moves no item), and a mouse wheel burst moves one item
 once it travels about 50 logical px; the counter, title, and strip change once the page rests; a zoomed item pans on
-the wheel or trackpad, and a long caption or the strip takes the wheel over it. The strip keeps the current
-thumbnail at the middle of
-the viewer; dragging it (a finger, a stylus, or the mouse's primary button), flinging it, or wheeling it makes the
-thumbnail under the middle the item in view at once, and on release it settles on the nearest thumbnail. Every gap
-between two thumbnails is 6 px, the current one's included. The chrome draws in the dark theme on black whatever the
-app's theme mode, and reduced motion opens with the item in place as the ground and controls fade, and jumps paging,
-zoom, and the strip.
+the wheel or trackpad, and a long caption or the strip takes the wheel over it. The strip keeps the current thumbnail
+at the middle of the viewer; dragging it (a finger, a stylus, or the mouse's primary button), flinging it, or wheeling
+it makes the thumbnail under the middle the item in view at once, and on release it settles on the nearest thumbnail.
+Every gap between two thumbnails is 6 px, the current one's included. The chrome draws in the dark theme on black
+whatever the app's theme mode, and reduced motion opens with the item in place as the ground and controls fade, and
+jumps paging, zoom, and the strip.
 
 **Related:** `StratumImage` and `StratumVideo` draw the thumbnails you open it from; `StratumMediaAttachment` is the
 chat tile whose `onMediaPressed` your app wires to `showMediaViewer`; the tile opens nothing on its own.
