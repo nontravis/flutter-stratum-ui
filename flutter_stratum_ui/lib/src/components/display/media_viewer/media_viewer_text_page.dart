@@ -22,6 +22,7 @@ import 'package:flutter_stratum_ui/src/components/common/layout/container_layout
 import 'package:flutter_stratum_ui/src/components/common/layout/scroll_frame.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/widget_style.dart';
 import 'package:flutter_stratum_ui/src/components/common/style/text_style_builder.dart';
+import 'package:flutter_stratum_ui/src/components/display/media_viewer/media_viewer_block_list.dart';
 import 'package:flutter_stratum_ui/src/components/display/media_viewer/media_viewer_dismiss.dart';
 import 'package:flutter_stratum_ui/src/components/display/media_viewer/media_viewer_scrollbar.dart';
 import 'package:flutter_stratum_ui/src/components/display/media_viewer/media_viewer_touch_recognizer.dart';
@@ -236,7 +237,7 @@ class _MediaViewerTextPageState extends State<MediaViewerTextPage> {
         // The viewer draws the bar outside the zoom.
         scrollbars: false,
       ).copyWith(dragDevices: const {PointerDeviceKind.trackpad}),
-      child: ListView.builder(
+      child: MediaViewerBlockList.builder(
         controller: widget.scroll,
         physics: _HandOffPhysics(
           _takeDrag,

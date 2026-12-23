@@ -1,5 +1,6 @@
 import 'dart:async';
 import 'dart:convert' show utf8;
+import 'dart:math' as math;
 import 'dart:typed_data' show Uint8List;
 
 import 'package:flutter/foundation.dart'
@@ -1015,6 +1016,79 @@ void main() {
     await open(tester, utf8.encode(_lines(400)), window: const Size(844, 390));
 
     expect(tester.getRect(bar).right, 800);
+    done();
+  });
+
+  testWidgets('a long jump of the thumb builds only what is near the screen, '
+      'and both ends stay in reach', (tester) async {
+    await openText(tester, _lines(18000));
+    final track = tester.getRect(bar);
+    var inFrame = 0;
+    var most = 0;
+    debugOnRebuildDirtyWidget = (element, isRebuild) {
+      if (element.widget is Text && !isRebuild) inFrame++;
+    };
+    addTearDown(() => debugOnRebuildDirtyWidget = null);
+    Future<void> frame() async {
+      inFrame = 0;
+      await tester.pump(const Duration(milliseconds: 16));
+      most = math.max(most, inFrame);
+    }
+
+    Future<void> jump(Offset from, double dy) async {
+      final finger = await tester.startGesture(from);
+      await finger.moveBy(Offset(0, dy.sign));
+      await frame();
+      await finger.moveBy(Offset(0, dy));
+      await frame();
+      await finger.moveBy(Offset(0, dy.sign));
+      await frame();
+      await finger.up();
+      await tester.pumpAndSettle();
+    }
+
+    await jump(track.topRight + const Offset(-6, 10), track.height);
+    expect(scroll(tester).extentAfter, moreOrLessEquals(0, epsilon: 1));
+    expect(built(tester).last, contains('number 17999 of'));
+
+    await jump(track.bottomRight + const Offset(-6, -10), -track.height);
+    expect(scroll(tester).pixels, 0);
+    expect(built(tester).first, startsWith('Line number 0 of'));
+
+    await jump(track.topRight + const Offset(-6, 10), track.height / 40);
+    final shown = built(tester);
+    expect(shown.first, isNot(startsWith('Line number 0 of')));
+    await scrollToEnd(tester);
+    while (scroll(tester).pixels > 0) {
+      scroll(tester).jumpTo(math.max(0, scroll(tester).pixels - 4000));
+      await tester.pump();
+    }
+    await tester.pumpAndSettle();
+    expect(built(tester).first, startsWith('Line number 0 of'));
+    expect(most, inInclusiveRange(1, 30));
+    debugOnRebuildDirtyWidget = null;
+    done();
+  });
+
+  testWidgets('scrolling back up after a long jump moves the text by what the '
+      'finger moved', (tester) async {
+    await openText(tester, _lines(18000));
+    final position = scroll(tester);
+    position.jumpTo(position.maxScrollExtent / 2);
+    await tester.pump();
+    for (var i = 0; i < 20; i++) {
+      final line = built(tester)
+          .expand(RegExp(r'number (\d+) of').allMatches)
+          .map((match) => int.parse(match[1]!))
+          .firstWhere((line) => lineAt(tester, line).dy > 200);
+      final before = lineAt(tester, line).dy;
+      position.jumpTo(position.pixels - 200);
+      await tester.pump();
+      expect(
+        lineAt(tester, line).dy - before,
+        moreOrLessEquals(200, epsilon: 1),
+      );
+    }
     done();
   });
 
