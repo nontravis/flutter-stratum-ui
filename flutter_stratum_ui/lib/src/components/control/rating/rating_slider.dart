@@ -177,9 +177,10 @@ class _RatingSliderState extends State<RatingSlider> {
   }
 
   /// Ends the press; a lifted mouse sits over a box with no hover event to
-  /// say so, since hover stops while a button is down.
+  /// say so, since hover stops while a button is down. A press still held when
+  /// the row leaves the tree ends here too.
   void _handlePointerUp(PointerUpEvent event) {
-    if (event.pointer != _activePointer) return;
+    if (!mounted || event.pointer != _activePointer) return;
     _activePointer = null;
     _setPressed(null);
     if (event.kind == PointerDeviceKind.mouse) {
@@ -188,7 +189,7 @@ class _RatingSliderState extends State<RatingSlider> {
   }
 
   void _handlePointerCancel(PointerCancelEvent event) {
-    if (event.pointer != _activePointer) return;
+    if (!mounted || event.pointer != _activePointer) return;
     _activePointer = null;
     _setPressed(null);
     _setDragScore(null);
