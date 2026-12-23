@@ -22,7 +22,7 @@ class FileKnobs {
     required this.semanticsLabel,
     this.style = StratumFileStyle.outline,
     this.size,
-    required this.customSize,
+    required this.customHeight,
     this.loading = false,
     required this.customStyle,
     required this.metrics,
@@ -36,7 +36,7 @@ class FileKnobs {
   final Preset<String> semanticsLabel;
   final StratumFileStyle style;
   final WidgetSize? size;
-  final Preset<double> customSize;
+  final Preset<double> customHeight;
   final bool loading;
   final Preset<WidgetStyle> customStyle;
   final Preset<StratumFileMetrics> metrics;
@@ -60,8 +60,8 @@ final fileMetricsPresets = <Preset<StratumFileMetrics>>[
   ),
 ];
 
-/// The `customSize` presets of the file page: `None`, then 12, 30, 56 px.
+/// The `customHeight` presets of the file page: `None`, then 12, 30, 56 px.
 ///
 /// One sits under the large step, one between steps, and one above the
 /// largest.
-final fileCustomSizePresets = customSizePresets(const [12.0, 30.0, 56.0]);
+final fileCustomHeightPresets = customSizePresets(const [12.0, 30.0, 56.0]);

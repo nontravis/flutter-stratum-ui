@@ -2,7 +2,6 @@ import 'dart:async';
 
 import 'package:flutter/services.dart';
 import 'package:flutter/widgets.dart';
-import 'package:flutter_stratum_ui/src/components/common/ink_well.dart';
 import 'package:flutter_stratum_ui/src/components/common/layout/container_layout.dart';
 import 'package:flutter_stratum_ui/src/components/common/layout/modal_layout.dart';
 import 'package:flutter_stratum_ui/src/components/common/layout/modal_pages.dart';
@@ -229,10 +228,7 @@ void main() {
       box.localToGlobal(Offset.zero).dy + drawnRectOf(box).top - header.top,
       12,
     );
-    expect(
-      tester.getSize(find.byType(StratumBackButton)).height,
-      greaterThanOrEqualTo(TapTargetSize.currentMinimum.height),
-    );
+    expect(tester.getSize(find.byType(StratumBackButton)), const Size(40, 40));
   }, variant: _touchAndDesktop);
 
   testWidgets('page header renders StratumTopNavigation title type at mobile '

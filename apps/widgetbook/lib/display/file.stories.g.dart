@@ -38,6 +38,11 @@ A name too long for its row shortens in the middle on one line and keeps
 its extension. [style] has no effect at the small steps, which draw the
 glyph only.
 
+[customHeight] is the height in logical px of the mark, the tile's tall
+side; the width keeps the ratio of the step's mark. It picks the size step
+that sets the text and the form, and it sets no width: an app-wide width
+still applies. Null draws the step's mark.
+
 While [loading], shows a skeleton of the mark and the name at the same
 size on one shared shimmer, then fades to the file on the theme's normal
 motion; reduced motion swaps them at once and stops the shimmer.
@@ -93,7 +98,7 @@ class FileKnobsArgs extends StoryArgs<StratumFile> {
     required Arg<Preset<String>> semanticsLabel,
     Arg<StratumFileStyle>? style,
     Arg<WidgetSize?>? size,
-    required Arg<Preset<double>> customSize,
+    required Arg<Preset<double>> customHeight,
     Arg<bool>? loading,
     required Arg<Preset<WidgetStyle>> customStyle,
     required Arg<Preset<StratumFileMetrics>> metrics,
@@ -124,7 +129,7 @@ class FileKnobsArgs extends StoryArgs<StratumFile> {
          size,
          NullableEnumArg<WidgetSize>(null, values: WidgetSize.values),
        )!,
-       this.customSizeArg = $initArg('customSize', customSize, null)!,
+       this.customHeightArg = $initArg('customHeight', customHeight, null)!,
        this.loadingArg = $initArg('loading', loading, BoolArg(false))!,
        this.customStyleArg = $initArg('customStyle', customStyle, null)!,
        this.metricsArg = $initArg('metrics', metrics, null)!;
@@ -138,7 +143,7 @@ class FileKnobsArgs extends StoryArgs<StratumFile> {
     required Preset<String> semanticsLabel,
     StratumFileStyle style = StratumFileStyle.outline,
     WidgetSize? size = null,
-    required Preset<double> customSize,
+    required Preset<double> customHeight,
     bool loading = false,
     required Preset<WidgetStyle> customStyle,
     required Preset<StratumFileMetrics> metrics,
@@ -166,9 +171,9 @@ class FileKnobsArgs extends StoryArgs<StratumFile> {
          size == null ? null : Arg.fixed(size),
          null,
        ),
-       this.customSizeArg = $initArg(
-         'customSize',
-         Arg.fixed(customSize),
+       this.customHeightArg = $initArg(
+         'customHeight',
+         Arg.fixed(customHeight),
          null,
        )!,
        this.loadingArg = $initArg('loading', Arg.fixed(loading), null)!,
@@ -195,7 +200,7 @@ class FileKnobsArgs extends StoryArgs<StratumFile> {
 
   final Arg<WidgetSize?>? sizeArg;
 
-  final Arg<Preset<double>> customSizeArg;
+  final Arg<Preset<double>> customHeightArg;
 
   final Arg<bool> loadingArg;
 
@@ -219,7 +224,7 @@ class FileKnobsArgs extends StoryArgs<StratumFile> {
 
   WidgetSize? get size => sizeArg?.value;
 
-  Preset<double> get customSize => customSizeArg.value;
+  Preset<double> get customHeight => customHeightArg.value;
 
   bool get loading => loadingArg.value;
 
@@ -237,7 +242,7 @@ class FileKnobsArgs extends StoryArgs<StratumFile> {
     semanticsLabelArg,
     styleArg,
     sizeArg,
-    customSizeArg,
+    customHeightArg,
     loadingArg,
     customStyleArg,
     metricsArg,

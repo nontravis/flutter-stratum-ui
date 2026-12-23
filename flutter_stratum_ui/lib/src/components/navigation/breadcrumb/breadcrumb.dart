@@ -10,6 +10,7 @@ import 'package:flutter_stratum_ui/src/components/common/model/breadcrumb/stratu
 import 'package:flutter_stratum_ui/src/components/navigation/breadcrumb/breadcrumb_fit.dart';
 import 'package:flutter_stratum_ui/src/components/navigation/breadcrumb/breadcrumb_section.dart';
 import 'package:flutter_stratum_ui/src/components/navigation/breadcrumb/breadcrumb_separator.dart';
+import 'package:flutter_stratum_ui/src/components/navigation/breadcrumb/breadcrumb_step.dart';
 import 'package:flutter_stratum_ui/src/themes/constant/widget_size.dart';
 import 'package:flutter_stratum_ui/src/themes/theme.dart';
 import 'package:material_ui/material_ui.dart' hide Badge;
@@ -18,7 +19,7 @@ import 'package:material_ui/material_ui.dart' hide Badge;
 /// level.
 ///
 /// Also called: Trail. The parent draws every section from [items]; the last
-/// one is the current page.
+/// one is the current page, or, with [endsAtParent], a link like the rest.
 ///
 /// A [customWidth] sets the width of the breadcrumb in px, where it fills the
 /// width its parent gives. A [customHeight] sets the height of each section
@@ -46,6 +47,7 @@ import 'package:material_ui/material_ui.dart' hide Badge;
 ///   label, and one without as plain text with no hover, press, or focus
 /// - Reads the last section as plain text that ends with [currentPageLabel],
 ///   else the built-in current page marker
+/// - With [endsAtParent], reads the last section as a link too, with no marker
 class StratumBreadcrumb extends StratumStatelessWidget {
   /// Creates a breadcrumb that draws a section for each of [items].
   const new({
@@ -54,6 +56,7 @@ class StratumBreadcrumb extends StratumStatelessWidget {
     this.separator = const StratumBreadcrumbSeparator.arrow(),
     this.semanticsLabel,
     this.currentPageLabel,
+    this.endsAtParent = false,
     super.size,
     super.customWidth,
     super.customHeight,
@@ -78,6 +81,12 @@ class StratumBreadcrumb extends StratumStatelessWidget {
   /// Replaces the lengths of the size step for this breadcrumb.
   final StratumBreadcrumbMetrics? metrics;
 
+  /// Whether the last section is a parent page to go back to, not the page
+  /// shown: it is a link with its own `onPressed` and `disabled`, a Tab stop,
+  /// and no current page marker. A last item with no `onPressed` still draws
+  /// as plain text, like any earlier one.
+  final bool endsAtParent;
+
   /// The name a screen reader gives the navigation region; null reads the
   /// built-in breadcrumb label in the locale's language.
   final String? semanticsLabel;
@@ -89,12 +98,13 @@ class StratumBreadcrumb extends StratumStatelessWidget {
   @override
   Widget build(BuildContext context) {
     if (items.isEmpty) return const SizedBox.shrink();
-    final fit = resolveBoxSize(
+    final step = resolveBreadcrumbStep(
       context,
-      boxOf: (step) => StratumBreadcrumbMetrics.of(step).height,
-      steps: const [WidgetSize.small, WidgetSize.medium, WidgetSize.large],
+      breadcrumb: this,
+      metrics: metrics,
     );
-    final lengths = metrics ?? StratumBreadcrumbMetrics.of(fit.step);
+    final fit = step.fit;
+    final lengths = step.lengths;
     final marker =
         currentPageLabel ?? builtInLabelsOf(context).currentPageMarker;
     final theme = StratumTheme.of(context);
@@ -122,19 +132,23 @@ class StratumBreadcrumb extends StratumStatelessWidget {
                     step: fit.step,
                     metrics: lengths,
                     hasIcon: item.icon != null,
+                    hasLabel: _labelOf(item) != null,
                   ),
               ],
               labelWidths: [
                 for (final item in items)
-                  breadcrumbLabelWidth(
-                    context,
-                    item.label,
-                    BreadcrumbSection.labelStyleOf(context, fit.step),
-                  ),
+                  if (_labelOf(item) case final label?)
+                    breadcrumbLabelWidth(
+                      context,
+                      label,
+                      BreadcrumbSection.labelStyleOf(context, fit.step),
+                    )
+                  else
+                    0.0,
               ],
               minWidths: [
                 for (final (index, _) in items.indexed)
-                  if (index == items.length - 1)
+                  if (index == items.length - 1 && !endsAtParent)
                     0
                   else
                     TapTargetSize.currentMinimum.width,
@@ -160,6 +174,11 @@ class StratumBreadcrumb extends StratumStatelessWidget {
     return width == null ? bar : SizedBox(width: width, child: bar);
   }
 
+  /// The item's label, or null when it is empty, so an icon-only section
+  /// with an empty label draws and reads as one with none.
+  static String? _labelOf(StratumBreadcrumbItem item) =>
+      (item.label?.isNotEmpty ?? false) ? item.label : null;
+
   List<Widget> _parts({
     required WidgetSize step,
     required double? height,
@@ -170,7 +189,8 @@ class StratumBreadcrumb extends StratumStatelessWidget {
       if (index > 0)
         BreadcrumbSeparator(separator: separator, metrics: lengths),
       BreadcrumbSection(
-        label: item.label,
+        label: _labelOf(item),
+        semanticLabel: item.semanticLabel,
         step: step,
         metrics: lengths,
         height: height,
@@ -179,7 +199,7 @@ class StratumBreadcrumb extends StratumStatelessWidget {
         state: item.disabled
             ? FullWidgetState.disabled
             : FullWidgetState.normal,
-        isCurrent: index == items.length - 1,
+        isCurrent: index == items.length - 1 && !endsAtParent,
         currentPageMarker: marker,
       ),
     ],

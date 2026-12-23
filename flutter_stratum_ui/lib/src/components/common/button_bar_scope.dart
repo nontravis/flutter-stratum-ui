@@ -14,6 +14,7 @@ class ButtonBarScope extends InheritedWidget {
     required super.child,
     required this.tapTargetSize,
     this.ghostBlurs = true,
+    this.iconForeground,
   });
 
   /// Whether the buttons pad their own tap area to the platform minimum.
@@ -21,6 +22,10 @@ class ButtonBarScope extends InheritedWidget {
 
   /// Whether a ghost button blurs what sits behind its fill.
   final bool ghostBlurs;
+
+  /// The glyph color an icon button below draws in every state, unless the
+  /// button sets its own; null keeps the button's look.
+  final Color? iconForeground;
 
   static ButtonBarScope? _of(BuildContext context) =>
       context.dependOnInheritedWidgetOfExactType<ButtonBarScope>();
@@ -35,8 +40,14 @@ class ButtonBarScope extends InheritedWidget {
   static bool ghostBlursOf(BuildContext context) =>
       _of(context)?.ghostBlurs ?? true;
 
+  /// The glyph color of the nearest scope above [context], or null when none
+  /// sets one.
+  static Color? iconForegroundOf(BuildContext context) =>
+      _of(context)?.iconForeground;
+
   @override
   bool updateShouldNotify(ButtonBarScope oldWidget) =>
       tapTargetSize != oldWidget.tapTargetSize ||
-      ghostBlurs != oldWidget.ghostBlurs;
+      ghostBlurs != oldWidget.ghostBlurs ||
+      iconForeground != oldWidget.iconForeground;
 }

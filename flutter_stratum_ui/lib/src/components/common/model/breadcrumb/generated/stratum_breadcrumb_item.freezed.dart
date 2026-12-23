@@ -15,7 +15,7 @@ T _$identity<T>(T value) => value;
 /// @nodoc
 mixin _$StratumBreadcrumbItem {
 
- String get label; VoidCallback? get onPressed; Widget? get icon; bool get disabled;
+ String? get label; String? get semanticLabel; VoidCallback? get onPressed; Widget? get icon; bool get disabled;
 /// Create a copy of StratumBreadcrumbItem
 /// with the given fields replaced by the non-null parameter values.
 @JsonKey(includeFromJson: false, includeToJson: false)
@@ -27,20 +27,20 @@ $StratumBreadcrumbItemCopyWith<StratumBreadcrumbItem> get copyWith => _$StratumB
 @override
 bool operator ==(Object other) {
   final _this = this as StratumBreadcrumbItem;
-  return identical(this, other) || (other.runtimeType == runtimeType&&other is StratumBreadcrumbItem&&(identical(other.label, _this.label) || other.label == _this.label)&&(identical(other.onPressed, _this.onPressed) || other.onPressed == _this.onPressed)&&(identical(other.icon, _this.icon) || other.icon == _this.icon)&&(identical(other.disabled, _this.disabled) || other.disabled == _this.disabled));
+  return identical(this, other) || (other.runtimeType == runtimeType&&other is StratumBreadcrumbItem&&(identical(other.label, _this.label) || other.label == _this.label)&&(identical(other.semanticLabel, _this.semanticLabel) || other.semanticLabel == _this.semanticLabel)&&(identical(other.onPressed, _this.onPressed) || other.onPressed == _this.onPressed)&&(identical(other.icon, _this.icon) || other.icon == _this.icon)&&(identical(other.disabled, _this.disabled) || other.disabled == _this.disabled));
 }
 
 
 @override
 int get hashCode {
   final _this = this as StratumBreadcrumbItem;
-  return Object.hash(runtimeType,_this.label,_this.onPressed,_this.icon,_this.disabled);
+  return Object.hash(runtimeType,_this.label,_this.semanticLabel,_this.onPressed,_this.icon,_this.disabled);
 }
 
 @override
 String toString() {
   final _this = this as StratumBreadcrumbItem;
-  return 'StratumBreadcrumbItem(label: ${_this.label}, onPressed: ${_this.onPressed}, icon: ${_this.icon}, disabled: ${_this.disabled})';
+  return 'StratumBreadcrumbItem(label: ${_this.label}, semanticLabel: ${_this.semanticLabel}, onPressed: ${_this.onPressed}, icon: ${_this.icon}, disabled: ${_this.disabled})';
 }
 
 
@@ -51,7 +51,7 @@ abstract mixin class $StratumBreadcrumbItemCopyWith<$Res>  {
   factory $StratumBreadcrumbItemCopyWith(StratumBreadcrumbItem value, $Res Function(StratumBreadcrumbItem) _then) = _$StratumBreadcrumbItemCopyWithImpl;
 @useResult
 $Res call({
- String label, VoidCallback? onPressed, Widget? icon, bool disabled
+ String? label, String? semanticLabel, VoidCallback? onPressed, Widget? icon, bool disabled
 });
 
 
@@ -68,10 +68,11 @@ class _$StratumBreadcrumbItemCopyWithImpl<$Res>
 
 /// Create a copy of StratumBreadcrumbItem
 /// with the given fields replaced by the non-null parameter values.
-@pragma('vm:prefer-inline') @override $Res call({Object? label = null,Object? onPressed = freezed,Object? icon = freezed,Object? disabled = null,}) {
+@pragma('vm:prefer-inline') @override $Res call({Object? label = freezed,Object? semanticLabel = freezed,Object? onPressed = freezed,Object? icon = freezed,Object? disabled = null,}) {
   return _then(StratumBreadcrumbItem(
-label: null == label ? _self.label : label // ignore: cast_nullable_to_non_nullable
-as String,onPressed: freezed == onPressed ? _self.onPressed : onPressed // ignore: cast_nullable_to_non_nullable
+label: freezed == label ? _self.label : label // ignore: cast_nullable_to_non_nullable
+as String?,semanticLabel: freezed == semanticLabel ? _self.semanticLabel : semanticLabel // ignore: cast_nullable_to_non_nullable
+as String?,onPressed: freezed == onPressed ? _self.onPressed : onPressed // ignore: cast_nullable_to_non_nullable
 as VoidCallback?,icon: freezed == icon ? _self.icon : icon // ignore: cast_nullable_to_non_nullable
 as Widget?,disabled: null == disabled ? _self.disabled : disabled // ignore: cast_nullable_to_non_nullable
 as bool,
@@ -86,10 +87,11 @@ as bool,
 
 
 class _StratumBreadcrumbItem implements StratumBreadcrumbItem {
-  const _StratumBreadcrumbItem({required this.label, this.onPressed, this.icon, this.disabled = false}): assert(label.length > 0, 'StratumBreadcrumbItem.label must not be empty');
+  const _StratumBreadcrumbItem({this.label, this.semanticLabel, this.onPressed, this.icon, this.disabled = false}): assert((label != null && label.length > 0) || (icon != null && semanticLabel != null && semanticLabel.length > 0), 'StratumBreadcrumbItem.label must not be empty, or an icon needs a semanticLabel');
   
 
-@override final  String label;
+@override final  String? label;
+@override final  String? semanticLabel;
 @override final  VoidCallback? onPressed;
 @override final  Widget? icon;
 @override@JsonKey() final  bool disabled;
@@ -104,18 +106,18 @@ _$StratumBreadcrumbItemCopyWith<_StratumBreadcrumbItem> get copyWith => __$Strat
 
 @override
 bool operator ==(Object other) {
-    return identical(this, other) || (other.runtimeType == runtimeType&&other is _StratumBreadcrumbItem&&(identical(other.label, label) || other.label == label)&&(identical(other.onPressed, onPressed) || other.onPressed == onPressed)&&(identical(other.icon, icon) || other.icon == icon)&&(identical(other.disabled, disabled) || other.disabled == disabled));
+    return identical(this, other) || (other.runtimeType == runtimeType&&other is _StratumBreadcrumbItem&&(identical(other.label, label) || other.label == label)&&(identical(other.semanticLabel, semanticLabel) || other.semanticLabel == semanticLabel)&&(identical(other.onPressed, onPressed) || other.onPressed == onPressed)&&(identical(other.icon, icon) || other.icon == icon)&&(identical(other.disabled, disabled) || other.disabled == disabled));
 }
 
 
 @override
 int get hashCode {
-    return Object.hash(runtimeType,label,onPressed,icon,disabled);
+    return Object.hash(runtimeType,label,semanticLabel,onPressed,icon,disabled);
 }
 
 @override
 String toString() {
-    return 'StratumBreadcrumbItem(label: $label, onPressed: $onPressed, icon: $icon, disabled: $disabled)';
+    return 'StratumBreadcrumbItem(label: $label, semanticLabel: $semanticLabel, onPressed: $onPressed, icon: $icon, disabled: $disabled)';
 }
 
 
@@ -126,7 +128,7 @@ abstract mixin class _$StratumBreadcrumbItemCopyWith<$Res> implements $StratumBr
   factory _$StratumBreadcrumbItemCopyWith(_StratumBreadcrumbItem value, $Res Function(_StratumBreadcrumbItem) _then) = __$StratumBreadcrumbItemCopyWithImpl;
 @override @useResult
 $Res call({
- String label, VoidCallback? onPressed, Widget? icon, bool disabled
+ String? label, String? semanticLabel, VoidCallback? onPressed, Widget? icon, bool disabled
 });
 
 
@@ -143,10 +145,11 @@ class __$StratumBreadcrumbItemCopyWithImpl<$Res>
 
 /// Create a copy of StratumBreadcrumbItem
 /// with the given fields replaced by the non-null parameter values.
-@override @pragma('vm:prefer-inline') $Res call({Object? label = null,Object? onPressed = freezed,Object? icon = freezed,Object? disabled = null,}) {
+@override @pragma('vm:prefer-inline') $Res call({Object? label = freezed,Object? semanticLabel = freezed,Object? onPressed = freezed,Object? icon = freezed,Object? disabled = null,}) {
   return _then(_StratumBreadcrumbItem(
-label: null == label ? _self.label : label // ignore: cast_nullable_to_non_nullable
-as String,onPressed: freezed == onPressed ? _self.onPressed : onPressed // ignore: cast_nullable_to_non_nullable
+label: freezed == label ? _self.label : label // ignore: cast_nullable_to_non_nullable
+as String?,semanticLabel: freezed == semanticLabel ? _self.semanticLabel : semanticLabel // ignore: cast_nullable_to_non_nullable
+as String?,onPressed: freezed == onPressed ? _self.onPressed : onPressed // ignore: cast_nullable_to_non_nullable
 as VoidCallback?,icon: freezed == icon ? _self.icon : icon // ignore: cast_nullable_to_non_nullable
 as Widget?,disabled: null == disabled ? _self.disabled : disabled // ignore: cast_nullable_to_non_nullable
 as bool,

@@ -23,6 +23,9 @@ Slot content owns its padding: a component draws only its own frame around a slo
 `ContainerLayout(style: WidgetStyle(padding: EdgeInsets.all(context.theme.space.sm)), child: ...)`, or leave it unpadded
 so a list or an image runs edge to edge.
 
+`theme.space` gives the space tokens of the current window size; `theme.spaceAt(WindowSize.mobile)` gives them at one
+fixed window size, for a part that keeps a size's spacing at every window.
+
 ## Need X, open reference Y
 
 Open only the reference your task needs.

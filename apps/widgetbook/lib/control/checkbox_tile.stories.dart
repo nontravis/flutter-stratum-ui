@@ -1,7 +1,5 @@
 import 'package:flutter_falmodel/flutter_falmodel.dart' show FullWidgetState;
-import 'package:flutter_stratum_ui/src/components/common/layout/column_layout.dart';
 import 'package:flutter_stratum_ui/src/components/common/layout/container_layout.dart';
-import 'package:flutter_stratum_ui/src/components/common/layout/wrap_layout.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/checkbox/stratum_checkbox_custom_style.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/field/stratum_field_style.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/widget_style.dart';
@@ -19,6 +17,7 @@ import '../kit/docs/catalog_docs.dart';
 import '../kit/docs/catalog_usage.dart';
 import '../kit/docs/stratum_docs.dart';
 import '../kit/docs/usage_example.dart';
+import '../kit/example_gallery.dart';
 import '../kit/example_scenario.dart';
 import '../kit/playground_frame.dart';
 import '../kit/preset.dart';
@@ -95,8 +94,6 @@ const _tileSizes = [WidgetSize.small, WidgetSize.medium, WidgetSize.large];
 const _tileWidth = 160.0;
 
 const _wifiLabel = SampleText(th: 'ไวไฟ', en: 'Wi-Fi');
-const _parkingLabel = SampleText(th: 'ที่จอดรถ', en: 'Parking');
-const _breakfastLabel = SampleText(th: 'อาหารเช้า', en: 'Breakfast');
 const _longLabel = SampleText(
   th: 'ทางเข้าสำหรับรถเข็นและไม่มีขั้นบันได',
   en: 'Step-free entrance for wheelchair users',
@@ -153,14 +150,6 @@ StratumCheckboxTile _frameChild(
 Widget _inCell(Widget child, {double width = _tileWidth}) => ContainerLayout(
   style: WidgetStyle(width: width),
   child: child,
-);
-
-/// The tiles of [tiles] side by side, wrapping to the next line when a line is
-/// full, as a group lays them.
-Widget _grid(BuildContext context, List<Widget> tiles) => WrapLayout(
-  gap: context.theme.space.sm,
-  runGap: context.theme.space.sm,
-  children: tiles,
 );
 
 /// Holds the value a tile shows and sets it on each change, so a story's tile
@@ -454,117 +443,42 @@ final $Accessibility = _Story(
   setup: accessibilitySetup,
 );
 
-const _amenitiesScenario = 'Hotel - filtering by amenities';
-const _eventScenario = 'Event - perks with one unavailable';
-const _signupScenario = 'Sign-up - a required choice left empty';
+const _interviewsLabel = SampleText(th: 'สัมภาษณ์', en: 'Interviews');
+const _roadmapLabel = SampleText(th: 'แผนงาน', en: 'Roadmap');
+const _specsLabel = SampleText(th: 'สเปก', en: 'Specs');
 
-const _amenitiesTitle = SampleText(th: 'สิ่งอำนวยความสะดวก', en: 'Amenities');
-const _perksTitle = SampleText(th: 'สิทธิพิเศษ', en: 'Perks');
-const _requiredTitle = SampleText(
-  th: 'เลือกอย่างน้อยหนึ่งอย่าง',
-  en: 'Pick at least one',
-);
-const _lunchLabel = SampleText(th: 'อาหารกลางวัน', en: 'Lunch');
-const _shuttleLabel = SampleText(th: 'รถรับส่ง', en: 'Shuttle');
-const _merchLabel = SampleText(th: 'ของที่ระลึก', en: 'Merch');
-const _digestLabel = SampleText(th: 'สรุปรายสัปดาห์', en: 'Weekly digest');
+Widget _liveTile(SampleText label, IconData icon, {bool ticked = false}) =>
+    _Live(
+      initial: ticked,
+      builder: (context, value, set) => StratumCheckboxTile(
+        value: value,
+        label: label.of(context),
+        icon: Icon(icon),
+        style: StratumFieldStyle.shaded,
+        onChanged: set,
+      ),
+    );
 
-Widget _amenitiesScene(BuildContext context) => ColumnLayout(
-  crossAxisAlignment: CrossAxisAlignment.start,
-  gap: context.theme.space.md,
-  style: WidgetStyle(padding: EdgeInsets.all(context.theme.space.md)),
-  children: [
-    Text(_amenitiesTitle.of(context)),
-    _grid(context, [
-      _Live(
-        initial: true,
-        builder: (context, on, set) => StratumCheckboxTile(
-          value: on,
-          label: _wifiLabel.of(context),
-          icon: const Icon(PhosphorIconsRegular.wifiHigh),
-          onChanged: set,
-        ),
-      ),
-      _Live(
-        initial: false,
-        builder: (context, on, set) => StratumCheckboxTile(
-          value: on,
-          label: _parkingLabel.of(context),
-          icon: const Icon(PhosphorIconsRegular.car),
-          onChanged: set,
-        ),
-      ),
-      _Live(
-        initial: false,
-        builder: (context, on, set) => StratumCheckboxTile(
-          value: on,
-          label: _breakfastLabel.of(context),
-          icon: const Icon(PhosphorIconsRegular.storefront),
-          onChanged: set,
-        ),
-      ),
-    ]),
-  ],
-);
-
-Widget _eventScene(BuildContext context) => ColumnLayout(
-  crossAxisAlignment: CrossAxisAlignment.start,
-  gap: context.theme.space.md,
-  style: WidgetStyle(padding: EdgeInsets.all(context.theme.space.md)),
-  children: [
-    Text(_perksTitle.of(context)),
-    _grid(context, [
-      _Live(
-        initial: true,
-        builder: (context, on, set) => StratumCheckboxTile(
-          value: on,
-          label: _lunchLabel.of(context),
-          icon: const Icon(PhosphorIconsRegular.storefront),
-          onChanged: set,
-        ),
-      ),
-      StratumCheckboxTile(
-        value: false,
-        label: _shuttleLabel.of(context),
-        icon: const Icon(PhosphorIconsRegular.bus),
-        disabled: true,
-        onChanged: (_) {},
-      ),
-    ]),
-  ],
-);
-
-Widget _signupScene(BuildContext context) => ColumnLayout(
-  crossAxisAlignment: CrossAxisAlignment.start,
-  gap: context.theme.space.md,
-  style: WidgetStyle(padding: EdgeInsets.all(context.theme.space.md)),
-  children: [
-    Text(_requiredTitle.of(context)),
-    _grid(context, [
-      StratumCheckboxTile(
-        value: false,
-        label: _merchLabel.of(context),
-        icon: const Icon(PhosphorIconsRegular.tag),
-        feedbackState: FeedbackState.negative,
-        onChanged: (_) {},
-      ),
-      StratumCheckboxTile(
-        value: false,
-        label: _digestLabel.of(context),
-        icon: const Icon(PhosphorIconsRegular.users),
-        feedbackState: FeedbackState.negative,
-        onChanged: (_) {},
-      ),
-    ]),
-  ],
-);
+final List<GalleryExample> _figmaExamples = [
+  (
+    caption: 'Interviews',
+    build: (context) =>
+        _liveTile(_interviewsLabel, PhosphorIconsRegular.chatTeardropDots),
+  ),
+  (
+    caption: 'Roadmap, ticked',
+    build: (context) =>
+        _liveTile(_roadmapLabel, PhosphorIconsRegular.listChecks, ticked: true),
+  ),
+  (
+    caption: 'Specs',
+    build: (context) =>
+        _liveTile(_specsLabel, PhosphorIconsRegular.compassTool),
+  ),
+];
 
 final $Example = _Story(
-  scenarios: [
-    ExampleScenario(name: _amenitiesScenario, scene: _amenitiesScene),
-    ExampleScenario(name: _eventScenario, scene: _eventScene),
-    ExampleScenario(name: _signupScenario, scene: _signupScene),
-  ],
+  scenarios: [ExampleGalleryScenario(examples: _figmaExamples)],
   args: _fixedKnobs(),
   builder: _frameChild,
   setup: exampleSetup,

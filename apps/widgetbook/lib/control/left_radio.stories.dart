@@ -17,6 +17,7 @@ import '../kit/docs/catalog_docs.dart';
 import '../kit/docs/catalog_usage.dart';
 import '../kit/docs/stratum_docs.dart';
 import '../kit/docs/usage_example.dart';
+import '../kit/example_gallery.dart';
 import '../kit/example_scenario.dart';
 import '../kit/playground_frame.dart';
 import '../kit/preset.dart';
@@ -125,10 +126,6 @@ const _standardHelper = SampleText(
   en: 'Arrives in 3 to 5 days',
 );
 const _pickupLabel = SampleText(th: 'รับเองที่ร้าน', en: 'Pick up in store');
-const _pickupHelper = SampleText(
-  th: 'พร้อมรับในวันถัดไป',
-  en: 'Ready the next day',
-);
 const _chooseError = SampleText(
   th: 'เลือกวิธีจัดส่งก่อนไปต่อ',
   en: 'Choose a delivery method to continue',
@@ -502,112 +499,74 @@ final $Accessibility = _Story(
   setup: accessibilitySetup,
 );
 
-const _shopScenario = 'Shopping - choosing a shipping speed';
-const _bookingScenario = 'Booking - picking a fare';
-const _surveyScenario = 'Survey - rating a statement';
+const _cardLabel = SampleText(
+  th: 'บัตรลงท้ายด้วย 4242',
+  en: 'Card ending in 4242',
+);
+const _cardError = SampleText(
+  th: 'บัตรนี้หมดอายุแล้ว',
+  en: 'This card has expired',
+);
+const _deliveryLabel = SampleText(th: 'จัดส่งแบบด่วน', en: 'Express delivery');
+const _deliveryHelper = SampleText(th: 'ถึงพรุ่งนี้', en: 'Arrives tomorrow');
 
-const _shippingTitle = SampleText(th: 'วิธีจัดส่ง', en: 'Delivery');
-const _fareTitle = SampleText(th: 'เลือกประเภทตั๋ว', en: 'Choose a fare');
-const _saverFare = SampleText(th: 'ตั๋วประหยัด', en: 'Saver fare');
-const _saverNote = SampleText(th: 'เปลี่ยนวันเดินทางไม่ได้', en: 'No changes');
-const _flexFare = SampleText(th: 'ตั๋วยืดหยุ่น', en: 'Flex fare');
-const _flexNote = SampleText(
-  th: 'เปลี่ยนวันเดินทางได้ฟรี',
-  en: 'Free changes up to a day before',
-);
-const _soldOutFare = SampleText(
-  th: 'ตั๋วธุรกิจ เต็มแล้ว',
-  en: 'Business, sold out',
-);
-const _statement = SampleText(
-  th: 'แอปใช้งานง่าย',
-  en: 'The app is easy to use',
-);
-const _scale = [
-  SampleText(th: 'ไม่เห็นด้วย', en: 'Disagree'),
-  SampleText(th: 'เฉยๆ', en: 'Neutral'),
-  SampleText(th: 'เห็นด้วย', en: 'Agree'),
-];
+const _figmaWidth = 280.0;
 
-Widget _shopScene(BuildContext context) => _Live(
-  initial: 'express',
-  builder: (context, group) => ColumnLayout(
-    crossAxisAlignment: CrossAxisAlignment.start,
-    gap: context.theme.space.md,
-    style: WidgetStyle(padding: EdgeInsets.all(context.theme.space.md)),
-    children: [
-      Text(_shippingTitle.of(context)),
-      StratumLeftRadio<String>(
-        value: 'express',
-        label: _expressLabel.of(context),
-        helperText: _expressHelper.of(context),
+final List<GalleryExample> _figmaExamples = [
+  (
+    caption: 'Card ending in 4242, expired',
+    build: (context) => SizedBox(
+      width: _figmaWidth,
+      child: _Live(
+        initial: null,
+        builder: (context, group) => StratumLeftRadio<String>(
+          size: WidgetSize.large,
+          value: 'card',
+          label: _cardLabel.of(context),
+          errorText: _cardError.of(context),
+        ),
       ),
-      StratumLeftRadio<String>(
-        value: 'standard',
-        label: _standardLabel.of(context),
-        helperText: _standardHelper.of(context),
-      ),
-      StratumLeftRadio<String>(
+    ),
+  ),
+  (
+    caption: 'Pick up in store',
+    build: (context) => SizedBox(
+      width: _figmaWidth,
+      child: StratumLeftRadio<String>(
+        size: WidgetSize.large,
         value: 'pickup',
         label: _pickupLabel.of(context),
-        helperText: _pickupHelper.of(context),
       ),
-    ],
+    ),
   ),
-);
+  (
+    caption: 'Express delivery, chosen',
+    build: (context) => SizedBox(
+      width: _figmaWidth,
+      child: StratumLeftRadio<String>(
+        size: WidgetSize.large,
+        value: 'express',
+        label: _deliveryLabel.of(context),
+        helperText: _deliveryHelper.of(context),
+      ),
+    ),
+  ),
+];
 
-Widget _bookingScene(BuildContext context) => _Live(
-  initial: 'saver',
-  builder: (context, group) => ColumnLayout(
-    crossAxisAlignment: CrossAxisAlignment.start,
-    gap: context.theme.space.md,
-    style: WidgetStyle(padding: EdgeInsets.all(context.theme.space.md)),
-    children: [
-      Text(_fareTitle.of(context)),
-      StratumLeftRadio<String>(
-        value: 'saver',
-        label: _saverFare.of(context),
-        helperText: _saverNote.of(context),
-      ),
-      StratumLeftRadio<String>(
-        value: 'flex',
-        label: _flexFare.of(context),
-        helperText: _flexNote.of(context),
-      ),
-      StratumLeftRadio<String>(
-        value: 'business',
-        label: _soldOutFare.of(context),
-        disabled: true,
-      ),
-    ],
-  ),
-);
-
-Widget _surveyScene(BuildContext context) => _Live(
-  initial: null,
-  builder: (context, group) => ColumnLayout(
-    crossAxisAlignment: CrossAxisAlignment.start,
-    gap: context.theme.space.sm,
-    style: WidgetStyle(padding: EdgeInsets.all(context.theme.space.md)),
-    children: [
-      Text(_statement.of(context)),
-      for (final (i, answer) in _scale.indexed)
-        StratumLeftRadio<String>(
-          value: '$i',
-          label: answer.of(context),
-          size: WidgetSize.small,
-        ),
-    ],
-  ),
+/// Holds the one delivery value the last two rows share, starting on Express
+/// delivery, around the whole gallery; the first row holds a value of its own.
+Widget _sharedPickSetup(
+  BuildContext context,
+  Widget child,
+  StoryArgs<Widget> args,
+) => _Live(
+  initial: 'express',
+  builder: (_, _) => exampleSetup(context, child, args),
 );
 
 final $Example = _Story(
-  scenarios: [
-    ExampleScenario(name: _shopScenario, scene: _shopScene),
-    ExampleScenario(name: _bookingScenario, scene: _bookingScene),
-    ExampleScenario(name: _surveyScenario, scene: _surveyScene),
-  ],
+  scenarios: [ExampleGalleryScenario(examples: _figmaExamples)],
   args: _fixedKnobs(),
   builder: _frameChild,
-  setup: exampleSetup,
+  setup: _sharedPickSetup,
 );

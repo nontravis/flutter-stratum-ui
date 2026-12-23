@@ -3,6 +3,7 @@ import 'package:cupertino_ui/cupertino_ui.dart'
 import 'package:flutter/foundation.dart' hide IterableFilter;
 import 'package:flutter/gestures.dart';
 import 'package:flutter/rendering.dart' show RenderEditable;
+import 'package:flutter/semantics.dart' show SemanticsFlag;
 import 'package:flutter/services.dart';
 import 'package:flutter_falmodel/flutter_falmodel.dart';
 import 'package:flutter_stratum_ui/src/components/common/ink_well.dart';
@@ -12,9 +13,14 @@ import 'package:flutter_stratum_ui/src/components/common/layout/container_layout
 import 'package:flutter_stratum_ui/src/components/common/layout/modal_layout.dart';
 import 'package:flutter_stratum_ui/src/components/common/layout/show_modal_layout.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/field/stratum_field_style.dart';
+import 'package:flutter_stratum_ui/src/components/common/model/select_tooltip/stratum_select_tooltip_action.dart';
+import 'package:flutter_stratum_ui/src/components/common/model/select_tooltip/stratum_select_tooltip_defaults.dart';
+import 'package:flutter_stratum_ui/src/components/common/model/select_tooltip/stratum_select_tooltip_item.dart';
 import 'package:flutter_stratum_ui/src/components/common/style/style_decoration.dart';
 import 'package:flutter_stratum_ui/src/components/common/utility/focus_border.dart';
+import 'package:flutter_stratum_ui/src/components/control/button/button.dart';
 import 'package:flutter_stratum_ui/src/components/form/editable_text/inline_editable_text.dart';
+import 'package:flutter_stratum_ui/src/components/overlay/tooltip/select_tooltip.dart';
 import 'package:flutter_stratum_ui/src/themes/constant/font_color.dart';
 import 'package:flutter_stratum_ui/src/themes/theme_application.dart';
 import 'package:flutter_stratum_ui/src/themes/theme_data.dart';
@@ -49,6 +55,8 @@ Widget _field({
   bool disabled = false,
   double? customWidth,
   double? customHeight,
+  SelectTooltipActionsBuilder? selectionActionsBuilder,
+  EditableTextContextMenuBuilder? contextMenuBuilder,
 }) => StratumInlineEditableText(
   text: text,
   onSubmitted: onSubmitted,
@@ -61,6 +69,8 @@ Widget _field({
   disabled: disabled,
   customWidth: customWidth,
   customHeight: customHeight,
+  selectionActionsBuilder: selectionActionsBuilder,
+  contextMenuBuilder: contextMenuBuilder,
 );
 
 /// A field that keeps the text it reports, as a parent does; a parent that
@@ -1695,6 +1705,25 @@ void main() {
       handle.dispose();
     });
 
+    testWidgets('keyboard and focus: the value is one focus target, the '
+        'named text field', (tester) async {
+      final handle = tester.ensureSemantics();
+      await tester.pumpWidget(_host(_controlled()));
+      final targets = find.semantics.byFlag(SemanticsFlag.isFocusable);
+      expect(targets, findsOne);
+      expect(
+        targets.evaluate().single,
+        isSemantics(
+          label: _label,
+          value: _name,
+          hint: _en.editHint,
+          isTextField: true,
+          isFocusable: true,
+        ),
+      );
+      handle.dispose();
+    });
+
     testWidgets('screen reader: the edit hint reads in the language of the '
         'app', (tester) async {
       final handle = tester.ensureSemantics();
@@ -2072,5 +2101,77 @@ void main() {
       await tester.pumpAndSettle();
       expect(_editable, findsNothing);
     }, variant: touch);
+  });
+  group('StratumInlineEditableText select tooltip', () {
+    Future<void> selectWhileEditing(WidgetTester tester) async {
+      await _doubleTap(tester);
+      await tester.longPress(_editable);
+      await tester.pump(const Duration(milliseconds: 400));
+    }
+
+    testWidgets('select tooltip: selecting text while editing shows it', (
+      tester,
+    ) async {
+      await tester.pumpWidget(
+        _localized(_keyboardHost(_field(onSubmitted: (_) {}))),
+      );
+
+      await selectWhileEditing(tester);
+
+      expect(find.byType(StratumSelectTooltip), findsOneWidget);
+    });
+
+    testWidgets('select tooltip: a selection actions builder changes the '
+        'actions it shows', (tester) async {
+      await tester.pumpWidget(
+        _localized(
+          _keyboardHost(
+            _field(
+              onSubmitted: (_) {},
+              selectionActionsBuilder: (context, actions) => [
+                ...actions,
+                StratumSelectTooltipItem(
+                  action: StratumSelectTooltipAction.custom,
+                  label: 'Own action',
+                  onPressed: () {},
+                ),
+              ],
+            ),
+          ),
+        ),
+      );
+
+      await selectWhileEditing(tester);
+
+      expect(
+        find.descendant(
+          of: find.byType(StratumSelectTooltip),
+          matching: find.byWidgetPredicate(
+            (widget) => widget is StratumButton && widget.label == 'Own action',
+          ),
+        ),
+        findsOneWidget,
+      );
+    });
+
+    testWidgets('select tooltip: a context menu builder replaces the '
+        'toolbar', (tester) async {
+      await tester.pumpWidget(
+        _localized(
+          _keyboardHost(
+            _field(
+              onSubmitted: (_) {},
+              contextMenuBuilder: (context, state) =>
+                  const SizedBox(key: Key('own-menu')),
+            ),
+          ),
+        ),
+      );
+
+      await selectWhileEditing(tester);
+
+      expect(find.byKey(const Key('own-menu')), findsOneWidget);
+      expect(find.byType(StratumSelectTooltip), findsNothing);
+    });
   });
 }

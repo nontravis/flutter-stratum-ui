@@ -238,7 +238,8 @@ final $Playground = _Story(
     showNumbers: args.showNumbers,
     showGridRows: args.showGridRows,
     showBaseRow: args.showBaseRow,
-    showDates: args.showDates,
+    showTopDates: args.showTopDates,
+    showBottomDates: args.showBottomDates,
     today: args.today.build(context),
     todayLabel: args.todayLabel.build(context),
     compareValue: args.compareValue.build(context),
@@ -261,7 +262,8 @@ VariantCell _markerCell(
   bool showNumbers = true,
   bool showGridRows = true,
   bool showBaseRow = true,
-  bool showDates = true,
+  bool showTopDates = true,
+  bool showBottomDates = true,
 }) => VariantCell(
   caption: caption,
   child: _sized(
@@ -278,7 +280,8 @@ VariantCell _markerCell(
       showNumbers: showNumbers,
       showGridRows: showGridRows,
       showBaseRow: showBaseRow,
-      showDates: showDates,
+      showTopDates: showTopDates,
+      showBottomDates: showBottomDates,
     ),
   ),
 );
@@ -315,7 +318,9 @@ Widget _variantsGrid() => VariantsGrid(
         _markerCell('no numbers', showNumbers: false),
         _markerCell('no grid rows', showGridRows: false),
         _markerCell('no base row', showBaseRow: false),
-        _markerCell('no dates', showDates: false),
+        _markerCell('no top dates', showTopDates: false),
+        _markerCell('no bottom dates', showBottomDates: false),
+        _markerCell('no dates', showTopDates: false, showBottomDates: false),
       ],
     ),
     VariantSection(

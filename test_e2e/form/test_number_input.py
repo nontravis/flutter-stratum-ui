@@ -2,11 +2,12 @@
 
 Drives the `form/number_input` fixture: the field `Quantity`, which takes 0 to 10 in steps of 1 and
 starts at 5, and a line `Value: <n>` that echoes the number the app holds. A user clicks the field,
-clears it with select-all and Backspace, types `7`, and presses the Up key: the line reads `Value: 7`, then `Value: 8`, and the
-field reads `8`. Typing a letter leaves the field at `8`. Tab then moves focus out of the field.
+clears it with select-all and Backspace, types `7`, and presses the Up key: the line reads `Value: 7`, then
+`Value: 8`, and the field reads `8`. Typing a letter leaves the field at `8`. Tab then moves focus out of the field.
 
-Flutter web puts a single-line field on an `<input>` whose `inputmode` is the keyboard the browser
-hands the platform accessibility API and a phone's soft keyboard: `numeric` for a whole number.
+Flutter web puts a single-line field on an `<input>`; the leg checks the field is one `<input>`.
+The keyboard a touch device opens is the widget's keyboard type, checked by a widget test; desktop
+Chrome never sets `inputmode`.
 The keys come from inside the browser, not from a physical keyboard. Before the first key the leg
 proves the framework reads typed text (a positive control): a probe character must reach the field
 and Backspace must take it away.
@@ -51,9 +52,6 @@ def test_up_key_steps_the_numeric_field_and_a_typed_letter_never_lands(
     settle_frames(page)
     assert page.locator(_INPUT_SELECTOR).count() == 1, (
         f"the field `{FIELD_LABEL}` is no `<input>`, so the browser reads it as no single-line field"
-    )
-    assert page.locator(_INPUT_SELECTOR).get_attribute("inputmode") == "numeric", (
-        "the browser does not offer the numeric keyboard for the field"
     )
 
     page.keyboard.press("ControlOrMeta+A")

@@ -22,6 +22,10 @@ const int _compactTickCount = 3;
 /// The narrowest a number column draws.
 const double _minNumberWidth = 40;
 
+/// The share of the frame's height the plot keeps, when no compare marker
+/// shows, before a date row gives way.
+const double _minPlotShare = 0.5;
+
 /// The most of its width the number column takes, so a wide label at a large
 /// text scale leaves the plot room.
 const double _maxGutterShare = 0.4;
@@ -146,7 +150,14 @@ class ChartEstimateLine extends StatelessWidget {
 }
 
 /// The grid rows of [grid] under [plot], which sits after the number column,
-/// over the [dates] row under the plot when it is given.
+/// between the [topDates] row above the plot and the [bottomDates] row under
+/// it, each when given.
+///
+/// It fills the height its parent gives and never grows. The plot keeps at
+/// least [compareHeight], the compare marker's height, when it is given, else
+/// half the height: when the date rows would leave it less, the [topDates] row
+/// hides first, then the [bottomDates] row. A date label shows two lines at
+/// most.
 ///
 /// Everything it draws is left out of semantics; the [overlay], when given,
 /// fills the plot's box above it and keeps its own nodes.
@@ -162,13 +173,17 @@ class ChartValueRows extends StatelessWidget {
     super.key,
     required this.grid,
     required this.plot,
-    this.dates,
+    this.compareHeight,
+    this.topDates,
+    this.bottomDates,
     this.overlay,
   });
 
   final ChartGrid grid;
   final Widget plot;
-  final ChartDates? dates;
+  final double? compareHeight;
+  final ChartDates? topDates;
+  final ChartDates? bottomDates;
   final Widget? overlay;
 
   @override
@@ -186,7 +201,7 @@ class ChartValueRows extends StatelessWidget {
                 constraints.maxWidth * _maxGutterShare,
               )
             : 0.0;
-        return _rows(context, theme, labels, size, gutter);
+        return _rows(context, theme, labels, size, gutter, constraints);
       },
     );
   }
@@ -197,6 +212,7 @@ class ChartValueRows extends StatelessWidget {
     List<String> labels,
     Size size,
     double gutter,
+    BoxConstraints constraints,
   ) {
     final rows = StackLayout(
       fit: StackFit.expand,
@@ -246,21 +262,40 @@ class ChartValueRows extends StatelessWidget {
           ),
       ],
     );
-    final dates = this.dates;
-    if (dates == null) return rows;
+    final style = chartNumberStyle(context, grid.themeMode);
+    double costOf(ChartDates? dates) => dates == null
+        ? 0
+        : theme.space.xs3 +
+              ChartDateRow.heightAt(
+                context,
+                dates: dates,
+                style: style,
+                width: constraints.maxWidth - gutter,
+              );
+    final topCost = costOf(topDates);
+    final bottomCost = costOf(bottomDates);
+    final height = constraints.maxHeight;
+    final floor = compareHeight ?? height * _minPlotShare;
+    var shownTop = topDates;
+    var shownBottom = bottomDates;
+    double plotHeight() =>
+        height -
+        (shownTop == null ? 0 : topCost) -
+        (shownBottom == null ? 0 : bottomCost);
+    if (plotHeight() < floor) shownTop = null;
+    if (plotHeight() < floor) shownBottom = null;
+    Widget dateRow(ChartDates dates) => Padding(
+      padding: EdgeInsetsDirectional.only(start: gutter),
+      child: ExcludeSemantics(
+        child: ChartDateRow(dates: dates, style: style),
+      ),
+    );
     return ColumnLayout(
       gap: theme.space.xs3,
       children: [
+        if (shownTop != null) dateRow(shownTop),
         Expanded(child: rows),
-        Padding(
-          padding: EdgeInsetsDirectional.only(start: gutter),
-          child: ExcludeSemantics(
-            child: ChartDateRow(
-              dates: dates,
-              style: chartNumberStyle(context, grid.themeMode),
-            ),
-          ),
-        ),
+        if (shownBottom != null) dateRow(shownBottom),
       ],
     );
   }

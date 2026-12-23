@@ -2,8 +2,12 @@ import 'dart:math' as math;
 
 import 'package:flutter/foundation.dart' hide IterableFilter;
 import 'package:flutter_stratum_ui/src/components/common/model/breadcrumb/stratum_breadcrumb_item.dart';
+import 'package:flutter_stratum_ui/src/components/common/model/breadcrumb/stratum_breadcrumb_metrics.dart';
 import 'package:flutter_stratum_ui/src/components/navigation/breadcrumb/breadcrumb.dart';
 import 'package:flutter_stratum_ui/src/components/navigation/breadcrumb/breadcrumb_fit.dart';
+import 'package:flutter_stratum_ui/src/themes/constant/widget_size.dart';
+import 'package:flutter_stratum_ui/src/themes/icons/phosphor_icons.g.dart';
+import 'package:flutter_stratum_ui/src/themes/theme.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart' hide Badge;
 
@@ -200,6 +204,46 @@ void main() {
       } finally {
         debugDefaultTargetPlatformOverride = null;
       }
+    });
+
+    testWidgets('the least width counts an icon-only section', (tester) async {
+      Widget bar({double? width}) => themedHost(
+        SizedBox(
+          width: width,
+          child: StratumBreadcrumb(
+            items: [
+              StratumBreadcrumbItem(
+                icon: const Icon(PhosphorIconsRegular.x),
+                semanticLabel: 'Home',
+                onPressed: () {},
+              ),
+              StratumBreadcrumbItem(label: 'Shop', onPressed: () {}),
+              const StratumBreadcrumbItem(label: 'Shoes'),
+            ],
+          ),
+        ),
+      );
+      await tester.pumpWidget(bar());
+      final row = tester.widget<BreadcrumbFitRow>(
+        find.byType(BreadcrumbFitRow),
+      );
+      expect(row.labelWidths.first, 0);
+      final theme = StratumTheme.of(
+        tester.element(find.byType(BreadcrumbFitRow)),
+      );
+      expect(
+        row.fixedWidths.first,
+        theme.space.xs2 * 2 +
+            StratumBreadcrumbMetrics.of(WidgetSize.medium).icon,
+      );
+
+      final least = _outermost(tester).getMinIntrinsicWidth(double.infinity);
+      expect(least, closeTo(_expectedLeast(tester), 0.01));
+
+      await tester.pumpWidget(bar(width: least));
+      expect(_row(tester).scrolls, isFalse);
+      await tester.pumpWidget(bar(width: least - 1));
+      expect(_row(tester).scrolls, isTrue);
     });
 
     testWidgets('the most width stays the natural width', (tester) async {

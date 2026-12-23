@@ -155,7 +155,13 @@ enum TapTargetSize {
 
   /// Keeps [StratumInkWell.child]'s own size, opting a dense UI out of the
   /// padding.
-  shrinkWrap;
+  shrinkWrap,
+
+  /// Keeps [StratumInkWell.child]'s own footprint and grows only the hit
+  /// area and the semantics node to [minimumFor], evenly on every side. A
+  /// `HitOnlyRegion` must sit above the surface; `StratumApplication` places
+  /// one at its root.
+  hitOnly;
 
   /// The minimum tap target of the running platform, the one
   /// [StratumInkWell] pads to.
@@ -273,7 +279,8 @@ class StratumInkWell extends StatefulWidget {
   /// Grows the layout footprint to [TapTargetSize.minimumFor] when
   /// [child] is smaller than the platform minimum; the painted child does
   /// not grow. [TapTargetSize.shrinkWrap] opts a dense UI out, keeping
-  /// [child]'s own size.
+  /// [child]'s own size; [TapTargetSize.hitOnly] keeps it too and grows the
+  /// hit area and the semantics node.
   final TapTargetSize tapTargetSize;
 
   /// Turns off the hover and press overlay.
@@ -1160,6 +1167,7 @@ class _StratumInkWellState extends State<StratumInkWell>
     if (widget.tapTargetSize != TapTargetSize.shrinkWrap) {
       result = TapTargetPadding(
         minSize: TapTargetSize.currentMinimum,
+        hitOnly: widget.tapTargetSize == TapTargetSize.hitOnly,
         child: result,
       );
     }
@@ -2244,6 +2252,10 @@ class _RenderSurfaceSemantics extends RenderSemanticsAnnotations
     if (node.attached) node.markNeedsSemanticsUpdate();
     if (attached) markNeedsSemanticsUpdate();
   }
+
+  /// The hit area a hit-only tap target grows, so the node grows with it.
+  @override
+  Rect get semanticBounds => hasSize ? grownRectOf(this) : super.semanticBounds;
 
   @override
   void describeSemanticsConfiguration(SemanticsConfiguration config) {

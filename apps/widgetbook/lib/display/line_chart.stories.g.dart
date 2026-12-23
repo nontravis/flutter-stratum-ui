@@ -29,22 +29,27 @@ Also called: Line Graph, Trend Chart.
 Each [StratumLineSeries] draws in its `color` and, when its `showArea` is
 true, fills the area under it with that color fading out. Points sit at
 their date and time over the whole days from [from] to [to], so a point at
-any hour of the [to] day is inside; a point outside the period is dropped
-(a debug assert reports it). Series share one value range that spans
-every value and zero, rounded out to the y ticks; a chart whose values
-are all equal draws a flat line. Value rows at the ticks run under the
-lines, each with its number at the start; [layout], [showNumbers],
-[showGridRows], and [showBaseRow] thin or hide them, and [formatValue]
-words the numbers. [showDates] labels the first and last date of the
-period under the plot. [compareValue] marks the change from it to the last
-point of the first series with a dashed arrow and its percent.
-While [loading] the plot is a placeholder line in the skeleton shimmer,
-held still while motion is reduced; with no point in the period the grid
-draws with no lines and reads the no-data word.
-Fills the parent's width at the default chart height, or at
-[customHeight]; the parent must give a bounded width. The lines move to
-new values over the theme's motion, at once while `context.reducesMotion`
-is true. It takes no touch, hover, or focus.
+any hour of the [to] day is inside; a point outside the period is dropped (a
+debug assert reports it). Series share one value range that spans every
+value and zero, rounded out to the y ticks; a chart whose values are all
+equal draws a flat line. Value rows at the ticks run under the lines, each
+with its number at the start; [layout], [showNumbers], [showGridRows], and
+[showBaseRow] thin or hide them, and [formatValue] words the numbers.
+[showTopDates] and [showBottomDates] label the first and last date of the
+period above and below the plot. [compareValue] marks the change from it to
+the last point of the first series with a dashed arrow and its percent.
+While [loading] the plot is a placeholder line in the skeleton shimmer, held
+still while motion is reduced; with no point in the period the grid draws
+with no lines and reads the no-data word. Fills the parent's width at the
+default chart height, or at [customHeight], and keeps that height; the
+parent must give a bounded width. A date label shows two lines at most and
+ends in an ellipsis when cut. The compare marker gives way in a frame
+shorter than itself, whether [customHeight] or the parent sets it, and the
+summary still reads the change. When the date rows would leave the plot
+under half the height (under the compare marker's height while one shows),
+the top date row hides first, then the bottom one. The lines move to new
+values over the theme's motion, at once while `context.reducesMotion` is
+true. It takes no touch, hover, or focus.
 
 ## Use when
 
@@ -113,7 +118,8 @@ class LineChartKnobsArgs extends StoryArgs<StratumLineChart> {
     Arg<bool>? showNumbers,
     Arg<bool>? showGridRows,
     Arg<bool>? showBaseRow,
-    Arg<bool>? showDates,
+    Arg<bool>? showTopDates,
+    Arg<bool>? showBottomDates,
     required Arg<Preset<DateTime>> today,
     required Arg<Preset<String>> todayLabel,
     required Arg<Preset<num>> compareValue,
@@ -153,7 +159,16 @@ class LineChartKnobsArgs extends StoryArgs<StratumLineChart> {
          showBaseRow,
          BoolArg(true),
        )!,
-       this.showDatesArg = $initArg('showDates', showDates, BoolArg(true))!,
+       this.showTopDatesArg = $initArg(
+         'showTopDates',
+         showTopDates,
+         BoolArg(true),
+       )!,
+       this.showBottomDatesArg = $initArg(
+         'showBottomDates',
+         showBottomDates,
+         BoolArg(true),
+       )!,
        this.todayArg = $initArg('today', today, null)!,
        this.todayLabelArg = $initArg('todayLabel', todayLabel, null)!,
        this.compareValueArg = $initArg('compareValue', compareValue, null)!,
@@ -184,7 +199,8 @@ class LineChartKnobsArgs extends StoryArgs<StratumLineChart> {
     bool showNumbers = true,
     bool showGridRows = true,
     bool showBaseRow = true,
-    bool showDates = true,
+    bool showTopDates = true,
+    bool showBottomDates = true,
     required Preset<DateTime> today,
     required Preset<String> todayLabel,
     required Preset<num> compareValue,
@@ -225,7 +241,16 @@ class LineChartKnobsArgs extends StoryArgs<StratumLineChart> {
          Arg.fixed(showBaseRow),
          null,
        )!,
-       this.showDatesArg = $initArg('showDates', Arg.fixed(showDates), null)!,
+       this.showTopDatesArg = $initArg(
+         'showTopDates',
+         Arg.fixed(showTopDates),
+         null,
+       )!,
+       this.showBottomDatesArg = $initArg(
+         'showBottomDates',
+         Arg.fixed(showBottomDates),
+         null,
+       )!,
        this.todayArg = $initArg('today', Arg.fixed(today), null)!,
        this.todayLabelArg = $initArg(
          'todayLabel',
@@ -284,7 +309,9 @@ class LineChartKnobsArgs extends StoryArgs<StratumLineChart> {
 
   final Arg<bool> showBaseRowArg;
 
-  final Arg<bool> showDatesArg;
+  final Arg<bool> showTopDatesArg;
+
+  final Arg<bool> showBottomDatesArg;
 
   final Arg<Preset<DateTime>> todayArg;
 
@@ -326,7 +353,9 @@ class LineChartKnobsArgs extends StoryArgs<StratumLineChart> {
 
   bool get showBaseRow => showBaseRowArg.value;
 
-  bool get showDates => showDatesArg.value;
+  bool get showTopDates => showTopDatesArg.value;
+
+  bool get showBottomDates => showBottomDatesArg.value;
 
   Preset<DateTime> get today => todayArg.value;
 
@@ -361,7 +390,8 @@ class LineChartKnobsArgs extends StoryArgs<StratumLineChart> {
     showNumbersArg,
     showGridRowsArg,
     showBaseRowArg,
-    showDatesArg,
+    showTopDatesArg,
+    showBottomDatesArg,
     todayArg,
     todayLabelArg,
     compareValueArg,

@@ -31,13 +31,16 @@ A positive bar grows up from the baseline and a negative one hangs down;
 bars share one scale that always includes zero, and a value that is not
 finite draws as zero. Bars sit in the order given, left to right, or right
 to left in right-to-left text. The period [from] to [to] names the span
-the bars cover; [showDates] labels its first and last date under the
-plot. While [loading] the plot is placeholder rods in the skeleton shimmer,
-held still while motion is reduced; with no bar the grid draws empty and
-reads the no-data word. Fills the parent's width at the default chart
-height, or at [customHeight]; the parent must give a bounded
-width. The bars move to new values over the theme's motion, at once while
-`context.reducesMotion` is true. It takes no touch, hover, or focus.
+the bars cover; [showTopDates] and [showBottomDates] label its first and
+last date above and below the plot. While [loading] the plot is placeholder
+rods in the skeleton shimmer, held still while motion is reduced; with no
+bar the grid draws empty and reads the no-data word. Fills the parent's
+width at the default chart height, or at [customHeight], and keeps that
+height; the parent must give a bounded width. A date label shows two lines
+at most and ends in an ellipsis when cut. When the date rows would leave
+the plot under half the height, the top date row hides first, then the
+bottom one. The bars move to new values over the theme's motion, at once
+while `context.reducesMotion` is true. It takes no touch, hover, or focus.
 
 ## Use when
 
@@ -98,7 +101,8 @@ class BarChartKnobsArgs extends StoryArgs<StratumBarChart> {
     Arg<bool>? showNumbers,
     Arg<bool>? showGridRows,
     Arg<bool>? showBaseRow,
-    Arg<bool>? showDates,
+    Arg<bool>? showTopDates,
+    Arg<bool>? showBottomDates,
     required Arg<Preset<DateTime>> today,
     required Arg<Preset<String>> todayLabel,
     required Arg<Preset<String Function(num)>> formatValue,
@@ -136,7 +140,16 @@ class BarChartKnobsArgs extends StoryArgs<StratumBarChart> {
          showBaseRow,
          BoolArg(true),
        )!,
-       this.showDatesArg = $initArg('showDates', showDates, BoolArg(true))!,
+       this.showTopDatesArg = $initArg(
+         'showTopDates',
+         showTopDates,
+         BoolArg(true),
+       )!,
+       this.showBottomDatesArg = $initArg(
+         'showBottomDates',
+         showBottomDates,
+         BoolArg(true),
+       )!,
        this.todayArg = $initArg('today', today, null)!,
        this.todayLabelArg = $initArg('todayLabel', todayLabel, null)!,
        this.formatValueArg = $initArg('formatValue', formatValue, null)!,
@@ -169,7 +182,8 @@ class BarChartKnobsArgs extends StoryArgs<StratumBarChart> {
     bool showNumbers = true,
     bool showGridRows = true,
     bool showBaseRow = true,
-    bool showDates = true,
+    bool showTopDates = true,
+    bool showBottomDates = true,
     required Preset<DateTime> today,
     required Preset<String> todayLabel,
     required Preset<String Function(num)> formatValue,
@@ -208,7 +222,16 @@ class BarChartKnobsArgs extends StoryArgs<StratumBarChart> {
          Arg.fixed(showBaseRow),
          null,
        )!,
-       this.showDatesArg = $initArg('showDates', Arg.fixed(showDates), null)!,
+       this.showTopDatesArg = $initArg(
+         'showTopDates',
+         Arg.fixed(showTopDates),
+         null,
+       )!,
+       this.showBottomDatesArg = $initArg(
+         'showBottomDates',
+         Arg.fixed(showBottomDates),
+         null,
+       )!,
        this.todayArg = $initArg('today', Arg.fixed(today), null)!,
        this.todayLabelArg = $initArg(
          'todayLabel',
@@ -261,7 +284,9 @@ class BarChartKnobsArgs extends StoryArgs<StratumBarChart> {
 
   final Arg<bool> showBaseRowArg;
 
-  final Arg<bool> showDatesArg;
+  final Arg<bool> showTopDatesArg;
+
+  final Arg<bool> showBottomDatesArg;
 
   final Arg<Preset<DateTime>> todayArg;
 
@@ -299,7 +324,9 @@ class BarChartKnobsArgs extends StoryArgs<StratumBarChart> {
 
   bool get showBaseRow => showBaseRowArg.value;
 
-  bool get showDates => showDatesArg.value;
+  bool get showTopDates => showTopDatesArg.value;
+
+  bool get showBottomDates => showBottomDatesArg.value;
 
   Preset<DateTime> get today => todayArg.value;
 
@@ -330,7 +357,8 @@ class BarChartKnobsArgs extends StoryArgs<StratumBarChart> {
     showNumbersArg,
     showGridRowsArg,
     showBaseRowArg,
-    showDatesArg,
+    showTopDatesArg,
+    showBottomDatesArg,
     todayArg,
     todayLabelArg,
     formatValueArg,

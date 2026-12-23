@@ -1,7 +1,10 @@
+import 'dart:math' as math;
+
 import 'package:flutter_falconx/flutter_falconx.dart' hide ImageDecoderCallback;
 import 'package:flutter_stratum_ui/src/components/common/l10n/built_in_labels.dart';
 import 'package:flutter_stratum_ui/src/components/common/l10n/date_words.dart';
 import 'package:flutter_stratum_ui/src/components/common/layout/row_layout.dart';
+import 'package:flutter_stratum_ui/src/components/display/chart_graph/chart_text_height.dart';
 
 /// The language whose weekday names carry a prefix the today node drops.
 const String _thaiLanguage = 'th';
@@ -66,11 +69,14 @@ class ChartDates {
   final DateTime to;
 }
 
+/// The most lines a date label shows before it ends in an ellipsis.
+const int _maxDateLines = 2;
+
 /// The two date labels of [dates] in [style], the first at the start side
 /// and the last at the end side, so right-to-left text mirrors them.
 ///
-/// Each label takes half the row and wraps inside it, so the row grows
-/// taller at a large text scale and never runs past the edge.
+/// Each label takes half the row and wraps inside it to at most two lines,
+/// ending in an ellipsis when cut, so the row never runs past the edge.
 ///
 /// Internal: no barrel exports this file.
 class ChartDateRow extends StatelessWidget {
@@ -79,21 +85,47 @@ class ChartDateRow extends StatelessWidget {
   final ChartDates dates;
   final TextStyle style;
 
+  /// The height of a row [width] wide at the text scale: its two dates share
+  /// the width equally and the taller one sets it.
+  static double heightAt(
+    BuildContext context, {
+    required ChartDates dates,
+    required TextStyle style,
+    required double width,
+  }) {
+    final locale = builtInLocaleOf(context);
+    return [dates.from, dates.to]
+        .map(
+          (date) => chartTextHeight(
+            context,
+            text: chartDateLabel(date, locale),
+            style: style,
+            maxWidth: math.max(0, width / 2),
+            maxLines: _maxDateLines,
+          ),
+        )
+        .reduce(math.max);
+  }
+
   @override
   Widget build(BuildContext context) {
     final locale = builtInLocaleOf(context);
     return RowLayout(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        Expanded(child: Text(chartDateLabel(dates.from, locale), style: style)),
+        Expanded(child: _label(chartDateLabel(dates.from, locale))),
         Expanded(
-          child: Text(
-            chartDateLabel(dates.to, locale),
-            textAlign: TextAlign.end,
-            style: style,
-          ),
+          child: _label(chartDateLabel(dates.to, locale), TextAlign.end),
         ),
       ],
     );
   }
+
+  Widget _label(String text, [TextAlign? align]) => Text(
+    text,
+    maxLines: _maxDateLines,
+    overflow: TextOverflow.ellipsis,
+    textAlign: align,
+    style: style,
+  );
 }

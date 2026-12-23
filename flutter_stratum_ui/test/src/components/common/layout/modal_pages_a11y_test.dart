@@ -4,7 +4,6 @@ import 'package:flutter/foundation.dart';
 import 'package:flutter/rendering.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter/widgets.dart';
-import 'package:flutter_stratum_ui/src/components/common/ink_well.dart';
 import 'package:flutter_stratum_ui/src/components/common/l10n/built_in_labels.dart';
 import 'package:flutter_stratum_ui/src/components/common/layout/container_layout.dart';
 import 'package:flutter_stratum_ui/src/components/common/layout/modal_layout.dart';
@@ -435,10 +434,10 @@ void main() {
       final rig = _Rig();
       await rig.pump(tester);
       await rig.push(tester);
-      final size = tester.getSize(find.byType(StratumBackButton));
-      final minimum = TapTargetSize.currentMinimum;
-      expect(size.width, greaterThanOrEqualTo(minimum.width));
-      expect(size.height, greaterThanOrEqualTo(minimum.height));
+      expect(
+        tester.getSize(find.byType(StratumBackButton)),
+        const Size(40, 40),
+      );
       await expectLater(tester, meetsGuideline(androidTapTargetGuideline));
       await expectLater(tester, meetsGuideline(iOSTapTargetGuideline));
       handle.dispose();

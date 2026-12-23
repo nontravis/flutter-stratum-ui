@@ -1,7 +1,5 @@
 import 'package:flutter_falmodel/flutter_falmodel.dart' show FullWidgetState;
-import 'package:flutter_stratum_ui/src/components/common/layout/column_layout.dart';
 import 'package:flutter_stratum_ui/src/components/common/layout/container_layout.dart';
-import 'package:flutter_stratum_ui/src/components/common/layout/wrap_layout.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/field/stratum_field_style.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/toggle/stratum_toggle_custom_style.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/widget_style.dart';
@@ -19,6 +17,7 @@ import '../kit/docs/catalog_docs.dart';
 import '../kit/docs/catalog_usage.dart';
 import '../kit/docs/stratum_docs.dart';
 import '../kit/docs/usage_example.dart';
+import '../kit/example_gallery.dart';
 import '../kit/example_scenario.dart';
 import '../kit/playground_frame.dart';
 import '../kit/preset.dart';
@@ -102,15 +101,9 @@ const _tileSizes = [WidgetSize.small, WidgetSize.medium, WidgetSize.large];
 const _tileWidth = 160.0;
 
 const _wifiLabel = SampleText(th: 'ไวไฟ', en: 'Wi-Fi');
-const _bluetoothLabel = SampleText(th: 'บลูทูธ', en: 'Bluetooth');
-const _airplaneLabel = SampleText(th: 'โหมดเครื่องบิน', en: 'Airplane mode');
 const _longLabel = SampleText(
   th: 'แจ้งเตือนเมื่อมีอุปกรณ์แปลกหน้าเข้าสู่ระบบ',
   en: 'Alert me when an unknown device signs in',
-);
-const _loginAlertsLabel = SampleText(
-  th: 'แจ้งเตือนเข้าระบบ',
-  en: 'Login alerts',
 );
 const _mixedLabels = SampleText(th: 'เปิดบางส่วน', en: 'Some on');
 const _savingLabels = SampleText(
@@ -185,14 +178,6 @@ StratumTileToggle _frameChild(BuildContext context, TileToggleKnobsArgs args) =>
 Widget _inCell(Widget child, {double width = _tileWidth}) => ContainerLayout(
   style: WidgetStyle(width: width),
   child: child,
-);
-
-/// The tiles of [tiles] side by side, wrapping to the next line when a line is
-/// full, as a group lays them.
-Widget _grid(BuildContext context, List<Widget> tiles) => WrapLayout(
-  gap: context.theme.space.sm,
-  runGap: context.theme.space.sm,
-  children: tiles,
 );
 
 /// Holds the value a tile shows and sets it on each change, so a story's tile
@@ -569,108 +554,31 @@ final $Accessibility = _Story(
   setup: accessibilitySetup,
 );
 
-const _quickScenario = 'Phone - quick settings';
-const _adminScenario = 'Admin - saving a flag';
-const _securityScenario = 'Account - a setting that failed to save';
+const _interviewsLabel = SampleText(th: 'สัมภาษณ์', en: 'Interviews');
+const _roadmapLabel = SampleText(th: 'แผนงาน', en: 'Roadmap');
+const _specsLabel = SampleText(th: 'สเปก', en: 'Specs');
 
-const _quickTitle = SampleText(th: 'การตั้งค่าด่วน', en: 'Quick settings');
-const _adminTitle = SampleText(th: 'ฟีเจอร์ทดลอง', en: 'Experiments');
-const _securityTitle = SampleText(th: 'ความปลอดภัย', en: 'Security');
-const _betaLabel = SampleText(th: 'หน้าชำระเงินใหม่', en: 'New checkout');
-const _darkLabel = SampleText(th: 'โหมดมืด', en: 'Dark mode');
-
-Widget _quickScene(BuildContext context) => ColumnLayout(
-  crossAxisAlignment: CrossAxisAlignment.start,
-  gap: context.theme.space.md,
-  style: WidgetStyle(padding: EdgeInsets.all(context.theme.space.md)),
-  children: [
-    Text(_quickTitle.of(context)),
-    _grid(context, [
-      _Live(
-        initial: true,
-        builder: (context, on, set) => StratumTileToggle(
-          value: on,
-          label: _wifiLabel.of(context),
-          icon: const Icon(PhosphorIconsRegular.wifiHigh),
-          onChanged: set,
-        ),
-      ),
-      _Live(
-        initial: false,
-        builder: (context, on, set) => StratumTileToggle(
-          value: on,
-          label: _bluetoothLabel.of(context),
-          icon: const Icon(PhosphorIconsRegular.bluetooth),
-          onChanged: set,
-        ),
-      ),
-      _Live(
-        initial: false,
-        builder: (context, on, set) => StratumTileToggle(
-          value: on,
-          label: _airplaneLabel.of(context),
-          icon: const Icon(PhosphorIconsRegular.airplane),
-          onChanged: set,
-        ),
-      ),
-    ]),
-  ],
+Widget _liveTile(SampleText label, {bool on = false}) => _Live(
+  initial: on,
+  builder: (context, value, set) => StratumTileToggle(
+    value: value,
+    label: label.of(context),
+    style: StratumFieldStyle.shaded,
+    onChanged: set,
+  ),
 );
 
-Widget _adminScene(BuildContext context) => ColumnLayout(
-  crossAxisAlignment: CrossAxisAlignment.start,
-  gap: context.theme.space.md,
-  style: WidgetStyle(padding: EdgeInsets.all(context.theme.space.md)),
-  children: [
-    Text(_adminTitle.of(context)),
-    _grid(context, [
-      StratumTileToggle(
-        value: true,
-        label: _betaLabel.of(context),
-        icon: const Icon(PhosphorIconsRegular.sparkle),
-        loading: true,
-        onChanged: (_) {},
-      ),
-      StratumTileToggle(
-        value: false,
-        label: _darkLabel.of(context),
-        icon: const Icon(PhosphorIconsRegular.moon),
-        onChanged: (_) {},
-      ),
-    ]),
-  ],
-);
-
-Widget _securityScene(BuildContext context) => ColumnLayout(
-  crossAxisAlignment: CrossAxisAlignment.start,
-  gap: context.theme.space.md,
-  style: WidgetStyle(padding: EdgeInsets.all(context.theme.space.md)),
-  children: [
-    Text(_securityTitle.of(context)),
-    _grid(context, [
-      StratumTileToggle(
-        value: false,
-        label: _loginAlertsLabel.of(context),
-        icon: const Icon(PhosphorIconsRegular.shieldCheck),
-        feedbackState: FeedbackState.negative,
-        onChanged: (_) {},
-      ),
-      StratumTileToggle(
-        value: true,
-        label: _wifiLabel.of(context),
-        icon: const Icon(PhosphorIconsRegular.lock),
-        onChanged: (_) {},
-      ),
-    ]),
-  ],
-);
+final List<GalleryExample> _figmaExamples = [
+  (caption: 'Interviews, off', build: (context) => _liveTile(_interviewsLabel)),
+  (
+    caption: 'Roadmap, on',
+    build: (context) => _liveTile(_roadmapLabel, on: true),
+  ),
+  (caption: 'Specs, off', build: (context) => _liveTile(_specsLabel)),
+];
 
 final $Example = _Story(
-  scenarios: [
-    ExampleScenario(name: _quickScenario, scene: _quickScene),
-    ExampleScenario(name: _adminScenario, scene: _adminScene),
-    ExampleScenario(name: _securityScenario, scene: _securityScene),
-  ],
+  scenarios: [ExampleGalleryScenario(examples: _figmaExamples)],
   args: _fixedKnobs(),
   builder: _frameChild,
   setup: exampleSetup,

@@ -5,6 +5,7 @@ import 'package:flutter_stratum_ui/src/components/common/model/widget_style.dart
 import 'package:flutter_stratum_ui/src/components/common/style/style_decoration.dart';
 import 'package:flutter_stratum_ui/src/components/common/style/text_style_builder.dart';
 import 'package:flutter_stratum_ui/src/components/display/chart_graph/chart_arrow_diff.dart';
+import 'package:flutter_stratum_ui/src/components/display/chart_graph/chart_compare_marker.dart';
 import 'package:flutter_stratum_ui/src/components/display/chart_graph/chart_percent.dart';
 import 'package:flutter_stratum_ui/src/themes/theme_application.dart';
 import 'package:flutter_stratum_ui/src/themes/theme_data.dart';
@@ -474,5 +475,38 @@ void main() {
       expect(_shownText(tester), '+1.54%');
       expect(_textColor(tester), fakeTheme.color.text.color.positive);
     });
+
+    testWidgets(
+      'the compare marker measures to the height its diff lays out at',
+      (tester) async {
+        for (final scale in [1.0, 2.0]) {
+          for (final percent in [1.54, -1.54, 0.0]) {
+            late double expected;
+            await tester.pumpWidget(
+              themedHost(
+                MediaQuery(
+                  data: MediaQueryData(textScaler: TextScaler.linear(scale)),
+                  child: Builder(
+                    builder: (context) {
+                      expected = ChartCompareMarker.heightAt(context, percent);
+                      return Align(
+                        alignment: Alignment.topLeft,
+                        child: _diff(percent),
+                      );
+                    },
+                  ),
+                ),
+              ),
+            );
+
+            expect(
+              expected,
+              closeTo(tester.getSize(_subject).height, 0.01),
+              reason: '$scale $percent',
+            );
+          }
+        }
+      },
+    );
   });
 }

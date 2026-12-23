@@ -168,7 +168,7 @@ FileKnobsArgs _knobs() => FileKnobsArgs(
     null,
     values: const [WidgetSize.small, WidgetSize.medium, WidgetSize.large],
   ),
-  customSize: presetKnob('customSize', fileCustomSizePresets),
+  customHeight: presetKnob('customHeight', fileCustomHeightPresets),
   metrics: presetKnob('metrics', fileMetricsPresets),
   customStyle: presetKnob('customStyle', _styles),
 );
@@ -180,7 +180,7 @@ FileKnobsArgs _fixedKnobs() => FileKnobsArgs.fixed(
   details: _details.first,
   kindLabel: _kindLabels.first,
   semanticsLabel: _semanticsLabels.first,
-  customSize: fileCustomSizePresets.first,
+  customHeight: fileCustomHeightPresets.first,
   metrics: fileMetricsPresets.first,
   customStyle: _styles.first,
 );
@@ -208,7 +208,7 @@ final $Playground = _Story(
     semanticsLabel: args.semanticsLabel.build(context),
     style: args.style,
     size: args.size,
-    customSize: args.customSize.build(context),
+    customHeight: args.customHeight.build(context),
     metrics: args.metrics.build(context),
     customStyle: args.customStyle.build(context),
   ),

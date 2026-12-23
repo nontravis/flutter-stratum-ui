@@ -1,5 +1,4 @@
 import 'package:flutter_falmodel/flutter_falmodel.dart' show FullWidgetState;
-import 'package:flutter_stratum_ui/src/components/common/layout/column_layout.dart';
 import 'package:flutter_stratum_ui/src/components/common/layout/container_layout.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/checkbox/stratum_checkbox_custom_style.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/field/stratum_field_style.dart';
@@ -17,6 +16,7 @@ import '../kit/docs/catalog_docs.dart';
 import '../kit/docs/catalog_usage.dart';
 import '../kit/docs/stratum_docs.dart';
 import '../kit/docs/usage_example.dart';
+import '../kit/example_gallery.dart';
 import '../kit/example_scenario.dart';
 import '../kit/playground_frame.dart';
 import '../kit/preset.dart';
@@ -493,151 +493,78 @@ final $Accessibility = _Story(
   setup: accessibilitySetup,
 );
 
-const _billingScenario = 'Billing - choosing invoices to pay';
-const _signupScenario = 'Sign-up - agreeing to the terms';
-const _filesScenario = 'Files - clearing out old exports';
-
-const _invoiceNames = [
-  SampleText(th: 'ใบแจ้งหนี้ 41', en: 'Invoice 41'),
-  SampleText(th: 'ใบแจ้งหนี้ 42', en: 'Invoice 42'),
-  SampleText(th: 'ใบแจ้งหนี้ 43', en: 'Invoice 43'),
-];
-const _invoiceNotes = [
-  SampleText(th: 'ครบกำหนด 5 มี.ค.', en: 'Due 5 Mar'),
-  SampleText(th: 'ครบกำหนด 12 มี.ค.', en: 'Due 12 Mar'),
-  SampleText(th: 'ครบกำหนด 19 มี.ค.', en: 'Due 19 Mar'),
-];
-const _selectAllLabel = SampleText(th: 'เลือกทั้งหมด', en: 'Select all');
-const _termsLabel = SampleText(
-  th: 'ฉันยอมรับข้อกำหนดการใช้งาน',
-  en: 'I accept the terms of use',
+const _consentLabel = SampleText(
+  th: 'ฉันยินดีรับอีเมล',
+  en: "It's okay to send me email",
 );
-const _termsHelper = SampleText(
-  th: 'อ่านข้อกำหนดก่อนสมัคร',
-  en: 'Read the terms before you join',
+const _consentError = SampleText(
+  th: 'ต้องเลือกช่องนี้',
+  en: 'This is required',
 );
-const _termsError = SampleText(
-  th: 'ต้องยอมรับข้อกำหนดก่อนสมัคร',
-  en: 'Accept the terms to join',
+const _rememberLabel = SampleText(th: 'จดจำฉันไว้', en: 'Remember me');
+const _digestLabel = SampleText(
+  th: 'ส่งสรุปรายสัปดาห์ให้ฉัน',
+  en: 'Send me the weekly digest',
 );
-const _fileNames = [
-  SampleText(th: 'รายงานเดือนมีนาคม.csv', en: 'march-report.csv'),
-  SampleText(th: 'รายงานเดือนเมษายน.csv', en: 'april-report.csv'),
-];
-const _lockedFile = SampleText(
-  th: 'รายงานที่กำลังส่งออก.csv',
-  en: 'export-in-progress.csv',
-);
-const _lockedNote = SampleText(
-  th: 'ลบไม่ได้ขณะส่งออก',
-  en: 'Cannot be removed while it exports',
+const _digestHelper = SampleText(
+  th: 'อีเมลหนึ่งฉบับทุกวันจันทร์ ยกเลิกรับได้ทุกเมื่อ',
+  en: 'One email every Monday. Unsubscribe anytime.',
 );
 
-/// A header row over [rows]: ticked when every row is, mixed when some are.
-bool? _headerValue(List<bool> rows) {
-  if (rows.every((row) => row)) return true;
-  if (rows.any((row) => row)) return null;
-  return false;
-}
+const _figmaWidth = 280.0;
 
-Widget _billingScene(BuildContext context) => _BillingList(
-  names: [for (final name in _invoiceNames) name.of(context)],
-  notes: [for (final note in _invoiceNotes) note.of(context)],
-  selectAll: _selectAllLabel.of(context),
-);
-
-class _BillingList extends StatefulWidget {
-  const _BillingList({
-    required this.names,
-    required this.notes,
-    required this.selectAll,
-  });
-
-  final List<String> names;
-  final List<String> notes;
-  final String selectAll;
-
-  @override
-  State<_BillingList> createState() => _BillingListState();
-}
-
-class _BillingListState extends State<_BillingList> {
-  late List<bool> _ticked = [true, false, false];
-
-  @override
-  Widget build(BuildContext context) => ColumnLayout(
-    crossAxisAlignment: CrossAxisAlignment.start,
-    gap: context.theme.space.md,
-    style: WidgetStyle(padding: EdgeInsets.all(context.theme.space.md)),
-    children: [
-      StratumLeftCheckbox(
-        value: _headerValue(_ticked),
-        label: widget.selectAll,
-        onChanged: (next) =>
-            setState(() => _ticked = [for (final _ in _ticked) next ?? false]),
-      ),
-      for (var i = 0; i < _ticked.length; i++)
-        StratumLeftCheckbox(
-          value: _ticked[i],
-          label: widget.names[i],
-          helperText: widget.notes[i],
-          size: WidgetSize.medium,
-          onChanged: (next) => setState(
-            () => _ticked = [
-              for (var j = 0; j < _ticked.length; j++)
-                j == i ? (next ?? false) : _ticked[j],
-            ],
-          ),
-        ),
-    ],
-  );
-}
-
-Widget _signupScene(BuildContext context) => Padding(
-  padding: EdgeInsets.all(context.theme.space.md),
-  child: _Live(
-    initial: false,
-    builder: (context, value, set) => StratumLeftCheckbox(
-      value: value,
-      label: _termsLabel.of(context),
-      helperText: _termsHelper.of(context),
-      errorText: value == true ? null : _termsError.of(context),
-      onChanged: set,
-    ),
-  ),
-);
-
-Widget _filesScene(BuildContext context) => ColumnLayout(
-  crossAxisAlignment: CrossAxisAlignment.start,
-  gap: context.theme.space.sm,
-  style: WidgetStyle(padding: EdgeInsets.all(context.theme.space.md)),
-  children: [
-    for (final name in _fileNames)
-      _Live(
+final List<GalleryExample> _figmaExamples = [
+  (
+    caption: 'Email consent left unticked',
+    build: (context) => SizedBox(
+      width: _figmaWidth,
+      child: _Live(
         initial: false,
         builder: (context, value, set) => StratumLeftCheckbox(
+          size: WidgetSize.large,
           value: value,
-          label: name.of(context),
-          size: WidgetSize.small,
+          label: _consentLabel.of(context),
+          errorText: _consentError.of(context),
           onChanged: set,
         ),
       ),
-    StratumLeftCheckbox(
-      value: false,
-      label: _lockedFile.of(context),
-      helperText: _lockedNote.of(context),
-      size: WidgetSize.small,
-      onChanged: null,
     ),
-  ],
-);
+  ),
+  (
+    caption: 'Remember me',
+    build: (context) => SizedBox(
+      width: _figmaWidth,
+      child: _Live(
+        initial: false,
+        builder: (context, value, set) => StratumLeftCheckbox(
+          size: WidgetSize.large,
+          value: value,
+          label: _rememberLabel.of(context),
+          onChanged: set,
+        ),
+      ),
+    ),
+  ),
+  (
+    caption: 'Weekly digest, ticked',
+    build: (context) => SizedBox(
+      width: _figmaWidth,
+      child: _Live(
+        initial: true,
+        builder: (context, value, set) => StratumLeftCheckbox(
+          size: WidgetSize.large,
+          value: value,
+          label: _digestLabel.of(context),
+          helperText: _digestHelper.of(context),
+          onChanged: set,
+        ),
+      ),
+    ),
+  ),
+];
 
 final $Example = _Story(
-  scenarios: [
-    ExampleScenario(name: _billingScenario, scene: _billingScene),
-    ExampleScenario(name: _signupScenario, scene: _signupScene),
-    ExampleScenario(name: _filesScenario, scene: _filesScene),
-  ],
+  scenarios: [ExampleGalleryScenario(examples: _figmaExamples)],
   args: _fixedKnobs(),
   builder: _frameChild,
   setup: exampleSetup,

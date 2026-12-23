@@ -1,15 +1,16 @@
-"""The browser reads a stepper as one adjustable value that says its unit, and the keys step it.
+"""The browser reads a stepper as one text field holding its number, and the keys step it.
 
 Drives the `form/stepper` fixture: the stepper that counts `guests` from 1 to 10 in steps of 1 and
 starts at 2, and a line `Guests: <n>` that echoes the number the app holds. A user presses Tab, which
-lands on the stepper as one stop, and reads its value `2 guests`. The Up key steps it to `3 guests`,
-End jumps to `10 guests`, and Home to `1 guests`; the line follows each. A second Tab leaves the
-stepper, so its two buttons are no Tab stops.
+lands on the stepper as one stop, and reads its number `2` in the focused input. The Up key steps it to
+`3`, End jumps to `10`, and Home to `1`; the line follows each. A second Tab leaves the stepper, so its
+two buttons are no Tab stops.
 
-Flutter web puts an adjustable node on an `<input role="slider">`, and hands the platform
-accessibility API its spoken value as `aria-valuetext`; the ARIA snapshot prints only the input's
-number, so the leg reads the attribute. The keys come from inside the browser, not from a physical
-keyboard.
+Flutter web puts the stepper on one text-field `<input>` that carries the increase and decrease actions;
+the engine gives the text-field role precedence over a slider. The leg reads the focused input's number
+and the echo line. The unit in the spoken value (`2 guests`) is an engine gap: the engine never writes a
+semantics value into the input, and the gap test holds it. The keys come from inside the browser, not
+from a physical keyboard.
 """
 
 from __future__ import annotations
@@ -22,11 +23,13 @@ from stratum_e2e.fixtures import open_fixture
 from stratum_e2e.locate import NODE_NOT_FOUND
 from stratum_e2e.waits import wait_until
 from stratum_e2e.web import snapshot as web_snapshot
-from stratum_e2e.web.session import accessibility_snapshot, settle_frames, slider_value_text
+from stratum_e2e.web.session import READ_TIMEOUT_MS, accessibility_snapshot, settle_frames
 
 FIXTURE_ID = "form/stepper"
 UNIT = "guests"
 VALUE_PREFIX = "Guests:"
+_INPUT_SELECTOR = 'flt-semantics input[data-semantics-role="text-field"]'
+GAP_REASON = "Flutter web 3.50 never writes a semantics text field's value into its input (flutter#194548)"
 
 
 def _echo(page: Any) -> str | None:
@@ -37,21 +40,30 @@ def _echo(page: Any) -> str | None:
     return None
 
 
+def _input_value(page: Any) -> str:
+    return page.locator(_INPUT_SELECTOR).input_value(timeout=READ_TIMEOUT_MS)
+
+
+def _input_has_focus(page: Any) -> bool:
+    return page.locator(_INPUT_SELECTOR).evaluate("e => e === document.activeElement")
+
+
 def _wait_for(page: Any, number: int) -> None:
     wait_until(
-        lambda: slider_value_text(page) == f"{number} {UNIT}" and _echo(page) == str(number),
-        f"the value reads {number} {UNIT} and the echo line reads {number}",
+        lambda: _input_has_focus(page) and _input_value(page) == str(number) and _echo(page) == str(number),
+        f"the focused input reads {number} and the echo line reads {number}",
         catch=NODE_NOT_FOUND,
     )
 
 
 @pytest.mark.web
 @pytest.mark.level1
-def test_keys_step_the_adjustable_value_and_its_spoken_value_names_the_unit(
+def test_keys_step_the_number_in_its_text_field_and_the_buttons_take_no_tab_stop(
     driver: Any, platform: str, app_id: str
 ) -> None:
     page = driver
     open_fixture(page, platform, app_id, FIXTURE_ID)
+    assert page.locator(_INPUT_SELECTOR).count() == 1, "the stepper is not one text field"
 
     page.keyboard.press("Tab")
     settle_frames(page)
@@ -71,3 +83,20 @@ def test_keys_step_the_adjustable_value_and_its_spoken_value_names_the_unit(
     page.keyboard.press("ArrowUp")
     settle_frames(page)
     assert _echo(page) == "1", "a key pressed after Tab left the stepper still stepped it"
+
+
+@pytest.mark.web
+@pytest.mark.level1
+def test_the_unfocused_field_reads_its_value_with_the_unit(
+    driver: Any, platform: str, app_id: str
+) -> None:
+    page = driver
+    open_fixture(page, platform, app_id, FIXTURE_ID)
+    assert page.locator(_INPUT_SELECTOR).count() == 1, "the stepper is not one text field"
+    assert _echo(page) == "2", "the fixture no longer starts at 2"
+
+    # WORKAROUND: Flutter 3.50.1 web leaves a semantics text field's <input> empty until editing starts;
+    # remove when the Flutter SDK floor carries flutter PR #195445, where this test fails.
+    if _input_value(page) != f"2 {UNIT}":
+        pytest.xfail(GAP_REASON)
+    pytest.fail("the engine now writes the value; remove this WORKAROUND and assert it directly")

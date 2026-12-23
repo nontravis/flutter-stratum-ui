@@ -18,6 +18,7 @@ import '../kit/docs/catalog_docs.dart';
 import '../kit/docs/catalog_usage.dart';
 import '../kit/docs/stratum_docs.dart';
 import '../kit/docs/usage_example.dart';
+import '../kit/example_gallery.dart';
 import '../kit/example_scenario.dart';
 import '../kit/playground_frame.dart';
 import '../kit/preset.dart';
@@ -126,11 +127,6 @@ const _teamLabel = SampleText(th: 'แผนทีม', en: 'Team plan');
 const _teamHelper = SampleText(
   th: 'โปรเจกต์ไม่จำกัด',
   en: 'Unlimited projects',
-);
-const _enterpriseLabel = SampleText(th: 'แผนองค์กร', en: 'Enterprise plan');
-const _enterpriseHelper = SampleText(
-  th: 'มีการเข้าสู่ระบบครั้งเดียวและบันทึกการตรวจสอบ',
-  en: 'Single sign-on and audit logs',
 );
 const _planError = SampleText(
   th: 'เลือกแผนก่อนไปต่อ',
@@ -542,120 +538,63 @@ final $Accessibility = _Story(
   setup: accessibilitySetup,
 );
 
-const _plansScenario = 'Pricing - choosing a plan';
-const _deliveryScenario = 'Shopping - delivery with one unavailable';
-const _paymentScenario = 'Checkout - a payment method left unpicked';
-
-const _plansTitle = SampleText(th: 'เลือกแผนของคุณ', en: 'Choose your plan');
-const _deliveryTitle = SampleText(th: 'วิธีจัดส่ง', en: 'Delivery');
-const _expressLabel = SampleText(th: 'จัดส่งแบบด่วน', en: 'Express shipping');
-const _expressHelper = SampleText(
-  th: 'ถึงภายใน 1 ถึง 2 วัน',
-  en: 'Arrives in 1 to 2 days',
+const _socialLabel = SampleText(th: 'โซเชียลมีเดีย', en: 'Social media');
+const _socialHelper = SampleText(
+  th: 'เข้าถึงลูกค้าผ่าน Facebook, Instagram, TikTok และอื่น ๆ',
+  en: 'Reach customers through Facebook, Instagram, TikTok, and more',
 );
-const _droneLabel = SampleText(th: 'จัดส่งด้วยโดรน', en: 'Drone delivery');
-const _droneHelper = SampleText(
-  th: 'ยังไม่เปิดให้บริการในพื้นที่ของคุณ',
-  en: 'Not available in your area yet',
+const _marketplacesLabel = SampleText(
+  th: 'ตลาดออนไลน์',
+  en: 'Online marketplaces',
 );
-const _paymentTitle = SampleText(th: 'วิธีชำระเงิน', en: 'Payment method');
-const _cardLabel = SampleText(th: 'บัตรเครดิต', en: 'Credit card');
-const _walletLabel = SampleText(th: 'วอลเล็ต', en: 'Wallet');
-const _paymentError = SampleText(
-  th: 'เลือกวิธีชำระเงินก่อนไปต่อ',
-  en: 'Choose a payment method to continue',
+const _marketplacesHelper = SampleText(
+  th: 'ลงขายสินค้าบน Google, Amazon และอื่น ๆ',
+  en: 'List products on Google, Amazon, and more',
 );
 
-Widget _plansScene(BuildContext context) => _Live(
-  initial: 'team',
-  builder: (context, group) => ColumnLayout(
-    crossAxisAlignment: CrossAxisAlignment.start,
-    gap: context.theme.space.md,
-    style: WidgetStyle(padding: EdgeInsets.all(context.theme.space.md)),
-    children: [
-      Text(_plansTitle.of(context)),
-      _plan(
-        context,
-        'starter',
-        _starterLabel,
-        _starterHelper,
-        PhosphorIconsRegular.package,
+const _figmaWidth = 280.0;
+
+final List<GalleryExample> _figmaExamples = [
+  (
+    caption: 'Social media, unselected',
+    build: (context) => SizedBox(
+      width: _figmaWidth,
+      child: StratumRadioCard<String>(
+        value: 'social',
+        label: _socialLabel.of(context),
+        helperText: _socialHelper.of(context),
+        icon: const Icon(PhosphorIconsRegular.tiktokLogo),
       ),
-      _plan(
-        context,
-        'team',
-        _teamLabel,
-        _teamHelper,
-        PhosphorIconsRegular.users,
-      ),
-      _plan(
-        context,
-        'enterprise',
-        _enterpriseLabel,
-        _enterpriseHelper,
-        PhosphorIconsRegular.shieldCheck,
-      ),
-    ],
+    ),
   ),
-);
-
-Widget _deliveryScene(BuildContext context) => _Live(
-  initial: 'express',
-  builder: (context, group) => ColumnLayout(
-    crossAxisAlignment: CrossAxisAlignment.start,
-    gap: context.theme.space.md,
-    style: WidgetStyle(padding: EdgeInsets.all(context.theme.space.md)),
-    children: [
-      Text(_deliveryTitle.of(context)),
-      _plan(
-        context,
-        'express',
-        _expressLabel,
-        _expressHelper,
-        PhosphorIconsRegular.truck,
+  (
+    caption: 'Online marketplaces, chosen',
+    build: (context) => SizedBox(
+      width: _figmaWidth,
+      child: StratumRadioCard<String>(
+        value: 'marketplaces',
+        label: _marketplacesLabel.of(context),
+        helperText: _marketplacesHelper.of(context),
+        icon: const Icon(PhosphorIconsRegular.shoppingCart),
       ),
-      StratumRadioCard<String>(
-        value: 'drone',
-        label: _droneLabel.of(context),
-        helperText: _droneHelper.of(context),
-        icon: const Icon(PhosphorIconsRegular.airplane),
-        disabled: true,
-      ),
-    ],
+    ),
   ),
-);
+];
 
-Widget _paymentScene(BuildContext context) => _Live(
-  initial: null,
-  builder: (context, group) => ColumnLayout(
-    crossAxisAlignment: CrossAxisAlignment.start,
-    gap: context.theme.space.md,
-    style: WidgetStyle(padding: EdgeInsets.all(context.theme.space.md)),
-    children: [
-      Text(_paymentTitle.of(context)),
-      StratumRadioCard<String>(
-        value: 'card',
-        label: _cardLabel.of(context),
-        errorText: _paymentError.of(context),
-        icon: const Icon(PhosphorIconsRegular.creditCard),
-      ),
-      StratumRadioCard<String>(
-        value: 'wallet',
-        label: _walletLabel.of(context),
-        icon: const Icon(PhosphorIconsRegular.storefront),
-        feedbackState: FeedbackState.negative,
-      ),
-    ],
-  ),
+/// Holds the one group value both cards share, starting on Online
+/// marketplaces, around the whole gallery.
+Widget _sharedPickSetup(
+  BuildContext context,
+  Widget child,
+  StoryArgs<Widget> args,
+) => _Live(
+  initial: 'marketplaces',
+  builder: (_, _) => exampleSetup(context, child, args),
 );
 
 final $Example = _Story(
-  scenarios: [
-    ExampleScenario(name: _plansScenario, scene: _plansScene),
-    ExampleScenario(name: _deliveryScenario, scene: _deliveryScene),
-    ExampleScenario(name: _paymentScenario, scene: _paymentScene),
-  ],
+  scenarios: [ExampleGalleryScenario(examples: _figmaExamples)],
   args: _fixedKnobs(),
   builder: _frameChild,
-  setup: exampleSetup,
+  setup: _sharedPickSetup,
 );
