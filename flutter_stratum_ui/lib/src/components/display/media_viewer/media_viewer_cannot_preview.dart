@@ -42,9 +42,10 @@ Widget _withTarget(Widget button) => MergeSemantics(
 /// name, and size centered, with the "Cannot preview" line under them.
 ///
 /// The name, the size, and both lines wrap, so nothing overflows at a large
-/// text scale; the mark keeps its size. A load that failed adds a line after
-/// the card, never the thrown text, which may hold a token, a web address, or
-/// a path. [openWith] follows the lines, then a Retry button when [onRetry] is
+/// text scale; the mark keeps its size. A file that arrived and could not be
+/// opened adds a line, and a load that failed shows its own line alone, never
+/// the thrown text, which may hold a token, a web address, or a path.
+/// [openWith] follows the lines, then a Retry button when [onRetry] is
 /// set. Each button keeps the viewer's chrome target, the platform's minimum
 /// when that is larger. Reads every dark-theme token.
 class MediaViewerCannotPreview extends StatelessWidget {
@@ -58,6 +59,7 @@ class MediaViewerCannotPreview extends StatelessWidget {
     this.cannotPreviewLabel,
     this.retryLabel,
     this.fileFailedLabel,
+    this.loadFailedLabel,
     this.wrapMark,
   });
 
@@ -67,13 +69,14 @@ class MediaViewerCannotPreview extends StatelessWidget {
   /// The byte count a load of [file] told, shown when the file names none.
   final int? loadedSize;
 
-  /// Whether the load failed, which adds the failure line.
+  /// Whether the file arrived and could not be opened, which adds a line.
   final bool hasFailed;
 
   /// The Open with button; null shows none.
   final Widget? openWith;
 
-  /// Runs when Retry is pressed; null shows no Retry button.
+  /// Loads a file again after its load failed, which the card then says in
+  /// place of its other lines; null shows no Retry button.
   final VoidCallback? onRetry;
 
   /// The line under the mark; null reads the built-in text.
@@ -82,8 +85,12 @@ class MediaViewerCannotPreview extends StatelessWidget {
   /// The Retry button's text; null reads the built-in text.
   final String? retryLabel;
 
-  /// The failure line; null reads the built-in text.
+  /// The line of a file that could not be opened; null reads the built-in
+  /// text.
   final String? fileFailedLabel;
+
+  /// The line of a failed load; null reads the built-in text.
+  final String? loadFailedLabel;
 
   /// Wraps the file mark, such as in the shared element a flight lands on.
   final Widget Function(Widget mark)? wrapMark;
@@ -107,7 +114,9 @@ class MediaViewerCannotPreview extends StatelessWidget {
               children: [
                 _fileRow(context, theme, labels),
                 Text(
-                  cannotPreviewLabel ?? labels.mediaViewerCannotPreview,
+                  onRetry == null
+                      ? cannotPreviewLabel ?? labels.mediaViewerCannotPreview
+                      : loadFailedLabel ?? labels.mediaViewerLoadFailed,
                   textAlign: TextAlign.center,
                   style: line.colorPrimary.build(context),
                 ),

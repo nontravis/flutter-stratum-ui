@@ -1,7 +1,12 @@
+@TestOn('vm')
+library;
+
 import 'dart:async';
+import 'dart:io';
 import 'dart:typed_data' show Uint8List;
 import 'dart:ui' as ui;
 
+import 'package:cross_file_io/cross_file_io.dart';
 import 'package:flutter/foundation.dart' show FlutterError, FlutterErrorDetails;
 import 'package:flutter_stratum_ui/src/components/common/model/media_viewer/media_viewer_file.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/media_viewer/media_viewer_item.dart';
@@ -273,6 +278,111 @@ void main() {
 
       expect(held.bytes, isNull);
       cache = MediaViewerFileCache();
+    });
+  });
+
+  group('refuse a file too big to preview', () {
+    const over = kMediaViewerMaxPreviewBytes + 1;
+
+    bool isTooLarge(MediaViewerItem item) =>
+        cache.stateOf(item).value is MediaViewerFileTooLarge;
+
+    MediaViewerItem declared(int byteSize, List<int> calls) =>
+        MediaViewerItem.file(
+          MediaViewerFile.load(
+            (_) async {
+              calls.add(calls.length);
+              return Uint8List(4);
+            },
+            name: 'f.txt',
+            byteSize: byteSize,
+          ),
+        );
+
+    test('a file that declares more than the limit never loads for its page, '
+        'and one at the limit does', () async {
+      final calls = <int>[];
+      final big = declared(over, calls);
+      final fits = declared(kMediaViewerMaxPreviewBytes, calls);
+
+      cache
+        ..preview(big)
+        ..preview(fits);
+      await pumpEventQueue();
+
+      expect(calls, hasLength(1));
+      expect(isTooLarge(big), isTrue);
+      expect(isReady(fits), isTrue);
+    });
+
+    test('an action still gets the bytes of a file over the limit, which '
+        'leaves its page as it is', () async {
+      final calls = <int>[];
+      final big = declared(over, calls);
+
+      expect(await cache.bytesOf(big), hasLength(4));
+
+      expect(calls, hasLength(1));
+      expect(isTooLarge(big), isTrue);
+    });
+
+    test('a loader that returns more than the limit is let go of', () async {
+      final item = loaded(101);
+      final claim = cache.claim(item);
+      cache.preview(item);
+      await pumpEventQueue();
+
+      expect(isTooLarge(item), isTrue);
+      expect(claim.loadedSize, 101 * _mib);
+      claim.giveBack();
+    });
+
+    group('by path', () {
+      late Directory folder;
+
+      setUp(() {
+        CrossFileIO.registerWith();
+        folder = Directory.systemTemp.createTempSync('viewer');
+      });
+      tearDown(() => folder.deleteSync(recursive: true));
+
+      /// A file on disk of [length] bytes that take no room there.
+      MediaViewerItem onDisk(int length, {int? byteSize}) {
+        final file = File('${folder.path}/log.txt');
+        file.openSync(mode: FileMode.write)
+          ..truncateSync(length)
+          ..closeSync();
+        return MediaViewerItem.file(
+          MediaViewerFile.path(file.path, name: 'log.txt', byteSize: byteSize),
+        );
+      }
+
+      Future<MediaViewerFileState> previewed(MediaViewerItem item) async {
+        final state = cache.stateOf(item);
+        final ended = Completer<void>();
+        state.addListener(() {
+          if (state.value is! MediaViewerFileLoading && !ended.isCompleted) {
+            ended.complete();
+          }
+        });
+        cache.preview(item);
+        await ended.future;
+        return state.value;
+      }
+
+      test('a file longer than the limit is refused by its length on disk, '
+          'whatever size it declares', () async {
+        final item = onDisk(over, byteSize: 10);
+        final claim = cache.claim(item);
+
+        expect(await previewed(item), isA<MediaViewerFileTooLarge>());
+        expect(claim.loadedSize, over);
+        claim.giveBack();
+      });
+
+      test('a file within the limit is read', () async {
+        expect(await previewed(onDisk(10)), isA<MediaViewerFileReady>());
+      });
     });
   });
 

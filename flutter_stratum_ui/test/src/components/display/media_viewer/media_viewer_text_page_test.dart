@@ -26,6 +26,7 @@ import 'package:flutter_stratum_ui/src/components/display/media_viewer/media_vie
 import 'package:flutter_stratum_ui/src/components/display/media_viewer/show_media_viewer.dart';
 import 'package:flutter_stratum_ui/src/components/feedback/toast/toast_host.dart';
 import 'package:flutter_stratum_ui/src/themes/theme_application.dart';
+import 'package:flutter_stratum_ui/src/themes/theme_set.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart' hide Badge;
 
@@ -62,6 +63,10 @@ void main() {
     bool isAccessible = false,
     bool settles = true,
     String? caption,
+    TextDirection? appDirection,
+    bool disableAnimations = false,
+    ThemeMode mode = ThemeMode.light,
+    StratumHighContrastMode highContrast = StratumHighContrastMode.off,
     FakeOpenWithAction? openWith,
   }) async {
     tester.view.physicalSize = window;
@@ -82,11 +87,18 @@ void main() {
           data: MediaQuery.of(context).copyWith(
             textScaler: TextScaler.linear(textScale),
             accessibleNavigation: isAccessible,
+            disableAnimations: disableAnimations,
           ),
           child: StratumThemeApplication(
             themes: defaultThemeSet,
-            themeMode: ThemeMode.light,
-            child: openWith == null ? child! : StratumToastHost(child: child!),
+            themeMode: mode,
+            highContrast: highContrast,
+            child: Directionality(
+              textDirection: appDirection ?? Directionality.of(context),
+              child: openWith == null
+                  ? child!
+                  : StratumToastHost(child: child!),
+            ),
           ),
         ),
         home: SizedBox(key: _openerKey),
@@ -1193,6 +1205,55 @@ void main() {
     done();
   });
 
+  testWidgets('blank lines split into blocks too, so a jump into them lays '
+      'out only what is near the screen', (tester) async {
+    await openText(tester, '${'\n' * 20000}${_lines(2000)}');
+
+    expect(
+      built(tester).first,
+      '\n' * (kMediaViewerTextBlockLines - 1),
+      reason: 'the next block starts the next line on its own',
+    );
+    expect(built(tester).length, lessThan(5));
+    scroll(tester).jumpTo(scroll(tester).maxScrollExtent * 0.9);
+    await tester.pump();
+    expect(built(tester).length, lessThan(12));
+    done();
+  });
+
+  testWidgets('a turned screen keeps the text at the top in place', (
+    tester,
+  ) async {
+    final text = [
+      for (var i = 0; i < 400; i++) 'Line number $i of the log ${'word ' * 20}',
+    ].join('\n');
+    await openText(tester, text);
+    scroll(tester).jumpTo(12000);
+    await tester.pumpAndSettle();
+    final barBottom = tester.getBottomLeft(find.byType(MediaViewerCounter)).dy;
+    int topLine() {
+      final numbers = built(tester)
+          .expand(RegExp(r'number (\d+) of').allMatches)
+          .map((match) => int.parse(match[1]!));
+      return numbers.firstWhere((line) => lineAt(tester, line).dy > barBottom);
+    }
+
+    final before = topLine();
+    expect(before, greaterThan(50));
+    for (final window in [_phone.flipped, _phone]) {
+      tester.view.physicalSize = window;
+      await tester.pumpAndSettle();
+      expect(topLine(), closeTo(before, 2), reason: '$window');
+    }
+
+    scroll(tester).jumpTo(0);
+    await tester.pumpAndSettle();
+    tester.view.physicalSize = _phone.flipped;
+    await tester.pumpAndSettle();
+    expect(scroll(tester).pixels, 0);
+    done();
+  });
+
   testWidgets('scrolling back up after a long jump moves the text by what the '
       'finger moved', (tester) async {
     await openText(tester, _lines(18000));
@@ -1237,6 +1298,41 @@ void main() {
     await tester.pumpAndSettle();
     expect(spinner, findsNothing);
     expect(page, findsOneWidget);
+    done();
+  });
+
+  testWidgets('the text waits behind the spinner while a finger moves the '
+      'pager, and shows once it rests', (tester) async {
+    await openText(tester, 'hello there', platform: TargetPlatform.iOS);
+    viewer(tester).showItem(0);
+    await tester.pumpAndSettle();
+
+    final finger = await tester.startGesture(_phone.center(Offset.zero));
+    for (var i = 0; i < 8; i++) {
+      await finger.moveBy(const Offset(-30, 0));
+      await tester.pump(const Duration(milliseconds: 16));
+    }
+    await tester.pump(const Duration(seconds: 1));
+    expect(find.byType(MediaViewerTextFile), findsOneWidget);
+    expect(page, findsNothing);
+    expect(find.byType(StratumSpinner), findsOneWidget);
+
+    await finger.up();
+    await tester.pumpAndSettle();
+    expect(viewer(tester).index, 1);
+    expect(find.text('hello there'), findsOneWidget);
+    expect(find.byType(StratumSpinner), findsNothing);
+    done();
+  });
+
+  testWidgets('the text waits until the viewer has opened', (tester) async {
+    await open(tester, utf8.encode('hello there'), settles: false);
+    await tester.pump(const Duration(milliseconds: 100));
+    expect(find.byType(MediaViewerTextFile), findsOneWidget);
+    expect(page, findsNothing);
+
+    await tester.pumpAndSettle();
+    expect(find.text('hello there'), findsOneWidget);
     done();
   });
 
@@ -1296,6 +1392,32 @@ void main() {
       '\u0645\u0631\u062D\u0628\u0627\n'
       '\u0E17\u0E35\u0E48\u0E19\u0E35\u0E48',
     );
+    done();
+  });
+
+  for (final (name, text, direction) in const [
+    (
+      'Arabic after digits',
+      '12. \u0645\u0631\u062D\u0628\u0627 abc',
+      TextDirection.rtl,
+    ),
+    ('Latin after an emoji', '\u{1F600} hello \u0645\u0631', TextDirection.ltr),
+    ('no letter at all', '{ 1, 2 }', TextDirection.rtl),
+  ]) {
+    testWidgets('in a right-to-left app a text of $name reads '
+        '${direction.name}', (tester) async {
+      await open(tester, utf8.encode(text), appDirection: TextDirection.rtl);
+
+      expect(paragraph(tester, text).textDirection, direction);
+      done();
+    });
+  }
+
+  testWidgets('in a left-to-right app a right-to-left text reads from the '
+      'right', (tester) async {
+    await openText(tester, '\u0645\u0631\u062D\u0628\u0627');
+
+    expect(paragraph(tester, '\u0645\u0631').textDirection, TextDirection.rtl);
     done();
   });
 
@@ -1432,6 +1554,48 @@ void main() {
     await scrollToEnd(tester);
 
     await expectLater(tester, meetsGuideline(textContrastGuideline));
+    done();
+  });
+
+  for (final mode in [ThemeMode.light, ThemeMode.dark]) {
+    for (final contrast in [
+      StratumHighContrastMode.off,
+      StratumHighContrastMode.on,
+    ]) {
+      testWidgets('contrast in every theme: the text, the too-long line, and '
+          'the empty-file line pass in ${mode.name} with high contrast '
+          '${contrast.name}', (tester) async {
+        await open(
+          tester,
+          utf8.encode('short ${_sized(kMediaViewerTextMaxBytes)}'),
+          mode: mode,
+          highContrast: contrast,
+        );
+        await expectLater(tester, meetsGuideline(textContrastGuideline));
+        await scrollToEnd(tester);
+        expect(find.textContaining('too long'), findsOneWidget);
+        await expectLater(tester, meetsGuideline(textContrastGuideline));
+
+        await tester.pumpWidget(const SizedBox.shrink());
+        await open(tester, const [], mode: mode, highContrast: contrast);
+        expect(find.text('Empty file'), findsOneWidget);
+        await expectLater(tester, meetsGuideline(textContrastGuideline));
+        done();
+      });
+    }
+  }
+
+  testWidgets('reduced motion: a press on the scrollbar track lands in its '
+      'first frame', (tester) async {
+    await open(tester, utf8.encode(_lines(400)), disableAnimations: true);
+
+    await tester.tapAt(tester.getRect(bar).bottomRight - const Offset(5, 20));
+    await tester.pump();
+    final first = scroll(tester).pixels;
+    await tester.pumpAndSettle();
+
+    expect(first, greaterThan(0));
+    expect(scroll(tester).pixels, first);
     done();
   });
 

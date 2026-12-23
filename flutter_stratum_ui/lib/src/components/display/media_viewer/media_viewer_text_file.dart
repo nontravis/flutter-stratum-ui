@@ -1,5 +1,5 @@
 import 'dart:async' show Timer;
-import 'dart:convert' show Utf8Decoder, utf8;
+import 'dart:convert' show ByteConversionSink, Utf8Decoder, utf8;
 import 'dart:math' as math;
 import 'dart:typed_data' show Uint8List;
 
@@ -10,6 +10,8 @@ import 'package:flutter_stratum_ui/src/components/common/model/widget_style.dart
 import 'package:flutter_stratum_ui/src/components/display/media_viewer/media_viewer.dart';
 import 'package:flutter_stratum_ui/src/components/display/media_viewer/media_viewer_chrome_extents.dart';
 import 'package:flutter_stratum_ui/src/components/display/media_viewer/media_viewer_held_image.dart';
+import 'package:flutter_stratum_ui/src/components/display/media_viewer/media_viewer_pager_rest.dart';
+import 'package:flutter_stratum_ui/src/components/display/media_viewer/media_viewer_route.dart';
 import 'package:flutter_stratum_ui/src/components/display/media_viewer/media_viewer_scrollbar.dart';
 import 'package:flutter_stratum_ui/src/components/display/media_viewer/media_viewer_text_page.dart';
 import 'package:flutter_stratum_ui/src/components/display/media_viewer/media_viewer_zoom.dart';
@@ -26,11 +28,17 @@ const int kMediaViewerTextSliceBytes = 256 * 1024;
 /// crosses that length.
 const int kMediaViewerTextBlockLength = 1000;
 
+/// The most line ends in one block, so a run of blank lines makes no block far
+/// taller than the rest.
+const int kMediaViewerTextBlockLines = 50;
+
 /// A loaded text file: a spinner while its bytes are checked, then its text,
 /// the empty-file line, or the card for bytes that are not UTF-8.
 ///
 /// The check reads the whole file once, a slice per event-loop turn, and stops
-/// when the page leaves. Give each file its own key.
+/// when the page leaves. The first frame of a text is a long one, so a checked
+/// text waits behind the spinner until the pager rests and the viewer has
+/// opened. Give each file its own key.
 class MediaViewerTextFile extends StatefulWidget {
   const new({
     super.key,
@@ -38,7 +46,7 @@ class MediaViewerTextFile extends StatefulWidget {
     required this.fixedBuilder,
     required this.zoomedBuilder,
     required this.loadingBuilder,
-    required this.onChecked,
+    required this.onShown,
     required this.cardBuilder,
     this.zoom,
     this.handOff,
@@ -52,11 +60,11 @@ class MediaViewerTextFile extends StatefulWidget {
   /// Puts the text inside the zoom, which reads its scroll controller.
   final Widget Function(Widget child, ScrollController scroll) zoomedBuilder;
 
-  /// Draws the spinner of a check that runs on after the first frame.
+  /// Draws the spinner of a text that is not ready to show.
   final Widget Function() loadingBuilder;
 
-  /// Runs once a check that ran on after the first frame has ended.
-  final VoidCallback onChecked;
+  /// Runs once the text, or the empty-file line, first shows.
+  final VoidCallback onShown;
 
   /// Draws the cannot-preview card.
   final Widget Function() cardBuilder;
@@ -77,10 +85,16 @@ class _MediaViewerTextFileState extends State<MediaViewerTextFile> {
   /// Stands in for the chrome of a page shown outside a viewer.
   final _noChrome = MediaViewerChromeExtents();
 
-  /// Runs the check's next slice; null once the check has ended.
+  /// Runs the check's next slice; null while none is due.
   Timer? _nextSlice;
 
-  /// The file's text; null while it is checked, and when it is not UTF-8.
+  /// Waits for the viewer to rest once the check has passed.
+  MediaViewerRestWait? _restWait;
+
+  /// Whether the spinner still stands in for the text.
+  bool _isPending = true;
+
+  /// The file's text; null while it is pending, and when it is not UTF-8.
   _TextContent? _content;
 
   @override
@@ -89,36 +103,49 @@ class _MediaViewerTextFileState extends State<MediaViewerTextFile> {
     final bytes = widget.held.bytes;
     if (bytes == null) return;
     final check = const Utf8Decoder().startChunkedConversion(_DiscardSink());
-    var start = 0;
+    _checkFrom(0, bytes, check);
+  }
 
-    void checkSlice() {
-      _nextSlice = null;
-      final end = math.min(start + kMediaViewerTextSliceBytes, bytes.length);
-      try {
-        check.addSlice(bytes, start, end, false);
-        if (end == bytes.length) check.close();
-      } on FormatException {
-        return;
-      }
-      start = end;
-      if (end < bytes.length) {
-        _nextSlice = Timer(Duration.zero, () {
-          checkSlice();
-          if (_nextSlice != null) return;
-          setState(() {});
-          widget.onChecked();
-        });
-      } else {
-        _content = _TextContent.of(bytes);
-      }
+  /// Checks the slice of [bytes] at [start], then the next in a later turn.
+  void _checkFrom(int start, Uint8List bytes, ByteConversionSink check) {
+    _nextSlice = null;
+    final end = math.min(start + kMediaViewerTextSliceBytes, bytes.length);
+    try {
+      check.addSlice(bytes, start, end, false);
+      if (end == bytes.length) check.close();
+    } on FormatException {
+      _show(null);
+      return;
     }
+    if (end < bytes.length) {
+      _nextSlice = Timer(Duration.zero, () => _checkFrom(end, bytes, check));
+    } else if (_isResting()) {
+      _show(bytes);
+    } else {
+      _restWait = MediaViewerRestWait(context, _isResting, () => _show(bytes));
+    }
+  }
 
-    checkSlice();
+  bool _isResting() =>
+      MediaViewerRoute.isOpenedOf(context).value &&
+      isMediaViewerPagerResting(context);
+
+  /// Shows the text of [bytes], or the card for null.
+  void _show(Uint8List? bytes) {
+    setState(() {
+      _isPending = false;
+      if (bytes != null) _content = _TextContent.of(bytes);
+    });
+    if (bytes == null) return;
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (mounted) widget.onShown();
+    });
   }
 
   @override
   void dispose() {
     _nextSlice?.cancel();
+    _restWait?.cancel();
     _scroll.dispose();
     _noChrome.dispose();
     super.dispose();
@@ -129,7 +156,7 @@ class _MediaViewerTextFileState extends State<MediaViewerTextFile> {
     if (widget.held.bytes == null) {
       return widget.fixedBuilder(const SizedBox.shrink());
     }
-    if (_nextSlice != null) {
+    if (_isPending) {
       return widget.fixedBuilder(widget.loadingBuilder());
     }
     final content = _content;
@@ -185,10 +212,12 @@ class _TextContent {
     while (isCut && end > 0 && bytes[end] & 0xC0 == 0x80) {
       end--;
     }
-    final text = utf8
-        .decode(Uint8List.sublistView(bytes, 0, end))
-        .replaceAll(_carriageReturn, '\n');
-    return _TextContent(blocks: _blocksOf(text), isCut: isCut);
+    final text = utf8.decode(Uint8List.sublistView(bytes, 0, end));
+    // The replace copies the text, which most files need not pay for.
+    final lines = text.contains('\r')
+        ? text.replaceAll(_carriageReturn, '\n')
+        : text;
+    return _TextContent(blocks: _blocksOf(lines), isCut: isCut);
   }
 
   /// The text in pieces that lay out alone; one that ends a line keeps its
@@ -213,6 +242,8 @@ class _TextContent {
   /// before the character that reaches the limit.
   static int _blockEnd(String text, int start) {
     var limit = start + kMediaViewerTextBlockLength;
+    final lastLine = _lastLineEnd(text, start, math.min(limit, text.length));
+    if (lastLine != null) return lastLine;
     if (limit >= text.length) return text.length;
     if (_isHighSurrogate(text.codeUnitAt(limit - 1))) limit++;
     final window = text.substring(start, limit);
@@ -226,6 +257,17 @@ class _TextContent {
     // No written character is this long. Laid out whole, a crafted run of
     // combining marks stalls the app, so it is cut between two code points.
     return limit;
+  }
+
+  /// Past the last line end a block at [start] may hold; null when fewer lie
+  /// before [end].
+  static int? _lastLineEnd(String text, int start, int end) {
+    var at = start - 1;
+    for (var line = 0; line < kMediaViewerTextBlockLines; line++) {
+      at = text.indexOf('\n', at + 1);
+      if (at < 0 || at >= end) return null;
+    }
+    return at + 1;
   }
 
   static bool _isHighSurrogate(int unit) => unit & 0xFC00 == 0xD800;

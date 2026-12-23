@@ -22,6 +22,7 @@ import 'package:flutter_stratum_ui/src/components/display/media_viewer/media_vie
 import 'package:flutter_stratum_ui/src/components/display/media_viewer/media_viewer_scroll_gestures.dart';
 import 'package:flutter_stratum_ui/src/components/display/media_viewer/media_viewer_zoom.dart';
 import 'package:flutter_stratum_ui/src/themes/theme.dart';
+import 'package:intl/intl.dart' show Bidi;
 import 'package:material_ui/material_ui.dart' hide Badge;
 
 /// A text file as plain, selectable text that scrolls, on the dark theme's
@@ -30,7 +31,8 @@ import 'package:material_ui/material_ui.dart' hide Badge;
 /// One finger scrolls or pages, by the way it first moves, and two fingers
 /// always zoom. What the scroll cannot use pans a zoomed page, and at 1× a
 /// downward drag that started at the top pulls the viewer's
-/// [MediaViewerDismiss].
+/// [MediaViewerDismiss]. Each block reads in the direction of its own first
+/// letter, else in the app's.
 class MediaViewerTextPage extends StatefulWidget {
   const new({
     super.key,
@@ -230,12 +232,22 @@ class _MediaViewerTextPageState extends State<MediaViewerTextPage>
             child: Text(
               // The next block starts the next line on its own.
               _endsLine(text) ? text.substring(0, text.length - 1) : text,
+              textDirection: _directionOf(text),
               style: style.colorPrimary.build(context),
             ),
           ),
         ),
       ),
     );
+  }
+
+  static final _letter = RegExp(r'\p{L}', unicode: true);
+
+  /// The direction of the first letter of [text]; null when it has none.
+  static TextDirection? _directionOf(String text) {
+    final letter = _letter.stringMatch(text);
+    if (letter == null) return null;
+    return Bidi.startsWithRtl(letter) ? TextDirection.rtl : TextDirection.ltr;
   }
 
   static bool _endsLine(String block) => block.endsWith('\n');

@@ -5,13 +5,13 @@ import 'package:flutter/foundation.dart';
 import 'package:flutter/painting.dart';
 import 'package:flutter_stratum_ui/src/components/display/media_viewer/media_viewer_image_header.dart';
 
-/// The bytes of one load of a file and the animated codecs made from them,
-/// which [clear] lets go of.
+/// The bytes of one load of a file, with the animated codecs and the image
+/// cache entries made from them, which [clear] lets go of.
 ///
 /// A picture decoded from them is keyed by this holder, so no cache key keeps
-/// the bytes after the clear. An animated codec keeps its own copy of them
-/// for as long as the image cache keeps its stream, so the holder disposes
-/// it.
+/// the bytes after the clear, and no later load can hit its entries. An
+/// animated codec keeps its own copy of them for as long as the image cache
+/// keeps its stream, so the holder disposes it.
 class MediaViewerHeldBytes {
   /// Holds [bytes].
   new(Uint8List bytes) : _bytes = bytes;
@@ -19,6 +19,7 @@ class MediaViewerHeldBytes {
   Uint8List? _bytes;
   MediaViewerImageHeader? _header;
   final _codecs = <_HeldCodec>{};
+  final _streams = <_HeldStream>{};
 
   /// The bytes, or null after [clear].
   Uint8List? get bytes => _bytes;
@@ -49,15 +50,53 @@ class MediaViewerHeldBytes {
     return owned;
   }
 
-  /// Lets go of the bytes and disposes every animated codec made from them.
+  /// Lets go of the bytes, disposes every animated codec made from them, and
+  /// drops every picture decoded from them from the image cache.
   void clear() {
     _bytes = null;
     _header = null;
     for (final codec in _codecs.toList()) {
       codec.dispose();
     }
+    for (final stream in _streams.toList()) {
+      stream.evict();
+    }
   }
 }
+
+/// The stream of one decode of held bytes, which can leave the image cache.
+class _HeldStream extends MultiFrameImageStreamCompleter {
+  new(this._held, {required super.codec, super.debugLabel}) : super(scale: 1) {
+    _held._streams.add(this);
+  }
+
+  final MediaViewerHeldBytes _held;
+  final _evictors = <ImageErrorListener>[];
+
+  /// Keeps [listener] past the first frame, when the framework drops it: each
+  /// provider that wraps this one listens here for a failed load, to evict the
+  /// key only it knows.
+  @override
+  void addEphemeralErrorListener(ImageErrorListener listener) {
+    _evictors.add(listener);
+    super.addEphemeralErrorListener(listener);
+  }
+
+  /// Has each provider over the bytes evict its key, as for a failed load.
+  void evict() {
+    for (final evictor in _evictors) {
+      evictor(_letGo(), null);
+    }
+  }
+
+  @override
+  void onDisposed() {
+    _held._streams.remove(this);
+    super.onDisposed();
+  }
+}
+
+StateError _letGo() => StateError('The bytes of the picture were let go.');
 
 /// An animated codec that may be disposed by its holder while its stream
 /// still has it.
@@ -123,17 +162,20 @@ class MediaViewerHeldImage extends ImageProvider<MediaViewerHeldImage> {
   ImageStreamCompleter loadImage(
     MediaViewerHeldImage key,
     ImageDecoderCallback decode,
-  ) => MultiFrameImageStreamCompleter(
-    codec: _load(decode),
-    scale: 1,
-    debugLabel: 'MediaViewerHeldImage(${describeIdentity(held)})',
-  );
+  ) =>
+      _HeldStream(
+        held,
+        codec: _load(decode),
+        debugLabel: 'MediaViewerHeldImage(${describeIdentity(held)})',
+      )..addEphemeralErrorListener(
+        (_, _) => scheduleMicrotask(
+          () => PaintingBinding.instance.imageCache.evict(key),
+        ),
+      );
 
   Future<ui.Codec> _load(ImageDecoderCallback decode) async {
     final bytes = held.bytes;
-    if (bytes == null) {
-      throw StateError('The bytes of the picture were let go.');
-    }
+    if (bytes == null) throw _letGo();
     return held.own(
       await decode(await ui.ImmutableBuffer.fromUint8List(bytes)),
     );

@@ -119,6 +119,36 @@ void main() {
     });
   });
 
+  testWidgets('a still picture still decoding when its holder clears never '
+      'reaches the image cache', (tester) async {
+    final png = await tester.runAsync(() async {
+      final picture = await createTestImage(width: 64, height: 48);
+      final data = await picture.toByteData(format: ui.ImageByteFormat.png);
+      return data!.buffer.asUint8List();
+    });
+    final holder = MediaViewerHeldBytes(png!);
+    final image = ResizeImage(MediaViewerHeldImage(holder), width: 8);
+    final key = await image.obtainKey(ImageConfiguration.empty);
+    final cache = PaintingBinding.instance.imageCache;
+    final stream = image.resolve(ImageConfiguration.empty);
+    final listener = ImageStreamListener(
+      (info, _) => info.dispose(),
+      onError: (_, _) {},
+    );
+    stream.addListener(listener);
+    expect(cache.containsKey(key), isTrue);
+
+    holder.clear();
+    await tester.runAsync(
+      () => Future<void>.delayed(const Duration(milliseconds: 100)),
+    );
+    await tester.pump();
+
+    expect(cache.containsKey(key), isFalse);
+    expect(tester.takeException(), isNull);
+    stream.removeListener(listener);
+  });
+
   testWidgets('an animated picture drawn while its holder clears ends in a '
       'load error, never an unhandled one', (tester) async {
     final gif = animatedGif(40, 30, loops: true);

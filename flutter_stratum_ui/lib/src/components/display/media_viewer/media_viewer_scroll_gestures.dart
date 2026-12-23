@@ -141,7 +141,8 @@ mixin MediaViewerScrollGestures<T extends StatefulWidget> on State<T> {
   );
 
   /// A list of [itemCount] blocks laid out only near the screen. [itemBuilder]
-  /// gets the room the chrome takes, which its first and last block keep.
+  /// gets the room the chrome takes, which its first and last block keep. The
+  /// block just below the top chrome stays there when the width changes.
   Widget blocks({
     required int itemCount,
     required Widget Function(BuildContext context, int index, EdgeInsets room)
@@ -169,6 +170,7 @@ mixin MediaViewerScrollGestures<T extends StatefulWidget> on State<T> {
           // The chrome's room already holds the top and bottom insets.
           padding: EdgeInsets.zero,
           itemCount: itemCount,
+          topInset: room.top,
           itemBuilder: (context, index) => Listener(
             behavior: HitTestBehavior.opaque,
             onPointerSignal: _onSignal,

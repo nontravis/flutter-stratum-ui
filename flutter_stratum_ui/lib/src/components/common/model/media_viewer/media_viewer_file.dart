@@ -8,7 +8,7 @@ part 'generated/media_viewer_file.freezed.dart';
 ///
 /// [mimeType] decides the preview kind and [byteSize] is the size in bytes;
 /// both may be null. The viewer reads a path or calls a loader only when a
-/// preview or an action needs the file.
+/// preview or an action needs the file, and previews none over 100 MiB.
 @valueModel
 sealed class MediaViewerFile with _$MediaViewerFile {
   /// A file already in memory.
@@ -31,6 +31,10 @@ sealed class MediaViewerFile with _$MediaViewerFile {
   }) = MediaViewerPathFile;
 
   /// A file the app fetches; [load] reports progress from 0 to 1.
+  ///
+  /// The viewer holds all the bytes [load] returns, so the app must bound its
+  /// own download. Pass [byteSize] when known: the viewer calls no loader to
+  /// preview a file that declares more than 100 MiB.
   const factory load(
     Future<Uint8List> Function(ValueChanged<double> onProgress) load, {
     required String name,

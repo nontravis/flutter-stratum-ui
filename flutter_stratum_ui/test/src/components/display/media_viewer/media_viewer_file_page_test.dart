@@ -42,6 +42,9 @@ import 'load_reports.dart';
 const Size _phone = Size(390, 844);
 final GlobalKey _openerKey = GlobalKey();
 
+/// The card's one line for a file whose load failed.
+const String _loadFailed = "Couldn't load the file. Try again.";
+
 /// Bytes of a text file that loads and then shows the card, not being UTF-8.
 Uint8List _notText(int length) => Uint8List(length)..[0] = 0xFF;
 
@@ -50,6 +53,9 @@ Finder cardMark() => find.descendant(
   of: find.byType(MediaViewerCannotPreview),
   matching: find.byType(FileMark),
 );
+
+/// Moves the viewer past several items without a rest.
+typedef _PassBy = Future<void> Function(WidgetTester tester);
 
 void main() {
   late ReadyPicture picture;
@@ -105,7 +111,7 @@ void main() {
     double textScale = 1,
     String? cannotPreviewLabel,
     String? retryLabel,
-    String? fileFailedLabel,
+    String? loadFailedLabel,
     String? openWithLabel,
     FakeOpenWithAction? openWith,
     TargetPlatform platform = TargetPlatform.macOS,
@@ -145,7 +151,7 @@ void main() {
         ],
         cannotPreviewLabel: cannotPreviewLabel,
         retryLabel: retryLabel,
-        fileFailedLabel: fileFailedLabel,
+        loadFailedLabel: loadFailedLabel,
         openWithLabel: openWithLabel,
         actions: [if (openWith != null) MediaViewerAction.ready(openWith)],
       ),
@@ -212,6 +218,118 @@ void main() {
       await tester.pumpAndSettle();
     });
 
+    for (final (name, passBy) in <(String, _PassBy)>[
+      (
+        'a held key',
+        (tester) async {
+          await tester.sendKeyDownEvent(LogicalKeyboardKey.arrowRight);
+          for (var i = 0; i < 4; i++) {
+            await tester.pump(const Duration(milliseconds: 35));
+            await tester.sendKeyRepeatEvent(LogicalKeyboardKey.arrowRight);
+          }
+          await tester.sendKeyUpEvent(LogicalKeyboardKey.arrowRight);
+        },
+      ),
+      (
+        'quick swipes',
+        (tester) async {
+          for (var i = 0; i < 5; i++) {
+            await tester.fling(
+              find.byType(MediaViewer),
+              const Offset(-250, 0),
+              2500,
+            );
+            await tester.pump(const Duration(milliseconds: 40));
+          }
+        },
+      ),
+    ]) {
+      testWidgets('$name past five files loads only the one the pager rests '
+          'on', (tester) async {
+        final loaded = <int>[];
+        await open(tester, [
+          for (var i = 1; i <= 5; i++)
+            MediaViewerFile.load((_) async {
+              loaded.add(i);
+              return _notText(1);
+            }, name: '$i.txt'),
+        ], platform: TargetPlatform.iOS);
+
+        await passBy(tester);
+        expect(loaded, isEmpty);
+        await tester.pumpAndSettle();
+
+        expect(
+          tester.state<MediaViewerState>(find.byType(MediaViewer)).index,
+          5,
+        );
+        expect(loaded, [5]);
+      });
+    }
+
+    testWidgets('a page a finger holds half in view loads after a short wait', (
+      tester,
+    ) async {
+      final calls = <int>[];
+      final (file, completer, _) = pending(calls: calls);
+      await open(tester, [file], platform: TargetPlatform.iOS);
+
+      final finger = await tester.startGesture(_phone.center(Offset.zero));
+      for (var i = 0; i < 5; i++) {
+        await finger.moveBy(const Offset(-30, 0));
+        await tester.pump(const Duration(milliseconds: 16));
+      }
+      expect(calls, isEmpty);
+
+      await tester.pump(const Duration(seconds: 1));
+      expect(calls, hasLength(1));
+      completer.complete(_notText(1));
+      await finger.up();
+      await tester.pumpAndSettle();
+      expect(calls, hasLength(1));
+    });
+
+    testWidgets('a page passed while the strip scrubs shows its cover, else '
+        'its mark, and loads nothing', (tester) async {
+      final calls = <int>[];
+      final cache = MediaViewerFileCache();
+      addTearDown(cache.dispose);
+      final cover = ReadyPicture(
+        await tester.runAsync(() => createTestImage(width: 8, height: 4)) ??
+            (throw StateError('no image')),
+      );
+      final onPage = find.descendant(
+        of: find.byType(MediaViewerFilePage),
+        matching: find.byType(FileMark),
+      );
+      final file = counted(calls, () => _notText(1));
+
+      await pumpPage(
+        tester,
+        MediaViewerItem.file(file),
+        cache,
+        isScrubbing: true,
+      );
+      expect(onPage, findsOneWidget);
+
+      final covered = MediaViewerItem.file(file, cover: cover);
+      await pumpPage(tester, covered, cache, isScrubbing: true);
+      expect(onPage, findsNothing);
+      expect(
+        find.descendant(
+          of: find.byType(MediaViewerFilePage),
+          matching: find.byType(Image),
+        ),
+        findsOneWidget,
+      );
+      expect(calls, isEmpty);
+
+      await pumpPage(tester, covered, cache);
+      await tester.pumpAndSettle();
+      expect(calls, hasLength(1));
+      expect(find.byType(MediaViewerCannotPreview), findsOneWidget);
+    });
+
     testWidgets('a loading page shows a centered spinner, determinate with '
         'progress', (tester) async {
       final (file, completer, reports) = pending();
@@ -237,21 +355,27 @@ void main() {
       expect(spinner, findsNothing);
     });
 
-    testFailedLoads('a throwing loader falls back to the card with its failure '
-        'line and a Retry button', (tester) async {
-      final file = MediaViewerFile.load(
-        (_) async => throw StateError('no network'),
-        name: 'slide.txt',
-      );
-      await open(tester, [file]);
-      await showItem(tester, 1);
-      await tester.pumpAndSettle();
+    testFailedLoads(
+      'a throwing loader falls back to the card with its own line '
+      'over a Retry button',
+      (tester) async {
+        final file = MediaViewerFile.load(
+          (_) async => throw StateError('no network'),
+          name: 'slide.txt',
+        );
+        await open(tester, [file]);
+        await showItem(tester, 1);
+        await tester.pumpAndSettle();
 
-      expect(find.text('Cannot preview'), findsOneWidget);
-      expect(find.text("The file couldn't be opened."), findsOneWidget);
-      expect(retryButton(), findsOneWidget);
-      expect(find.byType(StratumSpinner), findsNothing);
-    });
+        expect(find.text('Cannot preview'), findsNothing);
+        expect(find.text("The file couldn't be opened."), findsNothing);
+        expect(
+          tester.getBottomLeft(find.text(_loadFailed)).dy,
+          lessThan(tester.getTopLeft(retryButton()).dy),
+        );
+        expect(find.byType(StratumSpinner), findsNothing);
+      },
+    );
 
     testFailedLoads(
       'a failed load shows its own line and none of the thrown text',
@@ -265,11 +389,8 @@ void main() {
         await showItem(tester, 1);
         await tester.pumpAndSettle();
 
-        expect(find.text("The file couldn't be opened."), findsOneWidget);
-        expect(
-          find.bySemanticsLabel("The file couldn't be opened."),
-          findsOneWidget,
-        );
+        expect(find.text(_loadFailed), findsOneWidget);
+        expect(find.bySemanticsLabel(_loadFailed), findsOneWidget);
         expect(find.textContaining('token=abc'), findsNothing);
         expect(find.bySemanticsLabel(RegExp('token=abc')), findsNothing);
         handle.dispose();
@@ -291,7 +412,7 @@ void main() {
       await tester.pumpAndSettle();
 
       expect(calls, 2);
-      expect(find.text("The file couldn't be opened."), findsNothing);
+      expect(find.text(_loadFailed), findsNothing);
       expect(retryButton(), findsNothing);
       expect(find.text('Cannot preview'), findsOneWidget);
     });
@@ -342,7 +463,7 @@ void main() {
         await open(tester, [file]);
         await showItem(tester, 1);
         await tester.pumpAndSettle();
-        expect(find.text("The file couldn't be opened."), findsOneWidget);
+        expect(find.text(_loadFailed), findsOneWidget);
 
         await tester.tap(retryButton());
         await tester.pumpAndSettle();
@@ -480,6 +601,30 @@ void main() {
       expect(find.text("The file couldn't be opened."), findsNothing);
     });
 
+    testWidgets('a file over the preview limit shows its card with Open with '
+        'from the first frame and runs no loader', (tester) async {
+      final calls = <int>[];
+      final file = MediaViewerFile.load(
+        (_) async {
+          calls.add(calls.length);
+          return _notText(1);
+        },
+        name: 'slide.txt',
+        byteSize: kMediaViewerMaxPreviewBytes + 1,
+      );
+      await open(tester, [file], openWith: FakeOpenWithAction());
+      tester.state<MediaViewerState>(find.byType(MediaViewer)).showItem(1);
+      await tester.pump();
+
+      expect(find.text('Cannot preview'), findsOneWidget);
+      expect(find.text('104.9 MB'), findsOneWidget);
+      expect(openWithButton(), findsOneWidget);
+      await tester.pumpAndSettle();
+      expect(find.text("The file couldn't be opened."), findsNothing);
+      expect(retryButton(), findsNothing);
+      expect(calls, isEmpty);
+    });
+
     testFailedLoads(
       'an action whose load fails leaves the card of a kind with no '
       'preview as it is',
@@ -531,11 +676,11 @@ void main() {
       handle.dispose();
     });
 
-    testFailedLoads('long card text wraps', (tester) async {
+    testWidgets('long card text wraps', (tester) async {
       final long = 'a long line of text ' * 6;
-      final longName = '${'very-long-name ' * 6}.txt';
-      final file = MediaViewerFile.load(
-        (_) async => throw StateError(long),
+      final longName = '${'very-long-name ' * 6}.zip';
+      final file = MediaViewerFile.bytes(
+        Uint8List(8),
         name: longName,
         byteSize: 123456789012345,
       );
@@ -545,17 +690,13 @@ void main() {
         window: const Size(320, 640),
         textScale: 2,
         cannotPreviewLabel: long,
-        fileFailedLabel: long,
       );
       await showItem(tester, 1);
       await tester.pumpAndSettle();
 
       expect(tester.takeException(), isNull);
-      // The cannot-preview line and the failure line both read the long text.
-      expect(find.text(long), findsNWidgets(2));
       for (final text in [
-        find.text(long).first,
-        find.text(long).last,
+        find.text(long),
         find.text(longName),
         find.text('123456.8 GB'),
       ]) {
@@ -591,8 +732,7 @@ void main() {
     }
 
     testFailedLoads(
-      'the cannot-preview, retry, and failure params win on screen and in '
-      'semantics',
+      'the retry and load-failed params win on screen and in semantics',
       (tester) async {
         final handle = tester.ensureSemantics();
         final file = MediaViewerFile.load(
@@ -602,25 +742,35 @@ void main() {
         await open(
           tester,
           [file],
-          cannotPreviewLabel: 'No preview here',
           retryLabel: 'Try again',
-          fileFailedLabel: 'That did not open',
+          loadFailedLabel: 'That did not load',
         );
         await showItem(tester, 1);
         await tester.pumpAndSettle();
 
-        expect(find.text('No preview here'), findsOneWidget);
-        expect(find.text('Cannot preview'), findsNothing);
         expect(find.text('Try again'), findsOneWidget);
-        expect(find.bySemanticsLabel('No preview here'), findsOneWidget);
         expect(find.bySemanticsLabel('Try again'), findsOneWidget);
         expect(find.bySemanticsLabel('Retry'), findsNothing);
-        expect(find.text('That did not open'), findsOneWidget);
-        expect(find.bySemanticsLabel('That did not open'), findsOneWidget);
-        expect(find.text("The file couldn't be opened."), findsNothing);
+        expect(find.text('That did not load'), findsOneWidget);
+        expect(find.bySemanticsLabel('That did not load'), findsOneWidget);
+        expect(find.text(_loadFailed), findsNothing);
         handle.dispose();
       },
     );
+
+    testWidgets('the cannot-preview param wins on screen and in semantics', (
+      tester,
+    ) async {
+      final handle = tester.ensureSemantics();
+      await open(tester, [bytes], cannotPreviewLabel: 'No preview here');
+      await showItem(tester, 1);
+      await tester.pumpAndSettle();
+
+      expect(find.text('No preview here'), findsOneWidget);
+      expect(find.bySemanticsLabel('No preview here'), findsOneWidget);
+      expect(find.text('Cannot preview'), findsNothing);
+      handle.dispose();
+    });
   });
 
   group('open the file from its page', () {
@@ -964,14 +1114,11 @@ void main() {
 
       await swipe();
       await swipe();
-      for (var i = 0; i < 4 && far.isEmpty; i++) {
-        await tester.pump(const Duration(milliseconds: 16));
-      }
       expect(state.index, 0, reason: 'the swipes must not have settled yet');
-      expect(far, hasLength(1));
       await tester.pumpAndSettle();
 
       expect(state.index, 2);
+      expect(near, isEmpty);
       expect(far, hasLength(1));
       expect(find.byType(MediaViewerCannotPreview), findsOneWidget);
     });
@@ -1061,6 +1208,42 @@ void main() {
       zoomOf(tester).zoomBy(3, _phone.center(Offset.zero));
       await settleLoad(tester);
       expect(decodesOf(tester), hasLength(2));
+      expect(tester.takeException(), isNull);
+    });
+
+    testWidgets('closing the viewer leaves no decode of its files in the image '
+        'cache', (tester) async {
+      final png = await pngOf(tester, width: 64, height: 48);
+      await open(tester, [
+        imageFile(png),
+        MediaViewerFile.bytes(
+          animatedGif(40, 30, loops: true),
+          name: 'photo.gif',
+          mimeType: 'image/gif',
+        ),
+      ]);
+      final decodes = <ImageProvider>[];
+      for (final index in [1, 2]) {
+        await showItem(tester, index);
+        await settleLoad(tester);
+        zoomOf(tester).zoomIn();
+        await tester.pump();
+        await settleLoad(tester);
+        decodes.addAll(decodesOf(tester));
+      }
+      Future<List<bool>> cached() async => [
+        for (final decode in decodes)
+          PaintingBinding.instance.imageCache.containsKey(
+            await decode.obtainKey(ImageConfiguration.empty),
+          ),
+      ];
+      expect(decodes, hasLength(4));
+      expect(await cached(), everyElement(isTrue));
+
+      Navigator.of(tester.element(find.byType(MediaViewer))).pop();
+      await tester.pumpAndSettle();
+
+      expect(await cached(), everyElement(isFalse));
       expect(tester.takeException(), isNull);
     });
 
@@ -1179,6 +1362,35 @@ void main() {
             .where((raw) => raw.image != null),
         isNotEmpty,
       );
+    });
+
+    testWidgets('screen reader: a loaded picture is heard once, as its page, '
+        'and one that does not draw as its card', (tester) async {
+      tester.platformDispatcher.accessibilityFeaturesTestValue =
+          const FakeAccessibilityFeatures(supportsAnnounce: true);
+      addTearDown(
+        tester.platformDispatcher.clearAccessibilityFeaturesTestValue,
+      );
+      final png = await pngOf(tester, width: 64, height: 48);
+      final (good, goodBytes, _) = pending(name: 'good.png');
+      final (bad, badBytes, _) = pending(name: 'bad.png');
+      await open(tester, [good, bad]);
+      Future<List<String>> heardOf(int index, void Function() arrive) async {
+        await showItem(tester, index);
+        tester.takeAnnouncements();
+        arrive();
+        await settleLoad(tester);
+        await settleLoad(tester);
+        return [
+          for (final announcement in tester.takeAnnouncements())
+            announcement.message,
+        ];
+      }
+
+      expect(await heardOf(1, () => goodBytes.complete(png)), ['File 2 of 3']);
+      expect(await heardOf(2, () => badBytes.complete(Uint8List(8))), [
+        'Cannot preview',
+      ]);
     });
 
     testWidgets('a neighbor image file page decodes at window size, not the '
@@ -1455,7 +1667,7 @@ void main() {
         await showItem(tester, 1);
         await tester.pumpAndSettle();
 
-        expect(find.text("The file couldn't be opened."), findsOneWidget);
+        expect(find.text(_loadFailed), findsOneWidget);
         expect(tester.widget<MediaViewerZoom>(pageZoom()).controller, isNull);
 
         await tester.tap(retryButton());

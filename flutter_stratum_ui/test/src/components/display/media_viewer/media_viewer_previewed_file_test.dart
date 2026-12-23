@@ -18,6 +18,7 @@ import 'package:flutter_stratum_ui/src/themes/theme_application.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart' hide Badge;
 
+import '../../common/fakes/cursor_probe.dart';
 import '../../common/fakes/fake_stratum_theme.dart';
 
 const Size _phone = Size(390, 844);
@@ -72,6 +73,7 @@ void main() {
     MediaViewerPreviewer? second,
     MediaViewerFile? file,
     TargetPlatform platform = TargetPlatform.android,
+    String? fileFailedLabel,
   }) async {
     tester.view.physicalSize = _phone;
     tester.view.devicePixelRatio = 1;
@@ -96,6 +98,7 @@ void main() {
           ),
         ],
         previewers: [previewer, ?second],
+        fileFailedLabel: fileFailedLabel,
       ),
     );
     await tester.pumpAndSettle();
@@ -178,6 +181,20 @@ void main() {
     expect(tester.getTopLeft(page(0)).dy, closeTo(before - 200, 25));
   });
 
+  testWidgets('mouse cursor: a page shows the cursor of a tap surface', (
+    tester,
+  ) async {
+    debugDefaultTargetPlatformOverride = TargetPlatform.macOS;
+    final plain = await plainInkWellCursor(tester, themedHost);
+    await open(
+      tester,
+      _PagesPreviewer(9, (_) => 0.7),
+      platform: TargetPlatform.macOS,
+    );
+
+    expect(await cursorAt(tester, _phone.center(Offset.zero)), plain);
+  });
+
   testWidgets('pages longer than the screen show the scrollbar', (
     tester,
   ) async {
@@ -187,12 +204,69 @@ void main() {
   });
 
   testWidgets('a previewer that cannot show the file leads to the card with '
-      'the failure line and no thrown text', (tester) async {
+      'the failure line, and its error is reported once and never shown', (
+    tester,
+  ) async {
+    final reported = <FlutterErrorDetails>[];
+    final onError = FlutterError.onError;
+    FlutterError.onError = reported.add;
+    addTearDown(() => FlutterError.onError = onError);
     await open(tester, _PagesPreviewer(0, (_) => 1));
+    // A rebuild asks for the card again.
+    tester.view.physicalSize = _phone.flipped;
+    await tester.pumpAndSettle();
+    FlutterError.onError = onError;
 
+    expect(reported.single.exception, isStateError);
+    expect(reported.single.library, 'flutter_stratum_ui');
+    expect(reported.single.silent, isTrue);
     expect(find.byType(MediaViewerCannotPreview), findsOneWidget);
     expect(find.text("The file couldn't be opened."), findsOneWidget);
     expect(find.textContaining('secret'), findsNothing);
+  });
+
+  testWidgets('a turned screen keeps the page at the top in place', (
+    tester,
+  ) async {
+    await open(tester, _PagesPreviewer(60, (_) => 0.7));
+    final top = tester.getTopLeft(page(0)).dy;
+    for (var i = 0; i < 40; i++) {
+      await press(tester, LogicalKeyboardKey.pageDown);
+    }
+    expect(tester.getTopLeft(page(40)).dy, closeTo(top, 1));
+
+    for (final window in [_phone.flipped, _phone]) {
+      tester.view.physicalSize = window;
+      await tester.pumpAndSettle();
+      expect(
+        tester.getTopLeft(page(40)).dy,
+        closeTo(top, 30),
+        reason: '$window',
+      );
+    }
+  });
+
+  testWidgets('the file-failed param wins on screen and in semantics', (
+    tester,
+  ) async {
+    final handle = tester.ensureSemantics();
+    final reported = <FlutterErrorDetails>[];
+    final onError = FlutterError.onError;
+    FlutterError.onError = reported.add;
+    addTearDown(() => FlutterError.onError = onError);
+    await open(
+      tester,
+      _PagesPreviewer(0, (_) => 1),
+      fileFailedLabel: 'That did not open',
+    );
+    FlutterError.onError = onError;
+
+    expect(reported.single.exception, isStateError);
+
+    expect(find.text('That did not open'), findsOneWidget);
+    expect(find.bySemanticsLabel('That did not open'), findsOneWidget);
+    expect(find.text("The file couldn't be opened."), findsNothing);
+    handle.dispose();
   });
 
   for (final (name, throwsOnAsk) in [

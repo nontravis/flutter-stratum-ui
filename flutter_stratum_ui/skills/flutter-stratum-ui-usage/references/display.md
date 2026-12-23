@@ -1319,7 +1319,8 @@ when it closes.
   `nextLabel`, `previousLabel`, `moreLabel`, `videoBadgeLabel`, and `positionLabelBuilder`, which also receives a file
   item and words its position as "File 3 of 10" by default. File and ready-action strings take `savedLabel`,
   `copiedLabel`, `noAppLabel`, `actionFailedLabelBuilder` (from the action's name), `emptyFileLabel`,
-  `tooLongLabel`, `cannotPreviewLabel`, `fileFailedLabel` (the card's line "The file couldn't be opened."),
+  `tooLongLabel`, `cannotPreviewLabel`, `fileFailedLabel` (the card's line "The file couldn't be opened." for a file that
+  arrived), `loadFailedLabel` (its line "Couldn't load the file. Try again." over Retry, for one that did not),
   `openWithLabel`, `retryLabel`, and `pdfPageLabelBuilder` (from the page and the page count). A null label reads the
   built-in text in the app's language, English or Thai. It opens on the root navigator; `useRootNavigator: false` keeps
   it in the nearest one. An empty list stops a debug build and opens nothing in a release build; an index outside the list stops a debug build and falls to the nearest valid one in a
@@ -1336,6 +1337,9 @@ when it closes.
   Never build a path from a stranger's input, and resolve links first: an action saves whatever the path leads to.
   The viewer keeps the item in view and one neighbor each side, and other loaded files within a 64 MiB cap, least
   recently viewed dropped first; a dropped file loads again when its page shows. Bytes you pass in are never dropped.
+  No page previews a file over 100 MiB: by `byteSize`, or a path file's length off the web, it shows the cannot-preview
+  card and reads nothing, and a loader that returns more shows the card too. Actions take any size. Bound the download
+  of your own loader, and pass `byteSize` when you know it.
 - **`canDecodeMediaPicture(bytes)`** — true when the header names a picture (PNG, JPEG, GIF, WebP, BMP, HEIF still)
   within the viewer's 256 MiB decode budget, and false for any other format, AVIF among them; ask it before you decode a stranger's picture yourself.
 - **`previewKindOf(file)`** — returns the `MediaViewerPreviewKind` the viewer previews a file as: `image`, `pdf`,
@@ -1349,8 +1353,9 @@ when it closes.
   that are not UTF-8 show the cannot-preview card. A `video` or `audio` file shows its file mark and plays nothing; with
   a `cover` it shows the cover. A `pdf` file shows its pages when `previewers` lists a PDF previewer. Every other file, and a `pdf` with no previewer, shows the cannot-preview card: the file mark, the
   name, the size when known, and "Cannot preview" (`cannotPreviewLabel`). Only an image, a text file, or a file a
-  previewer takes loads for its page, once the page shows, behind a spinner that draws the loader's progress when it
-  reports one; the card shows at once and calls no loader. A load that fails shows the card with a Retry button. Each
+  previewer takes loads for its page, once the pager rests or stands still, behind a spinner that draws the loader's progress when it
+  reports one; the card shows at once and calls no loader. A load that fails shows the card with "Couldn't load
+  the file. Try again." and a Retry button. Each
   failed load is also reported once through `FlutterError.reportError`, marked `silent`; none of the thrown text
   reaches the screen. An image or a video item that also has `file:` draws its picture, and the file serves its
   actions.
@@ -1366,7 +1371,8 @@ when it closes.
 - **`MediaViewerPreviewer`** — extend it to show another kind: `canPreview(kind)` and `build(context, request)`. When
   either throws, the viewer shows the card and reports the error through `FlutterError.reportError`. The
   `MediaViewerPreviewRequest` holds `bytes`, `file`, `isInView`, `view` (notifies as the pages move or zoom),
-  `pageLabel(page, count)`, `loading()`, and `cannotPreview(error)`. Its `pages(count:, aspectRatioOf:, pageBuilder:)`,
+  `pageLabel(page, count)`, `loading()`, and `cannotPreview(error)`, which shows the
+  card and reports the error once, marked `silent`, so report it nowhere else. Its `pages(count:, aspectRatioOf:, pageBuilder:)`,
   a `MediaViewerPageScroll`, builds the viewer's own page scroll with its zoom, keys, scrollbar, and drag to close;
   `aspectRatioOf(index)` is width over height, and your `pageBuilder` only fills each page's box.
 - **Picture size limit** — a picture whose header declares a decoded size over 256 MiB (width × height × 4 bytes), or
@@ -1459,7 +1465,8 @@ when the viewer closes; with a screen reader on, the chrome and the status bar s
 file's text or card), and the item in view offers next, previous, zoom in, zoom out, and close as custom actions, each
 while it can work. Your actions and the ready ones are not among them: they stay buttons. Every drag or pinch has a
 button or key, and Esc closes it. On a text page Up and Down scroll the text; on a PDF page they scroll too, and
-PageUp and PageDown step to the previous and next page. At 1x a trackpad swipe moves the item
+PageUp and PageDown step to the previous and next page. When the wait for a file in view ends, a screen reader hears
+the item's name, or the card's lines when there is nothing to show. At 1x a trackpad swipe moves the item
 with the fingers and, once they lift, settles back unless it travelled 50 logical px and ended moving the same way, or
 flung past 650 logical px per second (a mostly vertical swipe moves no item), and a mouse wheel burst moves one item
 once it travels about 50 logical px; the counter, title, and strip change once the page rests; a zoomed item pans on
