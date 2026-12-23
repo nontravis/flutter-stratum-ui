@@ -2469,6 +2469,8 @@ void main() {
 
       bytes.complete(Uint8List.fromList('hello'.codeUnits));
       await tester.pump();
+      // The fade starts in the frame after the text shows.
+      await tester.pump();
       await tester.pump(const Duration(milliseconds: 50));
       expect(opacityOfPageMark(), inExclusiveRange(0, 1));
       await tester.pumpAndSettle();

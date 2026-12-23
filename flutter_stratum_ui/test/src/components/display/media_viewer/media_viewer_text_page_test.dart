@@ -1240,6 +1240,41 @@ void main() {
     done();
   });
 
+  testWidgets('the text waits behind the spinner while a finger moves the '
+      'pager, and shows once it rests', (tester) async {
+    await openText(tester, 'hello there', platform: TargetPlatform.iOS);
+    viewer(tester).showItem(0);
+    await tester.pumpAndSettle();
+
+    final finger = await tester.startGesture(_phone.center(Offset.zero));
+    for (var i = 0; i < 8; i++) {
+      await finger.moveBy(const Offset(-30, 0));
+      await tester.pump(const Duration(milliseconds: 16));
+    }
+    await tester.pump(const Duration(seconds: 1));
+    expect(find.byType(MediaViewerTextFile), findsOneWidget);
+    expect(page, findsNothing);
+    expect(find.byType(StratumSpinner), findsOneWidget);
+
+    await finger.up();
+    await tester.pumpAndSettle();
+    expect(viewer(tester).index, 1);
+    expect(find.text('hello there'), findsOneWidget);
+    expect(find.byType(StratumSpinner), findsNothing);
+    done();
+  });
+
+  testWidgets('the text waits until the viewer has opened', (tester) async {
+    await open(tester, utf8.encode('hello there'), settles: false);
+    await tester.pump(const Duration(milliseconds: 100));
+    expect(find.byType(MediaViewerTextFile), findsOneWidget);
+    expect(page, findsNothing);
+
+    await tester.pumpAndSettle();
+    expect(find.text('hello there'), findsOneWidget);
+    done();
+  });
+
   testWidgets('the check of a big file stops when its page leaves', (
     tester,
   ) async {
