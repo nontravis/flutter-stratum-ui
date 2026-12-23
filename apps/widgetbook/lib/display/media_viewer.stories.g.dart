@@ -73,6 +73,7 @@ class MediaViewerKnobsArgs extends StoryArgs<MediaViewer> {
     required Arg<Preset<String>> openWithLabel,
     required Arg<Preset<String>> retryLabel,
     required Arg<Preset<String>> fileFailedLabel,
+    required Arg<Preset<String>> loadFailedLabel,
     required Arg<Preset<String Function(int, int)>> pdfPageLabelBuilder,
   }) : this.itemsArg = $initArg('items', items, null)!,
        this.initialIndexArg = $initArg(
@@ -124,6 +125,11 @@ class MediaViewerKnobsArgs extends StoryArgs<MediaViewer> {
          fileFailedLabel,
          null,
        )!,
+       this.loadFailedLabelArg = $initArg(
+         'loadFailedLabel',
+         loadFailedLabel,
+         null,
+       )!,
        this.pdfPageLabelBuilderArg = $initArg(
          'pdfPageLabelBuilder',
          pdfPageLabelBuilder,
@@ -154,6 +160,7 @@ class MediaViewerKnobsArgs extends StoryArgs<MediaViewer> {
     required Preset<String> openWithLabel,
     required Preset<String> retryLabel,
     required Preset<String> fileFailedLabel,
+    required Preset<String> loadFailedLabel,
     required Preset<String Function(int, int)> pdfPageLabelBuilder,
   }) : this.itemsArg = $initArg('items', Arg.fixed(items), null)!,
        this.initialIndexArg = $initArg(
@@ -249,6 +256,11 @@ class MediaViewerKnobsArgs extends StoryArgs<MediaViewer> {
          Arg.fixed(fileFailedLabel),
          null,
        )!,
+       this.loadFailedLabelArg = $initArg(
+         'loadFailedLabel',
+         Arg.fixed(loadFailedLabel),
+         null,
+       )!,
        this.pdfPageLabelBuilderArg = $initArg(
          'pdfPageLabelBuilder',
          Arg.fixed(pdfPageLabelBuilder),
@@ -300,6 +312,8 @@ class MediaViewerKnobsArgs extends StoryArgs<MediaViewer> {
 
   final Arg<Preset<String>> fileFailedLabelArg;
 
+  final Arg<Preset<String>> loadFailedLabelArg;
+
   final Arg<Preset<String Function(int, int)>> pdfPageLabelBuilderArg;
 
   RequiredPreset<List<MediaSample>> get items => itemsArg.value;
@@ -348,6 +362,8 @@ class MediaViewerKnobsArgs extends StoryArgs<MediaViewer> {
 
   Preset<String> get fileFailedLabel => fileFailedLabelArg.value;
 
+  Preset<String> get loadFailedLabel => loadFailedLabelArg.value;
+
   Preset<String Function(int, int)> get pdfPageLabelBuilder =>
       pdfPageLabelBuilderArg.value;
 
@@ -375,6 +391,7 @@ class MediaViewerKnobsArgs extends StoryArgs<MediaViewer> {
     openWithLabelArg,
     retryLabelArg,
     fileFailedLabelArg,
+    loadFailedLabelArg,
     pdfPageLabelBuilderArg,
   ];
 }

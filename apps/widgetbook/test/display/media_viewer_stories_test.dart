@@ -250,16 +250,10 @@ void main() {
     }
     expect(tooLong, findsOneWidget);
 
-    for (final name in ['logo.svg', 'broken.txt', 'ticket.pdf', 'backup.zip']) {
+    for (final name in ['logo.svg', 'broken.txt', 'backup.zip']) {
       page = await show(name);
       expect(on(page, card), findsOneWidget, reason: name);
       expect(on(page, retry), findsNothing, reason: name);
-      // The PDF engine's own words on the broken file go to the error channel.
-      expect(
-        tester.takeException()?.toString(),
-        name == 'ticket.pdf' ? contains('PDF does not open') : isNull,
-        reason: name,
-      );
     }
 
     for (final name in ['voice-memo.mp3', 'boat-trip.mp4']) {
@@ -269,10 +263,26 @@ void main() {
     }
     expect(tester.takeException(), isNull);
 
-    page = await show('unreachable.txt');
-    expect(tester.takeException(), isStateError);
+    final reports = <FlutterErrorDetails>[];
+    final onError = FlutterError.onError;
+    FlutterError.onError = reports.add;
+    addTearDown(() => FlutterError.onError = onError);
+
+    page = await show('ticket.pdf');
     expect(on(page, find.text("The file couldn't be opened.")), findsOneWidget);
+    expect(on(page, retry), findsNothing);
+    expect('${reports.single.exception}', contains('PDF does not open'));
+    expect(reports.single.silent, isTrue);
+
+    reports.clear();
+    page = await show('unreachable.txt');
+    expect(
+      on(page, find.text("Couldn't load the file. Try again.")),
+      findsOneWidget,
+    );
     expect(on(page, retry), findsOneWidget);
+    expect(reports.single.exception, isStateError);
+    expect(reports.single.silent, isTrue);
   });
 
   testWidgets('the files and actions story deletes at once with its confirm '

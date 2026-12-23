@@ -283,6 +283,7 @@ MediaViewerKnobsArgs _knobs() => MediaViewerKnobsArgs(
   openWithLabel: presetKnob('openWithLabel', mediaOpenWithLabelPresets),
   retryLabel: presetKnob('retryLabel', mediaRetryLabelPresets),
   fileFailedLabel: presetKnob('fileFailedLabel', mediaFileFailedLabelPresets),
+  loadFailedLabel: presetKnob('loadFailedLabel', mediaLoadFailedLabelPresets),
   pdfPageLabelBuilder: presetKnob(
     'pdfPageLabelBuilder',
     mediaPdfPageLabelPresets,
@@ -312,6 +313,7 @@ MediaViewerKnobsArgs _fixedKnobs() => MediaViewerKnobsArgs.fixed(
   openWithLabel: mediaOpenWithLabelPresets.first,
   retryLabel: mediaRetryLabelPresets.first,
   fileFailedLabel: mediaFileFailedLabelPresets.first,
+  loadFailedLabel: mediaLoadFailedLabelPresets.first,
   pdfPageLabelBuilder: mediaPdfPageLabelPresets.first,
 );
 
@@ -353,6 +355,7 @@ Widget _playgroundLauncher(BuildContext context, MediaViewerKnobsArgs args) {
       openWithLabel: args.openWithLabel.build(context),
       retryLabel: args.retryLabel.build(context),
       fileFailedLabel: args.fileFailedLabel.build(context),
+      loadFailedLabel: args.loadFailedLabel.build(context),
       pdfPageLabelBuilder: args.pdfPageLabelBuilder.build(context),
       useRootNavigator: false,
     ),

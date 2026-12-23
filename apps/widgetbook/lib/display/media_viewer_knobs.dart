@@ -50,6 +50,7 @@ class MediaViewerKnobs {
     required this.openWithLabel,
     required this.retryLabel,
     required this.fileFailedLabel,
+    required this.loadFailedLabel,
     required this.pdfPageLabelBuilder,
   });
 
@@ -76,6 +77,7 @@ class MediaViewerKnobs {
   final Preset<String> openWithLabel;
   final Preset<String> retryLabel;
   final Preset<String> fileFailedLabel;
+  final Preset<String> loadFailedLabel;
   final Preset<String Function(int page, int count)> pdfPageLabelBuilder;
 }
 
@@ -443,6 +445,10 @@ final mediaRetryLabelPresets = _labelPresets(
 
 final mediaFileFailedLabelPresets = _labelPresets(
   const SampleText(th: 'ไฟล์นี้มีปัญหา', en: 'Something is wrong with it'),
+);
+
+final mediaLoadFailedLabelPresets = _labelPresets(
+  const SampleText(th: 'โหลดไฟล์ไม่สำเร็จ', en: 'The file did not arrive'),
 );
 
 const _sheetWord = SampleText(th: 'แผ่นที่', en: 'Sheet');
