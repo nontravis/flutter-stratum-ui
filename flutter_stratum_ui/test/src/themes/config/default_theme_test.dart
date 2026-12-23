@@ -674,6 +674,54 @@ void main() {
     ]);
   });
 
+  test('contrast in every theme: the slider fill and handle hold the non-text '
+      'contrast on the page and on the rail', () {
+    for (final (name, colorSet) in [
+      ('light', config.color.light),
+      ('dark', config.color.dark),
+    ]) {
+      final page = colorSet['background.default.normal']!;
+      final rail = Color.alphaBlend(
+        colorSet['background.default.surface-strong']!,
+        page,
+      );
+      for (final token in ['button.primary.normal', 'button.filled.normal']) {
+        for (final (under, background) in [('page', page), ('rail', rail)]) {
+          expect(
+            _contrast(
+              Color.alphaBlend(colorSet[token]!, background),
+              background,
+            ),
+            greaterThanOrEqualTo(3),
+            reason: '$name $token on the $under',
+          );
+        }
+      }
+    }
+  });
+
+  test('contrast in every theme: the slider keeps its pinned Figma gaps', () {
+    for (final (name, colorSet, rail, tick, tickLabel, helper) in [
+      ('light', config.color.light, 1.13, 1.83, 1.83, 3.98),
+      ('dark', config.color.dark, 1.03, 2.25, 2.25, 6.99),
+    ]) {
+      final page = colorSet['background.default.normal']!;
+
+      for (final (token, ratio) in [
+        ('background.default.surface-strong', rail),
+        ('icon.default.tertiary', tick),
+        ('text.default.tertiary', tickLabel),
+        ('text.default.secondary', helper),
+      ]) {
+        expect(
+          _contrast(Color.alphaBlend(colorSet[token]!, page), page),
+          closeTo(ratio, 0.01),
+          reason: '$name $token on the page',
+        );
+      }
+    }
+  });
+
   test('extensions and both asset slots are empty', () {
     expect(config.extensions, isEmpty);
     expect(config.assets, isEmpty);
