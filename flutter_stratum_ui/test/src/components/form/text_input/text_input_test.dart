@@ -4164,6 +4164,51 @@ void main() {
       );
     }
 
+    testWidgets('a click in the room above or below the lines of a field with '
+        'a bar focuses it', (tester) async {
+      await tester.pumpWidget(
+        _barHost(look: StratumScrollbarLook.macOs, controller: valued()),
+      );
+      await tester.pumpAndSettle();
+      final lines = tester.getRect(_editable);
+      final focusNode = tester.widget<EditableText>(_editable).focusNode;
+
+      for (final y in [lines.top - 2, lines.bottom + 2]) {
+        focusNode.unfocus();
+        await tester.pumpAndSettle();
+        await _holdMouse(tester, Offset(lines.left + 30, y));
+
+        expect(focusNode.hasFocus, isTrue);
+      }
+    });
+
+    testWidgets('a double click across the top edge of the lines selects the '
+        'word', (tester) async {
+      final controller = TextEditingController(text: 'alpha\nbeta\ngamma\nd');
+      addTearDown(controller.dispose);
+      await tester.pumpWidget(
+        _barHost(look: StratumScrollbarLook.macOs, controller: controller),
+      );
+      await tester.pumpAndSettle();
+      final edge = tester.getRect(_editable).topLeft + const Offset(20, 0);
+
+      await tester.tapAt(
+        edge - const Offset(0, 1),
+        kind: PointerDeviceKind.mouse,
+      );
+      await tester.pump(const Duration(milliseconds: 60));
+      await tester.tapAt(
+        edge + const Offset(0, 1),
+        kind: PointerDeviceKind.mouse,
+      );
+      await tester.pumpAndSettle();
+
+      expect(
+        controller.selection,
+        const TextSelection(baseOffset: 0, extentOffset: 5),
+      );
+    });
+
     testWidgets('an unfocused multi-line field scrolls its own lines by '
         'trackpad', (tester) async {
       await tester.pumpWidget(

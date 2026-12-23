@@ -29,6 +29,7 @@ import 'package:flutter_stratum_ui/src/components/common/utility/scrollbar.dart'
 import 'package:flutter_stratum_ui/src/components/display/shortcut/shortcut_group.dart';
 import 'package:flutter_stratum_ui/src/components/form/common/box_row.dart';
 import 'package:flutter_stratum_ui/src/components/form/common/clear_button.dart';
+import 'package:flutter_stratum_ui/src/components/form/common/field_bar_layer.dart';
 import 'package:flutter_stratum_ui/src/components/form/common/field_caret.dart';
 import 'package:flutter_stratum_ui/src/components/form/common/field_cursor_region.dart';
 import 'package:flutter_stratum_ui/src/components/form/common/field_target.dart';
@@ -593,9 +594,8 @@ class _StratumTextInputState extends State<StratumTextInput>
       );
     }
     final cleared = clearOfScrollbar(context, padding);
-    // The selection gestures sit under the bar, never above it, so a press on
-    // the bar leaves the caret. The layer behind takes the room above and below
-    // the bar.
+    // The one layer of selection gestures sits behind the bar, so a press on
+    // the bar leaves the caret, and takes every other press on the slot.
     return StackLayout(
       fit: StackFit.passthrough,
       clipBehavior: Clip.none,
@@ -603,20 +603,22 @@ class _StratumTextInputState extends State<StratumTextInput>
         Positioned.fill(child: _selectable(const SizedBox.expand())),
         Padding(
           padding: EdgeInsets.only(top: cleared.top, bottom: cleared.bottom),
-          // A mouse press outside the editor's tap region drops its focus.
-          child: TextFieldTapRegion(
-            child: StratumScrollbar(
-              controller: _scroll,
-              customStyle: StratumDisabledScope.of(context)
-                  ? disabledScrollbarStyle
-                  : null,
-              child: _selectable(
-                Padding(
-                  padding: EdgeInsetsDirectional.only(
-                    start: cleared.start,
-                    end: cleared.end,
+          child: FieldBarLayer(
+            // A mouse press outside the editor's tap region drops its focus.
+            child: TextFieldTapRegion(
+              child: StratumScrollbar(
+                controller: _scroll,
+                customStyle: StratumDisabledScope.of(context)
+                    ? disabledScrollbarStyle
+                    : null,
+                child: FieldBarContent(
+                  child: Padding(
+                    padding: EdgeInsetsDirectional.only(
+                      start: cleared.start,
+                      end: cleared.end,
+                    ),
+                    child: _buildEditor(context, metrics, editorBehavior),
                   ),
-                  child: _buildEditor(context, metrics, editorBehavior),
                 ),
               ),
             ),

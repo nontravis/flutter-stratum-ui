@@ -1123,7 +1123,9 @@ class _StratumTagInputState extends State<StratumTagInput>
                   part: RowPart.value,
                   child: FocusTraversalOrder(
                     order: _inputOrder,
-                    // The layer behind takes the room around the rows.
+                    // The one layer of selection gestures sits behind the
+                    // rows and their bar, so a press on the bar leaves the
+                    // caret.
                     child: StackLayout(
                       fit: StackFit.passthrough,
                       clipBehavior: Clip.none,
@@ -1146,7 +1148,6 @@ class _StratumTagInputState extends State<StratumTagInput>
                               isDragEnabled: state.isFocused,
                               isDisabled: state.isDisabled,
                               padding: rowsPadding,
-                              selectable: _selectable,
                               child: _buildRow(
                                 context,
                                 look,

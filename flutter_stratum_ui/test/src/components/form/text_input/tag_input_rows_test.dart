@@ -744,6 +744,67 @@ void main() {
     }
   });
 
+  group('StratumTagInput room around the rows', () {
+    /// A field taller than its one row, which leaves room around it.
+    Widget tallField({FocusNode? focusNode}) => _host(
+      desktop: true,
+      StratumTagInput(
+        label: 'Emails',
+        customHeight: 80,
+        focusNode: focusNode,
+        onChanged: (_) {},
+      ),
+    );
+
+    testWidgets('a click above or below the rows focuses the field', (
+      tester,
+    ) async {
+      final focusNode = FocusNode();
+      addTearDown(focusNode.dispose);
+      await _pump(tester, tallField(focusNode: focusNode));
+      final rows = tester.getRect(_rows);
+
+      for (final y in [rows.top - 2, rows.bottom + 2]) {
+        focusNode.unfocus();
+        await tester.pumpAndSettle();
+        await tester.tapAt(
+          Offset(rows.center.dx, y),
+          kind: PointerDeviceKind.mouse,
+        );
+        await tester.pumpAndSettle();
+
+        expect(focusNode.hasFocus, isTrue);
+      }
+    });
+
+    testWidgets('a double click across the top edge of the rows selects the '
+        'typed word', (tester) async {
+      await _pump(tester, tallField());
+      await tester.enterText(_input, 'draft');
+      await tester.pumpAndSettle();
+      final edge = Offset(
+        tester.getRect(_input).left + 5,
+        tester.getRect(_rows).top,
+      );
+
+      await tester.tapAt(
+        edge - const Offset(0, 1),
+        kind: PointerDeviceKind.mouse,
+      );
+      await tester.pump(const Duration(milliseconds: 60));
+      await tester.tapAt(
+        edge + const Offset(0, 1),
+        kind: PointerDeviceKind.mouse,
+      );
+      await tester.pumpAndSettle();
+
+      expect(
+        tester.widget<EditableText>(_input).controller.selection,
+        const TextSelection(baseOffset: 0, extentOffset: 5),
+      );
+    });
+  });
+
   group('StratumTagInput disabled scrollbar', () {
     /// The colors with some opacity that the rows' scrollbar painter draws,
     /// thumb, track, and track edge, apart from what the rows paint under it.

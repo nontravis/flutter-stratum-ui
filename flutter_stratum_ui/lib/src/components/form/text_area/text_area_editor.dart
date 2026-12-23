@@ -6,6 +6,7 @@ import 'package:flutter_stratum_ui/src/components/common/model/text_area/stratum
 import 'package:flutter_stratum_ui/src/components/common/model/text_style/stratum_text_style.dart';
 import 'package:flutter_stratum_ui/src/components/common/touch_selection_handles.dart';
 import 'package:flutter_stratum_ui/src/components/common/utility/scrollbar.dart';
+import 'package:flutter_stratum_ui/src/components/form/common/field_bar_layer.dart';
 import 'package:flutter_stratum_ui/src/components/form/common/field_caret.dart';
 import 'package:flutter_stratum_ui/src/components/form/common/select_tooltip_editor.dart';
 import 'package:flutter_stratum_ui/src/components/form/common/text_selection_handles.dart';
@@ -154,25 +155,27 @@ class _StratumTextAreaEditorState extends State<StratumTextAreaEditor>
           alignment: widget.contentAlignment,
           fit: widget.expands ? StackFit.expand : StackFit.loose,
           children: [
-            // Takes the room the bar leaves, where a placeholder outgrows the
-            // editor.
+            // The one layer of selection gestures sits behind the bar, so a
+            // press on the bar leaves the caret.
             Positioned.fill(child: _selectable(const SizedBox.expand())),
-            StratumScrollbar(
-              controller: _scroll,
-              customHeight: widget.scrollbarHeight,
-              // A disabled area takes no pointer input, so no bar part may
-              // show.
-              customStyle: isSelectionDisabled ? disabledScrollbarStyle : null,
-              // The selection gestures sit under the bar, never above it, so a
-              // press on the bar leaves the caret.
-              child: _selectable(
-                // The text paints unclipped inside the padding and this clip
-                // cuts it at the editor's own edge, so the padding scrolls
-                // away with the text instead of leaving a fixed band.
-                ClipRect(
-                  child: Padding(
-                    padding: textPadding,
-                    child: _buildEditor(context),
+            FieldBarLayer(
+              child: StratumScrollbar(
+                controller: _scroll,
+                customHeight: widget.scrollbarHeight,
+                // A disabled area takes no pointer input, so no bar part may
+                // show.
+                customStyle: isSelectionDisabled
+                    ? disabledScrollbarStyle
+                    : null,
+                child: FieldBarContent(
+                  // The text paints unclipped inside the padding and this clip
+                  // cuts it at the editor's own edge, so the padding scrolls
+                  // away with the text instead of leaving a fixed band.
+                  child: ClipRect(
+                    child: Padding(
+                      padding: textPadding,
+                      child: _buildEditor(context),
+                    ),
                   ),
                 ),
               ),
