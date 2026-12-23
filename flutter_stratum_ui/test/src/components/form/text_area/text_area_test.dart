@@ -1558,6 +1558,86 @@ void main() {
       expect(cursorNow(), SystemMouseCursors.text);
     });
 
+    for (final look in StratumScrollbarLook.values) {
+      testWidgets(
+        'mouse cursor: where the ${look.name} bar was, a disabled '
+        'box shows the forbidden cursor and a press or a drag moves nothing',
+        (tester) async {
+          final controller = TextEditingController(text: _manyLines);
+          addTearDown(controller.dispose);
+          Widget host({required bool disabled}) => withCursorSentinel(
+            _host(
+              StratumComponentDefaults(
+                styles: const {},
+                parts: {
+                  StratumScrollbar: StratumScrollbarStyle(
+                    look: look,
+                    visibility: StratumScrollbarVisibility.always,
+                  ),
+                },
+                child: _area(
+                  controller: controller,
+                  isResizable: false,
+                  disabled: disabled,
+                ),
+              ),
+            ),
+          );
+          ScrollPosition position() =>
+              tester.widget<EditableText>(_editable).scrollController!.position;
+          Future<void> press(Offset at, {Offset by = Offset.zero}) async {
+            final mouse = await tester.startGesture(
+              at,
+              kind: PointerDeviceKind.mouse,
+            );
+            await tester.pump(const Duration(milliseconds: 200));
+            // The first move passes the drag slop; the second one drags.
+            await mouse.moveBy(by);
+            await mouse.moveBy(by);
+            await mouse.up();
+            await mouse.removePointer();
+            await tester.pumpAndSettle();
+          }
+
+          await tester.pumpWidget(host(disabled: false));
+          await tester.pumpAndSettle();
+          final bar = tester.getRect(find.byType(StratumScrollbar));
+          final metrics = StratumScrollbarMetrics.of(look);
+          final x = bar.right - metrics.barThickness / 2;
+          final end = metrics.mainPadding + metrics.buttonLength;
+          final thumb = Offset(x, bar.top + end + 4);
+          // The track is as long as the viewport, which the box outruns.
+          final bottom = bar.top + position().viewportDimension;
+          final strip = [
+            thumb,
+            Offset(x, bottom - end - 2),
+            if (metrics.buttonLength > 0) ...[
+              Offset(x, bar.top + metrics.buttonLength / 2),
+              Offset(x, bottom - metrics.buttonLength / 2),
+            ],
+          ];
+          for (final at in strip) {
+            expect(await cursorAt(tester, at), SystemMouseCursors.basic);
+          }
+          await press(thumb, by: const Offset(0, 20));
+          expect(position().pixels, greaterThan(0));
+          position().jumpTo(0);
+
+          await tester.pumpWidget(host(disabled: true));
+          await tester.pumpAndSettle();
+          final selection = controller.selection;
+          for (final at in strip) {
+            expect(await cursorAt(tester, at), SystemMouseCursors.forbidden);
+            await press(at);
+          }
+          await press(thumb, by: const Offset(0, 20));
+
+          expect(position().pixels, 0);
+          expect(controller.selection, selection);
+        },
+      );
+    }
+
     testWidgets('click in the box padding focuses the field', (tester) async {
       final focusNode = FocusNode();
       addTearDown(focusNode.dispose);

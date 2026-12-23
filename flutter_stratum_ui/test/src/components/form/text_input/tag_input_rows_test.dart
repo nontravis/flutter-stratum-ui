@@ -18,6 +18,7 @@ import 'package:flutter_stratum_ui/src/themes/constant/widget_size.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart' hide Badge;
 
+import '../../common/fakes/cursor_probe.dart' show cursorAt, withCursorSentinel;
 import '../../common/fakes/fake_stratum_theme.dart';
 import '../../common/fakes/windows_arrow_finder.dart';
 
@@ -723,6 +724,75 @@ void main() {
       expect(barInk(tester), isEmpty);
       expect(windowsArrowPainters, findsNothing);
     });
+
+    for (final look in StratumScrollbarLook.values) {
+      testWidgets('mouse cursor: where the ${look.name} bar was, a disabled '
+          'field shows the forbidden cursor and a press or a drag moves '
+          'nothing', (tester) async {
+        final value = _values(40);
+        Widget host({required bool disabled}) => withCursorSentinel(
+          _host(
+            desktop: true,
+            scrollbar: StratumScrollbarStyle(
+              look: look,
+              visibility: StratumScrollbarVisibility.always,
+            ),
+            StratumTagInput(
+              label: 'Emails',
+              value: value,
+              maxLines: 6,
+              disabled: disabled,
+              onChanged: (_) {},
+            ),
+          ),
+        );
+        Future<void> press(Offset at, {Offset by = Offset.zero}) async {
+          final mouse = await tester.startGesture(
+            at,
+            kind: PointerDeviceKind.mouse,
+          );
+          await tester.pump(const Duration(milliseconds: 200));
+          // The first move passes the drag slop; the second one drags.
+          await mouse.moveBy(by);
+          await mouse.moveBy(by);
+          await mouse.up();
+          await mouse.removePointer();
+          await tester.pumpAndSettle();
+        }
+
+        await tester.pumpWidget(host(disabled: false));
+        await tester.pumpAndSettle();
+        final rows = tester.getRect(_rows);
+        final metrics = StratumScrollbarMetrics.of(look);
+        final x = rows.right - metrics.barThickness / 2;
+        final end = metrics.mainPadding + metrics.buttonLength;
+        final thumb = Offset(x, rows.top + end + 4);
+        final strip = [
+          thumb,
+          Offset(x, rows.bottom - end - 2),
+          if (metrics.buttonLength > 0) ...[
+            Offset(x, rows.top + metrics.buttonLength / 2),
+            Offset(x, rows.bottom - metrics.buttonLength / 2),
+          ],
+        ];
+        for (final at in strip) {
+          expect(await cursorAt(tester, at), SystemMouseCursors.basic);
+        }
+        await press(thumb, by: const Offset(0, 20));
+        expect(_offset(tester), greaterThan(0));
+        tester.state<ScrollableState>(_scrollable).position.jumpTo(0);
+
+        await tester.pumpWidget(host(disabled: true));
+        await tester.pumpAndSettle();
+        for (final at in strip) {
+          expect(await cursorAt(tester, at), SystemMouseCursors.forbidden);
+          await press(at);
+        }
+        await press(thumb, by: const Offset(0, 20));
+
+        expect(_offset(tester), 0);
+      });
+    }
   });
 
   group('StratumTagInput scrolled padding', () {
