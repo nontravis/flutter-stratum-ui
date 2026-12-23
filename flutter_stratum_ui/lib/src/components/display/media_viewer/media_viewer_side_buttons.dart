@@ -8,7 +8,9 @@ import 'package:flutter_stratum_ui/src/components/common/ink_well.dart'
 import 'package:flutter_stratum_ui/src/components/common/l10n/built_in_labels.dart';
 import 'package:flutter_stratum_ui/src/components/common/layout/stack_layout.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/button/stratum_button_style.dart';
+import 'package:flutter_stratum_ui/src/components/common/model/icon_button/stratum_icon_button_custom_style.dart';
 import 'package:flutter_stratum_ui/src/components/control/icon_button/icon_button.dart';
+import 'package:flutter_stratum_ui/src/components/display/media_viewer/media_viewer_band.dart';
 import 'package:flutter_stratum_ui/src/extensions/context_extension.dart';
 import 'package:flutter_stratum_ui/src/themes/icons/phosphor_icons.g.dart';
 import 'package:flutter_stratum_ui/src/themes/theme.dart';
@@ -17,14 +19,17 @@ import 'package:material_ui/material_ui.dart' hide Badge;
 /// The previous and next buttons at the viewer's start and end sides, each
 /// absent where the item has no neighbor that way.
 ///
-/// Rebuilds only when a button comes or goes. Focus on a button that goes
-/// moves to the other one, never to nothing.
+/// A button that lies on a text or PDF page takes the dark round ground of the
+/// counter, so it reads over a white page and over words. Focus on a button
+/// that goes moves to the other one, never to nothing.
 class MediaViewerSideButtons extends StatefulWidget {
   const new({
     super.key,
     required this.index,
     required this.count,
     required this.endRoom,
+    required this.columnWidth,
+    required this.isZoomed,
     this.previousLabel,
     this.nextLabel,
     required this.onPrevious,
@@ -40,6 +45,13 @@ class MediaViewerSideButtons extends StatefulWidget {
   /// The width the item in view keeps at the end side, which the button there
   /// moves clear of.
   final ValueListenable<double> endRoom;
+
+  /// The width of the centered column the item in view draws in; 0 for a
+  /// picture and a card, which need no ground under a button.
+  final ValueListenable<double> columnWidth;
+
+  /// Whether a zoom has carried that column past its width.
+  final ValueListenable<bool> isZoomed;
 
   /// Called when the previous button is pressed.
   final VoidCallback onPrevious;
@@ -109,8 +121,29 @@ class _MediaViewerSideButtonsState extends State<MediaViewerSideButtons> {
     });
   }
 
+  /// Whether a button whose drawn box ends [reach] from its side of a viewer
+  /// [width] wide lies on the column of the item in view.
+  bool _isOnColumn(double width, double reach) {
+    final column = widget.columnWidth.value;
+    if (column == 0) return false;
+    return widget.isZoomed.value || (width - column) / 2 < reach;
+  }
+
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context) => ListenableBuilder(
+    listenable: Listenable.merge([
+      widget.endRoom,
+      widget.columnWidth,
+      widget.isZoomed,
+    ]),
+    builder: (context, _) => LayoutBuilder(
+      builder: (context, constraints) =>
+          _buttons(context, constraints.maxWidth),
+    ),
+  );
+
+  Widget _buttons(BuildContext context, double width) {
+    final room = widget.endRoom.value;
     final labels = builtInLabelsOf(context);
     // The ink well pads a button to the platform's tap target; the padding
     // comes out of the inset so the drawn box sits on the token.
@@ -123,6 +156,7 @@ class _MediaViewerSideButtonsState extends State<MediaViewerSideButtons> {
       StratumTheme.of(context).space.pageSpaceHalf - extra,
     );
     final motion = StratumTheme.of(context).animation.normal;
+    final reach = gap + extra + _targetSize;
     return StackLayout(
       fit: StackFit.expand,
       children: [
@@ -132,26 +166,24 @@ class _MediaViewerSideButtonsState extends State<MediaViewerSideButtons> {
             focusNode: _previousFocus,
             alignment: AlignmentDirectional.centerStart,
             gap: gap,
+            hasGround: _isOnColumn(width, reach),
             icon: PhosphorIconsRegular.caretLeft,
             label: widget.previousLabel ?? labels.previousLabel,
             onPressed: widget.onPrevious,
           ),
         if (_hasNext)
-          ValueListenableBuilder<double>(
+          AnimatedPadding(
             key: const ValueKey(_Side.next),
-            valueListenable: widget.endRoom,
-            builder: (context, room, button) => AnimatedPadding(
-              padding: EdgeInsetsDirectional.only(end: room),
-              duration: context.reducesMotion
-                  ? Duration.zero
-                  : durationOf(motion),
-              curve: curveOf(motion),
-              child: button,
-            ),
+            padding: EdgeInsetsDirectional.only(end: room),
+            duration: context.reducesMotion
+                ? Duration.zero
+                : durationOf(motion),
+            curve: curveOf(motion),
             child: _side(
               focusNode: _nextFocus,
               alignment: AlignmentDirectional.centerEnd,
               gap: gap,
+              hasGround: _isOnColumn(width, room + reach),
               icon: PhosphorIconsRegular.caretRight,
               label: widget.nextLabel ?? labels.nextLabel,
               onPressed: widget.onNext,
@@ -167,10 +199,12 @@ class _MediaViewerSideButtonsState extends State<MediaViewerSideButtons> {
     required FocusNode focusNode,
     required AlignmentDirectional alignment,
     required double gap,
+    required bool hasGround,
     required IconData icon,
     required String label,
     required VoidCallback onPressed,
   }) {
+    final theme = StratumTheme.of(context);
     return Align(
       key: key,
       alignment: alignment,
@@ -184,6 +218,12 @@ class _MediaViewerSideButtonsState extends State<MediaViewerSideButtons> {
           customSize: _targetSize,
           themeMode: ThemeMode.dark,
           onPressed: onPressed,
+          customStyle: hasGround
+              ? StratumIconButtonCustomStyle(
+                  background: mediaViewerBandColor(theme),
+                  borderRadius: BorderRadius.circular(theme.radius.full),
+                )
+              : null,
         ),
       ),
     );

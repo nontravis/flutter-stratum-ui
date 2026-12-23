@@ -12,21 +12,20 @@ class MediaViewerChromeExtents extends ValueNotifier<EdgeInsets> {
   new() : super(EdgeInsets.zero);
 }
 
-/// The width the item in view keeps for itself at its end side, which the side
-/// button there stays clear of.
-class MediaViewerSideRoom extends ValueNotifier<double> {
+/// A width the item in view tells the side buttons; 0 while none does.
+class MediaViewerItemWidth extends ValueNotifier<double> {
   new() : super(0);
 
   Object? _holder;
   bool _isDisposed = false;
 
-  /// Keeps [width] for [holder] until it drops it or another one holds.
+  /// Tells [width] for [holder] until it drops it or another one holds.
   void hold(Object holder, double width) {
     _holder = holder;
     _setAfterFrame(width);
   }
 
-  /// Gives the room back, unless another holder has taken it since.
+  /// Takes the width back, unless another holder has taken it since.
   void drop(Object holder) {
     if (!identical(_holder, holder)) return;
     _holder = null;

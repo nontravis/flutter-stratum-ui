@@ -40,8 +40,9 @@ class MediaViewerScrollbar extends StatefulWidget {
   /// The length of [child] at 1x that a tap on the track keeps in view.
   final double overlap;
 
-  /// The zoom around [child], whose side buttons stay clear of the bar; null
-  /// on a page that is not in view.
+  /// The zoom around [child], which tells the side buttons to stay clear of the
+  /// bar and where [child]'s reading column ends; null on a page that is not
+  /// in view.
   final MediaViewerZoomController? zoom;
 
   final Widget child;
@@ -64,17 +65,34 @@ class MediaViewerScrollbarState extends State<MediaViewerScrollbar> {
   }
 
   @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    _tellColumn();
+  }
+
+  @override
   void didUpdateWidget(MediaViewerScrollbar oldWidget) {
     super.didUpdateWidget(oldWidget);
     if (oldWidget.zoom == widget.zoom) return;
-    oldWidget.zoom?.sideRoom.drop(this);
+    _dropWidths(oldWidget.zoom);
+    _tellColumn();
     _syncSideRoom();
   }
 
   @override
   void dispose() {
-    widget.zoom?.sideRoom.drop(this);
+    _dropWidths(widget.zoom);
     super.dispose();
+  }
+
+  void _tellColumn() => widget.zoom?.columnWidth.hold(
+    this,
+    StratumTheme.of(context).layouts.maxWidthRead,
+  );
+
+  void _dropWidths(MediaViewerZoomController? zoom) {
+    zoom?.sideRoom.drop(this);
+    zoom?.columnWidth.drop(this);
   }
 
   void _syncSideRoom() {

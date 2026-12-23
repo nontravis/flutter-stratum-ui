@@ -78,7 +78,10 @@ class MediaViewerZoomController extends ChangeNotifier {
   ScrollController? scroller;
 
   /// The room an item's own scrollbar takes at the end side.
-  final sideRoom = MediaViewerSideRoom();
+  final sideRoom = MediaViewerItemWidth();
+
+  /// The width of the centered column an item that scrolls draws in at 1×.
+  final columnWidth = MediaViewerItemWidth();
 
   /// Whether a mouse press selects text, so its drag closes nothing.
   bool isSelecting = false;
@@ -248,6 +251,7 @@ class MediaViewerZoomController extends ChangeNotifier {
     _ease.dispose();
     wheel.dispose();
     sideRoom.dispose();
+    columnWidth.dispose();
     transformation
       ..removeListener(notifyListeners)
       ..dispose();

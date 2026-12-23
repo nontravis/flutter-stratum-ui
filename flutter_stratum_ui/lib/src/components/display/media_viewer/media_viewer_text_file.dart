@@ -18,7 +18,6 @@ import 'package:flutter_stratum_ui/src/components/display/media_viewer/media_vie
 import 'package:flutter_stratum_ui/src/themes/theme.dart';
 import 'package:intl/intl.dart' show Bidi;
 import 'package:material_ui/material_ui.dart' hide Badge;
-import 'package:meta/meta.dart' show visibleForTesting;
 
 /// The most bytes of a text file the text page shows.
 const int kMediaViewerTextMaxBytes = 512 * 1024;

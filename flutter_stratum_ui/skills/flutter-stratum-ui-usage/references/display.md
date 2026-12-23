@@ -1352,7 +1352,8 @@ when it closes.
   fall through to the extension of `name`. `html`, `eps`, and `svg` are `none`: the viewer never parses an SVG, so an
   SVG file shows the cannot-preview card.
 - **File pages** — what a file item shows follows `previewKindOf`. An `image` file decodes and zooms like a picture.
-  A UTF-8 `text` file shows as selectable text that scrolls and zooms, its first 512 KiB followed by a line saying the
+  A UTF-8 `text` file shows as selectable text that scrolls and zooms, in a centered column no wider than the theme's
+  reading width (`layouts.maxWidthRead`), its first 512 KiB followed by a line saying the
   file is too long (`tooLongLabel`) when there is more; an empty one reads "Empty file" (`emptyFileLabel`), and bytes
   that are not UTF-8 show the cannot-preview card. A `video` or `audio` file shows its file mark and plays nothing; with
   a `cover` it shows the cover. A `pdf` file shows its pages when `previewers` lists a PDF previewer. Every other file, and a `pdf` with no previewer, shows the cannot-preview card: the file mark, the

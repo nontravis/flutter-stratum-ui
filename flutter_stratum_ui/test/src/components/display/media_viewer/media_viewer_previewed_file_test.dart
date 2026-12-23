@@ -10,6 +10,7 @@ import 'package:flutter_stratum_ui/src/components/common/model/media_viewer/medi
 import 'package:flutter_stratum_ui/src/components/common/model/media_viewer/media_viewer_preview_kind.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/media_viewer/media_viewer_previewer.dart';
 import 'package:flutter_stratum_ui/src/components/common/utility/scrollbar.dart';
+import 'package:flutter_stratum_ui/src/components/control/icon_button/icon_button.dart';
 import 'package:flutter_stratum_ui/src/components/display/media_viewer/media_viewer.dart';
 import 'package:flutter_stratum_ui/src/components/display/media_viewer/media_viewer_cannot_preview.dart';
 import 'package:flutter_stratum_ui/src/components/display/media_viewer/media_viewer_top_bar.dart';
@@ -74,8 +75,10 @@ void main() {
     MediaViewerFile? file,
     TargetPlatform platform = TargetPlatform.android,
     String? fileFailedLabel,
+    Size window = _phone,
+    bool hasNeighbor = false,
   }) async {
-    tester.view.physicalSize = _phone;
+    tester.view.physicalSize = window;
     tester.view.devicePixelRatio = 1;
     debugDefaultTargetPlatformOverride = platform;
     addTearDown(tester.view.reset);
@@ -96,6 +99,10 @@ void main() {
           MediaViewerItem.file(
             file ?? MediaViewerFile.bytes(Uint8List(8), name: 'a.pdf'),
           ),
+          if (hasNeighbor)
+            MediaViewerItem.file(
+              MediaViewerFile.bytes(Uint8List(8), name: 'b.mp3'),
+            ),
         ],
         previewers: [previewer, ?second],
         fileFailedLabel: fileFailedLabel,
@@ -164,6 +171,33 @@ void main() {
 
       expect(anyPage.evaluate().length, inInclusiveRange(1, 60));
       expect(tester.takeException(), isNull);
+    });
+  }
+
+  for (final (width, hasGround) in [
+    (390.0, true),
+    (800.0, true),
+    (1200.0, false),
+  ]) {
+    testWidgets('contrast and labels: the next button '
+        '${hasGround ? 'over a white page has' : 'beside the pages needs no'} '
+        'dark ground in a $width px window', (tester) async {
+      await open(
+        tester,
+        _PagesPreviewer(9, (_) => 0.7),
+        window: Size(width, 900),
+        hasNeighbor: true,
+      );
+      final next = find.byWidgetPredicate(
+        (widget) =>
+            widget is StratumIconButton && widget.semanticLabel == 'Next',
+      );
+
+      expect(tester.getRect(next).overlaps(tester.getRect(page(0))), hasGround);
+      expect(
+        tester.widget<StratumIconButton>(next).customStyle?.background,
+        hasGround ? isNotNull : isNull,
+      );
     });
   }
 

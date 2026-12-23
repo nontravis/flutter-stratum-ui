@@ -19,6 +19,7 @@ import 'package:flutter_stratum_ui/src/components/common/model/scrollbar/stratum
 import 'package:flutter_stratum_ui/src/components/common/utility/scrollbar.dart';
 import 'package:flutter_stratum_ui/src/components/control/icon_button/icon_button.dart';
 import 'package:flutter_stratum_ui/src/components/display/media_viewer/media_viewer.dart';
+import 'package:flutter_stratum_ui/src/components/display/media_viewer/media_viewer_band.dart';
 import 'package:flutter_stratum_ui/src/components/display/media_viewer/media_viewer_cannot_preview.dart';
 import 'package:flutter_stratum_ui/src/components/display/media_viewer/media_viewer_caption.dart';
 import 'package:flutter_stratum_ui/src/components/display/media_viewer/media_viewer_chrome_visibility.dart';
@@ -27,6 +28,7 @@ import 'package:flutter_stratum_ui/src/components/display/media_viewer/media_vie
 import 'package:flutter_stratum_ui/src/components/display/media_viewer/media_viewer_text_page.dart';
 import 'package:flutter_stratum_ui/src/components/display/media_viewer/show_media_viewer.dart';
 import 'package:flutter_stratum_ui/src/components/feedback/toast/toast_host.dart';
+import 'package:flutter_stratum_ui/src/themes/theme.dart';
 import 'package:flutter_stratum_ui/src/themes/theme_application.dart';
 import 'package:flutter_stratum_ui/src/themes/theme_set.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -1163,6 +1165,65 @@ void main() {
       tester.getRect(sideButton('Next')).overlaps(tester.getRect(bar)),
       isFalse,
     );
+    done();
+  });
+
+  Color? groundOf(WidgetTester tester, String label) => tester
+      .widget<StratumIconButton>(sideButton(label))
+      .customStyle
+      ?.background;
+
+  testWidgets('a wide window holds the text to a centered column clear of the '
+      'side buttons, with the scrollbar at the edge, and a drag beside it '
+      'scrolls', (tester) async {
+    const window = Size(1200, 800);
+    await open(tester, utf8.encode(_lines(400)), window: window);
+
+    final block = tester.getRect(
+      find
+          .ancestor(
+            of: find.textContaining('number 0 '),
+            matching: find.byType(DefaultSelectionStyle),
+          )
+          .first,
+    );
+    expect(block.width, 720);
+    expect(block.center.dx, window.width / 2);
+    for (final label in ['Previous', 'Next']) {
+      expect(tester.getRect(sideButton(label)).overlaps(block), isFalse);
+      expect(groundOf(tester, label), isNull);
+    }
+    expect(tester.getRect(bar).right, window.width);
+
+    await tester.dragFrom(const Offset(120, 600), const Offset(0, -200));
+    await tester.pump();
+    expect(scroll(tester).pixels, greaterThan(150));
+    done();
+  });
+
+  testWidgets('a side button over the text stands on the dark ground of the '
+      'counter, and on none over a picture', (tester) async {
+    await open(tester, utf8.encode(_lines(400)), window: const Size(800, 900));
+    final band = mediaViewerBandColor(
+      StratumTheme.of(tester.element(page), themeMode: ThemeMode.dark),
+    );
+    expect(groundOf(tester, 'Previous'), band);
+    expect(groundOf(tester, 'Next'), band);
+
+    viewer(tester).showItem(0);
+    await tester.pumpAndSettle();
+    expect(groundOf(tester, 'Next'), isNull);
+    done();
+  });
+
+  testWidgets('a zoom that carries the text column under the side buttons '
+      'gives them the ground', (tester) async {
+    await open(tester, utf8.encode(_lines(400)), window: const Size(1200, 800));
+    expect(groundOf(tester, 'Next'), isNull);
+
+    viewer(tester).zoom.toggleAt(const Offset(600, 400));
+    await tester.pumpAndSettle();
+    expect(groundOf(tester, 'Next'), isNotNull);
     done();
   });
 

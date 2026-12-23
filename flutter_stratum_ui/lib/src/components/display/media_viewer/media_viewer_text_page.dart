@@ -26,7 +26,8 @@ import 'package:intl/intl.dart' show Bidi;
 import 'package:material_ui/material_ui.dart' hide Badge;
 
 /// A text file as plain, selectable text that scrolls, on the dark theme's
-/// ground, laid out only near the screen.
+/// ground, in a centered column of the theme's reading width, laid out only
+/// near the screen.
 ///
 /// One finger scrolls or pages, by the way it first moves, and two fingers
 /// always zoom. What the scroll cannot use pans a zoomed page, and at 1× a
@@ -182,12 +183,18 @@ class _MediaViewerTextPageState extends State<MediaViewerTextPage>
           top: index == 0 ? room.top + gap : 0,
           bottom: index == last ? math.max(room.bottom, sides.bottom) + gap : 0,
         ),
-        child: index < widget.blocks.length
-            ? _block(context, index, style)
-            : Padding(
-                padding: EdgeInsets.only(top: gap),
-                child: _cutEnd(context, theme, tooLongLabel!),
-              ),
+        child: Center(
+          heightFactor: 1,
+          child: SizedBox(
+            width: theme.layouts.maxWidthRead,
+            child: index < widget.blocks.length
+                ? _block(context, index, style)
+                : Padding(
+                    padding: EdgeInsets.only(top: gap),
+                    child: _cutEnd(context, theme, tooLongLabel!),
+                  ),
+          ),
+        ),
       ),
     );
   }

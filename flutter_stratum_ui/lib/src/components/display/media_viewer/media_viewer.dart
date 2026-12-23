@@ -941,6 +941,8 @@ class MediaViewerState extends State<MediaViewer>
               index: _current,
               count: _items.length,
               endRoom: _zoom.sideRoom,
+              columnWidth: _zoom.columnWidth,
+              isZoomed: _canZoomOut,
               previousLabel: widget.previousLabel,
               nextLabel: widget.nextLabel,
               onPrevious: () => _pageBy(-1),
