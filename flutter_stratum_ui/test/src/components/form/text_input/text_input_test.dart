@@ -3878,6 +3878,31 @@ void main() {
         StratumTextInputMetrics.of(WidgetSize.medium).itemGap,
       );
     });
+
+    testWidgets('turning a field off under the custom look takes its bar away '
+        'and moves no line', (tester) async {
+      final controller = valued();
+      const look = StratumScrollbarLook.custom;
+      await tester.pumpWidget(
+        _barHost(look: look, controller: controller, clearable: false),
+      );
+      await tester.pumpAndSettle();
+      final enabled = tester.getRect(_editable);
+      expect(_barPainters, findsOneWidget);
+
+      await tester.pumpWidget(
+        _barHost(
+          look: look,
+          controller: controller,
+          clearable: false,
+          disabled: true,
+        ),
+      );
+      await tester.pumpAndSettle();
+
+      expect(_barPainters, findsNothing);
+      expect(tester.getRect(_editable), enabled);
+    });
   });
 
   group('StratumTextInput accessibility gate', () {

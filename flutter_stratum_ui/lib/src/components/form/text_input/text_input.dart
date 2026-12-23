@@ -561,7 +561,8 @@ class _StratumTextInputState extends State<StratumTextInput>
   /// scrollbar look, where the app's scroll behavior builds scrollbars, takes
   /// one bar at the end of this slot and keeps its lines clear of it; the
   /// editor's own bar would draw over them. As that own bar does, it shows
-  /// under a configuration that turns scrollbars off.
+  /// under a configuration that turns scrollbars off. A disabled field shows
+  /// neither.
   Widget _buildValue(
     BuildContext context,
     StratumTextInputMetrics metrics,
@@ -577,12 +578,13 @@ class _StratumTextInputState extends State<StratumTextInput>
           )
         : padding;
     final takesBar = cleared != padding;
+    final isDisabled = StratumDisabledScope.of(context);
     final editor = Padding(
       padding: cleared,
       child: _buildEditor(
         context,
         metrics,
-        takesBar
+        takesBar || isDisabled
             ? behavior.copyWith(scrollbars: false, overscroll: false)
             : null,
       ),
@@ -590,9 +592,7 @@ class _StratumTextInputState extends State<StratumTextInput>
     if (!takesBar) return editor;
     return StratumScrollbar(
       controller: _scroll,
-      customStyle: StratumDisabledScope.of(context)
-          ? disabledScrollbarStyle
-          : null,
+      customStyle: isDisabled ? disabledScrollbarStyle : null,
       child: editor,
     );
   }
