@@ -195,7 +195,7 @@ void main() {
   });
 
   group('a compressed part that inflates too far', () {
-    final bomb = _deflated(70);
+    final bomb = _deflated(33);
 
     test('is refused, at whatever layer it hides', () async {
       await expectLater(
@@ -217,7 +217,7 @@ void main() {
     });
 
     test('passes while it stays under the limit', () async {
-      await checkPdfParts(_withPart('/Filter/FlateDecode', _deflated(60)));
+      await checkPdfParts(_withPart('/Filter/FlateDecode', _deflated(31)));
     });
 
     test('passes when it is damaged', () async {

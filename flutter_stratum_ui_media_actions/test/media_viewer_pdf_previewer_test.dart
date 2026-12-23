@@ -29,12 +29,15 @@ final StratumThemeSet _themes = StratumThemeSet.fromConfig(
 
 /// One draw a page asked for.
 class _Draw {
-  new(this.index, this.full, this.part);
+  new(this.index, this.full, this.part, this.held);
 
   final int index;
   final Size full;
   final Rect part;
   bool isCancelled = false;
+
+  /// The pixels all pages held as it started, its own among them.
+  final int held;
 
   int get pixels => (part.width * part.height).toInt();
 }
@@ -48,6 +51,9 @@ class _FakePdf implements MediaViewerPdfSource, MediaViewerPdfDocument {
   final double ratio;
   final Completer<void>? gate;
   final Exception? error;
+
+  /// The pixels all pages hold now.
+  int Function() held = () => 0;
 
   /// Whether the pages draw at all.
   bool canDraw = true;
@@ -75,7 +81,7 @@ class _FakePdf implements MediaViewerPdfSource, MediaViewerPdfDocument {
 
   @override
   MediaViewerPdfDraw draw(int index, {required Size full, required Rect part}) {
-    final draw = _Draw(index, full, part);
+    final draw = _Draw(index, full, part, held());
     draws.add(draw);
     Future<ui.Image?> image() async {
       await gate?.future;
@@ -108,9 +114,11 @@ void main() {
     double textScale = 1,
     bool reducesMotion = false,
     bool hasNeighbor = false,
+    int after = 0,
     String Function(int page, int count)? pdfPageLabelBuilder,
     TargetPlatform platform = TargetPlatform.android,
   }) async {
+    pdf.held = () => pixels.held;
     tester.view.physicalSize = window * devicePixelRatio;
     tester.view.devicePixelRatio = devicePixelRatio;
     debugDefaultTargetPlatformOverride = platform;
@@ -142,6 +150,10 @@ void main() {
           MediaViewerItem.file(
             MediaViewerFile.bytes(Uint8List(8), name: 'ticket.pdf'),
           ),
+          for (var i = 0; i < after; i++)
+            MediaViewerItem.file(
+              MediaViewerFile.bytes(Uint8List(1), name: 'after $i.zip'),
+            ),
         ],
         previewers: [MediaViewerPdfPreviewer.withSource(pdf, pixels: pixels)],
         pdfPageLabelBuilder: pdfPageLabelBuilder,
@@ -367,6 +379,8 @@ void main() {
       ('huge both ways', 1.0),
       ('endlessly wide', 1e11),
       ('endlessly tall', 1e-11),
+      ('wider than any number of pixels', 1e30),
+      ('taller than any number of pixels', 1e-30),
       ('of no size', double.nan),
     ]) {
       testWidgets('pages $name draw within the pixels they share', (
@@ -384,6 +398,7 @@ void main() {
         expect(pdf.draws, isNotEmpty);
         for (final draw in pdf.draws) {
           expect(draw.pixels, lessThanOrEqualTo(pixels.total ~/ 2));
+          expect(draw.pixels, lessThanOrEqualTo(draw.held));
         }
         expect(pixels.held, lessThanOrEqualTo(pixels.total));
         expect(tester.takeException(), isNull);
@@ -457,6 +472,22 @@ void main() {
 
       await tester.sendKeyEvent(LogicalKeyboardKey.escape);
       await tester.pumpAndSettle();
+
+      expect(pdf.closes, 1);
+      expect(pixels.held, 0);
+    });
+
+    testWidgets('the file closes once the reader pages past its neighbors', (
+      tester,
+    ) async {
+      final pdf = _FakePdf();
+      await open(tester, pdf, after: 3);
+      expect(pixels.held, isPositive);
+
+      for (var i = 0; i < 3; i++) {
+        await tester.sendKeyEvent(LogicalKeyboardKey.arrowRight);
+        await tester.pumpAndSettle();
+      }
 
       expect(pdf.closes, 1);
       expect(pixels.held, 0);

@@ -128,7 +128,7 @@ class _MediaViewerPdfPageState extends State<MediaViewerPdfPage> {
         wanted: wanted,
         atLeast: wanted ~/ _leastPart,
         start: (granted) {
-          final full = _inPixels(sheet, math.sqrt(granted / area));
+          final full = _within(sheet, math.sqrt(granted / area), granted);
           return (
             draw: widget.document.draw(
               widget.index,
@@ -200,13 +200,23 @@ class _MediaViewerPdfPageState extends State<MediaViewerPdfPage> {
     math.max(1, (size.height * scale).floorToDouble()),
   );
 
-  /// The page's own shape inside [box], which is held to a sane shape.
+  /// [size] at [scale], cut to [pixels]: a side is a pixel at least, which on a
+  /// page thin as a line would make the picture larger than its area.
+  static Size _within(Size size, double scale, int pixels) {
+    final Size(:width, :height) = _inPixels(size, scale);
+    return width > height
+        ? Size(math.min(width, (pixels / height).floorToDouble()), height)
+        : Size(width, math.min(height, (pixels / width).floorToDouble()));
+  }
+
+  /// The page's own shape inside [box], which is held to a sane shape. A side
+  /// is one px at least, so any declared size keeps an area.
   Size _sheetIn(Size box) {
     final ratio = widget.document.aspectRatioOf(widget.index);
     if (!ratio.isFinite || ratio <= 0) return box;
     return ratio > box.aspectRatio
-        ? Size(box.width, box.width / ratio)
-        : Size(box.height * ratio, box.height);
+        ? Size(box.width, math.max(1, box.width / ratio))
+        : Size(math.max(1, box.height * ratio), box.height);
   }
 
   @override

@@ -209,7 +209,7 @@ Thai, Chinese, Japanese, or Korean text may be missing.
 
 These files show the cannot-preview card instead: one that needs a password, is broken or cut short, has no page or more
 than 200,000, or whose first page does not draw. So does one with a compressed part, other than a picture, that inflates
-to over 64 MiB; that check does not run on the web.
+to over 32 MiB. That check catches the plain case only, and does not run on the web.
 
 All PDF pages on screen share 16 megapixels (64 MB), so a very large page draws coarser. Zooming in draws the part in
 view sharp again.

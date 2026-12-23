@@ -8,17 +8,20 @@ import 'package:flutter_stratum_ui_media_actions/src/media_viewer_error_report.d
 /// The most bytes one compressed part of a PDF may inflate to.
 ///
 /// PDFium reads a page's drawing commands in one go that nothing can stop, so
-/// a few KB that inflate to GBs would hold it for minutes. No drawing or font
-/// comes near this size; pictures do, and PDFium reads those line by line.
-const int kMediaViewerPdfMaxInflatedBytes = 64 * 1024 * 1024;
+/// a few KB that inflate to GBs would hold it for minutes. At this size it is
+/// done within a minute. A whole font still fits; pictures may be larger, and
+/// PDFium reads those line by line.
+const int kMediaViewerPdfMaxInflatedBytes = 32 * 1024 * 1024;
 
 /// How many times one part may be compressed over; PDF writers use one.
 const int _maxLayers = 4;
 
 const int _inputChunk = 16 * 1024;
 
-/// Refuses [bytes] when a part inflates past [kMediaViewerPdfMaxInflatedBytes],
-/// counting as it inflates and keeping nothing. Runs on its own isolate.
+/// Refuses [bytes] when a plainly marked part inflates past
+/// [kMediaViewerPdfMaxInflatedBytes], counting as it inflates and keeping
+/// nothing. Runs on its own isolate. A file can still hide such a part, which
+/// the time limit on PDFium then meets.
 Future<void> checkPdfParts(Uint8List bytes) async {
   if (await Isolate.run(() => _hasOversizedPart(bytes))) {
     throw const MediaViewerRefusal('a part of the PDF inflates too far');
