@@ -20,6 +20,7 @@ import 'package:material_ui/material_ui.dart' hide Badge;
 
 import '../../common/fakes/cursor_probe.dart';
 import '../../common/fakes/fake_stratum_theme.dart';
+import 'load_reports.dart';
 
 const Size _phone = Size(390, 844);
 
@@ -246,7 +247,7 @@ void main() {
     }
   });
 
-  testWidgets('the file-failed param wins on screen and in semantics', (
+  testFailedLoads('the file-failed param wins on screen and in semantics', (
     tester,
   ) async {
     final handle = tester.ensureSemantics();
