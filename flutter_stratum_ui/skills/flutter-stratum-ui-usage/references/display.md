@@ -1403,13 +1403,15 @@ when it closes.
   `MediaViewerReadyAction` to write one: set `role`, `icon`, `builtInLabel(labels)`, `canRun(item)`, and `run(run)`,
   and optionally `label`, `successText(labels)`, and `needsFile` (true by default). `run` gets a
   `MediaViewerActionRun` (`context`, `item`, `file()`, and `anchor`, the pressed button's rect) and returns a
-  `MediaViewerActionOutcome`: `done()`, `cancelled()`, `failed(error)`, or `noApp()`; it never throws one. The top bar
+  `MediaViewerActionOutcome`: `done()`, `cancelled()`, `failed(error)`, `unsupported()` (the file does not fit the action), or `noApp()`; it never
+  throws one. The top bar
   hides an action the item in view cannot take (it needs a file the item lacks, or `canRun` is false), with no gap,
   never disabled, and counts the first two it can take, so the bar changes as the page settles.
   `MediaViewerAction.ready` makes a `MediaViewerReadyEntry`; `role` is a `MediaViewerReadyRole`. While a ready action
   runs, its button, or its More row, shows a spinner and reads as busy, and a second press does nothing. When it
   ends, a Toast tells the outcome: "Saved" for a `download` role and "Copied" for a `copy` role (each with a check
-  icon), the action's own `successText` for any other role (none when null), an error text with Retry for `failed()`,
+  icon), the action's own `successText` for any other role (none when null), "Download failed. Try again." with Retry
+  for `failed()`, "Download doesn't work with this file." with no Retry for `unsupported()`,
   and "No app opens this file" for `noApp()`; `cancelled()` shows nothing. A `StratumToastHost` must sit above the
   viewer, which `StratumApplication` installs by default; a debug build asserts on the first press without one.
   `item.file` reads the item's file, null on an image or video item with none; `builtInLabel` and `successText` get

@@ -30,7 +30,7 @@ import 'load_reports.dart';
 
 const Size _tablet = Size(800, 1000);
 const String _prompt = 'Delete this item?';
-const String _failedText = "Couldn't Delete. Try again.";
+const String _failedText = 'Delete failed. Try again.';
 final GlobalKey _openerKey = GlobalKey();
 
 final Finder _checkIcon = find.byIcon(PhosphorIconsFill.checkCircle);

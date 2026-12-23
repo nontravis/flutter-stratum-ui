@@ -177,6 +177,38 @@ null == error ? _self.error : error ,
 /// @nodoc
 
 
+class MediaViewerActionUnsupported implements MediaViewerActionOutcome {
+  const MediaViewerActionUnsupported();
+  
+
+
+
+
+
+
+@override
+bool operator ==(Object other) {
+    return identical(this, other) || (other.runtimeType == runtimeType&&other is MediaViewerActionUnsupported);
+}
+
+
+@override
+int get hashCode => runtimeType.hashCode;
+
+@override
+String toString() {
+    return 'MediaViewerActionOutcome.unsupported()';
+}
+
+
+}
+
+
+
+
+/// @nodoc
+
+
 class MediaViewerActionNoApp implements MediaViewerActionOutcome {
   const MediaViewerActionNoApp();
   
