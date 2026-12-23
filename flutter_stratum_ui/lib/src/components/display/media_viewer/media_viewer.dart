@@ -215,6 +215,14 @@ class MediaViewerState extends State<MediaViewer>
   /// page.
   final _pages = <int, Widget>{};
   bool _wasHandingOff = false;
+
+  /// Whether the last item was removed, so nothing runs on it while the
+  /// viewer closes.
+  bool _isEnding = false;
+
+  /// Whether the viewer, empty under another route, closes once its own route
+  /// is the current one.
+  bool _closesOnceCurrent = false;
   double _topInset = 0;
 
   /// The one zoom of the item in view; it returns to 1× on a page change.
@@ -390,15 +398,15 @@ class MediaViewerState extends State<MediaViewer>
 
   /// Removes [item] from the viewer's own list and keeps the item in view
   /// valid: the item that takes the removed one's place, else the previous
-  /// one, else the viewer closes.
+  /// one, else the viewer ends.
   ///
   /// The item in view stays in view when another item goes, and a settle or
   /// scrub in flight ends on the page the removal leaves.
   void _removeItem(MediaViewerItem item) {
     final removed = _items.indexWhere((other) => identical(other, item));
-    if (!mounted || removed < 0) return;
+    if (!mounted || removed < 0 || _isEnding) return;
     if (_items.length == 1) {
-      unawaited(_close());
+      unawaited(_end());
       return;
     }
     final shown = _current.value;
@@ -427,6 +435,40 @@ class MediaViewerState extends State<MediaViewer>
     _keepAround(next);
     _announcePosition();
   }
+
+  /// Ends the viewer after its last item was removed.
+  ///
+  /// On the current route it closes with the item still drawn, for the flight
+  /// back to the opener. Under another route, or when a `PopScope` keeps it
+  /// open, the item goes from the stage at once and only the back arrow stays;
+  /// under another route the viewer then closes when that route leaves.
+  Future<void> _end() async {
+    _isEnding = true;
+    // On a phone the open menu is a route of its own above the viewer.
+    _moreMenu.close();
+    final route = ModalRoute.of(context);
+    final isCurrent = route?.isCurrent ?? false;
+    if (isCurrent) {
+      await Navigator.maybePop(context);
+      if (!mounted || !route!.isActive) return;
+    }
+    keepFocusFromPage();
+    _zoom.reset(animate: false);
+    _isDetailed.value = false;
+    _isScrubbing.value = false;
+    setState(() {
+      _items.forEach(_files.release);
+      _items = const [];
+      _pageKeys.clear();
+      _pages.clear();
+      _closesOnceCurrent = !isCurrent;
+    });
+  }
+
+  /// Whether the viewer removed [item], so no action may run on it any more; a
+  /// viewer that closed keeps the items it had.
+  bool _isGone(MediaViewerItem item) =>
+      _isEnding || !_items.any((other) => identical(other, item));
 
   /// Tells a screen reader the counter's words for the item in view, the only
   /// cue it gets that a delete ended and another item took the place.
@@ -510,7 +552,7 @@ class MediaViewerState extends State<MediaViewer>
   }
 
   /// Runs the ready [action] on [item], pressed at [anchor], and reports its
-  /// outcome as a Toast when it ends.
+  /// outcome as a Toast when it ends; an item removed since runs nothing.
   ///
   /// The Toast shows through the host found now, so it still shows, and its
   /// Retry still runs, after the viewer closed. With no Toast host above the
@@ -521,6 +563,7 @@ class MediaViewerState extends State<MediaViewer>
     MediaViewerItem item,
     Rect anchor,
   ) {
+    if (_isGone(item)) return Future.syncValue(null);
     final host = StratumToastHost.maybeOf(context);
     assert(host != null || _debugReportNoHost(), 'It reports, never fails.');
     final run = MediaViewerActionRun(
@@ -565,8 +608,10 @@ class MediaViewerState extends State<MediaViewer>
             FeedbackState.negative,
             retryButton: StratumButton(
               label: retry,
-              onPressed: () =>
-                  unawaited(_runner.press(action, run, onOutcome: report)),
+              onPressed: () {
+                if (_isGone(item)) return;
+                unawaited(_runner.press(action, run, onOutcome: report));
+              },
             ),
           );
       }
@@ -957,7 +1002,7 @@ class MediaViewerState extends State<MediaViewer>
                   )
                 : null,
             builder: (context, index, strip) {
-              final caption = _items[index].caption;
+              final caption = _items.isEmpty ? null : _items[index].caption;
               final hasCaption = caption != null && caption.isNotEmpty;
               if (!hasCaption && strip == null) return const SizedBox.shrink();
               return MediaViewerChromeSlide(
@@ -985,8 +1030,37 @@ class MediaViewerState extends State<MediaViewer>
           ),
         ),
       ),
+      if (_closesOnceCurrent) _OnceCurrent(onCurrent: _close),
     ];
   }
+}
+
+/// Calls [onCurrent] once, after the frame in which the route around it is the
+/// current one.
+class _OnceCurrent extends StatefulWidget {
+  const new({required this.onCurrent});
+
+  final VoidCallback onCurrent;
+
+  @override
+  State<_OnceCurrent> createState() => _OnceCurrentState();
+}
+
+class _OnceCurrentState extends State<_OnceCurrent> {
+  bool _isDone = false;
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    if (_isDone || !(ModalRoute.isCurrentOf(context) ?? false)) return;
+    _isDone = true;
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (mounted) widget.onCurrent();
+    });
+  }
+
+  @override
+  Widget build(BuildContext context) => const SizedBox.shrink();
 }
 
 /// How the strip's scrub relates to a page.

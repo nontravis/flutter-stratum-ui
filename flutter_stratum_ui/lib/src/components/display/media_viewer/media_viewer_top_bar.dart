@@ -83,7 +83,7 @@ class MediaViewerTopBar extends StatelessWidget {
     required this.onClose,
   });
 
-  /// The items the viewer holds.
+  /// The items the viewer holds; with none only the back arrow shows.
   final List<MediaViewerItem> items;
 
   /// The zero-based place of the item in view.
@@ -177,9 +177,11 @@ class MediaViewerTopBar extends StatelessWidget {
         child: ValueListenableBuilder<int>(
           valueListenable: index,
           builder: (context, page, _) {
+            final item = items.isEmpty ? null : items[page];
             final shown = [
-              for (final (place, action) in actions.indexed)
-                if (action.canTake(items[page])) (place, action),
+              if (item != null)
+                for (final (place, action) in actions.indexed)
+                  if (action.canTake(item)) (place, action),
             ];
             return RowLayout(
               children: [
@@ -191,7 +193,7 @@ class MediaViewerTopBar extends StatelessWidget {
                   ),
                 ),
                 Expanded(child: _titleBlock()),
-                if (!isCompact) ...[
+                if (item != null && !isCompact) ...[
                   _zoomButton(
                     canZoom: canZoomOut,
                     icon: PhosphorIconsRegular.magnifyingGlassMinus,
@@ -211,7 +213,8 @@ class MediaViewerTopBar extends StatelessWidget {
                     key: ValueKey(place),
                     child: _actionButton(action, labels),
                   ),
-                if (isCompact || shown.length > _barActionCount)
+                if (item != null &&
+                    (isCompact || shown.length > _barActionCount))
                   _leaving(
                     key: const ValueKey(_moreKey),
                     child: _more(
@@ -297,6 +300,7 @@ class MediaViewerTopBar extends StatelessWidget {
     return ValueListenableBuilder<int>(
       valueListenable: index,
       builder: (context, index, _) {
+        if (items.isEmpty) return const SizedBox.shrink();
         final item = items[index];
         final title = _textOrNull(item.title);
         final subtitle = _textOrNull(item.subtitle);

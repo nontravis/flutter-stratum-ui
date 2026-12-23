@@ -7,8 +7,10 @@ import 'package:flutter/services.dart' show LogicalKeyboardKey;
 import 'package:flutter_stratum_ui/src/components/common/layout/modal_layout.dart';
 import 'package:flutter_stratum_ui/src/components/common/loading/spinner.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/media_viewer/media_viewer_action.dart';
+import 'package:flutter_stratum_ui/src/components/common/model/media_viewer/media_viewer_action_outcome.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/media_viewer/media_viewer_file.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/media_viewer/media_viewer_item.dart';
+import 'package:flutter_stratum_ui/src/components/control/back_button/back_button.dart';
 import 'package:flutter_stratum_ui/src/components/control/button/button.dart';
 import 'package:flutter_stratum_ui/src/components/control/icon_button/icon_button.dart';
 import 'package:flutter_stratum_ui/src/components/display/media_viewer/media_viewer.dart';
@@ -26,6 +28,7 @@ import 'package:material_ui/material_ui.dart' hide Badge;
 
 import '../../common/fakes/fake_stratum_theme.dart';
 import '../media/fake_picture.dart';
+import 'fake_open_with_action.dart';
 import 'guarded_picture_fixtures.dart';
 import 'load_reports.dart';
 
@@ -594,6 +597,118 @@ void main() {
       expect(find.byType(MediaViewer), findsNothing);
       expect(tester.takeAnnouncements(), isEmpty);
     });
+  });
+
+  group('end the viewer when its last item goes', () {
+    Finder pageOf(MediaViewerItem item) => find.byWidgetPredicate(
+      (widget) => widget is MediaViewerPage && identical(widget.item, item),
+    );
+
+    testWidgets('a last delete that ends under another route hides the item '
+        'at once, and the viewer closes as that route leaves', (tester) async {
+      final done = Completer<bool>();
+      outcome = (_) => done.future;
+      await open(tester, count: 1, initialIndex: 0, confirm: false);
+      await tester.tap(barDelete());
+      await tester.pump();
+      final navigator = Navigator.of(tester.element(find.byKey(_openerKey)));
+      navigator.push(
+        PageRouteBuilder<void>(
+          opaque: false,
+          pageBuilder: (_, _, _) => const Center(child: Text('on top')),
+        ),
+      );
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 600));
+
+      done.complete(true);
+      await tester.pumpAndSettle();
+      expect(find.text('on top'), findsOneWidget);
+      expect(pageOf(shown[0]), findsNothing);
+      expect(find.text('one'), findsNothing);
+      expect(barDelete(), findsNothing);
+
+      navigator.pop();
+      await tester.pump();
+      expect(pageOf(shown[0]), findsNothing);
+      await tester.pumpAndSettle();
+      expect(find.byType(MediaViewer), findsNothing);
+      expect(find.byKey(_openerKey), findsOneWidget);
+      expect(tester.takeException(), isNull);
+    });
+
+    testWidgets('a last delete with the More menu open closes the menu and the '
+        'viewer', (tester) async {
+      final done = Completer<bool>();
+      outcome = (_) => done.future;
+      await open(tester, count: 1, initialIndex: 0, confirm: false);
+      tester.view.physicalSize = const Size(390, 844);
+      await tester.pump();
+      await tester.tap(barDelete());
+      await tester.pump();
+      await tester.tap(barDelete('More'));
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 600));
+      expect(find.text('Zoom in'), findsOneWidget);
+
+      done.complete(true);
+      await tester.pumpAndSettle();
+
+      expect(find.text('Zoom in'), findsNothing);
+      expect(find.byType(MediaViewer), findsNothing);
+    });
+
+    testWidgets('a PopScope that keeps the viewer open after its last delete '
+        'leaves an empty stage with only the back arrow', (tester) async {
+      await open(
+        tester,
+        count: 1,
+        initialIndex: 0,
+        confirm: false,
+        isPopBlocked: true,
+      );
+      await tester.tap(barDelete());
+      await tester.pumpAndSettle();
+
+      expect(find.byType(MediaViewer), findsOneWidget);
+      expect(pageOf(shown[0]), findsNothing);
+      expect(find.text('one'), findsNothing);
+      expect(find.byType(StratumIconButton).hitTestable(), findsNothing);
+      expect(find.byType(StratumBackButton).hitTestable(), findsOneWidget);
+      expect(tester.takeException(), isNull);
+    });
+
+    testWidgets(
+      'a Retry left on screen runs nothing on an item deleted since',
+      (tester) async {
+        final share = FakeOpenWithAction(
+          outcome: MediaViewerActionOutcome.failed(StateError('denied')),
+        );
+        await open(
+          tester,
+          confirm: false,
+          otherActions: [MediaViewerAction.ready(share)],
+        items: [
+          for (final name in ['one.bin', 'two.bin', 'three.bin'])
+            MediaViewerItem.file(
+              MediaViewerFile.bytes(Uint8List(1), name: name),
+            ),
+        ],
+        );
+        await tester.tap(barDelete('Open with'));
+        await tester.pumpAndSettle();
+        expect(share.runs, hasLength(1));
+
+        await tester.tap(barDelete());
+        await tester.pumpAndSettle();
+        expect(deleted, [shown[1]]);
+        await tester.tap(dialogButton('Retry'));
+        await tester.pumpAndSettle();
+
+        expect(share.runs, hasLength(1));
+        await finish(tester);
+      },
+    );
   });
 
   group('keep the files beside the item in view after a delete', () {
