@@ -27,8 +27,8 @@ const int _maxAndroidTextBytes = 256 * 1024;
 const int _maxTextBytes = 8 * 1024 * 1024;
 
 /// Copies the item's file to the clipboard: a picture as a picture, a text
-/// file as text. It hides for every other kind, for a text known to be too long,
-/// and on Linux.
+/// file as text. It hides for every other kind, for a text known to be too
+/// long, and on Linux.
 class MediaViewerCopyAction extends MediaViewerReadyAction {
   /// Creates the Copy action; [writeImage] replaces the plugin call that puts
   /// a picture on the clipboard, and [writeWebImage] the browser's own.

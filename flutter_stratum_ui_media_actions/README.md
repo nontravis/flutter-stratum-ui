@@ -33,7 +33,8 @@ To show PDF files inside the viewer, list the previewer too: `previewers: const 
 
 An action shows only on an item that carries a file. A failure goes to `FlutterError.onError`, marked `silent` when the
 file or the reader caused it (a refused file, a refused permission, your loader failing), so a crash reporter can leave
-those out.
+those out. A report can hold paths, file names, and addresses, so scrub it before it leaves the device; a refused launch
+of another app is reported by its error code alone.
 
 ## Download
 
@@ -182,7 +183,15 @@ takes files from people it does not trust, refuse them before you give the viewe
 
 The other app gets a copy under the cleaned name that Download uses, never your own file, so what the reader edits there
 does not come back. The copy sits in a private temporary folder. It goes when nothing opened it, and at the next Open
-with otherwise, so one copy stays until then or until the system clears the folder.
+with otherwise. Until then it outlives its item: deleting the item in the viewer, or signing out, leaves it. Remove it
+yourself at app start, at sign-out, and after a delete:
+
+```dart
+await MediaViewerActions.removeOpenedCopies();
+```
+
+The call leaves a copy that is opening at that moment, and does nothing on the web. On macOS, Windows, and Linux a
+Download of a file given by its path also removes the copies older than a day.
 
 On Windows the copy is marked as downloaded from the internet, and a copy that takes no mark does not open. On macOS it
 is quarantined; there the system marks what a sandboxed app writes, and a copy that takes no mark still opens. Android,

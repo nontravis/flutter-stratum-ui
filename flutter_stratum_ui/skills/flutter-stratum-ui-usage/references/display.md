@@ -1441,7 +1441,8 @@ when it closes.
   button on the page, the same run as the one on the bar: on the cannot-preview card (before Retry), under the mark of
   a video or audio file with no cover, and after a text cut short. Any ready action whose `role` is `openWith` gets
   that button. Its name is its own `label`, else `openWithLabel`, else "Open with". What the reader edits in the other
-  app does not come back. Its README lists the Android permissions to remove.
+  app does not come back. Its README lists the Android permissions to remove. The opened copy outlives its item, so call
+  `MediaViewerActions.removeOpenedCopies()` at app start, at sign-out, and after a delete.
 - **`MediaViewerDeleteAction`** — the ready Delete action:
   `MediaViewerAction.ready(MediaViewerDeleteAction(onDelete: (item) async => await remove(item)))`. `onDelete` deletes
   the item in your data and returns true when it did. With `confirm` on (the default) the press first opens a modal
