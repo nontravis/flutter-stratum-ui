@@ -18,8 +18,8 @@ import 'package:flutter_stratum_ui/src/components/common/model/field/stratum_fie
 import 'package:flutter_stratum_ui/src/components/common/model/interaction.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/number_input/stratum_number_input_metrics.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/select_tooltip/stratum_select_tooltip_defaults.dart';
+import 'package:flutter_stratum_ui/src/components/common/model/text_style/stratum_text_style.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/widget_style.dart';
-import 'package:flutter_stratum_ui/src/components/common/style/text_style_builder.dart';
 import 'package:flutter_stratum_ui/src/components/common/utility/caret.dart';
 import 'package:flutter_stratum_ui/src/components/form/common/field_cursor_region.dart';
 import 'package:flutter_stratum_ui/src/components/form/common/field_target.dart'

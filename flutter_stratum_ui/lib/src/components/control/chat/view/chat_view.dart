@@ -26,10 +26,10 @@ import 'package:flutter_stratum_ui/src/components/common/model/chat/stratum_chat
 import 'package:flutter_stratum_ui/src/components/common/model/chat/stratum_chat_upload.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/chat/stratum_chat_user.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/chat_view/stratum_chat_view_custom_style.dart';
+import 'package:flutter_stratum_ui/src/components/common/model/text_style/stratum_text_style.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/widget_style.dart';
 import 'package:flutter_stratum_ui/src/components/common/responsive/device_window.dart';
 import 'package:flutter_stratum_ui/src/components/common/style/conversation_motion.dart';
-import 'package:flutter_stratum_ui/src/components/common/style/text_style_builder.dart';
 import 'package:flutter_stratum_ui/src/components/common/utility/space_directional.dart';
 import 'package:flutter_stratum_ui/src/components/control/button/button.dart';
 import 'package:flutter_stratum_ui/src/components/control/chat/chat_divider.dart';

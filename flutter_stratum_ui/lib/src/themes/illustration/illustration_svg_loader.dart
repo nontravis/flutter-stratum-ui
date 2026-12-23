@@ -86,7 +86,7 @@ final class IllustrationRewriteTooLarge implements Exception {
 // fill's opacity slot, so a translucent mapped color replaces the element's
 // opacity and fill-opacity, passes to children that set their own fill, and
 // turns a group that carries it into a layer; a stroke-opacity replaces a
-// stroke color's alpha. Remove when vector_graphics_compiler stacks element
+// stroke color's alpha; remove when vector_graphics_compiler stacks element
 // opacity with a mapped color's alpha.
 /// Rewrites one SVG so no group carries a paint and every shape draws its
 /// opacity as a group layer, within a byte budget.

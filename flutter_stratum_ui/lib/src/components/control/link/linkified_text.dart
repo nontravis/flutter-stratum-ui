@@ -2,7 +2,7 @@ import 'package:flutter_stratum_ui/src/components/common/base/disabled.dart';
 import 'package:flutter_stratum_ui/src/components/common/base/stateless_widget.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/link_text/stratum_link_text_style.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/linkified_text/link_run.dart';
-import 'package:flutter_stratum_ui/src/components/common/style/text_style_builder.dart';
+import 'package:flutter_stratum_ui/src/components/common/model/text_style/stratum_text_style.dart';
 import 'package:flutter_stratum_ui/src/components/control/link/link_parser.dart';
 import 'package:flutter_stratum_ui/src/components/control/link/link_surface.dart';
 import 'package:flutter_stratum_ui/src/components/control/link/link_text.dart';
