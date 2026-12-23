@@ -1308,6 +1308,34 @@ void main() {
         expect(tester.getRect(button).bottom, lessThanOrEqualTo(view.bottom));
       });
 
+      testWidgets('opens on the start of content that hides the title', (
+        tester,
+      ) async {
+        await open(
+          tester,
+          (_) => StratumAlertModal(
+            title: _title,
+            description: _description,
+            content: const SizedBox(
+              height: 900,
+              child: Align(
+                alignment: Alignment.topCenter,
+                child: Text('Terms'),
+              ),
+            ),
+            primaryButton: _buttons().$1,
+          ),
+        );
+
+        expect(find.text('Terms').hitTestable(), findsOneWidget);
+        expect(_focusedButton(), isNull);
+        expect(_focused<StratumAlertModal>(), isNotNull);
+
+        await _press(tester, LogicalKeyboardKey.tab);
+
+        expect(_focusedButton(), _buttonLabels[0]);
+      });
+
       testWidgets('opens a pushed page on its title', (tester) async {
         await open(tester, (_) => const ModalLayout(body: Text('First page')));
         unawaited(
