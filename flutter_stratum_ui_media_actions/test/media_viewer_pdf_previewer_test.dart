@@ -44,12 +44,21 @@ class _Draw {
 
 /// A file of [pageCount] pages that draws at once, or once [gate] completes.
 class _FakePdf implements MediaViewerPdfSource, MediaViewerPdfDocument {
-  new({this.pageCount = 5, this.ratio = _a4, this.gate, this.error});
+  new({
+    this.pageCount = 5,
+    this.ratio = _a4,
+    this.gate,
+    this.openGate,
+    this.error,
+  });
 
   @override
   final int pageCount;
   final double ratio;
   final Completer<void>? gate;
+
+  /// Holds each open until it completes; null opens at once.
+  final Completer<void>? openGate;
   final Exception? error;
 
   /// The pixels all pages hold now.
@@ -62,12 +71,18 @@ class _FakePdf implements MediaViewerPdfSource, MediaViewerPdfDocument {
   final measured = <int>{};
   int opens = 0;
   int closes = 0;
+  int cancels = 0;
 
   @override
-  Future<MediaViewerPdfDocument> open(Uint8List bytes) async {
+  MediaViewerPdfOpening open(Uint8List bytes) {
     opens++;
-    if (error case final error?) throw error;
-    return this;
+    Future<MediaViewerPdfDocument> document() async {
+      await openGate?.future;
+      if (error case final error?) throw error;
+      return this;
+    }
+
+    return MediaViewerPdfOpening(document: document(), cancel: () => cancels++);
   }
 
   @override
@@ -159,7 +174,14 @@ void main() {
         pdfPageLabelBuilder: pdfPageLabelBuilder,
       ),
     );
-    await tester.pumpAndSettle();
+    if (pdf.openGate == null) {
+      await tester.pumpAndSettle();
+    } else {
+      // The spinner of a file that opens never settles.
+      for (var i = 0; i < 10; i++) {
+        await tester.pump(const Duration(milliseconds: 100));
+      }
+    }
     debugDefaultTargetPlatformOverride = null;
   }
 
@@ -202,7 +224,6 @@ void main() {
 
     final first = find.semantics.byLabel('Page 1 of 5');
     expect(first, findsOne);
-    expect(first.evaluate().single, isA<SemanticsNode>());
     expect(first.evaluate().single.flagsCollection.isImage, isTrue);
     expect(find.semantics.byLabel('Page 2 of 5'), findsOne);
     handle.dispose();
@@ -504,6 +525,68 @@ void main() {
 
       expect(pdf.opens, 1);
       expect(find.byType(MediaViewerPdfPage), findsWidgets);
+    });
+
+    testWidgets('an open stops while its item waits beside the one in view', (
+      tester,
+    ) async {
+      final pdf = _FakePdf(openGate: Completer());
+      Future<void> show({required bool isInView}) => tester.pumpWidget(
+        Builder(
+          builder: (context) =>
+              MediaViewerPdfPreviewer.withSource(pdf, pixels: pixels).build(
+                context,
+                MediaViewerPreviewRequest(
+                  bytes: Uint8List(8),
+                  file: MediaViewerFile.bytes(Uint8List(8), name: 'a.pdf'),
+                  isInView: isInView,
+                  view: pixels,
+                  pageLabel: (page, count) => '',
+                  pages: ({
+                    required count,
+                    required aspectRatioOf,
+                    required pageBuilder,
+                  }) => const SizedBox(),
+                  loading: SizedBox.new,
+                  cannotPreview: (_) => const SizedBox(),
+                ),
+              ),
+        ),
+      );
+
+      await show(isInView: true);
+      expect((pdf.opens, pdf.cancels), (1, 0));
+      await show(isInView: false);
+      expect((pdf.opens, pdf.cancels), (1, 1));
+      await show(isInView: true);
+      expect((pdf.opens, pdf.cancels), (2, 1));
+    });
+
+    testWidgets('an open stops when its item leaves the view, starts again '
+        'when it returns, and stops when the viewer closes', (tester) async {
+      final pdf = _FakePdf(openGate: Completer());
+      final reports = collectReports();
+      await open(tester, pdf, after: 1, reducesMotion: true);
+      expect((pdf.opens, pdf.cancels), (1, 0));
+
+      await tester.sendKeyEvent(LogicalKeyboardKey.arrowRight);
+      await tester.pumpAndSettle();
+      expect((pdf.opens, pdf.cancels), (1, 1));
+
+      await tester.sendKeyEvent(LogicalKeyboardKey.arrowLeft);
+      for (var i = 0; i < 10; i++) {
+        await tester.pump(const Duration(milliseconds: 100));
+      }
+      expect((pdf.opens, pdf.cancels), (2, 1));
+
+      await tester.sendKeyEvent(LogicalKeyboardKey.escape);
+      await tester.pumpAndSettle();
+      expect((pdf.opens, pdf.cancels), (2, 2));
+
+      pdf.openGate!.complete();
+      await tester.pumpAndSettle();
+      expect(pdf.closes, 2, reason: 'a file nobody waits for closes');
+      expect(reports, isEmpty);
     });
   });
 }

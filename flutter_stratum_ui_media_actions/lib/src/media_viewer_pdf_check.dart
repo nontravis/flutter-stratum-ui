@@ -1,5 +1,5 @@
 import 'dart:io' show RawZLibFilter;
-import 'dart:isolate' show Isolate;
+import 'dart:isolate' show Isolate, ReceivePort, SendPort;
 import 'dart:math' as math;
 import 'dart:typed_data' show Uint8List;
 
@@ -8,10 +8,15 @@ import 'package:flutter_stratum_ui_media_actions/src/media_viewer_error_report.d
 /// The most bytes one compressed part of a PDF may inflate to.
 ///
 /// PDFium reads a page's drawing commands in one go that nothing can stop, so
-/// a few KB that inflate to GBs would hold it for minutes. At this size it is
-/// done within a minute. A whole font still fits; pictures may be larger, and
-/// PDFium reads those line by line.
+/// a few KB that inflate to GBs would hold it for minutes. The slowest part of
+/// this size took 20 seconds to open and 24 to draw on a busy Mac: such a file
+/// shows the card, and other files wait that long. A whole font still fits;
+/// pictures may be larger, as PDFium reads those line by line.
 const int kMediaViewerPdfMaxInflatedBytes = 32 * 1024 * 1024;
+
+/// The most bytes all checked parts may inflate to, every layer counted, so
+/// many parts under the limit cannot keep the check busy.
+const int kMediaViewerPdfMaxTotalInflatedBytes = 256 * 1024 * 1024;
 
 /// How many times one part may be compressed over; PDF writers use one.
 const int _maxLayers = 4;
@@ -19,20 +24,48 @@ const int _maxLayers = 4;
 const int _inputChunk = 16 * 1024;
 
 /// Refuses [bytes] when a plainly marked part inflates past
-/// [kMediaViewerPdfMaxInflatedBytes], counting as it inflates and keeping
-/// nothing. Runs on its own isolate. A file can still hide such a part, which
-/// the time limit on PDFium then meets.
-Future<void> checkPdfParts(Uint8List bytes) async {
-  if (await Isolate.run(() => _hasOversizedPart(bytes))) {
-    throw const MediaViewerRefusal('a part of the PDF inflates too far');
+/// [kMediaViewerPdfMaxInflatedBytes], or all of them past
+/// [kMediaViewerPdfMaxTotalInflatedBytes], counting as it inflates and keeping
+/// nothing. A file can still hide such a part, which the time limit on PDFium
+/// then meets.
+///
+/// Runs on its own isolate, which has ended when the future does. Once
+/// [stopped] completes, the isolate is killed and the file refused.
+Future<void> checkPdfParts(
+  Uint8List bytes, {
+  required Future<void> stopped,
+}) async {
+  final port = ReceivePort();
+  final isolate = await Isolate.spawn(
+    _checkOf(bytes),
+    port.sendPort,
+    onExit: port.sendPort,
+  );
+  stopped.then((_) => isolate.kill(priority: Isolate.immediate)).ignore();
+  bool? isOversized;
+  // The exit arrives last, as null.
+  await for (final message in port) {
+    if (message is! bool) break;
+    isOversized = message;
+  }
+  if (isOversized == null) {
+    throw const MediaViewerRefusal('the check of the PDF did not finish');
+  }
+  if (isOversized) {
+    throw const MediaViewerRefusal('the PDF inflates too far');
   }
 }
+
+/// Holds [bytes] alone, since an isolate takes no port or future of its caller.
+void Function(SendPort) _checkOf(Uint8List bytes) =>
+    (port) => port.send(_hasOversizedPart(bytes));
 
 final List<int> _streamStart = 'stream'.codeUnits;
 final List<int> _streamEnd = 'endstream'.codeUnits;
 final List<int> _objectStart = ' obj'.codeUnits;
 
 bool _hasOversizedPart(Uint8List bytes) {
+  final total = _Total();
   var at = 0;
   while (true) {
     final keyword = _find(bytes, _streamStart, at);
@@ -43,7 +76,7 @@ bool _hasOversizedPart(Uint8List bytes) {
     final end = _find(bytes, _streamEnd, start);
     final stop = end < 0 ? bytes.length : end;
     if (!_isUnread(bytes, at, keyword)) {
-      final counter = _Inflater(1);
+      final counter = _Inflater(1, total);
       for (var from = start; from < stop && counter.isOpen;) {
         final to = math.min(from + _inputChunk, stop);
         counter.add(Uint8List.sublistView(bytes, from, to));
@@ -85,11 +118,21 @@ int _find(Uint8List bytes, List<int> word, int from, [int? to]) {
   return -1;
 }
 
+/// What all parts of a file have inflated to.
+class _Total {
+  int _count = 0;
+
+  bool get isOver => _count > kMediaViewerPdfMaxTotalInflatedBytes;
+
+  void add(int bytes) => _count += bytes;
+}
+
 /// Inflates what it is given and counts it, through every further layer.
 class _Inflater {
-  new(this._layer);
+  new(this._layer, this._total);
 
   final int _layer;
+  final _Total _total;
   RawZLibFilter? _filter;
   _Inflater? _inner;
   int _count = 0;
@@ -97,7 +140,9 @@ class _Inflater {
   bool _hasEnded = false;
 
   bool get isOver =>
-      _count > kMediaViewerPdfMaxInflatedBytes || (_inner?.isOver ?? false);
+      _count > kMediaViewerPdfMaxInflatedBytes ||
+      _total.isOver ||
+      (_inner?.isOver ?? false);
 
   /// Whether more bytes may still change the count.
   bool get isOpen => !_hasEnded && !isOver;
@@ -117,8 +162,9 @@ class _Inflater {
         final out = filter.processed(flush: false);
         if (out == null) return;
         _count += out.length;
+        _total.add(out.length);
         if (_layer < _maxLayers) {
-          final inner = _inner ??= _Inflater(_layer + 1);
+          final inner = _inner ??= _Inflater(_layer + 1, _total);
           if (inner.isOpen) inner.add(Uint8List.fromList(out));
         }
       }

@@ -61,7 +61,7 @@ class _PdfPreview extends StatefulWidget {
 }
 
 class _PdfPreviewState extends State<_PdfPreview> {
-  bool _isOpening = false;
+  MediaViewerPdfOpening? _opening;
   MediaViewerPdfDocument? _document;
   Object? _error;
 
@@ -82,27 +82,36 @@ class _PdfPreviewState extends State<_PdfPreview> {
 
   @override
   void dispose() {
+    _opening?.cancel();
     _document?.close().ignore();
     super.dispose();
   }
 
-  /// Opens the file once its item is in view, so a neighbor nobody looks at
-  /// never reaches the PDF engine.
+  /// Opens the file while its item is in view, so a neighbor nobody looks at
+  /// never keeps the PDF engine.
   void _openInView() {
-    if (_isOpening || !widget.request.isInView) return;
-    _isOpening = true;
-    unawaited(_open());
+    if (_document != null || _error != null) return;
+    if (!widget.request.isInView) {
+      _opening?.cancel();
+      _opening = null;
+    } else if (_opening == null) {
+      final opening = _opening = widget.source.open(widget.request.bytes);
+      unawaited(_show(opening));
+    }
   }
 
-  Future<void> _open() async {
+  Future<void> _show(MediaViewerPdfOpening opening) async {
+    bool isWanted() => mounted && identical(_opening, opening);
     try {
-      final document = await widget.source.open(widget.request.bytes);
-      if (mounted) {
+      final document = await opening.document;
+      if (isWanted()) {
         setState(() => _document = document);
       } else {
         await document.close();
       }
     } on Object catch (error, stack) {
+      // An open that was stopped fails nobody.
+      if (!isWanted()) return;
       reportActionError(error, stack, action: 'PDF preview');
       _fail(error);
     }
