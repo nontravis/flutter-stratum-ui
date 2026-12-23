@@ -1,7 +1,9 @@
 """An alert modal reads as an alert dialog named by its title, then its description.
 
 Drives the `feedback/alert_modal` fixture. Its page holds `Open alert`, which opens the alert at
-once, and `Run sequence`, which opens it 10 s later.
+once, and `Run sequence`, which opens it 10 s later. `Fail after loading` and
+`Finish with the same text` open it 10 s later too, load it 8 s after that for 5 s, and end with
+a new title and description or the same ones.
 
 TalkBack and VoiceOver get the timed open: the reader's own speech for the click is over before
 the dialog opens, so what follows belongs to the dialog. On iOS an Appium touch does not reach
@@ -10,6 +12,7 @@ the app while VoiceOver is on, so the alert is armed before `VoiceOver(driver)` 
 
 from __future__ import annotations
 
+from collections.abc import Callable
 from typing import Any
 
 import pytest
@@ -28,7 +31,17 @@ SEQUENCE_LABEL = "Run sequence"
 TITLE = "Delete this file?"
 DESCRIPTION = "You cannot undo this."
 NAME = f"{TITLE}, {DESCRIPTION}"
-PAGE_WORDS = (OPEN_LABEL, SEQUENCE_LABEL)
+FAIL_LABEL = "Fail after loading"
+SAME_TEXT_LABEL = "Finish with the same text"
+FAILED_TITLE = "Could not delete the file"
+# VoiceOver cuts an utterance at 64 characters, so only the description's start is matched.
+FAILED_DESCRIPTION_START = "Check your"
+LOADING_LABEL = "Loading"
+PAGE_WORDS = (OPEN_LABEL, SEQUENCE_LABEL, FAIL_LABEL, SAME_TEXT_LABEL)
+# 10 s start delay and 8 s of reading, plus room for the reader to come up.
+LOADING_TIMEOUT_S = 40
+# 5 s of loading.
+LOADING_S = 5
 # 10 s timer plus room for the reader to come up.
 ARMED_TIMEOUT_S = 30
 # How long a reader must keep saying nothing about the page.
@@ -106,6 +119,113 @@ def test_voiceover_speaks_the_title_before_the_description_on_open(
         )
 
     _assert_title_then_description(heard)
+
+
+def _assert_new_text_once(heard: list[str]) -> None:
+    """From the loading label on: it and the new text are spoken once, the old name never."""
+    speech = heard[next(i for i, text in enumerate(heard) if LOADING_LABEL in text) :]
+    assert len([text for text in speech if LOADING_LABEL in text]) == 1, heard
+    # On iOS the poll merges equal utterances in a row, so "once" is not proven there.
+    new = [text for text in speech if FAILED_TITLE in text]
+    assert len(new) == 1 and FAILED_DESCRIPTION_START in new[0], heard
+    assert not [text for text in speech if TITLE in text], heard
+
+
+def _assert_quiet_after_loading(heard: list[str]) -> None:
+    """After the loading label, neither the title nor the description is spoken."""
+    speech = heard[next(i for i, text in enumerate(heard) if LOADING_LABEL in text) :]
+    assert len([text for text in speech if LOADING_LABEL in text]) == 1, heard
+    assert not [text for text in speech if TITLE in text or DESCRIPTION in text], heard
+
+
+ENDINGS = pytest.mark.parametrize(
+    ("label", "assert_speech"),
+    [
+        (FAIL_LABEL, _assert_new_text_once),
+        (SAME_TEXT_LABEL, _assert_quiet_after_loading),
+    ],
+    ids=["new-text", "same-text"],
+)
+
+
+@pytest.mark.android
+@pytest.mark.level2
+@pytest.mark.talkback_avd
+@ENDINGS
+def test_talkback_speaks_only_a_changed_text_when_loading_ends(
+    driver: Any,
+    platform: str,
+    app_id: str,
+    talkback: TalkBackLog,
+    label: str,
+    assert_speech: Callable[[list[str]], None],
+) -> None:
+    _open_page(driver, platform, app_id)
+    click(by_label(driver, platform, label, exact=True), platform)
+    talkback.mark()
+
+    wait_until(
+        lambda: any(LOADING_LABEL in text for text in talkback.since_mark()),
+        "TalkBack to speak the loading label",
+        timeout_s=LOADING_TIMEOUT_S,
+    )
+    # Holds through the loading and past what follows it.
+    seen: list[int] = []
+
+    def quiet() -> bool:
+        seen.append(len(talkback.since_mark()))
+        return len(seen) < 2 or seen[-1] == seen[-2]
+
+    wait_until_held(
+        quiet,
+        "TalkBack to fall quiet after loading",
+        hold_s=LOADING_S + SETTLE_S,
+        timeout_s=LOADING_TIMEOUT_S,
+    )
+    assert_speech(talkback.since_mark())
+
+
+@pytest.mark.ios
+@pytest.mark.level2
+@ENDINGS
+def test_voiceover_speaks_only_a_changed_text_when_loading_ends(
+    driver: Any,
+    platform: str,
+    app_id: str,
+    label: str,
+    assert_speech: Callable[[list[str]], None],
+) -> None:
+    _open_page(driver, platform, app_id)
+    click(by_label(driver, platform, label, exact=True), platform)
+    heard: list[str] = []
+
+    with VoiceOver(driver) as voiceover:
+
+        def poll() -> list[str]:
+            utterance = voiceover.current()
+            if utterance and (not heard or heard[-1] != utterance):
+                heard.append(utterance)
+            return heard
+
+        wait_until(
+            lambda: any(LOADING_LABEL in text for text in poll()),
+            "VoiceOver to speak the loading label",
+            timeout_s=LOADING_TIMEOUT_S,
+        )
+        seen: list[int] = []
+
+        def quiet() -> bool:
+            seen.append(len(poll()))
+            return len(seen) < 2 or seen[-1] == seen[-2]
+
+        wait_until_held(
+            quiet,
+            "VoiceOver to fall quiet after loading",
+            hold_s=LOADING_S + SETTLE_S,
+            timeout_s=LOADING_TIMEOUT_S,
+        )
+
+    assert_speech(heard)
 
 
 @pytest.mark.web

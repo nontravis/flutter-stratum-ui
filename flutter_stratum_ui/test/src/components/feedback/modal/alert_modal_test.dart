@@ -38,6 +38,7 @@ import 'package:flutter_stratum_ui/src/themes/theme_set.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart' hide Badge;
 
+import '../../common/fakes/announce_recorder.dart';
 import '../../common/fakes/fake_stratum_theme.dart';
 import '../../common/layout/show_modal_by_type.dart';
 
@@ -346,6 +347,64 @@ double _ringAlpha(WidgetTester tester, String label) {
 
 StratumToggle _toggle() =>
     StratumToggle(value: false, semanticLabel: 'Email me', onChanged: (_) {});
+
+const _newTitle = 'Could not delete the file';
+const _newDescription = 'Check your connection, then try again.';
+
+/// The alert as an app rebuilds it around a running action.
+StratumAlertModal _retryAlert({
+  String title = _title,
+  String description = _description,
+  bool loading = false,
+  Widget? content,
+}) => StratumAlertModal(
+  title: title,
+  description: description,
+  content: content,
+  primaryButton: StratumButton(label: _buttonLabels.first, onPressed: () {}),
+  loading: loading,
+);
+
+/// Opens an alert of [type] that draws whatever [alert] holds.
+Future<void> _openRebuilt(
+  WidgetTester tester,
+  ValueNotifier<StratumAlertModal> alert, {
+  ModalLayoutType type = ModalLayoutType.modal,
+}) async {
+  await _pumpApp(tester);
+  unawaited(
+    showModalByType<void>(
+      _homeContext(tester),
+      type,
+      builder: (_) => ValueListenableBuilder(
+        valueListenable: alert,
+        builder: (_, value, _) => value,
+      ),
+    ),
+  );
+  await _pumpFrames(tester);
+}
+
+/// Hands [alert] each of [steps] in turn, as separate builds.
+Future<void> _rebuild(
+  WidgetTester tester,
+  ValueNotifier<StratumAlertModal> alert,
+  List<StratumAlertModal> steps,
+) async {
+  for (final step in steps) {
+    alert.value = step;
+    await _pumpFrames(tester);
+  }
+}
+
+/// Whether a live region labelled [label] is in the semantics tree.
+bool _isLiveRegion(String label) => find.semantics
+    .byPredicate((node) {
+      final data = node.getSemanticsData();
+      return data.flagsCollection.isLiveRegion && data.label == label;
+    })
+    .evaluate()
+    .isNotEmpty;
 
 void main() {
   testWidgets('draws the mark of its kind', (tester) async {
@@ -1607,5 +1666,161 @@ void main() {
 
     expect(find.text(_title), findsOneWidget);
     expect(find.byType(LoadingLayer), findsNothing);
+  });
+
+  group('text that changes while loading', () {
+    const changed = '$_newTitle, $_newDescription';
+    const announces = TargetPlatformVariant({
+      TargetPlatform.iOS,
+      TargetPlatform.macOS,
+    });
+    ValueNotifier<StratumAlertModal> notifier(StratumAlertModal first) {
+      final alert = ValueNotifier(first);
+      addTearDown(alert.dispose);
+      return alert;
+    }
+
+    for (final (name, type) in _shows) {
+      testWidgets('speaks changed text a single time when loading ends in the '
+          '$name', (tester) async {
+        final announced = announceRecorder(tester);
+        final busy = _retryAlert(loading: true);
+        for (final (first, steps, spoken) in [
+          (
+            _retryAlert(),
+            [busy, _retryAlert(title: _newTitle)],
+            '$_newTitle, $_description',
+          ),
+          (
+            _retryAlert(),
+            [busy, _retryAlert(description: _newDescription)],
+            '$_title, $_newDescription',
+          ),
+          (
+            _retryAlert(),
+            [
+              busy,
+              _retryAlert(
+                title: _newTitle,
+                description: _newDescription,
+                loading: true,
+              ),
+              _retryAlert(title: _newTitle, description: _newDescription),
+            ],
+            changed,
+          ),
+          (busy, [_retryAlert(title: _newTitle)], '$_newTitle, $_description'),
+        ]) {
+          announced.clear();
+          await tester.pumpWidget(const SizedBox.shrink());
+          final alert = notifier(first);
+          await _openRebuilt(tester, alert, type: type);
+          await _rebuild(tester, alert, steps);
+
+          expect(announced, [spoken]);
+        }
+      }, variant: announces);
+    }
+
+    testWidgets('says nothing when loading ends with the same text', (
+      tester,
+    ) async {
+      final announced = announceRecorder(tester);
+      final alert = notifier(_retryAlert());
+      await _openRebuilt(tester, alert);
+
+      await _rebuild(tester, alert, [
+        _retryAlert(loading: true),
+        _retryAlert(),
+        // A new text with no loading around it.
+        _retryAlert(title: _newTitle),
+      ]);
+      // On and off again before a frame draws.
+      alert.value = _retryAlert(loading: true);
+      await _rebuild(tester, alert, [_retryAlert()]);
+
+      expect(announced, isEmpty);
+    }, variant: announces);
+
+    testWidgets('speaks again after a second failed try', (tester) async {
+      final announced = announceRecorder(tester);
+      final alert = notifier(_retryAlert());
+      await _openRebuilt(tester, alert);
+      final failed = _retryAlert(title: _newTitle);
+
+      await _rebuild(tester, alert, [
+        _retryAlert(loading: true),
+        failed,
+        _retryAlert(loading: true),
+        _retryAlert(title: _newTitle, description: _newDescription),
+      ]);
+
+      expect(announced, ['$_newTitle, $_description', changed]);
+    }, variant: announces);
+
+    testWidgets('still speaks when passed content hides the text', (
+      tester,
+    ) async {
+      final announced = announceRecorder(tester);
+      final alert = notifier(_retryAlert(content: _content));
+      await _openRebuilt(tester, alert);
+
+      await _rebuild(tester, alert, [
+        _retryAlert(content: _content, loading: true),
+        _retryAlert(
+          title: _newTitle,
+          description: _newDescription,
+          content: _content,
+        ),
+      ]);
+
+      expect(find.text(_newTitle), findsNothing);
+      expect(announced, [changed]);
+    }, variant: announces);
+
+    for (final (name, type) in _shows) {
+      testWidgets('marks a live region for one frame on Android in the '
+          '$name', (tester) async {
+        final handle = tester.ensureSemantics();
+        final announced = announceRecorder(tester);
+        final alert = notifier(_retryAlert());
+        await _openRebuilt(tester, alert, type: type);
+        await _rebuild(tester, alert, [_retryAlert(loading: true)]);
+
+        alert.value = _retryAlert(
+          title: _newTitle,
+          description: _newDescription,
+        );
+        // The route shows its content again one frame after loading ends.
+        await tester.pump();
+        await tester.pump();
+        expect(_isLiveRegion(changed), isTrue);
+        await tester.pump();
+        expect(_isLiveRegion(changed), isFalse);
+        expect(announced, isEmpty);
+        handle.dispose();
+      }, variant: TargetPlatformVariant.only(TargetPlatform.android));
+    }
+
+    testWidgets('speaks once on Android in a page, with no route', (
+      tester,
+    ) async {
+      final handle = tester.ensureSemantics();
+      final announced = announceRecorder(tester);
+      Widget page(StratumAlertModal alert) =>
+          _pageHost(alert, theme: defaultThemeSet.light);
+      await tester.pumpWidget(page(_retryAlert(loading: true)));
+
+      await tester.pumpWidget(
+        page(_retryAlert(title: _newTitle, description: _newDescription)),
+      );
+      expect(_isLiveRegion(changed), isFalse);
+      await tester.pump();
+      expect(_isLiveRegion(changed), isTrue);
+      await tester.pump();
+      expect(_isLiveRegion(changed), isFalse);
+      expect(announced, isEmpty);
+      handle.dispose();
+    }, variant: TargetPlatformVariant.only(TargetPlatform.android));
   });
 }

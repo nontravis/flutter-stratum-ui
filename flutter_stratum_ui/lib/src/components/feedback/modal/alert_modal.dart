@@ -1,9 +1,14 @@
+import 'dart:async';
+
+import 'package:flutter/foundation.dart';
+import 'package:flutter/semantics.dart';
 import 'package:flutter_stratum_ui/src/components/common/base/stateful_widget.dart';
 import 'package:flutter_stratum_ui/src/components/common/layout/column_layout.dart';
 import 'package:flutter_stratum_ui/src/components/common/layout/container_layout.dart';
 import 'package:flutter_stratum_ui/src/components/common/layout/modal_content.dart';
 import 'package:flutter_stratum_ui/src/components/common/layout/modal_layout.dart';
 import 'package:flutter_stratum_ui/src/components/common/layout/modal_pages.dart';
+import 'package:flutter_stratum_ui/src/components/common/layout/stack_layout.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/alert_modal/stratum_alert_modal_actions_position.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/alert_modal/stratum_alert_modal_align.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/button/stratum_button_style.dart';
@@ -14,6 +19,7 @@ import 'package:flutter_stratum_ui/src/components/common/model/widget_style.dart
 import 'package:flutter_stratum_ui/src/components/common/style/text_style_builder.dart';
 import 'package:flutter_stratum_ui/src/components/common/utility/space_directional.dart';
 import 'package:flutter_stratum_ui/src/components/control/button/button.dart';
+import 'package:flutter_stratum_ui/src/components/feedback/message/message_announcer.dart';
 import 'package:flutter_stratum_ui/src/components/feedback/modal_parts/modal_action_row.dart';
 import 'package:flutter_stratum_ui/src/components/feedback/modal_parts/modal_first_focus.dart';
 import 'package:flutter_stratum_ui/src/components/feedback/state/state_parts/state_icon.dart';
@@ -47,6 +53,9 @@ import 'package:material_ui/material_ui.dart' hide Badge;
 /// only the app's own `Navigator.pop` closes it. Focus returns afterwards to
 /// the control that held it. An alert drawn in a page, with no route, draws no
 /// loading layer.
+///
+/// When loading ends with a [title] or [description] other than the one it
+/// started with, a screen reader speaks both once.
 ///
 /// ## Use when
 ///
@@ -167,6 +176,19 @@ class _StratumAlertModalState extends State<StratumAlertModal> {
   /// only in the next frame.
   var _isReopening = false;
 
+  /// The text as loading found it, which the text it leaves is compared with.
+  late String _titleAtLoading;
+  late String _descriptionAtLoading;
+
+  /// The label of the live region Android speaks; null outside its one frame.
+  String? _liveRegionLabel;
+
+  @override
+  void initState() {
+    super.initState();
+    if (widget.loading) _rememberText();
+  }
+
   @override
   void didChangeDependencies() {
     super.didChangeDependencies();
@@ -179,7 +201,14 @@ class _StratumAlertModalState extends State<StratumAlertModal> {
   @override
   void didUpdateWidget(StratumAlertModal oldWidget) {
     super.didUpdateWidget(oldWidget);
-    if (oldWidget.loading && !widget.loading) _waitForReopen();
+    if (!oldWidget.loading && widget.loading) _rememberText();
+    if (oldWidget.loading && !widget.loading) {
+      _waitForReopen();
+      if (widget.title != _titleAtLoading ||
+          widget.description != _descriptionAtLoading) {
+        _speakText();
+      }
+    }
     _attach();
   }
 
@@ -202,6 +231,7 @@ class _StratumAlertModalState extends State<StratumAlertModal> {
       primaryFocus: _primaryFocus,
       secondaryFocus: _secondaryFocus,
       tertiaryFocus: _tertiaryFocus,
+      liveRegionLabel: _liveRegionLabel,
     );
     // An alert drawn in a page, not opened over it, leaves the focus alone.
     if (_content != null) {
@@ -227,6 +257,49 @@ class _StratumAlertModalState extends State<StratumAlertModal> {
         if (mounted) setState(() => _isReopening = false);
       })
       ..ensureVisualUpdate();
+  }
+
+  void _rememberText() {
+    _titleAtLoading = widget.title;
+    _descriptionAtLoading = widget.description;
+  }
+
+  /// Speaks the title and the description once.
+  void _speakText() {
+    final message = '${widget.title}, ${widget.description}';
+    // Android speaks a new live region; its announce events are deprecated.
+    if (!kIsWeb && defaultTargetPlatform == TargetPlatform.android) {
+      // A route still hides its content in this frame.
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (mounted) setState(() => _markLiveRegion(message));
+      });
+    } else if (MediaQuery.supportsAnnounceOf(context)) {
+      _announceAfterFrame(message);
+    }
+  }
+
+  void _markLiveRegion(String message) {
+    _liveRegionLabel = message;
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (mounted) setState(() => _liveRegionLabel = null);
+    });
+  }
+
+  void _announceAfterFrame(String message) {
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (!mounted) return;
+      unawaited(
+        SemanticsService.sendAnnouncement(
+          View.of(context),
+          message,
+          Directionality.of(context),
+          assertiveness: messageAssertiveness(
+            isWeb: kIsWeb,
+            kind: widget.feedbackState ?? FeedbackState.positive,
+          ),
+        ),
+      );
+    });
   }
 
   /// The buttons' nodes by rank, those of destructive buttons last.
@@ -269,6 +342,7 @@ class _AlertContent extends StatelessWidget {
     required this.primaryFocus,
     required this.secondaryFocus,
     required this.tertiaryFocus,
+    required this.liveRegionLabel,
   });
 
   /// The side lengths of the illustration's box.
@@ -297,6 +371,9 @@ class _AlertContent extends StatelessWidget {
   final FocusNode primaryFocus;
   final FocusNode secondaryFocus;
   final FocusNode tertiaryFocus;
+
+  /// Drawn as a 1 px live region over the body; null draws none.
+  final String? liveRegionLabel;
 
   bool get _centered => alert.align == StratumAlertModalAlign.center;
 
@@ -328,7 +405,27 @@ class _AlertContent extends StatelessWidget {
       mainAxisSize: MainAxisSize.min,
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        body,
+        // A stack with or without the live region, so the body keeps its state.
+        StackLayout(
+          fit: StackFit.passthrough,
+          clipBehavior: Clip.none,
+          children: [
+            body,
+            if (liveRegionLabel case final label?)
+              PositionedDirectional(
+                top: 0,
+                start: 0,
+                width: 1,
+                height: 1,
+                child: Semantics(
+                  container: true,
+                  liveRegion: true,
+                  label: label,
+                  child: const SizedBox.expand(),
+                ),
+              ),
+          ],
+        ),
         if (actions != null)
           ContainerLayout(
             key: const ValueKey('actionsSlot'),
