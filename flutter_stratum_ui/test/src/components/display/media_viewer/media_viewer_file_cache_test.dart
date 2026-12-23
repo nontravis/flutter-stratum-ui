@@ -298,5 +298,23 @@ void main() {
         expect(reported.single.silent, isTrue);
       },
     );
+
+    test('a load that fails after the cache closed is reported too', () async {
+      final reported = <FlutterErrorDetails>[];
+      final old = FlutterError.onError;
+      FlutterError.onError = reported.add;
+      addTearDown(() => FlutterError.onError = old);
+      final error = StateError('offline');
+      final item = MediaViewerItem.file(
+        MediaViewerFile.load((_) async => throw error, name: 'f.txt'),
+      );
+      cache.dispose();
+
+      await expectLater(cache.bytesOf(item), throwsStateError);
+
+      expect(reported.single.exception, same(error));
+      expect(reported.single.silent, isTrue);
+      cache = MediaViewerFileCache();
+    });
   });
 }

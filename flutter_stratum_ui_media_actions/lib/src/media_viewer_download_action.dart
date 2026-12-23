@@ -72,12 +72,10 @@ class MediaViewerDownloadAction extends MediaViewerReadyAction {
           ? const MediaViewerActionOutcome.done()
           : const MediaViewerActionOutcome.cancelled();
     } on Object catch (error, stack) {
-      reportActionError(
-        error,
-        stack,
-        action: 'Download',
-        isExpected: identical(error, loaderError),
-      );
+      // The viewer reported it when its load failed.
+      if (!identical(error, loaderError)) {
+        reportActionError(error, stack, action: 'Download');
+      }
       return MediaViewerActionOutcome.failed(error);
     }
   }

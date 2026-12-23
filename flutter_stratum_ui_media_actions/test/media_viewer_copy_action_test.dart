@@ -346,8 +346,8 @@ void main() {
     }
   });
 
-  test('a file this package refuses and a failing loader are reported as '
-      'silent, and a plugin failure aloud', () async {
+  test('a file this package refuses is reported as silent, a plugin failure '
+      "aloud, and the loader's own not at all", () async {
     final reported = <FlutterErrorDetails>[];
     final onError = FlutterError.onError;
     FlutterError.onError = reported.add;
@@ -384,8 +384,6 @@ void main() {
     await run(android, _item('a.gif', _gif), _gif);
 
     expect(reported.map((details) => details.silent), [
-      true,
-      true,
       true,
       true,
       true,

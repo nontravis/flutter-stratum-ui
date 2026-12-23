@@ -18,7 +18,7 @@ final class MediaViewerRefusal implements Exception {
 /// The report is silent when the file or the reader caused the failure, so a
 /// stranger's file does not fill an app's crash log: a [MediaViewerRefusal], a
 /// refused permission, and a failure the caller knows is [isExpected], such as
-/// the app's own loader failing.
+/// a mark a drive does not keep. The viewer itself reports a failing loader.
 void reportActionError(
   Object error,
   StackTrace stack, {

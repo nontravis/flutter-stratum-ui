@@ -417,7 +417,8 @@ void main() {
     expect(reported.map((report) => report.silent), everyElement(isFalse));
   });
 
-  test('a loader that fails opens nothing and is reported silently', () async {
+  test('a loader that fails opens nothing, and its report is left to the '
+      'viewer', () async {
     final reported = collectReports();
 
     final outcome = await openWith(
@@ -428,7 +429,7 @@ void main() {
 
     expect(outcome, isA<MediaViewerActionFailed>());
     expect(steps, isEmpty);
-    expect(reported.single.silent, isTrue);
+    expect(reported, isEmpty);
   });
 
   test('a file that cannot be marked does not open on Windows, and opens on '

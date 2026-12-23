@@ -85,7 +85,8 @@ const int kMediaViewerFileCacheBytes = 64 * 1024 * 1024;
 /// walk their bytes. A failed load runs again on the next request, so an
 /// action's Retry and a page's Retry both start a fresh attempt. A file the
 /// cache dropped goes back to idle and loads again on the next request.
-/// Each failed load is reported once through [FlutterError.reportError].
+/// Each failed load is reported once through [FlutterError.reportError], so
+/// whoever asked for the bytes reports nothing.
 /// After [dispose] it frees every kept file and reads from the source on each
 /// request, so an action that outlives the viewer still gets its bytes.
 class MediaViewerFileCache {
@@ -102,7 +103,7 @@ class MediaViewerFileCache {
   /// Returns [item]'s bytes, loading them first when they are not in memory,
   /// and joins a load already running.
   Future<Uint8List> bytesOf(MediaViewerItem item) {
-    if (_isDisposed) return _read(item.file, (_) {});
+    if (_isDisposed) return _readOrReport(item.file, (_) {});
     return _load(_entryOf(item));
   }
 
@@ -199,7 +200,7 @@ class MediaViewerFileCache {
   Future<Uint8List> _run(_Entry entry) async {
     entry.state.value = const MediaViewerFileLoading(null);
     try {
-      final bytes = await _read(entry.item.file, (progress) {
+      final bytes = await _readOrReport(entry.item.file, (progress) {
         if (!_isDisposed && entry.state.value is MediaViewerFileLoading) {
           entry.state.value = MediaViewerFileLoading(progress);
         }
@@ -212,17 +213,7 @@ class MediaViewerFileCache {
         _trim();
       }
       return bytes;
-    } on Object catch (error, stack) {
-      FlutterError.reportError(
-        FlutterErrorDetails(
-          exception: error,
-          stack: stack,
-          library: 'flutter_stratum_ui',
-          context: ErrorDescription('while loading a media viewer file'),
-          // The app's loader or file failed, so a crash reporter may skip it.
-          silent: true,
-        ),
-      );
+    } on Object {
       if (!_isDisposed) entry.state.value = const MediaViewerFileFailed();
       rethrow;
     }
@@ -247,6 +238,27 @@ class MediaViewerFileCache {
         ..running = null
         ..letGo();
       entry.state.value = const MediaViewerFileIdle();
+    }
+  }
+
+  static Future<Uint8List> _readOrReport(
+    MediaViewerFile? file,
+    ValueChanged<double> onProgress,
+  ) async {
+    try {
+      return await _read(file, onProgress);
+    } on Object catch (error, stack) {
+      FlutterError.reportError(
+        FlutterErrorDetails(
+          exception: error,
+          stack: stack,
+          library: 'flutter_stratum_ui',
+          context: ErrorDescription('while loading a media viewer file'),
+          // The app's loader or file failed, so a crash reporter may skip it.
+          silent: true,
+        ),
+      );
+      rethrow;
     }
   }
 

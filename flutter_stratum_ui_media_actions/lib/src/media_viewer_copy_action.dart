@@ -91,12 +91,10 @@ class MediaViewerCopyAction extends MediaViewerReadyAction {
       await _copy(file, read);
       return const MediaViewerActionOutcome.done();
     } on Object catch (error, stack) {
-      reportActionError(
-        error,
-        stack,
-        action: 'Copy',
-        isExpected: identical(error, loaderError),
-      );
+      // The viewer reported it when its load failed.
+      if (!identical(error, loaderError)) {
+        reportActionError(error, stack, action: 'Copy');
+      }
       return MediaViewerActionOutcome.failed(error);
     }
   }

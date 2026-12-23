@@ -87,12 +87,10 @@ class MediaViewerOpenWithAction extends MediaViewerReadyAction {
           ? const MediaViewerActionOutcome.done()
           : const MediaViewerActionOutcome.noApp();
     } on Object catch (error, stack) {
-      reportActionError(
-        error,
-        stack,
-        action: 'Open with',
-        isExpected: identical(error, loaderError),
-      );
+      // The viewer reported it when its load failed.
+      if (!identical(error, loaderError)) {
+        reportActionError(error, stack, action: 'Open with');
+      }
       return MediaViewerActionOutcome.failed(error);
     }
   }

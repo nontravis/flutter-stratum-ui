@@ -583,8 +583,8 @@ void main() {
     expect(reported.single.stack, isNotNull);
   });
 
-  test('a refused permission and a failing loader are reported as silent, '
-      'and every other failure aloud', () async {
+  test('a refused permission is reported as silent, every other failure '
+      "aloud, and the loader's own not at all", () async {
     final reported = <FlutterErrorDetails>[];
     final onError = FlutterError.onError;
     FlutterError.onError = reported.add;
@@ -622,7 +622,6 @@ void main() {
       true,
       false,
       false,
-      true,
     ]);
   });
 
