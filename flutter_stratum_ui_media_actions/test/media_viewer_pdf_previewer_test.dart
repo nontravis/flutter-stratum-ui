@@ -55,7 +55,7 @@ class _FakePdf implements MediaViewerPdfSource, MediaViewerPdfDocument {
   @override
   final int pageCount;
   final double ratio;
-  final Completer<void>? gate;
+  Completer<void>? gate;
 
   /// Holds each open until it completes; null opens at once.
   final Completer<void>? openGate;
@@ -468,6 +468,96 @@ void main() {
       await tester.pumpAndSettle();
       await rest(tester);
       expect(pixels.held, held);
+    });
+
+    for (final (name, isHeld) in [
+      ('after the first part drew', false),
+      ('while the first part still draws', true),
+    ]) {
+      testWidgets('a pan at a zoom $name draws the new part sharp, though both '
+          'together pass the shared pixels', (tester) async {
+        final pdf = _FakePdf();
+        await open(
+          tester,
+          pdf,
+          window: const Size(1440, 900),
+          devicePixelRatio: 2,
+          platform: TargetPlatform.macOS,
+        );
+        await rest(tester);
+        if (isHeld) pdf.gate = Completer();
+        for (var i = 0; i < 2; i++) {
+          await zoomKey(tester, LogicalKeyboardKey.equal);
+        }
+        await tester.pumpAndSettle();
+        await rest(tester);
+        List<_Draw> sharp() => [
+          for (final draw in pdf.draws)
+            if (draw.part.size != draw.full) draw,
+        ];
+        final before = sharp();
+        expect(before, isNotEmpty);
+        expect(before.last.pixels, greaterThan(pixels.total - pixels.held));
+
+        await tester.dragFrom(
+          const Offset(720, 600),
+          const Offset(0, -150),
+          kind: PointerDeviceKind.mouse,
+        );
+        await tester.pumpAndSettle();
+        await rest(tester);
+        pdf.gate?.complete();
+        await tester.pumpAndSettle();
+
+        final after = sharp().sublist(before.length);
+        expect(after, isNotEmpty);
+        expect(after.last.part, isNot(before.last.part));
+        expect(pixels.held, lessThanOrEqualTo(pixels.total));
+        // The whole page's picture stays under the sharp part throughout.
+        expect(find.text('Page 1 of 5'), findsNothing);
+      });
+    }
+
+    testWidgets('a page out of view gives its sharp pixels back, and draws '
+        'sharp again in view', (tester) async {
+      pixels = MediaViewerPdfPixels(400000);
+      tester.view.physicalSize = _phone;
+      tester.view.devicePixelRatio = 1;
+      addTearDown(tester.view.reset);
+      final pdf = _FakePdf()..measured.add(0);
+      Future<void> show({required bool isInView}) async {
+        await tester.pumpWidget(
+          MaterialApp(
+            builder: (context, child) => StratumThemeApplication(
+              themes: _themes,
+              themeMode: ThemeMode.light,
+              child: child!,
+            ),
+            home: MediaViewerPdfPage(
+              document: pdf,
+              index: 0,
+              isInView: isInView,
+              view: pixels,
+              label: '',
+              pixels: pixels,
+              onFailed: () {},
+            ),
+          ),
+        );
+        await tester.pump();
+      }
+
+      const inView = 400000 ~/ 4;
+      await show(isInView: true);
+      await rest(tester);
+      expect(pixels.held, greaterThan(inView));
+
+      await show(isInView: false);
+      expect(pixels.held, lessThanOrEqualTo(inView));
+
+      await show(isInView: true);
+      await rest(tester);
+      expect(pixels.held, greaterThan(inView));
     });
 
     testWidgets('a page scrolled away stops its draw', (tester) async {

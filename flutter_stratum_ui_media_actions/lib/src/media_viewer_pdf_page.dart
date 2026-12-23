@@ -85,6 +85,13 @@ class _MediaViewerPdfPageState extends State<MediaViewerPdfPage> {
       oldWidget.view.removeListener(_waitForRest);
       widget.view.addListener(_waitForRest);
     }
+    if (oldWidget.isInView == widget.isInView) return;
+    if (widget.isInView) {
+      _waitForRest();
+    } else {
+      _rest?.cancel();
+      _sharp.clear();
+    }
   }
 
   @override
@@ -104,6 +111,7 @@ class _MediaViewerPdfPageState extends State<MediaViewerPdfPage> {
   /// Runs inside another page's unmount, so the draw waits a microtask.
   void _onFreed() {
     if (_whole.isWaiting) scheduleMicrotask(_drawWhole);
+    if (_sharp.isWaiting) scheduleMicrotask(_drawSharp);
   }
 
   void _waitForRest() {
@@ -181,6 +189,8 @@ class _MediaViewerPdfPageState extends State<MediaViewerPdfPage> {
         wanted: wanted,
         // Part of the detail is no detail, so it draws in full or not at all.
         atLeast: wanted,
+        // The whole page's picture shows under it meanwhile.
+        canDropShown: true,
         start: (_) => (
           draw: widget.document.draw(widget.index, full: full, part: part),
           place: Rect.fromLTRB(
@@ -294,21 +304,29 @@ class _Layer {
   double? get shownWidth => shown?.fullWidth;
 
   /// Draws the picture named [key], unless it was the last one asked for. The
-  /// picture shown stays until the new one is ready.
+  /// picture shown stays until the new one is ready; with [canDropShown] it
+  /// goes first when the new one needs its pixels.
   Future<void> draw({
     required Object key,
     required int wanted,
     required int atLeast,
     required _Start Function(int granted) start,
+    bool canDropShown = false,
     VoidCallback? onFailed,
     VoidCallback? onDrawn,
   }) async {
     if (key == _key) return;
-    final granted = _pixels.take(wanted, atLeast: math.max(1, atLeast));
+    final least = math.max(1, atLeast);
+    if (canDropShown) _dropShownFor(least);
+    final granted = _pixels.take(wanted, atLeast: least);
     isWaiting = granted == null;
-    if (granted == null) return;
+    if (granted == null) {
+      // The draw it replaces gives its pixels back, which starts this one.
+      if (canDropShown) _stop();
+      return;
+    }
+    _stop();
     _key = key;
-    _running?.cancel();
     final (:draw, :place, :fullWidth) = start(granted);
     _running = draw;
     final image = await draw.image;
@@ -331,15 +349,29 @@ class _Layer {
     onDrawn?.call();
   }
 
+  /// Drops the picture when [least] pixels are free only without it.
+  void _dropShownFor(int least) {
+    final old = shown;
+    if (old == null || _pixels.free >= least) return;
+    if (_pixels.free + old.pixels < least) return;
+    shown = null;
+    _onChanged();
+    _release(old);
+  }
+
   /// Drops the picture and stops the draw.
   void clear() {
-    _key = null;
     isWaiting = false;
-    _running?.cancel();
-    _running = null;
+    _stop();
     final old = shown;
     shown = null;
     _release(old);
+  }
+
+  void _stop() {
+    _key = null;
+    _running?.cancel();
+    _running = null;
   }
 
   void _release(_Shown? old) {

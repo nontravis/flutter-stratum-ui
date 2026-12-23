@@ -15,6 +15,9 @@ class MediaViewerPdfPixels extends ChangeNotifier {
 
   int _free;
 
+  /// The pixels nobody holds now.
+  int get free => _free;
+
   /// The pixels held now.
   int get held => total - _free;
 
