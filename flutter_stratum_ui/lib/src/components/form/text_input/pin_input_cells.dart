@@ -10,7 +10,6 @@ import 'package:flutter_stratum_ui/src/components/common/model/pin_input/stratum
 import 'package:flutter_stratum_ui/src/components/common/model/widget_style.dart';
 import 'package:flutter_stratum_ui/src/components/common/style/text_style_builder.dart';
 import 'package:flutter_stratum_ui/src/components/common/utility/focus_border.dart';
-import 'package:flutter_stratum_ui/src/components/form/common/field_caret.dart';
 import 'package:flutter_stratum_ui/src/components/form/common/field_ring.dart';
 import 'package:flutter_stratum_ui/src/components/form/text_input/pin_input_look.dart';
 import 'package:flutter_stratum_ui/src/extensions/context_extension.dart';
@@ -127,7 +126,11 @@ class _PinCell extends StatelessWidget {
   });
 
   static const _height = 58.0;
-  static const _caretHeight = 18.0;
+  static const _caretWidth = 2.0;
+  static const _caretHeight = 28.0;
+
+  /// The space between a digit and the caret past it.
+  static const _caretGap = 1.0;
 
   /// The character drawn; null leaves the box empty.
   final String? glyph;
@@ -169,6 +172,7 @@ class _PinCell extends StatelessWidget {
         : _PinCaret(
             code: caretCode,
             color: caretColor,
+            width: _caretWidth,
             height:
                 _caretHeight *
                 MediaQuery.textScalerOf(context).scale(text.fontSize!) /
@@ -197,28 +201,39 @@ class _PinCell extends StatelessWidget {
           height: line,
           child: glyph == null
               ? Center(child: caret)
-              : Center(
-                  // The caret lies over the digit's box, past its end, so
-                  // the digit never shifts.
-                  child: StackLayout(
-                    clipBehavior: Clip.none,
-                    children: [
-                      FittedBox(
-                        fit: BoxFit.scaleDown,
-                        child: Text(
-                          glyph,
-                          maxLines: 1,
-                          style: text.copyWith(color: digitColor),
+              // Every filled cell keeps room for the caret on both sides, so
+              // a narrow cell holds it and the digit never shifts.
+              : Padding(
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: _caretWidth + _caretGap,
+                  ),
+                  child: Center(
+                    // The caret lies over the digit's box, past its end.
+                    child: StackLayout(
+                      clipBehavior: Clip.none,
+                      children: [
+                        // A digit scaled to fit keeps the line's height, so
+                        // the caret keeps its own.
+                        SizedBox(
+                          height: line,
+                          child: FittedBox(
+                            fit: BoxFit.scaleDown,
+                            child: Text(
+                              glyph,
+                              maxLines: 1,
+                              style: text.copyWith(color: digitColor),
+                            ),
+                          ),
                         ),
-                      ),
-                      if (caret != null)
-                        Positioned(
-                          top: 0,
-                          bottom: 0,
-                          right: -fieldCaretWidth,
-                          child: Center(child: caret),
-                        ),
-                    ],
+                        if (caret != null)
+                          Positioned(
+                            top: 0,
+                            bottom: 0,
+                            right: -(_caretWidth + _caretGap),
+                            child: Center(child: caret),
+                          ),
+                      ],
+                    ),
                   ),
                 ),
         ),
@@ -230,13 +245,20 @@ class _PinCell extends StatelessWidget {
 /// The blinking bar that marks where the next digit goes; it stays on, with no
 /// timer, under reduced motion.
 class _PinCaret extends StatefulWidget {
-  const new({required this.code, required this.color, required this.height});
+  const new({
+    required this.code,
+    required this.color,
+    required this.width,
+    required this.height,
+  });
 
   /// The code of the field; a change shows the caret at once.
   final String code;
 
   /// Replaces the themed color of the bar.
   final Color? color;
+
+  final double width;
 
   final double height;
 
@@ -272,7 +294,7 @@ class _PinCaretState extends State<_PinCaret> {
   @override
   Widget build(BuildContext context) {
     return SizedBox(
-      width: fieldCaretWidth,
+      width: widget.width,
       height: widget.height,
       child: _isShown
           ? ColoredBox(

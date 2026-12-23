@@ -1,3 +1,4 @@
+import 'package:flutter/foundation.dart' show precisionErrorTolerance;
 import 'package:flutter/gestures.dart' show PointerDeviceKind;
 import 'package:flutter/rendering.dart';
 import 'package:flutter/services.dart';
@@ -199,7 +200,7 @@ void main() {
 
     expect(_ringed(tester), [5]);
     expect(tester.getRect(digit), before);
-    expect(tester.getRect(_caret).left, moreOrLessEquals(before.right));
+    expect(tester.getRect(_caret).left, moreOrLessEquals(before.right + 1));
     expect(_caretCell(tester), 5);
   });
 
@@ -227,20 +228,26 @@ void main() {
   });
 
   testWidgets(
-    "the caret keeps the field family's size, on Apple platforms "
-    'too, and grows with the text',
+    'the caret is 2 by 28, on Apple platforms too, and only its height grows '
+    'with the text',
     (tester) async {
       for (final scale in [1.0, 2.0]) {
-        await tester.pumpWidget(
-          _host(
-            _field(_handles()),
-            data: MediaQueryData(textScaler: TextScaler.linear(scale)),
-          ),
-        );
-        await _focus(tester);
+        for (final code in ['', '123456']) {
+          await tester.pumpWidget(
+            _host(
+              _field(_handles(code)),
+              data: MediaQueryData(textScaler: TextScaler.linear(scale)),
+            ),
+          );
+          await _focus(tester);
 
-        expect(tester.getSize(_caret), Size(1, 18 * scale), reason: '$scale');
-        await tester.pumpWidget(const SizedBox());
+          expect(
+            tester.getSize(_caret),
+            Size(2, 28 * scale),
+            reason: '$scale "$code"',
+          );
+          await tester.pumpWidget(const SizedBox());
+        }
       }
     },
     variant: const TargetPlatformVariant({
@@ -248,6 +255,45 @@ void main() {
       TargetPlatform.iOS,
     }),
   );
+
+  testWidgets('the caret of a full narrow field keeps clear of the digit, '
+      'inside its cell, at each text scale', (tester) async {
+    for (final scale in [1.0, 2.0, 3.0]) {
+      await tester.pumpWidget(
+        _host(
+          SizedBox(
+            width: 320,
+            child: StratumPinInput(
+              semanticLabel: 'Verification code',
+              length: 8,
+              secure: false,
+              controller: _handles('12345678').controller,
+            ),
+          ),
+          data: MediaQueryData(textScaler: TextScaler.linear(scale)),
+        ),
+      );
+      await _focus(tester);
+
+      final digit = tester.getRect(
+        find.descendant(of: _row, matching: find.text('8')),
+      );
+      final caret = tester.getRect(_caret);
+      expect(
+        caret.left - digit.right,
+        greaterThanOrEqualTo(1 - precisionErrorTolerance),
+        reason: '$scale',
+      );
+      expect(
+        caret.right,
+        lessThanOrEqualTo(
+          tester.getRect(_cells.at(7)).right + precisionErrorTolerance,
+        ),
+        reason: '$scale',
+      );
+      await tester.pumpWidget(const SizedBox());
+    }
+  });
 
   testWidgets('the caret blinks and shows at once after an edit', (
     tester,
