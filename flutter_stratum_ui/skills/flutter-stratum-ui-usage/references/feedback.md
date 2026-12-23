@@ -1139,7 +1139,7 @@ form, a list, or more than one decision belongs on `ModalLayout`, and a status t
   back, key, shortcut, or screen reader reaches the alert, and only the app's own `Navigator.pop` closes it; media,
   volume, brightness, and power keys still reach the device. `loadingLabel:` replaces the built-in loading label, and
   `showLoadingLabel: false` (default true) hides it while a screen reader still reads it. Focus returns to the control
-  that held it once loading ends. When loading ends with a `title` or `description` other than the one it started
+  that held it once loading ends, else to the first button by the first-focus rank. When loading ends with a `title` or `description` other than the one it started
   with, a screen reader speaks both once; with the same text it stays quiet. The show call takes a `builder`, so hold the flag in the app and rebuild the alert.
   An alert drawn in a page, with no show call, draws no layer.
 

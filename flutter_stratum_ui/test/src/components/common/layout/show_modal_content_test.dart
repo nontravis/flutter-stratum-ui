@@ -9,6 +9,9 @@ import 'package:flutter_stratum_ui/src/components/common/layout/loading_layer.da
 import 'package:flutter_stratum_ui/src/components/common/layout/modal_content.dart';
 import 'package:flutter_stratum_ui/src/components/common/layout/modal_layout.dart';
 import 'package:flutter_stratum_ui/src/components/common/layout/modal_pages.dart';
+import 'package:flutter_stratum_ui/src/components/common/layout/row_layout.dart';
+import 'package:flutter_stratum_ui/src/components/common/model/alert_modal/stratum_alert_modal_actions_position.dart';
+import 'package:flutter_stratum_ui/src/components/common/model/button/stratum_button_style.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/keyboard_shortcuts/stratum_keyboard_shortcut.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/modal_layout/modal_content_spec.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/shortcut/stratum_key.dart';
@@ -281,6 +284,37 @@ Future<void> _tapAt(WidgetTester tester, Offset point) async {
 String? _focusedButton() => FocusManager.instance.primaryFocus?.context
     ?.findAncestorWidgetOfExactType<StratumButton>()
     ?.label;
+
+StratumButton _button(
+  String label, {
+  VoidCallback? onPressed,
+  bool isDestructive = false,
+}) => StratumButton(
+  label: label,
+  style: isDestructive ? StratumButtonStyle.destructive : null,
+  onPressed: onPressed ?? () {},
+);
+
+/// Tabs to the button labelled [label].
+Future<void> _tabTo(WidgetTester tester, String label) async {
+  for (var stop = 0; stop < 10 && _focusedButton() != label; stop++) {
+    await tester.sendKeyEvent(LogicalKeyboardKey.tab);
+    await tester.pump();
+  }
+  expect(_focusedButton(), label);
+}
+
+/// The page stack of the open modal layout.
+ModalPages _pages(WidgetTester tester) => ModalPages.of(
+  find
+      .descendant(
+        of: find.byType(ModalLayout),
+        matching: find.byType(StratumButton, skipOffstage: false),
+        skipOffstage: false,
+      )
+      .evaluate()
+      .first,
+);
 
 /// The labels of every node a screen reader can read or act on.
 List<String> _readable() => [
@@ -1081,6 +1115,213 @@ void main() {
 
         expect(told, 0);
         _expectOpen(shown);
+      });
+    });
+  }
+
+  for (final (name, type, size) in _loadingCalls) {
+    group('$name call: focus around loading', () {
+      for (final (position, isDestructive, expected) in [
+        (StratumAlertModalActionsPosition.start, true, 'Keep'),
+        (StratumAlertModalActionsPosition.fullWidth, false, 'Remove'),
+      ]) {
+        testWidgets('starts a new alert that replaces a loading one on '
+            '$expected', (tester) async {
+          final loading = _flag();
+          final isNew = _flag();
+          await _open(
+            tester,
+            type: type,
+            size: size,
+            builder: (_) => ValueListenableBuilder(
+              valueListenable: isNew,
+              builder: (_, value, _) => value
+                  ? StratumAlertModal(
+                      key: const ValueKey('new'),
+                      title: 'Delete the copy too?',
+                      description: 'You cannot undo this.',
+                      actionsPosition: position,
+                      primaryButton: _button(
+                        'Remove',
+                        isDestructive: isDestructive,
+                      ),
+                      secondaryButton: _button('Keep'),
+                    )
+                  : _busyAlert(loading),
+            ),
+          );
+          await _setLoading(tester, loading);
+          expect(_focusedButton(), isNull);
+
+          isNew.value = true;
+          await tester.pumpAndSettle();
+
+          expect(_focusedButton(), expected);
+        });
+      }
+
+      for (final ends in [true, false]) {
+        testWidgets('starts an alert page pushed over a loading alert by rank '
+            'when loading ${ends ? 'ends with it' : 'stays on'}', (
+          tester,
+        ) async {
+          final loading = _flag();
+          await _open(
+            tester,
+            type: type,
+            size: size,
+            builder: (_) => _busyAlert(loading),
+          );
+          await _setLoading(tester, loading);
+
+          if (ends) loading.value = false;
+          unawaited(
+            _pages(tester).push<void>(
+              ModalPage(
+                title: 'Confirm',
+                body: StratumAlertModal(
+                  title: 'Delete the copy too?',
+                  description: 'You cannot undo this.',
+                  primaryButton: _button('Remove'),
+                  secondaryButton: _button('Keep'),
+                ),
+              ),
+            ),
+          );
+          await tester.pumpAndSettle();
+
+          expect(_focusedButton(), 'Remove');
+        });
+      }
+
+      testWidgets('starts a result page pushed as loading ends on its first '
+          'stop, and gives the focus back to the pusher after it', (
+        tester,
+      ) async {
+        final loading = _flag();
+        await _open(
+          tester,
+          type: type,
+          size: size,
+          builder: (_) => _busyAlert(loading),
+        );
+        expect(_focusedButton(), 'Delete');
+        await _setLoading(tester, loading);
+
+        loading.value = false;
+        unawaited(
+          _pages(tester)
+              .push<void>(ModalPage(title: 'Done', body: _button('Result'))),
+        );
+        await tester.pumpAndSettle();
+        expect(_focusedButton(), 'Result');
+
+        _pages(tester).pop<void>();
+        await tester.pumpAndSettle();
+
+        expect(_focusedButton(), 'Delete');
+      });
+
+      for (final ends in [false, true]) {
+        testWidgets('gives the focus back to the pusher when the app pops an '
+            'alert page ${ends ? 'as loading ends' : 'while loading'}', (
+          tester,
+        ) async {
+          final loading = _flag();
+          await _open(
+            tester,
+            type: type,
+            size: size,
+            builder: (_) => ModalLayout(
+              body: RowLayout(children: [_button('One'), _button('Two')]),
+            ),
+          );
+          await _tabTo(tester, 'Two');
+          unawaited(
+            _pages(tester).push<void>(
+              ModalPage(title: 'Confirm', body: _busyAlert(loading)),
+            ),
+          );
+          await tester.pumpAndSettle();
+          expect(_focusedButton(), 'Delete');
+          await _setLoading(tester, loading);
+
+          if (ends) loading.value = false;
+          _pages(tester).pop<void>();
+          await tester.pumpAndSettle();
+
+          expect(_focusedButton(), 'Two');
+        });
+      }
+
+      for (final removes in [false, true]) {
+        testWidgets('gives focus back to a button the app '
+            '${removes ? 'removes' : 'disables'} only while loading', (
+          tester,
+        ) async {
+          final loading = _flag();
+          await _open(
+            tester,
+            type: type,
+            size: size,
+            builder: (_) => ValueListenableBuilder(
+              valueListenable: loading,
+              builder: (_, value, _) => StratumAlertModal(
+                title: 'Save this file?',
+                description: 'It replaces the last copy.',
+                primaryButton: _button('Save'),
+                secondaryButton: _button('Cancel'),
+                tertiaryButton: removes && value
+                    ? null
+                    : StratumButton(
+                        label: 'Save a copy',
+                        onPressed: value ? null : () {},
+                      ),
+                loading: value,
+              ),
+            ),
+          );
+          await _tabTo(tester, 'Save a copy');
+
+          await _setLoading(tester, loading);
+          loading.value = false;
+          await tester.pumpAndSettle();
+
+          expect(_focusedButton(), 'Save a copy');
+        });
+      }
+
+      testWidgets('takes a safe button, not the destructive one, when the '
+          'button that held the focus left while loading', (tester) async {
+        final loading = _flag();
+        final hasTertiary = _flag(value: true);
+        await _open(
+          tester,
+          type: type,
+          size: size,
+          builder: (_) => ListenableBuilder(
+            listenable: Listenable.merge([loading, hasTertiary]),
+            builder: (_, _) => StratumAlertModal(
+              title: 'Delete this file?',
+              description: 'You cannot undo this.',
+              actionsPosition:
+                  StratumAlertModalActionsPosition.fullWidthStacked,
+              primaryButton: _button('Delete forever', isDestructive: true),
+              secondaryButton: _button('Keep it'),
+              tertiaryButton: hasTertiary.value ? _button('Archive') : null,
+              loading: loading.value,
+            ),
+          ),
+        );
+        await _tabTo(tester, 'Archive');
+
+        await _setLoading(tester, loading);
+        hasTertiary.value = false;
+        await _pumpLoading(tester);
+        loading.value = false;
+        await tester.pumpAndSettle();
+
+        expect(_focusedButton(), 'Keep it');
       });
     });
   }

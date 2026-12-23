@@ -6,8 +6,6 @@ import 'package:flutter_falconx/flutter_falconx.dart' hide ImageDecoderCallback;
 import 'package:flutter_stratum_ui/src/components/common/ink_well.dart';
 import 'package:flutter_stratum_ui/src/components/common/l10n/built_in_labels.dart';
 import 'package:flutter_stratum_ui/src/components/common/layout/container_layout.dart';
-import 'package:flutter_stratum_ui/src/components/common/layout/focus_group.dart'
-    show firstTabStopIn, requestFocusInViewports;
 import 'package:flutter_stratum_ui/src/components/common/layout/loading_layer.dart';
 import 'package:flutter_stratum_ui/src/components/common/layout/modal_content.dart';
 import 'package:flutter_stratum_ui/src/components/common/layout/modal_layout.dart';
@@ -288,11 +286,13 @@ mixin _PageAreasWake<T> on ModalRoute<T> {
 /// still closes the route with its value, and [closeWhole] closes it with
 /// every page.
 mixin _PagedRoute<T> on ModalRoute<T> {
-  /// The page stack of the modal layout this route shows.
-  final ModalPagesController pages = ModalPagesController();
-
   /// What the content of the layout asks of this route.
   final ModalContentController content = ModalContentController();
+
+  /// The page stack of the modal layout this route shows.
+  late final ModalPagesController pages = ModalPagesController(
+    focus: content.focus,
+  );
 
   /// The pointers down on the modal layout, a trackpad pan included.
   final Set<int> pointers = {};
@@ -1109,6 +1109,7 @@ class _RouteScope extends StatelessWidget {
             ),
             builder: (_, inside) => _LoadingHold(
               loading: content.spec?.loading ?? false,
+              content: content,
               pointers: pointers,
               child: inside!,
             ),
@@ -1119,19 +1120,20 @@ class _RouteScope extends StatelessWidget {
   );
 }
 
-/// Keeps focus and the screen reader out of [child] while [loading], then
-/// hands the focus back to the node that held it, else to the first stop
-/// inside when that node is gone. It records in [pointers] what is down on
+/// Keeps focus and the screen reader out of [child] while [loading], then has
+/// [content] place the focus again. It records in [pointers] what is down on
 /// [child] and cancels each as loading starts, so neither a drag nor a press
 /// already under way acts.
 class _LoadingHold extends StatefulWidget {
   const new({
     required this.loading,
+    required this.content,
     required this.pointers,
     required this.child,
   });
 
   final bool loading;
+  final ModalContentController content;
   final Set<int> pointers;
   final Widget child;
 
@@ -1140,49 +1142,22 @@ class _LoadingHold extends StatefulWidget {
 }
 
 class _LoadingHoldState extends State<_LoadingHold> {
-  final _node = FocusNode(
-    debugLabel: 'ModalLoadingHold',
-    canRequestFocus: false,
-    skipTraversal: true,
-  );
-
-  /// The node inside that held focus when loading turned true.
-  FocusNode? _held;
-
   @override
   void didUpdateWidget(_LoadingHold oldWidget) {
     super.didUpdateWidget(oldWidget);
-    if (widget.loading == oldWidget.loading) return;
-    if (!widget.loading) return _giveFocusBack();
-    _held = _node.hasFocus ? FocusManager.instance.primaryFocus : null;
+    if (!widget.loading) {
+      if (widget.content.focus.isShut) {
+        WidgetsBinding.instance.addPostFrameCallback((_) {
+          if (mounted) widget.content.reopen();
+        });
+      }
+      return;
+    }
+    if (oldWidget.loading) return;
     // After this frame, so a sheet has dropped its hidden resting height.
     WidgetsBinding.instance.addPostFrameCallback((_) {
       widget.pointers.toList().forEach(GestureBinding.instance.cancelPointer);
     });
-  }
-
-  @override
-  void dispose() {
-    _node.dispose();
-    super.dispose();
-  }
-
-  /// Does nothing when focus has left the route's scope, where loading parked
-  /// it, such as to a dialog opened on top.
-  void _giveFocusBack() {
-    final held = _held;
-    _held = null;
-    if (held == null || !(_node.enclosingScope?.hasPrimaryFocus ?? false)) {
-      return;
-    }
-    // The `Focus` below sets the same value as it rebuilds; setting it
-    // first lets the request land in this frame.
-    _node.descendantsAreFocusable = true;
-    // A node that left the tree keeps its context, never its parent.
-    final target = held.parent != null && held.canRequestFocus
-        ? held
-        : firstTabStopIn(_node, reveal: false);
-    if (target != null) requestFocusInViewports(target);
   }
 
   @override
@@ -1193,7 +1168,7 @@ class _LoadingHoldState extends State<_LoadingHold> {
     onPointerPanZoomStart: (event) => widget.pointers.add(event.pointer),
     onPointerPanZoomEnd: (event) => widget.pointers.remove(event.pointer),
     child: Focus(
-      focusNode: _node,
+      focusNode: widget.content.focus.node,
       includeSemantics: false,
       // Not `descendantsAreTraversable`: a `Focus` with its own node that
       // rebuilds under it stays skipped by Tab after loading ends.

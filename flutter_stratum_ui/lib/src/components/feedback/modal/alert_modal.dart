@@ -51,8 +51,8 @@ import 'package:material_ui/material_ui.dart' hide Badge;
 /// While [loading] holds in a modal route, a loading layer covers the whole
 /// window: no tap, drag, key, back, or screen reader reaches the alert, and
 /// only the app's own `Navigator.pop` closes it. Focus returns afterwards to
-/// the control that held it. An alert drawn in a page, with no route, draws no
-/// loading layer.
+/// the control that held it, else to the first button by the rank above. An
+/// alert drawn in a page, with no route, draws no loading layer.
 ///
 /// When loading ends with a [title] or [description] other than the one it
 /// started with, a screen reader speaks both once.
@@ -172,10 +172,6 @@ class _StratumAlertModalState extends State<StratumAlertModal> {
   final FocusNode _secondaryFocus = FocusNode(debugLabel: 'AlertSecondary');
   final FocusNode _tertiaryFocus = FocusNode(debugLabel: 'AlertTertiary');
 
-  /// Whether loading just ended, so the route opens the content to the focus
-  /// only in the next frame.
-  var _isReopening = false;
-
   /// The text as loading found it, which the text it leaves is compared with.
   late String _titleAtLoading;
   late String _descriptionAtLoading;
@@ -202,12 +198,11 @@ class _StratumAlertModalState extends State<StratumAlertModal> {
   void didUpdateWidget(StratumAlertModal oldWidget) {
     super.didUpdateWidget(oldWidget);
     if (!oldWidget.loading && widget.loading) _rememberText();
-    if (oldWidget.loading && !widget.loading) {
-      _waitForReopen();
-      if (widget.title != _titleAtLoading ||
-          widget.description != _descriptionAtLoading) {
-        _speakText();
-      }
+    if (oldWidget.loading &&
+        !widget.loading &&
+        (widget.title != _titleAtLoading ||
+            widget.description != _descriptionAtLoading)) {
+      _speakText();
     }
     _attach();
   }
@@ -237,7 +232,7 @@ class _StratumAlertModalState extends State<StratumAlertModal> {
     if (_content != null) {
       body = ModalFirstFocus(
         preferred: _focusOrder,
-        isReady: !widget.loading && !_isReopening,
+        isReady: !widget.loading,
         child: body,
       );
     }
@@ -248,15 +243,6 @@ class _StratumAlertModalState extends State<StratumAlertModal> {
       customStyle: widget.customStyle,
       body: body,
     );
-  }
-
-  void _waitForReopen() {
-    _isReopening = true;
-    WidgetsBinding.instance
-      ..addPostFrameCallback((_) {
-        if (mounted) setState(() => _isReopening = false);
-      })
-      ..ensureVisualUpdate();
   }
 
   void _rememberText() {

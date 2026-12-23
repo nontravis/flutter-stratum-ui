@@ -1,6 +1,8 @@
 import 'package:flutter/widgets.dart';
 import 'package:flutter_stratum_ui/src/components/common/layout/focus_group.dart'
     show firstTabStopIn, requestFocusInViewports;
+import 'package:flutter_stratum_ui/src/components/common/layout/modal_content.dart';
+import 'package:flutter_stratum_ui/src/components/common/layout/modal_focus_gate.dart';
 import 'package:meta/meta.dart';
 
 /// Places the focus once on the content of a dialog, after its first ready
@@ -9,6 +11,9 @@ import 'package:meta/meta.dart';
 /// The first [preferred] node that can take focus wins, else the first
 /// traversal stop of [child] outside [skipped]; with neither, focus stays
 /// where the route put it. The one that takes focus is scrolled into view.
+///
+/// In a modal route that is loading, the focus is placed once loading ends,
+/// and the same order picks a control when the one that held focus is gone.
 ///
 /// Internal: the package's barrels do not export it.
 @internal
@@ -38,12 +43,14 @@ class ModalFirstFocus extends StatefulWidget {
 }
 
 class _ModalFirstFocusState extends State<ModalFirstFocus> {
-  /// Marks [ModalFirstFocus.child] in the focus tree; no stop of its own.
+  /// Marks [ModalFirstFocus.child] in the focus tree; no Tab stop of its own.
   final FocusNode _content = FocusNode(
     debugLabel: 'ModalFirstFocus',
-    canRequestFocus: false,
     skipTraversal: true,
   );
+
+  /// Null outside a modal route.
+  ModalFocusGate? _gate;
 
   bool _isCurrent = true;
   bool _scheduled = false;
@@ -53,6 +60,11 @@ class _ModalFirstFocusState extends State<ModalFirstFocus> {
   void didChangeDependencies() {
     super.didChangeDependencies();
     _isCurrent = ModalRoute.isCurrentOf(context) ?? true;
+    final gate = ModalContentScope.maybeOf(context)?.focus;
+    if (gate != _gate) {
+      _gate?.detachRank(this);
+      _gate = gate?..attachRank(this, _takeByRank);
+    }
     _schedule();
   }
 
@@ -64,6 +76,7 @@ class _ModalFirstFocusState extends State<ModalFirstFocus> {
 
   @override
   void dispose() {
+    _gate?.detachRank(this);
     _content.dispose();
     super.dispose();
   }
@@ -82,10 +95,20 @@ class _ModalFirstFocusState extends State<ModalFirstFocus> {
         _scheduled = false;
         if (!mounted || !_canPlace) return;
         _placed = true;
-        final target = _target();
-        if (target != null) requestFocusInViewports(target);
+        final gate = _gate;
+        gate == null ? _takeFirst() : gate.request(_takeFirst);
       })
       ..ensureVisualUpdate();
+  }
+
+  /// With no control to focus, the focus rests where it is, unless another
+  /// page covers this content.
+  bool _takeFirst() => mounted && (_takeByRank() || _content.canRequestFocus);
+
+  bool _takeByRank() {
+    final target = _target();
+    if (target != null) requestFocusInViewports(target);
+    return target != null;
   }
 
   FocusNode? _target() {

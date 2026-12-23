@@ -1,6 +1,7 @@
 import 'package:flutter/rendering.dart';
 import 'package:flutter/scheduler.dart';
 import 'package:flutter/widgets.dart';
+import 'package:flutter_stratum_ui/src/components/common/layout/modal_focus_gate.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/modal_layout/modal_content_spec.dart';
 import 'package:meta/meta.dart';
 
@@ -9,6 +10,9 @@ import 'package:meta/meta.dart';
 /// Internal: `layout.dart` does not export it.
 @internal
 class ModalContentController {
+  /// Shut from the moment [spec] turns loading until [reopen].
+  final ModalFocusGate focus = ModalFocusGate();
+
   /// In attach order, so content that leaves hands [spec] back to the one
   /// under it, such as the first page under a pushed one.
   final Map<Object, ModalContentSpec> _specs = {};
@@ -32,8 +36,16 @@ class ModalContentController {
 
   void detach(Object owner) => _update(() => _specs.remove(owner));
 
+  /// Lets focus into the content again, unless [spec] is loading once more.
+  void reopen() {
+    if (!_disposed && !_isLoading) focus.open();
+  }
+
+  bool get _isLoading => spec?.loading ?? false;
+
   void dispose() {
     _disposed = true;
+    focus.dispose();
     _changed.dispose();
     _settled.dispose();
   }
@@ -43,6 +55,7 @@ class ModalContentController {
     final before = spec;
     change();
     if (spec == before) return;
+    if (_isLoading) focus.shut();
     _changed.fire();
     if (_settling) return;
     _settling = true;
