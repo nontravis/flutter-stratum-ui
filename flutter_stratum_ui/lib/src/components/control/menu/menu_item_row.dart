@@ -49,6 +49,7 @@ import 'package:flutter_stratum_ui/src/themes/constant/font_size.dart';
 import 'package:flutter_stratum_ui/src/themes/constant/widget_size.dart';
 import 'package:flutter_stratum_ui/src/themes/icons/phosphor_icons.g.dart';
 import 'package:flutter_stratum_ui/src/themes/theme.dart';
+import 'package:flutter_stratum_ui/src/themes/typography/patched_font_metrics.dart';
 import 'package:material_ui/material_ui.dart' hide Badge;
 
 /// The opacity of a disabled row's label.
@@ -451,11 +452,15 @@ class MenuItemRow extends StratumStatelessWidget {
   double labelLineHeight(BuildContext context) =>
       _textHeight(context, _labelType.build(context), 'Ag', 1, null);
 
-  /// The sizes and text styles of the theme that [measureHeight] reads, the
-  /// same for every row of one size.
+  /// The sizes and text styles of the theme that [measureHeight] and
+  /// [measureWidth] read, the same for every row of one size.
+  ///
+  /// Holds [PatchedFontMetrics.generation], since a font that registers under
+  /// the family a style already names changes the width of its text.
   Object measureThemeKey(BuildContext context) {
     final theme = StratumTheme.of(context);
     return (
+      PatchedFontMetrics.generation,
       theme.space.sm,
       theme.space.xs2,
       theme.space.xs4,

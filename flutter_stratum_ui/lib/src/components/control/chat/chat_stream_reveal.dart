@@ -2,6 +2,7 @@ import 'dart:math' as math;
 
 import 'package:flutter/scheduler.dart' show Ticker;
 import 'package:flutter_stratum_ui/src/extensions/context_extension.dart';
+import 'package:flutter_stratum_ui/src/themes/typography/patched_font_metrics.dart';
 import 'package:material_ui/material_ui.dart' hide Badge;
 
 /// The slowest the reveal runs, in dp per second.
@@ -88,6 +89,7 @@ class _ChatStreamRevealState extends State<ChatStreamReveal>
   TextStyle? _measuredStyle;
   TextDirection? _measuredDirection;
   TextScaler? _measuredScaler;
+  int? _measuredGeneration;
   double _total = 0;
   late double _revealed = widget.initialRevealed;
   List<int> _cuts = const [0];
@@ -117,7 +119,8 @@ class _ChatStreamRevealState extends State<ChatStreamReveal>
     _child = null;
     if (restarted ||
         widget.text != oldWidget.text ||
-        widget.style != oldWidget.style) {
+        widget.style != oldWidget.style ||
+        _measuredGeneration != PatchedFontMetrics.generation) {
       _measure();
     }
     _sync();
@@ -140,10 +143,10 @@ class _ChatStreamRevealState extends State<ChatStreamReveal>
   /// Lays the text out on one line, one run per chunk. A line break reads as
   /// a space, so each character keeps its place in the text.
   ///
-  /// Text that only grows, in the same style, direction, and text scale, lays
-  /// out and cuts only its new tail, from the start of the last character it
-  /// had, so a character a chunk split is whole again. Any other change lays
-  /// everything out again.
+  /// Text that only grows, in the same style, direction, and text scale, with
+  /// no Google font face registered since, lays out and cuts only its new
+  /// tail, from the start of the last character it had, so a character a chunk
+  /// split is whole again. Any other change lays everything out again.
   void _measure() {
     // A whole text shows at once and reads no run, so it is laid out only when
     // a stream starts again.
@@ -156,7 +159,8 @@ class _ChatStreamRevealState extends State<ChatStreamReveal>
         text.startsWith(_measuredText) &&
         widget.style == _measuredStyle &&
         direction == _measuredDirection &&
-        scaler == _measuredScaler;
+        scaler == _measuredScaler &&
+        _measuredGeneration == PatchedFontMetrics.generation;
     if (text == _measuredText && grows) return;
     var from = 0;
     if (grows) {
@@ -185,6 +189,7 @@ class _ChatStreamRevealState extends State<ChatStreamReveal>
     _measuredStyle = widget.style;
     _measuredDirection = direction;
     _measuredScaler = scaler;
+    _measuredGeneration = PatchedFontMetrics.generation;
   }
 
   /// Drops the runs from the one that holds [offset] on, and returns how far

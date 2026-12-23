@@ -6,6 +6,7 @@ import 'package:flutter/painting.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_stratum_ui/src/themes/typography/font_metrics_patch.dart';
 import 'package:flutter_stratum_ui/src/themes/typography/google_font_loader.dart';
+import 'package:flutter_stratum_ui/src/themes/typography/patched_font_metrics.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:http/http.dart' as http;
@@ -22,11 +23,13 @@ void main() {
       (request) async => http.Response('', 400),
     );
     GoogleFontLoader.assetManifest = () async => const _FakeManifest([]);
+    PatchedFontMetrics.clear();
   });
   tearDown(() async {
     await _settleFonts();
     GoogleFonts.config.httpClient = savedClient;
     GoogleFontLoader.reset();
+    PatchedFontMetrics.clear();
   });
 
   test('registers a Google font through the package loader and never '
@@ -326,6 +329,18 @@ void main() {
       }
     });
 
+    test('tells the theme once when an opted-in font registers '
+        'unpatched', () async {
+      final before = PatchedFontMetrics.generation;
+
+      await registeredBytes(
+        Uint8List.fromList([...'wOF2'.codeUnits, 0, 0, 0, 0]),
+      );
+
+      expect(PatchedFontMetrics.generation, before + 1);
+      expect(PatchedFontMetrics.of('Inter_regular_oc'), isNull);
+    });
+
     test('registers the patched bytes of an opted-in font the patch can '
         'read', () async {
       final source = File('test/fixtures/fonts/Inter-Regular.ttf')
@@ -337,6 +352,58 @@ void main() {
       expect(listEquals(registered, source), isFalse);
       expect(registered!.length, source.length);
       expect(logs.where((line) => line.contains('unpatched')), isEmpty);
+    });
+
+    test('records the patched metrics under the patched family only', () async {
+      final source = File('test/fixtures/fonts/Inter-Regular.ttf')
+          .readAsBytesSync();
+      GoogleFontLoader.loadAsset = (path) async => source;
+      GoogleFontLoader.register = (family, bytes) async {};
+
+      for (final opticalCenter in [true, false]) {
+        GoogleFontLoader.family(
+          'Inter',
+          weight: FontWeight.w400,
+          style: FontStyle.normal,
+          opticalCenter: opticalCenter,
+        );
+      }
+      await GoogleFontLoader.pending();
+
+      final expected = (patchFontMetrics(source) as Patched).metrics;
+      final recorded = PatchedFontMetrics.of('Inter_regular_oc');
+      expect(recorded?.ascender, expected.ascender);
+      expect(recorded?.descender, expected.descender);
+      expect(recorded?.unitsPerEm, expected.unitsPerEm);
+      expect(PatchedFontMetrics.of('Inter_regular'), isNull);
+    });
+
+    test('records the plain copy as registered only once it registers, and '
+        'never when its registration fails', () async {
+      final source = File('test/fixtures/fonts/Inter-Regular.ttf')
+          .readAsBytesSync();
+      GoogleFontLoader.assetManifest = () async => const _FakeManifest([
+        interRegular,
+        'google_fonts/Inter-SemiBold.ttf',
+      ]);
+      GoogleFontLoader.loadAsset = (path) async => source;
+      GoogleFontLoader.register = (family, bytes) async {
+        if (family == 'Inter_600') throw StateError('engine refused');
+      };
+
+      for (final weight in [FontWeight.w400, FontWeight.w600]) {
+        GoogleFontLoader.family(
+          'Inter',
+          weight: weight,
+          style: FontStyle.normal,
+        );
+      }
+      final beforeLoad = PatchedFontMetrics.isPlainRegistered('Inter_regular');
+      await GoogleFontLoader.pending();
+
+      expect(beforeLoad, isFalse);
+      expect(PatchedFontMetrics.isPlainRegistered('Inter_regular'), isTrue);
+      expect(PatchedFontMetrics.isPlainRegistered('Inter_600'), isFalse);
     });
 
     test('registers patched bytes for an opted-in font, its italic face '
@@ -628,12 +695,20 @@ void main() {
       final patched = Uint8List.fromList([7, 7, 7]);
       final registered = <String, Uint8List>{};
       GoogleFontLoader.fetch = (url) async => Uint8List.fromList([1, 2, 3]);
-      GoogleFontLoader.verify = (
-        bytes, {
-        required length,
-        required hash,
-        required patch,
-      }) async => FontCheck(passed: true, patch: Patched(patched, 1));
+      GoogleFontLoader.verify =
+          (bytes, {required length, required hash, required patch}) async =>
+              FontCheck(
+                passed: true,
+                patch: Patched(
+                  patched,
+                  1,
+                  const FontVerticalMetrics(
+                    ascender: 1,
+                    descender: -1,
+                    unitsPerEm: 2,
+                  ),
+                ),
+              );
       GoogleFontLoader.register = (family, bytes) async =>
           registered[family] = bytes;
 

@@ -239,8 +239,8 @@ class StratumTextStyle with _$StratumTextStyle {
   /// [windowSizeOverride], else [WindowSizeScope], where none adds no
   /// window scale; and the text scaler from [textScalerOverride], else
   /// [MediaQuery], else no scaling. The calling widget rebuilds only when
-  /// one of these changes, so a resize inside one breakpoint rebuilds no
-  /// text.
+  /// one of these changes or a Google font face registers, so a resize
+  /// inside one breakpoint rebuilds no text.
   TextStyle build(BuildContext context) => TypographyResolver.resolve(
     this,
     theme: StratumThemeApplication.of(context, themeMode: themeModeOverride),
