@@ -1319,7 +1319,8 @@ when it closes.
   `nextLabel`, `previousLabel`, `moreLabel`, `videoBadgeLabel`, and `positionLabelBuilder`, which also receives a file
   item and words its position as "File 3 of 10" by default. File and ready-action strings take `savedLabel`,
   `copiedLabel`, `noAppLabel`, `actionFailedLabelBuilder` (from the action's name), `emptyFileLabel`,
-  `tooLongLabel`, `cannotPreviewLabel`, `fileFailedLabel` (the card's line "The file couldn't be opened."),
+  `tooLongLabel`, `cannotPreviewLabel`, `fileFailedLabel` (the card's line "The file couldn't be opened." for a file that
+  arrived), `loadFailedLabel` (its line "Couldn't load the file. Try again." over Retry, for one that did not),
   `openWithLabel`, `retryLabel`, and `pdfPageLabelBuilder` (from the page and the page count). A null label reads the
   built-in text in the app's language, English or Thai. It opens on the root navigator; `useRootNavigator: false` keeps
   it in the nearest one. An empty list stops a debug build and opens nothing in a release build; an index outside the list stops a debug build and falls to the nearest valid one in a
@@ -1350,7 +1351,8 @@ when it closes.
   a `cover` it shows the cover. A `pdf` file shows its pages when `previewers` lists a PDF previewer. Every other file, and a `pdf` with no previewer, shows the cannot-preview card: the file mark, the
   name, the size when known, and "Cannot preview" (`cannotPreviewLabel`). Only an image, a text file, or a file a
   previewer takes loads for its page, once the page shows, behind a spinner that draws the loader's progress when it
-  reports one; the card shows at once and calls no loader. A load that fails shows the card with a Retry button. Each
+  reports one; the card shows at once and calls no loader. A load that fails shows the card with "Couldn't load
+  the file. Try again." and a Retry button. Each
   failed load is also reported once through `FlutterError.reportError`, marked `silent`; none of the thrown text
   reaches the screen. An image or a video item that also has `file:` draws its picture, and the file serves its
   actions.

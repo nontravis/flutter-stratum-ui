@@ -27,7 +27,7 @@ import 'package:material_ui/material_ui.dart' hide Badge;
 /// Only an image, a UTF-8 text file, or a file one of the viewer's previewers
 /// takes loads for its page: from [files], once the page shows, never while
 /// the strip scrubs past it. A centered spinner shows meanwhile. A load that
-/// fails shows the card with the failure and a Retry button. Only a ready
+/// fails shows the card with that line and a Retry button. Only a ready
 /// image, text, and previewed file zoom; the rest stays at 1x. A video or
 /// audio file shows its file mark, and every other kind the card.
 /// The card, the mark, and a text cut short each show an Open with button when
@@ -51,6 +51,7 @@ class MediaViewerFilePage extends StatefulWidget {
     this.cannotPreviewLabel,
     this.retryLabel,
     this.fileFailedLabel,
+    this.loadFailedLabel,
   });
 
   /// The file item to draw.
@@ -91,8 +92,12 @@ class MediaViewerFilePage extends StatefulWidget {
   /// The Retry button's text; null reads the built-in text.
   final String? retryLabel;
 
-  /// The card's line after a failed load; null reads the built-in text.
+  /// The card's second line for a file that arrived and could not be opened;
+  /// null reads the built-in text.
   final String? fileFailedLabel;
+
+  /// The card's line after a failed load; null reads the built-in text.
+  final String? loadFailedLabel;
 
   /// The Open with button of the file page around [context]; null when the
   /// viewer lists no such action for its item.
@@ -310,11 +315,7 @@ class _MediaViewerFilePageState extends State<MediaViewerFilePage> {
       ),
       MediaViewerFileReady(:final held) => _preview(file, held),
       MediaViewerFileFailed() => _fixed(
-        _arrivingCard(
-          file,
-          hasFailed: true,
-          onRetry: () => widget.files.retry(widget.item),
-        ),
+        _arrivingCard(file, onRetry: () => widget.files.retry(widget.item)),
       ),
     };
     final tag = _markTag;
@@ -506,6 +507,7 @@ class _MediaViewerFilePageState extends State<MediaViewerFilePage> {
       cannotPreviewLabel: widget.cannotPreviewLabel,
       retryLabel: widget.retryLabel,
       fileFailedLabel: widget.fileFailedLabel,
+      loadFailedLabel: widget.loadFailedLabel,
       wrapMark: tag == null ? null : (mark) => _shared(mark, tag),
     );
   }

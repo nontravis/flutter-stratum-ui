@@ -1013,7 +1013,11 @@
   },
   "mediaViewerFileFailed": "The file couldn't be opened.",
   "@mediaViewerFileFailed": {
-    "description": "File failed text: the line of the media viewer's card for a file whose load failed."
+    "description": "File failed text: the line of the media viewer's card for a file that arrived and could not be opened."
+  },
+  "mediaViewerLoadFailed": "Couldn't load the file. Try again.",
+  "@mediaViewerLoadFailed": {
+    "description": "Load failed text: the line of the media viewer's card, over Retry, for a file whose load failed."
   },
   "mediaViewerPdfPage": "Page {page} of {count}",
   "@mediaViewerPdfPage": {

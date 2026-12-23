@@ -72,6 +72,7 @@ void main() {
     MediaViewerPreviewer? second,
     MediaViewerFile? file,
     TargetPlatform platform = TargetPlatform.android,
+    String? fileFailedLabel,
   }) async {
     tester.view.physicalSize = _phone;
     tester.view.devicePixelRatio = 1;
@@ -96,6 +97,7 @@ void main() {
           ),
         ],
         previewers: [previewer, ?second],
+        fileFailedLabel: fileFailedLabel,
       ),
     );
     await tester.pumpAndSettle();
@@ -193,6 +195,22 @@ void main() {
     expect(find.byType(MediaViewerCannotPreview), findsOneWidget);
     expect(find.text("The file couldn't be opened."), findsOneWidget);
     expect(find.textContaining('secret'), findsNothing);
+  });
+
+  testWidgets('the file-failed param wins on screen and in semantics', (
+    tester,
+  ) async {
+    final handle = tester.ensureSemantics();
+    await open(
+      tester,
+      _PagesPreviewer(0, (_) => 1),
+      fileFailedLabel: 'That did not open',
+    );
+
+    expect(find.text('That did not open'), findsOneWidget);
+    expect(find.bySemanticsLabel('That did not open'), findsOneWidget);
+    expect(find.text("The file couldn't be opened."), findsNothing);
+    handle.dispose();
   });
 
   for (final (name, throwsOnAsk) in [

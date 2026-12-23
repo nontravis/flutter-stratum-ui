@@ -206,6 +206,7 @@
   "mediaViewerTooLong": "แสดงเฉพาะส่วนต้น ไฟล์ยาวเกินกว่าจะแสดงทั้งหมด",
   "mediaViewerCannotPreview": "ไม่สามารถแสดงตัวอย่างได้",
   "mediaViewerFileFailed": "เปิดไฟล์นี้ไม่สำเร็จ",
+  "mediaViewerLoadFailed": "โหลดไฟล์ไม่สำเร็จ ลองอีกครั้ง",
   "mediaViewerPdfPage": "หน้า {page} จาก {count}",
   "qrCodeLabel": "คิวอาร์โค้ด",
   "barcodeLabel": "บาร์โค้ด",
