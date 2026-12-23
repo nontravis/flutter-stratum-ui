@@ -1424,6 +1424,18 @@ void main() {
     });
   }
 
+  test('a text of one unbroken line splits in time that grows with its '
+      'length alone', () {
+    // Reading on to the end for every block takes several seconds here.
+    final text = 'x' * (4 * 1024 * 1024);
+    final watch = Stopwatch()..start();
+
+    final blocks = mediaViewerTextBlocks(text);
+
+    expect(watch.elapsed, lessThan(const Duration(seconds: 1)));
+    expect(blocks.join().length, text.length);
+  });
+
   testWidgets('a long line is cut at a character edge, never inside one', (
     tester,
   ) async {

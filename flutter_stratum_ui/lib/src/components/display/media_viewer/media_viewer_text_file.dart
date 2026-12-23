@@ -17,6 +17,7 @@ import 'package:flutter_stratum_ui/src/components/display/media_viewer/media_vie
 import 'package:flutter_stratum_ui/src/components/display/media_viewer/media_viewer_zoom.dart';
 import 'package:flutter_stratum_ui/src/themes/theme.dart';
 import 'package:material_ui/material_ui.dart' hide Badge;
+import 'package:meta/meta.dart' show visibleForTesting;
 
 /// The most bytes of a text file the text page shows.
 const int kMediaViewerTextMaxBytes = 512 * 1024;
@@ -221,7 +222,7 @@ class _TextContent {
     final lines = text.contains('\r')
         ? text.replaceAll(_carriageReturn, '\n')
         : text;
-    return _TextContent(blocks: _blocksOf(lines), isCut: isCut);
+    return _TextContent(blocks: mediaViewerTextBlocks(lines), isCut: isCut);
   }
 
   /// The text in pieces that lay out alone; one that ends a line keeps its
@@ -230,52 +231,57 @@ class _TextContent {
 
   /// Whether the file goes on past the cap.
   final bool isCut;
-
-  static List<String> _blocksOf(String text) {
-    final blocks = <String>[];
-    var start = 0;
-    while (start < text.length) {
-      final end = _blockEnd(text, start);
-      blocks.add(text.substring(start, end));
-      start = end;
-    }
-    return blocks;
-  }
-
-  /// The end of the block at [start]: past the last line end in reach, else
-  /// before the character that reaches the limit.
-  static int _blockEnd(String text, int start) {
-    var limit = start + kMediaViewerTextBlockLength;
-    final lastLine = _lastLineEnd(text, start, math.min(limit, text.length));
-    if (lastLine != null) return lastLine;
-    if (limit >= text.length) return text.length;
-    if (_isHighSurrogate(text.codeUnitAt(limit - 1))) limit++;
-    final window = text.substring(start, limit);
-    final lineEnd = window.lastIndexOf('\n');
-    if (lineEnd >= 0) return start + lineEnd + 1;
-    final before = CharacterRange.at(
-      window,
-      window.length - 1,
-    ).stringBeforeLength;
-    if (before > 0) return start + before;
-    // No written character is this long. Laid out whole, a crafted run of
-    // combining marks stalls the app, so it is cut between two code points.
-    return limit;
-  }
-
-  /// Past the last line end a block at [start] may hold; null when fewer lie
-  /// before [end].
-  static int? _lastLineEnd(String text, int start, int end) {
-    var at = start - 1;
-    for (var line = 0; line < kMediaViewerTextBlockLines; line++) {
-      at = text.indexOf('\n', at + 1);
-      if (at < 0 || at >= end) return null;
-    }
-    return at + 1;
-  }
-
-  static bool _isHighSurrogate(int unit) => unit & 0xFC00 == 0xD800;
 }
+
+/// Splits [text], whose line ends are line feeds, into the blocks that lay out
+/// alone.
+@visibleForTesting
+List<String> mediaViewerTextBlocks(String text) {
+  final blocks = <String>[];
+  var start = 0;
+  while (start < text.length) {
+    final end = _blockEnd(text, start);
+    blocks.add(text.substring(start, end));
+    start = end;
+  }
+  return blocks;
+}
+
+/// The end of the block at [start]: past the last line end in reach, else
+/// before the character that reaches the limit.
+int _blockEnd(String text, int start) {
+  var limit = start + kMediaViewerTextBlockLength;
+  final lastLine = _lastLineEnd(text, start, math.min(limit, text.length));
+  if (lastLine != null) return lastLine;
+  if (limit >= text.length) return text.length;
+  if (_isHighSurrogate(text.codeUnitAt(limit - 1))) limit++;
+  final window = text.substring(start, limit);
+  final lineEnd = window.lastIndexOf('\n');
+  if (lineEnd >= 0) return start + lineEnd + 1;
+  final before = CharacterRange.at(
+    window,
+    window.length - 1,
+  ).stringBeforeLength;
+  if (before > 0) return start + before;
+  // No written character is this long. Laid out whole, a crafted run of
+  // combining marks stalls the app, so it is cut between two code points.
+  return limit;
+}
+
+/// Past the last line end a block at [start] may hold; null when fewer lie
+/// before [end].
+int? _lastLineEnd(String text, int start, int end) {
+  var lines = 0;
+  for (var at = start; at < end; at++) {
+    if (text.codeUnitAt(at) != _lineFeed) continue;
+    if (++lines == kMediaViewerTextBlockLines) return at + 1;
+  }
+  return null;
+}
+
+const int _lineFeed = 0x0A;
+
+bool _isHighSurrogate(int unit) => unit & 0xFC00 == 0xD800;
 
 /// A Windows line end, or an old Mac one.
 final _carriageReturn = RegExp('\r\n?');
