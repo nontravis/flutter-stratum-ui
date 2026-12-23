@@ -53,8 +53,10 @@ import 'package:smooth_sheets/smooth_sheets.dart'
 /// With an alert modal in the layout, the name is [semanticsLabel], else the
 /// alert's title, then the alert's description.
 ///
-/// While that alert is loading, a loading layer covers the whole window and
-/// only the app's own pop closes the modal.
+/// While that alert is loading, a loading layer covers the navigator the route
+/// is on, the whole window for the root one, and only the app's own pop closes
+/// the modal. [builder] returns the alert from its first frame: until then, the
+/// modal follows the rules of one with no alert.
 ///
 /// [useRootNavigator] false pushes the route on the nearest navigator, not
 /// the root one.

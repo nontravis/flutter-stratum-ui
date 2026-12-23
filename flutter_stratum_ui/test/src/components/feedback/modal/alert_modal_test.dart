@@ -151,6 +151,21 @@ StratumAlertModal _actionAlert({
   actionsPosition: position,
 );
 
+/// An alert with three buttons for the contrast checks. Its primary one is not
+/// brand filled: the Figma colors of that fill miss the ratio in the light
+/// themes, which the button's own tests hold.
+StratumAlertModal _contrastAlert() => _actionAlert(
+  buttons: (
+    StratumButton(
+      label: _buttonLabels[0],
+      style: StratumButtonStyle.filled,
+      onPressed: () {},
+    ),
+    _buttons().$2,
+    _buttons().$3,
+  ),
+);
+
 Finder get _layout => find.byType(ModalLayout);
 
 Finder get _mark => find.byType(StateIcon);
@@ -229,7 +244,7 @@ StyleDecoration _surface(WidgetTester tester) =>
         as StyleDecoration;
 
 /// An app with a navigator, for a test that opens a route.
-Future<void> _pumpApp(WidgetTester tester) async {
+Future<void> _pumpApp(WidgetTester tester, {StratumThemeData? theme}) async {
   tester.view.physicalSize = _tablet;
   tester.view.devicePixelRatio = 1;
   addTearDown(tester.view.reset);
@@ -241,7 +256,7 @@ Future<void> _pumpApp(WidgetTester tester) async {
         pageBuilder: (context, _, _) => builder(context),
       ),
       builder: (context, child) => StratumThemeApplication(
-        themes: defaultThemeSet,
+        themes: theme == null ? defaultThemeSet : StratumThemeSet(light: theme),
         themeMode: ThemeMode.light,
         child: ModalPageHeaderScope(
           builder: buildModalPageHeader,
@@ -303,10 +318,11 @@ const _shows = <(String, ModalLayoutType)>[
 Future<void> _show(
   WidgetTester tester,
   ModalLayoutType type,
-  WidgetBuilder builder,
-) async {
+  WidgetBuilder builder, {
+  StratumThemeData? theme,
+}) async {
   await tester.pumpWidget(const SizedBox.shrink());
-  await _pumpApp(tester);
+  await _pumpApp(tester, theme: theme);
   unawaited(
     showModalByType<void>(_homeContext(tester), type, builder: builder),
   );
@@ -1475,7 +1491,12 @@ void main() {
       tester,
     ) async {
       final handle = tester.ensureSemantics();
-      await tester.pumpWidget(themedHost(_actionAlert(buttons: _buttons())));
+      await _show(
+        tester,
+        ModalLayoutType.modal,
+        (_) => _actionAlert(buttons: _buttons()),
+      );
+      expect(find.byIcon(PhosphorIconsRegular.x), findsOneWidget);
 
       await expectLater(tester, meetsGuideline(androidTapTargetGuideline));
       await expectLater(tester, meetsGuideline(iOSTapTargetGuideline));
@@ -1489,7 +1510,8 @@ void main() {
     });
 
     testWidgets('screen reader: the graphic adds no node, the title is a '
-        'header, and the buttons follow the description', (tester) async {
+        'header, the buttons follow the description, and the close button '
+        'reads last, or first with an illustration', (tester) async {
       final handle = tester.ensureSemantics();
       Future<List<SemanticsNode>> nodesOf(StratumAlertModal alert) async {
         await _pumpApp(tester);
@@ -1519,26 +1541,36 @@ void main() {
         secondaryButton: buttons.$2,
         tertiaryButton: buttons.$3,
       );
-      // The close button moves in reading order with the height of the
-      // graphic, so it is left out.
       List<String> labelsOf(List<SemanticsNode> nodes) => [
-        for (final node in nodes)
-          if (node.getSemanticsData().label != 'Close')
-            node.getSemanticsData().label,
+        for (final node in nodes) node.getSemanticsData().label,
       ];
 
       final bare = await nodesOf(alert(showGraphic: false));
-      final labels = labelsOf(bare);
-      for (final graphic in [
-        alert(),
-        alert(
-          icon: Semantics(label: 'Trash', child: _icon),
+      final labels = labelsOf(bare)..remove('Close');
+      for (final (name, shape, closeIsFirst) in [
+        ('no graphic', alert(showGraphic: false), false),
+        ('mark', alert(), false),
+        (
+          'icon',
+          alert(
+            icon: Semantics(label: 'Trash', child: _icon),
+          ),
+          false,
         ),
-        alert(
-          illustration: Semantics(label: 'Empty folder', child: _illustration),
+        (
+          'illustration',
+          alert(
+            illustration: Semantics(
+              label: 'Empty folder',
+              child: _illustration,
+            ),
+          ),
+          true,
         ),
       ]) {
-        expect(labelsOf(await nodesOf(graphic)), labels);
+        final read = labelsOf(await nodesOf(shape));
+        expect(closeIsFirst ? read.first : read.last, 'Close', reason: name);
+        expect(read..remove('Close'), labels, reason: name);
       }
       final title = bare
           .map((node) => node.getSemanticsData())
@@ -1575,31 +1607,35 @@ void main() {
     testWidgets('text scale: twice the text size shows no overflow', (
       tester,
     ) async {
-      for (final alert in [
-        _alert(title: _longTitle),
-        _alert(title: _longTitle, illustration: _illustration),
-      ]) {
-        await tester.pumpWidget(
-          MediaQuery(
-            data: const MediaQueryData(
-              size: Size(800, 600),
-              textScaler: TextScaler.linear(2),
+      tester.platformDispatcher.textScaleFactorTestValue = 2;
+      addTearDown(tester.platformDispatcher.clearTextScaleFactorTestValue);
+      final buttons = _buttons();
+      for (final (_, type) in _shows) {
+        for (final illustration in [null, _illustration]) {
+          await _show(
+            tester,
+            type,
+            (_) => StratumAlertModal(
+              title: _longTitle,
+              description: _description,
+              illustration: illustration,
+              primaryButton: buttons.$1,
+              secondaryButton: buttons.$2,
+              tertiaryButton: buttons.$3,
             ),
-            child: themedHost(alert),
-          ),
-        );
-        expect(tester.takeException(), isNull);
+          );
+          tester.view.physicalSize = const Size(320, 568);
+          await tester.pumpAndSettle();
+
+          expect(tester.takeException(), isNull);
+        }
       }
     });
 
     testWidgets('contrast and labels: text contrast and labeled tap targets '
         'pass', (tester) async {
       final handle = tester.ensureSemantics();
-      await _pumpApp(tester);
-      unawaited(
-        showCenterModal<void>(_homeContext(tester), builder: (_) => _alert()),
-      );
-      await tester.pumpAndSettle();
+      await _show(tester, ModalLayoutType.modal, (_) => _contrastAlert());
 
       await expectLater(tester, meetsGuideline(textContrastGuideline));
       await expectLater(tester, meetsGuideline(labeledTapTargetGuideline));
@@ -1616,8 +1652,12 @@ void main() {
         defaultThemeSet.highContrastDark,
       ].nonNulls;
       for (final theme in themes) {
-        await tester.pumpWidget(_pageHost(_alert(), theme: theme));
-        await tester.pumpAndSettle();
+        await _show(
+          tester,
+          ModalLayoutType.modal,
+          (_) => _contrastAlert(),
+          theme: theme,
+        );
         await expectLater(tester, meetsGuideline(textContrastGuideline));
       }
       handle.dispose();

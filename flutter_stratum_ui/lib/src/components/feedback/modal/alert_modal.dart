@@ -50,11 +50,12 @@ import 'package:material_ui/material_ui.dart' hide Badge;
 /// [title] and then the [description], also when [content] shows in their
 /// place; the show call's own label replaces the title. It skips the graphic.
 ///
-/// While [loading] holds in a modal route, a loading layer covers the whole
-/// window: no tap, drag, key, back, or screen reader reaches the alert, and
-/// only the app's own `Navigator.pop` closes it. Focus returns afterwards to
-/// the control that held it, else to the first button by the rank above. An
-/// alert drawn in a page, with no route, draws no loading layer.
+/// While [loading] holds in a modal route, a loading layer covers the
+/// navigator the route is on, the whole window for the root one: no tap, drag,
+/// key, back, or screen reader reaches the alert, and only the app's own
+/// `Navigator.pop` closes it. Focus returns afterwards to the control that held
+/// it, else to the first button by the rank above. An alert drawn in a page,
+/// with no route, draws no loading layer.
 ///
 /// When loading ends with a [title] or [description] other than the one it
 /// started with, a screen reader speaks both once.

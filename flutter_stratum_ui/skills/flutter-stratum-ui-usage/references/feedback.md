@@ -1077,7 +1077,8 @@ form, a list, or more than one decision belongs on `ModalLayout`, and a status t
   the description. Both texts must not be empty; a debug build asserts.
 - **`showAlertModal(context, builder:)`** — opens the alert in the look `showAutoModal` picks and completes with the
   value a button pops with, else null. It also takes `semanticsLabel:` and `useRootNavigator:`. For a fixed look, call
-  `showCenterModal`, `showFloatModal`, or `showSheetModal` with the same `builder`.
+  `showCenterModal`, `showFloatModal`, or `showSheetModal` with the same `builder`. Return the alert from the builder's
+  first frame, with no placeholder before it: until the alert is there, a tap outside closes the modal.
 
   ```dart
   final confirmed = await showAlertModal<bool>(
@@ -1136,7 +1137,9 @@ form, a list, or more than one decision belongs on `ModalLayout`, and a status t
   `fullWidthStacked`, `start`, `end`, or `center`. In one row, `start` draws primary, secondary, tertiary; the others
   draw tertiary, secondary, primary.
 - **Stacking** — buttons that do not fit one row stack at full width, the primary one on top.
-- **Loading** — `loading: true` covers the whole window, scrim included, with the loading layer: no tap, drag, Esc,
+- **Loading** — `loading: true` covers the navigator the route is on, scrim included, with the loading layer. That is the
+  whole window for the root navigator, the default; with `useRootNavigator: false`, what sits outside the nearest
+  navigator, such as a tab bar, stays live. No tap, drag, Esc,
   back, key, shortcut, or screen reader reaches the alert, and only the app's own `Navigator.pop` closes it; media,
   volume, brightness, and power keys still reach the device. `loadingLabel:` replaces the built-in loading label, and
   `showLoadingLabel: false` (default true) hides it while a screen reader still reads it. Focus returns to the control
