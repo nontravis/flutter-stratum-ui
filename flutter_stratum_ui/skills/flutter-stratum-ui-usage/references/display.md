@@ -1442,7 +1442,8 @@ when it closes.
   that asks `promptLabel` (built-in "Delete this item?") with a destructive Delete button and a Cancel button, focus
   on Cancel; Esc or Cancel keeps the item, and `confirm: false` runs `onDelete` at once. On true the viewer removes
   the item from its own copy of the list, so your list stays yours, and shows the next item, else the previous one,
-  and closes when none is left; a success shows no Toast. A false result or a throw keeps the item and shows the
+  and closes when none is left; a success shows no Toast, and a screen reader hears the position of the item now in
+  view. A false result or a throw keeps the item and shows the
   error Toast, whose Retry runs `onDelete` again with no second confirm. `label` replaces the "Delete" name on the
   button and in the modal. It takes no file, so any item shows it.
 

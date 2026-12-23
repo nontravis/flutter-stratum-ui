@@ -55,6 +55,10 @@ void main() {
     bool reduceMotion = false,
     double textScale = 1,
     bool hasHost = true,
+    bool isPopBlocked = false,
+    List<MediaViewerAction> otherActions = const [],
+    String Function(int position, int count, MediaViewerItem item)?
+    positionLabelBuilder,
     List<MediaViewerItem>? items,
   }) async {
     tester.view.physicalSize = _tablet;
@@ -88,25 +92,42 @@ void main() {
         home: SizedBox(key: _openerKey),
       ),
     );
-    unawaited(
-      showMediaViewer(
-        tester.element(find.byKey(_openerKey)),
-        items: shown,
-        initialIndex: initialIndex,
-        actions: [
-          MediaViewerAction.ready(
-            MediaViewerDeleteAction(
-              confirm: confirm,
-              label: label,
-              promptLabel: promptLabel,
-              onDelete: (item) async {
-                deleted.add(item);
-                return outcome(item);
-              },
-            ),
-          ),
-        ],
+    final actions = [
+      MediaViewerAction.ready(
+        MediaViewerDeleteAction(
+          confirm: confirm,
+          label: label,
+          promptLabel: promptLabel,
+          onDelete: (item) async {
+            deleted.add(item);
+            return outcome(item);
+          },
+        ),
       ),
+      ...otherActions,
+    ];
+    final opener = tester.element(find.byKey(_openerKey));
+    unawaited(
+      isPopBlocked
+          ? Navigator.of(opener).push(
+              PageRouteBuilder<void>(
+                pageBuilder: (_, _, _) => PopScope(
+                  canPop: false,
+                  child: MediaViewer(
+                    items: shown,
+                    initialIndex: initialIndex,
+                    actions: actions,
+                  ),
+                ),
+              ),
+            )
+          : showMediaViewer(
+              opener,
+              items: shown,
+              initialIndex: initialIndex,
+              actions: actions,
+              positionLabelBuilder: positionLabelBuilder,
+            ),
     );
     await tester.pumpAndSettle();
     return tester.state<MediaViewerState>(find.byType(MediaViewer));
@@ -528,6 +549,50 @@ void main() {
       expect(tester.takeException(), isNull);
       expect(viewer.index, inInclusiveRange(0, 18));
       expect(find.text('${viewer.index + 1} of 19'), findsOneWidget);
+    });
+  });
+
+  group('tell a screen reader what is in view after a delete', () {
+    testWidgets('screen reader: a delete announces the position of the item '
+        'now in view', (tester) async {
+      await open(tester, confirm: false);
+      tester.takeAnnouncements();
+
+      await tester.tap(barDelete());
+      await tester.pumpAndSettle();
+
+      expect(
+        [for (final said in tester.takeAnnouncements()) said.message],
+        ['2 of 2'],
+      );
+    });
+
+    testWidgets("screen reader: the announcement reads the app's own position "
+        'words', (tester) async {
+      await open(
+        tester,
+        confirm: false,
+        positionLabelBuilder: (position, count, item) =>
+            '${item.title}, $position/$count',
+      );
+      tester.takeAnnouncements();
+
+      await tester.tap(barDelete());
+      await tester.pumpAndSettle();
+
+      expect(tester.takeAnnouncements().single.message, 'three, 2/2');
+    });
+
+    testWidgets('screen reader: a delete that closes the viewer announces '
+        'nothing', (tester) async {
+      await open(tester, count: 1, initialIndex: 0, confirm: false);
+      tester.takeAnnouncements();
+
+      await tester.tap(barDelete());
+      await tester.pumpAndSettle();
+
+      expect(find.byType(MediaViewer), findsNothing);
+      expect(tester.takeAnnouncements(), isEmpty);
     });
   });
 

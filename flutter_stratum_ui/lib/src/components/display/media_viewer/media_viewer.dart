@@ -3,7 +3,8 @@ import 'dart:async' show unawaited;
 import 'package:flutter/foundation.dart' show ValueListenable;
 import 'package:flutter/gestures.dart'
     show GestureBinding, PointerScrollEvent, PointerSignalEvent;
-import 'package:flutter/semantics.dart' show CustomSemanticsAction;
+import 'package:flutter/semantics.dart'
+    show CustomSemanticsAction, SemanticsService;
 import 'package:flutter/services.dart'
     show HardwareKeyboard, LogicalKeyboardKey;
 import 'package:flutter_stratum_ui/src/animations/screen_transition.dart'
@@ -424,6 +425,26 @@ class MediaViewerState extends State<MediaViewer>
     _current.value = next;
     if (_pager.hasClients) _pager.jumpToPage(next);
     _keepAround(next);
+    _announcePosition();
+  }
+
+  /// Tells a screen reader the counter's words for the item in view, the only
+  /// cue it gets that a delete ended and another item took the place.
+  void _announcePosition() {
+    final position = _current.value + 1;
+    final count = _items.length;
+    unawaited(
+      SemanticsService.sendAnnouncement(
+        View.of(context),
+        widget.positionLabelBuilder?.call(
+              position,
+              count,
+              _items[_current.value],
+            ) ??
+            builtInLabelsOf(context).mediaPositionPhrase(position, count),
+        Directionality.of(context),
+      ),
+    );
   }
 
   /// Tells the file cache which files to keep: the item at [index] and one
