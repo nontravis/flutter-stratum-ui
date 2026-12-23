@@ -36,6 +36,7 @@ import 'package:flutter_stratum_ui/src/components/display/icon_logo/stratum_icon
 import 'package:flutter_stratum_ui/src/components/form/combobox/combobox.dart';
 import 'package:flutter_stratum_ui/src/components/form/combobox/combobox_hug.dart'
     show ComboboxBoxMark;
+import 'package:flutter_stratum_ui/src/components/form/common/clear_button.dart';
 import 'package:flutter_stratum_ui/src/components/form/common/field_target.dart'
     show FieldTarget, FieldTargetHost, RenderFieldTarget, fieldTargetExtent;
 import 'package:flutter_stratum_ui/src/extensions/context_extension.dart';
@@ -51,6 +52,7 @@ import 'package:flutter_test/flutter_test.dart';
 import '../../common/fakes/announce_recorder.dart';
 import '../../common/fakes/cursor_probe.dart';
 import '../../common/fakes/fake_stratum_theme.dart';
+import '../../common/fakes/late_font_face.dart';
 
 /// A window of the tablet class, whose list the field shows beside it.
 const _tablet = Size(800, 600);
@@ -517,39 +519,170 @@ void main() {
     Finder caret() =>
         find.descendant(of: _subject, matching: find.byType(StratumCaret));
 
-    testWidgets("the box draws the frame's disabled fill and border at full "
-        'strength, with no fade over it', (tester) async {
-      await tester.pumpWidget(_host(_combobox(disabled: true)));
-      final style = tester.widget<ContainerLayout>(_input).style!;
+    testWidgets('disabled: the whole field fades once at the theme disabled '
+        'opacity', (tester) async {
+      final ink = tokens.text.defaults;
+      Widget field({required StratumFieldStyle style, String? value}) => _host(
+        _combobox(
+          style: style,
+          value: value,
+          helper: 'Helper words',
+          lead: _glyphLead,
+          onCleared: () {},
+          disabled: true,
+        ),
+      );
+      for (final (style, fill) in [
+        (StratumFieldStyle.outline, tokens.background.control.inputOutlined),
+        (StratumFieldStyle.shaded, tokens.background.control.inputShaded),
+      ]) {
+        await tester.pumpWidget(field(style: style, value: 'Bern'));
+        await tester.pumpAndSettle();
+        final fadedLayers = find.ancestor(
+          of: _box,
+          matching: find.byWidgetPredicate(
+            (widget) =>
+                (widget is Opacity && widget.opacity < 1) ||
+                (widget is AnimatedOpacity && widget.opacity < 1),
+          ),
+        );
+        expect(fadedLayers, findsOneWidget, reason: style.name);
+        expect(
+          find.descendant(
+            of: find.descendant(
+              of: _subject,
+              matching: find.byType(StratumDisabled),
+            ),
+            matching: fadedLayers,
+          ),
+          findsOneWidget,
+        );
+        expect(
+          tester.widget<AnimatedOpacity>(fadedLayers).opacity,
+          fakeTheme.opacity.disabled,
+        );
+        for (final part in [
+          _box,
+          _lead,
+          _editable,
+          caret(),
+          find.byType(ClearButton),
+          find.text(_label),
+          find.text('Helper words'),
+        ]) {
+          expect(_opacityAbove(tester, part), fakeTheme.opacity.disabled);
+        }
+        expect(
+          tester.widget<ContainerLayout>(_input).style!.backgroundColor,
+          fill,
+          reason: style.name,
+        );
+        final editable = tester.widget<EditableText>(_editable);
+        expect(editable.style.color, ink.primary);
+        expect(editable.cursorColor, ink.primary);
+        expect(
+          tester.widget<StratumCaret>(caret()).customColor,
+          tokens.icon.defaults.secondary,
+        );
+        expect(
+          tester.widget<StratumIcon>(_lead).customStyle?.foreground,
+          tokens.icon.defaults.secondary,
+        );
 
-      expect(style.backgroundColor, tokens.background.control.inputDisabled);
-      expect(style.border!.top.color, tokens.border.defaults.normal);
-      expect(_opacityAbove(tester, _input), 1);
+        await tester.pumpWidget(field(style: style));
+        await tester.pumpAndSettle();
+        expect(
+          tester.widget<Text>(find.text(_placeholder)).style!.color,
+          ink.secondary,
+        );
+      }
     });
 
-    testWidgets('the text, the placeholder, and the arrow read in the '
-        'tertiary ink', (tester) async {
-      await tester.pumpWidget(_host(_combobox(disabled: true)));
-      final tertiary = tokens.text.defaults.tertiary;
+    testWidgets('disabled combobox: the arrow button keeps its rest fill '
+        'and secondary caret under the pointer', (tester) async {
+      Color? drawn() => tester
+          .widget<ContainerLayout>(
+            find
+                .descendant(of: _arrow, matching: find.byType(ContainerLayout))
+                .first,
+          )
+          .style!
+          .backgroundColor;
+      Color? caretInk() => tester.widget<StratumCaret>(caret()).customColor;
 
-      expect(
-        tester.widget<Text>(find.text(_placeholder)).style!.color,
-        tertiary,
-      );
-      expect(
-        tester.widget<StratumCaret>(caret()).customColor,
-        tokens.icon.defaults.tertiary,
-      );
-      expect(_opacityAbove(tester, caret()), 1);
+      for (final style in StratumFieldStyle.values) {
+        for (final ownFade in [true, false]) {
+          Widget field({required bool disabled}) => _host(
+            StratumDisabled(
+              disabled: disabled,
+              dims: ownFade,
+              child: _combobox(style: style),
+            ),
+          );
+          final reason = '${style.name}, ancestor fades: $ownFade';
+          await tester.pumpWidget(const SizedBox());
+          await tester.pumpWidget(field(disabled: false));
+          await tester.pumpAndSettle();
+          final rest = drawn();
+
+          await tester.pumpWidget(field(disabled: true));
+          await tester.pumpAndSettle();
+          expect(drawn(), rest, reason: reason);
+          expect(caretInk(), tokens.icon.defaults.secondary, reason: reason);
+
+          final mouse = await tester.createGesture(
+            kind: PointerDeviceKind.mouse,
+          );
+          await mouse.addPointer(location: Offset.zero);
+          await mouse.moveTo(tester.getCenter(_arrow));
+          await tester.pumpAndSettle();
+          expect(drawn(), rest, reason: reason);
+          await mouse.down(tester.getCenter(_arrow));
+          await tester.pump(const Duration(milliseconds: 200));
+          expect(drawn(), rest, reason: reason);
+          await mouse.up();
+          await mouse.removePointer();
+        }
+      }
     });
 
-    testWidgets('the typed text reads in the tertiary ink', (tester) async {
-      await tester.pumpWidget(_host(_combobox(value: 'Bern', disabled: true)));
-
-      expect(
-        tester.widget<EditableText>(_editable).style.color,
-        tokens.text.defaults.tertiary,
+    testWidgets('a disabled field inside a disabled card fades once', (
+      tester,
+    ) async {
+      await tester.pumpWidget(
+        _host(
+          StratumDisabled(
+            disabled: true,
+            child: _combobox(value: 'Bern', disabled: true),
+          ),
+        ),
       );
+      await tester.pumpAndSettle();
+
+      expect(_opacityAbove(tester, _editable), fakeTheme.opacity.disabled);
+    });
+
+    testWidgets('toggling disabled keeps the typed text and the open-able '
+        'list', (tester) async {
+      Widget field({required bool disabled}) =>
+          _host(_combobox(disabled: disabled));
+      await tester.pumpWidget(field(disabled: false));
+      await tester.enterText(_editable, 'Be');
+      await _frames(tester);
+      expect(_opacityAbove(tester, _editable), 1);
+
+      await tester.pumpWidget(field(disabled: true));
+      await tester.pumpAndSettle();
+      expect(_text(tester), 'Be');
+      expect(_opacityAbove(tester, _editable), fakeTheme.opacity.disabled);
+
+      await tester.pumpWidget(field(disabled: false));
+      await tester.pumpAndSettle();
+      expect(_text(tester), 'Be');
+      expect(_opacityAbove(tester, _editable), 1);
+      await tester.tap(_arrow);
+      await tester.pumpAndSettle();
+      expect(_list, findsOneWidget);
     });
 
     testWidgets('under a fading ancestor each part takes that one fade and no '
@@ -4176,5 +4309,30 @@ void main() {
         isFalse,
       );
     }, variant: touch);
+  });
+
+  testWidgets('an open list follows the width its options draw at once their '
+      'Google face registers', (tester) async {
+    fakeGoogleFaces();
+    final theme = centeredGoogleTheme('Late Combobox');
+    Future<double> openWidth() async {
+      await tester.pumpWidget(
+        _host(
+          _combobox(optionsBuilder: (query) => ['i' * 40], customWidth: 200),
+          theme: theme,
+        ),
+      );
+      await _type(tester, 'i');
+      return tester.getSize(_list).width;
+    }
+
+    final before = await openWidth();
+    await registerRealFace(tester, 'Late Combobox patched');
+    await _frames(tester);
+    final after = tester.getSize(_list).width;
+    await tester.pumpWidget(const SizedBox());
+
+    expect(after, lessThan(before));
+    expect(after, await openWidth());
   });
 }

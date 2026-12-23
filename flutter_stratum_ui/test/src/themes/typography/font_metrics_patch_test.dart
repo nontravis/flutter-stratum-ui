@@ -105,6 +105,16 @@ void main() {
         expect(before.hhea.ascent - after.hhea.ascent, patched.shift);
       });
 
+      test("reports the patched file's hhea metrics and units per em", () {
+        final after = _read(patched.bytes);
+        final data = ByteData.sublistView(patched.bytes);
+        final head = _tables(patched.bytes)['head']!.$2;
+
+        expect(patched.metrics.ascender, after.hhea.ascent);
+        expect(patched.metrics.descender, after.hhea.descent);
+        expect(patched.metrics.unitsPerEm, data.getUint16(head + 18));
+      });
+
       test('keeps the file checksum valid', () {
         final bytes = patched.bytes;
 
@@ -170,8 +180,8 @@ void main() {
       'no head table': () => edit((d, at) => rename(d, at, 'head')),
       'no hhea table': () => edit((d, at) => rename(d, at, 'hhea')),
       'no OS/2 table': () => edit((d, at) => rename(d, at, 'OS/2')),
-      'a head table under 12 bytes': () =>
-          edit((d, at) => d.setUint32(at['head record']! + 12, 11)),
+      'a head table too short to hold its units per em': () =>
+          edit((d, at) => d.setUint32(at['head record']! + 12, 19)),
       'an hhea table under 8 bytes': () =>
           edit((d, at) => d.setUint32(at['hhea record']! + 12, 7)),
       'an OS/2 table of version 1': () =>

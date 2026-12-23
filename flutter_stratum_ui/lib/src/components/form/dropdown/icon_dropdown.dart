@@ -135,11 +135,6 @@ class StratumIconDropdown<T extends Object> extends StratumStatefulWidget {
   /// of the current value sends nothing.
   final ValueChanged<T>? onChanged;
 
-  /// The trigger draws its own disabled look: the disabled fill, a tertiary
-  /// caret, and a half-faded icon and badge.
-  @override
-  bool get dimsWhenDisabled => false;
-
   @override
   State<StratumIconDropdown<T>> createState() => _StratumIconDropdownState<T>();
 }
@@ -227,14 +222,13 @@ class _StratumIconDropdownState<T extends Object>
     double? height,
   ) {
     final tokens = StratumTheme.of(context);
-    final isDisabled = StratumDisabledScope.of(context);
     final look = IconDropdownLook.resolve(
       context,
       style: widget.style,
       size: step,
       isExpanded: _listController.isOpen,
       isHovered: _isHovered,
-      isDisabled: isDisabled,
+      isDisabled: StratumDisabledScope.of(context),
     );
     final hint = ShortcutHint.of(
       context,
@@ -275,25 +269,17 @@ class _StratumIconDropdownState<T extends Object>
             mainAxisSize: MainAxisSize.min,
             gap: look.gap,
             children: [
-              _fadedWhenDisabled(
-                context,
-                look,
-                Icon(
-                  widget.icon,
-                  size: look.iconSize,
-                  color: tokens.color.icon.defaults.secondary,
-                ),
+              Icon(
+                widget.icon,
+                size: look.iconSize,
+                color: tokens.color.icon.defaults.secondary,
               ),
               if (widget.badgeCount != null)
-                _fadedWhenDisabled(
-                  context,
-                  look,
-                  StratumBadge(
-                    label: '${widget.badgeCount}',
-                    variant: StratumBadgeVariant.subtle,
-                    color: StratumBadgeColor.black,
-                    size: WidgetSize.small,
-                  ),
+                StratumBadge(
+                  label: '${widget.badgeCount}',
+                  variant: StratumBadgeVariant.subtle,
+                  color: StratumBadgeColor.black,
+                  size: WidgetSize.small,
                 ),
               if (caps != null)
                 StratumDisabled(
@@ -306,9 +292,7 @@ class _StratumIconDropdownState<T extends Object>
                 ),
               StratumCaret(
                 customSize: look.caretSize,
-                customColor: isDisabled
-                    ? tokens.color.icon.defaults.tertiary
-                    : tokens.color.icon.defaults.secondary,
+                customColor: tokens.color.icon.defaults.secondary,
               ),
             ],
           ),
@@ -320,17 +304,5 @@ class _StratumIconDropdownState<T extends Object>
       keyPhrase: hint.keyPhrase,
       child: trigger,
     );
-  }
-
-  /// [child] at the look's icon opacity while the trigger is disabled and no
-  /// ancestor already fades it.
-  Widget _fadedWhenDisabled(
-    BuildContext context,
-    IconDropdownLook look,
-    Widget child,
-  ) {
-    final fades =
-        StratumDisabledScope.of(context) && !StratumDisabled.fadesOf(context);
-    return fades ? Opacity(opacity: look.iconOpacity, child: child) : child;
   }
 }
