@@ -252,7 +252,7 @@ const Set<String> _programExtensions = {
   // Access databases and shortcuts, which run their code on opening.
   'ade', 'adp', 'mde', 'mda', 'mdb', 'accda', 'accdb', 'accde', 'accdr', //
   'mad', 'maf', 'mag', 'mam', 'maq', 'mar', 'mas', 'mat', 'mau', 'mav', //
-  'maw', //
+  'maw', 'mdt', 'mdw', 'mdz', //
   // Disk images, which lose the internet mark of what they hold.
   'iso', 'img', 'vhd', 'vhdx', 'dmg', 'sparseimage', 'sparsebundle', 'smi', //
   'toast', 'udif', 'ndif', 'dc42', 'diskcopy42', 'dvdr', 'cdr', 'imgpart', //

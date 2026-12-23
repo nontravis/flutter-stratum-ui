@@ -207,7 +207,7 @@ void main() {
         ...['exe', 'bat', 'cmd', 'com', 'msi', 'ps1', 'vbs', 'js', 'lnk'],
         ...['ppkg', 'msh', 'shb', 'shs', 'ins', 'vsix', 'accde', 'xnk'],
         ...['scr', 'hta', 'url', 'reg', 'iso', 'py', 'diagpkg', 'iqy', 'job'],
-        ...['mdb', 'accdb', 'maw', 'vbscript', 'manifest', 'grp', 'slk'],
+        ...['mdb', 'accdb', 'maw', 'mdz', 'vbscript', 'manifest', 'grp', 'slk'],
       ],
       'macOS': [
         ...['app', 'command', 'terminal', 'scpt', 'pkg', 'dmg', 'fileloc'],

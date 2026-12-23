@@ -178,7 +178,9 @@ under such a name ends in the "Open with doesn't work with this file." Toast. Do
 
 Some files that open can hold code. A web page (`.html`, `.htm`, `.mht`) and an SVG picture open in a browser, which runs
 their script or can show a fake sign-in page. An Office document with macros (`.docm`, `.xlsm`) opens in the office app,
-which asks first only where the copy carries the internet mark. On Linux, which has no mark, these hide. If your app
+which asks first only where the copy carries the internet mark. On Linux, which has no mark, a file with one of these
+extensions hides, but a page or an SVG picture named `.png`, or another extension Linux knows two types for, can still
+open as what it is. If your app
 takes files from people it does not trust, refuse them before you give the viewer the file.
 
 The other app gets a copy under the cleaned name that Download uses, never your own file, so what the reader edits there
