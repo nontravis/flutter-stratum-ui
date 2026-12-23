@@ -255,6 +255,24 @@ void main() {
       expect(File(paths.last).existsSync(), isTrue);
     });
 
+    test('stays while its own open still runs, and goes at the next open after '
+        'that', () async {
+      final gate = phoneGate = Completer<void>();
+      final running = openWith(TargetPlatform.android, _item('a.txt'));
+      while (paths.isEmpty) {
+        await Future<void>.delayed(const Duration(milliseconds: 5));
+      }
+      final first = File(paths.single);
+
+      await openWith(TargetPlatform.linux, _item('b.txt'));
+      expect(first.existsSync(), isTrue);
+
+      gate.complete();
+      expect(await running, done);
+      await openWith(TargetPlatform.linux, _item('c.txt'));
+      expect(first.parent.existsSync(), isFalse);
+    });
+
     test('leaves the folder of another app alone', () async {
       final other = Directory.systemTemp.createTempSync(
         'media_viewer_open_with_another-app_',

@@ -99,12 +99,19 @@ String get _appName => Platform.resolvedExecutable
     .last
     .replaceAll(RegExp('[^A-Za-z0-9]+'), '-');
 
+/// The names of the folders whose open still runs, which a second viewer's open
+/// must not remove.
+final Set<String> _runningOpens = {};
+
+String _nameOf(Directory folder) =>
+    folder.path.split(Platform.pathSeparator).last;
+
 /// Writes [bytes], or else the content of the file at [path], to a private
 /// file called [name], and runs [open] on it.
 ///
 /// The file stays once [open] answers true, since the other app may still read
 /// it, and goes when it answers false or throws. The files this app opened
-/// before are removed first.
+/// before are removed first, except one whose open still runs.
 Future<bool> openPrivateCopy({
   required String name,
   required String? path,
@@ -114,7 +121,9 @@ Future<bool> openPrivateCopy({
   // The temporary folder of a desktop is shared by every app of the user.
   final prefix = 'media_viewer_open_with_${_appName}_';
   await _removeOpenedCopies(prefix);
-  final folder = await Directory.systemTemp.createTemp(prefix);
+  // Made and noted in one step, so no other open sees it in between.
+  final folder = Directory.systemTemp.createTempSync(prefix);
+  _runningOpens.add(_nameOf(folder));
   var isOpened = false;
   try {
     final copy = File('${folder.path}${Platform.pathSeparator}$name');
@@ -126,6 +135,7 @@ Future<bool> openPrivateCopy({
     }
     return isOpened = await open(copy.path);
   } finally {
+    _runningOpens.remove(_nameOf(folder));
     if (!isOpened) await _removeOpenedCopy(folder);
   }
 }
@@ -133,8 +143,9 @@ Future<bool> openPrivateCopy({
 Future<void> _removeOpenedCopies(String prefix) async {
   try {
     await for (final entry in Directory.systemTemp.list(followLinks: false)) {
-      final name = entry.path.split(Platform.pathSeparator).last;
-      if (entry is Directory && name.startsWith(prefix)) {
+      if (entry is! Directory) continue;
+      final name = _nameOf(entry);
+      if (name.startsWith(prefix) && !_runningOpens.contains(name)) {
         await _removeOpenedCopy(entry);
       }
     }
