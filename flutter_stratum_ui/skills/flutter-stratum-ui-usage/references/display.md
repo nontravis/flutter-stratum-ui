@@ -1329,8 +1329,8 @@ when it closes.
   Never build a path from a stranger's input, and resolve links first: an action saves whatever the path leads to.
   The viewer keeps the item in view and one neighbor each side, and other loaded files within a 64 MiB cap, least
   recently viewed dropped first; a dropped file loads again when its page shows. Bytes you pass in are never dropped.
-- **`canDecodeMediaPicture(bytes)`** — true when the header names a picture (PNG, JPEG, GIF, WebP, BMP, HEIF, AVIF)
-  within the viewer's 256 MiB decode budget; ask it before you decode a stranger's picture yourself.
+- **`canDecodeMediaPicture(bytes)`** — true when the header names a picture (PNG, JPEG, GIF, WebP, BMP, HEIF still)
+  within the viewer's 256 MiB decode budget, and false for any other format, AVIF among them; ask it before you decode a stranger's picture yourself.
 - **`previewKindOf(file)`** — returns the `MediaViewerPreviewKind` the viewer previews a file as: `image`, `pdf`,
   `text`, `video`, `audio`, or `none`. A `mimeType` that names a kind decides; an empty or
   `application/octet-stream` one falls through to the extension of `name`.
@@ -1338,8 +1338,9 @@ when it closes.
 - **Picture size limit** — a picture whose header declares a decoded size over 256 MiB (width × height × 4 bytes), or
   whose header the engine cannot read, decodes nothing: an image item shows the failed look, and a file shows the
   cannot-preview card with no Retry. An in-memory picture, such as a file, is checked first by reading its PNG, JPEG,
-  GIF (up to its first frame), WebP, or BMP header; a GIF whose graphic control or loop count block has a length
-  browsers read apart is refused on every platform. On the web that is the only check: any other picture decodes
+  GIF (up to its first frame), WebP, BMP, or HEIF still header; a file in any other format, AVIF and HEIF image
+  sequences included, shows the cannot-preview card on every platform; a GIF whose graphic control or loop count block
+  has a length browsers read apart is refused on every platform. On the web that is the only check: any other picture decodes
   unchecked there. A picture of more than one frame, such as an animated GIF, whose header is wider or taller than
   the zoom range needs also shows the failed look or the card, since shrinking it would still hold every frame; on
   the web that rule applies only to an in-memory picture in a format the header reader knows.
