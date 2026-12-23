@@ -203,13 +203,8 @@ class MediaViewerState extends State<MediaViewer>
   /// its thumbnail, and loads its full picture once the strip rests.
   final _isScrubbing = ValueNotifier<bool>(false);
 
-  /// What the current page draws beside its item: the zoom limits its
-  /// actions follow and whether it shows the full detail.
-  late final _currentLooks = Listenable.merge([
-    _canZoomIn,
-    _canZoomOut,
-    _isDetailed,
-  ]);
+  /// The zoom limits the screen-reader actions of the item in view follow.
+  late final _zoomLimits = Listenable.merge([_canZoomIn, _canZoomOut]);
 
   /// The page widgets by index, made once, so a pager rebuild rebuilds no
   /// page.
@@ -837,7 +832,7 @@ class MediaViewerState extends State<MediaViewer>
     key: _pageKeys[index],
     index: index,
     current: _current,
-    looks: _currentLooks,
+    looks: _isDetailed,
     scrubbing: _isScrubbing,
     builder: (context, isCurrent, scrub) => MediaViewerPageGap(
       controller: _pager,
@@ -854,7 +849,8 @@ class MediaViewerState extends State<MediaViewer>
         onTap: _chrome.tap,
         onDoubleTap: _chrome.doubleTapped,
         onWheelStep: _onWheelStep,
-        customActions: isCurrent ? _itemActions(context) : null,
+        customActions: isCurrent ? () => _itemActions(context) : null,
+        customActionsChanged: _zoomLimits,
         videoBadgeLabel: widget.videoBadgeLabel,
         positionLabelBuilder: widget.positionLabelBuilder,
         files: _files,

@@ -611,13 +611,13 @@ void main() {
       await open(tester, count: 1, initialIndex: 0, confirm: false);
       await tester.tap(barDelete());
       await tester.pump();
-      final navigator = Navigator.of(tester.element(find.byKey(_openerKey)));
-      navigator.push(
-        PageRouteBuilder<void>(
-          opaque: false,
-          pageBuilder: (_, _, _) => const Center(child: Text('on top')),
-        ),
-      );
+      final navigator = Navigator.of(tester.element(find.byKey(_openerKey)))
+        ..push(
+          PageRouteBuilder<void>(
+            opaque: false,
+            pageBuilder: (_, _, _) => const Center(child: Text('on top')),
+          ),
+        );
       await tester.pump();
       await tester.pump(const Duration(milliseconds: 600));
 
@@ -688,12 +688,12 @@ void main() {
           tester,
           confirm: false,
           otherActions: [MediaViewerAction.ready(share)],
-        items: [
-          for (final name in ['one.bin', 'two.bin', 'three.bin'])
-            MediaViewerItem.file(
-              MediaViewerFile.bytes(Uint8List(1), name: name),
-            ),
-        ],
+          items: [
+            for (final name in ['one.bin', 'two.bin', 'three.bin'])
+              MediaViewerItem.file(
+                MediaViewerFile.bytes(Uint8List(1), name: name),
+              ),
+          ],
         );
         await tester.tap(barDelete('Open with'));
         await tester.pumpAndSettle();

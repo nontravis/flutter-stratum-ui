@@ -53,6 +53,7 @@ class MediaViewerPage extends StatelessWidget {
     this.isScrubbing = false,
     this.wasScrubbed = false,
     this.customActions,
+    this.customActionsChanged,
     this.videoBadgeLabel,
     this.positionLabelBuilder,
     this.files,
@@ -118,8 +119,13 @@ class MediaViewerPage extends StatelessWidget {
   /// item and -1 for the previous one.
   final ValueChanged<int>? onWheelStep;
 
-  /// The screen-reader actions on the item's node, by name; null offers none.
-  final Map<CustomSemanticsAction, VoidCallback>? customActions;
+  /// Reads the screen-reader actions on the item's node, by name; null offers
+  /// none.
+  final ValueGetter<Map<CustomSemanticsAction, VoidCallback>>? customActions;
+
+  /// Tells that [customActions] now reads other actions, which rebuilds the
+  /// item's node alone and never the page under it.
+  final Listenable? customActionsChanged;
 
   /// The video badge's text; null reads the built-in label.
   final String? videoBadgeLabel;
@@ -142,11 +148,9 @@ class MediaViewerPage extends StatelessWidget {
     }
     final tag = item.tag;
     final picture = _picture(context, theme, labels, isVideo);
-    return Semantics(
-      container: true,
-      image: true,
+    return _node(
+      isImage: true,
       label: _name(labels, isVideo),
-      customSemanticsActions: customActions,
       child: ExcludeSemantics(
         child: MediaViewerItemFade(
           opacity: MediaViewerRoute.itemFadeOf(context),
@@ -181,10 +185,8 @@ class MediaViewerPage extends StatelessWidget {
     StratumLabels labels,
     MediaViewerFileCache files,
   ) {
-    return Semantics(
-      container: true,
+    return _node(
       label: _name(labels, false),
-      customSemanticsActions: customActions,
       child: MediaViewerItemFade(
         opacity: MediaViewerRoute.itemFadeOf(context),
         child: _tappable(
@@ -212,6 +214,20 @@ class MediaViewerPage extends StatelessWidget {
       ),
     );
   }
+
+  /// The item's one named node over [child], with its screen-reader actions.
+  Widget _node({bool? isImage, required String label, required Widget child}) =>
+      ListenableBuilder(
+        listenable: customActionsChanged ?? Listenable.merge(const []),
+        builder: (context, child) => Semantics(
+          container: true,
+          image: isImage,
+          label: label,
+          customSemanticsActions: customActions?.call(),
+          child: child,
+        ),
+        child: child,
+      );
 
   /// Sits above the zoom, whose double tap reads a tap a detector above it
   /// leaves free.

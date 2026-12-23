@@ -436,6 +436,25 @@ void main() {
     });
   });
 
+  testWidgets('a zoom that reaches a limit changes the actions of the item and '
+      'rebuilds no page', (tester) async {
+    final handle = tester.ensureSemantics();
+    await open(tester);
+    final zoom = viewerOf(tester).zoom;
+    final center = tester.getCenter(find.byType(MediaViewer));
+    zoom.zoomBy(2, center);
+    await tester.pumpAndSettle();
+    expect(actionLabels(tester, pageAt(1)), contains('Zoom in'));
+    final page = tester.widget(pageAt(1));
+
+    zoom.zoomBy(2, center);
+    await tester.pumpAndSettle();
+
+    expect(actionLabels(tester, pageAt(1)), isNot(contains('Zoom in')));
+    expect(tester.widget(pageAt(1)), same(page));
+    handle.dispose();
+  });
+
   group('reduced motion', () {
     for (final (source, app, platform) in [
       ('no', false, false),
