@@ -5,7 +5,7 @@ import 'dart:io';
 
 import 'package:test/test.dart';
 
-const _pluginDir = 'flutter_stratum_ui/tools/stratum_lint';
+const _pluginDir = 'tools/stratum_lint';
 
 /// A command that records `<tool> <args> in <folder>` and fails on the call
 /// that `GATE_FAILS` names.
@@ -28,12 +28,16 @@ void main() {
   setUp(() {
     repo = Directory.systemTemp.createTempSync('lint_gate_test');
     calls = File('${repo.path}/calls');
-    for (final folder in [_pluginDir, 'apps/widgetbook', 'apps/example']) {
+    for (final folder in [
+      _pluginDir,
+      'flutter_stratum_ui',
+      'apps/widgetbook',
+      'apps/example',
+    ]) {
       Directory('${repo.path}/$folder').createSync(recursive: true);
     }
     Directory('${repo.path}/tools').createSync();
-    File('../../../tools/lint_gate.sh')
-        .copySync('${repo.path}/tools/lint_gate.sh');
+    File('../lint_gate.sh').copySync('${repo.path}/tools/lint_gate.sh');
     Directory('${repo.path}/bin').createSync();
     for (final tool in ['dart', 'flutter']) {
       final path = '${repo.path}/bin/$tool';

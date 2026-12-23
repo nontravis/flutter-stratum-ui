@@ -36,7 +36,7 @@ main() {
   local script_dir root plugin_dir
   script_dir="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
   root="$(dirname "${script_dir}")"
-  plugin_dir="flutter_stratum_ui/tools/stratum_lint"
+  plugin_dir="tools/stratum_lint"
 
   run_step "${root}" "${plugin_dir}" dart pub get
   run_step "${root}" . flutter pub get
