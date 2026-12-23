@@ -639,6 +639,19 @@ void main() {
       );
     });
   });
+
+  group('pin input strings', () {
+    test('pin input strings read Thai under a Thai locale and English '
+        'otherwise', () {
+      final th = builtInLabelsFor(const Locale('th'));
+      final ja = builtInLabelsFor(const Locale('ja'));
+
+      expect(th.pinCodeLengthLabel(6), 'รหัส 6 หลัก');
+      expect(th.pinReferenceLabel('A1B2'), 'อ้างอิง: A1B2');
+      expect(ja.pinCodeLengthLabel(6), '6-digit code');
+      expect(ja.pinReferenceLabel('A1B2'), 'Reference: A1B2');
+    });
+  });
 }
 
 String _googlePlay(StratumLabels labels) => labels.googlePlayBadgeLabel;

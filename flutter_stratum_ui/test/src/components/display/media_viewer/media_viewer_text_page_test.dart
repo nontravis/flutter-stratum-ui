@@ -14,6 +14,8 @@ import 'package:flutter_stratum_ui/src/components/common/loading/spinner.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/media_viewer/media_viewer_action.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/media_viewer/media_viewer_file.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/media_viewer/media_viewer_item.dart';
+import 'package:flutter_stratum_ui/src/components/common/model/scrollbar/stratum_scrollbar_look.dart';
+import 'package:flutter_stratum_ui/src/components/common/model/scrollbar/stratum_scrollbar_style.dart';
 import 'package:flutter_stratum_ui/src/components/common/utility/scrollbar.dart';
 import 'package:flutter_stratum_ui/src/components/control/icon_button/icon_button.dart';
 import 'package:flutter_stratum_ui/src/components/display/media_viewer/media_viewer.dart';
@@ -31,6 +33,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart' hide Badge;
 
 import '../../common/fakes/fake_stratum_theme.dart';
+import '../../common/fakes/windows_arrow_finder.dart';
 import '../media/fake_picture.dart';
 import 'fake_open_with_action.dart';
 
@@ -68,6 +71,7 @@ void main() {
     ThemeMode mode = ThemeMode.light,
     StratumHighContrastMode highContrast = StratumHighContrastMode.off,
     FakeOpenWithAction? openWith,
+    StratumScrollbarLook? scrollbarLook,
   }) async {
     tester.view.physicalSize = window;
     tester.view.devicePixelRatio = 1;
@@ -93,6 +97,9 @@ void main() {
             themes: defaultThemeSet,
             themeMode: mode,
             highContrast: highContrast,
+            componentPartDefaults: (_) => {
+              StratumScrollbar: StratumScrollbarStyle(look: scrollbarLook),
+            },
             child: Directionality(
               textDirection: appDirection ?? Directionality.of(context),
               child: openWith == null
@@ -1073,6 +1080,24 @@ void main() {
       });
     }
   }
+
+  testWidgets('target size: under an app-wide Windows look the scrollbar '
+      'keeps its own look, and a press at its end scrolls a page', (
+    tester,
+  ) async {
+    await open(
+      tester,
+      utf8.encode(_lines(400)),
+      scrollbarLook: StratumScrollbarLook.windows,
+    );
+    final track = tester.getRect(bar);
+
+    expect(windowsArrowPainters, findsNothing);
+    await tester.tapAt(track.bottomRight - const Offset(5, 8));
+    await tester.pumpAndSettle();
+    expect(scroll(tester).pixels, greaterThan(track.height * 0.8));
+    done();
+  });
 
   testWidgets('a finger that rests on the track scrolls nothing, and a second '
       'one then zooms', (tester) async {

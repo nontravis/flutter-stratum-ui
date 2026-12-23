@@ -24,10 +24,13 @@ import 'package:flutter_stratum_ui/src/components/common/model/field/stratum_fie
 import 'package:flutter_stratum_ui/src/components/common/model/icon/stratum_icon_content.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/icon/stratum_icon_style.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/menu/stratum_menu_item.dart';
+import 'package:flutter_stratum_ui/src/components/common/model/scrollbar/stratum_scrollbar_look.dart';
+import 'package:flutter_stratum_ui/src/components/common/model/scrollbar/stratum_scrollbar_style.dart';
 import 'package:flutter_stratum_ui/src/components/common/responsive/window_size_scope.dart';
 import 'package:flutter_stratum_ui/src/components/common/style/style_decoration.dart';
 import 'package:flutter_stratum_ui/src/components/common/utility/caret.dart';
 import 'package:flutter_stratum_ui/src/components/common/utility/focus_border.dart';
+import 'package:flutter_stratum_ui/src/components/common/utility/scrollbar.dart';
 import 'package:flutter_stratum_ui/src/components/control/bottom_actions/bottom_actions.dart';
 import 'package:flutter_stratum_ui/src/components/control/menu/menu_item_row.dart';
 import 'package:flutter_stratum_ui/src/components/control/menu/menu_surface.dart';
@@ -40,6 +43,7 @@ import 'package:flutter_stratum_ui/src/components/form/common/clear_button.dart'
 import 'package:flutter_stratum_ui/src/components/form/common/field_target.dart'
     show FieldTarget, FieldTargetHost, RenderFieldTarget, fieldTargetExtent;
 import 'package:flutter_stratum_ui/src/extensions/context_extension.dart';
+import 'package:flutter_stratum_ui/src/themes/component_defaults.dart';
 import 'package:flutter_stratum_ui/src/themes/constant/widget_size.dart';
 import 'package:flutter_stratum_ui/src/themes/constant/window_size.dart';
 import 'package:flutter_stratum_ui/src/themes/icons/phosphor_icons.g.dart';
@@ -127,6 +131,14 @@ Widget _combobox({
   customWidth: customWidth,
   customHeight: customHeight,
 );
+
+/// [child] under an app-wide scrollbar [look].
+Widget _underLook(StratumScrollbarLook look, Widget child) =>
+    StratumComponentDefaults(
+      styles: const {},
+      parts: {StratumScrollbar: StratumScrollbarStyle(look: look)},
+      child: child,
+    );
 
 /// The inset the open list's surface leaves around its rows.
 double _surfaceGap(WidgetTester tester) {
@@ -1648,6 +1660,7 @@ void main() {
       expect(
         tester.widget<ListViewLayout>(_list).style,
         menuSurfaceStyle(
+          tester.element(_list),
           theme,
           tester.widget<MenuItemRow>(find.byType(MenuItemRow).first).size,
           maxHeight: 240,
@@ -4077,45 +4090,81 @@ void main() {
       }
     });
 
-    testWidgets('the scrollbar of a scrolling list under macOS never covers '
-        'a row', (tester) async {
-      final many = [for (var i = 0; i < 40; i++) 'City $i'];
-      debugDefaultTargetPlatformOverride = TargetPlatform.macOS;
-      addTearDown(() => debugDefaultTargetPlatformOverride = null);
-      await tester.pumpWidget(_host(_combobox(optionsBuilder: (_) => many)));
-      await tester.tap(_arrow);
-      await tester.pumpAndSettle();
+    for (final look in StratumScrollbarLook.values) {
+      testWidgets('the ${look.name} scrollbar of a scrolling list under macOS '
+          'never covers a row', (tester) async {
+        final many = [for (var i = 0; i < 40; i++) 'City $i'];
+        debugDefaultTargetPlatformOverride = TargetPlatform.macOS;
+        addTearDown(() => debugDefaultTargetPlatformOverride = null);
+        await tester.pumpWidget(
+          _host(_underLook(look, _combobox(optionsBuilder: (_) => many))),
+        );
+        await tester.tap(_arrow);
+        await tester.pumpAndSettle();
 
-      final thumbs = <RRect>[];
-      final bar = tester.renderObject<RenderBox>(
-        find.descendant(
+        final thumbs = <RRect>[];
+        final bar = tester.renderObject<RenderBox>(
+          find.descendant(
+            of: _list,
+            matching: find.byWidgetPredicate((w) => w is RawScrollbar),
+          ),
+        );
+        expect(
+          bar,
+          paints..everything((method, arguments) {
+            if (method == #drawRRect) {
+              thumbs.add(arguments.whereType<RRect>().single);
+            }
+            return true;
+          }),
+        );
+        expect(thumbs, isNotEmpty);
+        // The bar paints over its list, so the thumb is the last rounded box.
+        final thumb = thumbs.last.outerRect.shift(
+          bar.localToGlobal(Offset.zero),
+        );
+        final rows = find.descendant(
           of: _list,
-          matching: find.byWidgetPredicate((w) => w is RawScrollbar),
+          matching: find.byType(StratumInkWell),
+        );
+        expect(rows, findsWidgets);
+        for (final row in rows.evaluate()) {
+          expect(
+            tester.getRect(find.byElementPredicate((e) => e == row)).right,
+            lessThanOrEqualTo(thumb.left),
+          );
+        }
+      });
+    }
+
+    testWidgets('a list wider than its field keeps its rows as wide when the '
+        'app-wide scrollbar look grows the end padding while it is open', (
+      tester,
+    ) async {
+      Widget app(StratumScrollbarLook look) => _host(
+        _underLook(
+          look,
+          _combobox(
+            optionsBuilder: (_) => const [
+              'Krung Thep Maha Nakhon Amon Rattanakosin',
+            ],
+          ),
         ),
       );
-      expect(
-        bar,
-        paints..everything((method, arguments) {
-          if (method == #drawRRect) {
-            thumbs.add(arguments.whereType<RRect>().single);
-          }
-          return true;
-        }),
-      );
-      expect(thumbs, isNotEmpty);
-      // The bar paints over its list, so the thumb is the last rounded box.
-      final thumb = thumbs.last.outerRect.shift(bar.localToGlobal(Offset.zero));
-      final rows = find.descendant(
-        of: _list,
-        matching: find.byType(StratumInkWell),
-      );
-      expect(rows, findsWidgets);
-      for (final row in rows.evaluate()) {
-        expect(
-          tester.getRect(find.byElementPredicate((e) => e == row)).right,
-          lessThanOrEqualTo(thumb.left),
-        );
-      }
+      debugDefaultTargetPlatformOverride = TargetPlatform.windows;
+      addTearDown(() => debugDefaultTargetPlatformOverride = null);
+      await tester.pumpWidget(app(StratumScrollbarLook.custom));
+      await tester.tap(_arrow);
+      await tester.pumpAndSettle();
+      final list = tester.getSize(_list).width;
+      final row = tester.getSize(find.byType(MenuItemRow)).width;
+      expect(list, greaterThan(tester.getSize(_box).width));
+
+      await tester.pumpWidget(app(StratumScrollbarLook.windows));
+      await tester.pumpAndSettle();
+
+      expect(tester.getSize(find.byType(MenuItemRow)).width, row);
+      expect(tester.getSize(_list).width, greaterThan(list));
     });
   });
 

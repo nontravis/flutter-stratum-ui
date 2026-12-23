@@ -211,6 +211,7 @@ Open only the reference your task needs.
 | `StratumInlineEditableText`   | Editable text           | built   |
 | `StratumFileUploader`         | File uploader           | planned |
 | `StratumNumberInput`          | Number input            | built   |
+| `StratumPinInput`             | Text input              | planned |
 | `StratumRichTextEditor`       | Rich text editor        | planned |
 | `StratumStepper`              | Stepper                 | built   |
 | `StratumTagInput`             | Text input              | built   |

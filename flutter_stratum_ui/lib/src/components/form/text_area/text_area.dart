@@ -7,9 +7,11 @@ import 'package:flutter_stratum_ui/src/components/common/base/stateful_widget.da
 import 'package:flutter_stratum_ui/src/components/common/layout/container_layout.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/field/stratum_field_frame_state.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/field/stratum_field_style.dart';
+import 'package:flutter_stratum_ui/src/components/common/model/scrollbar/stratum_scrollbar_look.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/select_tooltip/stratum_select_tooltip_defaults.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/text_area/stratum_text_area_metrics.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/text_style/stratum_text_style.dart';
+import 'package:flutter_stratum_ui/src/components/common/utility/scrollbar.dart';
 import 'package:flutter_stratum_ui/src/components/form/common/field_caret.dart';
 import 'package:flutter_stratum_ui/src/components/form/common/field_cursor_region.dart';
 import 'package:flutter_stratum_ui/src/components/form/field/field_frame.dart';
@@ -268,7 +270,6 @@ class _StratumTextAreaState extends State<StratumTextArea> {
   }
 
   Widget _buildContent(BuildContext context, double boxHeight) {
-    final viewportHeight = boxHeight - 2 * _metrics.verticalPadding;
     final hasCorner = widget.isResizable && !_grows;
     final text = StratumTextStyle.paragraph.s14;
     return StratumTextAreaEditor(
@@ -285,11 +286,21 @@ class _StratumTextAreaState extends State<StratumTextArea> {
       selectionActionsBuilder: widget.selectionActionsBuilder,
       contextMenuBuilder: widget.contextMenuBuilder,
       scrollbarHeight: hasCorner
-          ? math.max(1, viewportHeight - _metrics.cornerHitSize)
+          ? _scrollbarHeightAboveCorner(context, boxHeight)
           : null,
       corner: hasCorner ? _buildCorner(StratumTheme.of(context)) : null,
       onChanged: widget.onChanged,
     );
+  }
+
+  /// The length of a bar that starts at the top of a box [boxHeight] tall and
+  /// ends where the resize corner starts; a custom bar ends higher, by the
+  /// vertical padding of the text.
+  double _scrollbarHeightAboveCorner(BuildContext context, double boxHeight) {
+    final gap = scrollbarLookOf(context) == StratumScrollbarLook.custom
+        ? 2 * _metrics.verticalPadding
+        : 0;
+    return math.max(1, boxHeight - _metrics.cornerHitSize - gap);
   }
 
   Widget _buildCorner(StratumTheme theme) {

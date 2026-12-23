@@ -2723,31 +2723,41 @@ range.
   controller's single position belongs to this scroll view (a desktop scroll view reads it only with `primary: true`), else it draws
   nothing and raises no error, under a route or without one. The scroll view's axis
   picks the bar's axis, and a vertical bar sits on the end side, the left, in a right-to-left app; a shortened
-  horizontal bar sits at the start side, with each Windows arrow at its end of the track. `look` (a `StratumScrollbarLook`:
-  `custom`, `macOs`, or `windows`; default `custom`) picks the Figma `os` variant; the running platform never picks it.
+  horizontal bar sits at the start side, with each Windows arrow at its end of the track. The track is as long as the
+  scroll view's viewport, so padding between the bar and the scroll view leaves the far end of the box empty. `look` (a
+  `StratumScrollbarLook?`: `custom`, `macOs`, or `windows`; default null) picks the Figma `os` variant. A null `look`
+  takes `customStyle.look`, then the app-wide `look` (see `StratumScrollbarStyle`), then `custom`; the running platform
+  never picks it.
   By default the thumb shows while the content scrolls and fades out after it rests, and nothing draws while the content
   fits; `always` keeps the thumb visible while the content overflows. The
-  thumb darkens and thickens under the pointer and darkens further while dragged, on the theme's `fast` level with
-  `Curves.easeInOutSine`, and jumps under reduced motion. Pressing the track scrolls one viewport toward the press. The
-  `windows` look adds an arrow button at each end: one press scrolls one step toward the arrow, holding repeats it, and
-  the arrows keep their physical direction in a right-to-left app. `customWidth` (logical px, finite and above 0) sets
-  the bar's thickness, which the thumb follows; `customHeight` sets the bar's length along the scroll axis, shorter than
-  the viewport; `customStyle` sets this bar's own look. The bar hides the scroll view's built-in scrollbar. A mouse over the
-  shown thumb, track, or Windows arrow shows the arrow cursor, even inside a text field. It takes no focus and adds no
-  screen reader node.
+  thumb grows stronger under the pointer, and stronger still while dragged, darker in light mode and
+  lighter in dark mode, on the theme's `fast` level with `Curves.easeInOutSine`; the `custom` and `macOs` thumbs also
+  thicken, while the `windows` thumb already fills its bar and changes color only. Under reduced motion the thickness
+  jumps and the color still fades. Pressing the track scrolls one viewport toward the press. The `windows` look adds an
+  arrow button at each end: one press scrolls one step toward the arrow, holding repeats it, and the arrows keep their
+  physical direction in a right-to-left app; a track shorter than 54 px, with no room for a thumb, is split between the
+  two arrows. `customWidth` (logical px, finite and above 0) sets the bar's thickness, which the thumb follows;
+  `customHeight` sets the bar's length along the scroll axis, shorter than the viewport; `customStyle` sets this bar's
+  own look. The bar hides the scroll view's built-in scrollbar. A mouse over the shown thumb, track, or Windows arrow
+  shows the arrow cursor, even inside a text field. It takes no focus and adds no screen reader node. A
+  disabled `StratumTextArea`, `StratumTextInput`, or `StratumTagInput` draws no part of its bar, in any look.
 - **`StratumScrollbarLook`** — `custom` is the Stratum bar: an 8 px bar with a 4 px thumb colored by the theme's
-  `misc.scrollbar` token; `macOs` is a 15 px bar with an 11 px pill thumb and a hairline edge; `windows` is a 16 px bar
-  with a filled track, a square thumb, and arrow buttons.
-- **`StratumScrollbarMetrics`** — `StratumScrollbarMetrics.of(StratumScrollbarLook.macOs)` gives the sizes and colors a
+  `misc.scrollbar` token; `macOs` is a 15 px bar with an 11 px pill thumb (`misc.scrollbar-macos-thumb`) and a hairline
+  edge (`misc.scrollbar-macos-border`) over no track; `windows` is a 16 px bar with a square thumb
+  (`misc.scrollbar-windows-thumb`), a filled track and arrow buttons (`misc.scrollbar-windows-track`), and arrow glyphs
+  (`misc.scrollbar-windows-arrow`). Each look takes the mode's colors.
+- **`StratumScrollbarMetrics`** — `StratumScrollbarMetrics.of(StratumScrollbarLook.macOs)` gives the sizes a
   look draws: `barThickness`, `crossPadding`, `mainPadding`, `thumbThickness`, `hoverThumbThickness`, `thumbRadius`,
   and, for the Windows arrows, `buttonLength`, `arrowStep`, `arrowRepeatDelay`, and `arrowRepeatInterval`.
-- **`StratumScrollbarStyle`** — `StratumScrollbarStyle(thumbColor: color, trackColor: color, thumbRadius: 0,
-  visibility: StratumScrollbarVisibility.always)` sets this bar's own thumb color, track fill, thumb radius, and
-  visibility; a field left null takes the app-wide value below, then the look's, and a `visibility` null at both levels
-  runs the bar on-scroll.
+  It holds no color; the theme roles above paint.
+- **`StratumScrollbarStyle`** — `StratumScrollbarStyle(look: StratumScrollbarLook.windows, thumbColor: color,
+  trackColor: color, thumbRadius: 0, visibility: StratumScrollbarVisibility.always)` sets this bar's own look, thumb
+  color, track fill, thumb radius, and visibility; a field left null takes the app-wide value below, then the look's. A
+  `visibility` null at both levels runs the bar on-scroll, and a `look` null at both levels draws `custom`; the bar's
+  `look` param wins over both.
   Set the same fields app-wide under `StratumScrollbar` in `componentPartDefaults`
-  (`{StratumScrollbar: StratumScrollbarStyle(visibility: StratumScrollbarVisibility.always)}`): every bar, the ones
-  the layout scroll views draw included, follows it, and a bar's own `customStyle` wins field by field. A
+  (`{StratumScrollbar: StratumScrollbarStyle(look: StratumScrollbarLook.windows)}`): every bar, the ones the layout
+  scroll views draw included, follows it, except that the media viewer's bar keeps the `custom` look, and a bar's own `customStyle` wins field by field. A
   `WidgetStyle` under `StratumScrollbar` in the styles map throws a `FlutterError`.
 - **`StratumScrollbarVisibility`** — `always` (set per bar with `StratumScrollbarStyle(visibility:
   StratumScrollbarVisibility.always)`, or app-wide) keeps the thumb visible while the content overflows. `onScroll`, the
@@ -2772,14 +2782,16 @@ itemCount: 40, itemBuilder: <build one row>))`
 the arrow keys, Page Up, Page Down, Home, and End scroll the focused scroll view. Pressing the track scrolls one
 viewport and a Windows arrow button scrolls one step and repeats while held, so dragging is never required. The 4 px
 custom thumb is under the 24 px target size and its color at rest is under 3:1 contrast on white, so the keys and the
-track press are the equivalent paths and the thumb darkens under the pointer. Under reduced motion an on-scroll bar
-keeps the same fades and 1200 ms wait; only the hover and drag change in thickness and color jumps. In `onScroll` mode
-the clipped edge is the cue that content overflows at rest.
-A hidden `onScroll` bar lets touch and pen through to the content beneath (no track press, thumb drag, or arrow press
-acts); a mouse reveals it by hovering its strip, and the press then acts on the shown bar.
+track press are the equivalent paths and the thumb grows stronger under the pointer, darker in light mode and lighter in
+dark mode. Under reduced motion an on-scroll bar
+keeps the same fades and 1200 ms wait; only the hover and drag change in thickness jumps. In `onScroll` mode the clipped
+edge is the cue that content overflows at rest. A hidden `onScroll` bar lets touch and pen through to the content
+beneath (no track press, thumb drag, or arrow press acts); a mouse reveals it by hovering its strip, and the press then
+acts on the shown bar.
 
-**Related:** `StratumScrollbar` reads the theme's `misc.scrollbar` color; the scroll views of `layout.md` take their own
-scrollbar.
+**Related:** `StratumScrollbar` reads the theme color of its look: `misc.scrollbar` for `custom`, the
+`misc.scrollbar-macos-*` colors for `macOs`, and the `misc.scrollbar-windows-*` colors for `windows`; the scroll views of
+`layout.md` take their own scrollbar.
 
 **Catalog path:** Control / Scrollbar
 
@@ -2858,7 +2870,7 @@ dropdown.
   A press on a control inside `child` that takes the tap itself, such as a plain `GestureDetector` or a second Stratum
   tap surface, runs that control and leaves the menu as it was; only the first Stratum tap surface in `child`, the one
   that names the trigger and takes a tap, or a child with no tap of its own opens it, and `controller` (a
-  `StratumOverlayController`) opens and closes it from code, `size` takes a `WidgetSize` (default the theme's), `customWidth` sets its width in logical px, `customHeight` caps its height so the rows scroll past it, `disabled` leaves
+  `StratumOverlayController`) opens and closes it from code, `size` takes a `WidgetSize` (default the theme's), `customWidth` sets its width in logical px, `customHeight` caps its height so the rows scroll past it (under an app-wide macOS or Windows scrollbar look the end padding, of the popup or the sheet list, widens to the bar's 15 or 16 px where the menu draws a scrollbar, as on desktop platforms, so the bar covers no row), `disabled` leaves
   it closed on a press, and `themeMode` is its other parameter. Below the tablet window size the rows open in a modal
   layout (a bottom sheet) instead of beside the trigger, and `menuStyle` (`StratumMenuStyle.bottomSheet` or
   `.floating`) picks which; the choice is made when the menu opens, and `customWidth` and `customHeight` apply to the

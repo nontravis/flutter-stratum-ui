@@ -142,6 +142,7 @@ export 'page_layout/page_layout_style.dart';
 export 'page_layout/page_safe_area.dart';
 export 'page_layout/page_side.dart';
 export 'page_view_layout/implicit_scrolling.dart';
+export 'pin_input/stratum_pin_input_custom_style.dart';
 export 'popover/stratum_popover_type.dart';
 export 'progress_bar/stratum_progress_bar_metrics.dart';
 export 'qr_code_and_barcode/stratum_barcode_type.dart';

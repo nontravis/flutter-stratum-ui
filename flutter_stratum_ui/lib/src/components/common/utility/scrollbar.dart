@@ -13,14 +13,101 @@ import 'package:flutter_stratum_ui/src/components/common/utility/scrollbar_press
 import 'package:flutter_stratum_ui/src/extensions/context_extension.dart';
 import 'package:flutter_stratum_ui/src/themes/component_defaults.dart';
 
+/// The app-wide style under [StratumScrollbar] in componentPartDefaults, then
+/// [customStyle], field by field.
+StratumScrollbarStyle _styleOf(
+  BuildContext context, [
+  StratumScrollbarStyle? customStyle,
+]) =>
+    (StratumComponentDefaults.partsOf<StratumScrollbarStyle>(
+              context,
+              StratumScrollbar,
+            ) ??
+            const StratumScrollbarStyle())
+        .merge(customStyle);
+
+/// The look a bar at [context] draws: its own [look], then its
+/// [customStyle]'s, then the app-wide one, then custom.
+///
+/// Internal: `utility.dart` hides it.
+StratumScrollbarLook scrollbarLookOf(
+  BuildContext context, {
+  StratumScrollbarLook? look,
+  StratumScrollbarStyle? customStyle,
+}) =>
+    look ?? _styleOf(context, customStyle).look ?? StratumScrollbarLook.custom;
+
+/// [padding] with room for a bar in the app-wide look beside the content: at
+/// the end of a vertical [axis] and the bottom of a horizontal one.
+///
+/// A custom bar takes no room of its own: it draws over [padding] as given.
+///
+/// Internal: `utility.dart` hides it.
+EdgeInsetsDirectional clearOfScrollbar(
+  BuildContext context,
+  EdgeInsetsDirectional padding, {
+  Axis axis = Axis.vertical,
+}) {
+  final look = scrollbarLookOf(context);
+  if (look == StratumScrollbarLook.custom) return padding;
+  final thickness = StratumScrollbarMetrics.of(look).barThickness;
+  return switch (axis) {
+    Axis.vertical => padding.copyWith(end: math.max(padding.end, thickness)),
+    Axis.horizontal => padding.copyWith(
+      bottom: math.max(padding.bottom, thickness),
+    ),
+  };
+}
+
+/// [clearOfScrollbar] for a vertical scroll view at [context] where [behavior]
+/// builds it a scrollbar, else [padding] as given.
+///
+/// Internal: `utility.dart` hides it.
+EdgeInsetsDirectional clearOfBuiltScrollbar(
+  BuildContext context,
+  EdgeInsetsDirectional padding,
+  ScrollBehavior behavior,
+) {
+  final cleared = clearOfScrollbar(context, padding);
+  if (cleared == padding) return padding;
+  return buildsScrollbar(context, behavior) ? cleared : padding;
+}
+
+/// Whether [behavior] builds a scrollbar over a vertical scroll view at
+/// [context].
+///
+/// Internal: `utility.dart` hides it.
+bool buildsScrollbar(BuildContext context, ScrollBehavior behavior) {
+  final controller = ScrollController();
+  const probe = SizedBox.shrink();
+  final built = behavior.buildScrollbar(
+    context,
+    probe,
+    ScrollableDetails.vertical(controller: controller),
+  );
+  controller.dispose();
+  return !identical(built, probe);
+}
+
+/// The bar style of a disabled field, which paints no part. The look is pinned
+/// because it, not these colors, paints the Windows arrows and the macOS edge.
+///
+/// Internal: `utility.dart` hides it.
+const disabledScrollbarStyle = StratumScrollbarStyle(
+  look: StratumScrollbarLook.custom,
+  thumbColor: Color(0x00000000),
+  trackColor: Color(0x00000000),
+);
+
 /// Draws a scrollbar over the scroll view it wraps, in one of three looks.
 ///
 /// By default the thumb and track show while the content scrolls and fade out
 /// after it rests; set `visibility` to `always` in `customStyle` to keep the
 /// thumb in view while the content overflows. A mouse over the bar's edge
-/// reveals it, and the thumb darkens and thickens under the pointer. Pressing
-/// the track scrolls one viewport; the Windows look adds an arrow button at
-/// each end. Pass the scroll view's own [controller]; the scroll view's axis
+/// reveals it. Under the pointer or a drag the thumb grows stronger (darker
+/// in light mode, lighter in dark), and thickens except in the Windows look.
+/// Pressing the track scrolls one viewport; the Windows look adds an arrow
+/// button at each end. Pass the scroll view's own [controller]; its axis
 /// picks the bar's axis. `customWidth` sets the bar's thickness and
 /// `customHeight` its length along the scroll axis.
 ///
@@ -47,13 +134,13 @@ import 'package:flutter_stratum_ui/src/themes/component_defaults.dart';
 /// - At rest the clipped edge is the cue that content overflows in on-scroll
 ///   mode, and the thumb is the cue in always mode
 /// - Keeps its fades and the wait when motion is reduced; only the hover and
-///   drag change in thickness and color jumps
+///   drag change in thickness jumps
 class StratumScrollbar extends StratumStatefulWidget {
   const new({
     super.key,
     required this.child,
     this.controller,
-    this.look = StratumScrollbarLook.custom,
+    this.look,
     super.customWidth,
     super.customHeight,
     this.customStyle,
@@ -66,10 +153,12 @@ class StratumScrollbar extends StratumStatefulWidget {
   /// the bar draws only while that one is attached to [child]'s scroll view.
   final ScrollController? controller;
 
-  /// Which Figma variant the bar draws; never follows the running platform.
-  final StratumScrollbarLook look;
+  /// Which Figma variant the bar draws; null takes `customStyle.look`, then
+  /// the app-wide look, then custom, and never the running platform's.
+  final StratumScrollbarLook? look;
 
-  /// Replaces the look's thumb color, track fill, or thumb radius.
+  /// Replaces the app-wide look, visibility, thumb color, track fill, or thumb
+  /// radius for this bar.
   final StratumScrollbarStyle? customStyle;
 
   /// False: the bar is decorative, so a screen reader reads the scroll view
@@ -85,6 +174,9 @@ class _StratumScrollbarState extends State<StratumScrollbar>
     with SingleTickerProviderStateMixin {
   /// How long an on-scroll bar stays shown after the scroll stops.
   static const _hideDelay = Duration(milliseconds: 1200);
+
+  /// The least length of the thumb along the scroll axis, in logical px.
+  static const _minThumbLength = 18.0;
 
   /// 0 hidden, 1 shown; an always bar holds 1.
   late final AnimationController _shown;
@@ -149,21 +241,12 @@ class _StratumScrollbarState extends State<StratumScrollbar>
     if (hidden != _hidden) setState(() => _hidden = hidden);
   }
 
-  /// The app-wide style under [StratumScrollbar] in componentPartDefaults,
-  /// then the bar's own `customStyle`, field by field.
-  StratumScrollbarStyle _resolveStyle() =>
-      (StratumComponentDefaults.partsOf<StratumScrollbarStyle>(
-                context,
-                StratumScrollbar,
-              ) ??
-              const StratumScrollbarStyle())
-          .merge(widget.customStyle);
-
   /// Follows [StratumScrollbarStyle.visibility]; a bar with none runs
   /// on-scroll.
   void _resolveMode() {
     final mode =
-        _resolveStyle().visibility ?? StratumScrollbarVisibility.onScroll;
+        _styleOf(context, widget.customStyle).visibility ??
+        StratumScrollbarVisibility.onScroll;
     final previous = _mode;
     if (mode == previous) return;
     _mode = mode;
@@ -242,9 +325,15 @@ class _StratumScrollbarState extends State<StratumScrollbar>
     return false;
   }
 
+  /// The look in force.
+  StratumScrollbarLook get _look => scrollbarLookOf(
+    context,
+    look: widget.look,
+    customStyle: widget.customStyle,
+  );
+
   bool get _needsMetrics =>
-      widget.look == StratumScrollbarLook.windows ||
-      widget.customHeight != null;
+      _look == StratumScrollbarLook.windows || widget.customHeight != null;
 
   /// Whether the bar has a scroll position of its own to draw: the given
   /// controller always has, and the primary one only while [position], the
@@ -306,7 +395,6 @@ class _StratumScrollbarState extends State<StratumScrollbar>
   Widget build(BuildContext context) {
     final draws = _draws(_position);
     final theme = widget.resolveTheme(context);
-    final metrics = StratumScrollbarMetrics.of(widget.look);
     // The scrollbar reads no entry of the componentDefaults styles map; one
     // registered under StratumScrollbar is a mistake.
     assert(
@@ -317,7 +405,14 @@ class _StratumScrollbarState extends State<StratumScrollbar>
       ),
       'unreachable: debugCheckNoComponentStyle either returns true or throws',
     );
-    final style = _resolveStyle();
+    final style = _styleOf(context, widget.customStyle);
+    final look = _look;
+    final length = widget.customHeight;
+    final inset = length == null || _viewportExtent == 0
+        ? 0.0
+        : math.max(0.0, _viewportExtent - length);
+    final trackLength = _viewportExtent - inset;
+    final metrics = _fitted(StratumScrollbarMetrics.of(look), trackLength);
     final barThickness = widget.customWidth ?? metrics.barThickness;
     final thumbThickness = math.max(
       1.0,
@@ -327,17 +422,34 @@ class _StratumScrollbarState extends State<StratumScrollbar>
       barThickness,
       thumbThickness + metrics.hoverThumbThickness - metrics.thumbThickness,
     );
-    final trackColor = style.trackColor ?? metrics.trackColor;
-    final borderColor = metrics.borderColor;
+    final misc = theme.color.misc;
+    // Each look's theme colors; null draws nothing.
+    final (:thumb, :track, :border, :arrow) = switch (look) {
+      StratumScrollbarLook.custom => (
+        thumb: misc.scrollbar,
+        track: null,
+        border: null,
+        arrow: null,
+      ),
+      StratumScrollbarLook.macOs => (
+        thumb: misc.scrollbarMacosThumb,
+        track: null,
+        border: misc.scrollbarMacosBorder,
+        arrow: null,
+      ),
+      StratumScrollbarLook.windows => (
+        thumb: misc.scrollbarWindowsThumb,
+        track: misc.scrollbarWindowsTrack,
+        border: null,
+        arrow: misc.scrollbarWindowsArrow,
+      ),
+    };
+    final trackColor = style.trackColor ?? track;
     final motion = theme.animation.fast;
     final axisDirection = _axisDirection;
     final vertical =
         axisDirection == null ||
         axisDirectionToAxis(axisDirection) == Axis.vertical;
-    final length = widget.customHeight;
-    final inset = length == null || _viewportExtent == 0
-        ? 0.0
-        : math.max(0.0, _viewportExtent - length);
     final scrollView = ScrollConfiguration(
       behavior: ScrollConfiguration.of(context).copyWith(scrollbars: false),
       child: widget.child,
@@ -351,11 +463,12 @@ class _StratumScrollbarState extends State<StratumScrollbar>
       timeToFade: Duration.zero,
       radius: Radius.circular(style.thumbRadius ?? metrics.thumbRadius),
       thickness: thumbThickness,
-      thumbColor:
-          style.thumbColor ?? metrics.thumbColor ?? theme.color.misc.scrollbar,
-      trackVisibility: draws && (trackColor != null || borderColor != null),
+      minThumbLength: _minThumbLength,
+      thumbColor: style.thumbColor ?? thumb,
+      trackVisibility: draws && (trackColor != null || border != null),
       trackColor: trackColor ?? const Color(0x00000000),
-      trackBorderColor: borderColor,
+      // Null would make Flutter paint its own grey edge on a shown track.
+      trackBorderColor: border ?? const Color(0x00000000),
       mouseCursor: const WidgetStatePropertyAll(SystemMouseCursors.basic),
       mainAxisMargin: metrics.mainPadding + metrics.buttonLength,
       padding: vertical
@@ -365,6 +478,9 @@ class _StratumScrollbarState extends State<StratumScrollbar>
       hoverThickness: hoverThickness,
       hoverEmphasis: metrics.hoverEmphasis,
       dragEmphasis: metrics.dragEmphasis,
+      strongEnd: theme.themeMode == ThemeMode.dark
+          ? const Color(0xFFFFFFFF)
+          : const Color(0xFF000000),
       motionDuration: motion.duration ?? Duration.zero,
       motionCurve: motion.curve ?? Curves.easeInOutSine,
       shown: _shown,
@@ -372,11 +488,9 @@ class _StratumScrollbarState extends State<StratumScrollbar>
       pageExtent: pressScope?.pageExtent,
       child: pressScope == null ? scrollView : _TrackTap(child: scrollView),
     );
+    final isRtl = Directionality.of(context) == TextDirection.rtl;
     final arrows =
-        draws &&
-        widget.look == StratumScrollbarLook.windows &&
-        _overflows &&
-        axisDirection != null;
+        draws && arrow != null && _overflows && axisDirection != null;
     // One structure for every look, so a change of look or of overflow never
     // remounts the scroll view.
     return NotificationListener<ScrollMetricsNotification>(
@@ -392,10 +506,12 @@ class _StratumScrollbarState extends State<StratumScrollbar>
               ..._arrowButtons(
                 metrics: metrics,
                 barThickness: barThickness,
-                inset: inset,
+                // A horizontal track lies at the start side of the viewport.
+                trackStart: vertical || !isRtl ? 0 : inset,
+                trackLength: trackLength,
                 fill: trackColor ?? const Color(0x00000000),
+                arrowColor: arrow,
                 vertical: vertical,
-                isRtl: Directionality.of(context) == TextDirection.rtl,
               ),
           ],
         ),
@@ -403,15 +519,33 @@ class _StratumScrollbarState extends State<StratumScrollbar>
     );
   }
 
-  /// The two arrow buttons at the ends of the bar, each pointing at the
+  /// [metrics] for a track [trackLength] long: on one too short for both arrow
+  /// buttons and the least thumb, the buttons split it and leave the thumb no
+  /// room, so none draws.
+  static StratumScrollbarMetrics _fitted(
+    StratumScrollbarMetrics metrics,
+    double trackLength,
+  ) {
+    final isShort = trackLength < 2 * metrics.buttonLength + _minThumbLength;
+    return metrics.buttonLength > 0 && trackLength > 0 && isShort
+        ? metrics.copyWith(buttonLength: trackLength / 2)
+        : metrics;
+  }
+
+  /// The two arrow buttons at the ends of the track, each pointing at the
   /// screen edge it sits on whatever the text direction.
+  ///
+  /// The track is as long as the viewport, which a box with padding around its
+  /// scroll view outruns, so both buttons are placed from [trackStart], the
+  /// distance from the box's top or left edge.
   List<Widget> _arrowButtons({
     required StratumScrollbarMetrics metrics,
     required double barThickness,
-    required double inset,
+    required double trackStart,
+    required double trackLength,
     required Color fill,
+    required Color arrowColor,
     required bool vertical,
-    required bool isRtl,
   }) {
     Widget button(AxisDirection arrow) => _WindowsArrowButton(
       arrow: arrow,
@@ -419,42 +553,41 @@ class _StratumScrollbarState extends State<StratumScrollbar>
       metrics: metrics,
       thickness: barThickness,
       fill: fill,
+      arrowColor: arrowColor,
       shown: _shown,
       hidden: _hidden,
       onHoverChanged: _onArrowHeldChanged,
     );
+    final trackEnd = trackStart + trackLength;
     return vertical
         ? [
             PositionedDirectional(
               end: 0,
-              top: 0,
+              top: trackStart,
               child: button(AxisDirection.up),
             ),
             PositionedDirectional(
               end: 0,
-              bottom: inset,
+              top: trackEnd - metrics.buttonLength,
               child: button(AxisDirection.down),
             ),
           ]
         : [
-            // The track starts at the start side and its length insets the end
-            // side, so each button sits at its end of the track; each keeps the
-            // screen edge it points at.
-            PositionedDirectional(
-              start: 0,
+            Positioned(
+              left: trackStart,
               bottom: 0,
-              child: button(isRtl ? AxisDirection.right : AxisDirection.left),
+              child: button(AxisDirection.left),
             ),
-            PositionedDirectional(
-              end: inset,
+            Positioned(
+              left: trackEnd - metrics.buttonLength,
               bottom: 0,
-              child: button(isRtl ? AxisDirection.left : AxisDirection.right),
+              child: button(AxisDirection.right),
             ),
           ];
   }
 }
 
-/// A [RawScrollbar] whose thumb darkens and thickens under the pointer and
+/// A [RawScrollbar] whose thumb strengthens and thickens under the pointer and
 /// while dragged, and whose track press pages one whole viewport.
 class _StratumRawScrollbar extends RawScrollbar {
   const new({
@@ -466,6 +599,7 @@ class _StratumRawScrollbar extends RawScrollbar {
     super.timeToFade,
     super.radius,
     super.thickness,
+    super.minThumbLength,
     super.thumbColor,
     super.trackVisibility,
     super.trackColor,
@@ -477,6 +611,7 @@ class _StratumRawScrollbar extends RawScrollbar {
     required this.hoverThickness,
     required this.hoverEmphasis,
     required this.dragEmphasis,
+    required this.strongEnd,
     required this.motionDuration,
     required this.motionCurve,
     required this.shown,
@@ -498,6 +633,10 @@ class _StratumRawScrollbar extends RawScrollbar {
 
   /// How far the thumb color moves toward full contrast while dragged.
   final double dragEmphasis;
+
+  /// The full-contrast color of the theme's mode, which an opaque thumb moves
+  /// toward.
+  final Color strongEnd;
 
   /// The time the thumb takes to change look.
   final Duration motionDuration;
@@ -521,6 +660,12 @@ class _StratumRawScrollbarState
     extends RawScrollbarState<_StratumRawScrollbar> {
   /// 0 at rest, 1 hovered, 2 dragged.
   late final AnimationController _emphasis;
+
+  double get _target => _dragged
+      ? 2
+      : _hovered
+      ? 1
+      : 0;
 
   bool _hovered = false;
   bool _dragged = false;
@@ -575,16 +720,13 @@ class _StratumRawScrollbarState
   }
 
   void _retarget() {
-    final target = _dragged
-        ? 2.0
-        : _hovered
-        ? 1.0
-        : 0.0;
     _emphasis.animateTo(
-      target,
-      duration: _reducesMotion ? Duration.zero : widget.motionDuration,
+      _target,
+      duration: widget.motionDuration,
       curve: widget.motionCurve,
     );
+    // A thickness that jumps does not wait for the first tick.
+    updateScrollbarPainter();
   }
 
   @override
@@ -593,8 +735,10 @@ class _StratumRawScrollbarState
     final value = _emphasis.value;
     final hover = value.clamp(0.0, 1.0);
     final drag = (value - 1).clamp(0.0, 1.0);
+    final growth = (_reducesMotion ? _target : value).clamp(0.0, 1.0);
     final thickness =
-        widget.thickness! + (widget.hoverThickness - widget.thickness!) * hover;
+        widget.thickness! +
+        (widget.hoverThickness - widget.thickness!) * growth;
     final emphasis =
         widget.hoverEmphasis * hover +
         (widget.dragEmphasis - widget.hoverEmphasis) * drag;
@@ -603,7 +747,10 @@ class _StratumRawScrollbarState
     scrollbarPainter
       ..thickness = thickness
       ..crossAxisMargin = (widget.barThickness - thickness) / 2
-      ..color = _fade(_emphasize(widget.thumbColor!, emphasis), shown)
+      ..color = _fade(
+        _emphasize(widget.thumbColor!, emphasis, widget.strongEnd),
+        shown,
+      )
       ..trackColor = _fade(scrollbarPainter.trackColor, shown)
       ..trackBorderColor = _fade(scrollbarPainter.trackBorderColor, shown)
       // A hidden bar takes no touch or pen: the painter refuses the pointer, so
@@ -615,10 +762,11 @@ class _StratumRawScrollbarState
       color.withValues(alpha: color.a * shown);
 
   /// [rest] moved [amount] of the way to full contrast: a translucent color
-  /// gains opacity, an opaque one darkens.
-  static Color _emphasize(Color rest, double amount) => rest.a < 1
+  /// gains opacity, an opaque one moves toward [strongEnd].
+  static Color _emphasize(Color rest, double amount, Color strongEnd) =>
+      rest.a < 1
       ? rest.withValues(alpha: rest.a + (1 - rest.a) * amount)
-      : Color.lerp(rest, const Color(0xFF000000), amount)!;
+      : Color.lerp(rest, strongEnd, amount)!;
 
   @override
   void handleHover(PointerHoverEvent event) {
@@ -877,6 +1025,7 @@ class _WindowsArrowButton extends StatefulWidget {
     required this.metrics,
     required this.thickness,
     required this.fill,
+    required this.arrowColor,
     required this.shown,
     required this.hidden,
     required this.onHoverChanged,
@@ -893,6 +1042,9 @@ class _WindowsArrowButton extends StatefulWidget {
 
   /// The button's background.
   final Color fill;
+
+  /// The arrow glyph's color.
+  final Color arrowColor;
 
   /// How much of the button shows, 0 to 1.
   final Animation<double> shown;
@@ -981,7 +1133,7 @@ class _WindowsArrowButtonState extends State<_WindowsArrowButton> {
             painter: _ArrowPainter(
               arrow: widget.arrow,
               fill: widget.fill,
-              color: widget.metrics.arrowColor ?? const Color(0xFF000000),
+              color: widget.arrowColor,
               width: widget.metrics.arrowWidth,
               height: widget.metrics.arrowHeight,
               shown: widget.shown,

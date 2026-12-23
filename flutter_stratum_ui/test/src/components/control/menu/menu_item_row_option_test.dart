@@ -171,7 +171,12 @@ void main() {
       await tester.pumpWidget(_host());
       final theme = _theme(tester);
 
-      final style = menuSurfaceStyle(theme, WidgetSize.medium, width: 200);
+      final style = menuSurfaceStyle(
+        tester.element(find.byType(MenuItemRow)),
+        theme,
+        WidgetSize.medium,
+        width: 200,
+      );
 
       expect(style.width, 200);
       expect(style.backgroundColor, theme.color.background.control.popover);

@@ -2,6 +2,30 @@
 
 ## Unreleased
 
+- Breaking: `StratumScrollbar.look` changes from `StratumScrollbarLook`, default `StratumScrollbarLook.custom`, to
+  `StratumScrollbarLook?`, default null. A null `look` takes `customStyle.look`, then the app-wide `look`, then custom;
+  the running platform never picks it.
+- New `StratumScrollbarStyle.look`: set it under `StratumScrollbar` in `componentPartDefaults` to pick one scrollbar
+  look for the whole app, the layout scroll views included.
+- Under an app-wide macOS or Windows scrollbar look, `StratumTagInput` and `StratumTextArea` widen their end padding
+  to the bar's 15 or 16 px, so the bar covers no tag or text. A multi-line `StratumTextInput` widens its end padding
+  the same way where it draws a scrollbar, as on desktop platforms. A `StratumTextArea` with `maxLines: 1` scrolls
+  sideways and grows its bottom padding instead. The `StratumPopupMenu`, dropdown, and `StratumCombobox` lists, in a
+  popup or a sheet, widen theirs the same way where they draw a scrollbar, so the bar covers no row. The custom look
+  keeps its paddings.
+- A multi-line `StratumTextInput` on desktop draws the Stratum scrollbar on every page, in the default look too, where
+  it drew the Material one outside a Stratum scroll view. The bar moved out into the gap beside the value, so it no
+  longer touches the text, and no line moves.
+- The far arrow button of a Windows scrollbar now ends where its track ends when the scroll view has padding around it,
+  and the macOS and Windows bars of a resizable `StratumTextArea` run down to its resize corner.
+- A Windows scrollbar shorter than 54 px, such as the one of a one-row `StratumTagInput`, splits its length between its
+  two arrow buttons and draws no thumb. The buttons overlapped below 36 px.
+- The scrollbar no longer paints a faint grey track edge on the Windows look, or on a custom bar with a track color.
+- In dark mode, an opaque scrollbar thumb now grows lighter, not darker, on hover and drag.
+- With reduced motion, the scrollbar thumb's color now fades on hover and drag; only its thickness jumps.
+- Breaking: `StratumScrollbarMetrics` drops `thumbColor`, `trackColor`, `borderColor`, and `arrowColor`; it holds sizes
+  only. Set a bar's thumb or track color with `customStyle`, or any of the colors with the `misc.scrollbar-*` theme
+  roles. The macOS and Windows looks now paint those roles, so they follow the mode's colors.
 - Breaking: `showModalLayout` is removed; no public function takes `ModalLayoutType` now. `showAutoModal` shows a
   centered modal at tablet width and above, else a floating or bottom sheet by the screen's corner radius, as
   `showModalLayout` did with no `type`; `showSheetModal`, `showFloatModal`, and `showCenterModal` show a bottom sheet, a

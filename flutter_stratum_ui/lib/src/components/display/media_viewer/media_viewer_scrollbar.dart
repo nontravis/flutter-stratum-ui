@@ -5,6 +5,7 @@ import 'package:flutter/rendering.dart' show BoxHitTestResult, RenderProxyBox;
 import 'package:flutter_stratum_ui/src/components/common/ink_well.dart'
     show TapTargetSize;
 import 'package:flutter_stratum_ui/src/components/common/layout/stack_layout.dart';
+import 'package:flutter_stratum_ui/src/components/common/model/scrollbar/stratum_scrollbar_look.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/scrollbar/stratum_scrollbar_style.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/scrollbar/stratum_scrollbar_visibility.dart';
 import 'package:flutter_stratum_ui/src/components/common/utility/scrollbar.dart';
@@ -166,6 +167,9 @@ class MediaViewerScrollbarState extends State<MediaViewerScrollbar> {
           pageExtent: _pageExtent,
           child: StratumScrollbar(
             controller: widget.controller,
+            // The other looks bring arrow buttons, smaller than a tap target,
+            // and the light colors of a light app.
+            look: StratumScrollbarLook.custom,
             customStyle: StratumScrollbarStyle(
               visibility: StratumScrollbarVisibility.always,
               thumbColor: StratumTheme.of(

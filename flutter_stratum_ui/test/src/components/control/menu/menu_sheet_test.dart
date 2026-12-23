@@ -23,6 +23,10 @@ import 'package:flutter_stratum_ui/src/components/common/model/menu/stratum_menu
 import 'package:flutter_stratum_ui/src/components/common/model/menu/stratum_menu_item_lead.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/menu/stratum_menu_style.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/modal_layout/modal_layout_style.dart';
+import 'package:flutter_stratum_ui/src/components/common/model/scrollbar/stratum_scrollbar_look.dart';
+import 'package:flutter_stratum_ui/src/components/common/model/scrollbar/stratum_scrollbar_metrics.dart';
+import 'package:flutter_stratum_ui/src/components/common/model/scrollbar/stratum_scrollbar_style.dart';
+import 'package:flutter_stratum_ui/src/components/common/model/scrollbar/stratum_scrollbar_visibility.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/shortcut/stratum_key.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/text_style/stratum_text_style.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/widget_style.dart';
@@ -33,6 +37,7 @@ import 'package:flutter_stratum_ui/src/components/common/overlay/tooltip_trigger
 import 'package:flutter_stratum_ui/src/components/common/style/animated_styled_box.dart';
 import 'package:flutter_stratum_ui/src/components/common/style/bent_radius.dart';
 import 'package:flutter_stratum_ui/src/components/common/utility/focus_border.dart';
+import 'package:flutter_stratum_ui/src/components/common/utility/scrollbar.dart';
 import 'package:flutter_stratum_ui/src/components/control/back_button/modal_page_header.dart'
     show buildModalPageHeader;
 import 'package:flutter_stratum_ui/src/components/control/checkbox/checkbox.dart';
@@ -77,6 +82,13 @@ void _view(WidgetTester tester, Size size) {
 }
 
 const _belowKey = Key('below');
+
+/// A scrollbar of [look] that stays in view while its list overflows.
+StratumScrollbarStyle _alwaysShown(StratumScrollbarLook look) =>
+    StratumScrollbarStyle(
+      look: look,
+      visibility: StratumScrollbarVisibility.always,
+    );
 
 /// A page that pushes [child] over itself once built, so [child] has a page
 /// below it.
@@ -131,6 +143,8 @@ Widget _app(
   StratumHighContrastMode highContrast = StratumHighContrastMode.system,
   double textScale = 1,
   List<StratumKeyboardShortcut>? declared,
+  StratumScrollbarStyle? scrollbar,
+  TextDirection textDirection = TextDirection.ltr,
 }) => WidgetsApp(
   color: const Color(0xFF000000),
   pageRouteBuilder: <T>(settings, builder) => PageRouteBuilder<T>(
@@ -141,8 +155,9 @@ Widget _app(
     themes: themes ?? defaultThemeSet,
     themeMode: themeMode,
     highContrast: highContrast,
+    componentPartDefaults: (_) => {StratumScrollbar: ?scrollbar},
     child: Directionality(
-      textDirection: TextDirection.ltr,
+      textDirection: textDirection,
       child: MediaQuery(
         data: MediaQuery.of(context).copyWith(
           disableAnimations: reducedMotion ? true : null,
@@ -332,6 +347,60 @@ Finder get _overlayMenu => find.descendant(
 );
 
 void main() {
+  group('StratumPopupMenu sheet under the windows scrollbar look', () {
+    for (final (platform, direction, isLazy) in const [
+      (TargetPlatform.windows, TextDirection.ltr, false),
+      (TargetPlatform.windows, TextDirection.rtl, false),
+      (TargetPlatform.windows, TextDirection.ltr, true),
+      (TargetPlatform.windows, TextDirection.rtl, true),
+      (TargetPlatform.android, TextDirection.ltr, false),
+      (TargetPlatform.android, TextDirection.ltr, true),
+    ]) {
+      final isDesktop = platform == TargetPlatform.windows;
+      testWidgets('rows of a ${isLazy ? 'lazy' : 'built'} list on '
+          '${platform.name}, ${direction.name}, '
+          '${isDesktop ? 'end before the bar' : 'keep their own padding'}', (
+        tester,
+      ) async {
+        _view(tester, const Size(500, 800));
+        final rows = ValueNotifier<List<StratumMenuItem>>([
+          for (var i = 0; i < 40; i++)
+            StratumMenuItem.action(label: 'Row $i', onPressed: () {}),
+        ]);
+        addTearDown(rows.dispose);
+        await tester.pumpWidget(
+          _app(
+            StratumOverlayController(),
+            liveItems: rows,
+            fitsWidestRow: isLazy,
+            textDirection: direction,
+            scrollbar: _alwaysShown(StratumScrollbarLook.windows),
+          ),
+        );
+        await tester.tap(_trigger);
+        await tester.pumpAndSettle();
+
+        final list = tester.getRect(
+          find.descendant(
+            of: find.byType(MenuList),
+            matching: find.byType(Scrollable),
+          ),
+        );
+        final row = tester.getRect(find.byType(MenuItemRow).first);
+        final (start, end) = direction == TextDirection.ltr
+            ? (row.left - list.left, list.right - row.right)
+            : (list.right - row.right, row.left - list.left);
+        expect(
+          end,
+          isDesktop
+              ? StratumScrollbarMetrics.of(StratumScrollbarLook.windows)
+                    .barThickness
+              : start,
+        );
+      }, variant: TargetPlatformVariant.only(platform));
+    }
+  });
+
   group('PopupMenu below the tablet window size', () {
     testWidgets('a row whose shortcut a screen scope declares draws its caps, '
         'runs the shortcut on a press and closes the sheet', (tester) async {
