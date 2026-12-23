@@ -961,6 +961,25 @@ void main() {
       });
     }
 
+    testWidgets('the windows look adds no room beside the rows of a menu on a '
+        'touch platform, where no bar draws', (tester) async {
+      _platform(TargetPlatform.android);
+      await tester.pumpWidget(
+        _app(
+          pressed: pressed,
+          controller: controller,
+          items: _plainRows(30),
+          scrollbarLook: StratumScrollbarLook.windows,
+        ),
+      );
+      await _openByTap(tester);
+
+      final surface = tester.getRect(_surface);
+      final row = tester.getRect(find.byType(MenuItemRow).first);
+      expect(find.byType(StratumScrollbar), findsNothing);
+      expect(surface.right - row.right, row.left - surface.left);
+    });
+
     testWidgets('rows past the window edge scroll inside the menu in the '
         'Stratum scrollbar', (tester) async {
       _platform(TargetPlatform.macOS);

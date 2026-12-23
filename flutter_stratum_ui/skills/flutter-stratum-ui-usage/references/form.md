@@ -87,8 +87,9 @@ visible as removable tags take a tag dropdown, and a field with no predefined op
   hugs its content (the text, the clear button, and the arrow button), and a parent that forces a width keeps the box
   that wide. The list hugs its rows from the field's width or 200 px, whichever is wider, up to the window edge;
   `customHeight` sets the height of the box, at least 24 px (a smaller value asserts in debug and draws 24 px), and
-  picks the step that fits it. Under an app-wide macOS or Windows scrollbar look the list's end padding widens to the
-  bar's 15 or 16 px, so the bar covers no row.
+  picks the step that fits it. Under an app-wide macOS or Windows scrollbar look the list's end padding, beside the
+  field or in the sheet, widens to the bar's 15 or 16 px where the list draws a scrollbar, as on desktop platforms, so
+  the bar covers no row.
 - **`StratumComboboxMetrics`** — `StratumComboboxMetrics.of(size)` holds the sizes the field draws: `height`,
   `buttonWidth`, `iconSize`, `spinnerSize`, `clearSide`, `clearGlyphSize`, `clearInset`,
   `dividerThickness`, `horizontalPadding`, `gap` (the space after the text), `iconGap`, `leadingSpacer` (the space at the box's start, before the lead),

@@ -2868,7 +2868,7 @@ dropdown.
   A press on a control inside `child` that takes the tap itself, such as a plain `GestureDetector` or a second Stratum
   tap surface, runs that control and leaves the menu as it was; only the first Stratum tap surface in `child`, the one
   that names the trigger and takes a tap, or a child with no tap of its own opens it, and `controller` (a
-  `StratumOverlayController`) opens and closes it from code, `size` takes a `WidgetSize` (default the theme's), `customWidth` sets its width in logical px, `customHeight` caps its height so the rows scroll past it (under an app-wide macOS or Windows scrollbar look the end padding widens to the bar's 15 or 16 px, so the bar covers no row), `disabled` leaves
+  `StratumOverlayController`) opens and closes it from code, `size` takes a `WidgetSize` (default the theme's), `customWidth` sets its width in logical px, `customHeight` caps its height so the rows scroll past it (under an app-wide macOS or Windows scrollbar look the end padding, of the popup or the sheet list, widens to the bar's 15 or 16 px where the menu draws a scrollbar, as on desktop platforms, so the bar covers no row), `disabled` leaves
   it closed on a press, and `themeMode` is its other parameter. Below the tablet window size the rows open in a modal
   layout (a bottom sheet) instead of beside the trigger, and `menuStyle` (`StratumMenuStyle.bottomSheet` or
   `.floating`) picks which; the choice is made when the menu opens, and `customWidth` and `customHeight` apply to the

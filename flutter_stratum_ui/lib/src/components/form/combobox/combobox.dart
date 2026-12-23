@@ -1933,7 +1933,9 @@ class _PopupBodyState<T extends Object> extends State<_PopupBody<T>> {
     final list = ListViewLayout.builder(
       controller: _scroll,
       style: widget.isBare
-          ? WidgetStyle(padding: widget.listPadding)
+          ? WidgetStyle(
+              padding: menuSheetListInsets(context, widget.listPadding),
+            )
           : menuSurfaceStyle(
               context,
               theme,

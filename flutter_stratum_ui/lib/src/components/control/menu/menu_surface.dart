@@ -1,5 +1,7 @@
 import 'package:flutter/foundation.dart' show defaultTargetPlatform;
 import 'package:flutter/widgets.dart';
+import 'package:flutter_stratum_ui/src/components/common/layout/scroll_frame.dart'
+    show resolveScrollBehavior;
 import 'package:flutter_stratum_ui/src/components/common/model/widget_style.dart';
 import 'package:flutter_stratum_ui/src/components/common/utility/scrollbar.dart';
 import 'package:flutter_stratum_ui/src/themes/constant/widget_size.dart';
@@ -31,15 +33,50 @@ double menuSurfacePadding(StratumTheme theme, WidgetSize step) =>
       WidgetSize.extraHuge => theme.space.xs2,
     };
 
+/// [padding] with its end grown to the room a macOS or Windows scrollbar
+/// takes, where the scroll view of a menu at [context] draws a scrollbar.
+EdgeInsetsDirectional _clearOfMenuScrollbar(
+  BuildContext context,
+  EdgeInsetsDirectional padding,
+) {
+  final controller = ScrollController();
+  const probe = SizedBox.shrink();
+  final built = resolveScrollBehavior(context).buildScrollbar(
+    context,
+    probe,
+    ScrollableDetails.vertical(controller: controller),
+  );
+  controller.dispose();
+  return identical(built, probe) ? padding : clearOfScrollbar(context, padding);
+}
+
+/// The padding the menu list of a sheet scrolls in: [padding], which is equal
+/// at both sides, its end grown as [menuSurfaceInsets] grows the surface's.
+///
+/// Internal: no barrel exports this file.
+EdgeInsetsDirectional menuSheetListInsets(
+  BuildContext context,
+  EdgeInsets padding,
+) => _clearOfMenuScrollbar(
+  context,
+  EdgeInsetsDirectional.fromSTEB(
+    padding.left,
+    padding.top,
+    padding.right,
+    padding.bottom,
+  ),
+);
+
 /// The padding of the Menu surface of [step]: [menuSurfacePadding] on every
-/// side, its end grown to the room a macOS or Windows scrollbar takes.
+/// side, its end grown to the room a macOS or Windows scrollbar takes where
+/// the menu draws one.
 ///
 /// Internal: no barrel exports this file.
 EdgeInsetsDirectional menuSurfaceInsets(
   BuildContext context,
   StratumTheme theme,
   WidgetSize step,
-) => clearOfScrollbar(
+) => _clearOfMenuScrollbar(
   context,
   EdgeInsetsDirectional.all(menuSurfacePadding(theme, step)),
 );

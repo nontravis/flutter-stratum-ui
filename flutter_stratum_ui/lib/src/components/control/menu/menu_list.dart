@@ -666,9 +666,10 @@ class _MenuListState extends State<MenuList> {
         semanticChildCount: widget.items.length,
         slivers: [
           SliverPadding(
-            padding: widget.listPadding.add(
-              scrollAxisMediaPadding(context, Axis.vertical),
-            ),
+            padding: menuSheetListInsets(
+              context,
+              widget.listPadding,
+            ).add(scrollAxisMediaPadding(context, Axis.vertical)),
             sliver: SliverToBoxAdapter(
               child: ColumnLayout(
                 mainAxisSize: MainAxisSize.min,
@@ -717,10 +718,13 @@ class _MenuListState extends State<MenuList> {
     final fitWidth = widget.fitsWidestRow && !isBare
         ? _fitWidthOf(theme, step)
         : null;
+    final listPadding = widget.isInSheet
+        ? menuSheetListInsets(context, widget.listPadding)
+        : widget.listPadding;
     final style = isBare
-        ? (widget.listPadding == EdgeInsets.zero
+        ? (listPadding == EdgeInsets.zero
               ? null
-              : WidgetStyle(padding: widget.listPadding))
+              : WidgetStyle(padding: listPadding))
         : menuSurfaceStyle(
             context,
             theme,
@@ -731,9 +735,7 @@ class _MenuListState extends State<MenuList> {
     final padding = isBare
         ? widget.listPadding.top
         : menuSurfacePadding(theme, step);
-    final inset = isBare
-        ? widget.listPadding.horizontal
-        : _surfaceInset(theme, step);
+    final inset = isBare ? listPadding.horizontal : _surfaceInset(theme, step);
     return _scoped(
       LayoutBuilder(
         builder: (context, constraints) {

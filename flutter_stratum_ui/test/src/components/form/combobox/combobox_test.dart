@@ -4019,6 +4019,8 @@ void main() {
           ),
         ),
       );
+      debugDefaultTargetPlatformOverride = TargetPlatform.windows;
+      addTearDown(() => debugDefaultTargetPlatformOverride = null);
       await tester.pumpWidget(app(StratumScrollbarLook.custom));
       await tester.tap(_arrow);
       await tester.pumpAndSettle();
