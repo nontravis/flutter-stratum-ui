@@ -210,7 +210,7 @@ void main() {
     expect(scale.valueWithin(1, 0, high), high);
   });
 
-  test('the text takes the decimals of the step', () {
+  test('the text takes the decimals of the step on whole ends', () {
     String textOf(double step, double value) =>
         SliderScale(min: 0, max: 100, step: step).textOf(value);
 
@@ -220,8 +220,61 @@ void main() {
     expect(textOf(0.1, 0.1 + 0.2), '0.3');
     expect(textOf(1e-7, 2), '2.0000000');
     expect(textOf(1.5e-7, 2), '2.00000000');
-    expect(textOf(1e-30, 2), '2.00000000000000000000');
+    expect(textOf(1e-30, 2), '2');
     expect(textOf(0.1, -0.01), '0.0');
+  });
+
+  test('the text shows the decimals of the minimum, maximum, or step', () {
+    List<String> textsOf(double min, double max, double step) {
+      final scale = SliderScale(min: min, max: max, step: step);
+      return [for (final stop in scale.stopsUpTo(10)!) scale.textOf(stop)];
+    }
+
+    expect(textsOf(0.5, 2.5, 1), ['0.5', '1.5', '2.5']);
+    expect(textsOf(0, 2.5, 1), ['0.0', '1.0', '2.0', '2.5']);
+    expect(textsOf(0, 100, 30), ['0', '30', '60', '90', '100']);
+  });
+
+  test('the text reads no decimals from rounding noise', () {
+    List<String> textsOf(double min, double max, double step) {
+      final scale = SliderScale(min: min, max: max, step: step);
+      return [for (final stop in scale.stopsUpTo(10)!) scale.textOf(stop)];
+    }
+
+    expect(textsOf(0, 0.1 + 0.2, 0.1), ['0.0', '0.1', '0.2', '0.3']);
+    expect(textsOf(0.1 + 0.2, 0.6, 0.1), ['0.3', '0.4', '0.5', '0.6']);
+    expect(textsOf(0, 0.3, 0.3 - 0.2), ['0.0', '0.1', '0.2', '0.3']);
+    expect(textsOf(0, 100.3 - 100, 0.1), ['0.0', '0.1', '0.2', '0.3']);
+    expect(textsOf(0.125, 2.125, 1), ['0.125', '1.125', '2.125']);
+    expect(textsOf(10000000000.25, 10000000000.75, 0.25), [
+      '10000000000.25',
+      '10000000000.50',
+      '10000000000.75',
+    ]);
+    expect(textsOf(1000000000000.25, 1000000000000.75, 0.25), [
+      '1000000000000.25',
+      '1000000000000.50',
+      '1000000000000.75',
+    ]);
+  });
+
+  test('a step too fine to count reads as a continuous scale does', () {
+    const scale = SliderScale(min: 0, max: 100, step: 1e-30);
+
+    expect(scale.textOf(2.5), '2.5');
+  });
+
+  test('a long step does not round away the decimals of a bound', () {
+    const scale = SliderScale(min: 0.5, max: 10000000000.5, step: 1000000000);
+
+    expect(scale.textOf(0.5), '0.5');
+    expect(scale.textOf(1000000000.5), '1000000000.5');
+  });
+
+  test('the text takes no more than twenty decimals', () {
+    const scale = SliderScale(min: 0, max: 1e-28, step: 1e-30);
+
+    expect(scale.textOf(0), '0.00000000000000000000');
   });
 
   test('the text of a continuous value drops what it does not need', () {

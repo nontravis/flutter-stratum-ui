@@ -101,14 +101,14 @@ final class SliderScale {
     return [for (var i = 0; i <= last.toInt(); i++) _stop(i.toDouble(), last)];
   }
 
-  /// [value] as text: with the decimals of [step], or with no more than two
-  /// and no trailing zero.
+  /// [value] as text: on a scale of stops, the most decimals of [min], [max],
+  /// and [step]; on a continuous one, no more than two and no trailing zero.
   String textOf(double value) {
-    final step = this.step;
-    final isStepped = step != null && step.isFinite && step > 0;
-    var text = value.toStringAsFixed(
-      isStepped ? math.min(_decimalsOf(step), _kMaxDecimals) : _kTextDecimals,
-    );
+    final isStepped = _lastStop != null;
+    final decimals = isStepped
+        ? [min, max, step!].map(_shownDecimalsOf).reduce(math.max)
+        : _kTextDecimals;
+    var text = value.toStringAsFixed(decimals);
     if (!isStepped && text.contains('.') && !text.contains('e')) {
       text = text.replaceFirst(RegExp(r'\.?0+$'), '');
     }
@@ -116,6 +116,20 @@ final class SliderScale {
   }
 
   // MARK: - Private Methods
+
+  /// The fewest decimals, up to [_kMaxDecimals], that keep [number] the same
+  /// number, so that `0.1 + 0.2` shows one.
+  int _shownDecimalsOf(double number) {
+    var decimals = 0;
+    while (decimals < _kMaxDecimals &&
+        !_isSameNumber(
+          double.parse(number.toStringAsFixed(decimals)),
+          number,
+        )) {
+      decimals++;
+    }
+    return decimals;
+  }
 
   double get _span => max - min;
 
@@ -139,6 +153,13 @@ final class SliderScale {
   /// is on a stop at the other.
   bool _isSamePlace(double a, double b) =>
       (a - b).abs() <= math.max(math.min(step!, _span) * 1e-9, _noise);
+
+  /// Whether [a] and [b] differ by no more than rounding, so one prints as the
+  /// other.
+  // Caps the step at 1: a place may be coarse on a long step, a number not.
+  bool _isSameNumber(double a, double b) =>
+      (a - b).abs() <=
+      math.max(math.min(math.min(step!, _span), 1) * 1e-9, _noise);
 
   /// The stop at [index], rounded to the decimals of [step] and [min].
   double _stop(double index, double last) {
