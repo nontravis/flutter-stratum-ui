@@ -67,8 +67,8 @@ class CustomScrollViewLayout extends StatelessWidget {
   /// false never, and null on web and desktop only while it can scroll.
   final bool? focusable;
 
-  /// Names the focusable view for a screen reader; null leaves it unnamed.
-  /// An empty text asserts in debug builds.
+  /// Names the view for a screen reader, focusable or not; null leaves it
+  /// unnamed. An empty text asserts in debug builds.
   final String? semanticsLabel;
 
   /// The view's focus ring style, level 3, beside `style`, which draws the

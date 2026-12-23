@@ -12,6 +12,8 @@
 - On web and desktop a scrolling area, a scrolling box included, is a Tab stop only while it can scroll, so Tab passes
   over content that fits. Pass `focusable: true` to keep the stop. `ScrollFocus.focusable` widens from `bool` to
   `bool?`, where null is the platform default.
+- A screen reader now also reads a scroll view's `semanticsLabel` when the view takes no focus: with `focusable: false`,
+  and with `focusable` left null on Android and iOS. The label was dropped there before.
 - Breaking: `showModalLayout` is removed; no public function takes `ModalLayoutType` now. `showAutoModal` shows a
   centered modal at tablet width and above, else a floating or bottom sheet by the screen's corner radius, as
   `showModalLayout` did with no `type`; `showSheetModal`, `showFloatModal`, and `showCenterModal` show a bottom sheet, a

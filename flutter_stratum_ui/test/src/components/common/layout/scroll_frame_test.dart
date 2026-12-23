@@ -1,4 +1,6 @@
-import 'package:flutter/foundation.dart' show kIsWeb;
+import 'dart:ui' show SemanticsAction, Tristate;
+
+import 'package:flutter/foundation.dart' show defaultTargetPlatform, kIsWeb;
 import 'package:flutter/gestures.dart';
 // text scale: n/a, the area paints no text of its own; its content scrolls
 // inside it.
@@ -533,6 +535,71 @@ Widget _area({
   ),
   theme: theme,
 );
+
+/// The platforms where a screen reader reads a scrolling area's label.
+const _screenReaderPlatforms = TargetPlatformVariant({
+  TargetPlatform.android,
+  TargetPlatform.iOS,
+  TargetPlatform.macOS,
+});
+
+/// [child], 200 by 300.
+Widget _sized(Widget child) =>
+    themedHost(SizedBox(width: 200, height: 300, child: child));
+
+Widget _namedItem(BuildContext context, int index) => KeyedSubtree(
+  key: ValueKey(index),
+  child: _Alive(child: SizedBox(height: 40, child: Text('Item $index'))),
+);
+
+/// Each kind of scrolling view, set to take no focus and given a label.
+final _viewsWithNoFocus = <String, Widget Function(String? label)>{
+  'a list': (label) => ListViewLayout.builder(
+    focusable: false,
+    semanticsLabel: label,
+    itemCount: 30,
+    itemBuilder: _namedItem,
+  ),
+  'a reorderable list': (label) => Localizations(
+    locale: const Locale('en'),
+    delegates: const [DefaultWidgetsLocalizations.delegate],
+    child: ReorderableListViewLayout.builder(
+      focusable: false,
+      semanticsLabel: label,
+      itemCount: 30,
+      itemBuilder: _namedItem,
+      onReorderItem: (_, _) {},
+    ),
+  ),
+  'a page view': (label) => PageViewLayout.builder(
+    focusable: false,
+    semanticsLabel: label,
+    itemCount: 30,
+    itemBuilder: _namedItem,
+  ),
+  'a list in a nested scroll view body': (label) => NestedScrollViewLayout(
+    headerSliverBuilder: (_, _) => const [
+      SliverToBoxAdapter(child: SizedBox(height: 100)),
+    ],
+    body: ListViewLayout.builder(
+      focusable: false,
+      semanticsLabel: label,
+      itemCount: 30,
+      itemBuilder: _namedItem,
+    ),
+  ),
+};
+
+/// The whole semantics tree as text, with no node ids.
+String _semanticsTree(WidgetTester tester) => tester
+    .binding
+    .renderViews
+    .first
+    .owner!
+    .semanticsOwner!
+    .rootSemanticsNode!
+    .toStringDeep()
+    .replaceAll(RegExp(r'#\d+'), '');
 
 void main() {
   group('ScrollFrame', () {
@@ -1966,6 +2033,142 @@ void main() {
         variant: TargetPlatformVariant.only(TargetPlatform.macOS),
       );
     });
+  });
+
+  group('ScrollFocus label on an area that takes no focus', () {
+    for (final focusable in [null, false]) {
+      testWidgets(
+        'a list with focusable $focusable names its node and still scrolls',
+        (tester) async {
+          final handle = tester.ensureSemantics();
+          // Left null, a list that overflows is a Tab stop on desktop.
+          final isStop =
+              focusable == null &&
+              defaultTargetPlatform == TargetPlatform.macOS;
+
+          await tester.pumpWidget(
+            _sized(
+              ListViewLayout.builder(
+                focusable: focusable,
+                semanticsLabel: 'Results',
+                itemCount: 30,
+                itemBuilder: _namedItem,
+              ),
+            ),
+          );
+
+          final list = tester.getSemantics(find.bySemanticsLabel('Results'));
+          expect(list.label, 'Results');
+          expect(
+            list.flagsCollection.isFocused,
+            isStop ? Tristate.isFalse : Tristate.none,
+          );
+          expect(
+            list.getSemanticsData().hasAction(SemanticsAction.focus),
+            isStop,
+          );
+          for (final item in ['Item 0', 'Item 1']) {
+            expect(
+              find.semantics.descendant(
+                of: find.semantics.byLabel('Results'),
+                matching: find.semantics.byLabel(item),
+              ),
+              findsOne,
+            );
+          }
+          tester.semantics.scrollUp(
+            scrollable: find.semantics.byAction(SemanticsAction.scrollUp),
+          );
+          await tester.pumpAndSettle();
+          expect(_pixels(tester), greaterThan(0));
+          handle.dispose();
+        },
+        variant: _screenReaderPlatforms,
+      );
+
+      // Left null, a desktop list is a Tab stop, which has a node of its own.
+      testWidgets(
+        'a list with no label and focusable $focusable adds no node',
+        (tester) async {
+          final handle = tester.ensureSemantics();
+          Widget list([ScrollController? controller]) => ListView(
+            controller: controller,
+            children: const [Text('Row'), SizedBox(height: 2000)],
+          );
+          await tester.pumpWidget(_sized(list()));
+          final bare = _semanticsTree(tester);
+
+          await tester.pumpWidget(
+            _sized(
+              ScrollFocus(
+                focusable: focusable,
+                axis: Axis.vertical,
+                child: Builder(
+                  builder: (context) => list(ScrollFocus.controllerOf(context)),
+                ),
+              ),
+            ),
+          );
+
+          expect(_semanticsTree(tester), bare);
+          handle.dispose();
+        },
+        variant: focusable == null
+            ? const TargetPlatformVariant({
+                TargetPlatform.android,
+                TargetPlatform.iOS,
+              })
+            : _screenReaderPlatforms,
+      );
+    }
+
+    for (final MapEntry(key: name, value: view) in _viewsWithNoFocus.entries) {
+      testWidgets(
+        'a label set or cleared on $name keeps its items and offset',
+        (tester) async {
+          final handle = tester.ensureSemantics();
+          await tester.pumpWidget(_sized(view(null)));
+          final position =
+              tester
+                  .state<ScrollableState>(find.byType(Scrollable).last)
+                  .position
+                ..jumpTo(400);
+          await tester.pumpAndSettle();
+          final shown = find.byType(_Alive).hitTestable().first;
+          final item = tester.state(shown);
+          final itemText = tester
+              .widget<Text>(
+                find.descendant(of: shown, matching: find.byType(Text)),
+              )
+              .data!;
+
+          for (final label in ['Results', null]) {
+            await tester.pumpWidget(_sized(view(label)));
+            await tester.pumpAndSettle();
+
+            expect(tester.state(shown), same(item));
+            expect(position.pixels, 400);
+            expect(
+              find.semantics.descendant(
+                of: find.semantics.byLabel('Results'),
+                matching: find.semantics.byLabel(itemText),
+              ),
+              label == null ? findsNothing : findsOne,
+            );
+            if (label != null) {
+              final area = tester.getSemantics(find.bySemanticsLabel(label));
+              expect(area.flagsCollection.isFocused, Tristate.none);
+              expect(
+                area.getSemanticsData().hasAction(SemanticsAction.focus),
+                isFalse,
+              );
+            }
+          }
+          handle.dispose();
+        },
+        variant: _screenReaderPlatforms,
+      );
+    }
   });
 
   group('ScrollFocus lines mode motion', () {

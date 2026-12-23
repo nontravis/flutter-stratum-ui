@@ -99,8 +99,9 @@ app's own call on a node whose nearest traversal group is a `FocusTraversalGroup
 is the app's to reveal; a key from that node is still brought back first. Tab among the items of any of them follows
 reading order on every platform: an app's `FocusTraversalOrder` on the items does not reorder them, even under its own
 `OrderedTraversalPolicy` around the view; only a `FocusTraversalGroup` inside an item keeps its own order.
-Pass `semanticsLabel` to a focusable view: its Tab stop has no other accessible name for a screen reader to read
-(WCAG 4.1.2); null leaves it unnamed, and an empty text asserts in debug builds on every scroll layout.
+A screen reader reads `semanticsLabel` on every platform, whether or not the view takes focus. Pass it to a focusable
+view: its Tab stop has no other accessible name (WCAG 4.1.2). Null leaves the view unnamed, and an empty text asserts in
+debug builds on every scroll layout.
 
 On web and desktop, a key a view cannot use goes on to the view around it, else to the platform default: Page Up, Page
 Down, Home, and End while its content fits, and Page Up or Page Down once it rests at that end. Home and End stay with a

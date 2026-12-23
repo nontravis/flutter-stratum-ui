@@ -384,9 +384,9 @@ class ScrollFocus extends StatefulWidget {
        );
 
   /// Whether the viewport takes focus and handles keys: true makes it a Tab
-  /// stop whether or not its content fits, false passes [child] through,
-  /// and null, the platform default ([defaultScrollFocusable]), makes it a
-  /// stop only while it can scroll.
+  /// stop whether or not its content fits, false adds no stop, ring, or
+  /// keys, and null, the platform default ([defaultScrollFocusable]), makes
+  /// it a stop only while it can scroll.
   final bool? focusable;
 
   /// The scroll axis the arrows act along.
@@ -401,8 +401,8 @@ class ScrollFocus extends StatefulWidget {
   /// which makes End do nothing.
   final int? pageCount;
 
-  /// Names the viewport node that a screen reader announces on focus; null
-  /// leaves it unnamed. An empty text asserts in debug builds.
+  /// Names the viewport for a screen reader, whether or not it takes focus;
+  /// unused without [ownsFocus]. An empty text asserts in debug builds.
   final String? semanticsLabel;
 
   /// Shape of the focus ring.
@@ -532,8 +532,8 @@ class _ScrollFocusState extends State<ScrollFocus> with WidgetsBindingObserver {
   }
 
   /// Rebuilds the semantics when the range became empty or stopped being
-  /// empty; the node reads the range by itself. An area that is not
-  /// focusable builds no such semantics.
+  /// empty; the node reads the range by itself. The semantics of an area
+  /// that is not focusable do not follow the range.
   void _followRange() {
     if (!_isActive || !_focusable) return;
     if (_canScroll() != _builtCanScroll) setState(() {});
@@ -1172,7 +1172,12 @@ class _ScrollFocusState extends State<ScrollFocus> with WidgetsBindingObserver {
       pages: _pages ? this : null,
       child: widget.child,
     );
-    if (!_focusable) return result;
+    if (!_focusable) {
+      // Built with no label too, where it adds no node, so a label set or
+      // cleared later keeps the child's State.
+      final label = widget.ownsFocus ? widget.semanticsLabel : null;
+      return Semantics(container: label != null, label: label, child: result);
+    }
     final controller = _builtController = _keyController;
     _builtCanScroll = _canScroll();
     if (controller != null && _nestedScrollView(controller) != null) {
