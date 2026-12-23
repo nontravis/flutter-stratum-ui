@@ -401,44 +401,37 @@ mixin _PagedRoute<T> on ModalRoute<T> {
     }
   }
 
-  /// [route] under the loading layer, which covers the window, the scrim
-  /// included, fades with [opacity], and never moves with a sheet.
-  Widget underLoadingLayer(
-    Widget route, {
-    required Animation<double> opacity,
-  }) => StackLayout(
-    fit: StackFit.passthrough,
-    children: [
-      route,
-      carry(
-        ListenableBuilder(
-          listenable: content.settled,
-          builder: (context, _) {
-            final spec = content.spec;
-            // A `Material` takes hits itself, so it takes none unless loading.
-            return IgnorePointer(
-              ignoring: !isLoading,
-              child: FadeTransition(
-                opacity: opacity,
-                child: Material(
-                  type: MaterialType.transparency,
-                  child: LoadingLayer(
-                    loading: isLoading,
-                    builder: null,
-                    label: spec?.loadingLabel,
-                    showLabel: spec?.showLoadingLabel ?? true,
-                    inverse: false,
-                    spinnerMetrics: null,
-                    wash: LoadingLayer.washOf(context.theme),
-                  ),
-                ),
-              ),
-            );
-          },
-        ),
-      ),
-    ],
+  /// The route's own fade, which the loading layer follows.
+  Animation<double> get fade;
+
+  /// One widget for the route's life, so a frame of the route's transition
+  /// rebuilds none of it.
+  late final Widget _loadingLayer = carry(
+    ListenableBuilder(
+      listenable: content.settled,
+      builder: (context, _) {
+        final spec = content.spec;
+        return LoadingLayer(
+          loading: isLoading,
+          builder: null,
+          label: spec?.loadingLabel,
+          showLabel: spec?.showLoadingLabel ?? true,
+          inverse: false,
+          spinnerMetrics: null,
+          wash: LoadingLayer.washOf(context.theme),
+          wrap: (layer) => FadeTransition(
+            opacity: fade,
+            child: Material(type: MaterialType.transparency, child: layer),
+          ),
+        );
+      },
+    ),
   );
+
+  /// [route] under the loading layer, which covers the route's navigator, the
+  /// scrim included, fades with the route, and never moves with a sheet.
+  Widget underLoadingLayer(Widget route) =>
+      StackLayout(fit: StackFit.passthrough, children: [route, _loadingLayer]);
 }
 
 /// The centered modal's route: a fade over the theme's `normal` level on
@@ -464,6 +457,11 @@ class _ModalLayoutRoute<T> extends PopupRoute<T>
 
   /// The theme's `standard` curve, which the scrim fades on.
   final Curve curve;
+
+  @override
+  late final Animation<double> fade = animation!.drive(
+    CurveTween(curve: curve),
+  );
 
   @override
   final Widget Function(Widget) carry;
@@ -556,13 +554,7 @@ class _ModalLayoutRoute<T> extends PopupRoute<T>
     Animation<double> animation,
     Animation<double> secondaryAnimation,
     Widget child,
-  ) {
-    final fade = animation.drive(CurveTween(curve: curve));
-    return underLoadingLayer(
-      FadeTransition(opacity: fade, child: child),
-      opacity: fade,
-    );
-  }
+  ) => underLoadingLayer(FadeTransition(opacity: fade, child: child));
 }
 
 /// The sheet's route: a slide on the theme's `standard` curve, or a fade
@@ -588,6 +580,11 @@ class _SheetLayoutRoute<T> extends ModalSheetRoute<T>
   final Widget Function(Widget) carry;
 
   @override
+  late final Animation<double> fade = animation!.drive(
+    CurveTween(curve: transitionCurve),
+  );
+
+  @override
   final Duration reverseTransitionDuration;
 
   @override
@@ -599,20 +596,11 @@ class _SheetLayoutRoute<T> extends ModalSheetRoute<T>
     Animation<double> animation,
     Animation<double> secondaryAnimation,
     Widget child,
-  ) {
-    final fade = animation.drive(CurveTween(curve: transitionCurve));
-    return underLoadingLayer(
-      context.reducesMotion
-          ? FadeTransition(opacity: fade, child: child)
-          : super.buildTransitions(
-              context,
-              animation,
-              secondaryAnimation,
-              child,
-            ),
-      opacity: fade,
-    );
-  }
+  ) => underLoadingLayer(
+    context.reducesMotion
+        ? FadeTransition(opacity: fade, child: child)
+        : super.buildTransitions(context, animation, secondaryAnimation, child),
+  );
 }
 
 /// The sheet: hidden, half, and full resting heights, the settle of

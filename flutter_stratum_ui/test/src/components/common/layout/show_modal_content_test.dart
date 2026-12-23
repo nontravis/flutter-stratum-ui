@@ -1,6 +1,6 @@
 import 'dart:async';
 
-import 'package:flutter/semantics.dart';
+import 'package:flutter/rendering.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter/widgets.dart';
 import 'package:flutter_stratum_ui/src/components/common/keyboard_shortcuts/shortcut_scope.dart';
@@ -315,6 +315,25 @@ ModalPages _pages(WidgetTester tester) => ModalPages.of(
       .evaluate()
       .first,
 );
+
+/// The loading layer's elements, from the slot the route gives it down.
+Set<Element> _loadingSlot(WidgetTester tester) {
+  final layer = find.byType(LoadingLayer).evaluate().firstOrNull;
+  if (layer == null) return const {};
+  final slot = {layer};
+  layer.visitAncestorElements((element) {
+    if (element is MultiChildRenderObjectElement) return false;
+    slot.add(element);
+    return true;
+  });
+  void addAll(Element element) {
+    slot.add(element);
+    element.visitChildren(addAll);
+  }
+
+  layer.visitChildren(addAll);
+  return slot;
+}
 
 /// The labels of every node a screen reader can read or act on.
 List<String> _readable() => [
@@ -1116,6 +1135,47 @@ void main() {
         expect(told, 0);
         _expectOpen(shown);
       });
+    });
+  }
+
+  for (final (name, type, size) in _loadingCalls) {
+    testWidgets('builds, lays out, and paints no loading layer in the $name '
+        'call while nothing loads', (tester) async {
+      final loading = _flag();
+      var builds = 0;
+      debugOnRebuildDirtyWidget = (element, _) {
+        if (_loadingSlot(tester).contains(element)) builds++;
+      };
+      addTearDown(() => debugOnRebuildDirtyWidget = null);
+      Future<void> pumpFrames() async {
+        for (var frame = 0; frame < 5; frame++) {
+          await tester.pump(const Duration(milliseconds: 16));
+        }
+      }
+
+      await _open(
+        tester,
+        type: type,
+        size: size,
+        builder: (_) => _busyAlert(loading),
+        settle: false,
+      );
+      await tester.pump();
+      builds = 0;
+      await pumpFrames();
+      final opening = builds;
+      await tester.pumpAndSettle();
+      final slot = _loadingSlot(tester).whereType<RenderObjectElement>();
+      final drawn = [for (final element in slot) element.renderObject];
+      builds = 0;
+      Navigator.of(tester.element(find.byType(ModalLayout))).pop();
+      await tester.pump();
+      await pumpFrames();
+      final closing = builds;
+      debugOnRebuildDirtyWidget = null;
+
+      expect((opening, closing), (0, 0));
+      expect(drawn, [isA<RenderConstrainedBox>()]);
     });
   }
 

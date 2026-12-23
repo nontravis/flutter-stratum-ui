@@ -34,6 +34,7 @@ class LoadingLayer extends StatefulWidget {
     required this.inverse,
     required this.spinnerMetrics,
     required this.wash,
+    this.wrap,
   });
 
   final bool loading;
@@ -48,6 +49,10 @@ class LoadingLayer extends StatefulWidget {
   final StratumSpinnerMetrics? spinnerMetrics;
 
   final WidgetStyle wash;
+
+  /// Wraps the layer only while it is built, inside what lets pointers through
+  /// during its fade-out; null wraps it in nothing.
+  final Widget Function(Widget layer)? wrap;
 
   /// The wash of [theme]: its `normal-inverse` color, or `normal` with
   /// [inverse], at the scrim opacity, over a blur.
@@ -179,32 +184,33 @@ class _LoadingLayerState extends State<LoadingLayer>
     final theme = context.theme;
     final curve = theme.animation.normal.curve ?? Curves.easeInOutSine;
     final opacity = _fade.drive(CurveTween(curve: curve));
-    return IgnorePointer(
-      ignoring: !loading,
-      child: ExcludeSemantics(
-        excluding: !loading,
-        child: FadeTransition(
-          opacity: opacity,
-          alwaysIncludeSemantics: true,
-          child: AbsorbPointer(
-            child: Semantics(
-              container: true,
-              liveRegion: true,
-              label: _spokenLabel(context),
-              child: StackLayout(
-                fit: StackFit.expand,
-                children: [
-                  _washBox(opacity),
-                  Center(
-                    child:
-                        widget.builder?.call(context) ?? _defaultContent(theme),
-                  ),
-                ],
-              ),
+    final layer = ExcludeSemantics(
+      excluding: !loading,
+      child: FadeTransition(
+        opacity: opacity,
+        alwaysIncludeSemantics: true,
+        child: AbsorbPointer(
+          child: Semantics(
+            container: true,
+            liveRegion: true,
+            label: _spokenLabel(context),
+            child: StackLayout(
+              fit: StackFit.expand,
+              children: [
+                _washBox(opacity),
+                Center(
+                  child:
+                      widget.builder?.call(context) ?? _defaultContent(theme),
+                ),
+              ],
             ),
           ),
         ),
       ),
+    );
+    return IgnorePointer(
+      ignoring: !loading,
+      child: widget.wrap?.call(layer) ?? layer,
     );
   }
 
