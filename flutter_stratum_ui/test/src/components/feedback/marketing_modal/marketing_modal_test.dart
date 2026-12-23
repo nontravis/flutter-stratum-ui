@@ -1,5 +1,9 @@
 import 'dart:async';
 
+import 'package:flutter/services.dart';
+import 'package:flutter_stratum_ui/src/components/common/button_bar_scope.dart';
+import 'package:flutter_stratum_ui/src/components/common/hit_only_region.dart';
+import 'package:flutter_stratum_ui/src/components/common/ink_well.dart';
 import 'package:flutter_stratum_ui/src/components/common/layout/container_layout.dart';
 import 'package:flutter_stratum_ui/src/components/common/layout/show_modal_layout.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/button/stratum_button_style.dart';
@@ -9,6 +13,7 @@ import 'package:flutter_stratum_ui/src/components/common/model/widget_style.dart
 import 'package:flutter_stratum_ui/src/components/common/style/text_style_builder.dart';
 import 'package:flutter_stratum_ui/src/components/common/utility/focus_border.dart';
 import 'package:flutter_stratum_ui/src/components/control/button/button.dart';
+import 'package:flutter_stratum_ui/src/components/control/modal_close_button/modal_close_button.dart';
 import 'package:flutter_stratum_ui/src/components/display/illustration/illustration_tint.dart';
 import 'package:flutter_stratum_ui/src/components/feedback/marketing_modal/marketing_modal.dart';
 import 'package:flutter_stratum_ui/src/components/feedback/modal_parts/modal_action_row.dart';
@@ -21,7 +26,9 @@ import 'package:flutter_stratum_ui/src/themes/theme_data.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart' hide Badge;
 
+import '../../common/fakes/cursor_probe.dart';
 import '../../common/fakes/fake_stratum_theme.dart';
+import '../message_look_helpers.dart';
 
 const _title = 'Try the new editor';
 const _description = 'Write faster with shortcuts.';
@@ -45,6 +52,8 @@ StratumMarketingModal _modal({
   double? customWidth,
   double? customHeight,
   WidgetStyle? customStyle,
+  VoidCallback? onClose,
+  String? closeLabel,
 }) => StratumMarketingModal(
   title: _title,
   description: description,
@@ -59,6 +68,8 @@ StratumMarketingModal _modal({
   customWidth: customWidth,
   customHeight: customHeight,
   customStyle: customStyle,
+  onClose: onClose,
+  closeLabel: closeLabel,
 );
 
 const _actionsKey = Key('actions');
@@ -101,6 +112,7 @@ StratumMarketingModal _actionModal({
   Widget? actions,
   Widget? content,
   StratumMarketingModalActionsPosition? position,
+  VoidCallback? onClose,
 }) => StratumMarketingModal(
   title: _title,
   description: _description,
@@ -110,6 +122,7 @@ StratumMarketingModal _actionModal({
   tertiaryButton: buttons.$3,
   actions: actions,
   actionsPosition: position,
+  onClose: onClose,
 );
 
 StratumMarketingModal _fieldModal(StratumTextInput field) {
@@ -125,6 +138,9 @@ StratumMarketingModal _fieldModal(StratumTextInput field) {
 }
 
 Finder get _card => find.byType(StratumMarketingModal);
+Finder get _close => find.byType(StratumModalCloseButton);
+Finder get _closeGlyph =>
+    find.descendant(of: _close, matching: find.byType(Icon));
 Finder get _bulb => find.byIcon(PhosphorIconsFill.lightbulbFilament);
 
 /// The brand circle: the box around the bulb.
@@ -1074,7 +1090,9 @@ void main() {
     tester,
   ) async {
     final handle = tester.ensureSemantics();
-    await tester.pumpWidget(themedHost(_actionModal(buttons: _buttons())));
+    await tester.pumpWidget(
+      themedHost(_actionModal(buttons: _buttons(), onClose: () {})),
+    );
 
     await expectLater(tester, meetsGuideline(androidTapTargetGuideline));
     await expectLater(tester, meetsGuideline(iOSTapTargetGuideline));
@@ -1571,5 +1589,275 @@ void main() {
     expect(find.text(_buttonLabels[1]), findsOneWidget);
     expect(find.text(_buttonLabels[2]), findsOneWidget);
     expect(tester.state(primary), same(state));
+  });
+
+  testWidgets('shows a close button only with a handler', (tester) async {
+    await tester.pumpWidget(themedHost(_modal()));
+    expect(_close, findsNothing);
+
+    await tester.pumpWidget(themedHost(_modal(onClose: () {})));
+    expect(_close, findsOneWidget);
+  });
+
+  testWidgets('moves focus to the next control, else the one before, then runs '
+      'the handler', (tester) async {
+    for (final (hasNext, expected) in [(true, 'After'), (false, 'Before')]) {
+      final focusedAtClose = <String?>[];
+      await tester.pumpWidget(const SizedBox.shrink());
+      await tester.pumpWidget(
+        keyboardHost(
+          Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              if (!hasNext) StratumButton(label: 'Before', onPressed: () {}),
+              _actionModal(
+                buttons: _buttons(),
+                onClose: () => focusedAtClose.add(focusedPart()),
+              ),
+              if (hasNext) StratumButton(label: 'After', onPressed: () {}),
+            ],
+          ),
+        ),
+      );
+      await tabUntil(tester, 'close');
+
+      await tester.sendKeyEvent(LogicalKeyboardKey.enter);
+      await tester.pump();
+
+      expect(focusedAtClose, [expected]);
+    }
+  });
+
+  testWidgets('stays on screen until the app removes it', (tester) async {
+    var closes = 0;
+    await tester.pumpWidget(themedHost(_modal(onClose: () => closes++)));
+
+    await tester.tap(_close);
+    await tester.pumpAndSettle();
+
+    expect(closes, 1);
+    expect(_close, findsOneWidget);
+  });
+
+  testWidgets('draws the disc only where the button lies on the picture', (
+    tester,
+  ) async {
+    _useView(tester, const Size(1000, 2000));
+    final disc = fakeTheme.transparent.black.p10;
+    final icon = fakeTheme.color.icon.defaults;
+
+    Future<void> expectDisc(
+      StratumMarketingModalPosition position,
+      _Graphic graphic, {
+      required bool onPicture,
+      double parentWidth = 1000,
+    }) async {
+      await tester.pumpWidget(
+        themedHost(
+          ConstrainedBox(
+            constraints: BoxConstraints(maxWidth: parentWidth),
+            child: _modal(position: position, graphic: graphic, onClose: () {}),
+          ),
+        ),
+      );
+      await tester.pumpAndSettle();
+      final reason = '$position $graphic $parentWidth';
+      final fills = paintCalls(
+        tester,
+        _close,
+        #drawRRect,
+      ).where((call) => (call[1]! as Paint).color.a > 0).toList();
+
+      expect(
+        tester.widget<Icon>(_closeGlyph).color,
+        isSameColorAs(onPicture ? icon.primaryOnColor : icon.secondary),
+        reason: reason,
+      );
+      expect(fills, hasLength(onPicture ? 1 : 0), reason: reason);
+      if (!onPicture) return;
+      final shape = fills.single[0]! as RRect;
+      expect(
+        (fills.single[1]! as Paint).color,
+        isSameColorAs(disc),
+        reason: reason,
+      );
+      expect(
+        shape.tlRadiusX,
+        greaterThanOrEqualTo(shape.width / 2),
+        reason: reason,
+      );
+    }
+
+    for (final position in StratumMarketingModalPosition.values) {
+      for (final graphic in _Graphic.values) {
+        await expectDisc(
+          position,
+          graphic,
+          onPicture:
+              graphic == _Graphic.media &&
+              position != StratumMarketingModalPosition.start,
+        );
+      }
+    }
+    await expectDisc(
+      StratumMarketingModalPosition.start,
+      _Graphic.media,
+      onPicture: true,
+      parentWidth: 500,
+    );
+  });
+
+  testWidgets('sits at the top end in right-to-left text', (tester) async {
+    _useView(tester, const Size(1000, 2000));
+
+    for (final direction in TextDirection.values) {
+      await tester.pumpWidget(
+        themedHost(_modal(onClose: () {}), textDirection: direction),
+      );
+      final card = tester.getRect(_card);
+      final glyph = tester.getCenter(_closeGlyph);
+      final theme = StratumTheme.of(tester.element(find.text(_title)));
+      // Half of the medium button's 36 px box.
+      final inset = theme.space.sm + 18;
+
+      expect(glyph.dy - card.top, inset, reason: '$direction');
+      expect(
+        direction == TextDirection.ltr
+            ? card.right - glyph.dx
+            : glyph.dx - card.left,
+        inset,
+        reason: '$direction',
+      );
+    }
+  });
+
+  testWidgets('keeps the button inside a card with a margin', (tester) async {
+    _useView(tester, const Size(1000, 2000));
+    await tester.pumpWidget(
+      themedHost(
+        _modal(
+          onClose: () {},
+          customStyle: const WidgetStyle(
+            margin: EdgeInsetsDirectional.only(top: 20, end: 30),
+          ),
+        ),
+      ),
+    );
+    final outer = tester.getRect(_card);
+    final glyph = tester.getCenter(_closeGlyph);
+    final inset =
+        StratumTheme.of(tester.element(find.text(_title))).space.sm + 18;
+
+    expect(glyph.dy - outer.top, inset + 20);
+    expect(outer.right - glyph.dx, inset + 30);
+  });
+
+  testWidgets('keeps the button at its inset when the tap target adds no '
+      'space', (tester) async {
+    _useView(tester, const Size(1000, 2000));
+
+    for (final tapTargetSize in TapTargetSize.values) {
+      await tester.pumpWidget(
+        themedHost(
+          // A hit-only target needs the region an app places.
+          HitOnlyRegion(
+            child: ButtonBarScope(
+              tapTargetSize: tapTargetSize,
+              child: _modal(onClose: () {}),
+            ),
+          ),
+        ),
+      );
+      final card = tester.getRect(_card);
+      final glyph = tester.getCenter(_closeGlyph);
+      final inset =
+          StratumTheme.of(tester.element(find.text(_title))).space.sm + 18;
+
+      expect(glyph.dy - card.top, inset, reason: '$tapTargetSize');
+      expect(card.right - glyph.dx, inset, reason: '$tapTargetSize');
+    }
+  });
+
+  testWidgets('tabs to the close button after content with its own order', (
+    tester,
+  ) async {
+    await tester.pumpWidget(
+      keyboardHost(
+        StratumMarketingModal(
+          title: _title,
+          description: _description,
+          content: FocusTraversalOrder(
+            order: const NumericFocusOrder(5),
+            child: StratumButton(label: 'Terms', onPressed: () {}),
+          ),
+          primaryButton: _buttons().$1,
+          onClose: () {},
+        ),
+      ),
+    );
+
+    expect(await tabStops(tester, 3), ['Terms', _buttonLabels.first, 'close']);
+  });
+
+  testWidgets("hands the card's own theme mode to the close button", (
+    tester,
+  ) async {
+    await tester.pumpWidget(
+      themedHost(
+        StratumMarketingModal(
+          title: _title,
+          description: _description,
+          themeMode: ThemeMode.dark,
+          onClose: () {},
+        ),
+      ),
+    );
+
+    expect(
+      tester.widget<StratumModalCloseButton>(_close).themeMode,
+      ThemeMode.dark,
+    );
+  });
+
+  testWidgets('reads the passed close label, else the built-in one', (
+    tester,
+  ) async {
+    final handle = tester.ensureSemantics();
+    await tester.pumpWidget(themedHost(_modal(onClose: () {})));
+    expect(find.bySemanticsLabel('Close'), findsOneWidget);
+
+    await tester.pumpWidget(
+      themedHost(_modal(onClose: () {}, closeLabel: 'Dismiss this offer')),
+    );
+    expect(find.bySemanticsLabel('Dismiss this offer'), findsOneWidget);
+    expect(find.bySemanticsLabel('Close'), findsNothing);
+    handle.dispose();
+  });
+
+  testWidgets('keyboard and focus: Tab reaches the close button after the '
+      'buttons and changes its look', (tester) async {
+    await tester.pumpWidget(
+      keyboardHost(_actionModal(buttons: _buttons(), onClose: () {})),
+    );
+    List<Color> rings() => [
+      for (final ring in borderRings(tester, _close))
+        if (ring.color.a > 0) ring.color,
+    ];
+    final idle = rings();
+
+    expect(await tabStops(tester, 4), [..._buttonLabels, 'close']);
+    await tester.pumpAndSettle();
+    expect(rings(), isNot(idle));
+  });
+
+  testWidgets('mouse cursor: the close button shows the cursor a plain tap '
+      'surface shows', (tester) async {
+    final plain = await plainInkWellCursor(tester, themedHost);
+
+    await tester.pumpWidget(
+      themedHost(withCursorSentinel(_modal(onClose: () {}))),
+    );
+
+    expect(await cursorAt(tester, tester.getCenter(_closeGlyph)), plain);
   });
 }

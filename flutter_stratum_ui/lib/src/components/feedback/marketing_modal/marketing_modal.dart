@@ -1,18 +1,27 @@
+import 'dart:math' as math;
+
 import 'package:flutter_stratum_ui/src/components/common/base/stateful_widget.dart';
+import 'package:flutter_stratum_ui/src/components/common/ink_well.dart';
+import 'package:flutter_stratum_ui/src/components/common/l10n/built_in_labels.dart';
 import 'package:flutter_stratum_ui/src/components/common/layout/column_layout.dart';
 import 'package:flutter_stratum_ui/src/components/common/layout/container_layout.dart';
 import 'package:flutter_stratum_ui/src/components/common/layout/row_layout.dart';
 import 'package:flutter_stratum_ui/src/components/common/layout/stack_layout.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/marketing_modal/stratum_marketing_modal_actions_position.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/marketing_modal/stratum_marketing_modal_position.dart';
+import 'package:flutter_stratum_ui/src/components/common/model/modal_close_button/stratum_modal_close_button_custom_style.dart';
+import 'package:flutter_stratum_ui/src/components/common/model/modal_close_button/stratum_modal_close_button_metrics.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/widget_style.dart';
 import 'package:flutter_stratum_ui/src/components/common/responsive/window_size_scope.dart';
 import 'package:flutter_stratum_ui/src/components/common/style/text_style_builder.dart';
 import 'package:flutter_stratum_ui/src/components/control/button/button.dart';
+import 'package:flutter_stratum_ui/src/components/control/modal_close_button/modal_close_button.dart';
 import 'package:flutter_stratum_ui/src/components/display/illustration/illustration_tint.dart';
 import 'package:flutter_stratum_ui/src/components/feedback/marketing_modal/marketing_modal_look.dart';
+import 'package:flutter_stratum_ui/src/components/feedback/message/leave_focus.dart';
 import 'package:flutter_stratum_ui/src/components/feedback/modal_parts/modal_action_row.dart';
 import 'package:flutter_stratum_ui/src/components/form/text_input/text_input.dart';
+import 'package:flutter_stratum_ui/src/themes/constant/widget_size.dart';
 import 'package:flutter_stratum_ui/src/themes/icons/phosphor_icons.g.dart';
 import 'package:flutter_stratum_ui/src/themes/theme.dart';
 import 'package:material_ui/material_ui.dart' hide Badge;
@@ -27,7 +36,7 @@ import 'package:material_ui/material_ui.dart' hide Badge;
 /// width of its look. With its graphic at the start or end and less width than
 /// that, it takes the whole look of [StratumMarketingModalPosition.top]. It
 /// reports no intrinsic size, so it cannot sit under [IntrinsicWidth] or
-/// [IntrinsicHeight].
+/// [IntrinsicHeight]. With [onClose] it draws a close button at its top end.
 ///
 /// ## Use when
 ///
@@ -53,9 +62,11 @@ class StratumMarketingModal extends StratumStatefulWidget {
     this.textInput,
     this.actions,
     this.actionsPosition,
+    this.closeLabel,
     super.customWidth,
     super.customHeight,
     super.themeMode,
+    this.onClose,
     this.customStyle,
   }) : assert(title != '', 'A StratumMarketingModal needs a title.'),
        assert(
@@ -68,6 +79,11 @@ class StratumMarketingModal extends StratumStatefulWidget {
              (illustration == null && media == null),
          'A StratumMarketingModal takes one of an icon, an illustration, or '
          'media.',
+       ),
+       assert(
+         closeLabel != '',
+         'A StratumMarketingModal closeLabel must not be empty; pass null for '
+         'the built-in label.',
        );
 
   /// The offer, five words or fewer.
@@ -112,6 +128,15 @@ class StratumMarketingModal extends StratumStatefulWidget {
   /// and at the start with it beside the text. A row too narrow for them stacks
   /// them.
   final StratumMarketingModalActionsPosition? actionsPosition;
+
+  /// The close button's spoken name; null reads the built-in "Close" in the
+  /// language of the locale. Must not be empty: a debug build asserts.
+  final String? closeLabel;
+
+  /// Runs when the close button is pressed, after focus has moved to the next
+  /// control outside the card, else the previous one; null draws no close
+  /// button. The card never hides itself: the app removes it.
+  final VoidCallback? onClose;
 
   /// The card's surface styles, over its own.
   final WidgetStyle? customStyle;
@@ -230,16 +255,80 @@ class _MarketingCard extends StatelessWidget {
     final theme = StratumTheme.of(context);
     final look = _lookOf(context, theme, constraints);
     final onTop = look.arrangement == MarketingArrangement.stacked;
+    final style = _surfaceOf(context, theme, look);
+    final onClose = modal.onClose;
     return Semantics(
       container: true,
       explicitChildNodes: true,
-      child: ContainerLayout(
-        style: _surfaceOf(context, theme, look),
-        child: onTop
-            ? _stacked(context, theme, look)
-            : _mediaBeside(look)
-            ? _besideMedia(context, theme, look)
-            : _beside(context, theme, look),
+      child: FocusTraversalGroup(
+        policy: OrderedTraversalPolicy(),
+        // The stack is always there, so the slots keep their State when the
+        // close button comes or goes.
+        child: StackLayout(
+          fit: StackFit.passthrough,
+          clipBehavior: Clip.none,
+          children: [
+            FocusTraversalOrder(
+              order: const NumericFocusOrder(1),
+              // A group of its own, so an order the app's content sets never
+              // sorts against the card's.
+              child: FocusTraversalGroup(
+                child: ContainerLayout(
+                  style: style,
+                  child: onTop
+                      ? _stacked(context, theme, look)
+                      : _mediaBeside(look)
+                      ? _besideMedia(context, theme, look)
+                      : _beside(context, theme, look),
+                ),
+              ),
+            ),
+            if (onClose != null)
+              _closeOf(context, theme, look, style.margin, onClose),
+          ],
+        ),
+      ),
+    );
+  }
+
+  /// The close button at the top end of the card inside [margin], last in tab
+  /// order.
+  Widget _closeOf(
+    BuildContext context,
+    StratumTheme theme,
+    MarketingModalLook look,
+    EdgeInsetsGeometry? margin,
+    VoidCallback onClose,
+  ) {
+    final direction = Directionality.of(context);
+    final outer = (margin ?? EdgeInsets.zero).resolve(direction);
+    // The button centers in a box that holds its tap target, so it draws at
+    // the inset whether or not it pads itself out to that target.
+    final side = StratumModalCloseButtonMetrics.of(WidgetSize.medium).side;
+    final minimum = TapTargetSize.currentMinimum;
+    final target = Size(
+      math.max(side, minimum.width),
+      math.max(side, minimum.height),
+    );
+    final end = direction == TextDirection.ltr ? outer.right : outer.left;
+    return PositionedDirectional(
+      top: outer.top + theme.space.sm - (target.height - side) / 2,
+      end: end + theme.space.sm - (target.width - side) / 2,
+      width: target.width,
+      height: target.height,
+      child: Center(
+        child: FocusTraversalOrder(
+          order: const NumericFocusOrder(2),
+          child: _CloseButton(
+            label:
+                modal.closeLabel ?? builtInLabelsOf(context).closeButtonLabel,
+            onPicture:
+                _graphic == MarketingGraphic.media &&
+                look.arrangement != MarketingArrangement.graphicStart,
+            themeMode: modal.themeMode,
+            onClose: onClose,
+          ),
+        ),
       ),
     );
   }
@@ -471,4 +560,59 @@ class _MarketingCard extends StatelessWidget {
     gap: theme.space.md,
     stackGap: theme.space.sm,
   );
+}
+
+/// The close button of a marketing card: it moves focus out of the card, then
+/// calls the app's callback.
+///
+/// Sits directly under the card's [FocusTraversalGroup], so the group's own
+/// nodes are the card's.
+class _CloseButton extends StatelessWidget {
+  const new({
+    required this.label,
+    required this.onPicture,
+    required this.themeMode,
+    required this.onClose,
+  });
+
+  final String label;
+
+  /// Whether the button lies on the card's media, where a dark disc keeps its
+  /// contrast over any picture.
+  final bool onPicture;
+
+  /// The theme mode of the card; null follows the app's.
+  final ThemeMode? themeMode;
+
+  final VoidCallback onClose;
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = StratumTheme.of(context);
+    // A node of its own, so the button's focusable nodes are found without
+    // reading the group's order.
+    return Focus(
+      canRequestFocus: false,
+      skipTraversal: true,
+      child: Builder(
+        builder: (buttonContext) => StratumModalCloseButton(
+          semanticLabel: label,
+          showEscHint: false,
+          size: WidgetSize.medium,
+          themeMode: themeMode,
+          customStyle: onPicture
+              ? StratumModalCloseButtonCustomStyle(
+                  background: theme.transparent.black.p10,
+                  foreground: theme.color.icon.defaults.primaryOnColor,
+                  borderRadius: BorderRadius.circular(theme.radius.full),
+                )
+              : null,
+          onPressed: () {
+            leaveGroupFocus(context, buttonContext);
+            onClose();
+          },
+        ),
+      ),
+    );
+  }
 }

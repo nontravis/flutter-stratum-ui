@@ -1128,7 +1128,10 @@ belongs on `StratumAlert` or `StratumAlertModal`.
   (equal widths), or `fullWidthStacked`. Left unset, the buttons center in the `top` look and sit at the start beside the
   graphic. One row draws primary, secondary, tertiary.
 - **Stacking** — buttons that do not fit one row stack at full width, the primary one on top.
-- It has no close button yet.
+- **Close** — `onClose:` draws a close button at the top end; left out, none shows. A press moves focus to the next
+  control outside the card, else the previous one, then calls `onClose`. The card never hides itself: the app removes
+  it. `closeLabel:` is the button's spoken name, else the built-in "Close"; it must not be empty. Over media at the end
+  or top, the button sits on a dark disc.
 
 **Catalog path:** Feedback / Marketing modal
 
