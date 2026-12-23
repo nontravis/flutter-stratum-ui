@@ -8,8 +8,8 @@ import 'package:flutter_stratum_ui/src/components/common/model/tabs/stratum_tab_
 import 'package:flutter_stratum_ui/src/components/common/model/tabs/stratum_tabs_direction.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/tabs/stratum_tabs_metrics.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/tabs/stratum_tabs_style.dart';
+import 'package:flutter_stratum_ui/src/components/common/model/text_style/stratum_text_style.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/widget_style.dart';
-import 'package:flutter_stratum_ui/src/components/common/style/text_style_builder.dart';
 import 'package:flutter_stratum_ui/src/components/common/utility/focus_border.dart';
 import 'package:flutter_stratum_ui/src/components/navigation/item_tap_surface.dart';
 import 'package:flutter_stratum_ui/src/components/navigation/tabs/tab_close_button.dart';

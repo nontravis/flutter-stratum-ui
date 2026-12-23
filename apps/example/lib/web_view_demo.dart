@@ -3,13 +3,11 @@
 //
 //   flutter run -d <device> -t lib/web_view_demo.dart
 import 'package:flutter_stratum_ui/flutter_stratum_ui.dart'
-    show PhosphorIconsRegular;
-// The demo takes only `PhosphorIconsRegular` from the package barrel and imports the
-// web_view files it uses directly.
-// ignore: implementation_imports
-import 'package:flutter_stratum_ui/src/components/common/model/web_view/web_view_source.dart';
-// ignore: implementation_imports
-import 'package:flutter_stratum_ui/src/components/common/web_view/web_view.dart';
+    show
+        PhosphorIconsRegular,
+        StratumWebView,
+        StratumWebViewController,
+        StratumWebViewSource;
 import 'package:material_ui/material_ui.dart';
 import 'package:stratum_ui_example/font_licenses.dart';
 

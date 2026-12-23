@@ -5307,7 +5307,7 @@ class _RenderItemSize extends RenderShiftedBox with RevealsSettled {
     RenderObject? descendant,
     Rect? rect,
     Duration duration = Duration.zero,
-    Curve curve = Curves.ease,
+    Curve curve = Curves.easeInOutSine,
   }) {
     if (descendant == null || held == null) {
       super.showOnScreen(
