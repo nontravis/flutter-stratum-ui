@@ -38,7 +38,7 @@ class MediaViewerTextFile extends StatefulWidget {
     required this.fixedBuilder,
     required this.zoomedBuilder,
     required this.loadingBuilder,
-    required this.onChecked,
+    required this.onShown,
     required this.cardBuilder,
     this.zoom,
     this.handOff,
@@ -55,8 +55,8 @@ class MediaViewerTextFile extends StatefulWidget {
   /// Draws the spinner of a check that runs on after the first frame.
   final Widget Function() loadingBuilder;
 
-  /// Runs once a check that ran on after the first frame has ended.
-  final VoidCallback onChecked;
+  /// Runs once the text, or the empty-file line, first shows.
+  final VoidCallback onShown;
 
   /// Draws the cannot-preview card.
   final Widget Function() cardBuilder;
@@ -106,7 +106,7 @@ class _MediaViewerTextFileState extends State<MediaViewerTextFile> {
           checkSlice();
           if (_nextSlice != null) return;
           setState(() {});
-          widget.onChecked();
+          _tellShown();
         });
       } else {
         _content = _TextContent.of(bytes);
@@ -114,6 +114,14 @@ class _MediaViewerTextFileState extends State<MediaViewerTextFile> {
     }
 
     checkSlice();
+    if (_nextSlice == null) _tellShown();
+  }
+
+  void _tellShown() {
+    if (_content == null) return;
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (mounted) widget.onShown();
+    });
   }
 
   @override

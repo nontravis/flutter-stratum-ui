@@ -195,20 +195,24 @@ class MediaViewerPage extends StatelessWidget {
         child: _tappable(
           MediaViewerFilePage(
             item: item,
+            name: _name(labels, false),
             files: files,
             isScrubbing: isScrubbing,
             zoom: zoom,
             handOff: handOff,
             onDoubleTap: onDoubleTap,
             onWheelStep: onWheelStep,
-            imageBuilder: (context, held, onFailed) => _picture(
-              context,
-              StratumTheme.of(context),
-              labels,
-              false,
-              source: MediaViewerHeldImage(held),
-              onFailed: onFailed,
-            ),
+            imageBuilder:
+                (context, held, {required onDrawn, required onFailed}) =>
+                    _picture(
+                      context,
+                      StratumTheme.of(context),
+                      labels,
+                      false,
+                      source: MediaViewerHeldImage(held),
+                      onDrawn: onDrawn,
+                      onFailed: onFailed,
+                    ),
             cannotPreviewLabel: cannotPreviewLabel,
             retryLabel: retryLabel,
             fileFailedLabel: fileFailedLabel,
@@ -254,8 +258,9 @@ class MediaViewerPage extends StatelessWidget {
       };
 
   /// The window picture, with the detail picture over it once the zoom asks.
-  /// A file item's ready image draws from [source], its loaded bytes, and
-  /// shows [onFailed] when they do not decode; the strip's thumbnail is the
+  /// A file item's ready image draws from [source], its loaded bytes, calls
+  /// [onDrawn] each time it builds with a frame to show, and shows [onFailed]
+  /// when they do not decode; the strip's thumbnail is the
   /// item's own cover, never a decode of [source].
   Widget _picture(
     BuildContext context,
@@ -263,6 +268,7 @@ class MediaViewerPage extends StatelessWidget {
     StratumLabels labels,
     bool isVideo, {
     ImageProvider? source,
+    VoidCallback? onDrawn,
     WidgetBuilder? onFailed,
   }) {
     final unguarded = source ?? item.picture;
@@ -312,10 +318,13 @@ class MediaViewerPage extends StatelessWidget {
             // The flight's crossfade into the picture is the only fade at the
             // hand-off, so a carried picture shows at once.
             skipsFirstFade: (_) => isCarried,
-            pictureBuilder: (_, picture) => SharedElementLoadReport(
-              load: SharedElementLoad.loaded,
-              child: picture,
-            ),
+            pictureBuilder: (_, picture) {
+              onDrawn?.call();
+              return SharedElementLoadReport(
+                load: SharedElementLoad.loaded,
+                child: picture,
+              );
+            },
             errorBuilder: (context, _, _) => onFailed != null
                 ? onFailed(context)
                 : SharedElementLoadReport(

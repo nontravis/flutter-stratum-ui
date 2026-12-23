@@ -1192,6 +1192,35 @@ void main() {
       );
     });
 
+    testWidgets('screen reader: a loaded picture is heard once, as its page, '
+        'and one that does not draw as its card', (tester) async {
+      tester.platformDispatcher.accessibilityFeaturesTestValue =
+          const FakeAccessibilityFeatures(supportsAnnounce: true);
+      addTearDown(
+        tester.platformDispatcher.clearAccessibilityFeaturesTestValue,
+      );
+      final png = await pngOf(tester, width: 64, height: 48);
+      final (good, goodBytes, _) = pending(name: 'good.png');
+      final (bad, badBytes, _) = pending(name: 'bad.png');
+      await open(tester, [good, bad]);
+      Future<List<String>> heardOf(int index, void Function() arrive) async {
+        await showItem(tester, index);
+        tester.takeAnnouncements();
+        arrive();
+        await settleLoad(tester);
+        await settleLoad(tester);
+        return [
+          for (final announcement in tester.takeAnnouncements())
+            announcement.message,
+        ];
+      }
+
+      expect(await heardOf(1, () => goodBytes.complete(png)), ['File 2 of 3']);
+      expect(await heardOf(2, () => badBytes.complete(Uint8List(8))), [
+        'Cannot preview',
+      ]);
+    });
+
     testWidgets('a neighbor image file page decodes at window size, not the '
         'detail size', (tester) async {
       final png = await pngOf(tester, width: 64, height: 48);

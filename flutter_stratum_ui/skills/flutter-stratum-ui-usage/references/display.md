@@ -1457,7 +1457,8 @@ when the viewer closes; with a screen reader on, the chrome and the status bar s
 file's text or card), and the item in view offers next, previous, zoom in, zoom out, and close as custom actions, each
 while it can work. Your actions and the ready ones are not among them: they stay buttons. Every drag or pinch has a
 button or key, and Esc closes it. On a text page Up and Down scroll the text; on a PDF page they scroll too, and
-PageUp and PageDown step to the previous and next page. At 1x a trackpad swipe moves the item
+PageUp and PageDown step to the previous and next page. When the wait for a file in view ends, a screen reader hears
+the item's name, or the card's lines when there is nothing to show. At 1x a trackpad swipe moves the item
 with the fingers and, once they lift, settles back unless it travelled 50 logical px and ended moving the same way, or
 flung past 650 logical px per second (a mostly vertical swipe moves no item), and a mouse wheel burst moves one item
 once it travels about 50 logical px; the counter, title, and strip change once the page rests; a zoomed item pans on

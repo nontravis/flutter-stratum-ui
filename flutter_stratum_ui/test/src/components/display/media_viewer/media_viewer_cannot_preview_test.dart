@@ -1,8 +1,10 @@
 import 'dart:async';
+import 'dart:convert' show utf8;
 import 'dart:typed_data' show Uint8List;
 
 import 'package:flutter/foundation.dart'
     show debugDefaultTargetPlatformOverride;
+import 'package:flutter/semantics.dart' show SemanticsNode;
 import 'package:flutter_stratum_ui/src/components/common/model/media_viewer/media_viewer_action.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/media_viewer/media_viewer_file.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/media_viewer/media_viewer_item.dart';
@@ -19,11 +21,13 @@ import 'package:flutter_stratum_ui/src/themes/theme_set.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart' hide Badge;
 
+import '../../common/fakes/cursor_probe.dart';
 import '../../common/fakes/fake_stratum_theme.dart';
 import 'fake_open_with_action.dart';
 import 'load_reports.dart';
 
 const Size _phone = Size(390, 844);
+const String _loadFailed = "Couldn't load the file. Try again.";
 
 void main() {
   /// Opens the viewer on [files], listing an Open with action.
@@ -161,6 +165,193 @@ void main() {
       expect(tester.getCenter(retry.last).dy, before.dy);
       await drag.up();
       await tester.pump(const Duration(seconds: 1));
+    });
+  });
+
+  group('announce the end of a load', () {
+    late List<Completer<Uint8List>> loads;
+
+    /// A file each load of which waits in [loads].
+    MediaViewerFile waiting([String name = 'notes.txt']) {
+      loads = [];
+      return MediaViewerFile.load((_) {
+        loads.add(Completer());
+        return loads.last.future;
+      }, name: name);
+    }
+
+    List<String> heard(WidgetTester tester) => [
+      for (final announcement in tester.takeAnnouncements())
+        announcement.message,
+    ];
+
+    void useAnnouncements(WidgetTester tester) {
+      tester.platformDispatcher.accessibilityFeaturesTestValue =
+          const FakeAccessibilityFeatures(supportsAnnounce: true);
+      addTearDown(
+        tester.platformDispatcher.clearAccessibilityFeaturesTestValue,
+      );
+    }
+
+    Future<void> settle(WidgetTester tester) async {
+      for (var i = 0; i < 10; i++) {
+        await tester.pump(const Duration(milliseconds: 100));
+      }
+    }
+
+    testFailedLoads('screen reader: a load that fails is heard once in the '
+        "card's own line, and so is each end of a Retry", (tester) async {
+      useAnnouncements(tester);
+      await open(tester, [waiting()]);
+      heard(tester);
+
+      loads.last.completeError(StateError('offline'));
+      await settle(tester);
+      expect(heard(tester), [_loadFailed]);
+
+      await tester.tap(retry);
+      await tester.pump(const Duration(milliseconds: 500));
+      loads.last.completeError(StateError('offline'));
+      await settle(tester);
+      expect(heard(tester), ['Loading', _loadFailed]);
+
+      await tester.tap(retry);
+      await tester.pump(const Duration(milliseconds: 500));
+      loads.last.complete(utf8.encode('hello'));
+      await settle(tester);
+      expect(find.text('hello'), findsOneWidget);
+      expect(heard(tester), ['Loading', 'File 1 of 1']);
+    });
+
+    testWidgets('screen reader: a loaded file that cannot be shown is heard as '
+        'its card', (tester) async {
+      useAnnouncements(tester);
+      await open(tester, [waiting()]);
+      heard(tester);
+
+      loads.last.complete(Uint8List.fromList([0xFF]));
+      await settle(tester);
+
+      expect(find.text('Cannot preview'), findsOneWidget);
+      expect(heard(tester), ['Cannot preview']);
+    });
+
+    testWidgets('screen reader: a load that ends once its page has left is not '
+        'heard', (tester) async {
+      useAnnouncements(tester);
+      await open(tester, [waiting(), song()]);
+      await showItem(tester, 1);
+      heard(tester);
+
+      loads.last.complete(utf8.encode('hello'));
+      await settle(tester);
+
+      expect(heard(tester), isEmpty);
+    });
+
+    testFailedLoads('screen reader: where the platform takes no announcement, '
+        'a live region says the end of the load for one frame', (tester) async {
+      final handle = tester.ensureSemantics();
+      await open(tester, [waiting()], platform: TargetPlatform.android);
+      List<String> live() {
+        final labels = <String>[];
+        void visit(SemanticsNode node) {
+          final data = node.getSemanticsData();
+          if (data.flagsCollection.isLiveRegion) labels.add(data.label);
+          node.visitChildren((child) {
+            visit(child);
+            return true;
+          });
+        }
+
+        visit(tester.binding.pipelineOwner.semanticsOwner!.rootSemanticsNode!);
+        return labels;
+      }
+
+      loads.last.completeError(StateError('offline'));
+      final spoken = <String>[];
+      for (var i = 0; i < 10; i++) {
+        await tester.pump(const Duration(milliseconds: 20));
+        spoken.addAll(live());
+      }
+
+      expect(spoken, [_loadFailed]);
+      handle.dispose();
+    });
+  });
+
+  group('accessibility gate', () {
+    for (final mode in [ThemeMode.light, ThemeMode.dark]) {
+      for (final contrast in [
+        StratumHighContrastMode.off,
+        StratumHighContrastMode.on,
+      ]) {
+        testFailedLoads('contrast in every theme: the lines and buttons of the '
+            'card and the mark page pass in ${mode.name} with high contrast '
+            '${contrast.name}', (tester) async {
+          final handle = tester.ensureSemantics();
+          await open(
+            tester,
+            [
+              failing(),
+              MediaViewerFile.bytes(Uint8List(2048), name: 'a.zip'),
+              song(),
+            ],
+            mode: mode,
+            highContrast: contrast,
+          );
+
+          for (var index = 0; index < 3; index++) {
+            await showItem(tester, index);
+            await expectLater(tester, meetsGuideline(textContrastGuideline));
+          }
+          handle.dispose();
+        });
+      }
+    }
+
+    testFailedLoads('contrast and labels: each tap target of the card and the '
+        'mark page has a label', (tester) async {
+      final handle = tester.ensureSemantics();
+      await open(tester, [failing(), song()]);
+
+      for (var index = 0; index < 2; index++) {
+        await showItem(tester, index);
+        await expectLater(tester, meetsGuideline(textContrastGuideline));
+        await expectLater(tester, meetsGuideline(labeledTapTargetGuideline));
+      }
+      handle.dispose();
+    });
+
+    for (final (platform, guideline) in [
+      (TargetPlatform.android, androidTapTargetGuideline),
+      (TargetPlatform.iOS, iOSTapTargetGuideline),
+    ]) {
+      testFailedLoads(
+        "target size: Retry and Open with meet ${platform.name}'s "
+        'size',
+        (tester) async {
+          final handle = tester.ensureSemantics();
+          await open(tester, [failing(), song()], platform: platform);
+
+          await expectLater(tester, meetsGuideline(guideline));
+          await showItem(tester, 1);
+          await expectLater(tester, meetsGuideline(guideline));
+          handle.dispose();
+        },
+      );
+    }
+
+    testFailedLoads('mouse cursor: each button of the card shows the cursor of '
+        'a tap surface, and so does the page around it', (tester) async {
+      final plain = await plainInkWellCursor(tester, themedHost);
+      await open(tester, [failing(), song()]);
+
+      expect(await cursorAt(tester, tester.getCenter(retry)), plain);
+      expect(await cursorAt(tester, tester.getCenter(openWith)), plain);
+      expect(await cursorAt(tester, const Offset(195, 200)), plain);
+      await showItem(tester, 1);
+      expect(await cursorAt(tester, tester.getCenter(openWith)), plain);
     });
   });
 }
