@@ -1111,6 +1111,53 @@ form, a list, or more than one decision belongs on `ModalLayout`, and a status t
   `fullWidthStacked`, `start`, `end`, or `center`. In one row, `start` draws primary, secondary, tertiary; the others
   draw tertiary, secondary, primary.
 - **Stacking** — buttons that do not fit one row stack at full width, the primary one on top.
+- **Loading** — `loading: true` covers the whole window, scrim included, with the loading layer: no tap, drag, Esc,
+  back, key, shortcut, or screen reader reaches the alert, and only the app's own `Navigator.pop` closes it; media,
+  volume, brightness, and power keys still reach the device. `loadingLabel:` replaces the built-in loading label, and
+  `showLoadingLabel: false` (default true) hides it while a screen reader still reads it. Focus returns to the control
+  that held it once loading ends. The show call takes a `builder`, so hold the flag in the app and rebuild the alert.
+  An alert drawn in a page, with no show call, draws no layer.
+
+  ```dart
+  final deleting = ValueNotifier(false);
+  final failed = ValueNotifier(false);
+
+  showAutoModal<bool>(
+    context,
+    builder: (modalContext) => ListenableBuilder(
+      listenable: Listenable.merge([deleting, failed]),
+      builder: (_, _) => StratumAlertModal(
+        title: failed.value ? 'Could not delete the file' : 'Delete this file?',
+        description: failed.value
+            ? 'Check your connection and try again.'
+            : 'You cannot undo this.',
+        feedbackState: FeedbackState.negative,
+        loading: deleting.value,
+        loadingLabel: 'Deleting',
+        primaryButton: StratumButton(
+          label: 'Delete',
+          style: StratumButtonStyle.destructive,
+          onPressed: () async {
+            failed.value = false;
+            deleting.value = true;
+            try {
+              await deleteFile();
+              if (modalContext.mounted) Navigator.of(modalContext).pop(true);
+            } catch (_) {
+              // Without this the layer stays, and nothing closes the alert.
+              failed.value = true;
+              deleting.value = false;
+            }
+          },
+        ),
+        secondaryButton: StratumButton(
+          label: 'Cancel',
+          onPressed: () => Navigator.of(modalContext).pop(false),
+        ),
+      ),
+    ),
+  );
+  ```
 
 **Related:** `ModalLayout` and the show calls in [layout.md](layout.md).
 

@@ -3,11 +3,16 @@ import 'dart:async';
 import 'package:flutter/semantics.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter/widgets.dart';
+import 'package:flutter_stratum_ui/src/components/common/keyboard_shortcuts/shortcut_scope.dart';
 import 'package:flutter_stratum_ui/src/components/common/l10n/built_in_labels.dart';
+import 'package:flutter_stratum_ui/src/components/common/layout/loading_layer.dart';
 import 'package:flutter_stratum_ui/src/components/common/layout/modal_content.dart';
 import 'package:flutter_stratum_ui/src/components/common/layout/modal_layout.dart';
 import 'package:flutter_stratum_ui/src/components/common/layout/modal_pages.dart';
+import 'package:flutter_stratum_ui/src/components/common/model/keyboard_shortcuts/stratum_keyboard_shortcut.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/modal_layout/modal_content_spec.dart';
+import 'package:flutter_stratum_ui/src/components/common/model/shortcut/stratum_key.dart';
+import 'package:flutter_stratum_ui/src/components/control/back_button/back_button.dart';
 import 'package:flutter_stratum_ui/src/components/control/back_button/modal_page_header.dart';
 import 'package:flutter_stratum_ui/src/components/control/button/button.dart';
 import 'package:flutter_stratum_ui/src/components/feedback/modal/alert_modal.dart';
@@ -15,7 +20,7 @@ import 'package:flutter_stratum_ui/src/themes/icons/phosphor_icons.g.dart';
 import 'package:flutter_stratum_ui/src/themes/theme_application.dart';
 import 'package:flutter_stratum_ui/src/themes/theme_set.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:material_ui/material_ui.dart' show ThemeMode;
+import 'package:material_ui/material_ui.dart' show Navigator, ThemeMode;
 
 import '../fakes/fake_stratum_theme.dart';
 import 'show_modal_by_type.dart';
@@ -72,38 +77,42 @@ Future<_Shown> _open(
   StratumThemeSet? themes,
   VoidCallback? beforeOpen,
   FocusNode? opener,
+  Widget Function(Widget app)? aboveApp,
 }) async {
   tester.view.physicalSize = size;
   tester.view.devicePixelRatio = 1;
   addTearDown(tester.view.reset);
   final shown = _Shown();
   late BuildContext home;
+  final wrap = aboveApp ?? (app) => app;
   await tester.pumpWidget(
-    WidgetsApp(
-      color: const Color(0xFF000000),
-      pageRouteBuilder: <T>(settings, builder) => PageRouteBuilder<T>(
-        settings: settings,
-        pageBuilder: (context, _, _) => builder(context),
-      ),
-      builder: (context, child) => StratumThemeApplication(
-        themes: themes ?? defaultThemeSet,
-        themeMode: ThemeMode.light,
-        child: ModalPageHeaderScope(
-          builder: buildModalPageHeader,
-          child: child!,
+    wrap(
+      WidgetsApp(
+        color: const Color(0xFF000000),
+        pageRouteBuilder: <T>(settings, builder) => PageRouteBuilder<T>(
+          settings: settings,
+          pageBuilder: (context, _, _) => builder(context),
         ),
-      ),
-      home: Focus(
-        focusNode: opener,
-        child: Builder(
-          builder: (context) {
-            home = context;
-            return GestureDetector(
-              behavior: HitTestBehavior.opaque,
-              onTap: () => shown.pageTaps++,
-              child: const SizedBox.expand(),
-            );
-          },
+        builder: (context, child) => StratumThemeApplication(
+          themes: themes ?? defaultThemeSet,
+          themeMode: ThemeMode.light,
+          child: ModalPageHeaderScope(
+            builder: buildModalPageHeader,
+            child: child!,
+          ),
+        ),
+        home: Focus(
+          focusNode: opener,
+          child: Builder(
+            builder: (context) {
+              home = context;
+              return GestureDetector(
+                behavior: HitTestBehavior.opaque,
+                onTap: () => shown.pageTaps++,
+                child: const SizedBox.expand(),
+              );
+            },
+          ),
         ),
       ),
     ),
@@ -204,6 +213,83 @@ String _builtInLabel(WidgetTester tester, ModalLayoutType? type, Size size) {
       type == ModalLayoutType.modal || (type == null && size == _wide);
   return isCentered ? labels.dialogLabel : labels.sheetLabel;
 }
+
+const _loadingCalls = <(String, ModalLayoutType, Size)>[
+  ('sheet', ModalLayoutType.bottomSheet, _phone),
+  ('float', ModalLayoutType.floating, _phone),
+  ('center', ModalLayoutType.modal, _wide),
+];
+
+/// An alert with a button in each slot, loading while [loading] holds; the
+/// secondary button shows while [hasSecondary] holds.
+Widget _busyAlert(
+  ValueNotifier<bool> loading, {
+  VoidCallback? onPress,
+  ValueNotifier<bool>? hasSecondary,
+  bool dismissOnTapOutside = false,
+}) => ListenableBuilder(
+  listenable: Listenable.merge([loading, ?hasSecondary]),
+  builder: (_, _) => StratumAlertModal(
+    title: 'Delete this file?',
+    description: 'You cannot undo this.',
+    primaryButton: StratumButton(label: 'Delete', onPressed: onPress ?? () {}),
+    secondaryButton: hasSecondary?.value ?? true
+        ? StratumButton(label: 'Cancel', onPressed: onPress ?? () {})
+        : null,
+    dismissOnTapOutside: dismissOnTapOutside,
+    loading: loading.value,
+  ),
+);
+
+ValueNotifier<bool> _flag({bool value = false}) {
+  final flag = ValueNotifier(value);
+  addTearDown(flag.dispose);
+  return flag;
+}
+
+/// Pumps through the loading layer's fade, since its spinner never settles.
+Future<void> _pumpLoading(WidgetTester tester) async {
+  for (var frame = 0; frame < 4; frame++) {
+    await tester.pump(const Duration(milliseconds: 500));
+  }
+}
+
+Future<void> _setLoading(
+  WidgetTester tester,
+  ValueNotifier<bool> loading,
+) async {
+  loading.value = true;
+  await _pumpLoading(tester);
+}
+
+Future<void> _key(WidgetTester tester, LogicalKeyboardKey key) async {
+  await tester.sendKeyEvent(key);
+  await _pumpLoading(tester);
+}
+
+Future<void> _systemBack(WidgetTester tester) async {
+  await tester.binding.handlePopRoute();
+  await _pumpLoading(tester);
+}
+
+Future<void> _tapAt(WidgetTester tester, Offset point) async {
+  await tester.tapAt(point);
+  await _pumpLoading(tester);
+}
+
+/// The label of the button that holds the focus; null off a button.
+String? _focusedButton() => FocusManager.instance.primaryFocus?.context
+    ?.findAncestorWidgetOfExactType<StratumButton>()
+    ?.label;
+
+/// The labels of every node a screen reader can read or act on.
+List<String> _readable() => [
+  for (final node in find.semantics.byPredicate((node) {
+    final data = node.getSemanticsData();
+    return data.label.isNotEmpty || data.actions != 0;
+  }).evaluate())
+    node.getSemanticsData().label,
+];
 
 void main() {
   for (final (name, type, size) in _calls) {
@@ -659,6 +745,413 @@ void main() {
           SemanticsRole.none,
         );
         handle.dispose();
+      });
+    });
+  }
+
+  for (final (name, type, size) in _loadingCalls) {
+    group('$name call while loading', () {
+      testWidgets('runs nothing for a finger already down on a button when '
+          'loading starts', (tester) async {
+        final loading = _flag();
+        var presses = 0;
+        final shown = await _open(
+          tester,
+          type: type,
+          size: size,
+          builder: (_) => _busyAlert(loading, onPress: () => presses++),
+        );
+        final finger = await tester.startGesture(
+          tester.getCenter(find.text('Cancel')),
+        );
+
+        await _setLoading(tester, loading);
+        await finger.up();
+        await _pumpLoading(tester);
+
+        expect(presses, 0);
+        _expectOpen(shown);
+      });
+
+      testWidgets('asks no will-pop callback while loading', (tester) async {
+        final loading = _flag();
+        var asked = 0;
+        final shown = await _open(
+          tester,
+          type: type,
+          size: size,
+          // The deprecated guard the route still honors.
+          // ignore: deprecated_member_use
+          builder: (_) => WillPopScope(
+            onWillPop: () async {
+              asked++;
+              return true;
+            },
+            child: _busyAlert(loading),
+          ),
+        );
+        await _setLoading(tester, loading);
+
+        await _key(tester, LogicalKeyboardKey.escape);
+        await _systemBack(tester);
+
+        expect(asked, 0);
+        _expectOpen(shown);
+      });
+
+      testWidgets('leaves a volume key to the device while loading', (
+        tester,
+      ) async {
+        final loading = _flag();
+        await _open(
+          tester,
+          type: type,
+          size: size,
+          builder: (_) => _busyAlert(loading),
+        );
+        await _setLoading(tester, loading);
+
+        expect(
+          await tester.sendKeyEvent(LogicalKeyboardKey.audioVolumeUp),
+          isFalse,
+        );
+        expect(await tester.sendKeyEvent(LogicalKeyboardKey.keyA), isTrue);
+      });
+
+      testWidgets('covers the whole window, scrim included', (tester) async {
+        final loading = _flag();
+        await _open(
+          tester,
+          type: type,
+          size: size,
+          builder: (_) => _busyAlert(loading),
+        );
+
+        await _setLoading(tester, loading);
+
+        expect(tester.getRect(find.byType(LoadingLayer)), Offset.zero & size);
+      });
+
+      testWidgets('ignores a tap, a drag, Esc, back, and the close button '
+          'while loading', (tester) async {
+        final loading = _flag();
+        var presses = 0;
+        final shown = await _open(
+          tester,
+          type: type,
+          size: size,
+          builder: (_) => _busyAlert(
+            loading,
+            onPress: () => presses++,
+            dismissOnTapOutside: true,
+          ),
+        );
+        final layout = tester.getRect(find.byType(ModalLayout));
+        final button = tester.getCenter(find.text('Delete'));
+        final close = type == ModalLayoutType.modal
+            ? tester.getCenter(find.byIcon(PhosphorIconsRegular.x))
+            : null;
+        await _setLoading(tester, loading);
+
+        await _tapAt(tester, button);
+        await _tapAt(tester, const Offset(5, 5));
+        await tester.dragFrom(layout.center, const Offset(0, 600));
+        await _pumpLoading(tester);
+        await _key(tester, LogicalKeyboardKey.escape);
+        await _systemBack(tester);
+        if (close != null) await _tapAt(tester, close);
+
+        expect(presses, 0);
+        _expectOpen(shown);
+        expect(tester.getRect(find.byType(ModalLayout)), layout);
+      });
+
+      testWidgets('offers a screen reader nothing but the loading label', (
+        tester,
+      ) async {
+        final handle = tester.ensureSemantics();
+        final loading = _flag();
+        await _open(
+          tester,
+          type: type,
+          size: size,
+          builder: (_) => _busyAlert(loading, dismissOnTapOutside: true),
+        );
+
+        await _setLoading(tester, loading);
+
+        final labels = builtInLabelsOf(
+          tester.element(find.byType(ModalLayout)),
+        );
+        expect(_readable(), unorderedEquals([_alertName, labels.loadingLabel]));
+        expect(find.semantics.byAction(SemanticsAction.dismiss), findsNothing);
+        handle.dispose();
+      });
+
+      testWidgets('keeps a pushed page while loading', (tester) async {
+        final loading = _flag();
+        final shown = await _open(
+          tester,
+          type: type,
+          size: size,
+          builder: _firstPage,
+        );
+        unawaited(
+          ModalPages.of(
+            tester.element(find.text('First page')),
+          ).push<void>(ModalPage(title: 'Confirm', body: _busyAlert(loading))),
+        );
+        await tester.pumpAndSettle();
+        final back = tester.getCenter(find.byType(StratumBackButton));
+        await _setLoading(tester, loading);
+
+        await _key(tester, LogicalKeyboardKey.escape);
+        await _systemBack(tester);
+        await _tapAt(tester, back);
+
+        expect(find.text('Delete this file?'), findsOneWidget);
+        _expectOpen(shown);
+
+        loading.value = false;
+        await tester.pumpAndSettle();
+        await _esc(tester);
+
+        expect(find.text('First page'), findsOneWidget);
+        expect(find.text('Delete this file?'), findsNothing);
+        _expectOpen(shown);
+      });
+
+      testWidgets('closes when the app pops it while loading', (tester) async {
+        final loading = _flag();
+        late BuildContext inside;
+        final shown = await _open(
+          tester,
+          type: type,
+          size: size,
+          builder: (context) {
+            inside = context;
+            return _busyAlert(loading);
+          },
+        );
+        await _setLoading(tester, loading);
+
+        Navigator.of(inside).pop('done');
+        await tester.pumpAndSettle();
+
+        expect(find.byType(ModalLayout), findsNothing);
+        expect(shown.result, 'done');
+      });
+
+      testWidgets('runs no shortcut while loading', (tester) async {
+        final loading = _flag();
+        var presses = 0;
+        var ran = 0;
+        Widget scoped(String character, Widget child) => StratumShortcutScope(
+          shortcuts: [
+            StratumKeyboardShortcut(
+              id: character,
+              keys: [StratumKey.character(character)],
+              onInvoked: () => ran++,
+            ),
+          ],
+          child: child,
+        );
+        final shown = await _open(
+          tester,
+          type: type,
+          size: size,
+          aboveApp: (app) => scoped('p', app),
+          builder: (_) =>
+              scoped('k', _busyAlert(loading, onPress: () => presses++)),
+        );
+        expect(_focusedButton(), 'Delete');
+        await _setLoading(tester, loading);
+
+        await _key(tester, LogicalKeyboardKey.keyP);
+        await _key(tester, LogicalKeyboardKey.keyK);
+        await _key(tester, LogicalKeyboardKey.space);
+
+        expect(ran, 0);
+        expect(presses, 0);
+        _expectOpen(shown);
+
+        loading.value = false;
+        await tester.pumpAndSettle();
+        await tester.sendKeyEvent(LogicalKeyboardKey.keyP);
+        await tester.sendKeyEvent(LogicalKeyboardKey.keyK);
+        expect(ran, 2);
+      });
+
+      testWidgets('gives focus back to the control that held it', (
+        tester,
+      ) async {
+        final loading = _flag();
+        await _open(
+          tester,
+          type: type,
+          size: size,
+          builder: (_) => _busyAlert(loading),
+        );
+        while (_focusedButton() != 'Cancel') {
+          await tester.sendKeyEvent(LogicalKeyboardKey.tab);
+          await tester.pump();
+        }
+
+        await _setLoading(tester, loading);
+        expect(_focusedButton(), isNull);
+        loading.value = false;
+        await tester.pumpAndSettle();
+
+        expect(_focusedButton(), 'Cancel');
+      });
+
+      testWidgets('focuses inside the alert when that control is gone', (
+        tester,
+      ) async {
+        final loading = _flag();
+        final hasSecondary = _flag(value: true);
+        await _open(
+          tester,
+          type: type,
+          size: size,
+          builder: (_) => _busyAlert(loading, hasSecondary: hasSecondary),
+        );
+        while (_focusedButton() != 'Cancel') {
+          await tester.sendKeyEvent(LogicalKeyboardKey.tab);
+          await tester.pump();
+        }
+        await _setLoading(tester, loading);
+
+        hasSecondary.value = false;
+        await _pumpLoading(tester);
+        loading.value = false;
+        await tester.pumpAndSettle();
+
+        expect(_focusedButton(), 'Delete');
+      });
+
+      testWidgets('places first focus once loading ends when it was on from '
+          'the start', (tester) async {
+        final loading = _flag(value: true);
+        var presses = 0;
+        final shown = await _open(
+          tester,
+          type: type,
+          size: size,
+          builder: (_) => _busyAlert(loading, onPress: () => presses++),
+          settle: false,
+        );
+        await _pumpLoading(tester);
+        expect(_focusedButton(), isNull);
+        await _tapAt(tester, tester.getCenter(find.text('Delete')));
+        await _key(tester, LogicalKeyboardKey.escape);
+        expect(presses, 0);
+        _expectOpen(shown);
+
+        loading.value = false;
+        await tester.pumpAndSettle();
+
+        expect(_focusedButton(), 'Delete');
+      });
+
+      testWidgets('tells no pop scope about a press while loading', (
+        tester,
+      ) async {
+        final loading = _flag();
+        var told = 0;
+        final shown = await _open(
+          tester,
+          type: type,
+          size: size,
+          builder: (_) => PopScope<Object?>(
+            onPopInvokedWithResult: (_, _) => told++,
+            child: _busyAlert(loading, dismissOnTapOutside: true),
+          ),
+        );
+        final layout = tester.getRect(find.byType(ModalLayout));
+        final way = type == ModalLayoutType.modal
+            ? tester.getCenter(find.byIcon(PhosphorIconsRegular.x))
+            : Offset(layout.center.dx, layout.top + 12);
+        await _setLoading(tester, loading);
+
+        await _key(tester, LogicalKeyboardKey.escape);
+        await _systemBack(tester);
+        await _tapAt(tester, way);
+        await _tapAt(tester, const Offset(5, 5));
+
+        expect(told, 0);
+        _expectOpen(shown);
+      });
+    });
+  }
+
+  for (final (name, type) in _sheetCalls) {
+    group('$name call while loading', () {
+      testWidgets('keeps a sheet in view when loading starts under a finger', (
+        tester,
+      ) async {
+        final loading = _flag();
+        final shown = await _open(
+          tester,
+          type: type,
+          size: _phone,
+          builder: (_) => _busyAlert(loading),
+        );
+        final layout = tester.getRect(find.byType(ModalLayout));
+        final finger = await tester.startGesture(
+          tester.getCenter(find.text('You cannot undo this.')),
+        );
+        await finger.moveBy(const Offset(0, 40));
+        await finger.moveBy(const Offset(0, 60));
+        await tester.pump();
+        expect(
+          tester.getRect(find.byType(ModalLayout)).top,
+          greaterThan(layout.top),
+        );
+
+        await _setLoading(tester, loading);
+        final rest = tester.getRect(find.byType(ModalLayout)).top;
+        await finger.moveBy(const Offset(0, 500));
+        await tester.pump();
+        expect(tester.getRect(find.byType(ModalLayout)).top, rest);
+        await finger.up();
+        await _pumpLoading(tester);
+
+        _expectOpen(shown);
+        expect(
+          tester.getRect(find.byType(ModalLayout)).top,
+          anyOf(
+            moreOrLessEquals(layout.top, epsilon: 1),
+            moreOrLessEquals(800 - layout.height / 2, epsilon: 1),
+          ),
+        );
+      });
+
+      testWidgets('leaves a half-height sheet where it rests while loading', (
+        tester,
+      ) async {
+        final loading = _flag();
+        final shown = await _open(
+          tester,
+          type: type,
+          size: _phone,
+          builder: (_) => _busyAlert(loading),
+          dismissOnDrag: false,
+        );
+        await _dragDown(tester);
+        final half = tester.getRect(find.byType(ModalLayout));
+        expect(half.top, moreOrLessEquals(800 - half.height / 2, epsilon: 1));
+        await _setLoading(tester, loading);
+
+        await tester.dragFrom(
+          Offset(half.center.dx, half.top + 60),
+          const Offset(0, -300),
+        );
+        await _pumpLoading(tester);
+        await _tapAt(tester, Offset(half.center.dx, half.top + 12));
+
+        expect(tester.getRect(find.byType(ModalLayout)), half);
+        _expectOpen(shown);
       });
     });
   }

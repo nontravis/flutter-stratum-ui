@@ -42,6 +42,12 @@ import 'package:material_ui/material_ui.dart' hide Badge;
 /// [title] and then the [description], also when [content] shows in their
 /// place; the show call's own label replaces the title. It skips the graphic.
 ///
+/// While [loading] holds in a modal route, a loading layer covers the whole
+/// window: no tap, drag, key, back, or screen reader reaches the alert, and
+/// only the app's own `Navigator.pop` closes it. Focus returns afterwards to
+/// the control that held it. An alert drawn in a page, with no route, draws no
+/// loading layer.
+///
 /// ## Use when
 ///
 /// - A destructive or irreversible action needs a confirm before it runs
@@ -66,11 +72,14 @@ class StratumAlertModal extends StratumStatefulWidget {
     this.secondaryButton,
     this.tertiaryButton,
     this.actions,
+    this.loadingLabel,
+    this.showLoadingLabel = true,
     this.actionsPosition = StratumAlertModalActionsPosition.fullWidth,
     this.showClose = true,
     this.dismissOnTapOutside = false,
     this.layoutSize = ModalLayoutSize.medium,
     super.feedbackState,
+    super.loading,
     super.themeMode,
     this.customStyle,
   }) : assert(title != '', 'A StratumAlertModal needs a title.'),
@@ -78,6 +87,10 @@ class StratumAlertModal extends StratumStatefulWidget {
        assert(
          icon == null || illustration == null,
          'A StratumAlertModal takes an icon or an illustration, not both.',
+       ),
+       assert(
+         loadingLabel == null || loadingLabel != '',
+         'A loading label is text to read; pass null for the built-in one.',
        );
 
   /// The outcome or the question, one short sentence.
@@ -115,6 +128,13 @@ class StratumAlertModal extends StratumStatefulWidget {
   /// Drawn in place of the buttons.
   final Widget? actions;
 
+  /// Read while loading in place of the built-in loading label, and drawn
+  /// while [showLoadingLabel] holds.
+  final String? loadingLabel;
+
+  /// Whether the loading layer draws its label; it is read either way.
+  final bool showLoadingLabel;
+
   /// Where the buttons sit; a row too narrow for them stacks them.
   final StratumAlertModalActionsPosition actionsPosition;
 
@@ -143,6 +163,10 @@ class _StratumAlertModalState extends State<StratumAlertModal> {
   final FocusNode _secondaryFocus = FocusNode(debugLabel: 'AlertSecondary');
   final FocusNode _tertiaryFocus = FocusNode(debugLabel: 'AlertTertiary');
 
+  /// Whether loading just ended, so the route opens the content to the focus
+  /// only in the next frame.
+  var _isReopening = false;
+
   @override
   void didChangeDependencies() {
     super.didChangeDependencies();
@@ -155,6 +179,7 @@ class _StratumAlertModalState extends State<StratumAlertModal> {
   @override
   void didUpdateWidget(StratumAlertModal oldWidget) {
     super.didUpdateWidget(oldWidget);
+    if (oldWidget.loading && !widget.loading) _waitForReopen();
     _attach();
   }
 
@@ -180,7 +205,11 @@ class _StratumAlertModalState extends State<StratumAlertModal> {
     );
     // An alert drawn in a page, not opened over it, leaves the focus alone.
     if (_content != null) {
-      body = ModalFirstFocus(preferred: _focusOrder, child: body);
+      body = ModalFirstFocus(
+        preferred: _focusOrder,
+        isReady: !widget.loading && !_isReopening,
+        child: body,
+      );
     }
     if (nested) return body;
     return ModalLayout(
@@ -189,6 +218,15 @@ class _StratumAlertModalState extends State<StratumAlertModal> {
       customStyle: widget.customStyle,
       body: body,
     );
+  }
+
+  void _waitForReopen() {
+    _isReopening = true;
+    WidgetsBinding.instance
+      ..addPostFrameCallback((_) {
+        if (mounted) setState(() => _isReopening = false);
+      })
+      ..ensureVisualUpdate();
   }
 
   /// The buttons' nodes by rank, those of destructive buttons last.
@@ -213,6 +251,9 @@ class _StratumAlertModalState extends State<StratumAlertModal> {
       name: widget.title,
       description: widget.description,
       dismissOnTapOutside: widget.dismissOnTapOutside,
+      loading: widget.loading,
+      loadingLabel: widget.loadingLabel,
+      showLoadingLabel: widget.showLoadingLabel,
     ),
   );
 }

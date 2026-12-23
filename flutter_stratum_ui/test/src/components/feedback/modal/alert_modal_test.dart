@@ -1,9 +1,13 @@
 import 'dart:async';
 
-import 'package:flutter/semantics.dart';
+import 'package:flutter/foundation.dart' show kIsWeb;
+import 'package:flutter/gestures.dart' show PointerDeviceKind;
+import 'package:flutter/rendering.dart';
 import 'package:flutter/services.dart';
+import 'package:flutter_stratum_ui/src/components/common/l10n/built_in_labels.dart';
 import 'package:flutter_stratum_ui/src/components/common/layout/column_layout.dart';
 import 'package:flutter_stratum_ui/src/components/common/layout/container_layout.dart';
+import 'package:flutter_stratum_ui/src/components/common/layout/loading_layer.dart';
 import 'package:flutter_stratum_ui/src/components/common/layout/modal_layout.dart';
 import 'package:flutter_stratum_ui/src/components/common/layout/modal_pages.dart';
 import 'package:flutter_stratum_ui/src/components/common/layout/row_layout.dart';
@@ -172,6 +176,45 @@ Color _textColor(WidgetTester tester) =>
     fill: (fill.decoration as StyleDecoration).color!,
     ring: ((ring.decoration as BoxDecoration).border! as Border).top.color,
   );
+}
+
+/// Pumps through the loading layer's fade, since its spinner never settles.
+Future<void> _pumpFrames(WidgetTester tester) async {
+  for (var frame = 0; frame < 4; frame++) {
+    await tester.pump(const Duration(milliseconds: 500));
+  }
+}
+
+/// Opens a centered alert that loads while [loading] holds, and always with
+/// no [loading].
+Future<void> _openLoading(
+  WidgetTester tester, {
+  ValueNotifier<bool>? loading,
+  String? label,
+  bool showLabel = true,
+}) async {
+  final busy = loading ?? ValueNotifier(true);
+  if (loading == null) addTearDown(busy.dispose);
+  unawaited(
+    showCenterModal<void>(
+      _homeContext(tester),
+      builder: (_) => ValueListenableBuilder(
+        valueListenable: busy,
+        builder: (_, value, _) => StratumAlertModal(
+          title: _title,
+          description: _description,
+          primaryButton: StratumButton(
+            label: _buttonLabels.first,
+            onPressed: () {},
+          ),
+          loading: value,
+          loadingLabel: label,
+          showLoadingLabel: showLabel,
+        ),
+      ),
+    ),
+  );
+  await _pumpFrames(tester);
 }
 
 /// The decoration of the modal layout's surface.
@@ -1486,5 +1529,83 @@ void main() {
         ),
       );
     });
+  });
+
+  testWidgets('shows the built-in loading label, a passed one, or none', (
+    tester,
+  ) async {
+    final handle = tester.ensureSemantics();
+    for (final (passed, shows) in [
+      (null, true),
+      ('Deleting', true),
+      ('Deleting', false),
+    ]) {
+      await _pumpApp(tester);
+      await _openLoading(tester, label: passed, showLabel: shows);
+      final spoken =
+          passed ??
+          builtInLabelsOf(tester.element(find.byType(ModalLayout)))
+              .loadingLabel;
+
+      expect(
+        find.descendant(
+          of: find.byType(LoadingLayer),
+          matching: find.text(spoken),
+        ),
+        shows ? findsOneWidget : findsNothing,
+      );
+      final regions = find.semantics.byPredicate(
+        (node) => node.getSemanticsData().flagsCollection.isLiveRegion,
+      );
+      expect(regions, findsOne);
+      expect(regions.evaluate().single.getSemanticsData().label, spoken);
+      await tester.pumpWidget(const SizedBox.shrink());
+    }
+    handle.dispose();
+  });
+
+  testWidgets('mouse cursor: the loading layer shows the arrow over a button '
+      'and the scrim', (tester) async {
+    await _pumpApp(tester);
+    final loading = ValueNotifier(false);
+    addTearDown(loading.dispose);
+    await _openLoading(tester, loading: loading);
+    final button = tester.getCenter(find.text(_buttonLabels.first));
+    final mouse = await tester.createGesture(kind: PointerDeviceKind.mouse);
+    addTearDown(mouse.removePointer);
+    await mouse.addPointer(location: button);
+    await tester.pump();
+    MouseCursor? cursor() =>
+        RendererBinding.instance.mouseTracker.debugDeviceActiveCursor(1);
+    // Only a browser shows the hand over a button.
+    expect(
+      cursor(),
+      kIsWeb ? SystemMouseCursors.click : SystemMouseCursors.basic,
+    );
+
+    loading.value = true;
+    await _pumpFrames(tester);
+
+    for (final point in [button, const Offset(5, 5)]) {
+      await mouse.moveTo(point);
+      await tester.pump();
+      expect(cursor(), SystemMouseCursors.basic, reason: '$point');
+    }
+  });
+
+  testWidgets('draws no loading layer when loading in a page', (tester) async {
+    await tester.pumpWidget(
+      _pageHost(
+        const StratumAlertModal(
+          title: _title,
+          description: _description,
+          loading: true,
+        ),
+        theme: defaultThemeSet.light,
+      ),
+    );
+
+    expect(find.text(_title), findsOneWidget);
+    expect(find.byType(LoadingLayer), findsNothing);
   });
 }
