@@ -1356,6 +1356,32 @@ void main() {
     done();
   });
 
+  for (final (name, text, direction) in const [
+    (
+      'Arabic after digits',
+      '12. \u0645\u0631\u062D\u0628\u0627 abc',
+      TextDirection.rtl,
+    ),
+    ('Latin after an emoji', '\u{1F600} hello \u0645\u0631', TextDirection.ltr),
+    ('no letter at all', '{ 1, 2 }', TextDirection.rtl),
+  ]) {
+    testWidgets('in a right-to-left app a text of $name reads '
+        '${direction.name}', (tester) async {
+      await open(tester, utf8.encode(text), appDirection: TextDirection.rtl);
+
+      expect(paragraph(tester, text).textDirection, direction);
+      done();
+    });
+  }
+
+  testWidgets('in a left-to-right app a right-to-left text reads from the '
+      'right', (tester) async {
+    await openText(tester, '\u0645\u0631\u062D\u0628\u0627');
+
+    expect(paragraph(tester, '\u0645\u0631').textDirection, TextDirection.rtl);
+    done();
+  });
+
   testWidgets('the copy shortcut copies the selection with every line end', (
     tester,
   ) async {
