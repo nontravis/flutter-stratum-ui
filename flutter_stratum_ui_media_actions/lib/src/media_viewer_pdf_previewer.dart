@@ -1,7 +1,6 @@
 import 'dart:async';
 
 import 'package:flutter_stratum_ui/flutter_stratum_ui.dart';
-import 'package:flutter_stratum_ui_media_actions/src/media_viewer_error_report.dart';
 import 'package:flutter_stratum_ui_media_actions/src/media_viewer_pdf_page.dart';
 import 'package:flutter_stratum_ui_media_actions/src/media_viewer_pdf_pixels.dart';
 import 'package:flutter_stratum_ui_media_actions/src/media_viewer_pdf_source.dart';
@@ -109,11 +108,9 @@ class _PdfPreviewState extends State<_PdfPreview> {
       } else {
         await document.close();
       }
-    } on Object catch (error, stack) {
+    } on Object catch (error) {
       // An open that was stopped fails nobody.
-      if (!isWanted()) return;
-      reportActionError(error, stack, action: 'PDF preview');
-      _fail(error);
+      if (isWanted()) _fail(error);
     }
   }
 

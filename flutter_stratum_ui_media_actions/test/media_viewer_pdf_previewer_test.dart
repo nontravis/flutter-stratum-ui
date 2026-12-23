@@ -261,24 +261,26 @@ void main() {
     expect(reports.single.silent, isTrue);
   });
 
-  testWidgets('a PDF engine that is missing is reported to the app', (
+  testWidgets('a PDF engine that is missing is reported once', (
     tester,
   ) async {
     final reports = collectReports();
     await open(tester, _FakePdf(error: Exception('no PDFium')));
 
     expect(find.text('Cannot preview'), findsOneWidget);
-    expect(reports.single.silent, isFalse);
+    expect(reports.single.exception, isA<Exception>());
   });
 
   testWidgets('a PDF whose first page does not draw shows the card and '
       'closes', (tester) async {
+    final reports = collectReports();
     final pdf = _FakePdf()..canDraw = false;
     await open(tester, pdf);
 
     expect(find.text('Cannot preview'), findsOneWidget);
     expect(pdf.closes, 1);
     expect(pixels.held, 0);
+    expect(reports.single.exception, isStateError);
   });
 
   testWidgets('a vertical drag scrolls and past the top closes', (
