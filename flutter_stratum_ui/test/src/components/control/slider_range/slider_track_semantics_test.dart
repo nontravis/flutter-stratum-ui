@@ -3,6 +3,8 @@ import 'dart:ui' show Tristate;
 import 'package:flutter/rendering.dart';
 import 'package:flutter_stratum_ui/src/components/common/base/disabled.dart';
 import 'package:flutter_stratum_ui/src/components/common/hit_only_region.dart';
+import 'package:flutter_stratum_ui/src/components/common/model/slider_range/stratum_slider_metrics.dart';
+import 'package:flutter_stratum_ui/src/components/control/slider_range/slider_lengths.dart';
 import 'package:flutter_stratum_ui/src/components/control/slider_range/slider_scale.dart';
 import 'package:flutter_stratum_ui/src/components/control/slider_range/slider_track.dart';
 import 'package:flutter_stratum_ui/src/themes/constant/widget_size.dart';
@@ -49,7 +51,9 @@ class _App {
           scale: scale,
           start: start,
           end: end,
-          lengths: sliderTrackLengthsOf(WidgetSize.large),
+          lengths: sliderTrackLengths(
+            StratumSliderMetrics.of(WidgetSize.large),
+          ),
           look: SliderTrackLook.of(fakeTheme.color, colored: true),
           length: 280,
           semanticLabel: 'Volume',

@@ -1,19 +1,14 @@
 import 'package:flutter_stratum_ui/src/components/common/base/stateless_widget.dart';
+import 'package:flutter_stratum_ui/src/components/common/model/slider_range/stratum_slider_metrics.dart';
+import 'package:flutter_stratum_ui/src/components/common/model/slider_range/stratum_track_custom_style.dart';
 import 'package:flutter_stratum_ui/src/components/control/slider_range/slider_asserts.dart';
+import 'package:flutter_stratum_ui/src/components/control/slider_range/slider_lengths.dart';
 import 'package:flutter_stratum_ui/src/components/control/slider_range/slider_scale.dart';
 import 'package:flutter_stratum_ui/src/components/control/slider_range/slider_track.dart';
-import 'package:flutter_stratum_ui/src/themes/constant/widget_size.dart';
 import 'package:material_ui/material_ui.dart' hide Badge;
 
 /// The name an assertion gives this component.
 const String _kOwner = 'StratumTrackHorizontal';
-
-/// The steps Figma draws, smallest first.
-const List<WidgetSize> _kSteps = [
-  WidgetSize.small,
-  WidgetSize.medium,
-  WidgetSize.large,
-];
 
 /// A bare horizontal slider track: a rail, its fill, and one handle, or two on
 /// a range, to place inside a control of your own, such as a media timeline.
@@ -32,9 +27,10 @@ const List<WidgetSize> _kSteps = [
 /// above the track: a debug build stops on an assertion without one, and a
 /// release build gets no grown touch area.
 ///
-/// The track fills a width its parent bounds, else it is 280 px wide, and
-/// [customWidth] sets that length. [customHeight] sets the rail's thickness,
-/// and the handles take the largest step whose thickness fits it.
+/// The track fills a width its parent bounds, else it takes the track length of
+/// its metrics, 280 px by default, and [customWidth] sets that length.
+/// [customHeight] sets the rail's thickness. With no [metrics], the handles
+/// take the largest step whose thickness fits it.
 ///
 /// ## Use when
 ///
@@ -83,6 +79,8 @@ class StratumTrackHorizontal extends StratumStatelessWidget {
     super.themeMode,
     this._onChanged,
     this._onChangeEnd,
+    this.customStyle,
+    this.metrics,
   }) : startValue = null,
        endValue = null,
        minimumName = null,
@@ -112,6 +110,8 @@ class StratumTrackHorizontal extends StratumStatelessWidget {
     super.themeMode,
     ValueChanged<RangeValues>? onChanged,
     ValueChanged<RangeValues>? onChangeEnd,
+    this.customStyle,
+    this.metrics,
   }) : value = null,
        _end = endValue,
        _onChanged = null,
@@ -161,6 +161,15 @@ class StratumTrackHorizontal extends StratumStatelessWidget {
   /// The name a screen reader reads. Required, since the track draws no text.
   final String? semanticLabel;
 
+  /// This track's own colors, over the theme's; each null field keeps the
+  /// themed color.
+  final StratumTrackCustomStyle? customStyle;
+
+  /// The lengths this track draws in place of its step's; null draws the step.
+  /// [customHeight] still wins over the thickness, and [customWidth] or a
+  /// width the parent bounds over the track length.
+  final StratumSliderMetrics? metrics;
+
   /// The value of a one-value track, else the end value of a range.
   final double _end;
 
@@ -180,30 +189,38 @@ class StratumTrackHorizontal extends StratumStatelessWidget {
       assertSliderRange(owner: _kOwner, start: start, end: _end);
     }
     assertSliderNamed(owner: _kOwner, semanticLabel: semanticLabel);
-    final fit = resolveBoxSize(context, boxOf: _thicknessOf, steps: _kSteps);
-    final drawn = sliderTrackLengthsOf(
-      sliderStepOf(
-        fit.height,
-        thicknessOf: _thicknessOf,
-        steps: _kSteps,
-        orElse: resolveDefaultSize(context),
-      ),
+    final fit = resolveBoxSize(
+      context,
+      boxOf: StratumSliderMetrics.thicknessOf,
+      steps: StratumSliderMetrics.steps,
+    );
+    final drawn =
+        metrics ??
+        StratumSliderMetrics.of(
+          sliderStepOf(
+            fit.height,
+            thicknessOf: StratumSliderMetrics.thicknessOf,
+            steps: StratumSliderMetrics.steps,
+            orElse: resolveDefaultSize(context),
+          ),
+        );
+    final lengths = sliderTrackLengths(
+      drawn.copyWith(thickness: fit.height ?? drawn.thickness),
     );
     return SliderTrack(
       axis: Axis.horizontal,
       scale: scale,
       start: start,
       end: _end,
-      lengths: (
-        thickness: fit.height ?? drawn.thickness,
-        handle: drawn.handle,
-        rangeHandle: drawn.rangeHandle,
-        ringWidth: drawn.ringWidth,
-        rangeRingWidth: drawn.rangeRingWidth,
-        railRadius: drawn.railRadius,
-        rangeCornerRadius: drawn.rangeCornerRadius,
+      lengths: lengths,
+      look: sliderTrackLook(
+        resolveTheme(context).color,
+        colored: colored,
+        rail: customStyle?.rail,
+        fill: customStyle?.fill,
+        handle: customStyle?.handle,
+        handleRing: customStyle?.handleRing,
       ),
-      look: SliderTrackLook.of(resolveTheme(context).color, colored: colored),
       length: fit.width,
       semanticLabel: semanticLabel ?? '',
       startWord: minimumName,
@@ -215,9 +232,4 @@ class StratumTrackHorizontal extends StratumStatelessWidget {
       onChangeEnd: sliderReportOf(_onChangeEnd, _onRangeChangeEnd),
     );
   }
-
-  // MARK: - Private Methods
-
-  static double _thicknessOf(WidgetSize step) =>
-      sliderTrackLengthsOf(step).thickness;
 }

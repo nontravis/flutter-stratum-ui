@@ -1,7 +1,9 @@
 import 'package:flutter/rendering.dart';
 import 'package:flutter_stratum_ui/src/components/common/hit_only_region.dart';
+import 'package:flutter_stratum_ui/src/components/common/model/slider_range/stratum_slider_metrics.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/slider_range/stratum_slider_min_max_position.dart';
 import 'package:flutter_stratum_ui/src/components/control/slider_range/slider_frame.dart';
+import 'package:flutter_stratum_ui/src/components/control/slider_range/slider_lengths.dart';
 import 'package:flutter_stratum_ui/src/components/control/slider_range/slider_marks.dart';
 import 'package:flutter_stratum_ui/src/components/control/slider_range/slider_scale.dart';
 import 'package:flutter_stratum_ui/src/components/control/slider_range/slider_track.dart';
@@ -592,7 +594,7 @@ void main() {
         axis: Axis.horizontal,
         scale: scale,
         end: 50,
-        lengths: sliderTrackLengthsOf(WidgetSize.large),
+        lengths: sliderTrackLengths(StratumSliderMetrics.of(WidgetSize.large)),
         look: SliderTrackLook.of(fakeTheme.color, colored: true),
         semanticLabel: _label,
       ),

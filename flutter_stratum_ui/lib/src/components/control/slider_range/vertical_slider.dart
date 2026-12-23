@@ -1,7 +1,9 @@
 import 'package:flutter_stratum_ui/src/components/common/base/stateless_widget.dart';
+import 'package:flutter_stratum_ui/src/components/common/model/slider_range/stratum_slider_metrics.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/text_style/stratum_text_style.dart';
 import 'package:flutter_stratum_ui/src/components/control/slider_range/slider_asserts.dart';
 import 'package:flutter_stratum_ui/src/components/control/slider_range/slider_frame.dart';
+import 'package:flutter_stratum_ui/src/components/control/slider_range/slider_lengths.dart';
 import 'package:flutter_stratum_ui/src/components/control/slider_range/slider_marks.dart';
 import 'package:flutter_stratum_ui/src/components/control/slider_range/slider_scale.dart';
 import 'package:flutter_stratum_ui/src/components/control/slider_range/slider_track.dart';
@@ -11,13 +13,6 @@ import 'package:material_ui/material_ui.dart' hide Badge;
 
 /// The name an assertion gives this component.
 const String _kOwner = 'StratumVerticalSlider';
-
-/// The steps Figma draws, smallest first.
-const List<WidgetSize> _kSteps = [
-  WidgetSize.small,
-  WidgetSize.medium,
-  WidgetSize.large,
-];
 
 /// The height of a slider with no custom height and no height from its parent,
 /// its boundary labels included.
@@ -212,14 +207,21 @@ class StratumVerticalSlider extends StratumStatelessWidget {
       assertSliderRange(owner: _kOwner, start: start, end: _end);
     }
     assertSliderNamed(owner: _kOwner, semanticLabel: semanticLabel);
-    final fit = resolveBoxSize(context, boxOf: _thicknessOf, steps: _kSteps);
+    final fit = resolveBoxSize(
+      context,
+      boxOf: StratumSliderMetrics.thicknessOf,
+      steps: StratumSliderMetrics.steps,
+    );
     final size = sliderStepOf(
       fit.width,
-      thicknessOf: _thicknessOf,
-      steps: _kSteps,
+      thicknessOf: StratumSliderMetrics.thicknessOf,
+      steps: StratumSliderMetrics.steps,
       orElse: resolveDefaultSize(context),
     );
-    final drawn = sliderTrackLengthsOf(size);
+    final drawn = StratumSliderMetrics.of(size);
+    final lengths = sliderTrackLengths(
+      drawn.copyWith(thickness: fit.width ?? drawn.thickness),
+    );
     final theme = resolveTheme(context);
     final colors = theme.color;
     final track = SliderTrack(
@@ -227,16 +229,8 @@ class StratumVerticalSlider extends StratumStatelessWidget {
       scale: scale,
       start: start,
       end: _end,
-      lengths: (
-        thickness: fit.width ?? drawn.thickness,
-        handle: drawn.handle,
-        rangeHandle: drawn.rangeHandle,
-        ringWidth: drawn.ringWidth,
-        rangeRingWidth: drawn.rangeRingWidth,
-        railRadius: drawn.railRadius,
-        rangeCornerRadius: drawn.rangeCornerRadius,
-      ),
-      look: SliderTrackLook.of(colors, colored: colored),
+      lengths: lengths,
+      look: sliderTrackLook(colors, colored: colored),
       length: fit.height,
       semanticLabel: semanticLabel ?? '',
       startWord: minimumName,
@@ -295,9 +289,6 @@ class StratumVerticalSlider extends StratumStatelessWidget {
     final mode = themeMode;
     return (mode == null ? style : style.themeMode(mode)).build(context);
   }
-
-  static double _thicknessOf(WidgetSize step) =>
-      sliderTrackLengthsOf(step).thickness;
 }
 
 /// The spaces of the frame at [step]; [gap] is the theme's space between its

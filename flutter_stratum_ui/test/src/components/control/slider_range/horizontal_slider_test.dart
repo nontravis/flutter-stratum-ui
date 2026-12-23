@@ -4,8 +4,10 @@ import 'package:flutter/foundation.dart';
 import 'package:flutter/rendering.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_stratum_ui/src/components/common/hit_only_region.dart';
+import 'package:flutter_stratum_ui/src/components/common/model/slider_range/stratum_slider_metrics.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/slider_range/stratum_slider_min_max_position.dart';
 import 'package:flutter_stratum_ui/src/components/control/slider_range/horizontal_slider.dart';
+import 'package:flutter_stratum_ui/src/components/control/slider_range/slider_lengths.dart';
 import 'package:flutter_stratum_ui/src/components/control/slider_range/slider_marks.dart';
 import 'package:flutter_stratum_ui/src/components/control/slider_range/slider_track.dart';
 import 'package:flutter_stratum_ui/src/themes/constant/widget_size.dart';
@@ -267,7 +269,10 @@ void main() {
           track.look,
           isNot(SliderTrackLook.of(fakeTheme.color, colored: false)),
         );
-        expect(track.lengths, sliderTrackLengthsOf(WidgetSize.large));
+        expect(
+          track.lengths,
+          sliderTrackLengths(StratumSliderMetrics.of(WidgetSize.large)),
+        );
         expect(track.themeMode, ThemeMode.dark);
         final names = isRange ? ['Weight From', 'Weight To'] : ['Weight'];
         final texts = isRange ? ['20 lbs', '50 lbs'] : ['50 lbs'];

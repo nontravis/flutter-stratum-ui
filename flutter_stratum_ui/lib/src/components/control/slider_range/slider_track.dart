@@ -18,18 +18,15 @@ import 'package:flutter_stratum_ui/src/components/common/model/widget_style.dart
 import 'package:flutter_stratum_ui/src/components/common/tap_target_padding.dart';
 import 'package:flutter_stratum_ui/src/components/common/utility/focus_visibility.dart';
 import 'package:flutter_stratum_ui/src/components/control/slider_range/slider_geometry.dart';
+import 'package:flutter_stratum_ui/src/components/control/slider_range/slider_lengths.dart';
 import 'package:flutter_stratum_ui/src/components/control/slider_range/slider_parts.dart';
 import 'package:flutter_stratum_ui/src/components/control/slider_range/slider_scale.dart';
 import 'package:flutter_stratum_ui/src/components/control/slider_range/slider_tooltip.dart';
 import 'package:flutter_stratum_ui/src/extensions/context_extension.dart';
 import 'package:flutter_stratum_ui/src/themes/constant/focus_type.dart';
 import 'package:flutter_stratum_ui/src/themes/constant/widget_size.dart';
-import 'package:flutter_stratum_ui/src/themes/tokens/theme_tokens.g.dart';
 import 'package:material_ui/material_ui.dart' hide Badge;
 import 'package:meta/meta.dart';
-
-/// A radius large enough to round a one-value handle into a circle.
-const double _kPillRadius = 99;
 
 /// How long after the lift of a drag a change is still drawn at once, so an
 /// app that answers late does not make the handles glide.
@@ -37,93 +34,6 @@ const Duration _kAfterLift = Duration(milliseconds: 300);
 
 /// How many steps Page Up and Page Down move.
 const int _kPageSteps = 10;
-
-/// The drawn lengths of one size of a track, in logical px: the rail's
-/// thickness and corners, a one-value handle's side and ring, and a range
-/// handle's extent along the axis, ring, and outer corners.
-@internal
-typedef SliderTrackLengths = ({
-  double thickness,
-  double handle,
-  double rangeHandle,
-  double ringWidth,
-  double rangeRingWidth,
-  double railRadius,
-  double rangeCornerRadius,
-});
-
-/// The colors of a track.
-@internal
-@immutable
-final class SliderTrackLook {
-  const new({
-    required this.rail,
-    required this.fill,
-    required this.handle,
-    required this.handleHovered,
-    required this.handlePressed,
-    required this.ring,
-  });
-
-  /// The brand tokens of [colors] while [colored], else the neutral ones.
-  factory of(StratumColorTokens colors, {required bool colored}) {
-    final button = colors.button;
-    final normal = colored ? button.primary.normal : button.filled.normal;
-    return SliderTrackLook(
-      rail: colors.background.defaults.surfaceStrong,
-      fill: normal,
-      handle: normal,
-      handleHovered: colored ? button.primary.hover : button.filled.hover,
-      handlePressed: colored ? button.primary.active : button.filled.active,
-      ring: colors.background.defaults.normal,
-    );
-  }
-
-  // MARK: - Properties
-
-  final Color rail;
-  final Color fill;
-  final Color handle;
-  final Color handleHovered;
-  final Color handlePressed;
-
-  /// The band around a handle that cuts it out of the track.
-  final Color ring;
-
-  // MARK: - Public Methods
-
-  SliderTrackLook copyWith({
-    Color? rail,
-    Color? fill,
-    Color? handle,
-    Color? handleHovered,
-    Color? handlePressed,
-    Color? ring,
-  }) => SliderTrackLook(
-    rail: rail ?? this.rail,
-    fill: fill ?? this.fill,
-    handle: handle ?? this.handle,
-    handleHovered: handleHovered ?? this.handleHovered,
-    handlePressed: handlePressed ?? this.handlePressed,
-    ring: ring ?? this.ring,
-  );
-
-  // MARK: - Equality
-
-  @override
-  bool operator ==(Object other) =>
-      other is SliderTrackLook &&
-      other.rail == rail &&
-      other.fill == fill &&
-      other.handle == handle &&
-      other.handleHovered == handleHovered &&
-      other.handlePressed == handlePressed &&
-      other.ring == ring;
-
-  @override
-  int get hashCode =>
-      Object.hash(rail, fill, handle, handleHovered, handlePressed, ring);
-}
 
 /// The largest of [steps], given smallest first, whose thickness fits
 /// [thickness], else the first; [orElse] with no finite thickness above zero.
@@ -156,38 +66,6 @@ void Function(double? start, double end)? sliderReportOf(
   if (one != null) return (_, end) => one(end);
   return null;
 }
-
-/// The drawn lengths of a step; a size the design lacks takes its nearest step.
-@internal
-SliderTrackLengths sliderTrackLengthsOf(WidgetSize step) => switch (step) {
-  WidgetSize.extraTiny || WidgetSize.tiny || WidgetSize.small => (
-    thickness: 2,
-    handle: 12,
-    rangeHandle: 8,
-    ringWidth: 2,
-    rangeRingWidth: 3,
-    railRadius: 4,
-    rangeCornerRadius: 2,
-  ),
-  WidgetSize.medium => (
-    thickness: 4,
-    handle: 16,
-    rangeHandle: 10,
-    ringWidth: 3,
-    rangeRingWidth: 3,
-    railRadius: 4,
-    rangeCornerRadius: 4,
-  ),
-  WidgetSize.large || WidgetSize.huge || WidgetSize.extraHuge => (
-    thickness: 8,
-    handle: 20,
-    rangeHandle: 12,
-    ringWidth: 3,
-    rangeRingWidth: 3,
-    railRadius: 4,
-    rangeCornerRadius: 4,
-  ),
-};
 
 /// The one mechanism every slider draws: a rail, its fill, and one handle, or
 /// two on a range.
@@ -253,7 +131,7 @@ class SliderTrack extends StatefulWidget {
   final SliderTrackLook look;
 
   /// The length along the [axis]. Null fills a bounded width, or a height the
-  /// parent fixes, and is 280 elsewhere.
+  /// parent fixes, and takes the length of [lengths] elsewhere.
   final double? length;
 
   /// The name a screen reader reads.
@@ -544,7 +422,7 @@ class _SliderTrackState extends State<SliderTrack>
           ringWidth: isRange ? lengths.rangeRingWidth : lengths.ringWidth,
           radius: isRange
               ? _outerCorners(which, isReversed)
-              : BorderRadius.circular(_kPillRadius),
+              : BorderRadius.circular(lengths.handleRadius),
           isFocusRinged: _isRinged(which),
           duration: durationOf(_motion),
           curve: curveOf(_motion),

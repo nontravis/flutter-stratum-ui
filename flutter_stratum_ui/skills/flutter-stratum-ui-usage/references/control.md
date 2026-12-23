@@ -2177,7 +2177,12 @@ label and scale instead. A vertical axis takes `StratumTrackVertical`.
 `onChanged` and `onChangeEnd` (`ValueChanged<double>`, or `ValueChanged<RangeValues>` on a range), where no `onChanged`
 only shows the value; `colored` (true takes the brand color); `valueText` for the words of a value; `showTooltip`;
 `minimumName` and `maximumName` on a range; `size`; `customWidth` for the length (else a bounded width, else 280 px);
-`customHeight` for the rail's thickness; `disabled`; `themeMode`.
+`customHeight` for the rail's thickness; `disabled`; `themeMode`; `customStyle`, a `StratumTrackCustomStyle` of
+`rail`, `fill`, `handle` (rest, hover, and press), and `handleRing` colors; `metrics`, a
+`StratumSliderMetrics` that replaces the step's lengths, such as `StratumSliderMetrics.of(WidgetSize.large).copyWith(
+handle: 24)`, where a track reads `thickness`, `trackLength`, `railRadius`, `handle`, `handleRadius`, `rangeHandle`,
+`ringWidth`, `rangeRingWidth`, and `rangeCornerRadius` (`handle` is also the height of a range's handles), and
+`customWidth` and `customHeight` still win.
 
 **Accessibility:** Each handle is one slider named by `semanticLabel`, followed on a range by "Minimum" or "Maximum" in
 English or Thai, with increase and decrease actions, and one Tab stop, the start handle first. Arrows move by a step,

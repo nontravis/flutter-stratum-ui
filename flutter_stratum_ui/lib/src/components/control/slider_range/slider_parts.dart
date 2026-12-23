@@ -7,12 +7,9 @@ import 'package:flutter_stratum_ui/src/components/common/model/widget_style.dart
 import 'package:flutter_stratum_ui/src/components/common/utility/focus_border.dart';
 import 'package:flutter_stratum_ui/src/components/common/utility/premultiplied_color_tween.dart';
 import 'package:flutter_stratum_ui/src/components/control/slider_range/slider_geometry.dart';
-import 'package:flutter_stratum_ui/src/components/control/slider_range/slider_track.dart';
+import 'package:flutter_stratum_ui/src/components/control/slider_range/slider_lengths.dart';
 import 'package:material_ui/material_ui.dart' hide Badge;
 import 'package:meta/meta.dart';
-
-/// The length of a track that no parent bounds and no length sets.
-const double _kDefaultLength = 280;
 
 /// The fractions of the scale the two handles stand at; the start one is
 /// 0 on a one-value track.
@@ -103,7 +100,7 @@ class RenderSliderParts extends RenderBox
 
   bool get _isHorizontal => _parts.axis == Axis.horizontal;
 
-  double get _ownLength => _parts.length ?? _kDefaultLength;
+  double get _ownLength => _parts.length ?? _parts.lengths.length;
 
   double get _ownWidth => _isHorizontal ? _ownLength : _parts.lengths.thickness;
 

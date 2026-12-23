@@ -1,6 +1,8 @@
 import 'package:flutter_stratum_ui/src/components/common/base/disabled.dart';
 import 'package:flutter_stratum_ui/src/components/common/hit_only_region.dart';
+import 'package:flutter_stratum_ui/src/components/common/model/slider_range/stratum_slider_metrics.dart';
 import 'package:flutter_stratum_ui/src/components/common/style/style_decoration.dart';
+import 'package:flutter_stratum_ui/src/components/control/slider_range/slider_lengths.dart';
 import 'package:flutter_stratum_ui/src/components/control/slider_range/slider_scale.dart';
 import 'package:flutter_stratum_ui/src/components/control/slider_range/slider_track.dart';
 import 'package:flutter_stratum_ui/src/themes/config/animation_config.dart';
@@ -17,7 +19,9 @@ const _startHandle = Key('slider_track.handle.start');
 const _endHandle = Key('slider_track.handle.end');
 
 const SliderScale _scale = SliderScale(min: 0, max: 100);
-final SliderTrackLengths _large = sliderTrackLengthsOf(WidgetSize.large);
+final SliderTrackLengths _large = sliderTrackLengths(
+  StratumSliderMetrics.of(WidgetSize.large),
+);
 
 SliderTrack _track({
   Axis axis = Axis.horizontal,
@@ -309,18 +313,20 @@ void main() {
       (tester) async {
         final step = sliderStepOf(
           6,
-          thicknessOf: (step) => sliderTrackLengthsOf(step).thickness,
+          thicknessOf: StratumSliderMetrics.thicknessOf,
           steps: _steps,
           orElse: WidgetSize.large,
         );
-        final drawn = sliderTrackLengthsOf(step);
+        final drawn = sliderTrackLengths(StratumSliderMetrics.of(step));
         await tester.pumpWidget(
           _host(
             _track(
               length: 400,
               lengths: (
                 thickness: 6,
+                length: drawn.length,
                 handle: drawn.handle,
+                handleRadius: drawn.handleRadius,
                 rangeHandle: drawn.rangeHandle,
                 ringWidth: drawn.ringWidth,
                 rangeRingWidth: drawn.rangeRingWidth,
@@ -340,7 +346,7 @@ void main() {
         'else the fallback without a valid thickness', () {
       WidgetSize of(double? thickness) => sliderStepOf(
         thickness,
-        thicknessOf: (step) => sliderTrackLengthsOf(step).thickness,
+        thicknessOf: StratumSliderMetrics.thicknessOf,
         steps: _steps,
         orElse: WidgetSize.medium,
       );
@@ -363,7 +369,7 @@ void main() {
             (WidgetSize.medium, 4.0, 16.0, 10.0, 3.0, 3.0, 4.0),
             (WidgetSize.small, 2.0, 12.0, 8.0, 2.0, 3.0, 2.0),
           ]) {
-        final lengths = sliderTrackLengthsOf(size);
+        final lengths = sliderTrackLengths(StratumSliderMetrics.of(size));
         await tester.pumpWidget(_host(_track(lengths: lengths)));
         await tester.pumpAndSettle();
         expect(_rect(tester, _rail).height, thickness);
@@ -382,18 +388,6 @@ void main() {
           ).whereType<StyleDecoration>().single.borderRadius,
           BorderRadius.horizontal(right: Radius.circular(corner)),
         );
-      }
-    });
-
-    test('a size the design lacks takes its nearest step', () {
-      for (final size in [WidgetSize.extraTiny, WidgetSize.tiny]) {
-        expect(
-          sliderTrackLengthsOf(size),
-          sliderTrackLengthsOf(WidgetSize.small),
-        );
-      }
-      for (final size in [WidgetSize.huge, WidgetSize.extraHuge]) {
-        expect(sliderTrackLengthsOf(size), _large);
       }
     });
   });
