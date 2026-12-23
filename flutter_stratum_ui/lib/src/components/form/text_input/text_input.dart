@@ -212,16 +212,12 @@ class StratumTextInput extends StratumStatefulWidget {
   final VoidCallback? onCleared;
 
   @override
-  bool get dimsWhenDisabled => false;
-
-  @override
   State<StratumTextInput> createState() => _StratumTextInputState();
 }
 
 class _StratumTextInputState extends State<StratumTextInput>
     with TouchSelectionHandles<StratumTextInput> {
   static const _requiredMark = '\u2731';
-  static const _disabledOpacity = 0.5;
 
   /// Runs before any formatter of the Developer, so typing and paste alike
   /// reach them with no line break.
@@ -353,7 +349,7 @@ class _StratumTextInputState extends State<StratumTextInput>
     final hint = ShortcutHint.of(
       context,
       widget.shortcut,
-      componentDisabled: _isDisabled,
+      componentDisabled: widget.disabled,
       ownAction: _focusField,
     );
     // A parent that forces its width on the field still lets a custom width
@@ -575,15 +571,11 @@ class _StratumTextInputState extends State<StratumTextInput>
     );
   }
 
-  /// The color of the value, the placeholder, and the required mark: the
-  /// disabled look, else the one of a filled or an empty field. Under a
-  /// disabled ancestor that already fades the field, the ancestor's fade is
-  /// the only disabled look.
+  /// The color of the value, the placeholder, and the required mark: the one
+  /// of a filled or an empty field, disabled or not, since the disabled fade
+  /// dims the whole field.
   Color _foreground(BuildContext context, {required bool filled}) {
     final colors = StratumTheme.of(context).color.text.defaults;
-    if (StratumDisabledScope.of(context) && !StratumDisabled.fadesOf(context)) {
-      return colors.tertiary;
-    }
     return filled ? colors.primary : colors.secondary;
   }
 
@@ -669,14 +661,6 @@ class _StratumTextInputState extends State<StratumTextInput>
     );
   }
 
-  /// [child] at the disabled opacity of a part the field draws itself, unless
-  /// an ancestor already fades the whole field.
-  Widget _fadeWhenDisabled(BuildContext context, Widget child) {
-    final fades =
-        StratumDisabledScope.of(context) && !StratumDisabled.fadesOf(context);
-    return fades ? Opacity(opacity: _disabledOpacity, child: child) : child;
-  }
-
   Widget _buildClearButton(
     BuildContext context,
     WidgetSize step,
@@ -709,11 +693,13 @@ class _StratumTextInputState extends State<StratumTextInput>
       builder: (context) {
         final busy =
             widget.loadingLabel ?? builtInLabelsOf(context).loadingLabel;
-        final arc = Padding(
-          padding: EdgeInsetsDirectional.only(end: metrics.spinnerEndPadding),
-          child: StratumSpinnerIndeterminate(customSize: metrics.spinnerSize),
+        return Semantics(
+          label: busy,
+          child: Padding(
+            padding: EdgeInsetsDirectional.only(end: metrics.spinnerEndPadding),
+            child: StratumSpinnerIndeterminate(customSize: metrics.spinnerSize),
+          ),
         );
-        return Semantics(label: busy, child: _fadeWhenDisabled(context, arc));
       },
     );
   }

@@ -1,6 +1,7 @@
 import 'package:flutter/foundation.dart'
-    show TargetPlatform, debugDefaultTargetPlatformOverride;
+    show TargetPlatform, ValueListenable, debugDefaultTargetPlatformOverride;
 import 'package:flutter_falconx/flutter_falconx.dart' hide ImageDecoderCallback;
+import 'package:flutter_stratum_ui/src/components/common/base/disabled.dart';
 import 'package:flutter_stratum_ui/src/components/common/base/stateless_widget.dart';
 import 'package:flutter_stratum_ui/src/components/common/ink_well.dart';
 import 'package:flutter_stratum_ui/src/components/common/l10n/stratum_labels.dart';
@@ -72,6 +73,7 @@ Widget _page({
   WidgetSize? size,
   String? label = _label,
   ValueChanged<String>? onSelected,
+  ValueChanged<String>? onChanged,
   FutureOr<Iterable<String>> Function(String query)? optionsBuilder,
   FocusNode? afterNode,
   FocusNode? secondAfterNode,
@@ -93,6 +95,7 @@ Widget _page({
           disabled: disabled,
           useRootNavigator: useRootNavigator,
           onSelected: onSelected,
+          onChanged: onChanged,
         ),
       ),
       if (afterNode != null)
@@ -109,6 +112,19 @@ Widget _page({
   ),
 );
 
+/// [build]'s page, disabled while [turnsDisabled] holds: through the combobox's
+/// own prop, or with [byAncestor] through a disabled component above it.
+Widget _togglable(
+  ValueListenable<bool> turnsDisabled,
+  Widget Function({required bool disabled}) build, {
+  required bool byAncestor,
+}) => ValueListenableBuilder<bool>(
+  valueListenable: turnsDisabled,
+  builder: (context, isOff, _) => byAncestor
+      ? StratumDisabled(disabled: isOff, child: build(disabled: false))
+      : build(disabled: isOff),
+);
+
 /// The app. A given [nestedUseRoot] puts the page in a nested navigator beside
 /// [outsideNode], a stop of the root page, and opens the sheet on the root
 /// navigator or on the nested one by its value.
@@ -117,6 +133,9 @@ Widget _app({
   WidgetSize? size,
   String? label = _label,
   ValueChanged<String>? onSelected,
+  ValueChanged<String>? onChanged,
+  ValueNotifier<bool>? turnsDisabled,
+  bool byAncestor = false,
   ValueNotifier<bool>? isShown,
   FutureOr<Iterable<String>> Function(String query)? optionsBuilder,
   bool reducedMotion = false,
@@ -154,18 +173,25 @@ Widget _app({
     valueListenable: isShown ?? ValueNotifier(true),
     builder: (context, shown, _) {
       if (!shown) return const SizedBox();
-      Widget page(bool useRootNavigator) => _page(
-        menuStyle: menuStyle,
-        size: size,
-        label: label,
-        onSelected: onSelected,
-        optionsBuilder: optionsBuilder,
-        afterNode: afterNode,
-        secondAfterNode: secondAfterNode,
-        disabled: disabled,
-        givenWindowSize: givenWindowSize,
-        useRootNavigator: useRootNavigator,
-      );
+      Widget page(bool useRootNavigator) {
+        Widget build({required bool disabled}) => _page(
+          menuStyle: menuStyle,
+          size: size,
+          label: label,
+          onSelected: onSelected,
+          onChanged: onChanged,
+          optionsBuilder: optionsBuilder,
+          afterNode: afterNode,
+          secondAfterNode: secondAfterNode,
+          disabled: disabled,
+          givenWindowSize: givenWindowSize,
+          useRootNavigator: useRootNavigator,
+        );
+        return turnsDisabled == null
+            ? build(disabled: disabled)
+            : _togglable(turnsDisabled, build, byAncestor: byAncestor);
+      }
+
       final useRoot = nestedUseRoot;
       if (useRoot == null) return page(true);
       return Column(
@@ -1785,6 +1811,64 @@ void main() {
         handle.dispose();
       },
     );
+
+    for (final (source, byAncestor) in [
+      ('its own prop', false),
+      ('a disabled ancestor', true),
+    ]) {
+      testWidgets('an open sheet closes when $source disables the combobox, '
+          'with no report and no focus back on the field', (tester) async {
+        _phone(tester);
+        final turnsDisabled = ValueNotifier(false);
+        addTearDown(turnsDisabled.dispose);
+        final typed = <String>[];
+        final picked = <String>[];
+        await tester.pumpWidget(
+          _app(
+            turnsDisabled: turnsDisabled,
+            byAncestor: byAncestor,
+            onChanged: typed.add,
+            onSelected: picked.add,
+          ),
+        );
+        await _focusPageByTab(tester);
+        await tester.sendKeyEvent(LogicalKeyboardKey.enter);
+        await tester.pumpAndSettle();
+        await tester.enterText(_sheetField, 'ger');
+        await tester.pumpAndSettle();
+        expect(_sheet, findsOneWidget);
+
+        turnsDisabled.value = true;
+        await tester.pumpAndSettle();
+
+        expect(_sheet, findsNothing);
+        expect(find.byType(MenuItemRow), findsNothing);
+        expect(typed, ['ger']);
+        expect(picked, isEmpty);
+        expect(_isFocused(tester, _pageField), isFalse);
+      });
+    }
+
+    testWidgets('after a disable closed the sheet, a tap on the field in a '
+        'widened window shows the list again', (tester) async {
+      _phone(tester);
+      final turnsDisabled = ValueNotifier(false);
+      addTearDown(turnsDisabled.dispose);
+      await tester.pumpWidget(_app(turnsDisabled: turnsDisabled));
+      await _openByArrowButton(tester);
+      tester.view.physicalSize = const Size(800, 600);
+      await tester.pumpAndSettle();
+      turnsDisabled.value = true;
+      await tester.pumpAndSettle();
+      turnsDisabled.value = false;
+      await tester.pumpAndSettle();
+
+      await tester.tap(_pageField);
+      await tester.pumpAndSettle();
+
+      expect(_sheet, findsNothing);
+      expect(find.byType(MenuItemRow), findsWidgets);
+    });
   });
 
   group('Combobox list presentation when the window narrows', () {
