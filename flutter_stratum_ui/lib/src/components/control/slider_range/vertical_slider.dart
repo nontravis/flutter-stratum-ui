@@ -1,5 +1,7 @@
 import 'package:flutter_stratum_ui/src/components/common/base/stateless_widget.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/slider_range/stratum_slider_metrics.dart';
+import 'package:flutter_stratum_ui/src/components/common/model/slider_range/stratum_slider_min_max_position.dart';
+import 'package:flutter_stratum_ui/src/components/common/model/slider_range/stratum_vertical_slider_custom_style.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/text_style/stratum_text_style.dart';
 import 'package:flutter_stratum_ui/src/components/control/slider_range/slider_asserts.dart';
 import 'package:flutter_stratum_ui/src/components/control/slider_range/slider_frame.dart';
@@ -92,6 +94,8 @@ class StratumVerticalSlider extends StratumStatelessWidget {
     super.themeMode,
     this._onChanged,
     this._onChangeEnd,
+    this.customStyle,
+    this.metrics,
   }) : startValue = null,
        endValue = null,
        minimumName = null,
@@ -125,6 +129,8 @@ class StratumVerticalSlider extends StratumStatelessWidget {
     super.themeMode,
     ValueChanged<RangeValues>? onChanged,
     ValueChanged<RangeValues>? onChangeEnd,
+    this.customStyle,
+    this.metrics,
   }) : value = null,
        _end = endValue,
        _onChanged = null,
@@ -188,6 +194,18 @@ class StratumVerticalSlider extends StratumStatelessWidget {
   /// The name a screen reader reads. Required, since no text names the slider.
   final String? semanticLabel;
 
+  /// This slider's own colors, over the theme's; each null field keeps the
+  /// themed color.
+  final StratumVerticalSliderCustomStyle? customStyle;
+
+  /// The lengths and text styles this slider draws in place of its step's;
+  /// null draws the step. [customWidth] still wins over the thickness. The
+  /// track length of these metrics is not read: the track takes at most
+  /// [customHeight], else the slider is as high as a height its parent fixes,
+  /// else 280 px with the labels. No value of a horizontal slider's rows is
+  /// read either.
+  final StratumSliderMetrics? metrics;
+
   /// The value of a one-value slider, else the end value of a range.
   final double _end;
 
@@ -218,7 +236,7 @@ class StratumVerticalSlider extends StratumStatelessWidget {
       steps: StratumSliderMetrics.steps,
       orElse: resolveDefaultSize(context),
     );
-    final drawn = StratumSliderMetrics.of(size);
+    final drawn = metrics ?? StratumSliderMetrics.of(size);
     final lengths = sliderTrackLengths(
       drawn.copyWith(thickness: fit.width ?? drawn.thickness),
     );
@@ -230,7 +248,14 @@ class StratumVerticalSlider extends StratumStatelessWidget {
       start: start,
       end: _end,
       lengths: lengths,
-      look: sliderTrackLook(colors, colored: colored),
+      look: sliderTrackLook(
+        colors,
+        colored: colored,
+        rail: customStyle?.rail,
+        fill: customStyle?.fill,
+        handle: customStyle?.handle,
+        handleRing: customStyle?.handleRing,
+      ),
       length: fit.height,
       semanticLabel: semanticLabel ?? '',
       startWord: minimumName,
@@ -249,37 +274,50 @@ class StratumVerticalSlider extends StratumStatelessWidget {
             handleExtent: start == null ? drawn.handle : drawn.rangeHandle,
             isRange: start != null,
             labels: tickLabels,
-            tickColor: colors.icon.defaults.tertiary,
+            tickColor: customStyle?.marks ?? colors.icon.defaults.tertiary,
             labelStyle: _styleOf(
               context,
-              StratumTextStyle.body.s12.regular.color(
-                colors.icon.defaults.tertiary,
+              drawn.markStyle.color(
+                customStyle?.marks ?? colors.text.defaults.tertiary,
               ),
             ),
             textScaler: MediaQuery.textScalerOf(context),
             textDirection: Directionality.of(context),
           )
         : null;
-    final (textStyle, gap) = switch (size) {
+    final gap = switch (drawn.step) {
       WidgetSize.extraTiny ||
       WidgetSize.tiny ||
-      WidgetSize.small => (StratumTextStyle.body.s12, context.theme.space.xs3),
+      WidgetSize.small => context.theme.space.xs3,
       WidgetSize.medium ||
       WidgetSize.large ||
       WidgetSize.huge ||
-      WidgetSize.extraHuge => (
-        StratumTextStyle.body.s14,
-        context.theme.space.xs2,
-      ),
+      WidgetSize.extraHuge => context.theme.space.xs2,
     };
+    final frameLengths = sliderFrameLengths(
+      drawn,
+      gap: gap,
+      position: StratumSliderMinMaxPosition.none,
+    );
     return VerticalSliderFrame(
       height: fit.height == null ? _kDefaultHeight : null,
       minLabel: minLabel,
       maxLabel: maxLabel,
       track: track,
       marks: marks,
-      lengths: _frameLengthsOf(size, gap: gap),
-      boundaryStyle: _styleOf(context, textStyle.regular),
+      // The ticks of a vertical track stand their own distance from it.
+      lengths: (
+        gap: frameLengths.gap,
+        marksGap: drawn.verticalMarksGap,
+        marksInset: frameLengths.marksInset,
+        sideTrackBottomInset: frameLengths.sideTrackBottomInset,
+        boundaryGap: frameLengths.boundaryGap,
+        helperInset: frameLengths.helperInset,
+      ),
+      boundaryStyle: _styleOf(
+        context,
+        drawn.boundaryLabelStyle,
+      ).copyWith(color: customStyle?.boundaryLabel),
     );
   }
 
@@ -290,14 +328,3 @@ class StratumVerticalSlider extends StratumStatelessWidget {
     return (mode == null ? style : style.themeMode(mode)).build(context);
   }
 }
-
-/// The spaces of the frame at [step]; [gap] is the theme's space between its
-/// rows. Every step stands its ticks at the same distance.
-SliderFrameLengths _frameLengthsOf(WidgetSize step, {required double gap}) => (
-  gap: gap,
-  marksGap: 7,
-  marksInset: 4,
-  sideTrackBottomInset: 0,
-  boundaryGap: 0,
-  helperInset: 0,
-);

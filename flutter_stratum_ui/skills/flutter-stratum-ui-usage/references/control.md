@@ -2159,7 +2159,15 @@ its own text takes `StratumTrackVertical`.
 **Key props:** `maxLabel` above and `minLabel` below; `showTickMark` and `tickLabels`; then the props of
 `StratumHorizontalSlider` from `value` on, with the axes swapped: `customHeight` is the most the track takes, where
 less room makes it shorter (else a height the parent fixes, else 280 px with the labels), and `customWidth` the rail's
-thickness. The ticks and tick labels hang past the slider's trailing edge, outside its width, so leave room there.
+thickness. The ticks and tick labels hang past the slider's trailing edge, outside its width, so leave room there: a
+neighbor placed flush on that side needs a gap.
+`customStyle` (a `StratumVerticalSliderCustomStyle`: `rail`, `fill`, `handle`, `handleRing`, `boundaryLabel`, `marks`)
+colors one slider; a null field keeps the themed color. `metrics` (a `StratumSliderMetrics`, such as
+`StratumSliderMetrics.of(WidgetSize.large).copyWith(verticalMarksGap: 12)`) replaces the step's lengths and text styles:
+the slider reads `thickness`, `railRadius`, `handle`, `handleRadius`, `rangeHandle`, `ringWidth`, `rangeRingWidth`,
+`rangeCornerRadius`, `verticalMarksGap`, `marksInset`, `boundaryLabelStyle`, `markStyle`, and `step`, which picks the
+space between the rows. It reads no `trackLength`: the track takes at most `customHeight`, else the slider is as high as
+a height the parent fixes, else 280 px with the labels.
 
 **Accessibility:** As `StratumHorizontalSlider`, except that the name is `semanticLabel` alone and no arrow swaps under
 right-to-left text.
