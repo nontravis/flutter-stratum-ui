@@ -39,19 +39,7 @@ double menuSurfacePadding(StratumTheme theme, WidgetSize step) =>
 EdgeInsetsDirectional _clearOfMenuScrollbar(
   BuildContext context,
   EdgeInsetsDirectional padding,
-) {
-  final cleared = clearOfScrollbar(context, padding);
-  if (cleared == padding) return padding;
-  final controller = ScrollController();
-  const probe = SizedBox.shrink();
-  final built = resolveScrollBehavior(context).buildScrollbar(
-    context,
-    probe,
-    ScrollableDetails.vertical(controller: controller),
-  );
-  controller.dispose();
-  return identical(built, probe) ? padding : cleared;
-}
+) => clearOfBuiltScrollbar(context, padding, resolveScrollBehavior(context));
 
 /// The padding the menu list of a sheet scrolls in: [padding], which is equal
 /// at both sides, its end grown as [menuSurfaceInsets] grows the surface's.

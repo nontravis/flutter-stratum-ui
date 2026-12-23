@@ -57,6 +57,28 @@ EdgeInsetsDirectional clearOfScrollbar(
   };
 }
 
+/// [clearOfScrollbar] for a vertical scroll view at [context] where [behavior]
+/// builds it a scrollbar, else [padding] as given.
+///
+/// Internal: `utility.dart` hides it.
+EdgeInsetsDirectional clearOfBuiltScrollbar(
+  BuildContext context,
+  EdgeInsetsDirectional padding,
+  ScrollBehavior behavior,
+) {
+  final cleared = clearOfScrollbar(context, padding);
+  if (cleared == padding) return padding;
+  final controller = ScrollController();
+  const probe = SizedBox.shrink();
+  final built = behavior.buildScrollbar(
+    context,
+    probe,
+    ScrollableDetails.vertical(controller: controller),
+  );
+  controller.dispose();
+  return identical(built, probe) ? padding : cleared;
+}
+
 /// Draws a scrollbar over the scroll view it wraps, in one of three looks.
 ///
 /// By default the thumb and track show while the content scrolls and fade out

@@ -718,7 +718,8 @@ Number input.
   grows one line per wrapped line up to `maxLines`, then keeps its height and the value scrolls vertically, but only
   while the field has focus; unfocused, a vertical drag moves the page. The placeholder wraps up to `maxLines` and
   ends with an ellipsis. An obscured field keeps one line whatever `maxLines` says. Typed and pasted line breaks never
-  enter the value, at any `maxLines`; Enter sends the value.
+  enter the value, at any `maxLines`; Enter sends the value. Under an app-wide macOS or Windows scrollbar look a
+  multi-line field's end padding widens to the bar's 15 or 16 px where it draws a scrollbar, as on desktop.
 - **Size** — `size` picks the Figma step (small 32 px, medium 40 px, large 48 px high), and the theme's default
   applies when null; the box never draws shorter than its step. `customHeight` sets the box height, at least 24 px (a smaller value asserts in debug and draws 24 px), and picks
   the largest step that fits it for the text and the parts inside, so 36 px takes the 32 px step. The field fills the
