@@ -43,6 +43,7 @@ class TagRows extends StatelessWidget {
     required this.maxLines,
     required this.controller,
     required this.isDragEnabled,
+    required this.isDisabled,
     required this.padding,
     required this.child,
   }) : assert(maxLines >= 1, 'maxLines must be at least 1.');
@@ -56,6 +57,9 @@ class TagRows extends StatelessWidget {
   /// Whether a touch, stylus, or mouse drag scrolls the rows; false leaves
   /// such a drag to the page.
   final bool isDragEnabled;
+
+  /// Whether the field is disabled, which draws no scrollbar part.
+  final bool isDisabled;
 
   /// The space around the rows inside the scroll view, its end at least the
   /// room the scrollbar takes; the box height is the rows' plus its vertical
@@ -82,6 +86,7 @@ class TagRows extends StatelessWidget {
           // the bar stays at the box edge when every run is short of it.
           child: StratumScrollbar(
             controller: controller,
+            customStyle: isDisabled ? disabledScrollbarStyle : null,
             child: SingleChildScrollView(
               controller: controller,
               padding: padding,

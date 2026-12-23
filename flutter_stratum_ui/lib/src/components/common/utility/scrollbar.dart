@@ -79,6 +79,16 @@ EdgeInsetsDirectional clearOfBuiltScrollbar(
   return identical(built, probe) ? padding : cleared;
 }
 
+/// The bar style of a disabled field, which paints no part. The look is pinned
+/// because it, not these colors, paints the Windows arrows and the macOS edge.
+///
+/// Internal: `utility.dart` hides it.
+const disabledScrollbarStyle = StratumScrollbarStyle(
+  look: StratumScrollbarLook.custom,
+  thumbColor: Color(0x00000000),
+  trackColor: Color(0x00000000),
+);
+
 /// Draws a scrollbar over the scroll view it wraps, in one of three looks.
 ///
 /// By default the thumb and track show while the content scrolls and fade out

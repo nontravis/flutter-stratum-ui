@@ -1,8 +1,6 @@
 import 'package:flutter_stratum_ui/src/components/common/base/disabled.dart'
     show StratumDisabledScope;
 import 'package:flutter_stratum_ui/src/components/common/layout/stack_layout.dart';
-import 'package:flutter_stratum_ui/src/components/common/model/scrollbar/stratum_scrollbar_look.dart';
-import 'package:flutter_stratum_ui/src/components/common/model/scrollbar/stratum_scrollbar_style.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/select_tooltip/stratum_select_tooltip_defaults.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/text_area/stratum_text_area_metrics.dart';
 import 'package:flutter_stratum_ui/src/components/common/style/text_style_builder.dart';
@@ -161,14 +159,9 @@ class _StratumTextAreaEditorState extends State<StratumTextAreaEditor>
                 controller: _scroll,
                 customHeight: widget.scrollbarHeight,
                 // A disabled area takes no pointer input, so no bar part may
-                // show. The look is pinned because the Windows arrows and the
-                // macOS edge are painted by the look, not by these colors.
+                // show.
                 customStyle: isSelectionDisabled
-                    ? const StratumScrollbarStyle(
-                        look: StratumScrollbarLook.custom,
-                        thumbColor: Color(0x00000000),
-                        trackColor: Color(0x00000000),
-                      )
+                    ? disabledScrollbarStyle
                     : null,
                 // The text paints unclipped inside the padding and this clip
                 // cuts it at the editor's own edge, so the padding scrolls

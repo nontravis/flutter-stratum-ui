@@ -3,7 +3,11 @@ export 'focus_border.dart' hide focusBorderOutsideReach, focusStyleOver;
 export 'focus_builder.dart';
 export 'hover_builder.dart';
 export 'scrollbar.dart'
-    hide clearOfBuiltScrollbar, clearOfScrollbar, scrollbarLookOf;
+    hide
+        clearOfBuiltScrollbar,
+        clearOfScrollbar,
+        disabledScrollbarStyle,
+        scrollbarLookOf;
 export 'select_background.dart' hide selectBackgroundFill;
 export 'show.dart';
 export 'slot.dart';

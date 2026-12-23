@@ -1137,6 +1137,7 @@ class _StratumTagInputState extends State<StratumTagInput>
                             maxLines: widget.maxLines,
                             controller: _rowsController,
                             isDragEnabled: state.isFocused,
+                            isDisabled: state.isDisabled,
                             padding: rowsPadding,
                             child: _buildRow(
                               context,

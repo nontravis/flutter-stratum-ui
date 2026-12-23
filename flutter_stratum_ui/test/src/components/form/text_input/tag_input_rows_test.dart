@@ -1,7 +1,8 @@
 import 'dart:async';
 
 import 'package:flutter/gestures.dart' show PointerDeviceKind;
-import 'package:flutter/rendering.dart' show RenderBox, RenderParagraph;
+import 'package:flutter/rendering.dart'
+    show PaintingContext, RenderBox, RenderParagraph;
 import 'package:flutter/services.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/scrollbar/stratum_scrollbar_look.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/scrollbar/stratum_scrollbar_metrics.dart';
@@ -18,6 +19,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart' hide Badge;
 
 import '../../common/fakes/fake_stratum_theme.dart';
+import '../../common/fakes/windows_arrow_finder.dart';
 
 const _parentWidth = 300.0;
 const _tolerance = 0.5;
@@ -658,6 +660,68 @@ void main() {
       expect(tester.getSize(_tags.first).height, lessThan(30));
       expect(find.bySemanticsLabel(long), findsWidgets);
       handle.dispose();
+    });
+  });
+
+  group('StratumTagInput disabled scrollbar', () {
+    /// The colors with some opacity that the rows' scrollbar painter draws,
+    /// thumb, track, and track edge, apart from what the rows paint under it.
+    List<Color> barInk(WidgetTester tester) {
+      final bar = find
+          .descendant(
+            of: _rows,
+            matching: find.byWidgetPredicate(
+              (widget) =>
+                  widget is CustomPaint &&
+                  widget.foregroundPainter is ScrollbarPainter,
+            ),
+          )
+          .first;
+      final painter = tester.widget<CustomPaint>(bar).foregroundPainter!;
+      final size = tester.getSize(bar);
+      final ink = <Color>[];
+      final pattern = paints
+        ..something((method, arguments) {
+          for (final paint in arguments.whereType<Paint>()) {
+            if (paint.color.a > 0) ink.add(paint.color);
+          }
+          return false;
+        });
+      (pattern as Matcher).matches(
+        (PaintingContext context, Offset offset) =>
+            painter.paint(context.canvas, size),
+        {},
+      );
+      return ink;
+    }
+
+    testWidgets('disabled: an app-wide Windows look paints no scrollbar part, '
+        'which an enabled field paints', (tester) async {
+      Future<void> pumpField({required bool disabled}) async {
+        await tester.pumpWidget(const SizedBox.shrink());
+        await tester.pumpWidget(
+          _host(
+            scrollbar: const StratumScrollbarStyle(
+              look: StratumScrollbarLook.windows,
+              visibility: StratumScrollbarVisibility.always,
+            ),
+            StratumTagInput(
+              label: 'Emails',
+              value: _values(40),
+              disabled: disabled,
+            ),
+          ),
+        );
+        await tester.pumpAndSettle();
+      }
+
+      await pumpField(disabled: false);
+      expect(barInk(tester), isNotEmpty);
+      expect(windowsArrowPainters, findsNWidgets(2));
+
+      await pumpField(disabled: true);
+      expect(barInk(tester), isEmpty);
+      expect(windowsArrowPainters, findsNothing);
     });
   });
 

@@ -18,8 +18,6 @@ import 'package:flutter_stratum_ui/src/components/common/loading/spinner_indeter
 import 'package:flutter_stratum_ui/src/components/common/model/field/stratum_field_frame_state.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/field/stratum_field_style.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/keyboard_shortcuts/stratum_keyboard_shortcut.dart';
-import 'package:flutter_stratum_ui/src/components/common/model/scrollbar/stratum_scrollbar_look.dart';
-import 'package:flutter_stratum_ui/src/components/common/model/scrollbar/stratum_scrollbar_style.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/select_tooltip/stratum_select_tooltip_defaults.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/shortcut/stratum_shortcut_style.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/text_input/stratum_text_input_left_item.dart';
@@ -560,9 +558,10 @@ class _StratumTextInputState extends State<StratumTextInput>
   }
 
   /// The editor inside [padding]. A multi-line value under a macOS or Windows
-  /// scrollbar look, in an app that draws scrollbars, takes one bar at the end
-  /// of this slot and keeps its lines clear of it; the editor's own bar would
-  /// draw over them.
+  /// scrollbar look, where the app's scroll behavior builds scrollbars, takes
+  /// one bar at the end of this slot and keeps its lines clear of it; the
+  /// editor's own bar would draw over them. As that own bar does, it shows
+  /// under a configuration that turns scrollbars off.
   Widget _buildValue(
     BuildContext context,
     StratumTextInputMetrics metrics,
@@ -591,14 +590,8 @@ class _StratumTextInputState extends State<StratumTextInput>
     if (!takesBar) return editor;
     return StratumScrollbar(
       controller: _scroll,
-      // A disabled field shows no bar part; the look is pinned because it,
-      // not these colors, paints the Windows arrows and the macOS edge.
       customStyle: StratumDisabledScope.of(context)
-          ? const StratumScrollbarStyle(
-              look: StratumScrollbarLook.custom,
-              thumbColor: Color(0x00000000),
-              trackColor: Color(0x00000000),
-            )
+          ? disabledScrollbarStyle
           : null,
       child: editor,
     );
