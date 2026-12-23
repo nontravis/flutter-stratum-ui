@@ -3747,10 +3747,7 @@ void main() {
       return controller;
     }
 
-    for (final look in const [
-      StratumScrollbarLook.macOs,
-      StratumScrollbarLook.windows,
-    ]) {
+    for (final look in StratumScrollbarLook.values) {
       for (final direction in TextDirection.values) {
         testWidgets('the ${look.name} bar of a multi-line field leaves every '
             'line clear in $direction and moves no part beside the value', (
@@ -3795,7 +3792,12 @@ void main() {
           expect(_besideValue(tester), beside);
         });
       }
+    }
 
+    for (final look in const [
+      StratumScrollbarLook.macOs,
+      StratumScrollbarLook.windows,
+    ]) {
       testWidgets('a touch platform gives the ${look.name} look no bar and no '
           'room', (tester) async {
         final controller = valued();
