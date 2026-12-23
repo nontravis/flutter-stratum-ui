@@ -1360,8 +1360,9 @@ when it closes.
   vertical scroll and runs no script, form action, or link of the file. A page reads "Page 2 of 9"
   (`pdfPageLabelBuilder`), and shows that phrase until it has drawn. A locked, broken, or empty PDF shows the card with
   its failure line and no Retry. A file built to stall the PDF engine shows the card after 15 seconds, and then no PDF
-  opens until the engine finishes or the app restarts; check a stranger's PDF on a server first. The package's README
-  lists the limits, the build needs, and the web files.
+  opens until the engine finishes or the app restarts. Its memory can grow meanwhile until a phone's system ends the
+  app, so check a stranger's PDF on a server first. The package's README lists the limits, the build needs, and the web
+  files.
 - **`MediaViewerPreviewer`** — extend it to show another kind: `canPreview(kind)` and `build(context, request)`. When
   either throws, the viewer shows the card and reports the error through `FlutterError.reportError`. The
   `MediaViewerPreviewRequest` holds `bytes`, `file`, `isInView`, `view` (notifies as the pages move or zoom),

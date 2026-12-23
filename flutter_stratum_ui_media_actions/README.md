@@ -222,9 +222,12 @@ view sharp again.
 ### Files made to stall
 
 PDFium reads one file at a time for the whole app, and nothing can stop it. A small file can be built to keep it busy for
-hours. The previewer gives up on a file after 15 seconds and shows the card. The app itself keeps running, but PDFium
-still holds one processor core, and more memory over time, and no other PDF opens until it finishes or the app restarts.
-If your app shows PDF files from people it does not trust, check them on a server first.
+hours. The previewer gives up on a file after 15 seconds and shows the card, but PDFium still holds one processor core, and
+no other PDF opens until it finishes or the app restarts. Pages of a PDF already open that have not drawn yet stay blank
+until then.
+
+PDFium's memory can also grow the whole time, and nothing here limits it. On a phone the system may end your app when it
+grows too far. If your app shows PDF files from people it does not trust, check them on a server first.
 
 ### Build
 
