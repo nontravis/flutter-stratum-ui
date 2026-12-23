@@ -1215,6 +1215,39 @@ void main() {
     done();
   });
 
+  testWidgets('a turned screen keeps the text at the top in place', (
+    tester,
+  ) async {
+    final text = [
+      for (var i = 0; i < 400; i++) 'Line number $i of the log ${'word ' * 20}',
+    ].join('\n');
+    await openText(tester, text);
+    scroll(tester).jumpTo(12000);
+    await tester.pumpAndSettle();
+    final barBottom = tester.getBottomLeft(find.byType(MediaViewerCounter)).dy;
+    int topLine() {
+      final numbers = built(tester)
+          .expand(RegExp(r'number (\d+) of').allMatches)
+          .map((match) => int.parse(match[1]!));
+      return numbers.firstWhere((line) => lineAt(tester, line).dy > barBottom);
+    }
+
+    final before = topLine();
+    expect(before, greaterThan(50));
+    for (final window in [_phone.flipped, _phone]) {
+      tester.view.physicalSize = window;
+      await tester.pumpAndSettle();
+      expect(topLine(), closeTo(before, 2), reason: '$window');
+    }
+
+    scroll(tester).jumpTo(0);
+    await tester.pumpAndSettle();
+    tester.view.physicalSize = _phone.flipped;
+    await tester.pumpAndSettle();
+    expect(scroll(tester).pixels, 0);
+    done();
+  });
+
   testWidgets('scrolling back up after a long jump moves the text by what the '
       'finger moved', (tester) async {
     await openText(tester, _lines(18000));

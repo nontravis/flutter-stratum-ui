@@ -197,6 +197,27 @@ void main() {
     expect(find.textContaining('secret'), findsNothing);
   });
 
+  testWidgets('a turned screen keeps the page at the top in place', (
+    tester,
+  ) async {
+    await open(tester, _PagesPreviewer(60, (_) => 0.7));
+    final top = tester.getTopLeft(page(0)).dy;
+    for (var i = 0; i < 40; i++) {
+      await press(tester, LogicalKeyboardKey.pageDown);
+    }
+    expect(tester.getTopLeft(page(40)).dy, closeTo(top, 1));
+
+    for (final window in [_phone.flipped, _phone]) {
+      tester.view.physicalSize = window;
+      await tester.pumpAndSettle();
+      expect(
+        tester.getTopLeft(page(40)).dy,
+        closeTo(top, 30),
+        reason: '$window',
+      );
+    }
+  });
+
   testWidgets('the file-failed param wins on screen and in semantics', (
     tester,
   ) async {
