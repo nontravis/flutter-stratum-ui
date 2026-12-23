@@ -667,9 +667,21 @@ class _MenuListState extends State<MenuList> {
       explicitChildNodes: true,
       role: _hasReadableRow ? SemanticsRole.menu : null,
       label: _hasReadableRow ? widget.semanticLabel : null,
-      child: _surface(theme, step, isFixedWidth),
+      child: _inFieldTapRegion(_surface(theme, step, isFixedWidth)),
     );
   }
+
+  /// [list] as part of its text field's tap region: on desktop and web a press
+  /// outside that region takes focus off the field, and a press on a heading,
+  /// a divider, or the padding would leave focus on nothing.
+  ///
+  /// The region is as large as the list, since those parts draw nothing a
+  /// press can hit.
+  Widget _inFieldTapRegion(Widget list) => TapRegion(
+    groupId: EditableText,
+    behavior: HitTestBehavior.translucent,
+    child: list,
+  );
 
   /// Whether the list has a node that takes focus: a row, a text field, or a
   /// group heading's more button.
