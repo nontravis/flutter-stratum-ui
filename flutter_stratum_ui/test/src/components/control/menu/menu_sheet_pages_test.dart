@@ -1038,6 +1038,71 @@ void main() {
     }
   });
 
+  group('a row with a submenu and a more button in a sheet', () {
+    Future<_Menu> openBoth(WidgetTester tester, {bool isRtl = false}) =>
+        _open(tester, isRtl: isRtl, itemsOf: _bothItems);
+
+    bool isRowFocused() =>
+        _hasFocusIn(_row('Share')) && !_hasFocusIn(find.byType(MenuMoreButton));
+
+    for (final (name, press) in <(String, Future<void> Function(WidgetTester))>[
+      ('a tap', (tester) => tester.tap(find.text('Share'))),
+      ('Enter', (tester) => tester.sendKeyEvent(LogicalKeyboardKey.enter)),
+      ('Space', (tester) => tester.sendKeyEvent(LogicalKeyboardKey.space)),
+    ]) {
+      testWidgets('a row with both parts opens its submenu as a page titled '
+          'with its label, by $name', (tester) async {
+        final menu = await openBoth(tester);
+
+        await press(tester);
+        await tester.pumpAndSettle();
+
+        _expectSharePage(menu);
+      });
+    }
+
+    for (final isRtl in [false, true]) {
+      testWidgets('the arrow toward the end reaches the button, then opens the '
+          "submenu's page, and popping it returns focus to the row, "
+          '${isRtl ? 'rtl' : 'ltr'}', (tester) async {
+        final menu = await openBoth(tester, isRtl: isRtl);
+
+        await tester.sendKeyEvent(menu.towardEnd);
+        await tester.pumpAndSettle();
+        expect(_hasFocusIn(find.byType(MenuMoreButton)), isTrue);
+        expect(_row('Email'), findsNothing);
+
+        await tester.sendKeyEvent(menu.towardEnd);
+        await tester.pumpAndSettle();
+        _expectSharePage(menu);
+
+        await tester.sendKeyEvent(menu.towardStart);
+        await tester.pumpAndSettle();
+        _expectFirstPage(menu);
+        expect(isRowFocused(), isTrue);
+      });
+    }
+
+    testWidgets('the button of a row with both parts opens its content as a '
+        'page, and popping it returns focus to the button', (tester) async {
+      final menu = await openBoth(tester);
+
+      await tester.tap(_moreButton);
+      await tester.pumpAndSettle();
+
+      expect(_headerTitle('Share'), findsOneWidget);
+      expect(find.text(_closeLabel), findsOneWidget);
+      expect(find.byType(StratumPopover), findsNothing);
+      expect(menu.routes.open, hasLength(_routesWithSheet));
+
+      await tester.sendKeyEvent(LogicalKeyboardKey.escape);
+      await tester.pumpAndSettle();
+
+      expect(find.text(_closeLabel), findsNothing);
+      expect(_hasFocusIn(find.byType(MenuMoreButton)), isTrue);
+    });
+  });
+
   group("a heading's more button in a sheet", () {
     Future<_Menu> openHeading(WidgetTester tester, {bool isRtl = false}) =>
         _open(tester, isRtl: isRtl, itemsOf: _headingItems);
@@ -1226,6 +1291,17 @@ List<StratumMenuItem> _moreItems(_Menu menu) => [
       ),
     ],
   ),
+];
+
+/// A row with both a submenu and a more button.
+List<StratumMenuItem> _bothItems(_Menu menu) => [
+  StratumMenuItem.action(
+    label: 'Share',
+    submenu: const [StratumMenuItem.action(label: 'Email')],
+    morePopover: _MoreContent(menu: menu),
+    moreButtonLabel: _moreLabel,
+  ),
+  const StratumMenuItem.action(label: 'Copy'),
 ];
 
 Finder get _moreButton => find.bySemanticsLabel(_moreLabel);

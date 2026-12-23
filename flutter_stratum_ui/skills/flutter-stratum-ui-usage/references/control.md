@@ -2801,8 +2801,11 @@ scrollbar.
   the keys, and keeps its own press. Those four and the slot take `disabled`, which fades the row; those four take
   `loading`, which draws a skeleton in its place. An action row also takes `submenu` (a list of rows that opens beside the row
   and shows a caret; in a sheet it opens as a page of that sheet instead, see Popup menu), and `morePopover` (the content of a more button's popover, a plain `Widget`) with its
-  `moreButtonLabel`; in a sheet the more button opens that content as a page of the sheet instead, titled with the row's label, see Popup menu. A row with a `submenu` runs no `onPressed` and takes no `morePopover`; a `morePopover` needs a not
-  empty `moreButtonLabel`; a debug build asserts on each.
+  `moreButtonLabel`; in a sheet the more button opens that content as a page of the sheet instead, titled with the row's label, see Popup menu. One row takes `submenu` and `morePopover` together, and draws the more button
+  before the caret. A tap, Enter, or Space on that row opens the submenu, and on the button opens the popover. The arrow key
+  toward the end of the text moves focus from the row to the button, then opens the submenu; the one toward the start
+  moves focus from the button back to the row, and a closed submenu gives focus back to the row. A row with a `submenu`
+  runs no `onPressed`, and a `morePopover` needs a not empty `moreButtonLabel`; a debug build asserts on each.
 - **Choice rows** — `StratumMenuItem.checkbox`, `.radio`, and `.toggle(label:, value:, onChanged:)`. A checkbox or
   toggle row flips `value` and keeps the menu open; a radio row sends a pick (`true`), never a clear, and closes it.
   They take no submenu or more button.
@@ -2894,7 +2897,9 @@ dropdown.
   In a sheet a row's more button opens its `morePopover` content as a page titled with the row's label, in place of the popover;
   the popover's own close (`StratumPopoverScope.maybeOf(context)?.close()`, as the Popover's buttons call it) leaves that one
   page with focus back on the more button, and a row pick in a menu list inside the content closes the whole sheet. A group
-  heading's more button does the same, with its page titled with the heading's label.
+  heading's more button does the same, with its page titled with the heading's label. On a row with both a submenu and a
+  more button, the same keys work as in the anchored menu: the arrow key toward the end of the text reaches the button,
+  then opens the submenu's page.
   `useRootNavigator` (default true) opens the sheet on the root navigator; false opens it on the nearest one, as the show functions
   do, for a menu inside a nested navigator such as a tab.
 - **`StratumPopupMenu.atPoint`** — `StratumPopupMenu.atPoint(label: 'Message actions', items: <rows>, controller:

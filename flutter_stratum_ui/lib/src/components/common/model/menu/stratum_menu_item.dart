@@ -23,9 +23,10 @@ sealed class StratumMenuItem with _$StratumMenuItem {
   /// [submenu] shows a caret and opens beside the row, or as a page of the
   /// sheet in a sheet; the row then runs no action of its own. [morePopover]
   /// adds a more button that opens it, as a page of the sheet in a sheet, named
-  /// by [moreButtonLabel] for a screen reader; a row takes a [submenu] or a
-  /// [morePopover], never both. [isDestructive] draws the row for an action
-  /// that deletes or cannot be undone.
+  /// by [moreButtonLabel] for a screen reader. A row takes both: the button
+  /// draws before the caret, and a press of the row opens the [submenu].
+  /// [isDestructive] draws the row for an action that deletes or cannot be
+  /// undone.
   ///
   /// With no [onPressed] or [submenu], a press runs [shortcut]. A row with
   /// neither and no [morePopover], whose [shortcut] cannot run, is inert, with
@@ -38,10 +39,6 @@ sealed class StratumMenuItem with _$StratumMenuItem {
   @Assert(
     'submenu == null || onPressed == null',
     'A row with a submenu runs no onPressed of its own',
-  )
-  @Assert(
-    'submenu == null || morePopover == null',
-    'A row takes a submenu or a more popover, not both',
   )
   const factory action({
     required String label,

@@ -301,9 +301,10 @@ class MenuItemRow extends StratumStatelessWidget {
 
   /// The more button an action row or a group heading draws at its end, which
   /// the list builds so it can move focus to it; null draws none. An action row
-  /// leaves the button's tap area to grow over its own height, so the button
-  /// never makes it taller; a heading grows around its line on iOS and Android
-  /// until the tap area fits inside it.
+  /// draws it before the caret of its submenu, and leaves the button's tap area
+  /// to grow over its own height, so the button never makes it taller; a
+  /// heading grows around its line on iOS and Android until the tap area fits
+  /// inside it.
   final Widget? moreButton;
 
   /// Whether a menu's semantics hold the row, which then reads by a menu role
@@ -737,7 +738,10 @@ class MenuItemRow extends StratumStatelessWidget {
           : StackLayout(
               fit: StackFit.passthrough,
               clipBehavior: Clip.none,
-              children: [ringed, _moreSlot(theme, more)],
+              children: [
+                ringed,
+                _moreSlot(theme, more, isBeforeCaret: _drawsCaret(row)),
+              ],
             ),
     );
   }
@@ -749,7 +753,11 @@ class MenuItemRow extends StratumStatelessWidget {
   /// above and before the slot by half of what it exceeds it, never past the
   /// row's own edge: the area grows over the row's padding and leaves the row
   /// as tall as it was.
-  Widget _moreSlot(StratumTheme theme, Widget more) {
+  Widget _moreSlot(
+    StratumTheme theme,
+    Widget more, {
+    required bool isBeforeCaret,
+  }) {
     final padding = _paddingOf(theme);
     final overHeight = math.max(
       0,
@@ -760,7 +768,7 @@ class MenuItemRow extends StratumStatelessWidget {
         0,
         padding + (_slotSide - menuMoreButtonSide - overHeight) / 2,
       ),
-      end: _moreEndOffset(padding),
+      end: _moreEndOffset(theme, padding, isBeforeCaret: isBeforeCaret),
       child: more,
     );
   }
@@ -859,7 +867,7 @@ class MenuItemRow extends StratumStatelessWidget {
     return StackLayout(
       fit: StackFit.passthrough,
       clipBehavior: Clip.none,
-      children: [title, _headingMoreSlot(padding, more)],
+      children: [title, _headingMoreSlot(theme, padding, more)],
     );
   }
 
@@ -869,19 +877,28 @@ class MenuItemRow extends StratumStatelessWidget {
   /// The box reaches as far above the line as [padding] does below it, so its
   /// middle is the line's at any line height. It stays inside the heading,
   /// since nothing outside a row's box takes a tap.
-  Widget _headingMoreSlot(EdgeInsetsDirectional padding, Widget more) =>
-      PositionedDirectional(
-        top: math.max(0, padding.top - padding.bottom),
-        bottom: 0,
-        end: _moreEndOffset(padding.end),
-        child: Center(child: more),
-      );
+  Widget _headingMoreSlot(
+    StratumTheme theme,
+    EdgeInsetsDirectional padding,
+    Widget more,
+  ) => PositionedDirectional(
+    top: math.max(0, padding.top - padding.bottom),
+    bottom: 0,
+    end: _moreEndOffset(theme, padding.end),
+    child: Center(child: more),
+  );
 
   /// How far from the row's end edge a more button's tap area starts, so the
-  /// drawn button inside it sits [padding] from that edge.
-  double _moreEndOffset(double padding) {
+  /// drawn button inside it sits [padding] from that edge, or, when it
+  /// [isBeforeCaret], the row's gap before the caret that does.
+  double _moreEndOffset(
+    StratumTheme theme,
+    double padding, {
+    bool isBeforeCaret = false,
+  }) {
     final overWidth = TapTargetSize.currentMinimum.width - menuMoreButtonSide;
-    return math.max(0, padding - math.max(0, overWidth) / 2);
+    final caretShift = isBeforeCaret ? _caretSide + theme.space.xs4 : 0;
+    return math.max(0, padding + caretShift - math.max(0, overWidth) / 2);
   }
 
   Widget _divider(StratumTheme theme) {
@@ -1059,10 +1076,9 @@ class MenuItemRow extends StratumStatelessWidget {
             child: _controlSlot(theme, row, selection, controlState),
           ),
         Expanded(child: _text(context, theme, row, hint, controlState)),
-        if (row.hasSubmenu && !row.loading)
-          ExcludeSemantics(child: _caret(theme, row)),
         if (moreButton != null)
           const ContainerLayout(style: WidgetStyle(width: menuMoreButtonSide)),
+        if (_drawsCaret(row)) ExcludeSemantics(child: _caret(theme, row)),
       ],
     );
   }
@@ -1371,6 +1387,9 @@ class MenuItemRow extends StratumStatelessWidget {
     ),
   );
 
+  /// Whether [row] draws the caret of a submenu.
+  bool _drawsCaret(_RowParts row) => row.hasSubmenu && !row.loading;
+
   Widget _caret(StratumTheme theme, _RowParts row) => _dimmed(
     row.disabled,
     ContainerLayout(
@@ -1382,7 +1401,7 @@ class MenuItemRow extends StratumStatelessWidget {
       child: StratumCaret(
         direction: StratumCaretDirection.end,
         customSize: _caretSide,
-        customColor: theme.color.icon.defaults.primary,
+        customColor: theme.color.icon.defaults.secondary,
       ),
     ),
   );

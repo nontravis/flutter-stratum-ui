@@ -98,6 +98,8 @@ final _docs = CatalogDocs(
         'and right slot are not read; a divider row takes no focus.',
     'A more button on a group heading reads after the heading, as a button '
         'named by its label, and the up and down arrows stop on it.',
+    'On an action row with a more button and a submenu, the arrow toward the '
+        'end reaches the button, then opens the submenu.',
     'While its shortcut caps show, the row name ends with the key names after '
         'a comma; the caps are not read a second time.',
     'A row with a shortcut and no press action runs the shortcut on a press; '
@@ -138,6 +140,14 @@ const _sampleMoreLabel = SampleText(
 const _sampleGroupDetail = SampleText(
   th: 'รายละเอียดของกลุ่ม',
   en: 'Details of the group',
+);
+const _sampleRowMoreLabel = SampleText(
+  th: 'เพิ่มเติมเกี่ยวกับรายการ',
+  en: 'More about the item',
+);
+const _sampleRowDetail = SampleText(
+  th: 'รายละเอียดของรายการ',
+  en: 'Details of the item',
 );
 const _sampleSearch = SampleText(th: 'ค้นหา', en: 'Search');
 const _sampleSubmenuFirst = SampleText(th: 'ตัวเลือกแรก', en: 'First option');
@@ -188,9 +198,7 @@ MenuItemRow _playgroundMenuRow(
   StratumMenuItem item,
 ) => MenuItemRow(
   item: item,
-  moreButton: args.showSubmenu && _takesSubmenu(args.item)
-      ? null
-      : slotFor(context, args.moreButton, name: 'moreButton'),
+  moreButton: slotFor(context, args.moreButton, name: 'moreButton'),
   isInMenu: args.isInMenu,
   isExpanded: args.isExpanded,
   size: args.size,
@@ -531,6 +539,34 @@ VariantSection _headingMoreButtonSection(BuildContext context) =>
       ],
     );
 
+/// An action row with a more button before the caret of its submenu, at each
+/// size.
+VariantSection _actionBothPartsSection(BuildContext context) => VariantSection(
+  title: 'Action with a more button and a submenu',
+  cells: [
+    for (final size in _menuSizes)
+      VariantCell(
+        caption: size.name,
+        child: _frame(
+          context,
+          MenuItemRow(
+            item: StratumMenuItem.action(
+              label: _sampleLabel.of(context),
+              submenu: [
+                StratumMenuItem.action(label: _sampleSubmenuFirst.of(context)),
+              ],
+            ),
+            moreButton: MenuMoreButton(
+              popover: Text(_sampleRowDetail.of(context)),
+              semanticLabel: _sampleRowMoreLabel.of(context),
+            ),
+            size: size,
+          ),
+        ),
+      ),
+  ],
+);
+
 /// A text badge on the three rows that color or place it differently.
 VariantSection _textBadgeSection(BuildContext context) {
   final badge = StratumMenuItemBadge.text(
@@ -630,6 +666,7 @@ Widget _variantsGrid(BuildContext context) => VariantsGrid(
       right: slotFor(context, SlotPreset.text, name: 'right'),
     ),
     _headingMoreButtonSection(context),
+    _actionBothPartsSection(context),
     _textBadgeSection(context),
     _leadContentSection(context),
     _leadStyleSection(context),

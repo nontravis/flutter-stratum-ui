@@ -61,6 +61,14 @@ abstract final class PopupMenuTexts {
   static const shared = SampleText(th: 'แชร์ให้ฉัน', en: 'Shared with me');
   static const darkMode = SampleText(th: 'โหมดมืด', en: 'Dark mode');
   static const recent = SampleText(th: 'ล่าสุด', en: 'Recent');
+  static const recentMore = SampleText(
+    th: 'เพิ่มเติมเกี่ยวกับรายการล่าสุด',
+    en: 'More about recent items',
+  );
+  static const recentDetail = SampleText(
+    th: 'แสดงเอกสารที่เปิดในสัปดาห์นี้',
+    en: 'Shows the documents opened this week.',
+  );
   static const report = SampleText(
     th: 'รายงานประจำเดือน',
     en: 'Monthly report',
@@ -145,7 +153,8 @@ List<StratumMenuItem> sortAndFilter(BuildContext context) {
   ];
 }
 
-/// A row that opens a submenu, then a row that waits for data.
+/// A row that opens a submenu and has a more button, then a row that waits for
+/// data.
 List<StratumMenuItem> submenuAndLoading(BuildContext context) => [
   StratumMenuItem.action(
     label: PopupMenuTexts.recent.of(context),
@@ -155,6 +164,8 @@ List<StratumMenuItem> submenuAndLoading(BuildContext context) => [
         onPressed: reportCallback(context, 'onPressed'),
       ),
     ],
+    morePopover: Text(PopupMenuTexts.recentDetail.of(context)),
+    moreButtonLabel: PopupMenuTexts.recentMore.of(context),
   ),
   const StratumMenuItem.action(label: 'Loading', loading: true),
 ];

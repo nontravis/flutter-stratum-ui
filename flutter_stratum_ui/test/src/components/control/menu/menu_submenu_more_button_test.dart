@@ -1,0 +1,492 @@
+import 'package:flutter/foundation.dart'
+    show TargetPlatform, debugDefaultTargetPlatformOverride;
+import 'package:flutter/gestures.dart' show PointerDeviceKind;
+import 'package:flutter/semantics.dart' show SemanticsRole;
+import 'package:flutter/services.dart' show LogicalKeyboardKey;
+import 'package:flutter_falmodel/flutter_falmodel.dart' show FullWidgetState;
+import 'package:flutter_stratum_ui/src/components/common/ink_well.dart';
+import 'package:flutter_stratum_ui/src/components/common/model/menu/stratum_menu_item.dart';
+import 'package:flutter_stratum_ui/src/components/common/overlay/overlay_controller.dart';
+import 'package:flutter_stratum_ui/src/components/common/utility/caret.dart';
+import 'package:flutter_stratum_ui/src/components/common/utility/focus_border.dart';
+import 'package:flutter_stratum_ui/src/components/common/utility/focus_visibility.dart';
+import 'package:flutter_stratum_ui/src/components/control/icon_button/icon_button.dart';
+import 'package:flutter_stratum_ui/src/components/control/menu/menu_item_row.dart';
+import 'package:flutter_stratum_ui/src/components/control/menu/menu_list.dart';
+import 'package:flutter_stratum_ui/src/components/control/menu/popup_menu.dart';
+import 'package:flutter_stratum_ui/src/themes/theme_application.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:material_ui/material_ui.dart' hide Badge;
+
+import '../../common/fakes/fake_stratum_theme.dart';
+
+const _triggerKey = Key('trigger');
+const _detailKey = Key('detail');
+const _detail = 'Project details';
+
+const _alpha = StratumMenuItem.action(label: 'Alpha');
+const _omega = StratumMenuItem.action(label: 'Omega');
+
+/// The one control of the popover of 'Project', so it takes focus on opening.
+final Widget _popover = StratumInkWell(
+  key: _detailKey,
+  onTap: () {},
+  child: const Text(_detail),
+);
+
+StratumMenuItem _project({bool disabled = false, bool hasSubmenu = true}) =>
+    StratumMenuItem.action(
+      label: 'Project',
+      submenu: hasSubmenu
+          ? const [
+              StratumMenuItem.action(label: 'Mail'),
+              StratumMenuItem.action(label: 'Chat'),
+            ]
+          : null,
+      morePopover: _popover,
+      moreButtonLabel: 'More about Project',
+      disabled: disabled,
+    );
+
+Widget _app({
+  required StratumOverlayController controller,
+  required TextDirection textDirection,
+  required List<StratumMenuItem> items,
+}) => WidgetsApp(
+  color: const Color(0xFF000000),
+  pageRouteBuilder: <T>(settings, builder) => PageRouteBuilder<T>(
+    settings: settings,
+    pageBuilder: (context, _, _) => builder(context),
+  ),
+  home: StratumThemeApplication(
+    themes: defaultThemeSet,
+    themeMode: ThemeMode.light,
+    child: Directionality(
+      textDirection: textDirection,
+      child: Align(
+        alignment: AlignmentDirectional.topStart,
+        child: StratumPopupMenu(
+          triggerLabel: 'Edit',
+          items: items,
+          controller: controller,
+          child: StratumInkWell(
+            key: _triggerKey,
+            onTap: () {},
+            child: const SizedBox.square(dimension: 48),
+          ),
+        ),
+      ),
+    ),
+  ),
+);
+
+/// Opens the menu of 'Alpha', [project], and 'Omega'; focus lands on 'Alpha'.
+Future<StratumOverlayController> _open(
+  WidgetTester tester, {
+  TextDirection textDirection = TextDirection.ltr,
+  StratumMenuItem? project,
+}) async {
+  final controller = StratumOverlayController();
+  addTearDown(controller.dispose);
+  await tester.pumpWidget(
+    _app(
+      controller: controller,
+      textDirection: textDirection,
+      items: [_alpha, project ?? _project(), _omega],
+    ),
+  );
+  await tester.tap(find.byKey(_triggerKey));
+  await tester.pumpAndSettle();
+  expect(_hasFocusIn(_row('Alpha')), isTrue);
+  return controller;
+}
+
+Finder _row(String label) => find.widgetWithText(MenuItemRow, label);
+
+/// The more button of the row [label].
+Finder _buttonOf(String label) => find.byWidgetPredicate(
+  (widget) =>
+      widget is StratumIconButton &&
+      widget.semanticLabel == 'More about $label',
+);
+
+final Finder _button = _buttonOf('Project');
+
+int get _openMenus => find.byType(MenuList).evaluate().length;
+
+/// The node that holds primary focus is on or inside [target].
+bool _hasFocusIn(Finder target) {
+  final focused = FocusManager.instance.primaryFocus?.context;
+  if (focused == null) return false;
+  final element = target.evaluate().single;
+  var found = identical(focused, element);
+  focused.visitAncestorElements((ancestor) {
+    found = found || identical(ancestor, element);
+    return !found;
+  });
+  return found;
+}
+
+/// Whether focus is on the row [label] itself, not on its more button.
+bool _isRowFocused(String label) =>
+    _hasFocusIn(_row(label)) &&
+    (_buttonOf(label).evaluate().isEmpty || !_hasFocusIn(_buttonOf(label)));
+
+Future<void> _key(WidgetTester tester, LogicalKeyboardKey key) async {
+  await tester.sendKeyEvent(key);
+  await tester.pumpAndSettle();
+}
+
+Future<void> _tap(WidgetTester tester, Finder target) async {
+  await tester.tap(target);
+  await tester.pumpAndSettle();
+}
+
+/// Moves focus from 'Alpha' to the 'Project' row.
+Future<void> _focusProject(WidgetTester tester) async {
+  await _key(tester, LogicalKeyboardKey.arrowDown);
+  expect(_isRowFocused('Project'), isTrue);
+}
+
+/// Moves focus from 'Alpha' to the more button of 'Project'.
+Future<void> _focusButton(
+  WidgetTester tester, [
+  TextDirection textDirection = TextDirection.ltr,
+]) async {
+  await _focusProject(tester);
+  await _key(tester, _towardEnd(textDirection));
+  expect(_hasFocusIn(_button), isTrue);
+}
+
+/// The arrow key toward the end of the text.
+LogicalKeyboardKey _towardEnd(TextDirection direction) =>
+    direction == TextDirection.ltr
+    ? LogicalKeyboardKey.arrowRight
+    : LogicalKeyboardKey.arrowLeft;
+
+/// The arrow key toward the start of the text.
+LogicalKeyboardKey _towardStart(TextDirection direction) =>
+    direction == TextDirection.ltr
+    ? LogicalKeyboardKey.arrowLeft
+    : LogicalKeyboardKey.arrowRight;
+
+Future<TestGesture> _mouse(WidgetTester tester) async {
+  debugDefaultTargetPlatformOverride = TargetPlatform.macOS;
+  addTearDown(() => debugDefaultTargetPlatformOverride = null);
+  final mouse = await tester.createGesture(kind: PointerDeviceKind.mouse);
+  await mouse.addPointer(location: Offset.zero);
+  addTearDown(mouse.removePointer);
+  return mouse;
+}
+
+/// The focus ring the row [label] draws around itself.
+FullWidgetState _ringOf(WidgetTester tester, String label) => tester
+    .widget<StratumFocusBorder>(
+      find
+          .descendant(
+            of: _row(label),
+            matching: find.byType(StratumFocusBorder),
+          )
+          .first,
+    )
+    .state;
+
+void main() {
+  group('a row with a submenu and a more button', () {
+    for (final (name, press) in <(String, Future<void> Function(WidgetTester))>[
+      ('a tap', (tester) => _tap(tester, find.text('Project'))),
+      (
+        'Enter',
+        (tester) async {
+          await _focusProject(tester);
+          await _key(tester, LogicalKeyboardKey.enter);
+        },
+      ),
+      (
+        'Space',
+        (tester) async {
+          await _focusProject(tester);
+          await _key(tester, LogicalKeyboardKey.space);
+        },
+      ),
+    ]) {
+      testWidgets('$name on the row opens the submenu', (tester) async {
+        await _open(tester);
+
+        await press(tester);
+
+        expect(_openMenus, 2);
+        expect(_isRowFocused('Mail'), isTrue);
+        expect(find.text(_detail), findsNothing);
+      });
+    }
+
+    for (final (name, press) in <(String, Future<void> Function(WidgetTester))>[
+      ('a tap', (tester) => _tap(tester, _button)),
+      (
+        'Enter',
+        (tester) async {
+          await _focusButton(tester);
+          await _key(tester, LogicalKeyboardKey.enter);
+        },
+      ),
+      (
+        'Space',
+        (tester) async {
+          await _focusButton(tester);
+          await _key(tester, LogicalKeyboardKey.space);
+        },
+      ),
+    ]) {
+      testWidgets('$name on the button opens the popover', (tester) async {
+        final controller = await _open(tester);
+
+        await press(tester);
+
+        expect(find.text(_detail), findsOneWidget);
+        expect(_openMenus, 1);
+        expect(controller.isOpen, isTrue);
+      });
+    }
+
+    for (final direction in TextDirection.values) {
+      testWidgets('keyboard and focus: the arrow toward the end goes from the '
+          'row to the button, then opens the submenu, ${direction.name}', (
+        tester,
+      ) async {
+        await _open(tester, textDirection: direction);
+        await _focusProject(tester);
+
+        await _key(tester, _towardEnd(direction));
+
+        expect(_hasFocusIn(_button), isTrue);
+        expect(_openMenus, 1);
+
+        await _key(tester, _towardEnd(direction));
+
+        expect(_openMenus, 2);
+        expect(_isRowFocused('Mail'), isTrue);
+      });
+
+      testWidgets('keyboard and focus: the arrow toward the start goes from '
+          'the button to the row, ${direction.name}', (tester) async {
+        final controller = await _open(tester, textDirection: direction);
+        await _focusButton(tester, direction);
+
+        await _key(tester, _towardStart(direction));
+
+        expect(_isRowFocused('Project'), isTrue);
+        expect(controller.isOpen, isTrue);
+        expect(_openMenus, 1);
+      });
+    }
+
+    testWidgets('keyboard and focus: on the button of a row inside a submenu, '
+        'the arrow toward the start goes to that row, and the next press '
+        'closes the submenu', (tester) async {
+      await _open(
+        tester,
+        project: const StratumMenuItem.action(
+          label: 'Project',
+          submenu: [
+            StratumMenuItem.action(
+              label: 'Mail',
+              submenu: [StratumMenuItem.action(label: 'Inbox')],
+              morePopover: Text('Mail details'),
+              moreButtonLabel: 'More about Mail',
+            ),
+          ],
+        ),
+      );
+      await _focusProject(tester);
+      await _key(tester, LogicalKeyboardKey.arrowRight);
+      await _key(tester, LogicalKeyboardKey.arrowRight);
+      expect(_hasFocusIn(_buttonOf('Mail')), isTrue);
+
+      await _key(tester, LogicalKeyboardKey.arrowLeft);
+
+      expect(_isRowFocused('Mail'), isTrue);
+      expect(_openMenus, 2);
+
+      await _key(tester, LogicalKeyboardKey.arrowLeft);
+
+      expect(_openMenus, 1);
+      expect(_isRowFocused('Project'), isTrue);
+    });
+
+    for (final (name, key) in [
+      ('Esc', LogicalKeyboardKey.escape),
+      ('the arrow toward the start', LogicalKeyboardKey.arrowLeft),
+    ]) {
+      testWidgets('keyboard and focus: closing the submenu returns focus to '
+          'the row, opened from the button and closed by $name', (
+        tester,
+      ) async {
+        await _open(tester);
+        await _focusButton(tester);
+        await _key(tester, LogicalKeyboardKey.arrowRight);
+        expect(_openMenus, 2);
+
+        await _key(tester, key);
+
+        expect(_openMenus, 1);
+        expect(_isRowFocused('Project'), isTrue);
+      });
+    }
+
+    testWidgets('keyboard and focus: the arrows inside the open popover open '
+        'no submenu', (tester) async {
+      await _open(tester);
+      await _tap(tester, _button);
+      expect(_hasFocusIn(find.byKey(_detailKey)), isTrue);
+
+      for (final key in [
+        LogicalKeyboardKey.arrowRight,
+        LogicalKeyboardKey.arrowLeft,
+      ]) {
+        await _key(tester, key);
+
+        expect(_openMenus, 1);
+        expect(find.text(_detail), findsOneWidget);
+        expect(_hasFocusIn(find.byKey(_detailKey)), isTrue);
+      }
+    });
+
+    testWidgets('keyboard and focus: Down Arrow on the button moves to the '
+        'next row', (tester) async {
+      await _open(tester);
+      await _focusButton(tester);
+
+      await _key(tester, LogicalKeyboardKey.arrowDown);
+
+      expect(_isRowFocused('Omega'), isTrue);
+      expect(find.text(_detail), findsNothing);
+    });
+
+    testWidgets('the popover and the submenu never show together', (
+      tester,
+    ) async {
+      await _open(tester);
+      await _tap(tester, find.text('Project'));
+      expect(_openMenus, 2);
+
+      await _tap(tester, _button);
+
+      expect(find.text(_detail), findsOneWidget);
+      expect(_openMenus, 1);
+
+      await _tap(tester, find.text('Project'));
+
+      expect(find.text(_detail), findsNothing);
+      expect(_openMenus, 2);
+      expect(_isRowFocused('Mail'), isTrue);
+    });
+
+    testWidgets('screen reader: reads the row as a menu item that is '
+        'collapsed, then expanded, and then the button by its label', (
+      tester,
+    ) async {
+      final handle = tester.ensureSemantics();
+      await _open(tester);
+      final row = find.bySemanticsLabel('Project');
+
+      expect(
+        tester.getSemantics(row),
+        isSemantics(
+          label: 'Project',
+          role: SemanticsRole.menuItem,
+          hasExpandedState: true,
+          isExpanded: false,
+        ),
+      );
+      expect(
+        tester.getSemantics(find.bySemanticsLabel('More about Project')),
+        isSemantics(label: 'More about Project', isButton: true),
+      );
+      expect(
+        tester.semantics
+            .simulatedAccessibilityTraversal()
+            .map((node) => node.label)
+            .where((label) => label.contains('Project')),
+        ['Project', 'More about Project'],
+      );
+
+      await _tap(tester, find.text('Project'));
+
+      expect(
+        tester.getSemantics(row.first),
+        isSemantics(
+          label: 'Project',
+          role: SemanticsRole.menuItem,
+          hasExpandedState: true,
+          isExpanded: true,
+        ),
+      );
+      handle.dispose();
+    });
+
+    testWidgets('a disabled row with both parts draws its caret and takes no '
+        'focus', (tester) async {
+      await _open(tester, project: _project(disabled: true));
+      expect(
+        find.descendant(
+          of: _row('Project'),
+          matching: find.byType(StratumCaret),
+        ),
+        findsOneWidget,
+      );
+      expect(_button, findsNothing);
+
+      await _key(tester, LogicalKeyboardKey.arrowDown);
+
+      expect(_isRowFocused('Omega'), isTrue);
+    });
+  });
+
+  for (final hasSubmenu in [true, false]) {
+    group('a row with a more button and '
+        '${hasSubmenu ? 'a submenu' : 'no submenu'}', () {
+      testWidgets('a quick click on the button keeps its popover', (
+        tester,
+      ) async {
+        final mouse = await _mouse(tester);
+        await _open(tester, project: _project(hasSubmenu: hasSubmenu));
+
+        await mouse.moveTo(tester.getCenter(find.text('Project')));
+        await tester.pump(menuSubmenuOpenDelay ~/ 4);
+        await mouse.moveTo(tester.getCenter(_button));
+        await mouse.down(tester.getCenter(_button));
+        await mouse.up();
+        // The popover takes focus on its first frame, before the rest ends.
+        await tester.pump();
+        await tester.pump();
+        expect(_hasFocusIn(find.byKey(_detailKey)), isTrue);
+        await tester.pump(menuSubmenuOpenDelay * 2);
+        await tester.pumpAndSettle();
+
+        expect(find.text(_detail), findsOneWidget);
+        expect(_openMenus, 1);
+        expect(_hasFocusIn(find.byKey(_detailKey)), isTrue);
+      });
+
+      testWidgets('the focus ring draws once arrows bring focus back from the '
+          'button to a row the pointer rested on', (tester) async {
+        FocusVisibility.resetForTesting();
+        final mouse = await _mouse(tester);
+        await _open(tester, project: _project(hasSubmenu: hasSubmenu));
+        await _key(tester, LogicalKeyboardKey.arrowDown);
+        await mouse.moveTo(tester.getCenter(find.text('Project')));
+        await tester.pump(menuSubmenuOpenDelay);
+        await tester.pumpAndSettle();
+        expect(_ringOf(tester, 'Project'), FullWidgetState.normal);
+
+        await _key(tester, LogicalKeyboardKey.arrowRight);
+        expect(_hasFocusIn(_button), isTrue);
+        await _key(tester, LogicalKeyboardKey.arrowLeft);
+
+        expect(_isRowFocused('Project'), isTrue);
+        expect(_ringOf(tester, 'Project'), FullWidgetState.focused);
+      });
+    });
+  }
+}

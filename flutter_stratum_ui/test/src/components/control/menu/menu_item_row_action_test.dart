@@ -1,5 +1,7 @@
 import 'dart:ui' show Tristate;
 
+import 'package:flutter/foundation.dart'
+    show TargetPlatform, debugDefaultTargetPlatformOverride;
 import 'package:flutter/semantics.dart' show SemanticsAction;
 import 'package:flutter_stratum_ui/src/components/common/keyboard_shortcuts/shortcut_scope.dart';
 import 'package:flutter_stratum_ui/src/components/common/keyboard_shortcuts/shortcut_setup.dart';
@@ -14,7 +16,9 @@ import 'package:flutter_stratum_ui/src/components/common/model/menu/stratum_menu
 import 'package:flutter_stratum_ui/src/components/common/model/menu/stratum_menu_item_badge.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/shortcut/stratum_key.dart';
 import 'package:flutter_stratum_ui/src/components/common/style/text_style_builder.dart';
+import 'package:flutter_stratum_ui/src/components/common/tap_target_padding.dart';
 import 'package:flutter_stratum_ui/src/components/common/utility/caret.dart';
+import 'package:flutter_stratum_ui/src/components/control/icon_button/icon_button.dart';
 import 'package:flutter_stratum_ui/src/components/control/menu/menu_item_row.dart';
 import 'package:flutter_stratum_ui/src/components/control/menu/menu_list.dart';
 import 'package:flutter_stratum_ui/src/components/control/menu/menu_more_button.dart';
@@ -26,6 +30,8 @@ import 'package:flutter_stratum_ui/src/components/feedback/oval_skeleton/oval_sk
 import 'package:flutter_stratum_ui/src/components/feedback/text_skeleton/text_skeleton.dart';
 import 'package:flutter_stratum_ui/src/themes/constant/font_size.dart';
 import 'package:flutter_stratum_ui/src/themes/constant/widget_size.dart';
+import 'package:flutter_stratum_ui/src/themes/system/system_bars.dart'
+    show contrastRatio;
 import 'package:flutter_stratum_ui/src/themes/theme.dart';
 import 'package:flutter_stratum_ui/src/themes/theme_data.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -116,6 +122,7 @@ Widget _host(
   StratumShortcutHintVisibility visibility = .always,
   Map<String, StratumShortcutOverride> overrides = const {},
   VoidCallback? onPressed,
+  Widget? moreButton,
 }) => themedHost(
   theme: theme,
   textDirection: textDirection,
@@ -131,12 +138,36 @@ Widget _host(
         ),
         child: SizedBox(
           width: width,
-          child: MenuItemRow(item: item, size: size, onPressed: onPressed),
+          child: MenuItemRow(
+            item: item,
+            size: size,
+            onPressed: onPressed,
+            moreButton: moreButton,
+          ),
         ),
       ),
     ),
   ),
 );
+
+/// The more button the list hands a row with a more popover.
+const _moreButton = MenuMoreButton(
+  popover: Text('Details'),
+  semanticLabel: 'More about Project',
+  inMenuRow: true,
+);
+
+const _submenu = [StratumMenuItem.action(label: 'Mail')];
+
+/// The part of the more button that paints, in screen space.
+Rect _drawnMoreRect(WidgetTester tester) {
+  final box = tester.renderObject<RenderBox>(find.byType(StratumIconButton));
+  final drawn = drawnRectOf(box);
+  return box.localToGlobal(drawn.topLeft) & drawn.size;
+}
+
+StratumCaret _caret(WidgetTester tester) =>
+    tester.widget<StratumCaret>(find.byType(StratumCaret));
 
 final Finder _row = find.byType(MenuItemRow);
 
@@ -620,6 +651,173 @@ void main() {
       await hoverOver(tester, _row);
 
       expect(paintedFill(tester, _row), fakeTheme.color.state.hoverLight);
+    });
+  });
+
+  group('the row with a submenu', () {
+    for (final step in _steps) {
+      for (final direction in TextDirection.values) {
+        for (final platform in [TargetPlatform.macOS, TargetPlatform.android]) {
+          testWidgets('draws the more button, then the caret, at the end of '
+              'the ${step.size.name} row, ${direction.name} on '
+              '${platform.name}', (tester) async {
+            debugDefaultTargetPlatformOverride = platform;
+            addTearDown(() => debugDefaultTargetPlatformOverride = null);
+            await tester.pumpWidget(
+              _host(
+                const StratumMenuItem.action(label: 'Project'),
+                size: step.size,
+                textDirection: direction,
+              ),
+            );
+            final bareHeight = _heightOf(tester);
+
+            await tester.pumpWidget(
+              _host(
+                const StratumMenuItem.action(
+                  label: 'Project',
+                  submenu: _submenu,
+                ),
+                size: step.size,
+                textDirection: direction,
+                moreButton: _moreButton,
+              ),
+            );
+
+            final space = _theme(tester).space;
+            final padding = step.size == WidgetSize.large
+                ? space.sm
+                : space.xs2;
+            final row = tester.getRect(_row);
+            final caret = tester.getRect(find.byType(StratumCaret));
+            final button = _drawnMoreRect(tester);
+            final isLtr = direction == TextDirection.ltr;
+            expect(
+              isLtr ? caret.left - button.right : button.left - caret.right,
+              space.xs4,
+            );
+            expect(
+              isLtr ? row.right - caret.right : caret.left - row.left,
+              padding,
+            );
+            expect(_heightOf(tester), bareHeight);
+          });
+        }
+      }
+    }
+
+    testWidgets('the caret draws in the secondary icon color', (tester) async {
+      for (final isDestructive in [false, true]) {
+        await tester.pumpWidget(
+          _host(
+            StratumMenuItem.action(
+              label: 'Project',
+              submenu: _submenu,
+              isDestructive: isDestructive,
+            ),
+          ),
+        );
+
+        expect(
+          _caret(tester).customColor,
+          fakeTheme.color.icon.defaults.secondary,
+        );
+        expect(paintedOpacity(tester, find.byType(StratumCaret)), 1);
+      }
+
+      await tester.pumpWidget(
+        _host(
+          const StratumMenuItem.action(
+            label: 'Project',
+            submenu: _submenu,
+            disabled: true,
+          ),
+        ),
+      );
+
+      expect(
+        _caret(tester).customColor,
+        fakeTheme.color.icon.defaults.secondary,
+      );
+      expect(paintedOpacity(tester, find.byType(StratumCaret)), 0.5);
+    });
+
+    testWidgets('contrast in every theme: the caret over the row', (
+      tester,
+    ) async {
+      final themes = [
+        defaultThemeSet.light,
+        defaultThemeSet.dark,
+        defaultThemeSet.highContrastLight,
+        defaultThemeSet.highContrastDark,
+      ].nonNulls;
+      expect(themes, hasLength(4));
+      for (final (index, theme) in themes.indexed) {
+        await tester.pumpWidget(
+          _host(
+            const StratumMenuItem.action(label: 'Project', submenu: _submenu),
+            theme: theme,
+          ),
+        );
+        await tester.pumpAndSettle();
+        final color = _theme(tester).color;
+        final popover = color.background.control.popover;
+        for (final (name, fill) in [
+          ('rest', popover),
+          ('hover', Color.alphaBlend(color.state.hoverLight, popover)),
+          ('press', Color.alphaBlend(color.state.pressLight, popover)),
+        ]) {
+          final caret = Color.alphaBlend(_caret(tester).customColor!, fill);
+
+          expect(
+            contrastRatio(caret, fill),
+            greaterThanOrEqualTo(3),
+            reason: 'theme $index, $name',
+          );
+        }
+      }
+    });
+
+    testWidgets('theme look: the caret color follows the theme', (
+      tester,
+    ) async {
+      final colors = <Color?>[];
+      for (final theme in [defaultThemeSet.light, defaultThemeSet.dark!]) {
+        await tester.pumpWidget(
+          _host(
+            const StratumMenuItem.action(label: 'Project', submenu: _submenu),
+            theme: theme,
+          ),
+        );
+        await tester.pumpAndSettle();
+        colors.add(_caret(tester).customColor);
+
+        expect(colors.last, theme.color.icon.defaults.secondary);
+      }
+
+      expect(colors.first, isNot(colors.last));
+    });
+
+    testWidgets('text scale: a row with both parts overflows nothing at twice '
+        'the text size', (tester) async {
+      await tester.pumpWidget(
+        _host(
+          StratumMenuItem.action(
+            label: 'A label that is long enough to need the whole line',
+            description: 'A description that wraps onto a second line',
+            lead: const StratumIconContent.circleAvatar(initials: 'JC'),
+            badge: const StratumMenuItemBadge.text('Waiting for review'),
+            shortcut: _copyShortcut(),
+            submenu: _submenu,
+          ),
+          textScale: 2,
+          moreButton: _moreButton,
+        ),
+      );
+
+      expect(tester.takeException(), isNull);
+      expect(find.byType(StratumCaret), findsOneWidget);
+      expect(find.byType(MenuMoreButton), findsOneWidget);
     });
   });
 

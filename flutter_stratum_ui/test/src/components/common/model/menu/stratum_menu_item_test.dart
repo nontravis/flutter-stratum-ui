@@ -329,16 +329,19 @@ void main() {
       );
     });
 
-    test('an action with a submenu and a more popover fails to build', () {
-      expect(
-        () => StratumMenuItem.action(
-          label: 'Recent',
-          submenu: const [StratumMenuItem.action(label: 'Inner')],
-          morePopover: const SizedBox(),
-          moreButtonLabel: 'More',
-        ),
-        throwsAssertionError,
-      );
+    test('an action takes a submenu and a more popover together', () {
+      const submenu = [StratumMenuItem.action(label: 'Inner')];
+      const popover = SizedBox();
+      const item = StratumMenuItem.action(
+        label: 'Recent',
+        submenu: submenu,
+        morePopover: popover,
+        moreButtonLabel: 'More about Recent',
+      ) as StratumMenuItemAction;
+
+      expect(item.submenu, submenu);
+      expect(item.morePopover, popover);
+      expect(item.moreButtonLabel, 'More about Recent');
     });
   });
 }

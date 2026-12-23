@@ -47,7 +47,7 @@ $StratumMenuItemCopyWith(StratumMenuItem _, $Res Function(StratumMenuItem) __);
 
 
 class StratumMenuItemAction implements StratumMenuItem {
-  const StratumMenuItemAction({required this.label, this.description, this.lead, this.leadStyle = StratumIconStyle.ghost, this.badge, this.shortcut,  List<StratumMenuItem>? submenu, this.morePopover, this.moreButtonLabel, this.isDestructive = false, this.disabled = false, this.loading = false, this.onPressed}): assert(morePopover == null || (moreButtonLabel != null && moreButtonLabel.length > 0), 'A more popover needs a moreButtonLabel'),assert(submenu == null || onPressed == null, 'A row with a submenu runs no onPressed of its own'),assert(submenu == null || morePopover == null, 'A row takes a submenu or a more popover, not both'),_submenu = submenu;
+  const StratumMenuItemAction({required this.label, this.description, this.lead, this.leadStyle = StratumIconStyle.ghost, this.badge, this.shortcut,  List<StratumMenuItem>? submenu, this.morePopover, this.moreButtonLabel, this.isDestructive = false, this.disabled = false, this.loading = false, this.onPressed}): assert(morePopover == null || (moreButtonLabel != null && moreButtonLabel.length > 0), 'A more popover needs a moreButtonLabel'),assert(submenu == null || onPressed == null, 'A row with a submenu runs no onPressed of its own'),_submenu = submenu;
   
 
  final  String label;
