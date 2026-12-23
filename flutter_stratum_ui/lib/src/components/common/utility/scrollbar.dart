@@ -84,10 +84,10 @@ EdgeInsetsDirectional clearOfBuiltScrollbar(
 /// By default the thumb and track show while the content scrolls and fade out
 /// after it rests; set `visibility` to `always` in `customStyle` to keep the
 /// thumb in view while the content overflows. A mouse over the bar's edge
-/// reveals it. Under the pointer and during a drag the thumb thickens and
-/// grows stronger, darker in light mode and lighter in dark mode. Pressing
-/// the track scrolls one viewport; the Windows look adds an arrow button at
-/// each end. Pass the scroll view's own [controller]; the scroll view's axis
+/// reveals it. Under the pointer or a drag the thumb grows stronger (darker
+/// in light mode, lighter in dark), and thickens except in the Windows look.
+/// Pressing the track scrolls one viewport; the Windows look adds an arrow
+/// button at each end. Pass the scroll view's own [controller]; its axis
 /// picks the bar's axis. `customWidth` sets the bar's thickness and
 /// `customHeight` its length along the scroll axis.
 ///
