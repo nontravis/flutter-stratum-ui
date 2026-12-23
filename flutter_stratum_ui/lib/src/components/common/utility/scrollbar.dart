@@ -92,7 +92,7 @@ EdgeInsetsDirectional clearOfScrollbar(
 /// - At rest the clipped edge is the cue that content overflows in on-scroll
 ///   mode, and the thumb is the cue in always mode
 /// - Keeps its fades and the wait when motion is reduced; only the hover and
-///   drag change in thickness and color jumps
+///   drag change in thickness jumps
 class StratumScrollbar extends StratumStatefulWidget {
   const new({
     super.key,
@@ -612,6 +612,12 @@ class _StratumRawScrollbarState
   /// 0 at rest, 1 hovered, 2 dragged.
   late final AnimationController _emphasis;
 
+  double get _target => _dragged
+      ? 2
+      : _hovered
+      ? 1
+      : 0;
+
   bool _hovered = false;
   bool _dragged = false;
 
@@ -649,16 +655,13 @@ class _StratumRawScrollbarState
   }
 
   void _retarget() {
-    final target = _dragged
-        ? 2.0
-        : _hovered
-        ? 1.0
-        : 0.0;
     _emphasis.animateTo(
-      target,
-      duration: _reducesMotion ? Duration.zero : widget.motionDuration,
+      _target,
+      duration: widget.motionDuration,
       curve: widget.motionCurve,
     );
+    // A thickness that jumps does not wait for the first tick.
+    updateScrollbarPainter();
   }
 
   @override
@@ -667,8 +670,10 @@ class _StratumRawScrollbarState
     final value = _emphasis.value;
     final hover = value.clamp(0.0, 1.0);
     final drag = (value - 1).clamp(0.0, 1.0);
+    final growth = (_reducesMotion ? _target : value).clamp(0.0, 1.0);
     final thickness =
-        widget.thickness! + (widget.hoverThickness - widget.thickness!) * hover;
+        widget.thickness! +
+        (widget.hoverThickness - widget.thickness!) * growth;
     final emphasis =
         widget.hoverEmphasis * hover +
         (widget.dragEmphasis - widget.hoverEmphasis) * drag;

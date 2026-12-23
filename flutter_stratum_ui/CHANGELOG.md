@@ -18,6 +18,7 @@
   two arrow buttons and draws no thumb. The buttons overlapped below 36 px.
 - The scrollbar no longer paints a faint grey track edge on the Windows look, or on a custom bar with a track color.
 - In dark mode, an opaque scrollbar thumb now grows lighter, not darker, on hover and drag.
+- With reduced motion, the scrollbar thumb's color now fades on hover and drag; only its thickness jumps.
 - Breaking: `StratumScrollbarMetrics` drops `thumbColor`, `trackColor`, `borderColor`, and `arrowColor`; it holds sizes
   only. Set a bar's thumb or track color with `customStyle`, or any of the colors with the `misc.scrollbar-*` theme
   roles. The macOS and Windows looks now paint those roles, so they follow the mode's colors.

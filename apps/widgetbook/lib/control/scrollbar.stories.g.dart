@@ -56,7 +56,7 @@ picks the bar's axis. `customWidth` sets the bar's thickness and
 - At rest the clipped edge is the cue that content overflows in on-scroll
   mode, and the thumb is the cue in always mode
 - Keeps its fades and the wait when motion is reduced; only the hover and
-  drag change in thickness and color jumps''',
+  drag change in thickness jumps''',
       stories: [
         $Playground..$generatedName = 'Playground',
         $Variants..$generatedName = 'Variants',

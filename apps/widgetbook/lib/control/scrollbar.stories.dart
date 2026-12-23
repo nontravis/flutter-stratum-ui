@@ -84,7 +84,7 @@ final _docs = CatalogDocs(
     'On-scroll hides the thumb at rest, so the clipped edge is the cue that '
         'content overflows; always mode keeps the thumb as that cue.',
     'Reduced motion keeps the fades and the wait; only the hover and drag '
-        'change in thickness and color jumps.',
+        'change in thickness jumps.',
     'The 4 px thumb is under the 24 px target size; the keys and the track '
         'press scroll the same content.',
   ],

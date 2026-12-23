@@ -2151,6 +2151,42 @@ void main() {
         );
       }
 
+      for (final input in ['hover', 'drag']) {
+        testWidgets('reduced motion: a $input thickens the thumb at once while '
+            'its color fades', (tester) async {
+          final fast = fakeTheme.animation.fast.duration!;
+          final controller = _controller();
+          await tester.pumpWidget(
+            MediaQuery(
+              data: const MediaQueryData(disableAnimations: true),
+              child: themedHost(_scrollbar(controller, customStyle: _always)),
+            ),
+          );
+          await tester.pump();
+          final rest = _thumb(tester)!;
+          final gesture = input == 'hover'
+              ? await _mouse(tester)
+              : await tester.startGesture(_thumbCenter(tester));
+          if (input == 'hover') {
+            await gesture.moveTo(_thumbCenter(tester));
+          } else {
+            await gesture.moveBy(const Offset(0, 20));
+          }
+          await tester.pump();
+          final oneFrame = _thumb(tester)!.rrect.width;
+          await tester.pump(fast ~/ 2);
+          final fading = _thumb(tester)!.color.a;
+          await tester.pumpAndSettle();
+          final settled = _thumb(tester)!;
+
+          expect(settled.rrect.width, greaterThan(rest.rrect.width));
+          expect(oneFrame, settled.rrect.width);
+          expect(fading, greaterThan(rest.color.a));
+          expect(fading, lessThan(settled.color.a));
+          if (input == 'drag') await gesture.up();
+        });
+      }
+
       for (final (source, app, platform) in [
         ('app', true, false),
         ('platform', false, true),

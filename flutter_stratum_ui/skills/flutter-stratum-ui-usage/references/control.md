@@ -2731,14 +2731,14 @@ range.
   By default the thumb shows while the content scrolls and fades out after it rests, and nothing draws while the content
   fits; `always` keeps the thumb visible while the content overflows. The
   thumb thickens and grows stronger under the pointer, and stronger still while dragged, darker in light mode and
-  lighter in dark mode, on the theme's `fast` level with `Curves.easeInOutSine`, and jumps under reduced motion. Pressing the track scrolls one viewport toward the press. The
-  `windows` look adds an arrow button at each end: one press scrolls one step toward the arrow, holding repeats it, and
-  the arrows keep their physical direction in a right-to-left app; a track shorter than 54 px, with no room for a thumb,
-  is split between the two arrows. `customWidth` (logical px, finite and above 0) sets
-  the bar's thickness, which the thumb follows; `customHeight` sets the bar's length along the scroll axis, shorter than
-  the viewport; `customStyle` sets this bar's own look. The bar hides the scroll view's built-in scrollbar. A mouse over the
-  shown thumb, track, or Windows arrow shows the arrow cursor, even inside a text field. It takes no focus and adds no
-  screen reader node.
+  lighter in dark mode, on the theme's `fast` level with `Curves.easeInOutSine`; under reduced motion the thickness
+  jumps and the color still fades. Pressing the track scrolls one viewport toward the press. The `windows` look adds an
+  arrow button at each end: one press scrolls one step toward the arrow, holding repeats it, and the arrows keep their
+  physical direction in a right-to-left app; a track shorter than 54 px, with no room for a thumb, is split between the
+  two arrows. `customWidth` (logical px, finite and above 0) sets the bar's thickness, which the thumb follows;
+  `customHeight` sets the bar's length along the scroll axis, shorter than the viewport; `customStyle` sets this bar's
+  own look. The bar hides the scroll view's built-in scrollbar. A mouse over the shown thumb, track, or Windows arrow
+  shows the arrow cursor, even inside a text field. It takes no focus and adds no screen reader node.
 - **`StratumScrollbarLook`** — `custom` is the Stratum bar: an 8 px bar with a 4 px thumb colored by the theme's
   `misc.scrollbar` token; `macOs` is a 15 px bar with an 11 px pill thumb (`misc.scrollbar-macos-thumb`) and a hairline
   edge (`misc.scrollbar-macos-border`) over no track; `windows` is a 16 px bar with a square thumb
@@ -2782,10 +2782,10 @@ viewport and a Windows arrow button scrolls one step and repeats while held, so 
 custom thumb is under the 24 px target size and its color at rest is under 3:1 contrast on white, so the keys and the
 track press are the equivalent paths and the thumb grows stronger under the pointer, darker in light mode and lighter in
 dark mode. Under reduced motion an on-scroll bar
-keeps the same fades and 1200 ms wait; only the hover and drag change in thickness and color jumps. In `onScroll` mode
-the clipped edge is the cue that content overflows at rest.
-A hidden `onScroll` bar lets touch and pen through to the content beneath (no track press, thumb drag, or arrow press
-acts); a mouse reveals it by hovering its strip, and the press then acts on the shown bar.
+keeps the same fades and 1200 ms wait; only the hover and drag change in thickness jumps. In `onScroll` mode the clipped
+edge is the cue that content overflows at rest. A hidden `onScroll` bar lets touch and pen through to the content
+beneath (no track press, thumb drag, or arrow press acts); a mouse reveals it by hovering its strip, and the press then
+acts on the shown bar.
 
 **Related:** `StratumScrollbar` reads the theme color of its look: `misc.scrollbar` for `custom`, the
 `misc.scrollbar-macos-*` colors for `macOs`, and the `misc.scrollbar-windows-*` colors for `windows`; the scroll views of
