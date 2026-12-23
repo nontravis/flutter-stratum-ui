@@ -161,6 +161,7 @@ void main() {
     final programs = {
       'Windows': [
         ...['exe', 'bat', 'cmd', 'com', 'msi', 'ps1', 'vbs', 'js', 'lnk'],
+        ...['ppkg', 'msh', 'shb', 'shs', 'ins', 'vsix', 'accde', 'xnk'],
         ...['scr', 'hta', 'url', 'reg', 'iso', 'py'],
       ],
       'macOS': ['app', 'command', 'terminal', 'scpt', 'pkg', 'dmg', 'fileloc'],
@@ -204,13 +205,32 @@ void main() {
       final action = actionOn(TargetPlatform.windows);
 
       expect(action.canRun(_item('setup.exe.pdf')), isTrue);
-      expect(action.canRun(_item('exe')), isTrue);
       expect(
         action.canRun(_item('clip.exe', mimeType: 'video/mp4')),
         isTrue,
         reason: 'it opens as clip.exe.mp4',
       );
     });
+  });
+
+  test('a file whose final name has no extension never opens, whatever its '
+      'type', () {
+    for (final platform in TargetPlatform.values) {
+      for (final item in [
+        _item('invoice'),
+        _item('invoice', mimeType: 'application/x-msdownload'),
+        _item('invoice.'),
+        _item(''),
+        _item('.profile'),
+      ]) {
+        expect(actionOn(platform).canRun(item), isFalse);
+      }
+      // The type gives this one an extension.
+      expect(
+        actionOn(platform).canRun(_item('invoice', mimeType: 'image/png')),
+        isTrue,
+      );
+    }
   });
 
   group('the opened copy', () {
@@ -249,13 +269,16 @@ void main() {
       () async {
         final folder = Directory.systemTemp.createTempSync('origin');
         addTearDown(() => folder.deleteSync(recursive: true));
-        final origin = File('${folder.path}/tool')..writeAsBytesSync(_bytes);
+        final origin = File('${folder.path}/tool.txt')
+          ..writeAsBytesSync(_bytes);
         Process.runSync('chmod', ['755', origin.path]);
         var reads = 0;
 
         final outcome = await openWith(
           TargetPlatform.macOS,
-          MediaViewerItem.file(MediaViewerFile.path(origin.path, name: 'tool')),
+          MediaViewerItem.file(
+            MediaViewerFile.path(origin.path, name: 'tool.txt'),
+          ),
           file: () async {
             reads++;
             return _bytes;

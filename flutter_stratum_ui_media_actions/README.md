@@ -161,7 +161,8 @@ It ends in nothing when the file opened, in a "No app opens this file" Toast, or
 gives no reason when it opens nothing, so there every refusal reads as "No app opens this file".
 
 It hides for a file that would run, install, or lead to a program on any platform, such as `.exe`, `.bat`, `.js`, `.py`,
-`.sh`, `.lnk`, `.dmg`, or `.apk`, judged by the cleaned name the file would get. Download still saves such a file.
+`.sh`, `.lnk`, `.dmg`, or `.apk`, judged by the cleaned name the file would get. It also hides for a name that ends up
+with no extension, since the system would judge that file by its content. Download still saves both.
 
 The other app gets a copy under the cleaned name that Download uses, never your own file, so what the reader edits there
 does not come back. The copy sits in a private temporary folder. It goes when nothing opened it, and at the next Open

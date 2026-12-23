@@ -10,7 +10,8 @@ import 'package:url_launcher/url_launcher.dart';
 /// Opens a copy of the item's file in another app: through the system's own
 /// choice of apps on Android and iOS, and in the default app on desktop.
 ///
-/// It hides on the web, and for a file that would run as a program.
+/// It hides on the web, for a file that would run as a program, and for one
+/// whose name has no extension.
 class MediaViewerOpenWithAction extends MediaViewerReadyAction {
   /// Creates the Open with action; [openOnPhone] and [launch] replace the
   /// plugin calls, and [markDownloaded] the write that marks the copy as come
@@ -44,7 +45,7 @@ class MediaViewerOpenWithAction extends MediaViewerReadyAction {
   @override
   bool canRun(MediaViewerItem item) {
     final file = item.file;
-    return !platform.isWeb && file != null && !_isProgram(_nameOf(file));
+    return !platform.isWeb && file != null && _isSafeToOpen(_nameOf(file));
   }
 
   @override
@@ -152,13 +153,15 @@ String _nameOf(MediaViewerFile file) {
   return extension.isEmpty ? name : '$name.$extension';
 }
 
-/// Whether a file called [name] runs, installs, or points at something when it
-/// opens, on any platform. A name that is all extension counts too, as Windows
-/// reads `.exe` as one.
-bool _isProgram(String name) {
+/// Whether a file called [name] neither runs, installs, nor points at something
+/// when it opens, on any platform.
+///
+/// The system judges a name with no extension by its content, which may be a
+/// program, so none is safe. Windows reads `.exe` as all extension.
+bool _isSafeToOpen(String name) {
   final dot = name.lastIndexOf('.');
-  return dot >= 0 &&
-      _programExtensions.contains(name.substring(dot + 1).toLowerCase());
+  return dot > 0 &&
+      !_programExtensions.contains(name.substring(dot + 1).toLowerCase());
 }
 
 const Set<String> _programExtensions = {
@@ -166,15 +169,18 @@ const Set<String> _programExtensions = {
   'exe', 'com', 'scr', 'pif', 'cpl', 'dll', 'ocx', 'sys', 'drv', 'gadget', //
   'msi', 'msp', 'mst', 'msu', 'msix', 'msixbundle', 'appx', 'appxbundle', //
   'appinstaller', 'application', 'xbap', 'xll', 'diagcab', 'inf', 'reg', //
+  'ppkg', 'vsix', 'ins', 'isp', //
   // Windows scripts.
   'bat', 'cmd', 'ps1', 'ps1xml', 'ps2', 'ps2xml', 'psc1', 'psc2', 'psd1', //
   'psm1', 'vb', 'vbe', 'vbs', 'js', 'jse', 'ws', 'wsf', 'wsc', 'wsh', 'sct', //
-  'hta', 'chm', 'hlp', 'msc', 'ahk', 'au3', //
+  'hta', 'chm', 'hlp', 'msc', 'ahk', 'au3', 'msh', 'msh1', 'msh2', 'mshxml', //
   // Shortcuts and settings that lead to a program.
   'lnk', 'url', 'website', 'scf', 'appref-ms', 'library-ms', 'search-ms', //
   'searchconnector-ms', 'settingcontent-ms', 'theme', 'themepack', //
   'deskthemepack', 'rdp', 'jnlp', 'webloc', 'inetloc', 'fileloc', 'ftploc', //
-  'afploc', 'desktop',
+  'afploc', 'desktop', 'shb', 'shs', 'xnk',
+  // Database projects that run their code on opening.
+  'ade', 'adp', 'mde', 'accde',
   // Disk images, which lose the internet mark of what they hold.
   'iso', 'img', 'vhd', 'vhdx', 'dmg', 'sparseimage', 'sparsebundle',
   // macOS programs, scripts, and installers.
