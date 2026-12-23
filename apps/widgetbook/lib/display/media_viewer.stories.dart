@@ -274,6 +274,10 @@ MediaViewerKnobsArgs _knobs() => MediaViewerKnobsArgs(
     'actionFailedLabelBuilder',
     mediaActionFailedLabelPresets,
   ),
+  actionUnsupportedLabelBuilder: presetKnob(
+    'actionUnsupportedLabelBuilder',
+    mediaActionUnsupportedLabelPresets,
+  ),
   emptyFileLabel: presetKnob('emptyFileLabel', mediaEmptyFileLabelPresets),
   tooLongLabel: presetKnob('tooLongLabel', mediaTooLongLabelPresets),
   cannotPreviewLabel: presetKnob(
@@ -307,6 +311,7 @@ MediaViewerKnobsArgs _fixedKnobs() => MediaViewerKnobsArgs.fixed(
   copiedLabel: mediaCopiedLabelPresets.first,
   noAppLabel: mediaNoAppLabelPresets.first,
   actionFailedLabelBuilder: mediaActionFailedLabelPresets.first,
+  actionUnsupportedLabelBuilder: mediaActionUnsupportedLabelPresets.first,
   emptyFileLabel: mediaEmptyFileLabelPresets.first,
   tooLongLabel: mediaTooLongLabelPresets.first,
   cannotPreviewLabel: mediaCannotPreviewLabelPresets.first,
@@ -349,6 +354,9 @@ Widget _playgroundLauncher(BuildContext context, MediaViewerKnobsArgs args) {
       copiedLabel: args.copiedLabel.build(context),
       noAppLabel: args.noAppLabel.build(context),
       actionFailedLabelBuilder: args.actionFailedLabelBuilder.build(context),
+      actionUnsupportedLabelBuilder: args.actionUnsupportedLabelBuilder.build(
+        context,
+      ),
       emptyFileLabel: args.emptyFileLabel.build(context),
       tooLongLabel: args.tooLongLabel.build(context),
       cannotPreviewLabel: args.cannotPreviewLabel.build(context),

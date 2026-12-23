@@ -69,6 +69,7 @@ class MediaViewer extends StratumStatefulWidget {
     this.copiedLabel,
     this.noAppLabel,
     this.actionFailedLabelBuilder,
+    this.actionUnsupportedLabelBuilder,
     this.emptyFileLabel,
     this.tooLongLabel,
     this.cannotPreviewLabel,
@@ -136,6 +137,10 @@ class MediaViewer extends StratumStatefulWidget {
   /// Words the error Toast of a failed action from the action's name; null
   /// reads the built-in text.
   final String Function(String action)? actionFailedLabelBuilder;
+
+  /// Words the error Toast of an action that does not fit the file from the
+  /// action's name; null reads the built-in text.
+  final String Function(String action)? actionUnsupportedLabelBuilder;
 
   /// The text page's line for an empty file; null reads the built-in label.
   final String? emptyFileLabel;
@@ -247,6 +252,12 @@ class MediaViewerState extends State<MediaViewer>
   String actionFailedLabel(String action) =>
       widget.actionFailedLabelBuilder?.call(action) ??
       builtInLabelsOf(context).mediaViewerActionFailed(action);
+
+  /// The error Toast text of an action named [action] that does not fit the
+  /// file.
+  String actionUnsupportedLabel(String action) =>
+      widget.actionUnsupportedLabelBuilder?.call(action) ??
+      builtInLabelsOf(context).mediaViewerActionUnsupported(action);
 
   /// How far the chrome reaches over the item in view, shown or hidden.
   MediaViewerChromeExtents get chromeExtents => _extents;
@@ -592,7 +603,7 @@ class MediaViewerState extends State<MediaViewer>
           MediaViewerReadyRole.delete => null,
         };
     final failedText = actionFailedLabel(name);
-    final unsupportedText = labels.mediaViewerActionUnsupported(name);
+    final unsupportedText = actionUnsupportedLabel(name);
     final noApp = noAppLabel;
     final retry = retryLabel;
     void report(MediaViewerActionOutcome outcome) {

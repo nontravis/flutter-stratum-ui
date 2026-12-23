@@ -67,6 +67,7 @@ class MediaViewerKnobsArgs extends StoryArgs<MediaViewer> {
     required Arg<Preset<String>> copiedLabel,
     required Arg<Preset<String>> noAppLabel,
     required Arg<Preset<String Function(String)>> actionFailedLabelBuilder,
+    required Arg<Preset<String Function(String)>> actionUnsupportedLabelBuilder,
     required Arg<Preset<String>> emptyFileLabel,
     required Arg<Preset<String>> tooLongLabel,
     required Arg<Preset<String>> cannotPreviewLabel,
@@ -105,6 +106,11 @@ class MediaViewerKnobsArgs extends StoryArgs<MediaViewer> {
        this.actionFailedLabelBuilderArg = $initArg(
          'actionFailedLabelBuilder',
          actionFailedLabelBuilder,
+         null,
+       )!,
+       this.actionUnsupportedLabelBuilderArg = $initArg(
+         'actionUnsupportedLabelBuilder',
+         actionUnsupportedLabelBuilder,
          null,
        )!,
        this.emptyFileLabelArg = $initArg(
@@ -154,6 +160,7 @@ class MediaViewerKnobsArgs extends StoryArgs<MediaViewer> {
     required Preset<String> copiedLabel,
     required Preset<String> noAppLabel,
     required Preset<String Function(String)> actionFailedLabelBuilder,
+    required Preset<String Function(String)> actionUnsupportedLabelBuilder,
     required Preset<String> emptyFileLabel,
     required Preset<String> tooLongLabel,
     required Preset<String> cannotPreviewLabel,
@@ -224,6 +231,11 @@ class MediaViewerKnobsArgs extends StoryArgs<MediaViewer> {
        this.actionFailedLabelBuilderArg = $initArg(
          'actionFailedLabelBuilder',
          Arg.fixed(actionFailedLabelBuilder),
+         null,
+       )!,
+       this.actionUnsupportedLabelBuilderArg = $initArg(
+         'actionUnsupportedLabelBuilder',
+         Arg.fixed(actionUnsupportedLabelBuilder),
          null,
        )!,
        this.emptyFileLabelArg = $initArg(
@@ -300,6 +312,8 @@ class MediaViewerKnobsArgs extends StoryArgs<MediaViewer> {
 
   final Arg<Preset<String Function(String)>> actionFailedLabelBuilderArg;
 
+  final Arg<Preset<String Function(String)>> actionUnsupportedLabelBuilderArg;
+
   final Arg<Preset<String>> emptyFileLabelArg;
 
   final Arg<Preset<String>> tooLongLabelArg;
@@ -350,6 +364,9 @@ class MediaViewerKnobsArgs extends StoryArgs<MediaViewer> {
   Preset<String Function(String)> get actionFailedLabelBuilder =>
       actionFailedLabelBuilderArg.value;
 
+  Preset<String Function(String)> get actionUnsupportedLabelBuilder =>
+      actionUnsupportedLabelBuilderArg.value;
+
   Preset<String> get emptyFileLabel => emptyFileLabelArg.value;
 
   Preset<String> get tooLongLabel => tooLongLabelArg.value;
@@ -385,6 +402,7 @@ class MediaViewerKnobsArgs extends StoryArgs<MediaViewer> {
     copiedLabelArg,
     noAppLabelArg,
     actionFailedLabelBuilderArg,
+    actionUnsupportedLabelBuilderArg,
     emptyFileLabelArg,
     tooLongLabelArg,
     cannotPreviewLabelArg,

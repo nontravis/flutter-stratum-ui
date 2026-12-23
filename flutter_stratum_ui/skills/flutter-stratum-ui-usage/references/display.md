@@ -1318,7 +1318,7 @@ when it closes.
   `semanticLabel`, `zoomInLabel`, `zoomOutLabel`,
   `nextLabel`, `previousLabel`, `moreLabel`, `videoBadgeLabel`, and `positionLabelBuilder`, which also receives a file
   item and words its position as "File 3 of 10" by default. File and ready-action strings take `savedLabel`,
-  `copiedLabel`, `noAppLabel`, `actionFailedLabelBuilder` (from the action's name), `emptyFileLabel`,
+  `copiedLabel`, `noAppLabel`, `actionFailedLabelBuilder` and `actionUnsupportedLabelBuilder` (each from the action's name), `emptyFileLabel`,
   `tooLongLabel`, `cannotPreviewLabel`, `fileFailedLabel` (the card's line "The file couldn't be opened." for a file that
   arrived), `loadFailedLabel` (its line "Couldn't load the file. Try again." over Retry, for one that did not),
   `openWithLabel`, `retryLabel`, and `pdfPageLabelBuilder` (from the page and the page count). A null label reads the

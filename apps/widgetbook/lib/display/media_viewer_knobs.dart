@@ -44,6 +44,7 @@ class MediaViewerKnobs {
     required this.copiedLabel,
     required this.noAppLabel,
     required this.actionFailedLabelBuilder,
+    required this.actionUnsupportedLabelBuilder,
     required this.emptyFileLabel,
     required this.tooLongLabel,
     required this.cannotPreviewLabel,
@@ -71,6 +72,7 @@ class MediaViewerKnobs {
   final Preset<String> copiedLabel;
   final Preset<String> noAppLabel;
   final Preset<String Function(String action)> actionFailedLabelBuilder;
+  final Preset<String Function(String action)> actionUnsupportedLabelBuilder;
   final Preset<String> emptyFileLabel;
   final Preset<String> tooLongLabel;
   final Preset<String> cannotPreviewLabel;
@@ -419,6 +421,22 @@ final mediaActionFailedLabelPresets = <Preset<String Function(String action)>>[
     return (action) => '$word $action';
   }),
 ];
+
+const _unsupportedWord = SampleText(
+  th: 'ไฟล์นี้ใช้ไม่ได้กับ:',
+  en: 'Not for this file:',
+);
+
+/// `None`, which reads the built-in text, then a builder of the app's own that
+/// words the action's name.
+final mediaActionUnsupportedLabelPresets =
+    <Preset<String Function(String action)>>[
+      const Preset.none(),
+      Preset('Not for this file: Copy', (context) {
+        final word = _unsupportedWord.of(context);
+        return (action) => '$word $action';
+      }),
+    ];
 
 final mediaEmptyFileLabelPresets = _labelPresets(
   const SampleText(th: 'ไม่มีข้อความในไฟล์', en: 'No text in this file'),

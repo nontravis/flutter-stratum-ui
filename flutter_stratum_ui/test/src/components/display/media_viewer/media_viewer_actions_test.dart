@@ -59,6 +59,7 @@ void main() {
     String? copiedLabel,
     String? noAppLabel,
     String Function(String action)? actionFailedLabelBuilder,
+    String Function(String action)? actionUnsupportedLabelBuilder,
     String? retryLabel,
   }) async {
     tester.view.physicalSize = window;
@@ -97,6 +98,7 @@ void main() {
         copiedLabel: copiedLabel,
         noAppLabel: noAppLabel,
         actionFailedLabelBuilder: actionFailedLabelBuilder,
+        actionUnsupportedLabelBuilder: actionUnsupportedLabelBuilder,
         retryLabel: retryLabel,
       ),
     );
@@ -691,8 +693,8 @@ void main() {
       semantics.dispose();
     });
 
-    testWidgets('the no-app, failure, and Retry text params win on screen '
-        'and in semantics', (tester) async {
+    testWidgets('the no-app, failure, unsupported, and Retry text params win '
+        'on screen and in semantics', (tester) async {
       final semantics = tester.ensureSemantics();
       final noApp = ending(
         [const MediaViewerActionOutcome.noApp()],
@@ -700,12 +702,19 @@ void main() {
         role: MediaViewerReadyRole.openWith,
       );
       final fail = ending([const MediaViewerActionOutcome.failed('x')]);
+      final unsupported = _FakeReadyAction(
+        label: 'Copy',
+        onRun: (_) async => const MediaViewerActionOutcome.unsupported(),
+      );
       await open(
         tester,
+        window: const Size(1200, 1000),
         actions: [
           MediaViewerAction.ready(noApp),
           MediaViewerAction.ready(fail),
+          MediaViewerAction.ready(unsupported),
         ],
+        actionUnsupportedLabelBuilder: (action) => '$action passt nicht',
         noAppLabel: 'Keine App',
         actionFailedLabelBuilder: (action) => '$action ging schief',
         retryLabel: 'Nochmal',
@@ -718,6 +727,14 @@ void main() {
         expect(find.text(text), findsOneWidget);
         expect(find.bySemanticsLabel(RegExp(text)), findsWidgets);
       }
+      await tester.tap(iconButton('More'));
+      await tester.pumpAndSettle();
+      await tester.tap(
+        find.descendant(of: find.byType(MenuList), matching: find.text('Copy')),
+      );
+      await tester.pumpAndSettle();
+      expect(find.text('Copy passt nicht'), findsOneWidget);
+      expect(find.bySemanticsLabel(RegExp('Copy passt nicht')), findsWidgets);
       expect(find.text('No app opens this file'), findsNothing);
       expect(find.text('Retry'), findsNothing);
       await finish(tester);
