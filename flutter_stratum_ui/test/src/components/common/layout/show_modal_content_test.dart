@@ -305,15 +305,13 @@ Future<void> _tabTo(WidgetTester tester, String label) async {
 }
 
 /// Opens a dialog with one button over the open modal.
-void _openDialog(WidgetTester tester) => unawaited(
-  showModalByType<void>(
-    tester.element(find.byType(ModalLayout)),
-    ModalLayoutType.modal,
-    builder: (_) => StratumAlertModal(
-      title: 'Could not delete the file',
-      description: 'Try again.',
-      primaryButton: _button('OK'),
-    ),
+Future<void> _openDialog(WidgetTester tester) => showModalByType<void>(
+  tester.element(find.byType(ModalLayout)),
+  ModalLayoutType.modal,
+  builder: (_) => StratumAlertModal(
+    title: 'Could not delete the file',
+    description: 'Try again.',
+    primaryButton: _button('OK'),
   ),
 );
 
@@ -1458,17 +1456,89 @@ void main() {
           await _setLoading(tester, loading);
 
           if (opensFirst) {
-            _openDialog(tester);
+            unawaited(_openDialog(tester));
             await _pumpLoading(tester);
             loading.value = false;
           } else {
             loading.value = false;
-            _openDialog(tester);
+            unawaited(_openDialog(tester));
           }
           await tester.pumpAndSettle();
           expect(_focusedButton(), 'OK');
 
           await _closeDialog(tester);
+
+          expect(_focusedButton(), 'Cancel');
+        });
+      }
+
+      testWidgets('gives focus back when the app awaits a dialog and ends '
+          'loading as the user closes it', (tester) async {
+        final loading = _flag();
+        await _open(
+          tester,
+          type: type,
+          size: size,
+          builder: (_) => _busyAlert(loading),
+        );
+        await _tabTo(tester, 'Cancel');
+        await _setLoading(tester, loading);
+        final closed = _openDialog(tester);
+        unawaited(closed.then((_) => loading.value = false));
+        await _pumpLoading(tester);
+        expect(_focusedButton(), 'OK');
+
+        await _closeDialog(tester);
+
+        expect(loading.value, isFalse);
+        expect(_focusedButton(), 'Cancel');
+      });
+
+      testWidgets('places first focus when loading ends right after the first '
+          'frame', (tester) async {
+        final loading = _flag(value: true);
+        await _open(
+          tester,
+          type: type,
+          size: size,
+          builder: (_) => _busyAlert(loading),
+          settle: false,
+        );
+
+        loading.value = false;
+        await tester.pumpAndSettle();
+
+        expect(_focusedButton(), 'Delete');
+      });
+
+      // Negative: loading ends that many frames before the dialog closes.
+      for (final lag in [-2, -1, 0, 1, 2]) {
+        testWidgets('gives focus back when loading ends $lag frames after a '
+            'dialog on top closes', (tester) async {
+          final loading = _flag();
+          await _open(
+            tester,
+            type: type,
+            size: size,
+            builder: (_) => _busyAlert(loading),
+          );
+          await _tabTo(tester, 'Cancel');
+          await _setLoading(tester, loading);
+          unawaited(_openDialog(tester));
+          await _pumpLoading(tester);
+          expect(_focusedButton(), 'OK');
+
+          void close() => Navigator.of(tester.element(find.text('OK'))).pop();
+          void endLoading() => loading.value = false;
+          final (first, last) = lag < 0
+              ? (endLoading, close)
+              : (close, endLoading);
+          first();
+          for (var frame = 0; frame < lag.abs(); frame++) {
+            await tester.pump(const Duration(milliseconds: 16));
+          }
+          last();
+          await tester.pumpAndSettle();
 
           expect(_focusedButton(), 'Cancel');
         });
@@ -1497,7 +1567,7 @@ void main() {
 
         loading.value = false;
         pages.pop<void>();
-        _openDialog(tester);
+        unawaited(_openDialog(tester));
         await tester.pumpAndSettle();
         expect(_focusedButton(), 'OK');
 
@@ -1523,7 +1593,7 @@ void main() {
         final route = ModalRoute.of(context)!;
         final navigator = Navigator.of(context);
         loading.value = false;
-        _openDialog(tester);
+        unawaited(_openDialog(tester));
         await tester.pumpAndSettle();
 
         navigator.removeRoute(route);

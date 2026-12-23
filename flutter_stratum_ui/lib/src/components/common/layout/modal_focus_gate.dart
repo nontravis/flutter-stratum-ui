@@ -113,11 +113,11 @@ class ModalFocusGate {
   }
 
   /// Places the focus, unless it sits inside already. Keeps everything for a
-  /// later call while the focus is outside the route's scope, where loading
-  /// parked it, or the route is not [isCurrent], such as under a dialog. Call
-  /// after the frame that lets the content take focus.
+  /// later call while the content below [node] cannot take focus yet, the
+  /// focus is outside the route's scope, where loading parked it, or the route
+  /// is not [isCurrent], such as under a dialog.
   void open({required bool isCurrent}) {
-    if (!_isShut) return;
+    if (!_isShut || !node.descendantsAreFocusable) return;
     final isAsked = _held != null || _requests.isNotEmpty || _pageStop != null;
     final isInside = node.hasFocus;
     final scopeHasFocus = node.enclosingScope?.hasPrimaryFocus ?? false;
