@@ -35,12 +35,14 @@ the bars cover; [showTopDates] and [showBottomDates] label its first and
 last date above and below the plot. While [loading] the plot is placeholder
 rods in the skeleton shimmer, held still while motion is reduced; with no
 bar the grid draws empty and reads the no-data word. Fills the parent's
-width at the default chart height, or at [customHeight], and keeps that
-height; the parent must give a bounded width. A date label shows two lines
+width at the default chart height of its layout, taller when a value is
+below zero, or at [customHeight], and keeps that height; the parent must
+give a bounded width. A date label shows two lines
 at most and ends in an ellipsis when cut. When the date rows would leave
-the plot under half the height, the top date row hides first, then the
-bottom one. The bars move to new values over the theme's motion, at once
-while `context.reducesMotion` is true. It takes no touch, hover, or focus.
+the plot under half the height, or the today card would cover them, the
+top date row hides first, then the bottom one. The bars move to new values
+over the theme's motion, at once while `context.reducesMotion` is true. It
+takes no touch, hover, or focus.
 
 ## Use when
 
@@ -55,10 +57,12 @@ while `context.reducesMotion` is true. It takes no touch, hover, or focus.
 
 ## Accessibility
 
-- Reads as one image whose summary names the chart type, the period, and
-  the last bar's value, such as "Bar chart, Mar 1, 2025 to Mar 7, 2025,
+- Reads as one image whose summary names the chart type, the period, the
+  today word with its weekday and day when it marks today, and the last
+  bar's value, such as "Bar chart, Mar 1, 2025 to Mar 7, 2025,
   Latest 9"; reads the loading word while loading and the no-data word
-  with no bar
+  with no bar, then the today word with its weekday and day when it marks
+  today
 - Reads one node over each bar's slot, as "Mon, 4", so touch lands on the
   bar under the finger; with more than 32 bars, neighboring bars share a
   node read as first and last label, low, high, and last value

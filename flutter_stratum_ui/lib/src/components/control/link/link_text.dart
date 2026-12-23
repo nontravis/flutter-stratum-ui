@@ -7,7 +7,7 @@ import 'package:flutter_stratum_ui/src/components/common/base/widget_props.dart'
 import 'package:flutter_stratum_ui/src/components/common/feedback_slot_scope.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/link_text/stratum_link_text_metrics.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/link_text/stratum_link_text_style.dart';
-import 'package:flutter_stratum_ui/src/components/common/style/text_style_builder.dart';
+import 'package:flutter_stratum_ui/src/components/common/model/text_style/stratum_text_style.dart';
 import 'package:flutter_stratum_ui/src/components/control/link/link_surface.dart';
 import 'package:flutter_stratum_ui/src/themes/component_defaults.dart';
 import 'package:flutter_stratum_ui/src/themes/constant/color.dart';

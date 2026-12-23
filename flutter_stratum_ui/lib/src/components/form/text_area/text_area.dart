@@ -3,15 +3,13 @@ import 'dart:math' as math;
 import 'package:flutter/gestures.dart' show DragStartBehavior;
 import 'package:flutter/rendering.dart'
     show BoxParentData, RenderBox, RenderShiftedBox;
-import 'package:flutter_stratum_ui/src/components/common/base/disabled.dart'
-    show StratumDisabled, StratumDisabledScope;
 import 'package:flutter_stratum_ui/src/components/common/base/stateful_widget.dart';
 import 'package:flutter_stratum_ui/src/components/common/layout/container_layout.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/field/stratum_field_frame_state.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/field/stratum_field_style.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/select_tooltip/stratum_select_tooltip_defaults.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/text_area/stratum_text_area_metrics.dart';
-import 'package:flutter_stratum_ui/src/components/common/style/text_style_builder.dart';
+import 'package:flutter_stratum_ui/src/components/common/model/text_style/stratum_text_style.dart';
 import 'package:flutter_stratum_ui/src/components/form/common/field_caret.dart';
 import 'package:flutter_stratum_ui/src/components/form/common/field_cursor_region.dart';
 import 'package:flutter_stratum_ui/src/components/form/field/field_frame.dart';
@@ -148,9 +146,6 @@ class StratumTextArea extends StratumStatefulWidget {
   /// edit, shows no caret, and a screen reader reads it as read only.
   final bool readOnly;
 
-  @override
-  bool get dimsWhenDisabled => false;
-
   /// How the box is filled and bordered.
   final StratumFieldStyle style;
 
@@ -275,10 +270,6 @@ class _StratumTextAreaState extends State<StratumTextArea> {
   Widget _buildContent(BuildContext context, double boxHeight) {
     final viewportHeight = boxHeight - 2 * _metrics.verticalPadding;
     final hasCorner = widget.isResizable && !_grows;
-    // The frame draws the disabled box; the parts the field draws itself
-    // take the disabled look here, unless an ancestor already fades them.
-    final isDimmed =
-        StratumDisabledScope.of(context) && !StratumDisabled.fadesOf(context);
     final text = StratumTextStyle.paragraph.s14;
     return StratumTextAreaEditor(
       controller: _controller,
@@ -286,8 +277,7 @@ class _StratumTextAreaState extends State<StratumTextArea> {
       placeholder: widget.placeholder,
       semanticLabel: widget.label == null ? widget.semanticLabel : null,
       cursorHeight: fieldCaretHeight(context, text.build(context).fontSize!),
-      textStyle: isDimmed ? text.colorTertiary : text,
-      placeholderStyle: isDimmed ? text.colorTertiary : null,
+      textStyle: text,
       minLines: widget.minLines,
       maxLines: _grows ? widget.maxLines : null,
       expands: !_grows,
@@ -297,21 +287,18 @@ class _StratumTextAreaState extends State<StratumTextArea> {
       scrollbarHeight: hasCorner
           ? math.max(1, viewportHeight - _metrics.cornerHitSize)
           : null,
-      corner: hasCorner
-          ? _buildCorner(StratumTheme.of(context), isDimmed: isDimmed)
-          : null,
+      corner: hasCorner ? _buildCorner(StratumTheme.of(context)) : null,
       onChanged: widget.onChanged,
     );
   }
 
-  Widget _buildCorner(StratumTheme theme, {required bool isDimmed}) {
+  Widget _buildCorner(StratumTheme theme) {
     return PositionedDirectional(
       end: 0,
       bottom: 0,
       child: _ResizeCorner(
         metrics: _metrics,
         color: theme.color.icon.defaults.secondary,
-        opacity: isDimmed ? theme.data.opacity.disabled : 1,
         onStart: _startResize,
         onUpdate: _resize,
       ),
@@ -363,16 +350,12 @@ class _ResizeCorner extends StatelessWidget {
   const new({
     required this.metrics,
     required this.color,
-    required this.opacity,
     required this.onStart,
     required this.onUpdate,
   });
 
   final StratumTextAreaMetrics metrics;
   final Color color;
-
-  /// The opacity of the glyph; below 1 while the field is disabled.
-  final double opacity;
 
   /// Called with this corner's context and the pointer's global position when
   /// a drag starts.
@@ -398,14 +381,11 @@ class _ResizeCorner extends StatelessWidget {
             alignment: AlignmentDirectional.bottomEnd,
             child: Padding(
               padding: EdgeInsetsDirectional.all(metrics.cornerInset),
-              child: Opacity(
-                opacity: opacity,
-                child: CustomPaint(
-                  size: Size.square(metrics.cornerGlyphSize),
-                  painter: _CornerGlyphPainter(
-                    color: color,
-                    textDirection: Directionality.of(context),
-                  ),
+              child: CustomPaint(
+                size: Size.square(metrics.cornerGlyphSize),
+                painter: _CornerGlyphPainter(
+                  color: color,
+                  textDirection: Directionality.of(context),
                 ),
               ),
             ),

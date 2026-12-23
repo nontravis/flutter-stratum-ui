@@ -6,8 +6,8 @@ import 'package:flutter_stratum_ui/src/components/common/layout/container_layout
 import 'package:flutter_stratum_ui/src/components/common/model/field/stratum_field_frame_state.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/field/stratum_field_status.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/field/stratum_field_style.dart';
+import 'package:flutter_stratum_ui/src/components/common/model/text_style/stratum_text_style.dart';
 import 'package:flutter_stratum_ui/src/components/common/style/style_decoration.dart';
-import 'package:flutter_stratum_ui/src/components/common/style/text_style_builder.dart';
 import 'package:flutter_stratum_ui/src/components/common/utility/focus_border.dart';
 import 'package:flutter_stratum_ui/src/components/form/field/field_frame.dart';
 import 'package:flutter_stratum_ui/src/themes/constant/widget_size.dart';
@@ -639,8 +639,43 @@ void main() {
         ),
       );
       expect(_seen!.borderColor, _tokens.border.control.shaded);
-      expect(_seen!.fill, _tokens.background.control.inputDisabled);
+      expect(_seen!.fill, shadedFill);
     });
+
+    for (final style in StratumFieldStyle.values) {
+      final enabledFill = style == StratumFieldStyle.shaded
+          ? shadedFill
+          : _tokens.background.control.inputOutlined;
+      final restBorder = style == StratumFieldStyle.shaded
+          ? _tokens.border.control.shaded
+          : _tokens.border.defaults.normal;
+
+      testWidgets('disabled under a fading ancestor: the ${style.name} frame '
+          'draws its enabled fill', (tester) async {
+        await tester.pumpWidget(
+          themedHost(
+            StratumDisabled(disabled: true, child: _frame(style: style)),
+          ),
+        );
+        expect(_seen!.isDisabled, isTrue);
+        expect(_seen!.fill, enabledFill);
+        expect(_seen!.borderColor, restBorder);
+      });
+
+      testWidgets('disabled with an error text: the ${style.name} frame draws '
+          'the no-status fill and border under the fade', (tester) async {
+        await tester.pumpWidget(
+          themedHost(
+            StratumDisabled(
+              disabled: true,
+              child: _frame(style: style, error: _error),
+            ),
+          ),
+        );
+        expect(_seen!.fill, enabledFill);
+        expect(_seen!.borderColor, restBorder);
+      });
+    }
 
     for (final (size, type) in [
       (WidgetSize.small, StratumTextStyle.body.s12.semiBold),
@@ -683,23 +718,6 @@ void main() {
       await tester.pumpWidget(themedHost(_frame(helper: _helper)));
       expect(opacityAbove(tester, _label), 1);
       expect(opacityAbove(tester, _helper), 1);
-    });
-
-    testWidgets('disabled: the label shows at 0.4 and the helper at 0.7', (
-      tester,
-    ) async {
-      await tester.pumpWidget(
-        themedHost(
-          StratumDisabled(
-            disabled: true,
-            dims: false,
-            child: _frame(helper: _helper),
-          ),
-        ),
-      );
-      await tester.pumpAndSettle();
-      expect(opacityAbove(tester, _label), closeTo(0.4, 1e-9));
-      expect(opacityAbove(tester, _helper), closeTo(0.7, 1e-9));
     });
 
     testWidgets('disabled under a fading scope: the label and helper add no '

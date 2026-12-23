@@ -41,13 +41,15 @@ import 'package:material_ui/material_ui.dart' hide Badge;
 /// While [loading] the plot is a placeholder line in the skeleton shimmer, held
 /// still while motion is reduced; with no point in the period the grid draws
 /// with no lines and reads the no-data word. Fills the parent's width at the
-/// default chart height, or at [customHeight], and keeps that height; the
-/// parent must give a bounded width. A date label shows two lines at most and
+/// default chart height of its layout, taller when a value is below zero, or
+/// at [customHeight], and keeps that height; the parent must give a bounded
+/// width. A date label shows two lines at most and
 /// ends in an ellipsis when cut. The compare marker gives way in a frame
 /// shorter than itself, whether [customHeight] or the parent sets it, and the
 /// summary still reads the change. When the date rows would leave the plot
 /// under half the height (under the compare marker's height while one shows),
-/// the top date row hides first, then the bottom one. The lines move to new
+/// or the today card would cover them, the top date row hides first, then the
+/// bottom one. The lines move to new
 /// values over the theme's motion, at once while `context.reducesMotion` is
 /// true. It takes no touch, hover, or focus.
 ///
@@ -64,9 +66,11 @@ import 'package:material_ui/material_ui.dart' hide Badge;
 /// ## Accessibility
 ///
 /// - Reads the loading word while loading and the no-data word with no point
-///   in the period; else reads as one image whose summary names the chart
-///   type, the period, the latest value of the first series, and the compare
-///   marker's change, such as "Line chart, Mar 1, 2025 to Mar 31, 2025,
+///   in the period, then the today word with its weekday and day when it marks
+///   today; else reads as one image whose summary names the chart
+///   type, the period, the today word with its weekday and day when it marks
+///   today, the latest value of the first series, and the compare marker's
+///   change, such as "Line chart, Mar 1, 2025 to Mar 31, 2025,
 ///   Latest 5, Up 1.54 percent"
 /// - Reads one node for each series after the summary when there are two or
 ///   more, naming its `label` (or "Series 1" by place), point count, low,
@@ -177,13 +181,17 @@ class StratumLineChart extends StratumStatefulWidget {
 
   /// The day to mark inside the period, or null for no marker.
   ///
-  /// A dashed line runs along the zero row from the start edge to a node
-  /// above it at the start of this day, reading the today word and the weekday
-  /// and day; a day outside [from] to [to] draws nothing, and the time of day
-  /// counts for nothing.
+  /// A dashed line runs along the zero row from the start edge to the start
+  /// of this day, then an arrowhead and a card reading the today word and the
+  /// weekday and day. With no room up to the end edge the card sits below the
+  /// line, or above it with no room below. A card on the line stays
+  /// centered on it, moving up only to keep off the bottom dates and inside
+  /// the chart. A day outside [from] to [to] draws
+  /// nothing, and the time of day counts for nothing.
   final DateTime? today;
 
-  /// The word on the today node instead of the built-in one.
+  /// The word on the today card and in the summary instead of the built-in
+  /// one.
   final String? todayLabel;
 
   /// The value to compare the last point with, or null for no marker.
@@ -262,8 +270,9 @@ class _StratumLineChartState extends State<StratumLineChart> {
     ];
     final format = ChartReadFormat.of(context, formatValue: widget.formatValue);
     final dates = ChartDates(from: widget.from, to: widget.to);
+    final today = _today(span);
     return ChartReading(
-      label: _label(context, format, dated, placed),
+      label: _label(context, format, dated, placed, today),
       child: ContainerLayout(
         style: widget.resolveStyle(
           context,
@@ -278,7 +287,7 @@ class _StratumLineChartState extends State<StratumLineChart> {
           overlay: _overlay(format, dated, span),
           topDates: widget.showTopDates ? dates : null,
           bottomDates: widget.showBottomDates ? dates : null,
-          today: _today(span),
+          today: today,
           compare: _compare(grid, placed),
           plot: _directed(context, _plot(motion, series, grid)),
         ),
@@ -293,11 +302,16 @@ class _StratumLineChartState extends State<StratumLineChart> {
     ChartReadFormat format,
     List<List<StratumLinePoint>> dated,
     List<List<Offset>> placed,
+    ChartToday? today,
   ) {
     final labels = format.labels;
     if (widget.loading) return widget.loadingLabel ?? labels.loadingLabel;
     if (!dated.any((points) => points.isNotEmpty)) {
-      return widget.noDataLabel ?? labels.chartNoData;
+      return chartSummary(
+        format,
+        type: widget.noDataLabel ?? labels.chartNoData,
+        today: widget.semanticsLabel == null ? today?.readingOf(context) : null,
+      );
     }
     final custom = widget.semanticsLabel;
     if (custom != null) return custom;
@@ -306,6 +320,7 @@ class _StratumLineChartState extends State<StratumLineChart> {
       format,
       type: widget.chartTypeLabel ?? labels.chartTypeLine,
       period: ChartDates(from: widget.from, to: widget.to),
+      today: today?.readingOf(context),
       latest: dated.first.isEmpty ? null : dated.first.last.value,
       change: percent == null
           ? null

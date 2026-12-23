@@ -1,9 +1,8 @@
 import 'package:flutter_stratum_ui/src/components/common/model/chart/chart_compare.dart';
-import 'package:flutter_stratum_ui/src/components/common/style/text_style_builder.dart';
+import 'package:flutter_stratum_ui/src/components/common/model/text_style/stratum_text_style.dart';
 import 'package:flutter_stratum_ui/src/components/display/chart_graph/chart_arrow_diff.dart';
 import 'package:flutter_stratum_ui/src/components/display/chart_graph/chart_percent.dart';
 import 'package:flutter_stratum_ui/src/components/display/chart_graph/chart_text_height.dart';
-import 'package:flutter_stratum_ui/src/components/display/chart_graph/chart_today_marker.dart';
 import 'package:material_ui/material_ui.dart' hide Badge;
 
 /// The compare marker over a plot: a [StratumChartArrowDiff] whose arrow tip
@@ -78,7 +77,7 @@ class _MarkerDelegate extends SingleChildLayoutDelegate {
     };
     final room = size.height - childSize.height;
     return Offset(
-      centeredLeft(position * size.width, childSize.width, size.width),
+      _centeredLeft(position * size.width, childSize.width, size.width),
       top.clamp(0.0, room < 0 ? 0.0 : room),
     );
   }
@@ -88,4 +87,11 @@ class _MarkerDelegate extends SingleChildLayoutDelegate {
       position != oldDelegate.position ||
       valueFraction != oldDelegate.valueFraction ||
       percent != oldDelegate.percent;
+}
+
+/// The left edge of a box [width] wide centered on [anchorX] and kept inside
+/// a plot [plotWidth] wide; a box wider than the plot sits at 0.
+double _centeredLeft(double anchorX, double width, double plotWidth) {
+  final room = plotWidth - width;
+  return (anchorX - width / 2).clamp(0.0, room < 0 ? 0.0 : room);
 }

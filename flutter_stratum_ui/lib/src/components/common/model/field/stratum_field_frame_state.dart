@@ -43,7 +43,9 @@ class StratumFieldFrameState with _$StratumFieldFrameState {
   /// The status message the frame shows, or null for none.
   final StratumFieldStatus? status;
 
-  /// The box's fill: the disabled, then the status, then the style's.
+  /// Fills the box with the status color while enabled in `outline`, with the
+  /// disabled color while disabled with no fade above and the frame's
+  /// `usesFieldLook` false, else with the style's.
   final Color fill;
 
   /// The box's border color, or null for no border.

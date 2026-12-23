@@ -24,6 +24,7 @@ import 'package:flutter_stratum_ui/src/components/common/model/menu/stratum_menu
 import 'package:flutter_stratum_ui/src/components/common/model/menu/stratum_menu_style.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/modal_layout/modal_layout_style.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/shortcut/stratum_key.dart';
+import 'package:flutter_stratum_ui/src/components/common/model/text_style/stratum_text_style.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/widget_style.dart';
 import 'package:flutter_stratum_ui/src/components/common/overlay/anchored_overlay.dart';
 import 'package:flutter_stratum_ui/src/components/common/overlay/overlay_controller.dart';
@@ -31,7 +32,6 @@ import 'package:flutter_stratum_ui/src/components/common/overlay/tooltip_trigger
     show TriggerSemantics;
 import 'package:flutter_stratum_ui/src/components/common/style/animated_styled_box.dart';
 import 'package:flutter_stratum_ui/src/components/common/style/bent_radius.dart';
-import 'package:flutter_stratum_ui/src/components/common/style/text_style_builder.dart';
 import 'package:flutter_stratum_ui/src/components/common/utility/focus_border.dart';
 import 'package:flutter_stratum_ui/src/components/control/back_button/modal_page_header.dart'
     show buildModalPageHeader;

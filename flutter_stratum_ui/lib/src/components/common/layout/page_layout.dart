@@ -23,6 +23,7 @@ import 'package:flutter_stratum_ui/src/components/common/model/responsive/respon
 import 'package:flutter_stratum_ui/src/components/common/model/solid_fill.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/spinner/stratum_spinner_metrics.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/split_layout/split_pane.dart';
+import 'package:flutter_stratum_ui/src/components/common/model/text_style/stratum_text_style.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/widget_setting/widget_setting_key.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/widget_style.dart';
 import 'package:flutter_stratum_ui/src/components/common/responsive/device_window.dart';
@@ -2241,7 +2242,7 @@ class _RenderBodyRoom extends RenderProxyBox {
     RenderObject? descendant,
     Rect? rect,
     Duration duration = Duration.zero,
-    Curve curve = Curves.ease,
+    Curve curve = Curves.easeInOutSine,
   }) {
     super.showOnScreen(
       descendant: descendant,

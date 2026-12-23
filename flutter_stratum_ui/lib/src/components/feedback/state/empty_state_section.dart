@@ -9,8 +9,8 @@ import 'package:flutter_stratum_ui/src/components/common/model/empty_state_secti
 import 'package:flutter_stratum_ui/src/components/common/model/empty_state_section/stratum_empty_state_section_metrics.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/state_section/stratum_state_actions.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/state_section/stratum_state_kind.dart';
+import 'package:flutter_stratum_ui/src/components/common/model/text_style/stratum_text_style.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/widget_style.dart';
-import 'package:flutter_stratum_ui/src/components/common/style/text_style_builder.dart';
 import 'package:flutter_stratum_ui/src/components/feedback/state/state_parts/state_action_row.dart';
 import 'package:flutter_stratum_ui/src/components/feedback/state/state_parts/state_icon.dart';
 import 'package:flutter_stratum_ui/src/components/feedback/state/state_parts/state_wrap.dart';

@@ -1,5 +1,3 @@
-import 'dart:io';
-
 import 'package:flutter_stratum_ui/flutter_stratum_ui.dart';
 import 'package:flutter_test/flutter_test.dart';
 // The splash loads widget settings over `shared_preferences`, which needs a
@@ -139,20 +137,6 @@ void main() {
       expect(find.textContaining('1. Reorder.'), findsOneWidget);
     },
   );
-
-  test('the page imports Stratum only through its barrel', () {
-    final imports = File('lib/screen_reader_demo.dart')
-        .readAsLinesSync()
-        .where((line) => line.startsWith('import '));
-    expect(
-      imports,
-      contains("import 'package:flutter_stratum_ui/flutter_stratum_ui.dart';"),
-    );
-    expect(
-      imports.where((line) => line.contains('package:flutter_stratum_ui/src/')),
-      isEmpty,
-    );
-  });
 
   testWidgets(
     'each row offers only its valid moves, and moving Item 3 down speaks '

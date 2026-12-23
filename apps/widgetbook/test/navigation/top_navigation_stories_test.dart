@@ -832,7 +832,10 @@ void main() {
             bar.type == StratumTopNavigationType.title;
         // The desktop center fills the room the row leaves, so it may differ
         // by a px.
-        // WORKAROUND: the theme draws desktop text one step larger than the Figma frame (trail labels and title ~10.7 px wider at 1440); remove the extra tolerance when both draw the same text size.
+        // WORKAROUND: the theme draws desktop text one step larger than the
+        // Figma frame (trail labels and title ~10.7 px wider at 1440), so the
+        // title center takes extra tolerance;
+        // remove when the theme and the frame draw the same text size.
         final tolerance = isTitleCenter
             ? 12.0
             : (entry.key == 'center' ? 2.0 : 0.0);

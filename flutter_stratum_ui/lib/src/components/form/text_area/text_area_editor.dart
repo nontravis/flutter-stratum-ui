@@ -4,7 +4,7 @@ import 'package:flutter_stratum_ui/src/components/common/layout/stack_layout.dar
 import 'package:flutter_stratum_ui/src/components/common/model/scrollbar/stratum_scrollbar_style.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/select_tooltip/stratum_select_tooltip_defaults.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/text_area/stratum_text_area_metrics.dart';
-import 'package:flutter_stratum_ui/src/components/common/style/text_style_builder.dart';
+import 'package:flutter_stratum_ui/src/components/common/model/text_style/stratum_text_style.dart';
 import 'package:flutter_stratum_ui/src/components/common/touch_selection_handles.dart';
 import 'package:flutter_stratum_ui/src/components/common/utility/scrollbar.dart';
 import 'package:flutter_stratum_ui/src/components/form/common/field_caret.dart';
@@ -35,7 +35,6 @@ class StratumTextAreaEditor extends StatefulWidget {
     this.contentAlignment = AlignmentDirectional.topStart,
     this.cursorWidth = fieldCaretWidth,
     this.cursorHeight,
-    this.placeholderStyle,
     this.scrollbarHeight,
     this.corner,
     this.selectionActionsBuilder,
@@ -79,10 +78,6 @@ class StratumTextAreaEditor extends StatefulWidget {
 
   /// The height of the caret; null takes the height of the text line.
   final double? cursorHeight;
-
-  /// The style of the placeholder; null sets [textStyle] in the secondary
-  /// ink.
-  final StratumTextStyle? placeholderStyle;
 
   /// The height of the scrollbar's track; null takes the viewport's.
   final double? scrollbarHeight;
@@ -251,9 +246,7 @@ class _StratumTextAreaEditorState extends State<StratumTextAreaEditor>
               padding: textPadding,
               child: Text(
                 placeholder,
-                style:
-                    (widget.placeholderStyle ?? widget.textStyle.colorSecondary)
-                        .build(context),
+                style: widget.textStyle.colorSecondary.build(context),
               ),
             ),
           ),

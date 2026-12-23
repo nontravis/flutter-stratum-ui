@@ -1,9 +1,11 @@
 import 'package:fl_chart/fl_chart.dart';
 import 'package:flutter/rendering.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/chart/stratum_bar.dart';
+import 'package:flutter_stratum_ui/src/components/common/model/chart/stratum_chart_layout.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/chart/stratum_chart_metrics.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/chart/stratum_line_point.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/chart/stratum_line_series.dart';
+import 'package:flutter_stratum_ui/src/components/common/model/text_style/stratum_text_style.dart';
 import 'package:flutter_stratum_ui/src/components/display/chart_graph/bar_chart.dart';
 import 'package:flutter_stratum_ui/src/components/display/chart_graph/chart_date_labels.dart';
 import 'package:flutter_stratum_ui/src/components/display/chart_graph/chart_frame.dart';
@@ -13,6 +15,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart' hide Badge;
 
 import '../../common/fakes/fake_stratum_theme.dart';
+import 'chart_painted_text.dart';
 
 final _from = DateTime(2026, 1, 1);
 final _to = DateTime(2026, 1, 11);
@@ -21,12 +24,14 @@ typedef _ChartBuilder = Widget Function({
   bool showTopDates,
   bool showBottomDates,
   double? customHeight,
+  StratumChartLayout layout,
 });
 
 Widget _line({
   bool showTopDates = true,
   bool showBottomDates = true,
   double? customHeight,
+  StratumChartLayout layout = StratumChartLayout.full,
 }) => SizedBox(
   width: 400,
   child: StratumLineChart(
@@ -44,6 +49,7 @@ Widget _line({
     showTopDates: showTopDates,
     showBottomDates: showBottomDates,
     customHeight: customHeight,
+    layout: layout,
   ),
 );
 
@@ -51,6 +57,7 @@ Widget _bar({
   bool showTopDates = true,
   bool showBottomDates = true,
   double? customHeight,
+  StratumChartLayout layout = StratumChartLayout.full,
 }) => SizedBox(
   width: 400,
   child: StratumBarChart(
@@ -63,6 +70,7 @@ Widget _bar({
     showTopDates: showTopDates,
     showBottomDates: showBottomDates,
     customHeight: customHeight,
+    layout: layout,
   ),
 );
 
@@ -117,6 +125,41 @@ void main() {
         expect(find.text('Jan 1, 2026'), findsNWidgets(2));
         expect(find.text('Jan 11, 2026'), findsNWidgets(2));
       });
+
+      testWidgets('dates take the secondary text color at 12 px', (
+        tester,
+      ) async {
+        await tester.pumpWidget(_host(chart()));
+
+        for (final row in _dateRows()) {
+          final style = tester.widget<Text>(_in(row, 'Jan 1, 2026')).style!;
+          expect(style.color, fakeTheme.color.text.defaults.secondary);
+          expect(
+            style.fontSize,
+            StratumTextStyle.body.s12.regular
+                .build(tester.element(_in(row, 'Jan 1, 2026')))
+                .fontSize,
+          );
+        }
+      });
+
+      testWidgets(
+        'at text scale 2.6 a compact frame hides the date rows before the plot '
+        'falls under half',
+        (tester) async {
+          await tester.pumpWidget(
+            _host(
+              chart(customHeight: 150, layout: StratumChartLayout.compact),
+              textScale: 2.6,
+            ),
+          );
+
+          expect(tester.takeException(), isNull);
+          expect(find.byType(ChartDateRow), findsNothing);
+          expect(_plotHeight(tester, name), greaterThanOrEqualTo(150 / 2));
+          expect(tester.getSize(find.byType(ChartFrame)).height, 150);
+        },
+      );
 
       testWidgets('top dates hide on request', (tester) async {
         await tester.pumpWidget(_host(chart()));
@@ -212,7 +255,10 @@ void main() {
         );
         expect(
           tester.getSize(find.byType(ChartFrame)).height,
-          const StratumChartMetrics().defaultHeight,
+          const StratumChartMetrics().defaultHeightOf(
+            StratumChartLayout.full,
+            isMirrored: false,
+          ),
         );
       });
 
@@ -227,10 +273,36 @@ void main() {
         for (final row in _dateRows()) {
           final first = tester.getRect(_in(row, 'Jan 1, 2026'));
           final last = tester.getRect(_in(row, 'Jan 11, 2026'));
-          expect(first.right, closeTo(plot.right, 1));
+          // The dates start 10 before the plot.
+          expect(first.right, closeTo(plot.right + 10, 1));
           expect(last.left, closeTo(plot.left, 1));
         }
       });
+
+      for (final (layout, gap) in [
+        (StratumChartLayout.full, 12.0),
+        (StratumChartLayout.compact, 8.0),
+      ]) {
+        testWidgets('a ${layout.name} frame counts the $gap gap of each date '
+            'row before the plot falls under half', (tester) async {
+          await tester.pumpWidget(_host(chart(layout: layout)));
+          final row = tester.getSize(find.byType(ChartDateRow).first).height;
+          // Two rows and their gaps take exactly half of this height.
+          final height = 4 * (row + gap);
+
+          await tester.pumpWidget(
+            _host(chart(layout: layout, customHeight: height)),
+          );
+          expect(find.byType(ChartDateRow), findsNWidgets(2));
+          expect(_plotHeight(tester, name), height / 2);
+
+          await tester.pumpWidget(
+            _host(chart(layout: layout, customHeight: height - 1)),
+          );
+          expect(find.byType(ChartDateRow), findsOneWidget);
+          expect(tester.getSize(find.byType(ChartFrame)).height, height - 1);
+        });
+      }
 
       testWidgets('both date rows fit a custom height at twice the text size', (
         tester,
@@ -248,11 +320,11 @@ void main() {
         'frame',
         (tester) async {
           await tester.pumpWidget(
-            _host(chart(customHeight: 130), textScale: 2),
+            _host(chart(customHeight: 140), textScale: 2),
           );
 
           expect(tester.takeException(), isNull);
-          expect(tester.getSize(find.byType(ChartFrame)).height, 130);
+          expect(tester.getSize(find.byType(ChartFrame)).height, 140);
           expect(find.byType(ChartDateRow), findsOneWidget);
           expect(
             tester.getRect(find.byType(ChartDateRow)).top,
@@ -264,7 +336,7 @@ void main() {
                   .bottom,
             ),
           );
-          expect(_plotHeight(tester, name), greaterThanOrEqualTo(130 / 2));
+          expect(_plotHeight(tester, name), greaterThanOrEqualTo(140 / 2));
         },
       );
 
@@ -347,12 +419,12 @@ void main() {
       });
 
       testWidgets('labels reserve their scaled size', (tester) async {
-        await tester.pumpWidget(_host(chart()));
+        await tester.pumpWidget(_host(chart(customHeight: 300)));
         final frame = tester.getSize(find.byType(ChartFrame)).height;
         final plot = _plotHeight(tester, name);
         final label = tester.getSize(find.text('Jan 1, 2026').first).height;
 
-        await tester.pumpWidget(_host(chart(), textScale: 2));
+        await tester.pumpWidget(_host(chart(customHeight: 300), textScale: 2));
 
         final scaled = tester.getSize(find.text('Jan 1, 2026').first).height;
         expect(scaled, greaterThan(label));
@@ -401,6 +473,37 @@ void main() {
       });
     });
   }
+
+  testWidgets('contrast in every theme: dates hold the text floor', (
+    tester,
+  ) async {
+    final themes = [
+      defaultThemeSet.light,
+      defaultThemeSet.dark!,
+      defaultThemeSet.highContrastLight!,
+      defaultThemeSet.highContrastDark!,
+    ];
+    for (final theme in themes) {
+      final page = theme.color.background.defaults.normal;
+      for (final chart in _charts.values) {
+        await tester.pumpWidget(
+          themedHost(
+            ColoredBox(color: page, child: chart()),
+            theme: theme,
+          ),
+        );
+        await tester.pumpAndSettle();
+        final dates = find.byType(ChartDateRow);
+
+        expect(paintedTextRatios(page, within: dates), isNotEmpty);
+        expectListedTextGapRatios(theme);
+        expect(
+          lowContrastText(page, within: dates, except: listedTextGaps(theme)),
+          isEmpty,
+        );
+      }
+    }
+  });
 
   testWidgets('a date row measures to the height it draws', (tester) async {
     for (final (locale, width, bold, spaced) in [

@@ -1,7 +1,9 @@
 import 'package:flutter_stratum_ui/src/components/common/layout/column_layout.dart';
 import 'package:flutter_stratum_ui/src/components/common/layout/container_layout.dart';
+import 'package:flutter_stratum_ui/src/components/common/layout/row_layout.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/chart/stratum_bar.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/chart/stratum_chart_layout.dart';
+import 'package:flutter_stratum_ui/src/components/common/model/scroll.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/widget_style.dart';
 import 'package:flutter_stratum_ui/src/components/common/utility/space_directional.dart';
 import 'package:flutter_stratum_ui/src/components/display/chart_graph/bar_chart.dart';
@@ -213,9 +215,71 @@ List<num> _densityValues(int count) => [
   for (var index = 0; index < count; index++) 12 + (index * 17) % 45,
 ];
 
+/// A chart of [values] at its default height.
+StratumBarChart _atDefaultHeight(
+  List<num> values, {
+  StratumChartLayout layout = StratumChartLayout.full,
+}) => StratumBarChart(
+  bars: _bars(values),
+  from: _start,
+  to: _end,
+  layout: layout,
+);
+
+/// [chart] at the width of the Figma variant [caption] names, scrolling
+/// sideways in a narrower window.
+VariantCell _figmaCell(String caption, Widget chart, {double width = 709}) =>
+    VariantCell(
+      caption: caption,
+      child: RowLayout(
+        scroll: const Scroll(),
+        children: [
+          ContainerLayout(
+            style: WidgetStyle(width: width),
+            child: chart,
+          ),
+        ],
+      ),
+    );
+
 /// The Variants story: each hue, and each look.
 Widget _variantsGrid() => VariantsGrid(
   sections: [
+    VariantSection(
+      title: 'default size',
+      cells: [
+        _figmaCell(
+          '⬒ layout=FULL, ➡️ direction=ONE · 40000541:122485',
+          _atDefaultHeight([12, 30, 24, 40, 36]),
+        ),
+        _figmaCell(
+          '⬒ layout=FULL, ➡️ direction=TWO · 40000541:122894',
+          _atDefaultHeight([20, -12, 30, -25, 8]),
+        ),
+        _figmaCell(
+          '⬒ layout=COMPACT, ➡️ direction=ONE · 40000541:124054',
+          _atDefaultHeight([
+            12,
+            30,
+            24,
+            40,
+            36,
+          ], layout: StratumChartLayout.compact),
+          width: 300,
+        ),
+        _figmaCell(
+          '⬒ layout=COMPACT, ➡️ direction=TWO · 40000541:124116',
+          _atDefaultHeight([
+            20,
+            -12,
+            30,
+            -25,
+            8,
+          ], layout: StratumChartLayout.compact),
+          width: 300,
+        ),
+      ],
+    ),
     VariantSection(
       title: 'color',
       cells: [
