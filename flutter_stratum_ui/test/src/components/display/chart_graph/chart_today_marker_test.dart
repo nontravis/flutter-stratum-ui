@@ -1,6 +1,7 @@
 import 'dart:math' as math;
 
 import 'package:fl_chart/fl_chart.dart';
+import 'package:flutter_stratum_ui/src/components/common/l10n/stratum_labels.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/chart/stratum_bar.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/chart/stratum_chart_layout.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/chart/stratum_line_point.dart';
@@ -42,6 +43,7 @@ typedef _ChartBuilder = Widget Function({
   bool loading,
   String? semanticsLabel,
   bool bottomDates,
+  double? customHeight,
 });
 
 Widget _line({
@@ -54,6 +56,7 @@ Widget _line({
   bool loading = false,
   String? semanticsLabel,
   bool bottomDates = true,
+  double? customHeight,
 }) => SizedBox(
   width: 400,
   child: StratumLineChart(
@@ -77,6 +80,7 @@ Widget _line({
     loading: loading,
     semanticsLabel: semanticsLabel,
     showBottomDates: bottomDates,
+    customHeight: customHeight,
   ),
 );
 
@@ -90,6 +94,7 @@ Widget _bar({
   bool loading = false,
   String? semanticsLabel,
   bool bottomDates = true,
+  double? customHeight,
 }) => SizedBox(
   width: 400,
   child: StratumBarChart(
@@ -105,6 +110,7 @@ Widget _bar({
     loading: loading,
     semanticsLabel: semanticsLabel,
     showBottomDates: bottomDates,
+    customHeight: customHeight,
   ),
 );
 
@@ -420,6 +426,171 @@ void main() {
         expect(frame.height, 150);
         expect(node.height, greaterThan(plot.height));
         expect(node.top, greaterThanOrEqualTo(frame.top - 0.5));
+      });
+
+      for (final positive in [true, false]) {
+        final data = positive ? 'all-positive data' : 'data below zero';
+        testWidgets('text scale: a today card on a short compact chart with '
+            '$data covers no date row', (tester) async {
+          for (final height in [96.0, 128.0, 160.0]) {
+            final (_, _, node) = await pump(
+              tester,
+              chart(
+                today: _late,
+                todayLabel: 'Reported up to here ',
+                positive: positive,
+                compact: true,
+                customHeight: height,
+              ),
+              textScale: 2,
+            );
+            final rows = find.byType(ChartDateRow);
+
+            for (var i = 0; i < rows.evaluate().length; i++) {
+              final row = tester.getRect(rows.at(i));
+              expect(
+                node.overlaps(row),
+                isFalse,
+                reason: 'height $height: $node on $row',
+              );
+            }
+          }
+        });
+      }
+
+      testWidgets('today card leaves a default size chart both date rows with '
+          'every built-in label', (tester) async {
+        for (final locale in StratumLabels.supportedLocales) {
+          for (final compact in [false, true]) {
+            for (final positive in [false, true]) {
+              for (final today in [_middle, _late]) {
+                await pump(
+                  tester,
+                  chart(today: today, positive: positive, compact: compact),
+                  locale: locale,
+                );
+
+                expect(find.byType(ChartDateRow), findsNWidgets(2));
+              }
+            }
+          }
+        }
+      });
+
+      testWidgets('text scale: a chart that draws no today card keeps the date '
+          'row a card would hide', (tester) async {
+        Widget short({DateTime? today, bool loading = false}) => chart(
+          today: today,
+          todayLabel: 'Reported up to here ',
+          loading: loading,
+          positive: true,
+          compact: true,
+          customHeight: 128,
+        );
+        Future<int> rows(Widget widget) async {
+          await tester.pumpWidget(_host(_scaled(2, widget)));
+          await tester.pump(const Duration(seconds: 1));
+          return find.byType(ChartDateRow).evaluate().length;
+        }
+
+        expect(await rows(short(today: _late)), 0);
+        expect(await rows(short()), 1);
+        expect(await rows(short(today: DateTime(2026, 2, 1))), 1);
+        expect(await rows(short(today: _late, loading: true)), 1);
+      });
+
+      testWidgets('text scale: a tall today card on the line hides the bottom '
+          'date row it would cover', (tester) async {
+        Future<(Rect, Rect)> card(double height) async {
+          final (_, line, node) = await pump(
+            tester,
+            chart(
+              today: _early,
+              todayLabel: 'Up\nto\nhere',
+              positive: true,
+              compact: true,
+              customHeight: height,
+            ),
+            textScale: 2,
+          );
+          return (line, node);
+        }
+
+        final (line, node) = await card(144);
+        expect(node.left, closeTo(line.right + 10, 0.5));
+        expect(find.byType(ChartDateRow), findsNothing);
+
+        await card(300);
+        expect(find.byType(ChartDateRow), findsNWidgets(2));
+      });
+
+      testWidgets('text scale: the height that hides the date rows is the '
+          'height the today card draws', (tester) async {
+        for (final scale in [1.0, 2.0]) {
+          for (final bold in [false, true]) {
+            for (final today in [_early, _late]) {
+              await tester.pumpWidget(
+                _host(
+                  _scaled(
+                    scale,
+                    Builder(
+                      builder: (context) => MediaQuery(
+                        data: MediaQuery.of(context).copyWith(boldText: bold),
+                        child: chart(today: today),
+                      ),
+                    ),
+                  ),
+                ),
+              );
+              await tester.pumpAndSettle();
+              final marker = find.byType(ChartTodayMarker);
+              final measured = tester
+                  .widget<ChartTodayMarker>(marker)
+                  .today
+                  .plotHeightFor(
+                    tester.element(marker),
+                    plotWidth: _plotRect(tester, name).width,
+                    bottomRoom: 0,
+                  );
+
+              expect(
+                measured,
+                closeTo(
+                  tester.getSize(find.byType(ChartTodayNode)).height,
+                  0.5,
+                ),
+                reason: 'scale $scale bold $bold today $today',
+              );
+            }
+          }
+        }
+      });
+
+      testWidgets('a host text style never cuts or unwraps the today card', (
+        tester,
+      ) async {
+        Future<Size> card(Widget Function(Widget child) host) async {
+          await pump(
+            tester,
+            host(chart(today: _late, todayLabel: 'Reported up to here ' * 5)),
+          );
+          return tester.getSize(find.byType(ChartTodayNode));
+        }
+
+        final plain = await card((child) => child);
+        final hosts = <String, Widget Function(Widget)>{
+          'max lines': (child) =>
+              DefaultTextStyle.merge(maxLines: 1, child: child),
+          'no wrap': (child) =>
+              DefaultTextStyle.merge(softWrap: false, child: child),
+          'style overflow': (child) => DefaultTextStyle.merge(
+            style: const TextStyle(overflow: TextOverflow.ellipsis),
+            child: child,
+          ),
+        };
+        for (final MapEntry(:key, :value) in hosts.entries) {
+          expect(await card(value), plain, reason: key);
+        }
       });
 
       testWidgets('today card wider than the plot starts at its start edge', (

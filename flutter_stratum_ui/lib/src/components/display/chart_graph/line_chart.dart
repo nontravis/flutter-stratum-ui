@@ -48,7 +48,8 @@ import 'package:material_ui/material_ui.dart' hide Badge;
 /// shorter than itself, whether [customHeight] or the parent sets it, and the
 /// summary still reads the change. When the date rows would leave the plot
 /// under half the height (under the compare marker's height while one shows),
-/// the top date row hides first, then the bottom one. The lines move to new
+/// or the today card would cover them, the top date row hides first, then the
+/// bottom one. The lines move to new
 /// values over the theme's motion, at once while `context.reducesMotion` is
 /// true. It takes no touch, hover, or focus.
 ///

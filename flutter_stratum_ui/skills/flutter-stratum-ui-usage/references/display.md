@@ -1182,12 +1182,13 @@ chart `slices: [StratumPieSlice(label: 'Direct', value: 28, color: ColorEnum.bra
   keeps that height and never grows: a date label shows two lines at most and ends in an ellipsis; the compare marker
   gives way in a frame shorter than itself, whether `customHeight` or the parent's tight height sets it, and the summary
   still reads the change; when the date rows would leave the plot under half the frame (under the compare marker's
-  height while one shows), the top date row hides first, then the bottom one.
+  height while one shows), or the today card would cover them, the top date row hides first, then the bottom one.
 - **`today`** (line and bar) — a day to mark inside the period with a dashed line, an arrowhead, and a card;
   **`todayLabel`** replaces the word. With no room up to the plot's end edge the card sits below the line, or above it
   with no room below. On a zero line at the plot's bottom the card stays centered on the line,
-  reaching toward the bottom dates without covering them. A bar chart with one bar a day ends the line at the middle of today's bar. **`compareValue`** (line) — marks the change
-  from it to the first series' last point with a dashed arrow and its percent; 0 or a non-finite value draws none.
+  moving up only as far as needed to stay clear of the bottom dates. A bar chart with one bar a day ends the line at the
+  middle of today's bar. **`compareValue`** (line) — marks the change from it to the first series' last point with a
+  dashed arrow and its percent; 0 or a non-finite value draws none.
 - **`loading`**, **`loadingLabel`**, **`noDataLabel`** — a shimmer plot held still under reduced motion, and the words
   read while loading and with no data; the grid still draws, empty.
 - **`chartTypeLabel`**, **`semanticsLabel`** (and **`upLabel`**, **`downLabel`** on the line chart) — replace the type

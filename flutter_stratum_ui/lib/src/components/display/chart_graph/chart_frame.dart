@@ -46,7 +46,8 @@ class ChartMotion {
 /// [grid]. The frame keeps its height: a compare marker taller than the frame
 /// as laid out, a parent's tight height included, gives way, and when the date
 /// rows would leave the plot under half of it (under the compare marker's
-/// height while one shows), the top date row hides first, then the bottom one.
+/// height while one shows), or too short for the today card to stay off the
+/// dates, the top date row hides first, then the bottom one.
 /// While [loading] the markers over the plot are left out; the caller hands in
 /// the loading [plot].
 ///
@@ -112,7 +113,6 @@ class ChartFrame extends StatelessWidget {
   Widget _marked(
     double baseline, {
     required bool showsCompare,
-    double topRoom = 0,
     double bottomRoom = 0,
   }) {
     final today = this.today;
@@ -131,7 +131,6 @@ class ChartFrame extends StatelessWidget {
             ChartTodayMarker(
               today: today,
               baseline: animatedBaseline,
-              topRoom: topRoom,
               bottomRoom: bottomRoom,
             ),
           if (showsCompare && compare != null) _compareMarker(compare),
@@ -191,13 +190,13 @@ class ChartFrame extends StatelessWidget {
             child: switch (grid) {
               final grid? => ChartValueRows(
                 grid: grid,
-                plot: (topRoom, bottomRoom) => _marked(
+                plot: (bottomRoom) => _marked(
                   grid.zeroFraction,
                   showsCompare: showsCompare,
-                  topRoom: topRoom,
                   bottomRoom: bottomRoom,
                 ),
                 compareHeight: compareHeight,
+                today: loading ? null : today,
                 topDates: topDates,
                 bottomDates: bottomDates,
                 overlay: overlay,

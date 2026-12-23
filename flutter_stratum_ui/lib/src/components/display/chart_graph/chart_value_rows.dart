@@ -11,6 +11,7 @@ import 'package:flutter_stratum_ui/src/components/common/style/text_style_builde
 import 'package:flutter_stratum_ui/src/components/display/chart_graph/chart_date_labels.dart';
 import 'package:flutter_stratum_ui/src/components/display/chart_graph/chart_text_height.dart';
 import 'package:flutter_stratum_ui/src/components/display/chart_graph/chart_ticks.dart';
+import 'package:flutter_stratum_ui/src/components/display/chart_graph/chart_today_marker.dart';
 import 'package:flutter_stratum_ui/src/themes/theme.dart';
 import 'package:material_ui/material_ui.dart' hide Badge;
 
@@ -185,7 +186,8 @@ class ChartEstimateLine extends StatelessWidget {
 ///
 /// It fills the height its parent gives and never grows. The plot keeps at
 /// least [compareHeight], the compare marker's height, when it is given, else
-/// half the height: when the date rows would leave it less, the [topDates] row
+/// half the height, and never less than the card of [today] needs to stay off
+/// the dates: when the date rows would leave it less, the [topDates] row
 /// hides first, then the [bottomDates] row. A date label shows two lines at
 /// most.
 ///
@@ -205,6 +207,7 @@ class ChartValueRows extends StatelessWidget {
     required this.grid,
     required this.plot,
     this.compareHeight,
+    this.today,
     this.topDates,
     this.bottomDates,
     this.overlay,
@@ -212,11 +215,13 @@ class ChartValueRows extends StatelessWidget {
 
   final ChartGrid grid;
 
-  /// Builds the plot. Its top room is the height of the chart above it. Its
-  /// bottom room is the gap down to the bottom date row, 0 with no such row,
-  /// that a marker over the plot may reach into.
-  final Widget Function(double topRoom, double bottomRoom) plot;
+  /// Builds the plot. Its bottom room is the gap down to the bottom date row,
+  /// 0 with no such row, that a marker over the plot may reach into.
+  final Widget Function(double bottomRoom) plot;
   final double? compareHeight;
+
+  /// The today marker [plot] draws, or null for none.
+  final ChartToday? today;
   final ChartDates? topDates;
   final ChartDates? bottomDates;
   final Widget? overlay;
@@ -278,7 +283,15 @@ class ChartValueRows extends StatelessWidget {
     final topCost = costOf(topDates);
     final bottomCost = costOf(bottomDates);
     final height = constraints.maxHeight;
-    final floor = compareHeight ?? height * _minPlotShare;
+    final cardFloor = today?.plotHeightFor(
+      context,
+      plotWidth: constraints.maxWidth - starts.plot,
+      bottomRoom: bottomDates == null ? 0 : starts.dateGap,
+    );
+    final floor = math.max(
+      compareHeight ?? height * _minPlotShare,
+      cardFloor ?? 0,
+    );
     var shownTop = topDates;
     var shownBottom = bottomDates;
     double plotHeight() =>
@@ -287,7 +300,7 @@ class ChartValueRows extends StatelessWidget {
         (shownBottom == null ? 0 : bottomCost);
     if (plotHeight() < floor) shownTop = null;
     if (plotHeight() < floor) shownBottom = null;
-    Widget rows(double topRoom, double bottomRoom) => StackLayout(
+    Widget rows(double bottomRoom) => StackLayout(
       fit: StackFit.expand,
       clipBehavior: Clip.none,
       children: [
@@ -323,7 +336,7 @@ class ChartValueRows extends StatelessWidget {
           end: 0,
           top: 0,
           bottom: 0,
-          child: ExcludeSemantics(child: plot(topRoom, bottomRoom)),
+          child: ExcludeSemantics(child: plot(bottomRoom)),
         ),
         if (overlay != null)
           PositionedDirectional(
@@ -345,12 +358,7 @@ class ChartValueRows extends StatelessWidget {
       gap: starts.dateGap,
       children: [
         if (shownTop != null) dateRow(shownTop),
-        Expanded(
-          child: rows(
-            shownTop == null ? 0 : topCost,
-            shownBottom == null ? 0 : starts.dateGap,
-          ),
-        ),
+        Expanded(child: rows(shownBottom == null ? 0 : starts.dateGap)),
         if (shownBottom != null) dateRow(shownBottom),
       ],
     );

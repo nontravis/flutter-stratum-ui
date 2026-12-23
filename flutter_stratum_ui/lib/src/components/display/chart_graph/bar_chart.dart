@@ -38,9 +38,10 @@ import 'package:material_ui/material_ui.dart' hide Badge;
 /// below zero, or at [customHeight], and keeps that height; the parent must
 /// give a bounded width. A date label shows two lines
 /// at most and ends in an ellipsis when cut. When the date rows would leave
-/// the plot under half the height, the top date row hides first, then the
-/// bottom one. The bars move to new values over the theme's motion, at once
-/// while `context.reducesMotion` is true. It takes no touch, hover, or focus.
+/// the plot under half the height, or the today card would cover them, the
+/// top date row hides first, then the bottom one. The bars move to new values
+/// over the theme's motion, at once while `context.reducesMotion` is true. It
+/// takes no touch, hover, or focus.
 ///
 /// ## Use when
 ///

@@ -7,6 +7,7 @@ import 'package:flutter_stratum_ui/src/components/common/model/widget_style.dart
 import 'package:flutter_stratum_ui/src/components/common/style/text_style_builder.dart';
 import 'package:flutter_stratum_ui/src/components/display/chart_graph/chart_date_labels.dart';
 import 'package:flutter_stratum_ui/src/components/display/chart_graph/chart_period.dart';
+import 'package:flutter_stratum_ui/src/components/display/chart_graph/chart_text_height.dart';
 import 'package:flutter_stratum_ui/src/themes/theme.dart';
 import 'package:material_ui/material_ui.dart' hide Badge;
 
@@ -33,6 +34,49 @@ const double _fitTolerance = 0.01;
 
 /// The opacity of the node's label over its text color.
 const double _labelOpacity = 0.8;
+
+TextStyle _labelStyle(BuildContext context, ThemeMode? themeMode) {
+  final text = StratumTheme.of(context, themeMode: themeMode).color.text;
+  return StratumTextStyle.body.s12.medium
+      .color(text.defaults.primary.withValues(alpha: _labelOpacity))
+      .build(context);
+}
+
+TextStyle _dayStyle(BuildContext context, ThemeMode? themeMode) {
+  final text = StratumTheme.of(context, themeMode: themeMode).color.text;
+  return StratumTextStyle.body.s10.regular
+      .color(text.defaults.secondary)
+      .build(context);
+}
+
+/// The space between the card's edge and its texts, its border inside it.
+EdgeInsets _cardPadding(BuildContext context, ThemeMode? themeMode) {
+  final space = StratumTheme.of(context, themeMode: themeMode).space;
+  return EdgeInsets.symmetric(horizontal: space.xs2, vertical: space.xs4);
+}
+
+/// The height of the card's two texts in one row on a shared baseline, each
+/// given as its [first] or [second] height and baseline.
+double _rowHeight(_TextLine first, _TextLine second) =>
+    math.max(first.baseline, second.baseline) +
+    math.max(first.height - first.baseline, second.height - second.baseline);
+
+/// The height of the card's second text under its first.
+double _stackHeight(double first, double second) =>
+    first - _stackOverlap + second;
+
+/// One text's height and alphabetic baseline.
+class _TextLine {
+  const new({required this.height, required this.baseline});
+
+  final double height;
+  final double baseline;
+}
+
+/// Whether a card [rowWidth] wide fits after a line [reach] long in a plot
+/// [plotWidth] wide.
+bool _fitsOnLine(double reach, double rowWidth, double plotWidth) =>
+    reach + _leadLength + rowWidth <= plotWidth + _fitTolerance;
 
 /// Where a chart marks today: the [date] inside the period from [from] to
 /// [to], named by [label] or, when it is null, by the built-in today word.
@@ -83,6 +127,54 @@ class ChartToday {
   String? readingOf(BuildContext context) =>
       isInPeriod ? '${wordOf(context)} ${dayOf(context)}' : null;
 
+  /// The least height of a plot [plotWidth] wide that keeps the card off the
+  /// date rows, measured before it lays out; 0 when no card is drawn.
+  ///
+  /// A card on the line also has [bottomRoom] under the plot.
+  double plotHeightFor(
+    BuildContext context, {
+    required double plotWidth,
+    required double bottomRoom,
+  }) {
+    if (!isInPeriod) return 0;
+    final theme = StratumTheme.of(context, themeMode: themeMode);
+    final padding = _cardPadding(context, themeMode);
+    TextPainter painterOf(String text, TextStyle style) => TextPainter(
+      text: TextSpan(text: text, style: chartDrawnStyle(context, style)),
+      textDirection: Directionality.of(context),
+      textScaler: MediaQuery.textScalerOf(context),
+      locale: Localizations.maybeLocaleOf(context),
+      textHeightBehavior: DefaultTextHeightBehavior.maybeOf(context),
+    )..layout();
+    final label = painterOf(wordOf(context), _labelStyle(context, themeMode));
+    final day = painterOf(dayOf(context), _dayStyle(context, themeMode));
+    final rowWidth =
+        label.width + theme.space.xs4 + day.width + padding.horizontal;
+    final double height;
+    var room = 0.0;
+    if (_fitsOnLine(position * plotWidth, rowWidth, plotWidth)) {
+      final [first, second] = [
+        for (final painter in [label, day])
+          _TextLine(
+            height: painter.height,
+            baseline: painter.computeDistanceToActualBaseline(
+              TextBaseline.alphabetic,
+            ),
+          ),
+      ];
+      height = _rowHeight(first, second);
+      room = bottomRoom;
+    } else {
+      final textWidth = math.max<double>(0, plotWidth - padding.horizontal);
+      label.layout(maxWidth: textWidth);
+      day.layout(maxWidth: textWidth);
+      height = _stackHeight(label.height, day.height);
+    }
+    label.dispose();
+    day.dispose();
+    return height + padding.vertical - room;
+  }
+
   /// Where [date] sits from 0 at the start to 1 at the end of the period.
   double get position {
     final span = drawnSpan;
@@ -106,9 +198,8 @@ class ChartToday {
 /// end edge it sits below the line, or above it when the plot has no room
 /// below, joined by a short vertical line, and ends a little past that line.
 /// It stays inside the plot, except that a card on the line may reach
-/// [bottomRoom] below it and a card taller than the plot [topRoom] above it,
-/// and one wider than the plot starts at the start
-/// edge.
+/// [bottomRoom] below it and a card taller than the plot runs past its bottom,
+/// and one wider than the plot starts at the start edge.
 ///
 /// [baseline] is the zero row's place from 0 at the top of the plot to 1 at
 /// the bottom. Right-to-left text mirrors the whole marker.
@@ -119,15 +210,11 @@ class ChartTodayMarker extends StatelessWidget {
     super.key,
     required this.today,
     required this.baseline,
-    this.topRoom = 0,
     this.bottomRoom = 0,
   });
 
   final ChartToday today;
   final double baseline;
-
-  /// The height of the chart above the plot.
-  final double topRoom;
 
   /// The free height under the plot, down to the bottom date row.
   final double bottomRoom;
@@ -139,7 +226,6 @@ class ChartTodayMarker extends StatelessWidget {
     return _TodayLayout(
       position: today.position,
       baseline: baseline,
-      topRoom: topRoom,
       bottomRoom: bottomRoom,
       joinInset: theme.space.xs2,
       cornerRadius: theme.radius.sm,
@@ -163,7 +249,6 @@ class _TodayLayout extends MultiChildRenderObjectWidget {
   const new({
     required this.position,
     required this.baseline,
-    required this.topRoom,
     required this.bottomRoom,
     required this.joinInset,
     required this.cornerRadius,
@@ -174,7 +259,6 @@ class _TodayLayout extends MultiChildRenderObjectWidget {
 
   final double position;
   final double baseline;
-  final double topRoom;
   final double bottomRoom;
   final double joinInset;
 
@@ -239,7 +323,7 @@ class _RenderTodayLayout extends RenderBox
     _place(line, Rect.fromLTWH(0, y - _lineThickness / 2, reach, 0));
 
     final rowWidth = card.getMaxIntrinsicWidth(double.infinity);
-    _isOnLine = reach + _leadLength + rowWidth <= size.width + _fitTolerance;
+    _isOnLine = _fitsOnLine(reach, rowWidth, size.width);
     // The card lays its lines in one row only when given that width.
     card.layout(
       _isOnLine
@@ -276,11 +360,10 @@ class _RenderTodayLayout extends RenderBox
   }
 
   /// [top] moved so a box [height] tall stays inside the plot and [below]
-  /// under it. A box taller than both ends at their bottom, clear of the
-  /// dates, as far as its top stays inside the chart.
+  /// under it. A box taller than both starts at the top.
   double _inside(double top, double height, {double below = 0}) {
     final room = size.height + below - height;
-    return room < 0 ? math.max(room, -_marker.topRoom) : top.clamp(0.0, room);
+    return top.clamp(0.0, math.max(0.0, room));
   }
 
   /// Places [child] at [rect], given from the start edge.
@@ -398,38 +481,33 @@ class ChartTodayNode extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final theme = StratumTheme.of(context, themeMode: themeMode);
-    final text = theme.color.text.defaults;
     return ContainerLayout(
       style: WidgetStyle(
-        padding: EdgeInsets.symmetric(
-          horizontal: theme.space.xs2,
-          vertical: theme.space.xs4,
-        ),
+        padding: _cardPadding(context, themeMode),
         backgroundColor: theme.color.background.defaults.normal,
         border: Border.all(color: theme.color.border.muted.gray),
         borderRadius: BorderRadius.circular(theme.radius.sm),
         dropShadow: theme.shadow.level1,
       ),
-      child: _CardTexts(
-        gap: theme.space.xs4,
-        textDirection: Directionality.of(context),
-        children: [
-          Text(
-            label,
-            style: StratumTextStyle.body.s12.medium
-                .color(text.primary.withValues(alpha: _labelOpacity))
-                .build(context),
-          ),
-          Text(
-            description,
-            style: StratumTextStyle.body.s10.regular
-                .color(text.secondary)
-                .build(context),
-          ),
-        ],
+      // The card's look is fixed: a host's line limit or wrapping never
+      // reaches its texts, so the date rows are measured for what it draws.
+      child: DefaultTextStyle(
+        style: DefaultTextStyle.of(context).style,
+        child: _CardTexts(
+          gap: theme.space.xs4,
+          textDirection: Directionality.of(context),
+          children: [
+            _text(label, _labelStyle(context, themeMode)),
+            _text(description, _dayStyle(context, themeMode)),
+          ],
+        ),
       ),
     );
   }
+
+  /// Its own overflow, since a host's text style can carry one.
+  Widget _text(String text, TextStyle style) =>
+      Text(text, style: style, softWrap: true, overflow: TextOverflow.clip);
 }
 
 /// Lays two texts in one row on a shared baseline, [gap] apart, when its
@@ -510,18 +588,18 @@ class _RenderCardTexts extends RenderBox
     final width = first.size.width + gap + second.size.width;
     double baselineOf(RenderBox child) =>
         child.getDistanceToBaseline(TextBaseline.alphabetic)!;
+    _TextLine lineOf(RenderBox child) =>
+        _TextLine(height: child.size.height, baseline: baselineOf(child));
     final baseline = math.max(baselineOf(first), baselineOf(second));
     final isRtl = textDirection == TextDirection.rtl;
-    var height = 0.0;
     for (final (child, start) in [
       (first, 0.0),
       (second, width - second.size.width),
     ]) {
       final top = baseline - baselineOf(child);
       _offsetOf(child, isRtl ? width - start - child.size.width : start, top);
-      height = math.max(height, top + child.size.height);
     }
-    return Size(width, height);
+    return Size(width, _rowHeight(lineOf(first), lineOf(second)));
   }
 
   Size _stack(RenderBox first, RenderBox second) {
@@ -531,7 +609,7 @@ class _RenderCardTexts extends RenderBox
     final secondTop = first.size.height - _stackOverlap;
     _offsetOf(first, endAligned(first), 0);
     _offsetOf(second, endAligned(second), secondTop);
-    return Size(width, secondTop + second.size.height);
+    return Size(width, _stackHeight(first.size.height, second.size.height));
   }
 
   void _offsetOf(RenderBox child, double left, double top) =>
