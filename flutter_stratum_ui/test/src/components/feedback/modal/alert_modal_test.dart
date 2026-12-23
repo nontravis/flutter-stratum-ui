@@ -1223,30 +1223,118 @@ void main() {
   });
 
   for (final (name, type) in _shows) {
-    testWidgets('scrolls the button it starts on into view in the $name of a '
-        'tall alert', (tester) async {
-      const window = Size(400, 420);
-      tester.platformDispatcher.textScaleFactorTestValue = 2;
-      addTearDown(tester.platformDispatcher.clearTextScaleFactorTestValue);
-      await _pumpApp(tester);
-      tester.view.physicalSize = window;
-      unawaited(
-        showModalByType<void>(
-          _homeContext(tester),
-          type,
-          builder: (_) => StratumAlertModal(
-            title: _longTitle,
-            description: _longTitle,
-            primaryButton: _buttons().$1,
-          ),
-        ),
-      );
-      await tester.pumpAndSettle();
-
-      expect(_focusedButton(), _buttonLabels[0]);
+    group('$name of an alert taller than the window', () {
+      const window = Size(320, 568);
       final button = find.widgetWithText(StratumButton, _buttonLabels[0]);
-      expect(tester.getRect(button).bottom, lessThanOrEqualTo(window.height));
-      expect(button.hitTestable(), findsOneWidget);
+
+      Future<void> open(
+        WidgetTester tester,
+        WidgetBuilder builder, {
+        Size size = window,
+        double textScale = 3,
+      }) async {
+        tester.platformDispatcher.textScaleFactorTestValue = textScale;
+        addTearDown(tester.platformDispatcher.clearTextScaleFactorTestValue);
+        await _pumpApp(tester);
+        tester.view.physicalSize = size;
+        unawaited(
+          showModalByType<void>(_homeContext(tester), type, builder: builder),
+        );
+        await tester.pumpAndSettle();
+      }
+
+      ScrollPosition scroll(WidgetTester tester) =>
+          Scrollable.of(tester.element(find.text(_title))).position;
+
+      testWidgets('opens on its title and Tab goes on to the first button', (
+        tester,
+      ) async {
+        await open(tester, (_) => _actionAlert(buttons: _buttons()));
+
+        expect(scroll(tester).pixels, 0);
+        expect(find.text(_title).hitTestable(), findsOneWidget);
+        expect(_focusedButton(), isNull);
+        expect(_focused<StratumAlertModal>(), isNotNull);
+
+        await _press(tester, LogicalKeyboardKey.tab);
+
+        expect(_focusedButton(), _buttonLabels[0]);
+        expect(tester.getRect(button).bottom, lessThanOrEqualTo(568));
+      });
+
+      testWidgets('starts on the button when it and the title both fit', (
+        tester,
+      ) async {
+        await open(
+          tester,
+          (_) => _actionAlert(buttons: (_buttons().$1, null, null)),
+          size: Size(400, type == ModalLayoutType.modal ? 300 : 200),
+          textScale: 1,
+        );
+
+        expect(_focusedButton(), _buttonLabels[0]);
+        expect(scroll(tester).pixels, greaterThan(0));
+        final view = tester.getRect(
+          find
+              .ancestor(
+                of: find.text(_title),
+                matching: find.byType(Scrollable),
+              )
+              .first,
+        );
+        expect(
+          tester.getRect(find.text(_title)).top,
+          greaterThanOrEqualTo(view.top),
+        );
+        expect(tester.getRect(button).bottom, lessThanOrEqualTo(view.bottom));
+      });
+
+      testWidgets('opens a pushed page on its title', (tester) async {
+        await open(tester, (_) => const ModalLayout(body: Text('First page')));
+        unawaited(
+          ModalPages.of(tester.element(find.text('First page'))).push<void>(
+            ModalPage(
+              title: 'Confirm',
+              body: _actionAlert(buttons: _buttons()),
+            ),
+          ),
+        );
+        await tester.pumpAndSettle();
+
+        expect(scroll(tester).pixels, 0);
+        expect(_focusedButton(), isNull);
+        expect(_focused<StratumAlertModal>(), isNotNull);
+      });
+
+      testWidgets('shows the button that held the focus after loading', (
+        tester,
+      ) async {
+        final loading = ValueNotifier(false);
+        addTearDown(loading.dispose);
+        await open(
+          tester,
+          (_) => ValueListenableBuilder(
+            valueListenable: loading,
+            builder: (_, value, _) => StratumAlertModal(
+              title: _title,
+              description: _description,
+              primaryButton: _buttons().$1,
+              loading: value,
+            ),
+          ),
+        );
+        await _press(tester, LogicalKeyboardKey.tab);
+        expect(_focusedButton(), _buttonLabels[0]);
+        loading.value = true;
+        await _pumpFrames(tester);
+        scroll(tester).jumpTo(0);
+
+        loading.value = false;
+        await tester.pumpAndSettle();
+
+        expect(_focusedButton(), _buttonLabels[0]);
+        expect(tester.getRect(button).bottom, lessThanOrEqualTo(568));
+      });
     });
   }
 

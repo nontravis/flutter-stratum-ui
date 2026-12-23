@@ -42,7 +42,9 @@ import 'package:material_ui/material_ui.dart' hide Badge;
 /// by rank: primary, secondary, tertiary, each one whose style is destructive
 /// only after all the others. With no such button, on the first control of the
 /// content and actions, else on the alert itself. The focused one is scrolled
-/// into view.
+/// into view. In an alert so long that this would scroll the title away, the
+/// focus rests on the alert itself, nothing scrolls, and Tab goes on in reading
+/// order.
 ///
 /// In a modal route a screen reader reads it as an alert dialog named by the
 /// [title] and then the [description], also when [content] shows in their
@@ -172,6 +174,8 @@ class _StratumAlertModalState extends State<StratumAlertModal> {
   final FocusNode _secondaryFocus = FocusNode(debugLabel: 'AlertSecondary');
   final FocusNode _tertiaryFocus = FocusNode(debugLabel: 'AlertTertiary');
 
+  final GlobalKey _titleKey = GlobalKey(debugLabel: 'AlertTitle');
+
   /// The text as loading found it, which the text it leaves is compared with.
   late String _titleAtLoading;
   late String _descriptionAtLoading;
@@ -226,6 +230,7 @@ class _StratumAlertModalState extends State<StratumAlertModal> {
       primaryFocus: _primaryFocus,
       secondaryFocus: _secondaryFocus,
       tertiaryFocus: _tertiaryFocus,
+      titleKey: _titleKey,
       liveRegionLabel: _liveRegionLabel,
     );
     // An alert drawn in a page, not opened over it, leaves the focus alone.
@@ -233,6 +238,7 @@ class _StratumAlertModalState extends State<StratumAlertModal> {
       body = ModalFirstFocus(
         preferred: _focusOrder,
         isReady: !widget.loading,
+        keptInView: _titleKey,
         child: body,
       );
     }
@@ -328,6 +334,7 @@ class _AlertContent extends StatelessWidget {
     required this.primaryFocus,
     required this.secondaryFocus,
     required this.tertiaryFocus,
+    required this.titleKey,
     required this.liveRegionLabel,
   });
 
@@ -357,6 +364,8 @@ class _AlertContent extends StatelessWidget {
   final FocusNode primaryFocus;
   final FocusNode secondaryFocus;
   final FocusNode tertiaryFocus;
+
+  final GlobalKey titleKey;
 
   /// Drawn as a 1 px live region over the body; null draws none.
   final String? liveRegionLabel;
@@ -548,6 +557,7 @@ class _AlertContent extends StatelessWidget {
                 : null,
           ),
           child: Semantics(
+            key: titleKey,
             header: true,
             child: Text(
               alert.title,

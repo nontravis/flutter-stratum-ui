@@ -1124,8 +1124,9 @@ form, a list, or more than one decision belongs on `ModalLayout`, and a status t
   rank: primary, secondary, tertiary. A button whose own `style` is `destructive` ranks after all the others, so it
   starts with the focus only when no other button can. A disabled button is passed over. With no button that can, focus
   starts on the first control of the content and actions, else on the alert itself, where Tab reaches the close button
-  in the centered look. A long alert scrolls to the focused control. It is placed once; a later rebuild leaves focus
-  where the user put it. Closing gives focus back to the control that opened the modal.
+  in the centered look. The focused control is scrolled into view. An alert so long that this would scroll the title
+  away opens on its title instead: the focus rests on the alert itself and Tab goes on in reading order. It is placed
+  once; a later rebuild leaves focus where the user put it. Closing gives focus back to the control that opened the modal.
 - **Cancel button** — give a destructive alert a cancel button as its `secondaryButton`; nothing in the component
   enforces this, and with no other button the focus starts on the destructive one.
 - **Screen reader** — in a show call, the modal reads as an alert dialog named by the `title`, then the

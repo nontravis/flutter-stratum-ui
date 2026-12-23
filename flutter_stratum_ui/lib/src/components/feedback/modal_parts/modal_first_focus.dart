@@ -1,3 +1,5 @@
+import 'dart:math' as math;
+
 import 'package:flutter/widgets.dart';
 import 'package:flutter_stratum_ui/src/components/common/layout/focus_group.dart'
     show firstTabStopIn, requestFocusInViewports;
@@ -10,7 +12,9 @@ import 'package:meta/meta.dart';
 ///
 /// The first [preferred] node that can take focus wins, else the first
 /// traversal stop of [child] outside [skipped]; with neither, focus stays
-/// where the route put it. The one that takes focus is scrolled into view.
+/// where the route put it. The one that takes focus is scrolled into view,
+/// unless that would scroll [keptInView] out of it: then the focus rests on
+/// [child] itself, nothing scrolls, and Tab goes on in reading order.
 ///
 /// In a modal route that is loading, the focus is placed once loading ends,
 /// and the same order picks a control when the one that held focus is gone.
@@ -23,6 +27,7 @@ class ModalFirstFocus extends StatefulWidget {
     required this.preferred,
     this.isReady = true,
     this.skipped = const [],
+    this.keptInView,
     required this.child,
   });
 
@@ -34,6 +39,10 @@ class ModalFirstFocus extends StatefulWidget {
 
   /// Never picked by the search in [child].
   final List<FocusNode> skipped;
+
+  /// The key of what the user must see first, such as the title; null, or a
+  /// key no widget holds, lets the content scroll to the focused control.
+  final GlobalKey? keptInView;
 
   /// The content and the actions, without the close button.
   final Widget child;
@@ -103,7 +112,40 @@ class _ModalFirstFocusState extends State<ModalFirstFocus> {
 
   /// With no control to focus, the focus rests where it is, unless another
   /// page covers this content.
-  bool _takeFirst() => mounted && (_takeByRank() || _content.canRequestFocus);
+  bool _takeFirst() {
+    if (!mounted) return false;
+    final target = _target();
+    if (target == null) return _content.canRequestFocus;
+    if (_showingHidesStart(target)) {
+      _content.requestFocus();
+    } else {
+      requestFocusInViewports(target);
+    }
+    return true;
+  }
+
+  /// Whether scrolling [target] into view moves the top of
+  /// [ModalFirstFocus.keptInView] out of it.
+  bool _showingHidesStart(FocusNode target) {
+    final start = widget.keptInView?.currentContext;
+    final control = target.context;
+    if (start == null || control == null) return false;
+    final viewport = Scrollable.maybeOf(start)?.context.findRenderObject();
+    if (viewport is! RenderBox) return false;
+    final distance = math.max(
+      0,
+      _rectIn(viewport, control).bottom - viewport.size.height,
+    );
+    return distance > 0 && _rectIn(viewport, start).top < distance;
+  }
+
+  static Rect _rectIn(RenderBox viewport, BuildContext context) {
+    final box = context.findRenderObject()!;
+    return MatrixUtils.transformRect(
+      box.getTransformTo(viewport),
+      box.paintBounds,
+    );
+  }
 
   bool _takeByRank() {
     final target = _target();
