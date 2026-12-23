@@ -99,11 +99,37 @@ class MediaViewerZoomController extends ChangeNotifier {
   /// The scale shown now.
   double get scale => transformation.value.getMaxScaleOnAxis();
 
+  /// The widget that shows the transform now; null while the item in view
+  /// holds at 1×, as a page with nothing to look closer at does.
+  Object? _shownBy;
+  bool _isDisposed = false;
+
+  /// Lets [item] show the transform, so a zoom has something to change.
+  void attach(Object item) {
+    _shownBy = item;
+    _tellAfterFrame();
+  }
+
+  /// Takes the transform back from [item], unless another one shows it since.
+  void detach(Object item) {
+    if (!identical(_shownBy, item)) return;
+    _shownBy = null;
+    _tellAfterFrame();
+  }
+
+  /// A listener rebuilds, which a build or an unmount under way may not ask
+  /// for. A scale nothing shows would keep the pager locked, so it goes.
+  void _tellAfterFrame() => WidgetsBinding.instance.addPostFrameCallback((_) {
+    if (_isDisposed) return;
+    if (_shownBy == null) reset(animate: false);
+    notifyListeners();
+  });
+
   /// Whether a zoom in step still changes the scale.
-  bool get canZoomIn => _pending < maxScale - _tolerance;
+  bool get canZoomIn => _shownBy != null && _pending < maxScale - _tolerance;
 
   /// Whether a zoom out step still changes the scale.
-  bool get canZoomOut => _pending > minScale + _tolerance;
+  bool get canZoomOut => _shownBy != null && _pending > minScale + _tolerance;
 
   /// Whether the item is zoomed above 1×.
   bool get isZoomed => scale > minScale + _tolerance;
@@ -218,6 +244,7 @@ class MediaViewerZoomController extends ChangeNotifier {
 
   @override
   void dispose() {
+    _isDisposed = true;
     _ease.dispose();
     wheel.dispose();
     sideRoom.dispose();
@@ -234,6 +261,7 @@ class MediaViewerZoomController extends ChangeNotifier {
   }
 
   void _stepBy(double change) {
+    if (_shownBy == null) return;
     final target = clampDouble(_pending + change, minScale, maxScale);
     if ((target - _pending).abs() < _tolerance) return;
     _animateTo(target);
@@ -460,7 +488,9 @@ class MediaViewerZoomState extends State<MediaViewerZoom> {
   @override
   void initState() {
     super.initState();
-    widget.controller?.scroller = widget.scroller;
+    widget.controller
+      ?..scroller = widget.scroller
+      ..attach(this);
   }
 
   /// Takes back the scroll [from] lent its controller, unless another item
@@ -488,6 +518,8 @@ class MediaViewerZoomState extends State<MediaViewerZoom> {
       widget.controller?.scroller = widget.scroller;
     }
     if (oldWidget.controller == widget.controller) return;
+    oldWidget.controller?.detach(this);
+    widget.controller?.attach(this);
     _endDrags(oldWidget.controller?.handOff ?? oldWidget.handOff);
     _hasLookedUpDismiss = false;
     _useMotion();
@@ -496,6 +528,7 @@ class MediaViewerZoomState extends State<MediaViewerZoom> {
   @override
   void dispose() {
     _dropScroller(widget);
+    widget.controller?.detach(this);
     _endDrags(_pager);
     _idle.dispose();
     super.dispose();

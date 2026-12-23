@@ -4,10 +4,12 @@ import 'dart:typed_data' show Uint8List;
 
 import 'package:flutter/foundation.dart'
     show debugDefaultTargetPlatformOverride;
+import 'package:flutter/semantics.dart' show CustomSemanticsAction;
 import 'package:flutter_stratum_ui/src/components/common/model/media_viewer/media_viewer_action.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/media_viewer/media_viewer_file.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/media_viewer/media_viewer_item.dart';
 import 'package:flutter_stratum_ui/src/components/control/button/button.dart';
+import 'package:flutter_stratum_ui/src/components/control/icon_button/icon_button.dart';
 import 'package:flutter_stratum_ui/src/components/display/media_viewer/media_viewer.dart';
 import 'package:flutter_stratum_ui/src/components/display/media_viewer/media_viewer_cannot_preview.dart';
 import 'package:flutter_stratum_ui/src/components/display/media_viewer/media_viewer_counter.dart';
@@ -165,6 +167,66 @@ void main() {
       expect(tester.getCenter(retry.last).dy, before.dy);
       await drag.up();
       await tester.pump(const Duration(seconds: 1));
+    });
+  });
+
+  group('offer no zoom where nothing zooms', () {
+    StratumIconButton zoomButton(WidgetTester tester, String label) =>
+        tester.widget(
+          find.byWidgetPredicate(
+            (widget) =>
+                widget is StratumIconButton && widget.semanticLabel == label,
+          ),
+        );
+
+    /// The names of the screen-reader actions the item in view offers.
+    List<String?> itemActions() => [
+      for (final node
+          in find.semantics
+              .byPredicate(
+                (node) =>
+                    node.getSemanticsData().customSemanticsActionIds != null,
+              )
+              .evaluate())
+        for (final id in node.getSemanticsData().customSemanticsActionIds!)
+          CustomSemanticsAction.getAction(id)?.label,
+    ];
+
+    testFailedLoads('the card and the mark page disable both zoom buttons and '
+        'offer no zoom to a screen reader, and a text page has them again', (
+      tester,
+    ) async {
+      final handle = tester.ensureSemantics();
+      MediaViewerFile text() =>
+          MediaViewerFile.bytes(utf8.encode('hello'), name: 'a.txt');
+      await open(tester, [
+        text(),
+        failing(),
+        song(),
+        text(),
+      ], window: const Size(1000, 800));
+      final viewer = tester.state<MediaViewerState>(find.byType(MediaViewer));
+
+      for (final index in [1, 2]) {
+        await showItem(tester, index);
+        expect(zoomButton(tester, 'Zoom in').disabled, isTrue);
+        expect(zoomButton(tester, 'Zoom out').disabled, isTrue);
+        expect(itemActions(), contains('Close'));
+        expect(itemActions(), isNot(contains(startsWith('Zoom'))));
+        viewer.zoom.zoomIn();
+        await tester.pump();
+        await tester.pump(const Duration(seconds: 1));
+        expect(viewer.zoom.isZoomed, isFalse);
+      }
+
+      await showItem(tester, 3);
+      expect(zoomButton(tester, 'Zoom in').disabled, isFalse);
+      expect(itemActions(), contains('Zoom in'));
+      viewer.zoom.zoomIn();
+      await tester.pump();
+      await tester.pump(const Duration(seconds: 1));
+      expect(viewer.zoom.isZoomed, isTrue);
+      handle.dispose();
     });
   });
 
