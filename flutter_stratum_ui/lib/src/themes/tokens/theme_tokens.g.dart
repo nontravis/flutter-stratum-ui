@@ -274,6 +274,11 @@ final class StratumColorTokens {
     'misc.rating-emoji-selected-parts': misc.ratingEmojiSelectedParts,
     'misc.rating-star': misc.ratingStar,
     'misc.scrollbar': misc.scrollbar,
+    'misc.scrollbar-macos-border': misc.scrollbarMacosBorder,
+    'misc.scrollbar-macos-thumb': misc.scrollbarMacosThumb,
+    'misc.scrollbar-windows-arrow': misc.scrollbarWindowsArrow,
+    'misc.scrollbar-windows-thumb': misc.scrollbarWindowsThumb,
+    'misc.scrollbar-windows-track': misc.scrollbarWindowsTrack,
     'misc.sheet-handle': misc.sheetHandle,
     'shadow.primary': shadow.primary,
     'shadow.secondary': shadow.secondary,
@@ -1431,6 +1436,11 @@ final class StratumColorMiscTokens {
       ratingEmojiSelectedParts = _color(colors, 'misc.rating-emoji-selected-parts'),
       ratingStar = _color(colors, 'misc.rating-star'),
       scrollbar = _color(colors, 'misc.scrollbar'),
+      scrollbarMacosBorder = _color(colors, 'misc.scrollbar-macos-border'),
+      scrollbarMacosThumb = _color(colors, 'misc.scrollbar-macos-thumb'),
+      scrollbarWindowsArrow = _color(colors, 'misc.scrollbar-windows-arrow'),
+      scrollbarWindowsThumb = _color(colors, 'misc.scrollbar-windows-thumb'),
+      scrollbarWindowsTrack = _color(colors, 'misc.scrollbar-windows-track'),
       sheetHandle = _color(colors, 'misc.sheet-handle');
 
   /// `misc.highlight`
@@ -1450,6 +1460,21 @@ final class StratumColorMiscTokens {
 
   /// `misc.scrollbar`
   final Color scrollbar;
+
+  /// `misc.scrollbar-macos-border`
+  final Color scrollbarMacosBorder;
+
+  /// `misc.scrollbar-macos-thumb`
+  final Color scrollbarMacosThumb;
+
+  /// `misc.scrollbar-windows-arrow`
+  final Color scrollbarWindowsArrow;
+
+  /// `misc.scrollbar-windows-thumb`
+  final Color scrollbarWindowsThumb;
+
+  /// `misc.scrollbar-windows-track`
+  final Color scrollbarWindowsTrack;
 
   /// `misc.sheet-handle`
   final Color sheetHandle;

@@ -205,5 +205,7 @@
   "dropZoneFilesAdded": "{count, plural, other{เพิ่มแล้ว {count} ไฟล์}}",
   "reorderHandleLabel": "จัดลำดับ",
   "sliderMinimumLabel": "ค่าต่ำสุด",
-  "sliderMaximumLabel": "ค่าสูงสุด"
+  "sliderMaximumLabel": "ค่าสูงสุด",
+  "pinCodeLengthLabel": "รหัส {length} หลัก",
+  "pinReferenceLabel": "อ้างอิง: {reference}"
 }

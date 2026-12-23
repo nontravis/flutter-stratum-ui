@@ -822,4 +822,14 @@ class StratumLabelsTh extends StratumLabels {
 
   @override
   String get sliderMaximumLabel => 'ค่าสูงสุด';
+
+  @override
+  String pinCodeLengthLabel(int length) {
+    return 'รหัส $length หลัก';
+  }
+
+  @override
+  String pinReferenceLabel(String reference) {
+    return 'อ้างอิง: $reference';
+  }
 }

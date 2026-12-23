@@ -39,6 +39,7 @@ import 'package:flutter_stratum_ui/src/components/common/utility/focus_border.da
     show StratumFocusBorder;
 import 'package:flutter_stratum_ui/src/components/common/utility/hit_target.dart'
     show CloseReachBox;
+import 'package:flutter_stratum_ui/src/components/common/utility/scrollbar.dart';
 import 'package:flutter_stratum_ui/src/components/display/badge_tag/tag.dart';
 import 'package:flutter_stratum_ui/src/components/display/shortcut/shortcut_group.dart';
 import 'package:flutter_stratum_ui/src/components/form/common/box_row.dart'
@@ -1076,10 +1077,13 @@ class _StratumTagInputState extends State<StratumTagInput>
     final endInset = right == null && !_drawsEnd(hint)
         ? min(border, valuePadding.end)
         : 0.0;
-    final rowsPadding = valuePadding.copyWith(
-      top: max(0.0, inset - border),
-      bottom: max(0.0, inset - border),
-      end: valuePadding.end - endInset,
+    final rowsPadding = clearOfScrollbar(
+      context,
+      valuePadding.copyWith(
+        top: max(0.0, inset - border),
+        bottom: max(0.0, inset - border),
+        end: valuePadding.end - endInset,
+      ),
     );
     return FieldCursorRegion(
       child: FieldTargetHost(
@@ -1103,7 +1107,8 @@ class _StratumTagInputState extends State<StratumTagInput>
             child: BoxRow(
               fieldName: 'StratumTagInput',
               borderInset: border,
-              valueReserve: valuePadding.horizontal + look.minInputWidth,
+              valueReserve:
+                  rowsPadding.horizontal + endInset + look.minInputWidth,
               bandMinHeight: height,
               children: [
                 if (left != null && leftItem != null)
@@ -1132,6 +1137,7 @@ class _StratumTagInputState extends State<StratumTagInput>
                             maxLines: widget.maxLines,
                             controller: _rowsController,
                             isDragEnabled: state.isFocused,
+                            isDisabled: state.isDisabled,
                             padding: rowsPadding,
                             child: _buildRow(
                               context,

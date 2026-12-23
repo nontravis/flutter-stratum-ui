@@ -1352,6 +1352,18 @@ abstract class StratumLabels {
   /// In en, this message translates to:
   /// **'Maximum'**
   String get sliderMaximumLabel;
+
+  /// Pin code length label: the part of a PinInput field's accessibility name after the app's label, naming how many digits the code has.
+  ///
+  /// In en, this message translates to:
+  /// **'{length}-digit code'**
+  String pinCodeLengthLabel(int length);
+
+  /// Pin reference label: the text of a PinInput's reference line, naming the reference.
+  ///
+  /// In en, this message translates to:
+  /// **'Reference: {reference}'**
+  String pinReferenceLabel(String reference);
 }
 
 class _StratumLabelsDelegate extends LocalizationsDelegate<StratumLabels> {

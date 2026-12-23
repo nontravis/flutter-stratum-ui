@@ -3,6 +3,7 @@ import 'package:flutter_stratum_ui/src/components/common/layout/container_layout
 import 'package:flutter_stratum_ui/src/components/common/layout/stack_layout.dart';
 import 'package:flutter_stratum_ui/src/components/common/loading/loading_fraction.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/chart/chart_compare.dart';
+import 'package:flutter_stratum_ui/src/components/common/model/chart/stratum_chart_layout.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/chart/stratum_chart_metrics.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/widget_style.dart';
 import 'package:flutter_stratum_ui/src/components/display/chart_graph/chart_compare_marker.dart';
@@ -38,13 +39,15 @@ class ChartMotion {
 }
 
 /// The frame of a line or bar chart: it fills its parent's width at the
-/// default height of [StratumChartMetrics], or at [customHeight], around the
+/// default height of [StratumChartMetrics] for the layout and direction of
+/// [grid] (full and unmirrored with no grid), or at [customHeight], around the
 /// [plot], over the value rows of [grid] when it is given, with the
 /// [topDates] above the plot and the [bottomDates] under it; either needs a
 /// [grid]. The frame keeps its height: a compare marker taller than the frame
 /// as laid out, a parent's tight height included, gives way, and when the date
 /// rows would leave the plot under half of it (under the compare marker's
-/// height while one shows), the top date row hides first, then the bottom one.
+/// height while one shows), or too short for the today card to stay off the
+/// dates, the top date row hides first, then the bottom one.
 /// While [loading] the markers over the plot are left out; the caller hands in
 /// the loading [plot].
 ///
@@ -86,11 +89,17 @@ class ChartFrame extends StatelessWidget {
   final Widget plot;
 
   /// The frame height for [customHeight]: itself when finite and above zero,
-  /// else the default of [StratumChartMetrics].
-  static double heightFor(double? customHeight) =>
-      _isLength(customHeight) ? customHeight! : _defaultHeight;
-
-  static double get _defaultHeight => const StratumChartMetrics().defaultHeight;
+  /// else the default of [StratumChartMetrics] for [layout] and [isMirrored].
+  static double heightFor(
+    double? customHeight, {
+    StratumChartLayout layout = StratumChartLayout.full,
+    bool isMirrored = false,
+  }) => _isLength(customHeight)
+      ? customHeight!
+      : const StratumChartMetrics().defaultHeightOf(
+          layout,
+          isMirrored: isMirrored,
+        );
 
   static bool _isLength(double? value) =>
       value != null && value.isFinite && value > 0;
@@ -101,7 +110,11 @@ class ChartFrame extends StatelessWidget {
   /// The plot sits at the same place in the same widgets whether or not a
   /// marker shows, so a marker toggling never remounts the engine and drops
   /// its animation.
-  Widget _marked(double baseline, {required bool showsCompare}) {
+  Widget _marked(
+    double baseline, {
+    required bool showsCompare,
+    double bottomRoom = 0,
+  }) {
     final today = this.today;
     final compare = this.compare;
     return TweenAnimationBuilder<double>(
@@ -115,7 +128,11 @@ class ChartFrame extends StatelessWidget {
         children: [
           plot!,
           if (!loading && today != null)
-            ChartTodayMarker(today: today, baseline: animatedBaseline),
+            ChartTodayMarker(
+              today: today,
+              baseline: animatedBaseline,
+              bottomRoom: bottomRoom,
+            ),
           if (showsCompare && compare != null) _compareMarker(compare),
         ],
       ),
@@ -154,25 +171,32 @@ class ChartFrame extends StatelessWidget {
       (topDates == null && bottomDates == null) || grid != null,
       'dates need a grid',
     );
+    final height = heightFor(
+      customHeight,
+      layout: grid?.layout ?? StratumChartLayout.full,
+      isMirrored: grid?.isMirrored ?? false,
+    );
     return _BoundedWidth(
-      height: heightFor(customHeight),
+      height: height,
       child: LayoutBuilder(
         builder: (context, constraints) {
           final compareHeight = _compareHeight(
             context,
-            constraints.constrainHeight(heightFor(customHeight)),
+            constraints.constrainHeight(height),
           );
           final showsCompare = compareHeight != null;
           return ContainerLayout(
-            style: WidgetStyle(
-              width: double.infinity,
-              height: heightFor(customHeight),
-            ),
+            style: WidgetStyle(width: double.infinity, height: height),
             child: switch (grid) {
               final grid? => ChartValueRows(
                 grid: grid,
-                plot: _marked(grid.zeroFraction, showsCompare: showsCompare),
+                plot: (bottomRoom) => _marked(
+                  grid.zeroFraction,
+                  showsCompare: showsCompare,
+                  bottomRoom: bottomRoom,
+                ),
                 compareHeight: compareHeight,
+                today: loading ? null : today,
                 topDates: topDates,
                 bottomDates: bottomDates,
                 overlay: overlay,

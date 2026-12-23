@@ -1,7 +1,9 @@
 import 'package:flutter_stratum_ui/src/components/common/model/chart/chart_compare.dart';
+import 'package:flutter_stratum_ui/src/components/common/model/chart/stratum_chart_layout.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/chart/stratum_chart_metrics.dart';
 import 'package:flutter_stratum_ui/src/components/display/chart_graph/chart_arrow_diff.dart';
 import 'package:flutter_stratum_ui/src/components/display/chart_graph/chart_frame.dart';
+import 'package:flutter_stratum_ui/src/components/display/chart_graph/chart_value_rows.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart' hide Badge;
 
@@ -30,12 +32,58 @@ void main() {
     ) async {
       await _pumpIn(tester);
       expect(tester.getSize(find.byType(ChartFrame)), const Size(400, 268));
-      expect(const StratumChartMetrics().defaultHeight, 268);
       expect(tester.getSize(find.byKey(_plateKey)), const Size(400, 268));
 
       await _pumpIn(tester, customHeight: 320, parentWidth: 250);
       expect(tester.getSize(find.byType(ChartFrame)), const Size(250, 320));
       expect(tester.getSize(find.byKey(_plateKey)), const Size(250, 320));
+    });
+
+    testWidgets('the default height follows the layout and the direction', (
+      tester,
+    ) async {
+      expect(ChartFrame.heightFor(null), 268);
+      expect(ChartFrame.heightFor(null, isMirrored: true), 474);
+      expect(
+        ChartFrame.heightFor(null, layout: StratumChartLayout.compact),
+        150,
+      );
+      expect(
+        ChartFrame.heightFor(
+          null,
+          layout: StratumChartLayout.compact,
+          isMirrored: true,
+        ),
+        300,
+      );
+      expect(
+        ChartFrame.heightFor(
+          120,
+          layout: StratumChartLayout.compact,
+          isMirrored: true,
+        ),
+        120,
+      );
+    });
+
+    testWidgets('a frame over mirrored values takes the mirrored height', (
+      tester,
+    ) async {
+      Future<void> pumpGrid(ChartGrid grid) => tester.pumpWidget(
+        themedHost(
+          SizedBox(
+            width: 400,
+            child: ChartFrame(grid: grid, plot: _plate),
+          ),
+        ),
+      );
+
+      await pumpGrid(ChartGrid(low: -10, high: 10));
+      expect(tester.getSize(find.byType(ChartFrame)), const Size(400, 474));
+
+      await pumpGrid(ChartGrid(low: 0, high: 10));
+      await tester.pump();
+      expect(tester.getSize(find.byType(ChartFrame)), const Size(400, 268));
     });
 
     testWidgets('a custom height that is not a length asserts and falls back', (
@@ -46,7 +94,10 @@ void main() {
         expect(tester.takeException(), isA<AssertionError>(), reason: '$bad');
         expect(
           ChartFrame.heightFor(bad),
-          const StratumChartMetrics().defaultHeight,
+          const StratumChartMetrics().defaultHeightOf(
+            StratumChartLayout.full,
+            isMirrored: false,
+          ),
           reason: '$bad',
         );
       }

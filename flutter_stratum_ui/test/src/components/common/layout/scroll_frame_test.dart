@@ -23,6 +23,7 @@ import 'package:flutter_stratum_ui/src/components/common/model/focus_group.dart'
 import 'package:flutter_stratum_ui/src/components/common/model/interaction.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/scroll.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/scroll_focus/scroll_focus_style.dart';
+import 'package:flutter_stratum_ui/src/components/common/model/scrollbar/stratum_scrollbar_look.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/scrollbar/stratum_scrollbar_style.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/scrollbar/stratum_scrollbar_visibility.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/widget_style.dart';
@@ -40,6 +41,7 @@ import 'package:material_ui/material_ui.dart' hide Badge;
 import '../fakes/assertion_matchers.dart';
 import '../fakes/cursor_probe.dart';
 import '../fakes/fake_stratum_theme.dart';
+import '../fakes/windows_arrow_finder.dart';
 
 class _BouncingBehavior extends ScrollBehavior {
   const new();
@@ -603,6 +605,28 @@ void main() {
 
       expect(shown(0), isTrue);
       expect(shown(1), isTrue);
+    });
+
+    testWidgets("a layout scroll view's bar takes the app-wide look", (
+      tester,
+    ) async {
+      await tester.pumpWidget(
+        host(
+          StratumComponentDefaults(
+            styles: const {},
+            parts: const {
+              StratumScrollbar: StratumScrollbarStyle(
+                look: StratumScrollbarLook.windows,
+                visibility: StratumScrollbarVisibility.always,
+              ),
+            },
+            child: list(),
+          ),
+        ),
+      );
+      await tester.pump();
+
+      expect(windowsArrowPainters, findsNWidgets(2));
     });
 
     testWidgets('a list with showScrollbar false draws none', (tester) async {

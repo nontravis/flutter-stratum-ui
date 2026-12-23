@@ -1019,5 +1019,19 @@
   "sliderMaximumLabel": "Maximum",
   "@sliderMaximumLabel": {
     "description": "Slider maximum label: the word a range slider's end handle takes after the slider's name, such as \"Price Maximum\"."
+  },
+  "pinCodeLengthLabel": "{length}-digit code",
+  "@pinCodeLengthLabel": {
+    "description": "Pin code length label: the part of a PinInput field's accessibility name after the app's label, naming how many digits the code has.",
+    "placeholders": {
+      "length": {"type": "int"}
+    }
+  },
+  "pinReferenceLabel": "Reference: {reference}",
+  "@pinReferenceLabel": {
+    "description": "Pin reference label: the text of a PinInput's reference line, naming the reference.",
+    "placeholders": {
+      "reference": {"type": "String"}
+    }
   }
 }

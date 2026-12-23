@@ -9,11 +9,16 @@ import 'package:flutter_stratum_ui/src/components/common/base/disabled.dart'
 import 'package:flutter_stratum_ui/src/components/common/layout/column_layout.dart';
 import 'package:flutter_stratum_ui/src/components/common/layout/container_layout.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/field/stratum_field_style.dart';
+import 'package:flutter_stratum_ui/src/components/common/model/scrollbar/stratum_scrollbar_look.dart';
+import 'package:flutter_stratum_ui/src/components/common/model/scrollbar/stratum_scrollbar_metrics.dart';
+import 'package:flutter_stratum_ui/src/components/common/model/scrollbar/stratum_scrollbar_style.dart';
+import 'package:flutter_stratum_ui/src/components/common/model/scrollbar/stratum_scrollbar_visibility.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/text_style/stratum_text_style.dart';
 import 'package:flutter_stratum_ui/src/components/common/style/style_decoration.dart';
 import 'package:flutter_stratum_ui/src/components/common/utility/scrollbar.dart';
 import 'package:flutter_stratum_ui/src/components/form/text_area/text_area.dart';
 import 'package:flutter_stratum_ui/src/components/form/text_area/text_area_editor.dart';
+import 'package:flutter_stratum_ui/src/themes/component_defaults.dart';
 import 'package:flutter_stratum_ui/src/themes/theme_application.dart';
 import 'package:flutter_stratum_ui/src/themes/theme_data.dart';
 import 'package:flutter_stratum_ui/src/themes/theme_set.dart';
@@ -22,6 +27,7 @@ import 'package:material_ui/material_ui.dart' hide Badge;
 
 import '../../common/fakes/cursor_probe.dart';
 import '../../common/fakes/fake_stratum_theme.dart';
+import '../../common/fakes/windows_arrow_finder.dart';
 
 const _label = 'Message';
 const _placeholder = 'Your message';
@@ -236,6 +242,31 @@ RRect? _shownThumb(WidgetTester tester) {
       .first;
   if (!(pattern as Matcher).matches(tester.renderObject(bar), {})) return null;
   return visible ? rrect : null;
+}
+
+/// The colors with some opacity that the text area's scrollbar painter draws:
+/// thumb, track, and track edge.
+List<Color> _barInk(WidgetTester tester) {
+  final ink = <Color>[];
+  final pattern = paints
+    ..something((method, arguments) {
+      for (final paint in arguments.whereType<Paint>()) {
+        if (paint.color.a > 0) ink.add(paint.color);
+      }
+      return false;
+    });
+  final bar = find
+      .descendant(
+        of: _subject,
+        matching: find.byWidgetPredicate(
+          (widget) =>
+              widget is CustomPaint &&
+              widget.foregroundPainter is ScrollbarPainter,
+        ),
+      )
+      .first;
+  (pattern as Matcher).matches(tester.renderObject(bar), {});
+  return ink;
 }
 
 Color _inkOf(WidgetTester tester, String text) =>
@@ -478,6 +509,154 @@ void main() {
         expect(tester.getRect(_corner).bottomLeft, box.bottomLeft);
       },
     );
+
+    for (final look in StratumScrollbarLook.values) {
+      final thickness = StratumScrollbarMetrics.of(look).barThickness;
+
+      /// [area] under an app-wide always-shown bar of [look].
+      Widget underLook(
+        Widget area, {
+        TextDirection textDirection = TextDirection.ltr,
+      }) => _host(
+        textDirection: textDirection,
+        StratumComponentDefaults(
+          styles: const {},
+          parts: {
+            StratumScrollbar: StratumScrollbarStyle(
+              look: look,
+              visibility: StratumScrollbarVisibility.always,
+            ),
+          },
+          child: area,
+        ),
+      );
+
+      for (final direction in TextDirection.values) {
+        testWidgets('scrolling: the ${look.name} bar leaves the text and the '
+            'placeholder clear in $direction', (tester) async {
+          await tester.pumpWidget(
+            underLook(
+              textDirection: direction,
+              _area(
+                controller: TextEditingController(text: _manyLines),
+                placeholder: 'Your message',
+              ),
+            ),
+          );
+          final bar = tester.getRect(find.byType(StratumScrollbar));
+          final text = tester.getRect(_editable);
+          final (start, end) = direction == TextDirection.ltr
+              ? (text.left - bar.left, bar.right - text.right)
+              : (bar.right - text.right, text.left - bar.left);
+
+          expect(start, 12);
+          expect(end, look == StratumScrollbarLook.custom ? 12 : thickness);
+        });
+      }
+
+      testWidgets('scrolling: the ${look.name} bar of a one-line box leaves '
+          'its line clear', (tester) async {
+        await tester.pumpWidget(
+          underLook(
+            _area(
+              controller: TextEditingController(text: 'long words ' * 40),
+              maxLines: 1,
+            ),
+          ),
+        );
+        final bar = tester.getRect(find.byType(StratumScrollbar));
+        final text = tester.getRect(_editable);
+
+        expect(text.top - bar.top, 8);
+        expect(
+          bar.bottom - text.bottom,
+          look == StratumScrollbarLook.custom ? 8 : thickness,
+        );
+        expect(bar.right - text.right, 12);
+      });
+
+      testWidgets('disabled: turning it off under the ${look.name} look moves '
+          'no text', (tester) async {
+        Future<Rect> textRect({required bool disabled}) async {
+          await tester.pumpWidget(
+            underLook(
+              _area(
+                controller: TextEditingController(text: _manyLines),
+                disabled: disabled,
+              ),
+            ),
+          );
+          return tester.getRect(_editable);
+        }
+
+        final enabled = await textRect(disabled: false);
+        expect(await textRect(disabled: true), enabled);
+      });
+    }
+
+    for (final (look, end) in const [
+      (StratumScrollbarLook.custom, 54.0),
+      (StratumScrollbarLook.macOs, 69.0),
+      (StratumScrollbarLook.windows, 54.0),
+    ]) {
+      testWidgets('resize: the ${look.name} thumb of the smallest box travels '
+          'from its start to $end px', (tester) async {
+        final controller = TextEditingController(text: _manyLines);
+        await tester.pumpWidget(
+          _host(
+            StratumComponentDefaults(
+              styles: const {},
+              parts: {
+                StratumScrollbar: StratumScrollbarStyle(
+                  look: look,
+                  visibility: StratumScrollbarVisibility.always,
+                ),
+              },
+              child: _area(controller: controller),
+            ),
+          ),
+        );
+        await tester.pump();
+        final metrics = StratumScrollbarMetrics.of(look);
+        expect(
+          _shownThumb(tester)!.top,
+          metrics.mainPadding + metrics.buttonLength,
+        );
+
+        final position = tester
+            .state<ScrollableState>(
+              find.descendant(of: _editable, matching: find.byType(Scrollable)),
+            )
+            .position;
+        position.jumpTo(position.maxScrollExtent);
+        await tester.pump();
+        expect(_shownThumb(tester)!.bottom, end);
+      });
+    }
+
+    testWidgets('resize: the Windows down arrow ends where the resize corner '
+        'starts', (tester) async {
+      await tester.pumpWidget(
+        _host(
+          StratumComponentDefaults(
+            styles: const {},
+            parts: const {
+              StratumScrollbar: StratumScrollbarStyle(
+                look: StratumScrollbarLook.windows,
+                visibility: StratumScrollbarVisibility.always,
+              ),
+            },
+            child: _area(controller: TextEditingController(text: _manyLines)),
+          ),
+        ),
+      );
+      await tester.pump();
+
+      expect(
+        tester.getRect(windowsArrowPainters.last).bottom,
+        tester.getRect(_corner).top,
+      );
+    });
 
     testWidgets('resize: the scrollbar thumb at the end of the text stays '
         'above the corner', (tester) async {
@@ -972,6 +1151,58 @@ void main() {
       expect(await thumbAfterScroll(disabled: false), isNotNull);
       expect(await thumbAfterScroll(disabled: true), isNull);
     });
+
+    for (final (name, appWide, arrows) in const [
+      (
+        'the Windows look',
+        StratumScrollbarStyle(look: StratumScrollbarLook.windows),
+        2,
+      ),
+      (
+        'the macOS look',
+        StratumScrollbarStyle(look: StratumScrollbarLook.macOs),
+        0,
+      ),
+      (
+        'a track color',
+        StratumScrollbarStyle(trackColor: Color(0xFF654321)),
+        0,
+      ),
+    ]) {
+      testWidgets('disabled: an app-wide $name paints no scrollbar part, '
+          'which an enabled area paints', (tester) async {
+        Future<void> pumpArea({required bool disabled}) async {
+          await tester.pumpWidget(const SizedBox.shrink());
+          await tester.pumpWidget(
+            _host(
+              StratumComponentDefaults(
+                styles: const {},
+                parts: {
+                  StratumScrollbar: appWide.merge(
+                    const StratumScrollbarStyle(
+                      visibility: StratumScrollbarVisibility.always,
+                    ),
+                  ),
+                },
+                child: _area(
+                  controller: TextEditingController(text: _manyLines),
+                  disabled: disabled,
+                ),
+              ),
+            ),
+          );
+          await tester.pumpAndSettle();
+        }
+
+        await pumpArea(disabled: false);
+        expect(_barInk(tester), isNotEmpty);
+        expect(windowsArrowPainters, findsNWidgets(arrows));
+
+        await pumpArea(disabled: true);
+        expect(_barInk(tester), isEmpty);
+        expect(windowsArrowPainters, findsNothing);
+      });
+    }
 
     testWidgets('disabled: a tap on the box does not focus the field', (
       tester,
@@ -1743,7 +1974,7 @@ void main() {
   group('StratumTextAreaEditor text padding', () {
     Future<Offset> textOrigin(
       WidgetTester tester, {
-      EdgeInsetsGeometry? textPadding,
+      EdgeInsetsDirectional? textPadding,
     }) async {
       final controller = TextEditingController();
       final focusNode = FocusNode();

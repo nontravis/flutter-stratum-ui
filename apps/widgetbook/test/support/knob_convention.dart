@@ -49,6 +49,7 @@ const Set<String> _sdkFunctionTypes = <String>{
   'GestureTapCallback',
   'GestureLongPressCallback',
   'ReorderCallback',
+  'SetTextHandler',
 };
 
 /// Flutter types that are not function types, which an `on[A-Z]` param may
@@ -515,6 +516,8 @@ const Map<String, String> cannotOffer = <String, String>{
       'a controller object the story owns',
   'StratumTextArea.controller': 'a controller object the story owns',
   'StratumTextArea.focusNode': 'a focus node object the story owns',
+  'StratumPinInput.controller': 'a controller object the story owns',
+  'StratumPinInput.focusNode': 'a focus node object the story owns',
   'StratumTextInput.controller': 'a controller object the story owns',
   'StratumTextInput.focusNode': 'a focus node object the story owns',
   'StratumCommentForm.controller': 'a controller object the story owns',

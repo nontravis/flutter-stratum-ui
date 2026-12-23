@@ -36,6 +36,20 @@ double _contrast(Color a, Color b) {
       (math.min(luminanceA, luminanceB) + 0.05);
 }
 
+/// The color of a `#RRGGBB` or `#RRGGBBAA` literal.
+Color _hex(String literal) {
+  final digits = literal.substring(1);
+  final value = int.parse(digits, radix: 16);
+  return digits.length == 8
+      ? Color.fromARGB(
+          value & 0xFF,
+          (value >> 24) & 0xFF,
+          (value >> 16) & 0xFF,
+          (value >> 8) & 0xFF,
+        )
+      : Color(0xFF000000 | value);
+}
+
 /// Adds every leaf of [node] outside `app` to [leaves].
 void _collectLeaves(Object? node, List<Object?> leaves) {
   if (node is! Map) {
@@ -68,10 +82,10 @@ void main() {
 
   test('parses alone into the Figma token counts', () {
     expect(config.name, 'stratum-default');
-    expect(config.color.light, hasLength(302));
-    expect(config.color.dark, hasLength(302));
-    expect(config.color.highContrastLight, hasLength(302));
-    expect(config.color.highContrastDark, hasLength(302));
+    expect(config.color.light, hasLength(307));
+    expect(config.color.dark, hasLength(307));
+    expect(config.color.highContrastLight, hasLength(307));
+    expect(config.color.highContrastDark, hasLength(307));
     expect(config.palette, hasLength(27 * 11));
     expect(config.radius, hasLength(18));
     expect(
@@ -344,6 +358,54 @@ void main() {
         _contrast(over('border.control.shaded'), page),
         closeTo(shaded, 0.01),
         reason: '$name unselected border',
+      );
+    }
+  });
+
+  test('the macOS and Windows scrollbar roles hold their neutral values in '
+      'light and dark and resolve in both high-contrast sets', () {
+    const roles = {
+      'misc.scrollbar-macos-thumb': ('#0000003D', '#6B6B6B'),
+      'misc.scrollbar-macos-border': ('#DEDEDE', '#3D3D3D'),
+      'misc.scrollbar-windows-track': ('#F1F1F1', '#424242'),
+      'misc.scrollbar-windows-thumb': ('#C1C1C1', '#686868'),
+      'misc.scrollbar-windows-arrow': ('#505050', '#FFFFFF'),
+    };
+
+    for (final MapEntry(:key, value: (light, dark)) in roles.entries) {
+      expect(config.color.light[key], _hex(light), reason: 'light $key');
+      expect(config.color.dark[key], _hex(dark), reason: 'dark $key');
+      expect(config.color.highContrastLight[key], _hex(light), reason: key);
+      expect(config.color.highContrastDark[key], _hex(dark), reason: key);
+    }
+  });
+
+  test('contrast in every theme: the macOS and Windows scrollbar parts keep '
+      'their Figma contrast at rest', () {
+    for (final (name, colorSet, macos, windowsThumb, arrow) in [
+      ('light', config.color.light, 1.78, 1.59, 7.14),
+      ('dark', config.color.dark, 3.33, 1.80, 10.05),
+    ]) {
+      final page = colorSet['background.default.normal']!;
+      final track = colorSet['misc.scrollbar-windows-track']!;
+
+      expect(
+        _contrast(
+          Color.alphaBlend(colorSet['misc.scrollbar-macos-thumb']!, page),
+          page,
+        ),
+        closeTo(macos, 0.01),
+        reason: '$name macOS thumb on the page',
+      );
+      expect(
+        _contrast(colorSet['misc.scrollbar-windows-thumb']!, track),
+        closeTo(windowsThumb, 0.01),
+        reason: '$name Windows thumb on its track',
+      );
+      expect(
+        _contrast(colorSet['misc.scrollbar-windows-arrow']!, track),
+        closeTo(arrow, 0.01),
+        reason: '$name Windows arrow on its track',
       );
     }
   });
@@ -753,7 +815,7 @@ void main() {
     );
   });
 
-  test('the raw yaml gives each color set 302 leaves, each an alias or a '
+  test('the raw yaml gives each color set 307 leaves, each an alias or a '
       'quoted hex color', () {
     final color = (loadYaml(text) as YamlMap)['color'] as YamlMap;
 
@@ -761,7 +823,7 @@ void main() {
       final leaves = <Object?>[];
       _collectLeaves(color[set], leaves);
 
-      expect(leaves, hasLength(302), reason: 'color.$set');
+      expect(leaves, hasLength(307), reason: 'color.$set');
       expect(leaves, everyElement(matches(_aliasOrHex)), reason: 'color.$set');
     }
   });

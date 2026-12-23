@@ -1,9 +1,13 @@
+import 'dart:math' as math;
+
 import 'package:flutter_stratum_ui/src/components/common/layout/column_layout.dart';
 import 'package:flutter_stratum_ui/src/components/common/layout/container_layout.dart';
 import 'package:flutter_stratum_ui/src/components/common/layout/list_view_layout.dart';
+import 'package:flutter_stratum_ui/src/components/common/layout/wrap_layout.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/scrollbar/stratum_scrollbar_look.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/scrollbar/stratum_scrollbar_style.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/scrollbar/stratum_scrollbar_visibility.dart';
+import 'package:flutter_stratum_ui/src/components/common/model/text_style/stratum_text_style.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/widget_style.dart';
 import 'package:flutter_stratum_ui/src/components/common/utility/scrollbar.dart';
 import 'package:flutter_stratum_ui/src/extensions/context_extension.dart';
@@ -16,6 +20,7 @@ import '../kit/docs/catalog_usage.dart';
 import '../kit/docs/stratum_docs.dart';
 import '../kit/docs/usage_example.dart';
 import '../kit/docs/usage_stand_ins.dart' show SampleItem;
+import '../kit/example_gallery.dart';
 import '../kit/example_scenario.dart';
 import '../kit/playground_frame.dart';
 import '../kit/preset.dart';
@@ -79,7 +84,7 @@ final _docs = CatalogDocs(
     'On-scroll hides the thumb at rest, so the clipped edge is the cue that '
         'content overflows; always mode keeps the thumb as that cue.',
     'Reduced motion keeps the fades and the wait; only the hover and drag '
-        'change in thickness and color jumps.',
+        'change in thickness jumps.',
     'The 4 px thumb is under the 24 px target size; the keys and the track '
         'press scroll the same content.',
   ],
@@ -129,6 +134,8 @@ class _BarDemo extends StatefulWidget {
     this.size,
     this.itemCount,
     this.itemBuilder,
+    this.padding,
+    this.initialFraction = 0,
     this.style = _alwaysVisible,
   });
 
@@ -147,12 +154,30 @@ class _BarDemo extends StatefulWidget {
   /// Builds one row; null draws a numbered label.
   final IndexedWidgetBuilder? itemBuilder;
 
+  /// The space around the rows, which scrolls with them.
+  final EdgeInsetsGeometry? padding;
+
+  /// Where the view opens, as a share of its scrollable distance.
+  final double initialFraction;
+
   @override
   State<_BarDemo> createState() => _BarDemoState();
 }
 
 class _BarDemoState extends State<_BarDemo> {
   final _controller = ScrollController();
+
+  @override
+  void initState() {
+    super.initState();
+    if (widget.initialFraction == 0) return;
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (!mounted || !_controller.hasClients) return;
+      _controller.jumpTo(
+        widget.initialFraction * _controller.position.maxScrollExtent,
+      );
+    });
+  }
 
   @override
   void dispose() {
@@ -180,6 +205,7 @@ class _BarDemoState extends State<_BarDemo> {
           controller: _controller,
           scrollDirection: axis,
           showScrollbar: false,
+          style: WidgetStyle(padding: widget.padding),
           itemCount: count,
           itemBuilder:
               widget.itemBuilder ?? (_, index) => _row(context, index, axis),
@@ -221,8 +247,8 @@ ScrollbarKnobsArgs _knobs() => ScrollbarKnobsArgs(
     name: 'child',
     values: ScrollbarContent.values,
   ),
-  look: EnumArg<StratumScrollbarLook>(
-    StratumScrollbarLook.custom,
+  look: NullableEnumArg<StratumScrollbarLook>(
+    null,
     name: 'look',
     values: StratumScrollbarLook.values,
   ),
@@ -361,86 +387,417 @@ Widget _variantsGrid() => VariantsGrid(
   ],
 );
 
-const _devScenario = 'Developer tools: reading a build log';
-const _bankScenario = 'Banking: a statement in a desktop app';
-const _notesScenario = 'Notes: a long note on a Mac';
+/// The size of each panel of the Figma examples.
+const _panelSize = Size(180, 120);
 
-const _logTitle = SampleText(th: 'บันทึกการสร้างแอป', en: 'Build log');
-const _logLines = [
-  SampleText(th: 'ติดตั้งแพ็กเกจเสร็จแล้ว', en: 'Packages installed'),
-  SampleText(th: 'คอมไพล์โมดูล checkout', en: 'Compiling module checkout'),
-  SampleText(th: 'คอมไพล์โมดูล profile', en: 'Compiling module profile'),
-  SampleText(th: 'คำเตือน: พบ API ที่เลิกใช้', en: 'Warning: deprecated API'),
-  SampleText(th: 'ทดสอบผ่าน 128 รายการ', en: '128 tests passed'),
+const _mailboxes = [
+  SampleText(th: 'กล่องจดหมาย', en: 'Inbox'),
+  SampleText(th: 'ติดดาว', en: 'Starred'),
+  SampleText(th: 'เลื่อนไว้', en: 'Snoozed'),
+  SampleText(th: 'ส่งแล้ว', en: 'Sent'),
+  SampleText(th: 'ฉบับร่าง', en: 'Drafts'),
+  SampleText(th: 'ตั้งเวลาส่ง', en: 'Scheduled'),
+  SampleText(th: 'เก็บถาวร', en: 'Archive'),
+  SampleText(th: 'สแปม', en: 'Spam'),
+  SampleText(th: 'ถังขยะ', en: 'Trash'),
+  SampleText(th: 'อีเมลทั้งหมด', en: 'All mail'),
 ];
 
-const _statementTitle = SampleText(
-  th: 'รายการเดินบัญชีเดือนนี้',
-  en: 'This month\'s statement',
+const _codeLines = [
+  SampleText(
+    th:
+        'const total = items.reduce((sum, item) => sum + item.price * '
+        'item.qty, 0);',
+    en:
+        'const total = items.reduce((sum, item) => sum + item.price * '
+        'item.qty, 0);',
+  ),
+  SampleText(
+    th:
+        r'console.log(`ออเดอร์ ${order.id}: '
+        r'${formatCurrency(total, order.currency)}`);',
+    en:
+        r'console.log(`Order ${order.id}: '
+        r'${formatCurrency(total, order.currency)}`);',
+  ),
+  SampleText(
+    th: 'await sendReceipt(order.customer.email, { total, items });',
+    en: 'await sendReceipt(order.customer.email, { total, items });',
+  ),
+];
+
+const _tripTitle = SampleText(th: 'ทริปเชียงใหม่', en: 'Trip to Chiang Mai');
+const _tripNotes = [
+  SampleText(
+    th:
+        'จองรถไฟตู้นอนจากกรุงเทพฯ สำหรับวันศุกร์ และขอเตียงล่าง '
+        'เตรียมเสื้อกันหนาวบาง ๆ เพราะเช้าบนดอยสุเทพช่วงธันวาคมอากาศเย็น',
+    en:
+        'Book the night train from Bangkok for Friday and ask for a lower '
+        'berth. Pack a light jacket: mornings on Doi Suthep get cold in '
+        'December.',
+  ),
+  SampleText(
+    th:
+        'วันเสาร์: ถนนคนเดินวันอาทิตย์เปิดสี่โมงเย็น ให้เที่ยววัดในเมืองเก่า'
+        'ก่อน และเตรียมเงินสดไว้ซื้อของในตลาด',
+    en:
+        'Saturday: Sunday Walking Street opens at 4 pm, so visit the old city '
+        'temples first and keep cash for the market stalls.',
+  ),
+  SampleText(
+    th: 'วันอาทิตย์: คลาสทำอาหาร 9 โมงเช้า แล้วนั่งรถไฟกลับ 6 โมงเย็น',
+    en: 'Sunday: cooking class at 9 am, then the train back at 6 pm.',
+  ),
+];
+
+const _regionHeader = SampleText(th: 'ภูมิภาค', en: 'Region');
+const _totalHeader = SampleText(th: 'รวม', en: 'Total');
+const _quarters = ['Q1', 'Q2', 'Q3', 'Q4'];
+
+/// One row of the sales table: a region and its quarters and total.
+class _SalesRow {
+  const _SalesRow({required this.region, required this.values});
+
+  final SampleText region;
+  final List<String> values;
+}
+
+const _sales = [
+  _SalesRow(
+    region: SampleText(th: 'เหนือ', en: 'North'),
+    values: ['12,400', '13,150', '14,020', '15,880', '55,450'],
+  ),
+  _SalesRow(
+    region: SampleText(th: 'ใต้', en: 'South'),
+    values: ['9,870', '10,240', '11,300', '12,010', '43,420'],
+  ),
+  _SalesRow(
+    region: SampleText(th: 'ตะวันออก', en: 'East'),
+    values: ['7,560', '8,130', '8,940', '9,720', '34,350'],
+  ),
+];
+
+/// One file of the folder listing.
+class _SharedFile {
+  const _SharedFile({required this.name, required this.size});
+
+  final SampleText name;
+  final String size;
+}
+
+const _files = [
+  _SharedFile(
+    name: SampleText(th: 'งบประมาณ.xlsx', en: 'budget.xlsx'),
+    size: '48 KB',
+  ),
+  _SharedFile(
+    name: SampleText(th: 'สัญญา.docx', en: 'contract.docx'),
+    size: '112 KB',
+  ),
+  _SharedFile(
+    name: SampleText(th: 'ใบแจ้งหนี้-142.pdf', en: 'invoice-142.pdf'),
+    size: '86 KB',
+  ),
+  _SharedFile(
+    name: SampleText(th: 'โลโก้.svg', en: 'logo.svg'),
+    size: '6 KB',
+  ),
+  _SharedFile(
+    name: SampleText(th: 'บันทึก.docx', en: 'notes.docx'),
+    size: '24 KB',
+  ),
+  _SharedFile(
+    name: SampleText(th: 'รูปภาพ.zip', en: 'photos.zip'),
+    size: '18 MB',
+  ),
+  _SharedFile(
+    name: SampleText(th: 'รายงาน-q3.pdf', en: 'report-q3.pdf'),
+    size: '1.2 MB',
+  ),
+  _SharedFile(
+    name: SampleText(th: 'แผนงาน.pptx', en: 'roadmap.pptx'),
+    size: '3.4 MB',
+  ),
+  _SharedFile(
+    name: SampleText(th: 'รูปทีม.jpg', en: 'team-photo.jpg'),
+    size: '2.1 MB',
+  ),
+  _SharedFile(
+    name: SampleText(th: 'อ่านก่อน.txt', en: 'readme.txt'),
+    size: '2 KB',
+  ),
+];
+
+/// One line of the build log.
+class _LogLine {
+  const _LogLine(this.text, {this.isStep = false});
+
+  final SampleText text;
+
+  /// A task step line, drawn in the secondary color.
+  final bool isStep;
+}
+
+/// The build log, in order.
+const _buildLog = [
+  _LogLine(
+    SampleText(
+      th: '> Task :app:compileReleaseKotlin',
+      en: '> Task :app:compileReleaseKotlin',
+    ),
+    isStep: true,
+  ),
+  _LogLine(
+    SampleText(
+      th: '> Task :app:assembleRelease',
+      en: '> Task :app:assembleRelease',
+    ),
+    isStep: true,
+  ),
+  _LogLine(
+    SampleText(
+      th:
+          'BUILD SUCCESSFUL in 1m 42s: 128 actionable tasks: 37 executed, '
+          '91 up-to-date',
+      en:
+          'BUILD SUCCESSFUL in 1m 42s: 128 actionable tasks: 37 executed, '
+          '91 up-to-date',
+    ),
+  ),
+  _LogLine(
+    SampleText(
+      th: r'C:\Users\dev\app\build\outputs\apk\release\app-release.apk',
+      en: r'C:\Users\dev\app\build\outputs\apk\release\app-release.apk',
+    ),
+  ),
+];
+
+/// Figma's panel size, its height grown with the text scale so no line of a
+/// sideways panel is cut off.
+Size _panelSizeOf(BuildContext context) {
+  final textScale = MediaQuery.textScalerOf(context).scale(12) / 12;
+  return Size(_panelSize.width, _panelSize.height * math.max(1, textScale));
+}
+
+/// One Figma panel: [child] filling a bordered box of the panel size, the
+/// border over the bar as Figma strokes a frame.
+Widget _panel(BuildContext context, Widget child) => DecoratedBox(
+  position: DecorationPosition.foreground,
+  decoration: BoxDecoration(
+    border: Border.all(color: context.theme.color.border.defaults.normal),
+  ),
+  child: SizedBox.fromSize(size: _panelSizeOf(context), child: child),
 );
-const _transactions = [
-  SampleText(
-    th: 'ร้านข้าวมันไก่ป้าแดง -฿120.00',
-    en: 'Pa Daeng Chicken Rice -฿120.00',
-  ),
-  SampleText(
-    th: 'เงินเดือนเข้า +฿32,000.00',
-    en: 'Salary received +฿32,000.00',
-  ),
-  SampleText(th: 'ค่าไฟฟ้า -฿1,480.50', en: 'Electricity bill -฿1,480.50'),
-  SampleText(
-    th: 'โอนให้คุณสมศรี -฿1,250.00',
-    en: 'Transfer to Somsri -฿1,250.00',
-  ),
-  SampleText(th: 'ตลาดสดบางรัก -฿356.00', en: 'Bang Rak market -฿356.00'),
-];
 
-const _noteTitle = SampleText(
-  th: 'แผนทริปเชียงใหม่',
-  en: 'Chiang Mai trip plan',
-);
-const _noteLines = [
-  SampleText(
-    th: 'วันแรก: ดอยสุเทพและตลาดวโรรส',
-    en: 'Day one: Doi Suthep and Warorot market',
-  ),
-  SampleText(
-    th: 'วันที่สอง: คลาสทำอาหารเช้า',
-    en: 'Day two: morning cooking class',
-  ),
-  SampleText(
-    th: 'วันที่สาม: ปางช้างและน้ำพุร้อน',
-    en: 'Day three: elephant sanctuary and hot springs',
-  ),
-  SampleText(
-    th: 'จองโรงแรมใกล้ประตูท่าแพ',
-    en: 'Book a hotel near Tha Phae gate',
-  ),
-];
-
-/// A scene: [title], then a scroll view of [lines] drawn in [look].
-Widget _scene(
-  BuildContext context, {
-  required SampleText title,
-  required List<SampleText> lines,
-  required StratumScrollbarLook look,
-}) => ColumnLayout(
-  crossAxisAlignment: CrossAxisAlignment.start,
-  gap: context.theme.space.sm,
-  style: WidgetStyle(padding: EdgeInsets.all(context.theme.space.md)),
-  children: [
-    Text(title.of(context)),
-    _BarDemo(
-      look: look,
-      size: const Size(double.infinity, 220),
-      itemCount: 24,
-      itemBuilder: (context, index) => ContainerLayout(
-        style: WidgetStyle(padding: EdgeInsets.all(context.theme.space.sm)),
-        child: Text(lines[index % lines.length].of(context)),
+Widget _mailboxPanel(BuildContext context) => _panel(
+  context,
+  _BarDemo(
+    padding: const EdgeInsetsDirectional.only(top: 4, end: 8, bottom: 4),
+    itemCount: _mailboxes.length,
+    itemBuilder: (context, index) => ContainerLayout(
+      style: const WidgetStyle(
+        padding: EdgeInsets.symmetric(vertical: 6, horizontal: 12),
+      ),
+      child: Text(
+        _mailboxes[index].of(context),
+        style: StratumTextStyle.body.s12.medium.build(context),
       ),
     ),
-  ],
+  ),
 );
+
+/// A panel of code or log lines, which scrolls from the left and reads left to
+/// right on a right-to-left page too.
+Widget _linesPanel(BuildContext context, Widget child) => _panel(
+  context,
+  Directionality(textDirection: TextDirection.ltr, child: child),
+);
+
+/// A single block of code or log lines that does not wrap, scrolling sideways.
+Widget _linesBlock(
+  BuildContext context, {
+  required EdgeInsets padding,
+  required List<Widget> lines,
+}) => ColumnLayout(
+  crossAxisAlignment: CrossAxisAlignment.start,
+  gap: 4,
+  style: WidgetStyle(padding: padding),
+  children: lines,
+);
+
+Widget _codePanel(BuildContext context) => _linesPanel(
+  context,
+  _BarDemo(
+    content: ScrollbarContent.horizontalList,
+    itemCount: 1,
+    itemBuilder: (context, _) => _linesBlock(
+      context,
+      padding: const EdgeInsets.all(12),
+      lines: [
+        for (final line in _codeLines)
+          Text(
+            line.of(context),
+            style: StratumTextStyle.code.s12.build(context),
+          ),
+      ],
+    ),
+  ),
+);
+
+Widget _notePanel(BuildContext context) => _panel(
+  context,
+  _BarDemo(
+    look: StratumScrollbarLook.macOs,
+    initialFraction: 0.4,
+    itemCount: 1,
+    itemBuilder: (context, _) => ColumnLayout(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      gap: 6,
+      // The end inset adds the 15 px bar to the 12 px padding.
+      style: const WidgetStyle(
+        padding: EdgeInsetsDirectional.fromSTEB(12, 12, 27, 12),
+      ),
+      children: [
+        Text(
+          _tripTitle.of(context),
+          style: StratumTextStyle.body.s14.semiBold.build(context),
+        ),
+        for (final note in _tripNotes)
+          Text(
+            note.of(context),
+            style: StratumTextStyle.table.s12.build(context),
+          ),
+      ],
+    ),
+  ),
+);
+
+/// One table row: the region, then each value aligned to the end of its
+/// column.
+TableRow _tableRow(
+  BuildContext context, {
+  required String region,
+  required List<String> values,
+  required StratumTextStyle style,
+}) {
+  Widget cell(String text, TextAlign align) => ContainerLayout(
+    style: const WidgetStyle(padding: EdgeInsets.symmetric(vertical: 3)),
+    child: Text(text, textAlign: align, style: style.build(context)),
+  );
+  return TableRow(
+    children: [
+      cell(region, TextAlign.start),
+      for (final value in values) cell(value, TextAlign.end),
+    ],
+  );
+}
+
+/// A column of Figma's [width], wider when a large text needs it.
+TableColumnWidth _columnOf(BuildContext context, double width) =>
+    MaxColumnWidth(
+      FixedColumnWidth(MediaQuery.textScalerOf(context).scale(width)),
+      const IntrinsicColumnWidth(),
+    );
+
+Widget _tablePanel(BuildContext context) => _panel(
+  context,
+  _BarDemo(
+    look: StratumScrollbarLook.macOs,
+    content: ScrollbarContent.horizontalList,
+    itemCount: 1,
+    itemBuilder: (context, _) => ContainerLayout(
+      style: const WidgetStyle(
+        padding: EdgeInsets.symmetric(vertical: 6, horizontal: 12),
+        alignment: AlignmentDirectional.topStart,
+      ),
+      child: Table(
+        columnWidths: {0: _columnOf(context, 64)},
+        defaultColumnWidth: _columnOf(context, 60),
+        children: [
+          _tableRow(
+            context,
+            region: _regionHeader.of(context),
+            values: [..._quarters, _totalHeader.of(context)],
+            style: StratumTextStyle.body.s12.medium.colorSecondary,
+          ),
+          for (final row in _sales)
+            _tableRow(
+              context,
+              region: row.region.of(context),
+              values: row.values,
+              style: StratumTextStyle.table.s12,
+            ),
+        ],
+      ),
+    ),
+  ),
+);
+
+Widget _filesPanel(BuildContext context) => _panel(
+  context,
+  _BarDemo(
+    look: StratumScrollbarLook.windows,
+    initialFraction: 0.5,
+    padding: const EdgeInsetsDirectional.only(top: 4, end: 16, bottom: 4),
+    itemCount: _files.length,
+    itemBuilder: (context, index) => WrapLayout(
+      alignment: WrapAlignment.spaceBetween,
+      gap: 8,
+      style: const WidgetStyle(
+        padding: EdgeInsets.symmetric(vertical: 5, horizontal: 10),
+      ),
+      children: [
+        Text(
+          _files[index].name.of(context),
+          style: StratumTextStyle.table.s12.build(context),
+        ),
+        Text(
+          _files[index].size,
+          style: StratumTextStyle.table.s12.colorSecondary.build(context),
+        ),
+      ],
+    ),
+  ),
+);
+
+Widget _logPanel(BuildContext context) => _linesPanel(
+  context,
+  _BarDemo(
+    look: StratumScrollbarLook.windows,
+    content: ScrollbarContent.horizontalList,
+    initialFraction: 0.3,
+    itemCount: 1,
+    itemBuilder: (context, _) => _linesBlock(
+      context,
+      padding: const EdgeInsets.symmetric(vertical: 10, horizontal: 12),
+      lines: [
+        for (final line in _buildLog)
+          Text(
+            line.text.of(context),
+            style:
+                (line.isStep
+                        ? StratumTextStyle.code.s12.colorSecondary
+                        : StratumTextStyle.code.s12)
+                    .build(context),
+          ),
+      ],
+    ),
+  ),
+);
+
+/// The Figma examples, in Figma order.
+const List<GalleryExample> _figmaExamples = [
+  (caption: 'A sidebar list that outgrows its height', build: _mailboxPanel),
+  (caption: 'A code block wider than its panel', build: _codePanel),
+  (caption: 'A desktop tool that wants the macOS look', build: _notePanel),
+  (caption: 'A wide table in a macOS desktop tool', build: _tablePanel),
+  (caption: 'A Windows tool that wants arrow buttons', build: _filesPanel),
+  (
+    caption: 'A build log line wider than its panel on Windows',
+    build: _logPanel,
+  ),
+];
 
 final $Playground = _Story(
   args: _knobs(),
@@ -466,35 +823,7 @@ final $Accessibility = _Story(
 );
 
 final $Example = _Story(
-  scenarios: [
-    ExampleScenario(
-      name: _devScenario,
-      scene: (context) => _scene(
-        context,
-        title: _logTitle,
-        lines: _logLines,
-        look: StratumScrollbarLook.custom,
-      ),
-    ),
-    ExampleScenario(
-      name: _bankScenario,
-      scene: (context) => _scene(
-        context,
-        title: _statementTitle,
-        lines: _transactions,
-        look: StratumScrollbarLook.windows,
-      ),
-    ),
-    ExampleScenario(
-      name: _notesScenario,
-      scene: (context) => _scene(
-        context,
-        title: _noteTitle,
-        lines: _noteLines,
-        look: StratumScrollbarLook.macOs,
-      ),
-    ),
-  ],
+  scenarios: [ExampleGalleryScenario(examples: _figmaExamples)],
   args: _fixedKnobs(),
   builder: _frameChild,
   setup: exampleSetup,
