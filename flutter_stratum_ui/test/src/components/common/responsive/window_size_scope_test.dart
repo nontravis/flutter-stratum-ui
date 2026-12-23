@@ -1,8 +1,22 @@
-import 'package:flutter/widgets.dart';
+import 'package:flutter_stratum_ui/src/components/common/base/stateless_widget.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/widget_style.dart';
 import 'package:flutter_stratum_ui/src/components/common/responsive/window_size_scope.dart';
 import 'package:flutter_stratum_ui/src/themes/constant/window_size.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:material_ui/material_ui.dart' hide Badge;
+
+import '../fakes/fake_stratum_theme.dart';
+import '../fakes/late_font_face.dart';
+
+/// A component given a window size or a theme mode that shows [child].
+class _Given extends StratumStatelessWidget {
+  const new({super.windowSize, super.themeMode, required this.child});
+
+  final Widget child;
+
+  @override
+  Widget build(BuildContext context) => child;
+}
 
 void main() {
   void setWindowSize(WidgetTester tester, Size size) {
@@ -228,6 +242,73 @@ void main() {
           (error) => error.message,
           'message',
           contains('No WindowSizeScope found'),
+        ),
+      );
+    });
+  });
+
+  group('the Material theme of a given subtree after a Google face '
+      'registers', () {
+    setUp(fakeGoogleFaces);
+
+    /// The Material themes a reader under [wrap] saw: one before the faces
+    /// registered, one after, and one after a rebuild with nothing new.
+    Future<List<ThemeData>> themesAcross(
+      WidgetTester tester,
+      Widget Function(Widget reader) wrap,
+    ) async {
+      final seen = <ThemeData>[];
+      final theme = centeredGoogleTheme('Late');
+      Widget host() => themedHost(
+        wrap(
+          Builder(
+            builder: (context) {
+              Theme.of(context);
+              seen.add(context.findAncestorWidgetOfExactType<Theme>()!.data);
+              return const SizedBox();
+            },
+          ),
+        ),
+        theme: theme,
+      );
+      await tester.pumpWidget(host());
+      final before = seen.last;
+      registerBothFaces('Late');
+      await tester.pump();
+      final after = seen.last;
+      await tester.pumpWidget(host());
+      return [before, after, seen.last];
+    }
+
+    void expectFaceChange(List<ThemeData> themes) {
+      expect(
+        [for (final theme in themes) theme.textTheme.bodyMedium!.fontFamily],
+        ['Late patched', 'Late plain', 'Late plain'],
+      );
+      expect(themes[2], same(themes[1]));
+    }
+
+    testWidgets('a given mode names the plain face, in one theme instance '
+        'until the next registration', (tester) async {
+      expectFaceChange(
+        await themesAcross(
+          tester,
+          (reader) => _Given(themeMode: ThemeMode.light, child: reader),
+        ),
+      );
+    });
+
+    testWidgets('a given window size names the plain face, in one theme '
+        'instance until the next registration', (tester) async {
+      // A theme the app sets itself stays one instance across the change.
+      final own = ThemeData();
+      expectFaceChange(
+        await themesAcross(
+          tester,
+          (reader) => Theme(
+            data: own,
+            child: _Given(windowSize: WindowSize.mobile, child: reader),
+          ),
         ),
       );
     });

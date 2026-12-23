@@ -15,8 +15,13 @@ import 'package:flutter_stratum_ui/src/themes/theme_controller.dart';
 import 'package:flutter_stratum_ui/src/themes/theme_data.dart';
 import 'package:flutter_stratum_ui/src/themes/theme_font_loader.dart';
 import 'package:flutter_stratum_ui/src/themes/theme_set.dart';
+import 'package:flutter_stratum_ui/src/themes/typography/font_metrics_patch.dart';
+import 'package:flutter_stratum_ui/src/themes/typography/google_fonts_lookup.dart';
+import 'package:flutter_stratum_ui/src/themes/typography/patched_font_metrics.dart';
+import 'package:flutter_stratum_ui/src/themes/typography/typography.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart' hide Badge;
+import 'package:yaml/yaml.dart';
 
 import '../components/common/fakes/fake_stratum_theme.dart';
 import 'theme_runtime_fakes.dart';
@@ -1157,6 +1162,85 @@ void main() {
             )
             .having((app) => app.systemStyle, 'systemStyle', _appWide),
       );
+    });
+  });
+
+  group('a Google font face choice that changes after text resolved', () {
+    const patchedInter = FontVerticalMetrics(
+      ascender: 1891,
+      descender: -587,
+      unitsPerEm: 2048,
+    );
+    const yaml = '''
+fonts:
+  inter: { family: "Google/Inter", opticalCenter: true }
+families:
+  default:
+    header: inter
+    paragraph: inter
+    number: inter
+    code: inter
+    body: inter
+    table: inter
+types:
+  header: { weight: 400, sizes: { s16: { spaceHeight: 8 } } }
+  paragraph: { weight: 400, sizes: { s16: { spaceHeight: 8 } } }
+  number: { weight: 400, sizes: { s16: { spaceHeight: 8 } } }
+  code: { weight: 400, sizes: { s16: { spaceHeight: 8 } } }
+  body: { weight: 400, sizes: { s14: { spaceHeight: 10 } } }
+''';
+
+    setUp(() {
+      PatchedFontMetrics.clear();
+      final savedExists = GoogleFontsLookup.exists;
+      final savedFamily = GoogleFontsLookup.family;
+      addTearDown(() {
+        GoogleFontsLookup.exists = savedExists;
+        GoogleFontsLookup.family = savedFamily;
+        PatchedFontMetrics.clear();
+      });
+      GoogleFontsLookup.exists = (name) => true;
+      GoogleFontsLookup.family = (
+        name, {
+        required weight,
+        required style,
+        required opticalCenter,
+      }) => '$name ${opticalCenter ? 'patched' : 'plain'}';
+    });
+
+    testWidgets('StratumThemeApplication(themes:) rebuilds text resolved '
+        'before the patched metrics and the plain face arrived', (
+      tester,
+    ) async {
+      final data = fakeStratumTheme(
+        typography: StratumTypography.fromYaml(loadYaml(yaml) as YamlMap),
+      );
+      String? family;
+      await tester.pumpWidget(
+        StratumThemeApplication(
+          themes: StratumThemeSet(
+            light: data,
+            dark: data,
+            highContrastLight: data,
+            highContrastDark: data,
+          ),
+          themeMode: ThemeMode.light,
+          child: Builder(
+            builder: (context) {
+              family = StratumTextStyle.body.s14.build(context).fontFamily;
+              return const SizedBox();
+            },
+          ),
+        ),
+      );
+      final before = family;
+
+      PatchedFontMetrics.record('Inter patched', patchedInter);
+      PatchedFontMetrics.recordPlain('Inter plain');
+      await tester.pump();
+
+      expect(before, 'Inter patched');
+      expect(family, 'Inter plain');
     });
   });
 

@@ -1523,6 +1523,63 @@ void main() {
       );
       handle.dispose();
     });
+
+    testWidgets('screen reader: a disabled section with no action reads as '
+        'disabled, with no link flag, tap action, or focus', (tester) async {
+      final handle = tester.ensureSemantics();
+      await tester.pumpWidget(
+        _pageHost(
+          const StratumBreadcrumb(
+            items: [
+              StratumBreadcrumbItem(label: 'Home'),
+              StratumBreadcrumbItem(label: 'Projects', disabled: true),
+              StratumBreadcrumbItem(label: 'Settings'),
+            ],
+          ),
+        ),
+      );
+
+      expect(
+        tester.getSemantics(find.text('Projects')),
+        matchesSemantics(
+          label: 'Projects',
+          hasEnabledState: true,
+          isEnabled: false,
+        ),
+      );
+      handle.dispose();
+    });
+
+    testWidgets('screen reader: a disabled icon-only section with no action '
+        'keeps its own name and reads as disabled', (tester) async {
+      final handle = tester.ensureSemantics();
+      await tester.pumpWidget(
+        _pageHost(
+          const StratumBreadcrumb(
+            items: [
+              StratumBreadcrumbItem(label: 'Home'),
+              StratumBreadcrumbItem(
+                icon: Icon(PhosphorIconsRegular.house),
+                semanticLabel: 'Projects',
+                disabled: true,
+              ),
+              StratumBreadcrumbItem(label: 'Settings'),
+            ],
+          ),
+        ),
+      );
+
+      expect(
+        tester.getSemantics(_sections.at(1)),
+        matchesSemantics(
+          label: 'Projects',
+          hasEnabledState: true,
+          isEnabled: false,
+        ),
+      );
+      expect(find.bySemanticsLabel('Projects'), findsOneWidget);
+      handle.dispose();
+    });
   });
 
   group('no dropdown and no overflow section', () {

@@ -8,6 +8,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart' hide Badge;
 
 import '../../common/fakes/fake_stratum_theme.dart';
+import '../../common/fakes/late_font_face.dart';
 
 const _triggerKey = Key('trigger');
 
@@ -141,6 +142,36 @@ void main() {
 
       expect(full, greaterThan(menuMinWidth));
       expect(tester.getSize(find.byType(MenuList)).width, closeTo(full, 0.5));
+    });
+
+    testWidgets('an open list that fits its widest row follows the width '
+        'its text draws at once its Google face registers', (tester) async {
+      fakeGoogleFaces();
+      final theme = centeredGoogleTheme('Late Menu');
+      Widget app() => themedHost(
+        StratumPopupMenu(
+          triggerLabel: 'Menu',
+          items: [StratumMenuItem.action(label: 'i' * 40, onPressed: () {})],
+          fitsWidestRow: true,
+          child: const SizedBox(key: _triggerKey, width: 40, height: 40),
+        ),
+        theme: theme,
+      );
+      Future<double> openWidth() async {
+        await tester.pumpWidget(app());
+        await tester.tap(find.byKey(_triggerKey));
+        await tester.pumpAndSettle();
+        return tester.getSize(find.byType(MenuList)).width;
+      }
+
+      final before = await openWidth();
+      await registerRealFace(tester, 'Late Menu patched');
+      await tester.pumpAndSettle();
+      final after = tester.getSize(find.byType(MenuList)).width;
+      await tester.pumpWidget(const SizedBox());
+
+      expect(after, lessThan(before));
+      expect(after, await openWidth());
     });
 
     testWidgets('a menu closed while it scrolls to its first row throws '

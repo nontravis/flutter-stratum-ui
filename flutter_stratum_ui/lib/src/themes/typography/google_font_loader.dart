@@ -7,6 +7,7 @@ import 'package:flutter/services.dart';
 import 'package:flutter_stratum_ui/src/themes/typography/font_metrics_patch.dart';
 import 'package:flutter_stratum_ui/src/themes/typography/google_font_cache.dart';
 import 'package:flutter_stratum_ui/src/themes/typography/google_font_fetch.dart';
+import 'package:flutter_stratum_ui/src/themes/typography/patched_font_metrics.dart';
 import 'package:flutter_stratum_ui/src/themes/typography/typography_parser.dart'
     show patchedFamilySuffix;
 import 'package:google_fonts/google_fonts.dart';
@@ -224,7 +225,9 @@ abstract final class GoogleFontLoader {
   }
 
   /// Registers [face] under [registered] from the one load of its original
-  /// bytes, which the unpatched and the patched copy of a face share.
+  /// bytes, which the unpatched and the patched copy of a face share, and
+  /// records in `PatchedFontMetrics` a patched copy's metrics, or that a copy
+  /// with its original metrics is registered.
   static Future<void> _load(
     _Face face,
     String registered,
@@ -233,10 +236,19 @@ abstract final class GoogleFontLoader {
   ) async {
     try {
       final original = await _original(face, opticalCenter);
-      await _register(
-        registered,
-        await _prepared(original, name, opticalCenter),
-      );
+      if (!opticalCenter) {
+        await _register(registered, original.bytes);
+        PatchedFontMetrics.recordPlain(registered);
+        return;
+      }
+      final patch = original.patch ?? await _patch(original.bytes);
+      await _register(registered, _applied(patch, original.bytes, name));
+      switch (patch) {
+        case Patched(:final metrics):
+          PatchedFontMetrics.record(registered, metrics);
+        case Unpatched():
+          PatchedFontMetrics.recordPlain(registered);
+      }
     } on Object catch (error) {
       _started.remove(registered);
       debugPrint('Google font "$registered" did not load: $error');
@@ -283,19 +295,6 @@ abstract final class GoogleFontLoader {
     return _Original(bytes, check.patch);
   }
 
-  /// The bytes to register for [original]: its patch when its check made
-  /// one, else what [prepare] makes.
-  static Future<Uint8List> _prepared(
-    _Original original,
-    String name,
-    bool opticalCenter,
-  ) async {
-    if (!opticalCenter) return original.bytes;
-    final patch = original.patch;
-    if (patch == null) return prepare(original.bytes, name, true);
-    return _applied(patch, original.bytes, name);
-  }
-
   /// The bytes to register: the metric-patched copy of [bytes] when
   /// [opticalCenter] is set and the patch can read them, else [bytes] as is.
   ///
@@ -312,18 +311,21 @@ abstract final class GoogleFontLoader {
     bool opticalCenter,
   ) async {
     if (!opticalCenter) return bytes;
-    FontMetricsPatch result;
+    return _applied(await _patch(bytes), bytes, name);
+  }
+
+  /// The metric patch of [bytes], or [Unpatched] when the patch throws.
+  static Future<FontMetricsPatch> _patch(Uint8List bytes) async {
     try {
-      result = kIsWeb
+      return kIsWeb
           ? await Future<FontMetricsPatch>.delayed(
               Duration.zero,
               () => patchFontMetrics(bytes),
             )
           : await compute(patchFontMetrics, bytes);
     } on Object catch (error) {
-      result = Unpatched('the patch failed: $error');
+      return Unpatched('the patch failed: $error');
     }
-    return _applied(result, bytes, name);
   }
 
   static Uint8List _applied(
