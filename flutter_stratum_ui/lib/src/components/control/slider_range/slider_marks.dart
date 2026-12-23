@@ -154,6 +154,12 @@ class RenderSliderMarks extends RenderBox
       computeMinIntrinsicHeight(width);
 
   @override
+  double? computeDryBaseline(
+    BoxConstraints constraints,
+    TextBaseline baseline,
+  ) => null;
+
+  @override
   Size computeDryLayout(BoxConstraints constraints) => _sizeFor(constraints);
 
   @override

@@ -1,10 +1,17 @@
+import 'dart:async';
 import 'dart:math' as math;
 
+import 'package:flutter/gestures.dart';
 import 'package:flutter/rendering.dart';
 import 'package:flutter_stratum_ui/src/animations/screen_transition.dart'
     show curveOf, durationOf, unitRange;
+import 'package:flutter_stratum_ui/src/components/common/base/disabled.dart'
+    show StratumDisabledScope;
+import 'package:flutter_stratum_ui/src/components/common/ink_well.dart'
+    show TapTargetSize;
 import 'package:flutter_stratum_ui/src/components/common/layout/container_layout.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/widget_style.dart';
+import 'package:flutter_stratum_ui/src/components/common/tap_target_padding.dart';
 import 'package:flutter_stratum_ui/src/components/common/utility/premultiplied_color_tween.dart';
 import 'package:flutter_stratum_ui/src/components/control/slider_range/slider_geometry.dart';
 import 'package:flutter_stratum_ui/src/components/control/slider_range/slider_scale.dart';
@@ -19,6 +26,10 @@ const double _kDefaultLength = 280;
 
 /// A radius large enough to round a one-value handle into a circle.
 const double _kPillRadius = 99;
+
+/// How long after the lift of a drag a change is still drawn at once, so an
+/// app that answers late does not make the handles glide.
+const Duration _kAfterLift = Duration(milliseconds: 300);
 
 /// The drawn lengths of one size of a track, in logical px: the rail's
 /// thickness and corners, a one-value handle's side and ring, and a range
@@ -166,6 +177,12 @@ SliderTrackLengths sliderTrackLengthsOf(WidgetSize step) => switch (step) {
 /// start. A new value or scale glides the handles there over the theme's
 /// `fast` level, and jumps when motion is reduced.
 ///
+/// While [onChanged] is set, the [scale] is usable, and nothing above disables
+/// it, the whole track takes a tap and a drag along the [axis], also in the
+/// platform's minimum target around the box, through the `HitOnlyRegion` the
+/// track needs above it. A swipe across the axis stays with the page, and so
+/// does every trackpad scroll.
+///
 /// The box is as thick as the rail, and the handles and their rings paint past
 /// it. Internal: no barrel exports this file.
 @internal
@@ -221,7 +238,13 @@ class SliderTrack extends StatefulWidget {
 
   final bool showTooltip;
   final ThemeMode? themeMode;
+
+  /// Called with each new value the EndUser picks; null draws the values only.
+  /// The handles move when the app passes the values back.
   final void Function(double? start, double end)? onChanged;
+
+  /// Called once after a tap or drag that called [onChanged], with its last
+  /// values.
   final void Function(double? start, double end)? onChangeEnd;
 
   @override
@@ -245,6 +268,67 @@ final class _Fractions {
   int get hashCode => Object.hash(start, end);
 }
 
+/// The values of a track, the lower one as the start of a range.
+@immutable
+final class _Values {
+  const new({this.start, required this.end});
+
+  final double? start;
+  final double end;
+
+  double of(SliderHandle handle) => handle == SliderHandle.start ? start! : end;
+}
+
+/// A drag in progress: where it was pressed, the handle it moves once that is
+/// known, and the last values it reported.
+final class _Drag {
+  new(this.down);
+
+  /// The offset of the press along the axis.
+  final double down;
+
+  SliderHandle? handle;
+  _Values? reported;
+}
+
+/// The pointers a drag takes. A trackpad scroll arrives as a pan with no
+/// place on the track, so it stays the page's; a trackpad click is a mouse.
+final Set<PointerDeviceKind> _dragDevices = {...PointerDeviceKind.values}
+  ..remove(PointerDeviceKind.trackpad);
+
+/// Keeps a drag recognizer with its first pointer: a later one neither takes
+/// the drag over nor ends it.
+mixin _FirstPointerOnly on OneSequenceGestureRecognizer {
+  int? _first;
+
+  // A drag recognizer takes any pointer event here, its base only a down.
+  @override
+  bool isPointerAllowed(PointerEvent event) =>
+      _first == null && super.isPointerAllowed(event as PointerDownEvent);
+
+  @override
+  void addAllowedPointer(PointerDownEvent event) {
+    _first = event.pointer;
+    super.addAllowedPointer(event);
+  }
+
+  // The default rejects every pointer the recognizer tracks.
+  @override
+  void handleNonAllowedPointer(PointerDownEvent event) {}
+
+  @override
+  void didStopTrackingLastPointer(int pointer) {
+    _first = null;
+    super.didStopTrackingLastPointer(pointer);
+  }
+}
+
+class _HorizontalDrag extends HorizontalDragGestureRecognizer
+    with _FirstPointerOnly;
+
+class _VerticalDrag extends VerticalDragGestureRecognizer
+    with _FirstPointerOnly;
+
 class _SliderTrackState extends State<SliderTrack>
     with SingleTickerProviderStateMixin {
   // MARK: - Properties
@@ -256,6 +340,29 @@ class _SliderTrackState extends State<SliderTrack>
   late _Fractions _from;
   late _Fractions _to;
   AnimationStyle _motion = AnimationStyle.noAnimation;
+
+  _Drag? _drag;
+
+  /// Runs for [_kAfterLift] from the lift of a drag, until a new pointer or a
+  /// dropped pointer state ends it sooner.
+  Timer? _afterLift;
+  SliderHandle? _pressed;
+
+  /// The pointer whose press shows; a later one leaves it alone.
+  int? _pressPointer;
+
+  /// Where the mouse rests along the axis, and the track's length then; null
+  /// while it is off the track.
+  ({double offset, double length})? _mouse;
+
+  bool get _isHorizontal => widget.axis == Axis.horizontal;
+
+  /// Whether the minimum is at the right or the bottom end.
+  bool get _isReversed =>
+      !_isHorizontal || Directionality.of(context) == TextDirection.rtl;
+
+  /// Whether the app and the scale let a pointer change the values.
+  bool get _canChange => widget.onChanged != null && widget.scale.isUsable;
 
   // MARK: - Lifecycle
 
@@ -272,6 +379,8 @@ class _SliderTrackState extends State<SliderTrack>
         ? AnimationStyle.noAnimation
         : context.theme.animation.fast;
     if (durationOf(_motion) == Duration.zero) _glide.value = 1;
+    // The pointer block above hides the release and the exit.
+    if (StratumDisabledScope.of(context)) _dropPointer();
   }
 
   @override
@@ -279,10 +388,17 @@ class _SliderTrackState extends State<SliderTrack>
     super.didUpdateWidget(oldWidget);
     final target = _target();
     final changesForm = (oldWidget.start == null) != (widget.start == null);
+    final changesAxis = oldWidget.axis != widget.axis;
+    // A new axis disposes of the drag recognizer with no end call.
+    if (changesForm || changesAxis || !_canChange) _dropPointer();
+    // The resting mouse was measured along the old axis.
+    if (changesAxis) _mouse = null;
     if (target == _to && !changesForm) return;
     _from = _shown();
     _to = target;
-    final duration = durationOf(_motion);
+    // A dragged handle stays under the pointer.
+    final follows = _drag != null || (_afterLift?.isActive ?? false);
+    final duration = follows ? Duration.zero : durationOf(_motion);
     if (changesForm || duration == Duration.zero) {
       _from = target;
       _glide.value = 1;
@@ -295,6 +411,7 @@ class _SliderTrackState extends State<SliderTrack>
 
   @override
   void dispose() {
+    _afterLift?.cancel();
     _glide.dispose();
     super.dispose();
   }
@@ -302,18 +419,54 @@ class _SliderTrackState extends State<SliderTrack>
   // MARK: - Build
 
   @override
-  Widget build(BuildContext context) => AnimatedBuilder(
-    animation: _glide,
-    builder: (context, _) => _buildParts(context),
-  );
+  Widget build(BuildContext context) {
+    final disabled = StratumDisabledScope.of(context);
+    final takes = !disabled && _canChange;
+    return TapTargetPadding(
+      minSize: TapTargetSize.currentMinimum,
+      hitOnly: true,
+      child: MouseRegion(
+        cursor: disabled
+            ? SystemMouseCursors.forbidden
+            : takes
+            ? WidgetStateMouseCursor.adaptiveClickable.resolve(
+                const <WidgetState>{},
+              )
+            : SystemMouseCursors.basic,
+        // Followed also while the track takes no input, so the handle is lit
+        // as soon as it does again.
+        onEnter: _handleHover,
+        onHover: _handleHover,
+        onExit: _handleExit,
+        // Opaque, so a point beside the rail or off its round corners is a
+        // hit on the track.
+        child: Listener(
+          behavior: HitTestBehavior.opaque,
+          onPointerDown: takes ? _handlePointerDown : null,
+          onPointerUp: takes ? _handlePointerUp : null,
+          onPointerCancel: takes ? _handlePointerCancel : null,
+          child: RawGestureDetector(
+            behavior: HitTestBehavior.opaque,
+            excludeFromSemantics: true,
+            gestures: takes ? _gestures() : const {},
+            child: AnimatedBuilder(
+              animation: _glide,
+              builder: (context, _) => _buildParts(context),
+            ),
+          ),
+        ),
+      ),
+    );
+  }
 
   Widget _buildParts(BuildContext context) {
     final lengths = widget.lengths;
     final look = widget.look;
     final isRange = widget.start != null;
-    final isReversed =
-        widget.axis == Axis.vertical ||
-        Directionality.of(context) == TextDirection.rtl;
+    final isReversed = _isReversed;
+    final hovered = !StratumDisabledScope.of(context) && _canChange
+        ? _lit()
+        : null;
     final rail = WidgetStyle(
       backgroundColor: look.rail,
       borderRadius: BorderRadius.circular(lengths.railRadius),
@@ -321,7 +474,11 @@ class _SliderTrackState extends State<SliderTrack>
 
     Widget handle(SliderHandle which) => _SliderHandle(
       key: Key('slider_track.handle.${which.name}'),
-      color: look.handle,
+      color: which == _pressed
+          ? look.handlePressed
+          : which == hovered
+          ? look.handleHovered
+          : look.handle,
       ring: look.ring,
       ringWidth: isRange ? lengths.rangeRingWidth : lengths.ringWidth,
       radius: isRange
@@ -348,6 +505,199 @@ class _SliderTrackState extends State<SliderTrack>
         handle(SliderHandle.end),
       ],
     );
+  }
+
+  // MARK: - Pointer
+
+  /// One tap and one drag along the axis, so a swipe across it is the page's.
+  Map<Type, GestureRecognizerFactory> _gestures() {
+    final settings = MediaQuery.maybeGestureSettingsOf(context);
+    void setUp(DragGestureRecognizer drag) => drag
+      ..supportedDevices = _dragDevices
+      // The handle nearest the press is the one that moves.
+      ..dragStartBehavior = DragStartBehavior.down
+      ..gestureSettings = settings
+      ..onStart = _handleDragStart
+      ..onUpdate = _handleDragUpdate
+      ..onEnd = _handleDragEnd
+      // A cancel before the drag won, so nothing was reported.
+      ..onCancel = null;
+
+    return {
+      TapGestureRecognizer:
+          GestureRecognizerFactoryWithHandlers<TapGestureRecognizer>(
+            TapGestureRecognizer.new,
+            (tap) => tap
+              ..gestureSettings = settings
+              ..onTapUp = _handleTapUp,
+          ),
+      if (_isHorizontal)
+        _HorizontalDrag: GestureRecognizerFactoryWithHandlers<_HorizontalDrag>(
+          _HorizontalDrag.new,
+          setUp,
+        )
+      else
+        _VerticalDrag: GestureRecognizerFactoryWithHandlers<_VerticalDrag>(
+          _VerticalDrag.new,
+          setUp,
+        ),
+    };
+  }
+
+  /// The part of [point] along the axis. A press beside the rail arrives
+  /// shifted across it, so only this part says where the pointer is.
+  double _along(Offset point) => _isHorizontal ? point.dx : point.dy;
+
+  /// The length of the last layout; only for a pointer event.
+  double get _length =>
+      _isHorizontal ? context.size!.width : context.size!.height;
+
+  SliderGeometry _geometry(double length) => SliderGeometry(
+    length: length,
+    handleExtent: widget.start == null
+        ? widget.lengths.handle
+        : widget.lengths.rangeHandle,
+    isRange: widget.start != null,
+    isReversed: _isReversed,
+  );
+
+  SliderHandle _nearest(
+    double offset, {
+    double? length,
+    double direction = 0,
+  }) => _geometry(length ?? _length)
+      .nearerTo(offset, start: _to.start, end: _to.end, direction: direction);
+
+  /// The handle the mouse lights: the dragged one, else the one a press at
+  /// its resting place would move, on the values held now.
+  SliderHandle? _lit() {
+    final mouse = _mouse;
+    if (mouse == null) return null;
+    return _drag?.handle ?? _nearest(mouse.offset, length: mouse.length);
+  }
+
+  _Values _held() {
+    final end = widget.end;
+    final start = widget.start;
+    if (start == null) return _Values(end: end);
+    return _Values(start: math.min(start, end), end: math.max(start, end));
+  }
+
+  /// The values that putting [handle] at [offset] gives: the other one stays,
+  /// and [handle] stops against it.
+  _Values _valuesAt(SliderHandle handle, double offset) {
+    final scale = widget.scale;
+    final fraction = _geometry(_length).fractionAt(offset, handle);
+    return _withMoved(handle, scale.valueAt(fraction));
+  }
+
+  /// The values the app holds with [handle] moved to [moved], on the scale of
+  /// now.
+  _Values _withMoved(SliderHandle handle, double moved) {
+    final scale = widget.scale;
+    final held = _held();
+    final start = held.start;
+    if (start == null) {
+      return _Values(end: scale.valueWithin(moved, scale.min, scale.max));
+    }
+    if (handle == SliderHandle.start) {
+      final end = scale.valueWithin(held.end, scale.min, scale.max);
+      return _Values(start: scale.valueWithin(moved, scale.min, end), end: end);
+    }
+    final low = scale.valueWithin(start, scale.min, scale.max);
+    return _Values(start: low, end: scale.valueWithin(moved, low, scale.max));
+  }
+
+  void _handleTapUp(TapUpDetails details) {
+    // A second finger's tap during a drag moves nothing.
+    if (_drag != null) return;
+    final offset = _along(details.localPosition);
+    final handle = _nearest(offset);
+    final values = _valuesAt(handle, offset);
+    if (values.of(handle) == _held().of(handle)) return;
+    widget.onChanged?.call(values.start, values.end);
+    widget.onChangeEnd?.call(values.start, values.end);
+  }
+
+  void _handleDragStart(DragStartDetails details) {
+    _glide.value = 1;
+    _drag = _Drag(_along(details.localPosition));
+  }
+
+  void _handleDragUpdate(DragUpdateDetails details) {
+    final drag = _drag;
+    if (drag == null) return;
+    final offset = _along(details.localPosition);
+    // Two handles on one value wait for the first move to say which.
+    final isShared = widget.start != null && _to.start == _to.end;
+    if (drag.handle == null && isShared && offset == drag.down) return;
+    final handle = drag.handle ??= _nearest(
+      drag.down,
+      direction: offset - drag.down,
+    );
+    if (_pressed != handle) setState(() => _pressed = handle);
+    final values = _valuesAt(handle, offset);
+    if (values.of(handle) == (drag.reported ?? _held()).of(handle)) return;
+    drag.reported = values;
+    widget.onChanged?.call(values.start, values.end);
+  }
+
+  /// Ends the drag: its last value for the moved handle, the other one as
+  /// the app holds it.
+  void _handleDragEnd(DragEndDetails details) {
+    final drag = _drag;
+    // The press of this pointer can outlive the drag's claim on it.
+    setState(_dropPointer);
+    _afterLift = Timer(_kAfterLift, () {});
+    final last = drag?.reported;
+    if (last == null || !_canChange) return;
+    final handle = drag!.handle!;
+    final values = _withMoved(handle, last.of(handle));
+    widget.onChangeEnd?.call(values.start, values.end);
+  }
+
+  void _handleHover(PointerEvent event) =>
+      _setMouse((offset: _along(event.localPosition), length: _length));
+
+  void _handleExit(PointerExitEvent event) => _setMouse(null);
+
+  void _setMouse(({double offset, double length})? mouse) {
+    final lit = _lit();
+    _mouse = mouse;
+    if (_lit() != lit) setState(() {});
+  }
+
+  void _handlePointerDown(PointerDownEvent event) {
+    _afterLift?.cancel();
+    if (_pressPointer != null || event.buttons != kPrimaryButton) return;
+    _pressPointer = event.pointer;
+    setState(() => _pressed = _nearest(_along(event.localPosition)));
+  }
+
+  /// Ends the press. A lifted mouse rests with no hover event to say where.
+  /// A press still held when the track leaves the tree ends here too.
+  void _handlePointerUp(PointerUpEvent event) {
+    if (!mounted || event.pointer != _pressPointer) return;
+    _pressPointer = null;
+    if (_mouse != null) {
+      _mouse = (offset: _along(event.localPosition), length: _length);
+    }
+    setState(() => _pressed = null);
+  }
+
+  void _handlePointerCancel(PointerCancelEvent event) {
+    if (!mounted || event.pointer != _pressPointer) return;
+    _pressPointer = null;
+    setState(() => _pressed = null);
+  }
+
+  /// Forgets the press, the drag, and the time after it, with no rebuild of
+  /// its own.
+  void _dropPointer() {
+    _afterLift?.cancel();
+    _drag = null;
+    _pressed = null;
+    _pressPointer = null;
   }
 
   // MARK: - Private Methods
@@ -479,6 +829,12 @@ class _RenderSliderParts extends RenderBox
 
   @override
   double computeMaxIntrinsicHeight(double width) => _ownHeight;
+
+  @override
+  double? computeDryBaseline(
+    BoxConstraints constraints,
+    TextBaseline baseline,
+  ) => null;
 
   @override
   Size computeDryLayout(BoxConstraints constraints) {

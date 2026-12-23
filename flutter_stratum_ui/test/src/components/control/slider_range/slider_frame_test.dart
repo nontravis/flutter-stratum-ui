@@ -1,8 +1,15 @@
 import 'package:flutter/rendering.dart';
+import 'package:flutter_stratum_ui/src/components/common/hit_only_region.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/slider_range/stratum_slider_min_max_position.dart';
 import 'package:flutter_stratum_ui/src/components/control/slider_range/slider_frame.dart';
+import 'package:flutter_stratum_ui/src/components/control/slider_range/slider_marks.dart';
+import 'package:flutter_stratum_ui/src/components/control/slider_range/slider_scale.dart';
+import 'package:flutter_stratum_ui/src/components/control/slider_range/slider_track.dart';
+import 'package:flutter_stratum_ui/src/themes/constant/widget_size.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart' hide Badge;
+
+import '../../common/fakes/fake_stratum_theme.dart';
 
 const double _width = 300;
 const double _gap = 6;
@@ -576,4 +583,74 @@ void main() {
       }
     }
   });
+
+  const scale = SliderScale(min: 0, max: 100);
+  for (final (part, track, marks) in <(String, Widget, Widget?)>[
+    (
+      'its track',
+      SliderTrack(
+        axis: Axis.horizontal,
+        scale: scale,
+        end: 50,
+        lengths: sliderTrackLengthsOf(WidgetSize.large),
+        look: SliderTrackLook.of(fakeTheme.color, colored: true),
+        semanticLabel: _label,
+      ),
+      null,
+    ),
+    (
+      'tick labels',
+      const SizedBox(height: 8),
+      const SliderMarks(
+        axis: Axis.horizontal,
+        scale: scale,
+        handleExtent: 20,
+        isRange: false,
+        labels: [_min, _max],
+        tickColor: Color(0xFF000000),
+        labelStyle: _style,
+        textScaler: TextScaler.noScaling,
+        textDirection: TextDirection.ltr,
+      ),
+    ),
+  ]) {
+    testWidgets('a frame with no label and $part builds in a baseline row '
+        'that takes its own height', (tester) async {
+      for (final position in [
+        StratumSliderMinMaxPosition.none,
+        StratumSliderMinMaxPosition.leftRight,
+      ]) {
+        await tester.pumpWidget(
+          themedHost(
+            HitOnlyRegion(
+              child: IntrinsicHeight(
+                child: Row(
+                  crossAxisAlignment: CrossAxisAlignment.baseline,
+                  textBaseline: TextBaseline.alphabetic,
+                  children: [
+                    const Text('Beside', style: _style),
+                    Expanded(
+                      child: HorizontalSliderFrame(
+                        minLabel: _min,
+                        maxLabel: _max,
+                        minMaxPosition: position,
+                        track: track,
+                        marks: marks,
+                        lengths: _lengths(),
+                        labelStyle: _labelStyle,
+                        helperStyle: _helperStyle,
+                        boundaryStyle: _boundaryStyle,
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+            ),
+          ),
+        );
+
+        expect(tester.takeException(), isNull, reason: position.name);
+      }
+    });
+  }
 }
