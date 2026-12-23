@@ -1,4 +1,5 @@
 import 'dart:io';
+import 'dart:typed_data';
 
 import 'package:flutter_stratum_ui_media_actions/src/media_viewer_error_report.dart';
 
@@ -7,6 +8,32 @@ import 'package:flutter_stratum_ui_media_actions/src/media_viewer_error_report.d
 Future<void> markAsDownloaded(String path) =>
     File('$path:Zone.Identifier')
         .writeAsString('[ZoneTransfer]\r\nZoneId=3\r\n');
+
+const String _xattrTool = '/usr/bin/xattr';
+const String _quarantineAttribute = 'com.apple.quarantine';
+
+/// Marks the file at [path] as come from the internet, so macOS checks it, as
+/// it does a browser's download. A file the system has marked keeps its mark.
+Future<void> quarantine(String path) async {
+  final held = await Process.run(_xattrTool, [
+    '-p',
+    _quarantineAttribute,
+    path,
+  ]);
+  if (held.exitCode == 0) return;
+  final seconds = DateTime.now().millisecondsSinceEpoch ~/ 1000;
+  // The flags a browser sets, the time in hex, and the app that got the file.
+  final mark = '0081;${seconds.toRadixString(16)};$_appName;';
+  final written = await Process.run(_xattrTool, [
+    '-w',
+    _quarantineAttribute,
+    mark,
+    path,
+  ]);
+  if (written.exitCode != 0) {
+    throw FileSystemException('The file took no mark: ${written.stderr}', path);
+  }
+}
 
 /// How the folder of a private copy is named, so that a sweep removes this
 /// package's own folders only.
@@ -63,5 +90,65 @@ Future<void> _removeIfLeftover(Directory folder, DateTime now) async {
     }
   } on FileSystemException catch (error, stack) {
     reportActionError(error, stack, action: 'Download', isExpected: true);
+  }
+}
+
+/// The running app's program name in letters, digits, and hyphens.
+String get _appName => Platform.resolvedExecutable
+    .split(Platform.pathSeparator)
+    .last
+    .replaceAll(RegExp('[^A-Za-z0-9]+'), '-');
+
+/// Writes [bytes], or else the content of the file at [path], to a private
+/// file called [name], and runs [open] on it.
+///
+/// The file stays once [open] answers true, since the other app may still read
+/// it, and goes when it answers false or throws. The files this app opened
+/// before are removed first.
+Future<bool> openPrivateCopy({
+  required String name,
+  required String? path,
+  required Uint8List? bytes,
+  required Future<bool> Function(String copyPath) open,
+}) async {
+  // The temporary folder of a desktop is shared by every app of the user.
+  final prefix = 'media_viewer_open_with_${_appName}_';
+  await _removeOpenedCopies(prefix);
+  final folder = await Directory.systemTemp.createTemp(prefix);
+  var isOpened = false;
+  try {
+    final copy = File('${folder.path}${Platform.pathSeparator}$name');
+    if (path == null) {
+      await copy.writeAsBytes(bytes!);
+    } else {
+      // Only the content: a system copy keeps the original's right to run.
+      await File(path).openRead().pipe(copy.openWrite());
+    }
+    return isOpened = await open(copy.path);
+  } finally {
+    if (!isOpened) await _removeOpenedCopy(folder);
+  }
+}
+
+Future<void> _removeOpenedCopies(String prefix) async {
+  try {
+    await for (final entry in Directory.systemTemp.list(followLinks: false)) {
+      final name = entry.path.split(Platform.pathSeparator).last;
+      if (entry is Directory && name.startsWith(prefix)) {
+        await _removeOpenedCopy(entry);
+      }
+    }
+  } on FileSystemException catch (error, stack) {
+    reportActionError(error, stack, action: 'Open with', isExpected: true);
+  }
+}
+
+/// Windows keeps a file that another app still holds open; the next open tries
+/// again.
+Future<void> _removeOpenedCopy(Directory folder) async {
+  try {
+    await folder.delete(recursive: true);
+  } on FileSystemException catch (error, stack) {
+    reportActionError(error, stack, action: 'Open with', isExpected: true);
   }
 }

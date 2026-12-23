@@ -5,13 +5,17 @@ import 'dart:ui' as ui;
 import 'package:flutter/foundation.dart'
     show ValueChanged, debugDefaultTargetPlatformOverride;
 import 'package:flutter/rendering.dart' show RenderParagraph;
+import 'package:flutter/services.dart' show LogicalKeyboardKey;
 import 'package:flutter_stratum_ui/src/components/common/loading/spinner.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/file/stratum_file_kind.dart';
+import 'package:flutter_stratum_ui/src/components/common/model/media_viewer/media_viewer_action.dart';
+import 'package:flutter_stratum_ui/src/components/common/model/media_viewer/media_viewer_action_outcome.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/media_viewer/media_viewer_file.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/media_viewer/media_viewer_item.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/spinner/stratum_spinner_type.dart';
 import 'package:flutter_stratum_ui/src/components/common/tap_target_padding.dart';
 import 'package:flutter_stratum_ui/src/components/control/button/button.dart';
+import 'package:flutter_stratum_ui/src/components/control/icon_button/icon_button.dart';
 import 'package:flutter_stratum_ui/src/components/display/file/file_format.dart';
 import 'package:flutter_stratum_ui/src/components/display/file/file_mark.dart';
 import 'package:flutter_stratum_ui/src/components/display/media_viewer/media_viewer.dart';
@@ -22,6 +26,8 @@ import 'package:flutter_stratum_ui/src/components/display/media_viewer/media_vie
 import 'package:flutter_stratum_ui/src/components/display/media_viewer/media_viewer_page.dart';
 import 'package:flutter_stratum_ui/src/components/display/media_viewer/media_viewer_zoom.dart';
 import 'package:flutter_stratum_ui/src/components/display/media_viewer/show_media_viewer.dart';
+import 'package:flutter_stratum_ui/src/components/feedback/toast/toast_host.dart';
+import 'package:flutter_stratum_ui/src/themes/icons/phosphor_icons.g.dart';
 import 'package:flutter_stratum_ui/src/themes/theme_application.dart';
 import 'package:flutter_svg/flutter_svg.dart' show SvgPicture;
 import 'package:flutter_test/flutter_test.dart';
@@ -29,6 +35,7 @@ import 'package:material_ui/material_ui.dart' hide Badge;
 
 import '../../common/fakes/fake_stratum_theme.dart';
 import '../media/fake_picture.dart';
+import 'fake_open_with_action.dart';
 import 'guarded_picture_fixtures.dart';
 
 const Size _phone = Size(390, 844);
@@ -98,6 +105,8 @@ void main() {
     String? cannotPreviewLabel,
     String? retryLabel,
     String? fileFailedLabel,
+    String? openWithLabel,
+    FakeOpenWithAction? openWith,
     TargetPlatform platform = TargetPlatform.macOS,
   }) async {
     tester.view.physicalSize = window;
@@ -120,7 +129,7 @@ void main() {
           child: StratumThemeApplication(
             themes: defaultThemeSet,
             themeMode: ThemeMode.light,
-            child: child!,
+            child: openWith == null ? child! : StratumToastHost(child: child!),
           ),
         ),
         home: SizedBox(key: _openerKey),
@@ -136,6 +145,8 @@ void main() {
         cannotPreviewLabel: cannotPreviewLabel,
         retryLabel: retryLabel,
         fileFailedLabel: fileFailedLabel,
+        openWithLabel: openWithLabel,
+        actions: [if (openWith != null) MediaViewerAction.ready(openWith)],
       ),
     );
     await tester.pumpAndSettle();
@@ -151,6 +162,18 @@ void main() {
 
   Finder retryButton() => find.byWidgetPredicate(
     (widget) => widget is StratumButton && widget.label == 'Retry',
+  );
+
+  /// The page's Open with button, apart from the one on the top bar.
+  Finder openWithButton() => find.byType(MediaViewerOpenWithButton);
+
+  Finder openWithOnBar(String label) => find.byWidgetPredicate(
+    (widget) => widget is StratumIconButton && widget.semanticLabel == label,
+  );
+
+  MediaViewerFile failing() => MediaViewerFile.load(
+    (_) async => throw StateError('no network'),
+    name: 'slide.txt',
   );
 
   /// Pumps one page of [item] alone, as a page beside the current one.
@@ -584,6 +607,203 @@ void main() {
         handle.dispose();
       },
     );
+  });
+
+  group('open the file from its page', () {
+    testWidgets('the card shows Open with when it is listed and runs', (
+      tester,
+    ) async {
+      final gate = Completer<void>();
+      final action = FakeOpenWithAction(gate: gate);
+      await open(tester, [bytes], openWith: action);
+      await showItem(tester, 1);
+      await tester.pumpAndSettle();
+
+      final button = find.descendant(
+        of: openWithButton(),
+        matching: find.byType(StratumButton),
+      );
+      expect(
+        tester.widget<StratumButton>(button).leadingIcon,
+        PhosphorIconsRegular.arrowSquareOut,
+      );
+      expect(
+        tester.getTopLeft(button).dy,
+        greaterThan(tester.getBottomLeft(find.text('Cannot preview')).dy),
+      );
+      final target = tester.getRect(openWithButton());
+
+      await tester.tap(button);
+      await tester.pump();
+
+      expect(action.runs.single.item.file, bytes);
+      expect(action.runs.single.anchor, target);
+      final onBar = openWithOnBar('Open with');
+      expect(tester.widget<StratumButton>(button).loading, isTrue);
+      expect(tester.widget<StratumIconButton>(onBar).loading, isTrue);
+      await tester.tap(onBar);
+      await tester.tap(button);
+      await tester.pump();
+      expect(action.runs, hasLength(1));
+
+      gate.complete();
+      await tester.pumpAndSettle();
+      expect(tester.widget<StratumButton>(button).loading, isFalse);
+
+      await tester.tap(onBar);
+      await tester.pumpAndSettle();
+      expect(action.runs, hasLength(2));
+    });
+
+    testWidgets('the card shows no Open with for a file the action does not '
+        'take', (tester) async {
+      await open(tester, [bytes], openWith: FakeOpenWithAction(canOpen: false));
+      await showItem(tester, 1);
+      await tester.pumpAndSettle();
+
+      expect(find.text('Cannot preview'), findsOneWidget);
+      expect(openWithButton(), findsNothing);
+      expect(openWithOnBar('Open with'), findsNothing);
+    });
+
+    testWidgets('an audio file with no cover shows Open with', (tester) async {
+      final action = FakeOpenWithAction();
+      final song = MediaViewerFile.bytes(Uint8List(8), name: 'song.mp3');
+      await open(tester, [song], openWith: action);
+      await showItem(tester, 1);
+      await tester.pumpAndSettle();
+
+      final mark = find.descendant(
+        of: find.byType(MediaViewerFilePage),
+        matching: find.byType(FileMark),
+      );
+      expect(
+        tester.getTopLeft(openWithButton()).dy,
+        greaterThan(tester.getBottomLeft(mark).dy),
+      );
+      await tester.tap(openWithButton());
+      await tester.pumpAndSettle();
+      expect(action.runs.single.item.file, song);
+    });
+
+    testWidgets('the open-with label param wins on screen and in semantics', (
+      tester,
+    ) async {
+      final handle = tester.ensureSemantics();
+      await open(
+        tester,
+        [bytes],
+        openWithLabel: 'Pick an app',
+        openWith: FakeOpenWithAction(
+          outcome: const MediaViewerActionOutcome.failed('x'),
+        ),
+      );
+      await showItem(tester, 1);
+      await tester.pumpAndSettle();
+
+      expect(find.text('Pick an app'), findsOneWidget);
+      expect(find.bySemanticsLabel('Pick an app'), findsNWidgets(2));
+      expect(find.bySemanticsLabel('Open with'), findsNothing);
+      expect(openWithOnBar('Pick an app'), findsOneWidget);
+
+      await tester.tap(openWithButton());
+      await tester.pump();
+      await tester.pump(const Duration(seconds: 1));
+      expect(find.text("Couldn't Pick an app. Try again."), findsOneWidget);
+      await tester.pumpAndSettle(const Duration(seconds: 12));
+      handle.dispose();
+    });
+
+    testWidgets("the action's own label wins over the open-with label param", (
+      tester,
+    ) async {
+      await open(
+        tester,
+        [bytes],
+        openWithLabel: 'Pick an app',
+        openWith: FakeOpenWithAction(label: 'Hand over'),
+      );
+      await showItem(tester, 1);
+      await tester.pumpAndSettle();
+
+      expect(find.text('Hand over'), findsOneWidget);
+      expect(openWithOnBar('Hand over'), findsOneWidget);
+      expect(find.text('Pick an app'), findsNothing);
+    });
+
+    testWidgets('keyboard and focus: Tab reaches Open with, then Retry', (
+      tester,
+    ) async {
+      final action = FakeOpenWithAction();
+      await open(tester, [failing()], openWith: action);
+      await showItem(tester, 1);
+      await tester.pumpAndSettle();
+      bool holdsFocus(Finder finder) => find
+          .descendant(
+            of: finder,
+            matching: find.byElementPredicate(
+              (element) => identical(
+                element,
+                FocusManager.instance.primaryFocus?.context,
+              ),
+            ),
+          )
+          .evaluate()
+          .isNotEmpty;
+      Future<void> pressTab() async {
+        await tester.sendKeyEvent(LogicalKeyboardKey.tab);
+        await tester.pumpAndSettle();
+      }
+
+      for (var i = 0; i < 6 && !holdsFocus(openWithButton()); i++) {
+        await pressTab();
+      }
+      expect(holdsFocus(openWithButton()), isTrue);
+      await tester.sendKeyEvent(LogicalKeyboardKey.enter);
+      await tester.pumpAndSettle();
+      expect(action.runs, hasLength(1));
+      await pressTab();
+      expect(holdsFocus(retryButton()), isTrue);
+    });
+
+    for (final (platform, side) in [
+      (TargetPlatform.macOS, 44.0),
+      (TargetPlatform.android, 48.0),
+    ]) {
+      testWidgets('target size: Open with keeps the chrome target size on '
+          '$platform', (tester) async {
+        await open(
+          tester,
+          [bytes],
+          platform: platform,
+          openWith: FakeOpenWithAction(),
+        );
+        await showItem(tester, 1);
+        await tester.pumpAndSettle();
+
+        final size = tester.getSize(openWithButton());
+        expect(size.width, greaterThanOrEqualTo(side));
+        expect(size.height, greaterThanOrEqualTo(side));
+      });
+    }
+
+    testWidgets('text scale: at twice the text size in a short window every '
+        'page with Open with shows no overflow', (tester) async {
+      await open(
+        tester,
+        [failing(), MediaViewerFile.bytes(Uint8List(8), name: 'song.mp3')],
+        window: const Size(568, 320),
+        textScale: 2,
+        openWithLabel: 'Open this file with another app on the device',
+        openWith: FakeOpenWithAction(),
+      );
+      for (final index in [1, 2]) {
+        await showItem(tester, index);
+        await tester.pumpAndSettle();
+        expect(openWithButton(), findsOneWidget);
+        expect(tester.takeException(), isNull);
+      }
+    });
   });
 
   /// A PNG of [width] by [height] px.

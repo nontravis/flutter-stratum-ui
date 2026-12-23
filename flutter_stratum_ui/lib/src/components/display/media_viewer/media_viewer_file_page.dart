@@ -1,12 +1,14 @@
 import 'package:flutter_stratum_ui/src/animations/screen_transition.dart'
     show curveOf, durationOf;
 import 'package:flutter_stratum_ui/src/animations/shared_element/shared_element.dart';
+import 'package:flutter_stratum_ui/src/components/common/layout/column_layout.dart';
 import 'package:flutter_stratum_ui/src/components/common/layout/stack_layout.dart';
 import 'package:flutter_stratum_ui/src/components/common/loading/spinner.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/media_viewer/media_viewer_file.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/media_viewer/media_viewer_item.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/media_viewer/media_viewer_preview_kind.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/spinner/stratum_spinner_type.dart';
+import 'package:flutter_stratum_ui/src/components/display/media_viewer/media_viewer.dart';
 import 'package:flutter_stratum_ui/src/components/display/media_viewer/media_viewer_cannot_preview.dart';
 import 'package:flutter_stratum_ui/src/components/display/media_viewer/media_viewer_file_cache.dart';
 import 'package:flutter_stratum_ui/src/components/display/media_viewer/media_viewer_file_mark.dart';
@@ -25,6 +27,8 @@ import 'package:material_ui/material_ui.dart' hide Badge;
 /// shows meanwhile. A load that fails shows the card with the failure and a
 /// Retry button. Only a ready image and text zoom; the rest stays at 1x. A
 /// video or audio file shows its file mark, and every other kind the card.
+/// The card, the mark, and a text cut short each show an Open with button when
+/// the viewer lists that action and it takes the item.
 ///
 /// When a tagged item has no cover, its mark flies as a shared element. It
 /// lands on the card's own mark when the kind has no preview, else at the
@@ -86,6 +90,11 @@ class MediaViewerFilePage extends StatefulWidget {
 
   /// The card's line after a failed load; null reads the built-in text.
   final String? fileFailedLabel;
+
+  /// The Open with button of the file page around [context]; null when the
+  /// viewer lists no such action for its item.
+  static Widget? openWithOf(BuildContext context) =>
+      context.findAncestorStateOfType<_MediaViewerFilePageState>()?._openWith();
 
   @override
   State<MediaViewerFilePage> createState() => _MediaViewerFilePageState();
@@ -164,11 +173,38 @@ class _MediaViewerFilePageState extends State<MediaViewerFilePage> {
     );
   }
 
+  Widget? _openWith() {
+    final viewer = context.findAncestorStateOfType<MediaViewerState>();
+    final action = viewer?.openWithFor(widget.item);
+    if (viewer == null || action == null) return null;
+    return MediaViewerOpenWithButton(
+      viewer: viewer,
+      action: action,
+      item: widget.item,
+    );
+  }
+
   /// The mark is up from the first frame, so a tagged one flies on the open.
   Widget _playable(MediaViewerFile file) {
     final tag = widget.item.tag;
     final mark = MediaViewerFileMark(file: file, size: mediaViewerPageMarkSize);
-    return Center(child: tag == null ? mark : _shared(mark, tag));
+    final shown = tag == null ? mark : _shared(mark, tag);
+    final openWith = _openWith();
+    if (openWith == null) return Center(child: shown);
+    final space = StratumTheme.of(context).space;
+    return Center(
+      child: SingleChildScrollView(
+        child: Padding(
+          padding: EdgeInsets.all(space.lg),
+          child: ColumnLayout(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.center,
+            gap: space.md,
+            children: [shown, openWith],
+          ),
+        ),
+      ),
+    );
   }
 
   Widget _shared(Widget mark, Object tag) => SharedElement(
@@ -379,6 +415,7 @@ class _MediaViewerFilePageState extends State<MediaViewerFilePage> {
       file: file,
       loadedSize: _claim.loadedSize,
       hasFailed: hasFailed,
+      openWith: _openWith(),
       onRetry: onRetry,
       cannotPreviewLabel: widget.cannotPreviewLabel,
       retryLabel: widget.retryLabel,

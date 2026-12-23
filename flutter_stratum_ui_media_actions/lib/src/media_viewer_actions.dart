@@ -1,6 +1,7 @@
 import 'package:flutter_stratum_ui/flutter_stratum_ui.dart';
 import 'package:flutter_stratum_ui_media_actions/src/media_viewer_copy_action.dart';
 import 'package:flutter_stratum_ui_media_actions/src/media_viewer_download_action.dart';
+import 'package:flutter_stratum_ui_media_actions/src/media_viewer_open_with_action.dart';
 
 /// The ready actions of this package, to list in the viewer's actions.
 abstract final class MediaViewerActions {
@@ -11,4 +12,9 @@ abstract final class MediaViewerActions {
   /// Copies a picture or a text file; a null [label] reads the built-in "Copy".
   static MediaViewerAction copy({String? label}) =>
       MediaViewerAction.ready(MediaViewerCopyAction(label: label));
+
+  /// Opens the item's file in another app; a null [label] reads the viewer's
+  /// `openWithLabel`, else the built-in "Open with".
+  static MediaViewerAction openWith({String? label}) =>
+      MediaViewerAction.ready(MediaViewerOpenWithAction(label: label));
 }

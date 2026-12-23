@@ -19,12 +19,14 @@ import 'package:flutter/gestures.dart'
 import 'package:flutter/rendering.dart'
     show ClearSelectionEvent, SelectedContent, SelectionEvent, SelectionResult;
 import 'package:flutter/services.dart' show HardwareKeyboard;
+import 'package:flutter_stratum_ui/src/components/common/layout/column_layout.dart';
 import 'package:flutter_stratum_ui/src/components/common/layout/container_layout.dart';
 import 'package:flutter_stratum_ui/src/components/common/layout/scroll_frame.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/widget_style.dart';
 import 'package:flutter_stratum_ui/src/components/common/style/text_style_builder.dart';
 import 'package:flutter_stratum_ui/src/components/display/media_viewer/media_viewer_block_list.dart';
 import 'package:flutter_stratum_ui/src/components/display/media_viewer/media_viewer_dismiss.dart';
+import 'package:flutter_stratum_ui/src/components/display/media_viewer/media_viewer_file_page.dart';
 import 'package:flutter_stratum_ui/src/components/display/media_viewer/media_viewer_scrollbar.dart';
 import 'package:flutter_stratum_ui/src/components/display/media_viewer/media_viewer_touch_recognizer.dart';
 import 'package:flutter_stratum_ui/src/components/display/media_viewer/media_viewer_zoom.dart';
@@ -125,6 +127,10 @@ class _MediaViewerTextPageState extends State<MediaViewerTextPage> {
   /// The last mouse press, and how many came in a row at one spot.
   PointerDownEvent? _click;
   int _clicks = 0;
+
+  /// The pointer that last pressed the button after the text, whose click is
+  /// no click on the text.
+  int? _buttonPress;
 
   /// The chrome's room as of the last time this page was in view, so another
   /// item's caption or title never moves this text.
@@ -266,18 +272,43 @@ class _MediaViewerTextPageState extends State<MediaViewerTextPage> {
                 ? _block(context, index, style)
                 : Padding(
                     padding: EdgeInsets.only(top: gap),
-                    child: Semantics(
-                      container: true,
-                      child: Text(
-                        tooLongLabel!,
-                        textAlign: TextAlign.center,
-                        style: style.colorSecondary.build(context),
-                      ),
-                    ),
+                    child: _cutEnd(context, theme, tooLongLabel!),
                   ),
           ),
         ),
       ),
+    );
+  }
+
+  /// The end of a text cut short: the line that says so, then the Open with
+  /// button when the viewer lists one.
+  Widget _cutEnd(
+    BuildContext context,
+    StratumTheme theme,
+    String tooLongLabel,
+  ) {
+    final openWith = MediaViewerFilePage.openWithOf(context);
+    return ColumnLayout(
+      mainAxisSize: MainAxisSize.min,
+      crossAxisAlignment: CrossAxisAlignment.center,
+      gap: theme.space.md,
+      children: [
+        Semantics(
+          container: true,
+          child: Text(
+            tooLongLabel,
+            textAlign: TextAlign.center,
+            style: StratumTextStyle.body.s14.darkTheme.colorSecondary.build(
+              context,
+            ),
+          ),
+        ),
+        if (openWith != null)
+          Listener(
+            onPointerDown: (event) => _buttonPress = event.pointer,
+            child: SelectionContainer.disabled(child: openWith),
+          ),
+      ],
     );
   }
 
@@ -353,7 +384,8 @@ class _MediaViewerTextPageState extends State<MediaViewerTextPage> {
           scroll.hasClients &&
           scroll.position.pixels <= scroll.position.minScrollExtent;
       if (event.kind == PointerDeviceKind.mouse) {
-        if (!_isOnBar(event.position)) _countClick(event);
+        final isOnButton = event.pointer == _buttonPress;
+        if (!isOnButton && !_isOnBar(event.position)) _countClick(event);
       } else if (scroll.hasClients) {
         _didStopFling = scroll.position.isScrollingNotifier.value;
         _hold = scroll.position.hold(() => _hold = null);

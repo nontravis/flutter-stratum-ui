@@ -521,7 +521,8 @@ const _confirmDelete = SampleText(
   en: 'Confirm before deleting',
 );
 
-/// One file item of every kind, opened with Download, Copy, and Delete.
+/// One file item of every kind, opened with Download, Copy, Open with, and
+/// Delete.
 ///
 /// The viewer is pushed on the scene's own navigator, so the Toast host above
 /// that navigator is above the viewer too, as a ready action needs.
@@ -574,6 +575,7 @@ void _showFiles(BuildContext context, bool isConfirmed) {
       actions: [
         MediaViewerActions.download(),
         MediaViewerActions.copy(),
+        MediaViewerActions.openWith(),
         MediaViewerAction.ready(
           MediaViewerDeleteAction(
             confirm: isConfirmed,

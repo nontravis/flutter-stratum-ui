@@ -1,3 +1,4 @@
+import 'dart:async' show unawaited;
 import 'dart:math' as math;
 
 import 'package:flutter/semantics.dart' show SemanticsProperties;
@@ -9,17 +10,33 @@ import 'package:flutter_stratum_ui/src/components/common/layout/column_layout.da
 import 'package:flutter_stratum_ui/src/components/common/layout/row_layout.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/file/stratum_file_metrics.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/media_viewer/media_viewer_file.dart';
+import 'package:flutter_stratum_ui/src/components/common/model/media_viewer/media_viewer_item.dart';
+import 'package:flutter_stratum_ui/src/components/common/model/media_viewer/media_viewer_ready_action.dart';
 import 'package:flutter_stratum_ui/src/components/common/style/text_style_builder.dart';
 import 'package:flutter_stratum_ui/src/components/common/tap_target_padding.dart';
 import 'package:flutter_stratum_ui/src/components/control/button/button.dart';
 import 'package:flutter_stratum_ui/src/components/display/file/file_format.dart';
+import 'package:flutter_stratum_ui/src/components/display/media_viewer/media_viewer.dart';
 import 'package:flutter_stratum_ui/src/components/display/media_viewer/media_viewer_file_mark.dart';
+import 'package:flutter_stratum_ui/src/components/display/media_viewer/media_viewer_top_bar.dart';
 import 'package:flutter_stratum_ui/src/themes/constant/widget_size.dart';
+import 'package:flutter_stratum_ui/src/themes/icons/phosphor_icons.g.dart';
 import 'package:flutter_stratum_ui/src/themes/theme.dart';
 import 'package:material_ui/material_ui.dart' hide Badge;
 
 /// The smallest side of a card button's tap target, in logical px.
 const double _minTarget = 44;
+
+/// [button] with its tap target grown to the viewer's floor, or the platform's
+/// minimum when that is larger, read as one node of that size.
+Widget _withTarget(Widget button) => MergeSemantics(
+  child: TapTargetPadding(
+    minSize: Size.square(
+      math.max(_minTarget, TapTargetSize.currentMinimum.width),
+    ),
+    child: button,
+  ),
+);
 
 /// The card a file page shows when no preview applies: the file's kind mark,
 /// name, and size centered, with the "Cannot preview" line under them.
@@ -27,15 +44,16 @@ const double _minTarget = 44;
 /// The name, the size, and both lines wrap, so nothing overflows at a large
 /// text scale; the mark keeps its size. A load that failed adds a line after
 /// the card, never the thrown text, which may hold a token, a web address, or
-/// a path, with a Retry button when [onRetry] is set. Each button keeps the
-/// viewer's chrome target, the platform's minimum when that is larger. Reads
-/// every dark-theme token.
+/// a path. [openWith] follows the lines, then a Retry button when [onRetry] is
+/// set. Each button keeps the viewer's chrome target, the platform's minimum
+/// when that is larger. Reads every dark-theme token.
 class MediaViewerCannotPreview extends StatelessWidget {
   const new({
     super.key,
     required this.file,
     this.loadedSize,
     this.hasFailed = false,
+    this.openWith,
     this.onRetry,
     this.cannotPreviewLabel,
     this.retryLabel,
@@ -52,6 +70,9 @@ class MediaViewerCannotPreview extends StatelessWidget {
   /// Whether the load failed, which adds the failure line.
   final bool hasFailed;
 
+  /// The Open with button; null shows none.
+  final Widget? openWith;
+
   /// Runs when Retry is pressed; null shows no Retry button.
   final VoidCallback? onRetry;
 
@@ -66,9 +87,6 @@ class MediaViewerCannotPreview extends StatelessWidget {
 
   /// Wraps the file mark, such as in the shared element a flight lands on.
   final Widget Function(Widget mark)? wrapMark;
-
-  static double get _target =>
-      math.max(_minTarget, TapTargetSize.currentMinimum.width);
 
   @override
   Widget build(BuildContext context) {
@@ -99,15 +117,13 @@ class MediaViewerCannotPreview extends StatelessWidget {
                     textAlign: TextAlign.center,
                     style: line.colorSecondary.build(context),
                   ),
+                ?openWith,
                 if (onRetry != null)
-                  MergeSemantics(
-                    child: TapTargetPadding(
-                      minSize: Size.square(_target),
-                      child: StratumButton(
-                        label: retryLabel ?? labels.retryLabel,
-                        themeMode: ThemeMode.dark,
-                        onPressed: onRetry,
-                      ),
+                  _withTarget(
+                    StratumButton(
+                      label: retryLabel ?? labels.retryLabel,
+                      themeMode: ThemeMode.dark,
+                      onPressed: onRetry,
                     ),
                   ),
               ],
@@ -194,5 +210,50 @@ class MediaViewerCannotPreview extends StatelessWidget {
     }
     final text = unit == 0 ? '$size' : value.toStringAsFixed(1);
     return '${text.replaceFirst(RegExp(r'\.0$'), '')} ${units[unit]}';
+  }
+}
+
+/// The page's button for the viewer's Open with action, the same run as the
+/// button on the top bar: a press on either shows both busy.
+class MediaViewerOpenWithButton extends StatelessWidget {
+  const new({
+    super.key,
+    required this.viewer,
+    required this.action,
+    required this.item,
+  });
+
+  /// The viewer that lists [action] and runs it.
+  final MediaViewerState viewer;
+
+  /// The Open with action.
+  final MediaViewerReadyAction action;
+
+  /// The item whose file opens.
+  final MediaViewerItem item;
+
+  @override
+  Widget build(BuildContext context) => ListenableBuilder(
+    listenable: viewer.runner,
+    builder: (context, _) => _withTarget(
+      StratumButton(
+        label: readyActionName(
+          action,
+          builtInLabelsOf(context),
+          openWithLabel: viewer.widget.openWithLabel,
+        ),
+        leadingIcon: PhosphorIconsRegular.arrowSquareOut,
+        loading: viewer.runner.isRunning(action),
+        themeMode: ThemeMode.dark,
+        onPressed: () =>
+            unawaited(viewer.runReady(action, item, _rectOf(context))),
+      ),
+    ),
+  );
+
+  /// The window rect of the button [context] builds, with its tap target.
+  static Rect _rectOf(BuildContext context) {
+    final box = context.findRenderObject()! as RenderBox;
+    return box.localToGlobal(Offset.zero) & box.size;
   }
 }

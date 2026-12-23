@@ -21,7 +21,11 @@ List the actions you want on the viewer:
 showMediaViewer(
   context,
   items: items,
-  actions: [MediaViewerActions.download(), MediaViewerActions.copy()],
+  actions: [
+    MediaViewerActions.download(),
+    MediaViewerActions.copy(),
+    MediaViewerActions.openWith(),
+  ],
 );
 ```
 
@@ -139,3 +143,55 @@ exported, but any code of yours that builds a URI for it from outside input coul
 ### Windows
 
 The plugin passes a copied picture through a file in the temporary folder, which stays there when the copy fails.
+
+## Open with
+
+`MediaViewerActions.openWith()` opens a copy of the file in another app. It shows on the top bar, and as a button on
+each page that cannot show the whole file: the cannot-preview card, a video or audio file with no cover, and a text cut
+short.
+
+| Platform              | How it opens                                                             |
+|-----------------------|--------------------------------------------------------------------------|
+| Android               | The system's choice of apps for the type its extension names             |
+| iOS                   | A preview with a share button, or the "Open in" menu for a type without  |
+| macOS, Windows, Linux | The default app for the type                                             |
+| Web                   | Hidden                                                                   |
+
+It ends in nothing when the file opened, in a "No app opens this file" Toast, or in an error Toast with Retry. Linux
+gives no reason when it opens nothing, so there every refusal reads as "No app opens this file".
+
+It hides for a file that would run, install, or lead to a program on any platform, such as `.exe`, `.bat`, `.js`, `.py`,
+`.sh`, `.lnk`, `.dmg`, or `.apk`, judged by the cleaned name the file would get. Download still saves such a file.
+
+The other app gets a copy under the cleaned name that Download uses, never your own file, so what the reader edits there
+does not come back. The copy sits in a private temporary folder. It goes when nothing opened it, and at the next Open
+with otherwise, so one copy stays until then or until the system clears the folder.
+
+On Windows the copy is marked as downloaded from the internet, and a copy that takes no mark does not open. On macOS it
+is quarantined; there the system marks what a sandboxed app writes, and a copy that takes no mark still opens. Android,
+iOS, and Linux have no such mark.
+
+### Android
+
+The `open_filex` plugin adds `READ_EXTERNAL_STORAGE` (up to Android 12L), `READ_MEDIA_IMAGES`, `READ_MEDIA_VIDEO`, and
+`READ_MEDIA_AUDIO` to your app's merged manifest. Open with needs none of them, since its copy sits in the app's own
+folder, and Google Play asks an app to justify the media ones. When nothing else in your app needs them, remove them in
+`android/app/src/main/AndroidManifest.xml`:
+
+```xml
+<manifest xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:tools="http://schemas.android.com/tools">
+    <uses-permission android:name="android.permission.READ_EXTERNAL_STORAGE" tools:node="remove" />
+    <uses-permission android:name="android.permission.READ_MEDIA_IMAGES" tools:node="remove" />
+    <uses-permission android:name="android.permission.READ_MEDIA_VIDEO" tools:node="remove" />
+    <uses-permission android:name="android.permission.READ_MEDIA_AUDIO" tools:node="remove" />
+</manifest>
+```
+
+The plugin also adds a file provider of its own, which is not exported but maps the whole file system. Build no URI for
+it from outside input.
+
+### iOS
+
+The plugin needs iOS 13 or later. It answers once the reader closes the preview or the menu, and the button stays busy
+until then. When iOS can show neither, the plugin never answers, so the button stays busy until the viewer closes.

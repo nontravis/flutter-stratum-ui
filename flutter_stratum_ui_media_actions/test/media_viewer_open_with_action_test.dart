@@ -1,0 +1,444 @@
+import 'dart:async';
+import 'dart:io';
+
+import 'package:flutter_stratum_ui/flutter_stratum_ui.dart';
+import 'package:flutter_stratum_ui_media_actions/flutter_stratum_ui_media_actions.dart';
+import 'package:flutter_stratum_ui_media_actions/src/media_viewer_open_with_action.dart';
+import 'package:flutter_stratum_ui_media_actions/src/media_viewer_platform.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:open_filex/open_filex.dart';
+
+/// Fails the test on any read, so an action that touches it is caught.
+class _UnreadContext extends Fake implements BuildContext;
+
+/// The main package's default theme, which the viewer reads.
+final StratumThemeSet _themes = StratumThemeSet.fromConfig(
+  StratumThemeConfig.parse(
+    base: StratumThemeSource(
+      id: 'stratum-default',
+      folder: 'packages/flutter_stratum_ui/assets/themes/default',
+      yaml: File('../flutter_stratum_ui/assets/themes/default/theme.yaml')
+          .readAsStringSync(),
+    ),
+  ),
+);
+
+final Uint8List _bytes = Uint8List.fromList([1, 2, 3]);
+
+MediaViewerItem _item(String name, {String? mimeType}) => MediaViewerItem.file(
+  MediaViewerFile.bytes(_bytes, name: name, mimeType: mimeType),
+);
+
+String _nameOf(String path) => path.split(Platform.pathSeparator).last;
+
+void main() {
+  const done = MediaViewerActionOutcome.done();
+  const noApp = MediaViewerActionOutcome.noApp();
+
+  /// Each step in order: a mark, then the route that opened the file.
+  late List<String> steps;
+
+  /// The path each open got, and what the file there held.
+  late List<String> paths;
+  late List<List<int>> contents;
+
+  /// What the phone's plugin answers.
+  late ResultType phoneAnswer;
+
+  /// Answers the desktop's launch.
+  late Future<bool> Function() onLaunch;
+
+  /// Thrown by the marking when set.
+  Exception? markError;
+
+  setUp(() {
+    steps = [];
+    paths = [];
+    contents = [];
+    phoneAnswer = ResultType.done;
+    onLaunch = () async => true;
+    markError = null;
+  });
+
+  tearDown(() {
+    for (final path in paths) {
+      final folder = File(path).parent;
+      if (folder.existsSync()) folder.deleteSync(recursive: true);
+    }
+  });
+
+  void note(String route, String path) {
+    steps.add('$route ${_nameOf(path)}');
+    paths.add(path);
+    contents.add(File(path).readAsBytesSync());
+  }
+
+  MediaViewerOpenWithAction actionOn(
+    TargetPlatform platform, {
+    bool isWeb = false,
+  }) => MediaViewerOpenWithAction(
+    openOnPhone: (path) async {
+      note('chooser', path);
+      return OpenResult(type: phoneAnswer, message: 'answer');
+    },
+    launch: (uri) {
+      note('default app', uri.toFilePath());
+      return onLaunch();
+    },
+    markDownloaded: (path) async {
+      steps.add('mark ${_nameOf(path)}');
+      if (markError case final error?) throw error;
+    },
+    platform: MediaViewerPlatform(isWeb: isWeb, targetPlatform: platform),
+  );
+
+  Future<MediaViewerActionOutcome> openWith(
+    TargetPlatform platform,
+    MediaViewerItem item, {
+    Future<Uint8List> Function()? file,
+  }) => actionOn(platform).run(
+    MediaViewerActionRun(
+      context: _UnreadContext(),
+      item: item,
+      file: file ?? () async => _bytes,
+      anchor: Rect.zero,
+    ),
+  );
+
+  /// Collects what the action reports instead of failing the test.
+  List<FlutterErrorDetails> collectReports() {
+    final reported = <FlutterErrorDetails>[];
+    final onError = FlutterError.onError;
+    FlutterError.onError = reported.add;
+    addTearDown(() => FlutterError.onError = onError);
+    return reported;
+  }
+
+  test(
+    'Open with uses the chooser on mobile and the default app on desktop',
+    () async {
+      for (final platform in [
+        TargetPlatform.android,
+        TargetPlatform.iOS,
+        TargetPlatform.macOS,
+        TargetPlatform.windows,
+        TargetPlatform.linux,
+      ]) {
+        expect(await openWith(platform, _item('a.pdf')), done);
+      }
+
+      expect(steps, [
+        'chooser a.pdf',
+        'chooser a.pdf',
+        'mark a.pdf',
+        'default app a.pdf',
+        'mark a.pdf',
+        'default app a.pdf',
+        'default app a.pdf',
+      ]);
+      expect(contents, everyElement(_bytes));
+    },
+  );
+
+  test('Open with hides on the web', () {
+    for (final platform in TargetPlatform.values) {
+      expect(actionOn(platform, isWeb: true).canRun(_item('a.pdf')), isFalse);
+      expect(actionOn(platform).canRun(_item('a.pdf')), isTrue);
+    }
+  });
+
+  test('the opened file has the cleaned name', () async {
+    await openWith(TargetPlatform.macOS, _item('../../b\u202E.txt'));
+    await openWith(
+      TargetPlatform.macOS,
+      _item('holiday.hta', mimeType: 'image/gif'),
+    );
+
+    expect(paths.map(_nameOf), ['b.txt', 'holiday.hta.gif']);
+  });
+
+  group('a program or a script never opens', () {
+    final programs = {
+      'Windows': [
+        ...['exe', 'bat', 'cmd', 'com', 'msi', 'ps1', 'vbs', 'js', 'lnk'],
+        ...['scr', 'hta', 'url', 'reg', 'iso', 'py'],
+      ],
+      'macOS': ['app', 'command', 'terminal', 'scpt', 'pkg', 'dmg', 'fileloc'],
+      'Linux': ['sh', 'desktop', 'appimage', 'run', 'deb', 'jar'],
+      'phone': ['apk', 'xapk', 'ipa', 'mobileconfig'],
+    };
+    for (final MapEntry(key: family, value: extensions) in programs.entries) {
+      test('of the $family family, on any platform', () {
+        for (final extension in extensions) {
+          for (final platform in TargetPlatform.values) {
+            expect(
+              actionOn(platform).canRun(_item('setup.$extension')),
+              isFalse,
+              reason: '$extension on ${platform.name}',
+            );
+          }
+        }
+      });
+    }
+
+    test('however its name hides it', () {
+      for (final name in [
+        'setup.EXE',
+        'photo.jpg.exe',
+        'setup.exe. ',
+        'setup.e\u200Bxe',
+        r'C:\docs\setup.exe',
+      ]) {
+        expect(
+          actionOn(TargetPlatform.windows)
+              .canRun(_item(name, mimeType: 'text/plain')),
+          isFalse,
+          reason: name,
+        );
+      }
+      // Windows reads this whole name as an extension.
+      expect(actionOn(TargetPlatform.windows).canRun(_item('.exe')), isFalse);
+    });
+
+    test('while a document whose own name holds such an ending does', () {
+      final action = actionOn(TargetPlatform.windows);
+
+      expect(action.canRun(_item('setup.exe.pdf')), isTrue);
+      expect(action.canRun(_item('exe')), isTrue);
+      expect(
+        action.canRun(_item('clip.exe', mimeType: 'video/mp4')),
+        isTrue,
+        reason: 'it opens as clip.exe.mp4',
+      );
+    });
+  });
+
+  group('the opened copy', () {
+    test('stays after the open, alone in a folder that the next open '
+        'removes', () async {
+      await openWith(TargetPlatform.linux, _item('a.txt'));
+      final first = File(paths.single);
+      expect(first.parent.listSync(), hasLength(1));
+
+      await openWith(TargetPlatform.linux, _item('b.txt'));
+
+      expect(first.parent.existsSync(), isFalse);
+      expect(File(paths.last).existsSync(), isTrue);
+    });
+
+    test('leaves the folder of another app alone', () async {
+      final other = Directory.systemTemp.createTempSync(
+        'media_viewer_open_with_another-app_',
+      );
+      addTearDown(() => other.deleteSync(recursive: true));
+
+      await openWith(TargetPlatform.linux, _item('a.txt'));
+
+      expect(other.existsSync(), isTrue);
+    });
+
+    test('sits in a folder only this user reads', () async {
+      await openWith(TargetPlatform.linux, _item('a.txt'));
+
+      final mode = File(paths.single).parent.statSync().mode;
+      expect(mode & 0x3F, 0, reason: 'no group or other bits');
+    }, skip: Platform.isWindows ? 'Windows has no mode bits' : false);
+
+    test(
+      "is a copy of a path file, without the original's right to run",
+      () async {
+        final folder = Directory.systemTemp.createTempSync('origin');
+        addTearDown(() => folder.deleteSync(recursive: true));
+        final origin = File('${folder.path}/tool')..writeAsBytesSync(_bytes);
+        Process.runSync('chmod', ['755', origin.path]);
+        var reads = 0;
+
+        final outcome = await openWith(
+          TargetPlatform.macOS,
+          MediaViewerItem.file(MediaViewerFile.path(origin.path, name: 'tool')),
+          file: () async {
+            reads++;
+            return _bytes;
+          },
+        );
+
+        expect(outcome, done);
+        expect(paths.single, isNot(origin.path));
+        expect(contents.single, _bytes);
+        expect(File(paths.single).statSync().mode & 0x49, 0);
+        expect(reads, 0, reason: 'a big file is not held in memory');
+      },
+      skip: Platform.isWindows ? 'Windows has no mode bits' : false,
+    );
+  });
+
+  test('no app, on a phone or a desktop, ends as no app and removes the '
+      'copy', () async {
+    phoneAnswer = ResultType.noAppToOpen;
+    onLaunch = () async => false;
+
+    expect(await openWith(TargetPlatform.android, _item('a.xyz')), noApp);
+    expect(File(paths.last).parent.existsSync(), isFalse);
+    for (final platform in [TargetPlatform.macOS, TargetPlatform.windows]) {
+      expect(await openWith(platform, _item('a.xyz')), noApp);
+      expect(File(paths.last).parent.existsSync(), isFalse);
+    }
+  });
+
+  test('Linux, which names no reason for a refused launch, ends as no app and '
+      'reports it silently', () async {
+    final reported = collectReports();
+    final error = PlatformException(code: 'Launch Error');
+    onLaunch = () async => throw error;
+
+    expect(await openWith(TargetPlatform.linux, _item('a.xyz')), noApp);
+
+    expect(reported.single.exception, same(error));
+    expect(reported.single.silent, isTrue);
+  });
+
+  test('a failed open is reported and removes the copy', () async {
+    final reported = collectReports();
+    phoneAnswer = ResultType.error;
+    onLaunch = () async => throw PlatformException(code: 'open_error');
+
+    for (final platform in [TargetPlatform.iOS, TargetPlatform.windows]) {
+      expect(
+        await openWith(platform, _item('a.pdf')),
+        isA<MediaViewerActionFailed>(),
+      );
+      expect(File(paths.last).parent.existsSync(), isFalse);
+    }
+
+    expect(reported, hasLength(2));
+    expect(reported.map((report) => report.silent), everyElement(isFalse));
+  });
+
+  test('a loader that fails opens nothing and is reported silently', () async {
+    final reported = collectReports();
+
+    final outcome = await openWith(
+      TargetPlatform.macOS,
+      _item('a.pdf'),
+      file: () async => throw StateError('offline'),
+    );
+
+    expect(outcome, isA<MediaViewerActionFailed>());
+    expect(steps, isEmpty);
+    expect(reported.single.silent, isTrue);
+  });
+
+  test('a file that cannot be marked does not open on Windows, and opens on '
+      'macOS', () async {
+    final reported = collectReports();
+    markError = const FileSystemException('no streams on this drive');
+
+    expect(
+      await openWith(TargetPlatform.windows, _item('a.pdf')),
+      isA<MediaViewerActionFailed>(),
+    );
+    expect(paths, isEmpty);
+
+    expect(await openWith(TargetPlatform.macOS, _item('a.pdf')), done);
+    expect(reported, hasLength(2));
+  });
+
+  test('macOS holds the opened file as come from the internet', () async {
+    late String mark;
+    final action = MediaViewerOpenWithAction(
+      launch: (uri) async {
+        paths.add(uri.toFilePath());
+        final read = Process.runSync('/usr/bin/xattr', [
+          '-p',
+          'com.apple.quarantine',
+          uri.toFilePath(),
+        ]);
+        mark = read.stdout as String;
+        return true;
+      },
+      platform: const MediaViewerPlatform(targetPlatform: TargetPlatform.macOS),
+    );
+
+    await action.run(
+      MediaViewerActionRun(
+        context: _UnreadContext(),
+        item: _item('a b.pdf'),
+        file: () async => _bytes,
+        anchor: Rect.zero,
+      ),
+    );
+
+    expect(mark, startsWith('0081;'));
+  }, skip: Platform.isMacOS ? false : 'needs the macOS xattr tool');
+
+  /// Opens the real viewer on one file and presses Open with on the bar.
+  Future<void> pressOpenWith(WidgetTester tester) async {
+    await tester.pumpWidget(
+      MaterialApp(
+        builder: (context, child) => StratumThemeApplication(
+          themes: _themes,
+          themeMode: ThemeMode.light,
+          child: StratumToastHost(child: child!),
+        ),
+        home: const SizedBox.expand(),
+      ),
+    );
+    unawaited(
+      showMediaViewer(
+        tester.element(find.byType(SizedBox).first),
+        items: [_item('a.zip')],
+        actions: [MediaViewerAction.ready(actionOn(TargetPlatform.android))],
+      ),
+    );
+    await tester.pumpAndSettle();
+    await tester.tap(find.byType(StratumIconButton).last);
+    // The file system answers only outside the test's fake time.
+    for (var i = 0; i < 100 && steps.isEmpty; i++) {
+      await tester.runAsync(
+        () => Future<void>.delayed(const Duration(milliseconds: 20)),
+      );
+      await tester.pump();
+    }
+    // Lets the copy's removal end.
+    await tester.runAsync(
+      () => Future<void>.delayed(const Duration(milliseconds: 100)),
+    );
+    await tester.pump();
+    await tester.pump(const Duration(seconds: 1));
+  }
+
+  testWidgets('no app shows the no-app Toast with no Retry', (tester) async {
+    phoneAnswer = ResultType.noAppToOpen;
+
+    await pressOpenWith(tester);
+
+    expect(steps, ['chooser a.zip']);
+    expect(find.text('No app opens this file'), findsOneWidget);
+    expect(find.text('Retry'), findsNothing);
+    await tester.pumpAndSettle(const Duration(seconds: 10));
+  });
+
+  testWidgets('an opened file shows no Toast', (tester) async {
+    await pressOpenWith(tester);
+
+    expect(steps, ['chooser a.zip']);
+    expect(find.text('No app opens this file'), findsNothing);
+    expect(find.text('Saved'), findsNothing);
+    expect(find.text('Retry'), findsNothing);
+  });
+
+  test('openWith() lists the ready action, with the given label', () {
+    final action = MediaViewerActions.openWith(label: 'Hand over');
+
+    expect(
+      action,
+      isA<MediaViewerReadyEntry>()
+          .having((entry) => entry.action.label, 'label', 'Hand over')
+          .having(
+            (entry) => entry.action.role,
+            'role',
+            MediaViewerReadyRole.openWith,
+          ),
+    );
+  });
+}

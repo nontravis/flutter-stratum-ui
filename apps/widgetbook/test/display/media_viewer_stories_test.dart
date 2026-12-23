@@ -183,6 +183,7 @@ void main() {
       [
         MediaViewerReadyRole.download,
         MediaViewerReadyRole.copy,
+        MediaViewerReadyRole.openWith,
         MediaViewerReadyRole.delete,
       ],
     );

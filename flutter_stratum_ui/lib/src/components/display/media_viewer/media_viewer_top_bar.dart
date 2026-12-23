@@ -31,6 +31,19 @@ import 'package:flutter_stratum_ui/src/themes/icons/phosphor_icons.g.dart';
 import 'package:flutter_stratum_ui/src/themes/theme.dart';
 import 'package:material_ui/material_ui.dart' hide Badge;
 
+/// The name of the ready [action] in the viewer: its own label, else
+/// [openWithLabel] for an Open with action, else its built-in text.
+String readyActionName(
+  MediaViewerReadyAction action,
+  StratumLabels labels, {
+  required String? openWithLabel,
+}) {
+  final viewerLabel = action.role == MediaViewerReadyRole.openWith
+      ? openWithLabel
+      : null;
+  return action.label ?? viewerLabel ?? action.builtInLabel(labels);
+}
+
 /// The viewer's top bar: the back arrow, the item's title and subtitle, then
 /// the trailing buttons, in reading order.
 ///
@@ -58,6 +71,7 @@ class MediaViewerTopBar extends StatelessWidget {
     required this.canZoomOut,
     required this.runner,
     required this.onReadyPressed,
+    this.openWithLabel,
     this.zoomInLabel,
     this.zoomOutLabel,
     this.moreLabel,
@@ -98,6 +112,10 @@ class MediaViewerTopBar extends StatelessWidget {
     Rect anchor,
   )
   onReadyPressed;
+
+  /// The name of an Open with action that has no label of its own; null reads
+  /// the built-in label.
+  final String? openWithLabel;
 
   /// The zoom in button's name; null reads the built-in label.
   final String? zoomInLabel;
@@ -197,11 +215,14 @@ class MediaViewerTopBar extends StatelessWidget {
     MediaViewerReadyEntry(:final action) => action.icon,
   };
 
-  static String _labelOf(MediaViewerAction action, StratumLabels labels) =>
+  String _labelOf(MediaViewerAction action, StratumLabels labels) =>
       switch (action) {
         MediaViewerAppAction(:final label) => label,
-        MediaViewerReadyEntry(:final action) =>
-          action.label ?? action.builtInLabel(labels),
+        MediaViewerReadyEntry(:final action) => readyActionName(
+          action,
+          labels,
+          openWithLabel: openWithLabel,
+        ),
       };
 
   /// Runs [action] with the item in view; a ready one gets [anchor], the rect

@@ -11,6 +11,7 @@ import 'package:flutter/services.dart'
     show LogicalKeyboardKey, MethodCall, SystemChannels;
 import 'package:flutter_stratum_ui/src/components/common/layout/container_layout.dart';
 import 'package:flutter_stratum_ui/src/components/common/loading/spinner.dart';
+import 'package:flutter_stratum_ui/src/components/common/model/media_viewer/media_viewer_action.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/media_viewer/media_viewer_file.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/media_viewer/media_viewer_item.dart';
 import 'package:flutter_stratum_ui/src/components/common/utility/scrollbar.dart';
@@ -23,12 +24,14 @@ import 'package:flutter_stratum_ui/src/components/display/media_viewer/media_vie
 import 'package:flutter_stratum_ui/src/components/display/media_viewer/media_viewer_text_file.dart';
 import 'package:flutter_stratum_ui/src/components/display/media_viewer/media_viewer_text_page.dart';
 import 'package:flutter_stratum_ui/src/components/display/media_viewer/show_media_viewer.dart';
+import 'package:flutter_stratum_ui/src/components/feedback/toast/toast_host.dart';
 import 'package:flutter_stratum_ui/src/themes/theme_application.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart' hide Badge;
 
 import '../../common/fakes/fake_stratum_theme.dart';
 import '../media/fake_picture.dart';
+import 'fake_open_with_action.dart';
 
 const Size _phone = Size(390, 844);
 final GlobalKey _openerKey = GlobalKey();
@@ -59,6 +62,7 @@ void main() {
     bool isAccessible = false,
     bool settles = true,
     String? caption,
+    FakeOpenWithAction? openWith,
   }) async {
     tester.view.physicalSize = window;
     tester.view.devicePixelRatio = 1;
@@ -82,7 +86,7 @@ void main() {
           child: StratumThemeApplication(
             themes: defaultThemeSet,
             themeMode: ThemeMode.light,
-            child: child!,
+            child: openWith == null ? child! : StratumToastHost(child: child!),
           ),
         ),
         home: SizedBox(key: _openerKey),
@@ -103,6 +107,7 @@ void main() {
         initialIndex: isFirst ? 0 : 1,
         emptyFileLabel: emptyFileLabel,
         tooLongLabel: tooLongLabel,
+        actions: [if (openWith != null) MediaViewerAction.ready(openWith)],
       ),
     );
     if (settles) {
@@ -284,6 +289,40 @@ void main() {
       ),
       findsOneWidget,
     );
+    done();
+  });
+
+  testWidgets('an over-cap text page shows Open with', (tester) async {
+    final action = FakeOpenWithAction();
+    await open(
+      tester,
+      utf8.encode(_sized(kMediaViewerTextMaxBytes + 1)),
+      openWith: action,
+    );
+    await scrollToEnd(tester);
+    final button = find.byType(MediaViewerOpenWithButton);
+    expect(
+      tester.getTopLeft(button).dy,
+      greaterThan(
+        tester.getBottomLeft(find.textContaining('Showing the start only')).dy,
+      ),
+    );
+
+    for (final kind in [PointerDeviceKind.touch, PointerDeviceKind.mouse]) {
+      action.runs.clear();
+      await tester.tap(button, kind: kind);
+      await settleClicks(tester);
+      expect(action.runs, hasLength(1), reason: kind.name);
+      expect(isChromeShown(tester), isTrue, reason: kind.name);
+    }
+    done();
+  });
+
+  testWidgets('a whole text shows no Open with on its page', (tester) async {
+    await open(tester, utf8.encode('short'), openWith: FakeOpenWithAction());
+
+    expect(find.text('short'), findsOneWidget);
+    expect(find.byType(MediaViewerOpenWithButton), findsNothing);
     done();
   });
 

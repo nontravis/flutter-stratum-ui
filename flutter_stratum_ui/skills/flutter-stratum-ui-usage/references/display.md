@@ -1397,6 +1397,14 @@ when it closes.
   Android and 8 MiB elsewhere. A longer text fails, as does a picture that `canDecodeMediaPicture` refuses or that does
   not decode. It shows only on those two kinds, and never on Linux; `label` replaces "Copy". Android needs
   the file provider its README lists.
+- **`MediaViewerActions.openWith()`** — from the same package: opens a copy of the item's file in another app, by the
+  system's choice of apps on Android, a preview or the "Open in" menu on iOS, and the default app on desktop. It hides
+  on the web, and for a file that runs, installs, or leads to a program on any platform (`.exe`, `.js`, `.sh`, `.apk`,
+  and the like). Listed, it also shows as a button on the page, the same run as the one on the bar: on the
+  cannot-preview card (before Retry), under the mark of a video or audio file with no cover, and after a text cut
+  short. Any ready action whose `role` is `openWith` gets that button. Its name is its own `label`, else
+  `openWithLabel`, else "Open with". What the reader edits in the other app does not come back. Its README lists the
+  Android permissions to remove.
 - **`MediaViewerDeleteAction`** — the ready Delete action:
   `MediaViewerAction.ready(MediaViewerDeleteAction(onDelete: (item) async => await remove(item)))`. `onDelete` deletes
   the item in your data and returns true when it did. With `confirm` on (the default) the press first opens a modal

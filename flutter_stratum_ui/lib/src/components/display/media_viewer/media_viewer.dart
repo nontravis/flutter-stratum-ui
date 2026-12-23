@@ -252,6 +252,22 @@ class MediaViewerState extends State<MediaViewer>
   String get openWithLabel =>
       widget.openWithLabel ?? builtInLabelsOf(context).mediaViewerOpenWith;
 
+  /// The Open with action the app listed first of those that take [item]; null
+  /// when none does.
+  MediaViewerReadyAction? openWithFor(MediaViewerItem item) {
+    for (final entry in widget.actions) {
+      if (entry case MediaViewerReadyEntry(:final action)
+          when action.role == MediaViewerReadyRole.openWith &&
+              entry.canTake(item)) {
+        return action;
+      }
+    }
+    return null;
+  }
+
+  /// Runs the viewer's ready actions and tells which are running.
+  MediaViewerActionRunner get runner => _runner;
+
   /// The card's Retry button's name.
   String get retryLabel =>
       widget.retryLabel ?? builtInLabelsOf(context).retryLabel;
@@ -448,7 +464,7 @@ class MediaViewerState extends State<MediaViewer>
   /// Toast host sits above the viewer, so the first press shows the missing
   /// host rather than a later failure; a release build runs the action and
   /// shows no Toast.
-  Future<void> _runReady(
+  Future<void> runReady(
     MediaViewerReadyAction action,
     MediaViewerItem item,
     Rect anchor,
@@ -469,7 +485,11 @@ class MediaViewerState extends State<MediaViewer>
     );
     if (host == null) return _runner.press(action, run, onOutcome: (_) {});
     final labels = builtInLabelsOf(context);
-    final name = action.label ?? action.builtInLabel(labels);
+    final name = readyActionName(
+      action,
+      labels,
+      openWithLabel: widget.openWithLabel,
+    );
     final successText = switch (action.role) {
       MediaViewerReadyRole.download => savedLabel,
       MediaViewerReadyRole.copy => copiedLabel,
@@ -820,7 +840,8 @@ class MediaViewerState extends State<MediaViewer>
                         onClose: _close,
                         runner: _runner,
                         onReadyPressed: (action, item, anchor) =>
-                            unawaited(_runReady(action, item, anchor)),
+                            unawaited(runReady(action, item, anchor)),
+                        openWithLabel: widget.openWithLabel,
                         zoomInLabel: widget.zoomInLabel,
                         zoomOutLabel: widget.zoomOutLabel,
                         moreLabel: widget.moreLabel,
