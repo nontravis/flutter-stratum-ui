@@ -30,7 +30,8 @@ import 'package:material_ui/material_ui.dart' hide Badge;
 /// The page of a file item: its preview, or the cannot-preview card.
 ///
 /// Only an image, a UTF-8 text file, or a file one of the viewer's previewers
-/// takes loads for its page: from [files], once the page shows, never while
+/// takes loads for its page, up to [kMediaViewerMaxPreviewBytes]; a larger one
+/// shows the card. It loads from [files], once the page shows, never while
 /// the strip scrubs past it. A centered spinner shows meanwhile. A load that
 /// fails shows the card with that line and a Retry button. Only a ready
 /// image, text, and previewed file zoom; the rest stays at 1x. A video or
@@ -209,7 +210,7 @@ class _MediaViewerFilePageState extends State<MediaViewerFilePage> {
   void _loadUnlessScrubbing() {
     final file = widget.item.file;
     if (widget.isScrubbing || file == null || !_isLoadedToDraw(file)) return;
-    widget.files.bytesOf(widget.item).ignore();
+    widget.files.preview(widget.item);
   }
 
   bool _isLoadedToDraw(MediaViewerFile file) => switch (previewKindOf(file)) {
@@ -403,7 +404,7 @@ class _MediaViewerFilePageState extends State<MediaViewerFilePage> {
   /// mark.
   Widget _loaded(MediaViewerFile file, MediaViewerFileState state) {
     final isCard = switch (state) {
-      MediaViewerFileFailed() => true,
+      MediaViewerFileFailed() || MediaViewerFileTooLarge() => true,
       MediaViewerFileReady(:final held) => identical(held, _undrawn),
       _ => false,
     };
@@ -414,6 +415,7 @@ class _MediaViewerFilePageState extends State<MediaViewerFilePage> {
         _arrivingCard(file, hasFailed: _previewerOf(file) != null),
       ),
       MediaViewerFileReady(:final held) => _preview(file, held),
+      MediaViewerFileTooLarge() => _fixed(_arrivingCard(file)),
       MediaViewerFileFailed() => _fixed(
         _arrivingCard(file, onRetry: () => widget.files.retry(widget.item)),
       ),

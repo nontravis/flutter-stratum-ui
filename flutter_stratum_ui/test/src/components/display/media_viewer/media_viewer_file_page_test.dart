@@ -486,6 +486,30 @@ void main() {
       expect(find.text("The file couldn't be opened."), findsNothing);
     });
 
+    testWidgets('a file over the preview limit shows its card with Open with '
+        'from the first frame and runs no loader', (tester) async {
+      final calls = <int>[];
+      final file = MediaViewerFile.load(
+        (_) async {
+          calls.add(calls.length);
+          return _notText(1);
+        },
+        name: 'slide.txt',
+        byteSize: kMediaViewerMaxPreviewBytes + 1,
+      );
+      await open(tester, [file], openWith: FakeOpenWithAction());
+      tester.state<MediaViewerState>(find.byType(MediaViewer)).showItem(1);
+      await tester.pump();
+
+      expect(find.text('Cannot preview'), findsOneWidget);
+      expect(find.text('104.9 MB'), findsOneWidget);
+      expect(openWithButton(), findsOneWidget);
+      await tester.pumpAndSettle();
+      expect(find.text("The file couldn't be opened."), findsNothing);
+      expect(retryButton(), findsNothing);
+      expect(calls, isEmpty);
+    });
+
     testFailedLoads(
       'an action whose load fails leaves the card of a kind with no '
       'preview as it is',
@@ -537,11 +561,11 @@ void main() {
       handle.dispose();
     });
 
-    testFailedLoads('long card text wraps', (tester) async {
+    testWidgets('long card text wraps', (tester) async {
       final long = 'a long line of text ' * 6;
-      final longName = '${'very-long-name ' * 6}.txt';
-      final file = MediaViewerFile.load(
-        (_) async => throw StateError(long),
+      final longName = '${'very-long-name ' * 6}.zip';
+      final file = MediaViewerFile.bytes(
+        Uint8List(8),
         name: longName,
         byteSize: 123456789012345,
       );
@@ -550,7 +574,7 @@ void main() {
         [file],
         window: const Size(320, 640),
         textScale: 2,
-        loadFailedLabel: long,
+        cannotPreviewLabel: long,
       );
       await showItem(tester, 1);
       await tester.pumpAndSettle();

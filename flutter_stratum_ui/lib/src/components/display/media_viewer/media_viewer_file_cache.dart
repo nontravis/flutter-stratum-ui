@@ -9,7 +9,9 @@ import 'package:flutter/foundation.dart'
         FlutterErrorDetails,
         ValueChanged,
         ValueListenable,
-        ValueNotifier;
+        ValueNotifier,
+        kIsWeb,
+        visibleForTesting;
 import 'package:flutter_stratum_ui/src/components/common/model/media_viewer/media_viewer_file.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/media_viewer/media_viewer_item.dart';
 import 'package:flutter_stratum_ui/src/components/display/media_viewer/media_viewer_held_image.dart';
@@ -43,6 +45,12 @@ final class MediaViewerFileReady extends MediaViewerFileState {
   final MediaViewerHeldBytes held;
 }
 
+/// The file is over [kMediaViewerMaxPreviewBytes], so the cache holds none of
+/// it for a page.
+final class MediaViewerFileTooLarge extends MediaViewerFileState {
+  const new();
+}
+
 /// The last load threw.
 final class MediaViewerFileFailed extends MediaViewerFileState {
   const new();
@@ -60,8 +68,8 @@ class MediaViewerFileClaim {
   /// Where the claimed file stands.
   ValueListenable<MediaViewerFileState> get state => _entry.state;
 
-  /// The byte count the last load told, kept after the file is dropped; null
-  /// before the first load.
+  /// The byte count the last load, or a look at the file's length, told, kept
+  /// after the file is dropped; null before either.
   int? get loadedSize => _entry.loadedSize;
 
   /// Ends the claim; a second call does nothing. It notifies no listener
@@ -77,6 +85,10 @@ class MediaViewerFileClaim {
 /// The item in view, one neighbor each side, and each file a page claims stay
 /// kept even when they alone pass it; other files fill only the room left.
 const int kMediaViewerFileCacheBytes = 64 * 1024 * 1024;
+
+/// The most bytes of a file a page previews. A page reads no larger file, and
+/// lets go of one that turns out larger; an action takes any size.
+const int kMediaViewerMaxPreviewBytes = 100 * 1024 * 1024;
 
 /// Loads each item's file when a page or an action first needs it, keeps the
 /// bytes within [kMediaViewerFileCacheBytes], and tells each item's state.
@@ -95,10 +107,26 @@ class MediaViewerFileCache {
   int _views = 0;
   bool _isDisposed = false;
 
-  /// Tells where [item]'s file stands; a file already in memory is ready from
-  /// the first read, so its page draws no spinner frame.
+  /// Tells where [item]'s file stands.
+  @visibleForTesting
   ValueListenable<MediaViewerFileState> stateOf(MediaViewerItem item) =>
       _entryOf(item).state;
+
+  /// Loads [item]'s file for its page, unless it is loading, in memory, or over
+  /// [kMediaViewerMaxPreviewBytes], by the size it declares or, for a file on
+  /// the device, by its length.
+  void preview(MediaViewerItem item) {
+    if (_isDisposed) return;
+    final entry = _entryOf(item);
+    if (entry.state.value
+        case MediaViewerFileIdle() || MediaViewerFileFailed()) {
+      if (item.file case MediaViewerPathFile(:final path) when !kIsWeb) {
+        _measure(entry, path).ignore();
+      } else {
+        _load(entry).ignore();
+      }
+    }
+  }
 
   /// Returns [item]'s bytes, loading them first when they are not in memory,
   /// and joins a load already running.
@@ -117,7 +145,7 @@ class MediaViewerFileCache {
   void retry(MediaViewerItem item) {
     if (_isDisposed) return;
     final entry = _entryOf(item);
-    if (entry.state.value is MediaViewerFileFailed) _load(entry).ignore();
+    if (entry.state.value is MediaViewerFileFailed) preview(item);
   }
 
   /// Marks [items] as in view or beside it: they are most recently viewed and
@@ -175,10 +203,44 @@ class MediaViewerFileCache {
   _Entry _entryOf(MediaViewerItem item) => _entries.putIfAbsent(item, () {
     final file = item.file;
     return _Entry(item, switch (file) {
-      MediaViewerBytesFile(:final bytes) => MediaViewerFileReady(bytes),
+      MediaViewerBytesFile(:final bytes) when !_isTooLarge(bytes.length) =>
+        MediaViewerFileReady(bytes),
+      MediaViewerBytesFile() => const MediaViewerFileTooLarge(),
+      MediaViewerFile(:final byteSize?) when _isTooLarge(byteSize) =>
+        const MediaViewerFileTooLarge(),
       _ => const MediaViewerFileIdle(),
     });
   });
+
+  static bool _isTooLarge(int length) => length > kMediaViewerMaxPreviewBytes;
+
+  /// Reads the file at [path] for a page once its length fits.
+  Future<void> _measure(_Entry entry, String path) async {
+    entry.state.value = const MediaViewerFileLoading(null);
+    int? length;
+    try {
+      length = await XFile.fileSystem(path: path).length();
+    } on Object {
+      // The read below fails the same way and reports it.
+    }
+    // An action's own load may have run meanwhile, or the item gone.
+    if (_isDisposed ||
+        !_isHeld(entry) ||
+        entry.running != null ||
+        entry.state.value is! MediaViewerFileLoading) {
+      return;
+    }
+    if (length != null && _isTooLarge(length)) {
+      entry
+        ..loadedSize = length
+        ..state.value = const MediaViewerFileTooLarge();
+      return;
+    }
+    await _load(entry);
+  }
+
+  /// Whether [entry] is still its item's; a released item's is gone.
+  bool _isHeld(_Entry entry) => identical(_entries[entry.item], entry);
 
   Future<Uint8List> _load(_Entry entry) {
     // A request counts as a view, so a file asked for outside the window is
@@ -198,23 +260,30 @@ class MediaViewerFileCache {
   }
 
   Future<Uint8List> _run(_Entry entry) async {
-    entry.state.value = const MediaViewerFileLoading(null);
+    // A page never shows a file this large, so an action's load of it changes
+    // nothing there.
+    final isTooLarge = entry.state.value is MediaViewerFileTooLarge;
+    if (!isTooLarge) entry.state.value = const MediaViewerFileLoading(null);
     try {
       final bytes = await _readOrReport(entry.item.file, (progress) {
         if (!_isDisposed && entry.state.value is MediaViewerFileLoading) {
           entry.state.value = MediaViewerFileLoading(progress);
         }
       });
-      // A released item's entry is gone, so nothing would let its bytes go.
-      if (!_isDisposed && identical(_entries[entry.item], entry)) {
+      // Nothing would let the bytes of a released item go.
+      if (!_isDisposed && _isHeld(entry)) {
         entry
           ..loadedSize = bytes.length
-          ..state.value = MediaViewerFileReady(bytes);
+          ..state.value = isTooLarge || _isTooLarge(bytes.length)
+              ? const MediaViewerFileTooLarge()
+              : MediaViewerFileReady(bytes);
         _trim();
       }
       return bytes;
     } on Object {
-      if (!_isDisposed) entry.state.value = const MediaViewerFileFailed();
+      if (!_isDisposed && !isTooLarge) {
+        entry.state.value = const MediaViewerFileFailed();
+      }
       rethrow;
     }
   }

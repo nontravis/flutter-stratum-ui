@@ -1337,6 +1337,9 @@ when it closes.
   Never build a path from a stranger's input, and resolve links first: an action saves whatever the path leads to.
   The viewer keeps the item in view and one neighbor each side, and other loaded files within a 64 MiB cap, least
   recently viewed dropped first; a dropped file loads again when its page shows. Bytes you pass in are never dropped.
+  No page previews a file over 100 MiB: by `byteSize`, or a path file's length off the web, it shows the cannot-preview
+  card and reads nothing, and a loader that returns more shows the card too. Actions take any size. Bound the download
+  of your own loader, and pass `byteSize` when you know it.
 - **`canDecodeMediaPicture(bytes)`** — true when the header names a picture (PNG, JPEG, GIF, WebP, BMP, HEIF still)
   within the viewer's 256 MiB decode budget, and false for any other format, AVIF among them; ask it before you decode a stranger's picture yourself.
 - **`previewKindOf(file)`** — returns the `MediaViewerPreviewKind` the viewer previews a file as: `image`, `pdf`,
