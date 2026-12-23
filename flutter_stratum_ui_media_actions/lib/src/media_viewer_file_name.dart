@@ -61,7 +61,7 @@ const Map<String, String> _extensionByMimeType = {
 
 /// The type each extension names, for a system that is told one.
 ///
-/// It holds what [_playerExtensions] and [_pictureExtensions] do, since a
+/// It holds what [playerExtensions] and [pictureExtensions] do, since a
 /// gallery takes no file without a picture or video type.
 const Map<String, String> _mimeTypeByExtension = {
   'jpg': 'image/jpeg',
@@ -147,17 +147,8 @@ String browserMimeTypeOfExtension(String extension, {required bool isVideo}) {
 
 /// What a video or a sound may be called: none of these runs as a program, and
 /// playlists, which point at addresses, stay out.
-const Set<String> _playerExtensions = {
-  'mp4',
-  'm4v',
-  'mov',
-  'qt',
-  'mkv',
-  'webm',
-  'avi',
-  'flv',
-  'wmv',
-  'ogv',
+const Set<String> playerExtensions = {
+  'mp4', 'm4v', 'mov', 'qt', 'mkv', 'webm', 'avi', 'flv', 'wmv', 'ogv', //
   'mpg', //
   'mpeg', 'ts', 'mts', 'm2ts', '3gp', '3gpp', '3g2', 'mp3', 'm4a', 'm4b', //
   'aac', 'wav', 'ogg', 'oga', 'opus', 'flac', 'wma', 'aif', 'aiff', 'amr', //
@@ -165,7 +156,7 @@ const Set<String> _playerExtensions = {
 };
 
 /// What a picture may be called. SVG stays out, since it can run script.
-const Set<String> _pictureExtensions = {
+const Set<String> pictureExtensions = {
   'jpg', 'jpeg', 'jfif', 'png', 'gif', 'webp', 'heic', 'heif', 'avif', 'bmp', //
   'tif', 'tiff',
 };
@@ -188,12 +179,12 @@ bool _mayKeep(
 }) {
   final family = mimeType.split('/').first;
   if (_fallbackExtensions.containsKey(family)) {
-    return _playerExtensions.contains(extension);
+    return playerExtensions.contains(extension);
   }
   if (mimeType == 'application/pdf' || mimeType == 'image/svg+xml') {
     return extension == own;
   }
-  return family != 'image' || _pictureExtensions.contains(extension);
+  return family != 'image' || pictureExtensions.contains(extension);
 }
 
 /// Makes a stranger's [fileName] safe to hand to a plugin, as a name and an

@@ -171,7 +171,14 @@ gives no reason when it opens nothing, so there every refusal reads as "No app o
 
 It hides for a file that would run, install, or lead to a program on any platform, such as `.exe`, `.bat`, `.js`, `.py`,
 `.sh`, `.lnk`, `.dmg`, or `.apk`, judged by the cleaned name the file would get. It also hides for a name that ends up
-with no extension, since the system would judge that file by its content. Download still saves both.
+with no extension, since the system would judge that file by its content. Linux judges an extension it does not know the
+same way, so there Open with shows only for known document, picture, video, and audio extensions, and a Windows program
+under such a name ends in the "Open with doesn't work with this file." Toast. Download still saves all of these.
+
+Some files that open can hold code. A web page (`.html`, `.htm`, `.mht`) and an SVG picture open in a browser, which runs
+their script or can show a fake sign-in page. An Office document with macros (`.docm`, `.xlsm`) opens in the office app,
+which asks first only where the copy carries the internet mark. On Linux, which has no mark, these hide. If your app
+takes files from people it does not trust, refuse them before you give the viewer the file.
 
 The other app gets a copy under the cleaned name that Download uses, never your own file, so what the reader edits there
 does not come back. The copy sits in a private temporary folder. It goes when nothing opened it, and at the next Open

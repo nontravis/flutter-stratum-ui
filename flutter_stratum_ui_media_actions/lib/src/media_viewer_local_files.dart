@@ -35,6 +35,12 @@ Future<void> quarantine(String path) async {
   }
 }
 
+/// Whether the file at [path] starts as every Windows program does.
+Future<bool> isWindowsProgram(String path) async {
+  final start = await File(path).openRead(0, 2).expand((part) => part).toList();
+  return start.length == 2 && start[0] == 0x4D && start[1] == 0x5A;
+}
+
 /// How the folder of a private copy is named, so that a sweep removes this
 /// package's own folders only.
 const String _copyFolderPrefix = 'stratum_media_actions_';

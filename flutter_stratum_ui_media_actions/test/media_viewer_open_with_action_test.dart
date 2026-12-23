@@ -1,4 +1,5 @@
 import 'dart:async';
+import 'dart:convert' show ascii;
 import 'dart:io';
 
 import 'package:flutter_stratum_ui/flutter_stratum_ui.dart';
@@ -204,9 +205,14 @@ void main() {
       'Windows': [
         ...['exe', 'bat', 'cmd', 'com', 'msi', 'ps1', 'vbs', 'js', 'lnk'],
         ...['ppkg', 'msh', 'shb', 'shs', 'ins', 'vsix', 'accde', 'xnk'],
-        ...['scr', 'hta', 'url', 'reg', 'iso', 'py'],
+        ...['scr', 'hta', 'url', 'reg', 'iso', 'py', 'diagpkg', 'iqy', 'job'],
+        ...['mdb', 'accdb', 'maw', 'vbscript', 'manifest', 'grp', 'slk'],
       ],
-      'macOS': ['app', 'command', 'terminal', 'scpt', 'pkg', 'dmg', 'fileloc'],
+      'macOS': [
+        ...['app', 'command', 'terminal', 'scpt', 'pkg', 'dmg', 'fileloc'],
+        ...['smi', 'toast', 'cdr', 'dmgpart', 'xip', 'osax', 'service'],
+        ...['configprofile', 'atloc', 'dylib'],
+      ],
       'Linux': ['sh', 'desktop', 'appimage', 'run', 'deb', 'jar'],
       'phone': ['apk', 'xapk', 'ipa', 'mobileconfig'],
     };
@@ -273,6 +279,50 @@ void main() {
         isTrue,
       );
     }
+  });
+
+  test('Linux opens only documents and media it knows by extension', () {
+    final linux = actionOn(TargetPlatform.linux);
+
+    for (final name in [
+      ...['invoice.xyz', 'invoice.pdf.xyz', 'a.zip', 'a.html', 'a.svg'],
+      ...['a.docm', 'a.xml'],
+    ]) {
+      expect(linux.canRun(_item(name)), isFalse, reason: name);
+    }
+    for (final name in [
+      ...['a.pdf', 'a.docx', 'a.ODT', 'a.txt', 'a.csv'],
+      ...['a.png', 'a.mp4', 'a.ogg'],
+    ]) {
+      expect(linux.canRun(_item(name)), isTrue, reason: name);
+    }
+    expect(
+      actionOn(TargetPlatform.windows).canRun(_item('invoice.xyz')),
+      isTrue,
+    );
+  });
+
+  test('Linux never opens a Windows program under the name of a picture, '
+      'which it could judge by content', () async {
+    collectReports();
+    final program = ascii.encode('MZ and the rest');
+
+    final outcome = await openWith(
+      TargetPlatform.linux,
+      _item('a.png'),
+      file: () async => program,
+    );
+
+    expect(outcome, const MediaViewerActionOutcome.unsupported());
+    expect(steps, isEmpty);
+    expect(
+      await openWith(
+        TargetPlatform.linux,
+        _item('a.txt'),
+        file: () async => ascii.encode('M'),
+      ),
+      done,
+    );
   });
 
   group('the opened copy', () {
