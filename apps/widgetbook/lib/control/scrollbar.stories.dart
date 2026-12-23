@@ -607,23 +607,26 @@ Widget _mailboxPanel(BuildContext context) => _panel(
   ),
 );
 
-/// A single block of code or log lines that does not wrap, scrolling sideways;
-/// it reads left to right on a right-to-left page too.
+/// A panel of code or log lines, which scrolls from the left and reads left to
+/// right on a right-to-left page too.
+Widget _linesPanel(BuildContext context, Widget child) => _panel(
+  context,
+  Directionality(textDirection: TextDirection.ltr, child: child),
+);
+
+/// A single block of code or log lines that does not wrap, scrolling sideways.
 Widget _linesBlock(
   BuildContext context, {
   required EdgeInsets padding,
   required List<Widget> lines,
-}) => Directionality(
-  textDirection: TextDirection.ltr,
-  child: ColumnLayout(
-    crossAxisAlignment: CrossAxisAlignment.start,
-    gap: 4,
-    style: WidgetStyle(padding: padding),
-    children: lines,
-  ),
+}) => ColumnLayout(
+  crossAxisAlignment: CrossAxisAlignment.start,
+  gap: 4,
+  style: WidgetStyle(padding: padding),
+  children: lines,
 );
 
-Widget _codePanel(BuildContext context) => _panel(
+Widget _codePanel(BuildContext context) => _linesPanel(
   context,
   _BarDemo(
     content: ScrollbarContent.horizontalList,
@@ -758,7 +761,7 @@ Widget _filesPanel(BuildContext context) => _panel(
   ),
 );
 
-Widget _logPanel(BuildContext context) => _panel(
+Widget _logPanel(BuildContext context) => _linesPanel(
   context,
   _BarDemo(
     look: StratumScrollbarLook.windows,
