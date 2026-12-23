@@ -216,8 +216,10 @@ class ChartValueRows extends StatelessWidget {
   final ChartGrid grid;
 
   /// Builds the plot. Its bottom room is the gap down to the bottom date row,
-  /// 0 with no such row, that a marker over the plot may reach into.
-  final Widget Function(double bottomRoom) plot;
+  /// 0 with no such row, that a marker over the plot may reach into. Its line
+  /// lead runs from the zero row's line start to the plot's start edge,
+  /// negative when a wide number pushes that line into the plot.
+  final Widget Function(double bottomRoom, double lineLead) plot;
   final double? compareHeight;
 
   /// The today marker [plot] draws, or null for none.
@@ -245,13 +247,19 @@ class ChartValueRows extends StatelessWidget {
               )
             : 0.0;
         final numberWidth = math.max(0.0, gutter - theme.space.xs3);
+        final lines = grid.hasNumbers
+            ? math.max(numberWidth, _measure(context, [text(0)]).width) +
+                  theme.space.xs3
+            : 0.0;
         final starts = switch (grid.layout) {
           StratumChartLayout.full => (
+            lines: lines,
             plot: gutter + theme.space.xs2,
             dates: numberWidth + theme.space.xs4,
             dateGap: theme.space.sm,
           ),
           StratumChartLayout.compact => (
+            lines: lines,
             plot: theme.space.xs4,
             dates: theme.space.xs4,
             dateGap: theme.space.xs2,
@@ -267,7 +275,7 @@ class ChartValueRows extends StatelessWidget {
     List<String> labels,
     Size size,
     double numberWidth,
-    ({double plot, double dates, double dateGap}) starts,
+    ({double lines, double plot, double dates, double dateGap}) starts,
     BoxConstraints constraints,
   ) {
     final style = chartDateStyle(context, grid.themeMode);
@@ -336,7 +344,9 @@ class ChartValueRows extends StatelessWidget {
           end: 0,
           top: 0,
           bottom: 0,
-          child: ExcludeSemantics(child: plot(bottomRoom)),
+          child: ExcludeSemantics(
+            child: plot(bottomRoom, starts.plot - starts.lines),
+          ),
         ),
         if (overlay != null)
           PositionedDirectional(
