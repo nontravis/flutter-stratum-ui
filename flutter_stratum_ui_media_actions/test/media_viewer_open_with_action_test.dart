@@ -45,6 +45,9 @@ void main() {
   late List<String> paths;
   late List<List<int>> contents;
 
+  /// The type each open on a phone named.
+  late List<String?> types;
+
   /// What the phone's plugin answers.
   late ResultType phoneAnswer;
 
@@ -61,6 +64,7 @@ void main() {
     steps = [];
     paths = [];
     contents = [];
+    types = [];
     phoneAnswer = ResultType.done;
     onLaunch = () async => true;
     markError = null;
@@ -84,7 +88,8 @@ void main() {
     TargetPlatform platform, {
     bool isWeb = false,
   }) => MediaViewerOpenWithAction(
-    openOnPhone: (path) async {
+    openOnPhone: (path, {type}) async {
+      types.add(type);
       note('phone', path);
       await phoneGate?.future;
       return OpenResult(type: phoneAnswer, message: 'answer');
@@ -148,6 +153,26 @@ void main() {
       expect(contents, everyElement(_bytes));
     },
   );
+
+  test('a phone gets the type of the final extension where the plugin knows '
+      'none, never the declared type', () async {
+    final names = {
+      'a.WEBP': 'image/webp',
+      'a.mkv': 'video/x-matroska',
+      'a.md': 'text/markdown',
+      // The plugin knows the first, and nothing here knows the second.
+      'a.pdf': null,
+      'a.xyz': null,
+    };
+    for (final name in names.keys) {
+      await openWith(
+        TargetPlatform.android,
+        _item(name, mimeType: 'application/vnd.android.package-archive'),
+      );
+    }
+
+    expect(types, names.values);
+  });
 
   test('Open with hides on the web', () {
     for (final platform in TargetPlatform.values) {

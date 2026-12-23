@@ -152,10 +152,12 @@ short.
 
 | Platform              | How it opens                                                             |
 |-----------------------|--------------------------------------------------------------------------|
-| Android               | The system's choice of apps for the type its extension names             |
+| Android               | The default app for the type its extension names, or a choice of apps    |
 | iOS                   | A preview with a share button, or the "Open in" menu for a type without  |
 | macOS, Windows, Linux | The default app for the type                                             |
 | Web                   | Hidden                                                                   |
+
+On Android an extension that neither the plugin nor this package knows is offered to every app that opens files.
 
 It ends in nothing when the file opened, in a "No app opens this file" Toast, or in an error Toast with Retry. Linux
 gives no reason when it opens nothing, so there every refusal reads as "No app opens this file".

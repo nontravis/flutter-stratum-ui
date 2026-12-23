@@ -18,7 +18,7 @@ class MediaViewerOpenWithAction extends MediaViewerReadyAction {
   /// from the internet on Windows and macOS.
   const new({
     super.label,
-    Future<OpenResult> Function(String path)? openOnPhone,
+    Future<OpenResult> Function(String path, {String? type})? openOnPhone,
     Future<bool> Function(Uri file)? launch,
     Future<void> Function(String path)? markDownloaded,
     this.iosAnswerLimit = const Duration(seconds: 2),
@@ -27,7 +27,7 @@ class MediaViewerOpenWithAction extends MediaViewerReadyAction {
        _launch = launch,
        _markDownloaded = markDownloaded;
 
-  final Future<OpenResult> Function(String path)? _openOnPhone;
+  final Future<OpenResult> Function(String path, {String? type})? _openOnPhone;
   final Future<bool> Function(Uri file)? _launch;
   final Future<void> Function(String path)? _markDownloaded;
 
@@ -121,7 +121,10 @@ class MediaViewerOpenWithAction extends MediaViewerReadyAction {
   }
 
   Future<bool> _openOnPhonePlugin(String path) async {
-    final result = await (_openOnPhone ?? OpenFilex.open)(path);
+    final result = await (_openOnPhone ?? OpenFilex.open)(
+      path,
+      type: _missingTypes[_extensionOf(path)],
+    );
     return switch (result.type) {
       ResultType.done => true,
       ResultType.noAppToOpen => false,
@@ -170,10 +173,31 @@ String _nameOf(MediaViewerFile file) {
 /// The system judges a name with no extension by its content, which may be a
 /// program, so none is safe. Windows reads `.exe` as all extension.
 bool _isSafeToOpen(String name) {
-  final dot = name.lastIndexOf('.');
-  return dot > 0 &&
-      !_programExtensions.contains(name.substring(dot + 1).toLowerCase());
+  return name.lastIndexOf('.') > 0 &&
+      !_programExtensions.contains(_extensionOf(name));
 }
+
+String _extensionOf(String name) =>
+    name.substring(name.lastIndexOf('.') + 1).toLowerCase();
+
+/// The types of the extensions open_filex knows none for, which Android would
+/// else offer to every app. The sender's declared type is never used.
+const Map<String, String> _missingTypes = {
+  'webp': 'image/webp',
+  'heic': 'image/heic',
+  'heif': 'image/heif',
+  'avif': 'image/avif',
+  'tif': 'image/tiff',
+  'tiff': 'image/tiff',
+  'svg': 'image/svg+xml',
+  'mkv': 'video/x-matroska',
+  'webm': 'video/webm',
+  'flac': 'audio/flac',
+  'aac': 'audio/aac',
+  'opus': 'audio/opus',
+  'md': 'text/markdown',
+  'json': 'application/json',
+};
 
 const Set<String> _programExtensions = {
   // Windows programs, installers, and system parts.
