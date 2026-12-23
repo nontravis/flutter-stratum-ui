@@ -36,9 +36,6 @@ class MediaViewerDownloadAction extends MediaViewerReadyAction {
   String builtInLabel(StratumLabels labels) => labels.mediaViewerDownload;
 
   @override
-  String successText(StratumLabels labels) => labels.mediaViewerSaved;
-
-  @override
   bool canRun(MediaViewerItem item) => true;
 
   @override

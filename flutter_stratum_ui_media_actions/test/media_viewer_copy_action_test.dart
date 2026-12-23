@@ -159,7 +159,7 @@ void main() {
     ]) {
       expect(
         await run(action, _item('a.png', broken), broken),
-        isA<MediaViewerActionFailed>(),
+        const MediaViewerActionOutcome.unsupported(),
       );
     }
 
@@ -240,28 +240,52 @@ void main() {
     }
   });
 
-  test(
-    'a refused clipboard or a text that is no UTF-8 fails the copy',
-    () async {
-      error = Exception('refused');
-      final latin1Bytes = Uint8List.fromList([0xE9, 0x20]);
-      final reported = <Object>[];
-      final onError = FlutterError.onError;
-      FlutterError.onError = (details) => reported.add(details.exception);
-      addTearDown(() => FlutterError.onError = onError);
+  test('Copy hides for a text whose known size is over the cap', () {
+    const androidCap = 256 * 1024;
+    MediaViewerItem declared(int byteSize, {String name = 'a.txt'}) =>
+        MediaViewerItem.file(
+          MediaViewerFile.load(
+            (_) async => Uint8List(0),
+            name: name,
+            byteSize: byteSize,
+          ),
+        );
+    final android = copy(platform: TargetPlatform.android);
 
-      expect(
-        await run(copy(), _item('a.png', _gif), _gif),
-        MediaViewerActionOutcome.failed(error!),
-      );
-      expect(
-        await run(copy(), _item('a.txt', latin1Bytes), latin1Bytes),
-        isA<MediaViewerActionFailed>(),
-      );
-      expect(strings, isEmpty);
-      expect(reported, [same(error), isA<MediaViewerRefusal>()]);
-    },
-  );
+    expect(android.canRun(declared(androidCap)), isTrue);
+    expect(android.canRun(declared(androidCap + 1)), isFalse);
+    expect(copy().canRun(declared(androidCap + 1)), isTrue);
+    // Bytes in memory have a size of their own, whatever is declared.
+    expect(android.canRun(_item('a.txt', Uint8List(androidCap + 1))), isFalse);
+    // A picture has no byte limit.
+    expect(android.canRun(declared(androidCap + 1, name: 'a.png')), isTrue);
+  });
+
+  test('Copy leaves its success text to the viewer', () async {
+    final labels = await StratumLabels.delegate.load(const Locale('en'));
+    expect(copy().successText(labels), isNull);
+  });
+
+  test('a refused clipboard fails the copy, and a text that is no UTF-8 does '
+      'not fit it', () async {
+    error = Exception('refused');
+    final latin1Bytes = Uint8List.fromList([0xE9, 0x20]);
+    final reported = <Object>[];
+    final onError = FlutterError.onError;
+    FlutterError.onError = (details) => reported.add(details.exception);
+    addTearDown(() => FlutterError.onError = onError);
+
+    expect(
+      await run(copy(), _item('a.png', _gif), _gif),
+      MediaViewerActionOutcome.failed(error!),
+    );
+    expect(
+      await run(copy(), _item('a.txt', latin1Bytes), latin1Bytes),
+      const MediaViewerActionOutcome.unsupported(),
+    );
+    expect(strings, isEmpty);
+    expect(reported, [same(error), isA<MediaViewerRefusal>()]);
+  });
 
   test('a picture that is no picture, or over the decode budget, reaches no '
       'clipboard', () async {
@@ -283,7 +307,7 @@ void main() {
       for (final bytes in [huge, noPicture]) {
         expect(
           await run(action, _item('a.png', bytes), bytes),
-          isA<MediaViewerActionFailed>(),
+          const MediaViewerActionOutcome.unsupported(),
           reason:
               '${action.platform.targetPlatform.name} '
               'web ${action.platform.isWeb}',
@@ -295,7 +319,7 @@ void main() {
     expect(reported, hasLength(10));
   });
 
-  test('a text over the byte cap fails the copy, and one whose size is known '
+  test('a text over the byte cap does not fit, and one whose size is known '
       'is never read', () async {
     const androidCap = 256 * 1024;
     const otherCap = 8 * 1024 * 1024;
@@ -319,7 +343,7 @@ void main() {
       );
       expect(
         await run(action, _item('a.txt', over), over),
-        isA<MediaViewerActionFailed>(),
+        const MediaViewerActionOutcome.unsupported(),
       );
       var isRead = false;
       final outcome = await action.run(
@@ -339,7 +363,7 @@ void main() {
           anchor: Rect.zero,
         ),
       );
-      expect(outcome, isA<MediaViewerActionFailed>());
+      expect(outcome, const MediaViewerActionOutcome.unsupported());
       expect(isRead, isFalse);
       expect(strings.map((text) => text.length), [cap]);
       strings.clear();

@@ -788,9 +788,14 @@ void main() {
     await tester.pump(const Duration(seconds: 1));
     expect(tester.takeException(), same(saver.error));
 
-    expect(find.text("Couldn't Download. Try again."), findsOneWidget);
+    expect(find.text('Download failed. Try again.'), findsOneWidget);
     expect(find.text('Retry'), findsOneWidget);
     await tester.pumpAndSettle(const Duration(seconds: 10));
+  });
+
+  test('Download leaves its success text to the viewer', () async {
+    final labels = await StratumLabels.delegate.load(const Locale('en'));
+    expect(const MediaViewerDownloadAction().successText(labels), isNull);
   });
 
   test('download() lists the ready action, with the given label', () {
