@@ -261,9 +261,7 @@ void main() {
     expect(reports.single.silent, isTrue);
   });
 
-  testWidgets('a PDF engine that is missing is reported once', (
-    tester,
-  ) async {
+  testWidgets('a PDF engine that is missing is reported once', (tester) async {
     final reports = collectReports();
     await open(tester, _FakePdf(error: Exception('no PDFium')));
 
