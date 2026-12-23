@@ -1,7 +1,7 @@
 # flutter_stratum_ui_media_actions
 
-Ready actions for the media viewer of `flutter_stratum_ui`. It is opt-in: an app that does not depend on it carries
-none of its plugins.
+Ready actions and a PDF previewer for the media viewer of `flutter_stratum_ui`. It is opt-in: an app that does not
+depend on it carries none of its plugins.
 
 ## Install
 
@@ -28,6 +28,8 @@ showMediaViewer(
   ],
 );
 ```
+
+To show PDF files inside the viewer, list the previewer too: `previewers: const [MediaViewerPdfPreviewer()]`.
 
 An action shows only on an item that carries a file. A failure goes to `FlutterError.onError`, marked `silent` when the
 file or the reader caused it (a refused file, a refused permission, your loader failing), so a crash reporter can leave
@@ -199,3 +201,39 @@ it from outside input.
 The plugin needs iOS 13 or later. It answers only once the reader closes the preview or the menu, and never when iOS can
 show neither. The action therefore waits 2 seconds and then ends with no Toast, so a file that no app takes can end with
 nothing shown.
+
+## PDF preview
+
+`MediaViewerPdfPreviewer()` shows a PDF file's pages in one vertical scroll, with the viewer's own zoom, keys, scrollbar,
+and drag to close. Without it, a PDF shows the cannot-preview card.
+
+It draws with PDFium through `pdfrx`. A script, a form action, or a link in the file does nothing, and nothing in the
+file reaches the network. Text in a font the file does not carry draws in one of PDFium's built-in Latin fonts, so such
+Thai, Chinese, Japanese, or Korean text may be missing.
+
+These files show the cannot-preview card instead: one that needs a password, is broken or cut short, has no page or more
+than 200,000, or whose first page does not draw. So does one with a compressed part, other than a picture, that inflates
+to over 32 MiB. That check catches the plain case only, and does not run on the web.
+
+All PDF pages on screen share 16 megapixels (64 MB), so a very large page draws coarser. Zooming in draws the part in
+view sharp again.
+
+### Files made to stall
+
+PDFium reads one file at a time for the whole app, and nothing can stop it. A small file can be built to keep it busy for
+hours. The previewer gives up on a file after 15 seconds and shows the card. The app itself keeps running, but PDFium
+still holds one processor core, and more memory over time, and no other PDF opens until it finishes or the app restarts.
+If your app shows PDF files from people it does not trust, check them on a server first.
+
+### Build
+
+PDFium adds about 3 to 7 MB per platform. A build needs a C compiler (Developer Mode as well on Windows) and downloads
+PDFium from GitHub once. iOS needs version 15 or later, and macOS version 12 or later.
+
+### Web
+
+The engine ships with your app: `flutter build web` puts `pdfium.wasm`, `pdfium_worker.js`, and `pdfium_client.js` in
+`assets/packages/pdfrx/assets/`, and the browser loads them from there when the first PDF opens, about 5 MB. No other
+address is used. To serve them from elsewhere, set `Pdfrx.pdfiumWasmModulesUrl` or a
+`<meta name="pdfium-wasm-module-url">` tag. A content security policy has to allow `worker-src blob:` and
+`script-src 'wasm-unsafe-eval'`.

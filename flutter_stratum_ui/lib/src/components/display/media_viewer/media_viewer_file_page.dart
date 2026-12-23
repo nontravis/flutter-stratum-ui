@@ -7,12 +7,14 @@ import 'package:flutter_stratum_ui/src/components/common/loading/spinner.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/media_viewer/media_viewer_file.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/media_viewer/media_viewer_item.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/media_viewer/media_viewer_preview_kind.dart';
+import 'package:flutter_stratum_ui/src/components/common/model/media_viewer/media_viewer_previewer.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/spinner/stratum_spinner_type.dart';
 import 'package:flutter_stratum_ui/src/components/display/media_viewer/media_viewer.dart';
 import 'package:flutter_stratum_ui/src/components/display/media_viewer/media_viewer_cannot_preview.dart';
 import 'package:flutter_stratum_ui/src/components/display/media_viewer/media_viewer_file_cache.dart';
 import 'package:flutter_stratum_ui/src/components/display/media_viewer/media_viewer_file_mark.dart';
 import 'package:flutter_stratum_ui/src/components/display/media_viewer/media_viewer_held_image.dart';
+import 'package:flutter_stratum_ui/src/components/display/media_viewer/media_viewer_previewed_file.dart';
 import 'package:flutter_stratum_ui/src/components/display/media_viewer/media_viewer_route.dart';
 import 'package:flutter_stratum_ui/src/components/display/media_viewer/media_viewer_text_file.dart';
 import 'package:flutter_stratum_ui/src/components/display/media_viewer/media_viewer_zoom.dart';
@@ -22,11 +24,12 @@ import 'package:material_ui/material_ui.dart' hide Badge;
 
 /// The page of a file item: its preview, or the cannot-preview card.
 ///
-/// Only an image or a UTF-8 text file loads for its page: from [files], once
-/// the page shows, never while the strip scrubs past it. A centered spinner
-/// shows meanwhile. A load that fails shows the card with the failure and a
-/// Retry button. Only a ready image and text zoom; the rest stays at 1x. A
-/// video or audio file shows its file mark, and every other kind the card.
+/// Only an image, a UTF-8 text file, or a file one of the viewer's previewers
+/// takes loads for its page: from [files], once the page shows, never while
+/// the strip scrubs past it. A centered spinner shows meanwhile. A load that
+/// fails shows the card with the failure and a Retry button. Only a ready
+/// image, text, and previewed file zoom; the rest stays at 1x. A video or
+/// audio file shows its file mark, and every other kind the card.
 /// The card, the mark, and a text cut short each show an Open with button when
 /// the viewer lists that action and it takes the item.
 ///
@@ -112,7 +115,8 @@ class _MediaViewerFilePageState extends State<MediaViewerFilePage> {
   /// flight keeps its element.
   final GlobalKey _markKey = GlobalKey();
 
-  /// The bytes of a long text whose check has ended.
+  /// The bytes whose content shows after a wait of its own: a long text once
+  /// checked, or a previewed file once it has pages.
   MediaViewerHeldBytes? _checked;
 
   /// Whether a card has taken the shared mark over from the page's center,
@@ -173,11 +177,27 @@ class _MediaViewerFilePageState extends State<MediaViewerFilePage> {
     widget.files.bytesOf(widget.item).ignore();
   }
 
-  static bool _isLoadedToDraw(MediaViewerFile file) =>
-      switch (previewKindOf(file)) {
-        MediaViewerPreviewKind.image || MediaViewerPreviewKind.text => true,
-        _ => false,
-      };
+  bool _isLoadedToDraw(MediaViewerFile file) => switch (previewKindOf(file)) {
+    MediaViewerPreviewKind.image || MediaViewerPreviewKind.text => true,
+    _ => _previewerOf(file) != null,
+  };
+
+  /// The app's previewer for [file]; null when none takes its kind, and for a
+  /// kind the viewer shows itself.
+  MediaViewerPreviewer? _previewerOf(MediaViewerFile file) {
+    final kind = previewKindOf(file);
+    if (kind == MediaViewerPreviewKind.image ||
+        kind == MediaViewerPreviewKind.text ||
+        isPlayableFile(file)) {
+      return null;
+    }
+    final viewer = context.findAncestorStateOfType<MediaViewerState>();
+    for (final previewer
+        in viewer?.widget.previewers ?? const <MediaViewerPreviewer>[]) {
+      if (previewer.canPreview(kind)) return previewer;
+    }
+    return null;
+  }
 
   @override
   Widget build(BuildContext context) => Focus(
@@ -268,7 +288,9 @@ class _MediaViewerFilePageState extends State<MediaViewerFilePage> {
     final content = switch (state) {
       MediaViewerFileIdle() => _fixed(const SizedBox.shrink()),
       MediaViewerFileLoading(:final progress) => _fixed(_spinner(progress)),
-      MediaViewerFileReady() when isCard => _fixed(_arrivingCard(file)),
+      MediaViewerFileReady() when isCard => _fixed(
+        _arrivingCard(file, hasFailed: _previewerOf(file) != null),
+      ),
       MediaViewerFileReady(:final held) => _preview(file, held),
       MediaViewerFileFailed() => _fixed(
         _arrivingCard(
@@ -290,13 +312,18 @@ class _MediaViewerFilePageState extends State<MediaViewerFilePage> {
     );
   }
 
-  /// Whether [state] has content to show; a long text has once it is checked.
+  /// Whether [state] has content to show; a long text has once it is checked,
+  /// and a previewed file once it has pages.
   bool _isArrived(MediaViewerFile file, MediaViewerFileState state) =>
       switch (state) {
         MediaViewerFileReady(:final bytes, :final held) =>
-          previewKindOf(file) != MediaViewerPreviewKind.text ||
+          switch (previewKindOf(file)) {
+            MediaViewerPreviewKind.image => true,
+            MediaViewerPreviewKind.text =>
               bytes.length <= kMediaViewerTextSliceBytes ||
-              identical(held, _checked),
+                  identical(held, _checked),
+            _ => identical(held, _checked),
+          },
         _ => false,
       };
 
@@ -398,13 +425,29 @@ class _MediaViewerFilePageState extends State<MediaViewerFilePage> {
   );
 
   Widget _preview(MediaViewerFile file, MediaViewerHeldBytes held) {
+    final previewer = _previewerOf(file);
     Widget undrawn() {
       _markUndrawn(held);
-      return _arrivingCard(file, isInZoom: true);
+      return _arrivingCard(file, hasFailed: previewer != null, isInZoom: true);
     }
 
     if (previewKindOf(file) == MediaViewerPreviewKind.image) {
       return _zoomed(widget.imageBuilder(context, held, (_) => undrawn()));
+    }
+    if (previewer != null) {
+      return MediaViewerPreviewedFile(
+        key: ObjectKey(held),
+        previewer: previewer,
+        file: file,
+        held: held,
+        fixedBuilder: _fixed,
+        zoomedBuilder: (child, scroll) => _zoomed(child, scroller: scroll),
+        loadingBuilder: () => _spinner(null),
+        onShown: () => setState(() => _checked = held),
+        cardBuilder: undrawn,
+        zoom: widget.zoom,
+        handOff: widget.handOff,
+      );
     }
     return MediaViewerTextFile(
       key: ObjectKey(held),

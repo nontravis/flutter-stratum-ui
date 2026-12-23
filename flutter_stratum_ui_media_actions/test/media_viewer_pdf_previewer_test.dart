@@ -1,0 +1,509 @@
+import 'dart:async';
+import 'dart:io';
+import 'dart:ui' as ui;
+
+import 'package:flutter_stratum_ui/flutter_stratum_ui.dart';
+import 'package:flutter_stratum_ui_media_actions/src/media_viewer_error_report.dart';
+import 'package:flutter_stratum_ui_media_actions/src/media_viewer_pdf_page.dart';
+import 'package:flutter_stratum_ui_media_actions/src/media_viewer_pdf_pixels.dart';
+import 'package:flutter_stratum_ui_media_actions/src/media_viewer_pdf_previewer.dart';
+import 'package:flutter_stratum_ui_media_actions/src/media_viewer_pdf_source.dart';
+import 'package:flutter_test/flutter_test.dart';
+
+const Size _phone = Size(390, 844);
+
+/// A4, the shape of an unmeasured page.
+const double _a4 = 595 / 842;
+
+/// The main package's default theme, which the viewer reads.
+final StratumThemeSet _themes = StratumThemeSet.fromConfig(
+  StratumThemeConfig.parse(
+    base: StratumThemeSource(
+      id: 'stratum-default',
+      folder: 'packages/flutter_stratum_ui/assets/themes/default',
+      yaml: File('../flutter_stratum_ui/assets/themes/default/theme.yaml')
+          .readAsStringSync(),
+    ),
+  ),
+);
+
+/// One draw a page asked for.
+class _Draw {
+  new(this.index, this.full, this.part, this.held);
+
+  final int index;
+  final Size full;
+  final Rect part;
+  bool isCancelled = false;
+
+  /// The pixels all pages held as it started, its own among them.
+  final int held;
+
+  int get pixels => (part.width * part.height).toInt();
+}
+
+/// A file of [pageCount] pages that draws at once, or once [gate] completes.
+class _FakePdf implements MediaViewerPdfSource, MediaViewerPdfDocument {
+  new({this.pageCount = 5, this.ratio = _a4, this.gate, this.error});
+
+  @override
+  final int pageCount;
+  final double ratio;
+  final Completer<void>? gate;
+  final Exception? error;
+
+  /// The pixels all pages hold now.
+  int Function() held = () => 0;
+
+  /// Whether the pages draw at all.
+  bool canDraw = true;
+
+  final draws = <_Draw>[];
+  final measured = <int>{};
+  int opens = 0;
+  int closes = 0;
+
+  @override
+  Future<MediaViewerPdfDocument> open(Uint8List bytes) async {
+    opens++;
+    if (error case final error?) throw error;
+    return this;
+  }
+
+  @override
+  double aspectRatioOf(int index) => measured.contains(index) ? ratio : _a4;
+
+  @override
+  bool isMeasured(int index) => measured.contains(index);
+
+  @override
+  Future<void> measure(List<int> indices) async => measured.addAll(indices);
+
+  @override
+  MediaViewerPdfDraw draw(int index, {required Size full, required Rect part}) {
+    final draw = _Draw(index, full, part, held());
+    draws.add(draw);
+    Future<ui.Image?> image() async {
+      await gate?.future;
+      if (draw.isCancelled || !canDraw) return null;
+      final recorder = ui.PictureRecorder();
+      Canvas(recorder).drawPaint(Paint()..color = const Color(0xFF00FF00));
+      return recorder.endRecording().toImageSync(4, 4);
+    }
+
+    return MediaViewerPdfDraw(
+      image: image(),
+      cancel: () => draw.isCancelled = true,
+    );
+  }
+
+  @override
+  Future<void> close() async => closes++;
+}
+
+void main() {
+  late MediaViewerPdfPixels pixels;
+
+  setUp(() => pixels = MediaViewerPdfPixels(16000000));
+
+  Future<void> open(
+    WidgetTester tester,
+    _FakePdf pdf, {
+    Size window = _phone,
+    double devicePixelRatio = 1,
+    double textScale = 1,
+    bool reducesMotion = false,
+    bool hasNeighbor = false,
+    int after = 0,
+    String Function(int page, int count)? pdfPageLabelBuilder,
+    TargetPlatform platform = TargetPlatform.android,
+  }) async {
+    pdf.held = () => pixels.held;
+    tester.view.physicalSize = window * devicePixelRatio;
+    tester.view.devicePixelRatio = devicePixelRatio;
+    debugDefaultTargetPlatformOverride = platform;
+    addTearDown(tester.view.reset);
+    await tester.pumpWidget(
+      MaterialApp(
+        builder: (context, child) => MediaQuery(
+          data: MediaQuery.of(context).copyWith(
+            textScaler: TextScaler.linear(textScale),
+            disableAnimations: reducesMotion,
+          ),
+          child: StratumThemeApplication(
+            themes: _themes,
+            themeMode: ThemeMode.light,
+            child: child!,
+          ),
+        ),
+        home: const SizedBox(),
+      ),
+    );
+    unawaited(
+      showMediaViewer(
+        tester.element(find.byType(SizedBox)),
+        items: [
+          if (hasNeighbor)
+            MediaViewerItem.file(
+              MediaViewerFile.bytes(Uint8List(1), name: 'first.zip'),
+            ),
+          MediaViewerItem.file(
+            MediaViewerFile.bytes(Uint8List(8), name: 'ticket.pdf'),
+          ),
+          for (var i = 0; i < after; i++)
+            MediaViewerItem.file(
+              MediaViewerFile.bytes(Uint8List(1), name: 'after $i.zip'),
+            ),
+        ],
+        previewers: [MediaViewerPdfPreviewer.withSource(pdf, pixels: pixels)],
+        pdfPageLabelBuilder: pdfPageLabelBuilder,
+      ),
+    );
+    await tester.pumpAndSettle();
+    debugDefaultTargetPlatformOverride = null;
+  }
+
+  Finder page(int index) => find.byWidgetPredicate(
+    (widget) => widget is MediaViewerPdfPage && widget.index == index,
+  );
+
+  double top(WidgetTester tester, int index) =>
+      tester.getTopLeft(page(index)).dy;
+
+  /// Lets the view rest until the sharper draw is asked for and shown.
+  Future<void> rest(WidgetTester tester) async {
+    await tester.pump(const Duration(milliseconds: 200));
+    await tester.pumpAndSettle();
+  }
+
+  Future<void> zoomKey(WidgetTester tester, LogicalKeyboardKey key) async {
+    await tester.sendKeyDownEvent(LogicalKeyboardKey.controlLeft);
+    await tester.sendKeyEvent(key);
+    await tester.sendKeyUpEvent(LogicalKeyboardKey.controlLeft);
+  }
+
+  Finder iconButton(IconData icon) =>
+      find.widgetWithIcon(StratumIconButton, icon);
+
+  /// Collects what the previewer reports instead of failing the test.
+  List<FlutterErrorDetails> collectReports() {
+    final reported = <FlutterErrorDetails>[];
+    final onError = FlutterError.onError;
+    FlutterError.onError = reported.add;
+    addTearDown(() => FlutterError.onError = onError);
+    return reported;
+  }
+
+  testWidgets('screen reader: each PDF page reads its page phrase', (
+    tester,
+  ) async {
+    final handle = tester.ensureSemantics();
+    await open(tester, _FakePdf());
+
+    final first = find.semantics.byLabel('Page 1 of 5');
+    expect(first, findsOne);
+    expect(first.evaluate().single, isA<SemanticsNode>());
+    expect(first.evaluate().single.flagsCollection.isImage, isTrue);
+    expect(find.semantics.byLabel('Page 2 of 5'), findsOne);
+    handle.dispose();
+  });
+
+  testWidgets('the PDF page label builder wins on screen and in semantics', (
+    tester,
+  ) async {
+    final handle = tester.ensureSemantics();
+    await open(
+      tester,
+      _FakePdf(gate: Completer()),
+      pdfPageLabelBuilder: (page, count) => 'Sheet $page/$count',
+    );
+
+    // A page that has not drawn yet shows its phrase on the paper.
+    expect(find.text('Sheet 1/5'), findsOneWidget);
+    expect(find.semantics.byLabel('Sheet 1/5'), findsOne);
+    expect(find.semantics.byLabel(RegExp('Page 1')), findsNothing);
+    handle.dispose();
+  });
+
+  testWidgets('a broken PDF falls back to the card with its failure reason, '
+      'reported silently', (tester) async {
+    final reports = collectReports();
+    await open(
+      tester,
+      _FakePdf(error: const MediaViewerRefusal('secret path')),
+    );
+
+    expect(find.text('ticket.pdf'), findsOneWidget);
+    expect(find.text('Cannot preview'), findsOneWidget);
+    expect(find.text("The file couldn't be opened."), findsOneWidget);
+    expect(find.textContaining('secret'), findsNothing);
+    expect(reports.single.silent, isTrue);
+  });
+
+  testWidgets('a PDF engine that is missing is reported to the app', (
+    tester,
+  ) async {
+    final reports = collectReports();
+    await open(tester, _FakePdf(error: Exception('no PDFium')));
+
+    expect(find.text('Cannot preview'), findsOneWidget);
+    expect(reports.single.silent, isFalse);
+  });
+
+  testWidgets('a PDF whose first page does not draw shows the card and '
+      'closes', (tester) async {
+    final pdf = _FakePdf()..canDraw = false;
+    await open(tester, pdf);
+
+    expect(find.text('Cannot preview'), findsOneWidget);
+    expect(pdf.closes, 1);
+    expect(pixels.held, 0);
+  });
+
+  testWidgets('a vertical drag scrolls and past the top closes', (
+    tester,
+  ) async {
+    await open(tester, _FakePdf());
+    final resting = top(tester, 0);
+
+    await tester.dragFrom(const Offset(150, 600), const Offset(0, -200));
+    await tester.pumpAndSettle();
+    expect(top(tester, 0), lessThan(resting - 150));
+
+    await tester.dragFrom(const Offset(150, 300), const Offset(0, 400));
+    await tester.pumpAndSettle();
+    expect(top(tester, 0), closeTo(resting, 1));
+    expect(find.byType(MediaViewerPdfPage), findsWidgets);
+
+    await tester.dragFrom(const Offset(150, 300), const Offset(0, 400));
+    await tester.pumpAndSettle();
+    expect(find.byType(MediaViewerPdfPage), findsNothing);
+  });
+
+  testWidgets('a pinch zooms a PDF page', (tester) async {
+    await open(tester, _FakePdf());
+    final before = tester.getSize(page(0)).width;
+
+    final one = await tester.startGesture(const Offset(180, 400));
+    final two = await tester.startGesture(const Offset(210, 400), pointer: 9);
+    await tester.pump();
+    for (var i = 0; i < 6; i++) {
+      await one.moveBy(const Offset(-10, 0));
+      await two.moveBy(const Offset(10, 0));
+      await tester.pump();
+    }
+    await one.up();
+    await two.up();
+    await tester.pumpAndSettle();
+
+    expect(tester.getRect(page(0)).width, greaterThan(before * 1.5));
+  });
+
+  testWidgets('pointer and drag: the zoom in button zooms a PDF page', (
+    tester,
+  ) async {
+    await open(
+      tester,
+      _FakePdf(),
+      window: const Size(1200, 900),
+      platform: TargetPlatform.macOS,
+    );
+    final before = tester.getRect(page(0)).width;
+
+    await tester.tap(iconButton(PhosphorIconsRegular.magnifyingGlassPlus));
+    await tester.pumpAndSettle();
+
+    expect(tester.getRect(page(0)).width, closeTo(before * 1.5, 1));
+  });
+
+  testWidgets('keyboard and focus: PageUp and PageDown step PDF pages, and Up '
+      'and Down scroll them', (tester) async {
+    await open(tester, _FakePdf());
+    final resting = top(tester, 0);
+
+    await tester.sendKeyEvent(LogicalKeyboardKey.pageDown);
+    await tester.pumpAndSettle();
+    expect(top(tester, 1), closeTo(resting, 1));
+
+    await tester.sendKeyEvent(LogicalKeyboardKey.arrowDown);
+    await tester.pumpAndSettle();
+    expect(top(tester, 1), closeTo(resting - 64, 1));
+
+    await tester.sendKeyEvent(LogicalKeyboardKey.pageUp);
+    await tester.pumpAndSettle();
+    expect(top(tester, 0), closeTo(resting, 1));
+  });
+
+  testWidgets('reduced motion: a page step lands in its first frame', (
+    tester,
+  ) async {
+    await open(tester, _FakePdf(), reducesMotion: true);
+    final resting = top(tester, 0);
+
+    await tester.sendKeyEvent(LogicalKeyboardKey.pageDown);
+    await tester.pump();
+
+    expect(top(tester, 1), closeTo(resting, 1));
+  });
+
+  testWidgets(
+    'text scale: the page phrase at twice the size fits a flat page',
+    (tester) async {
+      await open(tester, _FakePdf(gate: Completer(), ratio: 40), textScale: 2);
+
+      expect(find.text('Page 1 of 5'), findsOneWidget);
+      expect(tester.takeException(), isNull);
+    },
+  );
+
+  testWidgets('contrast and labels: the page phrase passes the text contrast '
+      'guideline', (tester) async {
+    final handle = tester.ensureSemantics();
+    await open(tester, _FakePdf(gate: Completer()));
+
+    await expectLater(tester, meetsGuideline(textContrastGuideline));
+    handle.dispose();
+  });
+
+  group('a file from a stranger', () {
+    testWidgets('100,000 pages measure and draw only the ones near the '
+        'screen', (tester) async {
+      final pdf = _FakePdf(pageCount: 100000);
+      await open(tester, pdf);
+
+      expect(pdf.measured.length, lessThanOrEqualTo(32));
+      expect({for (final draw in pdf.draws) draw.index}.length, lessThan(8));
+    });
+
+    for (final (name, ratio) in [
+      ('huge both ways', 1.0),
+      ('endlessly wide', 1e11),
+      ('endlessly tall', 1e-11),
+      ('wider than any number of pixels', 1e30),
+      ('taller than any number of pixels', 1e-30),
+      ('of no size', double.nan),
+    ]) {
+      testWidgets('pages $name draw within the pixels they share', (
+        tester,
+      ) async {
+        final pdf = _FakePdf(pageCount: 100, ratio: ratio);
+        await open(
+          tester,
+          pdf,
+          window: const Size(2000, 1400),
+          devicePixelRatio: 3,
+        );
+        await rest(tester);
+
+        expect(pdf.draws, isNotEmpty);
+        for (final draw in pdf.draws) {
+          expect(draw.pixels, lessThanOrEqualTo(pixels.total ~/ 2));
+          expect(draw.pixels, lessThanOrEqualTo(draw.held));
+        }
+        expect(pixels.held, lessThanOrEqualTo(pixels.total));
+        expect(tester.takeException(), isNull);
+      });
+    }
+
+    testWidgets('pages that find no free pixels draw once some come free', (
+      tester,
+    ) async {
+      pixels = MediaViewerPdfPixels(400000);
+      final taken = pixels.take(400000, atLeast: 1)!;
+      final pdf = _FakePdf();
+      await open(tester, pdf);
+      expect(pdf.draws, isEmpty);
+      expect(find.text('Page 1 of 5'), findsOneWidget);
+
+      pixels.giveBack(taken);
+      await tester.pumpAndSettle();
+
+      expect(find.text('Page 1 of 5'), findsNothing);
+      expect(pixels.held, lessThanOrEqualTo(pixels.total));
+    });
+
+    testWidgets('a zoom draws the part in view at its own detail, and going '
+        'back to 1x drops it', (tester) async {
+      final pdf = _FakePdf();
+      await open(tester, pdf);
+      await rest(tester);
+      final held = pixels.held;
+      pdf.draws.clear();
+
+      for (var i = 0; i < 4; i++) {
+        await zoomKey(tester, LogicalKeyboardKey.equal);
+      }
+      await tester.pumpAndSettle();
+      await rest(tester);
+
+      expect(pdf.draws, isNotEmpty);
+      for (final draw in pdf.draws) {
+        expect(draw.full.width, closeTo(390 * 3, 2));
+        expect(draw.pixels, lessThanOrEqualTo(391 * 845));
+      }
+      expect(pixels.held, greaterThan(held));
+
+      await zoomKey(tester, LogicalKeyboardKey.digit0);
+      await tester.pumpAndSettle();
+      await rest(tester);
+      expect(pixels.held, held);
+    });
+
+    testWidgets('a page scrolled away stops its draw', (tester) async {
+      final pdf = _FakePdf(pageCount: 50, gate: Completer());
+      await open(tester, pdf);
+      final first = pdf.draws.firstWhere((draw) => draw.index == 0);
+
+      for (var i = 0; i < 6; i++) {
+        await tester.sendKeyEvent(LogicalKeyboardKey.pageDown);
+        await tester.pumpAndSettle();
+      }
+
+      expect(first.isCancelled, isTrue);
+      pdf.gate!.complete();
+      await tester.pumpAndSettle();
+    });
+
+    testWidgets('the file closes and its pixels come free when the viewer '
+        'closes', (tester) async {
+      final pdf = _FakePdf();
+      await open(tester, pdf);
+      expect(pixels.held, isPositive);
+
+      await tester.sendKeyEvent(LogicalKeyboardKey.escape);
+      await tester.pumpAndSettle();
+
+      expect(pdf.closes, 1);
+      expect(pixels.held, 0);
+    });
+
+    testWidgets('the file closes once the reader pages past its neighbors', (
+      tester,
+    ) async {
+      final pdf = _FakePdf();
+      await open(tester, pdf, after: 3);
+      expect(pixels.held, isPositive);
+
+      for (var i = 0; i < 3; i++) {
+        await tester.sendKeyEvent(LogicalKeyboardKey.arrowRight);
+        await tester.pumpAndSettle();
+      }
+
+      expect(pdf.closes, 1);
+      expect(pixels.held, 0);
+    });
+
+    testWidgets('a PDF beside the item in view stays unopened until its page '
+        'comes', (tester) async {
+      final pdf = _FakePdf();
+      await open(tester, pdf, hasNeighbor: true);
+      expect(pdf.opens, 0);
+
+      await tester.sendKeyEvent(LogicalKeyboardKey.arrowRight);
+      await tester.pumpAndSettle();
+
+      expect(pdf.opens, 1);
+      expect(find.byType(MediaViewerPdfPage), findsWidgets);
+    });
+  });
+}

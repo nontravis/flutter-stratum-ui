@@ -471,6 +471,15 @@ void main() {
       expect(find.text('2 KB'), findsOneWidget);
     });
 
+    testWidgets('a PDF with no previewer shows the card', (tester) async {
+      await open(tester, [bytes]);
+      await showItem(tester, 1);
+      await tester.pumpAndSettle();
+
+      expect(find.text('Cannot preview'), findsOneWidget);
+      expect(find.text("The file couldn't be opened."), findsNothing);
+    });
+
     testFailedLoads(
       'an action whose load fails leaves the card of a kind with no '
       'preview as it is',

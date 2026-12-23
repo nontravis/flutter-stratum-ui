@@ -19,6 +19,8 @@ import 'package:flutter_stratum_ui/src/components/display/media_viewer/media_vie
 import 'package:flutter_stratum_ui/src/components/display/media_viewer/media_viewer_delete_action.dart';
 import 'package:flutter_stratum_ui/src/components/display/media_viewer/media_viewer_page.dart';
 import 'package:flutter_stratum_ui/src/components/display/media_viewer/media_viewer_text_file.dart';
+import 'package:flutter_stratum_ui_media_actions/flutter_stratum_ui_media_actions.dart'
+    show MediaViewerPdfPreviewer;
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart' hide Badge;
 import 'package:stratum_ui_widgetbook/display/image_knobs.dart'
@@ -133,7 +135,7 @@ Future<MediaViewer> _openFiles(
     catalog: [_page],
   );
   if (!confirm) {
-    await tester.tap(find.byType(StratumRightToggle));
+    await tester.tap(find.byType(StratumRightToggle).first);
     await tester.pumpAndSettle();
   }
   await tester.tap(find.byType(StratumButton));
@@ -191,6 +193,7 @@ void main() {
       ],
     );
     expect(_deleteOf(viewer).confirm, isTrue);
+    expect(viewer.previewers, [isA<MediaViewerPdfPreviewer>()]);
     expect(tester.takeException(), isNull);
   });
 

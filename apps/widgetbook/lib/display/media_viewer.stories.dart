@@ -22,7 +22,7 @@ import 'package:flutter_stratum_ui/src/components/feedback/toast/toast_host.dart
 import 'package:flutter_stratum_ui/src/extensions/context_extension.dart';
 import 'package:flutter_stratum_ui/src/themes/icons/phosphor_icons.g.dart';
 import 'package:flutter_stratum_ui_media_actions/flutter_stratum_ui_media_actions.dart'
-    show MediaViewerActions;
+    show MediaViewerActions, MediaViewerPdfPreviewer;
 import 'package:material_ui/material_ui.dart' hide Badge;
 import 'package:widgetbook/widgetbook.dart' hide ThemeMode;
 
@@ -87,6 +87,8 @@ final _docs = CatalogDocs(
         'view.',
     'List a ready action, such as Delete, Download, or Copy, when the viewer '
         'should run it and report the outcome.',
+    'List MediaViewerPdfPreviewer in previewers to show a PDF; without it a '
+        'PDF shows the cannot-preview card.',
   ],
   donts: [
     'Pass an empty list; a debug build fails an assertion and a release '
@@ -521,6 +523,8 @@ const _confirmDelete = SampleText(
   en: 'Confirm before deleting',
 );
 
+const _previewPdf = SampleText(th: 'พรีวิวไฟล์ PDF', en: 'Preview PDF files');
+
 /// One file item of every kind, opened with Download, Copy, Open with, and
 /// Delete.
 ///
@@ -533,8 +537,9 @@ Widget _filesScene(BuildContext context) => StratumToastHost(
   ),
 );
 
-/// Opens the files viewer, with a toggle for Delete's `confirm`. The toggle
-/// sits in the scene because Widgetbook edits no knob on a scenario.
+/// Opens the files viewer, with a toggle for Delete's `confirm` and one for the
+/// PDF previewer. The toggles sit in the scene because Widgetbook edits no knob
+/// on a scenario.
 class _FilesLauncher extends StatefulWidget {
   const _FilesLauncher();
 
@@ -544,6 +549,7 @@ class _FilesLauncher extends StatefulWidget {
 
 class _FilesLauncherState extends State<_FilesLauncher> {
   bool _isConfirmed = true;
+  bool _isPdfShown = true;
 
   @override
   Widget build(BuildContext context) => Center(
@@ -557,21 +563,35 @@ class _FilesLauncherState extends State<_FilesLauncher> {
           label: _confirmDelete.of(context),
           onChanged: (value) => setState(() => _isConfirmed = value ?? true),
         ),
+        StratumRightToggle(
+          value: _isPdfShown,
+          label: _previewPdf.of(context),
+          onChanged: (value) => setState(() => _isPdfShown = value ?? true),
+        ),
         StratumButton(
           label: _openFiles.of(context),
-          onPressed: () => _showFiles(context, _isConfirmed),
+          onPressed: () => _showFiles(
+            context,
+            isConfirmed: _isConfirmed,
+            isPdfShown: _isPdfShown,
+          ),
         ),
       ],
     ),
   );
 }
 
-void _showFiles(BuildContext context, bool isConfirmed) {
+void _showFiles(
+  BuildContext context, {
+  required bool isConfirmed,
+  required bool isPdfShown,
+}) {
   final reportDelete = reportCallback(context, 'Delete');
   unawaited(
     showMediaViewer(
       context,
       items: mediaFileItems(context),
+      previewers: [if (isPdfShown) const MediaViewerPdfPreviewer()],
       actions: [
         MediaViewerActions.download(),
         MediaViewerActions.copy(),
