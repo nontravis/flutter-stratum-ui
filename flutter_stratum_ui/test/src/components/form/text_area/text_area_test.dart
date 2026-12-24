@@ -1558,6 +1558,288 @@ void main() {
       expect(cursorNow(), SystemMouseCursors.text);
     });
 
+    for (final look in StratumScrollbarLook.values) {
+      testWidgets(
+        'mouse cursor: where the ${look.name} bar was, a disabled '
+        'box shows the forbidden cursor and a press or a drag moves nothing',
+        (tester) async {
+          final controller = TextEditingController(text: _manyLines);
+          addTearDown(controller.dispose);
+          Widget host({required bool disabled}) => withCursorSentinel(
+            _host(
+              StratumComponentDefaults(
+                styles: const {},
+                parts: {
+                  StratumScrollbar: StratumScrollbarStyle(
+                    look: look,
+                    visibility: StratumScrollbarVisibility.always,
+                  ),
+                },
+                child: _area(
+                  controller: controller,
+                  isResizable: false,
+                  disabled: disabled,
+                ),
+              ),
+            ),
+          );
+          ScrollPosition position() =>
+              tester.widget<EditableText>(_editable).scrollController!.position;
+          Future<void> press(Offset at, {Offset by = Offset.zero}) async {
+            final mouse = await tester.startGesture(
+              at,
+              kind: PointerDeviceKind.mouse,
+            );
+            await tester.pump(const Duration(milliseconds: 200));
+            // The first move passes the drag slop; the second one drags.
+            await mouse.moveBy(by);
+            await mouse.moveBy(by);
+            await mouse.up();
+            await mouse.removePointer();
+            await tester.pumpAndSettle();
+          }
+
+          await tester.pumpWidget(host(disabled: false));
+          await tester.pumpAndSettle();
+          final bar = tester.getRect(find.byType(StratumScrollbar));
+          final metrics = StratumScrollbarMetrics.of(look);
+          final x = bar.right - metrics.barThickness / 2;
+          final end = metrics.mainPadding + metrics.buttonLength;
+          final thumb = Offset(x, bar.top + end + 4);
+          // The track is as long as the viewport, which the box outruns.
+          final bottom = bar.top + position().viewportDimension;
+          final strip = [
+            thumb,
+            Offset(x, bottom - end - 2),
+            if (metrics.buttonLength > 0) ...[
+              Offset(x, bar.top + metrics.buttonLength / 2),
+              Offset(x, bottom - metrics.buttonLength / 2),
+            ],
+          ];
+          for (final at in strip) {
+            expect(await cursorAt(tester, at), SystemMouseCursors.basic);
+          }
+          await press(thumb, by: const Offset(0, 20));
+          expect(position().pixels, greaterThan(0));
+          position().jumpTo(0);
+
+          await tester.pumpWidget(host(disabled: true));
+          await tester.pumpAndSettle();
+          final selection = controller.selection;
+          for (final at in strip) {
+            expect(await cursorAt(tester, at), SystemMouseCursors.forbidden);
+            await press(at);
+          }
+          await press(thumb, by: const Offset(0, 20));
+
+          expect(position().pixels, 0);
+          expect(controller.selection, selection);
+        },
+      );
+    }
+
+    for (final (look, platform) in const [
+      (StratumScrollbarLook.macOs, TargetPlatform.macOS),
+      (StratumScrollbarLook.windows, TargetPlatform.windows),
+    ]) {
+      testWidgets(
+        'pointer and drag: a mouse on the ${look.name} bar of a focused box '
+        'scrolls and keeps focus, selection, and value',
+        (tester) async {
+          final controller = TextEditingController(text: _manyLines);
+          final focusNode = FocusNode();
+          addTearDown(controller.dispose);
+          addTearDown(focusNode.dispose);
+          await tester.pumpWidget(
+            TapRegionSurface(
+              child: ColoredBox(
+                color: const Color(0x00000000),
+                child: _host(
+                  StratumComponentDefaults(
+                    styles: const {},
+                    parts: {
+                      StratumScrollbar: StratumScrollbarStyle(
+                        look: look,
+                        visibility: StratumScrollbarVisibility.always,
+                      ),
+                    },
+                    child: _area(
+                      controller: controller,
+                      focusNode: focusNode,
+                      isResizable: false,
+                    ),
+                  ),
+                ),
+              ),
+            ),
+          );
+          await tester.showKeyboard(_editable);
+          const selection = TextSelection(baseOffset: 0, extentOffset: 4);
+          controller.selection = selection;
+          await tester.pumpAndSettle();
+          ScrollPosition position() =>
+              tester.widget<EditableText>(_editable).scrollController!.position;
+          Future<void> press(Offset at, {Offset by = Offset.zero}) async {
+            position().jumpTo(0);
+            await tester.pumpAndSettle();
+            final mouse = await tester.startGesture(
+              at,
+              kind: PointerDeviceKind.mouse,
+            );
+            await tester.pump(const Duration(milliseconds: 200));
+            // The first move passes the drag slop; the second one drags.
+            await mouse.moveBy(by);
+            await mouse.moveBy(by);
+            await mouse.up();
+            await mouse.removePointer();
+            await tester.pumpAndSettle();
+
+            expect(focusNode.hasFocus, isTrue);
+            expect(controller.selection, selection);
+            expect(controller.text, _manyLines);
+            expect(position().pixels, greaterThan(0));
+          }
+
+          final bar = tester.getRect(find.byType(StratumScrollbar));
+          final metrics = StratumScrollbarMetrics.of(look);
+          final x = bar.right - metrics.barThickness / 2;
+          final end = metrics.mainPadding + metrics.buttonLength;
+          // The track is as long as the viewport, which the box outruns.
+          final bottom = bar.top + position().viewportDimension;
+
+          await press(Offset(x, bottom - end - 2));
+          await press(Offset(x, bar.top + end + 4), by: const Offset(0, 20));
+          if (metrics.buttonLength > 0) {
+            await press(Offset(x, bottom - metrics.buttonLength / 2));
+          }
+
+          await tester.tapAt(const Offset(1, 1), kind: PointerDeviceKind.mouse);
+          await tester.pumpAndSettle();
+          expect(focusNode.hasFocus, isFalse);
+        },
+        variant: TargetPlatformVariant.only(platform),
+      );
+    }
+
+    testWidgets('pointer and drag: a mouse on the resize corner of a focused '
+        'box keeps focus and selection, a press outside drops focus', (
+      tester,
+    ) async {
+      final controller = TextEditingController(text: _manyLines);
+      final focusNode = FocusNode();
+      addTearDown(controller.dispose);
+      addTearDown(focusNode.dispose);
+      await tester.pumpWidget(
+        TapRegionSurface(
+          child: ColoredBox(
+            color: const Color(0x00000000),
+            child: _host(_area(controller: controller, focusNode: focusNode)),
+          ),
+        ),
+      );
+      await tester.showKeyboard(_editable);
+      const selection = TextSelection(baseOffset: 0, extentOffset: 4);
+      controller.selection = selection;
+      await tester.pumpAndSettle();
+      final height = _boxHeight(tester);
+
+      await tester.tap(_corner, kind: PointerDeviceKind.mouse);
+      await tester.pumpAndSettle();
+      expect(focusNode.hasFocus, isTrue);
+      expect(controller.selection, selection);
+
+      await tester.drag(
+        _corner,
+        const Offset(0, 40),
+        kind: PointerDeviceKind.mouse,
+      );
+      await tester.pumpAndSettle();
+      expect(_boxHeight(tester), greaterThan(height));
+      expect(focusNode.hasFocus, isTrue);
+      expect(controller.selection, selection);
+
+      await tester.tapAt(const Offset(1, 1), kind: PointerDeviceKind.mouse);
+      await tester.pumpAndSettle();
+      expect(focusNode.hasFocus, isFalse);
+    }, variant: TargetPlatformVariant.only(TargetPlatform.macOS));
+
+    for (final wasClicked in [false, true]) {
+      testWidgets('a right click at the caret of a box focused by code '
+          '${wasClicked ? 'after a click and a blur ' : ''}opens the selection '
+          'menu', (tester) async {
+        final controller = TextEditingController(text: 'alpha beta')
+          ..selection = const TextSelection.collapsed(offset: 0);
+        final focusNode = FocusNode();
+        addTearDown(controller.dispose);
+        addTearDown(focusNode.dispose);
+        await tester.pumpWidget(
+          Localizations(
+            locale: const Locale('en'),
+            delegates: const [
+              DefaultWidgetsLocalizations.delegate,
+              DefaultMaterialLocalizations.delegate,
+              DefaultCupertinoLocalizations.delegate,
+            ],
+            child: _host(
+              _area(label: null, controller: controller, focusNode: focusNode),
+            ),
+          ),
+        );
+        if (wasClicked) {
+          // In the text, then at its start.
+          for (final x in [40.0, 1.0]) {
+            await tester.tapAt(
+              tester.getRect(_editable).topLeft + Offset(x, 12),
+              kind: PointerDeviceKind.mouse,
+            );
+            await tester.pump(kDoubleTapTimeout);
+          }
+          await tester.pumpAndSettle();
+          focusNode.unfocus();
+          await tester.pumpAndSettle();
+        }
+        focusNode.requestFocus();
+        await tester.pumpAndSettle();
+
+        await tester.tapAt(
+          Offset(
+            tester.getRect(_box.first).left + 3,
+            tester.getRect(_editable).top + 12,
+          ),
+          kind: PointerDeviceKind.mouse,
+          buttons: kSecondaryButton,
+        );
+        await tester.pumpAndSettle();
+
+        final overlay = tester
+            .state<EditableTextState>(_editable)
+            .selectionOverlay;
+        expect(overlay?.toolbarIsVisible, isTrue);
+        expect(controller.selection, const TextSelection.collapsed(offset: 0));
+      }, variant: TargetPlatformVariant.only(TargetPlatform.macOS));
+    }
+
+    testWidgets('pointer and drag: a mouse on the resize corner of an '
+        'unfocused box resizes it and takes no focus', (tester) async {
+      final focusNode = FocusNode();
+      addTearDown(focusNode.dispose);
+      await tester.pumpWidget(_host(_area(focusNode: focusNode)));
+      final height = _boxHeight(tester);
+
+      await tester.tap(_corner, kind: PointerDeviceKind.mouse);
+      await tester.pumpAndSettle();
+      expect(focusNode.hasFocus, isFalse);
+
+      await tester.drag(
+        _corner,
+        const Offset(0, 40),
+        kind: PointerDeviceKind.mouse,
+      );
+      await tester.pumpAndSettle();
+      expect(_boxHeight(tester), greaterThan(height));
+      expect(focusNode.hasFocus, isFalse);
+    }, variant: TargetPlatformVariant.only(TargetPlatform.macOS));
+
     testWidgets('click in the box padding focuses the field', (tester) async {
       final focusNode = FocusNode();
       addTearDown(focusNode.dispose);
