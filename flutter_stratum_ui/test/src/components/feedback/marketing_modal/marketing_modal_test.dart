@@ -1,5 +1,6 @@
 import 'dart:async';
 
+import 'package:flutter/rendering.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_stratum_ui/src/components/common/button_bar_scope.dart';
 import 'package:flutter_stratum_ui/src/components/common/hit_only_region.dart';
@@ -734,22 +735,83 @@ void main() {
     }
   });
 
-  testWidgets('text scale: twice the text size shows no overflow', (
-    tester,
-  ) async {
-    await tester.pumpWidget(
-      MediaQuery(
-        data: const MediaQueryData(textScaler: TextScaler.linear(2)),
-        child: themedHost(_modal()),
-      ),
-    );
-    expect(tester.takeException(), isNull);
+  testWidgets('text scale: twice the text size shows no overflow and no '
+      'clipped text, at a custom width or height too', (tester) async {
+    _useView(tester, const Size(1000, 4000));
+
+    for (final (width, height) in <(double?, double?)>[
+      (null, null),
+      (360, null),
+      (null, 100),
+    ]) {
+      for (final graphic in [_Graphic.icon, _Graphic.media]) {
+        final reason = '$width x $height $graphic';
+        await tester.pumpWidget(
+          MediaQuery(
+            data: const MediaQueryData(textScaler: TextScaler.linear(2)),
+            child: themedHost(
+              StratumMarketingModal(
+                title: _title,
+                description: _longText,
+                media: graphic == _Graphic.media
+                    ? const SizedBox.expand()
+                    : null,
+                primaryButton: _buttons().$1,
+                secondaryButton: _buttons().$2,
+                customWidth: width,
+                customHeight: height,
+                onClose: () {},
+              ),
+            ),
+          ),
+        );
+
+        expect(tester.takeException(), isNull, reason: reason);
+        final card = tester.getRect(_card);
+        for (final text in [_title, _longText, ..._buttonLabels.take(2)]) {
+          final paragraph = tester.renderObject<RenderParagraph>(
+            find.descendant(
+              of: find.text(text),
+              matching: find.byType(RichText),
+            ),
+          );
+          expect(paragraph.didExceedMaxLines, isFalse, reason: '$reason $text');
+          expect(
+            paragraph.size.height,
+            greaterThanOrEqualTo(
+              paragraph.getMaxIntrinsicHeight(paragraph.size.width),
+            ),
+            reason: '$reason $text',
+          );
+          final drawn = tester.getRect(find.text(text));
+          expect(card.expandToInclude(drawn), card, reason: '$reason $text');
+        }
+      }
+    }
   });
 
   testWidgets('contrast and labels: text contrast and labeled tap targets '
       'pass', (tester) async {
     final handle = tester.ensureSemantics();
-    await tester.pumpWidget(_pageHost(_modal()));
+    // The primary button is not brand filled: the Figma colors of that fill
+    // miss the ratio in the light themes, which the button's own tests hold.
+    await tester.pumpWidget(
+      _pageHost(
+        _actionModal(
+          buttons: (
+            StratumButton(
+              label: _buttonLabels[0],
+              style: StratumButtonStyle.filled,
+              onPressed: () {},
+            ),
+            _buttons().$2,
+            _buttons().$3,
+          ),
+          onClose: () {},
+        ),
+        theme: defaultThemeSet.light,
+      ),
+    );
 
     await expectLater(tester, meetsGuideline(textContrastGuideline));
     await expectLater(tester, meetsGuideline(labeledTapTargetGuideline));

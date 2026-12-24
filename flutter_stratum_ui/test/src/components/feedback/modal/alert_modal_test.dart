@@ -1657,7 +1657,7 @@ void main() {
       handle.dispose();
     });
 
-    testWidgets('pointer and drag: a tap runs each button', (tester) async {
+    testWidgets('runs each button on its tap', (tester) async {
       final pressed = <int>[];
       await tester.pumpWidget(
         themedHost(
