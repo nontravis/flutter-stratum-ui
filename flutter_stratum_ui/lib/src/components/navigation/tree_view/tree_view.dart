@@ -190,6 +190,7 @@ class _StratumTreeViewState extends State<StratumTreeView>
 
   /// The id of the row a key last asked to open or close, until it does.
   String? _keyToggledId;
+  int _keyToggle = 0;
 
   /// Ticks beside the slide of a toggle a key asked for, since the sliver
   /// tells nothing about its own: both start in one frame and end in one.
@@ -296,7 +297,7 @@ class _StratumTreeViewState extends State<StratumTreeView>
   /// stopped or restarted clock shows nothing.
   void _showRingAfterSlide() {
     _keyToggledId = null;
-    _keySlide.duration = _slideStyleOf(context).duration ?? Duration.zero;
+    _keySlide.duration = _slideDurationOf(context);
     unawaited(_keySlide.forward(from: 0).then((_) => _scheduleShowRing()));
   }
 
@@ -312,7 +313,7 @@ class _StratumTreeViewState extends State<StratumTreeView>
     final window = ++_focusWindow;
     _focusWindowOpen = true;
     _windowTracked = tracked;
-    final slide = _slideStyleOf(context).duration ?? Duration.zero;
+    final slide = _slideDurationOf(context);
     _windowTimer = Timer(slide, () {
       // The blur lands in a microtask after the frame that re-inserts the
       // row, so the window outlasts that frame and the microtasks after it.
@@ -605,15 +606,36 @@ class _StratumTreeViewState extends State<StratumTreeView>
         setState(() => _trackedId = id);
         _scrollTo(rows, id);
       case TreeExpandChange(:final id, :final expand):
-        _keyToggledId = id;
         widget.onExpandChanged?.call(id, expand);
+        _noteKeyToggle(id);
       case TreeSelect(:final id):
-        _keyToggledId = id;
         _activate(id);
+        _noteKeyToggle(id);
     }
     // A handled key shows the ring, even one that moves no row.
     _scheduleShowRing();
     return KeyEventResult.handled;
+  }
+
+  /// Notes that a key asked the row [id] to open or close, for two frames: an
+  /// app that answers does so by then, and a later toggle of the row is its
+  /// own.
+  void _noteKeyToggle(String id) {
+    _keyToggledId = id;
+    final toggle = ++_keyToggle;
+    final binding = WidgetsBinding.instance;
+    binding
+      ..addPostFrameCallback((_) {
+        binding
+          ..addPostFrameCallback((_) {
+            // After the toggles this frame applies, which read the note.
+            scheduleMicrotask(() {
+              if (toggle == _keyToggle) _keyToggledId = null;
+            });
+          })
+          ..scheduleFrame();
+      })
+      ..ensureVisualUpdate();
   }
 
   bool _isExpandable(String id) {
@@ -690,12 +712,18 @@ class _StratumTreeViewState extends State<StratumTreeView>
   /// under reduced motion.
   AnimationStyle _slideStyleOf(BuildContext context) {
     if (context.reducesMotion) return AnimationStyle.noAnimation;
-    final normal = context.theme.animation.normal;
     return AnimationStyle(
-      duration: normal.duration,
-      curve: normal.curve ?? Curves.easeInOutSine,
+      duration: _slideDurationOf(context),
+      curve: context.theme.animation.normal.curve ?? Curves.easeInOutSine,
     );
   }
+
+  /// How long that slide runs: the sliver's own default for a level that names
+  /// no duration.
+  Duration _slideDurationOf(BuildContext context) => context.reducesMotion
+      ? Duration.zero
+      : context.theme.animation.normal.duration ??
+            TreeSliver.defaultAnimationDuration;
 
   String _levelText(StratumLabels labels, int level) {
     final custom = widget.levelLabel?.call(level);

@@ -4825,6 +4825,9 @@ void _pageReveal() {
   });
 }
 
+/// When a [_FolderTree] does what the tree asks.
+enum _Answer { atOnce, aFrameLater, never }
+
 /// A tree of [leaves] rows and then a folder of [children] rows, which opens
 /// and closes as the tree asks, in a view of its own taller than the page.
 class _FolderTree extends StatefulWidget {
@@ -4835,10 +4838,12 @@ class _FolderTree extends StatefulWidget {
     required this.open,
     this.panel,
     this.selectedId,
+    this.answer = _Answer.atOnce,
   });
 
   final ScrollController page;
   final String? selectedId;
+  final _Answer answer;
   final int leaves;
   final int children;
   final bool open;
@@ -4852,6 +4857,22 @@ class _FolderTree extends StatefulWidget {
 
 class _FolderTreeState extends State<_FolderTree> {
   late Set<String> expandedIds = {if (widget.open) 'folder'};
+
+  void setOpen({required bool open}) =>
+      setState(() => expandedIds = {if (open) 'folder'});
+
+  void _onExpandChanged(String id, bool expanded) {
+    switch (widget.answer) {
+      case _Answer.atOnce:
+        setOpen(open: expanded);
+      case _Answer.aFrameLater:
+        WidgetsBinding.instance.addPostFrameCallback(
+          (_) => setOpen(open: expanded),
+        );
+      case _Answer.never:
+        break;
+    }
+  }
 
   @override
   Widget build(BuildContext context) => Shortcuts(
@@ -4884,8 +4905,7 @@ class _FolderTreeState extends State<_FolderTree> {
                     ],
                     expandedIds: expandedIds,
                     selectedId: widget.selectedId,
-                    onExpandChanged: (id, expanded) =>
-                        setState(() => expandedIds = {if (expanded) id}),
+                    onExpandChanged: _onExpandChanged,
                   ),
                 ),
                 if (widget.panel case final panel?) ...[
@@ -4962,6 +4982,74 @@ void _slideReveal() {
       expectShown(tester, 'Folder');
     });
   }
+
+  testWidgets('keyboard and focus: a folder the app closes a frame after the '
+      'key keeps its row in the page', (tester) async {
+    await tester.pumpWidget(
+      themedHost(
+        _FolderTree(
+          page: page,
+          leaves: 10,
+          children: 12,
+          open: true,
+          answer: _Answer.aFrameLater,
+        ),
+      ),
+    );
+    await moveDown(tester, 22);
+
+    await press(tester, LogicalKeyboardKey.arrowLeft);
+    await press(tester, LogicalKeyboardKey.arrowLeft);
+
+    expectShown(tester, 'Folder');
+  });
+
+  testWidgets('keyboard and focus: a folder the app closes by itself after it '
+      'ignored the key leaves the page where it was', (tester) async {
+    await tester.pumpWidget(
+      themedHost(
+        _FolderTree(
+          page: page,
+          leaves: 10,
+          children: 12,
+          open: true,
+          answer: _Answer.never,
+        ),
+      ),
+    );
+    await moveDown(tester, 10);
+    await press(tester, LogicalKeyboardKey.arrowLeft);
+    await press(tester, LogicalKeyboardKey.arrowUp);
+    page.jumpTo(0);
+    await tester.pump();
+
+    tester
+        .state<_FolderTreeState>(find.byType(_FolderTree))
+        .setOpen(open: false);
+    await tester.pumpAndSettle();
+
+    expect(page.offset, 0);
+  });
+
+  testWidgets('keyboard and focus: closing a long folder by key with a theme '
+      'that names no slide duration keeps its row in the page', (tester) async {
+    await tester.pumpWidget(
+      themedHost(
+        _FolderTree(page: page, leaves: 10, children: 12, open: true),
+        theme: fakeTheme.copyWith(
+          animation: fakeTheme.animation.copyWith(
+            normal: const AnimationStyle(curve: Curves.easeInOutSine),
+          ),
+        ),
+      ),
+    );
+    await moveDown(tester, 22);
+
+    await press(tester, LogicalKeyboardKey.arrowLeft);
+    await press(tester, LogicalKeyboardKey.arrowLeft);
+
+    expectShown(tester, 'Folder');
+  });
 
   testWidgets('keyboard and focus: an arrow down while a folder opens by key '
       'shows the next row whole', (tester) async {
