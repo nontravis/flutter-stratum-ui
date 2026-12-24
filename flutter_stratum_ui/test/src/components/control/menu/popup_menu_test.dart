@@ -292,8 +292,6 @@ List<SemanticsNode> _nodesWithRole(WidgetTester tester, SemanticsRole role) {
   return nodes;
 }
 
-const _minWidth = 200.0;
-
 /// The height Figma draws a label-only row at [size].
 double _labelRowHeight(WidgetSize size) => switch (size) {
   WidgetSize.small => 32,
@@ -883,14 +881,28 @@ void main() {
   });
 
   group('StratumPopupMenu width', () {
-    testWidgets('a menu of narrow rows is 200 px wide', (tester) async {
-      await tester.pumpWidget(
-        _app(pressed: pressed, controller: controller, items: _plainRows()),
-      );
-      await _openByTap(tester);
+    for (final (platform, size, width) in const [
+      (TargetPlatform.macOS, WidgetSize.large, 200.0),
+      (TargetPlatform.macOS, WidgetSize.medium, 180.0),
+      (TargetPlatform.macOS, WidgetSize.small, 160.0),
+      (TargetPlatform.iOS, WidgetSize.small, 200.0),
+    ]) {
+      testWidgets('a ${size.name} menu of narrow rows on ${platform.name} is '
+          '${width.round()} px wide', (tester) async {
+        _platform(platform);
+        await tester.pumpWidget(
+          _app(
+            pressed: pressed,
+            controller: controller,
+            items: _plainRows(),
+            size: size,
+          ),
+        );
+        await _openByTap(tester);
 
-      expect(tester.getSize(_surface).width, _minWidth);
-    });
+        expect(tester.getSize(_surface).width, width);
+      });
+    }
 
     testWidgets('a menu grows to its widest row', (tester) async {
       await tester.pumpWidget(
@@ -920,7 +932,7 @@ void main() {
 
     for (final width in [150.0, 500.0]) {
       testWidgets('a custom width of $width sets the menu width, under the '
-          '200 px minimum or past its rows', (tester) async {
+          'minimum or past its rows', (tester) async {
         await tester.pumpWidget(
           _app(
             pressed: pressed,

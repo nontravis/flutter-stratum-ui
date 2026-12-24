@@ -16,6 +16,9 @@
   pressed, or highlighted, in the dropdown and `StratumCombobox` lists too.
 - The more button on a menu row or group heading draws three vertical dots, not horizontal ones, in the
   secondary icon color, not the primary one, and rounds its corners by `radius.sm`, not `radius.xs`.
+- An anchored menu with no `customWidth` is at least 200 px wide at large, 180 px at medium, and 160 px at small, not
+  200 px at every size; the `StratumCombobox`, `StratumTextDropdown`, and `StratumIconDropdown` lists follow. On iOS
+  and Android the rows draw large, so it stays 200 px at every size.
 - New `StratumTrackHorizontal` and `StratumTrackVertical`, bare slider tracks for one value or, with `.range`, two, to
   place inside a control of your own, and `StratumHorizontalSlider` and `StratumVerticalSlider`, whole sliders with
   boundary labels, ticks, and, on the horizontal one, a label and helper text. All four take `metrics`, a

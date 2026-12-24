@@ -44,8 +44,16 @@ import 'package:flutter_stratum_ui/src/components/control/menu/menu_surface.dart
 import 'package:flutter_stratum_ui/src/themes/constant/widget_size.dart';
 import 'package:flutter_stratum_ui/src/themes/theme.dart';
 
-/// The narrowest a menu draws when the Developer sets no width.
-const double menuMinWidth = 200;
+/// The narrowest a menu whose rows draw at [step] is when the Developer sets
+/// no width: the widths Figma draws at large, medium, and small; the undrawn
+/// sizes take the nearest.
+///
+/// Internal: no barrel exports this file.
+double menuMinWidth(WidgetSize step) => switch (step) {
+  WidgetSize.extraTiny || WidgetSize.tiny || WidgetSize.small => 160,
+  WidgetSize.medium => 180,
+  WidgetSize.large || WidgetSize.huge || WidgetSize.extraHuge => 200,
+};
 
 /// The idle time after which typed letters start a new prefix.
 ///
@@ -714,7 +722,7 @@ class _MenuListState extends State<MenuList> {
         step,
         width: widget.customWidth,
         maxHeight: widget.customHeight,
-        minWidth: isFixedWidth ? null : menuMinWidth,
+        minWidth: isFixedWidth ? null : menuMinWidth(step),
       ),
       child: _scoped(
         ColumnLayout(
@@ -863,7 +871,7 @@ class _MenuListState extends State<MenuList> {
   TextScaler? _fitScaler;
   WidgetSize? _fitStep;
   double? _fitInset;
-  double _fitWidth = menuMinWidth;
+  double _fitWidth = 0;
 
   /// What the surface's padding and border take from a row's width.
   double _surfaceInset(StratumTheme theme, WidgetSize step) =>
@@ -903,7 +911,7 @@ class _MenuListState extends State<MenuList> {
       }
       widest = math.max(widest, width);
     }
-    return _fitWidth = math.max(menuMinWidth, widest + inset);
+    return _fitWidth = math.max(menuMinWidth(step), widest + inset);
   }
 
   /// The height of each row, or null when a row has a part that is not
