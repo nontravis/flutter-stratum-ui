@@ -35,6 +35,7 @@ abstract final class MediaViewerActions {
   /// copy later on any system.
   ///
   /// Call it at app start, at sign-out, and after a delete, since a copy
-  /// outlives the item it came from. Does nothing on the web.
+  /// outlives the item it came from. On Android it also removes a file your app
+  /// last shared through `share_plus` itself. Does nothing on the web.
   static Future<void> removeOpenedCopies() => local_files.removeOpenedCopies();
 }
