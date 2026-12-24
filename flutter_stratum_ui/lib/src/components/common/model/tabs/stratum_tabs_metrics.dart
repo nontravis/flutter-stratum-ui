@@ -31,7 +31,7 @@ abstract class StratumTabsMetrics with _$StratumTabsMetrics {
     required double height,
 
     /// The least width of a tab, 0 for none; [of] gives one only to an
-    /// underline tab with its icon before the label.
+    /// underline tab whose icon position is `start`.
     required double minWidth,
 
     /// The space between two tabs of an underline or outline bar; a filled or
