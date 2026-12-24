@@ -110,7 +110,6 @@ class MenuRowBadgeLine
   }
 }
 
-/// The parts of a [MenuRowBadgeLine].
 enum MenuRowLineSlot { label, badge, end }
 
 /// The size of each part of a line for one constraint.
@@ -140,7 +139,6 @@ class _LineFit {
   final Size size;
 }
 
-/// The render object of [MenuRowBadgeLine].
 class RenderMenuRowBadgeLine extends RenderBox
     with SlottedContainerRenderObjectMixin<MenuRowLineSlot, RenderBox> {
   new({
