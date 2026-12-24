@@ -1373,7 +1373,8 @@ when it closes.
   its failure line and no Retry. A file built to stall the PDF engine shows the card after 15 seconds, and then no PDF
   opens until the engine finishes or the app restarts. Its memory can grow meanwhile until a phone's system ends the
   app, so check a stranger's PDF on a server first. PDFium reads the file inside the app with no sandbox, so keep
-  `pdfrx` current. The package's README lists the limits, the build needs, and the web
+  `pdfrx` current. Even the newest `pdfrx` (3.8.2) holds a PDFium with published flaws, so until it ships a fixed one,
+  list the previewer only for files from people your app trusts, or check them on a server first. The package's README lists the limits, the build needs, and the web
   files.
 - **`MediaViewerPreviewer`** — extend it to show another kind: `canPreview(kind)` and `build(context, request)`. When
   either throws, the viewer shows the card and reports the error through `FlutterError.reportError`. The
