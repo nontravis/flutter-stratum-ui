@@ -1792,7 +1792,7 @@ void main() {
       await show(tester, items());
       await tester.pumpAndSettle();
 
-      expect(find.bySemanticsLabel('ตัวดูรูปและวิดีโอ'), findsOneWidget);
+      expect(find.bySemanticsLabel('ตัวดูรูป วิดีโอ และไฟล์'), findsOneWidget);
       handle.dispose();
     });
 

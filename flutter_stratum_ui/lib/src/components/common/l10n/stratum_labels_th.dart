@@ -736,7 +736,7 @@ class StratumLabelsTh extends StratumLabels {
   }
 
   @override
-  String get mediaViewerLabel => 'ตัวดูรูปและวิดีโอ';
+  String get mediaViewerLabel => 'ตัวดูรูป วิดีโอ และไฟล์';
 
   @override
   String get zoomInLabel => 'ซูมเข้า';

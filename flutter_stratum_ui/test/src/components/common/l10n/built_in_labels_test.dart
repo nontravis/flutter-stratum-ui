@@ -483,7 +483,7 @@ void main() {
     test('th reads the Thai names, steps, and position phrases', () {
       final labels = builtInLabelsFor(const Locale('th'));
 
-      expect(labels.mediaViewerLabel, 'ตัวดูรูปและวิดีโอ');
+      expect(labels.mediaViewerLabel, 'ตัวดูรูป วิดีโอ และไฟล์');
       expect(labels.zoomInLabel, 'ซูมเข้า');
       expect(labels.zoomOutLabel, 'ซูมออก');
       expect(labels.nextLabel, 'ถัดไป');

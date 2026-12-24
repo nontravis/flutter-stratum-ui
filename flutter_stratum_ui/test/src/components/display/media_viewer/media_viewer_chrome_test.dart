@@ -1845,7 +1845,7 @@ void main() {
         locale: const Locale('th'),
       );
 
-      expect(find.bySemanticsLabel('ตัวดูรูปและวิดีโอ'), findsOneWidget);
+      expect(find.bySemanticsLabel('ตัวดูรูป วิดีโอ และไฟล์'), findsOneWidget);
       expect(iconButton('ซูมเข้า'), findsOneWidget);
       expect(iconButton('ซูมออก'), findsOneWidget);
       expect(iconButton('ถัดไป'), findsOneWidget);

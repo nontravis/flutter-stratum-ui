@@ -183,7 +183,7 @@
   "noOptionsLabel": "ไม่มีตัวเลือก",
   "pickedCountPhrase": "{count, plural, other{เลือกแล้ว {count} รายการ}}",
   "moreItemsPhrase": "{count, plural, other{อีก {count} รายการ}}",
-  "mediaViewerLabel": "ตัวดูรูปและวิดีโอ",
+  "mediaViewerLabel": "ตัวดูรูป วิดีโอ และไฟล์",
   "zoomInLabel": "ซูมเข้า",
   "zoomOutLabel": "ซูมออก",
   "nextLabel": "ถัดไป",
