@@ -1,20 +1,26 @@
+import 'package:flutter/rendering.dart'
+    show RenderAnimatedOpacity, RenderOpacity;
 import 'package:flutter/semantics.dart';
-import 'package:flutter_falmodel/flutter_falmodel.dart' show FullWidgetState;
 import 'package:flutter_stratum_ui/src/components/common/keyboard_shortcuts/shortcut_scope.dart';
 import 'package:flutter_stratum_ui/src/components/common/keyboard_shortcuts/shortcut_setup.dart';
+import 'package:flutter_stratum_ui/src/components/common/layout/container_layout.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/keyboard_shortcuts/stratum_keyboard_shortcut.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/menu/stratum_menu_item.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/menu/stratum_menu_item_badge.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/shortcut/stratum_key.dart';
+import 'package:flutter_stratum_ui/src/components/common/style/style_decoration.dart';
 import 'package:flutter_stratum_ui/src/components/control/checkbox/checkbox.dart';
 import 'package:flutter_stratum_ui/src/components/control/menu/menu_item_row.dart';
 import 'package:flutter_stratum_ui/src/components/control/radio/radio.dart';
 import 'package:flutter_stratum_ui/src/components/control/toggle/toggle.dart';
 import 'package:flutter_stratum_ui/src/components/display/badge_tag/counter.dart';
 import 'package:flutter_stratum_ui/src/components/display/shortcut/shortcut_group.dart';
+import 'package:flutter_stratum_ui/src/components/feedback/oval_skeleton/oval_skeleton.dart';
 import 'package:flutter_stratum_ui/src/components/feedback/square_skeleton/square_skeleton.dart';
+import 'package:flutter_stratum_ui/src/components/feedback/text_skeleton/text_skeleton.dart';
 import 'package:flutter_stratum_ui/src/themes/constant/widget_size.dart';
 import 'package:flutter_stratum_ui/src/themes/theme.dart';
+import 'package:flutter_stratum_ui/src/themes/theme_data.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart' hide Badge;
 
@@ -187,12 +193,47 @@ Finder _controlOf(_Kind kind) => switch (kind) {
   _Kind.toggle => find.byType(StratumToggle),
 };
 
+/// The skeleton the [kind] row draws in place of its control.
+Finder _skeletonOf(_Kind kind) => switch (kind) {
+  _Kind.checkbox => find.byType(StratumSquareSkeleton),
+  _Kind.radio || _Kind.toggle => find.byType(StratumOvalSkeleton),
+};
+
+/// The box the control of [kind] paints: its track, or its bordered box.
+Finder _paintedBoxOf(_Kind kind) => find
+    .descendant(
+      of: _controlOf(kind),
+      matching: find.byWidgetPredicate(
+        (widget) =>
+            widget is DecoratedBox && widget.decoration is StyleDecoration,
+      ),
+    )
+    .first;
+
+/// The product of every fade over the box of the [kind] control, the control's
+/// own included; the mark inside the box has a fade of its own, left out.
+double _fadeOfControl(WidgetTester tester, _Kind kind) {
+  var product = 1.0;
+  final mark = find
+      .descendant(of: _controlOf(kind), matching: find.byType(ContainerLayout))
+      .at(1);
+  var node = tester.renderObject(mark).parent;
+  while (node != null) {
+    if (node is RenderOpacity) product *= node.opacity;
+    if (node is RenderAnimatedOpacity) product *= node.opacity.value;
+    node = node.parent;
+  }
+  return product;
+}
+
 Widget _host(
   StratumMenuItem item, {
   WidgetSize size = WidgetSize.large,
   TextDirection textDirection = TextDirection.ltr,
   List<int>? runs,
+  StratumThemeData? theme,
 }) => themedHost(
+  theme: theme,
   textDirection: textDirection,
   ShortcutSetup(
     overrides: const {},
@@ -317,7 +358,7 @@ void main() {
             _host(_item(kind, onChanged: (_) {}), size: step.size),
           );
 
-          expect(paintedOpacity(tester, _controlOf(kind)), 1);
+          expect(_fadeOfControl(tester, kind), 1);
 
           await tester.pumpWidget(
             _host(
@@ -325,8 +366,9 @@ void main() {
               size: step.size,
             ),
           );
+          await tester.pumpAndSettle();
 
-          expect(paintedOpacity(tester, _controlOf(kind)), 0.7);
+          expect(_fadeOfControl(tester, kind), 0.7);
           expect(paintedOpacity(tester, find.text('Copy')), 0.4);
         });
 
@@ -346,26 +388,33 @@ void main() {
           expect(changes, hasLength(1));
         });
 
-        testWidgets('hands the pointer state of the row to its control', (
-          tester,
-        ) async {
+        testWidgets('keeps its control in the normal look while the row is '
+            'hovered and pressed', (tester) async {
           await tester.pumpWidget(
-            _host(_item(kind, onChanged: (_) {}), size: step.size),
+            _host(_item(kind, value: true, onChanged: (_) {}), size: step.size),
           );
-          FullWidgetState stateOfControl() => switch (kind) {
-            _Kind.checkbox =>
-              tester.widget<StratumCheckbox>(_controlOf(kind)).state,
-            _Kind.radio =>
-              tester.widget<StratumRadio<bool>>(_controlOf(kind)).state,
-            _Kind.toggle =>
-              tester.widget<StratumToggle>(_controlOf(kind)).state,
-          };
-
-          expect(stateOfControl(), FullWidgetState.normal);
+          Decoration look() =>
+              tester.widget<DecoratedBox>(_paintedBoxOf(kind)).decoration;
+          final normal = look();
 
           await hoverOver(tester, _row);
+          await tester.pumpAndSettle();
 
-          expect(stateOfControl(), FullWidgetState.hovered);
+          expect(
+            paintedFill(tester, _row),
+            _theme(tester).color.state.hoverLight,
+          );
+          expect(look(), normal);
+
+          final press = await pressPart(tester, _row);
+          await tester.pump(const Duration(seconds: 1));
+
+          expect(
+            paintedFill(tester, _row),
+            _theme(tester).color.state.pressLight,
+          );
+          expect(look(), normal);
+          await press.up();
         });
 
         testWidgets('mirrors its first line under right-to-left text', (
@@ -447,11 +496,10 @@ void main() {
           );
           final theme = _theme(tester);
           final rowBox = tester.getRect(_row);
-          final skeleton = tester.getRect(find.byType(StratumSquareSkeleton));
+          final skeleton = tester.getRect(_skeletonOf(kind));
           final rowPadding = step.rowPadding(theme);
 
           expect(_controlOf(kind), findsNothing);
-          expect(find.byType(StratumSquareSkeleton), findsOneWidget);
           expect(find.text('Copy'), findsNothing);
 
           if (kind == _Kind.toggle) {
@@ -555,6 +603,71 @@ void main() {
   }
 
   group('the selection rows', () {
+    testWidgets('fade a disabled control once in every theme, at the opacity '
+        'the control draws by itself', (tester) async {
+      final themes = [
+        defaultThemeSet.light,
+        defaultThemeSet.dark,
+        defaultThemeSet.highContrastLight,
+        defaultThemeSet.highContrastDark,
+      ].nonNulls;
+      expect(themes, hasLength(4));
+      for (final (index, theme) in themes.indexed) {
+        for (final kind in _Kind.values) {
+          for (final (value, opacity) in [(false, 0.7), (true, 0.2)]) {
+            await tester.pumpWidget(
+              _host(
+                _item(kind, value: value, disabled: true, onChanged: (_) {}),
+                theme: theme,
+              ),
+            );
+            await tester.pumpAndSettle();
+
+            expect(
+              _fadeOfControl(tester, kind),
+              opacity,
+              reason: 'theme $index, ${kind.name}, $value',
+            );
+          }
+        }
+      }
+    });
+
+    testWidgets('keep both skeleton bars of a loading toggle beside the '
+        'toggle', (tester) async {
+      for (final step in _steps) {
+        for (final direction in TextDirection.values) {
+          await tester.pumpWidget(
+            _host(
+              _item(
+                _Kind.toggle,
+                description: _description,
+                loading: true,
+                onChanged: (_) {},
+              ),
+              size: step.size,
+              textDirection: direction,
+            ),
+          );
+          final theme = _theme(tester);
+          final toggle = tester.getRect(_skeletonOf(_Kind.toggle));
+          final bars = find.byType(StratumTextSkeleton);
+
+          expect(bars, findsNWidgets(2));
+          for (var i = 0; i < 2; i++) {
+            final bar = tester.getRect(bars.at(i));
+            expect(
+              direction == TextDirection.ltr
+                  ? toggle.left - bar.right
+                  : bar.left - toggle.right,
+              theme.space.xs4,
+              reason: 'bar $i, ${step.size.name}, ${direction.name}',
+            );
+          }
+        }
+      }
+    });
+
     testWidgets('flip a checkbox and a toggle and send a pick, never a clear, '
         'from a radio', (tester) async {
       for (final kind in _Kind.values) {

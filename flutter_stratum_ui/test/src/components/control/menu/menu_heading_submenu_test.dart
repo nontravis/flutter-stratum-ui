@@ -8,6 +8,7 @@ import 'package:flutter_stratum_ui/src/components/common/model/icon/stratum_icon
 import 'package:flutter_stratum_ui/src/components/common/model/menu/stratum_menu_item.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/menu/stratum_menu_item_badge.dart';
 import 'package:flutter_stratum_ui/src/components/common/overlay/overlay_controller.dart';
+import 'package:flutter_stratum_ui/src/components/common/style/style_decoration.dart';
 import 'package:flutter_stratum_ui/src/components/common/tap_target_padding.dart';
 import 'package:flutter_stratum_ui/src/components/common/utility/caret.dart';
 import 'package:flutter_stratum_ui/src/components/common/utility/focus_border.dart';
@@ -622,6 +623,52 @@ void main() {
       );
     }
 
+    testWidgets("draws its fill and focus ring with the heading's corners, not "
+        "the action row's", (tester) async {
+      for (final (size, corner) in [
+        (WidgetSize.large, 6.0),
+        (WidgetSize.medium, 6.0),
+        (WidgetSize.small, 4.0),
+      ]) {
+        await tester.pumpWidget(
+          _rowHost(_favorites, size: size, theme: defaultThemeSet.light),
+        );
+        final mouse = await tester.createGesture(kind: PointerDeviceKind.mouse);
+        await mouse.addPointer(location: Offset.zero);
+        await mouse.moveTo(tester.getCenter(_heading));
+        await tester.pumpAndSettle();
+        final fill = tester
+            .widgetList<DecoratedBox>(
+              find.descendant(
+                of: _heading,
+                matching: find.byType(DecoratedBox),
+              ),
+            )
+            .map((box) => box.decoration)
+            .whereType<StyleDecoration>()
+            .firstWhere((decoration) => decoration.color != null);
+        final ring = tester.widget<StratumFocusBorder>(
+          find.descendant(
+            of: _heading,
+            matching: find.byType(StratumFocusBorder),
+          ),
+        );
+
+        expect(fill.color, defaultThemeSet.light.color.state.hoverLight);
+        expect(
+          fill.borderRadius,
+          BorderRadius.circular(corner),
+          reason: size.name,
+        );
+        expect(
+          ring.borderRadius,
+          BorderRadius.circular(corner),
+          reason: size.name,
+        );
+        await mouse.removePointer();
+      }
+    });
+
     testWidgets("keeps the heading's text style and label place", (
       tester,
     ) async {
@@ -777,6 +824,10 @@ void main() {
               ? heading.right - parts.last.right
               : parts.last.left - heading.left,
           theme.space.md,
+        );
+        expect(
+          tester.widget<StratumCaret>(caret).style,
+          StratumCaretGlyph.light,
         );
         expect(
           tester.widget<StratumCaret>(caret).customColor,

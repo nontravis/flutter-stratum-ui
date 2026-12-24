@@ -90,9 +90,6 @@ const WidgetSize _headingLeadStep = WidgetSize.medium;
 /// The side of the caret that opens a submenu.
 const double _caretSide = 16;
 
-/// The opacity of a disabled row's checkbox, radio, or toggle.
-const double _disabledControlOpacity = 0.7;
-
 /// The size step Figma draws for [size]; the undrawn sizes take the nearest.
 WidgetSize _menuControlSize(WidgetSize size) => switch (size) {
   WidgetSize.extraTiny ||
@@ -720,13 +717,7 @@ class MenuItemRow extends StratumStatelessWidget {
               animationStyle: animation,
             ),
             child: heading == null
-                ? _content(
-                    context,
-                    theme,
-                    row,
-                    hint,
-                    _controlStateOf(row, shown),
-                  )
+                ? _content(context, theme, row, hint)
                 : ExcludeSemantics(
                     child: _headingContent(context, theme, heading),
                   ),
@@ -1065,10 +1056,18 @@ class MenuItemRow extends StratumStatelessWidget {
   /// caret slot.
   double get _slotSide => StratumMenuItemMetrics.of(_drawn).slotSide;
 
-  double _radiusOf(StratumTheme theme) => switch (_drawn) {
-    WidgetSize.small => theme.radius.md,
-    _ => theme.radius.lg,
-  };
+  /// The corner radius the design draws: a heading, a divider, and a text field
+  /// have smaller corners than the other kinds.
+  double _radiusOf(StratumTheme theme) {
+    final isSmall = _drawn == WidgetSize.small;
+    return switch (item) {
+      StratumMenuItemGroupHeading() ||
+      StratumMenuItemDivider() ||
+      StratumMenuItemTextField() =>
+        isSmall ? theme.radius.xs2 : theme.radius.xs,
+      _ => isSmall ? theme.radius.md : theme.radius.lg,
+    };
+  }
 
   double _paddingOf(StratumTheme theme) => switch (_drawn) {
     WidgetSize.large => theme.space.sm,
@@ -1104,16 +1103,11 @@ class MenuItemRow extends StratumStatelessWidget {
       ? FullWidgetState.hovered
       : FullWidgetState.normal;
 
-  /// The state the nested control draws, which follows the row's pointer.
-  FullWidgetState _controlStateOf(_RowParts row, InteractionState surface) =>
-      row.disabled || row.loading ? FullWidgetState.normal : _stateOf(surface);
-
   Widget _content(
     BuildContext context,
     StratumTheme theme,
     _RowParts row,
     ShortcutHint hint,
-    FullWidgetState controlState,
   ) {
     final lead = row.lead;
     return RowLayout(
@@ -1123,10 +1117,13 @@ class MenuItemRow extends StratumStatelessWidget {
         if (lead != null) ExcludeSemantics(child: _leadSlot(theme, row, lead)),
         if (row.selection case final selection?
             when _isLeadingControl(selection))
+          ExcludeSemantics(child: _controlSlot(theme, row, selection)),
+        Expanded(child: _text(context, theme, row, hint)),
+        // The design keeps both bars of a loading row clear of the toggle.
+        if (row.loading && row.selection == _SelectionKind.toggle)
           ExcludeSemantics(
-            child: _controlSlot(theme, row, selection, controlState),
+            child: _controlSlot(theme, row, _SelectionKind.toggle),
           ),
-        Expanded(child: _text(context, theme, row, hint, controlState)),
         if (moreButton != null)
           const ContainerLayout(style: WidgetStyle(width: menuMoreButtonSide)),
         if (_drawsCaret(row))
@@ -1167,7 +1164,6 @@ class MenuItemRow extends StratumStatelessWidget {
     StratumTheme theme,
     _RowParts row,
     ShortcutHint hint,
-    FullWidgetState controlState,
   ) {
     final description = row.description;
     return ContainerLayout(
@@ -1179,7 +1175,7 @@ class MenuItemRow extends StratumStatelessWidget {
         crossAxisAlignment: CrossAxisAlignment.start,
         gap: theme.space.xs5,
         children: [
-          _firstLine(context, theme, row, hint, controlState),
+          _firstLine(context, theme, row, hint),
           if (description != null)
             ExcludeSemantics(
               child: _description(context, theme, row, description),
@@ -1194,7 +1190,6 @@ class MenuItemRow extends StratumStatelessWidget {
     StratumTheme theme,
     _RowParts row,
     ShortcutHint hint,
-    FullWidgetState controlState,
   ) {
     final badge = row.badge;
     final caps = hint.capsKeys;
@@ -1232,10 +1227,8 @@ class MenuItemRow extends StratumStatelessWidget {
                 StratumShortcutGroup(keys: caps, size: WidgetSize.small),
               ),
             ),
-          if (selection != null && !_isLeadingControl(selection))
-            ExcludeSemantics(
-              child: _controlSlot(theme, row, selection, controlState),
-            ),
+          if (showsExtras && selection != null && !_isLeadingControl(selection))
+            ExcludeSemantics(child: _controlSlot(theme, row, selection)),
         ],
       ),
     );
@@ -1273,12 +1266,13 @@ class MenuItemRow extends StratumStatelessWidget {
   }
 
   /// The control of a selection row, drawn only: it takes no press, focus, or
-  /// reading of its own, so the row stays one tap target.
+  /// reading of its own, so the row stays one tap target. It keeps its normal
+  /// look while the row is hovered or pressed, and fades itself in a disabled
+  /// row.
   Widget _controlSlot(
     StratumTheme theme,
     _RowParts row,
     _SelectionKind selection,
-    FullWidgetState state,
   ) {
     final step = _drawn;
     final label = row.label;
@@ -1299,22 +1293,19 @@ class MenuItemRow extends StratumStatelessWidget {
     final control = row.loading
         ? ContainerLayout(
             style: WidgetStyle(width: box.width, height: box.height),
-            child: const StratumSquareSkeleton(),
+            child: selection == _SelectionKind.checkbox
+                ? const StratumSquareSkeleton()
+                : const StratumOvalSkeleton(),
           )
         : ExcludeFocus(
             child: IgnorePointer(
               child: ContainerLayout(
-                style: WidgetStyle(
-                  width: box.width,
-                  height: box.height,
-                  opacity: row.disabled ? _disabledControlOpacity : null,
-                ),
+                style: WidgetStyle(width: box.width, height: box.height),
                 child: switch (selection) {
                   _SelectionKind.checkbox => StratumCheckbox(
                     value: row.value,
                     semanticLabel: label,
                     size: step,
-                    state: state,
                     onChanged: _ignoreChange,
                   ),
                   _SelectionKind.radio => RadioGroup<bool>(
@@ -1324,14 +1315,12 @@ class MenuItemRow extends StratumStatelessWidget {
                       value: true,
                       semanticLabel: label,
                       size: step,
-                      state: state,
                     ),
                   ),
                   _SelectionKind.toggle => StratumToggle(
                     value: row.value,
                     semanticLabel: label,
                     size: step,
-                    state: state,
                     onChanged: _ignoreChange,
                   ),
                 },
@@ -1456,6 +1445,7 @@ class MenuItemRow extends StratumStatelessWidget {
       ),
       child: StratumCaret(
         direction: StratumCaretDirection.end,
+        style: StratumCaretGlyph.light,
         customSize: _caretSide,
         customColor: theme.color.icon.defaults.secondary,
       ),

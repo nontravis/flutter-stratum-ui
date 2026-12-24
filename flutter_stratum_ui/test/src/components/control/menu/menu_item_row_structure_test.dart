@@ -28,6 +28,7 @@ class _Step {
   const new({
     required this.size,
     required this.radius,
+    required this.slotRadius,
     required this.firstLine,
     required this.labelType,
     required this.headingHeight,
@@ -42,7 +43,10 @@ class _Step {
   });
 
   final WidgetSize size;
+
+  /// The corners of the heading, divider, and text field rows.
   final double Function(StratumTheme theme) radius;
+  final double Function(StratumTheme theme) slotRadius;
   final double firstLine;
   final StratumTextStyle labelType;
   final double headingHeight;
@@ -59,7 +63,8 @@ class _Step {
 final List<_Step> _steps = [
   _Step(
     size: WidgetSize.large,
-    radius: (t) => t.radius.lg,
+    radius: (t) => t.radius.xs,
+    slotRadius: (t) => t.radius.lg,
     firstLine: 24,
     labelType: StratumTextStyle.body.s16,
     headingHeight: 46,
@@ -77,7 +82,8 @@ final List<_Step> _steps = [
   ),
   _Step(
     size: WidgetSize.medium,
-    radius: (t) => t.radius.lg,
+    radius: (t) => t.radius.xs,
+    slotRadius: (t) => t.radius.lg,
     firstLine: 24,
     labelType: StratumTextStyle.body.s14,
     headingHeight: 40,
@@ -95,7 +101,8 @@ final List<_Step> _steps = [
   ),
   _Step(
     size: WidgetSize.small,
-    radius: (t) => t.radius.md,
+    radius: (t) => t.radius.xs2,
+    slotRadius: (t) => t.radius.md,
     firstLine: 16,
     labelType: StratumTextStyle.body.s12,
     headingHeight: 32,
@@ -538,11 +545,11 @@ void main() {
 
         expect(
           clip.borderRadius,
-          BorderRadius.circular(step.radius(_theme(tester))),
+          BorderRadius.circular(step.slotRadius(_theme(tester))),
         );
         expect(
           _face(tester).style?.borderRadius,
-          BorderRadius.circular(step.radius(_theme(tester))),
+          BorderRadius.circular(step.slotRadius(_theme(tester))),
         );
       });
 

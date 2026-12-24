@@ -715,7 +715,9 @@ void main() {
       }
     }
 
-    testWidgets('the caret draws in the secondary icon color', (tester) async {
+    testWidgets('the caret draws the light glyph in the secondary icon color', (
+      tester,
+    ) async {
       for (final isDestructive in [false, true]) {
         await tester.pumpWidget(
           _host(
@@ -731,6 +733,7 @@ void main() {
           _caret(tester).customColor,
           fakeTheme.color.icon.defaults.secondary,
         );
+        expect(_caret(tester).style, StratumCaretGlyph.light);
         expect(paintedOpacity(tester, find.byType(StratumCaret)), 1);
       }
 
