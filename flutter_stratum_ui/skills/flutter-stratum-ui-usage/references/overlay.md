@@ -73,7 +73,8 @@ StratumPopover(
 
 - **`title`, `description`, and the four labels** — a null or empty value draws nothing for that part.
 - **`image`** — any widget, which owns its size and semantics: a `StratumImage` you build with its own semantic label
-  fills the width as before, and another widget, such as a `StratumAvatarGroup`, keeps its own size at the start.
+  fills the width as before, and another widget, such as a `StratumAvatarGroup`, keeps its own size at the start. For a
+  picture or clip that opens in the media viewer, pass a `StratumMediaPreview`.
 - **`link`** — a `StratumLinkText` you build; it keeps its own tap and accessibility.
 - **`content`** — a slot of your own widget under the text. The full look gives it the whole width with no inset, so
   it brings its own side padding; the compact look draws it at 0 on every side.

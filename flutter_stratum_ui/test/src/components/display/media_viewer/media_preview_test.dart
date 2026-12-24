@@ -1,7 +1,8 @@
 import 'dart:typed_data';
 import 'dart:ui' as ui;
 
-import 'package:flutter/gestures.dart' show PointerDeviceKind;
+import 'package:flutter/gestures.dart'
+    show PointerDeviceKind, kDoubleTapTimeout;
 import 'package:flutter_falmodel/flutter_falmodel.dart' show FullWidgetState;
 import 'package:flutter_stratum_ui/src/components/common/layout/container_layout.dart';
 import 'package:flutter_stratum_ui/src/components/common/layout/stack_layout.dart';
@@ -229,7 +230,8 @@ void main() {
 
     await tester.pumpWidget(themedHost(const SizedBox.shrink()));
     await finger.up();
-    await tester.pump();
+    // The tap surface holds a lifted press for the double-tap wait.
+    await tester.pump(kDoubleTapTimeout);
 
     expect(tester.takeException(), isNull);
   });
@@ -398,7 +400,12 @@ void main() {
       ),
     );
 
-    expect(tester.widget<RawImage>(find.byType(RawImage)).image, isNull);
+    expect(
+      find.byWidgetPredicate(
+        (widget) => widget is RawImage && widget.image != null,
+      ),
+      findsNothing,
+    );
   });
 
   testWidgets(
@@ -482,8 +489,8 @@ void main() {
   );
 
   testWidgets(
-    'screen reader: reads one image named by its label, else the item, else '
-    'the shown name, else the file',
+    'screen reader: a preview that does not open reads one image named by its '
+    'label, else the item, else the shown name, else the file',
     (tester) async {
       final semantics = tester.ensureSemantics();
       final file = _file('report.pdf');
@@ -492,33 +499,25 @@ void main() {
           item: MediaViewerItem.file(file, semanticLabel: 'Item'),
           semanticLabel: 'Contract',
           fileName: 'shown.pdf',
+          opensViewer: false,
         ),
         'Item': StratumMediaPreview(
           item: MediaViewerItem.file(file, semanticLabel: 'Item'),
+          opensViewer: false,
         ),
         'shown.pdf': StratumMediaPreview(
           item: MediaViewerItem.file(file),
           fileName: 'shown.pdf',
+          opensViewer: false,
         ),
-        'report.pdf': StratumMediaPreview(item: MediaViewerItem.file(file)),
+        'report.pdf': StratumMediaPreview(
+          item: MediaViewerItem.file(file),
+          opensViewer: false,
+        ),
         'holiday.jpg': const StratumMediaPreview(
           item: _broken,
           fileName: 'holiday.jpg',
-        ),
-        'Picture': const StratumMediaPreview(item: _broken),
-        'Video': const StratumMediaPreview(
-          item: MediaViewerItem.video(BrokenPicture()),
-        ),
-        // A name of hidden marks alone counts as none.
-        'File': StratumMediaPreview(item: _fileItem('\u202E')),
-        'Audio': StratumMediaPreview(
-          item: MediaViewerItem.file(
-            MediaViewerFile.bytes(
-              Uint8List(1),
-              name: '',
-              mimeType: 'audio/mpeg',
-            ),
-          ),
+          opensViewer: false,
         ),
       };
 

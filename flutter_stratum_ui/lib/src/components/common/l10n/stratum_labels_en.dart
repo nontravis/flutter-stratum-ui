@@ -138,6 +138,38 @@ class StratumLabelsEn extends StratumLabels {
   String get mediaPreviewFile => 'File';
 
   @override
+  String get mediaPreviewOpenPicture => 'Open picture';
+
+  @override
+  String mediaPreviewOpenPictureNamed(String name) {
+    return 'Open picture, $name';
+  }
+
+  @override
+  String get mediaPreviewOpenVideo => 'Open video';
+
+  @override
+  String mediaPreviewOpenVideoNamed(String name) {
+    return 'Open video, $name';
+  }
+
+  @override
+  String get mediaPreviewOpenAudio => 'Open audio';
+
+  @override
+  String mediaPreviewOpenAudioNamed(String name) {
+    return 'Open audio, $name';
+  }
+
+  @override
+  String get mediaPreviewOpenFile => 'Open file';
+
+  @override
+  String mediaPreviewOpenFileNamed(String name) {
+    return 'Open file, $name';
+  }
+
+  @override
   String get shiftKeyName => 'Shift';
 
   @override

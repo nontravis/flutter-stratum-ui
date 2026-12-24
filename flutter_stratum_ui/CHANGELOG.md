@@ -3,7 +3,8 @@
 ## Unreleased
 
 - New `StratumMediaPreview`, a small preview of a picture, clip, or file that draws the same `MediaViewerItem` the
-  media viewer takes, with an optional file name.
+  media viewer takes, with an optional file name. A press opens the viewer on that one item, which enlarges from the
+  preview; `onPressed` runs in its place, and `opensViewer: false` draws the picture alone.
 - While a route covers an open `StratumPopoverContainer` popover, such as the media viewer, no press there closes it,
   and it is still open when the route closes. A press in the viewer closed a popover in a nested navigator, and opening
   its More menu closed any popover.

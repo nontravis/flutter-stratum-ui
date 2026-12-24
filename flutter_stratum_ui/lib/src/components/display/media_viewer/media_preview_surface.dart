@@ -1,6 +1,8 @@
 import 'dart:math' as math;
 
 import 'package:flutter_stratum_ui/src/animations/screen_transition.dart';
+import 'package:flutter_stratum_ui/src/animations/shared_element/shared_element.dart';
+import 'package:flutter_stratum_ui/src/animations/shared_element/shared_element_look.dart';
 import 'package:flutter_stratum_ui/src/components/common/layout/container_layout.dart';
 import 'package:flutter_stratum_ui/src/components/common/layout/stack_layout.dart';
 import 'package:flutter_stratum_ui/src/components/common/loading/loading_fraction.dart';
@@ -45,6 +47,7 @@ class MediaPreviewSurface extends StatelessWidget {
     super.key,
     required this.look,
     required this.item,
+    required this.tag,
     this.text,
     this.fileName,
     this.isHovered = false,
@@ -56,6 +59,9 @@ class MediaPreviewSurface extends StatelessWidget {
 
   /// The item whose picture or file the layers show.
   final MediaViewerItem item;
+
+  /// The tag the viewer enlarges the drawn layers from.
+  final Object tag;
 
   /// The first lines of a text file, for the text look.
   final String? text;
@@ -80,22 +86,18 @@ class MediaPreviewSurface extends StatelessWidget {
     final theme = StratumTheme.of(context);
     final tint = _tint(context, theme);
     final name = fileName;
+    final radius = BorderRadius.circular(theme.radius.md);
     return StackLayout(
       style: WidgetStyle(
         backgroundColor: theme.color.background.defaults.surfaceLight,
-        borderRadius: BorderRadius.circular(theme.radius.md),
+        borderRadius: radius,
         clipBehavior: Clip.antiAlias,
       ),
       fit: StackFit.expand,
       children: [
         if (!_isOverPicture) tint,
-        _content(context, theme),
+        _content(context, theme, radius),
         if (_isOverPicture) tint,
-        if (look == MediaPreviewLook.video)
-          _glyph(
-            PhosphorIconsFill.play,
-            theme.color.icon.defaults.primaryOnColor,
-          ),
         if (name != null) _nameLayer(context, theme, name),
       ],
     );
@@ -120,18 +122,72 @@ class MediaPreviewSurface extends StatelessWidget {
     );
   }
 
-  Widget _content(BuildContext context, StratumTheme theme) {
+  /// The layers the viewer enlarges from. A mark or a glyph is wrapped at its
+  /// own size, which keeps the scale of its flight true.
+  Widget _content(
+    BuildContext context,
+    StratumTheme theme,
+    BorderRadius radius,
+  ) {
+    // A source smaller than the box has no rounded corner to start from.
+    Widget enlarging(Widget child, {BorderRadius? corners}) => SharedElement(
+      tag: tag,
+      child: SharedElementLook(
+        borderRadius: corners ?? radius,
+        fit: BoxFit.cover,
+        showsPicture: item.picture != null,
+        child: child,
+      ),
+    );
     final file = item.file;
     return switch (look) {
-      MediaPreviewLook.image ||
-      MediaPreviewLook.video => _picture(context, theme),
-      MediaPreviewLook.audio => _glyph(
-        PhosphorIconsFill.musicNotesSimple,
-        theme.color.icon.defaults.tertiary,
+      MediaPreviewLook.image => enlarging(_picture(context, theme)),
+      MediaPreviewLook.video => enlarging(
+        StackLayout(
+          fit: StackFit.expand,
+          children: [
+            _picture(context, theme),
+            _glyph(
+              PhosphorIconsFill.play,
+              theme.color.icon.defaults.primaryOnColor,
+            ),
+          ],
+        ),
       ),
-      MediaPreviewLook.text => _textLines(context, text ?? ''),
+      MediaPreviewLook.audio => Center(
+        child: enlarging(
+          Icon(
+            PhosphorIconsFill.musicNotesSimple,
+            size: _glyphSize,
+            color: theme.color.icon.defaults.tertiary,
+          ),
+          corners: BorderRadius.zero,
+        ),
+      ),
+      // The viewer flies its own mark for a text file, at full opacity, so it
+      // grows from a point. The lines stay, since a flight would crop them.
+      // An empty source counts as off screen, so this one is 1 px.
+      MediaPreviewLook.text => StackLayout(
+        fit: StackFit.expand,
+        children: [
+          _textLines(context, text ?? ''),
+          Center(
+            child: enlarging(
+              const SizedBox.square(dimension: 1),
+              corners: BorderRadius.zero,
+            ),
+          ),
+        ],
+      ),
       MediaPreviewLook.file =>
-        file == null ? const SizedBox.shrink() : _fileMark(theme, file),
+        file == null
+            ? const SizedBox.shrink()
+            : Center(
+                child: enlarging(
+                  _fileMark(theme, file),
+                  corners: BorderRadius.zero,
+                ),
+              ),
     };
   }
 
@@ -144,6 +200,19 @@ class MediaPreviewSurface extends StatelessWidget {
       image: mediaViewerGuardedImage(context, picture),
       fadeDuration: loadingFillDuration(context, theme.animation),
       fadeCurve: curveOf(theme.animation.normal),
+      // A picture fades in, and is asked whether to, only over a placeholder.
+      placeholderBuilder: (_) => const SizedBox.shrink(),
+      // A flight's crossfade into the picture is the only fade at the
+      // hand-off, so the picture a flight carries shows at once.
+      skipsFirstFade: SharedElementLook.isCarriedAt,
+      pictureBuilder: (_, picture) => SharedElementLoadReport(
+        load: SharedElementLoad.loaded,
+        child: picture,
+      ),
+      errorBuilder: (_, _, _) => const SharedElementLoadReport(
+        load: SharedElementLoad.failed,
+        child: SizedBox.shrink(),
+      ),
     );
   }
 
@@ -153,18 +222,14 @@ class MediaPreviewSurface extends StatelessWidget {
 
   /// The mark's tile is white in every theme, so it takes the light theme's
   /// inks.
-  Widget _fileMark(StratumTheme theme, MediaViewerFile file) => Center(
-    child: givenSubtree(
-      windowSize: null,
-      themeMode: ThemeMode.light,
-      child: MediaQuery.withNoTextScaling(
-        child: FileMark(
-          format: fileFormatOf(file.name),
-          kind: mediaViewerMarkKindOf(file),
-          customStyle: WidgetStyle(
-            backgroundColor: theme.transparent.white.p100,
-          ),
-        ),
+  Widget _fileMark(StratumTheme theme, MediaViewerFile file) => givenSubtree(
+    windowSize: null,
+    themeMode: ThemeMode.light,
+    child: MediaQuery.withNoTextScaling(
+      child: FileMark(
+        format: fileFormatOf(file.name),
+        kind: mediaViewerMarkKindOf(file),
+        customStyle: WidgetStyle(backgroundColor: theme.transparent.white.p100),
       ),
     ),
   );

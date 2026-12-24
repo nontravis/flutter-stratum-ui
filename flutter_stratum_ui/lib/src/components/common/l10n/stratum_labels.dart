@@ -326,6 +326,54 @@ abstract class StratumLabels {
   /// **'File'**
   String get mediaPreviewFile;
 
+  /// Open picture text: the name a screen reader reads for the button of a picture preview that has no name.
+  ///
+  /// In en, this message translates to:
+  /// **'Open picture'**
+  String get mediaPreviewOpenPicture;
+
+  /// Open named picture text: the name a screen reader reads for the button of a picture preview, with its name.
+  ///
+  /// In en, this message translates to:
+  /// **'Open picture, {name}'**
+  String mediaPreviewOpenPictureNamed(String name);
+
+  /// Open video text: the name a screen reader reads for the button of a video preview that has no name.
+  ///
+  /// In en, this message translates to:
+  /// **'Open video'**
+  String get mediaPreviewOpenVideo;
+
+  /// Open named video text: the name a screen reader reads for the button of a video preview, with its name.
+  ///
+  /// In en, this message translates to:
+  /// **'Open video, {name}'**
+  String mediaPreviewOpenVideoNamed(String name);
+
+  /// Open audio text: the name a screen reader reads for the button of an audio preview that has no name.
+  ///
+  /// In en, this message translates to:
+  /// **'Open audio'**
+  String get mediaPreviewOpenAudio;
+
+  /// Open named audio text: the name a screen reader reads for the button of an audio preview, with its name.
+  ///
+  /// In en, this message translates to:
+  /// **'Open audio, {name}'**
+  String mediaPreviewOpenAudioNamed(String name);
+
+  /// Open file text: the name a screen reader reads for the button of a file preview that has no name.
+  ///
+  /// In en, this message translates to:
+  /// **'Open file'**
+  String get mediaPreviewOpenFile;
+
+  /// Open named file text: the name a screen reader reads for the button of a file preview, with its name.
+  ///
+  /// In en, this message translates to:
+  /// **'Open file, {name}'**
+  String mediaPreviewOpenFileNamed(String name);
+
   /// Shift key name: the word a screen reader reads for the Shift key, and the word a large shortcut cap shows in lower case.
   ///
   /// In en, this message translates to:

@@ -88,6 +88,41 @@ void main() {
         ['รูปภาพ', 'เสียง', 'ไฟล์'],
       );
     });
+
+    test('the open phrases read in English and Thai, with and without a '
+        'name', () {
+      List<String> phrasesOf(StratumLabels labels) => [
+        labels.mediaPreviewOpenPicture,
+        labels.mediaPreviewOpenPictureNamed('a'),
+        labels.mediaPreviewOpenVideo,
+        labels.mediaPreviewOpenVideoNamed('a'),
+        labels.mediaPreviewOpenAudio,
+        labels.mediaPreviewOpenAudioNamed('a'),
+        labels.mediaPreviewOpenFile,
+        labels.mediaPreviewOpenFileNamed('a'),
+      ];
+
+      expect(phrasesOf(builtInLabelsFor(const Locale('en'))), [
+        'Open picture',
+        'Open picture, a',
+        'Open video',
+        'Open video, a',
+        'Open audio',
+        'Open audio, a',
+        'Open file',
+        'Open file, a',
+      ]);
+      expect(phrasesOf(builtInLabelsFor(const Locale('th'))), [
+        'เปิดรูปภาพ',
+        'เปิดรูปภาพ a',
+        'เปิดวิดีโอ',
+        'เปิดวิดีโอ a',
+        'เปิดเสียง',
+        'เปิดเสียง a',
+        'เปิดไฟล์',
+        'เปิดไฟล์ a',
+      ]);
+    });
   });
 
   group('outcome and progress count labels', () {
