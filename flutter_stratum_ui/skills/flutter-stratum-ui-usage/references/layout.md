@@ -92,8 +92,10 @@ All six share one keyboard model through the internal `ScrollViewBox`: with `foc
 and Linux a view is one Tab stop only while it can scroll, and its arrows (50 px), Page Up/Page Down (0.8 viewport),
 Home, and End scroll it, guarded so a text field inside keeps its own keys. `focusable: true` keeps the stop on content
 that fits, and `false` removes it. The stop comes and goes with the content and the window, and the content keeps its
-State and offset. A list that stops overflowing keeps focus it already holds until the next move. Any of them,
-focusable or not, brings a focused node it keeps alive off screen, such as a text field scrolled far away, back into view before a focus move from it: Tab,
+State and offset. A list that stops overflowing keeps focus it already holds until the next move. A change of
+`focusable` keeps the State, the offset, and focus too; a view that stops taking focus keeps the focus it holds until
+the next move. Any of them, focusable or not, brings a focused node it keeps alive off screen, such as a text field
+scrolled far away, back into view before a focus move from it: Tab,
 Shift+Tab, an arrow, or the app's own `nextFocus()`, `previousFocus()`, or `focusInDirection()`. The one limit: the
 app's own call on a node whose nearest traversal group is a `FocusTraversalGroup` the app adds with a policy of its own
 is the app's to reveal; a key from that node is still brought back first. Tab among the items of any of them follows
