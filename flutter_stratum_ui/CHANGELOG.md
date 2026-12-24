@@ -2,6 +2,9 @@
 
 ## Unreleased
 
+- While a route covers an open `StratumPopoverContainer` popover, such as the media viewer, no press there closes it,
+  and it is still open when the route closes. A press in the viewer closed a popover in a nested navigator, and opening
+  its More menu closed any popover.
 - New `StratumTrackHorizontal` and `StratumTrackVertical`, bare slider tracks for one value or, with `.range`, two, to
   place inside a control of your own, and `StratumHorizontalSlider` and `StratumVerticalSlider`, whole sliders with
   boundary labels, ticks, and, on the horizontal one, a label and helper text. All four take `metrics`, a

@@ -258,6 +258,8 @@ named by it), and `popover` are required; `side` (`StratumOverlaySide.bottom`), 
 - A tap, a click, Enter, or Space opens it; Escape or an outside tap closes it. `disabled` set beside the control's own
   flag opens nothing. A press on a control inside `child` that takes the tap itself, such as a plain `GestureDetector`
   or a second Stratum tap surface, runs that control and leaves the popover as it was.
+- While a route covers the popover, such as the media viewer, no press there closes it, and it is still open when the
+  route closes.
 - A popover that sets `tailSide` or `tailOffset` asserts in a debug build.
 - **Open it from code:** give the container a `StratumOverlayController` you own and dispose, then call
   `controller.open()` (or `close()`); `controller.isOpen` reads the state. The popover stays tied to its trigger, which

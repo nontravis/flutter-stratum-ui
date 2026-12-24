@@ -939,7 +939,7 @@ void main() {
         ),
       );
 
-      await tester.tap(_trigger);
+      await tester.tap(_trigger, warnIfMissed: false);
       await tester.pumpAndSettle();
       expect(controller.isOpen, isFalse);
 
