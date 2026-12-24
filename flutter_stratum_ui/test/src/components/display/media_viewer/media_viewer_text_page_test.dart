@@ -1578,7 +1578,7 @@ void main() {
     final blocks = mediaViewerTextBlocks(text);
 
     expect(watch.elapsed, lessThan(const Duration(seconds: 1)));
-    expect(blocks.join().length, text.length);
+    expect(blocks.map((block) => block.text).join().length, text.length);
   });
 
   testWidgets('one Arabic line between Latin lines reads from the right alone, '
@@ -1599,6 +1599,39 @@ void main() {
     await selectAll(tester);
     expect(await copy(tester), text);
     await settleClicks(tester);
+    done();
+  });
+
+  testWidgets('every block of a cut paragraph reads by the first letter of '
+      'that paragraph', (tester) async {
+    // Each head fills the first block, so the word after it starts the next.
+    final hebrew = '\u05D0' * (kMediaViewerTextBlockLength - 1);
+    final latin = 'x' * (kMediaViewerTextBlockLength - 1);
+    const arabic = '\u0645\u0631\u062D\u0628\u0627';
+    const line = '\u05E9\u05DC\u05D5\u05DD';
+    await open(
+      tester,
+      utf8.encode('${hebrew}abc\n$line\n$latin$arabic end'),
+      window: const Size(1200, 2000),
+    );
+
+    expect(built(tester), [hebrew, 'abc\n$line', latin, '$arabic end']);
+    expect(
+      [
+        for (final block in built(tester))
+          tester
+              .widget<Text>(
+                find.descendant(of: page, matching: find.text(block)),
+              )
+              .textDirection,
+      ],
+      [
+        TextDirection.rtl,
+        TextDirection.rtl,
+        TextDirection.ltr,
+        TextDirection.ltr,
+      ],
+    );
     done();
   });
 
