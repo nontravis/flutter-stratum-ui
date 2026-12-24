@@ -53,6 +53,22 @@ MediaViewerItem _item(String name, {String? mimeType}) => MediaViewerItem.file(
   MediaViewerFile.bytes(_bytes, name: name, mimeType: mimeType),
 );
 
+/// A file that can only be read in parts; a read of the whole fails the test.
+class _StreamedFile extends Fake implements File {
+  new(this._real);
+
+  final File _real;
+
+  @override
+  Stream<List<int>> openRead([int? start, int? end]) =>
+      _real.openRead(start, end);
+
+  // The stream opens the file by its path, so it gets this one again.
+  @override
+  Future<RandomAccessFile> open({FileMode mode = FileMode.read}) =>
+      _real.open(mode: mode);
+}
+
 String _nameOf(String path) => path.split(Platform.pathSeparator).last;
 
 void main() {
@@ -248,6 +264,7 @@ void main() {
       for (final status in [
         ShareResultStatus.success,
         ShareResultStatus.dismissed,
+        ShareResultStatus.unavailable,
       ]) {
         onSheet = () async => status;
         for (final platform in _sheetPlatforms) {
@@ -257,10 +274,12 @@ void main() {
       }
 
       // Android's plugin shares a copy of its own. iOS can tell of a closed
-      // app while its sheet is still open, and Windows tells nothing.
+      // app while its sheet is still open, and Windows only ever answers that
+      // it cannot tell.
       expect(kept, [
         ...['iOS success', 'macOS success', 'windows success'],
         ...['iOS dismissed', 'windows dismissed'],
+        ...['iOS unavailable', 'macOS unavailable', 'windows unavailable'],
       ]);
     });
 
@@ -363,13 +382,24 @@ void main() {
       final origin = File('${folder.path}/own.txt')..writeAsBytesSync(_bytes);
       var reads = 0;
 
-      final outcome = await share(
-        TargetPlatform.macOS,
-        MediaViewerItem.file(MediaViewerFile.path(origin.path, name: 'a.txt')),
-        file: () async {
-          reads++;
-          return _bytes;
-        },
+      final temp = Directory.systemTemp;
+      File realFile(String path) => Zone.root.run(() => File(path));
+
+      final outcome = await IOOverrides.runZoned(
+        () => share(
+          TargetPlatform.macOS,
+          MediaViewerItem.file(
+            MediaViewerFile.path(origin.path, name: 'a.txt'),
+          ),
+          file: () async {
+            reads++;
+            return _bytes;
+          },
+        ),
+        createFile: (path) => path == origin.path
+            ? _StreamedFile(realFile(path))
+            : realFile(path),
+        getSystemTempDirectory: () => temp,
       );
 
       expect(outcome, done);
