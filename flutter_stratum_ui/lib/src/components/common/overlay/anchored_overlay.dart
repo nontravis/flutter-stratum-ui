@@ -70,8 +70,7 @@ class AnchoredOverlay extends StatefulWidget {
 
   final OverlayKind kind;
 
-  /// Whether no other overlay's opening closes this one while a route covers
-  /// it.
+  /// Whether an overlay opened above a route covering this one leaves it open.
   final bool staysOpenUnderRoute;
 
   /// The distance between the box [child] draws and the overlay; a tap target

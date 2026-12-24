@@ -12,6 +12,7 @@ import 'package:flutter_stratum_ui/src/components/common/layout/focus_group.dart
 import 'package:flutter_stratum_ui/src/components/common/model/overlay/stratum_overlay_side.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/overlay/stratum_touch_trigger.dart';
 import 'package:flutter_stratum_ui/src/components/common/overlay/anchored_overlay.dart';
+import 'package:flutter_stratum_ui/src/components/common/overlay/enclosing_routes.dart';
 import 'package:flutter_stratum_ui/src/components/common/overlay/overlay_back_guard.dart';
 import 'package:flutter_stratum_ui/src/components/common/overlay/overlay_controller.dart';
 import 'package:flutter_stratum_ui/src/components/common/overlay/overlay_focus.dart';
@@ -471,6 +472,7 @@ class TooltipTrigger extends StatefulWidget {
     required this.controller,
     required this.touchTrigger,
     required this.interactive,
+    this.staysOpenUnderRoute = false,
   });
 
   /// The control the tooltip points at.
@@ -540,6 +542,11 @@ class TooltipTrigger extends StatefulWidget {
   /// bubble is open, and the bubble stays in the screen reader's reach.
   final bool interactive;
 
+  /// Whether a route covering the trigger leaves the tooltip open: no
+  /// pointer exit, focus loss, outside press, or overlay opened above that
+  /// route closes it.
+  final bool staysOpenUnderRoute;
+
   @override
   State<TooltipTrigger> createState() => _TooltipTriggerState();
 }
@@ -577,6 +584,7 @@ class _TooltipTriggerState extends State<TooltipTrigger> {
   bool _isPressTap = false;
   bool _isPressOpen = false;
   bool _isPointerPressed = false;
+  List<ModalRoute<Object?>> _routes = const [];
 
   /// Whether a tooltip trigger above shows its tooltip, so this one yields.
   bool _isYielding = false;
@@ -609,6 +617,7 @@ class _TooltipTriggerState extends State<TooltipTrigger> {
   void didChangeDependencies() {
     super.didChangeDependencies();
     _backGuard.attach(context);
+    _routes = enclosingRoutesOf(context);
     _isYielding = TriggerSemanticsScope.maybeOf(context)?.isTooltip ?? false;
     _isLongPressOff = NoLongPressTooltip.isAbove(context);
     _stopWhenInactive();
@@ -708,8 +717,14 @@ class _TooltipTriggerState extends State<TooltipTrigger> {
     widget.controller.open();
   }
 
+  /// Read at call time: the pointer exit and the focus loss of a push arrive
+  /// before any rebuild.
+  bool get _isHeldUnderRoute =>
+      widget.staysOpenUnderRoute && !areAllCurrent(_routes);
+
   void _closeSoon() {
     if (!widget.controller.isOpen ||
+        _isHeldUnderRoute ||
         _isOpenByFocus ||
         _isPointerOnTrigger ||
         _isPointerOnBubble) {
@@ -717,7 +732,10 @@ class _TooltipTriggerState extends State<TooltipTrigger> {
     }
     _closeTimer ??= Timer(tooltipLeaveDelay, () {
       _closeTimer = null;
-      if (!_isOpenByFocus && !_isPointerOnTrigger && !_isPointerOnBubble) {
+      if (!_isHeldUnderRoute &&
+          !_isOpenByFocus &&
+          !_isPointerOnTrigger &&
+          !_isPointerOnBubble) {
         widget.controller.close();
       }
     });
@@ -796,7 +814,7 @@ class _TooltipTriggerState extends State<TooltipTrigger> {
   /// Closes the tooltip unless the pointer is on the trigger or the bubble.
   void _closeByFocusLoss() {
     _isOpenByFocus = false;
-    if (_isPointerOnTrigger || _isPointerOnBubble) return;
+    if (_isHeldUnderRoute || _isPointerOnTrigger || _isPointerOnBubble) return;
     _cancelOpen();
     widget.controller.close();
   }
@@ -954,7 +972,11 @@ class _TooltipTriggerState extends State<TooltipTrigger> {
     widget.controller.close();
   }
 
-  void _onTapOutside(PointerDownEvent event) => widget.controller.close();
+  void _onTapOutside(PointerDownEvent event) {
+    // A nested route stays current below a route on an outer navigator, so
+    // the tap region still reports presses made on that route.
+    if (!_isHeldUnderRoute) widget.controller.close();
+  }
 
   Widget _buildBubble(
     BuildContext context,
@@ -1063,6 +1085,7 @@ class _TooltipTriggerState extends State<TooltipTrigger> {
       onKeyEvent: _onKey,
       child: AnchoredOverlay(
         controller: widget.controller,
+        staysOpenUnderRoute: widget.staysOpenUnderRoute,
         side: widget.side,
         gap: widget.gap,
         overlayBuilder: _buildBubble,
