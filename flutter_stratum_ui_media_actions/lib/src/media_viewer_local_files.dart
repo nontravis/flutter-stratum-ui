@@ -2,6 +2,7 @@ import 'dart:io';
 import 'dart:typed_data';
 
 import 'package:flutter_stratum_ui_media_actions/src/media_viewer_error_report.dart';
+import 'package:path_provider/path_provider.dart';
 
 /// Marks the file at [path] as come from the internet, so Windows warns before
 /// it runs it, as it does for a browser's download.
@@ -158,7 +159,7 @@ Future<bool> openPrivateCopy({
   required Uint8List? bytes,
   required Future<bool> Function(String copyPath) open,
 }) async {
-  await _removeCopiesNamed([_openedFolderPrefix]);
+  await _removeOpened();
   return _lendPrivateCopy(
     folderPrefix: _openedFolderPrefix,
     action: 'Open with',
@@ -239,11 +240,37 @@ Future<void> _removeUnusedCopy(
 }
 
 /// Removes the files this app opened or shared, except one whose open or share
-/// still runs.
-Future<void> removeOpenedCopies() =>
-    _removeCopiesNamed([_openedFolderPrefix, _sharedFolderPrefix]);
+/// still runs, and on Android the copy the share plugin made of the last one.
+///
+/// [isAndroid] replaces the running system.
+Future<void> removeOpenedCopies({bool? isAndroid}) async {
+  await _removeOpened();
+  final prefix = _sharedFolderPrefix;
+  await _removeFolders((_, name) => name.startsWith(prefix), action: 'Share');
+  if (isAndroid ?? Platform.isAndroid) await _removePluginCopy();
+}
 
-Future<void> _removeCopiesNamed(List<String> prefixes) => _removeFolders(
-  (_, name) => prefixes.any(name.startsWith),
-  action: 'Open with',
-);
+Future<void> _removeOpened() {
+  final prefix = _openedFolderPrefix;
+  return _removeFolders(
+    (_, name) => name.startsWith(prefix),
+    action: 'Open with',
+  );
+}
+
+/// Where share_plus puts the file it shares on Android, in the app's cache
+/// folder. It empties the folder at the next share only.
+const String _pluginFolder = 'share_plus';
+
+Future<void> _removePluginCopy() async {
+  final prefix = _sharedFolderPrefix;
+  bool isSheetOpen() => _runningCopies.any((name) => name.startsWith(prefix));
+  try {
+    final cache = await getTemporaryDirectory();
+    final folder = Directory('${cache.path}/$_pluginFolder');
+    if (isSheetOpen() || !folder.existsSync()) return;
+    await folder.delete(recursive: true);
+  } on Exception catch (error, stack) {
+    reportActionError(error, stack, action: 'Share', isExpected: true);
+  }
+}

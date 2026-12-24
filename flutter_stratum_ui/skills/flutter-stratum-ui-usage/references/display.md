@@ -1464,7 +1464,7 @@ when it closes.
   A shared file and a closed sheet show no Toast. On the web a file that loads for longer than the browser counts the
   press ends in the error Toast, whose Retry shares the file already loaded; it never becomes a download. `label`
   replaces "Share". The copy stays for the receiving app, so `MediaViewerActions.removeOpenedCopies()` removes it as
-  well; do not call that right after a share. Its README lists the iOS key and the copy Android's plugin keeps.
+  well; do not call that right after a share. Its README lists the iOS key.
 - **`MediaViewerDeleteAction`** — the ready Delete action:
   `MediaViewerAction.ready(MediaViewerDeleteAction(onDelete: (item) async => await remove(item)))`. `onDelete` deletes
   the item in your data and returns true when it did. With `confirm` on (the default) the press first opens a modal

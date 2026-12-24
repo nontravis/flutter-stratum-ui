@@ -291,6 +291,52 @@ void main() {
       expect(sheets.map(isLeft), [false, false]);
     });
 
+    test('that the system will not delete is reported as the Share it came '
+        'from', () async {
+      final reported = collectReports();
+      await share(TargetPlatform.macOS, _item('a.pdf'));
+      final folder = File(pathOf(sheets.single)).parent;
+      Process.runSync('chmod', ['500', folder.path]);
+      addTearDown(() => Process.runSync('chmod', ['700', folder.path]));
+
+      await MediaViewerActions.removeOpenedCopies();
+
+      expect('${reported.single.context}', 'while running the Share action');
+    }, skip: Platform.isWindows ? 'Windows has no mode bits' : false);
+
+    test('of the Android plugin goes when the app asks, unless a sheet is '
+        'open', () async {
+      final cache = Directory.systemTemp.createTempSync('cache');
+      final messenger =
+          TestWidgetsFlutterBinding.ensureInitialized().defaultBinaryMessenger;
+      const channel = MethodChannel('plugins.flutter.io/path_provider');
+      messenger.setMockMethodCallHandler(channel, (_) async => cache.path);
+      addTearDown(() => messenger.setMockMethodCallHandler(channel, null));
+      final own = File('${cache.path}/own.txt')..writeAsBytesSync(_bytes);
+      final copy = File('${cache.path}/share_plus/a.pdf')
+        ..createSync(recursive: true);
+
+      final gate = Completer<ShareResultStatus>();
+      final isOpen = Completer<void>();
+      onSheet = () {
+        isOpen.complete();
+        return gate.future;
+      };
+      final running = share(TargetPlatform.android, _item('a.pdf'));
+      await isOpen.future;
+      await removeOpenedCopies(isAndroid: true);
+      expect(copy.existsSync(), isTrue);
+
+      gate.complete(ShareResultStatus.success);
+      await running;
+      await removeOpenedCopies(isAndroid: true);
+      expect(copy.parent.existsSync(), isFalse);
+      expect(own.existsSync(), isTrue);
+
+      // With no copy left there is nothing to remove or to report.
+      await removeOpenedCopies(isAndroid: true);
+    });
+
     test('of a path file is made without holding the file in memory', () async {
       final folder = Directory.systemTemp.createTempSync('origin');
       addTearDown(() => folder.deleteSync(recursive: true));

@@ -265,8 +265,12 @@ The `share_plus` plugin brings its own file provider, so there is nothing to add
 Kotlin 2.2, Android Gradle Plugin 8.12.1, and Gradle 8.13, or later.
 
 The plugin shares a second copy, in the `share_plus` folder of your app's cache folder, and removes it only at the next
-share. `removeOpenedCopies()` does not reach it. To remove it at sign-out, delete the `share_plus` folder inside
-`getTemporaryDirectory()` of the `path_provider` package.
+share. `removeOpenedCopies()` removes that folder too, with whatever your app last shared through `share_plus` itself.
+
+### Windows
+
+An app that also shares text or links through `share_plus` may see that text go out with the next file shared here, since
+the plugin keeps what an earlier share held.
 
 ### iOS
 

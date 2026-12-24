@@ -16,6 +16,7 @@ dependencies:
     path: ../flutter_stratum_ui
   open_filex: ^5.0.0
   pasteboard: ^0.6.2
+  path_provider: ^2.1.6
   pdfrx: ^3.8.2
   # WORKAROUND: share_plus 13.3.1 requires cross_file ^0.3; fork nontravis/plus_plugins@fix/share-plus-cross-file-0-4; upstream fluttercommunity/plus_plugins#4019; remove when a share_plus release takes cross_file 0.4 (fork)
   share_plus:

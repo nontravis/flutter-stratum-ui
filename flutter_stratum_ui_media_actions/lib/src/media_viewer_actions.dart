@@ -28,7 +28,11 @@ abstract final class MediaViewerActions {
       MediaViewerAction.ready(MediaViewerShareAction(label: label));
 
   /// Removes the copies of files that Open with and Share made for other apps,
-  /// but for one that is opening or whose sheet is open now.
+  /// but for one whose run has not ended.
+  ///
+  /// Do not call it right after a Share: on Windows, and at times on iOS, the
+  /// run ends while the sheet is still open, and the receiving app may read the
+  /// copy later on any system.
   ///
   /// Call it at app start, at sign-out, and after a delete, since a copy
   /// outlives the item it came from. Does nothing on the web.
