@@ -329,6 +329,41 @@ void main() {
       expect(viewer, findsNothing);
     });
 
+    testFailedLoads('a second finger on a card taller than its room takes the '
+        'pull back, and the viewer stays once both lift', (tester) async {
+      await open(
+        tester,
+        [failing(), song()],
+        window: const Size(568, 320),
+        textScale: 2,
+        platform: TargetPlatform.iOS,
+      );
+      final top = tester.getTopLeft(mark).dy;
+
+      final first = await tester.startGesture(const Offset(284, 160));
+      for (var i = 0; i < 5; i++) {
+        await first.moveBy(const Offset(0, 24));
+        await tester.pump(const Duration(milliseconds: 16));
+      }
+      expect(tester.getTopLeft(mark).dy, greaterThan(top + 60));
+
+      final second = await tester.startGesture(
+        const Offset(200, 200),
+        pointer: 20,
+      );
+      await tester.pump();
+      await tester.pump(const Duration(seconds: 1));
+      expect(tester.getTopLeft(mark).dy, top);
+
+      await first.up();
+      await second.up();
+      await tester.pump();
+      await tester.pump(const Duration(seconds: 1));
+      await tester.pump(const Duration(seconds: 1));
+      expect(find.byType(MediaViewer), findsOneWidget);
+      expect(tester.getTopLeft(mark).dy, top);
+    });
+
     testFailedLoads("a neighbor's caption moves no card", (tester) async {
       await open(tester, [failing(), failing()]);
       final state = tester.state<MediaViewerState>(find.byType(MediaViewer));

@@ -94,13 +94,15 @@ class _MediaViewerBetweenBarsState extends State<MediaViewerBetweenBars> {
     if (target != position.pixels) position.jumpTo(target);
   }
 
+  /// Runs before [_onPointerDown], for a press on the content alone.
+  void _onContentDown(PointerDownEvent event) => _isPullAllowed =
+      _scroll.position.pixels <= _scroll.position.minScrollExtent;
+
   void _onPointerDown(PointerDownEvent event) {
     _pointers.add(event.pointer);
     if (_pointers.length == 1) {
       _finger = VelocityTracker.withKind(event.kind)
         ..addPosition(event.timeStamp, event.position);
-      _isPullAllowed =
-          _scroll.position.pixels <= _scroll.position.minScrollExtent;
       return;
     }
     _isPullAllowed = false;
@@ -161,20 +163,25 @@ class _MediaViewerBetweenBarsState extends State<MediaViewerBetweenBars> {
           math.max(room.bottom, insets.bottom),
         );
         return LayoutBuilder(
-          builder: (context, constraints) => SingleChildScrollView(
-            controller: _scroll,
-            physics: MediaViewerHandOffPhysics(_takeDrag),
-            // Inside the scroll view, where a press on its scrollbar never
-            // comes, so a drag of the thumb pulls nothing.
-            child: Listener(
-              behavior: HitTestBehavior.translucent,
-              onPointerDown: _onPointerDown,
-              onPointerMove: _onPointerMove,
-              onPointerUp: _onPointerEnd,
-              onPointerCancel: _onPointerEnd,
-              child: ConstrainedBox(
-                constraints: BoxConstraints(minHeight: constraints.maxHeight),
-                child: Padding(padding: _padding, child: child),
+          // Outside the scroll view, whose content hears no second finger
+          // while a first one drags it.
+          builder: (context, constraints) => Listener(
+            onPointerDown: _onPointerDown,
+            onPointerMove: _onPointerMove,
+            onPointerUp: _onPointerEnd,
+            onPointerCancel: _onPointerEnd,
+            child: SingleChildScrollView(
+              controller: _scroll,
+              physics: MediaViewerHandOffPhysics(_takeDrag),
+              // Inside the scroll view, where a press on its scrollbar never
+              // comes, so a drag of the thumb pulls nothing.
+              child: Listener(
+                behavior: HitTestBehavior.translucent,
+                onPointerDown: _onContentDown,
+                child: ConstrainedBox(
+                  constraints: BoxConstraints(minHeight: constraints.maxHeight),
+                  child: Padding(padding: _padding, child: child),
+                ),
               ),
             ),
           ),
