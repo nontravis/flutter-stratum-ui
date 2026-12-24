@@ -675,8 +675,8 @@ const _confirmDelete = SampleText(
 
 const _previewPdf = SampleText(th: 'พรีวิวไฟล์ PDF', en: 'Preview PDF files');
 
-/// One file item of every kind, opened with Download, Copy, Open with, and
-/// Delete.
+/// One file item of every kind, opened with Download, Copy, Open with, Share,
+/// and Delete.
 ///
 Widget _filesScene(BuildContext context) =>
     _ownNavigator(const _FilesLauncher());
