@@ -4,6 +4,12 @@ import 'dart:typed_data';
 
 import 'package:web/web.dart' as web;
 
+/// Whether the browser gives this page a clipboard; it gives none to a page it
+/// does not trust, such as one served over plain `http`.
+bool get hasBrowserClipboard => web.window.navigator
+    .getProperty<JSAny?>('clipboard'.toJS)
+    .isDefinedAndNotNull;
+
 /// Writes [png] to the browser's clipboard and waits for its answer.
 ///
 /// Call it while the press is being handled: the browser takes the picture as

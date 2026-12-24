@@ -101,7 +101,8 @@ An app without the sandbox marks no saved file, so Gatekeeper does not check wha
 ## Copy
 
 `MediaViewerActions.copy()` puts a picture file on the clipboard as a picture, and a UTF-8 text file as text. It hides
-for every other kind of file, and on Linux. It ends in a "Copied" Toast, or in an error Toast with Retry.
+for every other kind of file, on Linux, and on a web page the browser gives no clipboard, such as one served over plain
+`http` from another machine. It ends in a "Copied" Toast, or in an error Toast with Retry.
 
 A file that cannot be copied ends in the "Copy doesn't work with this file." Toast, with no Retry, and the clipboard is
 left as it was:

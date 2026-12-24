@@ -1440,7 +1440,8 @@ when it closes.
   off the web no side passes 8192 pixels) and a UTF-8 text file as text, up to 256 KiB on
   Android and 8 MiB elsewhere. It hides for a text known to be longer, so pass `byteSize`; one that turns out longer, a
   text that is not UTF-8, and a picture that `canDecodeMediaPicture` refuses or that does not decode end in the
-  "Copy doesn't work with this file." Toast. It shows only on those two kinds, and never on Linux; `label` replaces "Copy". Android needs
+  "Copy doesn't work with this file." Toast. It shows only on those two kinds, never on Linux, and never on a web page the browser gives no clipboard
+  (plain `http` from another machine); `label` replaces "Copy". Android needs
   the file provider its README lists.
 - **`MediaViewerActions.openWith()`** — from the same package: opens a copy of the item's file in another app, on
   Android in the person's default app for the type its extension names when one is set, else from the system's list of

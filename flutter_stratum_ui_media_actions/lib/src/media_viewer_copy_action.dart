@@ -28,7 +28,7 @@ const int _maxTextBytes = 8 * 1024 * 1024;
 
 /// Copies the item's file to the clipboard: a picture as a picture, a text
 /// file as text. It hides for every other kind, for a text known to be too
-/// long, and on Linux.
+/// long, on Linux, and on a web page the browser gives no clipboard.
 class MediaViewerCopyAction extends MediaViewerReadyAction {
   /// Creates the Copy action; [writeImage] replaces the plugin call that puts
   /// a picture on the clipboard, and [writeWebImage] the browser's own.
@@ -60,6 +60,7 @@ class MediaViewerCopyAction extends MediaViewerReadyAction {
     if (!platform.isWeb && platform.targetPlatform == TargetPlatform.linux) {
       return false;
     }
+    if (platform.isWeb && !hasBrowserClipboard) return false;
     final file = item.file;
     if (file == null) return false;
     return switch (previewKindOf(file)) {

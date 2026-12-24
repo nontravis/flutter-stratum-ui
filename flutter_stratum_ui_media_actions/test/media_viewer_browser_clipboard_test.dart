@@ -109,4 +109,32 @@ void main() {
     );
     expect(written, isEmpty);
   });
+
+  test('Copy hides on a page with no clipboard, as one served over plain http '
+      'has', () {
+    const copy = MediaViewerCopyAction(
+      platform: MediaViewerPlatform(isWeb: true),
+    );
+    final files = [
+      MediaViewerFile.bytes(_gif, name: 'a.gif'),
+      MediaViewerFile.bytes(utf8.encode('hello'), name: 'a.txt'),
+    ];
+    Iterable<bool> shown() =>
+        files.map((file) => copy.canRun(MediaViewerItem.file(file)));
+    expect(shown(), [true, true]);
+
+    // The own property hides the one every browser puts on the prototype.
+    final navigator = web.window.navigator;
+    globalContext.getProperty<JSObject>('Object'.toJS).callMethodVarArgs(
+      'defineProperty'.toJS,
+      [
+        navigator,
+        'clipboard'.toJS,
+        JSObject()..setProperty('configurable'.toJS, true.toJS),
+      ],
+    );
+    addTearDown(() => navigator.delete('clipboard'.toJS));
+
+    expect(shown(), [false, false]);
+  });
 }
