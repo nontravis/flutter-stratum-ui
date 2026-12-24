@@ -287,7 +287,8 @@ void main() {
 
     for (final name in [
       ...['invoice.xyz', 'invoice.pdf.xyz', 'a.zip', 'a.html', 'a.svg'],
-      ...['a.docm', 'a.xml'],
+      // Linux knows no type for .weba, so it would judge the content.
+      ...['a.docm', 'a.xml', 'a.weba'],
     ]) {
       expect(linux.canRun(_item(name)), isFalse, reason: name);
     }

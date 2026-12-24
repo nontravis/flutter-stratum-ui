@@ -176,12 +176,13 @@ with no extension, since the system would judge that file by its content. Linux 
 same way, so there Open with shows only for known document, picture, video, and audio extensions, and a Windows program
 under such a name ends in the "Open with doesn't work with this file." Toast. Download still saves all of these.
 
-Some files that open can hold code. A web page (`.html`, `.htm`, `.mht`) and an SVG picture open in a browser, which runs
-their script or can show a fake sign-in page. An Office document with macros (`.docm`, `.xlsm`) opens in the office app,
-which asks first only where the copy carries the internet mark. On Linux, which has no mark, a file with one of these
-extensions hides, but a page or an SVG picture named `.png`, or another extension Linux knows two types for, can still
-open as what it is. If your app
-takes files from people it does not trust, refuse them before you give the viewer the file.
+Some files that open can hold code. A web page (`.html`, `.htm`, `.mht`) and an SVG picture open in a browser, which
+runs their script or can show a fake sign-in page. An Office document can hold macros: the types made for them (`.docm`,
+`.xlsm`), the old formats (`.doc`, `.xls`, `.ppt`), and OpenDocument files (`.odt`, `.ods`, `.odp`). It opens in the
+office app, which asks first only where the copy carries the internet mark. Linux has no such mark. There a web page, an
+SVG picture, `.docm`, and `.xlsm` hide, while the old formats and OpenDocument files open. A page or an SVG picture
+named `.png`, or another extension Linux knows two types for, can still open as what it is. If your app takes files from
+people it does not trust, refuse them before you give the viewer the file.
 
 The other app gets a copy under the cleaned name that Download uses, never your own file, so what the reader edits there
 does not come back. The copy sits in a private temporary folder. It goes when nothing opened it, and at the next Open

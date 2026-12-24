@@ -1446,8 +1446,9 @@ when it closes.
   apps; on iOS in a preview with a share button first, or from the "Open in" menu for a type with no preview; and in
   the default app on desktop. It hides on the web, and for a file that runs, installs, or leads to a program on any
   platform (`.exe`, `.js`, `.sh`, `.apk`, and the like). On Linux it shows only for known document, picture, video, and
-  audio extensions. Elsewhere web pages, SVG pictures, and Office documents with macros do open, so refuse those yourself
-  when they come from people your app does not trust. It also hides for a file whose name ends up with no
+  audio extensions. Elsewhere web pages and SVG pictures do open, and so do Office documents that can hold macros
+  (`.docm`, `.xlsm`); the old `.doc`, `.xls`, and `.ppt`, and `.odt`, `.ods`, and `.odp`, can hold them too and open on
+  Linux as well. Refuse those yourself when they come from people your app does not trust. It also hides for a file whose name ends up with no
   extension, whatever `mimeType` says when the package knows no extension for it; a known one adds its own first
   (`invoice` sent as `image/png` opens as `invoice.png`). Download still saves such a file. Listed, it also shows as a
   button on the page, the same run as the one on the bar: on the cannot-preview card (before Retry), under the mark of

@@ -218,9 +218,10 @@ const Map<String, String> _missingTypes = {
 
 /// What Open with takes on Linux, which judges an extension it does not know
 /// by the content, so a list of programs cannot be complete there.
-const Set<String> _linuxExtensions = {
+final Set<String> _linuxExtensions = {
   ...pictureExtensions,
-  ...playerExtensions,
+  // Linux's type database lists every one of these but `weba`.
+  ...playerExtensions.where((extension) => extension != 'weba'),
   'pdf', 'txt', 'log', 'md', 'csv', 'tsv', 'json', 'rtf', 'epub', //
   'doc', 'docx', 'xls', 'xlsx', 'ppt', 'pptx', 'odt', 'ods', 'odp',
 };
