@@ -7,6 +7,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart' hide Badge;
 import 'package:stratum_ui_widgetbook/control/menu_item.stories.dart';
 import 'package:stratum_ui_widgetbook/control/menu_item_knobs.dart';
+import 'package:stratum_ui_widgetbook/kit/callback_report.dart';
 import 'package:stratum_ui_widgetbook/kit/story_set.dart';
 
 import '../support/open_story.dart';
@@ -220,19 +221,39 @@ void main() {
     await tester.pumpWidget(const SizedBox());
   });
 
-  testWidgets('the Playground reports a change of a checkbox and of a text '
-      'field by onChanged', (tester) async {
+  testWidgets('the Playground reports both calls of a press on a checkbox, a '
+      'radio, and a toggle row', (tester) async {
     await openStory<MenuItemRow>(
       tester,
       '${_page.fullPath}/${StoryNames.playground}',
       catalog: _catalog,
     );
-    await pickKnob(tester, 'item', MenuRowKind.checkbox.name);
-    await tester.tap(find.byType(MenuItemRow));
-    await tester.pump();
-    expect(find.text('onChanged called'), findsOneWidget);
+    for (final kind in const [
+      MenuRowKind.checkbox,
+      MenuRowKind.radio,
+      MenuRowKind.toggle,
+    ]) {
+      await pickKnob(tester, 'item', kind.name);
+      await tester.tap(find.byType(MenuItemRow));
+      await tester.pump();
 
+      expect(find.text('onChanged called'), findsOneWidget, reason: kind.name);
+      expect(find.text('onPressed called'), findsOneWidget, reason: kind.name);
+
+      // A new list for the next kind, so an old report proves nothing.
+      CallbackReport.report(
+        tester.element(find.byType(MenuItemRow)),
+        'next kind',
+      );
+      await tester.pump();
+      expect(find.text('onChanged called'), findsNothing);
+    }
     await tester.pumpWidget(const SizedBox());
+  });
+
+  testWidgets('the Playground reports a change of a text field by onChanged', (
+    tester,
+  ) async {
     await openStory<MenuItemRow>(
       tester,
       '${_page.fullPath}/${StoryNames.playground}',

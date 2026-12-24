@@ -1,12 +1,16 @@
 import 'package:flutter_stratum_ui/src/components/common/layout/column_layout.dart';
 import 'package:material_ui/material_ui.dart' hide Badge;
 
-/// Shows the last callback a story reported under its [child].
+/// Shows the callbacks the last action called under its [child], one line each
+/// in call order.
+///
+/// Calls that come before the next build belong to one action; a callback it
+/// calls twice shows once.
 class CallbackReport extends StatefulWidget {
   const CallbackReport({super.key, this.pinned = false, required this.child});
 
-  /// Whether the line floats at the bottom over [child], which then gets the
-  /// whole stage and never moves when the line appears.
+  /// Whether the lines float at the bottom over [child], which then gets the
+  /// whole stage and never moves when they appear.
   final bool pinned;
   final Widget child;
 
@@ -37,23 +41,43 @@ class CallbackReport extends StatefulWidget {
 }
 
 class _CallbackReportState extends State<CallbackReport> {
-  String? _last;
+  /// The lines of the last action.
+  List<String> _lines = const [];
 
-  void _show(String line) => setState(() => _last = line);
+  /// Whether a build drew [_lines], so the next call starts a new action.
+  bool _isDrawn = false;
+
+  void _show(String line) => setState(() {
+    final earlier = _isDrawn ? const <String>[] : _lines;
+    _lines = earlier.contains(line) ? earlier : [...earlier, line];
+    _isDrawn = false;
+  });
 
   @override
-  Widget build(BuildContext context) => widget.pinned
+  Widget build(BuildContext context) {
+    _isDrawn = true;
+    return _layout();
+  }
+
+  Widget _layout() => widget.pinned
       ? Stack(
           fit: StackFit.expand,
           children: [
             widget.child,
-            if (_last != null)
+            if (_lines.isNotEmpty)
               Positioned(
                 left: 0,
                 right: 0,
                 bottom: 0,
                 child: IgnorePointer(
-                  child: Text(_last!, textAlign: TextAlign.center),
+                  child: ColumnLayout(
+                    mainAxisSize: MainAxisSize.min,
+                    crossAxisAlignment: CrossAxisAlignment.stretch,
+                    children: [
+                      for (final line in _lines)
+                        Text(line, textAlign: TextAlign.center),
+                    ],
+                  ),
                 ),
               ),
           ],
@@ -63,7 +87,7 @@ class _CallbackReportState extends State<CallbackReport> {
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
             Flexible(child: widget.child),
-            if (_last != null) Text(_last!),
+            for (final line in _lines) Text(line),
           ],
         );
 }

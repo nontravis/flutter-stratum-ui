@@ -518,9 +518,7 @@ MenuItemRow _playgroundRow(
     onTextChanged: onTextChanged,
     onPressed: onPressed,
   ),
-  // The row runs it after the item's own call, so on a row that changes a
-  // value its report would hide the one of onChanged.
-  onPressed: _changesValue(args.item) ? null : onPressed,
+  onPressed: onPressed,
   onHover: onHover,
 );
 
