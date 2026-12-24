@@ -722,8 +722,9 @@ Number input.
   takes them; the text field node stays one line at every `maxLines`, since Enter sends and no break enters the value; with no `keyboardType`, a one-line field infers it from `autofillHints` and a multi-line field gets the plain text keyboard. A value longer than the box scrolls on its one line and runs under the box's padding to the border, or
   to the edge of the part beside it; the caret at the end keeps its gap. `maxLines` (default 1, at least 1; a debug build asserts below 1) is
   how many lines the value shows. At 1 the value scrolls sideways on its one line. Above 1 the value wraps and the box
-  grows one line per wrapped line up to `maxLines`, then keeps its height and the value scrolls vertically, but only
-  while the field has focus; unfocused, a vertical drag moves the page. The placeholder wraps up to `maxLines` and
+  grows one line per wrapped line up to `maxLines`, then keeps its height and the value scrolls vertically. A drag
+  on the value scrolls it only while the field has focus, so unfocused, a vertical drag moves the page; the wheel, a
+  trackpad, and the scrollbar scroll it at any time. The placeholder wraps up to `maxLines` and
   ends with an ellipsis. An obscured field keeps one line whatever `maxLines` says. Typed and pasted line breaks never
   enter the value, at any `maxLines`; Enter sends the value. Under an app-wide macOS or Windows scrollbar look a
   multi-line field's end padding widens to the bar's 15 or 16 px where it draws a scrollbar, as on desktop.

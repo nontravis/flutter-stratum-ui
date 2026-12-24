@@ -6,6 +6,7 @@ import 'package:flutter_stratum_ui/src/components/common/model/text_area/stratum
 import 'package:flutter_stratum_ui/src/components/common/model/text_style/stratum_text_style.dart';
 import 'package:flutter_stratum_ui/src/components/common/touch_selection_handles.dart';
 import 'package:flutter_stratum_ui/src/components/common/utility/scrollbar.dart';
+import 'package:flutter_stratum_ui/src/components/form/common/field_bar_layer.dart';
 import 'package:flutter_stratum_ui/src/components/form/common/field_caret.dart';
 import 'package:flutter_stratum_ui/src/components/form/common/select_tooltip_editor.dart';
 import 'package:flutter_stratum_ui/src/components/form/common/text_selection_handles.dart';
@@ -147,15 +148,18 @@ class _StratumTextAreaEditorState extends State<StratumTextAreaEditor>
     );
     return SelectTooltipEditorScope(
       editableTextKey: editableTextKey,
-      child: selectionGestures.buildGestureDetector(
-        behavior: HitTestBehavior.translucent,
-        child: MouseRegion(
-          cursor: SystemMouseCursors.text,
-          child: StackLayout(
-            alignment: widget.contentAlignment,
-            fit: widget.expands ? StackFit.expand : StackFit.loose,
-            children: [
-              StratumScrollbar(
+      // A mouse press outside the editor's tap region drops its focus, so the
+      // region holds the bar and the corner too.
+      child: TextFieldTapRegion(
+        child: StackLayout(
+          alignment: widget.contentAlignment,
+          fit: widget.expands ? StackFit.expand : StackFit.loose,
+          children: [
+            // The one layer of selection gestures sits behind the bar, so a
+            // press on the bar leaves the caret.
+            Positioned.fill(child: _selectable(const SizedBox.expand())),
+            FieldBarLayer(
+              child: StratumScrollbar(
                 controller: _scroll,
                 customHeight: widget.scrollbarHeight,
                 // A disabled area takes no pointer input, so no bar part may
@@ -163,24 +167,34 @@ class _StratumTextAreaEditorState extends State<StratumTextAreaEditor>
                 customStyle: isSelectionDisabled
                     ? disabledScrollbarStyle
                     : null,
-                // The text paints unclipped inside the padding and this clip
-                // cuts it at the editor's own edge, so the padding scrolls
-                // away with the text instead of leaving a fixed band.
-                child: ClipRect(
-                  child: Padding(
-                    padding: textPadding,
-                    child: _buildEditor(context),
+                child: FieldBarContent(
+                  // The text paints unclipped inside the padding and this clip
+                  // cuts it at the editor's own edge, so the padding scrolls
+                  // away with the text instead of leaving a fixed band.
+                  child: ClipRect(
+                    child: Padding(
+                      padding: textPadding,
+                      child: _buildEditor(context),
+                    ),
                   ),
                 ),
               ),
-              _buildPlaceholder(context, textPadding),
-              ?widget.corner,
-            ],
-          ),
+            ),
+            _buildPlaceholder(context, textPadding),
+            ?widget.corner,
+          ],
         ),
       ),
     );
   }
+
+  /// [child] as a part that edits the value: a tap focuses the field and
+  /// places the caret, a long press or a right click selects, and the mouse
+  /// shows the text cursor.
+  Widget _selectable(Widget child) => selectionGestures.buildGestureDetector(
+    behavior: HitTestBehavior.translucent,
+    child: MouseRegion(cursor: SystemMouseCursors.text, child: child),
+  );
 
   /// The height of one line of the text at the current text scale.
   double _lineHeightOf(BuildContext context) {
