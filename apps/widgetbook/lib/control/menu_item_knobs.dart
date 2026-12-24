@@ -121,7 +121,8 @@ class MenuItemKnobs {
 
   final WidgetSize size;
 
-  /// Gives an action or destructive row a submenu; any other kind ignores it.
+  /// Gives an action, a destructive action, or a group heading a submenu; any
+  /// other kind ignores it.
   final bool showSubmenu;
   final String label;
 

@@ -109,13 +109,14 @@ sealed class StratumMenuItem with _$StratumMenuItem {
     ValueChanged<String>? onChanged,
   }) = StratumMenuItemTextField;
 
-  /// A title over a group of rows; the title takes no focus and no tap.
+  /// A title over a group of rows, which takes focus and a tap only with a
+  /// [submenu].
   ///
-  /// Only a heading takes [right], drawn at its end after the badge. The
-  /// content is for the eye alone: it takes no tap and no focus, and a screen
-  /// reader reads nothing for it. [morePopover] adds a more button after it, as
-  /// on an action row, named by [moreButtonLabel] for a screen reader; Up and
-  /// Down Arrow stop on the button.
+  /// With a [submenu] the whole heading acts, and reads aloud, as an action row
+  /// with one does. Only a heading takes [right], drawn at its end after the
+  /// badge; it takes no tap or focus and is not read. [morePopover] adds a more
+  /// button after it, named by [moreButtonLabel] for a screen reader. With no
+  /// [submenu], Up and Down Arrow stop on that button.
   @Assert(
     'morePopover == null || '
         '(moreButtonLabel != null && moreButtonLabel.length > 0)',
@@ -127,6 +128,7 @@ sealed class StratumMenuItem with _$StratumMenuItem {
     StratumIconContent? lead,
     @Default(StratumIconStyle.ghost) StratumIconStyle leadStyle,
     Widget? right,
+    List<StratumMenuItem>? submenu,
     Widget? morePopover,
     String? moreButtonLabel,
   }) = StratumMenuItemGroupHeading;

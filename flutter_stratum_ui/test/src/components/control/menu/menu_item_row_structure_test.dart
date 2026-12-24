@@ -303,20 +303,23 @@ void main() {
         expect(badge.badgeColor, StratumBadgeColor.black);
       });
 
-      testWidgets('draws no caret and takes no press or focus', (tester) async {
-        await tester.pumpWidget(
-          _host(
-            const StratumMenuItem.groupHeading(
-              'Favorites',
-              badge: StratumMenuItemBadge.count(3),
+      testWidgets(
+        'with no submenu, draws no caret and takes no press or focus',
+        (tester) async {
+          await tester.pumpWidget(
+            _host(
+              const StratumMenuItem.groupHeading(
+                'Favorites',
+                badge: StratumMenuItemBadge.count(3),
+              ),
+              size: step.size,
             ),
-            size: step.size,
-          ),
-        );
+          );
 
-        expect(find.byType(StratumCaret), findsNothing);
-        expect(_focusables, findsNothing);
-      });
+          expect(find.byType(StratumCaret), findsNothing);
+          expect(_focusables, findsNothing);
+        },
+      );
 
       testWidgets('rounds its corners by the size step', (tester) async {
         await tester.pumpWidget(_host(heading, size: step.size));

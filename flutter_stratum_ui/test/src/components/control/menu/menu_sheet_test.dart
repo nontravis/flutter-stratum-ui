@@ -2916,6 +2916,41 @@ void main() {
       });
     }
 
+    testWidgets('keyboard and focus: Tab back into the list lands on the '
+        'heading that held focus', (tester) async {
+      _phone(tester);
+      final controller = StratumOverlayController();
+      addTearDown(controller.dispose);
+      await tester.pumpWidget(
+        _nestedApp(
+          controller,
+          useRoot: true,
+          items: const [
+            StratumMenuItem.action(label: 'Copy'),
+            StratumMenuItem.groupHeading(
+              'Favorites',
+              submenu: [StratumMenuItem.action(label: 'Mail')],
+            ),
+            StratumMenuItem.action(label: 'Paste'),
+          ],
+        ),
+      );
+      await tester.pumpAndSettle();
+      controller.open();
+      await tester.pumpAndSettle();
+      await tester.sendKeyEvent(LogicalKeyboardKey.arrowDown);
+      await tester.pump();
+      expect(_hasFocusIn(_rowNamed('Favorites')), isTrue);
+
+      await _pressTab(tester);
+      await tester.pumpAndSettle();
+      expect(_handleNode(tester).hasPrimaryFocus, isTrue);
+      await _pressTab(tester);
+      await tester.pumpAndSettle();
+
+      expect(_hasFocusIn(_rowNamed('Favorites')), isTrue);
+    });
+
     testWidgets('keyboard and focus: a sheet with only disabled rows and a '
         "heading's button opens on that button, and Tab into the list lands "
         'there', (tester) async {

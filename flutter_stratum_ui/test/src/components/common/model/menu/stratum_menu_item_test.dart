@@ -213,6 +213,26 @@ void main() {
       expect(item.moreButtonLabel, 'More about Favorites');
     });
 
+    test('a heading takes a submenu, alone and with a more popover', () {
+      const submenu = [StratumMenuItem.action(label: 'Inner')];
+      const popover = SizedBox();
+      const alone = StratumMenuItem.groupHeading(
+        'Favorites',
+        submenu: submenu,
+      ) as StratumMenuItemGroupHeading;
+      const both = StratumMenuItem.groupHeading(
+        'Favorites',
+        submenu: submenu,
+        morePopover: popover,
+        moreButtonLabel: 'More about Favorites',
+      ) as StratumMenuItemGroupHeading;
+
+      expect(alone.submenu, submenu);
+      expect(alone.morePopover, isNull);
+      expect(both.submenu, submenu);
+      expect(both.morePopover, popover);
+    });
+
     test('a group heading defaults to a ghost lead style', () {
       const item = StratumMenuItem.groupHeading(
         'Favorites',

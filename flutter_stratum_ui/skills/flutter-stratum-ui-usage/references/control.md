@@ -2811,7 +2811,7 @@ scrollbar.
   They take no submenu or more button.
 - **Other rows** — `StratumMenuItem.textField(semanticLabel:, controller:, placeholder:, onChanged:)` is a search field
   named by its required `semanticLabel`; `StratumMenuItem.groupHeading('Favorites', badge: StratumMenuItemBadge.count(4))` is a title that takes
-  no focus and no tap; `StratumMenuItem.divider()` is a line that takes no focus; `StratumMenuItem.slot(child:,
+  no focus and no tap unless it has a `submenu`; `StratumMenuItem.divider()` is a line that takes no focus; `StratumMenuItem.slot(child:,
   semanticLabel:, disabled:, onPressed:)` is a row the app draws, and a slot with `onPressed` needs a `semanticLabel`
   (a debug build asserts without one). A group heading also takes `lead` and `leadStyle`, and `right`, a custom widget
   at its end after the badge. The `right` content is drawn only: it takes no tap and no focus, and a screen reader reads
@@ -2820,9 +2820,15 @@ scrollbar.
   ellipsized. The content gets less than half beside a count badge, which keeps its width, or when the `lead` and the
   padding leave less. A group heading also takes `morePopover` with its `moreButtonLabel`, which draw a more button at its
   end, after `right`; a debug build asserts on a missing or empty `moreButtonLabel`. A tap, Enter, or Space on the button
-  opens the popover, and the heading itself still takes no press. Up and Down Arrow stop on the button, while opening the
-  menu, Home, End, and a typed character skip it; a menu with no row and no text field to focus opens on it. On iOS and
-  Android the heading is a little taller, so the button's tap area fits inside it.
+  opens the popover. On a heading with no `submenu`, the heading itself still takes no press, and Up and Down Arrow stop
+  on the button, while opening the menu, Home, End, and a typed character skip it; a menu with no row and no text field to
+  focus opens on it. On iOS and Android the heading is a little taller, so the button's tap area fits inside it.
+- **A group heading with a `submenu`** — `StratumMenuItem.groupHeading('Favorites', submenu: <rows>)`, alone or with
+  `morePopover`. The whole heading, its `right` content included, then works as an action row with a `submenu` does: a tap,
+  Enter, Space, a rest of the pointer, or the arrow key toward the end of the text opens the submenu beside it, and every
+  key that moves focus treats it as a row. It keeps the heading's text style and draws a caret last. With `morePopover`
+  too, the keys are those of an action row with both, and Up and Down Arrow pass the button. On iOS and Android it is
+  48 px high or more.
 - **`StratumMenuItemBadge`** — what a row or group heading shows as its badge: `StratumMenuItemBadge.text('New')` for a
   short word, a short status included, or `StratumMenuItemBadge.count(12)` for a number. `max` defaults to 99, and a
   larger count shows as `99+`. A debug build asserts on an empty text and on a `max` of zero or below. The row picks the
@@ -2852,7 +2858,8 @@ normal, disabled, or loading where it takes them.
 **Responsive props:** —
 
 **Accessibility:** A row reads as a menu item, menu item checkbox, or menu item radio by its kind, with its checked
-state; a toggle reads its on or off state. A group heading reads as a heading, and a heading and a divider take no focus.
+state; a toggle reads its on or off state. A group heading with no `submenu` reads as a heading, and it and a divider take no
+focus. A heading with a `submenu` takes focus as a row and reads as a menu item, expanded or collapsed, not as a heading.
 A heading with a more button reads first, then the button, named by `moreButtonLabel`.
 A row or heading reads its badge once, as the value, and a loading row reads none. The lead is not read, so the label
 carries the meaning.
@@ -2894,10 +2901,11 @@ dropdown.
   submenu or more-button row shows in a sheet like any menu. In a sheet a submenu row opens its submenu as a page of the same sheet,
   titled with the row's label (a hover opens nothing there), and a page inside it can open a further page. Back, Esc, Android back, or the
   arrow key toward the start of the text leaves a page with focus back on the row; a pick on any page closes the whole sheet.
+  A group heading's `submenu` opens the same way, as a page titled with the heading's label.
   In a sheet a row's more button opens its `morePopover` content as a page titled with the row's label, in place of the popover;
   the popover's own close (`StratumPopoverScope.maybeOf(context)?.close()`, as the Popover's buttons call it) leaves that one
   page with focus back on the more button, and a row pick in a menu list inside the content closes the whole sheet. A group
-  heading's more button does the same, with its page titled with the heading's label. On a row with both a submenu and a
+  heading's more button does the same, with its page titled with the heading's label. On a row or heading with both a submenu and a
   more button, the same keys work as in the anchored menu: the arrow key toward the end of the text reaches the button,
   then opens the submenu's page.
   `useRootNavigator` (default true) opens the sheet on the root navigator; false opens it on the nearest one, as the show functions

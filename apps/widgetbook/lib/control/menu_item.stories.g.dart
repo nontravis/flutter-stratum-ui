@@ -26,8 +26,9 @@ radio, a toggle, a group heading, a divider, a text field, or a slot.
 Reads every nested part's size from [size], so no nested style is exposed.
 A selection row nests its control as a picture: the row's one tap surface
 takes the press and the focus, and the control takes neither. A group
-heading and a divider build with no focus node, so arrow traversal passes
-over them.
+heading with no submenu and a divider build with no focus node, so arrow
+traversal passes over them. A heading with a submenu is one tap surface with
+the fills and ring of an action row, in the heading's own look.
 
 A row with a shortcut that a scope above declares draws its resolved caps,
 ends its name with their key names, and binds no key. An action row with

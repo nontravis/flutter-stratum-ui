@@ -79,6 +79,9 @@ const double _rightInset = 8;
 /// The opacity of a disabled row's lead, badge, shortcut, and caret.
 const double _disabledPartOpacity = 0.5;
 
+/// The least height of a group heading with a submenu on a touch platform.
+const double _pressableHeadingMinHeight = 48;
+
 /// The step of a group heading's lead, one for every row size.
 const WidgetSize _headingLeadStep = WidgetSize.medium;
 
@@ -140,8 +143,9 @@ class _RowParts {
     this.value = false,
   });
 
-  /// The parts of [item], an action, checkbox, radio, or toggle row; with
-  /// [isInert] the row reads as disabled.
+  /// The parts of [item], an action, checkbox, radio, or toggle row, or a group
+  /// heading, which draws its right slot itself; with [isInert] an action row
+  /// reads as disabled.
   static _RowParts of(StratumMenuItem item, {bool isInert = false}) =>
       switch (item) {
         StratumMenuItemAction() => _RowParts(
@@ -197,6 +201,16 @@ class _RowParts {
           selection: _SelectionKind.toggle,
           value: value,
         ),
+        StratumMenuItemGroupHeading() => _RowParts(
+          label: item.label,
+          lead: item.lead,
+          leadStyle: item.leadStyle,
+          badge: item.badge,
+          hasSubmenu: item.submenu != null,
+          hasMorePopover: item.morePopover != null,
+          disabled: false,
+          loading: false,
+        ),
         _ => throw ArgumentError.value(item, 'item', 'Not a drawn row kind'),
       };
 
@@ -248,8 +262,9 @@ class _RowParts {
 /// Reads every nested part's size from [size], so no nested style is exposed.
 /// A selection row nests its control as a picture: the row's one tap surface
 /// takes the press and the focus, and the control takes neither. A group
-/// heading and a divider build with no focus node, so arrow traversal passes
-/// over them.
+/// heading with no submenu and a divider build with no focus node, so arrow
+/// traversal passes over them. A heading with a submenu is one tap surface with
+/// the fills and ring of an action row, in the heading's own look.
 ///
 /// A row with a shortcut that a scope above declares draws its resolved caps,
 /// ends its name with their key names, and binds no key. An action row with
@@ -300,9 +315,9 @@ class MenuItemRow extends StratumStatelessWidget {
   final ValueChanged<bool>? onHover;
 
   /// The more button an action row or a group heading draws at its end, which
-  /// the list builds so it can move focus to it; null draws none. An action row
-  /// draws it before the caret of its submenu, and leaves the button's tap area
-  /// to grow over its own height, so the button never makes it taller; a
+  /// the list builds so it can move focus to it; null draws none. Both draw it
+  /// before the caret of their submenu. An action row leaves the button's tap
+  /// area to grow over its own height, so the button never makes it taller; a
   /// heading grows around its line on iOS and Android until the tap area fits
   /// inside it.
   final Widget? moreButton;
@@ -335,8 +350,8 @@ class MenuItemRow extends StratumStatelessWidget {
   final WidgetSize _step;
 
   /// Whether the row for [item] takes focus at [context]: a pressable row
-  /// that is neither disabled nor loading, and not inert. A heading, a
-  /// divider, and a text field take none.
+  /// that is neither disabled nor loading, and not inert. A heading with no
+  /// submenu, a divider, and a text field take none.
   ///
   /// An action row with a shortcut and no press action of its own is inert
   /// while no scope above [context] can run the shortcut.
@@ -344,9 +359,8 @@ class MenuItemRow extends StratumStatelessWidget {
     if (item is StratumMenuItemSlot) {
       return !item.disabled && item.onPressed != null;
     }
-    if (item is StratumMenuItemGroupHeading ||
-        item is StratumMenuItemDivider ||
-        item is StratumMenuItemTextField) {
+    if (item is StratumMenuItemGroupHeading) return item.submenu != null;
+    if (item is StratumMenuItemDivider || item is StratumMenuItemTextField) {
       return false;
     }
     final row = _RowParts.of(item);
@@ -591,11 +605,8 @@ class MenuItemRow extends StratumStatelessWidget {
   Widget build(BuildContext context) {
     final theme = StratumTheme.of(context);
     return switch (item) {
-      final StratumMenuItemGroupHeading heading => _heading(
-        context,
-        theme,
-        heading,
-      ),
+      final StratumMenuItemGroupHeading heading when heading.submenu == null =>
+        _heading(context, theme, heading),
       StratumMenuItemDivider() => _divider(theme),
       final StratumMenuItemTextField field => _textField(theme, field),
       final StratumMenuItemSlot slot => _slot(context, theme, slot),
@@ -674,6 +685,13 @@ class MenuItemRow extends StratumStatelessWidget {
     final blocked = row.disabled || row.loading;
     final radius = BorderRadius.circular(_radiusOf(theme));
     final animation = _animationOf(context, theme);
+    final heading = switch (item) {
+      final StratumMenuItemGroupHeading heading => heading,
+      _ => null,
+    };
+    final padding = heading == null
+        ? EdgeInsetsDirectional.all(_paddingOf(theme))
+        : _headingPaddingOf(theme, heading);
     // A loading row's name drops the key names, so it reports none.
     final surface = ShownShortcutReporter(
       id: row.loading ? null : hint.shownId,
@@ -701,18 +719,22 @@ class MenuItemRow extends StratumStatelessWidget {
               : surface.copyWith(hovered: highlight);
           return ContainerLayout(
             style: WidgetStyle(
-              padding: EdgeInsetsDirectional.all(_paddingOf(theme)),
+              padding: padding,
               borderRadius: radius,
               backgroundColor: blocked ? null : _fillOf(theme, shown),
               animationStyle: animation,
             ),
-            child: _content(
-              context,
-              theme,
-              row,
-              hint,
-              _controlStateOf(row, shown),
-            ),
+            child: heading == null
+                ? _content(
+                    context,
+                    theme,
+                    row,
+                    hint,
+                    _controlStateOf(row, shown),
+                  )
+                : ExcludeSemantics(
+                    child: _headingContent(context, theme, heading),
+                  ),
           );
         },
       ),
@@ -740,7 +762,10 @@ class MenuItemRow extends StratumStatelessWidget {
               clipBehavior: Clip.none,
               children: [
                 ringed,
-                _moreSlot(theme, more, isBeforeCaret: _drawsCaret(row)),
+                if (heading == null)
+                  _moreSlot(theme, more, isBeforeCaret: _drawsCaret(row))
+                else
+                  _headingMoreSlot(theme, padding, more, hasCaret: true),
               ],
             ),
     );
@@ -768,7 +793,10 @@ class MenuItemRow extends StratumStatelessWidget {
         0,
         padding + (_slotSide - menuMoreButtonSide - overHeight) / 2,
       ),
-      end: _moreEndOffset(theme, padding, isBeforeCaret: isBeforeCaret),
+      end: _moreEndOffset(
+        padding,
+        caretShift: isBeforeCaret ? _caretSide + theme.space.xs4 : 0,
+      ),
       child: more,
     );
   }
@@ -790,114 +818,142 @@ class MenuItemRow extends StratumStatelessWidget {
     child: child,
   );
 
+  /// A heading with no submenu, which takes no press and no focus.
   Widget _heading(
     BuildContext context,
     StratumTheme theme,
     StratumMenuItemGroupHeading heading,
   ) {
-    final space = theme.space;
-    final label = heading.label;
-    final badge = heading.badge;
-    final lead = heading.lead;
-    final right = heading.right;
-    final more = moreButton;
-    // What the button's tap area needs above and below the line.
-    final reach = more == null
-        ? 0.0
-        : (TapTargetSize.currentMinimum.height - _slotSide) / 2;
-    final (side, above) = _drawn == WidgetSize.large
-        ? (space.md, space.md)
-        : (space.sm, space.xs);
-    final padding = EdgeInsetsDirectional.fromSTEB(
-      side,
-      math.max(above, reach),
-      side,
-      math.max(space.xs3, reach),
-    );
+    final padding = _headingPaddingOf(theme, heading);
     final title = Semantics(
       container: true,
       header: true,
-      label: label,
-      value: badge?.shownText,
+      label: heading.label,
+      value: heading.badge?.shownText,
       child: ExcludeSemantics(
         child: MenuRowWidth(
           child: _face(
             theme,
             padding: padding,
-            child: ContainerLayout(
-              style: WidgetStyle(minHeight: _slotSide),
-              child: RowLayout(
-                crossAxisAlignment: CrossAxisAlignment.center,
-                gap: space.xs2,
-                children: [
-                  if (lead != null)
-                    StratumIcon.decorative(
-                      content: lead,
-                      style: heading.leadStyle,
-                      size: _headingLeadStep,
-                    ),
-                  Expanded(
-                    child: MenuRowBadgeLine(
-                      gap: space.xs2,
-                      capsBadge: badge is StratumMenuItemBadgeText,
-                      label: Text(
-                        label,
-                        maxLines: 1,
-                        overflow: TextOverflow.ellipsis,
-                        style: _labelType.colorSecondary.build(context),
-                      ),
-                      badge: badge == null
-                          ? null
-                          : _badge(badge, isHeading: true),
-                      end: right == null ? null : _rightSlot(right),
-                    ),
-                  ),
-                  if (more != null)
-                    const ContainerLayout(
-                      style: WidgetStyle(width: menuMoreButtonSide),
-                    ),
-                ],
-              ),
-            ),
+            child: _headingContent(context, theme, heading),
           ),
         ),
       ),
     );
+    final more = moreButton;
     if (more == null) return title;
     return StackLayout(
       fit: StackFit.passthrough,
       clipBehavior: Clip.none,
-      children: [title, _headingMoreSlot(theme, padding, more)],
+      children: [
+        title,
+        _headingMoreSlot(theme, padding, more, hasCaret: false),
+      ],
+    );
+  }
+
+  /// The padding around the line of [heading].
+  ///
+  /// On a touch platform it leaves room above and below the line for the more
+  /// button's tap area. What a heading with a submenu still lacks of its least
+  /// height there goes below the line, so the label keeps its place.
+  EdgeInsetsDirectional _headingPaddingOf(
+    StratumTheme theme,
+    StratumMenuItemGroupHeading heading,
+  ) {
+    final space = theme.space;
+    final tapHeight = TapTargetSize.currentMinimum.height;
+    final reach = moreButton == null ? 0.0 : (tapHeight - _slotSide) / 2;
+    final (side, above) = _drawn == WidgetSize.large
+        ? (space.md, space.md)
+        : (space.sm, space.xs);
+    final top = math.max(above, reach);
+    final isTouch = tapHeight > menuMoreButtonSide;
+    final missing = heading.submenu != null && isTouch
+        ? _pressableHeadingMinHeight - top - _slotSide
+        : 0.0;
+    return EdgeInsetsDirectional.fromSTEB(
+      side,
+      top,
+      side,
+      [space.xs3, reach, missing].reduce(math.max),
+    );
+  }
+
+  /// The line of [heading], with the caret of its submenu last and a place for
+  /// its more button before that.
+  Widget _headingContent(
+    BuildContext context,
+    StratumTheme theme,
+    StratumMenuItemGroupHeading heading,
+  ) {
+    final space = theme.space;
+    final badge = heading.badge;
+    final lead = heading.lead;
+    final right = heading.right;
+    return ContainerLayout(
+      style: WidgetStyle(minHeight: _slotSide),
+      child: RowLayout(
+        crossAxisAlignment: CrossAxisAlignment.center,
+        gap: space.xs2,
+        children: [
+          if (lead != null)
+            StratumIcon.decorative(
+              content: lead,
+              style: heading.leadStyle,
+              size: _headingLeadStep,
+            ),
+          Expanded(
+            child: MenuRowBadgeLine(
+              gap: space.xs2,
+              capsBadge: badge is StratumMenuItemBadgeText,
+              label: Text(
+                heading.label,
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+                style: _labelType.colorSecondary.build(context),
+              ),
+              badge: badge == null ? null : _badge(badge, isHeading: true),
+              end: right == null ? null : _rightSlot(right),
+            ),
+          ),
+          if (moreButton != null)
+            const ContainerLayout(
+              style: WidgetStyle(width: menuMoreButtonSide),
+            ),
+          if (heading.submenu != null) _caret(theme, isDimmed: false),
+        ],
+      ),
     );
   }
 
   /// [more] centered on a heading's line, over the place the line reserves for
-  /// it, in a heading padded by [padding].
+  /// it, in a heading padded by [padding]; the caret follows it when the
+  /// heading [hasCaret].
   ///
-  /// The box reaches as far above the line as [padding] does below it, so its
-  /// middle is the line's at any line height. It stays inside the heading,
-  /// since nothing outside a row's box takes a tap.
+  /// The box reaches as far above the line as below it, so its middle is the
+  /// line's at any line height. It stays inside the heading, since nothing
+  /// outside a row's box takes a tap.
   Widget _headingMoreSlot(
     StratumTheme theme,
     EdgeInsetsDirectional padding,
-    Widget more,
-  ) => PositionedDirectional(
+    Widget more, {
+    required bool hasCaret,
+  }) => PositionedDirectional(
     top: math.max(0, padding.top - padding.bottom),
-    bottom: 0,
-    end: _moreEndOffset(theme, padding.end),
+    bottom: math.max(0, padding.bottom - padding.top),
+    end: _moreEndOffset(
+      padding.end,
+      caretShift: hasCaret ? _caretSide + theme.space.xs2 : 0,
+    ),
     child: Center(child: more),
   );
 
   /// How far from the row's end edge a more button's tap area starts, so the
-  /// drawn button inside it sits [padding] from that edge, or, when it
-  /// [isBeforeCaret], the row's gap before the caret that does.
-  double _moreEndOffset(
-    StratumTheme theme,
-    double padding, {
-    bool isBeforeCaret = false,
-  }) {
+  /// drawn button inside it sits [padding] from that edge, or [caretShift] more
+  /// when the caret and the gap before it follow.
+  double _moreEndOffset(double padding, {required double caretShift}) {
     final overWidth = TapTargetSize.currentMinimum.width - menuMoreButtonSide;
-    final caretShift = isBeforeCaret ? _caretSide + theme.space.xs4 : 0;
     return math.max(0, padding + caretShift - math.max(0, overWidth) / 2);
   }
 
@@ -1078,7 +1134,8 @@ class MenuItemRow extends StratumStatelessWidget {
         Expanded(child: _text(context, theme, row, hint, controlState)),
         if (moreButton != null)
           const ContainerLayout(style: WidgetStyle(width: menuMoreButtonSide)),
-        if (_drawsCaret(row)) ExcludeSemantics(child: _caret(theme, row)),
+        if (_drawsCaret(row))
+          ExcludeSemantics(child: _caret(theme, isDimmed: row.disabled)),
       ],
     );
   }
@@ -1390,8 +1447,8 @@ class MenuItemRow extends StratumStatelessWidget {
   /// Whether [row] draws the caret of a submenu.
   bool _drawsCaret(_RowParts row) => row.hasSubmenu && !row.loading;
 
-  Widget _caret(StratumTheme theme, _RowParts row) => _dimmed(
-    row.disabled,
+  Widget _caret(StratumTheme theme, {required bool isDimmed}) => _dimmed(
+    isDimmed,
     ContainerLayout(
       style: WidgetStyle(
         width: _caretSide,

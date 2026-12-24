@@ -69,10 +69,12 @@ abstract final class PopupMenuTexts {
     th: 'แสดงเอกสารที่เปิดในสัปดาห์นี้',
     en: 'Shows the documents opened this week.',
   );
+  static const favorites = SampleText(th: 'รายการโปรด', en: 'Favorites');
   static const report = SampleText(
     th: 'รายงานประจำเดือน',
     en: 'Monthly report',
   );
+  static const budget = SampleText(th: 'แผนงบประมาณ', en: 'Budget plan');
 }
 
 /// The shortcut of the copy row.
@@ -153,8 +155,8 @@ List<StratumMenuItem> sortAndFilter(BuildContext context) {
   ];
 }
 
-/// A row that opens a submenu and has a more button, then a row that waits for
-/// data.
+/// A row that opens a submenu and has a more button, a group heading that opens
+/// a submenu, then a row that waits for data.
 List<StratumMenuItem> submenuAndLoading(BuildContext context) => [
   StratumMenuItem.action(
     label: PopupMenuTexts.recent.of(context),
@@ -167,11 +169,24 @@ List<StratumMenuItem> submenuAndLoading(BuildContext context) => [
     morePopover: Text(PopupMenuTexts.recentDetail.of(context)),
     moreButtonLabel: PopupMenuTexts.recentMore.of(context),
   ),
+  StratumMenuItem.groupHeading(
+    PopupMenuTexts.favorites.of(context),
+    submenu: [
+      for (final document in const [
+        PopupMenuTexts.report,
+        PopupMenuTexts.budget,
+      ])
+        StratumMenuItem.action(
+          label: document.of(context),
+          onPressed: reportCallback(context, 'onPressed'),
+        ),
+    ],
+  ),
   const StratumMenuItem.action(label: 'Loading', loading: true),
 ];
 
-/// The rows of the menu: edit commands, a sort and filter list, then a
-/// submenu with a loading row.
+/// The rows of the menu: edit commands, a sort and filter list, then two
+/// submenus with a loading row.
 final popupMenuItemsPresets = <RequiredPreset<List<StratumMenuItem>>>[
   const RequiredPreset('Edit commands', editCommands),
   const RequiredPreset('Sort and filter', sortAndFilter),

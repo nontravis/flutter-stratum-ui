@@ -1203,6 +1203,102 @@ void main() {
     });
   });
 
+  group('a heading with a submenu in a sheet', () {
+    void expectFavoritesPage(_Menu menu) {
+      expect(find.byType(ModalLayout), findsOneWidget);
+      expect(menu.routes.open, hasLength(_routesWithSheet));
+      expect(_headerTitle('Favorites'), findsOneWidget);
+      expect(_hasFocusIn(_row('Email')), isTrue);
+      expect(_overlayMenu, findsNothing);
+    }
+
+    void expectBackOnHeading() {
+      expect(_row('Email'), findsNothing);
+      expect(find.byType(ModalLayout), findsOneWidget);
+      expect(_hasFocusIn(_row('Favorites')), isTrue);
+      expect(
+        find.byType(MenuMoreButton).evaluate().isEmpty ||
+            !_hasFocusIn(find.byType(MenuMoreButton)),
+        isTrue,
+      );
+    }
+
+    for (final (name, isRtl, press)
+        in <(String, bool, Future<void> Function(WidgetTester, _Menu))>[
+          ('a tap', false, (tester, _) => tester.tap(find.text('Favorites'))),
+          (
+            'Enter',
+            false,
+            (tester, _) => tester.sendKeyEvent(LogicalKeyboardKey.enter),
+          ),
+          (
+            'Space',
+            false,
+            (tester, _) => tester.sendKeyEvent(LogicalKeyboardKey.space),
+          ),
+          for (final isRtl in [false, true])
+            (
+              'the arrow toward the end, ${isRtl ? 'rtl' : 'ltr'}',
+              isRtl,
+              (tester, menu) => tester.sendKeyEvent(menu.towardEnd),
+            ),
+        ]) {
+      testWidgets("a heading's submenu opens as a page titled with the "
+          "heading's label, and popping it returns focus to the heading, by "
+          '$name', (tester) async {
+        final menu = await _open(
+          tester,
+          isRtl: isRtl,
+          itemsOf: (_) => const [
+            StratumMenuItem.groupHeading(
+              'Favorites',
+              submenu: [StratumMenuItem.action(label: 'Email')],
+            ),
+            StratumMenuItem.action(label: 'Copy'),
+          ],
+        );
+
+        await press(tester, menu);
+        await tester.pumpAndSettle();
+        expectFavoritesPage(menu);
+        await tester.sendKeyEvent(menu.towardStart);
+        await tester.pumpAndSettle();
+
+        expectBackOnHeading();
+      });
+    }
+
+    testWidgets('a heading with both parts reaches its button, then opens the '
+        "submenu's page", (tester) async {
+      final menu = await _open(tester, itemsOf: _bothHeadingItems);
+
+      await tester.sendKeyEvent(menu.towardEnd);
+      await tester.pumpAndSettle();
+      expect(_hasFocusIn(find.byType(MenuMoreButton)), isTrue);
+      await tester.sendKeyEvent(menu.towardEnd);
+      await tester.pumpAndSettle();
+      expectFavoritesPage(menu);
+      await tester.sendKeyEvent(menu.towardStart);
+      await tester.pumpAndSettle();
+
+      expectBackOnHeading();
+    });
+
+    testWidgets('the button of a heading with both parts opens its own page', (
+      tester,
+    ) async {
+      await _open(tester, itemsOf: _bothHeadingItems);
+
+      await tester.tap(_headingButton);
+      await tester.pumpAndSettle();
+
+      expect(_headerTitle('Favorites'), findsOneWidget);
+      expect(find.text(_closeLabel), findsOneWidget);
+      expect(_row('Email'), findsNothing);
+      expect(find.byType(StratumPopover), findsNothing);
+    });
+  });
+
   group('a mouse press on a more button in a sheet', () {
     // Frame by frame, as a page covers its row before a rest on it ends.
     Future<void> pumpFrames(WidgetTester tester) async {
@@ -1320,6 +1416,17 @@ List<StratumMenuItem> _headingItems(_Menu menu) => [
     ],
   ),
   _heading(menu),
+];
+
+/// A heading with both a submenu and a more button, above a row.
+List<StratumMenuItem> _bothHeadingItems(_Menu menu) => [
+  StratumMenuItem.groupHeading(
+    'Favorites',
+    submenu: const [StratumMenuItem.action(label: 'Email')],
+    morePopover: _MoreContent(menu: menu),
+    moreButtonLabel: _headingMoreLabel,
+  ),
+  const StratumMenuItem.action(label: 'Copy'),
 ];
 
 const _headingMoreLabel = 'More about Favorites';

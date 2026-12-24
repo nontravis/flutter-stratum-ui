@@ -94,12 +94,16 @@ final _docs = CatalogDocs(
         'toggle row announces on or off.',
     'The whole row is one tap target; its checkbox, radio, or toggle is '
         'drawn only and takes no focus of its own.',
-    'A group heading row reads as a heading and takes no focus, and its lead '
-        'and right slot are not read; a divider row takes no focus.',
+    'A group heading with no submenu reads as a heading and takes no focus; '
+        'a divider row takes no focus.',
+    'A group heading with a submenu is one tap target and reads as a menu '
+        'item that is expanded or collapsed, in place of a heading.',
+    'The lead and the right slot of a group heading are not read.',
     'A more button on a group heading reads after the heading, as a button '
-        'named by its label, and the up and down arrows stop on it.',
-    'On an action row with a more button and a submenu, the arrow toward the '
-        'end reaches the button, then opens the submenu.',
+        'named by its label; the up and down arrows stop on it when the '
+        'heading has no submenu.',
+    'On an action row or a group heading with a more button and a submenu, '
+        'the arrow toward the end reaches the button, then opens the submenu.',
     'While its shortcut caps show, the row name ends with the key names after '
         'a comma; the caps are not read a second time.',
     'A row with a shortcut and no press action runs the shortcut on a press; '
@@ -206,7 +210,9 @@ MenuItemRow _playgroundMenuRow(
 
 /// Whether a row of [kind] can open a submenu.
 bool _takesSubmenu(MenuRowKind kind) =>
-    kind == MenuRowKind.action || kind == MenuRowKind.destructiveAction;
+    kind == MenuRowKind.action ||
+    kind == MenuRowKind.destructiveAction ||
+    kind == MenuRowKind.groupHeading;
 
 /// The row of [kind], given every part that kind draws.
 StratumMenuItem _itemOf(
@@ -284,6 +290,7 @@ StratumMenuItem _itemOf(
     lead: lead,
     leadStyle: leadStyle,
     right: right,
+    submenu: submenu,
   ),
   MenuRowKind.divider => const StratumMenuItem.divider(),
   MenuRowKind.slot => StratumMenuItem.slot(
@@ -539,6 +546,39 @@ VariantSection _headingMoreButtonSection(BuildContext context) =>
       ],
     );
 
+/// A group heading with a submenu at each size, alone and with a more button
+/// before its caret.
+VariantSection _headingSubmenuSection(BuildContext context) => VariantSection(
+  title: 'Group heading with a submenu',
+  cells: [
+    for (final hasMoreButton in const [false, true])
+      for (final size in _menuSizes)
+        VariantCell(
+          caption: hasMoreButton ? '${size.name}, more button' : size.name,
+          child: _frame(
+            context,
+            MenuItemRow(
+              item: StratumMenuItem.groupHeading(
+                _sampleGroup.of(context),
+                submenu: [
+                  StratumMenuItem.action(
+                    label: _sampleSubmenuFirst.of(context),
+                  ),
+                ],
+              ),
+              moreButton: hasMoreButton
+                  ? MenuMoreButton(
+                      popover: Text(_sampleGroupDetail.of(context)),
+                      semanticLabel: _sampleMoreLabel.of(context),
+                    )
+                  : null,
+              size: size,
+            ),
+          ),
+        ),
+  ],
+);
+
 /// An action row with a more button before the caret of its submenu, at each
 /// size.
 VariantSection _actionBothPartsSection(BuildContext context) => VariantSection(
@@ -666,6 +706,7 @@ Widget _variantsGrid(BuildContext context) => VariantsGrid(
       right: slotFor(context, SlotPreset.text, name: 'right'),
     ),
     _headingMoreButtonSection(context),
+    _headingSubmenuSection(context),
     _actionBothPartsSection(context),
     _textBadgeSection(context),
     _leadContentSection(context),

@@ -102,9 +102,11 @@ bool get _isModified {
 /// popover is open. On a row with a more button, the arrow key toward the end
 /// of the text moves focus to the button and the one toward the start moves it
 /// back; when the row has a submenu too, the arrow toward the end on the button
-/// opens it. Up and Down Arrow also stop on the more button of a group heading,
-/// whose arrow toward the start leaves the list as a row's does; focus goes
-/// there on opening only in a list with no row and no text field that takes it.
+/// opens it. A group heading with a submenu is a row for every key and for the
+/// pointer. Up and Down Arrow also stop on the more button of a heading with no
+/// submenu, whose arrow toward the start leaves the list as a row's does; focus
+/// goes there on opening only in a list with no row and no text field that
+/// takes it.
 ///
 /// A list [isInSheet] is one Tab stop of its sheet: Tab or Shift+Tab on a row
 /// moves focus to the sheet's next or previous stop, and a Tab back into the
@@ -419,31 +421,27 @@ class _MenuListState extends State<MenuList> {
   bool _isPopoverOpen(FocusNode rowNode) =>
       _morePopovers[rowNode]?.isOpen ?? false;
 
-  /// The node that takes focus for the row at [index]: a group heading's more
-  /// button, since the heading takes none, else the row.
+  /// The node that takes focus for the row at [index]: the more button of a
+  /// group heading that takes none itself, else the row.
   FocusNode _stopNodeOf(int index) {
     final node = _rowNodes[index];
     return _hasHeadingButton(widget.items[index]) ? _moreNodeOf(node) : node;
   }
 
-  /// Whether [item] is a group heading that draws a more button: it has both
-  /// the button's popover and its name.
+  /// Whether [item] is a group heading whose more button takes focus in its
+  /// place: it has the button's popover and name, and no submenu.
   static bool _hasHeadingButton(StratumMenuItem item) =>
       item is StratumMenuItemGroupHeading &&
+      item.submenu == null &&
       item.morePopover != null &&
       item.moreButtonLabel != null;
-
-  /// The label that tells [item] from the others of its kind; a group
-  /// heading has one, though a typed character never reaches it.
-  static String _identityLabelOf(StratumMenuItem item) =>
-      item is StratumMenuItemGroupHeading ? item.label : _labelOf(item);
 
   /// Whether [next] is the row [previous] was, by kind and label, so the node
   /// at its position, and with it the row's element, still belongs to it
   /// when the row starts or stops loading or takes or loses focus.
   static bool _sameRow(StratumMenuItem previous, StratumMenuItem next) =>
       previous.runtimeType == next.runtimeType &&
-      _identityLabelOf(previous) == _identityLabelOf(next);
+      _labelOf(previous) == _labelOf(next);
 
   /// Keeps one node per item. A row keeps the node of the first unclaimed row
   /// of the same kind and label it was, wherever that row moved; else the node
@@ -462,12 +460,12 @@ class _MenuListState extends State<MenuList> {
       unclaimed
           .putIfAbsent((
             previous[i].runtimeType,
-            _identityLabelOf(previous[i]),
+            _labelOf(previous[i]),
           ), Queue.new)
           .add(i);
     }
     for (var i = 0; i < next.length; i++) {
-      final queue = unclaimed[(next[i].runtimeType, _identityLabelOf(next[i]))];
+      final queue = unclaimed[(next[i].runtimeType, _labelOf(next[i]))];
       if (queue == null || queue.isEmpty) continue;
       final from = queue.removeFirst();
       claimed[from] = true;
@@ -642,7 +640,7 @@ class _MenuListState extends State<MenuList> {
   ];
 
   /// The indexes Up and Down Arrow stop at, top to bottom: the rows that take
-  /// focus and the group headings with a more button.
+  /// focus and the group headings whose more button does.
   List<int> get _stops => [
     for (var i = 0; i < widget.items.length; i++)
       if (_hasHeadingButton(widget.items[i]) ||
@@ -1030,11 +1028,16 @@ class _MenuListState extends State<MenuList> {
         _moreButton(index, popover, buttonLabel, pageTitle: label),
       _ => null,
     };
-    if (item case StratumMenuItemAction(submenu: final children?)
-        when takesFocus) {
+    final submenu = switch (item) {
+      StratumMenuItemAction(:final submenu) ||
+      StratumMenuItemGroupHeading(:final submenu) when takesFocus => submenu,
+      _ => null,
+    };
+    if (submenu != null) {
       return _SubmenuRow(
         item: item,
-        submenu: children,
+        label: _labelOf(item),
+        submenu: submenu,
         size: step,
         rowNode: rowNode,
         moreButton: more,
@@ -1258,7 +1261,8 @@ class _MenuListState extends State<MenuList> {
     StratumMenuItemAction(:final label) ||
     StratumMenuItemCheckbox(:final label) ||
     StratumMenuItemRadio(:final label) ||
-    StratumMenuItemToggle(:final label) => label,
+    StratumMenuItemToggle(:final label) ||
+    StratumMenuItemGroupHeading(:final label) => label,
     StratumMenuItemSlot(:final semanticLabel) => semanticLabel ?? '',
     _ => '',
   };
@@ -1330,7 +1334,8 @@ class _PointerEntryState extends State<_PointerEntry> {
   );
 }
 
-/// A submenu row and the submenu it opens beside itself.
+/// A submenu row, an action row or a group heading, and the submenu it opens
+/// beside itself.
 ///
 /// The submenu is an overlay of its own, so the parent menu stays drawn and
 /// Esc closes the topmost menu first. It opens once the pointer rests on the
@@ -1350,6 +1355,7 @@ class _PointerEntryState extends State<_PointerEntry> {
 class _SubmenuRow extends StatefulWidget {
   const new({
     required this.item,
+    required this.label,
     required this.submenu,
     required this.size,
     required this.rowNode,
@@ -1365,7 +1371,10 @@ class _SubmenuRow extends StatefulWidget {
     required this.listPadding,
   });
 
-  final StratumMenuItemAction item;
+  final StratumMenuItem item;
+
+  /// The label of [item], which names the submenu and titles its page.
+  final String label;
   final List<StratumMenuItem> submenu;
   final WidgetSize size;
 
@@ -1523,12 +1532,12 @@ class _SubmenuRowState extends State<_SubmenuRow> {
       pushPopOnce(
         pages,
         (leave) => ModalPage(
-          title: widget.item.label,
+          title: widget.label,
           scrollBody: false,
           body: _SubmenuPage(
             items: _pageItems,
             size: widget.size,
-            label: widget.item.label,
+            label: widget.label,
             isLazy: widget.isLazy,
             listPadding: widget.listPadding,
             onClose: widget.onClose,
@@ -1588,7 +1597,7 @@ class _SubmenuRowState extends State<_SubmenuRow> {
           items: widget.submenu,
           size: widget.size,
           scopeNode: _submenuNode,
-          semanticLabel: widget.item.label,
+          semanticLabel: widget.label,
           onClose: _closeAll,
           onLeave: _controller.close,
         ),
