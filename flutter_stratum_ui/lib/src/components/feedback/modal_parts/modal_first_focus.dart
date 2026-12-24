@@ -17,7 +17,7 @@ import 'package:meta/meta.dart';
 /// [child] itself, nothing scrolls, and Tab goes on in reading order.
 ///
 /// In a modal route that is loading, the focus is placed once loading ends,
-/// and the same order picks a control when the one that held focus is gone.
+/// and by the same rule again when the control that held focus is gone.
 ///
 /// Internal: the package's barrels do not export it.
 @internal
@@ -72,7 +72,7 @@ class _ModalFirstFocusState extends State<ModalFirstFocus> {
     final gate = ModalContentScope.maybeOf(context)?.focus;
     if (gate != _gate) {
       _gate?.detachRank(this);
-      _gate = gate?..attachRank(this, _takeByRank, isRanked: _isRanked);
+      _gate = gate?..attachRank(this, _takeFirst, isRanked: _isRanked);
     }
     _schedule();
   }
@@ -145,12 +145,6 @@ class _ModalFirstFocusState extends State<ModalFirstFocus> {
       box.getTransformTo(viewport),
       box.paintBounds,
     );
-  }
-
-  bool _takeByRank() {
-    final target = _target();
-    if (target != null) requestFocusInViewports(target);
-    return target != null;
   }
 
   bool _isRanked(FocusNode node) =>
