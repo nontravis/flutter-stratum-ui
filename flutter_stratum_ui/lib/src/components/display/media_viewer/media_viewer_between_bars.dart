@@ -1,9 +1,12 @@
 import 'dart:math' as math;
 
 import 'package:flutter/foundation.dart' show clampDouble;
+import 'package:flutter/gestures.dart' show VelocityTracker;
 import 'package:flutter/rendering.dart' show RenderAbstractViewport;
 import 'package:flutter_stratum_ui/src/components/display/media_viewer/media_viewer.dart';
 import 'package:flutter_stratum_ui/src/components/display/media_viewer/media_viewer_chrome_extents.dart';
+import 'package:flutter_stratum_ui/src/components/display/media_viewer/media_viewer_dismiss.dart';
+import 'package:flutter_stratum_ui/src/components/display/media_viewer/media_viewer_scroll_gestures.dart';
 import 'package:material_ui/material_ui.dart' hide Badge;
 
 /// Centers [child] between the viewer's bars, shown or hidden, and scrolls one
@@ -11,7 +14,8 @@ import 'package:material_ui/material_ui.dart' hide Badge;
 ///
 /// The bars' room is scroll padding, as on a text page, so every part scrolls
 /// clear of them, however little they leave free. A control that takes focus
-/// scrolls out from under them on its own.
+/// scrolls out from under them on its own. A downward drag that started at the
+/// top pulls the viewer's [MediaViewerDismiss], as on a text page.
 class MediaViewerBetweenBars extends StatefulWidget {
   const new({super.key, required this.isInView, required this.child});
 
@@ -37,6 +41,17 @@ class _MediaViewerBetweenBarsState extends State<MediaViewerBetweenBars> {
   /// The padding the page scrolls clear of now.
   EdgeInsets _padding = EdgeInsets.zero;
 
+  final _pointers = <int>{};
+
+  /// The speed of the lone finger down, which ends a pull.
+  VelocityTracker? _finger;
+
+  /// Whether the drag started at the top, so it may pull the viewer away.
+  bool _isPullAllowed = false;
+
+  /// The viewer's dismiss drag this page pulls now, else null.
+  MediaViewerDismissState? _dismissing;
+
   @override
   void initState() {
     super.initState();
@@ -46,6 +61,7 @@ class _MediaViewerBetweenBarsState extends State<MediaViewerBetweenBars> {
   @override
   void dispose() {
     FocusManager.instance.removeListener(_showFocused);
+    _dismissing?.cancel();
     _scroll.dispose();
     _noChrome.dispose();
     super.dispose();
@@ -78,6 +94,57 @@ class _MediaViewerBetweenBarsState extends State<MediaViewerBetweenBars> {
     if (target != position.pixels) position.jumpTo(target);
   }
 
+  void _onPointerDown(PointerDownEvent event) {
+    _pointers.add(event.pointer);
+    if (_pointers.length == 1) {
+      _finger = VelocityTracker.withKind(event.kind)
+        ..addPosition(event.timeStamp, event.position);
+      _isPullAllowed =
+          _scroll.position.pixels <= _scroll.position.minScrollExtent;
+      return;
+    }
+    _isPullAllowed = false;
+    _dismissing?.cancel();
+    _dismissing = null;
+  }
+
+  void _onPointerMove(PointerMoveEvent event) =>
+      _finger?.addPosition(event.timeStamp, event.position);
+
+  void _onPointerEnd(PointerEvent event) {
+    _pointers.remove(event.pointer);
+    _isPullAllowed = false;
+    final dismiss = _dismissing;
+    _dismissing = null;
+    if (event is PointerCancelEvent) {
+      dismiss?.cancel();
+    } else {
+      dismiss?.release(_finger?.getVelocity().pixelsPerSecond.dy ?? 0);
+    }
+  }
+
+  /// Takes the part of the drag's [offset], positive downward, that pulls the
+  /// viewer or takes a pull back, and returns it.
+  double _takeDrag(ScrollMetrics metrics, double offset) {
+    final pulled = _dismissing;
+    if (pulled != null && offset < 0) {
+      final back = math.max(offset, -pulled.offset.value);
+      pulled.dragBy(back);
+      return back;
+    }
+    final past = offset - (metrics.pixels - metrics.minScrollExtent);
+    if (!_isPullAllowed || past <= 0) return 0;
+    final dismiss = _dismissing ??= _grabDismiss();
+    if (dismiss == null) return 0;
+    dismiss.dragBy(past);
+    return past;
+  }
+
+  MediaViewerDismissState? _grabDismiss() {
+    final dismiss = context.findAncestorStateOfType<MediaViewerDismissState>();
+    return dismiss != null && dismiss.grab() ? dismiss : null;
+  }
+
   @override
   Widget build(BuildContext context) {
     final viewer = context.findAncestorStateOfType<MediaViewerState>();
@@ -96,9 +163,19 @@ class _MediaViewerBetweenBarsState extends State<MediaViewerBetweenBars> {
         return LayoutBuilder(
           builder: (context, constraints) => SingleChildScrollView(
             controller: _scroll,
-            child: ConstrainedBox(
-              constraints: BoxConstraints(minHeight: constraints.maxHeight),
-              child: Padding(padding: _padding, child: child),
+            physics: MediaViewerHandOffPhysics(_takeDrag),
+            // Inside the scroll view, where a press on its scrollbar never
+            // comes, so a drag of the thumb pulls nothing.
+            child: Listener(
+              behavior: HitTestBehavior.translucent,
+              onPointerDown: _onPointerDown,
+              onPointerMove: _onPointerMove,
+              onPointerUp: _onPointerEnd,
+              onPointerCancel: _onPointerEnd,
+              child: ConstrainedBox(
+                constraints: BoxConstraints(minHeight: constraints.maxHeight),
+                child: Padding(padding: _padding, child: child),
+              ),
             ),
           ),
         );

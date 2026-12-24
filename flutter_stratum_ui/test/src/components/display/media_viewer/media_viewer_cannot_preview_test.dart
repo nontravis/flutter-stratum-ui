@@ -281,6 +281,54 @@ void main() {
       }
     });
 
+    testFailedLoads('a card taller than its room scrolls back to its top, then '
+        'closes by a drag down from there', (tester) async {
+      await open(
+        tester,
+        [failing(), song()],
+        window: const Size(568, 320),
+        textScale: 2,
+        platform: TargetPlatform.iOS,
+      );
+      const from = Offset(284, 160);
+      final scroll = scrollOf(tester);
+      final viewer = find.byType(MediaViewer);
+      Future<void> settle() async {
+        await tester.pump();
+        await tester.pump(const Duration(seconds: 1));
+        await tester.pump(const Duration(seconds: 1));
+      }
+
+      scroll.jumpTo(60);
+      await tester.dragFrom(from, const Offset(0, 150));
+      await settle();
+      expect(viewer, findsOneWidget);
+      expect(scroll.pixels, 0);
+
+      // A pull taken back closes nothing and scrolls nothing on the way.
+      final drag = await tester.startGesture(from);
+      final top = tester.getTopLeft(mark).dy;
+      for (var i = 0; i < 5; i++) {
+        await drag.moveBy(const Offset(0, 24));
+        await tester.pump(const Duration(milliseconds: 100));
+      }
+      expect(tester.getTopLeft(mark).dy, greaterThan(top + 60));
+      for (var i = 0; i < 4; i++) {
+        await drag.moveBy(const Offset(0, -24));
+        await tester.pump(const Duration(milliseconds: 100));
+      }
+      expect(scroll.pixels, 0);
+      await tester.pump(const Duration(milliseconds: 200));
+      await drag.up();
+      await settle();
+      expect(viewer, findsOneWidget);
+      expect(tester.getTopLeft(mark).dy, top);
+
+      await tester.dragFrom(from, const Offset(0, 150));
+      await settle();
+      expect(viewer, findsNothing);
+    });
+
     testFailedLoads("a neighbor's caption moves no card", (tester) async {
       await open(tester, [failing(), failing()]);
       final state = tester.state<MediaViewerState>(find.byType(MediaViewer));

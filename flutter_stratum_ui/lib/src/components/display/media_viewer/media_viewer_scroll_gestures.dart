@@ -163,7 +163,7 @@ mixin MediaViewerScrollGestures<T extends StatefulWidget> on State<T> {
         ).copyWith(dragDevices: const {PointerDeviceKind.trackpad}),
         child: MediaViewerBlockList.builder(
           controller: scroll,
-          physics: _HandOffPhysics(
+          physics: MediaViewerHandOffPhysics(
             _takeDrag,
             parent: const AlwaysScrollableScrollPhysics(),
           ),
@@ -391,14 +391,14 @@ mixin MediaViewerScrollGestures<T extends StatefulWidget> on State<T> {
 const double _panTolerance = 1e-3;
 
 /// Clamps at both ends, and gives [takeDrag] each drag before the scroll.
-class _HandOffPhysics extends ClampingScrollPhysics {
+class MediaViewerHandOffPhysics extends ClampingScrollPhysics {
   const new(this.takeDrag, {super.parent});
 
   final double Function(ScrollMetrics metrics, double offset) takeDrag;
 
   @override
-  _HandOffPhysics applyTo(ScrollPhysics? ancestor) =>
-      _HandOffPhysics(takeDrag, parent: buildParent(ancestor));
+  MediaViewerHandOffPhysics applyTo(ScrollPhysics? ancestor) =>
+      MediaViewerHandOffPhysics(takeDrag, parent: buildParent(ancestor));
 
   @override
   double applyPhysicsToUserOffset(ScrollMetrics position, double offset) =>
