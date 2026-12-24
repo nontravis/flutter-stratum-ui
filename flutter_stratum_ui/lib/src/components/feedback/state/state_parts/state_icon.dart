@@ -18,9 +18,9 @@ class StateIcon extends StatelessWidget {
     super.key,
     this.kind = StratumStateKind.positive,
     this.brandMark,
-    this.color,
     this.glyphColor,
     this.glyphShadows,
+    this.color,
     this.themeMode,
   });
 

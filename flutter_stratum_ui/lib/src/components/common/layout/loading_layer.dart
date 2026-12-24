@@ -27,14 +27,14 @@ import 'package:flutter_stratum_ui/src/themes/theme_asset_view.dart';
 class LoadingLayer extends StatefulWidget {
   const new({
     super.key,
-    required this.loading,
     required this.builder,
     required this.label,
     required this.showLabel,
     required this.inverse,
-    required this.spinnerMetrics,
     required this.wash,
     this.wrap,
+    required this.loading,
+    required this.spinnerMetrics,
   });
 
   final bool loading;
