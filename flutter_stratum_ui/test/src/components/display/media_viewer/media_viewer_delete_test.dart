@@ -820,6 +820,31 @@ void main() {
       expect(tester.takeException(), isNull);
     });
 
+    testWidgets('a viewer a PopScope keeps open shows its back arrow after '
+        'the last delete, though a tap had hidden the chrome', (tester) async {
+      final done = Completer<bool>();
+      outcome = (_) => done.future;
+      await open(
+        tester,
+        count: 1,
+        initialIndex: 0,
+        confirm: false,
+        isPopBlocked: true,
+      );
+      await tester.tap(barDelete());
+      await tester.pump();
+      await tester.tapAt(_tablet.center(Offset.zero));
+      await tester.pump(const Duration(milliseconds: 600));
+      await tester.pump(const Duration(milliseconds: 600));
+      expect(find.byType(StratumBackButton).hitTestable(), findsNothing);
+
+      done.complete(true);
+      await tester.pumpAndSettle();
+
+      expect(find.byType(MediaViewer), findsOneWidget);
+      expect(find.byType(StratumBackButton).hitTestable(), findsOneWidget);
+    });
+
     testWidgets('a last delete with the More menu open closes the menu and the '
         'viewer', (tester) async {
       final done = Completer<bool>();

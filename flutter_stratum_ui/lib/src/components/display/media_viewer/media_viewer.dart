@@ -473,6 +473,8 @@ class MediaViewerState extends State<MediaViewer>
       if (!mounted || !route!.isActive) return;
     }
     keepFocusFromPage();
+    // No item is left to tap the back arrow back.
+    _chrome.show();
     _zoom.reset(animate: false);
     _isDetailed.value = false;
     _isScrubbing.value = false;
