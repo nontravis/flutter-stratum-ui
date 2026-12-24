@@ -193,8 +193,8 @@ final popupMenuItemsPresets = <RequiredPreset<List<StratumMenuItem>>>[
   const RequiredPreset('Submenu and loading row', submenuAndLoading),
 ];
 
-/// The `customWidth` presets: `None`, which hugs the rows from 280 px, then
-/// 320 and 400 px.
+/// The `customWidth` presets: `None`, which hugs the rows from the least width of
+/// the size, then 320 and 400 px.
 final popupMenuCustomWidthPresets = customSizePresets(const [320.0, 400.0]);
 
 /// The `customHeight` presets: `None`, which grows with the rows, then 120 and

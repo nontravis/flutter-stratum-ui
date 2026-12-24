@@ -280,6 +280,7 @@ class MenuItemRow extends StratumStatelessWidget {
     this.isInMenu = false,
     this.isExpanded,
     @internal this.isHighlighted,
+    @internal this.forcedState,
     @internal this.isSelected,
     @internal this.drawsFocusRing = true,
     required WidgetSize size,
@@ -324,6 +325,11 @@ class MenuItemRow extends StratumStatelessWidget {
   /// keyboard drives focus, false draws the row at rest even under the
   /// pointer; null leaves the look to the pointer and focus.
   final bool? isHighlighted;
+
+  /// The hovered or pressed look a pressable row draws with no pointer on it,
+  /// for a page that shows each state; null, or any other state, leaves the
+  /// look to the pointer.
+  final FullWidgetState? forcedState;
 
   /// Whether the row draws its focus ring when the keyboard drives focus; a
   /// list sets it false while the pointer moved the highlight or focus, so
@@ -1097,9 +1103,10 @@ class MenuItemRow extends StratumStatelessWidget {
         _ => null,
       };
 
-  FullWidgetState _stateOf(InteractionState surface) => surface.pressed
+  FullWidgetState _stateOf(InteractionState surface) =>
+      surface.pressed || forcedState == FullWidgetState.pressed
       ? FullWidgetState.pressed
-      : surface.hovered
+      : surface.hovered || forcedState == FullWidgetState.hovered
       ? FullWidgetState.hovered
       : FullWidgetState.normal;
 

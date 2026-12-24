@@ -1,4 +1,7 @@
 import 'package:flutter_stratum_ui/src/components/common/layout/column_layout.dart';
+import 'package:flutter_stratum_ui/src/components/common/layout/container_layout.dart';
+import 'package:flutter_stratum_ui/src/components/common/layout/modal_layout.dart'
+    show ModalLayoutScope, ModalLayoutType;
 import 'package:flutter_stratum_ui/src/components/common/model/button/stratum_button_style.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/icon/stratum_icon_content.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/menu/stratum_menu_item.dart';
@@ -6,6 +9,8 @@ import 'package:flutter_stratum_ui/src/components/common/model/menu/stratum_menu
 import 'package:flutter_stratum_ui/src/components/common/model/widget_style.dart';
 import 'package:flutter_stratum_ui/src/components/control/button/button.dart';
 import 'package:flutter_stratum_ui/src/components/control/menu/menu_list.dart';
+import 'package:flutter_stratum_ui/src/components/control/menu/menu_presentation.dart'
+    show MenuSheet;
 import 'package:flutter_stratum_ui/src/components/control/menu/popup_menu.dart';
 import 'package:flutter_stratum_ui/src/extensions/context_extension.dart';
 import 'package:flutter_stratum_ui/src/themes/constant/widget_size.dart';
@@ -24,6 +29,7 @@ import '../kit/preset.dart';
 import '../kit/sample_text.dart';
 import '../kit/variants_grid.dart';
 import '../shell/catalog_section.dart';
+import 'menu_item_knobs.dart' show noFigmaVariantCaption;
 import 'popup_menu_knobs.dart';
 
 part 'popup_menu.stories.g.dart';
@@ -99,6 +105,33 @@ final componentMeta = ComponentMeta(
 /// The three sizes the Figma menu draws.
 const _menuSizes = [WidgetSize.small, WidgetSize.medium, WidgetSize.large];
 
+/// The name and node id of the Figma variant that draws the anchored menu at
+/// each size.
+const _anchoredVariants = <WidgetSize, String>{
+  WidgetSize.small: 'style=POPUP, size=SMALL · 55839:95188',
+  WidgetSize.medium: 'style=POPUP, size=MEDIUM · 55839:94578',
+  WidgetSize.large: 'style=POPUP, size=LARGE · 55839:94023',
+};
+
+/// The name and node id of the Figma variant that draws each sheet look.
+const _sheetVariants = <ModalLayoutType, String>{
+  ModalLayoutType.floating: 'style=FLOAT, size=LARGE · 40002273:365243',
+  ModalLayoutType.bottomSheet:
+      'style=BOTTOM_SHEET, size=LARGE · 40002273:366830',
+};
+
+/// The frame width of the Figma sheet looks.
+const _sheetWidth = 380.0;
+
+const _sampleSheetTitle = SampleText(
+  th: 'หัวข้อป๊อปโอเวอร์',
+  en: 'Popover heading',
+);
+const _sampleRow = SampleText(th: 'รายการเมนู', en: 'Menu item');
+
+/// The number of rows each Figma variant draws.
+const _sampleRowCount = 4;
+
 const _triggerLabel = SampleText(th: 'แก้ไข', en: 'Edit');
 
 /// A fresh set of knobs: one per constructor param that takes one.
@@ -166,12 +199,25 @@ List<StratumMenuItem> _plainItems(BuildContext context) => [
   ),
 ];
 
-/// An open menu drawn in place, with no overlay, so a grid shows many at once.
+/// The rows each Figma variant draws.
+List<StratumMenuItem> _sampleRows(BuildContext context) => [
+  for (var i = 1; i <= _sampleRowCount; i++)
+    StratumMenuItem.action(
+      label: '${_sampleRow.of(context)} $i',
+      onPressed: () {},
+    ),
+];
+
+/// An open menu drawn in place, with no overlay, so a grid shows many at once;
+/// with [sheetPadding], the list of a menu sheet.
 class _OpenMenu extends StatefulWidget {
-  const _OpenMenu({required this.items, required this.size});
+  const _OpenMenu({required this.items, required this.size, this.sheetPadding});
 
   final List<StratumMenuItem> items;
   final WidgetSize size;
+
+  /// The padding a sheet hands its list; null draws the anchored menu.
+  final EdgeInsets? sheetPadding;
 
   @override
   State<_OpenMenu> createState() => _OpenMenuState();
@@ -192,6 +238,12 @@ class _OpenMenuState extends State<_OpenMenu> {
     size: widget.size,
     scopeNode: _scope,
     semanticLabel: _triggerLabel.of(context),
+    // ignore: invalid_use_of_internal_member, as the menu's own sheet sets it.
+    isBare: widget.sheetPadding != null,
+    // ignore: invalid_use_of_internal_member, as the menu's own sheet sets it.
+    isInSheet: widget.sheetPadding != null,
+    // ignore: invalid_use_of_internal_member, as the menu's own sheet sets it.
+    listPadding: widget.sheetPadding ?? EdgeInsets.zero,
     onClose: () {},
   );
 }
@@ -200,10 +252,9 @@ class _OpenMenuState extends State<_OpenMenu> {
 /// a grid shows many at once; the trigger is the page's real component.
 Widget _openMenu(
   BuildContext context, {
-  List<StratumMenuItem>? items,
+  required List<StratumMenuItem> items,
   WidgetSize size = WidgetSize.large,
 }) {
-  final rows = items ?? _plainItems(context);
   return ColumnLayout(
     mainAxisSize: MainAxisSize.min,
     crossAxisAlignment: CrossAxisAlignment.start,
@@ -212,34 +263,63 @@ Widget _openMenu(
       StratumPopupMenu(
         useRootNavigator: false,
         triggerLabel: _triggerLabel.of(context),
-        items: rows,
+        items: items,
         size: size,
         child: _trigger(context, _triggerLabel.of(context)),
       ),
-      _OpenMenu(items: rows, size: size),
+      _OpenMenu(items: items, size: size),
     ],
   );
 }
 
-/// Every size of the open menu, then a menu that is loading and one with
-/// nothing but a few rows.
+/// The menu in a sheet of [type], drawn in place by the menu's own sheet
+/// surface, with no route.
+Widget _openSheet(BuildContext context, ModalLayoutType type) =>
+    ContainerLayout(
+      style: const WidgetStyle(width: _sheetWidth),
+      child: ModalLayoutScope(
+        type: type,
+        onDismiss: () {},
+        child: MenuSheet(
+          title: _sampleSheetTitle.of(context),
+          onClose: () {},
+          builder: (context, listPadding) => _OpenMenu(
+            items: _sampleRows(context),
+            size: WidgetSize.large,
+            sheetPadding: listPadding,
+          ),
+        ),
+      ),
+    );
+
+/// Every size of the open menu, its two sheet looks, then a menu that is
+/// loading.
 Widget _variantsGrid(BuildContext context) => VariantsGrid(
   sections: [
     VariantSection(
       title: 'Size',
       cells: [
-        for (final size in _menuSizes)
+        for (final MapEntry(key: size, value: variant)
+            in _anchoredVariants.entries)
           VariantCell(
-            caption: size.name,
-            child: _openMenu(context, size: size),
+            caption: variant,
+            child: _openMenu(context, items: _sampleRows(context), size: size),
           ),
+      ],
+    ),
+    VariantSection(
+      title: 'Sheet',
+      cells: [
+        for (final MapEntry(key: type, value: variant)
+            in _sheetVariants.entries)
+          VariantCell(caption: variant, child: _openSheet(context, type)),
       ],
     ),
     VariantSection(
       title: 'Loading',
       cells: [
         VariantCell(
-          caption: 'three rows loading',
+          caption: noFigmaVariantCaption('three rows loading'),
           child: _openMenu(
             context,
             items: const [

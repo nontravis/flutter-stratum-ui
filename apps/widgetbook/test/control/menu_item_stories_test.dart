@@ -1,3 +1,5 @@
+import 'package:flutter/gestures.dart' show PointerDeviceKind;
+import 'package:flutter_falmodel/flutter_falmodel.dart' show FullWidgetState;
 import 'package:flutter_stratum_ui/src/components/common/model/menu/stratum_menu_item.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/menu/stratum_menu_item_badge.dart';
 import 'package:flutter_stratum_ui/src/components/control/menu/menu_item_row.dart';
@@ -55,12 +57,12 @@ void main() {
           :final shortcut,
           :final value,
         ) => (badge, lead, shortcut != null, value),
-        StratumMenuItemGroupHeading(:final badge, :final lead) => (
-          badge,
-          lead,
-          true,
-          false,
-        ),
+        StratumMenuItemGroupHeading(
+          :final badge,
+          :final lead,
+          :final submenu,
+        ) =>
+          (badge, lead, submenu != null, false),
         _ => null,
       };
       if (parts == null) continue;
@@ -96,6 +98,157 @@ void main() {
     };
 
     expect(checked, hasLength(6));
+    await tester.pumpWidget(const SizedBox());
+  });
+
+  testWidgets('a Variants cell of a Figma variant names it and its node id, '
+      'and one of another combination says Figma has none', (tester) async {
+    await openStory<MenuItemRow>(
+      tester,
+      '${_page.fullPath}/${StoryNames.variants}',
+      catalog: _catalog,
+    );
+    final captions = [
+      for (final text in tester.widgetList<Text>(find.byType(Text)))
+        if (text.data case final data? when data.contains(' · ')) data,
+    ];
+    final figma = captions.where((caption) => caption.startsWith('type='));
+
+    expect(
+      figma,
+      containsAll([
+        'type=ACTION, size=LARGE, state=NORMAL · 55834:83872',
+        'type=TEXT_FIELD, size=SMALL, state=NORMAL · 55839:87692',
+        'type=GROUP_HEADING, size=MEDIUM, state=NORMAL · 55839:86060',
+        'type=SLOT, size=MEDIUM, state=DISABLED · 55838:88526',
+        'type=TOGGLE, size=SMALL, state=LOADING · 4116:13455',
+        'type=RADIO, size=MEDIUM, state=NORMAL · 55838:86533 · no submenu caret',
+        'type=ACTION, size=LARGE, state=HOVERED · 55838:84072',
+        'type=CHECKBOX, size=SMALL, state=PRESSED · 55839:85112 · no submenu caret',
+      ]),
+    );
+    expect(
+      {for (final caption in figma) caption.split(' · ')[1]},
+      hasLength(96),
+      reason:
+          'nine kinds, six hovered, pressed, and disabled, and five loading, '
+          'at three sizes',
+    );
+    expect(
+      figma,
+      everyElement(matches(RegExp(r' · \d+:\d+( · no submenu caret)?$'))),
+    );
+    expect(
+      figma.where((caption) => caption.endsWith('no submenu caret')),
+      hasLength(36),
+      reason: 'three kinds, in four states, at three sizes',
+    );
+    expect(captions, contains('small, more button · no Figma variant'));
+    expect(
+      captions,
+      hasLength(tester.widgetList(find.byType(MenuItemRow)).length),
+      reason: 'every cell has one of the two captions',
+    );
+    await tester.pumpWidget(const SizedBox());
+  });
+
+  testWidgets('a hovered and a pressed Variants cell draw their own look with '
+      'no pointer, and a pressed control row draws on', (tester) async {
+    await openStory<MenuItemRow>(
+      tester,
+      '${_page.fullPath}/${StoryNames.variants}',
+      catalog: _catalog,
+    );
+    final rows = tester.widgetList<MenuItemRow>(find.byType(MenuItemRow));
+
+    for (final state in const [
+      FullWidgetState.hovered,
+      FullWidgetState.pressed,
+    ]) {
+      // ignore: invalid_use_of_internal_member, the cell sets the forced state.
+      final forced = rows.where((row) => row.forcedState == state);
+      expect(forced, hasLength(18), reason: state.name);
+      expect(
+        {
+          for (final row in forced)
+            if (row.item
+                case StratumMenuItemCheckbox(:final value) ||
+                    StratumMenuItemRadio(:final value) ||
+                    StratumMenuItemToggle(:final value))
+              value,
+        },
+        {state == FullWidgetState.pressed},
+      );
+    }
+    await tester.pumpWidget(const SizedBox());
+  });
+
+  testWidgets('the Playground reports the hover call of the row', (
+    tester,
+  ) async {
+    await openStory<MenuItemRow>(
+      tester,
+      '${_page.fullPath}/${StoryNames.playground}',
+      catalog: _catalog,
+    );
+    expect(find.text('onHover called'), findsNothing);
+
+    final mouse = await tester.createGesture(kind: PointerDeviceKind.mouse);
+    await mouse.addPointer(location: Offset.zero);
+    addTearDown(mouse.removePointer);
+    await mouse.moveTo(tester.getCenter(find.byType(MenuItemRow)));
+    await tester.pump();
+
+    expect(find.text('onHover called'), findsOneWidget);
+    await tester.pumpWidget(const SizedBox());
+  });
+
+  testWidgets('the Playground reports a press on a row with a submenu', (
+    tester,
+  ) async {
+    await openStory<MenuItemRow>(
+      tester,
+      '${_page.fullPath}/${StoryNames.playground}',
+      catalog: _catalog,
+    );
+    await pickKnob(tester, 'showSubmenu', 'true');
+
+    await tester.tap(find.byType(MenuItemRow));
+    await tester.pump();
+
+    expect(find.text('onPressed called'), findsOneWidget);
+    await tester.pumpWidget(const SizedBox());
+  });
+
+  testWidgets('the Playground reports a change of a checkbox and of a text '
+      'field by onChanged', (tester) async {
+    await openStory<MenuItemRow>(
+      tester,
+      '${_page.fullPath}/${StoryNames.playground}',
+      catalog: _catalog,
+    );
+    await pickKnob(tester, 'item', MenuRowKind.checkbox.name);
+    await tester.tap(find.byType(MenuItemRow));
+    await tester.pump();
+    expect(find.text('onChanged called'), findsOneWidget);
+
+    await tester.pumpWidget(const SizedBox());
+    await openStory<MenuItemRow>(
+      tester,
+      '${_page.fullPath}/${StoryNames.playground}',
+      catalog: _catalog,
+    );
+    await pickKnob(tester, 'item', MenuRowKind.textField.name);
+    expect(find.text('onChanged called'), findsNothing);
+    await tester.enterText(
+      find.descendant(
+        of: find.byType(MenuItemRow),
+        matching: find.byType(EditableText),
+      ),
+      'a',
+    );
+    await tester.pump();
+    expect(find.text('onChanged called'), findsOneWidget);
     await tester.pumpWidget(const SizedBox());
   });
 

@@ -9,6 +9,10 @@ import '../kit/preset.dart';
 import '../kit/sample_text.dart';
 import '../kit/slot_preset.dart';
 
+/// The caption of a Variants cell that draws [value], a combination the Figma
+/// set has no variant for.
+String noFigmaVariantCaption(String value) => '$value · no Figma variant';
+
 /// The kind of row the Playground draws, as the component's kinds name them.
 enum MenuRowKind {
   action('Action'),
@@ -88,8 +92,8 @@ final menuCountBadgePreset = Preset<StratumMenuItemBadge>(
 ///
 /// `item` picks the kind of the row the Playground builds, and the fields after
 /// `size` fill the parts that kind draws: a kind ignores a part it never shows.
-/// The row's press and change callbacks have no field: the Playground reports
-/// `onPressed called` or `onChanged called`.
+/// The row's callbacks have no field: the Playground reports each call, such as
+/// `onPressed called`, `onChanged called`, or `onHover called`.
 class MenuItemKnobs {
   const MenuItemKnobs({
     this.item = MenuRowKind.action,
