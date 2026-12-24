@@ -664,7 +664,7 @@ Widget _shopScene(BuildContext context) => Padding(
   ),
 );
 
-const _filesScenario = 'Files and actions';
+const _filesScenario = 'Cloud storage: preview files and act on them';
 
 const _openFiles = SampleText(th: 'เปิดดูไฟล์', en: 'Open the files');
 

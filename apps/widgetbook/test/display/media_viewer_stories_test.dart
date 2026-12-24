@@ -132,7 +132,7 @@ Future<MediaViewer> _openFiles(
   await openScenario<StratumButton>(
     tester,
     '${_page.fullPath}/${StoryNames.example}',
-    'Files and actions',
+    'Cloud storage - preview files and act on them',
     catalog: [_page],
   );
   if (!confirm) {
