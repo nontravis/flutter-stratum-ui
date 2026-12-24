@@ -46,7 +46,7 @@ Open only the reference your task needs.
 | Icons: `PhosphorIcons<Weight>`, the default icon look, `StratumArtworkImage` for flags and bank logos | [references/display.md](references/display.md) |
 | Display components | [references/display.md](references/display.md) |
 | A picture from a web address: `StratumNetworkImage(url, {cacheKey, headers})` | [references/display.md](references/display.md) |
-| Feedback components: Toast (Notices), Placeholder page, Update gate, Alert, Inline alert, Callout, Inline callout, State section, Empty state section | [references/feedback.md](references/feedback.md) |
+| Feedback components: Toast (Notices), Placeholder page, Update gate, Alert, Inline alert, Callout, Inline callout, State section, Empty state section, Alert modal | [references/feedback.md](references/feedback.md) |
 | Form components | [references/form.md](references/form.md) |
 | Navigation components | [references/navigation.md](references/navigation.md) |
 | Overlay components; `StratumText` for a label cut short that shows its full text in a tooltip | [references/overlay.md](references/overlay.md) |
@@ -163,7 +163,7 @@ Open only the reference your task needs.
 | `StratumIllustration`                 | Illustration                | built                                     |
 | `StratumImage`                        | Image                       | built                                     |
 | `StratumNetworkImage`                 | Image                       | built                                     |
-| `showMediaViewer`, `MediaViewerItem`, `MediaViewerAction` | Media viewer | built                                |
+| `showMediaViewer`, `MediaViewerItem`, `MediaViewerFile`, `MediaViewerPreviewKind`, `previewKindOf`, `MediaViewerPreviewer`, `MediaViewerPreviewRequest`, `MediaViewerPageScroll`, `canDecodeMediaPicture`, `cleanFileName`, `MediaViewerAction`, `MediaViewerAppAction`, `MediaViewerReadyEntry`, `MediaViewerReadyAction`, `MediaViewerReadyRole`, `MediaViewerDeleteAction`, `MediaViewerActionRun`, `MediaViewerActionOutcome`, `StratumLabels`, `MediaViewerActions` and `MediaViewerPdfPreviewer` (package `flutter_stratum_ui_media_actions`) | Media viewer | built                  |
 | `StratumShortcut`, `StratumKey`       | Shortcut                    | built                                     |
 | `StratumShortcutGroup`                | Shortcut group              | built                                     |
 | `StratumLargeShortcut`                | Large shortcut              | built                                     |
@@ -193,7 +193,7 @@ Open only the reference your task needs.
 | `StratumListSkeleton`             | List skeleton              | built               |
 | `StratumSkeleton`                 | Skeleton                   | built               |
 | `StratumLoadingMore`              | Loading more               | built               |
-| `StratumModal`                    | Modal                      | planned             |
+| `StratumAlertModal`               | Alert modal                | built               |
 | `StratumMarketingModal`           | Marketing modal            | planned             |
 | `StratumStateSection`             | State section              | built               |
 | `StratumToastHost`                | Toast                      | built               |
@@ -211,7 +211,7 @@ Open only the reference your task needs.
 | `StratumInlineEditableText`   | Editable text           | built   |
 | `StratumFileUploader`         | File uploader           | planned |
 | `StratumNumberInput`          | Number input            | built   |
-| `StratumPinInput`             | Text input              | planned |
+| `StratumPinInput`             | Text input              | built   |
 | `StratumRichTextEditor`       | Rich text editor        | planned |
 | `StratumStepper`              | Stepper                 | built   |
 | `StratumTagInput`             | Text input              | built   |

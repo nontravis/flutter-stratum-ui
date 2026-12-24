@@ -408,14 +408,19 @@ class _FocusGroupPolicy extends ReadingOrderTraversalPolicy {
   }
 }
 
-/// The first node inside [container] in Tab order, scrolled into view
-/// unless [reveal] is false; null when no node inside can take focus.
+/// The first node inside [container] in Tab order outside [skipped],
+/// scrolled into view unless [reveal] is false; null when no such node inside
+/// can take focus.
 ///
 /// Sorts each traversal group inside by its own policy, as Tab does, so a
 /// focusable scroll view's Tab stop precedes its items. Layouts that
 /// switch their content focus this node after the switch.
-FocusNode? firstTabStopIn(FocusNode container, {bool reveal = true}) {
-  final first = _tabOrder.first(container);
+FocusNode? firstTabStopIn(
+  FocusNode container, {
+  bool reveal = true,
+  List<FocusNode> skipped = const [],
+}) {
+  final first = _tabOrder.first(container, skipped);
   if (first == null) return null;
   if (reveal) revealInViewports(first);
   return first;
@@ -730,9 +735,9 @@ final _tabOrder = _TabOrder();
 /// the one place that asks other policies to sort:
 /// [FocusTraversalPolicy.sortDescendants] is protected.
 class _TabOrder extends ReadingOrderTraversalPolicy {
-  /// The first node inside [container] in Tab order; null when none can
-  /// take focus.
-  FocusNode? first(FocusNode container) {
+  /// The first node inside [container] in Tab order outside [skipped]; null
+  /// when none can take focus.
+  FocusNode? first(FocusNode container, List<FocusNode> skipped) {
     // The members of each group by the group's node, in tree order, which
     // breaks ties in reading order; the null key holds the group around
     // [container]. A nested group is a member of the group around it.
@@ -745,7 +750,8 @@ class _TabOrder extends ReadingOrderTraversalPolicy {
           members[child] = [];
         } else if (child.context != null &&
             child.canRequestFocus &&
-            !child.skipTraversal) {
+            !child.skipTraversal &&
+            !skipped.contains(child)) {
           members[group]!.add(child);
         }
         // Flutter's traversal sorts a nested scope's nodes on its own.

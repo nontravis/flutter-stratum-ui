@@ -11,6 +11,8 @@
   `lead` an emoji or a squared avatar, styled by the new `leadStyle`. `StratumMenuItem.groupHeading` gains `lead`,
   `leadStyle`, `right`, `submenu`, and `morePopover` with its `moreButtonLabel`, and an action row or a heading can hold
   a `submenu` and a `morePopover` together.
+- New `StratumAlertModal`, an alert that asks the user to confirm one decision or acknowledge one outcome, and
+  `showAlertModal`, which opens it in the look the window and the screen corners pick.
 - On web and desktop, a key that a scrolling area cannot use goes on to the area around it, else to the platform
   default: Page Up, Page Down, Home, and End while its content fits, and Page Up or Page Down once it rests at that end,
   so an inner list no longer traps them. The arrows on an area that fits keep their platform default. A held page key
@@ -39,6 +41,13 @@
 - A multi-line `StratumTextInput` on desktop draws the Stratum scrollbar on every page, in the default look too, where
   it drew the Material one outside a Stratum scroll view. The bar moved out into the gap beside the value, so it no
   longer touches the text, and no line moves.
+- An unfocused multi-line `StratumTextInput` now scrolls its value by the wheel, a trackpad, and its scrollbar, which
+  did nothing until the field had focus. A drag on the value still moves the page.
+- A mouse press on the scrollbar of a focused `StratumTextInput`, `StratumTextArea`, or `StratumTagInput` now only
+  scrolls and leaves focus, the caret, and the selection, where it dropped focus and moved the caret. A press or drag
+  on the resize corner of a focused `StratumTextArea` keeps them too.
+- On macOS and iOS, a right click at the caret of a text field focused by code now opens the selection menu, where a
+  multi-line field opened nothing.
 - The far arrow button of a Windows scrollbar now ends where its track ends when the scroll view has padding around it,
   and the macOS and Windows bars of a resizable `StratumTextArea` run down to its resize corner.
 - A Windows scrollbar shorter than 54 px, such as the one of a one-row `StratumTagInput`, splits its length between its

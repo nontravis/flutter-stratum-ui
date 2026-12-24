@@ -14,6 +14,7 @@ import 'package:flutter_stratum_ui/src/components/control/icon_button/icon_butto
 import 'package:flutter_stratum_ui/src/components/display/media/media_placeholder.dart';
 import 'package:flutter_stratum_ui/src/components/display/media_viewer/media_viewer.dart';
 import 'package:flutter_stratum_ui/src/components/display/media_viewer/media_viewer_caption.dart';
+import 'package:flutter_stratum_ui/src/components/display/media_viewer/media_viewer_guarded_image.dart';
 import 'package:flutter_stratum_ui/src/components/display/media_viewer/media_viewer_page.dart';
 import 'package:flutter_stratum_ui/src/components/display/media_viewer/media_viewer_page_gap.dart';
 import 'package:flutter_stratum_ui/src/components/display/media_viewer/media_viewer_pager.dart';
@@ -31,6 +32,7 @@ import 'package:octo_image/octo_image.dart' show OctoImage;
 
 import '../../common/fakes/fake_stratum_theme.dart';
 import '../media/fake_picture.dart';
+import 'guarded_picture_fixtures.dart';
 import 'recorded_trackpad_streams.dart';
 
 const Size _window = Size(400, 800);
@@ -172,12 +174,7 @@ void main() {
   Finder pictureOf(int index) => find.descendant(
     of: find.byType(MediaViewerPage),
     matching: find.byWidgetPredicate(
-      (widget) =>
-          widget is Image &&
-          (widget.image == pictures[index] ||
-              (widget.image is ResizeImage &&
-                  (widget.image as ResizeImage).imageProvider ==
-                      pictures[index])),
+      (widget) => widget is Image && sourceOf(widget.image) == pictures[index],
     ),
   );
 
@@ -3854,7 +3851,7 @@ void main() {
       );
       Future<Set<int>> fullyDecoded() async => {
         for (var i = 0; i < made.length; i++)
-          if (await _isFullyDecoded(made[i].picture)) i,
+          if (await _isFullyDecoded(made[i].picture!)) i,
       };
       expect(await fullyDecoded(), {0});
       final indexes = <int>[viewer.index];
@@ -3903,7 +3900,7 @@ void main() {
       await tester.pump(_frame);
 
       expect(viewer.index, 10);
-      expect(await _isFullyDecoded(made[10].picture), isFalse);
+      expect(await _isFullyDecoded(made[10].picture!), isFalse);
       expect(
         find.descendant(
           of: find.byType(MediaViewerPage),
@@ -3914,7 +3911,7 @@ void main() {
       await gesture.up();
       await tester.pumpAndSettle();
 
-      expect(await _isFullyDecoded(made[10].picture), isTrue);
+      expect(await _isFullyDecoded(made[10].picture!), isTrue);
     });
 
     testWidgets('a strip touched again with no item change keeps the full '
@@ -4627,9 +4624,9 @@ void main() {
           for (var i = 1; i < 4; i++) MediaViewerItem.image(pictures[i]),
         ],
       );
-      final item = viewer.widget.items[0].picture;
+      final item = viewer.widget.items[0].picture!;
       final detail = ResizeImage(
-        item,
+        _guardedForViewer(item),
         width: (_window.width * 4).ceil(),
         height: (_window.height * 4).ceil(),
         policy: ResizeImagePolicy.fit,
@@ -4804,12 +4801,18 @@ class _Drifting extends ImageProvider<_Drifting> {
       );
 }
 
+/// [picture] guarded as the viewer guards it in [_window] at a pixel ratio of
+/// 1: the guard with the zoom range's box.
+ImageProvider _guardedForViewer(ImageProvider picture) =>
+    MediaViewerGuardedImage(picture, maxAnimatedSize: _window * 4);
+
 /// Whether [picture] was asked for at the size a page draws it in the
 /// window: the decode a full picture takes, not a thumbnail's.
 Future<bool> _isFullyDecoded(ImageProvider picture) async {
-  final covering = CoverResizeImage(picture, box: _window, devicePixelRatio: 1);
+  final guarded = _guardedForViewer(picture);
+  final covering = CoverResizeImage(guarded, box: _window, devicePixelRatio: 1);
   final key = await ResizeImage(
-    picture,
+    guarded,
     width: covering.widthPx,
     height: covering.heightPx,
     policy: ResizeImagePolicy.fit,
@@ -4821,7 +4824,7 @@ Future<bool> _isFullyDecoded(ImageProvider picture) async {
 /// Whether [picture] was asked for at a strip thumbnail's box.
 Future<bool> _isThumbnailDecoded(ImageProvider picture) async {
   final key = await CoverResizeImage(
-    picture,
+    _guardedForViewer(picture),
     box: const Size(2 * 42, 56),
     devicePixelRatio: 1,
   ).obtainKey(ImageConfiguration.empty);
