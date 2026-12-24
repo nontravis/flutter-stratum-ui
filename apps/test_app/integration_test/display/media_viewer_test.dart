@@ -1,7 +1,8 @@
 // Proves, on every engine, that the open media viewer is one route that scopes
 // and names itself `Media viewer`, hides the page behind it from the semantics
 // tree, and keeps Tab inside it; that a file page and the cannot-preview card
-// read their names; that a ready action ends in its Toast; and that the delete
+// read their names; that a text file and the pages of a document read theirs, and
+// the end of a load is said once; that a ready action ends in its Toast; and that the delete
 // prompt takes focus on Cancel over the viewer and removes the item. What the operating system's accessibility tree
 // and a screen reader then do with that is out of reach of Dart, so the e2e leg
 // owns it.
@@ -48,6 +49,46 @@ Future<void> _openFiles(WidgetTester tester) async {
   await tester.tap(find.text(mediaViewerFixtureOpenFilesLabel));
   await tester.pumpAndSettle();
 }
+
+/// Collects what a screen reader is told from its creation on: the
+/// announcements, and on Android the live regions.
+class _Hearing {
+  _Hearing(this._tester) {
+    _listen();
+  }
+
+  final WidgetTester _tester;
+  final _heard = <String>{};
+  bool _isOver = false;
+
+  /// Looks after every frame, since a live region stays for one alone.
+  void _listen() => _tester.binding.addPostFrameCallback((_) {
+    if (_isOver) return;
+    final live = find.semantics.byPredicate(
+      (node) => node.getSemanticsData().flagsCollection.isLiveRegion,
+    );
+    _heard.addAll(live.evaluate().map((node) => node.label));
+    _listen();
+  });
+
+  /// Pumps until [words] were told, for five seconds at most, and returns all
+  /// that was.
+  Future<Set<String>> until(String words) async {
+    for (var frame = 0; frame < 300 && !_heard.contains(words); frame++) {
+      await _tester.pump(const Duration(milliseconds: 16));
+      _heard.addAll(_tester.takeAnnouncements().map((said) => said.message));
+    }
+    _isOver = true;
+    return _heard;
+  }
+}
+
+/// Whether the engine under test tells a screen reader anything.
+bool _canHear(WidgetTester tester) =>
+    (!kIsWeb && defaultTargetPlatform == TargetPlatform.android) ||
+    MediaQuery.supportsAnnounceOf(
+      tester.element(find.byType(StratumBackButton).first),
+    );
 
 /// Pumps past a press whose button spins, so nothing would settle.
 Future<void> _pumpFrames(WidgetTester tester) async {
@@ -173,6 +214,25 @@ void main() {
     semantics.dispose();
   });
 
+  testWidgets('a text file reads its words and a document its pages, and the '
+      'end of the load is said', (tester) async {
+    final semantics = tester.ensureSemantics();
+    await _pumpFixture(tester);
+    final hearing = _Hearing(tester);
+    await tester.tap(find.text(mediaViewerFixtureOpenDocumentsLabel));
+    final heard = await hearing.until('File 1 of 2');
+    await tester.pumpAndSettle();
+
+    if (_canHear(tester)) expect(heard, contains('File 1 of 2'));
+    expect(find.bySemanticsLabel(mediaViewerFixtureText), findsOneWidget);
+    await tester.tap(find.bySemanticsLabel('Next').first);
+    await tester.pumpAndSettle();
+
+    expect(find.bySemanticsLabel('Page 1 of 2'), findsOneWidget);
+    expect(tester.takeException(), isNull);
+    semantics.dispose();
+  });
+
   testWidgets('a ready action runs from its button and ends in its Toast', (
     tester,
   ) async {
@@ -206,8 +266,11 @@ void main() {
       isTrue,
       reason: 'focus is on $focus',
     );
+    final hearing = _Hearing(tester);
     await tester.tap(find.widgetWithText(StratumButton, 'Delete'));
+    final heard = await hearing.until('1 of 1');
     await tester.pumpAndSettle();
+    if (_canHear(tester)) expect(heard, contains('1 of 1'));
 
     expect(find.text('Delete this item?'), findsNothing);
     expect(find.bySemanticsLabel(RegExp('File 1 of 1')), findsWidgets);

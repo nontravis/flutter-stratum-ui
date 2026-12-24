@@ -1,7 +1,7 @@
 """The open media viewer shows its own controls only, and nothing behind it takes focus.
 
 Drives the `display/media_viewer` fixture. The page holds `Page control`, `page taps`,
-`Open viewer` and `Open files`; the open viewer is one modal route named `Media viewer`, with the built-in
+`Open viewer`, `Open files` and `Open documents`; the open viewer is one modal route named `Media viewer`, with the built-in
 `Close` button among its controls. The buttons carry no id, so every step finds one by its
 label. The OS tree drops the page's nodes while the viewer is open. The web snapshot also
 names the modal node; the other readers expose no route name, so they prove the modal by its
@@ -10,6 +10,9 @@ names the modal node; the other readers expose no route name, so they prove the 
 `Open files` opens it on a video file's mark and a cannot-preview card, with a `Keep` action
 that ends in a `Kept` Toast and a `Delete` that asks first. One walk per platform proves the
 OS tree reads the file pages, the outcome, and the prompt that covers the viewer.
+
+`Open documents` opens it on a text file that loads for a moment and a document of two
+pages, and a second walk proves the OS tree reads the text and the page phrase.
 
 A level-1 read of the OS tree rather than a spoken test: the risk is the trap and the name,
 which the tree shows; a spoken pass would add device time and no new fact.
@@ -37,8 +40,17 @@ OPEN_VIEWER = "Open viewer"
 VIEWER_NAME = "Media viewer"
 CLOSE = "Close"
 # What the page's nodes read; the viewer's own words never start with these.
-PAGE_WORDS = ("Page control", "page taps", "Open viewer", "Open files")
+PAGE_WORDS = (
+    "Page control",
+    "page taps",
+    "Open viewer",
+    "Open files",
+    "Open documents",
+)
 OPEN_FILES = "Open files"
+OPEN_DOCUMENTS = "Open documents"
+TEXT = "The boat leaves at nine"
+NEXT = "Next"
 CARD_FILE = "backup.zip"
 KEEP = "Keep"
 KEPT = "Kept"
@@ -174,3 +186,18 @@ def test_os_tree_reads_the_file_pages_the_action_outcome_and_the_delete_prompt(
     click(by_label(driver, platform, DELETE), platform)
     _wait_for_text(driver, platform, "File 1 of 1")
     _wait_for_text(driver, platform, CARD_FILE)
+
+
+@pytest.mark.android
+@pytest.mark.ios
+@pytest.mark.macos
+@pytest.mark.web
+@pytest.mark.level1
+def test_os_tree_reads_the_words_of_a_text_file_and_the_pages_of_a_document(
+    driver: Any, platform: str, app_id: str
+) -> None:
+    _open_viewer(driver, platform, app_id, opener=OPEN_DOCUMENTS)
+    _wait_for_text(driver, platform, TEXT)
+
+    click(by_label(driver, platform, NEXT), platform)
+    _wait_for_text(driver, platform, "Page 1 of 2")

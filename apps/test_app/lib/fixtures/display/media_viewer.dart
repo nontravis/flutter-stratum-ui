@@ -20,19 +20,26 @@ const mediaViewerFixtureKeptText = 'Kept';
 const mediaViewerFixtureMarkFile = 'clip.mp4';
 const mediaViewerFixtureCardFile = 'backup.zip';
 
+/// The name of the page button that opens the viewer on files it can show.
+const mediaViewerFixtureOpenDocumentsLabel = 'Open documents';
+
+/// The words of the text file, which its loader hands over after a wait.
+const mediaViewerFixtureText = 'The boat leaves at nine';
+
 /// A one-pixel PNG, so the viewer has pictures with no network or asset.
 const _pixel =
     'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR4nGNgYGD4DwABBAEA'
     'gnr4tQAAAABJRU5ErkJggg==';
 
 /// Fixture for the media viewer's modal name and focus trap, its file pages,
-/// a ready action, and the delete prompt.
+/// a text and a paged document, a ready action, and the delete prompt.
 ///
 /// A page with button `Open viewer`, which opens the viewer on two images,
 /// button `Page control` with text `page taps: <n>`, and button `Open files`,
 /// which opens it on a video file's mark and a cannot-preview card, with the
 /// actions `Keep`, which ends in the Toast `Kept`, and `Delete`, which asks
-/// first. The open viewer is one modal route named `Media viewer`; the page's
+/// first. Button `Open documents` opens it on a text file that loads for a
+/// moment and a document of two pages. The open viewer is one modal route named `Media viewer`; the page's
 /// nodes leave the accessibility tree while it is open, and Tab never reaches
 /// them.
 ///
@@ -83,6 +90,10 @@ class _MediaViewerFixtureState extends State<MediaViewerFixture> {
           onPressed: () => _openFiles(context),
           child: const Text(mediaViewerFixtureOpenFilesLabel),
         ),
+        FilledButton(
+          onPressed: () => _openDocuments(context),
+          child: const Text(mediaViewerFixtureOpenDocumentsLabel),
+        ),
       ],
     );
   }
@@ -120,6 +131,41 @@ class _MediaViewerFixtureState extends State<MediaViewerFixture> {
       useRootNavigator: false,
     ),
   );
+
+  void _openDocuments(BuildContext context) => unawaited(
+    showMediaViewer(
+      context,
+      items: [
+        MediaViewerItem.file(
+          MediaViewerFile.load((_) async {
+            await Future<void>.delayed(const Duration(milliseconds: 300));
+            return utf8.encode(mediaViewerFixtureText);
+          }, name: 'notes.txt'),
+        ),
+        MediaViewerItem.file(
+          MediaViewerFile.bytes(Uint8List(4), name: 'ticket.pdf'),
+        ),
+      ],
+      previewers: const [_TwoPagePreviewer()],
+      useRootNavigator: false,
+    ),
+  );
+}
+
+/// Shows any file as two blank pages, so the paged look needs no PDF engine.
+class _TwoPagePreviewer extends MediaViewerPreviewer {
+  const _TwoPagePreviewer();
+
+  @override
+  bool canPreview(MediaViewerPreviewKind kind) => true;
+
+  @override
+  Widget build(BuildContext context, MediaViewerPreviewRequest request) =>
+      request.pages(
+        count: 2,
+        aspectRatioOf: (_) => 1,
+        pageBuilder: (_, _) => const ColoredBox(color: Color(0xFFFFFFFF)),
+      );
 }
 
 /// A ready action that needs no plugin and always succeeds.
