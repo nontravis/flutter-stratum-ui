@@ -227,7 +227,7 @@ class _TextContent {
 
   /// The text in pieces that lay out alone; one that ends a line keeps its
   /// line end, and one cut inside a long line has none.
-  final List<String> blocks;
+  final List<MediaViewerTextBlock> blocks;
 
   /// Whether the file goes on past the cap.
   final bool isCut;
@@ -236,17 +236,38 @@ class _TextContent {
 /// Splits [text], whose line ends are line feeds, into the blocks that lay out
 /// alone, each of lines that read in one direction.
 @visibleForTesting
-List<String> mediaViewerTextBlocks(String text) {
-  final blocks = <String>[];
+List<MediaViewerTextBlock> mediaViewerTextBlocks(String text) {
+  final blocks = <MediaViewerTextBlock>[];
   final isMixed = Bidi.hasAnyRtl(text);
   var start = 0;
+  // The direction of the paragraph a cut splits, for every block of it.
+  TextDirection? paragraph;
   while (start < text.length) {
     var end = _blockEnd(text, start);
-    if (isMixed) end = _directionEnd(text, start, end);
-    blocks.add(text.substring(start, end));
+    final isInParagraph = start > 0 && text.codeUnitAt(start - 1) != _lineFeed;
+    if (!isInParagraph) {
+      final isCut = end < text.length && text.codeUnitAt(end - 1) != _lineFeed;
+      paragraph = isCut ? _paragraphDirection(text, start) : null;
+    }
+    if (isMixed) end = _directionEnd(text, start, end, paragraph);
+    blocks.add(
+      MediaViewerTextBlock(
+        text.substring(start, end),
+        paragraphDirection: paragraph,
+      ),
+    );
     start = end;
   }
   return blocks;
+}
+
+/// The direction of the first letter in the paragraph at [start]; null when it
+/// has none.
+TextDirection? _paragraphDirection(String text, int start) {
+  final feed = text.indexOf('\n', start);
+  return MediaViewerTextPage.directionOf(
+    text.substring(start, feed < 0 ? text.length : feed),
+  );
 }
 
 /// The end of the block at [start]: past the last line end in reach, else
@@ -285,13 +306,16 @@ const int _lineFeed = 0x0A;
 
 /// Where the first line between [start] and [end] begins that reads against the
 /// lines before it, else [end]; a line with no letter goes with the others.
-int _directionEnd(String text, int start, int end) {
+/// The first line reads as [paragraph] when a cut splits its paragraph.
+int _directionEnd(String text, int start, int end, TextDirection? paragraph) {
   TextDirection? direction;
   var line = start;
   while (line < end) {
     final feed = text.substring(line, end).indexOf('\n');
     final next = feed < 0 ? end : line + feed + 1;
-    final own = MediaViewerTextPage.directionOf(text.substring(line, next));
+    final own =
+        (line == start ? paragraph : null) ??
+        MediaViewerTextPage.directionOf(text.substring(line, next));
     if (direction != null && own != null && own != direction) return line;
     direction ??= own;
     line = next;

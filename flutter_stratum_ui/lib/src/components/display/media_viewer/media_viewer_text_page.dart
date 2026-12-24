@@ -34,6 +34,19 @@ import 'package:flutter_stratum_ui/src/themes/theme.dart';
 import 'package:intl/intl.dart' show Bidi;
 import 'package:material_ui/material_ui.dart' hide Badge;
 
+/// A piece of a text that lays out alone.
+class MediaViewerTextBlock {
+  const new(this.text, {this.paragraphDirection});
+
+  /// A piece that ends a line ends in a line feed; one cut inside a long line
+  /// does not.
+  final String text;
+
+  /// The direction of the paragraph a cut splits; null when the piece reads
+  /// by its own first letter.
+  final TextDirection? paragraphDirection;
+}
+
 /// A text file as plain, selectable text that scrolls, on the dark theme's
 /// ground, in a centered column of the theme's reading width, laid out only
 /// near the screen.
@@ -41,8 +54,8 @@ import 'package:material_ui/material_ui.dart' hide Badge;
 /// One finger scrolls or pages, by the way it first moves, and two fingers
 /// always zoom. What the scroll cannot use pans a zoomed page, and at 1× a
 /// downward drag that started at the top pulls the viewer's
-/// [MediaViewerDismiss]. Each block reads in the direction of its own first
-/// letter, else in the app's.
+/// [MediaViewerDismiss]. Each block reads in the direction of its first letter,
+/// or of its paragraph's where a cut splits one, else in the app's.
 class MediaViewerTextPage extends StatefulWidget {
   const new({
     super.key,
@@ -56,9 +69,8 @@ class MediaViewerTextPage extends StatefulWidget {
     this.onMultiClick,
   });
 
-  /// The text in pieces that lay out alone; one that ends a line ends in a
-  /// line feed, and one cut inside a long line does not.
-  final List<String> blocks;
+  /// The text in pieces that lay out alone.
+  final List<MediaViewerTextBlock> blocks;
 
   /// Scrolls the text; the zoom around the page reads it for keys and wheel.
   final ScrollController scroll;
@@ -249,7 +261,8 @@ class _MediaViewerTextPageState extends State<MediaViewerTextPage>
   }
 
   Widget _block(BuildContext context, int index, StratumTextStyle style) {
-    final text = widget.blocks[index];
+    final MediaViewerTextBlock(:text, :paragraphDirection) =
+        widget.blocks[index];
     return _SelectableBlock(
       index: index,
       built: _built,
@@ -262,7 +275,8 @@ class _MediaViewerTextPageState extends State<MediaViewerTextPage>
           child: Text(
             // The next block starts the next line on its own.
             _endsLine(text) ? text.substring(0, text.length - 1) : text,
-            textDirection: MediaViewerTextPage.directionOf(text),
+            textDirection:
+                paragraphDirection ?? MediaViewerTextPage.directionOf(text),
             style: style.colorPrimary.build(context),
           ),
         ),
@@ -285,7 +299,8 @@ class _MediaViewerTextPageState extends State<MediaViewerTextPage>
     // A blank block between two selected ones selects nothing of its own.
     for (var index = parts.keys.first; index <= last; index++) {
       joined.write(parts[index] ?? '');
-      if (index < last && _endsLine(widget.blocks[index])) joined.write('\n');
+      final isLineEnd = index < last && _endsLine(widget.blocks[index].text);
+      if (isLineEnd) joined.write('\n');
     }
     return joined.toString();
   }
