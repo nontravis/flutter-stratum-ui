@@ -129,6 +129,7 @@ const Set<String> _nonWidgetBases = <String>{
   'PageRoute',
   'ScrollPhysics',
   'PageScrollPhysics',
+  'ClampingScrollPhysics',
   'ScrollBehavior',
   'BytesLoader',
 };
