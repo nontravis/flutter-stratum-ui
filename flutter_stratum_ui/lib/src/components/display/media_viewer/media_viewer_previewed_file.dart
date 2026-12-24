@@ -80,6 +80,9 @@ class _MediaViewerPreviewedFileState extends State<MediaViewerPreviewedFile> {
   /// The loading look a screen reader hears; null while none is mounted.
   _LoadingLookState? _spokenLook;
 
+  /// The loading looks mounted now, the oldest first.
+  final _looks = <_LoadingLookState>{};
+
   /// Whether the previewer's own failure has been reported.
   bool _hasReported = false;
 
@@ -154,6 +157,12 @@ class _MediaViewerPreviewedFileState extends State<MediaViewerPreviewedFile> {
     );
   }
 
+  /// Gives the voice to the oldest look left, after the frame that took the
+  /// speaking one away, unless a look mounted in its place has it.
+  void _passVoice() => WidgetsBinding.instance.addPostFrameCallback((_) {
+    if (_spokenLook == null) _looks.firstOrNull?._takeVoice();
+  });
+
   /// Reports the [error] the previewer gave for the file, once however often it
   /// builds.
   void _reportFailure(Object error) {
@@ -193,7 +202,7 @@ class _MediaViewerPreviewedFileState extends State<MediaViewerPreviewedFile> {
 }
 
 /// One loading look of a previewer, which may show several, as one for each
-/// page. The first one mounted is the one a screen reader hears.
+/// page. A screen reader hears the oldest one mounted.
 class _LoadingLook extends StatefulWidget {
   const new({required this.file, required this.builder});
 
@@ -208,25 +217,33 @@ class _LoadingLookState extends State<_LoadingLook> {
   @override
   void initState() {
     super.initState();
-    _claim();
+    _join();
   }
 
   @override
   void activate() {
     super.activate();
-    _claim();
+    _join();
   }
 
   /// Gives the voice up before a look that takes this one's place mounts.
   @override
   void deactivate() {
-    if (identical(widget.file._spokenLook, this)) {
-      widget.file._spokenLook = null;
+    final file = widget.file.._looks.remove(this);
+    if (identical(file._spokenLook, this)) {
+      file
+        .._spokenLook = null
+        .._passVoice();
     }
     super.deactivate();
   }
 
-  void _claim() => widget.file._spokenLook ??= this;
+  void _join() {
+    widget.file._looks.add(this);
+    widget.file._spokenLook ??= this;
+  }
+
+  void _takeVoice() => setState(() => widget.file._spokenLook = this);
 
   @override
   Widget build(BuildContext context) =>

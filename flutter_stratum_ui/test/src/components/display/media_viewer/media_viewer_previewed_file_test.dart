@@ -54,9 +54,12 @@ class _PagesPreviewer extends MediaViewerPreviewer {
         );
 }
 
-/// Shows the viewer's loading look in two places at once.
+/// Shows the viewer's loading look in two places at once, until [finishFirst]
+/// takes the first one away.
 class _TwoLoadingPreviewer extends MediaViewerPreviewer {
-  const new();
+  final _isFirstLoading = ValueNotifier<bool>(true);
+
+  void finishFirst() => _isFirstLoading.value = false;
 
   @override
   bool canPreview(MediaViewerPreviewKind kind) => true;
@@ -65,7 +68,13 @@ class _TwoLoadingPreviewer extends MediaViewerPreviewer {
   Widget build(BuildContext context, MediaViewerPreviewRequest request) =>
       Column(
         children: [
-          Expanded(child: request.loading()),
+          Expanded(
+            child: ValueListenableBuilder(
+              valueListenable: _isFirstLoading,
+              builder: (context, isLoading, _) =>
+                  isLoading ? request.loading() : const SizedBox.expand(),
+            ),
+          ),
           Expanded(child: request.loading()),
         ],
       );
@@ -286,11 +295,19 @@ void main() {
   });
 
   testWidgets('screen reader: a previewer that shows the loading look twice '
-      'draws two spinners, and one of them says so', (tester) async {
-    await open(tester, const _TwoLoadingPreviewer(), settles: false);
+      'draws two spinners, and one of them says so, also once the first has '
+      'left', (tester) async {
+    final previewer = _TwoLoadingPreviewer();
+    await open(tester, previewer, settles: false);
 
     expect(tester.takeException(), isNull);
     expect(find.byType(StratumSpinnerIndeterminate), findsNWidgets(2));
+    expect(find.byType(StratumSpinner), findsOneWidget);
+
+    previewer.finishFirst();
+    await tester.pump();
+    await tester.pump();
+    expect(find.byType(StratumSpinnerIndeterminate), findsOneWidget);
     expect(find.byType(StratumSpinner), findsOneWidget);
   });
 
