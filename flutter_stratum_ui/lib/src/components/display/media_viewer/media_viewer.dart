@@ -3,8 +3,7 @@ import 'dart:async' show unawaited;
 import 'package:flutter/foundation.dart' show ValueListenable;
 import 'package:flutter/gestures.dart'
     show GestureBinding, PointerScrollEvent, PointerSignalEvent;
-import 'package:flutter/semantics.dart'
-    show CustomSemanticsAction, SemanticsService;
+import 'package:flutter/semantics.dart' show CustomSemanticsAction;
 import 'package:flutter/services.dart'
     show HardwareKeyboard, LogicalKeyboardKey;
 import 'package:flutter_stratum_ui/src/animations/screen_transition.dart'
@@ -23,6 +22,7 @@ import 'package:flutter_stratum_ui/src/components/common/model/toast/stratum_toa
 import 'package:flutter_stratum_ui/src/components/common/overlay/overlay_controller.dart';
 import 'package:flutter_stratum_ui/src/components/control/button/button.dart';
 import 'package:flutter_stratum_ui/src/components/display/media_viewer/media_viewer_action_runner.dart';
+import 'package:flutter_stratum_ui/src/components/display/media_viewer/media_viewer_announcement.dart';
 import 'package:flutter_stratum_ui/src/components/display/media_viewer/media_viewer_band.dart';
 import 'package:flutter_stratum_ui/src/components/display/media_viewer/media_viewer_caption.dart';
 import 'package:flutter_stratum_ui/src/components/display/media_viewer/media_viewer_chrome_extents.dart';
@@ -229,6 +229,11 @@ class MediaViewerState extends State<MediaViewer>
   /// is the current one.
   bool _closesOnceCurrent = false;
   double _topInset = 0;
+
+  /// The position words after the last removal, and how many there were, so
+  /// each is told once.
+  String? _placeAfterRemoval;
+  int _removals = 0;
 
   /// The one zoom of the item in view; it returns to 1× on a page change.
   MediaViewerZoomController get zoom => _zoom;
@@ -490,18 +495,16 @@ class MediaViewerState extends State<MediaViewer>
   void _announcePosition() {
     final position = _current.value + 1;
     final count = _items.length;
-    unawaited(
-      SemanticsService.sendAnnouncement(
-        View.of(context),
-        widget.positionLabelBuilder?.call(
-              position,
-              count,
-              _items[_current.value],
-            ) ??
-            builtInLabelsOf(context).mediaPositionPhrase(position, count),
-        Directionality.of(context),
-      ),
-    );
+    setState(() {
+      _removals++;
+      _placeAfterRemoval =
+          widget.positionLabelBuilder?.call(
+            position,
+            count,
+            _items[_current.value],
+          ) ??
+          builtInLabelsOf(context).mediaPositionPhrase(position, count);
+    });
   }
 
   /// Tells the file cache which files to keep: the item at [index] and one
@@ -1052,6 +1055,8 @@ class MediaViewerState extends State<MediaViewer>
           ),
         ),
       ),
+      if (_placeAfterRemoval case final words? when _items.isNotEmpty)
+        MediaViewerAnnouncement(words, key: ValueKey('removal $_removals')),
       if (_closesOnceCurrent) _OnceCurrent(onCurrent: _close),
     ];
   }

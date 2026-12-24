@@ -697,8 +697,48 @@ void main() {
   });
 
   group('tell a screen reader what is in view after a delete', () {
+    /// Stands in for a platform that takes an announcement, as iOS does.
+    void useAnnouncements(WidgetTester tester) {
+      tester.platformDispatcher.accessibilityFeaturesTestValue =
+          const FakeAccessibilityFeatures(supportsAnnounce: true);
+      addTearDown(
+        tester.platformDispatcher.clearAccessibilityFeaturesTestValue,
+      );
+    }
+
+    for (final confirm in [true, false]) {
+      testWidgets('screen reader: on Android a live region says the position '
+          '${confirm ? 'after the prompt' : 'with no prompt'}, and nothing is '
+          'announced', (tester) async {
+        final handle = tester.ensureSemantics();
+        await open(tester, confirm: confirm);
+        tester.takeAnnouncements();
+        final live = find.semantics.byPredicate(
+          (node) => node.getSemanticsData().flagsCollection.isLiveRegion,
+        );
+
+        await tester.tap(barDelete());
+        if (confirm) {
+          await tester.pump();
+          await tester.pump(const Duration(milliseconds: 600));
+          await tester.tap(dialogButton('Delete'));
+        }
+        final spoken = <String>{};
+        for (var i = 0; i < 60; i++) {
+          await tester.pump(const Duration(milliseconds: 16));
+          spoken.addAll(live.evaluate().map((node) => node.label));
+        }
+
+        expect(spoken, {'2 of 2'});
+        expect(live.evaluate(), isEmpty);
+        expect(tester.takeAnnouncements(), isEmpty);
+        handle.dispose();
+      }, variant: TargetPlatformVariant.only(TargetPlatform.android));
+    }
+
     testWidgets('screen reader: a delete announces the position of the item '
         'now in view', (tester) async {
+      useAnnouncements(tester);
       await open(tester, confirm: false);
       tester.takeAnnouncements();
 
@@ -709,10 +749,11 @@ void main() {
         [for (final said in tester.takeAnnouncements()) said.message],
         ['2 of 2'],
       );
-    });
+    }, variant: TargetPlatformVariant.only(TargetPlatform.iOS));
 
     testWidgets("screen reader: the announcement reads the app's own position "
         'words', (tester) async {
+      useAnnouncements(tester);
       await open(
         tester,
         confirm: false,
@@ -725,10 +766,11 @@ void main() {
       await tester.pumpAndSettle();
 
       expect(tester.takeAnnouncements().single.message, 'three, 2/2');
-    });
+    }, variant: TargetPlatformVariant.only(TargetPlatform.iOS));
 
     testWidgets('screen reader: a delete that closes the viewer announces '
         'nothing', (tester) async {
+      useAnnouncements(tester);
       await open(tester, count: 1, initialIndex: 0, confirm: false);
       tester.takeAnnouncements();
 

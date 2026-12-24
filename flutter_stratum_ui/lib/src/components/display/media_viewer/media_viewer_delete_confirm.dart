@@ -16,27 +16,35 @@ import 'package:material_ui/material_ui.dart' hide Badge;
 /// with true once they press [deleteLabel]; false when they press
 /// [cancelLabel], press Esc, or tap outside.
 ///
-/// Focus starts on Cancel, so an Enter press never deletes.
+/// Focus starts on Cancel, so an Enter press never deletes. A confirm completes
+/// once the modal has left the screen, since a screen reader hears nothing of
+/// the viewer under it before.
 Future<bool> confirmDelete(
   BuildContext context, {
   required String prompt,
   required String deleteLabel,
   required String cancelLabel,
 }) async {
+  ModalRoute<Object?>? route;
   final isConfirmed = await showCenterModal<bool>(
     context,
     semanticsLabel: prompt,
-    builder: (context) => ModalLayout(
-      showClose: false,
-      body: MediaViewerDeletePrompt(
-        prompt: prompt,
-        deleteLabel: deleteLabel,
-        cancelLabel: cancelLabel,
-        onAnswered: (isConfirmed) => Navigator.pop(context, isConfirmed),
-      ),
-    ),
+    builder: (context) {
+      route = ModalRoute.of(context);
+      return ModalLayout(
+        showClose: false,
+        body: MediaViewerDeletePrompt(
+          prompt: prompt,
+          deleteLabel: deleteLabel,
+          cancelLabel: cancelLabel,
+          onAnswered: (isConfirmed) => Navigator.pop(context, isConfirmed),
+        ),
+      );
+    },
   );
-  return isConfirmed ?? false;
+  if (isConfirmed != true) return false;
+  await route?.completed;
+  return true;
 }
 
 /// The question and its two buttons, the body of the confirm's modal.

@@ -14,6 +14,7 @@ import 'package:flutter_stratum_ui/src/components/common/model/media_viewer/medi
 import 'package:flutter_stratum_ui/src/components/common/model/spinner/stratum_spinner_type.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/widget_style.dart';
 import 'package:flutter_stratum_ui/src/components/display/media_viewer/media_viewer.dart';
+import 'package:flutter_stratum_ui/src/components/display/media_viewer/media_viewer_announcement.dart';
 import 'package:flutter_stratum_ui/src/components/display/media_viewer/media_viewer_band.dart';
 import 'package:flutter_stratum_ui/src/components/display/media_viewer/media_viewer_between_bars.dart';
 import 'package:flutter_stratum_ui/src/components/display/media_viewer/media_viewer_cannot_preview.dart';
@@ -25,9 +26,7 @@ import 'package:flutter_stratum_ui/src/components/display/media_viewer/media_vie
 import 'package:flutter_stratum_ui/src/components/display/media_viewer/media_viewer_route.dart';
 import 'package:flutter_stratum_ui/src/components/display/media_viewer/media_viewer_text_file.dart';
 import 'package:flutter_stratum_ui/src/components/display/media_viewer/media_viewer_zoom.dart';
-import 'package:flutter_stratum_ui/src/components/feedback/message/message_announcer.dart';
 import 'package:flutter_stratum_ui/src/extensions/context_extension.dart';
-import 'package:flutter_stratum_ui/src/themes/constant/feedback_state.dart';
 import 'package:flutter_stratum_ui/src/themes/theme.dart';
 import 'package:material_ui/material_ui.dart' hide Badge;
 
@@ -307,33 +306,13 @@ class _MediaViewerFilePageState extends State<MediaViewerFilePage> {
     includeSemantics: false,
     child: StackLayout(
       fit: StackFit.expand,
-      children: [_page(context), ?_announcer()],
+      children: [
+        _page(context),
+        if (_waitEnd case final words?)
+          MediaViewerAnnouncement(words, key: ValueKey(_waitsEnded)),
+      ],
     ),
   );
-
-  /// Tells a screen reader how the last wait ended.
-  Widget? _announcer() {
-    final words = _waitEnd;
-    if (words == null) return null;
-    return Align(
-      alignment: Alignment.topCenter,
-      child: MessageAnnouncer(
-        key: ValueKey(_waitsEnded),
-        message: words,
-        kind: FeedbackState.info,
-        announce: true,
-        builder: (context, {required liveRegion}) => liveRegion
-            ? Semantics(
-                container: true,
-                liveRegion: true,
-                label: words,
-                // A node of no size is dropped.
-                child: const SizedBox.square(dimension: 1),
-              )
-            : const SizedBox.shrink(),
-      ),
-    );
-  }
 
   /// Ends the wait, if one runs, in [words]. The build that calls it goes on,
   /// so the words come after its frame.
