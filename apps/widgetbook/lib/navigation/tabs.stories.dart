@@ -1,4 +1,6 @@
 import 'package:flutter_stratum_ui/src/components/common/layout/container_layout.dart';
+import 'package:flutter_stratum_ui/src/components/common/layout/row_layout.dart';
+import 'package:flutter_stratum_ui/src/components/common/model/scroll.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/tabs/stratum_tab_icon_position.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/tabs/stratum_tab_item.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/tabs/stratum_tabs_direction.dart';
@@ -260,65 +262,208 @@ TabsKnobsArgs _fixedKnobs() => TabsKnobsArgs.fixed(
 StratumTabs _frameChild(BuildContext context, TabsKnobsArgs args) =>
     const StratumTabs(items: [], selectedIndex: 0);
 
-/// The styles a vertical bar draws.
-const _verticalStyles = [
-  StratumTabsStyle.filled,
-  StratumTabsStyle.outline,
-  StratumTabsStyle.shaded,
+/// The sizes Figma draws, in the order a [_VariantRow] lists its frames.
+const _variantSizes = [WidgetSize.large, WidgetSize.medium, WidgetSize.small];
+
+/// One Figma look of a tab set, with the node id and frame width it draws at
+/// each of [_variantSizes].
+final class _VariantRow {
+  const _VariantRow(
+    this.direction,
+    this.iconPosition,
+    this.style, {
+    required this.nodes,
+    required this.widths,
+  });
+
+  final StratumTabsDirection direction;
+  final StratumTabIconPosition iconPosition;
+  final StratumTabsStyle style;
+  final List<String> nodes;
+  final List<double> widths;
+
+  bool get hasIcons => iconPosition == StratumTabIconPosition.top;
+}
+
+const _variantRows = [
+  _VariantRow(
+    StratumTabsDirection.horizontal,
+    StratumTabIconPosition.start,
+    StratumTabsStyle.filled,
+    nodes: ['56423:14775', '56423:16345', '56423:16367'],
+    widths: [328, 255, 230],
+  ),
+  _VariantRow(
+    StratumTabsDirection.horizontal,
+    StratumTabIconPosition.start,
+    StratumTabsStyle.underline,
+    nodes: ['56423:15091', '56423:16310', '56423:16322'],
+    widths: [288, 280, 212],
+  ),
+  _VariantRow(
+    StratumTabsDirection.horizontal,
+    StratumTabIconPosition.start,
+    StratumTabsStyle.outline,
+    nodes: ['56423:15114', '56423:16378', '56423:16389'],
+    widths: [306, 249, 228],
+  ),
+  _VariantRow(
+    StratumTabsDirection.horizontal,
+    StratumTabIconPosition.start,
+    StratumTabsStyle.shaded,
+    nodes: ['56423:15103', '56423:16334', '56423:16356'],
+    widths: [320, 259, 234],
+  ),
+  _VariantRow(
+    StratumTabsDirection.horizontal,
+    StratumTabIconPosition.top,
+    StratumTabsStyle.filled,
+    nodes: ['56426:16056', '56426:16078', '56426:16100'],
+    widths: [304, 255, 206],
+  ),
+  _VariantRow(
+    StratumTabsDirection.horizontal,
+    StratumTabIconPosition.top,
+    StratumTabsStyle.underline,
+    nodes: ['56426:16009', '56426:16021', '56426:16033'],
+    widths: [256, 227, 198],
+  ),
+  _VariantRow(
+    StratumTabsDirection.horizontal,
+    StratumTabIconPosition.top,
+    StratumTabsStyle.outline,
+    nodes: ['56426:16111', '56426:16122', '56426:16133'],
+    widths: [282, 237, 192],
+  ),
+  _VariantRow(
+    StratumTabsDirection.horizontal,
+    StratumTabIconPosition.top,
+    StratumTabsStyle.shaded,
+    nodes: ['56426:16045', '56426:16067', '56426:16089'],
+    widths: [296, 247, 198],
+  ),
+  _VariantRow(
+    StratumTabsDirection.vertical,
+    StratumTabIconPosition.start,
+    StratumTabsStyle.filled,
+    nodes: ['56423:72879', '56423:72901', '56423:72923'],
+    widths: [128, 128, 128],
+  ),
+  _VariantRow(
+    StratumTabsDirection.vertical,
+    StratumTabIconPosition.start,
+    StratumTabsStyle.outline,
+    nodes: ['56423:72934', '56423:72945', '56423:72956'],
+    widths: [128, 128, 128],
+  ),
+  _VariantRow(
+    StratumTabsDirection.vertical,
+    StratumTabIconPosition.start,
+    StratumTabsStyle.shaded,
+    nodes: ['56423:72868', '56423:72890', '56423:72912'],
+    widths: [128, 128, 128],
+  ),
+  _VariantRow(
+    StratumTabsDirection.vertical,
+    StratumTabIconPosition.top,
+    StratumTabsStyle.filled,
+    nodes: ['56426:24387', '56426:24398', '56426:24409'],
+    widths: [88, 88, 88],
+  ),
+  _VariantRow(
+    StratumTabsDirection.vertical,
+    StratumTabIconPosition.top,
+    StratumTabsStyle.outline,
+    nodes: ['56426:24453', '56426:24464', '56426:24475'],
+    widths: [88, 88, 88],
+  ),
+  _VariantRow(
+    StratumTabsDirection.vertical,
+    StratumTabIconPosition.top,
+    StratumTabsStyle.shaded,
+    nodes: ['56426:24420', '56426:24431', '56426:24442'],
+    widths: [88, 88, 88],
+  ),
 ];
 
-/// The sizes a vertical bar draws.
-const _variantSizes = [WidgetSize.small, WidgetSize.medium, WidgetSize.large];
+const _tabText = SampleText(th: 'ข้อความแท็บ', en: 'Tab text');
 
-/// Each vertical style at each size, as a bar whose first tab is selected,
-/// second is idle, and last is disabled, once with the icon before the label
-/// and once with it above.
+/// The Figma variants of the four tab sets, then the disabled tab they do not
+/// draw.
 Widget _variantsGrid() => Builder(
   builder: (context) => VariantsGrid(
     sections: [
-      for (final icons in [false, true])
-        for (final style in _verticalStyles)
-          VariantSection(
-            title: 'vertical ${icons ? 'icon ' : ''}${style.name}',
-            cells: [
-              for (final size in _variantSizes)
-                VariantCell(
-                  caption: '${size.name}: selected, idle, disabled',
-                  child: StratumTabs(
-                    direction: StratumTabsDirection.vertical,
-                    iconPosition: icons
-                        ? StratumTabIconPosition.top
-                        : StratumTabIconPosition.start,
-                    style: style,
-                    size: size,
-                    items: [
-                      StratumTabItem(
-                        label: _overview.of(context),
-                        icon: icons
-                            ? const Icon(PhosphorIconsRegular.gear)
-                            : null,
-                      ),
-                      StratumTabItem(
-                        label: _activity.of(context),
-                        icon: icons
-                            ? const Icon(PhosphorIconsRegular.gear)
-                            : null,
-                      ),
-                      StratumTabItem(
-                        label: _settings.of(context),
-                        icon: icons
-                            ? const Icon(PhosphorIconsRegular.gear)
-                            : null,
-                        disabled: true,
-                      ),
-                    ],
-                    selectedIndex: 0,
-                  ),
-                ),
-            ],
-          ),
+      for (final row in _variantRows) _variantSection(context, row),
+      _disabledSection(context),
     ],
   ),
+);
+
+VariantSection _variantSection(BuildContext context, _VariantRow row) =>
+    VariantSection(
+      title:
+          '${row.direction.name} ${row.hasIcons ? 'icon ' : ''}'
+          '${row.style.name}',
+      cells: [
+        for (final (index, size) in _variantSizes.indexed)
+          VariantCell(
+            caption:
+                '🕶️ style=${row.style.name.toUpperCase()}, '
+                '📐 size=${size.name.toUpperCase()}, 🔢 tab=3 · '
+                '${row.nodes[index]}',
+            child: _frame(context, row, size: size, width: row.widths[index]),
+          ),
+      ],
+    );
+
+VariantSection _disabledSection(BuildContext context) => VariantSection(
+  title: 'disabled',
+  cells: [
+    for (final row in _variantRows)
+      if (row.direction == StratumTabsDirection.horizontal && !row.hasIcons)
+        VariantCell(
+          caption: '${row.style.name}: disabled',
+          child: _frame(
+            context,
+            row,
+            size: WidgetSize.large,
+            width: row.widths.first,
+            lastDisabled: true,
+          ),
+        ),
+  ],
+);
+
+/// A bar of three tabs, the first selected, in a box of the frame [width] that
+/// scrolls where the window is narrower.
+Widget _frame(
+  BuildContext context,
+  _VariantRow row, {
+  required WidgetSize size,
+  required double width,
+  bool lastDisabled = false,
+}) => RowLayout(
+  scroll: const Scroll(),
+  children: [
+    ContainerLayout(
+      style: WidgetStyle(width: width),
+      child: StratumTabs(
+        direction: row.direction,
+        iconPosition: row.iconPosition,
+        style: row.style,
+        size: size,
+        items: [
+          for (var index = 0; index < 3; index++)
+            StratumTabItem(
+              label: _tabText.of(context),
+              icon: row.hasIcons ? const Icon(PhosphorIconsRegular.gear) : null,
+              disabled: lastDisabled && index == 2,
+            ),
+        ],
+        selectedIndex: 0,
+      ),
+    ),
+  ],
 );
 
 final $Variants = _Story(
