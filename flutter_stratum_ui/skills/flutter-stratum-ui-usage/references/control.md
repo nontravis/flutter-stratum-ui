@@ -2124,7 +2124,8 @@ setting changes.
 (`StratumSliderMinMaxPosition`); `showTickMark` (true) and `tickLabels` (two or more texts in place of the ticks, shown
 also with the ticks off); `value`, or `startValue` and `endValue`; `minimum` (0), `maximum` (100), and `step` (null is
 continuous); `onChanged` and `onChangeEnd` (`ValueChanged<double>`, or `ValueChanged<RangeValues>` on a range), where no
-`onChanged` only shows the value; `colored` (true takes the brand color); `valueText`; `showTooltip`; `semanticLabel`;
+`onChanged` only shows the value; `colored` (true takes the brand color); `valueText`, where an empty text opens no
+tooltip and a screen reader gets the number instead; `showTooltip`; `semanticLabel`;
 `minimumName` and `maximumName` on a range; `size`; `customWidth` for the most the track takes, where a narrower parent or
 boundary labels beside it make it shorter (else a bounded width, else a 280 px track, which `metrics.trackLength`
 changes); `customHeight` for the rail's thickness; `disabled`; `themeMode`; `customStyle`, a `StratumHorizontalSliderCustomStyle` whose `rail`, `fill`, `handle` (rest,
@@ -2142,7 +2143,8 @@ the theme's; `metrics`, a `StratumSliderMetrics` that replaces the step's length
 or "Maximum" in English or Thai, with increase and decrease actions, and one Tab stop, the start handle first. No tick
 or tick label is read. Arrows, Page Up, Page Down, Home, and End move a handle as on `StratumTrackHorizontal`. Text
 grows and wraps with the text scale, and middle tick labels that would touch drop out. The pointer area is wider than the
-drawn track, and a disabled slider, or one that only shows its value, takes no Tab stop.
+drawn track, and across the track it covers the whole of a handle that `metrics` draws larger. A disabled slider, or one
+that only shows its value, takes no Tab stop.
 
 **Related:** `StratumVerticalSlider`, `StratumTrackHorizontal`.
 
@@ -2196,7 +2198,8 @@ label and scale instead. A vertical axis takes `StratumTrackVertical`.
 
 **Key props:** `value`, or `startValue` and `endValue`; `minimum` (0), `maximum` (100), and `step` (null is continuous);
 `onChanged` and `onChangeEnd` (`ValueChanged<double>`, or `ValueChanged<RangeValues>` on a range), where no `onChanged`
-only shows the value; `colored` (true takes the brand color); `valueText` for the words of a value; `showTooltip`;
+only shows the value; `colored` (true takes the brand color); `valueText` for the words of a value, where an empty text
+opens no tooltip and a screen reader gets the number instead; `showTooltip`;
 `minimumName` and `maximumName` on a range; `size`; `customWidth` for the length (else a bounded width, else 280 px);
 `customHeight` for the rail's thickness; `disabled`; `themeMode`; `customStyle`, a `StratumTrackCustomStyle` of
 `rail`, `fill`, `handle` (rest, hover, and press), and `handleRing` colors; `metrics`, a
@@ -2208,8 +2211,8 @@ handle: 24)`, where a track reads `thickness`, `trackLength`, `railRadius`, `han
 **Accessibility:** Each handle is one slider named by `semanticLabel`, followed on a range by "Minimum" or "Maximum" in
 English or Thai, with increase and decrease actions, and one Tab stop, the start handle first. Arrows move by a step,
 Page Up and Page Down by ten, and Home and End as far as the handle may go; Left and Right swap under right-to-left
-text. The track takes a tap or a drag, also in the platform's minimum target around it, and jumps with no glide under
-reduced motion. A disabled track, or one that only shows its value, takes no Tab stop. Name it from the text beside it,
+text. The track takes a tap or a drag, also in the platform's minimum target around it and, across the track, on the
+whole of a handle that `metrics` draws larger, and it jumps with no glide under reduced motion. A disabled track, or one that only shows its value, takes no Tab stop. Name it from the text beside it,
 and word the value in the user's unit with `valueText`, such as minutes and seconds.
 
 **Related:** `StratumTrackVertical`.

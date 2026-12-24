@@ -120,10 +120,10 @@ Open only the reference your task needs.
 | `StratumRadioGroup`          | RadioGroup          | built   |
 | `StratumRating`              | Rating              | built   |
 | `StratumScrollbar`           | Scrollbar           | built   |
-| `StratumHorizontalSlider`    | HorizontalSlider    | planned |
-| `StratumVerticalSlider`      | VerticalSlider      | planned |
-| `StratumTrackHorizontal`     | TrackHorizontal     | planned |
-| `StratumTrackVertical`       | TrackVertical       | planned |
+| `StratumHorizontalSlider`    | HorizontalSlider    | built   |
+| `StratumVerticalSlider`      | VerticalSlider      | built   |
+| `StratumTrackHorizontal`     | TrackHorizontal     | built   |
+| `StratumTrackVertical`       | TrackVertical       | built   |
 | `StratumToggle`              | Toggle              | built   |
 | `StratumLeftToggle`          | LeftToggle          | built   |
 | `StratumRightToggle`         | RightToggle         | built   |
