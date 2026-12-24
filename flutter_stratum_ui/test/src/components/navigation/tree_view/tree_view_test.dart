@@ -774,6 +774,52 @@ void main() {
       expect(find.text('Invoices'), findsNothing);
     });
 
+    for (final entry in _steps) {
+      final step = entry.size;
+      testWidgets('a childless ${step.name} row lines up its icon and label '
+          'with its sibling folder', (tester) async {
+        const labels = ['Folder', 'Leaf', 'Busy'];
+        Widget iconOf(String label) =>
+            Icon(PhosphorIconsRegular.x, key: Key(label));
+        await tester.pumpWidget(
+          _tree(
+            size: step,
+            expandedIds: const {},
+            nodes: [
+              StratumTreeNode(
+                id: 'folder',
+                label: 'Folder',
+                icon: iconOf('Folder'),
+                children: const [StratumTreeNode(id: 'file', label: 'File')],
+              ),
+              StratumTreeNode(id: 'leaf', label: 'Leaf', icon: iconOf('Leaf')),
+              StratumTreeNode(
+                id: 'busy',
+                label: 'Busy',
+                icon: iconOf('Busy'),
+                loading: true,
+              ),
+            ],
+          ),
+        );
+
+        double iconLeft(String label) =>
+            tester.getTopLeft(find.byKey(Key(label))).dx;
+        double labelLeft(String label) =>
+            tester.getTopLeft(find.text(label)).dx;
+        expect(labels.map(iconLeft), everyElement(iconLeft('Folder')));
+        expect(labels.map(labelLeft), everyElement(labelLeft('Folder')));
+        expect(find.byType(StratumCaret), findsOneWidget);
+        expect(
+          find.descendant(
+            of: _rowOf('Folder'),
+            matching: find.byType(StratumCaret),
+          ),
+          findsOneWidget,
+        );
+      });
+    }
+
     testWidgets('a nested row indents by its depth', (tester) async {
       await tester.pumpWidget(_tree(size: WidgetSize.large));
 
@@ -3496,6 +3542,10 @@ void main() {
     });
   });
 
+  group('a tree taller than the page around it', _pageReveal);
+
+  group('a tree that scrolls itself inside a page', _slideReveal);
+
   group('row announcements', () {
     SemanticsNode nodeOf(WidgetTester tester, String label) =>
         tester.getSemantics(find.text(label));
@@ -4572,5 +4622,518 @@ void main() {
         },
       );
     }
+  });
+}
+
+const _pageRows = 24;
+
+/// A tree that shows all its rows in its own view, inside a shorter page that
+/// scrolls, with a control far below the tree.
+Widget _pagedTree({
+  required ScrollController page,
+  FocusNode? panel,
+  String? selectedId,
+  Set<String> expandedIds = const {},
+  ValueChanged<String>? onSelected,
+}) => themedHost(
+  Shortcuts(
+    shortcuts: WidgetsApp.defaultShortcuts,
+    child: Actions(
+      actions: WidgetsApp.defaultActions,
+      child: FocusScope(
+        autofocus: true,
+        child: SizedBox(
+          width: 300,
+          height: 300,
+          child: SingleChildScrollView(
+            controller: page,
+            child: Column(
+              children: [
+                SizedBox(
+                  height: 1200,
+                  child: StratumTreeView(
+                    nodes: [
+                      for (var i = 0; i < _pageRows; i++)
+                        StratumTreeNode(
+                          id: 'n$i',
+                          label: 'Row $i',
+                          children: [
+                            if (i == 0)
+                              const StratumTreeNode(
+                                id: 'child',
+                                label: 'Child',
+                              ),
+                          ],
+                        ),
+                    ],
+                    selectedId: selectedId,
+                    expandedIds: expandedIds,
+                    onSelected: onSelected,
+                  ),
+                ),
+                if (panel != null) ...[
+                  const SizedBox(height: 2000),
+                  Focus(
+                    focusNode: panel,
+                    child: const SizedBox.square(dimension: 8),
+                  ),
+                ],
+              ],
+            ),
+          ),
+        ),
+      ),
+    ),
+  ),
+);
+
+void _pageReveal() {
+  late ScrollController page;
+  setUp(() => page = ScrollController());
+  tearDown(() => page.dispose());
+
+  Future<void> press(WidgetTester tester, LogicalKeyboardKey key) async {
+    await tester.sendKeyEvent(key);
+    await tester.pumpAndSettle();
+  }
+
+  void expectShownInPage(WidgetTester tester, String label) {
+    final viewport = tester.getRect(find.byType(SingleChildScrollView));
+    final row = tester.getRect(_rowOf(label));
+    expect(viewport.expandToInclude(row), viewport, reason: label);
+  }
+
+  testWidgets('keyboard and focus: each arrow shows the whole focused row in '
+      'the page, and so does a key that moves nothing', (tester) async {
+    await tester.pumpWidget(_pagedTree(page: page));
+    await press(tester, LogicalKeyboardKey.tab);
+
+    for (var i = 1; i <= 11; i++) {
+      await press(tester, LogicalKeyboardKey.arrowDown);
+      expectShownInPage(tester, 'Row $i');
+    }
+
+    page.jumpTo(0);
+    await press(tester, LogicalKeyboardKey.arrowRight);
+    expectShownInPage(tester, 'Row 11');
+
+    for (var i = 10; i >= 0; i--) {
+      await press(tester, LogicalKeyboardKey.arrowUp);
+      expectShownInPage(tester, 'Row $i');
+    }
+  });
+
+  testWidgets('keyboard and focus: Tab into a tree shows a selected row that '
+      'lies under the page viewport', (tester) async {
+    await tester.pumpWidget(_pagedTree(page: page, selectedId: 'n12'));
+
+    await press(tester, LogicalKeyboardKey.tab);
+
+    expectShownInPage(tester, 'Row 12');
+  });
+
+  testWidgets('a pointer tap on a row cut off by the page leaves the page '
+      'where it was', (tester) async {
+    FocusManager.instance.highlightStrategy =
+        FocusHighlightStrategy.alwaysTraditional;
+    addTearDown(
+      () => FocusManager.instance.highlightStrategy =
+          FocusHighlightStrategy.automatic,
+    );
+    await tester.pumpWidget(_pagedTree(page: page, onSelected: (_) {}));
+    await press(tester, LogicalKeyboardKey.tab);
+    page.jumpTo(150);
+    await tester.pump();
+    final viewport = tester.getRect(find.byType(SingleChildScrollView));
+    final cut = tester.getRect(_rowOf('Row 3'));
+    expect(cut.top, lessThan(viewport.top));
+    expect(cut.bottom, greaterThan(viewport.top));
+
+    await tester.tapAt(Offset(cut.center.dx, (viewport.top + cut.bottom) / 2));
+    await tester.pumpAndSettle();
+
+    expect(page.offset, 150);
+  });
+
+  testWidgets('keyboard and focus: with no ring an arrow leaves the page '
+      'where it was', (tester) async {
+    FocusManager.instance.highlightStrategy =
+        FocusHighlightStrategy.alwaysTouch;
+    addTearDown(
+      () => FocusManager.instance.highlightStrategy =
+          FocusHighlightStrategy.automatic,
+    );
+    await tester.pumpWidget(_pagedTree(page: page));
+    await press(tester, LogicalKeyboardKey.tab);
+    final offset = page.offset;
+
+    for (var i = 0; i < 11; i++) {
+      await press(tester, LogicalKeyboardKey.arrowDown);
+    }
+
+    expect(page.offset, offset);
+  });
+
+  testWidgets('keyboard and focus: a selection that focuses a control far '
+      'below leaves the page at that control', (tester) async {
+    final panel = FocusNode();
+    addTearDown(panel.dispose);
+    await tester.pumpWidget(
+      _pagedTree(
+        page: page,
+        panel: panel,
+        onSelected: (_) {
+          panel.requestFocus();
+          Scrollable.ensureVisible(panel.context!);
+        },
+      ),
+    );
+    await press(tester, LogicalKeyboardKey.tab);
+
+    await press(tester, LogicalKeyboardKey.enter);
+
+    expect(panel.hasFocus, isTrue);
+    expect(page.offset, greaterThan(1200));
+  });
+
+  testWidgets('keyboard and focus: focus taken back after a row opens by '
+      'pointer on the web leaves the page where it was', (tester) async {
+    debugTreeViewRefocusOverride = true;
+    FocusManager.instance.highlightStrategy =
+        FocusHighlightStrategy.alwaysTraditional;
+    addTearDown(() {
+      debugTreeViewRefocusOverride = null;
+      FocusManager.instance.highlightStrategy =
+          FocusHighlightStrategy.automatic;
+    });
+    await tester.pumpWidget(_pagedTree(page: page));
+    await press(tester, LogicalKeyboardKey.tab);
+    page.jumpTo(600);
+    await tester.pump();
+
+    await tester.pumpWidget(_pagedTree(page: page, expandedIds: {'n0'}));
+    SchedulerBinding.instance.addPostFrameCallback((_) {
+      scheduleMicrotask(
+        () => FocusManager.instance.rootScope.requestScopeFocus(),
+      );
+    });
+    await tester.pump(const Duration(milliseconds: 1));
+    await tester.pumpAndSettle();
+
+    expect(FocusManager.instance.primaryFocus?.debugLabel, 'StratumTreeView');
+    expect(page.offset, 600);
+  });
+}
+
+/// When a [_FolderTree] does what the tree asks.
+enum _Answer { atOnce, aFrameLater, never }
+
+/// A tree of [leaves] rows and then a folder of [children] rows, which opens
+/// and closes as the tree asks, in a view of its own taller than the page.
+class _FolderTree extends StatefulWidget {
+  const new({
+    required this.page,
+    required this.leaves,
+    required this.children,
+    required this.open,
+    this.panel,
+    this.selectedId,
+    this.answer = _Answer.atOnce,
+  });
+
+  final ScrollController page;
+  final String? selectedId;
+  final _Answer answer;
+  final int leaves;
+  final int children;
+  final bool open;
+
+  /// The focus node of a control far below the tree.
+  final FocusNode? panel;
+
+  @override
+  State<_FolderTree> createState() => _FolderTreeState();
+}
+
+class _FolderTreeState extends State<_FolderTree> {
+  late Set<String> expandedIds = {if (widget.open) 'folder'};
+
+  void setOpen({required bool open}) =>
+      setState(() => expandedIds = {if (open) 'folder'});
+
+  void _onExpandChanged(String id, bool expanded) {
+    switch (widget.answer) {
+      case _Answer.atOnce:
+        setOpen(open: expanded);
+      case _Answer.aFrameLater:
+        WidgetsBinding.instance.addPostFrameCallback(
+          (_) => setOpen(open: expanded),
+        );
+      case _Answer.never:
+        break;
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) => Shortcuts(
+    shortcuts: WidgetsApp.defaultShortcuts,
+    child: Actions(
+      actions: WidgetsApp.defaultActions,
+      child: FocusScope(
+        autofocus: true,
+        child: SizedBox(
+          width: 300,
+          height: 300,
+          child: SingleChildScrollView(
+            controller: widget.page,
+            child: Column(
+              children: [
+                SizedBox(
+                  height: 600,
+                  child: StratumTreeView(
+                    nodes: [
+                      for (var i = 0; i < widget.leaves; i++)
+                        StratumTreeNode(id: 'n$i', label: 'Row $i'),
+                      StratumTreeNode(
+                        id: 'folder',
+                        label: 'Folder',
+                        children: [
+                          for (var i = 0; i < widget.children; i++)
+                            StratumTreeNode(id: 'c$i', label: 'Child $i'),
+                        ],
+                      ),
+                    ],
+                    expandedIds: expandedIds,
+                    selectedId: widget.selectedId,
+                    onExpandChanged: _onExpandChanged,
+                  ),
+                ),
+                if (widget.panel case final panel?) ...[
+                  const SizedBox(height: 2000),
+                  Focus(
+                    focusNode: panel,
+                    child: const SizedBox.square(dimension: 8),
+                  ),
+                ],
+              ],
+            ),
+          ),
+        ),
+      ),
+    ),
+  );
+}
+
+void _slideReveal() {
+  late ScrollController page;
+  setUp(() => page = ScrollController());
+  tearDown(() => page.dispose());
+
+  Future<void> press(WidgetTester tester, LogicalKeyboardKey key) async {
+    await tester.sendKeyEvent(key);
+    await tester.pumpAndSettle();
+  }
+
+  /// Sends [key] and stops early in the slide it starts.
+  Future<void> pressMidSlide(
+    WidgetTester tester,
+    LogicalKeyboardKey key,
+  ) async {
+    await tester.sendKeyEvent(key);
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 20));
+  }
+
+  void expectShown(WidgetTester tester, String label) {
+    final row = tester.getRect(_rowOf(label));
+    for (final view in [SingleChildScrollView, StratumTreeView]) {
+      final box = tester.getRect(find.byType(view));
+      expect(box.expandToInclude(row), box, reason: '$label in $view');
+    }
+  }
+
+  /// Tabs into the tree and presses arrow down [times].
+  Future<void> moveDown(WidgetTester tester, int times) async {
+    await press(tester, LogicalKeyboardKey.tab);
+    for (var i = 0; i < times; i++) {
+      await press(tester, LogicalKeyboardKey.arrowDown);
+    }
+  }
+
+  for (final (name, reducesMotion) in const [
+    ('with a slide', false),
+    ('under reduced motion', true),
+  ]) {
+    testWidgets('keyboard and focus: closing a long folder by key $name keeps '
+        'its row in the page', (tester) async {
+      await tester.pumpWidget(
+        MediaQuery(
+          data: MediaQueryData(disableAnimations: reducesMotion),
+          child: themedHost(
+            _FolderTree(page: page, leaves: 10, children: 12, open: true),
+          ),
+        ),
+      );
+      await moveDown(tester, 22);
+
+      await press(tester, LogicalKeyboardKey.arrowLeft);
+      await press(tester, LogicalKeyboardKey.arrowLeft);
+
+      expectShown(tester, 'Folder');
+    });
+  }
+
+  testWidgets('keyboard and focus: a folder the app closes a frame after the '
+      'key keeps its row in the page', (tester) async {
+    await tester.pumpWidget(
+      themedHost(
+        _FolderTree(
+          page: page,
+          leaves: 10,
+          children: 12,
+          open: true,
+          answer: _Answer.aFrameLater,
+        ),
+      ),
+    );
+    await moveDown(tester, 22);
+
+    await press(tester, LogicalKeyboardKey.arrowLeft);
+    await press(tester, LogicalKeyboardKey.arrowLeft);
+
+    expectShown(tester, 'Folder');
+  });
+
+  testWidgets('keyboard and focus: a folder the app closes by itself after it '
+      'ignored the key leaves the page where it was', (tester) async {
+    await tester.pumpWidget(
+      themedHost(
+        _FolderTree(
+          page: page,
+          leaves: 10,
+          children: 12,
+          open: true,
+          answer: _Answer.never,
+        ),
+      ),
+    );
+    await moveDown(tester, 10);
+    await press(tester, LogicalKeyboardKey.arrowLeft);
+    await press(tester, LogicalKeyboardKey.arrowUp);
+    page.jumpTo(0);
+    await tester.pump();
+
+    tester
+        .state<_FolderTreeState>(find.byType(_FolderTree))
+        .setOpen(open: false);
+    await tester.pumpAndSettle();
+
+    expect(page.offset, 0);
+  });
+
+  testWidgets('keyboard and focus: closing a long folder by key with a theme '
+      'that names no slide duration keeps its row in the page', (tester) async {
+    await tester.pumpWidget(
+      themedHost(
+        _FolderTree(page: page, leaves: 10, children: 12, open: true),
+        theme: fakeTheme.copyWith(
+          animation: fakeTheme.animation.copyWith(
+            normal: const AnimationStyle(curve: Curves.easeInOutSine),
+          ),
+        ),
+      ),
+    );
+    await moveDown(tester, 22);
+
+    await press(tester, LogicalKeyboardKey.arrowLeft);
+    await press(tester, LogicalKeyboardKey.arrowLeft);
+
+    expectShown(tester, 'Folder');
+  });
+
+  testWidgets('keyboard and focus: an arrow down while a folder opens by key '
+      'shows the next row whole', (tester) async {
+    await tester.pumpWidget(
+      themedHost(_FolderTree(page: page, leaves: 20, children: 5, open: false)),
+    );
+    await moveDown(tester, 20);
+
+    await pressMidSlide(tester, LogicalKeyboardKey.arrowRight);
+    await press(tester, LogicalKeyboardKey.arrowDown);
+
+    expectShown(tester, 'Child 0');
+  });
+
+  testWidgets('a slide replaced by new nodes leaves the page where it was', (
+    tester,
+  ) async {
+    Widget host(int children) => themedHost(
+      _FolderTree(page: page, leaves: 10, children: children, open: true),
+    );
+    await tester.pumpWidget(host(12));
+    await moveDown(tester, 10);
+
+    await pressMidSlide(tester, LogicalKeyboardKey.arrowLeft);
+    await tester.pumpWidget(host(11));
+    page.jumpTo(0);
+    await tester.pumpAndSettle();
+
+    expect(page.offset, 0);
+  });
+
+  testWidgets('a folder closed by pointer leaves the page where it was', (
+    tester,
+  ) async {
+    FocusManager.instance.highlightStrategy =
+        FocusHighlightStrategy.alwaysTraditional;
+    addTearDown(
+      () => FocusManager.instance.highlightStrategy =
+          FocusHighlightStrategy.automatic,
+    );
+    await tester.pumpWidget(
+      themedHost(_FolderTree(page: page, leaves: 10, children: 12, open: true)),
+    );
+    await moveDown(tester, 10);
+    final offset = page.offset;
+    page.jumpTo(offset - 20);
+    await tester.pump();
+
+    await tester.tap(_chevronOf('Folder'));
+    await tester.pumpAndSettle();
+
+    expect(page.offset, offset - 20);
+  });
+
+  testWidgets('keyboard and focus: Tab back into a tree while a row opens on '
+      'the web shows the focused row', (tester) async {
+    debugTreeViewRefocusOverride = true;
+    addTearDown(() => debugTreeViewRefocusOverride = null);
+    final panel = FocusNode();
+    addTearDown(panel.dispose);
+    await tester.pumpWidget(
+      themedHost(
+        _FolderTree(
+          page: page,
+          leaves: 10,
+          children: 3,
+          open: false,
+          panel: panel,
+          selectedId: 'folder',
+        ),
+      ),
+    );
+    await moveDown(tester, 0);
+
+    await pressMidSlide(tester, LogicalKeyboardKey.arrowRight);
+    await tester.sendKeyEvent(LogicalKeyboardKey.tab);
+    await tester.pump();
+    expect(panel.hasFocus, isTrue);
+    await tester.sendKeyDownEvent(LogicalKeyboardKey.shiftLeft);
+    await tester.sendKeyEvent(LogicalKeyboardKey.tab);
+    await tester.sendKeyUpEvent(LogicalKeyboardKey.shiftLeft);
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 20));
+
+    expectShown(tester, 'Folder');
   });
 }
