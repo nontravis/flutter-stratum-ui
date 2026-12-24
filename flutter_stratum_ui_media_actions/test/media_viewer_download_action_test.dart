@@ -704,7 +704,7 @@ void main() {
 
     markError = const FileSystemException('no streams on this drive');
     expect(await save(TargetPlatform.windows, _item('setup.exe')), done);
-    expect(reported.single.exception, same(markError));
+    expect('${reported.single.exception}', 'FileSystemException');
     expect(reported.single.silent, isTrue);
 
     marked.clear();

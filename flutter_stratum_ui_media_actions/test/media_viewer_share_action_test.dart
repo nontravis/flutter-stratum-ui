@@ -333,6 +333,34 @@ void main() {
     );
   });
 
+  test('a file error is reported by its type and system code, with no path or '
+      'file name', () async {
+    final reported = collectReports();
+    final missing = '${Directory.systemTemp.path}/secret.pdf';
+
+    final outcome = await share(
+      TargetPlatform.iOS,
+      MediaViewerItem.file(MediaViewerFile.path(missing, name: 'secret.pdf')),
+    );
+    expect(outcome, isA<MediaViewerActionFailed>());
+
+    // A mark that fails is a silent report, which a crash service may keep.
+    for (final error in [
+      FileSystemException('no mark on $missing', missing, const OSError('', 5)),
+      ProcessException('xattr', [missing], 'no mark on $missing', 7),
+    ]) {
+      markError = error;
+      await share(TargetPlatform.macOS, _item('secret.pdf'));
+    }
+
+    expect(reported.map((report) => report.exceptionAsString()), [
+      'PathNotFoundException: system error 2',
+      'FileSystemException: system error 5',
+      'ProcessException: system error 7',
+    ]);
+    expect('$reported', isNot(contains('secret')));
+  });
+
   test('a loader that fails opens no sheet, and its report is left to the '
       'viewer', () async {
     final reported = collectReports();

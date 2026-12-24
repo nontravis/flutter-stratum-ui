@@ -35,7 +35,7 @@ To show PDF files inside the viewer, list the previewer too: `previewers: const 
 An action shows only on an item that carries a file. A failure goes to `FlutterError.onError`, marked `silent` when the
 file or the reader caused it (a refused file, a refused permission, your loader failing), so a crash reporter can leave
 those out. A report can hold paths, file names, and addresses, so scrub it before it leaves the device; a refused launch
-of another app is reported by its error code alone.
+of another app, a share sheet that fails, and an error of the file system are reported by their error code alone.
 
 ## Download
 
