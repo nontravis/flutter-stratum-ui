@@ -2021,9 +2021,6 @@ void _iconTopTabs() {
             final iconRect = tester.getRect(icon);
             final labelRect = tester.getRect(label);
             final inset = padding(theme, style, step);
-            final cluster = style == StratumTabsStyle.underline
-                ? 0.0
-                : theme.space.xs4;
             final left = math.min(iconRect.left, labelRect.left) - face.left;
             expect(face.height, height(style, step));
             expect(iconRect.top - face.top, greaterThanOrEqualTo(inset.top));
@@ -2031,11 +2028,7 @@ void _iconTopTabs() {
               face.bottom - labelRect.bottom,
               greaterThanOrEqualTo(inset.bottom),
             );
-            if (style == StratumTabsStyle.underline) {
-              expect(left, greaterThanOrEqualTo(inset.start));
-            } else {
-              expect(left, inset.start + cluster);
-            }
+            expect(left, inset.start);
             expect(tester.getSize(icon), Size.square(iconBox(step)));
             expect(
               tester.getRect(label).top - tester.getRect(icon).bottom,
@@ -2058,6 +2051,53 @@ void _iconTopTabs() {
           }
         });
       }
+    }
+
+    for (final style in StratumTabsStyle.values) {
+      for (final step in _steps) {
+        testWidgets('a ${style.name} ${step.name} icon tab is as wide as its '
+            'label and padding', (tester) async {
+          await tester.pumpWidget(bar(3, style: style, size: step));
+
+          final sides = padding(_tokens(tester), style, step).horizontal;
+          for (var index = 0; index < 3; index++) {
+            final label = tester.getSize(find.text('Tab $index'));
+            expect(
+              _paintedSize(tester, _parts.at(index)).width,
+              label.width + sides,
+            );
+          }
+        });
+      }
+    }
+
+    for (final step in _steps) {
+      testWidgets('an underline ${step.name} icon tab with a one-letter label '
+          'is as wide as its icon and padding', (tester) async {
+        await tester.pumpWidget(
+          themedHost(
+            StratumTabs(
+              items: const [
+                StratumTabItem(
+                  label: 'A',
+                  icon: Icon(PhosphorIconsRegular.gear, key: iconKey),
+                ),
+              ],
+              selectedIndex: 0,
+              style: StratumTabsStyle.underline,
+              size: step,
+              iconPosition: StratumTabIconPosition.top,
+            ),
+          ),
+        );
+
+        final sides = padding(
+          _tokens(tester),
+          StratumTabsStyle.underline,
+          step,
+        ).horizontal;
+        expect(_paintedSize(tester, _parts).width, iconBox(step) + sides);
+      });
     }
 
     testWidgets('a start icon adds no semantics node and its own label is not '
