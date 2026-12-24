@@ -1819,6 +1819,27 @@ void main() {
       }, variant: TargetPlatformVariant.only(TargetPlatform.macOS));
     }
 
+    testWidgets('pointer and drag: a mouse on the resize corner of an '
+        'unfocused box resizes it and takes no focus', (tester) async {
+      final focusNode = FocusNode();
+      addTearDown(focusNode.dispose);
+      await tester.pumpWidget(_host(_area(focusNode: focusNode)));
+      final height = _boxHeight(tester);
+
+      await tester.tap(_corner, kind: PointerDeviceKind.mouse);
+      await tester.pumpAndSettle();
+      expect(focusNode.hasFocus, isFalse);
+
+      await tester.drag(
+        _corner,
+        const Offset(0, 40),
+        kind: PointerDeviceKind.mouse,
+      );
+      await tester.pumpAndSettle();
+      expect(_boxHeight(tester), greaterThan(height));
+      expect(focusNode.hasFocus, isFalse);
+    }, variant: TargetPlatformVariant.only(TargetPlatform.macOS));
+
     testWidgets('click in the box padding focuses the field', (tester) async {
       final focusNode = FocusNode();
       addTearDown(focusNode.dispose);

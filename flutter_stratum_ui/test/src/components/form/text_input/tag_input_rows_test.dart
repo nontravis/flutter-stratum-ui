@@ -665,7 +665,7 @@ void main() {
     });
   });
 
-  group('StratumTagInput focused scrollbar', () {
+  group('StratumTagInput scrollbar and focus', () {
     for (final (look, platform) in const [
       (StratumScrollbarLook.macOs, TargetPlatform.macOS),
       (StratumScrollbarLook.windows, TargetPlatform.windows),
@@ -737,6 +737,51 @@ void main() {
 
           await tester.tapAt(const Offset(1, 1), kind: PointerDeviceKind.mouse);
           await tester.pumpAndSettle();
+          expect(focusNode.hasFocus, isFalse);
+        },
+        variant: TargetPlatformVariant.only(platform),
+      );
+
+      testWidgets(
+        'pointer and drag: a mouse on the ${look.name} bar of an unfocused '
+        'field scrolls the rows and takes no focus',
+        (tester) async {
+          final focusNode = FocusNode();
+          addTearDown(focusNode.dispose);
+          await tester.pumpWidget(
+            _host(
+              desktop: true,
+              platform: platform,
+              scrollbar: StratumScrollbarStyle(
+                look: look,
+                visibility: StratumScrollbarVisibility.always,
+              ),
+              StratumTagInput(
+                label: 'Emails',
+                value: _values(40),
+                maxLines: 6,
+                focusNode: focusNode,
+                onChanged: (_) {},
+              ),
+            ),
+          );
+          await tester.pumpAndSettle();
+          tester.state<ScrollableState>(_scrollable).position.jumpTo(0);
+          await tester.pumpAndSettle();
+          final rows = tester.getRect(_rows);
+          final metrics = StratumScrollbarMetrics.of(look);
+          final end = metrics.mainPadding + metrics.buttonLength;
+
+          await tester.tapAt(
+            Offset(
+              rows.right - metrics.barThickness / 2,
+              rows.bottom - end - 2,
+            ),
+            kind: PointerDeviceKind.mouse,
+          );
+          await tester.pumpAndSettle();
+
+          expect(_offset(tester), greaterThan(0));
           expect(focusNode.hasFocus, isFalse);
         },
         variant: TargetPlatformVariant.only(platform),
