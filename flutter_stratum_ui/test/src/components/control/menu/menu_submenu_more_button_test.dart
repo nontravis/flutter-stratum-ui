@@ -48,10 +48,22 @@ StratumMenuItem _project({bool disabled = false, bool hasSubmenu = true}) =>
       disabled: disabled,
     );
 
+/// A group heading with the label, submenu, and more button of [_project].
+final StratumMenuItem _projectHeading = StratumMenuItem.groupHeading(
+  'Project',
+  submenu: const [
+    StratumMenuItem.action(label: 'Mail'),
+    StratumMenuItem.action(label: 'Chat'),
+  ],
+  morePopover: _popover,
+  moreButtonLabel: 'More about Project',
+);
+
 Widget _app({
   required StratumOverlayController controller,
   required TextDirection textDirection,
   required List<StratumMenuItem> items,
+  double? customHeight,
 }) => WidgetsApp(
   color: const Color(0xFF000000),
   pageRouteBuilder: <T>(settings, builder) => PageRouteBuilder<T>(
@@ -69,6 +81,7 @@ Widget _app({
           triggerLabel: 'Edit',
           items: items,
           controller: controller,
+          customHeight: customHeight,
           child: StratumInkWell(
             key: _triggerKey,
             onTap: () {},
@@ -85,6 +98,7 @@ Future<StratumOverlayController> _open(
   WidgetTester tester, {
   TextDirection textDirection = TextDirection.ltr,
   StratumMenuItem? project,
+  double? customHeight,
 }) async {
   final controller = StratumOverlayController();
   addTearDown(controller.dispose);
@@ -93,6 +107,7 @@ Future<StratumOverlayController> _open(
       controller: controller,
       textDirection: textDirection,
       items: [_alpha, project ?? _project(), _omega],
+      customHeight: customHeight,
     ),
   );
   await tester.tap(find.byKey(_triggerKey));
@@ -185,6 +200,17 @@ Future<void> _clickButton(WidgetTester tester, TestGesture mouse) async {
   await mouse.moveTo(center);
   await mouse.down(center);
   await mouse.up();
+  await tester.pumpAndSettle();
+}
+
+/// Moves [mouse] to [position] and leaves it there well past the delay.
+Future<void> _restAt(
+  WidgetTester tester,
+  TestGesture mouse,
+  Offset position,
+) async {
+  await mouse.moveTo(position);
+  await tester.pump(menuSubmenuOpenDelay * 2);
   await tester.pumpAndSettle();
 }
 
@@ -447,6 +473,159 @@ void main() {
 
       expect(_isRowFocused('Omega'), isTrue);
     });
+  });
+
+  for (final (kind, project) in [
+    ('an action row', _project()),
+    ('a heading', _projectHeading),
+  ]) {
+    group('the pointer on the more button of $kind with a submenu', () {
+      testWidgets('opens no submenu at rest, and focus follows it to the row', (
+        tester,
+      ) async {
+        final mouse = await _mouse(tester);
+        await _open(tester, project: project);
+
+        await _restAt(tester, mouse, tester.getCenter(_button));
+
+        expect(_openMenus, 1);
+        expect(_isRowFocused('Project'), isTrue);
+      });
+
+      testWidgets('leaves the open submenu open at rest', (tester) async {
+        final mouse = await _mouse(tester);
+        await _open(tester, project: project);
+        await _restAt(tester, mouse, tester.getCenter(find.text('Project')));
+        expect(_openMenus, 2);
+
+        await _restAt(tester, mouse, tester.getCenter(_button));
+
+        expect(_openMenus, 2);
+      });
+
+      testWidgets('starts the rest that opens the submenu once it moves onto '
+          'the rest of the row', (tester) async {
+        final mouse = await _mouse(tester);
+        await _open(tester, project: project);
+        await _restAt(tester, mouse, tester.getCenter(_button));
+
+        await mouse.moveTo(tester.getCenter(find.text('Project')));
+        await tester.pump(
+          menuSubmenuOpenDelay - const Duration(milliseconds: 1),
+        );
+        expect(_openMenus, 1);
+        await tester.pump(const Duration(milliseconds: 1));
+        await tester.pumpAndSettle();
+
+        expect(_openMenus, 2);
+      });
+
+      testWidgets('opens nothing after it leaves the rest of the row before '
+          'the delay ends', (tester) async {
+        final mouse = await _mouse(tester);
+        await _open(tester, project: project);
+
+        await mouse.moveTo(tester.getCenter(find.text('Project')));
+        await tester.pump(menuSubmenuOpenDelay ~/ 2);
+        await _restAt(tester, mouse, tester.getCenter(_button));
+
+        expect(_openMenus, 1);
+        expect(_isRowFocused('Project'), isTrue);
+      });
+
+      for (final platform in [
+        TargetPlatform.iOS,
+        TargetPlatform.android,
+        TargetPlatform.macOS,
+      ]) {
+        for (final direction in TextDirection.values) {
+          testWidgets('is on it over its whole tap area and no further, '
+              '${platform.name}, ${direction.name}', (tester) async {
+            final mouse = await _mouse(tester);
+            debugDefaultTargetPlatformOverride = platform;
+            await _open(tester, project: project, textDirection: direction);
+            final area = tester
+                .getRect(_button)
+                .intersect(tester.getRect(_row('Project')));
+
+            for (final inside in [
+              area.topLeft + const Offset(1, 1),
+              area.bottomRight - const Offset(1, 1),
+            ]) {
+              await _restAt(tester, mouse, inside);
+
+              expect(_openMenus, 1, reason: '$inside in $area');
+            }
+            for (final outside in [
+              area.centerLeft - const Offset(1, 0),
+              area.centerRight + const Offset(1, 0),
+            ]) {
+              await _restAt(tester, mouse, outside);
+
+              expect(_openMenus, 2, reason: '$outside beside $area');
+              await _key(tester, LogicalKeyboardKey.escape);
+              await _restAt(tester, mouse, area.center);
+              expect(_openMenus, 1);
+            }
+          });
+        }
+      }
+    });
+  }
+
+  testWidgets('a scroll that moves the more button from under a still pointer '
+      'opens no submenu until the pointer moves', (tester) async {
+    final mouse = await _mouse(tester);
+    await _open(tester, customHeight: 100);
+    final position = tester
+        .state<ScrollableState>(
+          find
+              .ancestor(of: _row('Project'), matching: find.byType(Scrollable))
+              .first,
+        )
+        .position;
+    final pointer = tester.getRect(_button).bottomCenter - const Offset(0, 1);
+    await _restAt(tester, mouse, pointer);
+
+    position.jumpTo(position.pixels + 4);
+    await tester.pump(menuSubmenuOpenDelay * 2);
+    await tester.pumpAndSettle();
+    expect(tester.getRect(_row('Project')).contains(pointer), isTrue);
+    expect(tester.getRect(_button).contains(pointer), isFalse);
+    expect(_openMenus, 1);
+
+    await _restAt(tester, mouse, pointer + const Offset(1, 0));
+
+    expect(_openMenus, 2);
+  });
+
+  testWidgets('the pointer that moves from the more button onto the row leaves '
+      "the button's popover open and opens no submenu", (tester) async {
+    final mouse = await _mouse(tester);
+    await _open(tester);
+    await _clickButton(tester, mouse);
+
+    await _restAt(tester, mouse, tester.getCenter(find.text('Project')));
+
+    expect(find.text(_detail), findsOneWidget);
+    expect(_hasFocusIn(find.byKey(_detailKey)), isTrue);
+    expect(_openMenus, 1);
+  });
+
+  testWidgets('the pointer that opens the submenu from the more button draws '
+      'no focus ring on the row', (tester) async {
+    FocusVisibility.resetForTesting();
+    final mouse = await _mouse(tester);
+    await _open(tester);
+    await _restAt(tester, mouse, tester.getCenter(_button));
+    await _key(tester, LogicalKeyboardKey.arrowRight);
+    expect(_hasFocusIn(_button), isTrue);
+
+    await _restAt(tester, mouse, tester.getCenter(find.text('Project')));
+
+    expect(_openMenus, 2);
+    expect(_isRowFocused('Project'), isTrue);
+    expect(_ringOf(tester, _row('Project')), FullWidgetState.normal);
   });
 
   for (final hasSubmenu in [true, false]) {

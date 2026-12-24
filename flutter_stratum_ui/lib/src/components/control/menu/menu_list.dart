@@ -34,6 +34,7 @@ import 'package:flutter_stratum_ui/src/components/common/overlay/overlay_registr
 import 'package:flutter_stratum_ui/src/components/common/overlay/popover_tap_group.dart';
 import 'package:flutter_stratum_ui/src/components/common/utility/focus_border.dart'
     show focusBorderOutsideReach;
+import 'package:flutter_stratum_ui/src/components/common/utility/hover_builder.dart';
 import 'package:flutter_stratum_ui/src/components/control/menu/menu_item_row.dart';
 import 'package:flutter_stratum_ui/src/components/control/menu/menu_more_button.dart'
     show MenuMoreButton, pushPopOnce;
@@ -1298,8 +1299,8 @@ class _LeaveListAction extends Action<Intent> {
   }
 }
 
-/// Reports a row's hover to [onHover] once the pointer itself moves over the
-/// row.
+/// Reports the hover of a row, or of a part of it, to [onHover] once the
+/// pointer itself moves over it.
 ///
 /// A row also comes under a still pointer, as when a page over it closes or
 /// the list scrolls. The user did not point at that row, so a rest there would
@@ -1358,7 +1359,8 @@ class _PointerEntryState extends State<_PointerEntry> {
 /// On a row with a more button, the arrow key toward the end of the text goes
 /// to the button first and opens the submenu from there, with the same keys
 /// back. The button's popover and the submenu never show together, and while
-/// the popover is open the pointer opens no submenu.
+/// the popover is open the pointer opens no submenu. A pointer that rests on
+/// the button opens no submenu either, and leaves an open one open.
 ///
 /// In a sheet the submenu opens as a page of the sheet instead, titled with the
 /// row's label, and a hover opens nothing; the arrow key toward the start of
@@ -1506,10 +1508,13 @@ class _SubmenuRowState extends State<_SubmenuRow> {
     if (!isInside) _controller.close();
   }
 
-  void _onHover(bool hovered) {
-    widget.onHover(hovered);
+  /// Opens the submenu once the pointer has rested on the row outside its more
+  /// button. That rest starts as the pointer leaves the button too, so the
+  /// parent menu hears of it again and focuses the row with no focus ring.
+  void _onOpeningPartHover(bool hovered) {
     _openTimer?.cancel();
     if (!hovered || _pages != null) return;
+    widget.onHover(true);
     _openTimer = Timer(menuSubmenuOpenDelay, () {
       if (widget.isPopoverOpen()) return;
       widget.rowNode.requestFocus();
@@ -1594,6 +1599,21 @@ class _SubmenuRowState extends State<_SubmenuRow> {
     return KeyEventResult.handled;
   }
 
+  /// The more button, which takes its whole tap area out of the part of the row
+  /// that opens the submenu; null with no button.
+  ///
+  /// The pointer enters the row before the button and leaves the button before
+  /// the row, so the last report is always right.
+  Widget? _moreButton(ValueChanged<bool>? onOpeningPartHover) {
+    final button = widget.moreButton;
+    if (button == null) return null;
+    return HoverBuilder(
+      onHover: (hovered) => onOpeningPartHover?.call(!hovered),
+      builder: (context, _, child) => child!,
+      child: button,
+    );
+  }
+
   Widget _buildSubmenu(
     BuildContext context,
     StratumOverlaySide side,
@@ -1626,17 +1646,23 @@ class _SubmenuRowState extends State<_SubmenuRow> {
       child: ListenableBuilder(
         listenable: _controller,
         builder: (context, _) => _PointerEntry(
-          onHover: _onHover,
-          builder: (onHover) => MenuItemRow(
-            item: widget.item,
-            size: widget.size,
-            onPressed: _openAndEnter,
-            focusNode: widget.rowNode,
-            drawsFocusRing: widget.drawsFocusRing,
-            onHover: onHover,
-            moreButton: widget.moreButton,
-            isInMenu: true,
-            isExpanded: _controller.isOpen,
+          onHover: widget.onHover,
+          builder: (onRowHover) => _PointerEntry(
+            onHover: _onOpeningPartHover,
+            builder: (onOpeningPartHover) => MenuItemRow(
+              item: widget.item,
+              size: widget.size,
+              onPressed: _openAndEnter,
+              focusNode: widget.rowNode,
+              drawsFocusRing: widget.drawsFocusRing,
+              onHover: (hovered) {
+                onRowHover?.call(hovered);
+                onOpeningPartHover?.call(hovered);
+              },
+              moreButton: _moreButton(onOpeningPartHover),
+              isInMenu: true,
+              isExpanded: _controller.isOpen,
+            ),
           ),
         ),
       ),

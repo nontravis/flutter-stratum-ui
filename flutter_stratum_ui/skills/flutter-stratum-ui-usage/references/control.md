@@ -2814,7 +2814,8 @@ acts on the shown bar.
   `loading`, which draws a skeleton in its place. An action row also takes `submenu` (a list of rows that opens beside the row
   and shows a caret; in a sheet it opens as a page of that sheet instead, see Popup menu), and `morePopover` (the content of a more button's popover, a plain `Widget`) with its
   `moreButtonLabel`; in a sheet the more button opens that content as a page of the sheet instead, titled with the row's label, see Popup menu. One row takes `submenu` and `morePopover` together, and draws the more button
-  before the caret. A tap, Enter, or Space on that row opens the submenu, and on the button opens the popover. The arrow key
+  before the caret. A tap, Enter, or Space on that row opens the submenu, and on the button opens the popover. A rest of the
+  pointer on the row opens the submenu; a rest on the button opens nothing and leaves an open submenu open. The arrow key
   toward the end of the text moves focus from the row to the button, then opens the submenu; the one toward the start
   moves focus from the button back to the row, and a closed submenu gives focus back to the row. A row with a `submenu`
   runs no `onPressed`, and a `morePopover` needs a not empty `moreButtonLabel`; a debug build asserts on each.
@@ -2839,7 +2840,7 @@ acts on the shown bar.
   `morePopover`. The whole heading, its `right` content included, then works as an action row with a `submenu` does: a tap,
   Enter, Space, a rest of the pointer, or the arrow key toward the end of the text opens the submenu beside it, and every
   key that moves focus treats it as a row. It keeps the heading's text style and draws a caret last. With `morePopover`
-  too, the keys are those of an action row with both, and Up and Down Arrow pass the button. On iOS and Android it is
+  too, the keys and the pointer rest are those of an action row with both, and Up and Down Arrow pass the button. On iOS and Android it is
   48 px high or more.
 - **`StratumMenuItemBadge`** — what a row or group heading shows as its badge: `StratumMenuItemBadge.text('New')` for a
   short word, a short status included, or `StratumMenuItemBadge.count(12)` for a number. `max` defaults to 99, and a
