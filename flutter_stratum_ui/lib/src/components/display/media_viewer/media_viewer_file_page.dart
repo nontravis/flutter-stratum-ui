@@ -469,8 +469,8 @@ class _MediaViewerFilePageState extends State<MediaViewerFilePage> {
 
   /// The spinner at the center, or below the landing mark that holds it. Over a
   /// cover it stands on the chrome's dark ground. A page beside the one in view
-  /// shows a spinner that says nothing.
-  Widget _spinner(double? progress) {
+  /// shows a spinner that says nothing, as one not [isSpoken] does.
+  Widget _spinner(double? progress, {bool isSpoken = true}) {
     _isWaiting = true;
     final theme = StratumTheme.of(context);
     return Center(
@@ -484,7 +484,7 @@ class _MediaViewerFilePageState extends State<MediaViewerFilePage> {
                 ? null
                 : mediaViewerBandColor(theme),
           ),
-          child: widget.zoom == null
+          child: widget.zoom == null || !isSpoken
               ? const StratumSpinnerIndeterminate(
                   size: null,
                   themeMode: ThemeMode.dark,
@@ -610,7 +610,8 @@ class _MediaViewerFilePageState extends State<MediaViewerFilePage> {
         held: held,
         fixedBuilder: _fixed,
         zoomedBuilder: (child, scroll) => _zoomed(child, scroller: scroll),
-        loadingBuilder: () => _spinner(null),
+        loadingBuilder: ({required isSpoken}) =>
+            _spinner(null, isSpoken: isSpoken),
         onShown: () => _onShown(held),
         cardBuilder: undrawn,
         zoom: widget.zoom,

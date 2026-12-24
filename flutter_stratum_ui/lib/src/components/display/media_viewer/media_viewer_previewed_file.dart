@@ -48,8 +48,9 @@ class MediaViewerPreviewedFile extends StatefulWidget {
   /// Puts the pages inside the zoom, which reads their scroll controller.
   final Widget Function(Widget child, ScrollController scroll) zoomedBuilder;
 
-  /// Draws the spinner shown until the previewer has pages.
-  final Widget Function() loadingBuilder;
+  /// Draws the spinner shown until the previewer has pages; `isSpoken` for the
+  /// one a screen reader hears, of which only one is mounted at a time.
+  final Widget Function({required bool isSpoken}) loadingBuilder;
 
   /// Runs once the previewer first shows its pages.
   final VoidCallback onShown;
@@ -75,6 +76,9 @@ class _MediaViewerPreviewedFileState extends State<MediaViewerPreviewedFile> {
   final _noChrome = MediaViewerChromeExtents();
 
   late Listenable _view = _viewOf(widget.zoom);
+
+  /// The loading look a screen reader hears; null while none is mounted.
+  _LoadingLookState? _spokenLook;
 
   /// Whether the previewer's own failure has been reported.
   bool _hasReported = false;
@@ -114,7 +118,11 @@ class _MediaViewerPreviewedFileState extends State<MediaViewerPreviewedFile> {
         isInView: widget.zoom != null,
         view: _view,
         pageLabel: pageLabel,
-        loading: () => widget.fixedBuilder(widget.loadingBuilder()),
+        loading: () => _LoadingLook(
+          file: this,
+          builder: ({required isSpoken}) =>
+              widget.fixedBuilder(widget.loadingBuilder(isSpoken: isSpoken)),
+        ),
         cannotPreview: (error) {
           _reportFailure(error);
           return widget.fixedBuilder(widget.cardBuilder());
@@ -182,6 +190,47 @@ class _MediaViewerPreviewedFileState extends State<MediaViewerPreviewedFile> {
     }
     return widget.fixedBuilder(widget.cardBuilder());
   }
+}
+
+/// One loading look of a previewer, which may show several, as one for each
+/// page. The first one mounted is the one a screen reader hears.
+class _LoadingLook extends StatefulWidget {
+  const new({required this.file, required this.builder});
+
+  final _MediaViewerPreviewedFileState file;
+  final Widget Function({required bool isSpoken}) builder;
+
+  @override
+  State<_LoadingLook> createState() => _LoadingLookState();
+}
+
+class _LoadingLookState extends State<_LoadingLook> {
+  @override
+  void initState() {
+    super.initState();
+    _claim();
+  }
+
+  @override
+  void activate() {
+    super.activate();
+    _claim();
+  }
+
+  /// Gives the voice up before a look that takes this one's place mounts.
+  @override
+  void deactivate() {
+    if (identical(widget.file._spokenLook, this)) {
+      widget.file._spokenLook = null;
+    }
+    super.deactivate();
+  }
+
+  void _claim() => widget.file._spokenLook ??= this;
+
+  @override
+  Widget build(BuildContext context) =>
+      widget.builder(isSpoken: identical(widget.file._spokenLook, this));
 }
 
 /// The flattest and the tallest page box, as width over height. A file may

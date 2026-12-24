@@ -5,6 +5,8 @@ import 'package:flutter/foundation.dart'
     show FlutterError, FlutterErrorDetails, debugDefaultTargetPlatformOverride;
 import 'package:flutter/gestures.dart' show PointerDeviceKind;
 import 'package:flutter/services.dart' show LogicalKeyboardKey;
+import 'package:flutter_stratum_ui/src/components/common/loading/spinner.dart';
+import 'package:flutter_stratum_ui/src/components/common/loading/spinner_indeterminate.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/media_viewer/media_viewer_file.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/media_viewer/media_viewer_item.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/media_viewer/media_viewer_preview_kind.dart';
@@ -52,6 +54,23 @@ class _PagesPreviewer extends MediaViewerPreviewer {
         );
 }
 
+/// Shows the viewer's loading look in two places at once.
+class _TwoLoadingPreviewer extends MediaViewerPreviewer {
+  const new();
+
+  @override
+  bool canPreview(MediaViewerPreviewKind kind) => true;
+
+  @override
+  Widget build(BuildContext context, MediaViewerPreviewRequest request) =>
+      Column(
+        children: [
+          Expanded(child: request.loading()),
+          Expanded(child: request.loading()),
+        ],
+      );
+}
+
 /// Throws from [canPreview], or else from [build].
 class _BrokenPreviewer extends MediaViewerPreviewer {
   const new({required this.throwsOnAsk});
@@ -77,6 +96,7 @@ void main() {
     String? fileFailedLabel,
     Size window = _phone,
     bool hasNeighbor = false,
+    bool settles = true,
   }) async {
     tester.view.physicalSize = window;
     tester.view.devicePixelRatio = 1;
@@ -108,7 +128,13 @@ void main() {
         fileFailedLabel: fileFailedLabel,
       ),
     );
-    await tester.pumpAndSettle();
+    if (settles) {
+      await tester.pumpAndSettle();
+    } else {
+      await tester.pump();
+      await tester.pump(const Duration(seconds: 1));
+      await tester.pump(const Duration(seconds: 1));
+    }
     debugDefaultTargetPlatformOverride = null;
   }
 
@@ -257,6 +283,15 @@ void main() {
     expect(find.byType(MediaViewerCannotPreview), findsOneWidget);
     expect(find.text("The file couldn't be opened."), findsOneWidget);
     expect(find.textContaining('secret'), findsNothing);
+  });
+
+  testWidgets('screen reader: a previewer that shows the loading look twice '
+      'draws two spinners, and one of them says so', (tester) async {
+    await open(tester, const _TwoLoadingPreviewer(), settles: false);
+
+    expect(tester.takeException(), isNull);
+    expect(find.byType(StratumSpinnerIndeterminate), findsNWidgets(2));
+    expect(find.byType(StratumSpinner), findsOneWidget);
   });
 
   testWidgets('a turned screen keeps the page at the top in place', (
