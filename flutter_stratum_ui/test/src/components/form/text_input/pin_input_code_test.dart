@@ -319,6 +319,31 @@ void main() {
     expect(_editor(tester).focusNode.hasFocus, isFalse);
   });
 
+  testWidgets('a full code replaced by another one is reported as entered, '
+      'even when the change callback writes the controller', (tester) async {
+    for (final written in ['', '999999']) {
+      final controller = _controllerOf('111111');
+      final completed = <String>[];
+      await tester.pumpWidget(
+        _host(
+          StratumPinInput(
+            semanticLabel: 'Verification code',
+            controller: controller,
+            onChanged: (_) => controller.text = written,
+            onCompleted: completed.add,
+          ),
+        ),
+      );
+      await _focus(tester);
+
+      await _platformSets(tester, '222222');
+
+      expect(completed, ['222222'], reason: written);
+      expect(controller.text, written);
+      await tester.pumpWidget(const SizedBox());
+    }
+  });
+
   testWidgets('the change callback comes before the completion callback', (
     tester,
   ) async {

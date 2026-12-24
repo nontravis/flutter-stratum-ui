@@ -2,6 +2,7 @@ import 'dart:math' as math;
 
 import 'package:fl_chart/fl_chart.dart';
 import 'package:flutter_stratum_ui/src/components/common/l10n/stratum_labels.dart';
+import 'package:flutter_stratum_ui/src/components/common/layout/container_layout.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/chart/stratum_bar.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/chart/stratum_chart_layout.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/chart/stratum_line_point.dart';
@@ -11,6 +12,7 @@ import 'package:flutter_stratum_ui/src/components/display/chart_graph/chart_date
 import 'package:flutter_stratum_ui/src/components/display/chart_graph/chart_frame.dart';
 import 'package:flutter_stratum_ui/src/components/display/chart_graph/chart_semantics.dart';
 import 'package:flutter_stratum_ui/src/components/display/chart_graph/chart_today_marker.dart';
+import 'package:flutter_stratum_ui/src/components/display/chart_graph/chart_value_rows.dart';
 import 'package:flutter_stratum_ui/src/components/display/chart_graph/line_chart.dart';
 import 'package:flutter_stratum_ui/src/themes/constant/color.dart';
 import 'package:flutter_stratum_ui/src/themes/theme_data.dart';
@@ -114,6 +116,12 @@ Widget _bar({
   ),
 );
 
+/// An axis number wider than the default ones.
+String _wide(num value) => '$value,000,000';
+
+/// An axis number wider than the column a narrow chart can give it.
+String _huge(num value) => '$value,000,000,000,000';
+
 /// Matches the draw of the solid line from [from] to [to].
 bool Function(Symbol, List<dynamic>) _drawsLine(Offset from, Offset to) =>
     (method, arguments) =>
@@ -149,6 +157,15 @@ Rect _plotRect(WidgetTester tester, String name) {
   final plot = name == 'line chart' ? LineChart : BarChart;
   return tester.getRect(find.byType(plot));
 }
+
+/// The part of the today [line] over the [plot], from the plot's start edge to
+/// today's place.
+Rect _overPlot(Rect plot, Rect line) => Rect.fromLTRB(
+  math.max(line.left, plot.left),
+  line.top,
+  math.min(line.right, plot.right),
+  line.bottom,
+);
 
 /// The themes whose today line sits under 3:1 on the page.
 // WORKAROUND: the `border.muted.gray` token reads 2.60:1 on the light page in
@@ -237,9 +254,10 @@ void main() {
           ),
         );
         await tester.pumpAndSettle();
+        final plot = _plotRect(tester, name);
         return (
-          _plotRect(tester, name),
-          tester.getRect(find.byType(ChartTodayLine)),
+          plot,
+          _overPlot(plot, tester.getRect(find.byType(ChartTodayLine))),
           tester.getRect(find.byType(ChartTodayNode)),
         );
       }
@@ -905,6 +923,89 @@ void main() {
 
       expect(tester.getSemantics(find.byType(ChartReading)).label, 'No data');
       handle.dispose();
+    });
+  }
+
+  for (final (name, compact, direction, today, format, width) in [
+    ('a full chart', false, TextDirection.ltr, _middle, null, 400.0),
+    (
+      'a full chart on the first day',
+      false,
+      TextDirection.ltr,
+      _from,
+      null,
+      400.0,
+    ),
+    (
+      'a full chart with wide numbers',
+      false,
+      TextDirection.ltr,
+      _middle,
+      _wide,
+      400.0,
+    ),
+    (
+      'a full chart with a number past its column',
+      false,
+      TextDirection.ltr,
+      _middle,
+      _huge,
+      400.0,
+    ),
+    ('a compact chart', true, TextDirection.ltr, _middle, null, 400.0),
+    ('a right-to-left chart', false, TextDirection.rtl, _middle, null, 400.0),
+    ('a narrow full chart', false, TextDirection.ltr, _middle, null, 80.0),
+  ]) {
+    testWidgets('today dashes of $name start where the grid lines start', (
+      tester,
+    ) async {
+      await tester.pumpWidget(
+        _host(
+          SizedBox(
+            width: width,
+            child: StratumLineChart(
+              series: [
+                StratumLineSeries(
+                  points: [StratumLinePoint(date: _from, value: 5)],
+                  color: ColorEnum.brand,
+                ),
+              ],
+              from: _from,
+              to: _to,
+              today: today,
+              formatValue: format,
+              layout: compact
+                  ? StratumChartLayout.compact
+                  : StratumChartLayout.full,
+            ),
+          ),
+          textDirection: direction,
+        ),
+      );
+      await tester.pumpAndSettle();
+
+      final grid = tester.getRect(
+        find.descendant(
+          of: find.byWidgetPredicate(
+            (widget) => widget is ChartEstimateLine && widget.isBase,
+          ),
+          matching: find.byType(ContainerLayout),
+        ),
+      );
+      final dashes = tester.getRect(find.byType(ChartTodayLine));
+      final isRtl = direction == TextDirection.rtl;
+      final start = isRtl ? dashes.width : 0.0;
+
+      expect(
+        isRtl ? dashes.right : dashes.left,
+        closeTo(isRtl ? grid.right : grid.left, 0.01),
+      );
+      expect(
+        tester.renderObject(find.byType(ChartTodayLine)),
+        paints..something(
+          _drawsLine(Offset(start, 0.5), Offset(start + (isRtl ? -4 : 4), 0.5)),
+        ),
+      );
     });
   }
 

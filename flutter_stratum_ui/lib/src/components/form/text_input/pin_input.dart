@@ -132,10 +132,12 @@ class StratumPinInput extends StratumStatefulWidget {
   /// autofill, or a paste. A write to [controller] makes no call.
   final ValueChanged<String>? onChanged;
 
-  /// Gets the code once when it goes from fewer digits than [length] to
-  /// [length], by the user or by a write to [controller]; a shorter [length]
-  /// alone makes no call. It comes after [onChanged] with the same code, even
-  /// when that one cleared the controller.
+  /// Gets the code once each time it goes from fewer digits than [length] to
+  /// [length], by the user or by a write to [controller], and when an edit of
+  /// the user turns a full code into a different one, such as a paste. A write
+  /// of another full code to [controller] and a change of [length] make no
+  /// call. It comes after [onChanged] with the same code, even when that one
+  /// cleared or wrote the controller.
   final ValueChanged<String>? onCompleted;
 
   /// Colors of this field alone; null keeps every themed color. The focus
@@ -170,8 +172,8 @@ class _StratumPinInputState extends State<StratumPinInput> {
   /// The text the row last drew.
   late String _code;
 
-  /// Whether the code last seen filled every cell.
-  late bool _isFull;
+  /// The code last seen filling every cell; null while a cell was empty.
+  String? _fullCode;
 
   /// Whether the change the controller is about to report is the user's edit.
   bool _isUserEdit = false;
@@ -199,8 +201,7 @@ class _StratumPinInputState extends State<StratumPinInput> {
     // A node handed over with the focus reports no change.
     _releaseSystemUndo();
     // A full code the app hands over in rule is not news to it.
-    _isFull =
-        _code.length == widget.length && codeOf(_code, widget.length) == _code;
+    if (codeOf(_code, widget.length) == _code) _turnsFull(_code);
     _syncAfterFrame();
   }
 
@@ -332,12 +333,15 @@ class _StratumPinInputState extends State<StratumPinInput> {
     });
   }
 
-  /// The one transition of [_isFull]: records [code] and returns whether it has
-  /// just filled every cell.
-  bool _turnsFull(String code) {
-    final wasFull = _isFull;
-    _isFull = code.length == widget.length;
-    return _isFull && !wasFull;
+  /// The one transition of [_fullCode]: records [code] and returns whether it
+  /// is a full code to report, one that has just filled every cell or, by
+  /// [isUserEdit], replaced a different full one.
+  bool _turnsFull(String code, {bool isUserEdit = false}) {
+    final before = _fullCode;
+    final full = code.length == widget.length ? code : null;
+    _fullCode = full;
+    if (full == null) return false;
+    return before == null || (isUserEdit && full != before);
   }
 
   void _reportCompletion() {
@@ -348,9 +352,9 @@ class _StratumPinInputState extends State<StratumPinInput> {
   /// Hands over the [code] captured at the edit, since the app may clear the
   /// controller inside the change callback.
   void _onUserEdit(String code) {
-    final isNowFull = _turnsFull(code);
+    final isReported = _turnsFull(code, isUserEdit: true);
     widget.onChanged?.call(code);
-    if (isNowFull) widget.onCompleted?.call(code);
+    if (isReported) widget.onCompleted?.call(code);
   }
 
   /// Undoes every move of the caret, by a key, a focus gain, assistive
