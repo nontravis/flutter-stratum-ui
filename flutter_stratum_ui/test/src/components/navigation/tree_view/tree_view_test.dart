@@ -774,6 +774,52 @@ void main() {
       expect(find.text('Invoices'), findsNothing);
     });
 
+    for (final entry in _steps) {
+      final step = entry.size;
+      testWidgets('a childless ${step.name} row lines up its icon and label '
+          'with its sibling folder', (tester) async {
+        const labels = ['Folder', 'Leaf', 'Busy'];
+        Widget iconOf(String label) =>
+            Icon(PhosphorIconsRegular.x, key: Key(label));
+        await tester.pumpWidget(
+          _tree(
+            size: step,
+            expandedIds: const {},
+            nodes: [
+              StratumTreeNode(
+                id: 'folder',
+                label: 'Folder',
+                icon: iconOf('Folder'),
+                children: const [StratumTreeNode(id: 'file', label: 'File')],
+              ),
+              StratumTreeNode(id: 'leaf', label: 'Leaf', icon: iconOf('Leaf')),
+              StratumTreeNode(
+                id: 'busy',
+                label: 'Busy',
+                icon: iconOf('Busy'),
+                loading: true,
+              ),
+            ],
+          ),
+        );
+
+        double iconLeft(String label) =>
+            tester.getTopLeft(find.byKey(Key(label))).dx;
+        double labelLeft(String label) =>
+            tester.getTopLeft(find.text(label)).dx;
+        expect(labels.map(iconLeft), everyElement(iconLeft('Folder')));
+        expect(labels.map(labelLeft), everyElement(labelLeft('Folder')));
+        expect(find.byType(StratumCaret), findsOneWidget);
+        expect(
+          find.descendant(
+            of: _rowOf('Folder'),
+            matching: find.byType(StratumCaret),
+          ),
+          findsOneWidget,
+        );
+      });
+    }
+
     testWidgets('a nested row indents by its depth', (tester) async {
       await tester.pumpWidget(_tree(size: WidgetSize.large));
 
