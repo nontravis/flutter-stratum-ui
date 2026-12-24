@@ -1,5 +1,5 @@
 import 'package:flutter/foundation.dart'
-    show TargetPlatform, debugDefaultTargetPlatformOverride;
+    show TargetPlatform, debugDefaultTargetPlatformOverride, kIsWeb;
 import 'package:flutter/gestures.dart' show PointerDeviceKind;
 import 'package:flutter/services.dart' show LogicalKeyboardKey, TextInputAction;
 import 'package:flutter_stratum_ui/src/components/common/ink_well.dart';
@@ -652,8 +652,9 @@ void main() {
 
   group('the place of the more button in a group heading', () {
     for (final (platform, side, height) in [
-      (TargetPlatform.iOS, 44.0, 50.0),
-      (TargetPlatform.android, 48.0, 52.0),
+      // A browser keeps the desktop size and height on every platform.
+      (TargetPlatform.iOS, kIsWeb ? 24.0 : 44.0, kIsWeb ? 46.0 : 50.0),
+      (TargetPlatform.android, kIsWeb ? 24.0 : 48.0, kIsWeb ? 46.0 : 52.0),
       (TargetPlatform.macOS, 24.0, 46.0),
     ]) {
       testWidgets('target size: takes ${side.toInt()} px on ${platform.name} '
@@ -687,8 +688,9 @@ void main() {
       });
     }
 
-    testWidgets('target size: a tap on iOS inside the tap area but outside the '
-        'drawn button opens the popover', (tester) async {
+    testWidgets('target size: a tap on iOS inside the native tap area but '
+        'outside the drawn button opens '
+        '${kIsWeb ? 'nothing in a browser' : 'the popover'}', (tester) async {
       _platform(TargetPlatform.iOS);
       await _open(tester);
 
@@ -697,7 +699,7 @@ void main() {
       );
       await tester.pumpAndSettle();
 
-      expect(find.text(_detail), findsOneWidget);
+      expect(find.text(_detail), kIsWeb ? findsNothing : findsOneWidget);
     });
 
     for (final (size, height) in [
@@ -719,11 +721,15 @@ void main() {
       });
     }
 
-    for (final (platform, side) in [
+    for (final (platform, native) in [
       (TargetPlatform.iOS, 44.0),
       (TargetPlatform.android, 48.0),
     ]) {
-      for (final size in [WidgetSize.small, WidgetSize.medium]) {
+      for (final (size, webHeight) in [
+        (WidgetSize.small, 32.0),
+        (WidgetSize.medium, 40.0),
+      ]) {
+        final side = kIsWeb ? 24.0 : native;
         testWidgets('target size: a ${size.name} heading outside a menu takes '
             '${side.toInt()} px on ${platform.name}, with the drawn button on '
             'its line', (tester) async {
@@ -750,7 +756,10 @@ void main() {
               .rect;
           final drawn = _drawnRect(tester, 'Favorites');
           expect(area.size, Size.square(side));
-          expect(tester.getSize(_row('Favorites')).height, side);
+          expect(
+            tester.getSize(_row('Favorites')).height,
+            kIsWeb ? webHeight : side,
+          );
           expect(drawn.size, const Size.square(24));
           expect(drawn.center.dy, tester.getCenter(find.text('Favorites')).dy);
           handle.dispose();

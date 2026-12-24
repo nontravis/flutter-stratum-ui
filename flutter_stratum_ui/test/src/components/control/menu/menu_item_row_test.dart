@@ -18,6 +18,9 @@ import 'package:flutter_stratum_ui/src/components/control/radio/radio.dart';
 import 'package:flutter_stratum_ui/src/components/control/toggle/toggle.dart';
 import 'package:flutter_stratum_ui/src/components/form/text_input/text_input.dart';
 import 'package:flutter_stratum_ui/src/themes/constant/widget_size.dart';
+import 'package:flutter_stratum_ui/src/themes/system/system_bars.dart'
+    show contrastRatio;
+import 'package:flutter_stratum_ui/src/themes/theme.dart';
 import 'package:flutter_stratum_ui/src/themes/theme_application.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart' hide Badge;
@@ -26,6 +29,16 @@ import '../../common/fakes/fake_stratum_theme.dart';
 import '../../common/fakes/item_icon_probes.dart';
 
 const _copy = 'Copy';
+
+const _copyDescription = 'Copies the selection';
+
+/// The contrast of a row's description at rest, on hover, and on press, where
+/// the design draws it under 4.5: kept and pinned. Every other pair holds 4.5.
+const _lowDescriptionRatios = <(Brightness, bool), List<double>>{
+  (Brightness.light, false): [3.98, 3.94, 3.91],
+  (Brightness.light, true): [3.45, 3.39, 3.32],
+  (Brightness.dark, true): [2.64, 2.55, 2.46],
+};
 
 const _controlC = [StratumKey.control(), StratumKey.character('C')];
 
@@ -150,6 +163,61 @@ void main() {
     await tester.pumpAndSettle();
     expect(controller.isOpen, isTrue);
   }
+
+  testWidgets('contrast in every theme: the description over the row', (
+    tester,
+  ) async {
+    // The high contrast themes are not measured here.
+    for (final (brightness, theme) in [
+      (Brightness.light, defaultThemeSet.light),
+      (Brightness.dark, defaultThemeSet.dark!),
+    ]) {
+      for (final isDestructive in [false, true]) {
+        await tester.pumpWidget(
+          themedHost(
+            theme: theme,
+            SizedBox(
+              width: 320,
+              child: MenuItemRow(
+                item: StratumMenuItem.action(
+                  label: _copy,
+                  description: _copyDescription,
+                  isDestructive: isDestructive,
+                  onPressed: () {},
+                ),
+                size: WidgetSize.large,
+              ),
+            ),
+          ),
+        );
+        await tester.pumpAndSettle();
+        final description = find.text(_copyDescription);
+        final color = StratumTheme.of(tester.element(find.byType(MenuItemRow)))
+            .color;
+        final popover = color.background.control.popover;
+        final style = tester.widget<Text>(description).style!.color!;
+        final drawn = style.withValues(
+          alpha: style.a * paintedOpacity(tester, description),
+        );
+        final pinned = _lowDescriptionRatios[(brightness, isDestructive)];
+        for (final (index, (name, fill)) in [
+          ('rest', popover),
+          ('hover', Color.alphaBlend(color.state.hoverLight, popover)),
+          ('press', Color.alphaBlend(color.state.pressLight, popover)),
+        ].indexed) {
+          expect(
+            contrastRatio(Color.alphaBlend(drawn, fill), fill),
+            pinned == null
+                ? greaterThanOrEqualTo(4.5)
+                : closeTo(pinned[index], 0.01),
+            reason:
+                '${brightness.name}, '
+                '${isDestructive ? 'destructive' : 'plain'}, $name',
+          );
+        }
+      }
+    }
+  });
 
   group('an action row press', () {
     testWidgets('a tap runs the press action once and closes the menu', (

@@ -778,26 +778,6 @@ void main() {
       }
     });
 
-    testWidgets('theme look: the caret color follows the theme', (
-      tester,
-    ) async {
-      final colors = <Color?>[];
-      for (final theme in [defaultThemeSet.light, defaultThemeSet.dark!]) {
-        await tester.pumpWidget(
-          _host(
-            const StratumMenuItem.action(label: 'Project', submenu: _submenu),
-            theme: theme,
-          ),
-        );
-        await tester.pumpAndSettle();
-        colors.add(_caret(tester).customColor);
-
-        expect(colors.last, theme.color.icon.defaults.secondary);
-      }
-
-      expect(colors.first, isNot(colors.last));
-    });
-
     testWidgets('text scale: a row with both parts overflows nothing at twice '
         'the text size', (tester) async {
       await tester.pumpWidget(

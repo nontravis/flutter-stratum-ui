@@ -1,5 +1,5 @@
 import 'package:flutter/foundation.dart'
-    show TargetPlatform, debugDefaultTargetPlatformOverride;
+    show TargetPlatform, debugDefaultTargetPlatformOverride, kIsWeb;
 import 'package:flutter/gestures.dart' show PointerDeviceKind;
 import 'package:flutter/semantics.dart' show SemanticsRole;
 import 'package:flutter/services.dart' show LogicalKeyboardKey;
@@ -709,8 +709,9 @@ void main() {
       (TargetPlatform.macOS, 46.0, 46.0),
       (TargetPlatform.windows, 46.0, 46.0),
       (TargetPlatform.linux, 46.0, 46.0),
-      (TargetPlatform.iOS, 48.0, 50.0),
-      (TargetPlatform.android, 48.0, 52.0),
+      // A browser keeps the desktop heights on every platform.
+      (TargetPlatform.iOS, kIsWeb ? 46.0 : 48.0, kIsWeb ? 46.0 : 50.0),
+      (TargetPlatform.android, kIsWeb ? 46.0 : 48.0, kIsWeb ? 46.0 : 52.0),
     ]) {
       testWidgets('is ${alone.toInt()} px high at large on ${platform.name}, '
           'and ${withButton.toInt()} px with a more button', (tester) async {
@@ -744,20 +745,20 @@ void main() {
     }
 
     for (final platform in [TargetPlatform.iOS, TargetPlatform.android]) {
-      testWidgets('target size: the heading is 48 px high or more on '
-          "${platform.name}, and the button's area lies inside it", (
+      testWidgets('target size: the heading is ${kIsWeb ? 32 : 48} px high '
+          "or more on ${platform.name}, and the button's area lies inside it", (
         tester,
       ) async {
         _platform(platform);
-        for (final size in [
-          WidgetSize.small,
-          WidgetSize.medium,
-          WidgetSize.large,
+        for (final (size, minimum) in [
+          (WidgetSize.small, kIsWeb ? 32 : 48),
+          (WidgetSize.medium, kIsWeb ? 40 : 48),
+          (WidgetSize.large, kIsWeb ? 46 : 48),
         ]) {
           await tester.pumpWidget(_rowHost(_favorites, size: size));
           expect(
             tester.getSize(_heading).height,
-            greaterThanOrEqualTo(48),
+            greaterThanOrEqualTo(minimum),
             reason: size.name,
           );
 
@@ -765,7 +766,11 @@ void main() {
             _rowHost(_favorites, size: size, moreButton: _moreButton),
           );
           final heading = tester.getRect(_heading);
-          expect(heading.height, greaterThanOrEqualTo(48), reason: size.name);
+          expect(
+            heading.height,
+            greaterThanOrEqualTo(minimum),
+            reason: size.name,
+          );
           expect(
             heading.expandToInclude(tester.getRect(_button)),
             heading,
