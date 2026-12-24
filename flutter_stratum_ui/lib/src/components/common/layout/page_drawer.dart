@@ -7,6 +7,7 @@ import 'package:flutter/services.dart';
 import 'package:flutter_stratum_ui/src/components/common/l10n/built_in_labels.dart';
 import 'package:flutter_stratum_ui/src/components/common/layout/scrim.dart'
     show Scrim;
+import 'package:flutter_stratum_ui/src/components/common/layout/scroll_key_layer.dart';
 import 'package:flutter_stratum_ui/src/components/common/layout/stack_layout.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/page_layout/page_side.dart';
 import 'package:flutter_stratum_ui/src/components/common/responsive/device_window.dart';
@@ -320,19 +321,21 @@ class PageDrawerStage extends StatelessWidget {
             topRight: screen.topRight,
             bottomRight: screen.bottomRight,
           );
-    final scoped = Semantics(
-      container: true,
-      scopesRoute: true,
-      namesRoute: true,
-      explicitChildNodes: true,
-      label:
-          drawn.config.semanticsLabel ?? builtInLabelsOf(context).drawerLabel,
-      child: CallbackShortcuts(
-        bindings: {const SingleActivator(LogicalKeyboardKey.escape): onClose},
-        child: FocusScope(
-          node: focusNode,
-          child: FocusTraversalGroup(
-            child: panel(drawn.side, corners, fullWidth: drawn.width >= box),
+    final scoped = ScrollKeyLayer(
+      child: Semantics(
+        container: true,
+        scopesRoute: true,
+        namesRoute: true,
+        explicitChildNodes: true,
+        label:
+            drawn.config.semanticsLabel ?? builtInLabelsOf(context).drawerLabel,
+        child: CallbackShortcuts(
+          bindings: {const SingleActivator(LogicalKeyboardKey.escape): onClose},
+          child: FocusScope(
+            node: focusNode,
+            child: FocusTraversalGroup(
+              child: panel(drawn.side, corners, fullWidth: drawn.width >= box),
+            ),
           ),
         ),
       ),

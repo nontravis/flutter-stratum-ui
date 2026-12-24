@@ -11,8 +11,9 @@ part 'generated/scroll.freezed.dart';
 /// the content scroll, as Figma overflow scrolling does; a layout with a
 /// null `scroll` does not scroll. [reverse], [controller], [primary],
 /// [keyboardDismissBehavior], and [restorationId] reach the
-/// [SingleChildScrollView] unchanged. On web and desktop the scrolling box
-/// is a Tab stop whose arrows, Page Up, Page Down, Home, and End scroll it.
+/// [SingleChildScrollView] unchanged. On web and desktop a scrolling box
+/// whose content overflows is a Tab stop whose arrows, Page Up, Page Down,
+/// Home, and End scroll it.
 ///
 /// `==` compares every field; [controller] compares by identity.
 @valueModel

@@ -305,9 +305,196 @@ void main() {
       expect(_outer(tester).pixels, 50);
       expect(_inner(tester).pixels, 0);
     }, variant: _desktop);
+
+    testWidgets('Page Down leaves a nested scroll view only past its header '
+        'and its list', (tester) async {
+      final page = ScrollController();
+      addTearDown(page.dispose);
+      final rows = <Widget>[
+        SizedBox(
+          height: 300,
+          child: NestedScrollViewLayout(
+            headerSliverBuilder: _headerSlivers,
+            body: ListViewLayout.builder(
+              itemCount: 10,
+              itemBuilder: (_, index) => Focus(
+                debugLabel: 'row $index',
+                child: const SizedBox(height: 40),
+              ),
+            ),
+          ),
+        ),
+        const SizedBox(height: 3000),
+      ];
+      await tester.pumpWidget(
+        MaterialApp(
+          home: ListViewLayout.builder(
+            controller: page,
+            itemCount: rows.length,
+            itemBuilder: (_, index) => rows[index],
+          ),
+        ),
+      );
+      _listStopOf('row 0').requestFocus();
+      await tester.pump();
+
+      // A page of the body is 80 px while the header is open, so the joined
+      // range takes several presses.
+      bool isAtEnd() => _inner(tester).pixels == _inner(tester).maxScrollExtent;
+      for (var press = 0; press < 10 && !isAtEnd(); press++) {
+        await _key(tester, LogicalKeyboardKey.pageDown);
+        expect(page.offset, 0);
+      }
+      expect(_outer(tester).pixels, _header);
+      expect(isAtEnd(), isTrue);
+
+      await _key(tester, LogicalKeyboardKey.pageDown);
+
+      expect(page.offset, greaterThan(0));
+    }, variant: _desktop);
   });
 
   group('NestedScrollViewLayout focus', () {
+    /// A header whose height [header] sets, over a 3-row list, under
+    /// [NestedScrollViewLayout], else under a [NestedScrollView].
+    Widget shortList(
+      ValueNotifier<double> header, {
+      required FocusNode before,
+      bool layout = true,
+    }) {
+      List<Widget> slivers(BuildContext context, bool innerBoxIsScrolled) => [
+        SliverToBoxAdapter(
+          child: ValueListenableBuilder(
+            valueListenable: header,
+            builder: (_, height, _) => SizedBox(height: height),
+          ),
+        ),
+      ];
+      final body = ListViewLayout.builder(
+        semanticsLabel: 'Rows',
+        itemCount: 3,
+        itemBuilder: (context, index) =>
+            Focus(debugLabel: 'row $index', child: const SizedBox(height: 40)),
+      );
+      return _keyboardHost(
+        layout
+            ? NestedScrollViewLayout(headerSliverBuilder: slivers, body: body)
+            : NestedScrollView(headerSliverBuilder: slivers, body: body),
+        before: before,
+      );
+    }
+
+    ValueNotifier<double> headerHeight() {
+      final header = ValueNotifier(_header);
+      addTearDown(header.dispose);
+      return header;
+    }
+
+    testWidgets('keyboard and focus: a list that fits under a collapsing '
+        'header is a Tab stop', (tester) async {
+      final before = _node('before');
+      await tester.pumpWidget(shortList(headerHeight(), before: before));
+
+      await _tabIn(tester, before);
+    }, variant: _desktop);
+
+    testWidgets('the Tab stop follows a header whose height changes', (
+      tester,
+    ) async {
+      final header = headerHeight();
+      final before = _node('before');
+      await tester.pumpWidget(shortList(header, before: before));
+
+      header.value = 0;
+      await tester.pumpAndSettle();
+      before.requestFocus();
+      await tester.pump();
+      await _key(tester, LogicalKeyboardKey.tab);
+      expect(_focused(), 'row 0');
+
+      header.value = _header;
+      await tester.pumpAndSettle();
+      await _tabIn(tester, before);
+    }, variant: _desktop);
+
+    testWidgets('a list no longer focusable under a header that goes asks '
+        'for no more frames, and follows the header once focusable again', (
+      tester,
+    ) async {
+      final semantics = tester.ensureSemantics();
+      final header = headerHeight();
+      Widget build({bool? focusable}) => _keyboardHost(
+        NestedScrollView(
+          headerSliverBuilder: (_, _) => [
+            SliverToBoxAdapter(
+              child: ValueListenableBuilder(
+                valueListenable: header,
+                builder: (_, height, _) => SizedBox(height: height),
+              ),
+            ),
+          ],
+          body: ListViewLayout.builder(
+            focusable: focusable,
+            semanticsLabel: focusable == false ? null : 'Rows',
+            itemCount: 3,
+            itemBuilder: (_, _) => const SizedBox(height: 40),
+          ),
+        ),
+        before: _node('before'),
+      );
+      await tester.pumpWidget(build());
+      await tester.pumpAndSettle();
+
+      header.value = 0;
+      await tester.pumpWidget(build(focusable: false));
+      for (var i = 0; i < 5; i++) {
+        await tester.pump(const Duration(milliseconds: 16));
+      }
+      expect(tester.binding.hasScheduledFrame, isFalse);
+
+      header.value = _header;
+      await tester.pumpWidget(build());
+      await tester.pumpAndSettle();
+      final rows = find.bySemanticsLabel('Rows');
+      expect(tester.getSemantics(rows), isSemantics(isFocusable: true));
+      _outer(tester).jumpTo(_header);
+      await tester.pumpAndSettle();
+      header.value = 0;
+      await tester.pump();
+      await tester.pump();
+      expect(tester.getSemantics(rows), isSemantics(isFocusable: false));
+      semantics.dispose();
+    }, variant: _desktop);
+
+    for (final layout in [true, false]) {
+      final name = layout ? 'NestedScrollViewLayout' : 'NestedScrollView';
+      testWidgets('screen reader: a list under a fully collapsed header stops '
+          'being focusable when the header goes, under a $name', (
+        tester,
+      ) async {
+        final semantics = tester.ensureSemantics();
+        final header = headerHeight();
+        await tester.pumpWidget(
+          shortList(header, before: _node('before'), layout: layout),
+        );
+        final rows = find.bySemanticsLabel('Rows');
+        _outer(tester).jumpTo(_header);
+        await tester.pumpAndSettle();
+        expect(tester.getSemantics(rows), isSemantics(isFocusable: true));
+
+        header.value = 0;
+        await tester.pump();
+        await tester.pump();
+        expect(tester.getSemantics(rows), isSemantics(isFocusable: false));
+
+        header.value = _header;
+        await tester.pump();
+        await tester.pump();
+        expect(tester.getSemantics(rows), isSemantics(isFocusable: true));
+        semantics.dispose();
+      }, variant: _desktop);
+    }
+
     testWidgets('the layout is not a Tab stop; its body list is', (
       tester,
     ) async {

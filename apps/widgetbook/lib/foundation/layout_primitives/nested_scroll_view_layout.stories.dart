@@ -64,11 +64,16 @@ const _docs = CatalogDocs(
         'controller it watches.',
   ],
   accessibility: [
-    'The layout is not a Tab stop; the scroll views in the body are, and '
-        'their keys scroll the header and the body as one range.',
+    'The layout is not a Tab stop; a scroll view in the body is one while it '
+        'or the header can scroll, and its keys scroll the header and the '
+        'body as one range.',
     'An arrow or a page first collapses or expands the header and then '
         'scrolls the body; Home expands the header and returns the body to '
         'its start.',
+    'On web and desktop, a page key goes on to the area around the layout '
+        'only once the header and the body rest at that end.',
+    'On Android and iOS the same holds when the body scroll view and the '
+        'area around the layout are both set focusable: true.',
   ],
 );
 

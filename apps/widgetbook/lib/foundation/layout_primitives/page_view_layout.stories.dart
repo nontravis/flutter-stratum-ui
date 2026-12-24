@@ -63,7 +63,7 @@ const _docs = CatalogDocs(
         'page count.',
   ],
   accessibility: [
-    'A focusable page view, by default on web and desktop, is a Tab stop; '
+    'On web and desktop a page view with another page is a Tab stop; '
         'its arrows page it, Page Up and Page Down go one page, Home and '
         'End go to the ends.',
     'With implicitScrolling a screen reader reaches the neighbor '

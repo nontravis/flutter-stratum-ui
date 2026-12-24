@@ -11,6 +11,7 @@ import 'package:flutter_stratum_ui/src/animations/screen_transition.dart'
 import 'package:flutter_stratum_ui/src/components/common/base/stateful_widget.dart';
 import 'package:flutter_stratum_ui/src/components/common/l10n/built_in_labels.dart';
 import 'package:flutter_stratum_ui/src/components/common/layout/column_layout.dart';
+import 'package:flutter_stratum_ui/src/components/common/layout/scroll_key_layer.dart';
 import 'package:flutter_stratum_ui/src/components/common/layout/stack_layout.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/feedback_accent/stratum_feedback_accent.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/media_viewer/media_viewer_action.dart';
@@ -749,99 +750,101 @@ class MediaViewerState extends State<MediaViewer>
     // holds focus itself, and it asks the route to pop through the
     // navigator, so a `PopScope` stays in charge. The arrow keys page here
     // too: a zoomed item's pan action sits below and takes them first.
-    return Semantics(
-      scopesRoute: true,
-      namesRoute: true,
-      explicitChildNodes: true,
-      label: label,
-      child: Shortcuts(
-        shortcuts: const {
-          SingleActivator(LogicalKeyboardKey.escape): DismissIntent(),
-          SingleActivator(LogicalKeyboardKey.arrowLeft): _PageIntent(
-            isRight: false,
-          ),
-          SingleActivator(LogicalKeyboardKey.arrowRight): _PageIntent(
-            isRight: true,
-          ),
-          SingleActivator(LogicalKeyboardKey.pageUp): _StepIntent(-1),
-          SingleActivator(LogicalKeyboardKey.pageDown): _StepIntent(1),
-        },
-        child: Actions(
-          actions: {
-            DismissIntent: CallbackAction<DismissIntent>(
-              onInvoke: (_) {
-                unawaited(_close());
-                return null;
-              },
+    return ScrollKeyLayer(
+      child: Semantics(
+        scopesRoute: true,
+        namesRoute: true,
+        explicitChildNodes: true,
+        label: label,
+        child: Shortcuts(
+          shortcuts: const {
+            SingleActivator(LogicalKeyboardKey.escape): DismissIntent(),
+            SingleActivator(LogicalKeyboardKey.arrowLeft): _PageIntent(
+              isRight: false,
             ),
-            _PageIntent: _PageAction(
-              isRtl: Directionality.of(context) == TextDirection.rtl,
-              canPageBy: _canPageBy,
-              pageBy: _pageBy,
+            SingleActivator(LogicalKeyboardKey.arrowRight): _PageIntent(
+              isRight: true,
             ),
-            _StepIntent: _StepAction(() => _pageStepper),
+            SingleActivator(LogicalKeyboardKey.pageUp): _StepIntent(-1),
+            SingleActivator(LogicalKeyboardKey.pageDown): _StepIntent(1),
           },
-          child: MediaViewerZoomKeys(
-            controller: _zoom,
-            child: MediaViewerStatusBar(
-              visibility: _chrome,
-              child: FocusTraversalGroup(
-                policy: OrderedTraversalPolicy(),
-                child: FocusScope(
-                  autofocus: true,
-                  child: Listener(
-                    onPointerSignal: _onViewerSignal,
-                    child: MediaViewerDismiss(
-                      // An item that scrolls closes only from its start.
-                      isEnabled: () =>
-                          !_zoom.isZoomed &&
-                          !_zoom.isSelecting &&
-                          !_zoom.canScrollBy(-1),
-                      onClose: _close,
-                      overlay: MediaViewerChromeFade(
-                        visibility: _chrome,
-                        child: ListenableBuilder(
-                          listenable: _chrome,
-                          builder: (context, child) => MediaQuery(
-                            data: _held(MediaQuery.of(context)),
-                            child: child!,
-                          ),
-                          child: StackLayout(
-                            fit: StackFit.expand,
-                            children: _controls(
-                              MediaQuery.viewPaddingOf(context)
-                                  .copyWith(top: 0),
+          child: Actions(
+            actions: {
+              DismissIntent: CallbackAction<DismissIntent>(
+                onInvoke: (_) {
+                  unawaited(_close());
+                  return null;
+                },
+              ),
+              _PageIntent: _PageAction(
+                isRtl: Directionality.of(context) == TextDirection.rtl,
+                canPageBy: _canPageBy,
+                pageBy: _pageBy,
+              ),
+              _StepIntent: _StepAction(() => _pageStepper),
+            },
+            child: MediaViewerZoomKeys(
+              controller: _zoom,
+              child: MediaViewerStatusBar(
+                visibility: _chrome,
+                child: FocusTraversalGroup(
+                  policy: OrderedTraversalPolicy(),
+                  child: FocusScope(
+                    autofocus: true,
+                    child: Listener(
+                      onPointerSignal: _onViewerSignal,
+                      child: MediaViewerDismiss(
+                        // An item that scrolls closes only from its start.
+                        isEnabled: () =>
+                            !_zoom.isZoomed &&
+                            !_zoom.isSelecting &&
+                            !_zoom.canScrollBy(-1),
+                        onClose: _close,
+                        overlay: MediaViewerChromeFade(
+                          visibility: _chrome,
+                          child: ListenableBuilder(
+                            listenable: _chrome,
+                            builder: (context, child) => MediaQuery(
+                              data: _held(MediaQuery.of(context)),
+                              child: child!,
+                            ),
+                            child: StackLayout(
+                              fit: StackFit.expand,
+                              children: _controls(
+                                MediaQuery.viewPaddingOf(context)
+                                    .copyWith(top: 0),
+                              ),
                             ),
                           ),
                         ),
-                      ),
-                      // The page's buttons take their Tab stops between
-                      // the top bar and the side buttons.
-                      child: FocusTraversalOrder(
-                        order: const NumericFocusOrder(_pageOrder),
-                        child: FocusTraversalGroup(
-                          child: Focus(
-                            focusNode: _itemFocus,
-                            child: Listener(
-                              onPointerDown: (event) => _chrome.pointerDown(
-                                event.pointer,
-                                event.position,
-                              ),
-                              onPointerUp: (event) =>
-                                  _chrome.pointerReleased(event.pointer),
-                              onPointerCancel: (event) =>
-                                  _chrome.pointerReleased(event.pointer),
-                              child: ValueListenableBuilder<bool>(
-                                valueListenable: _isLocked,
-                                builder: (context, isLocked, _) =>
-                                    MediaViewerPager(
-                                      controller: _pager,
-                                      itemCount: _items.length,
-                                      isLocked: isLocked,
-                                      onSettled: _onSettled,
-                                      itemBuilder: _page,
-                                      indexOfPageKey: _pageKeys.indexOf,
-                                    ),
+                        // The page's buttons take their Tab stops between
+                        // the top bar and the side buttons.
+                        child: FocusTraversalOrder(
+                          order: const NumericFocusOrder(_pageOrder),
+                          child: FocusTraversalGroup(
+                            child: Focus(
+                              focusNode: _itemFocus,
+                              child: Listener(
+                                onPointerDown: (event) => _chrome.pointerDown(
+                                  event.pointer,
+                                  event.position,
+                                ),
+                                onPointerUp: (event) =>
+                                    _chrome.pointerReleased(event.pointer),
+                                onPointerCancel: (event) =>
+                                    _chrome.pointerReleased(event.pointer),
+                                child: ValueListenableBuilder<bool>(
+                                  valueListenable: _isLocked,
+                                  builder: (context, isLocked, _) =>
+                                      MediaViewerPager(
+                                        controller: _pager,
+                                        itemCount: _items.length,
+                                        isLocked: isLocked,
+                                        onSettled: _onSettled,
+                                        itemBuilder: _page,
+                                        indexOfPageKey: _pageKeys.indexOf,
+                                      ),
+                                ),
                               ),
                             ),
                           ),

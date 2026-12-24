@@ -2,6 +2,20 @@
 
 ## Unreleased
 
+- On web and desktop, a key that a scrolling area cannot use goes on to the area around it, else to the platform
+  default: Page Up, Page Down, Home, and End while its content fits, and Page Up or Page Down once it rests at that end,
+  so an inner list no longer traps them. The arrows on an area that fits keep their platform default. A held page key
+  stops at the end of the area that took the press. On Android and iOS this holds only between areas that are all set
+  `focusable: true`. A page view that takes keys and has no page count keeps End and moves nothing. On every platform,
+  inside an open menu, drawer, sheet, modal, popover, tooltip, media viewer, or update dialog, Page Up, Page Down, Home,
+  and End no longer scroll the page behind it.
+- On web and desktop a scrolling area, a scrolling box included, is a Tab stop only while it can scroll, so Tab passes
+  over content that fits. Pass `focusable: true` to keep the stop. `ScrollFocus.focusable` widens from `bool` to
+  `bool?`, where null is the platform default.
+- On web and desktop, when an open `StratumPopover` changes so that its content fits, focus moves from its scroll to its
+  first control. It stayed on a scroll that could no longer move, or left the popover when its buttons were removed.
+- A screen reader now also reads a scroll view's `semanticsLabel` when the view takes no focus: with `focusable: false`,
+  and with `focusable` left null on Android and iOS. The label was dropped there before.
 - Breaking: `StratumScrollbar.look` changes from `StratumScrollbarLook`, default `StratumScrollbarLook.custom`, to
   `StratumScrollbarLook?`, default null. A null `look` takes `customStyle.look`, then the app-wide `look`, then custom;
   the running platform never picks it.
