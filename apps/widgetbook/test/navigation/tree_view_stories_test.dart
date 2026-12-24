@@ -1,12 +1,15 @@
+import 'package:flutter/foundation.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/tree_view/stratum_tree_node.dart';
 import 'package:flutter_stratum_ui/src/components/navigation/tree_view/tree_expand_button.dart';
 import 'package:flutter_stratum_ui/src/components/navigation/tree_view/tree_view.dart';
 import 'package:flutter_stratum_ui/src/components/navigation/tree_view/tree_view_row.dart';
+import 'package:flutter_stratum_ui/src/themes/constant/widget_size.dart';
 import 'package:flutter_stratum_ui/src/themes/icons/phosphor_icons.g.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart' hide Badge;
 import 'package:stratum_ui_widgetbook/kit/example_gallery.dart';
 import 'package:stratum_ui_widgetbook/kit/story_set.dart';
+import 'package:stratum_ui_widgetbook/kit/variants_grid.dart';
 import 'package:stratum_ui_widgetbook/navigation/tree_view.stories.dart';
 import 'package:widgetbook/widgetbook.dart' hide ThemeMode;
 
@@ -37,6 +40,55 @@ const _closedFolders = [
   },
   <String>{},
 ];
+
+final _variants = '${_catalog.single.fullPath}/${StoryNames.variants}';
+
+const _variantCaptions = [
+  '📐 size=LARGE, 🔢 items=3 · 56714:40378',
+  '📐 size=MEDIUM, 🔢 items=3 · 56714:47212',
+  '📐 size=SMALL, 🔢 items=3 · 56714:55380',
+  '🚦 state=NORMAL, ✅ selected=False, 📐 size=LARGE · 55803:88970',
+  '🚦 state=NORMAL, ✅ selected=False, 📐 size=MEDIUM · 55803:89048',
+  '🚦 state=NORMAL, ✅ selected=False, 📐 size=SMALL · 55803:89126',
+  '🚦 state=NORMAL, ✅ selected=True, 📐 size=LARGE · 55803:89678',
+  '🚦 state=NORMAL, ✅ selected=True, 📐 size=MEDIUM · 55803:89758',
+  '🚦 state=NORMAL, ✅ selected=True, 📐 size=SMALL · 55803:89838',
+  '🚦 state=DISABLED, ✅ selected=False, 📐 size=LARGE · 55803:89204',
+  '🚦 state=DISABLED, ✅ selected=False, 📐 size=MEDIUM · 55803:89282',
+  '🚦 state=DISABLED, ✅ selected=False, 📐 size=SMALL · 55803:89360',
+  '🚦 state=DISABLED, ✅ selected=True, 📐 size=LARGE · 40001560:318654',
+  '🚦 state=DISABLED, ✅ selected=True, 📐 size=MEDIUM · 40001560:318666',
+  '🚦 state=DISABLED, ✅ selected=True, 📐 size=SMALL · 40001560:318678',
+];
+
+const _figmaRowHeights = {
+  WidgetSize.large: 48,
+  WidgetSize.medium: 40,
+  WidgetSize.small: 32,
+};
+
+/// The Variants cells that hold a Figma node id, with their captions checked.
+List<VariantCell> _figmaCells(WidgetTester tester) {
+  final cells = tester
+      .widget<VariantsGrid>(find.byType(VariantsGrid))
+      .sections
+      .expand((section) => section.cells)
+      .where((cell) => cell.caption.contains(' · '))
+      .toList();
+  expect(cells.map((cell) => cell.caption), _variantCaptions);
+  return cells;
+}
+
+Finder _treeOfCell(VariantCell cell) => find.descendant(
+  of: find.byWidget(cell.child),
+  matching: find.byType(StratumTreeView),
+);
+
+ScrollPosition _scrollOf(WidgetTester tester, Finder tree) => tester
+    .state<ScrollableState>(
+      find.descendant(of: tree, matching: find.byType(Scrollable)).first,
+    )
+    .position;
 
 Future<void> _open(
   WidgetTester tester, {
@@ -211,5 +263,103 @@ void main() {
     );
     expect(scrollable.position.maxScrollExtent, greaterThan(0));
     expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('each tree starts with its drawn rows, selection, and guide '
+      'lines', (tester) async {
+    await _open(tester);
+
+    final rows = [
+      for (var i = 0; i < 4; i++)
+        find
+            .descendant(of: _tree(i), matching: find.byType(TreeViewRow))
+            .evaluate()
+            .length,
+    ];
+    final views = [for (var i = 0; i < 4; i++) _view(tester, i)];
+
+    expect(rows, [8, 12, 11, 7]);
+    expect(views.map((view) => view.selectedId), ['utils', null, null, 'sent']);
+    expect(views.map((view) => view.showGuideLines), [
+      true,
+      false,
+      false,
+      false,
+    ]);
+  });
+
+  testWidgets('the Variants story draws the tree at each size and its row in '
+      'each held state', (tester) async {
+    try {
+      for (final platform in [
+        TargetPlatform.android,
+        TargetPlatform.iOS,
+        TargetPlatform.macOS,
+      ]) {
+        debugDefaultTargetPlatformOverride = platform;
+        await openStory<VariantsGrid>(tester, _variants, catalog: _catalog);
+
+        for (final cell in _figmaCells(tester)) {
+          final reason = '$platform, ${cell.caption}';
+          final tree = _treeOfCell(cell);
+          final view = tester.widget<StratumTreeView>(tree);
+          final size = WidgetSize.values.byName(
+            RegExp(r'size=(\w+)').firstMatch(cell.caption)![1]!.toLowerCase(),
+          );
+          final rowCount = cell.caption.contains('items=3') ? 3 : 1;
+
+          expect(view.size, size, reason: reason);
+          expect(view.nodes, hasLength(rowCount), reason: reason);
+          expect(
+            view.nodes.map((node) => node.disabled),
+            everyElement(cell.caption.contains('state=DISABLED')),
+            reason: reason,
+          );
+          expect(
+            view.selectedId,
+            cell.caption.contains('selected=True')
+                ? view.nodes.single.id
+                : null,
+            reason: reason,
+          );
+          expect(tester.getSize(tree).width, 280, reason: reason);
+          final position = _scrollOf(tester, tree);
+          expect(position.axis, Axis.vertical, reason: reason);
+          expect(position.maxScrollExtent, 0, reason: reason);
+          if (platform == TargetPlatform.macOS) {
+            expect(
+              tester.getSize(tree).height,
+              rowCount * _figmaRowHeights[size]!,
+              reason: reason,
+            );
+          }
+        }
+      }
+    } finally {
+      debugDefaultTargetPlatformOverride = null;
+    }
+  });
+
+  testWidgets('at text scale 2 a Variants tree shows its rows whole', (
+    tester,
+  ) async {
+    debugDefaultTargetPlatformOverride = TargetPlatform.macOS;
+    try {
+      await openStory<VariantsGrid>(
+        tester,
+        _variants,
+        toolbar: {
+          'text-scale': {'factor': '2.00'},
+        },
+        catalog: _catalog,
+      );
+
+      for (final cell in _figmaCells(tester)) {
+        final position = _scrollOf(tester, _treeOfCell(cell));
+        expect(position.maxScrollExtent, 0, reason: cell.caption);
+      }
+    } finally {
+      debugDefaultTargetPlatformOverride = null;
+    }
   });
 }
