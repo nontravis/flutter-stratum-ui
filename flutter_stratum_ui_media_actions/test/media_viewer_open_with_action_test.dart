@@ -10,6 +10,8 @@ import 'package:flutter_stratum_ui_media_actions/src/media_viewer_platform.dart'
 import 'package:flutter_test/flutter_test.dart';
 import 'package:open_filex/open_filex.dart';
 
+import 'own_temp_folder.dart';
+
 /// Fails the test on any read, so an action that touches it is caught.
 class _UnreadContext extends Fake implements BuildContext;
 
@@ -61,6 +63,8 @@ void main() {
 
   /// Holds the phone's plugin from answering until completed.
   Completer<void>? phoneGate;
+
+  useOwnTempFolder();
 
   setUp(() {
     steps = [];

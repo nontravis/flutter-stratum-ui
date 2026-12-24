@@ -10,6 +10,8 @@ import 'package:flutter_stratum_ui_media_actions/src/media_viewer_local_files.da
 import 'package:flutter_stratum_ui_media_actions/src/media_viewer_platform.dart';
 import 'package:flutter_test/flutter_test.dart';
 
+import 'own_temp_folder.dart';
+
 /// Records what the action asks of the plugin.
 class _FakeSaver extends Fake implements FileSaver {
   final List<String> calls = [];
@@ -156,6 +158,8 @@ void main() {
     marked.add(path);
     if (markError case final error?) throw error;
   }
+
+  useOwnTempFolder();
 
   setUp(() {
     saver = _FakeSaver();
