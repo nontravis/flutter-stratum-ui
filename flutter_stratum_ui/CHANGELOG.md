@@ -2,6 +2,15 @@
 
 ## Unreleased
 
+- Breaking: `StratumMenuItem` rows change three parts. `badgeCount` is renamed `badge`, on group headings too, and takes
+  a `StratumMenuItemBadge`: pass `StratumMenuItemBadge.count(3)` for `badgeCount: 3`. `StratumMenuItemLead` is removed,
+  and `lead` takes a `StratumIconContent`: `StratumMenuItemLead.icon(icon)` becomes `StratumIconContent.icon(icon)`,
+  and `StratumMenuItemLead.avatar(name:, image:)` becomes `StratumIconContent.circleAvatar(initials:, image:)`, which
+  takes the initials, not the name. `StratumMenuItem.action` drops `right`; only a group heading takes one now.
+- A menu row's or group heading's `badge` can also show a short word, with `StratumMenuItemBadge.text('New')`, and its
+  `lead` an emoji or a squared avatar, styled by the new `leadStyle`. `StratumMenuItem.groupHeading` gains `lead`,
+  `leadStyle`, `right`, `submenu`, and `morePopover` with its `moreButtonLabel`, and an action row or a heading can hold
+  a `submenu` and a `morePopover` together.
 - On web and desktop, a key that a scrolling area cannot use goes on to the area around it, else to the platform
   default: Page Up, Page Down, Home, and End while its content fits, and Page Up or Page Down once it rests at that end,
   so an inner list no longer traps them. The arrows on an area that fits keep their platform default. A held page key
