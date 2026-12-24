@@ -244,10 +244,19 @@ String safeFullName(MediaViewerFile file) {
   return extension.isEmpty ? name : '$name.$extension';
 }
 
-/// The extension of the file [name] in lower case, or the whole name when it
-/// has no dot.
-String extensionOf(String name) =>
-    name.substring(name.lastIndexOf('.') + 1).toLowerCase();
+/// The extension of the file [name] in lower case, empty for a name with no
+/// dot, or with its only one at the start.
+String extensionOf(String name) {
+  final dot = name.lastIndexOf('.');
+  return dot > 0 ? name.substring(dot + 1).toLowerCase() : '';
+}
+
+/// The type the system is told for a copy of [file], by the final extension of
+/// its [safeFullName].
+String safeMimeType(MediaViewerFile file) => mimeTypeOfExtension(
+  extensionOf(safeFullName(file)),
+  isVideo: previewKindOf(file) == MediaViewerPreviewKind.video,
+);
 
 /// The longest start of [name] within [maxBytes] that splits no character.
 String _cutToBytes(String name, int maxBytes) {

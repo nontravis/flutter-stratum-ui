@@ -160,6 +160,9 @@ void main() {
       // code, which that table takes for a video.
       _item('a.docx', mimeType: declared),
       _item('main.ts', mimeType: 'text/plain'),
+      // Neither has an extension, whatever its name spells.
+      _item('png'),
+      _item('.png'),
     ]) {
       await share(TargetPlatform.android, item);
     }
@@ -169,11 +172,15 @@ void main() {
       'holiday.hta.gif',
       'a.docx',
       'main.ts',
+      'png',
+      '.png',
     ]);
     expect(sheets.map((sheet) => sheet.mimeTypeOverrides!.single), [
       'text/plain',
       'image/gif',
       null,
+      'application/octet-stream',
+      'application/octet-stream',
       'application/octet-stream',
     ]);
   });

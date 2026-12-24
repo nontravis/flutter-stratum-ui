@@ -53,8 +53,10 @@ class MediaViewerShareAction extends MediaViewerReadyAction {
     final file = item.file;
     if (file == null) return false;
     if (platform.isWeb) {
-      final name = safeFullName(file);
-      return canShareInBrowser(name: name, mimeType: _typeOf(file, name));
+      return canShareInBrowser(
+        name: safeFullName(file),
+        mimeType: safeMimeType(file),
+      );
     }
     return switch (platform.targetPlatform) {
       TargetPlatform.linux || TargetPlatform.fuchsia => false,
@@ -101,10 +103,12 @@ class MediaViewerShareAction extends MediaViewerReadyAction {
 
   /// Calls the browser itself: the plugin hides why the browser refused, which
   /// decides whether a Retry can work.
-  Future<bool> _shareOnWeb(MediaViewerFile file, Uint8List bytes) {
-    final name = safeFullName(file);
-    return shareInBrowser(bytes, name: name, mimeType: _typeOf(file, name));
-  }
+  Future<bool> _shareOnWeb(MediaViewerFile file, Uint8List bytes) =>
+      shareInBrowser(
+        bytes,
+        name: safeFullName(file),
+        mimeType: safeMimeType(file),
+      );
 
   /// Returns false when the reader closed the sheet; a system that does not
   /// tell counts as shared.
@@ -171,7 +175,7 @@ class MediaViewerShareAction extends MediaViewerReadyAction {
     String copyPath, {
     required String name,
   }) async {
-    final type = _typeOf(file, name);
+    final type = safeMimeType(file);
     // On iOS the plugin uses the type only to decode a picture for the sheet's
     // preview, at full size and with no limit of its own.
     if (platform.targetPlatform == TargetPlatform.iOS) {
@@ -180,9 +184,12 @@ class MediaViewerShareAction extends MediaViewerReadyAction {
           canDecodeMediaPicture(await readStart(copyPath, _headerBytes));
       return isDecodable ? type : unknownMimeType;
     }
-    // The plugin's table takes TypeScript code for a video.
-    final isCode = extensionOf(name) == 'ts';
-    return type == unknownMimeType && !isCode ? null : type;
+    // The plugin's table takes TypeScript code for a video, and the file name
+    // `.png` for a picture.
+    final isLeftToPlugin =
+        type == unknownMimeType &&
+        !const {'', 'ts'}.contains(extensionOf(name));
+    return isLeftToPlugin ? null : type;
   }
 
   /// Nothing runs the copy here, so one that takes no mark is still shared.
@@ -199,10 +206,3 @@ class MediaViewerShareAction extends MediaViewerReadyAction {
     }
   }
 }
-
-/// The type the final extension of [name] gives; the sender's declared type is
-/// never used.
-String _typeOf(MediaViewerFile file, String name) => mimeTypeOfExtension(
-  extensionOf(name),
-  isVideo: previewKindOf(file) == MediaViewerPreviewKind.video,
-);
