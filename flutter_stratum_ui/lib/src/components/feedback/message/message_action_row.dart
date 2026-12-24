@@ -18,6 +18,12 @@ enum MessageRowOrder {
   inline,
 }
 
+/// The key of each slot by its role, never by the button or link passed, so a
+/// rebuild with a new instance keeps the control's element and focus.
+const Key _primaryKey = ValueKey('primary');
+const Key _secondaryKey = ValueKey('secondary');
+const Key _linkKey = ValueKey('link');
+
 /// The link, the primary button, and the secondary button of one message
 /// widget, each handed the look the widget fixes for its slot.
 ///
@@ -128,9 +134,15 @@ class MessageActionRow extends StatelessWidget {
     final slots = [?primary, ?secondary, ?link];
     final buttons = [
       if (primary != null)
-        _button(primary, primaryStyle, primaryThemeMode, slots),
+        _button(_primaryKey, primary, primaryStyle, primaryThemeMode, slots),
       if (secondary != null)
-        _button(secondary, secondaryStyle, secondaryThemeMode, slots),
+        _button(
+          _secondaryKey,
+          secondary,
+          secondaryStyle,
+          secondaryThemeMode,
+          slots,
+        ),
     ];
     final linkWidget = link == null ? null : _link(link, slots);
     return WrapLayout(
@@ -147,6 +159,7 @@ class MessageActionRow extends StatelessWidget {
   Widget _link(StratumLinkText link, List<Widget> slots) {
     final linkColor = this.linkColor;
     return FeedbackSlotScope(
+      key: _linkKey,
       linkIsExternal: true,
       linkSize: linkSize,
       linkThemeMode: themeMode,
@@ -160,11 +173,13 @@ class MessageActionRow extends StatelessWidget {
   }
 
   Widget _button(
+    Key key,
     StratumButton button,
     StratumButtonStyle style,
     ThemeMode? mode,
     List<Widget> slots,
   ) => FeedbackSlotScope(
+    key: key,
     buttonStyle: style,
     buttonSize: buttonSize,
     buttonThemeMode: mode,

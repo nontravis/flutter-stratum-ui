@@ -7,6 +7,8 @@
   even with `showCloseable: false`.
 - `context.showToast` and `StratumToastHostState.show` now return a `StratumToastController`. `update` replaces the
   notice's content in place and starts its close time again; `close` closes it, or takes it out of the solid queue.
+- A busy notice the user closed, or a 4th notice in its corner pushed out, shows its outcome as a new notice: the
+  first `update` that is not busy.
 - New `StratumTrackHorizontal` and `StratumTrackVertical`, bare slider tracks for one value or, with `.range`, two, to
   place inside a control of your own, and `StratumHorizontalSlider` and `StratumVerticalSlider`, whole sliders with
   boundary labels, ticks, and, on the horizontal one, a label and helper text. All four take `metrics`, a

@@ -1,3 +1,4 @@
+import 'package:flutter/foundation.dart' show defaultTargetPlatform;
 import 'package:flutter/scheduler.dart';
 import 'package:flutter/semantics.dart' show SemanticsNode;
 import 'package:flutter_falconx/flutter_falconx.dart' hide ImageDecoderCallback;
@@ -15,6 +16,7 @@ import 'package:flutter_stratum_ui/src/components/feedback/toast/toast_host.dart
 import 'package:flutter_stratum_ui/src/components/feedback/toast/toast_notice.dart';
 import 'package:flutter_stratum_ui/src/components/feedback/toast/toast_plain_look.dart';
 import 'package:flutter_stratum_ui/src/components/feedback/toast/toast_request.dart';
+import 'package:flutter_stratum_ui/src/components/feedback/toast/toast_stack.dart';
 import 'package:flutter_stratum_ui/src/extensions/context_extension.dart';
 import 'package:flutter_stratum_ui/src/themes/constant/feedback_state.dart';
 import 'package:flutter_stratum_ui/src/themes/constant/widget_size.dart';
@@ -229,6 +231,50 @@ Future<void> _remove(WidgetTester tester, ValueNotifier<bool> isMounted) async {
   await tester.pump();
   await tester.pump(const Duration(seconds: 1));
 }
+
+StratumButton _action(String label) =>
+    StratumButton(label: label, onPressed: _noop);
+
+const _why = StratumLinkText(text: 'Why', onPressed: _noop, isExternal: false);
+
+/// Shows the one notice of [show] over a page whose text field holds focus,
+/// then moves focus to the notice's control labeled [focused], when set.
+Future<(StratumToastController, FocusNode)> _shownOverField(
+  WidgetTester tester,
+  StratumToastController Function(BuildContext) show, {
+  String? focused,
+}) async {
+  final field = FocusNode(debugLabel: 'field');
+  addTearDown(field.dispose);
+  late StratumToastController controller;
+  await tester.pumpWidget(
+    _app(
+      Column(
+        mainAxisAlignment: MainAxisAlignment.center,
+        children: [
+          TextField(focusNode: field),
+          _button('go', (c) => controller = show(c)),
+        ],
+      ),
+    ),
+  );
+  await _go(tester);
+  field.requestFocus();
+  await tester.pump();
+  if (focused != null) {
+    _focusViaSemantics(tester, focused);
+    await tester.pump();
+    _expectFocused(tester, focused);
+  }
+  return (controller, field);
+}
+
+/// Holds that the control labeled [label] has focus.
+void _expectFocused(WidgetTester tester, String label) => expect(
+  tester.getSemantics(find.bySemanticsLabel(label)),
+  isSemantics(isFocused: true),
+  reason: 'focus sits on ${FocusManager.instance.primaryFocus}, not $label',
+);
 
 const _corner = StratumToastPlacement.float(StratumToastCorner.topStart);
 const _style = WidgetStyle(backgroundColor: Color(0xFF123456));
@@ -1828,4 +1874,495 @@ void main() {
     expect(find.text('Done'), findsNothing);
     expect(tester.takeException(), isNull);
   });
+
+  testWidgets(
+    'screen reader: an update announces its kind name, title, and message '
+    'once',
+    (tester) async {
+      _view(tester);
+      final announced = _announceRecorder(tester);
+      final (controller, field) = await _shownOverField(
+        tester,
+        (c) => c.showToast(
+          message: _message,
+          title: 'Report',
+          kind: FeedbackState.info,
+        ),
+      );
+      final hint = defaultTargetPlatform == TargetPlatform.macOS
+          ? ', Press Option+T to reach it'
+          : '';
+      expect(announced, ['Information, Report, Uploading$hint']);
+
+      for (final (message, title, kind, spoken) in const [
+        ('Half', 'Report', FeedbackState.info, 'Information, Report, Half'),
+        ('Half', 'Photos', FeedbackState.info, 'Information, Photos, Half'),
+        ('Half', 'Photos', FeedbackState.positive, 'Success, Photos, Half'),
+      ]) {
+        announced.clear();
+        controller.update(message: message, title: title, kind: kind);
+        await _runMotion(tester);
+
+        expect(announced, [spoken]);
+        expect(FocusManager.instance.primaryFocus, same(field));
+      }
+    },
+    variant: const TargetPlatformVariant({
+      TargetPlatform.android,
+      TargetPlatform.macOS,
+    }),
+  );
+
+  testWidgets('an update of the look alone is silent', (tester) async {
+    _view(tester);
+    final announced = _announceRecorder(tester);
+    final controller = await _shown(
+      tester,
+      (c) => c.showToast(message: _message, title: 'Report'),
+    );
+    announced.clear();
+
+    controller.update(
+      message: _message,
+      title: 'Report',
+      accent: StratumFeedbackAccent.strong,
+      icon: const Icon(Icons.star),
+      primaryButton: _action('Cancel'),
+      isBusy: true,
+    );
+    await _runMotion(tester);
+
+    expect(find.text('Cancel'), findsOneWidget);
+    expect(announced, isEmpty);
+  });
+
+  testWidgets('an update to a waiting solid notice is silent until it shows', (
+    tester,
+  ) async {
+    _view(tester);
+    final announced = _announceRecorder(tester);
+    late StratumToastController waiting;
+    await tester.pumpWidget(
+      _app(
+        _button('go', (c) {
+          c.showToast(message: _message, placement: _solid);
+          waiting = c.showToast(message: 'Waiting', placement: _solid);
+        }),
+      ),
+    );
+    await _go(tester);
+    announced.clear();
+
+    waiting
+      ..update(message: 'Half')
+      ..update(message: 'Done');
+    await _runMotion(tester);
+    expect(announced, isEmpty);
+    await tester.pump(const Duration(seconds: 4));
+    await _runMotion(tester);
+
+    expect(announced, hasLength(1));
+    expect(announced.single, startsWith('Done'));
+  });
+
+  for (final layout in StratumToastLayout.values) {
+    testWidgets('keyboard and focus: an update leaves focus on a button it '
+        'keeps: the close button, ${layout.name}', (tester) async {
+      _view(tester);
+      final handle = tester.ensureSemantics();
+      final (controller, _) = await _shownOverField(
+        tester,
+        (c) => c.showToast(
+          message: _message,
+          layout: layout,
+          primaryButton: _action('Cancel'),
+        ),
+        focused: 'Close',
+      );
+      final focused = FocusManager.instance.primaryFocus;
+
+      for (final button in [null, _action('Retry'), null]) {
+        controller.update(message: _message, primaryButton: button);
+        await _runMotion(tester);
+
+        expect(FocusManager.instance.primaryFocus, same(focused));
+      }
+      handle.dispose();
+    });
+
+    testWidgets('keyboard and focus: an update leaves focus on a button it '
+        'keeps: the secondary button, ${layout.name}', (tester) async {
+      _view(tester);
+      final handle = tester.ensureSemantics();
+      final (controller, _) = await _shownOverField(
+        tester,
+        (c) => c.showToast(
+          message: _message,
+          layout: layout,
+          primaryButton: _action('Cancel'),
+          secondaryButton: _action('Skip'),
+        ),
+        focused: 'Skip',
+      );
+      final focused = FocusManager.instance.primaryFocus;
+
+      controller.update(message: _message, secondaryButton: _action('Skip'));
+      await _runMotion(tester);
+
+      expect(FocusManager.instance.primaryFocus, same(focused));
+      handle.dispose();
+    });
+
+    testWidgets('keyboard and focus: an update leaves focus on a button it '
+        'keeps: the link as the button goes, ${layout.name}', (tester) async {
+      _view(tester);
+      final handle = tester.ensureSemantics();
+      final (controller, _) = await _shownOverField(
+        tester,
+        (c) => c.showToast(
+          message: _message,
+          layout: layout,
+          primaryButton: _action('Cancel'),
+          link: _why,
+        ),
+        focused: 'Why',
+      );
+      final focused = FocusManager.instance.primaryFocus;
+
+      controller.update(message: _message, link: _why);
+      await _runMotion(tester);
+
+      expect(FocusManager.instance.primaryFocus, same(focused));
+      handle.dispose();
+    });
+
+    testWidgets('keyboard and focus: focus moves on when its control goes: a '
+        'button the update disables, ${layout.name}', (tester) async {
+      _view(tester);
+      final handle = tester.ensureSemantics();
+      final (controller, _) = await _shownOverField(
+        tester,
+        (c) => c.showToast(
+          message: _message,
+          layout: layout,
+          primaryButton: _action('Cancel'),
+        ),
+        focused: 'Cancel',
+      );
+
+      controller.update(
+        message: _message,
+        primaryButton: const StratumButton(label: 'Cancel'),
+      );
+      await _runMotion(tester);
+
+      _expectFocused(tester, 'Close');
+      handle.dispose();
+    });
+
+    testWidgets('keyboard and focus: an update leaves focus on a button it '
+        'keeps: the primary button as its label changes, ${layout.name}', (
+      tester,
+    ) async {
+      _view(tester);
+      final handle = tester.ensureSemantics();
+      final (controller, _) = await _shownOverField(
+        tester,
+        (c) => c.showToast(
+          message: _message,
+          layout: layout,
+          primaryButton: _action('Cancel'),
+        ),
+        focused: 'Cancel',
+      );
+      final focused = FocusManager.instance.primaryFocus;
+
+      controller.update(message: _message, primaryButton: _action('Stop'));
+      await _runMotion(tester);
+
+      expect(FocusManager.instance.primaryFocus, same(focused));
+      _expectFocused(tester, 'Stop');
+      handle.dispose();
+    });
+
+    for (final (name, secondary, link, expected) in [
+      ('the button left', _action('Skip'), null, 'Skip'),
+      ('a link added', null, _why, 'Why'),
+      ('no button left', null, null, 'Close'),
+    ]) {
+      testWidgets('keyboard and focus: focus moves on when its control goes: '
+          'to $name, ${layout.name}', (tester) async {
+        _view(tester);
+        final handle = tester.ensureSemantics();
+        final (controller, _) = await _shownOverField(
+          tester,
+          (c) => c.showToast(
+            message: _message,
+            layout: layout,
+            primaryButton: _action('Cancel'),
+          ),
+          focused: 'Cancel',
+        );
+
+        controller.update(
+          message: _message,
+          secondaryButton: secondary,
+          link: link,
+        );
+        await _runMotion(tester);
+
+        _expectFocused(tester, expected);
+        handle.dispose();
+      });
+    }
+
+    testWidgets('keyboard and focus: focus moves on when its control goes: to '
+        'the page when nothing is left, ${layout.name}', (tester) async {
+      _view(tester);
+      final handle = tester.ensureSemantics();
+      final (controller, field) = await _shownOverField(
+        tester,
+        (c) => c.showToast(
+          message: _message,
+          layout: layout,
+          primaryButton: _action('Cancel'),
+        ),
+        focused: 'Cancel',
+      );
+
+      controller.update(message: _message, showCloseable: false);
+      await _runMotion(tester);
+
+      expect(FocusManager.instance.primaryFocus, same(field));
+      handle.dispose();
+    });
+
+    testWidgets('keyboard and focus: focus moves on when its control goes: the '
+        'close button of a busy notice at the outcome, ${layout.name}', (
+      tester,
+    ) async {
+      _view(tester);
+      final handle = tester.ensureSemantics();
+      final (controller, field) = await _shownOverField(
+        tester,
+        (c) => c.showToast(
+          message: _message,
+          layout: layout,
+          showCloseable: false,
+          isBusy: true,
+        ),
+        focused: 'Close',
+      );
+
+      controller.update(message: 'Done', showCloseable: false);
+      await _runMotion(tester);
+
+      expect(FocusManager.instance.primaryFocus, same(field));
+      handle.dispose();
+    });
+  }
+
+  testWidgets('keyboard and focus: focus moves on when its control goes: to '
+      'the page control Tab left when nothing is left', (tester) async {
+    _view(tester);
+    final handle = tester.ensureSemantics();
+    final (controller, field) = await _shownOverField(
+      tester,
+      (c) => c.showToast(message: _message, primaryButton: _action('Cancel')),
+    );
+    await tester.sendKeyEvent(LogicalKeyboardKey.tab);
+    await tester.pump();
+    final last = FocusManager.instance.primaryFocus;
+    expect(last, isNot(same(field)));
+    await tester.sendKeyEvent(LogicalKeyboardKey.tab);
+    await tester.pump();
+    _expectFocused(tester, 'Cancel');
+
+    controller.update(message: _message, showCloseable: false);
+    await _runMotion(tester);
+
+    expect(FocusManager.instance.primaryFocus, same(last));
+    handle.dispose();
+  });
+
+  testWidgets('keyboard and focus: the close time runs once focus left with '
+      'the last control', (tester) async {
+    _view(tester);
+    final handle = tester.ensureSemantics();
+    final (controller, _) = await _shownOverField(
+      tester,
+      (c) => c.showToast(message: _message, primaryButton: _action('Cancel')),
+      focused: 'Cancel',
+    );
+
+    controller.update(message: 'Done', showCloseable: false);
+    await _runMotion(tester);
+
+    await _expectClosesAfter(tester, const Duration(seconds: 3));
+    handle.dispose();
+  });
+
+  testWidgets('keyboard and focus: an expanded stack collapses once focus left '
+      'with the last control', (tester) async {
+    _view(tester);
+    late StratumToastController older;
+    await tester.pumpWidget(
+      _app(
+        _button('go', (c) {
+          older = c.showToast(
+            message: _message,
+            primaryButton: _action('Cancel'),
+          );
+          c.showToast(message: 'two');
+        }),
+      ),
+    );
+    await _go(tester);
+    Focus.of(tester.element(find.text('Cancel'))).requestFocus();
+    await _runMotion(tester);
+    final stack = tester
+        .widget<ToastStackSlot>(find.byType(ToastStackSlot).first)
+        .stack;
+    expect(stack.expanded, isTrue);
+
+    older.update(message: _message, showCloseable: false);
+    await _runMotion(tester);
+
+    expect(stack.expanded, isFalse);
+  });
+
+  testWidgets('an update moves no focus the app moved in the same turn', (
+    tester,
+  ) async {
+    _view(tester);
+    final handle = tester.ensureSemantics();
+    final (controller, field) = await _shownOverField(
+      tester,
+      (c) => c.showToast(message: _message, primaryButton: _action('Cancel')),
+      focused: 'Cancel',
+    );
+
+    controller.update(message: _message);
+    field.requestFocus();
+    await _runMotion(tester);
+
+    expect(FocusManager.instance.primaryFocus, same(field));
+    handle.dispose();
+  });
+
+  testWidgets('an expanded stack stays expanded while focus moves on', (
+    tester,
+  ) async {
+    _view(tester);
+    late StratumToastController older;
+    await tester.pumpWidget(
+      _app(
+        _button('go', (c) {
+          older = c.showToast(
+            message: _message,
+            primaryButton: _action('Cancel'),
+          );
+          c.showToast(message: 'two');
+        }),
+      ),
+    );
+    await _go(tester);
+    Focus.of(tester.element(find.text('Cancel'))).requestFocus();
+    await _runMotion(tester);
+    final stack = tester
+        .widget<ToastStackSlot>(find.byType(ToastStackSlot).first)
+        .stack;
+    expect(stack.expanded, isTrue);
+    final changes = <bool>[];
+    void record() => changes.add(stack.expanded);
+    stack.addListener(record);
+    addTearDown(() => stack.removeListener(record));
+
+    older.update(message: _message);
+    for (var i = 0; i < 5; i++) {
+      await tester.pump(const Duration(milliseconds: 16));
+      expect(stack.expanded, isTrue);
+    }
+
+    expect(changes, everyElement(isTrue));
+    expect(
+      find.ancestor(
+        of: find.byElementPredicate(
+          (e) => e == FocusManager.instance.primaryFocus?.context,
+        ),
+        matching: _lookOf(_message),
+      ),
+      findsOneWidget,
+    );
+  });
+
+  testWidgets('an update with focus elsewhere moves no focus', (tester) async {
+    _view(tester);
+    final (controller, field) = await _shownOverField(
+      tester,
+      (c) => c.showToast(message: _message, primaryButton: _action('Cancel')),
+    );
+
+    controller.update(message: 'Done', showCloseable: false);
+    await _runMotion(tester);
+
+    expect(FocusManager.instance.primaryFocus, same(field));
+  });
+
+  for (final placement in const [null, _solid]) {
+    final where = placement == null ? 'float' : 'solid';
+
+    testWidgets('an outcome that lands mid-drag waits for the swipe, which '
+        'shows it once as a new notice: $where', (tester) async {
+      _view(tester);
+      final announced = _announceRecorder(tester);
+      final controller = await _shownWorking(tester, placement);
+      announced.clear();
+      final gesture = await tester.startGesture(
+        tester.getCenter(find.text(_message)),
+      );
+      await gesture.moveBy(const Offset(-30, 0));
+      await gesture.moveBy(const Offset(-40, 0));
+      await tester.pump();
+
+      controller.update(message: 'Done');
+      await tester.pump();
+      expect(find.text('Done'), findsNothing);
+      await gesture.moveBy(const Offset(-250, 0));
+      await gesture.up();
+      await _runMotion(tester);
+
+      expect(find.text('Done'), findsOneWidget);
+      expect(find.text(_message), findsNothing);
+      expect(announced, hasLength(1));
+      await tester.pump(const Duration(seconds: 4));
+      await _runMotion(tester);
+      expect(find.text('Done'), findsNothing);
+    });
+
+    testWidgets('an outcome that lands mid-drag changes that notice once it '
+        'rests: $where', (tester) async {
+      _view(tester);
+      final announced = _announceRecorder(tester);
+      final controller = await _shownWorking(tester, placement);
+      announced.clear();
+      final look = tester.element(find.byType(StratumToastPlainLook));
+      final gesture = await tester.startGesture(
+        tester.getCenter(find.text(_message)),
+      );
+      await gesture.moveBy(const Offset(30, 0));
+      await gesture.moveBy(const Offset(40, 0));
+      await tester.pump();
+
+      controller.update(message: 'Done');
+      await tester.pump();
+      expect(announced, isEmpty);
+      await gesture.up();
+      await _runMotion(tester);
+
+      expect(tester.element(find.byType(StratumToastPlainLook)), same(look));
+      expect(find.text('Done'), findsOneWidget);
+      expect(announced, ['Done']);
+    });
+  }
 }

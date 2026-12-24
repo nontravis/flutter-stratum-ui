@@ -590,27 +590,21 @@ class ToastStackSlot extends StatelessWidget {
             groupId: stack,
             enabled: pose.expanded,
             onTapOutside: (_) => onTapOutside(),
-            child: Focus(
-              canRequestFocus: false,
-              skipTraversal: true,
-              includeSemantics: false,
-              onFocusChange: (inside) => stack.focus(item, inside: inside),
-              child: GestureDetector(
-                behavior: HitTestBehavior.deferToChild,
-                excludeFromSemantics: true,
-                onTap: isBack ? stack.pin : null,
-                // A pushed-back card takes a pointer on its whole card,
-                // never on its faded controls, which keep their semantics
-                // actions for a screen reader.
-                child: _SlotHit(
-                  backOnly: isBack,
-                  child: ToastFade(
-                    opacity: pose.opacity,
-                    child: ToastContentOpacity(
-                      opacity: pose.whole,
-                      fade: contentFade,
-                      child: child,
-                    ),
+            child: GestureDetector(
+              behavior: HitTestBehavior.deferToChild,
+              excludeFromSemantics: true,
+              onTap: isBack ? stack.pin : null,
+              // A pushed-back card takes a pointer on its whole card,
+              // never on its faded controls, which keep their semantics
+              // actions for a screen reader.
+              child: _SlotHit(
+                backOnly: isBack,
+                child: ToastFade(
+                  opacity: pose.opacity,
+                  child: ToastContentOpacity(
+                    opacity: pose.whole,
+                    fade: contentFade,
+                    child: child,
                   ),
                 ),
               ),

@@ -87,14 +87,18 @@ class _FocusNewestNoticeIntent extends Intent {
   const new();
 }
 
-/// [notice]'s first descendant a [FocusTraversalPolicy] would reach, or
+/// [notice]'s first descendant in its [FocusTraversalPolicy]'s order, or
 /// null when it holds none: generic over whatever look rendered it, plain
 /// or an app `builder`.
 FocusNode? _firstTraversableDescendant(FocusNode notice) {
-  for (final node in notice.traversalDescendants) {
-    return node;
-  }
-  return null;
+  // Tree order is the order the nodes attached, which an update that adds a
+  // control leaves behind the drawn one.
+  final nodes = notice.traversalDescendants.toList();
+  if (nodes.length < 2) return nodes.firstOrNull;
+  final policy = FocusTraversalGroup.maybeOfNode(nodes.first);
+  if (policy == null) return nodes.first;
+  // ignore: invalid_use_of_protected_member, the only way to read the order Tab follows
+  return policy.sortDescendants(nodes, nodes.first).first;
 }
 
 /// The first traversable descendant of the newest [showOrder] entry whose
@@ -483,8 +487,10 @@ class StratumToastHostState extends State<StratumToastHost> {
       held.stage != _NoticeStage.ended;
 
   /// Gives [held] the content [change] makes of its newest one, and starts
-  /// the close time again when it is on screen. One closed while busy shows
-  /// as a new notice at its first content that is not busy.
+  /// the close time again when it is on screen. A card that shows work and is
+  /// off its rest changes, and starts its close time, once it rests. One
+  /// closed while busy shows as a new notice at its first content that is not
+  /// busy.
   void _update(_HeldNotice held, ToastContentChange change) {
     if (!_isLive(held)) return;
     held.content = change(held.content);
@@ -498,29 +504,61 @@ class StratumToastHostState extends State<StratumToastHost> {
     final notice = item == null ? null : _open[item];
     if (notice == null) return;
     // Only a card showing work owes its outcome to whether it comes to rest.
-    if (notice.shown.value.isBusy && notice.isSlidingByItself) {
+    if (notice.shown.value.isBusy && notice.swipeProgress > 0) {
       notice.isDrawDue = true;
       return;
     }
     _draw(notice);
   }
 
-  /// Draws the newest content on [notice]'s card and starts its close time
-  /// again.
+  /// Draws the newest content on [notice]'s card, announces changed words,
+  /// keeps focus in the notice, and starts its close time again.
   void _draw(_OpenNotice notice) {
     if (_disposed || !identical(_open[notice.item], notice)) return;
     final held = notice.held;
+    final before = notice.shown.value;
+    final after = held.content;
+    _keepFocus(notice);
     notice
       ..isDrawDue = false
-      ..shown.value = held.content;
+      ..shown.value = after;
     final context = switch (held.placement) {
       StratumToastSolid() => _solidKey.currentContext!,
       StratumToastFloat() => _floatKey.currentContext!,
     };
+    if (before.kind != after.kind ||
+        before.title != after.title ||
+        before.message != after.message) {
+      _announce(context, after, withHint: false);
+    }
     notice.restartTime(
       _closeTimeOf(context, held.content),
       () => _closeOnTime(notice.item),
     );
+  }
+
+  /// Moves focus on once the next frame has drawn [notice], when that took
+  /// the focused control away: to the notice's first control, else out of the
+  /// notices. A control that stays keeps focus, and so does one the app moved
+  /// focus to meanwhile.
+  void _keepFocus(_OpenNotice notice) {
+    final tracking = _noticeTrackingNodes[notice.item];
+    final focused = FocusManager.instance.primaryFocus;
+    if (tracking == null || focused == null || !tracking.hasFocus) return;
+    // Runs before the focus manager applies the loss, so no frame shows focus
+    // outside the notice.
+    SchedulerBinding.instance.addPostFrameCallback((_) {
+      if (_disposed || !identical(_open[notice.item], notice)) return;
+      final current = FocusManager.instance.primaryFocus;
+      if (current != null && current != focused) return;
+      if (focused.parent != null && focused.canRequestFocus) return;
+      final next = _firstTraversableDescendant(tracking);
+      if (next != null) {
+        next.requestFocus();
+        return;
+      }
+      _returnFocus();
+    });
   }
 
   /// Ends [held] for the app: a queued notice leaves the queue, one on screen
@@ -666,7 +704,7 @@ class StratumToastHostState extends State<StratumToastHost> {
     assert(context != null, 'the host is not mounted');
     final direction = Directionality.of(context!);
     final alignment = toastManagerKey(placement, direction);
-    _announce(context, request);
+    _announce(context, request, withHint: true);
     final isFloat = placement is StratumToastFloat;
     // `toastification` builds an item only after its add, so [notice] is set.
     late final _OpenNotice notice;
@@ -768,11 +806,15 @@ class StratumToastHostState extends State<StratumToastHost> {
   }
 
   /// Announces [request] as its kind name, its title, then its message,
-  /// then, on desktop and web only, the shortcut hint, in the app's text
-  /// direction, taking no focus; a missing kind or title adds no part.
-  void _announce(BuildContext context, StratumToastRequest request) {
+  /// then, [withHint] on desktop and web only, the shortcut hint, in the app's
+  /// text direction, taking no focus; a missing kind or title adds no part.
+  void _announce(
+    BuildContext context,
+    StratumToastRequest request, {
+    required bool withHint,
+  }) {
     final kindName = _kindLabel(context, request.kind, widget.kindLabels);
-    final hint = _shortcutHint(context);
+    final hint = withHint ? _shortcutHint(context) : null;
     final announcement = [
       ?kindName,
       ?request.title,
@@ -1383,20 +1425,14 @@ final class _OpenNotice {
   final _HeldNotice held;
 
   /// What the view draws; nothing writes it once the notice closed, or while
-  /// a card showing work slides by itself, so a leaving card keeps its content.
+  /// a card showing work is off its rest, so a leaving card keeps its content.
   final ValueNotifier<StratumToastRequest> shown;
 
   /// How far a swipe has carried the card, zero at rest and one gone.
   double swipeProgress = 0;
 
-  /// Whether a finger or a pressed pointer is on the card.
-  bool isUnderFinger = false;
-
   /// Whether newer content waits for the card to come to rest.
   bool isDrawDue = false;
-
-  /// Whether a released swipe still moves the card, off or back.
-  bool get isSlidingByItself => swipeProgress > 0 && !isUnderFinger;
 
   final Set<_PauseReason> _pauses = {};
   bool _isItemTimerRetired = false;
@@ -1512,17 +1548,20 @@ class _ToastViewState extends State<_ToastView>
 
   void _fingerDown(PointerDownEvent event) {
     _fingers.add(event.pointer);
-    widget.notice.isUnderFinger = true;
     _pause(_PauseReason.touch);
   }
 
   void _fingerUp(PointerEvent event) {
     _fingers.remove(event.pointer);
-    widget.notice.isUnderFinger = _fingers.isNotEmpty;
     // The drag ends before the rebuild that may change its direction. The
     // notice may have closed under the finger.
     if (_fingers.isEmpty && mounted) setState(() {});
     _resume(_PauseReason.touch);
+  }
+
+  void _focusInside(bool inside) {
+    inside ? _pause(_PauseReason.focus) : _resume(_PauseReason.focus);
+    widget.host._stacks[_item.alignment]?.focus(_item, inside: inside);
   }
 
   /// Closes the notice through the host's single close path
@@ -1683,9 +1722,7 @@ class _ToastViewState extends State<_ToastView>
               child: _PauseOnFocus(
                 host: widget.host,
                 item: _item,
-                onFocusInside: (inside) => inside
-                    ? _pause(_PauseReason.focus)
-                    : _resume(_PauseReason.focus),
+                onFocusInside: _focusInside,
                 // `toastification`'s list loosens the width it gives a
                 // notice; every look fills the slot the margin builder sized.
                 child: SizedBox(
@@ -1742,8 +1779,7 @@ class _PauseOnFocus extends StatefulWidget {
 }
 
 class _PauseOnFocusState extends State<_PauseOnFocus> {
-  /// Whether focus is inside right now, from every focus change under the
-  /// notice's subtree.
+  /// Whether focus is inside, checked on every focus change.
   bool _inside = false;
 
   late final FocusNode _node = FocusNode(
@@ -1755,14 +1791,16 @@ class _PauseOnFocusState extends State<_PauseOnFocus> {
   @override
   void initState() {
     super.initState();
-    _node.addListener(_changed);
+    // The node itself hears nothing when an update removes the focused control
+    // and focus leaves: a detached node has no ancestors to notify.
+    FocusManager.instance.addListener(_changed);
     widget.host._registerNoticeFocus(widget.item, _node);
   }
 
   @override
   void dispose() {
     widget.host._unregisterNoticeFocus(widget.item, _node);
-    _node.removeListener(_changed);
+    FocusManager.instance.removeListener(_changed);
     _node.dispose();
     super.dispose();
   }

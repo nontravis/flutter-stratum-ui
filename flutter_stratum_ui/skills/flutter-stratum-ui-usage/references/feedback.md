@@ -151,16 +151,16 @@ the app's own.
 **Responsive props:** An omitted `placement` follows the window size, and the notice width is capped by the window (see
 Variants and Slots).
 
-**Accessibility:** Each notice announces once, closes by swipe, button, or Esc, and pauses while hovered, focused, or
-touched; a swipe closes it only while the close button shows.
+**Accessibility:** Each notice announces once on show, and again when an update changes its kind, title, or message. It
+closes by swipe, button, or Esc, and pauses while hovered, focused, or touched; a swipe closes it only while the close button shows.
 
 - A notice closes after 4 s, or 8 s with any button or link that has a callback and is not disabled
   (`primaryButton: StratumButton(label: 'Undo', onPressed: undo)`); hover, focus, and touch pause it, and a notice with
   a button or a link never closes by itself while a screen reader runs. A busy notice (`isBusy: true`) has no close
   time. A swipe while the close button shows, the close
   button, the screen reader's dismiss action (every notice carries one), or Esc while focus is inside it closes a
-  notice; a tap on a button or the link runs its callback, then closes it. Each notice announces once on show, the
-  kind's name, the title, then the message, taking no focus. Tab and a screen reader reach the icon, the title, the
+  notice; a tap on a button or the link runs its callback, then closes it. Each notice announces once on show, and again
+  when an update changes its kind, title, or message: the kind's name, the title, then the message, taking no focus. Tab and a screen reader reach the icon, the title, the
   message, the buttons and the link in their drawn order, then the close button.
 - **`StratumToastHost(closeButtonLabel:, kindLabels:)`** — replace the built-in close-button label and, per
   `FeedbackState`, the kind's name; each reaches the announcement and the accessible names alike, and a kind missing

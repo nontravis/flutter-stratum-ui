@@ -64,6 +64,11 @@ const double _kCloseOrder = 4;
 const double _kActionsFocusOrder = 0;
 const double _kCloseFocusOrder = 1;
 
+/// The keys of the two parts that hold controls, so the one that stays keeps
+/// its element and focus when the other comes or goes.
+const Key _actionsKey = ValueKey('actions');
+const Key _closeKey = ValueKey('close');
+
 /// The Figma look of one notice in its layout, size, and accent: the icon
 /// unless turned off, the title and the message, the notice's own buttons
 /// and link, and the close button unless turned off, every visual value from
@@ -260,11 +265,13 @@ class StratumToastPlainLook extends StatelessWidget {
     final orderedActions = actions == null
         ? null
         : FocusTraversalOrder(
+            key: _actionsKey,
             order: const NumericFocusOrder(_kActionsFocusOrder),
             child: _ordered(_kActionsOrder, actions),
           );
     final close = notice.showCloseable || notice.isBusy
         ? FocusTraversalOrder(
+            key: _closeKey,
             order: const NumericFocusOrder(_kCloseFocusOrder),
             child: _ordered(_kCloseOrder, _close(colors)),
           )
