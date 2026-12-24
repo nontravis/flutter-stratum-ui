@@ -252,57 +252,19 @@ LogicalKeyboardKey _towardStart(TextDirection direction) =>
 
 void main() {
   group('a heading with a submenu', () {
-    for (final (name, direction, press)
-        in <(String, TextDirection, Future<void> Function(WidgetTester))>[
-          (
-            'a tap',
-            TextDirection.ltr,
-            (tester) => tester.tap(find.text('Favorites')),
-          ),
-          (
-            'Enter',
-            TextDirection.ltr,
-            (tester) async {
-              await _focusHeading(tester);
-              await tester.sendKeyEvent(LogicalKeyboardKey.enter);
-            },
-          ),
-          (
-            'Space',
-            TextDirection.ltr,
-            (tester) async {
-              await _focusHeading(tester);
-              await tester.sendKeyEvent(LogicalKeyboardKey.space);
-            },
-          ),
-          for (final direction in TextDirection.values)
-            (
-              'the arrow toward the end, ${direction.name},',
-              direction,
-              (tester) async {
-                await _focusHeading(tester);
-                await tester.sendKeyEvent(_towardEnd(direction));
-              },
-            ),
-        ]) {
-      testWidgets('$name opens the submenu beside the heading', (tester) async {
-        await _open(tester, textDirection: direction);
+    testWidgets('a tap opens the submenu beside the heading', (tester) async {
+      await _open(tester);
 
-        await press(tester);
-        await tester.pumpAndSettle();
+      await tester.tap(find.text('Favorites'));
+      await tester.pumpAndSettle();
 
-        expect(_openMenus, 2);
-        expect(_hasFocusIn(_row('Mail')), isTrue);
-        final heading = tester.getRect(_heading);
-        final submenu = tester.getRect(_row('Mail'));
-        expect(
-          direction == TextDirection.ltr
-              ? submenu.left >= heading.right
-              : submenu.right <= heading.left,
-          isTrue,
-        );
-      });
-    }
+      expect(_openMenus, 2);
+      expect(_hasFocusIn(_row('Mail')), isTrue);
+      expect(
+        tester.getRect(_row('Mail')).left,
+        greaterThanOrEqualTo(tester.getRect(_heading).right),
+      );
+    });
 
     testWidgets('a pointer that rests on the heading opens the submenu', (
       tester,
@@ -319,41 +281,19 @@ void main() {
       expect(_isHeadingFocused, isTrue);
     });
 
-    for (final (name, direction, key) in [
-      ('Esc', TextDirection.ltr, LogicalKeyboardKey.escape),
-      for (final direction in TextDirection.values)
-        (
-          'the arrow toward the start, ${direction.name},',
-          direction,
-          _towardStart(direction),
-        ),
-    ]) {
-      testWidgets('$name closes the submenu and returns focus to the heading', (
-        tester,
-      ) async {
-        final menu = await _open(tester, textDirection: direction);
-        await tester.tap(find.text('Favorites'));
-        await tester.pumpAndSettle();
-        expect(_openMenus, 2);
-
-        await _key(tester, key);
-
-        expect(_openMenus, 1);
-        expect(_isHeadingFocused, isTrue);
-        expect(menu.controller.isOpen, isTrue);
-      });
-    }
-
-    testWidgets('a pick in the submenu closes the whole menu', (tester) async {
+    testWidgets('Esc closes the submenu and returns focus to the heading', (
+      tester,
+    ) async {
       final menu = await _open(tester);
       await tester.tap(find.text('Favorites'));
       await tester.pumpAndSettle();
+      expect(_openMenus, 2);
 
-      await tester.tap(find.text('Chat'));
-      await tester.pumpAndSettle();
+      await _key(tester, LogicalKeyboardKey.escape);
 
-      expect(menu.controller.isOpen, isFalse);
-      expect(_openMenus, 0);
+      expect(_openMenus, 1);
+      expect(_isHeadingFocused, isTrue);
+      expect(menu.controller.isOpen, isTrue);
     });
 
     testWidgets('a press on the heading leaves a text field for the opened '

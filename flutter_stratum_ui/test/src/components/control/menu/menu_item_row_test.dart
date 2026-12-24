@@ -94,11 +94,10 @@ Widget _app({
             triggerLabel: 'Edit',
             items: items,
             controller: controller,
-            customWidth: isLazy ? 320 : null,
             matchesTriggerWidth: isLazy,
             child: StratumInkWell(
               onTap: () {},
-              child: const SizedBox.square(dimension: 48),
+              child: SizedBox(width: isLazy ? 320 : 48, height: 48),
             ),
           ),
         ),

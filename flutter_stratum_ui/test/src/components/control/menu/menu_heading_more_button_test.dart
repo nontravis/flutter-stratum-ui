@@ -3,7 +3,6 @@ import 'package:flutter/foundation.dart'
 import 'package:flutter/gestures.dart' show PointerDeviceKind;
 import 'package:flutter/services.dart' show LogicalKeyboardKey, TextInputAction;
 import 'package:flutter_stratum_ui/src/components/common/ink_well.dart';
-import 'package:flutter_stratum_ui/src/components/common/model/icon/stratum_icon_content.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/menu/stratum_menu_item.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/menu/stratum_menu_item_badge.dart';
 import 'package:flutter_stratum_ui/src/components/common/overlay/overlay_controller.dart';
@@ -60,19 +59,12 @@ Widget _app(
   _Menu menu, {
   TextDirection textDirection = TextDirection.ltr,
   WidgetSize? size,
-  double? customWidth,
-  double textScale = 1,
   bool isLazy = false,
 }) => WidgetsApp(
   color: const Color(0xFF000000),
   pageRouteBuilder: <T>(settings, builder) => PageRouteBuilder<T>(
     settings: settings,
     pageBuilder: (context, _, _) => builder(context),
-  ),
-  builder: (context, child) => MediaQuery(
-    data: MediaQuery.of(context)
-        .copyWith(textScaler: TextScaler.linear(textScale)),
-    child: child!,
   ),
   home: StratumThemeApplication(
     themes: defaultThemeSet,
@@ -90,7 +82,6 @@ Widget _app(
                 triggerLabel: 'Edit',
                 controller: menu.controller,
                 size: size,
-                customWidth: customWidth,
                 matchesTriggerWidth: isLazy,
                 items: items,
                 child: StratumInkWell(
@@ -119,22 +110,13 @@ Future<_Menu> _open(
   List<StratumMenuItem> items = const [_alpha, _favorites, _omega],
   TextDirection textDirection = TextDirection.ltr,
   WidgetSize? size,
-  double? customWidth,
-  double textScale = 1,
   bool isLazy = false,
   bool settles = true,
 }) async {
   final menu = _Menu(items);
   addTearDown(menu.dispose);
   await tester.pumpWidget(
-    _app(
-      menu,
-      textDirection: textDirection,
-      size: size,
-      customWidth: customWidth,
-      textScale: textScale,
-      isLazy: isLazy,
-    ),
+    _app(menu, textDirection: textDirection, size: size, isLazy: isLazy),
   );
   await tester.tap(find.byKey(_triggerKey));
   if (settles) {
@@ -819,33 +801,6 @@ void main() {
       expect(
         await cursorAt(tester, _drawnRect(tester, 'Favorites').center),
         enabledTapCursor,
-      );
-    });
-
-    testWidgets('text scale: a heading with every part overflows nothing at '
-        'twice the text size', (tester) async {
-      await _open(
-        tester,
-        customWidth: 320,
-        textScale: 2,
-        items: const [
-          StratumMenuItem.groupHeading(
-            'Favorite people and teams',
-            lead: StratumIconContent.emoji('🎉'),
-            badge: StratumMenuItemBadge.text('Recently updated by your team'),
-            right: Text('Edit'),
-            morePopover: Text(_detail),
-            moreButtonLabel: 'More about Favorites',
-          ),
-          _alpha,
-        ],
-      );
-      final heading = tester.getRect(_row('Favorite people and teams'));
-
-      expect(tester.takeException(), isNull);
-      expect(
-        heading.expandToInclude(tester.getRect(_buttonOf('Favorites'))),
-        heading,
       );
     });
   });

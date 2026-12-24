@@ -239,7 +239,7 @@ void main() {
           badge: StratumMenuItemBadge.text('Recently updated by your team'),
           right: Text('Edit'),
         ),
-        width: 280,
+        width: 200,
         textScale: 2,
       ),
     );

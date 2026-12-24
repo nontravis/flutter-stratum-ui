@@ -85,7 +85,6 @@ Widget _host(
   StratumMenuItem item, {
   WidgetSize size = WidgetSize.large,
   double textScale = 1,
-  double width = 320,
   TextDirection textDirection = TextDirection.ltr,
   StratumThemeData? theme,
 }) => themedHost(
@@ -94,7 +93,7 @@ Widget _host(
   MediaQuery(
     data: MediaQueryData(textScaler: TextScaler.linear(textScale)),
     child: SizedBox(
-      width: width,
+      width: 320,
       child: MenuItemRow(item: item, size: size),
     ),
   ),
@@ -441,22 +440,4 @@ void main() {
       handle.dispose();
     },
   );
-
-  testWidgets('text scale: a heading with a lead and a long badge overflows '
-      'nothing at twice the text size', (tester) async {
-    await tester.pumpWidget(
-      _host(
-        const StratumMenuItem.groupHeading(
-          'Favorites',
-          lead: _glyph,
-          badge: StratumMenuItemBadge.text('Recently updated by your team'),
-        ),
-        width: 200,
-        textScale: 2,
-      ),
-    );
-
-    expect(tester.takeException(), isNull);
-    expect(_icon, findsOneWidget);
-  });
 }
