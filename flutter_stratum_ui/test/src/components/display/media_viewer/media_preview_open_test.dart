@@ -133,7 +133,9 @@ Future<(_ReloadingPicture, Finder)> _closeOntoAReload(
   generation.value++;
   await tester.pump();
   await _close(tester);
-  await tester.pumpAndSettle();
+  // The shimmer of the picture still loading never settles.
+  await tester.pump(const Duration(seconds: 2));
+  await tester.pump();
   final drawn = find.descendant(
     of: _subject,
     matching: find.byWidgetPredicate(
@@ -688,9 +690,9 @@ void main() {
 
   testWidgets('screen reader: the button names the real kind', (tester) async {
     final semantics = tester.ensureSemantics();
-    const picture = BrokenPicture();
+    final picture = ReadyPicture(await pictureOf(tester));
     final cases = <String, StratumMediaPreview>{
-      'Open picture, Team lunch': const StratumMediaPreview(
+      'Open picture, Team lunch': StratumMediaPreview(
         item: MediaViewerItem.image(picture),
         semanticLabel: 'Team lunch',
       ),
@@ -703,12 +705,8 @@ void main() {
       'Open video, clip.mp4': StratumMediaPreview(
         item: MediaViewerItem.file(_file('clip.mp4')),
       ),
-      'Open picture': const StratumMediaPreview(
-        item: MediaViewerItem.image(picture),
-      ),
-      'Open video': const StratumMediaPreview(
-        item: MediaViewerItem.video(picture),
-      ),
+      'Open picture': StratumMediaPreview(item: MediaViewerItem.image(picture)),
+      'Open video': StratumMediaPreview(item: MediaViewerItem.video(picture)),
       'Open audio': StratumMediaPreview(
         item: MediaViewerItem.file(_file('', mimeType: 'audio/mpeg')),
       ),
@@ -825,10 +823,11 @@ void main() {
             ? 44.0
             : 48.0;
         var presses = 0;
+        final picture = ReadyPicture(await pictureOf(tester));
         await _pumpApp(
           tester,
           StratumMediaPreview(
-            item: const MediaViewerItem.image(BrokenPicture()),
+            item: MediaViewerItem.image(picture),
             semanticLabel: 'a',
             customWidth: side,
             onPressed: () => presses++,

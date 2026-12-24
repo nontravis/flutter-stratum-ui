@@ -219,6 +219,10 @@
       "name": {"type": "String"}
     }
   },
+  "mediaPreviewRemoveFile": "Remove file",
+  "@mediaPreviewRemoveFile": {
+    "description": "Media preview remove file text: the name a screen reader reads for the remove button of a file preview that has no name."
+  },
   "shiftKeyName": "Shift",
   "@shiftKeyName": {
     "description": "Shift key name: the word a screen reader reads for the Shift key, and the word a large shortcut cap shows in lower case."

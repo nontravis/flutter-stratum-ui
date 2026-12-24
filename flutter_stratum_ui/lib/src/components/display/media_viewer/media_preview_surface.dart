@@ -3,22 +3,31 @@ import 'dart:math' as math;
 import 'package:flutter_stratum_ui/src/animations/screen_transition.dart';
 import 'package:flutter_stratum_ui/src/animations/shared_element/shared_element.dart';
 import 'package:flutter_stratum_ui/src/animations/shared_element/shared_element_look.dart';
+import 'package:flutter_stratum_ui/src/components/common/layout/column_layout.dart';
 import 'package:flutter_stratum_ui/src/components/common/layout/container_layout.dart';
 import 'package:flutter_stratum_ui/src/components/common/layout/stack_layout.dart';
 import 'package:flutter_stratum_ui/src/components/common/loading/loading_fraction.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/media_viewer/media_viewer_file.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/media_viewer/media_viewer_item.dart';
+import 'package:flutter_stratum_ui/src/components/common/model/progress_bar/stratum_progress_bar_metrics.dart';
+import 'package:flutter_stratum_ui/src/components/common/model/text_skeleton/stratum_text_skeleton_length.dart';
+import 'package:flutter_stratum_ui/src/components/common/model/text_skeleton/stratum_text_skeleton_metrics.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/text_style/stratum_text_style.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/widget_style.dart';
 import 'package:flutter_stratum_ui/src/components/common/responsive/window_size_scope.dart';
 import 'package:flutter_stratum_ui/src/components/display/file/file_format.dart';
 import 'package:flutter_stratum_ui/src/components/display/file/file_mark.dart';
 import 'package:flutter_stratum_ui/src/components/display/file/middle_ellipsis_text.dart';
+import 'package:flutter_stratum_ui/src/components/display/media_viewer/media_preview_bar.dart';
 import 'package:flutter_stratum_ui/src/components/display/media_viewer/media_preview_look.dart';
 import 'package:flutter_stratum_ui/src/components/display/media_viewer/media_viewer_file_mark.dart';
 import 'package:flutter_stratum_ui/src/components/display/media_viewer/media_viewer_text_page.dart';
 import 'package:flutter_stratum_ui/src/components/display/media_viewer/media_viewer_zoom.dart';
+import 'package:flutter_stratum_ui/src/components/feedback/skeleton/skeleton_shape.dart';
+import 'package:flutter_stratum_ui/src/components/feedback/text_skeleton/text_skeleton.dart';
 import 'package:flutter_stratum_ui/src/extensions/context_extension.dart';
+import 'package:flutter_stratum_ui/src/themes/constant/font_size.dart';
+import 'package:flutter_stratum_ui/src/themes/constant/widget_size.dart';
 import 'package:flutter_stratum_ui/src/themes/cover_picture.dart';
 import 'package:flutter_stratum_ui/src/themes/icons/phosphor_icons.g.dart';
 import 'package:flutter_stratum_ui/src/themes/theme.dart';
@@ -39,6 +48,19 @@ const EdgeInsets _overlayNamePadding = EdgeInsets.fromLTRB(6, 10, 6, 4);
 /// The name's space over a file or text page, whose fade has its own height.
 const EdgeInsets _pageNamePadding = EdgeInsets.fromLTRB(6, 0, 6, 4);
 
+/// The space around the loading bar, from the left, right, and bottom.
+const double _barInset = 10;
+
+/// The widths of the three rows that stand in for a loading text's lines.
+const List<StratumTextSkeletonLength> _skeletonRows = [
+  StratumTextSkeletonLength.twoFifths,
+  StratumTextSkeletonLength.half,
+  StratumTextSkeletonLength.oneFifth,
+];
+
+/// How far the picture of a preview has loaded.
+enum MediaPreviewPhase { decoding, previewing, shown, failed }
+
 /// The drawn layers of one preview, from its surface to its name.
 ///
 /// Not exported: the media preview draws it.
@@ -52,6 +74,13 @@ class MediaPreviewSurface extends StatelessWidget {
     this.fileName,
     this.isHovered = false,
     this.isPressed = false,
+    this.isLoading = false,
+    this.isDecoding = false,
+    this.isFailed = false,
+    this.isOverDrawnPicture = false,
+    this.fraction,
+    this.cannotPreviewLabel = '',
+    this.onPhase,
   });
 
   /// Which layers to draw.
@@ -74,6 +103,30 @@ class MediaPreviewSurface extends StatelessWidget {
 
   /// Whether the pointer presses the preview.
   final bool isPressed;
+
+  /// Whether the app works on the file: the bar shows.
+  final bool isLoading;
+
+  /// Whether the picture has not arrived yet.
+  final bool isDecoding;
+
+  /// Whether the picture cannot be shown and the app is not working on it.
+  final bool isFailed;
+
+  /// Whether a picture or its blurred preview is drawn below, so the bar takes
+  /// its on-picture colors and the blur has something to blur.
+  final bool isOverDrawnPicture;
+
+  /// The share of the bar to fill; null moves it with no end.
+  final double? fraction;
+
+  /// The text of the failed look.
+  final String cannotPreviewLabel;
+
+  /// Takes each phase the picture reaches, after the frame that reached it.
+  final ValueChanged<MediaPreviewPhase>? onPhase;
+
+  bool get _isBusy => isLoading || isDecoding;
 
   bool get _isOverPicture =>
       look == MediaPreviewLook.image || look == MediaPreviewLook.video;
@@ -98,7 +151,20 @@ class MediaPreviewSurface extends StatelessWidget {
         if (!_isOverPicture) tint,
         _content(context, theme, radius),
         if (_isOverPicture) tint,
-        if (name != null) _nameLayer(context, theme, name),
+        if (isFailed) _failedLook(context, name),
+        if (name != null && !_isBusy && !isFailed)
+          _nameLayer(context, theme, name),
+        if (isLoading && look == MediaPreviewLook.text) _skeletonLines(theme),
+        if (isLoading)
+          Positioned(
+            left: _barInset,
+            right: _barInset,
+            bottom: _barInset,
+            child: MediaPreviewBar(
+              fraction: fraction,
+              themeMode: isOverDrawnPicture ? ThemeMode.dark : null,
+            ),
+          ),
       ],
     );
   }
@@ -141,17 +207,27 @@ class MediaPreviewSurface extends StatelessWidget {
     );
     final file = item.file;
     return switch (look) {
-      MediaPreviewLook.image => enlarging(_picture(context, theme)),
+      MediaPreviewLook.image => enlarging(
+        _picture(context, theme, blursItself: true),
+      ),
+      // The glyph lies under the blur with the picture.
       MediaPreviewLook.video => enlarging(
-        StackLayout(
-          fit: StackFit.expand,
-          children: [
-            _picture(context, theme),
-            _glyph(
-              PhosphorIconsFill.play,
-              theme.color.icon.defaults.primaryOnColor,
-            ),
-          ],
+        _blurred(
+          theme,
+          enabled: _isBusy && isOverDrawnPicture,
+          child: StackLayout(
+            fit: StackFit.expand,
+            children: [
+              _picture(context, theme, blursItself: false),
+              if (!isFailed)
+                _glyph(
+                  PhosphorIconsFill.play,
+                  _isBusy
+                      ? theme.color.icon.defaults.tertiary
+                      : theme.color.icon.defaults.primaryOnColor,
+                ),
+            ],
+          ),
         ),
       ),
       MediaPreviewLook.audio => Center(
@@ -170,7 +246,10 @@ class MediaPreviewSurface extends StatelessWidget {
       MediaPreviewLook.text => StackLayout(
         fit: StackFit.expand,
         children: [
-          _textLines(context, text ?? ''),
+          if (isLoading)
+            const SizedBox.shrink()
+          else
+            _textLines(context, text ?? ''),
           Center(
             child: enlarging(
               const SizedBox.square(dimension: 1),
@@ -191,7 +270,13 @@ class MediaPreviewSurface extends StatelessWidget {
     };
   }
 
-  Widget _picture(BuildContext context, StratumTheme theme) {
+  /// The item's picture; with [blursItself] it blurs while busy, else the
+  /// layer above it does.
+  Widget _picture(
+    BuildContext context,
+    StratumTheme theme, {
+    required bool blursItself,
+  }) {
     final picture = item.picture;
     if (picture == null) return const SizedBox.shrink();
     return CoverPicture(
@@ -201,19 +286,164 @@ class MediaPreviewSurface extends StatelessWidget {
       fadeDuration: loadingFillDuration(context, theme.animation),
       fadeCurve: curveOf(theme.animation.normal),
       // A picture fades in, and is asked whether to, only over a placeholder.
-      placeholderBuilder: (_) => const SizedBox.shrink(),
+      placeholderBuilder: (_) => _reporting(
+        MediaPreviewPhase.decoding,
+        _decodingLook(context, theme, blurred: blursItself),
+      ),
       // A flight's crossfade into the picture is the only fade at the
       // hand-off, so the picture a flight carries shows at once.
       skipsFirstFade: SharedElementLook.isCarriedAt,
-      pictureBuilder: (_, picture) => SharedElementLoadReport(
-        load: SharedElementLoad.loaded,
-        child: picture,
+      pictureBuilder: (_, picture) => _reporting(
+        MediaPreviewPhase.shown,
+        SharedElementLoadReport(
+          load: SharedElementLoad.loaded,
+          child: _blurred(
+            theme,
+            enabled: blursItself && isLoading,
+            child: picture,
+          ),
+        ),
       ),
-      errorBuilder: (_, _, _) => const SharedElementLoadReport(
-        load: SharedElementLoad.failed,
-        child: SizedBox.shrink(),
+      errorBuilder: (_, _, _) => _reporting(
+        MediaPreviewPhase.failed,
+        const SharedElementLoadReport(
+          load: SharedElementLoad.failed,
+          child: SizedBox.shrink(),
+        ),
       ),
     );
+  }
+
+  Widget _reporting(MediaPreviewPhase phase, Widget child) =>
+      _PhaseReport(phase: phase, onPhase: onPhase, child: child);
+
+  /// The item's small preview picture, else the shimmer.
+  Widget _decodingLook(
+    BuildContext context,
+    StratumTheme theme, {
+    required bool blurred,
+  }) {
+    const shimmer = SkeletonShape(radius: 0);
+    final preview = item.preview;
+    if (preview == null) return shimmer;
+    return CoverPicture(
+      image: mediaViewerGuardedImage(context, preview),
+      placeholderBuilder: (_) => shimmer,
+      errorBuilder: (_, _, _) => shimmer,
+      pictureBuilder: (_, picture) => _reporting(
+        MediaPreviewPhase.previewing,
+        _blurred(theme, enabled: blurred, child: picture),
+      ),
+    );
+  }
+
+  /// Always in the tree, so turning the blur on and off keeps the picture.
+  Widget _blurred(
+    StratumTheme theme, {
+    required bool enabled,
+    required Widget child,
+  }) => ImageFiltered(
+    enabled: enabled,
+    // A decal edge would fade the picture into the surface.
+    imageFilter: theme.blur.level4.copyWith(tileMode: TileMode.clamp).blur,
+    child: child,
+  );
+
+  /// Three rows above the bar, their text scale held to what fits there.
+  Widget _skeletonLines(StratumTheme theme) {
+    final gap = theme.space.xs4;
+    final barHeight = StratumProgressBarMetrics.of(WidgetSize.small).thickness;
+    final rowHeight = StratumTextSkeletonMetrics.of(FontSize.s12).rowHeight;
+    return Positioned(
+      left: _textInset,
+      top: _textInset,
+      right: _textInset,
+      bottom: _barInset + barHeight + gap,
+      child: LayoutBuilder(
+        builder: (context, constraints) => MediaQuery.withClampedTextScaling(
+          maxScaleFactor: math.max(
+            0,
+            (constraints.maxHeight - gap * (_skeletonRows.length - 1)) /
+                (rowHeight * _skeletonRows.length),
+          ),
+          child: ColumnLayout(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            gap: gap,
+            children: [
+              for (final length in _skeletonRows)
+                StratumTextSkeleton(fontSize: FontSize.s12, length: length),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+
+  /// The cannot-preview text, and the name under it with no fade behind it.
+  Widget _failedLook(BuildContext context, String? name) {
+    final labelStyle = StratumTextStyle.body.s14.medium.colorTertiary.build(
+      context,
+    );
+    return CustomMultiChildLayout(
+      delegate: _FailedLookDelegate(),
+      children: [
+        LayoutId(
+          id: _FailedPart.label,
+          child: LayoutBuilder(
+            builder: (context, constraints) {
+              final lines = _linesThatFit(
+                context,
+                labelStyle,
+                Directionality.of(context),
+                constraints.maxHeight,
+              );
+              if (lines < 1) return const SizedBox.shrink();
+              return Text(
+                cannotPreviewLabel,
+                textAlign: TextAlign.center,
+                maxLines: lines,
+                overflow: TextOverflow.ellipsis,
+                style: labelStyle,
+              );
+            },
+          ),
+        ),
+        if (name != null)
+          LayoutId(
+            id: _FailedPart.name,
+            child: Padding(
+              padding: _overlayNamePadding,
+              child: Center(
+                heightFactor: 1,
+                child: MiddleEllipsisText(
+                  name,
+                  style: StratumTextStyle.body.s12.medium.colorSecondary.build(
+                    context,
+                  ),
+                ),
+              ),
+            ),
+          ),
+      ],
+    );
+  }
+
+  /// How many whole lines of [style] a box [height] tall holds.
+  int _linesThatFit(
+    BuildContext context,
+    TextStyle style,
+    TextDirection direction,
+    double height,
+  ) {
+    final painter = TextPainter(
+      text: TextSpan(text: ' ', style: style),
+      textDirection: direction,
+      textScaler: MediaQuery.textScalerOf(context),
+    );
+    final lineHeight = painter.preferredLineHeight;
+    painter.dispose();
+    return height ~/ lineHeight;
   }
 
   Widget _glyph(IconData icon, Color color) => Center(
@@ -245,14 +475,12 @@ class MediaPreviewSurface extends StatelessWidget {
       padding: const EdgeInsets.fromLTRB(_textInset, _textInset, _textInset, 0),
       child: LayoutBuilder(
         builder: (context, constraints) {
-          final painter = TextPainter(
-            text: TextSpan(text: ' ', style: style),
-            textDirection: direction,
-            textScaler: MediaQuery.textScalerOf(context),
+          final lines = _linesThatFit(
+            context,
+            style,
+            direction,
+            constraints.maxHeight,
           );
-          final lineHeight = painter.preferredLineHeight;
-          painter.dispose();
-          final lines = constraints.maxHeight ~/ lineHeight;
           if (lines < 1) return const SizedBox.shrink();
           return Text.rich(
             TextSpan(
@@ -337,4 +565,78 @@ class MediaPreviewSurface extends StatelessWidget {
       child: child,
     ),
   );
+}
+
+enum _FailedPart { label, name }
+
+/// Centers the label in the box, or ends it above the name row when the two
+/// would meet.
+class _FailedLookDelegate extends MultiChildLayoutDelegate {
+  @override
+  void performLayout(Size size) {
+    var nameHeight = 0.0;
+    if (hasChild(_FailedPart.name)) {
+      final name = layoutChild(
+        _FailedPart.name,
+        BoxConstraints.tightFor(width: size.width),
+      );
+      nameHeight = name.height;
+      positionChild(_FailedPart.name, Offset(0, size.height - nameHeight));
+    }
+    final room = math.max(0.0, size.height - nameHeight);
+    final label = layoutChild(
+      _FailedPart.label,
+      BoxConstraints(maxWidth: size.width, maxHeight: room),
+    );
+    final centered = (size.height - label.height) / 2;
+    positionChild(
+      _FailedPart.label,
+      Offset(
+        (size.width - label.width) / 2,
+        math.max(0, math.min(centered, room - label.height)),
+      ),
+    );
+  }
+
+  @override
+  bool shouldRelayout(_FailedLookDelegate oldDelegate) => false;
+}
+
+/// Tells [onPhase] that the picture reached [phase], after the frame.
+class _PhaseReport extends StatefulWidget {
+  const new({required this.phase, required this.onPhase, required this.child});
+
+  final MediaPreviewPhase phase;
+  final ValueChanged<MediaPreviewPhase>? onPhase;
+  final Widget child;
+
+  @override
+  State<_PhaseReport> createState() => _PhaseReportState();
+}
+
+class _PhaseReportState extends State<_PhaseReport> {
+  @override
+  void initState() {
+    super.initState();
+    _report();
+  }
+
+  @override
+  void didUpdateWidget(_PhaseReport oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (oldWidget.phase != widget.phase) _report();
+  }
+
+  @override
+  Widget build(BuildContext context) => widget.child;
+
+  void _report() => WidgetsBinding.instance.addPostFrameCallback((_) {
+    if (!mounted) return;
+    // A flight builds these layers a second time outside the preview, and that
+    // copy's load says nothing about the preview's own picture.
+    if (context.findAncestorWidgetOfExactType<MediaPreviewSurface>() == null) {
+      return;
+    }
+    widget.onPhase?.call(widget.phase);
+  });
 }

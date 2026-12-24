@@ -46,6 +46,7 @@
   "mediaPreviewOpenAudioNamed": "เปิดเสียง {name}",
   "mediaPreviewOpenFile": "เปิดไฟล์",
   "mediaPreviewOpenFileNamed": "เปิดไฟล์ {name}",
+  "mediaPreviewRemoveFile": "ลบไฟล์",
   "shiftKeyName": "Shift",
   "controlKeyName": "Control",
   "optionKeyName": "Option",

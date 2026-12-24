@@ -374,6 +374,12 @@ abstract class StratumLabels {
   /// **'Open file, {name}'**
   String mediaPreviewOpenFileNamed(String name);
 
+  /// Media preview remove file text: the name a screen reader reads for the remove button of a file preview that has no name.
+  ///
+  /// In en, this message translates to:
+  /// **'Remove file'**
+  String get mediaPreviewRemoveFile;
+
   /// Shift key name: the word a screen reader reads for the Shift key, and the word a large shortcut cap shows in lower case.
   ///
   /// In en, this message translates to:

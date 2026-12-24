@@ -35,6 +35,10 @@ MediaViewerItem _fileItem(String name, [String content = 'x']) =>
 
 const _broken = MediaViewerItem.image(BrokenPicture());
 
+/// A picture at rest: a failed one draws no tint and no glyph.
+Future<ReadyPicture> _ready(WidgetTester tester) async =>
+    ReadyPicture(await pictureOf(tester));
+
 Widget _previewIn(
   double width,
   StratumMediaPreview preview, {
@@ -130,6 +134,7 @@ void main() {
   testWidgets(
     'draws the play glyph at full opacity at rest, hovered, and pressed',
     (tester) async {
+      final picture = await _ready(tester);
       for (final state in [
         FullWidgetState.normal,
         FullWidgetState.hovered,
@@ -139,7 +144,7 @@ void main() {
           _previewIn(
             100,
             StratumMediaPreview(
-              item: const MediaViewerItem.video(BrokenPicture()),
+              item: MediaViewerItem.video(picture),
               state: state,
             ),
           ),
@@ -167,12 +172,13 @@ void main() {
   testWidgets('a forced hovered or pressed state draws its tint', (
     tester,
   ) async {
+    final item = MediaViewerItem.image(await _ready(tester));
     for (final (state, color) in [
       (FullWidgetState.hovered, fakeHover),
       (FullWidgetState.pressed, fakeActive),
     ]) {
       await tester.pumpWidget(
-        _previewIn(100, StratumMediaPreview(item: _broken, state: state)),
+        _previewIn(100, StratumMediaPreview(item: item, state: state)),
       );
       await tester.pumpAndSettle();
 
@@ -273,14 +279,12 @@ void main() {
   testWidgets('reduced motion: the hover and press tint change at once', (
     tester,
   ) async {
+    final item = MediaViewerItem.image(await _ready(tester));
     await tester.pumpWidget(
       themedHost(
-        const MediaQuery(
-          data: MediaQueryData(disableAnimations: true),
-          child: SizedBox(
-            width: 100,
-            child: StratumMediaPreview(item: _broken),
-          ),
+        MediaQuery(
+          data: const MediaQueryData(disableAnimations: true),
+          child: SizedBox(width: 100, child: StratumMediaPreview(item: item)),
         ),
       ),
     );
@@ -447,7 +451,7 @@ void main() {
               .widget<StackLayout>(
                 find
                     .descendant(
-                      of: _subject,
+                      of: find.byType(MediaPreviewSurface),
                       matching: find.byType(StackLayout),
                     )
                     .first,

@@ -170,6 +170,9 @@ class StratumLabelsTh extends StratumLabels {
   }
 
   @override
+  String get mediaPreviewRemoveFile => 'ลบไฟล์';
+
+  @override
   String get shiftKeyName => 'Shift';
 
   @override

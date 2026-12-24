@@ -1,0 +1,564 @@
+import 'dart:math' as math;
+
+import 'package:flutter/foundation.dart' show defaultTargetPlatform;
+import 'package:flutter/rendering.dart' show DebugSemanticsDumpOrder;
+import 'package:flutter/services.dart';
+import 'package:flutter_stratum_ui/src/components/common/ink_well.dart';
+import 'package:flutter_stratum_ui/src/components/common/layout/container_layout.dart';
+import 'package:flutter_stratum_ui/src/components/common/model/media_viewer/media_viewer_file.dart';
+import 'package:flutter_stratum_ui/src/components/common/model/media_viewer/media_viewer_item.dart';
+import 'package:flutter_stratum_ui/src/components/display/media/media_close_button.dart';
+import 'package:flutter_stratum_ui/src/components/display/media_viewer/media_preview.dart';
+import 'package:flutter_stratum_ui/src/components/display/media_viewer/media_preview_bar.dart';
+import 'package:flutter_stratum_ui/src/components/display/media_viewer/media_preview_surface.dart';
+import 'package:flutter_stratum_ui/src/components/display/media_viewer/media_viewer.dart';
+import 'package:flutter_stratum_ui/src/themes/theme_application.dart';
+import 'package:flutter_stratum_ui/src/themes/theme_data.dart';
+import 'package:flutter_stratum_ui/src/themes/theme_set.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:material_ui/material_ui.dart' hide Badge;
+
+import '../../common/fakes/cursor_probe.dart';
+import '../../common/fakes/fake_stratum_theme.dart';
+import '../media/fake_picture.dart';
+
+const _textFloor = 4.5;
+const _cannotPreview = 'Cannot preview';
+const _broken = MediaViewerItem.image(BrokenPicture());
+
+Finder get _surface => find.byType(MediaPreviewSurface);
+Finder get _close => find.byType(MediaCloseButton);
+Finder get _well =>
+    find.ancestor(of: _surface, matching: find.byType(StratumInkWell));
+
+MediaViewerItem _file(String name, [String content = 'x']) =>
+    MediaViewerItem.file(
+      MediaViewerFile.bytes(Uint8List.fromList(content.codeUnits), name: name),
+    );
+
+/// [child] on the page background of [theme], else the light theme.
+Widget _host(
+  Widget child, {
+  StratumThemeData? theme,
+  TextDirection direction = TextDirection.ltr,
+}) {
+  final data = theme ?? defaultThemeSet.light;
+  return themedHost(
+    ColoredBox(
+      color: data.color.background.defaults.normal,
+      child: Shortcuts(
+        shortcuts: WidgetsApp.defaultShortcuts,
+        child: Actions(
+          actions: WidgetsApp.defaultActions,
+          child: FocusScope(
+            autofocus: true,
+            child: SizedBox(width: 100, child: child),
+          ),
+        ),
+      ),
+    ),
+    theme: data,
+    textDirection: direction,
+  );
+}
+
+/// Draws [child] and lets its picture report a phase.
+Future<void> _pump(
+  WidgetTester tester,
+  Widget child, {
+  StratumThemeData? theme,
+  TextDirection direction = TextDirection.ltr,
+}) async {
+  await tester.pumpWidget(const SizedBox.shrink());
+  await tester.pumpWidget(_host(child, theme: theme, direction: direction));
+  await tester.pump();
+  await tester.pump();
+}
+
+/// The WCAG contrast ratio of [text] drawn over [fill].
+double _ratio(Color text, Color fill) {
+  final top = Color.alphaBlend(text, fill);
+  final high = math.max(top.computeLuminance(), fill.computeLuminance());
+  final low = math.min(top.computeLuminance(), fill.computeLuminance());
+  return (high + 0.05) / (low + 0.05);
+}
+
+Color _textColor(WidgetTester tester, String text) =>
+    tester.widget<Text>(find.text(text)).style!.color!;
+
+/// The color of the name's fade at [y], or its last stop with no [y].
+Color _fadeAt(WidgetTester tester, double? y) {
+  final fade = find.byWidgetPredicate(
+    (widget) =>
+        widget is ContainerLayout && widget.style?.backgroundGradient != null,
+  );
+  final colors =
+      (tester.widget<ContainerLayout>(fade).style!.backgroundGradient!
+              as LinearGradient)
+          .colors;
+  if (y == null) return colors.last;
+  final box = tester.getRect(fade);
+  final at = ((y - box.top) / box.height).clamp(0.0, 1.0) * (colors.length - 1);
+  final below = math.min(at.floor(), colors.length - 2);
+  return Color.lerp(colors[below], colors[below + 1], at - below)!;
+}
+
+/// The ratio of each text the preview draws, under [theme]. A picture under a
+/// name is black.
+Future<Map<String, double>> _drawnRatios(
+  WidgetTester tester,
+  StratumThemeData theme,
+  ImageProvider picture,
+) async {
+  final surface = theme.color.background.defaults.surfaceLight;
+  const black = Color(0xFF000000);
+  final ratios = <String, double>{};
+
+  Future<void> measure(
+    String key,
+    MediaViewerItem item,
+    Color Function(double textTop) fill,
+  ) async {
+    await _pump(
+      tester,
+      StratumMediaPreview(item: item, fileName: 'a.bin'),
+      theme: theme,
+    );
+    ratios[key] = _ratio(
+      _textColor(tester, 'a.bin'),
+      fill(tester.getRect(find.text('a.bin')).top),
+    );
+  }
+
+  Color overlay(double top, Color under) =>
+      Color.alphaBlend(_fadeAt(tester, top), under);
+  Color pageEnd() => Color.alphaBlend(_fadeAt(tester, null), surface);
+
+  await measure(
+    'image',
+    MediaViewerItem.image(picture),
+    (top) => overlay(top, black),
+  );
+  await measure(
+    'video',
+    MediaViewerItem.video(picture),
+    (top) => overlay(top, black),
+  );
+  await measure('audio', _file('song.mp3'), (top) => overlay(top, surface));
+  await measure('file', _file('report.pdf'), (_) => pageEnd());
+  await measure('text', _file('notes.txt', 'hello'), (_) => pageEnd());
+  await measure('failed name', _broken, (_) => surface);
+  ratios['cannot preview'] = _ratio(
+    _textColor(tester, _cannotPreview),
+    surface,
+  );
+  // The first lines of a text sit on the surface, above the fade.
+  await _pump(
+    tester,
+    StratumMediaPreview(item: _file('notes.txt', 'hello\nworld')),
+    theme: theme,
+  );
+  final lines = tester.widget<Text>(find.textContaining('world'));
+  final spans = (lines.textSpan! as TextSpan).children!.cast<TextSpan>();
+  ratios['lines'] = [
+    for (final span in spans)
+      _ratio(span.style?.color ?? lines.style!.color!, surface),
+  ].reduce(math.min);
+  return ratios;
+}
+
+bool _hasFocus(Finder control) => find
+    .descendant(
+      of: control,
+      matching: find.byWidgetPredicate(
+        (widget) =>
+            widget is Focus &&
+            widget.focusNode == FocusManager.instance.primaryFocus,
+      ),
+    )
+    .evaluate()
+    .isNotEmpty;
+
+void main() {
+  testWidgets('contrast and labels: the texts hold the floor but for the Figma '
+      'look, and every target is labeled', (tester) async {
+    final handle = tester.ensureSemantics();
+    final picture = ReadyPicture(await pictureOf(tester));
+    await _pump(
+      tester,
+      StratumMediaPreview(item: _file('report.pdf'), onRemove: () {}),
+    );
+    await expectLater(tester, meetsGuideline(labeledTapTargetGuideline));
+
+    final ratios = await _drawnRatios(tester, defaultThemeSet.light, picture);
+
+    for (final key in ['image', 'video', 'lines']) {
+      expect(ratios[key], greaterThanOrEqualTo(_textFloor), reason: key);
+    }
+    // figma look: text.default.tertiary on background.default.surface-light
+    expect(ratios['cannot preview'], closeTo(1.83, 0.05));
+    // figma look: text.default.primary-on-color on transparent.black fade
+    expect(ratios['audio'], closeTo(1.93, 0.05));
+    // figma look: text.default.secondary on transparent.100
+    expect(ratios['file'], closeTo(3.98, 0.05));
+    expect(ratios['text'], closeTo(3.98, 0.05));
+    // figma look: text.default.secondary on background.default.surface-light
+    expect(ratios['failed name'], closeTo(3.94, 0.05));
+    handle.dispose();
+  });
+
+  testWidgets('contrast in every theme: the texts hold the floor but for the '
+      'Figma look', (tester) async {
+    final picture = ReadyPicture(await pictureOf(tester));
+    const kept = {
+      'light cannot preview',
+      'light audio',
+      'light file',
+      'light text',
+      'light failed name',
+      'light high audio',
+      'dark cannot preview',
+    };
+    final measured = <String, double>{};
+    for (final (name, theme) in [
+      ('light', defaultThemeSet.light),
+      ('dark', defaultThemeSet.dark),
+      ('light high', defaultThemeSet.highContrastLight),
+      ('dark high', defaultThemeSet.highContrastDark),
+    ]) {
+      final ratios = await _drawnRatios(tester, theme!, picture);
+      for (final MapEntry(:key, :value) in ratios.entries) {
+        measured['$name $key'] = value;
+      }
+    }
+    printOnFailure('$measured');
+    for (final MapEntry(:key, :value) in measured.entries) {
+      if (kept.contains(key)) continue;
+      expect(value, greaterThanOrEqualTo(_textFloor), reason: key);
+    }
+    // figma look: text.default.tertiary on background.default.surface-light
+    expect(measured['dark cannot preview'], closeTo(2.19, 0.05));
+    // figma look: text.default.primary-on-color on transparent.black fade
+    expect(measured['light high audio'], closeTo(1.93, 0.05));
+  });
+
+  testWidgets('keyboard and focus: Tab reaches the preview, then the remove '
+      'button, in both text directions', (tester) async {
+    for (final direction in TextDirection.values) {
+      await _pump(
+        tester,
+        StratumMediaPreview(item: _file('a.pdf'), onRemove: () {}),
+        direction: direction,
+      );
+
+      await tester.sendKeyEvent(LogicalKeyboardKey.tab);
+      await tester.pump();
+      expect(_hasFocus(_well), isTrue, reason: '$direction');
+
+      await tester.sendKeyEvent(LogicalKeyboardKey.tab);
+      await tester.pump();
+      expect(_hasFocus(_close), isTrue, reason: '$direction');
+    }
+  });
+
+  for (final (source, app, platform) in [
+    ('app', true, false),
+    ('platform', false, true),
+  ]) {
+    testWidgets('reduced motion: with $source reduced motion the loading look '
+        'moves nothing', (tester) async {
+      if (platform) {
+        tester.platformDispatcher.accessibilityFeaturesTestValue =
+            const FakeAccessibilityFeatures(reduceMotion: true);
+        addTearDown(
+          tester.platformDispatcher.clearAccessibilityFeaturesTestValue,
+        );
+      }
+      await tester.pumpWidget(
+        MediaQuery(
+          data: MediaQueryData(disableAnimations: app),
+          child: _host(
+            StratumMediaPreview(item: _file('a.pdf'), loading: true),
+          ),
+        ),
+      );
+      final bar = tester.getRect(find.byType(MediaPreviewBar));
+      await tester.pumpAndSettle();
+
+      expect(tester.binding.hasScheduledFrame, isFalse);
+      expect(tester.getRect(find.byType(MediaPreviewBar)), bar);
+    });
+  }
+
+  testWidgets('text scale: a name, a text, and a failed preview at twice the '
+      'size overflow nothing', (tester) async {
+    for (final preview in [
+      StratumMediaPreview(
+        item: _file('notes.txt', 'first\nsecond'),
+        fileName: 'notes.txt',
+      ),
+      StratumMediaPreview(item: _file('notes.txt', 'first'), loading: true),
+      const StratumMediaPreview(item: _broken, fileName: 'lunch.png'),
+    ]) {
+      await tester.pumpWidget(const SizedBox.shrink());
+      await tester.pumpWidget(
+        MediaQuery(
+          data: const MediaQueryData(textScaler: TextScaler.linear(2)),
+          child: _host(preview),
+        ),
+      );
+      await tester.pump();
+      await tester.pump();
+
+      expect(tester.takeException(), isNull);
+    }
+  });
+
+  testWidgets(
+    'target size: the preview and the remove button meet the platform size',
+    (tester) async {
+      final handle = tester.ensureSemantics();
+      await _pump(
+        tester,
+        StratumMediaPreview(item: _file('a.pdf'), onRemove: () {}),
+      );
+
+      await expectLater(
+        tester,
+        meetsGuideline(
+          const MinimumTapTargetGuideline(size: Size(24, 24), link: ''),
+        ),
+      );
+      final minimum = switch (defaultTargetPlatform) {
+        TargetPlatform.iOS => 44.0,
+        TargetPlatform.android => 48.0,
+        _ => 24.0,
+      };
+      final target = tester.getSemantics(find.bySemanticsLabel('Remove a.pdf'));
+      expect(target.rect.width, greaterThanOrEqualTo(minimum));
+      expect(target.rect.height, greaterThanOrEqualTo(minimum));
+      handle.dispose();
+    },
+    variant: const TargetPlatformVariant({
+      TargetPlatform.iOS,
+      TargetPlatform.android,
+      TargetPlatform.macOS,
+    }),
+  );
+
+  testWidgets('screen reader: a button that opens, disabled while loading or '
+      'failed', (tester) async {
+    final handle = tester.ensureSemantics();
+    for (final (preview, label) in [
+      (
+        StratumMediaPreview(item: _file('report.pdf'), loading: true),
+        'Open file, report.pdf, Loading',
+      ),
+      (
+        StratumMediaPreview(
+          item: _file('report.pdf'),
+          loading: true,
+          progress: 0.4,
+        ),
+        'Open file, report.pdf, Loading, 40%',
+      ),
+      (
+        const StratumMediaPreview(item: _broken, semanticLabel: 'Lunch'),
+        'Open picture, Lunch, Cannot preview',
+      ),
+      (
+        StratumMediaPreview(
+          item: _file('report.pdf'),
+          loading: true,
+          progress: 0.4,
+          loadingLabel: 'Sending',
+        ),
+        'Open file, report.pdf, Sending, 40%',
+      ),
+      (
+        StratumMediaPreview(
+          item: _file('report.pdf'),
+          loading: true,
+          openLabel: 'See it',
+        ),
+        'See it, Loading',
+      ),
+      (
+        const StratumMediaPreview(
+          item: _broken,
+          semanticLabel: 'Lunch',
+          cannotPreviewLabel: 'No view',
+        ),
+        'Open picture, Lunch, No view',
+      ),
+      (
+        StratumMediaPreview(
+          item: MediaViewerItem.image(PendingPicture()),
+          semanticLabel: 'Lunch',
+          progress: 0.4,
+        ),
+        'Open picture, Lunch, Loading',
+      ),
+    ]) {
+      await _pump(tester, preview);
+
+      expect(
+        tester.getSemantics(find.bySemanticsLabel(label)),
+        matchesSemantics(
+          label: label,
+          isButton: true,
+          hasEnabledState: true,
+          isFocusable: true,
+          hasTapAction: true,
+          hasFocusAction: true,
+        ),
+      );
+    }
+    await _pump(
+      tester,
+      StratumMediaPreview(
+        item: _file('a.pdf'),
+        semanticLabel: 'Lunch',
+        loading: true,
+        opensViewer: false,
+      ),
+    );
+    expect(
+      tester.getSemantics(find.bySemanticsLabel('Lunch, Loading')),
+      matchesSemantics(label: 'Lunch, Loading', isImage: true),
+    );
+    handle.dispose();
+  });
+
+  testWidgets("screen reader: the remove button is the preview's sibling and "
+      'its next node', (tester) async {
+    final handle = tester.ensureSemantics();
+    await _pump(
+      tester,
+      StratumMediaPreview(item: _file('report.pdf'), onRemove: () {}),
+    );
+
+    final preview = tester.getSemantics(
+      find.bySemanticsLabel('Open file, report.pdf'),
+    );
+    final remove = tester.getSemantics(
+      find.bySemanticsLabel('Remove report.pdf'),
+    );
+    expect(remove.parent, preview.parent);
+    final ordered = preview.parent!.debugListChildrenInOrder(
+      DebugSemanticsDumpOrder.traversalOrder,
+    );
+    expect(ordered.indexOf(remove), ordered.indexOf(preview) + 1);
+    handle.dispose();
+  });
+
+  testWidgets(
+    'screen reader: the remove button names the file, else its kind',
+    (tester) async {
+      final handle = tester.ensureSemantics();
+      final picture = ReadyPicture(await pictureOf(tester));
+      for (final (item, removeLabel, name) in [
+        (_file('report.pdf'), 'Take out', 'Take out'),
+        (MediaViewerItem.image(picture), null, 'Remove photo'),
+        (MediaViewerItem.video(picture), null, 'Remove video'),
+        (_file('\u202E'), null, 'Remove file'),
+      ]) {
+        await _pump(
+          tester,
+          StratumMediaPreview(
+            item: item,
+            removeLabel: removeLabel,
+            onRemove: () {},
+          ),
+        );
+
+        expect(find.bySemanticsLabel(name), findsOneWidget, reason: name);
+      }
+      handle.dispose();
+    },
+  );
+
+  testWidgets('color-only meaning: a failed preview says so and a loading one '
+      'draws its bar under high contrast', (tester) async {
+    Widget host(Widget child) => StratumThemeApplication(
+      themes: defaultThemeSet,
+      themeMode: ThemeMode.light,
+      highContrast: StratumHighContrastMode.on,
+      child: Directionality(
+        textDirection: TextDirection.ltr,
+        child: Center(child: SizedBox(width: 100, child: child)),
+      ),
+    );
+    await tester.pumpWidget(host(const StratumMediaPreview(item: _broken)));
+    await tester.pump();
+    await tester.pump();
+    expect(find.text(_cannotPreview), findsOneWidget);
+
+    await tester.pumpWidget(
+      host(StratumMediaPreview(item: _file('a.pdf'), loading: true)),
+    );
+    expect(find.byType(MediaPreviewBar), findsOneWidget);
+  });
+
+  testWidgets('pointer and drag: the preview opens and the remove button '
+      'removes by one tap', (tester) async {
+    var opened = 0;
+    var removed = 0;
+    await _pump(
+      tester,
+      StratumMediaPreview(
+        item: _file('a.pdf'),
+        onPressed: () => opened++,
+        onRemove: () => removed++,
+      ),
+    );
+
+    await tester.tap(_surface);
+    await tester.tap(_close);
+    await tester.pump(const Duration(milliseconds: 400));
+
+    expect((opened, removed), (1, 1));
+    expect(find.byType(MediaViewer), findsNothing);
+  });
+
+  testWidgets('mouse cursor: the arrow while loading, decoding, and failed, '
+      'and the tap cursor on the remove button', (tester) async {
+    for (final preview in [
+      StratumMediaPreview(item: _file('a.pdf'), loading: true),
+      StratumMediaPreview(item: MediaViewerItem.image(PendingPicture())),
+      const StratumMediaPreview(item: _broken),
+    ]) {
+      await _pump(tester, preview);
+
+      // A surface that leaves its cursor to the platform shows the hand on the
+      // web, so the arrow is set.
+      expect(
+        tester.widget<StratumInkWell>(_well).mouseCursor,
+        SystemMouseCursors.basic,
+      );
+      expect(
+        await cursorAt(tester, tester.getCenter(_surface)),
+        SystemMouseCursors.basic,
+      );
+    }
+    await _pump(
+      tester,
+      StratumMediaPreview(item: _file('a.pdf'), onRemove: () {}),
+    );
+    expect(await cursorAt(tester, tester.getCenter(_close)), enabledTapCursor);
+  });
+
+  testWidgets('theme look: the failed text follows the theme', (tester) async {
+    final colors = <Color>[];
+    for (final theme in [defaultThemeSet.light, defaultThemeSet.dark]) {
+      await _pump(
+        tester,
+        const StratumMediaPreview(item: _broken),
+        theme: theme,
+      );
+      colors.add(_textColor(tester, _cannotPreview));
+    }
+
+    expect(colors.first, isNot(colors.last));
+  });
+}

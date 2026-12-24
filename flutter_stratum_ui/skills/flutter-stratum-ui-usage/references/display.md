@@ -1535,6 +1535,17 @@ StratumMediaPreview(
 - **`opensViewer`** — false shows the picture with no hover or press look and no Tab stop. It needs a name and refuses
   `onPressed`; a debug build asserts.
 - **`openLabel`** — replaces the whole phrase a screen reader reads for the button, name included.
+- **`loading`** — true while the app works on the file: a picture or clip blurs, a text shows skeleton rows, and a bar
+  shows on every kind. `fileName` hides, and a press opens nothing. A picture that is only decoding shows the item's
+  `preview` blurred, else a shimmer, with no bar.
+- **`progress`** — the share done, from 0 to 1, held to the nearest end; null or NaN moves the bar with no end, and
+  reduced motion holds it still.
+- **A picture that cannot be shown** — draws "Cannot preview", keeps `fileName` under it, and a press opens nothing.
+  `loading` wins over it.
+- **`onRemove`** — null shows no remove button; set, the button at the top end corner runs it and never opens the
+  viewer, in every state.
+- **`removeLabel`** replaces the remove button's whole phrase. **`loadingLabel`** and **`cannotPreviewLabel`** replace
+  their word only; the name and the percent stay, and `cannotPreviewLabel` also replaces the drawn text.
 
 **Variants:** picture, video, audio, text, or file, by the item.
 
@@ -1547,6 +1558,10 @@ StratumMediaPreview(
 `opensViewer` false it reads one image named `<name>`. The name is `semanticLabel`, else the item's `semanticLabel`,
 else the shown `fileName`, else the file's own name, even when none shows; with no name the button reads "Open picture"
 alone. Name a picture by what it shows.
+
+While loading or failed the button reads as disabled and keeps its Tab stop; its name ends in ", Loading", with the
+percent when `progress` is set, or ", Cannot preview". The remove button follows the preview for Tab and a screen
+reader and reads "Remove <name>"; with no name it reads "Remove photo", "Remove video", or "Remove file".
 
 **Related:** `showMediaViewer` shows the same item full screen; `StratumImage` and `StratumVideo` draw page content.
 

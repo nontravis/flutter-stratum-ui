@@ -3,22 +3,31 @@
 library;
 
 import 'dart:async' show unawaited;
+import 'dart:math' as math;
 
-import 'package:flutter/semantics.dart' show SemanticsProperties;
+import 'package:flutter/semantics.dart'
+    show OrdinalSortKey, SemanticsProperties;
 import 'package:flutter_falmodel/flutter_falmodel.dart' show FullWidgetState;
 import 'package:flutter_stratum_ui/src/components/common/base/stateful_widget.dart';
 import 'package:flutter_stratum_ui/src/components/common/ink_well.dart';
 import 'package:flutter_stratum_ui/src/components/common/l10n/built_in_labels.dart';
+import 'package:flutter_stratum_ui/src/components/common/layout/stack_layout.dart';
+import 'package:flutter_stratum_ui/src/components/common/loading/loading_fraction.dart';
+import 'package:flutter_stratum_ui/src/components/common/model/icon_button/stratum_icon_button_custom_style.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/media/stratum_media_ratio.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/media_viewer/media_viewer_item.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/media_viewer/media_viewer_preview_kind.dart';
 import 'package:flutter_stratum_ui/src/components/common/utility/file_name.dart';
 import 'package:flutter_stratum_ui/src/components/control/button_pointer_states.dart';
+import 'package:flutter_stratum_ui/src/components/display/media/media_close_button.dart';
 import 'package:flutter_stratum_ui/src/components/display/media_viewer/media_preview_look.dart';
 import 'package:flutter_stratum_ui/src/components/display/media_viewer/media_preview_surface.dart';
 import 'package:flutter_stratum_ui/src/components/display/media_viewer/show_media_viewer.dart';
 import 'package:flutter_stratum_ui/src/themes/theme.dart';
 import 'package:material_ui/material_ui.dart' hide Badge;
+
+/// The space between the drawn remove button and the corner, in logical px.
+const double _removeInset = 8;
 
 /// Shows one picture, clip, or file at a small size, from the same item the
 /// media viewer takes, and opens the viewer on it when pressed.
@@ -29,6 +38,10 @@ import 'package:material_ui/material_ui.dart' hide Badge;
 /// other file draws its format's mark. A file on a path or behind a loader is
 /// never read for its look. The preview fills the parent's width and takes the
 /// height [ratio] gives, or fills a box whose sides are both set.
+///
+/// While [loading], or while the picture still decodes, it shows the loading
+/// look; a picture that cannot be shown draws the cannot-preview look. In
+/// both a press opens nothing.
 ///
 /// ## Use when
 ///
@@ -47,6 +60,10 @@ import 'package:material_ui/material_ui.dart' hide Badge;
 ///   real kind; with [opensViewer] false it reads one image named `name`
 /// - The name is [semanticLabel], else the item's label, else the shown
 ///   [fileName], else the file's name; name a picture by what it shows
+/// - While loading or failed, the button reads as disabled and its name ends in
+///   the loading word, with the percent, or in the cannot-preview word
+/// - The remove button follows the preview for Tab and a screen reader, and
+///   reads "Remove `name`"
 /// - An item with no `tag` still enlarges from the preview; an app that opens
 ///   the viewer from [onPressed] sets the item's `tag` for the enlarge, and
 ///   two previews on one screen must not share a tag
@@ -58,11 +75,17 @@ class StratumMediaPreview extends StratumStatefulWidget {
     this.fileName,
     this.opensViewer = true,
     this.openLabel,
+    this.removeLabel,
+    this.loadingLabel,
+    this.cannotPreviewLabel,
+    this.progress,
     this.ratio = StratumMediaRatio.square,
     super.customWidth,
     super.customHeight,
     super.state,
+    super.loading,
     this.onPressed,
+    this.onRemove,
   }) : assert(
          opensViewer || onPressed == null,
          'StratumMediaPreview.onPressed never runs with opensViewer false.',
@@ -71,6 +94,21 @@ class StratumMediaPreview extends StratumStatefulWidget {
          openLabel != '',
          'StratumMediaPreview.openLabel must not be empty; pass null for the '
          'built-in phrase.',
+       ),
+       assert(
+         removeLabel != '',
+         'StratumMediaPreview.removeLabel must not be empty; pass null for the '
+         'built-in phrase.',
+       ),
+       assert(
+         loadingLabel != '',
+         'StratumMediaPreview.loadingLabel must not be empty; pass null for '
+         'the built-in word.',
+       ),
+       assert(
+         cannotPreviewLabel != '',
+         'StratumMediaPreview.cannotPreviewLabel must not be empty; pass null '
+         'for the built-in word.',
        ),
        assert(
          semanticLabel != '',
@@ -102,8 +140,27 @@ class StratumMediaPreview extends StratumStatefulWidget {
   /// null reads the built-in one.
   final String? openLabel;
 
+  /// The whole phrase a screen reader reads for the remove button; null reads
+  /// "Remove" and the name.
+  final String? removeLabel;
+
+  /// The word for loading that ends the name while busy; null reads the
+  /// built-in one.
+  final String? loadingLabel;
+
+  /// The text of a picture that cannot be shown, which also ends the name;
+  /// null reads the built-in one.
+  final String? cannotPreviewLabel;
+
+  /// The share done from 0 to 1 while [loading], held to the nearest end; null
+  /// or NaN moves the bar with no end.
+  final double? progress;
+
   /// Runs on a press in place of opening the viewer.
   final VoidCallback? onPressed;
+
+  /// Runs on a press of the remove button, which shows only when this is set.
+  final VoidCallback? onRemove;
 
   /// The ratio of the box when the parent leaves the height free.
   final StratumMediaRatio ratio;
@@ -118,8 +175,46 @@ class _StratumMediaPreviewState extends State<StratumMediaPreview>
   /// item never collide.
   final Object _ownTag = _PreviewTag();
 
+  /// The picture's phase; null until the picture reports one, and for an item
+  /// with none.
+  MediaPreviewPhase? _phase;
+
   @override
   FullWidgetState get forcedState => widget.state;
+
+  bool get _isDecoding =>
+      _phase == MediaPreviewPhase.decoding ||
+      _phase == MediaPreviewPhase.previewing;
+
+  bool get _isFailed => !widget.loading && _phase == MediaPreviewPhase.failed;
+
+  /// Whether a picture or its blurred preview is drawn, whether or not the
+  /// app is busy. A picture that has not reported yet counts, since one
+  /// already decoded shows in its first frame.
+  bool get _drawsPicture =>
+      widget.item.picture != null &&
+      (_phase == null ||
+          _phase == MediaPreviewPhase.previewing ||
+          _phase == MediaPreviewPhase.shown);
+
+  /// Whether a press does nothing and draws nothing.
+  bool get _isInert => widget.loading || _isDecoding || _isFailed;
+
+  @override
+  void didUpdateWidget(StratumMediaPreview oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (oldWidget.item.picture != widget.item.picture) _phase = null;
+  }
+
+  void _follow(MediaPreviewPhase phase) {
+    if (!mounted || phase == _phase) return;
+    // A preview that lands after its picture changes nothing.
+    final isLatePreview =
+        phase == MediaPreviewPhase.previewing &&
+        _phase != MediaPreviewPhase.decoding;
+    if (isLatePreview) return;
+    setState(() => _phase = phase);
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -134,20 +229,30 @@ class _StratumMediaPreviewState extends State<StratumMediaPreview>
       'semanticLabel.',
     );
     final tag = item.tag ?? _ownTag;
+    final inert = _isInert;
+    final removes = widget.onRemove != null;
+    final cannotPreview =
+        widget.cannotPreviewLabel ??
+        builtInLabelsOf(context).mediaViewerCannotPreview;
+    final tints = opens && !inert;
     // The size sits inside the ink well, so its tap target can pass the box.
-    return StratumInkWell(
+    final preview = StratumInkWell(
       borderRadius: BorderRadius.circular(StratumTheme.of(context).radius.md),
       tapTargetSize: opens ? TapTargetSize.platform : TapTargetSize.shrinkWrap,
       // The surface draws the tint, under a mark and over a picture.
       disabledPressAnimation: true,
       canRequestFocus: opens,
+      enableFeedback: !inert,
+      mouseCursor: inert ? SystemMouseCursors.basic : null,
+      // A busy preview keeps a callback, since the surface drops its Tab stop
+      // with none.
       onTap: opens ? () => _press(tag) : null,
       semantics: SemanticsProperties(
         button: opens,
+        enabled: opens && inert ? false : null,
         image: opens ? null : true,
-        label: opens
-            ? widget.openLabel ?? _openPhrase(context, name)
-            : name ?? _kindWord(context),
+        label: _semanticsLabel(context, name, cannotPreview),
+        sortKey: removes ? const OrdinalSortKey(0) : null,
       ),
       child: _sized(
         MouseRegion(
@@ -166,11 +271,95 @@ class _StratumMediaPreviewState extends State<StratumMediaPreview>
                 text: content.text,
                 fileName: shown.isEmpty ? null : shown,
                 isHovered:
-                    opens &&
+                    tints &&
                     (hovered || widget.state == FullWidgetState.hovered),
                 isPressed:
-                    opens &&
+                    tints &&
                     (pressed || widget.state == FullWidgetState.pressed),
+                isLoading: widget.loading,
+                isDecoding: _isDecoding,
+                isFailed: _isFailed,
+                isOverDrawnPicture: _drawsPicture,
+                fraction: loadingFraction(widget.progress),
+                cannotPreviewLabel: cannotPreview,
+                onPhase: _follow,
+              ),
+            ),
+          ),
+        ),
+      ),
+    );
+    // A group of its own, so the sort keys order this pair alone.
+    return FocusTraversalGroup(
+      policy: OrderedTraversalPolicy(),
+      child: Semantics(
+        container: removes,
+        explicitChildNodes: removes,
+        child: StackLayout(
+          fit: StackFit.passthrough,
+          clipBehavior: Clip.none,
+          children: [
+            FocusTraversalOrder(
+              order: const NumericFocusOrder(0),
+              child: preview,
+            ),
+            if (widget.onRemove case final onRemove?)
+              _removeButton(context, name, onRemove),
+          ],
+        ),
+      ),
+    );
+  }
+
+  /// The open phrase or the plain name, then what the preview is waiting on or
+  /// why it shows nothing.
+  String _semanticsLabel(
+    BuildContext context,
+    String? name,
+    String cannotPreview,
+  ) {
+    final percent = widget.loading
+        ? loadingPercent(loadingFraction(widget.progress))
+        : null;
+    return [
+      if (widget.opensViewer)
+        widget.openLabel ?? _openPhrase(context, name)
+      else
+        name ?? _kindWord(context),
+      if (widget.loading || _isDecoding)
+        widget.loadingLabel ?? builtInLabelsOf(context).loadingLabel,
+      ?percent,
+      if (_isFailed) cannotPreview,
+    ].join(', ');
+  }
+
+  /// The remove button at the top end corner, its whole tap target inside it.
+  Widget _removeButton(
+    BuildContext context,
+    String? name,
+    VoidCallback onRemove,
+  ) {
+    final growth = math.max(
+      0.0,
+      (TapTargetSize.currentMinimum.shortestSide - MediaCloseButton.side) / 2,
+    );
+    final inset = math.max(_removeInset, growth) - growth;
+    final colors = StratumTheme.of(context).color.icon.defaults;
+    return PositionedDirectional(
+      top: inset,
+      end: inset,
+      child: FocusTraversalOrder(
+        order: const NumericFocusOrder(1),
+        child: MergeSemantics(
+          child: Semantics(
+            sortKey: const OrdinalSortKey(1),
+            child: MediaCloseButton(
+              label: widget.removeLabel ?? _removePhrase(context, name),
+              onRemove: onRemove,
+              customStyle: StratumIconButtonCustomStyle(
+                foreground: _drawsPicture
+                    ? colors.primaryOnColor
+                    : colors.secondary,
               ),
             ),
           ),
@@ -179,7 +368,16 @@ class _StratumMediaPreviewState extends State<StratumMediaPreview>
     );
   }
 
+  String _removePhrase(BuildContext context, String? name) {
+    final labels = builtInLabelsOf(context);
+    if (name != null) return labels.removeItemLabel(name);
+    final item = widget.item;
+    if (item.isFile) return labels.mediaPreviewRemoveFile;
+    return item.isVideo ? labels.removeVideoLabel : labels.removePhotoLabel;
+  }
+
   void _press(Object tag) {
+    if (_isInert) return;
     final onPressed = widget.onPressed;
     if (onPressed != null) return onPressed();
     unawaited(

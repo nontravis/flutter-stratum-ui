@@ -89,6 +89,16 @@ void main() {
       );
     });
 
+    test('the remove file name reads in English and Thai', () {
+      expect(
+        [
+          builtInLabelsFor(const Locale('en')).mediaPreviewRemoveFile,
+          builtInLabelsFor(const Locale('th')).mediaPreviewRemoveFile,
+        ],
+        ['Remove file', 'ลบไฟล์'],
+      );
+    });
+
     test('the open phrases read in English and Thai, with and without a '
         'name', () {
       List<String> phrasesOf(StratumLabels labels) => [
