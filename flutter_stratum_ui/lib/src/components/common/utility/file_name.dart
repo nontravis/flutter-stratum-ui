@@ -13,6 +13,10 @@ const int _shownEndLength = 64;
 
 const String _ellipsis = '…';
 
+/// Half of a character, which nothing can draw: the text painter would show one
+/// replacement sign in place of the whole name.
+final RegExp _halfCharacters = RegExp(r'[\uD800-\uDFFF]', unicode: true);
+
 /// Tabs and every kind of line break.
 final RegExp _lineBreaks = RegExp(r'[\t-\r\x85\u2028\u2029]');
 
@@ -26,17 +30,22 @@ final RegExp _hiddenCharacters = RegExp(
 /// A long run of spaces pushes the extension out of view.
 final RegExp _spaceRun = RegExp(r'\s+');
 
-/// The joiners and variation selectors that scripts and emoji need, which
+/// The joiners, selectors, and tags that scripts, emoji, and flags need, which
 /// alone show nothing.
-final RegExp _onlyJoiners = RegExp(r'^[\s\u200C\u200D\uFE00-\uFE0F]*$');
+final RegExp _onlyJoiners = RegExp(
+  r'^[\s\u034F\u17B4\u17B5\u180B-\u180D\u180F\u200C\u200D\uFE00-\uFE0F'
+  r'\u{E0000}-\u{E0FFF}]*$',
+  unicode: true,
+);
 
 /// Cleans a stranger's file [name] of what could fool a reader: control,
-/// hidden, and text-direction characters go, and a line break or a run of
-/// spaces becomes one space.
+/// hidden, and text-direction characters go, a line break or a run of spaces
+/// becomes one space, and half of a character the replacement sign.
 ///
 /// Reads the last 1,024 UTF-16 units only. Empty when nothing visible is left.
 String cleanFileName(String name) {
   final cleaned = _endOf(name)
+      .replaceAll(_halfCharacters, '\uFFFD')
       .replaceAll(_lineBreaks, ' ')
       .replaceAll(_hiddenCharacters, '')
       .replaceAll(_spaceRun, ' ')

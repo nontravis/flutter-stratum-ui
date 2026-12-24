@@ -29,15 +29,28 @@ void main() {
       'تقرير الربع الأول.docx',
       'می\u200Cخواهم.txt',
       '👩\u200D👩\u200D👧 ❤\uFE0F.png',
+      // The flag of England, spelled with tag characters.
+      '\u{1F3F4}\u{E0067}\u{E0062}\u{E0065}\u{E006E}\u{E0067}\u{E007F}.png',
     ]) {
       expect(shownFileName(name), name);
     }
   });
 
   test('a name with nothing to see is empty', () {
-    for (final name in ['', '   ', '\u202E\u200B', '\u200D\uFE0F', '\n']) {
-      expect(shownFileName(name), isEmpty);
+    for (final name in [
+      ...['', '   ', '\u202E\u200B', '\u200D\uFE0F', '\n'],
+      // Joiners, selectors, and tags that draw only beside a letter.
+      ...['\u034F', '\u17B4\u17B5', '\u180B\u180D\u180F', '\u{E0067}\u{E0FFF}'],
+    ]) {
+      expect(shownFileName(name), isEmpty, reason: name.runes.join(' '));
     }
+  });
+
+  test('half of a character reads as the replacement sign, so the rest of the '
+      'name still draws', () {
+    expect(shownFileName('evil\uD800.apk'), 'evil\uFFFD.apk');
+    expect(shownFileName('\uDC00a\uDBFF'), '\uFFFDa\uFFFD');
+    expect(shownFileName('👍.png'), '👍.png');
   });
 
   test('a long name is shown short with its start and its extension, and no '

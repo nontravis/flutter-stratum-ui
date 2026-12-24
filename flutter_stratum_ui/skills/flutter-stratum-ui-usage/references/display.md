@@ -1343,7 +1343,7 @@ when it closes.
 - **`canDecodeMediaPicture(bytes)`** — true when the header names a picture (PNG, JPEG, GIF, WebP, BMP, HEIF still)
   within the viewer's 256 MiB decode budget, and false for any other format, AVIF among them; ask it before you decode a stranger's picture yourself.
 - **`cleanFileName(name)`** — a stranger's file name without control, hidden, and text-direction characters, a line
-  break or a run of spaces cut to one space; empty when nothing visible is left. The card shows and reads its file's
+  break or a run of spaces cut to one space, and half of a character replaced by U+FFFD; empty when nothing visible is left. The card shows and reads its file's
   name this way, cut in the middle past 255 characters, or the kind of file when the name is empty. Call it before your
   own screen shows such a name.
 - **`previewKindOf(file)`** — returns the `MediaViewerPreviewKind` the viewer previews a file as: `image`, `pdf`,
