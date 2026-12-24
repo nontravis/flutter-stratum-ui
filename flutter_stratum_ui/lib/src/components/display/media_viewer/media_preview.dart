@@ -5,6 +5,7 @@ library;
 import 'dart:async' show unawaited;
 import 'dart:math' as math;
 
+import 'package:flutter/foundation.dart' show internal;
 import 'package:flutter/semantics.dart'
     show OrdinalSortKey, SemanticsProperties;
 import 'package:flutter_falmodel/flutter_falmodel.dart' show FullWidgetState;
@@ -17,6 +18,7 @@ import 'package:flutter_stratum_ui/src/components/common/model/icon_button/strat
 import 'package:flutter_stratum_ui/src/components/common/model/media/stratum_media_ratio.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/media_viewer/media_viewer_item.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/media_viewer/media_viewer_preview_kind.dart';
+import 'package:flutter_stratum_ui/src/components/common/responsive/window_size_scope.dart';
 import 'package:flutter_stratum_ui/src/components/common/utility/file_name.dart';
 import 'package:flutter_stratum_ui/src/components/control/button_pointer_states.dart';
 import 'package:flutter_stratum_ui/src/components/display/media/media_close_button.dart';
@@ -28,6 +30,24 @@ import 'package:material_ui/material_ui.dart' hide Badge;
 
 /// The space between the drawn remove button and the corner, in logical px.
 const double _removeInset = 8;
+
+/// Below it, a preview draws no file name and no remove button, in the theme
+/// of the surface that holds it.
+@internal
+class MediaPreviewPartsScope extends InheritedWidget {
+  const new({super.key, required super.child, required this.themeMode});
+
+  /// The theme mode the preview draws in; the viewer it opens does not take it.
+  final ThemeMode themeMode;
+
+  /// The scope above [context], else null.
+  static MediaPreviewPartsScope? maybeOf(BuildContext context) =>
+      context.dependOnInheritedWidgetOfExactType<MediaPreviewPartsScope>();
+
+  @override
+  bool updateShouldNotify(MediaPreviewPartsScope oldWidget) =>
+      themeMode != oldWidget.themeMode;
+}
 
 /// Shows one picture, clip, or file at a small size, from the same item the
 /// media viewer takes, and opens the viewer on it when pressed.
@@ -230,7 +250,10 @@ class _StratumMediaPreviewState extends State<StratumMediaPreview>
     );
     final tag = item.tag ?? _ownTag;
     final inert = _isInert;
-    final removes = widget.onRemove != null;
+    final slot = MediaPreviewPartsScope.maybeOf(context);
+    final hidesParts = slot != null;
+    final onRemove = hidesParts ? null : widget.onRemove;
+    final removes = onRemove != null;
     final cannotPreview =
         widget.cannotPreviewLabel ??
         builtInLabelsOf(context).mediaViewerCannotPreview;
@@ -269,7 +292,7 @@ class _StratumMediaPreviewState extends State<StratumMediaPreview>
                 item: item,
                 tag: tag,
                 text: content.text,
-                fileName: shown.isEmpty ? null : shown,
+                fileName: hidesParts || shown.isEmpty ? null : shown,
                 isHovered:
                     tints &&
                     (hovered || widget.state == FullWidgetState.hovered),
@@ -290,7 +313,7 @@ class _StratumMediaPreviewState extends State<StratumMediaPreview>
       ),
     );
     // A group of its own, so the sort keys order this pair alone.
-    return FocusTraversalGroup(
+    final drawn = FocusTraversalGroup(
       policy: OrderedTraversalPolicy(),
       child: Semantics(
         container: removes,
@@ -303,11 +326,15 @@ class _StratumMediaPreviewState extends State<StratumMediaPreview>
               order: const NumericFocusOrder(0),
               child: preview,
             ),
-            if (widget.onRemove case final onRemove?)
-              _removeButton(context, name, onRemove),
+            if (onRemove != null) _removeButton(context, name, onRemove),
           ],
         ),
       ),
+    );
+    return givenSubtree(
+      windowSize: null,
+      themeMode: slot?.themeMode,
+      child: drawn,
     );
   }
 

@@ -162,7 +162,7 @@ StratumSimpleTooltipContainer(
 
 ## StratumRichTooltip
 
-**When to use and not:** Draw the bubble of a hint with a title, a body, an image, or actions; hand it to
+**When to use and not:** Draw the bubble of a hint with a title, a body, a media preview, or actions; hand it to
 `StratumRichTooltipContainer`, never place it on a page on its own.
 
 **Key props:** `title`, `description`, `image`, `shortcut`, `primaryActionLabel`, `secondaryActionLabel`,
@@ -171,6 +171,8 @@ text draws nothing for that part. A container draws the tail, so leave `tailSide
 `customWidth`, or the Figma 180 px without it, is the bubble's width; a start or end tail adds its 6 px outside it.
 `shortcut` is a `StratumKeyboardShortcut` a scope above declares; its keys draw in the bubble while the hint visibility
 shows them, and a tap on the bubble runs nothing.
+`image` takes a `StratumMediaPreview` (display.md) with no `fileName` and no `onRemove`; a debug build asserts on
+either, and a release build draws neither.
 
 **Catalog path:** Overlay / Rich tooltip
 
@@ -199,6 +201,11 @@ StratumRichTooltipContainer(
 
 - A tooltip with an action stays open while the pointer or focus is on the control or the bubble. An action closes the
   bubble, then runs its handler.
+- A tooltip whose `image` opens (`opensViewer` true) follows the same rules as one with an action: Tab reaches the
+  preview, a touch opens the tooltip with no timeout, and a press on the preview keeps it open.
+- While a route covers such a tooltip, such as the media viewer, nothing closes it, a tooltip or menu opened inside
+  that route included, so it is still open when the viewer closes. An `onPressed` that leaves the page closes the
+  tooltip by its `controller` first.
 - A tooltip that sets `tailSide` or `tailOffset` asserts in a debug build.
 - The tooltip's `shortcut` ends the trigger's description with its key names while the hint visibility shows hints,
   unless a control inside the container draws the same shortcut itself; a tooltip holding only a shortcut opens

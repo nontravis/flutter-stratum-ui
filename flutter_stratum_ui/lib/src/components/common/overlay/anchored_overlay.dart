@@ -52,8 +52,8 @@ class AnchoredOverlay extends StatefulWidget {
     this.matchTriggerWidth = false,
     this.anchorPoint,
     @internal this.isShownElsewhere,
-    this.onEscape,
     this.staysOpenUnderRoute = false,
+    this.onEscape,
   });
 
   /// The control the overlay points at.
@@ -70,9 +70,6 @@ class AnchoredOverlay extends StatefulWidget {
 
   final OverlayKind kind;
 
-  /// Whether an overlay opened above a route covering this one leaves it open.
-  final bool staysOpenUnderRoute;
-
   /// The distance between the box [child] draws and the overlay; a tap target
   /// grown past that box adds nothing.
   final double gap;
@@ -81,6 +78,9 @@ class AnchoredOverlay extends StatefulWidget {
   /// window edge; it applies on the [StratumOverlaySide.top] and
   /// [StratumOverlaySide.bottom] sides.
   final bool matchTriggerWidth;
+
+  /// Whether an overlay opened above a route covering this one leaves it open.
+  final bool staysOpenUnderRoute;
 
   /// Called after Escape closed this overlay.
   final VoidCallback? onEscape;

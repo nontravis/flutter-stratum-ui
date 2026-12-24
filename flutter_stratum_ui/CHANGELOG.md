@@ -2,6 +2,9 @@
 
 ## Unreleased
 
+- Breaking: `StratumRichTooltip.image` changes type from `StratumImage?` to `StratumMediaPreview?`. A preview there
+  takes no `fileName` and no `onRemove`. One that opens makes the tooltip behave as one with an action, a press on it
+  leaves the tooltip open, and nothing closes the tooltip while a route such as the media viewer covers it.
 - New `StratumMediaPreview`, a small preview of a picture, clip, or file that draws the same `MediaViewerItem` the
   media viewer takes, with an optional file name. A press opens the viewer on that one item, which enlarges from the
   preview; `onPressed` runs in its place, and `opensViewer: false` draws the picture alone. `loading` and `progress`
