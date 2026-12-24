@@ -1,5 +1,5 @@
+import 'package:flutter_stratum_ui/src/components/common/model/slider_range/slider_scale.dart';
 import 'package:flutter_stratum_ui/src/components/control/slider_range/slider_asserts.dart';
-import 'package:flutter_stratum_ui/src/components/control/slider_range/slider_scale.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 import '../../common/fakes/assertion_matchers.dart';

@@ -1,6 +1,6 @@
 import 'dart:math';
 
-import 'package:flutter_stratum_ui/src/components/control/slider_range/slider_scale.dart';
+import 'package:flutter_stratum_ui/src/components/common/model/slider_range/slider_scale.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 /// A scale its step does not divide: stops 0, 30, 60, 90, and 100.
@@ -137,6 +137,9 @@ void main() {
       ];
       var checked = 0;
 
+      for (final scale in named) {
+        expect(scale.stopsUpTo(100), isNotNull, reason: '$scale');
+      }
       for (final scale in [...named, ..._nearlyWholeScales(2000)]) {
         final stops = scale.stopsUpTo(100);
         // A step too fine to count against its ends has no stops to check.

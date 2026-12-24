@@ -4,6 +4,7 @@ import 'package:flutter/foundation.dart';
 import 'package:flutter/rendering.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_stratum_ui/src/components/common/hit_only_region.dart';
+import 'package:flutter_stratum_ui/src/components/common/model/slider_range/slider_track_look.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/slider_range/stratum_slider_metrics.dart';
 import 'package:flutter_stratum_ui/src/components/control/slider_range/slider_lengths.dart';
 import 'package:flutter_stratum_ui/src/components/control/slider_range/slider_marks.dart';
@@ -19,6 +20,7 @@ import '../../common/fakes/assertion_matchers.dart';
 import '../../common/fakes/cursor_probe.dart';
 import '../../common/fakes/fake_stratum_theme.dart';
 import '../../common/fakes/focus_ring_probe.dart';
+import 'text_boxes.dart';
 
 const _rail = Key('slider_track.rail');
 const _fill = Key('slider_track.fill');
@@ -370,26 +372,43 @@ void main() {
   });
 
   group('layout', () {
-    testWidgets('text scale: at twice the text size a narrow slider with every '
-        'text does not overflow', (tester) async {
-      await tester.pumpWidget(
-        _host(
-          const SizedBox(
-            width: 120,
-            child: StratumVerticalSlider(
-              semanticLabel: 'Volume',
-              minLabel: 'Quietest',
-              maxLabel: 'Loudest',
-              tickLabels: _sixLabels,
-              value: 40,
-              onChanged: _ignore,
+    testWidgets('text scale: at twice the text size a narrow slider, a custom '
+        'width, and a custom height cut no text and let none touch', (
+      tester,
+    ) async {
+      for (final (probe, customWidth, customHeight)
+          in const <(String, double?, double?)>[
+            ('a narrow parent', null, null),
+            ('a custom width', 16, null),
+            ('a custom height', null, 200),
+          ]) {
+        await tester.pumpWidget(
+          _host(
+            SizedBox(
+              width: 120,
+              child: StratumVerticalSlider(
+                semanticLabel: 'Volume',
+                minLabel: 'Quietest',
+                maxLabel: 'Loudest',
+                tickLabels: _sixLabels,
+                value: 40,
+                customWidth: customWidth,
+                customHeight: customHeight,
+                onChanged: _ignore,
+              ),
             ),
+            textScale: 2,
           ),
-          textScale: 2,
-        ),
-      );
+        );
 
-      expect(tester.takeException(), isNull);
+        expect(tester.takeException(), isNull, reason: probe);
+        expectTextsWholeAndApart(
+          tester,
+          find.byType(StratumVerticalSlider),
+          marksStandBeside: true,
+          reason: probe,
+        );
+      }
     });
 
     testWidgets('its default height holds the labels too', (tester) async {

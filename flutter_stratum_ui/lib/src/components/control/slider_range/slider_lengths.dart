@@ -1,3 +1,4 @@
+import 'package:flutter_stratum_ui/src/components/common/model/slider_range/slider_track_look.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/slider_range/stratum_slider_metrics.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/slider_range/stratum_slider_min_max_position.dart';
 import 'package:flutter_stratum_ui/src/components/control/slider_range/slider_frame.dart';
@@ -22,79 +23,6 @@ typedef SliderTrackLengths = ({
   double railRadius,
   double rangeCornerRadius,
 });
-
-/// The colors of a track.
-@internal
-@immutable
-final class SliderTrackLook {
-  const new({
-    required this.rail,
-    required this.fill,
-    required this.handle,
-    required this.handleHovered,
-    required this.handlePressed,
-    required this.ring,
-  });
-
-  /// The brand tokens of [colors] while [colored], else the neutral ones.
-  factory of(StratumColorTokens colors, {required bool colored}) {
-    final button = colors.button;
-    final normal = colored ? button.primary.normal : button.filled.normal;
-    return SliderTrackLook(
-      rail: colors.background.defaults.surfaceStrong,
-      fill: normal,
-      handle: normal,
-      handleHovered: colored ? button.primary.hover : button.filled.hover,
-      handlePressed: colored ? button.primary.active : button.filled.active,
-      ring: colors.background.defaults.normal,
-    );
-  }
-
-  // MARK: - Properties
-
-  final Color rail;
-  final Color fill;
-  final Color handle;
-  final Color handleHovered;
-  final Color handlePressed;
-
-  /// The band around a handle that cuts it out of the track.
-  final Color ring;
-
-  // MARK: - Public Methods
-
-  SliderTrackLook copyWith({
-    Color? rail,
-    Color? fill,
-    Color? handle,
-    Color? handleHovered,
-    Color? handlePressed,
-    Color? ring,
-  }) => SliderTrackLook(
-    rail: rail ?? this.rail,
-    fill: fill ?? this.fill,
-    handle: handle ?? this.handle,
-    handleHovered: handleHovered ?? this.handleHovered,
-    handlePressed: handlePressed ?? this.handlePressed,
-    ring: ring ?? this.ring,
-  );
-
-  // MARK: - Equality
-
-  @override
-  bool operator ==(Object other) =>
-      other is SliderTrackLook &&
-      other.rail == rail &&
-      other.fill == fill &&
-      other.handle == handle &&
-      other.handleHovered == handleHovered &&
-      other.handlePressed == handlePressed &&
-      other.ring == ring;
-
-  @override
-  int get hashCode =>
-      Object.hash(rail, fill, handle, handleHovered, handlePressed, ring);
-}
 
 /// The track lengths of [metrics]; the track picks the ring of its form.
 @internal
@@ -140,11 +68,14 @@ SliderTrackLook sliderTrackLook(
   Color? fill,
   Color? handle,
   Color? handleRing,
-}) => SliderTrackLook.of(colors, colored: colored).copyWith(
-  rail: rail,
-  fill: fill,
-  handle: handle,
-  handleHovered: handle,
-  handlePressed: handle,
-  ring: handleRing,
-);
+}) {
+  final themed = SliderTrackLook.of(colors, colored: colored);
+  return themed.copyWith(
+    rail: rail ?? themed.rail,
+    fill: fill ?? themed.fill,
+    handle: handle ?? themed.handle,
+    handleHovered: handle ?? themed.handleHovered,
+    handlePressed: handle ?? themed.handlePressed,
+    ring: handleRing ?? themed.ring,
+  );
+}

@@ -4,6 +4,7 @@ import 'package:flutter/foundation.dart';
 import 'package:flutter/rendering.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_stratum_ui/src/components/common/hit_only_region.dart';
+import 'package:flutter_stratum_ui/src/components/common/model/slider_range/slider_track_look.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/slider_range/stratum_slider_metrics.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/slider_range/stratum_slider_min_max_position.dart';
 import 'package:flutter_stratum_ui/src/components/control/slider_range/horizontal_slider.dart';
@@ -20,6 +21,7 @@ import '../../common/fakes/assertion_matchers.dart';
 import '../../common/fakes/cursor_probe.dart';
 import '../../common/fakes/fake_stratum_theme.dart';
 import '../../common/fakes/focus_ring_probe.dart';
+import 'text_boxes.dart';
 
 const _rail = Key('slider_track.rail');
 const _fill = Key('slider_track.fill');
@@ -414,33 +416,56 @@ void main() {
   });
 
   group('layout', () {
-    testWidgets('text scale: at twice the text size a narrow slider with every '
-        'text does not overflow', (tester) async {
+    testWidgets('text scale: at twice the text size a narrow slider, a custom '
+        'width, and a custom height cut no text and let none touch', (
+      tester,
+    ) async {
       // Wrapped text makes the slider taller than the default test view.
       tester.view.physicalSize = const Size(800, 3000);
       tester.view.devicePixelRatio = 1;
       addTearDown(tester.view.reset);
-      for (final position in StratumSliderMinMaxPosition.values) {
-        await tester.pumpWidget(
-          _host(
-            StratumHorizontalSlider(
-              label: 'A label long enough to wrap over lines',
-              helperText: 'A helper long enough to wrap over lines',
-              minLabel: 'Quietest',
-              maxLabel: 'Loudest',
-              minMaxPosition: position,
-              tickLabels: _sixLabels,
-              value: 40,
-              onChanged: _ignore,
+      for (final (probe, width, customWidth, customHeight)
+          in const <(String, double, double?, double?)>[
+            ('a narrow parent', 200, null, null),
+            ('a custom width', 600, 200, null),
+            ('a custom height', 600, null, 16),
+          ]) {
+        for (final position in StratumSliderMinMaxPosition.values) {
+          final reason = '$probe, ${position.name}';
+          await tester.pumpWidget(
+            _host(
+              StratumHorizontalSlider(
+                label: 'A label long enough to wrap over lines',
+                helperText: 'A helper long enough to wrap over lines',
+                minLabel: 'Quietest',
+                maxLabel: 'Loudest',
+                minMaxPosition: position,
+                tickLabels: _sixLabels,
+                value: 40,
+                customWidth: customWidth,
+                customHeight: customHeight,
+                onChanged: _ignore,
+              ),
+              width: width,
+              textScale: 2,
             ),
-            width: 200,
-            textScale: 2,
-          ),
-        );
+          );
 
-        expect(tester.takeException(), isNull, reason: position.name);
-        final labels = _painted(tester);
-        expect(labels.length, inExclusiveRange(1, 6), reason: position.name);
+          expect(tester.takeException(), isNull, reason: reason);
+          expectTextsWholeAndApart(
+            tester,
+            find.byType(StratumHorizontalSlider),
+            reason: reason,
+          );
+          // Where the track is 200 px long, the tick labels thin out.
+          if (customHeight == null) {
+            expect(
+              _painted(tester).length,
+              inExclusiveRange(1, 6),
+              reason: reason,
+            );
+          }
+        }
       }
     });
 

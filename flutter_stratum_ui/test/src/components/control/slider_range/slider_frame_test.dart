@@ -1,11 +1,12 @@
 import 'package:flutter/rendering.dart';
 import 'package:flutter_stratum_ui/src/components/common/hit_only_region.dart';
+import 'package:flutter_stratum_ui/src/components/common/model/slider_range/slider_scale.dart';
+import 'package:flutter_stratum_ui/src/components/common/model/slider_range/slider_track_look.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/slider_range/stratum_slider_metrics.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/slider_range/stratum_slider_min_max_position.dart';
 import 'package:flutter_stratum_ui/src/components/control/slider_range/slider_frame.dart';
 import 'package:flutter_stratum_ui/src/components/control/slider_range/slider_lengths.dart';
 import 'package:flutter_stratum_ui/src/components/control/slider_range/slider_marks.dart';
-import 'package:flutter_stratum_ui/src/components/control/slider_range/slider_scale.dart';
 import 'package:flutter_stratum_ui/src/components/control/slider_range/slider_track.dart';
 import 'package:flutter_stratum_ui/src/themes/constant/widget_size.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -87,7 +88,9 @@ VerticalSliderFrame _vertical({
   maxLabel: maxLabel,
   track: const SizedBox(key: _track, width: 8, height: 216),
   marks: marks ? const SizedBox(key: _marks, width: 16) : null,
-  lengths: _lengths(),
+  gap: _gap,
+  marksGap: _gap,
+  marksInset: _marksInset,
   boundaryStyle: _boundaryStyle,
 );
 

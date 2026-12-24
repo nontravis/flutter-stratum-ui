@@ -2,7 +2,7 @@
 /// skips them, so the track beneath copes with the same states on its own.
 library;
 
-import 'package:flutter_stratum_ui/src/components/control/slider_range/slider_scale.dart';
+import 'package:flutter_stratum_ui/src/components/common/model/slider_range/slider_scale.dart';
 import 'package:meta/meta.dart';
 
 /// Fails a debug assertion that names the number of [owner] that makes [scale]

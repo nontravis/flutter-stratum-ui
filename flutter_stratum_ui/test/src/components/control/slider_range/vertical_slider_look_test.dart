@@ -130,8 +130,7 @@ double _contrast(Color ink, Color page) {
   return (math.max(a, b) + 0.05) / (math.min(a, b) + 0.05);
 }
 
-/// The boundary labels of [theme] that do not reach 4.5:1, each with its
-/// ratio. The tick labels keep their design color.
+/// The boundary labels of [theme] under the text bar, each with its ratio.
 Future<List<String>> _lowTexts(
   WidgetTester tester,
   StratumThemeData theme,
@@ -144,6 +143,19 @@ Future<List<String>> _lowTexts(
           when ratio < 4.5)
         '$text ${ratio.toStringAsFixed(2)}:1',
   ];
+}
+
+/// The tick labels' color under [theme], as the slider draws them.
+Future<Color> _tickLabelColor(
+  WidgetTester tester,
+  StratumThemeData theme,
+) async {
+  await _pump(
+    tester,
+    _slider(tickLabels: const ['Quiet', 'Loud']),
+    theme: theme,
+  );
+  return _marks(tester).labelStyle.color!;
 }
 
 void main() {
@@ -333,21 +345,23 @@ void main() {
       expect(_size(tester, _endHandle), const Size.square(20));
     });
 
-    testWidgets('contrast and labels: the boundary labels read', (
-      tester,
-    ) async {
+    testWidgets('contrast and labels: the boundary labels read, and the '
+        "handle's node is named, as each tap target is", (tester) async {
       final semantics = tester.ensureSemantics();
 
       final low = await _lowTexts(tester, defaultThemeSet.light);
 
       expect(low, isEmpty);
       await expectLater(tester, meetsGuideline(textContrastGuideline));
+      await expectLater(tester, meetsGuideline(labeledTapTargetGuideline));
+      // The guideline skips a node with no tap action, as a slider's is.
+      expect(tester.semantics.find(find.byKey(_endHandle)).label, 'Volume');
       semantics.dispose();
     });
 
-    testWidgets('contrast in every theme: the boundary labels reach 4.5:1', (
-      tester,
-    ) async {
+    testWidgets('contrast in every theme: the boundary labels pass the text '
+        'bar, as the tick labels do in the high-contrast themes, while light '
+        'and dark keep their design color', (tester) async {
       final low = <String>[];
       for (final (name, theme) in [
         ('light', defaultThemeSet.light),
@@ -359,7 +373,24 @@ void main() {
           low.add('$name: $text');
         }
       }
+      for (final (name, theme) in [
+        ('highContrastLight', defaultThemeSet.highContrastLight!),
+        ('highContrastDark', defaultThemeSet.highContrastDark!),
+      ]) {
+        final color = await _tickLabelColor(tester, theme);
+        final ratio = _contrast(color, theme.color.background.defaults.normal);
+        if (ratio < 4.5) {
+          low.add('$name: tick labels ${ratio.toStringAsFixed(2)}:1');
+        }
+      }
       expect(low, isEmpty);
+
+      for (final theme in [defaultThemeSet.light, defaultThemeSet.dark!]) {
+        expect(
+          await _tickLabelColor(tester, theme),
+          isSameColorAs(theme.color.text.defaults.tertiary),
+        );
+      }
     });
 
     testWidgets('theme look: the slider follows the theme', (tester) async {

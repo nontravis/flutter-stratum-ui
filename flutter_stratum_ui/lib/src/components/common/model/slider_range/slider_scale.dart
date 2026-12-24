@@ -1,6 +1,9 @@
 import 'dart:math' as math;
 
-import 'package:meta/meta.dart';
+import 'package:flutter_stratum_ui/src/themes/value_model.dart';
+import 'package:freezed_annotation/freezed_annotation.dart';
+
+part 'generated/slider_scale.freezed.dart';
 
 /// The share of a continuous scale one key step moves.
 const double _kKeyShare = 1 / 100;
@@ -24,8 +27,8 @@ const double _kRoundingError = 8.9e-16;
 /// Every answer is arithmetic on the three numbers, so a scale of millions of
 /// stops costs what a short one does. Internal: no barrel exports this file.
 @internal
-@immutable
-final class SliderScale {
+@valueModel
+class SliderScale with _$SliderScale {
   const new({required this.min, required this.max, this.step});
 
   // MARK: - Properties
@@ -224,19 +227,4 @@ final class SliderScale {
     final exponent = parts.length > 1 ? int.parse(parts.last) : 0;
     return math.max(0, written - exponent);
   }
-
-  // MARK: - Equality
-
-  @override
-  bool operator ==(Object other) =>
-      other is SliderScale &&
-      other.min == min &&
-      other.max == max &&
-      other.step == step;
-
-  @override
-  int get hashCode => Object.hash(min, max, step);
-
-  @override
-  String toString() => 'SliderScale(min: $min, max: $max, step: $step)';
 }

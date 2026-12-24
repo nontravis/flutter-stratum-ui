@@ -82,11 +82,13 @@ class HorizontalSliderFrame extends StatelessWidget {
   final TextStyle boundaryStyle;
 
   /// Whether the frame takes the width its track asks for, up to its parent's,
-  /// also where the parent bounds more; a parent must leave its minimum at 0.
+  /// also where the parent bounds more or stretches it.
   final bool keepsOwnWidth;
 
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context) => _KeepsTrack(builder: _buildAround);
+
+  Widget _buildAround(BuildContext context, Key trackKey) {
     final label = _shown(this.label);
     final helper = _shown(helperText);
     final min = _shown(minLabel);
@@ -96,10 +98,13 @@ class HorizontalSliderFrame extends StatelessWidget {
       mainAxisSize: MainAxisSize.min,
       crossAxisAlignment: CrossAxisAlignment.stretch,
       gap: lengths.marksGap,
-      children: [?marks, track],
+      children: [
+        ?marks,
+        KeyedSubtree(key: trackKey, child: track),
+      ],
     );
     final ends = min == null && max == null ? null : _ends(min, max);
-    return _OwnWidth(
+    final frame = _OwnWidth(
       always: keepsOwnWidth,
       child: ColumnLayout(
         mainAxisSize: MainAxisSize.min,
@@ -134,6 +139,15 @@ class HorizontalSliderFrame extends StatelessWidget {
             ),
         ],
       ),
+    );
+    if (!keepsOwnWidth) return frame;
+    // A frame that keeps its own width needs a parent that leaves the minimum
+    // at 0, also where the slider's own parent stretches it.
+    return Align(
+      alignment: AlignmentDirectional.topStart,
+      widthFactor: 1,
+      heightFactor: 1,
+      child: frame,
     );
   }
 
@@ -171,7 +185,9 @@ class VerticalSliderFrame extends StatelessWidget {
     this.maxLabel,
     required this.track,
     this.marks,
-    required this.lengths,
+    required this.gap,
+    required this.marksGap,
+    required this.marksInset,
     required this.boundaryStyle,
   });
 
@@ -193,25 +209,36 @@ class VerticalSliderFrame extends StatelessWidget {
   /// width, so the track stays centered under its labels.
   final Widget? marks;
 
-  /// The spaces between the parts.
-  final SliderFrameLengths lengths;
+  /// The space between a boundary label and the track.
+  final double gap;
+
+  /// The space from the track to [marks], before [marksInset].
+  final double marksGap;
+
+  /// The space added to [marksGap].
+  final double marksInset;
 
   /// The style of [minLabel] and [maxLabel].
   final TextStyle boundaryStyle;
 
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context) => _KeepsTrack(builder: _buildAround);
+
+  Widget _buildAround(BuildContext context, Key trackKey) {
     final min = _shown(minLabel);
     final max = _shown(maxLabel);
     final body = StackLayout(
       fit: StackFit.passthrough,
       clipBehavior: Clip.none,
-      children: [track, if (marks case final marks?) _trailing(context, marks)],
+      children: [
+        KeyedSubtree(key: trackKey, child: track),
+        if (marks case final marks?) _trailing(context, marks),
+      ],
     );
     final height = this.height;
     final column = ColumnLayout(
       mainAxisSize: height == null ? MainAxisSize.min : MainAxisSize.max,
-      gap: lengths.gap,
+      gap: gap,
       children: [
         if (max != null) _boundary(max),
         if (height == null)
@@ -250,14 +277,31 @@ class VerticalSliderFrame extends StatelessWidget {
         minWidth: 0,
         maxWidth: double.infinity,
         child: Padding(
-          padding: EdgeInsetsDirectional.only(
-            start: lengths.marksGap + lengths.marksInset,
-          ),
+          padding: EdgeInsetsDirectional.only(start: marksGap + marksInset),
           child: marks,
         ),
       ),
     ),
   );
+}
+
+/// Holds the key that keeps the State of a frame's track, so a drag, the focus,
+/// and a tooltip outlive a change of the parts around it.
+class _KeepsTrack extends StatefulWidget {
+  const new({required this.builder});
+
+  /// Builds the frame with its track under the key it is given.
+  final Widget Function(BuildContext context, Key trackKey) builder;
+
+  @override
+  State<_KeepsTrack> createState() => _KeepsTrackState();
+}
+
+class _KeepsTrackState extends State<_KeepsTrack> {
+  final GlobalKey _trackKey = GlobalKey();
+
+  @override
+  Widget build(BuildContext context) => widget.builder(context, _trackKey);
 }
 
 /// Gives [child] its own intrinsic width where the parent bounds none, and

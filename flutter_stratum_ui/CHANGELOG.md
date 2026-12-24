@@ -28,6 +28,9 @@
   and the macOS and Windows bars of a resizable `StratumTextArea` run down to its resize corner.
 - A Windows scrollbar shorter than 54 px, such as the one of a one-row `StratumTagInput`, splits its length between its
   two arrow buttons and draws no thumb. The buttons overlapped below 36 px.
+- A drag or a swipe that starts in the grown part of a tap target, outside the widget you see, now moves what it
+  drags.
+- A `StratumRating` removed while a finger or the mouse presses it no longer fails when the press lifts or is canceled.
 - The scrollbar no longer paints a faint grey track edge on the Windows look, or on a custom bar with a track color.
 - In dark mode, an opaque scrollbar thumb now grows lighter, not darker, on hover and drag.
 - With reduced motion, the scrollbar thumb's color now fades on hover and drag; only its thickness jumps.

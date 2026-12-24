@@ -1,9 +1,8 @@
 import 'package:flutter_stratum_ui/src/components/common/base/stateless_widget.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/slider_range/stratum_slider_metrics.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/slider_range/stratum_track_custom_style.dart';
-import 'package:flutter_stratum_ui/src/components/control/slider_range/slider_asserts.dart';
 import 'package:flutter_stratum_ui/src/components/control/slider_range/slider_lengths.dart';
-import 'package:flutter_stratum_ui/src/components/control/slider_range/slider_scale.dart';
+import 'package:flutter_stratum_ui/src/components/control/slider_range/slider_setup.dart';
 import 'package:flutter_stratum_ui/src/components/control/slider_range/slider_track.dart';
 import 'package:material_ui/material_ui.dart' hide Badge;
 
@@ -182,37 +181,31 @@ class StratumTrackHorizontal extends StratumStatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final scale = SliderScale(min: minimum, max: maximum, step: step);
     final start = startValue;
-    assertSliderScale(owner: _kOwner, scale: scale, values: [?start, _end]);
-    if (start != null) {
-      assertSliderRange(owner: _kOwner, start: start, end: _end);
-    }
-    assertSliderNamed(owner: _kOwner, semanticLabel: semanticLabel);
     final fit = resolveBoxSize(
       context,
       boxOf: StratumSliderMetrics.thicknessOf,
       steps: StratumSliderMetrics.steps,
     );
-    final drawn =
-        metrics ??
-        StratumSliderMetrics.of(
-          sliderStepOf(
-            fit.height,
-            thicknessOf: StratumSliderMetrics.thicknessOf,
-            steps: StratumSliderMetrics.steps,
-            orElse: resolveDefaultSize(context),
-          ),
-        );
-    final lengths = sliderTrackLengths(
-      drawn.copyWith(thickness: fit.height ?? drawn.thickness),
+    final (:scale, metrics: drawn) = sliderSetupOf(
+      owner: _kOwner,
+      axis: Axis.horizontal,
+      minimum: minimum,
+      maximum: maximum,
+      step: step,
+      start: start,
+      end: _end,
+      semanticLabel: semanticLabel,
+      fit: fit,
+      metrics: metrics,
+      defaultSize: resolveDefaultSize(context),
     );
     return SliderTrack(
       axis: Axis.horizontal,
       scale: scale,
       start: start,
       end: _end,
-      lengths: lengths,
+      lengths: sliderTrackLengths(drawn),
       look: sliderTrackLook(
         resolveTheme(context).color,
         colored: colored,

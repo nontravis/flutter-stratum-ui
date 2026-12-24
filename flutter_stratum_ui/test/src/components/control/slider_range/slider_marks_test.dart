@@ -2,9 +2,9 @@ import 'dart:math' as math;
 import 'dart:ui' show Paragraph;
 
 import 'package:flutter/widgets.dart';
+import 'package:flutter_stratum_ui/src/components/common/model/slider_range/slider_scale.dart';
 import 'package:flutter_stratum_ui/src/components/control/slider_range/slider_geometry.dart';
 import 'package:flutter_stratum_ui/src/components/control/slider_range/slider_marks.dart';
-import 'package:flutter_stratum_ui/src/components/control/slider_range/slider_scale.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 const double _kHandle = 20;

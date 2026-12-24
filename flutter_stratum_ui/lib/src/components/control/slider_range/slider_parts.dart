@@ -3,6 +3,7 @@ import 'dart:math' as math;
 import 'package:flutter/rendering.dart';
 import 'package:flutter_falmodel/flutter_falmodel.dart' show FullWidgetState;
 import 'package:flutter_stratum_ui/src/components/common/layout/container_layout.dart';
+import 'package:flutter_stratum_ui/src/components/common/model/slider_range/slider_fractions.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/widget_style.dart';
 import 'package:flutter_stratum_ui/src/components/common/utility/focus_border.dart';
 import 'package:flutter_stratum_ui/src/components/common/utility/premultiplied_color_tween.dart';
@@ -10,24 +11,6 @@ import 'package:flutter_stratum_ui/src/components/control/slider_range/slider_ge
 import 'package:flutter_stratum_ui/src/components/control/slider_range/slider_lengths.dart';
 import 'package:material_ui/material_ui.dart' hide Badge;
 import 'package:meta/meta.dart';
-
-/// The fractions of the scale the two handles stand at; the start one is
-/// 0 on a one-value track.
-@internal
-@immutable
-final class SliderFractions {
-  const new({required this.start, required this.end});
-
-  final double start;
-  final double end;
-
-  @override
-  bool operator ==(Object other) =>
-      other is SliderFractions && other.start == start && other.end == end;
-
-  @override
-  int get hashCode => Object.hash(start, end);
-}
 
 /// Sizes a track and lays its parts out at [fractions]: the rail, the fill,
 /// the start handle of a range, then the end handle.
@@ -89,8 +72,10 @@ class RenderSliderParts extends RenderBox
     _parts = value;
     if (value.axis != old.axis ||
         value.length != old.length ||
-        value.lengths != old.lengths ||
-        value.isRange != old.isRange ||
+        value.lengths != old.lengths) {
+      // These give the size, so the parent lays out again too.
+      markNeedsLayoutForSizedByParentChange();
+    } else if (value.isRange != old.isRange ||
         value.isReversed != old.isReversed ||
         value.fractions != old.fractions) {
       markNeedsLayout();
@@ -143,9 +128,12 @@ class RenderSliderParts extends RenderBox
     );
   }
 
+  // The size needs no part, so a move of a handle lays out no ancestor.
+  @override
+  bool get sizedByParent => true;
+
   @override
   void performLayout() {
-    size = computeDryLayout(constraints);
     final lengths = _parts.lengths;
     final fractions = _parts.fractions;
     final along = _isHorizontal ? size.width : size.height;

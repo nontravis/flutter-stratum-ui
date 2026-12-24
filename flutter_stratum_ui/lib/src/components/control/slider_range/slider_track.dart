@@ -14,17 +14,18 @@ import 'package:flutter_stratum_ui/src/components/common/ink_well.dart'
     show TapTargetSize;
 import 'package:flutter_stratum_ui/src/components/common/l10n/built_in_labels.dart';
 import 'package:flutter_stratum_ui/src/components/common/layout/container_layout.dart';
+import 'package:flutter_stratum_ui/src/components/common/model/slider_range/slider_fractions.dart';
+import 'package:flutter_stratum_ui/src/components/common/model/slider_range/slider_scale.dart';
+import 'package:flutter_stratum_ui/src/components/common/model/slider_range/slider_track_look.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/widget_style.dart';
 import 'package:flutter_stratum_ui/src/components/common/tap_target_padding.dart';
 import 'package:flutter_stratum_ui/src/components/common/utility/focus_visibility.dart';
 import 'package:flutter_stratum_ui/src/components/control/slider_range/slider_geometry.dart';
 import 'package:flutter_stratum_ui/src/components/control/slider_range/slider_lengths.dart';
 import 'package:flutter_stratum_ui/src/components/control/slider_range/slider_parts.dart';
-import 'package:flutter_stratum_ui/src/components/control/slider_range/slider_scale.dart';
 import 'package:flutter_stratum_ui/src/components/control/slider_range/slider_tooltip.dart';
 import 'package:flutter_stratum_ui/src/extensions/context_extension.dart';
 import 'package:flutter_stratum_ui/src/themes/constant/focus_type.dart';
-import 'package:flutter_stratum_ui/src/themes/constant/widget_size.dart';
 import 'package:material_ui/material_ui.dart' hide Badge;
 import 'package:meta/meta.dart';
 
@@ -34,24 +35,6 @@ const Duration _kAfterLift = Duration(milliseconds: 300);
 
 /// How many steps Page Up and Page Down move.
 const int _kPageSteps = 10;
-
-/// The largest of [steps], given smallest first, whose thickness fits
-/// [thickness], else the first; [orElse] with no finite thickness above zero.
-@internal
-WidgetSize sliderStepOf(
-  double? thickness, {
-  required double Function(WidgetSize step) thicknessOf,
-  required List<WidgetSize> steps,
-  required WidgetSize orElse,
-}) {
-  if (thickness == null || !thickness.isFinite || thickness <= 0) {
-    return orElse;
-  }
-  return steps.lastWhere(
-    (step) => thicknessOf(step) <= thickness,
-    orElse: () => steps.first,
-  );
-}
 
 /// The track's callback for [one] or [range]; null with neither, so a track
 /// with no callback takes no input.
@@ -173,13 +156,17 @@ final class _Values {
   double of(SliderHandle handle) => handle == SliderHandle.start ? start! : end;
 }
 
-/// A drag in progress: where it was pressed, the handle it moves once that is
-/// known, and the last values it reported.
+/// A drag in progress: where it was pressed, the track it is read against, the
+/// handle it moves once that is known, and the last values it reported.
 final class _Drag {
-  new(this.down);
+  new(this.down, {required this.length});
 
   /// The offset of the press along the axis.
   final double down;
+
+  /// The length of the track at the press. The recognizer keeps the track's
+  /// place from then, and a text that follows the value can change both.
+  final double length;
 
   SliderHandle? handle;
   _Values? reported;
@@ -250,6 +237,9 @@ class _SliderTrackState extends State<SliderTrack>
   ]);
 
   _Drag? _drag;
+
+  /// The length of the track as the pointer a drag may take came down.
+  late double _pressedLength;
 
   final SliderTooltipUse _tooltip = SliderTooltipUse();
   bool _isTooltipSyncQueued = false;
@@ -685,6 +675,7 @@ class _SliderTrackState extends State<SliderTrack>
       // The handle nearest the press is the one that moves.
       ..dragStartBehavior = DragStartBehavior.down
       ..gestureSettings = settings
+      ..onDown = _handleDragDown
       ..onStart = _handleDragStart
       ..onUpdate = _handleDragUpdate
       ..onEnd = _handleDragEnd
@@ -751,11 +742,15 @@ class _SliderTrackState extends State<SliderTrack>
     return _Values(start: math.min(start, end), end: math.max(start, end));
   }
 
-  /// The values that putting [handle] at [offset] gives: the other one stays,
-  /// and [handle] stops against it.
-  _Values _valuesAt(SliderHandle handle, double offset) {
+  /// The values that putting [handle] at [offset] of a track of [length]
+  /// gives: the other one stays, and [handle] stops against it.
+  _Values _valuesAt(
+    SliderHandle handle,
+    double offset, {
+    required double length,
+  }) {
     final scale = widget.scale;
-    final fraction = _geometry(_length).fractionAt(offset, handle);
+    final fraction = _geometry(length).fractionAt(offset, handle);
     return _withMoved(handle, scale.valueAt(fraction));
   }
 
@@ -782,13 +777,16 @@ class _SliderTrackState extends State<SliderTrack>
     final offset = _along(details.localPosition);
     final handle = _nearest(offset);
     _focusOf(handle).requestFocus();
-    final values = _valuesAt(handle, offset);
+    final values = _valuesAt(handle, offset, length: _length);
     if (values.of(handle) != _held().of(handle)) _run(values);
   }
 
+  // Comes with the press, before the app can rebuild in answer to it.
+  void _handleDragDown(DragDownDetails details) => _pressedLength = _length;
+
   void _handleDragStart(DragStartDetails details) {
     _glide.value = 1;
-    _drag = _Drag(_along(details.localPosition));
+    _drag = _Drag(_along(details.localPosition), length: _pressedLength);
   }
 
   void _handleDragUpdate(DragUpdateDetails details) {
@@ -801,10 +799,11 @@ class _SliderTrackState extends State<SliderTrack>
     final isNewHandle = drag.handle == null;
     final handle = drag.handle ??= _nearest(
       drag.down,
+      length: drag.length,
       direction: offset - drag.down,
     );
     if (isNewHandle || _pressed != handle) setState(() => _pressed = handle);
-    final values = _valuesAt(handle, offset);
+    final values = _valuesAt(handle, offset, length: drag.length);
     if (values.of(handle) == (drag.reported ?? _held()).of(handle)) return;
     drag.reported = values;
     widget.onChanged?.call(values.start, values.end);

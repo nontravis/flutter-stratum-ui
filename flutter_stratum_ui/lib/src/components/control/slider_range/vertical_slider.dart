@@ -1,13 +1,11 @@
 import 'package:flutter_stratum_ui/src/components/common/base/stateless_widget.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/slider_range/stratum_slider_metrics.dart';
-import 'package:flutter_stratum_ui/src/components/common/model/slider_range/stratum_slider_min_max_position.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/slider_range/stratum_vertical_slider_custom_style.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/text_style/stratum_text_style.dart';
-import 'package:flutter_stratum_ui/src/components/control/slider_range/slider_asserts.dart';
 import 'package:flutter_stratum_ui/src/components/control/slider_range/slider_frame.dart';
 import 'package:flutter_stratum_ui/src/components/control/slider_range/slider_lengths.dart';
 import 'package:flutter_stratum_ui/src/components/control/slider_range/slider_marks.dart';
-import 'package:flutter_stratum_ui/src/components/control/slider_range/slider_scale.dart';
+import 'package:flutter_stratum_ui/src/components/control/slider_range/slider_setup.dart';
 import 'package:flutter_stratum_ui/src/components/control/slider_range/slider_track.dart';
 import 'package:flutter_stratum_ui/src/extensions/context_extension.dart';
 import 'package:flutter_stratum_ui/src/themes/constant/widget_size.dart';
@@ -218,27 +216,24 @@ class StratumVerticalSlider extends StratumStatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final scale = SliderScale(min: minimum, max: maximum, step: step);
     final start = startValue;
-    assertSliderScale(owner: _kOwner, scale: scale, values: [?start, _end]);
-    if (start != null) {
-      assertSliderRange(owner: _kOwner, start: start, end: _end);
-    }
-    assertSliderNamed(owner: _kOwner, semanticLabel: semanticLabel);
     final fit = resolveBoxSize(
       context,
       boxOf: StratumSliderMetrics.thicknessOf,
       steps: StratumSliderMetrics.steps,
     );
-    final size = sliderStepOf(
-      fit.width,
-      thicknessOf: StratumSliderMetrics.thicknessOf,
-      steps: StratumSliderMetrics.steps,
-      orElse: resolveDefaultSize(context),
-    );
-    final drawn = metrics ?? StratumSliderMetrics.of(size);
-    final lengths = sliderTrackLengths(
-      drawn.copyWith(thickness: fit.width ?? drawn.thickness),
+    final (:scale, metrics: drawn) = sliderSetupOf(
+      owner: _kOwner,
+      axis: Axis.vertical,
+      minimum: minimum,
+      maximum: maximum,
+      step: step,
+      start: start,
+      end: _end,
+      semanticLabel: semanticLabel,
+      fit: fit,
+      metrics: metrics,
+      defaultSize: resolveDefaultSize(context),
     );
     final theme = resolveTheme(context);
     final colors = theme.color;
@@ -247,7 +242,7 @@ class StratumVerticalSlider extends StratumStatelessWidget {
       scale: scale,
       start: start,
       end: _end,
-      lengths: lengths,
+      lengths: sliderTrackLengths(drawn),
       look: sliderTrackLook(
         colors,
         colored: colored,
@@ -266,7 +261,7 @@ class StratumVerticalSlider extends StratumStatelessWidget {
       onChanged: sliderReportOf(_onChanged, _onRangeChanged),
       onChangeEnd: sliderReportOf(_onChangeEnd, _onRangeChangeEnd),
     );
-    final hasMarks = showTickMark || (tickLabels?.length ?? 0) >= 2;
+    final hasMarks = showTickMark || SliderMarks.hasLabels(tickLabels);
     final marks = hasMarks
         ? SliderMarks(
             axis: Axis.vertical,
@@ -294,26 +289,16 @@ class StratumVerticalSlider extends StratumStatelessWidget {
       WidgetSize.huge ||
       WidgetSize.extraHuge => context.theme.space.xs2,
     };
-    final frameLengths = sliderFrameLengths(
-      drawn,
-      gap: gap,
-      position: StratumSliderMinMaxPosition.none,
-    );
     return VerticalSliderFrame(
       height: fit.height == null ? _kDefaultHeight : null,
       minLabel: minLabel,
       maxLabel: maxLabel,
       track: track,
       marks: marks,
+      gap: gap,
       // The ticks of a vertical track stand their own distance from it.
-      lengths: (
-        gap: frameLengths.gap,
-        marksGap: drawn.verticalMarksGap,
-        marksInset: frameLengths.marksInset,
-        sideTrackBottomInset: frameLengths.sideTrackBottomInset,
-        boundaryGap: frameLengths.boundaryGap,
-        helperInset: frameLengths.helperInset,
-      ),
+      marksGap: drawn.verticalMarksGap,
+      marksInset: drawn.marksInset,
       boundaryStyle: _styleOf(
         context,
         drawn.boundaryLabelStyle,

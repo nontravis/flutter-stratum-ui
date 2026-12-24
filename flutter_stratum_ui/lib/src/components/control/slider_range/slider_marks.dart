@@ -3,8 +3,8 @@ import 'dart:math' as math;
 import 'package:flutter/foundation.dart';
 import 'package:flutter/rendering.dart';
 import 'package:flutter/widgets.dart';
+import 'package:flutter_stratum_ui/src/components/common/model/slider_range/slider_scale.dart';
 import 'package:flutter_stratum_ui/src/components/control/slider_range/slider_geometry.dart';
-import 'package:flutter_stratum_ui/src/components/control/slider_range/slider_scale.dart';
 
 /// The thickness of one tick line, along the track.
 const double _kTickThickness = 1;
@@ -77,6 +77,12 @@ class SliderMarks extends LeafRenderObjectWidget {
 
   final TextDirection textDirection;
 
+  // MARK: - Public Methods
+
+  /// Whether [labels] number enough to take the place of the tick lines.
+  static bool hasLabels(List<String>? labels) =>
+      (labels?.length ?? 0) >= _kMinLabels;
+
   // MARK: - Lifecycle
 
   @override
@@ -132,7 +138,7 @@ class RenderSliderMarks extends RenderBox
 
   bool get _isHorizontal => _marks.axis == Axis.horizontal;
 
-  bool get _hasLabels => (_marks.labels?.length ?? 0) >= _kMinLabels;
+  bool get _hasLabels => SliderMarks.hasLabels(_marks.labels);
 
   // MARK: - Layout
 

@@ -148,6 +148,23 @@ Future<List<String>> _lowTexts(
   ];
 }
 
+/// The helper and the tick labels' colors under [theme], as the slider draws
+/// them.
+Future<Map<String, Color>> _quietColors(
+  WidgetTester tester,
+  StratumThemeData theme,
+) async {
+  await _pump(
+    tester,
+    _slider(tickLabels: const ['Quiet', 'Loud']),
+    theme: theme,
+  );
+  return {
+    'helper': _textStyle(tester, 'Hint').color!,
+    'tick labels': _marks(tester).labelStyle.color!,
+  };
+}
+
 void main() {
   group('StratumHorizontalSlider look', () {
     testWidgets('each size and position is as high as the design', (
@@ -390,11 +407,16 @@ void main() {
       expect(low, isEmpty);
       await expectLater(tester, meetsGuideline(textContrastGuideline));
       await expectLater(tester, meetsGuideline(labeledTapTargetGuideline));
+      // The guideline skips a node with no tap action, as a slider's is.
+      expect(tester.semantics.find(find.byKey(_endHandle)).label, 'Volume');
       semantics.dispose();
     });
 
     testWidgets('contrast in every theme: the label and boundary labels pass '
-        'the text bar', (tester) async {
+        'the text bar, as the helper and tick labels do in the high-contrast '
+        'themes, while light and dark keep their design colors', (
+      tester,
+    ) async {
       final low = <String>[];
       for (final (name, theme) in [
         ('light', defaultThemeSet.light),
@@ -406,7 +428,32 @@ void main() {
           low.add('$name: $text');
         }
       }
+      for (final (name, theme) in [
+        ('highContrastLight', defaultThemeSet.highContrastLight!),
+        ('highContrastDark', defaultThemeSet.highContrastDark!),
+      ]) {
+        final page = theme.color.background.defaults.normal;
+        final colors = await _quietColors(tester, theme);
+        for (final MapEntry(key: text, value: color) in colors.entries) {
+          final ratio = _contrast(color, page);
+          if (ratio < 4.5) {
+            low.add('$name: $text ${ratio.toStringAsFixed(2)}:1');
+          }
+        }
+      }
       expect(low, isEmpty);
+
+      for (final theme in [defaultThemeSet.light, defaultThemeSet.dark!]) {
+        final colors = await _quietColors(tester, theme);
+        expect(
+          colors['helper'],
+          isSameColorAs(theme.color.text.defaults.secondary),
+        );
+        expect(
+          colors['tick labels'],
+          isSameColorAs(theme.color.text.defaults.tertiary),
+        );
+      }
     });
 
     testWidgets('theme look: the track, texts, and marks follow the theme', (

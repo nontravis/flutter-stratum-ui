@@ -3,11 +3,10 @@ import 'package:flutter_stratum_ui/src/components/common/model/slider_range/stra
 import 'package:flutter_stratum_ui/src/components/common/model/slider_range/stratum_slider_metrics.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/slider_range/stratum_slider_min_max_position.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/text_style/stratum_text_style.dart';
-import 'package:flutter_stratum_ui/src/components/control/slider_range/slider_asserts.dart';
 import 'package:flutter_stratum_ui/src/components/control/slider_range/slider_frame.dart';
 import 'package:flutter_stratum_ui/src/components/control/slider_range/slider_lengths.dart';
 import 'package:flutter_stratum_ui/src/components/control/slider_range/slider_marks.dart';
-import 'package:flutter_stratum_ui/src/components/control/slider_range/slider_scale.dart';
+import 'package:flutter_stratum_ui/src/components/control/slider_range/slider_setup.dart';
 import 'package:flutter_stratum_ui/src/components/control/slider_range/slider_track.dart';
 import 'package:flutter_stratum_ui/src/extensions/context_extension.dart';
 import 'package:material_ui/material_ui.dart' hide Badge;
@@ -226,31 +225,25 @@ class StratumHorizontalSlider extends StratumStatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final scale = SliderScale(min: minimum, max: maximum, step: step);
     final start = startValue;
-    assertSliderScale(owner: _kOwner, scale: scale, values: [?start, _end]);
-    if (start != null) {
-      assertSliderRange(owner: _kOwner, start: start, end: _end);
-    }
     final name = semanticLabel ?? label;
-    assertSliderNamed(owner: _kOwner, semanticLabel: name);
     final fit = resolveBoxSize(
       context,
       boxOf: StratumSliderMetrics.thicknessOf,
       steps: StratumSliderMetrics.steps,
     );
-    final drawn =
-        metrics ??
-        StratumSliderMetrics.of(
-          sliderStepOf(
-            fit.height,
-            thicknessOf: StratumSliderMetrics.thicknessOf,
-            steps: StratumSliderMetrics.steps,
-            orElse: resolveDefaultSize(context),
-          ),
-        );
-    final lengths = sliderTrackLengths(
-      drawn.copyWith(thickness: fit.height ?? drawn.thickness),
+    final (:scale, metrics: drawn) = sliderSetupOf(
+      owner: _kOwner,
+      axis: Axis.horizontal,
+      minimum: minimum,
+      maximum: maximum,
+      step: step,
+      start: start,
+      end: _end,
+      semanticLabel: name,
+      fit: fit,
+      metrics: metrics,
+      defaultSize: resolveDefaultSize(context),
     );
     final theme = resolveTheme(context);
     final colors = theme.color;
@@ -259,7 +252,7 @@ class StratumHorizontalSlider extends StratumStatelessWidget {
       scale: scale,
       start: start,
       end: _end,
-      lengths: lengths,
+      lengths: sliderTrackLengths(drawn),
       look: sliderTrackLook(
         colors,
         colored: colored,
@@ -278,7 +271,7 @@ class StratumHorizontalSlider extends StratumStatelessWidget {
       onChanged: sliderReportOf(_onChanged, _onRangeChanged),
       onChangeEnd: sliderReportOf(_onChangeEnd, _onRangeChangeEnd),
     );
-    final hasMarks = showTickMark || (tickLabels?.length ?? 0) >= 2;
+    final hasMarks = showTickMark || SliderMarks.hasLabels(tickLabels);
     final marks = hasMarks
         ? SliderMarks(
             axis: Axis.horizontal,
@@ -296,7 +289,7 @@ class StratumHorizontalSlider extends StratumStatelessWidget {
             textDirection: Directionality.of(context),
           )
         : null;
-    final frame = HorizontalSliderFrame(
+    return HorizontalSliderFrame(
       label: label,
       helperText: helperText,
       minLabel: minLabel,
@@ -325,15 +318,6 @@ class StratumHorizontalSlider extends StratumStatelessWidget {
         customStyle?.boundaryLabel,
       ),
       keepsOwnWidth: fit.width != null,
-    );
-    if (fit.width == null) return frame;
-    // A frame that keeps its own width needs a parent that leaves the minimum
-    // at 0, also where the slider's own parent stretches it.
-    return Align(
-      alignment: AlignmentDirectional.topStart,
-      widthFactor: 1,
-      heightFactor: 1,
-      child: frame,
     );
   }
 
