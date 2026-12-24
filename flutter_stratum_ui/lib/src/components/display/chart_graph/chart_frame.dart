@@ -114,6 +114,7 @@ class ChartFrame extends StatelessWidget {
     double baseline, {
     required bool showsCompare,
     double bottomRoom = 0,
+    double lineLead = 0,
   }) {
     final today = this.today;
     final compare = this.compare;
@@ -132,6 +133,7 @@ class ChartFrame extends StatelessWidget {
               today: today,
               baseline: animatedBaseline,
               bottomRoom: bottomRoom,
+              lineLead: lineLead,
             ),
           if (showsCompare && compare != null) _compareMarker(compare),
         ],
@@ -190,10 +192,11 @@ class ChartFrame extends StatelessWidget {
             child: switch (grid) {
               final grid? => ChartValueRows(
                 grid: grid,
-                plot: (bottomRoom) => _marked(
+                plot: (bottomRoom, lineLead) => _marked(
                   grid.zeroFraction,
                   showsCompare: showsCompare,
                   bottomRoom: bottomRoom,
+                  lineLead: lineLead,
                 ),
                 compareHeight: compareHeight,
                 today: loading ? null : today,

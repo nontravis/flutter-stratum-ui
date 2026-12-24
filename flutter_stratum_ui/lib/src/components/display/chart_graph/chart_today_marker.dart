@@ -190,9 +190,9 @@ class ChartToday {
   static int _days(DateTime from, DateTime to) => to.difference(from).inDays;
 }
 
-/// The today marker over a plot: a dashed line along the zero row from the
-/// start edge to today's place in the period, then a card naming today, or
-/// nothing when today lies outside the period.
+/// The today marker over a plot: a dashed line along the zero row from
+/// [lineLead] before the plot's start edge to today's place in the period,
+/// then a card naming today, or nothing when today lies outside the period.
 ///
 /// The card follows an arrowhead on the line. With no room up to the plot's
 /// end edge it sits below the line, or above it when the plot has no room
@@ -211,6 +211,7 @@ class ChartTodayMarker extends StatelessWidget {
     required this.today,
     required this.baseline,
     this.bottomRoom = 0,
+    this.lineLead = 0,
   });
 
   final ChartToday today;
@@ -218,6 +219,9 @@ class ChartTodayMarker extends StatelessWidget {
 
   /// The free height under the plot, down to the bottom date row.
   final double bottomRoom;
+
+  /// How far before the plot's start edge the line starts.
+  final double lineLead;
 
   @override
   Widget build(BuildContext context) {
@@ -227,6 +231,7 @@ class ChartTodayMarker extends StatelessWidget {
       position: today.position,
       baseline: baseline,
       bottomRoom: bottomRoom,
+      lineLead: lineLead,
       joinInset: theme.space.xs2,
       cornerRadius: theme.radius.sm,
       color: theme.color.border.muted.gray,
@@ -250,6 +255,7 @@ class _TodayLayout extends MultiChildRenderObjectWidget {
     required this.position,
     required this.baseline,
     required this.bottomRoom,
+    required this.lineLead,
     required this.joinInset,
     required this.cornerRadius,
     required this.color,
@@ -260,6 +266,7 @@ class _TodayLayout extends MultiChildRenderObjectWidget {
   final double position;
   final double baseline;
   final double bottomRoom;
+  final double lineLead;
   final double joinInset;
 
   /// The card's corner radius.
@@ -319,8 +326,12 @@ class _RenderTodayLayout extends RenderBox
     final card = lastChild!;
     final reach = _marker.position * size.width;
     final y = _marker.baseline * size.height;
-    line.layout(BoxConstraints.tight(Size(reach, _lineThickness)));
-    _place(line, Rect.fromLTWH(0, y - _lineThickness / 2, reach, 0));
+    final length = math.max<double>(0, reach + _marker.lineLead);
+    line.layout(BoxConstraints.tight(Size(length, _lineThickness)));
+    _place(
+      line,
+      Rect.fromLTWH(-_marker.lineLead, y - _lineThickness / 2, length, 0),
+    );
 
     final rowWidth = card.getMaxIntrinsicWidth(double.infinity);
     _isOnLine = _fitsOnLine(reach, rowWidth, size.width);
@@ -425,7 +436,8 @@ class _RenderTodayLayout extends RenderBox
   }
 }
 
-/// The dashed line of the today marker, filling the width it is given.
+/// The dashed line of the today marker, filling the width it is given, its
+/// dashes running from the start edge.
 ///
 /// Internal: no barrel exports this file.
 class ChartTodayLine extends StatelessWidget {
@@ -436,14 +448,20 @@ class ChartTodayLine extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final theme = StratumTheme.of(context, themeMode: themeMode);
-    return CustomPaint(painter: _DashPainter(theme.color.border.muted.gray));
+    return CustomPaint(
+      painter: _DashPainter(
+        theme.color.border.muted.gray,
+        Directionality.of(context),
+      ),
+    );
   }
 }
 
 class _DashPainter extends CustomPainter {
-  const new(this.color);
+  const new(this.color, this.textDirection);
 
   final Color color;
+  final TextDirection textDirection;
 
   @override
   void paint(Canvas canvas, Size size) {
@@ -453,12 +471,17 @@ class _DashPainter extends CustomPainter {
     final y = size.height / 2;
     for (var x = 0.0; x < size.width; x += _dashLength * 2) {
       final end = x + _dashLength < size.width ? x + _dashLength : size.width;
-      canvas.drawLine(Offset(x, y), Offset(end, y), paint);
+      Offset at(double fromStart) => Offset(
+        textDirection == TextDirection.rtl ? size.width - fromStart : fromStart,
+        y,
+      );
+      canvas.drawLine(at(x), at(end), paint);
     }
   }
 
   @override
-  bool shouldRepaint(_DashPainter oldDelegate) => oldDelegate.color != color;
+  bool shouldRepaint(_DashPainter oldDelegate) =>
+      oldDelegate.color != color || oldDelegate.textDirection != textDirection;
 }
 
 /// The node of the today marker: a small card with the [label] and the
