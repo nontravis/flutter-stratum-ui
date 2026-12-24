@@ -6,8 +6,9 @@ part 'generated/media_viewer_action_outcome.freezed.dart';
 /// How a ready action ended.
 ///
 /// An action returns its outcome and never throws one: the viewer shows a
-/// Toast for each outcome except a done one with no success text and a
-/// cancelled one.
+/// Toast for each outcome except a cancelled one and a done one with no text to
+/// show. A done download or copy with no success text of its own reads "Saved"
+/// or "Copied".
 @valueModel
 sealed class MediaViewerActionOutcome with _$MediaViewerActionOutcome {
   /// The action did its work.
