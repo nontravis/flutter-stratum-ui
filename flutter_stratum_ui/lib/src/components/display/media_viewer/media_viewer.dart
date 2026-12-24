@@ -43,6 +43,8 @@ import 'package:flutter_stratum_ui/src/components/feedback/toast/toast_host.dart
 import 'package:flutter_stratum_ui/src/components/feedback/toast/toast_request.dart';
 import 'package:flutter_stratum_ui/src/extensions/context_extension.dart';
 import 'package:flutter_stratum_ui/src/themes/constant/feedback_state.dart';
+import 'package:flutter_stratum_ui/src/themes/constant/widget_size.dart';
+import 'package:flutter_stratum_ui/src/themes/constant/window_size.dart';
 import 'package:flutter_stratum_ui/src/themes/theme.dart';
 import 'package:material_ui/material_ui.dart' hide Badge;
 
@@ -679,6 +681,11 @@ class MediaViewerState extends State<MediaViewer>
         kind: kind,
         accent: StratumFeedbackAccent.light,
         layout: StratumToastLayout.card,
+        // A phone shows the small step; elsewhere the theme's default holds.
+        size: switch (host.context.windowSize) {
+          WindowSize.watch || WindowSize.mobile => WidgetSize.small,
+          _ => null,
+        },
         primaryButton: retryButton,
       ),
     );
