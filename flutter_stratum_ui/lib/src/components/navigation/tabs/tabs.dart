@@ -222,32 +222,35 @@ class _StratumTabsState extends State<StratumTabs>
   /// selected tab; the page around it never moves.
   void _scheduleBarReveal({bool animate = true}) {
     WidgetsBinding.instance.addPostFrameCallback((_) {
-      if (!mounted) return;
-      final selected = _selectedIndexOf(widget);
-      final tab = selected < _tabKeys.length
-          ? _tabKeys[selected].currentContext
-          : null;
-      final object = tab?.findRenderObject();
-      if (tab == null || object == null || !tab.mounted) return;
-      final scrollable = Scrollable.maybeOf(tab);
-      final viewport = RenderAbstractViewport.maybeOf(object);
-      if (scrollable == null || viewport == null) return;
-      final position = scrollable.position;
-      // The offsets that put the tab at the viewport's start and at its end
-      // bound the offsets that show it whole.
-      final atStart = viewport.getOffsetToReveal(object, 0).offset;
-      final atEnd = viewport.getOffsetToReveal(object, 1).offset;
-      final lowest = math.min(atStart, atEnd);
-      final highest = math.max(atStart, atEnd);
-      if (position.pixels >= lowest && position.pixels <= highest) return;
-      final motion = animate ? _motionOf(context) : AnimationStyle.noAnimation;
-      position.ensureVisible(
-        object,
-        alignment: position.pixels < lowest ? 1 : 0,
-        duration: motion.duration ?? Duration.zero,
-        curve: motion.curve ?? Curves.easeInOutSine,
-      );
+      if (mounted) _revealInBar(animate: animate);
     });
+  }
+
+  void _revealInBar({required bool animate}) {
+    final selected = _selectedIndexOf(widget);
+    final tab = selected < _tabKeys.length
+        ? _tabKeys[selected].currentContext
+        : null;
+    final object = tab?.findRenderObject();
+    if (tab == null || object == null || !tab.mounted) return;
+    final scrollable = Scrollable.maybeOf(tab);
+    final viewport = RenderAbstractViewport.maybeOf(object);
+    if (scrollable == null || viewport == null) return;
+    final position = scrollable.position;
+    // The offsets that put the tab at the viewport's start and at its end
+    // bound the offsets that show it whole.
+    final atStart = viewport.getOffsetToReveal(object, 0).offset;
+    final atEnd = viewport.getOffsetToReveal(object, 1).offset;
+    final lowest = math.min(atStart, atEnd);
+    final highest = math.max(atStart, atEnd);
+    if (position.pixels >= lowest && position.pixels <= highest) return;
+    final motion = animate ? _motionOf(context) : AnimationStyle.noAnimation;
+    position.ensureVisible(
+      object,
+      alignment: position.pixels < lowest ? 1 : 0,
+      duration: motion.duration ?? Duration.zero,
+      curve: motion.curve ?? Curves.easeInOutSine,
+    );
   }
 
   void _onFocusChange(bool hasFocus) {
@@ -268,6 +271,13 @@ class _StratumTabsState extends State<StratumTabs>
     WidgetsBinding.instance.addPostFrameCallback((_) {
       _isRingRevealPending = false;
       if (!mounted) return;
+      // Checked here, not at scheduling: the focus and the ring can change
+      // before this frame ends, and a focus change may still be pending.
+      FocusManager.instance.applyFocusChangesIfNeeded();
+      if (!_hasFocus || !FocusVisibility.instance.value) {
+        _revealInBar(animate: true);
+        return;
+      }
       final selected = _selectedIndexOf(widget);
       if (selected >= _tabKeys.length) return;
       final motion = _motionOf(context);
