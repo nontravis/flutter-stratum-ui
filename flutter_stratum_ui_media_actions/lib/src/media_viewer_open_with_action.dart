@@ -52,10 +52,10 @@ class MediaViewerOpenWithAction extends MediaViewerReadyAction {
   bool canRun(MediaViewerItem item) {
     final file = item.file;
     if (platform.isWeb || file == null) return false;
-    final name = _nameOf(file);
+    final name = safeFullName(file);
     return _isSafeToOpen(name) &&
         (platform.targetPlatform != TargetPlatform.linux ||
-            _linuxExtensions.contains(_extensionOf(name)));
+            _linuxExtensions.contains(extensionOf(name)));
   }
 
   @override
@@ -83,7 +83,7 @@ class MediaViewerOpenWithAction extends MediaViewerReadyAction {
         _ => null,
       };
       final isOpened = await openPrivateCopy(
-        name: _nameOf(file),
+        name: safeFullName(file),
         path: path,
         bytes: path == null ? await read() : null,
         open: _open,
@@ -130,7 +130,7 @@ class MediaViewerOpenWithAction extends MediaViewerReadyAction {
   Future<bool> _openOnPhonePlugin(String path) async {
     final result = await (_openOnPhone ?? OpenFilex.open)(
       path,
-      type: _missingTypes[_extensionOf(path)],
+      type: _missingTypes[extensionOf(path)],
     );
     return switch (result.type) {
       ResultType.done => true,
@@ -177,13 +177,6 @@ class MediaViewerOpenWithAction extends MediaViewerReadyAction {
   }
 }
 
-/// The name the copy of [file] gets.
-String _nameOf(MediaViewerFile file) {
-  final declared = file.mimeType?.split(';').first.trim().toLowerCase() ?? '';
-  final (:name, :extension) = safeFileName(file.name, mimeType: declared);
-  return extension.isEmpty ? name : '$name.$extension';
-}
-
 /// Whether a file called [name] neither runs, installs, nor points at something
 /// when it opens, on any platform.
 ///
@@ -191,11 +184,8 @@ String _nameOf(MediaViewerFile file) {
 /// program, so none is safe. Windows reads `.exe` as all extension.
 bool _isSafeToOpen(String name) {
   return name.lastIndexOf('.') > 0 &&
-      !_programExtensions.contains(_extensionOf(name));
+      !_programExtensions.contains(extensionOf(name));
 }
-
-String _extensionOf(String name) =>
-    name.substring(name.lastIndexOf('.') + 1).toLowerCase();
 
 /// The types of the extensions open_filex knows none for, which Android would
 /// else offer to every app. The sender's declared type is never used.

@@ -1458,6 +1458,13 @@ when it closes.
   that button. Its name is its own `label`, else `openWithLabel`, else "Open with". What the reader edits in the other
   app does not come back. Its README lists the Android permissions to remove. The opened copy outlives its item, so call
   `MediaViewerActions.removeOpenedCopies()` at app start, at sign-out, and after a delete.
+- **`MediaViewerActions.share()`** — from the same package: opens the platform's share sheet with a copy of the item's
+  file, at the pressed button, or at More when Share sits in the menu. It hides on Linux and for a file the browser does
+  not share, and shows for every other file, programs and names with no extension included, since a sheet runs nothing.
+  A shared file and a closed sheet show no Toast. On the web a file that loads for longer than the browser counts the
+  press ends in the error Toast, whose Retry shares the file already loaded; it never becomes a download. `label`
+  replaces "Share". The copy stays for the receiving app, so `MediaViewerActions.removeOpenedCopies()` removes it as
+  well; do not call that right after a share. Its README lists the iOS key and the copy Android's plugin keeps.
 - **`MediaViewerDeleteAction`** — the ready Delete action:
   `MediaViewerAction.ready(MediaViewerDeleteAction(onDelete: (item) async => await remove(item)))`. `onDelete` deletes
   the item in your data and returns true when it did. With `confirm` on (the default) the press first opens a modal

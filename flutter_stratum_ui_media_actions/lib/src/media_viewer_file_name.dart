@@ -118,7 +118,8 @@ const Map<String, String> _mimeTypeByExtension = {
   'csv': 'text/csv',
 };
 
-const String _unknownMimeType = 'application/octet-stream';
+/// The type of a file whose extension the table lacks.
+const String unknownMimeType = 'application/octet-stream';
 
 /// The type the system is told for a file saved with [extension].
 ///
@@ -127,8 +128,8 @@ const String _unknownMimeType = 'application/octet-stream';
 /// MPEG clip from a TypeScript file, which share an extension.
 String mimeTypeOfExtension(String extension, {required bool isVideo}) {
   final key = extension.toLowerCase();
-  if (key == 'ts' && !isVideo) return _unknownMimeType;
-  return _mimeTypeByExtension[key] ?? _unknownMimeType;
+  if (key == 'ts' && !isVideo) return unknownMimeType;
+  return _mimeTypeByExtension[key] ?? unknownMimeType;
 }
 
 /// The type a browser is told for a file saved with [extension].
@@ -142,7 +143,7 @@ String browserMimeTypeOfExtension(String extension, {required bool isVideo}) {
       mimeType == 'application/pdf' ||
       mimeType != 'image/svg+xml' &&
           const {'image', 'video', 'audio'}.contains(mimeType.split('/').first);
-  return isShown ? mimeType : _unknownMimeType;
+  return isShown ? mimeType : unknownMimeType;
 }
 
 /// What a video or a sound may be called: none of these runs as a program, and
@@ -235,6 +236,18 @@ bool _mayKeep(
     extension: extension,
   );
 }
+
+/// The one name a copy of [file] gets, made safe as [safeFileName] does.
+String safeFullName(MediaViewerFile file) {
+  final declared = file.mimeType?.split(';').first.trim().toLowerCase() ?? '';
+  final (:name, :extension) = safeFileName(file.name, mimeType: declared);
+  return extension.isEmpty ? name : '$name.$extension';
+}
+
+/// The extension of the file [name] in lower case, or the whole name when it
+/// has no dot.
+String extensionOf(String name) =>
+    name.substring(name.lastIndexOf('.') + 1).toLowerCase();
 
 /// The longest start of [name] within [maxBytes] that splits no character.
 String _cutToBytes(String name, int maxBytes) {

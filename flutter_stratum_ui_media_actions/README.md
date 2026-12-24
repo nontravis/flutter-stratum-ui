@@ -25,6 +25,7 @@ showMediaViewer(
     MediaViewerActions.download(),
     MediaViewerActions.copy(),
     MediaViewerActions.openWith(),
+    MediaViewerActions.share(),
   ],
 );
 ```
@@ -194,8 +195,9 @@ yourself at app start, at sign-out, and after a delete:
 await MediaViewerActions.removeOpenedCopies();
 ```
 
-The call leaves a copy that is opening at that moment, and does nothing on the web. On macOS, Windows, and Linux a
-Download of a file given by its path also removes the copies older than a day.
+The call removes the copies Share made too. It leaves a copy that is opening at that moment, and does nothing on the
+web. A Share, and on macOS, Windows, and Linux a Download of a file given by its path, also removes the copies older
+than a day.
 
 On Windows the copy is marked as downloaded from the internet, and a copy that takes no mark does not open. On macOS it
 is quarantined; there the system marks what a sandboxed app writes, and a copy that takes no mark still opens. Android,
@@ -226,6 +228,59 @@ it from outside input.
 The plugin needs iOS 13 or later. It answers only once the reader closes the preview or the menu, and never when iOS can
 show neither. The action therefore waits 2 seconds and then ends with no Toast, so a file that no app takes can end with
 nothing shown.
+
+## Share
+
+`MediaViewerActions.share()` opens the platform's share sheet with the file.
+
+| Platform | What opens                                                                              |
+|----------|-----------------------------------------------------------------------------------------|
+| Android  | The system's share sheet                                                                |
+| iOS      | The share sheet; on an iPad it points at the Share button, or at More                   |
+| macOS    | The share menu, at the Share button, or at More                                         |
+| Windows  | The share window, on Windows 10 version 1809 or later; an older one ends in the error Toast |
+| Linux    | Hidden, since Linux has no share sheet for files                                        |
+| Web      | The browser's share sheet; hidden for a file the browser says it does not share         |
+
+It ends in nothing when the file was shared or the sheet was closed, or in an error Toast with Retry. Windows does not
+tell how its window closed.
+
+The file goes under the cleaned name that Download uses, with the type its final extension names, never the `mimeType`
+you declare. Share also shows for the programs, scripts, and names with no extension that Open with hides: a share sheet
+runs nothing, and the reader picks who gets the file, as with a Download. The copy carries the internet mark on Windows
+and macOS where the drive keeps one, but whether the receiver's file keeps it is up to the receiving app. If your app
+takes files from people it does not trust, refuse them before you give the viewer the file.
+
+### The copy
+
+The receiving app gets a copy in a private temporary folder, never your own file. On iOS, macOS, and Windows that app
+may read it after the sheet closes, so the copy stays through later shares. It goes when the sheet fails, when the reader
+closes the macOS menu without picking anything, at the first Share a day or more later, and when you call
+`MediaViewerActions.removeOpenedCopies()`. Call that at app start, at sign-out, and after a delete, but not right after a
+Share, since the receiving app may still be reading.
+
+### Android
+
+The `share_plus` plugin brings its own file provider, so there is nothing to add to your manifest. It needs Java 17,
+Kotlin 2.2, Android Gradle Plugin 8.12.1, and Gradle 8.13, or later.
+
+The plugin shares a second copy, in the `share_plus` folder of your app's cache folder, and removes it only at the next
+share. `removeOpenedCopies()` does not reach it. To remove it at sign-out, delete the `share_plus` folder inside
+`getTemporaryDirectory()` of the `path_provider` package.
+
+### iOS
+
+The sheet offers "Save Image" for a picture, which needs the `NSPhotoLibraryAddUsageDescription` key that Download needs
+too. The sheet draws a small preview only of a picture that is safe to decode.
+
+### Web
+
+Browsers share files only on a page served over `https` or from `localhost`. Each browser also keeps its own list of the
+types it shares.
+
+A browser opens its sheet only for a few seconds after a press. A file that loads for longer ends in the error Toast,
+and its Retry shares the file already loaded. A file the browser refuses on a fresh press ends in the "Share doesn't work
+with this file." Toast. Share never turns into a download.
 
 ## PDF preview
 
