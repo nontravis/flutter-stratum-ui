@@ -116,14 +116,14 @@ final List<GalleryExample> verticalTabsExamples = [
     itemsOf: _stays,
     style: StratumTabsStyle.outline,
     iconPosition: StratumTabIconPosition.top,
-    width: 132,
+    width: 124,
   ),
   _vertical(
     'Payment methods in a side column',
     itemsOf: _paymentMethods,
     style: StratumTabsStyle.shaded,
     iconPosition: StratumTabIconPosition.top,
-    width: 132,
+    width: 124,
   ),
   _vertical(
     'Chart types in a side column',
