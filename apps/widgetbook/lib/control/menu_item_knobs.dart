@@ -134,8 +134,9 @@ class MenuItemKnobs {
   final Preset<StratumMenuItemBadge> badge;
   final bool shortcut;
 
-  /// Whether a checkbox, radio, or toggle starts on; the Playground keeps the
-  /// value the user picks until this knob changes, which also clears a radio.
+  /// Whether a checkbox, radio, or toggle starts on. The Playground keeps the
+  /// value the user picks, which this knob does not follow, until the knob
+  /// changes: to clear a radio picked while it is off, turn it on, then off.
   final bool value;
 
   /// What a group heading draws in its right slot; a kind with none ignores it.

@@ -77,6 +77,28 @@ void main() {
     await tester.pumpWidget(const SizedBox());
   });
 
+  testWidgets('the Variants story shows a checked checkbox, radio, and toggle '
+      'row, enabled and disabled', (tester) async {
+    await openStory<MenuItemRow>(
+      tester,
+      '${_page.fullPath}/${StoryNames.variants}',
+      catalog: _catalog,
+    );
+    final checked = {
+      for (final row in tester.widgetList<MenuItemRow>(
+        find.byType(MenuItemRow),
+      ))
+        if (row.item
+            case StratumMenuItemCheckbox(value: true) ||
+                StratumMenuItemRadio(value: true) ||
+                StratumMenuItemToggle(value: true))
+          (row.item.runtimeType, row.disabled),
+    };
+
+    expect(checked, hasLength(6));
+    await tester.pumpWidget(const SizedBox());
+  });
+
   testWidgets('the Playground starts a radio cleared, and the value knob sets '
       'and clears it', (tester) async {
     await openStory<MenuItemRow>(

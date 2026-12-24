@@ -442,6 +442,7 @@ StratumMenuItem _sampleItem(
   Widget? right,
   bool disabled = false,
   bool loading = false,
+  bool value = false,
 }) {
   final isAction =
       kind == MenuRowKind.action || kind == MenuRowKind.destructiveAction;
@@ -465,6 +466,7 @@ StratumMenuItem _sampleItem(
         : null,
     disabled: disabled,
     loading: loading,
+    value: value,
     onChanged: (_) {},
     onPressed: () {},
   );
@@ -634,6 +636,28 @@ VariantSection _countBadgeSection(BuildContext context) => VariantSection(
   ],
 );
 
+/// The checkbox, radio, and toggle rows while on, enabled and disabled.
+VariantSection _checkedSection(BuildContext context) => VariantSection(
+  title: 'Checked',
+  cells: [
+    for (final disabled in const [false, true])
+      for (final kind in const [
+        MenuRowKind.checkbox,
+        MenuRowKind.radio,
+        MenuRowKind.toggle,
+      ])
+        VariantCell(
+          caption: disabled ? '${kind.title}, disabled' : kind.title,
+          child: _frame(
+            context,
+            _menuRow(
+              _sampleItem(context, kind, value: true, disabled: disabled),
+            ),
+          ),
+        ),
+  ],
+);
+
 /// An action row with each content a lead takes.
 VariantSection _leadContentSection(BuildContext context) => VariantSection(
   title: 'Lead content',
@@ -703,6 +727,7 @@ Widget _variantsGrid(BuildContext context) => VariantsGrid(
     _headingSubmenuSection(context),
     _actionBothPartsSection(context),
     _countBadgeSection(context),
+    _checkedSection(context),
     _leadContentSection(context),
     _leadStyleSection(context),
     for (final kind in _disabledKinds)
