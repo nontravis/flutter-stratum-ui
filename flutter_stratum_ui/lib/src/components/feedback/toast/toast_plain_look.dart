@@ -1,5 +1,7 @@
 import 'package:flutter/semantics.dart';
+import 'package:flutter_stratum_ui/src/components/common/l10n/built_in_labels.dart';
 import 'package:flutter_stratum_ui/src/components/common/layout/container_layout.dart';
+import 'package:flutter_stratum_ui/src/components/common/loading/spinner_indeterminate.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/button/stratum_button_style.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/feedback_accent/stratum_feedback_accent.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/modal_close_button/stratum_modal_close_button_custom_style.dart';
@@ -31,12 +33,13 @@ import 'package:flutter_stratum_ui/src/themes/theme.dart';
 import 'package:material_ui/material_ui.dart' hide Badge;
 
 /// The close time of a notice: 4 s with no button or link, 8 s with any, and
-/// none while a screen reader runs for a notice with one.
+/// none for a busy one, or for one with an action under a screen reader.
 Duration? toastCloseTime({
   required bool hasAction,
   required bool screenReader,
+  bool isBusy = false,
 }) {
-  if (hasAction && screenReader) return null;
+  if (isBusy || (hasAction && screenReader)) return null;
   return Duration(seconds: hasAction ? 8 : 4);
 }
 
@@ -64,13 +67,15 @@ const double _kCloseFocusOrder = 1;
 /// The Figma look of one notice in its layout, size, and accent: the icon
 /// unless turned off, the title and the message, the notice's own buttons
 /// and link, and the close button unless turned off, every visual value from
-/// theme tokens.
+/// theme tokens. A busy notice draws a spinner for the icon and keeps the
+/// close button.
 ///
 /// The host builds it unless an app `builder` replaces it; an app also draws
 /// it on its own, outside any host, or inside its own look. Drawn alone it
-/// starts no timer, makes no announcement, and adds no motion: a tap on a
-/// button or the link runs its callback, then the notice's `close`, which
-/// the close button runs too and which is the one way it leaves.
+/// starts no timer, makes no announcement, and adds no motion but a busy
+/// notice's spinner: a tap on a button or the link runs its callback, then
+/// the notice's `close`, which the close button runs too and which is the
+/// one way it leaves.
 /// Give it a bounded width, as a child of a `Column` or a box with a
 /// width: it fills the width it gets, so an unbounded width, as in a `Row`
 /// or a horizontal list, throws a layout error.
@@ -245,12 +250,12 @@ class StratumToastPlainLook extends StatelessWidget {
     final messageText = _text(context, notice.message, colors, isTitle: false);
     final titleWidget = titleText == null
         ? null
-        : _ordered(_kTitleOrder, _namingKind(titleText));
+        : _ordered(_kTitleOrder, _namingKind(context, titleText));
     final message = _ordered(
       _kMessageOrder,
-      titleText == null ? _namingKind(messageText) : messageText,
+      titleText == null ? _namingKind(context, messageText) : messageText,
     );
-    final icon = _icon(colors, metrics);
+    final icon = _icon(context, colors, metrics);
     final actions = _actions(theme, colors);
     final orderedActions = actions == null
         ? null
@@ -258,7 +263,7 @@ class StratumToastPlainLook extends StatelessWidget {
             order: const NumericFocusOrder(_kActionsFocusOrder),
             child: _ordered(_kActionsOrder, actions),
           );
-    final close = notice.showCloseable
+    final close = notice.showCloseable || notice.isBusy
         ? FocusTraversalOrder(
             order: const NumericFocusOrder(_kCloseFocusOrder),
             child: _ordered(_kCloseOrder, _close(colors)),
@@ -295,12 +300,21 @@ class StratumToastPlainLook extends StatelessWidget {
     return FocusTraversalGroup(policy: OrderedTraversalPolicy(), child: layout);
   }
 
-  /// [text] with the kind's name read before it when no icon carries the
-  /// name.
-  Widget _namingKind(Widget text) {
-    final label = notice.kindLabel;
+  /// [text] with the icon's label read before it when no icon draws.
+  Widget _namingKind(BuildContext context, Widget text) {
+    final label = _iconLabel(context);
     if (notice.showIcon || label == null) return text;
     return Semantics(label: label, child: text);
+  }
+
+  /// What a screen reader hears for the icon: the kind's name, then the
+  /// loading label while busy; null with neither.
+  String? _iconLabel(BuildContext context) {
+    final parts = [
+      ?notice.kindLabel,
+      if (notice.isBusy) builtInLabelsOf(context).loadingLabel,
+    ];
+    return parts.isEmpty ? null : parts.join(', ');
   }
 
   /// The inline row's least height inside the padding.
@@ -337,26 +351,39 @@ class StratumToastPlainLook extends StatelessWidget {
     );
   }
 
-  /// The notice's icon, else the kind's, in a box of the icon size it cannot
-  /// outgrow, named by the kind's label for a screen reader; null with show
-  /// icon off. A notice with no kind draws the info icon and names none.
-  Widget? _icon(_ToastColors colors, StratumToastMetrics metrics) {
+  /// A spinner while busy, else the notice's icon, else the kind's, in a box
+  /// of the icon size it cannot outgrow, named by [_iconLabel]; null with
+  /// show icon off. A notice with no kind draws the info icon.
+  Widget? _icon(
+    BuildContext context,
+    _ToastColors colors,
+    StratumToastMetrics metrics,
+  ) {
     if (!notice.showIcon) return null;
     final size = metrics.iconSize;
     final icon = ExcludeSemantics(
       child: SizedBox.square(
         dimension: size,
         child: ClipRect(
-          child: IconTheme(
-            data: IconThemeData(color: colors.icon, size: size),
-            child:
-                notice.icon ??
-                Icon(_iconOf(notice.kind), color: colors.icon, size: size),
-          ),
+          child: notice.isBusy
+              ? StratumSpinnerIndeterminate(
+                  customSize: size,
+                  customStyle: WidgetStyle(foregroundColor: colors.icon),
+                )
+              : IconTheme(
+                  data: IconThemeData(color: colors.icon, size: size),
+                  child:
+                      notice.icon ??
+                      Icon(
+                        _iconOf(notice.kind),
+                        color: colors.icon,
+                        size: size,
+                      ),
+                ),
         ),
       ),
     );
-    final label = notice.kindLabel;
+    final label = _iconLabel(context);
     if (label == null) return icon;
     // `container: true` gives the icon its own semantics node; a bare
     // `Icon.semanticLabel` merges into the nearest node above it.

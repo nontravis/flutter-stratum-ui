@@ -316,6 +316,18 @@ void main() {
       toastCloseTime(hasAction: false, screenReader: true),
       const Duration(seconds: 4), // a screen reader never holds a plain one
     );
+    for (final hasAction in [false, true]) {
+      for (final screenReader in [false, true]) {
+        expect(
+          toastCloseTime(
+            hasAction: hasAction,
+            screenReader: screenReader,
+            isBusy: true,
+          ),
+          isNull,
+        );
+      }
+    }
   });
 
   const undo = StratumButton(label: 'Undo', onPressed: _noop);

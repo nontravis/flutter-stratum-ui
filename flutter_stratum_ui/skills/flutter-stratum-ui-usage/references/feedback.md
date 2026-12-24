@@ -32,7 +32,7 @@ along a screen edge, above every route; never make its action the only way to do
   ```
 
 **Key props:** On the call, `message` (required), `title`, `kind`, `accent`, `layout`, `size`, `primaryButton`,
-`secondaryButton`, `link`, `icon`, `showIcon`, `showCloseable`, `placement`, and `customStyle`.
+`secondaryButton`, `link`, `icon`, `showIcon`, `showCloseable`, `isBusy`, `placement`, and `customStyle`.
 
 - **`context.showToast`** — shows one notice from any context under the host: `message` (required), `title` (null draws
   none), `kind` (`FeedbackState.info`, `.positive`, `.warning`, `.negative`, or null, the default: the neutral look with
@@ -42,7 +42,9 @@ along a screen edge, above every route; never make its action the only way to do
   `primaryButton` and `secondaryButton` (each your own `StratumButton`), `link` (your own `StratumLinkText`), `icon`
   (a widget drawn in place of the kind's icon, at the icon's size), `showIcon` (default true; false draws no icon, and
   a screen reader still reads the kind name), `showCloseable` (default true; false draws no close button and turns the
-  swipe off), and `placement`. A style, size, or theme mode a button leaves unset takes the notice's default for its
+  swipe off; it waits while the notice is busy, so a busy one keeps both), `isBusy` (default false; true is for work
+  that still runs: a spinner draws in place of the kind's icon and of `icon`, none with `showIcon` false, a screen
+  reader reads the built-in loading label after the kind name, and no close timer runs), and `placement`. A style, size, or theme mode a button leaves unset takes the notice's default for its
   slot: shaded on the light and medium accents, filled brand on a strong notice with no kind, filled on a strong kind,
   and ghost for the secondary; on a card the buttons take the notice's size, on an inline row the small step at both
   sizes, and on a strong accent they draw in dark mode, bar the no-kind primary and the warning secondary; a value you
@@ -106,8 +108,8 @@ the app's own.
   StratumToastPlainLook(notice: notice))`) to keep the Figma look at the host's placement, timing, and announcement. Or
   draw one notice alone, outside any host, from a `StratumToastNotice` you build yourself (a catalog page does): it
   shows the icon, the title, the message, the buttons and the link, and the close button, with the kind's name
-  and the close label from the notice and the platform tap target, but it starts no timer, adds no motion, and makes no
-  announcement, so only the notice's `close` (run by the close button and after a button's or the link's callback)
+  and the close label from the notice and the platform tap target, but it starts no timer, adds no motion beyond a busy
+  notice's spinner, and makes no announcement, so only the notice's `close` (run by the close button and after a button's or the link's callback)
   removes it. A null `corners` takes the Figma radius of the notice's layout and size. Give it a bounded width: it fills
   the width it gets, and an unbounded one (a `Row` child, a horizontal list) throws a layout error.
 - **`StratumToastMetrics`** — `StratumToastMetrics.of(layout, size)` holds the lengths Figma leaves unbound (least width
@@ -121,7 +123,8 @@ the app's own.
   pad your content by `notice.insets` (a solid notice's status bar or home indicator; zero on a float), place
   `notice.primaryButton`, `notice.secondaryButton`, and `notice.link` as they are (a tap on one runs its callback, then
   closes the notice; a copy or a rebuilt widget does not), draw `notice.icon` in place of the kind's icon, and draw no
-  icon when `notice.showIcon` is false and no close button when `notice.showCloseable` is false, close through
+  icon when `notice.showIcon` is false and no close button when `notice.showCloseable` is false (the host hands true
+  for a busy notice), draw your own busy mark when `notice.isBusy` and label it, close through
   `notice.close()` from your own close button and any other control of yours, so the queue, the focus return, and the
   timers stay right, and label the close button with `notice.closeLabel` and the kind's icon with `notice.kindLabel`,
   the same names the announcement speaks. Merge `notice.pageSnack` then `notice.customStyle` over your own style to
@@ -135,7 +138,8 @@ touched; a swipe closes it only while the close button shows.
 
 - A notice closes after 4 s, or 8 s with any button or link that has a callback and is not disabled
   (`primaryButton: StratumButton(label: 'Undo', onPressed: undo)`); hover, focus, and touch pause it, and a notice with
-  a button or a link never closes by itself while a screen reader runs. A swipe while the close button shows, the close
+  a button or a link never closes by itself while a screen reader runs. A busy notice (`isBusy: true`) has no close
+  time. A swipe while the close button shows, the close
   button, the screen reader's dismiss action (every notice carries one), or Esc while focus is inside it closes a
   notice; a tap on a button or the link runs its callback, then closes it. Each notice announces once on show, the
   kind's name, the title, then the message, taking no focus. Tab and a screen reader reach the icon, the title, the

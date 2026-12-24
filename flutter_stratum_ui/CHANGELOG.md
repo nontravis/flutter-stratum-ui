@@ -2,6 +2,9 @@
 
 ## Unreleased
 
+- `context.showToast` and `StratumToastNotice` gain `isBusy`, for work that still runs: the notice draws a spinner in
+  its icon's place, a screen reader reads the loading label, and no close timer runs. Its close button and swipe work
+  even with `showCloseable: false`.
 - New `StratumTrackHorizontal` and `StratumTrackVertical`, bare slider tracks for one value or, with `.range`, two, to
   place inside a control of your own, and `StratumHorizontalSlider` and `StratumVerticalSlider`, whole sliders with
   boundary labels, ticks, and, on the horizontal one, a label and helper text. All four take `metrics`, a

@@ -379,7 +379,7 @@ class StratumToastHostState extends State<StratumToastHost> {
     for (final stack in _stacks.values) {
       stack.dispose();
     }
-    _dropFloatItems();
+    _dropUnclosedItems();
     _liveHosts.remove(this);
     if (_liveHosts.isEmpty) {
       // WORKAROUND: toastification keeps process-wide managers keyed by
@@ -400,17 +400,20 @@ class StratumToastHostState extends State<StratumToastHost> {
     super.dispose();
   }
 
-  /// Takes this host's corner items and float timer items off the shared
-  /// lists once this frame's tree is final: a pause a notice held at
-  /// dispose never lifts, since no exit or focus change runs on unmount.
-  void _dropFloatItems() {
+  /// Takes off the shared lists, once this frame's tree is final, this
+  /// host's corner items and each notice no timer is sure to remove: a float
+  /// one, whose pause at dispose never lifts, since no exit or focus change
+  /// runs on unmount, and a busy one, which has no timer.
+  void _dropUnclosedItems() {
+    bool isUnclosed(_OpenNotice notice) =>
+        notice.placement is StratumToastFloat || notice.request.isBusy;
     final items = [
       ..._corners.values,
       for (final MapEntry(key: item, value: notice) in _open.entries)
-        if (notice.placement is StratumToastFloat) item,
+        if (isUnclosed(notice)) item,
     ];
     _corners.clear();
-    _open.removeWhere((_, notice) => notice.placement is StratumToastFloat);
+    _open.removeWhere((_, notice) => isUnclosed(notice));
     // WORKAROUND: AnimatedList's insertItem completes a zero-time insert in
     // a microtask that throws when the item already left, and a corner item
     // lands at zero time in a post-frame callback, so a dismissal in the
@@ -556,6 +559,7 @@ class StratumToastHostState extends State<StratumToastHost> {
       autoCloseDuration: toastCloseTime(
         hasAction: request.hasAction,
         screenReader: MediaQuery.accessibleNavigationOf(context),
+        isBusy: request.isBusy,
       ),
       // A float notice's own item draws nothing, so its list motion moves
       // nothing.
@@ -1327,7 +1331,8 @@ class _ToastViewState extends State<_ToastView>
     link: widget.request.link,
     icon: widget.request.icon,
     showIcon: widget.request.showIcon,
-    showCloseable: widget.request.showCloseable,
+    showCloseable: widget.request.isCloseable,
+    isBusy: widget.request.isBusy,
     closeLabel:
         widget.host.widget.closeButtonLabel ??
         builtInLabelsOf(context).closeButtonLabel,
@@ -1407,7 +1412,7 @@ class _ToastViewState extends State<_ToastView>
     final reducesMotion = context.reducesMotion;
     // The swipe needs the close button as its tap alternative, so it goes
     // off with it.
-    final swipe = widget.request.showCloseable
+    final swipe = widget.request.isCloseable
         ? DismissDirection.horizontal
         : DismissDirection.none;
     // The dismiss action wraps every notice here, the plain look's and an

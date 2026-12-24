@@ -1,9 +1,12 @@
+import 'dart:math' as math;
+
 import 'package:flutter/foundation.dart' show listEquals;
 import 'package:flutter/semantics.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_stratum_ui/src/components/common/feedback_slot_scope.dart';
 import 'package:flutter_stratum_ui/src/components/common/layout/container_layout.dart';
 import 'package:flutter_stratum_ui/src/components/common/layout/row_layout.dart';
+import 'package:flutter_stratum_ui/src/components/common/loading/spinner_indeterminate.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/button/stratum_button_style.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/feedback_accent/stratum_feedback_accent.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/text_style/stratum_text_style.dart';
@@ -90,6 +93,7 @@ StratumToastNotice _notice({
   Widget? icon,
   bool showIcon = true,
   bool showCloseable = true,
+  bool isBusy = false,
   StratumToastPlacement placement = _float,
   WidgetStyle? customStyle,
   VoidCallback? close,
@@ -113,6 +117,7 @@ StratumToastNotice _notice({
   icon: icon,
   showIcon: showIcon,
   showCloseable: showCloseable,
+  isBusy: isBusy,
 );
 
 /// A notice with the title, both buttons, and the link.
@@ -146,6 +151,31 @@ List<String> _drawnActions(StratumToastLayout layout) => switch (layout) {
   StratumToastLayout.inline => [_link, _secondary, _primary],
 };
 
+/// The kind and accent pairs whose spinner arc Figma draws under the 3:1
+/// non-text bar in each bundled theme, by the theme's name: kept as drawn.
+const Map<String, Set<(FeedbackState?, StratumFeedbackAccent)>>
+_spinnerFigmaContrastGaps = {
+  'light': {(FeedbackState.positive, StratumFeedbackAccent.strong)},
+  'highContrastLight': {(FeedbackState.positive, StratumFeedbackAccent.strong)},
+};
+
+/// The WCAG contrast ratio of [foreground] over [background], each
+/// composited on [page] first.
+double _contrastOn(Color page, Color background, Color foreground) {
+  final under = Color.alphaBlend(background, page);
+  final a = Color.alphaBlend(foreground, under).computeLuminance();
+  final b = under.computeLuminance();
+  return (math.max(a, b) + 0.05) / (math.min(a, b) + 0.05);
+}
+
+CircularProgressIndicator _arc(WidgetTester tester) =>
+    tester.widget<CircularProgressIndicator>(
+      find.descendant(
+        of: find.byType(StratumSpinnerIndeterminate),
+        matching: find.byType(CircularProgressIndicator),
+      ),
+    );
+
 /// Records every `announce` message of [SystemChannels.accessibility].
 List<String> _announceRecorder(WidgetTester tester) {
   final announced = <String>[];
@@ -173,7 +203,11 @@ Widget _app(
   Widget Function(BuildContext context) home, {
   StratumThemeSet? themes,
   ThemeMode themeMode = ThemeMode.light,
+  Locale locale = const Locale('en'),
 }) => MaterialApp(
+  locale: locale,
+  supportedLocales: const [Locale('en'), Locale('th')],
+  localizationsDelegates: GlobalMaterialLocalizations.delegates,
   builder: (context, child) => StratumThemeApplication(
     themes: themes ?? StratumThemeSet(light: fakeTheme),
     themeMode: themeMode,
@@ -192,6 +226,7 @@ Widget _framed(
   bool disableAnimations = false,
   StratumThemeSet? themes,
   ThemeMode themeMode = ThemeMode.light,
+  Locale locale = const Locale('en'),
 }) => _app(
   (context) => MediaQuery(
     data: MediaQuery.of(context).copyWith(
@@ -208,6 +243,7 @@ Widget _framed(
   ),
   themes: themes,
   themeMode: themeMode,
+  locale: locale,
 );
 
 Future<void> _pumpLook(
@@ -218,6 +254,8 @@ Future<void> _pumpLook(
   TextDirection direction = TextDirection.ltr,
   BorderRadius? corners,
   StratumThemeSet? themes,
+  bool disableAnimations = false,
+  Locale locale = const Locale('en'),
 }) async {
   tester.view.physicalSize = const Size(800, 1200);
   tester.view.devicePixelRatio = 1;
@@ -229,6 +267,8 @@ Future<void> _pumpLook(
       scale: scale,
       direction: direction,
       themes: themes,
+      disableAnimations: disableAnimations,
+      locale: locale,
     ),
   );
   await tester.pump();
@@ -1647,5 +1687,193 @@ void main() {
 
     expect(reported, isNotEmpty);
     expect(reported.first, contains('BoxConstraints forces an infinite'));
+  });
+
+  for (final layout in StratumToastLayout.values) {
+    for (final size in const [WidgetSize.medium, WidgetSize.small]) {
+      testWidgets('a busy notice draws a spinner at the icon size in the icon '
+          'color: ${layout.name} ${size.name}', (tester) async {
+        for (final kind in [null, ...FeedbackState.values]) {
+          for (final accent in StratumFeedbackAccent.values) {
+            final reason = '${kind?.name ?? 'no kind'} ${accent.name}';
+            await _pumpLook(
+              tester,
+              _notice(kind: kind, accent: accent, layout: layout, size: size),
+            );
+            final glyph = _kindIcon(tester);
+            final glyphSize = tester.getSize(find.byIcon(glyph.icon!));
+
+            await _pumpLook(
+              tester,
+              _notice(
+                kind: kind,
+                accent: accent,
+                layout: layout,
+                size: size,
+                isBusy: true,
+              ),
+            );
+
+            final spinner = find.byType(StratumSpinnerIndeterminate);
+            expect(spinner, findsOneWidget, reason: reason);
+            expect(tester.getSize(spinner), glyphSize, reason: reason);
+            expect(
+              _arc(tester).valueColor!.value,
+              isSameColorAs(glyph.color!),
+              reason: reason,
+            );
+            expect(find.byIcon(glyph.icon!), findsNothing, reason: reason);
+          }
+        }
+      });
+    }
+
+    testWidgets('a busy notice draws the spinner in place of the developer '
+        'icon: ${layout.name}', (tester) async {
+      await _pumpLook(
+        tester,
+        _notice(layout: layout, icon: const Icon(_heart), isBusy: true),
+      );
+
+      expect(find.byType(StratumSpinnerIndeterminate), findsOneWidget);
+      expect(find.byIcon(_heart), findsNothing);
+    });
+
+    testWidgets('a busy notice with show icon off draws no spinner: '
+        '${layout.name}', (tester) async {
+      await _pumpLook(
+        tester,
+        _notice(layout: layout, showIcon: false, isBusy: true),
+      );
+
+      expect(find.byType(StratumSpinnerIndeterminate), findsNothing);
+    });
+
+    testWidgets('screen reader: a busy notice reads the loading label after '
+        'the kind name: ${layout.name}', (tester) async {
+      final handle = tester.ensureSemantics();
+      for (final (kind, locale, label) in const [
+        (FeedbackState.negative, Locale('en'), '$_kindLabel, Loading'),
+        (null, Locale('en'), 'Loading'),
+        (FeedbackState.negative, Locale('th'), '$_kindLabel, กำลังโหลด'),
+        (null, Locale('th'), 'กำลังโหลด'),
+      ]) {
+        await _pumpLook(
+          tester,
+          _notice(kind: kind, layout: layout, isBusy: true),
+          locale: locale,
+        );
+
+        expect(
+          tester.getSemantics(find.byType(StratumSpinnerIndeterminate)).label,
+          label,
+        );
+      }
+      handle.dispose();
+    });
+
+    testWidgets('screen reader: a busy notice with show icon off still reads '
+        'the loading label: ${layout.name}', (tester) async {
+      final handle = tester.ensureSemantics();
+      for (final kind in [FeedbackState.negative, null]) {
+        for (final title in [_title, null]) {
+          await _pumpLook(
+            tester,
+            _notice(
+              kind: kind,
+              layout: layout,
+              title: title,
+              showIcon: false,
+              isBusy: true,
+            ),
+          );
+
+          final labels = _readingOrderLabels(tester);
+          final spoken = kind == null ? 'Loading' : '$_kindLabel, Loading';
+          expect(labels.first, startsWith(spoken));
+          expect(labels.first, contains(title ?? _message));
+          expect('Loading'.allMatches(labels.join(' ')), hasLength(1));
+        }
+      }
+      handle.dispose();
+    });
+
+    testWidgets('a busy notice draws its close button with show closeable '
+        'off: ${layout.name}', (tester) async {
+      await _pumpLook(
+        tester,
+        _notice(layout: layout, showCloseable: false, isBusy: true),
+      );
+      expect(find.byType(StratumModalCloseButton), findsOneWidget);
+
+      await _pumpLook(tester, _notice(layout: layout, showCloseable: false));
+      expect(find.byType(StratumModalCloseButton), findsNothing);
+    });
+  }
+
+  testWidgets('contrast in every theme: the spinner holds 3:1 on the notice '
+      'fill', (tester) async {
+    var checkedGaps = 0;
+    for (final (name, mode, highContrast) in const [
+      ('light', ThemeMode.light, StratumHighContrastMode.system),
+      ('dark', ThemeMode.dark, StratumHighContrastMode.system),
+      ('highContrastLight', ThemeMode.light, StratumHighContrastMode.on),
+      ('highContrastDark', ThemeMode.dark, StratumHighContrastMode.on),
+    ]) {
+      for (final kind in [null, ...FeedbackState.values]) {
+        for (final accent in StratumFeedbackAccent.values) {
+          // The whole theme set, so a look that reads the light theme's
+          // colors under a dark one gets them.
+          await tester.pumpWidget(
+            StratumThemeApplication(
+              themes: defaultThemeSet,
+              themeMode: mode,
+              highContrast: highContrast,
+              child: Directionality(
+                textDirection: TextDirection.ltr,
+                child: Align(
+                  child: SizedBox(
+                    width: 360,
+                    child: StratumToastPlainLook(
+                      notice: _notice(kind: kind, accent: accent, isBusy: true),
+                    ),
+                  ),
+                ),
+              ),
+            ),
+          );
+          await tester.pump(const Duration(seconds: 1));
+          final ratio = _contrastOn(
+            _themeOf(tester).color.background.defaults.normal,
+            _surface(tester).backgroundColor!,
+            _arc(tester).valueColor!.value!,
+          );
+
+          final isGap =
+              _spinnerFigmaContrastGaps[name]?.contains((kind, accent)) ??
+              false;
+          if (isGap) checkedGaps++;
+          expect(
+            ratio,
+            isGap ? lessThan(3) : greaterThanOrEqualTo(3),
+            reason: '$name: ${kind?.name ?? 'no kind'} ${accent.name}',
+          );
+        }
+      }
+    }
+    expect(
+      checkedGaps,
+      _spinnerFigmaContrastGaps.values.expand((pairs) => pairs).length,
+      reason: 'every listed gap names a bundled theme and a pair',
+    );
+  });
+
+  testWidgets('reduced motion: a busy notice holds a still arc and its '
+      'message', (tester) async {
+    await _pumpLook(tester, _notice(isBusy: true), disableAnimations: true);
+
+    expect(_arc(tester).value, isNotNull);
+    expect(find.text(_message), findsOneWidget);
+    expect(tester.binding.hasScheduledFrame, isFalse);
   });
 }

@@ -31,6 +31,8 @@ extension StratumToastContextExtension on BuildContext {
   /// - [showIcon]: false draws no icon; the kind's name is still read.
   /// - [showCloseable]: false draws no close button and turns the swipe
   ///   off; a swipe closes a notice only while the close button shows.
+  /// - [isBusy]: true draws a spinner in the icon's place and runs no close
+  ///   timer; [showCloseable] false takes effect only once not busy.
   ///
   /// Every notice carries one screen-reader dismiss action, whatever
   /// [showCloseable] says.
@@ -49,6 +51,7 @@ extension StratumToastContextExtension on BuildContext {
     Widget? icon,
     bool showIcon = true,
     bool showCloseable = true,
+    bool isBusy = false,
     StratumToastPlacement? placement,
     WidgetStyle? customStyle,
   }) {
@@ -69,6 +72,7 @@ extension StratumToastContextExtension on BuildContext {
         icon: icon,
         showIcon: showIcon,
         showCloseable: showCloseable,
+        isBusy: isBusy,
         customStyle: customStyle,
       ),
     );

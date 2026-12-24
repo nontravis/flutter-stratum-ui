@@ -36,6 +36,26 @@ void main() {
     expect(c.kind, a.kind);
   });
 
+  test('two notices that differ only in isBusy are unequal', () {
+    const notice = StratumToastNotice(
+      message: 'Hi',
+      kind: null,
+      accent: StratumFeedbackAccent.light,
+      layout: StratumToastLayout.card,
+      size: WidgetSize.medium,
+      placement: StratumToastPlacement.solid(StratumToastEdge.bottom),
+      insets: EdgeInsets.zero,
+      pageSnack: null,
+      customStyle: null,
+      close: _noop,
+      closeLabel: 'Close',
+      kindLabel: null,
+    );
+
+    expect(notice.isBusy, isFalse);
+    expect(notice.copyWith(isBusy: true), isNot(notice));
+  });
+
   group('an empty text asserts in debug builds', () {
     StratumToastNotice notice({
       required String message,
