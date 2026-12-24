@@ -22,8 +22,8 @@ final class MediaViewerRefusal implements Exception {
 /// refused permission, and a failure the caller knows is [isExpected], such as
 /// a mark a drive does not keep. The viewer itself reports a failing loader.
 ///
-/// A file error is reported by its type and system code alone, since its text
-/// holds the path.
+/// A plugin's error is reported by its code alone, and a file error by its type
+/// and system code, since the text of each may hold the path.
 void reportActionError(
   Object error,
   StackTrace stack, {
@@ -31,7 +31,10 @@ void reportActionError(
   bool isExpected = false,
 }) => FlutterError.reportError(
   FlutterErrorDetails(
-    exception: withoutPath(error),
+    exception: switch (error) {
+      PlatformException(:final code) => PlatformException(code: code),
+      _ => withoutPath(error),
+    },
     stack: stack,
     library: 'flutter_stratum_ui_media_actions',
     context: ErrorDescription('while running the $action action'),

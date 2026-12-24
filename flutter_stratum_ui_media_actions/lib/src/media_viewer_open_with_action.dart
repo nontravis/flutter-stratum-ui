@@ -140,15 +140,8 @@ class MediaViewerOpenWithAction extends MediaViewerReadyAction {
     };
   }
 
-  /// Keeps only the code of a refused launch: its message holds the file's
-  /// address, with the reader's account name and the sender's file name.
-  Future<bool> _launchFile(String path) async {
-    try {
-      return await (_launch ?? launchUrl)(Uri.file(path));
-    } on PlatformException catch (error, stack) {
-      Error.throwWithStackTrace(PlatformException(code: error.code), stack);
-    }
-  }
+  Future<bool> _launchFile(String path) =>
+      (_launch ?? launchUrl)(Uri.file(path));
 
   /// The plugin gives every refused launch on Linux one code. The file was
   /// just written, so a missing app is the reason left.

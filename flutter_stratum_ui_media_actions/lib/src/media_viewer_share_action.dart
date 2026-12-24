@@ -147,14 +147,10 @@ class MediaViewerShareAction extends MediaViewerReadyAction {
     return status != ShareResultStatus.dismissed;
   }
 
-  /// Keeps only the code of a failed sheet: its message may hold the file's
-  /// path, which a report must not carry.
   Future<ShareResultStatus> _openSheet(ShareParams sheet) async {
     try {
       final result = await (_share ?? SharePlus.instance.share)(sheet);
       return result.status;
-    } on PlatformException catch (error, stack) {
-      Error.throwWithStackTrace(PlatformException(code: error.code), stack);
       // The plugin's only word for a Windows older than 10 1809.
       // ignore: avoid_catching_errors
     } on UnimplementedError catch (_, stack) {
