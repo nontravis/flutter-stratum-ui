@@ -355,6 +355,8 @@ class MediaViewerState extends State<MediaViewer>
     super.initState();
     _zoom.handOff = _pager;
     _zoom.addListener(_syncLock);
+    // A first item that does not zoom never tells the listener.
+    WidgetsBinding.instance.addPostFrameCallback((_) => _syncLock());
     _pager.addListener(_onPagerChanged);
     _chrome.onHiddenWhileFocused = _itemFocus.requestFocus;
     _keepAround(_current.value);

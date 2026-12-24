@@ -326,6 +326,17 @@ void main() {
           CustomSemanticsAction.getAction(id)?.label,
     ];
 
+    testFailedLoads('a viewer that opens on a card has its zoom off from the '
+        'start', (tester) async {
+      final handle = tester.ensureSemantics();
+      await open(tester, [failing(), song()], window: const Size(1000, 800));
+
+      expect(zoomButton(tester, 'Zoom in').disabled, isTrue);
+      expect(itemActions(), contains('Close'));
+      expect(itemActions(), isNot(contains('Zoom in')));
+      handle.dispose();
+    });
+
     testFailedLoads('the card and the mark page disable both zoom buttons and '
         'offer no zoom to a screen reader, and a text page has them again', (
       tester,
