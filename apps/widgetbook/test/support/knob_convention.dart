@@ -227,12 +227,23 @@ List<CtorParam> constructorParams(
   return <CtorParam>[
     for (final parameter in constructorDeclaration.parameters.parameters)
       CtorParam(
-        name: parameter.name?.lexeme ?? '',
+        name: _publicName(parameter),
         isNamed: parameter.isNamed,
         isCallback: _isCallback(parameter, className, index, typedefs),
         isInternal: _isInternal(parameter, className, index),
       ),
   ];
+}
+
+/// The name a caller writes for [parameter]: a named `this._field` formal is
+/// named without its underscore.
+String _publicName(FormalParameter parameter) {
+  final name = parameter.name?.lexeme ?? '';
+  return parameter.isNamed &&
+          parameter is FieldFormalParameter &&
+          _isPrivate(name)
+      ? name.substring(1)
+      : name;
 }
 
 /// The names of the public constructors [className] declares (`''` for the
@@ -422,6 +433,10 @@ const Map<String, (String helper, String callback)> helperKnobs =
       'StratumCommentsBlock': ('loadable', 'onLoadMore'),
       'StratumRating': ('selectable', 'onChanged'),
       'StratumEmojiRating': ('selectable', 'onChanged'),
+      'StratumHorizontalSlider': ('selectable', 'onChanged'),
+      'StratumVerticalSlider': ('selectable', 'onChanged'),
+      'StratumTrackHorizontal': ('selectable', 'onChanged'),
+      'StratumTrackVertical': ('selectable', 'onChanged'),
     };
 
 /// The catalog pages under [widgetbookLib]: each story file except those
@@ -699,10 +714,12 @@ bool _isCallback(
   Map<String, ClassDeclaration> index,
   Set<String> typedefs,
 ) {
-  final name = parameter.name?.lexeme ?? '';
+  final name = _publicName(parameter);
   if (!_isCallbackName(name)) return false;
   if (parameter.functionTypedSuffix != null) return true;
-  final type = parameter.type ?? _declaredType(className, name, index);
+  final type =
+      parameter.type ??
+      _declaredType(className, parameter.name?.lexeme ?? '', index);
   if (type is GenericFunctionType) return true;
   final typeName = type is NamedType ? type.name.lexeme : null;
   if (typeName != null) {

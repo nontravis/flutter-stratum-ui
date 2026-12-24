@@ -44,9 +44,10 @@ class RenderHitOnlyRegion extends RenderProxyBox {
     if (!size.contains(position)) return false;
     final target = _surfaces.isEmpty ? null : _stripTarget(position);
     if (target == null) return super.hitTest(result, position: position);
+    final shift = target.projected - position;
     return result.addWithRawTransform(
-      transform: MatrixUtils.forceToPoint(target.projected),
-      position: target.projected,
+      transform: Matrix4.translationValues(shift.dx, shift.dy, 0),
+      position: position,
       hitTest: (result, position) => super.hitTest(result, position: position),
     );
   }

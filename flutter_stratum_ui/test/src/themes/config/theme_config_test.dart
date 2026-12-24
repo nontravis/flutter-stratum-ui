@@ -13,6 +13,7 @@ import 'package:flutter_stratum_ui/src/themes/theme_set.dart';
 import 'package:flutter_stratum_ui/src/themes/typography/dimension.dart';
 import 'package:flutter_test/flutter_test.dart';
 
+import '../../components/common/fakes/default_theme_yaml.g.dart';
 import 'theme_fixtures.dart';
 
 /// [StratumThemeConfig.parse] of the base fixture or [base] under [layers].
@@ -213,6 +214,15 @@ animation:
   });
 
   group('StratumThemeConfig.parse layers', () {
+    test('a file that sets the disabled slider color loads and holds no such '
+        'token', () {
+      final config = _parse([
+        layer('color:\n  light:\n    misc:\n      slider-disabled: "#FFFFFF"'),
+      ], base: defaultThemeYaml);
+
+      expect(config.color.light, isNot(contains('misc.slider-disabled')));
+    });
+
     test(
       'a v2.3 theme that leaves shadow.text out takes the default level',
       () {

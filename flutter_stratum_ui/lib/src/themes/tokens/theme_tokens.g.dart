@@ -280,7 +280,6 @@ final class StratumColorTokens {
     'misc.scrollbar-windows-thumb': misc.scrollbarWindowsThumb,
     'misc.scrollbar-windows-track': misc.scrollbarWindowsTrack,
     'misc.sheet-handle': misc.sheetHandle,
-    'misc.slider-disabled': misc.sliderDisabled,
     'shadow.primary': shadow.primary,
     'shadow.secondary': shadow.secondary,
     'state.hover': state.hover,
@@ -1442,8 +1441,7 @@ final class StratumColorMiscTokens {
       scrollbarWindowsArrow = _color(colors, 'misc.scrollbar-windows-arrow'),
       scrollbarWindowsThumb = _color(colors, 'misc.scrollbar-windows-thumb'),
       scrollbarWindowsTrack = _color(colors, 'misc.scrollbar-windows-track'),
-      sheetHandle = _color(colors, 'misc.sheet-handle'),
-      sliderDisabled = _color(colors, 'misc.slider-disabled');
+      sheetHandle = _color(colors, 'misc.sheet-handle');
 
   /// `misc.highlight`
   final Color highlight;
@@ -1480,9 +1478,6 @@ final class StratumColorMiscTokens {
 
   /// `misc.sheet-handle`
   final Color sheetHandle;
-
-  /// `misc.slider-disabled`
-  final Color sliderDisabled;
 }
 
 /// The `shadow` group of each color set.

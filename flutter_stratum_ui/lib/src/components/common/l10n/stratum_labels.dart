@@ -1443,6 +1443,18 @@ abstract class StratumLabels {
   /// **'Reorder'**
   String get reorderHandleLabel;
 
+  /// Slider minimum label: the word a range slider's start handle takes after the slider's name, such as "Price Minimum".
+  ///
+  /// In en, this message translates to:
+  /// **'Minimum'**
+  String get sliderMinimumLabel;
+
+  /// Slider maximum label: the word a range slider's end handle takes after the slider's name, such as "Price Maximum".
+  ///
+  /// In en, this message translates to:
+  /// **'Maximum'**
+  String get sliderMaximumLabel;
+
   /// Pin code length label: the part of a PinInput field's accessibility name after the app's label, naming how many digits the code has.
   ///
   /// In en, this message translates to:

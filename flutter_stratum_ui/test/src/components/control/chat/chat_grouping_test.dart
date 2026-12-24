@@ -1,3 +1,4 @@
+import 'package:clock/clock.dart';
 import 'package:flutter_stratum_ui/src/components/common/l10n/date_words.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/chat/stratum_chat_message_data.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/chat/stratum_chat_user.dart';
@@ -263,18 +264,14 @@ void main() {
 
     testWidgets('a time with no passed now words again when its minute '
         'turns, on the view clock', (tester) async {
-      final time = DateTime.now().subtract(
+      final time = clock.now().subtract(
         const Duration(minutes: 59, seconds: 59, milliseconds: 400),
       );
       await tester.pumpWidget(_host(_view([_message('a', time)])));
       await tester.pump(const Duration(milliseconds: 100));
       expect(find.text('59 min ago'), findsOneWidget);
 
-      await tester.runAsync(
-        () => Future<void>.delayed(const Duration(milliseconds: 800)),
-      );
-      await tester.pump(const Duration(seconds: 2));
-      await tester.pump();
+      await tester.pump(const Duration(seconds: 1));
 
       expect(find.text('1 hr ago'), findsOneWidget);
     });
@@ -296,7 +293,7 @@ void main() {
     });
 
     testWidgets('the refresh timer ends with the view', (tester) async {
-      final time = DateTime.now().subtract(const Duration(minutes: 5));
+      final time = clock.now().subtract(const Duration(minutes: 5));
       await tester.pumpWidget(_host(_view([_message('a', time)])));
       await tester.pump(const Duration(milliseconds: 100));
 

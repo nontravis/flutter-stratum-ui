@@ -1094,6 +1094,14 @@
   "@reorderHandleLabel": {
     "description": "Reorder handle label: the name of the button in a reorderable list item that drags the item or opens its menu of moves."
   },
+  "sliderMinimumLabel": "Minimum",
+  "@sliderMinimumLabel": {
+    "description": "Slider minimum label: the word a range slider's start handle takes after the slider's name, such as \"Price Minimum\"."
+  },
+  "sliderMaximumLabel": "Maximum",
+  "@sliderMaximumLabel": {
+    "description": "Slider maximum label: the word a range slider's end handle takes after the slider's name, such as \"Price Maximum\"."
+  },
   "pinCodeLengthLabel": "{length}-digit code",
   "@pinCodeLengthLabel": {
     "description": "Pin code length label: the part of a PinInput field's accessibility name after the app's label, naming how many digits the code has.",

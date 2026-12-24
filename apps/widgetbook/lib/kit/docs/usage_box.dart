@@ -2,6 +2,7 @@ import 'dart:async';
 
 import 'package:flutter/semantics.dart';
 import 'package:flutter/services.dart';
+import 'package:flutter_stratum_ui/src/components/common/hit_only_region.dart';
 import 'package:flutter_stratum_ui/src/components/common/layout/column_layout.dart';
 import 'package:flutter_stratum_ui/src/components/common/layout/row_layout.dart';
 import 'package:flutter_stratum_ui/src/extensions/context_extension.dart';
@@ -117,9 +118,12 @@ class UsagePreview extends StatelessWidget {
         if (addon is! ViewportAddon && addon is! StageAddon) addon,
     ];
     Widget wrap(int index) => index == addons.length
-        ? Navigator(
-            onDidRemovePage: (_) {},
-            pages: [_StagePage(child: stage)],
+        // Stands in for the region of the `StageAddon` left out above.
+        ? HitOnlyRegion(
+            child: Navigator(
+              onDidRemovePage: (_) {},
+              pages: [_StagePage(child: stage)],
+            ),
           )
         : Builder(
             builder: (context) => addons[index].build(context, wrap(index + 1)),

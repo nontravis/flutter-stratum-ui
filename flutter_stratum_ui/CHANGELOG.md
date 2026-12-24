@@ -16,6 +16,14 @@
   pressed, or highlighted, in the dropdown and `StratumCombobox` lists too.
 - The more button on a menu row or group heading draws three vertical dots, not horizontal ones, in the
   secondary icon color, not the primary one, and rounds its corners by `radius.sm`, not `radius.xs`.
+- New `StratumTrackHorizontal` and `StratumTrackVertical`, bare slider tracks for one value or, with `.range`, two, to
+  place inside a control of your own, and `StratumHorizontalSlider` and `StratumVerticalSlider`, whole sliders with
+  boundary labels, ticks, and, on the horizontal one, a label and helper text. All four take `metrics`, a
+  `StratumSliderMetrics`, and `customStyle`: a `StratumTrackCustomStyle` on the tracks, a
+  `StratumHorizontalSliderCustomStyle` or a `StratumVerticalSliderCustomStyle` on the sliders.
+- Breaking: the getter `StratumColorTokens.misc.sliderDisabled` and the `byName` key `misc.slider-disabled` are gone. A
+  theme file that sets `color.<set>.misc.slider-disabled` still loads and changes nothing; an alias that names it fails
+  as `unknown_alias`.
 - New `StratumAlertModal`, an alert that asks the user to confirm one decision or acknowledge one outcome, and
   `showAlertModal`, which opens it in the look the window and the screen corners pick.
 - On web and desktop, a key that a scrolling area cannot use goes on to the area around it, else to the platform
@@ -57,6 +65,9 @@
   and the macOS and Windows bars of a resizable `StratumTextArea` run down to its resize corner.
 - A Windows scrollbar shorter than 54 px, such as the one of a one-row `StratumTagInput`, splits its length between its
   two arrow buttons and draws no thumb. The buttons overlapped below 36 px.
+- A drag or a swipe that starts in the grown part of a tap target, outside the widget you see, now moves what it
+  drags.
+- A `StratumRating` removed while a finger or the mouse presses it no longer fails when the press lifts or is canceled.
 - The scrollbar no longer paints a faint grey track edge on the Windows look, or on a custom bar with a track color.
 - In dark mode, an opaque scrollbar thumb now grows lighter, not darker, on hover and drag.
 - With reduced motion, the scrollbar thumb's color now fades on hover and drag; only its thickness jumps.

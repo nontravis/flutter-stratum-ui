@@ -1578,7 +1578,7 @@ void main() {
     final blocks = mediaViewerTextBlocks(text);
 
     expect(watch.elapsed, lessThan(const Duration(seconds: 1)));
-    expect(blocks.join().length, text.length);
+    expect(blocks.map((block) => block.text).join().length, text.length);
   });
 
   testWidgets('one Arabic line between Latin lines reads from the right alone, '
@@ -1601,6 +1601,86 @@ void main() {
     await settleClicks(tester);
     done();
   });
+
+  testWidgets('every block of a cut paragraph reads by the first letter of '
+      'that paragraph', (tester) async {
+    // Each head fills the first block, so the word after it starts the next.
+    final hebrew = '\u05D0' * (kMediaViewerTextBlockLength - 1);
+    final latin = 'x' * (kMediaViewerTextBlockLength - 1);
+    const arabic = '\u0645\u0631\u062D\u0628\u0627';
+    const line = '\u05E9\u05DC\u05D5\u05DD';
+    await open(
+      tester,
+      utf8.encode('${hebrew}abc\n$line\n$latin$arabic end'),
+      window: const Size(1200, 2000),
+    );
+
+    expect(built(tester), [hebrew, 'abc\n$line', latin, '$arabic end']);
+    expect(
+      [
+        for (final block in built(tester))
+          tester
+              .widget<Text>(
+                find.descendant(of: page, matching: find.text(block)),
+              )
+              .textDirection,
+      ],
+      [
+        TextDirection.rtl,
+        TextDirection.rtl,
+        TextDirection.ltr,
+        TextDirection.ltr,
+      ],
+    );
+    done();
+  });
+
+  /// The direction each block draws in, null where it takes the app's.
+  List<TextDirection?> directions(List<MediaViewerTextBlock> blocks) => [
+    for (final block in blocks)
+      block.paragraphDirection ?? MediaViewerTextPage.directionOf(block.text),
+  ];
+
+  test('a cut paragraph with no letter takes no direction from the line after '
+      'it', () {
+    final head = '1' * (kMediaViewerTextBlockLength - 1);
+    final tail = '2' * 501;
+    const line = '\u05E9\u05DC\u05D5\u05DD';
+
+    final blocks = mediaViewerTextBlocks('$head$tail\n$line');
+
+    expect(blocks.map((block) => block.text), [head, '$tail\n', line]);
+    expect(directions(blocks), [null, null, TextDirection.rtl]);
+  });
+
+  test('every block of a long paragraph reads by its first letter, wherever '
+      'that letter falls', () {
+    const length = kMediaViewerTextBlockLength - 1;
+    final digits = '1' * length;
+    final first = '\u05D0${'x' * (length - 1)}';
+    final middle = 'y' * length;
+
+    final blocks = mediaViewerTextBlocks('$digits$first${middle}end');
+
+    expect(blocks.map((block) => block.text), [digits, first, middle, 'end']);
+    expect(directions(blocks), List.filled(4, TextDirection.rtl));
+  });
+
+  test(
+    'a paragraph of the other direction after a cut one is its own block',
+    () {
+      final head = '\u05D0' * (kMediaViewerTextBlockLength - 1);
+
+      final blocks = mediaViewerTextBlocks('${head}abc\nsecond');
+
+      expect(blocks.map((block) => block.text), [head, 'abc\n', 'second']);
+      expect(directions(blocks), [
+        TextDirection.rtl,
+        TextDirection.rtl,
+        TextDirection.ltr,
+      ]);
+    },
+  );
 
   testWidgets('a long line is cut at a character edge, never inside one', (
     tester,

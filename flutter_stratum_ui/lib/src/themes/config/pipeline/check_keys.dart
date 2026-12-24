@@ -290,11 +290,15 @@ final class _LayerCheck {
     'avatar',
   };
 
-  /// Whether [path] is a group that an older layer may still carry: a per-hue
-  /// `on-color` group before [_retiredInMinor], or a `component` size group
-  /// before [_componentRetiredInMinor]; the check drops it without an error.
+  /// Whether [path] is a key that a layer may still carry though nothing
+  /// reads it: a per-hue `on-color` group before [_retiredInMinor], a
+  /// `component` size group before [_componentRetiredInMinor], or the
+  /// disabled slider color in every minor; the check drops it without an
+  /// error.
   bool _isRetiredKey(List<String> path) =>
-      _isRetiredOnColor(path) || _isRetiredComponentGroup(path);
+      _isRetiredOnColor(path) ||
+      _isRetiredComponentGroup(path) ||
+      _isRetiredSliderColor(path);
 
   bool _isShadowLevel(List<String> path) =>
       path.length == 2 && path[0] == 'shadow';
@@ -335,6 +339,13 @@ final class _LayerCheck {
       ThemeSchema.colorSets.containsKey(path[1]) &&
       (path[2] == 'text' || path[2] == 'icon') &&
       path[3] == 'on-color';
+
+  bool _isRetiredSliderColor(List<String> path) =>
+      path.length == 4 &&
+      path[0] == 'color' &&
+      ThemeSchema.colorSets.containsKey(path[1]) &&
+      path[2] == 'misc' &&
+      path[3] == 'slider-disabled';
 
   bool _isRetiredComponentGroup(List<String> path) =>
       minor < _componentRetiredInMinor &&

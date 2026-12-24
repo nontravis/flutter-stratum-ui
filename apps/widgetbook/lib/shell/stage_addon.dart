@@ -1,3 +1,4 @@
+import 'package:flutter_stratum_ui/src/components/common/hit_only_region.dart';
 import 'package:flutter_stratum_ui/src/components/common/layout/modal_pages.dart';
 import 'package:flutter_stratum_ui/src/components/control/back_button/modal_page_header.dart';
 import 'package:material_ui/material_ui.dart' hide Badge;
@@ -11,6 +12,8 @@ import 'package:widgetbook/widgetbook.dart' hide ThemeMode;
 /// - It has no field, so Widgetbook leaves it off the toolbar.
 /// - It carries its own hero controller, as a Navigator hides the app's from
 ///   its subtree, so a hero flies between a story and a route it opens.
+/// - It places a `HitOnlyRegion` over the navigator, as `StratumApplication`
+///   does, so a surface whose hit area grows past its box can mount.
 /// - It gives the navigator the modal page header that `StratumApplication`
 ///   gives an app, so a sheet opened on it can show a page past the first.
 class StageAddon extends BuilderAddon {
@@ -45,9 +48,11 @@ class _StageState extends State<_Stage> {
     builder: buildModalPageHeader,
     child: HeroControllerScope(
       controller: _heroController,
-      child: Navigator(
-        onDidRemovePage: (_) {},
-        pages: [MaterialPage<void>(child: widget.child)],
+      child: HitOnlyRegion(
+        child: Navigator(
+          onDidRemovePage: (_) {},
+          pages: [MaterialPage<void>(child: widget.child)],
+        ),
       ),
     ),
   );

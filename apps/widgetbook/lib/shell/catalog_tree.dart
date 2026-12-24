@@ -68,6 +68,12 @@ const _folderPageOrder = <String, List<String>>{
   CatalogFolder.fileUploader: ['Drop zone'],
   CatalogFolder.file: ['File', 'File Icon'],
   CatalogFolder.rating: ['Rating', 'Emoji rating'],
+  CatalogFolder.sliderAndRange: [
+    'Horizontal slider',
+    'Vertical slider',
+    'Track horizontal',
+    'Track vertical',
+  ],
   CatalogFolder.badgesAndTags: [
     'Badge',
     'Counter',

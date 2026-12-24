@@ -70,6 +70,11 @@ abstract final class CatalogFolder {
   /// file groups them on its Rating page.
   static const rating = '$_controlLabel/Rating';
 
+  /// The Control folder holding the Horizontal slider, Vertical slider, Track
+  /// horizontal, and Track vertical pages, as the Figma file groups them on its
+  /// Slider, range page.
+  static const sliderAndRange = '$_controlLabel/Slider, range';
+
   /// The Display folder holding the Badge, Counter, Tag, Status dot, and Status
   /// indicator pages, as the Figma file groups them on its Badges & Tags page.
   static const badgesAndTags = '$_displayLabel/Badges & Tags';
