@@ -11,6 +11,9 @@
   `lead` an emoji or a squared avatar, styled by the new `leadStyle`. `StratumMenuItem.groupHeading` gains `lead`,
   `leadStyle`, `right`, `submenu`, and `morePopover` with its `moreButtonLabel`, and an action row or a heading can hold
   a `submenu` and a `morePopover` together.
+- In a menu row, a disabled checkbox, radio, or toggle no longer fades twice: it draws at 70 %, or at 20 % when checked.
+  The submenu caret draws a lighter line, and the checkbox, radio, or toggle keeps its colors while the row is hovered,
+  pressed, or highlighted, in the dropdown and `StratumCombobox` lists too.
 - New `StratumAlertModal`, an alert that asks the user to confirm one decision or acknowledge one outcome, and
   `showAlertModal`, which opens it in the look the window and the screen corners pick.
 - On web and desktop, a key that a scrolling area cannot use goes on to the area around it, else to the platform
