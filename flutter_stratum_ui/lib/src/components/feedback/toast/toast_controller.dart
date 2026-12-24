@@ -12,6 +12,10 @@ typedef ToastContentChange = StratumToastRequest Function(
 );
 
 /// Changes or closes the one notice a `showToast` call made.
+///
+/// A busy notice the user or a newer notice closed keeps its outcome: the
+/// first [update] that is not busy shows it as a new notice. Call [close] from
+/// a Cancel button's callback so that no outcome shows.
 final class StratumToastController {
   /// Only the host makes one.
   @internal
@@ -63,7 +67,7 @@ final class StratumToastController {
   }
 
   /// Closes the notice now, or takes it out of the solid queue before it
-  /// shows; does nothing once it ended.
+  /// shows, and drops any outcome still to come; does nothing once it ended.
   ///
   /// `dismissAllToasts` ends every notice of the host this way.
   void close() => _onClose();

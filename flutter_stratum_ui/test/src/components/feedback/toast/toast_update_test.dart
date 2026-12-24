@@ -1,6 +1,7 @@
 import 'package:flutter/scheduler.dart';
 import 'package:flutter/semantics.dart' show SemanticsNode;
 import 'package:flutter_falconx/flutter_falconx.dart' hide ImageDecoderCallback;
+import 'package:flutter_stratum_ui/src/components/common/l10n/built_in_labels.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/feedback_accent/stratum_feedback_accent.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/toast/stratum_toast_layout.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/toast/stratum_toast_placement.dart';
@@ -14,6 +15,7 @@ import 'package:flutter_stratum_ui/src/components/feedback/toast/toast_host.dart
 import 'package:flutter_stratum_ui/src/components/feedback/toast/toast_notice.dart';
 import 'package:flutter_stratum_ui/src/components/feedback/toast/toast_plain_look.dart';
 import 'package:flutter_stratum_ui/src/components/feedback/toast/toast_request.dart';
+import 'package:flutter_stratum_ui/src/extensions/context_extension.dart';
 import 'package:flutter_stratum_ui/src/themes/constant/feedback_state.dart';
 import 'package:flutter_stratum_ui/src/themes/constant/widget_size.dart';
 import 'package:flutter_stratum_ui/src/themes/theme_application.dart';
@@ -227,6 +229,96 @@ Future<void> _remove(WidgetTester tester, ValueNotifier<bool> isMounted) async {
   await tester.pump();
   await tester.pump(const Duration(seconds: 1));
 }
+
+const _corner = StratumToastPlacement.float(StratumToastCorner.topStart);
+const _style = WidgetStyle(backgroundColor: Color(0xFF123456));
+
+/// The close paths an EndUser or a newer notice takes: all of them but the
+/// app's own.
+final _userClosePaths = <String, Future<void> Function(WidgetTester)>{
+  'the link': (tester) => tester.tap(find.text('Details')),
+  'a button': (tester) => tester.tap(find.text('Cancel')),
+  'Esc with focus inside': (tester) async {
+    _focusViaSemantics(tester, 'Close');
+    await tester.pump();
+    await tester.sendKeyEvent(LogicalKeyboardKey.escape);
+  },
+  'a swipe': (tester) =>
+      tester.fling(find.text(_message), const Offset(-300, 0), 1000),
+  'the close button': (tester) =>
+      tester.tap(find.byType(StratumModalCloseButton)),
+  'the dismiss action': (tester) async => _dismiss(tester),
+  'a 4th notice in its corner': (tester) => tester.tap(find.text('more')),
+};
+
+/// Shows one busy float notice in [_corner] on a tap of `go` and returns its
+/// controller; a tap of `more` shows three further notices in that corner.
+Future<StratumToastController> _shownBusy(WidgetTester tester) async {
+  late StratumToastController controller;
+  await tester.pumpWidget(
+    _app(
+      Column(
+        mainAxisAlignment: MainAxisAlignment.center,
+        children: [
+          _button(
+            'go',
+            (c) => controller = c.showToast(
+              message: _message,
+              layout: StratumToastLayout.inline,
+              size: WidgetSize.small,
+              placement: _corner,
+              customStyle: _style,
+              primaryButton: const StratumButton(
+                label: 'Cancel',
+                onPressed: _noop,
+              ),
+              link: const StratumLinkText(
+                text: 'Details',
+                onPressed: _noop,
+                isExternal: false,
+              ),
+              isBusy: true,
+            ),
+          ),
+          _button('more', (c) {
+            for (final message in ['two', 'three', 'four']) {
+              c.showToast(message: message, placement: _corner);
+            }
+          }),
+        ],
+      ),
+    ),
+  );
+  await _go(tester);
+  return controller;
+}
+
+/// Closes the busy notice through [close] and lets it leave.
+Future<void> _closeBy(
+  WidgetTester tester,
+  Future<void> Function(WidgetTester) close,
+) async {
+  await close(tester);
+  await _runMotion(tester);
+  expect(find.text(_message), findsNothing);
+}
+
+/// Pumps frames until the swiped card of the busy notice has slid off and
+/// its space closes up.
+Future<void> _untilResizing(WidgetTester tester) async {
+  while (find.text(_message).evaluate().isNotEmpty) {
+    await tester.pump(const Duration(milliseconds: 16));
+  }
+}
+
+/// Shows one busy notice at [placement] and returns its controller.
+Future<StratumToastController> _shownWorking(
+  WidgetTester tester,
+  StratumToastPlacement? placement,
+) => _shown(
+  tester,
+  (c) => c.showToast(message: _message, placement: placement, isBusy: true),
+);
 
 void main() {
   for (final (name, button) in const [
@@ -1229,7 +1321,6 @@ void main() {
     ),
     ('updated plain, then hovered', null, false, true, false),
     ('updated to busy, then hovered', null, true, true, false),
-    ('plain with the pointer still on it', null, false, false, false),
   ]) {
     testWidgets('a solid notice a pointer touched leaves with its host under a '
         'live one: $name', (tester) async {
@@ -1332,6 +1423,409 @@ void main() {
     await _remove(tester, isMounted);
 
     expect(find.text(_message), findsNothing);
+    expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('a solid notice never updated stays under a resting pointer as '
+      'its host leaves, then closes once the pointer leaves', (tester) async {
+    _view(tester);
+    final isMounted = ValueNotifier(true);
+    addTearDown(isMounted.dispose);
+    await tester.pumpWidget(
+      _app(
+        _nestedHost(
+          isMounted,
+          (c) => c.showToast(message: _message, placement: _solid),
+        ),
+      ),
+    );
+    await _go(tester);
+    final mouse = await tester.createGesture(kind: PointerDeviceKind.mouse);
+    await mouse.addPointer(location: const Offset(10, 800));
+    addTearDown(mouse.removePointer);
+    await mouse.moveTo(tester.getCenter(find.text(_message)));
+    await tester.pump();
+
+    await _remove(tester, isMounted);
+    await tester.pump(const Duration(seconds: 60));
+    expect(find.text(_message), findsOneWidget);
+    await mouse.moveTo(const Offset(10, 800));
+    await tester.pump(const Duration(seconds: 2));
+    expect(find.text(_message), findsOneWidget);
+    await tester.pump(const Duration(seconds: 2));
+    await _runMotion(tester);
+
+    expect(find.text(_message), findsNothing);
+    expect(tester.takeException(), isNull);
+  });
+
+  for (final MapEntry(key: path, value: close) in _userClosePaths.entries) {
+    testWidgets('an outcome shows after its busy notice was closed: $path', (
+      tester,
+    ) async {
+      _view(tester);
+      final handle = tester.ensureSemantics();
+      final announced = _announceRecorder(tester);
+      final controller = await _shownBusy(tester);
+      final hint = builtInLabelsOf(tester.element(find.text('go')))
+          .noticeShortcutHint('Option+T');
+      await _closeBy(tester, close);
+      announced.clear();
+
+      controller.update(message: 'Processing', isBusy: true);
+      await _runMotion(tester);
+      expect(find.text('Processing'), findsNothing);
+      expect(announced, isEmpty);
+
+      await _finish(tester, controller);
+
+      expect(find.text('Done'), findsOneWidget);
+      final notice = tester
+          .widget<StratumToastPlainLook>(_lookOf('Done'))
+          .notice;
+      expect(notice.layout, StratumToastLayout.inline);
+      expect(notice.size, WidgetSize.small);
+      expect(notice.placement, _corner);
+      expect(notice.customStyle, _style);
+      expect(announced, ['Done, $hint']);
+      handle.dispose();
+    }, variant: TargetPlatformVariant.only(TargetPlatform.macOS));
+  }
+
+  testWidgets('the controller holds the notice it showed again', (
+    tester,
+  ) async {
+    _view(tester);
+    final controller = await _shownBusy(tester);
+    await _closeBy(tester, _userClosePaths['the close button']!);
+    await _finish(tester, controller);
+    final look = tester.element(find.byType(StratumToastPlainLook));
+
+    controller.update(message: 'Done twice');
+    await _runMotion(tester);
+    expect(tester.element(find.byType(StratumToastPlainLook)), same(look));
+    expect(find.text('Done twice'), findsOneWidget);
+
+    controller.close();
+    await _runMotion(tester);
+    expect(find.text('Done twice'), findsNothing);
+  });
+
+  testWidgets('the controller holds the notice it showed again: none once that '
+      'notice closed by itself', (tester) async {
+    _view(tester);
+    final controller = await _shownBusy(tester);
+    await _closeBy(tester, _userClosePaths['the close button']!);
+    await _finish(tester, controller);
+    await tester.pump(const Duration(seconds: 4));
+    await _runMotion(tester);
+
+    controller.update(message: 'Late');
+    await _runMotion(tester);
+
+    expect(find.text('Late'), findsNothing);
+  });
+
+  for (final path in const ['the close button', 'a 4th notice in its corner']) {
+    testWidgets(
+      'an outcome after a dismiss-all shows nothing: closed by $path',
+      (tester) async {
+        _view(tester);
+        final controller = await _shownBusy(tester);
+        await _closeBy(tester, _userClosePaths[path]!);
+        tester.element(find.text('go')).dismissAllToasts();
+        await _runMotion(tester);
+
+        await _finish(tester, controller);
+
+        expect(find.text('Done'), findsNothing);
+      },
+    );
+
+    testWidgets(
+      'an outcome after the app closed its busy notice shows nothing: '
+      'after $path',
+      (tester) async {
+        _view(tester);
+        final controller = await _shownBusy(tester);
+        await _closeBy(tester, _userClosePaths[path]!);
+        controller.close();
+
+        await _finish(tester, controller);
+
+        expect(find.text('Done'), findsNothing);
+        expect(tester.takeException(), isNull);
+      },
+    );
+  }
+
+  testWidgets('an outcome after the app closed its busy notice shows nothing: '
+      'closed by the app alone', (tester) async {
+    _view(tester);
+    final controller = await _shownBusy(tester);
+    controller.close();
+    await _runMotion(tester);
+
+    await _finish(tester, controller);
+
+    expect(find.text('Done'), findsNothing);
+  });
+
+  testWidgets('an outcome that lands during the exit shows once', (
+    tester,
+  ) async {
+    _view(tester);
+    final controller = await _shownBusy(tester);
+    final exit = tester
+        .element(find.text('go'))
+        .theme
+        .animation
+        .normal
+        .duration!;
+    await tester.tap(find.byType(StratumModalCloseButton));
+    await tester.pump();
+    await tester.pump(exit ~/ 4);
+
+    controller.update(message: 'Done');
+    await tester.pump();
+
+    expect(find.text('Done'), findsOneWidget);
+    expect(find.text(_message), findsOneWidget);
+    await _runMotion(tester);
+    expect(find.text('Done'), findsOneWidget);
+    expect(find.text(_message), findsNothing);
+  });
+
+  testWidgets('a tap whose callback starts the work again still gets its '
+      'outcome', (tester) async {
+    _view(tester);
+    late StratumToastController controller;
+    await tester.pumpWidget(
+      _app(
+        _button(
+          'go',
+          (c) => controller = c.showToast(
+            message: 'Failed',
+            kind: FeedbackState.negative,
+            primaryButton: StratumButton(
+              label: 'Retry',
+              onPressed: () =>
+                  controller.update(message: 'Retrying', isBusy: true),
+            ),
+          ),
+        ),
+      ),
+    );
+    await _go(tester);
+    await tester.tap(find.text('Retry'));
+    await _runMotion(tester);
+    expect(find.text('Retrying'), findsNothing);
+
+    await _finish(tester, controller);
+
+    expect(find.text('Done'), findsOneWidget);
+  });
+
+  for (final isClosedWhileWaiting in const [false, true]) {
+    final name = isClosedWhileWaiting ? 'unless the app closes it' : 'in order';
+    testWidgets('a solid outcome waits its turn: $name', (tester) async {
+      _view(tester);
+      late StratumToastController controller;
+      await tester.pumpWidget(
+        _app(
+          Column(
+            mainAxisAlignment: MainAxisAlignment.center,
+            children: [
+              _button(
+                'go',
+                (c) => controller = c.showToast(
+                  message: _message,
+                  placement: _solid,
+                  isBusy: true,
+                ),
+              ),
+              _button(
+                'more',
+                (c) => c.showToast(message: 'two', placement: _solid),
+              ),
+            ],
+          ),
+        ),
+      );
+      await _go(tester);
+      await _closeBy(tester, _userClosePaths['the close button']!);
+      await tester.tap(find.text('more'));
+      await _runMotion(tester);
+
+      await _finish(tester, controller);
+      expect(find.text('Done'), findsNothing);
+      expect(find.text('two'), findsOneWidget);
+      if (isClosedWhileWaiting) controller.close();
+      await tester.pump(const Duration(seconds: 4));
+      await _runMotion(tester);
+
+      expect(
+        find.text('Done'),
+        isClosedWhileWaiting ? findsNothing : findsOneWidget,
+      );
+    });
+  }
+
+  testWidgets(
+    'an outcome keeps an accent the app changed while nothing showed',
+    (tester) async {
+      _view(tester);
+      final controller = await _shownBusy(tester);
+      await _closeBy(tester, _userClosePaths['the close button']!);
+      controller.update(
+        message: _message,
+        accent: StratumFeedbackAccent.strong,
+        isBusy: true,
+      );
+
+      await _finish(tester, controller);
+
+      expect(_drawn(tester).accent, StratumFeedbackAccent.strong);
+    },
+  );
+
+  for (final placement in const [null, _solid]) {
+    final where = placement == null ? 'float' : 'solid';
+
+    for (final isResizing in const [false, true]) {
+      final when = isResizing ? 'its space closes' : 'it slides off';
+      testWidgets('an outcome that lands on a swiped busy notice shows once '
+          'as a new one: $where, while $when', (tester) async {
+        _view(tester);
+        final controller = await _shownWorking(tester, placement);
+        await tester.fling(find.text(_message), const Offset(-300, 0), 1000);
+        if (isResizing) {
+          await _untilResizing(tester);
+        } else {
+          await tester.pump(const Duration(milliseconds: 16));
+          expect(find.text(_message), findsOneWidget);
+        }
+
+        controller.update(message: 'Done');
+        await tester.pump();
+        await _runMotion(tester);
+
+        expect(find.text('Done'), findsOneWidget);
+        expect(find.text(_message), findsNothing);
+        await tester.pump(const Duration(seconds: 4));
+        await _runMotion(tester);
+        expect(find.text('Done'), findsNothing);
+        expect(tester.takeException(), isNull);
+      });
+    }
+
+    testWidgets('an outcome that lands while a drag springs back changes that '
+        'notice: $where', (tester) async {
+      _view(tester);
+      final controller = await _shownWorking(tester, placement);
+      final look = tester.element(find.byType(StratumToastPlainLook));
+      final gesture = await tester.startGesture(
+        tester.getCenter(find.text(_message)),
+      );
+      await gesture.moveBy(const Offset(30, 0));
+      await gesture.moveBy(const Offset(30, 0));
+      await tester.pump();
+      await gesture.up();
+      await tester.pump(const Duration(milliseconds: 16));
+
+      controller.update(message: 'Done');
+      await _runMotion(tester);
+
+      expect(tester.element(find.byType(StratumToastPlainLook)), same(look));
+      expect(find.text('Done'), findsOneWidget);
+      expect(find.text(_message), findsNothing);
+      await tester.pump(const Duration(seconds: 4));
+      await _runMotion(tester);
+      expect(find.text('Done'), findsNothing);
+    });
+  }
+
+  testWidgets('an update during a spring-back restarts the time of a notice '
+      'about to close', (tester) async {
+    _view(tester);
+    final controller = await _shown(
+      tester,
+      (c) => c.showToast(message: _message),
+    );
+    // The notice landed a second ago, so 10 ms of its time are left.
+    await tester.pump(const Duration(milliseconds: 2990));
+    final gesture = await tester.startGesture(
+      tester.getCenter(find.text(_message)),
+    );
+    await gesture.moveBy(const Offset(30, 0));
+    await gesture.moveBy(const Offset(120, 0));
+    await tester.pump();
+    await gesture.up();
+    await tester.pump(const Duration(milliseconds: 1));
+
+    controller.update(message: 'Done');
+    await _runMotion(tester);
+
+    expect(find.text('Done'), findsOneWidget);
+  });
+
+  for (final isHovered in const [false, true]) {
+    final name = isHovered ? 'under a resting pointer' : 'with no pointer';
+    testWidgets('a solid notice waiting in a nested host that left never '
+        'shows: $name', (tester) async {
+      _view(tester);
+      final isMounted = ValueNotifier(true);
+      addTearDown(isMounted.dispose);
+      await tester.pumpWidget(
+        _app(
+          _nestedHost(isMounted, (c) {
+            c
+              ..showToast(message: _message, placement: _solid)
+              ..showToast(message: 'two', placement: _solid);
+          }),
+        ),
+      );
+      await _go(tester);
+      final mouse = await tester.createGesture(kind: PointerDeviceKind.mouse);
+      await mouse.addPointer(location: const Offset(10, 800));
+      addTearDown(mouse.removePointer);
+      if (isHovered) {
+        await mouse.moveTo(tester.getCenter(find.text(_message)));
+        await tester.pump();
+      }
+
+      await _remove(tester, isMounted);
+      await mouse.moveTo(const Offset(10, 800));
+      await tester.pump(const Duration(seconds: 5));
+      await _runMotion(tester);
+
+      expect(tester.takeException(), isNull);
+      expect(find.text(_message), findsNothing);
+      expect(find.text('two'), findsNothing);
+    });
+  }
+
+  testWidgets('an outcome after the host of its closed busy notice left shows '
+      'nothing', (tester) async {
+    _view(tester);
+    final isMounted = ValueNotifier(true);
+    addTearDown(isMounted.dispose);
+    late StratumToastController controller;
+    await tester.pumpWidget(
+      _app(
+        _nestedHost(
+          isMounted,
+          (c) => controller = c.showToast(message: _message, isBusy: true),
+        ),
+      ),
+    );
+    await _go(tester);
+    await _closeBy(tester, _userClosePaths['the close button']!);
+    await _remove(tester, isMounted);
+
+    await _finish(tester, controller);
+
+    expect(find.text('Done'), findsNothing);
     expect(tester.takeException(), isNull);
   });
 }

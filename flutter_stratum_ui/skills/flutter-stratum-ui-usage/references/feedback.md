@@ -68,8 +68,11 @@ along a screen edge, above every route; never make its action the only way to do
   default, so restate every value you want to keep; only `accent` left out stays the notice's own. The layout, size,
   placement, and `customStyle` never change. Each update starts the close time again (none while busy), and a pause
   in force holds it. Each changed message is spoken, so skip percent ticks. `close()` closes the notice, or takes a
-  waiting solid one out of the queue. Once the notice ended (its timer, a swipe, a button, `close()`,
-  `dismissAllToasts`, or its host leaving), both calls do nothing.
+  waiting solid one out of the queue. Closing a busy notice (close button, swipe, Esc, dismiss action, a button, the
+  link, or a 4th notice in its corner) does not lose its outcome: the first update with `isBusy` false shows it as a
+  new notice, which the controller then holds. A Cancel button's callback calls `controller.close()` so that no
+  outcome shows. Once the notice ended (closed while not busy, `close()`, `dismissAllToasts`, or its host leaving),
+  both calls do nothing.
 
   ```dart
   final notice = context.showToast(message: 'Uploading', isBusy: true);

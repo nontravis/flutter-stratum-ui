@@ -380,6 +380,7 @@ class StratumToastHostState extends State<StratumToastHost> {
       stack.dispose();
     }
     _dropUnclosedItems();
+    _endQueued();
     _liveHosts.remove(this);
     if (_liveHosts.isEmpty) {
       // WORKAROUND: toastification keeps process-wide managers keyed by
@@ -475,21 +476,43 @@ class StratumToastHostState extends State<StratumToastHost> {
   }
 
   /// Whether [held] can still show or change: the host lives, no dismiss-all
-  /// ran since its call, and it has not ended.
+  /// ran since its call, and it has not ended for good.
   bool _isLive(_HeldNotice held) =>
       !_disposed &&
       held.dismissals == _dismissals &&
       held.stage != _NoticeStage.ended;
 
   /// Gives [held] the content [change] makes of its newest one, and starts
-  /// the close time again when it is on screen.
+  /// the close time again when it is on screen. One closed while busy shows
+  /// as a new notice at its first content that is not busy.
   void _update(_HeldNotice held, ToastContentChange change) {
     if (!_isLive(held)) return;
     held.content = change(held.content);
+    if (held.stage == _NoticeStage.closedWhileBusy) {
+      if (held.content.isBusy) return;
+      held.stage = _NoticeStage.waiting;
+      _show(held);
+      return;
+    }
     final item = held.item;
     final notice = item == null ? null : _open[item];
     if (notice == null) return;
-    notice.shown.value = held.content;
+    // Only a card showing work owes its outcome to whether it comes to rest.
+    if (notice.shown.value.isBusy && notice.isSlidingByItself) {
+      notice.isDrawDue = true;
+      return;
+    }
+    _draw(notice);
+  }
+
+  /// Draws the newest content on [notice]'s card and starts its close time
+  /// again.
+  void _draw(_OpenNotice notice) {
+    if (_disposed || !identical(_open[notice.item], notice)) return;
+    final held = notice.held;
+    notice
+      ..isDrawDue = false
+      ..shown.value = held.content;
     final context = switch (held.placement) {
       StratumToastSolid() => _solidKey.currentContext!,
       StratumToastFloat() => _floatKey.currentContext!,
@@ -500,8 +523,9 @@ class StratumToastHostState extends State<StratumToastHost> {
     );
   }
 
-  /// Closes [held] for the app: a queued notice leaves the queue, and one on
-  /// screen leaves as by its close button.
+  /// Ends [held] for the app: a queued notice leaves the queue, one on screen
+  /// leaves as by its close button, and one closed while busy drops its
+  /// outcome.
   void _closeByApp(_HeldNotice held) {
     if (!_isLive(held)) return;
     final item = held.item;
@@ -511,7 +535,7 @@ class StratumToastHostState extends State<StratumToastHost> {
       return;
     }
     _dismissWhereverAdded(item, animate: false);
-    _closed(item);
+    _closed(item, byApp: true);
   }
 
   /// Closes [item] at the end of a time the host ran, as `toastification`'s
@@ -547,18 +571,23 @@ class StratumToastHostState extends State<StratumToastHost> {
   void dismissAll() {
     if (_disposed) return;
     _dismissals++;
-    for (final held in _solidQueue) {
-      held.stage = _NoticeStage.ended;
-    }
-    _solidQueue.clear();
+    _endQueued();
     final animate = !context.reducesMotion;
     for (final item in _open.keys.toList()) {
       _dismissWhereverAdded(item, animate: animate);
-      _closed(item);
+      _closed(item, byApp: true);
     }
     // A slot passing to a queued notice in a deferred frame callback never
     // lands now, so nothing holds the slot.
     _solidShowing = false;
+  }
+
+  /// Ends every solid notice still waiting, so none ever shows.
+  void _endQueued() {
+    for (final held in _solidQueue) {
+      held.stage = _NoticeStage.ended;
+    }
+    _solidQueue.clear();
   }
 
   /// Dismisses [item] from `toastification` now when its manager already
@@ -845,16 +874,36 @@ class StratumToastHostState extends State<StratumToastHost> {
   /// never shows a second queued solid notice. It returns focus when the
   /// notice held it, frees the notice's manager once its alignment holds
   /// no open notice, and hands the solid slot to the next queued notice;
-  /// [atOnce] closes a float notice with no exit motion.
-  void _closed(ToastificationItem item, {bool atOnce = false}) {
+  /// [atOnce] closes a float notice with no exit motion. A card closed while
+  /// it shows work, unless [byApp], still gets its outcome: as a new notice
+  /// now when that arrived after the card began to leave.
+  void _closed(
+    ToastificationItem item, {
+    bool atOnce = false,
+    bool byApp = false,
+  }) {
     final notice = _open.remove(item);
     if (notice == null) return;
     notice.cancelHostTime();
-    notice.held.stage = _NoticeStage.ended;
+    final held = notice.held;
+    held
+      ..item = null
+      ..stage = switch ((
+        byApp || !notice.shown.value.isBusy,
+        held.content.isBusy,
+      )) {
+        (true, _) => _NoticeStage.ended,
+        (false, true) => _NoticeStage.closedWhileBusy,
+        (false, false) => _NoticeStage.waiting,
+      };
     _returnFocusIfInside(item);
     _stacks[item.alignment]?.remove(item, atOnce: atOnce);
     _retireManagerOf(item);
     if (notice.placement is StratumToastSolid) _passSolidSlot();
+    // Behind the slot's next notice, which was waiting first.
+    if (held.stage == _NoticeStage.waiting) {
+      _whenOverlayIsFree(() => _show(held));
+    }
   }
 
   /// Hands the solid slot to the next queued solid notice, or frees it
@@ -1292,8 +1341,8 @@ class _StratumToastHostScope extends InheritedWidget {
 }
 
 /// Where a held notice stands: in the solid queue or before its frame, on
-/// screen, or gone.
-enum _NoticeStage { waiting, open, ended }
+/// screen, closed while its work still ran, or gone for good.
+enum _NoticeStage { waiting, open, closedWhileBusy, ended }
 
 /// The one notice of a `showToast` call, which outlives any showing of it.
 final class _HeldNotice {
@@ -1313,7 +1362,7 @@ final class _HeldNotice {
 
   _NoticeStage stage = _NoticeStage.waiting;
 
-  /// The item of the showing, null until the notice shows.
+  /// The item of the showing on screen, null while none is.
   ToastificationItem? item;
 }
 
@@ -1333,9 +1382,21 @@ final class _OpenNotice {
   final ToastificationItem item;
   final _HeldNotice held;
 
-  /// What the view draws; nothing writes it once the notice closed, so a
-  /// leaving card keeps its content.
+  /// What the view draws; nothing writes it once the notice closed, or while
+  /// a card showing work slides by itself, so a leaving card keeps its content.
   final ValueNotifier<StratumToastRequest> shown;
+
+  /// How far a swipe has carried the card, zero at rest and one gone.
+  double swipeProgress = 0;
+
+  /// Whether a finger or a pressed pointer is on the card.
+  bool isUnderFinger = false;
+
+  /// Whether newer content waits for the card to come to rest.
+  bool isDrawDue = false;
+
+  /// Whether a released swipe still moves the card, off or back.
+  bool get isSlidingByItself => swipeProgress > 0 && !isUnderFinger;
 
   final Set<_PauseReason> _pauses = {};
   bool _isItemTimerRetired = false;
@@ -1346,10 +1407,9 @@ final class _OpenNotice {
   WidgetSize get size => held.size;
 
   /// Whether a timer still closes this notice once its host left: only the
-  /// item's own, while it has a close time and no pause holds it, since a
-  /// pause held then never lifts.
-  bool get closesWithoutHost =>
-      !_isItemTimerRetired && item.hasTimer && _pauses.isEmpty;
+  /// item's own, while it has a close time. A pause held then still lifts,
+  /// since the view outlives the host.
+  bool get closesWithoutHost => !_isItemTimerRetired && item.hasTimer;
 
   /// Starts the close time again from zero, [time] long, none when null,
   /// held while a pause reason is.
@@ -1452,11 +1512,13 @@ class _ToastViewState extends State<_ToastView>
 
   void _fingerDown(PointerDownEvent event) {
     _fingers.add(event.pointer);
+    widget.notice.isUnderFinger = true;
     _pause(_PauseReason.touch);
   }
 
   void _fingerUp(PointerEvent event) {
     _fingers.remove(event.pointer);
+    widget.notice.isUnderFinger = _fingers.isNotEmpty;
     // The drag ends before the rebuild that may change its direction. The
     // notice may have closed under the finger.
     if (_fingers.isEmpty && mounted) setState(() {});
@@ -1468,6 +1530,11 @@ class _ToastViewState extends State<_ToastView>
   /// [StratumToastHostState._closed]), the one a timer close takes too.
   void _close({bool swiped = false}) =>
       widget.host._closeItem(_item, swiped: swiped);
+
+  void _swiped(DismissUpdateDetails details) {
+    final notice = widget.notice..swipeProgress = details.progress;
+    if (details.progress == 0 && notice.isDrawDue) widget.host._draw(notice);
+  }
 
   /// The notice as its look reads it, with [context] resolving the
   /// close button and kind labels, a passed prop winning over the built-in
@@ -1592,6 +1659,7 @@ class _ToastViewState extends State<_ToastView>
         // settle after release, and no resize of the notices beside it.
         movementDuration: reducesMotion ? Duration.zero : _swipeSettle,
         resizeDuration: reducesMotion ? null : _swipeResize,
+        onUpdate: _swiped,
         onDismissed: (_) => _close(swiped: true),
         child: Focus(
           canRequestFocus: false,
