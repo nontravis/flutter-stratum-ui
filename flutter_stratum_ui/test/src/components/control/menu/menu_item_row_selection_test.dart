@@ -232,6 +232,7 @@ Widget _host(
   TextDirection textDirection = TextDirection.ltr,
   List<int>? runs,
   StratumThemeData? theme,
+  double textScale = 1,
 }) => themedHost(
   theme: theme,
   textDirection: textDirection,
@@ -240,9 +241,15 @@ Widget _host(
     hintVisibility: .always,
     child: StratumShortcutScope(
       shortcuts: [_copyShortcut(runs)],
-      child: SizedBox(
-        width: 320,
-        child: MenuItemRow(item: item, size: size),
+      child: Builder(
+        builder: (context) => MediaQuery(
+          data: MediaQuery.of(context)
+              .copyWith(textScaler: TextScaler.linear(textScale)),
+          child: SizedBox(
+            width: 320,
+            child: MenuItemRow(item: item, size: size),
+          ),
+        ),
       ),
     ),
   ),
@@ -629,6 +636,35 @@ void main() {
               reason: 'theme $index, ${kind.name}, $value',
             );
           }
+        }
+      }
+    });
+
+    testWidgets('text scale: a toggle stays in place when loading ends, at '
+        'the normal and twice the text size', (tester) async {
+      for (final step in _steps) {
+        for (final scale in [1.0, 2.0]) {
+          Future<Offset> centerOf(Finder part, {required bool loading}) async {
+            await tester.pumpWidget(
+              _host(
+                _item(
+                  _Kind.toggle,
+                  description: _description,
+                  loading: loading,
+                  onChanged: (_) {},
+                ),
+                size: step.size,
+                textScale: scale,
+              ),
+            );
+            return tester.getCenter(part) - tester.getTopLeft(_row);
+          }
+
+          expect(
+            await centerOf(_skeletonOf(_Kind.toggle), loading: true),
+            await centerOf(_controlOf(_Kind.toggle), loading: false),
+            reason: '${step.size.name} at $scale',
+          );
         }
       }
     });

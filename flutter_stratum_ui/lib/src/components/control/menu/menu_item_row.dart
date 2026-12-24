@@ -1119,10 +1119,17 @@ class MenuItemRow extends StratumStatelessWidget {
             when _isLeadingControl(selection))
           ExcludeSemantics(child: _controlSlot(theme, row, selection)),
         Expanded(child: _text(context, theme, row, hint)),
-        // The design keeps both bars of a loading row clear of the toggle.
+        // The design keeps both bars of a loading row clear of the toggle. Its
+        // box is as high as the first line, so it stays put once loaded.
         if (row.loading && row.selection == _SelectionKind.toggle)
           ExcludeSemantics(
-            child: _controlSlot(theme, row, _SelectionKind.toggle),
+            child: ContainerLayout(
+              style: WidgetStyle(
+                height: math.max(_slotSide, labelLineHeight(context)),
+                alignment: Alignment.center,
+              ),
+              child: _controlSlot(theme, row, _SelectionKind.toggle),
+            ),
           ),
         if (moreButton != null)
           const ContainerLayout(style: WidgetStyle(width: menuMoreButtonSide)),
