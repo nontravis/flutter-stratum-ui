@@ -22,6 +22,7 @@ import 'package:flutter_stratum_ui/src/themes/system/system_bars.dart'
     show contrastRatio;
 import 'package:flutter_stratum_ui/src/themes/theme.dart';
 import 'package:flutter_stratum_ui/src/themes/theme_application.dart';
+import 'package:flutter_stratum_ui/src/themes/theme_set.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart' hide Badge;
 
@@ -32,12 +33,22 @@ const _copy = 'Copy';
 
 const _copyDescription = 'Copies the selection';
 
+/// A destructive or plain row with a description.
+StratumMenuItem _described({required bool isDestructive}) =>
+    StratumMenuItem.action(
+      label: _copy,
+      description: _copyDescription,
+      isDestructive: isDestructive,
+      onPressed: () {},
+    );
+
 /// The contrast of a row's description at rest, on hover, and on press, where
-/// the design draws it under 4.5: kept and pinned. Every other pair holds 4.5.
-const _lowDescriptionRatios = <(Brightness, bool), List<double>>{
-  (Brightness.light, false): [3.98, 3.94, 3.91],
-  (Brightness.light, true): [3.45, 3.39, 3.32],
-  (Brightness.dark, true): [2.64, 2.55, 2.46],
+/// the design draws it under 4.5: kept and pinned. Every other pair holds 4.5,
+/// each in the high contrast themes included.
+const _lowDescriptionRatios = <(ThemeMode, bool), List<double>>{
+  (ThemeMode.light, false): [3.98, 3.94, 3.91],
+  (ThemeMode.light, true): [3.45, 3.39, 3.32],
+  (ThemeMode.dark, true): [2.64, 2.55, 2.46],
 };
 
 const _controlC = [StratumKey.control(), StratumKey.character('C')];
@@ -58,6 +69,9 @@ Widget _app({
   List<StratumKeyboardShortcut>? declared,
   StratumShortcutHintVisibility visibility = .always,
   bool hasScope = true,
+  ThemeMode themeMode = ThemeMode.light,
+  StratumHighContrastMode highContrast = StratumHighContrastMode.system,
+  bool isLazy = false,
 }) => WidgetsApp(
   color: const Color(0xFF000000),
   pageRouteBuilder: <T>(settings, builder) => PageRouteBuilder<T>(
@@ -66,7 +80,8 @@ Widget _app({
   ),
   home: StratumThemeApplication(
     themes: defaultThemeSet,
-    themeMode: ThemeMode.light,
+    themeMode: themeMode,
+    highContrast: highContrast,
     child: Directionality(
       textDirection: TextDirection.ltr,
       child: _scoped(
@@ -79,6 +94,8 @@ Widget _app({
             triggerLabel: 'Edit',
             items: items,
             controller: controller,
+            customWidth: isLazy ? 320 : null,
+            matchesTriggerWidth: isLazy,
             child: StratumInkWell(
               onTap: () {},
               child: const SizedBox.square(dimension: 48),
@@ -164,32 +181,60 @@ void main() {
     expect(controller.isOpen, isTrue);
   }
 
+  for (final isLazy in [false, true]) {
+    testWidgets('turning high contrast on redraws a destructive description in '
+        'an open ${isLazy ? 'lazy ' : ''}menu in full', (tester) async {
+      await tester.pumpWidget(
+        _app(
+          controller: controller,
+          items: [_described(isDestructive: true)],
+          isLazy: isLazy,
+        ),
+      );
+      controller.open();
+      await tester.pumpAndSettle();
+      final description = find.text(_copyDescription);
+      expect(paintedOpacity(tester, description), 0.6);
+
+      tester.platformDispatcher.accessibilityFeaturesTestValue =
+          const FakeAccessibilityFeatures(highContrast: true);
+      addTearDown(
+        tester.platformDispatcher.clearAccessibilityFeaturesTestValue,
+      );
+      await tester.pumpAndSettle();
+
+      expect(paintedOpacity(tester, description), 1);
+      expect(
+        tester.widget<Text>(description).style?.color,
+        defaultThemeSet
+            .pick(dark: false, highContrast: true)
+            .color
+            .text
+            .color
+            .negative,
+      );
+    });
+  }
+
   testWidgets('contrast in every theme: the description over the row', (
     tester,
   ) async {
-    // The high contrast themes are not measured here.
-    for (final (brightness, theme) in [
-      (Brightness.light, defaultThemeSet.light),
-      (Brightness.dark, defaultThemeSet.dark!),
+    for (final (mode, highContrast) in [
+      (ThemeMode.light, StratumHighContrastMode.off),
+      (ThemeMode.dark, StratumHighContrastMode.off),
+      (ThemeMode.light, StratumHighContrastMode.on),
+      (ThemeMode.dark, StratumHighContrastMode.on),
     ]) {
       for (final isDestructive in [false, true]) {
         await tester.pumpWidget(
-          themedHost(
-            theme: theme,
-            SizedBox(
-              width: 320,
-              child: MenuItemRow(
-                item: StratumMenuItem.action(
-                  label: _copy,
-                  description: _copyDescription,
-                  isDestructive: isDestructive,
-                  onPressed: () {},
-                ),
-                size: WidgetSize.large,
-              ),
-            ),
+          _app(
+            controller: controller,
+            items: [_described(isDestructive: isDestructive)],
+            themeMode: mode,
+            highContrast: highContrast,
           ),
         );
+        controller.open();
         await tester.pumpAndSettle();
         final description = find.text(_copyDescription);
         final color = StratumTheme.of(tester.element(find.byType(MenuItemRow)))
@@ -199,7 +244,9 @@ void main() {
         final drawn = style.withValues(
           alpha: style.a * paintedOpacity(tester, description),
         );
-        final pinned = _lowDescriptionRatios[(brightness, isDestructive)];
+        final pinned = highContrast == StratumHighContrastMode.on
+            ? null
+            : _lowDescriptionRatios[(mode, isDestructive)];
         for (final (index, (name, fill)) in [
           ('rest', popover),
           ('hover', Color.alphaBlend(color.state.hoverLight, popover)),
@@ -211,7 +258,7 @@ void main() {
                 ? greaterThanOrEqualTo(4.5)
                 : closeTo(pinned[index], 0.01),
             reason:
-                '${brightness.name}, '
+                '${mode.name}, high contrast ${highContrast.name}, '
                 '${isDestructive ? 'destructive' : 'plain'}, $name',
           );
         }

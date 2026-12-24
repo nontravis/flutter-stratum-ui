@@ -116,6 +116,7 @@ Widget _host(
   double width = 320,
   double textScale = 1,
   bool disableAnimations = false,
+  bool highContrast = false,
   TextDirection textDirection = TextDirection.ltr,
   StratumThemeData? theme,
   List<StratumKeyboardShortcut>? declared,
@@ -135,6 +136,7 @@ Widget _host(
         data: MediaQueryData(
           textScaler: TextScaler.linear(textScale),
           disableAnimations: disableAnimations,
+          highContrast: highContrast,
         ),
         child: SizedBox(
           width: width,
@@ -388,10 +390,16 @@ void main() {
         });
       }
 
-      for (final destructive in [false, true]) {
+      for (final (destructive, highContrast) in [
+        (false, false),
+        (true, false),
+        (true, true),
+      ]) {
         testWidgets('dims a disabled ${destructive ? 'destructive' : 'plain'} '
             'row label, description, lead, badge, and shortcut by their own '
-            'opacities', (tester) async {
+            'opacities${highContrast ? ' in high contrast' : ''}', (
+          tester,
+        ) async {
           await tester.pumpWidget(
             _host(
               StratumMenuItem.action(
@@ -404,6 +412,7 @@ void main() {
                 disabled: true,
               ),
               size: step.size,
+              highContrast: highContrast,
             ),
           );
 

@@ -58,6 +58,7 @@ import 'package:flutter_stratum_ui/src/themes/constant/font_size.dart';
 import 'package:flutter_stratum_ui/src/themes/constant/widget_size.dart';
 import 'package:flutter_stratum_ui/src/themes/icons/phosphor_icons.g.dart';
 import 'package:flutter_stratum_ui/src/themes/theme.dart';
+import 'package:flutter_stratum_ui/src/themes/theme_application.dart';
 import 'package:flutter_stratum_ui/src/themes/typography/patched_font_metrics.dart';
 import 'package:material_ui/material_ui.dart' hide Badge;
 
@@ -67,8 +68,8 @@ const double _disabledLabelOpacity = 0.4;
 /// The opacity of a disabled plain row's description.
 const double _disabledDescriptionOpacity = 0.7;
 
-/// The opacity of a destructive row's description, and of a disabled
-/// destructive medium row's.
+/// The opacity of a destructive row's description outside high contrast, and of
+/// a disabled destructive medium row's.
 const double _destructiveDescriptionOpacity = 0.6;
 
 /// The opacity of a disabled destructive row's description, except at medium.
@@ -1416,7 +1417,7 @@ class MenuItemRow extends StratumStatelessWidget {
         ? StratumTextStyle.body.s12.color(theme.color.text.color.negative)
         : StratumTextStyle.body.s12.colorSecondary;
     return ContainerLayout(
-      style: WidgetStyle(opacity: _descriptionOpacityOf(row)),
+      style: WidgetStyle(opacity: _descriptionOpacityOf(context, row)),
       child: Text(
         description,
         maxLines: 2,
@@ -1426,14 +1427,18 @@ class MenuItemRow extends StratumStatelessWidget {
     );
   }
 
-  double? _descriptionOpacityOf(_RowParts row) {
+  double? _descriptionOpacityOf(BuildContext context, _RowParts row) {
     if (!row.isDestructive) {
       return row.disabled ? _disabledDescriptionOpacity : null;
     }
-    if (!row.disabled || _drawn == WidgetSize.medium) {
-      return _destructiveDescriptionOpacity;
+    if (!row.disabled) {
+      return StratumThemeApplication.isHighContrast(context)
+          ? null
+          : _destructiveDescriptionOpacity;
     }
-    return _disabledDestructiveDescriptionOpacity;
+    return _drawn == WidgetSize.medium
+        ? _destructiveDescriptionOpacity
+        : _disabledDestructiveDescriptionOpacity;
   }
 
   /// [right] as a group heading draws it: a picture, which takes no tap and no

@@ -2802,7 +2802,7 @@ acts on the shown bar.
 - **`StratumMenuItem`** — a sealed value with one factory per row kind, so a part a kind never draws cannot be passed.
   `StratumMenuItem.action(label: 'Copy', shortcut: <a StratumKeyboardShortcut>, onPressed: <run it>)` is a command;
   `isDestructive: true` draws the row for an action that deletes or cannot be undone, and it goes last, after a
-  divider. The action, checkbox, radio, and toggle rows also take `description` (two lines at most), `lead`,
+  divider; its description is a faded red, at full opacity in high contrast. The action, checkbox, radio, and toggle rows also take `description` (two lines at most), `lead`,
   `leadStyle`,
   `badge` (a `StratumMenuItemBadge`), and `shortcut` (a `StratumKeyboardShortcut` that a `StratumShortcutScope`
   above the menu declares and runs; the row shows its resolved keys while the hint visibility shows them, ends its
