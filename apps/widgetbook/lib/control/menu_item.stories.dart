@@ -136,6 +136,7 @@ const _sampleDescription = SampleText(
   th: 'คำอธิบายสั้น ๆ ของตัวเลือก',
   en: 'Helpful description of the option',
 );
+const _sampleBadge = SampleText(th: 'ใหม่', en: 'New');
 const _sampleGroup = SampleText(th: 'ชื่อกลุ่ม', en: 'Group heading');
 const _sampleMoreLabel = SampleText(
   th: 'เพิ่มเติมเกี่ยวกับกลุ่ม',
@@ -391,7 +392,7 @@ MenuItemRow _playgroundRow(
 );
 
 /// The Playground's stage: a host that keeps the value the user flips until
-/// the kind changes, with the callback report line under it.
+/// the kind or the `value` knob changes, with the callback report line under it.
 Widget _playgroundSetup(
   BuildContext context,
   Widget child,
@@ -399,8 +400,8 @@ Widget _playgroundSetup(
 ) => playgroundSetup(
   context,
   _Live(
-    key: ValueKey(args.item),
-    initial: args.item == MenuRowKind.radio,
+    key: ValueKey((args.item, args.value)),
+    initial: args.value,
     builder: (context, value, set) {
       final reportPressed = reportCallback(context, 'onPressed');
       final reportChanged = reportValue<bool>(context, 'onChanged');
@@ -432,7 +433,8 @@ Widget _playgroundSetup(
   args,
 );
 
-/// The row of [kind] with its sample parts, as a Variants cell draws it.
+/// The row of [kind] with the parts the design shows by default, as a Variants
+/// cell draws it: no lead, a caret on an action, and an unchecked control.
 StratumMenuItem _sampleItem(
   BuildContext context,
   MenuRowKind kind, {
@@ -454,19 +456,15 @@ StratumMenuItem _sampleItem(
     description: kind == MenuRowKind.textField
         ? _sampleSearch.of(context)
         : _sampleDescription.of(context),
-    lead:
-        lead ??
-        (isAction
-            ? const StratumIconContent.icon(PhosphorIconsRegular.pencilSimple)
-            : null),
-    badge: isAction || kind == MenuRowKind.groupHeading
-        ? const StratumMenuItemBadge.count(3)
-        : null,
-    shortcut: isAction ? _copyShortcut : null,
+    lead: lead,
+    badge: StratumMenuItemBadge.text(_sampleBadge.of(context)),
+    shortcut: _copyShortcut,
     right: right,
+    submenu: isAction
+        ? [StratumMenuItem.action(label: _sampleSubmenuFirst.of(context))]
+        : null,
     disabled: disabled,
     loading: loading,
-    value: true,
     onChanged: (_) {},
     onPressed: () {},
   );
@@ -607,38 +605,34 @@ VariantSection _actionBothPartsSection(BuildContext context) => VariantSection(
   ],
 );
 
-/// A text badge on the three rows that color or place it differently.
-VariantSection _textBadgeSection(BuildContext context) {
-  final badge = StratumMenuItemBadge.text(
-    const SampleText(th: 'ใหม่', en: 'New').of(context),
-  );
-  return VariantSection(
-    title: 'Text badge',
-    cells: [
-      for (final kind in const [
-        MenuRowKind.action,
-        MenuRowKind.destructiveAction,
-        MenuRowKind.groupHeading,
-      ])
-        VariantCell(
-          caption: kind.title,
-          child: _frame(
-            context,
-            _menuRow(
-              _itemOf(
-                kind,
-                label: kind == MenuRowKind.groupHeading
-                    ? _sampleGroup.of(context)
-                    : _sampleLabel.of(context),
-                badge: badge,
-                onPressed: () {},
-              ),
+/// A count badge on the three rows that size or place it differently; the cells
+/// of each kind show a text badge.
+VariantSection _countBadgeSection(BuildContext context) => VariantSection(
+  title: 'Count badge',
+  cells: [
+    for (final kind in const [
+      MenuRowKind.action,
+      MenuRowKind.destructiveAction,
+      MenuRowKind.groupHeading,
+    ])
+      VariantCell(
+        caption: kind.title,
+        child: _frame(
+          context,
+          _menuRow(
+            _itemOf(
+              kind,
+              label: kind == MenuRowKind.groupHeading
+                  ? _sampleGroup.of(context)
+                  : _sampleLabel.of(context),
+              badge: const StratumMenuItemBadge.count(3),
+              onPressed: () {},
             ),
           ),
         ),
-    ],
-  );
-}
+      ),
+  ],
+);
 
 /// An action row with each content a lead takes.
 VariantSection _leadContentSection(BuildContext context) => VariantSection(
@@ -708,7 +702,7 @@ Widget _variantsGrid(BuildContext context) => VariantsGrid(
     _headingMoreButtonSection(context),
     _headingSubmenuSection(context),
     _actionBothPartsSection(context),
-    _textBadgeSection(context),
+    _countBadgeSection(context),
     _leadContentSection(context),
     _leadStyleSection(context),
     for (final kind in _disabledKinds)

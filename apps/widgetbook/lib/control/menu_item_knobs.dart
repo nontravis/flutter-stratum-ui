@@ -104,6 +104,7 @@ class MenuItemKnobs {
     this.leadStyle = StratumIconStyle.ghost,
     required this.badge,
     this.shortcut = true,
+    this.value = false,
     this.right = SlotPreset.none,
     this.disabled = false,
     this.loading = false,
@@ -132,6 +133,10 @@ class MenuItemKnobs {
   final StratumIconStyle leadStyle;
   final Preset<StratumMenuItemBadge> badge;
   final bool shortcut;
+
+  /// Whether a checkbox, radio, or toggle starts on; the Playground keeps the
+  /// value the user picks until this knob changes, which also clears a radio.
+  final bool value;
 
   /// What a group heading draws in its right slot; a kind with none ignores it.
   final SlotPreset right;

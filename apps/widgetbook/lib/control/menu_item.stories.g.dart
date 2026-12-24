@@ -73,6 +73,7 @@ class MenuItemKnobsArgs extends StoryArgs<MenuItemRow> {
     Arg<StratumIconStyle>? leadStyle,
     required Arg<Preset<StratumMenuItemBadge>> badge,
     Arg<bool>? shortcut,
+    Arg<bool>? value,
     Arg<SlotPreset>? right,
     Arg<bool>? disabled,
     Arg<bool>? loading,
@@ -119,6 +120,7 @@ class MenuItemKnobsArgs extends StoryArgs<MenuItemRow> {
        )!,
        this.badgeArg = $initArg('badge', badge, null)!,
        this.shortcutArg = $initArg('shortcut', shortcut, BoolArg(true))!,
+       this.valueArg = $initArg('value', value, BoolArg(false))!,
        this.rightArg = $initArg(
          'right',
          right,
@@ -140,6 +142,7 @@ class MenuItemKnobsArgs extends StoryArgs<MenuItemRow> {
     StratumIconStyle leadStyle = StratumIconStyle.ghost,
     required Preset<StratumMenuItemBadge> badge,
     bool shortcut = true,
+    bool value = false,
     SlotPreset right = SlotPreset.none,
     bool disabled = false,
     bool loading = false,
@@ -171,6 +174,7 @@ class MenuItemKnobsArgs extends StoryArgs<MenuItemRow> {
        this.leadStyleArg = $initArg('leadStyle', Arg.fixed(leadStyle), null)!,
        this.badgeArg = $initArg('badge', Arg.fixed(badge), null)!,
        this.shortcutArg = $initArg('shortcut', Arg.fixed(shortcut), null)!,
+       this.valueArg = $initArg('value', Arg.fixed(value), null)!,
        this.rightArg = $initArg('right', Arg.fixed(right), null)!,
        this.disabledArg = $initArg('disabled', Arg.fixed(disabled), null)!,
        this.loadingArg = $initArg('loading', Arg.fixed(loading), null)!;
@@ -198,6 +202,8 @@ class MenuItemKnobsArgs extends StoryArgs<MenuItemRow> {
   final Arg<Preset<StratumMenuItemBadge>> badgeArg;
 
   final Arg<bool> shortcutArg;
+
+  final Arg<bool> valueArg;
 
   final Arg<SlotPreset> rightArg;
 
@@ -229,6 +235,8 @@ class MenuItemKnobsArgs extends StoryArgs<MenuItemRow> {
 
   bool get shortcut => shortcutArg.value;
 
+  bool get value => valueArg.value;
+
   SlotPreset get right => rightArg.value;
 
   bool get disabled => disabledArg.value;
@@ -249,6 +257,7 @@ class MenuItemKnobsArgs extends StoryArgs<MenuItemRow> {
     leadStyleArg,
     badgeArg,
     shortcutArg,
+    valueArg,
     rightArg,
     disabledArg,
     loadingArg,
