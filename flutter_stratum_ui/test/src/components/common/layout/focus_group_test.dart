@@ -131,7 +131,12 @@ class _Toolbar {
             SizedBox(
               width: 40,
               height: 100,
-              child: scroller([_item(a), _item(b)]),
+              // The spacer overflows the box, so it is a Tab stop.
+              child: scroller([
+                _item(a),
+                _item(b),
+                const SizedBox(height: 200),
+              ]),
             ),
             _item(color),
           ],

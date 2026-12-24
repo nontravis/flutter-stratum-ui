@@ -1,3 +1,5 @@
+import 'package:flutter/foundation.dart'
+    show TargetPlatform, defaultTargetPlatform;
 import 'package:flutter/services.dart' show TextEditingValue, TextSelection;
 import 'package:flutter/widgets.dart'
     show
@@ -46,7 +48,7 @@ mixin TouchSelectionHandles<T extends StatefulWidget> on State<T>
 
   /// The gesture builder the editor wraps its text in.
   late final TextSelectionGestureDetectorBuilder selectionGestures =
-      TextSelectionGestureDetectorBuilder(delegate: this);
+      _SelectionGestures(delegate: this);
 
   bool _showsSelectionHandles = false;
 
@@ -148,5 +150,25 @@ mixin TouchSelectionHandles<T extends StatefulWidget> on State<T>
       return true;
     }
     return selectionController.text.isNotEmpty;
+  }
+}
+
+/// Opens the selection menu on a right click at the caret of an editor whose
+/// selection has not changed since it took focus, such as one focused by code.
+class _SelectionGestures extends TextSelectionGestureDetectorBuilder {
+  new({required super.delegate});
+
+  @override
+  void onSecondaryTap() {
+    super.onSecondaryTap();
+    final isApple =
+        defaultTargetPlatform == TargetPlatform.macOS ||
+        defaultTargetPlatform == TargetPlatform.iOS;
+    if (!isApple || !shouldShowSelectionToolbar) return;
+    // Apple platforms only show the menu, which opens nothing until the
+    // selection changes after a focus; toggling a hidden one builds it.
+    editableText
+      ..hideToolbar()
+      ..toggleToolbar();
   }
 }

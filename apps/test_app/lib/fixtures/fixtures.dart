@@ -24,6 +24,7 @@ import 'display/media_viewer.dart';
 import 'display/shortcut.dart';
 import 'display/tag.dart';
 import 'feedback/alert_announce.dart';
+import 'feedback/alert_modal.dart';
 import 'feedback/loading_bar.dart';
 import 'feedback/loading_more.dart';
 import 'feedback/loading_spinner.dart';
@@ -34,6 +35,7 @@ import 'form/drop_zone.dart';
 import 'form/field_frame.dart';
 import 'form/inline_editable_text.dart';
 import 'form/number_input.dart';
+import 'form/pin_input.dart';
 import 'form/stepper.dart';
 import 'form/tag_dropdown.dart';
 import 'form/tag_input.dart';
@@ -152,6 +154,9 @@ final Map<String, FixtureEntry> fixtures = <String, FixtureEntry>{
     builder: (context) =>
         const AlertAnnounceFixture(feedbackState: FeedbackState.positive),
   ),
+  'feedback/alert_modal': FixtureEntry(
+    builder: (context) => const AlertModalFixture(),
+  ),
   'feedback/loading_bar': FixtureEntry(
     builder: (context) => const LoadingBarFixture(),
   ),
@@ -190,6 +195,7 @@ final Map<String, FixtureEntry> fixtures = <String, FixtureEntry>{
   'form/number_input': FixtureEntry(
     builder: (context) => const NumberInputFixture(),
   ),
+  'form/pin_input': FixtureEntry(builder: (context) => const PinInputFixture()),
   'form/stepper': FixtureEntry(builder: (context) => const StepperFixture()),
   'form/tag_dropdown': FixtureEntry(
     builder: (context) => const TagDropdownFixture(),

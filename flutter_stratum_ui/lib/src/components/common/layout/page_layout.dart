@@ -7,8 +7,10 @@ import 'package:flutter_falconx/flutter_falconx.dart' hide ImageDecoderCallback;
 import 'package:flutter_stratum_ui/src/components/common/l10n/built_in_labels.dart';
 import 'package:flutter_stratum_ui/src/components/common/layout/column_layout.dart';
 import 'package:flutter_stratum_ui/src/components/common/layout/container_layout.dart';
+import 'package:flutter_stratum_ui/src/components/common/layout/loading_layer.dart';
 import 'package:flutter_stratum_ui/src/components/common/layout/page_areas.dart';
 import 'package:flutter_stratum_ui/src/components/common/layout/page_drawer.dart';
+import 'package:flutter_stratum_ui/src/components/common/layout/scroll_key_layer.dart';
 import 'package:flutter_stratum_ui/src/components/common/layout/side_divider.dart';
 import 'package:flutter_stratum_ui/src/components/common/layout/split_layout.dart';
 import 'package:flutter_stratum_ui/src/components/common/layout/stack_layout.dart';
@@ -22,7 +24,6 @@ import 'package:flutter_stratum_ui/src/components/common/model/responsive/respon
 import 'package:flutter_stratum_ui/src/components/common/model/solid_fill.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/spinner/stratum_spinner_metrics.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/split_layout/split_pane.dart';
-import 'package:flutter_stratum_ui/src/components/common/model/text_style/stratum_text_style.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/widget_setting/widget_setting_key.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/widget_style.dart';
 import 'package:flutter_stratum_ui/src/components/common/responsive/device_window.dart';
@@ -30,14 +31,12 @@ import 'package:flutter_stratum_ui/src/components/common/responsive/window_size_
 import 'package:flutter_stratum_ui/src/components/common/widget_settings/setting_binding.dart';
 import 'package:flutter_stratum_ui/src/extensions/context_extension.dart';
 import 'package:flutter_stratum_ui/src/themes/component_defaults.dart';
-import 'package:flutter_stratum_ui/src/themes/constant/widget_size.dart';
 import 'package:flutter_stratum_ui/src/themes/constant/window_size.dart';
 import 'package:flutter_stratum_ui/src/themes/icons/phosphor_icons.g.dart';
 import 'package:flutter_stratum_ui/src/themes/system/system_bar_fill.dart';
 import 'package:flutter_stratum_ui/src/themes/system/system_style.dart';
 import 'package:flutter_stratum_ui/src/themes/system/system_style_scope.dart';
 import 'package:flutter_stratum_ui/src/themes/theme.dart';
-import 'package:flutter_stratum_ui/src/themes/theme_asset_view.dart';
 
 /// The settings namespace and the value names a page remembers its side
 /// pane widths under.
@@ -875,7 +874,8 @@ class _PageLayoutState extends State<PageLayout>
               skipTraversal: true,
               includeSemantics: false,
               descendantsAreFocusable: !widget.loading,
-              descendantsAreTraversable: !widget.loading,
+              // Not `descendantsAreTraversable`: a `Focus` with its own node
+              // that rebuilds under it stays skipped by Tab after loading ends.
               child: FocusTraversalGroup(
                 policy: OrderedTraversalPolicy(),
                 child: _DrawerReader(
@@ -898,14 +898,17 @@ class _PageLayoutState extends State<PageLayout>
                 ),
               ),
             ),
-            _LoadingLayer(
-              loading: widget.loading,
-              builder: widget.loadingBuilder,
-              label: widget.loadingLabel,
-              showLabel: widget.showLoadingLabel,
-              inverse: widget.loadingInverse,
-              spinnerMetrics: widget.spinnerMetrics,
-              wash: style.loading!,
+            BlockSemantics(
+              blocking: widget.loading,
+              child: LoadingLayer(
+                loading: widget.loading,
+                builder: widget.loadingBuilder,
+                label: widget.loadingLabel,
+                showLabel: widget.showLoadingLabel,
+                inverse: widget.loadingInverse,
+                spinnerMetrics: widget.spinnerMetrics,
+                wash: style.loading!,
+              ),
             ),
           ],
         ),
@@ -1303,34 +1306,38 @@ class _PageLayoutState extends State<PageLayout>
   Widget _drawerPage(BuildContext context, PageDrawerSide side) {
     final start = side == PageDrawerSide.left;
     final style = _style(context);
-    return Semantics(
-      scopesRoute: true,
-      namesRoute: true,
-      explicitChildNodes: true,
-      label:
-          _sideOf(side).semanticsLabel ?? builtInLabelsOf(context).drawerLabel,
-      child: CallbackShortcuts(
-        bindings: {
-          const SingleActivator(LogicalKeyboardKey.escape): () =>
-              _closePage(context),
-        },
-        // The route's own scope holds focus after the push, above any key
-        // binding inside the page; this scope takes it, so Esc reaches the
-        // binding above.
-        child: FocusScope(
-          autofocus: true,
-          child: IconTheme.merge(
-            data: IconThemeData(
-              color: context.theme.color.icon.defaults.primary,
-            ),
-            child: _slotBox(
-              start ? _Slot.left : _Slot.right,
-              _slotOf(side) ?? const SizedBox.shrink(),
-              WidgetStyle(
-                backgroundColor: context.theme.color.background.defaults.normal,
-              ).merge(start ? style.left : style.right),
-              (insets: _insets(context), textStyle: _textStyle(context)),
-              edges: (top: true, bottom: true, start: true, end: true),
+    return ScrollKeyLayer(
+      child: Semantics(
+        scopesRoute: true,
+        namesRoute: true,
+        explicitChildNodes: true,
+        label:
+            _sideOf(side).semanticsLabel ??
+            builtInLabelsOf(context).drawerLabel,
+        child: CallbackShortcuts(
+          bindings: {
+            const SingleActivator(LogicalKeyboardKey.escape): () =>
+                _closePage(context),
+          },
+          // The route's own scope holds focus after the push, above any key
+          // binding inside the page; this scope takes it, so Esc reaches the
+          // binding above.
+          child: FocusScope(
+            autofocus: true,
+            child: IconTheme.merge(
+              data: IconThemeData(
+                color: context.theme.color.icon.defaults.primary,
+              ),
+              child: _slotBox(
+                start ? _Slot.left : _Slot.right,
+                _slotOf(side) ?? const SizedBox.shrink(),
+                WidgetStyle(
+                  backgroundColor:
+                      context.theme.color.background.defaults.normal,
+                ).merge(start ? style.left : style.right),
+                (insets: _insets(context), textStyle: _textStyle(context)),
+                edges: (top: true, bottom: true, start: true, end: true),
+              ),
             ),
           ),
         ),
@@ -2025,7 +2032,6 @@ class _PageLayoutState extends State<PageLayout>
   /// every slot has no fill of its own, so the whole page reads one fill.
   PageLayoutStyle _themeStyle(StratumTheme theme) {
     final fills = theme.color.background.defaults;
-    final wash = widget.loadingInverse ? fills.normal : fills.normalInverse;
     return PageLayoutStyle(
       outer: WidgetStyle(backgroundColor: fills.normal),
       header: const WidgetStyle(),
@@ -2038,12 +2044,7 @@ class _PageLayoutState extends State<PageLayout>
       bottom: const WidgetStyle(),
       footer: const WidgetStyle(),
       snack: const WidgetStyle(),
-      loading: WidgetStyle(
-        backgroundColor: wash.withValues(
-          alpha: wash.a * theme.data.opacity.scrim,
-        ),
-        backgroundBlur: theme.blur.level1,
-      ),
+      loading: LoadingLayer.washOf(theme, inverse: widget.loadingInverse),
     );
   }
 
@@ -2654,202 +2655,6 @@ class _RenderSnackFollower extends RenderFollowerLayer {
         followerAnchor.alongSize(size).dx;
     final last = math.max(0.0, room.size.width - size.width);
     return left.clamp(0.0, last) - left;
-  }
-}
-
-/// The layer that blocks a [PageLayout] while [loading]:
-/// built only while [loading] holds or its fade-out runs, so its spinner
-/// schedules no frame once hidden. It paints [wash] under its content and
-/// declares the wash's color at this frame to the system bars, and announces
-/// [label] in place of the built-in loading label; its default content draws
-/// [label], else the built-in loading label, under itself when [showLabel].
-class _LoadingLayer extends StatefulWidget {
-  const new({
-    required this.loading,
-    required this.builder,
-    required this.label,
-    required this.showLabel,
-    required this.inverse,
-    required this.spinnerMetrics,
-    required this.wash,
-  });
-
-  final bool loading;
-  final WidgetBuilder? builder;
-  final String? label;
-  final bool showLabel;
-
-  /// Whether the wash is the light one, which reads a secondary label.
-  final bool inverse;
-
-  /// The values of the default spinner, null for its own.
-  final StratumSpinnerMetrics? spinnerMetrics;
-
-  final WidgetStyle wash;
-
-  @override
-  State<_LoadingLayer> createState() => _LoadingLayerState();
-}
-
-class _LoadingLayerState extends State<_LoadingLayer>
-    with SingleTickerProviderStateMixin {
-  late final _fade = AnimationController(vsync: this)
-    ..addStatusListener(_onStatus);
-
-  @override
-  void didChangeDependencies() {
-    super.didChangeDependencies();
-    final motion = context.theme.animation.fast;
-    final duration = motion.duration ?? Duration.zero;
-    _fade
-      ..duration = duration
-      ..reverseDuration = motion.reverseDuration ?? duration;
-    if (widget.loading && _fade.status == AnimationStatus.dismissed) {
-      _fade.forward();
-    }
-  }
-
-  @override
-  void didUpdateWidget(_LoadingLayer oldWidget) {
-    super.didUpdateWidget(oldWidget);
-    if (widget.loading == oldWidget.loading) return;
-    if (widget.loading) {
-      _fade.forward();
-    } else {
-      _fade.reverse();
-    }
-  }
-
-  @override
-  void dispose() {
-    _fade.dispose();
-    super.dispose();
-  }
-
-  /// Rebuilds once the fade-out ends, to drop the layer.
-  void _onStatus(AnimationStatus status) {
-    if (status.isDismissed && mounted) setState(() {});
-  }
-
-  /// The theme's loading asset, scaled to fit a box the spinner's extra-huge
-  /// side, else a large [StratumSpinnerIndeterminate]; the spinner also
-  /// stands in for an asset that fails to load, at its own size in the middle
-  /// of the box. The box keeps that side whatever `spinnerMetrics`
-  /// names, so a larger forwarded spinner is scaled down inside it. The
-  /// spinner's ring is in the inverse icon color, or the tertiary one over the
-  /// light wash; it adds no node and no announcement, since the layer's own
-  /// live region reads the label.
-  Widget _themeContent(StratumTheme theme) {
-    final icon = theme.color.icon.defaults;
-    final spinner = StratumSpinnerIndeterminate(
-      size: WidgetSize.large,
-      metrics: widget.spinnerMetrics,
-      customStyle: WidgetStyle(
-        foregroundColor: widget.inverse ? icon.tertiary : icon.primaryInverse,
-      ),
-    );
-    if (theme.assets.loading == null) return spinner;
-    return SizedBox.square(
-      dimension: StratumSpinnerMetrics.of(WidgetSize.extraHuge).side,
-      child: StratumThemeAssetView.loading(
-        fit: BoxFit.contain,
-        placeholder: Center(child: spinner),
-      ),
-    );
-  }
-
-  StratumTextStyle get _labelStyle {
-    final label = StratumTextStyle.paragraph.s18.regular;
-    return widget.inverse ? label.colorSecondary : label.colorPrimaryInverse;
-  }
-
-  String _spokenLabel(BuildContext context) =>
-      widget.label ?? builtInLabelsOf(context).loadingLabel;
-
-  /// [_themeContent] with the label under it, when [_LoadingLayer.showLabel].
-  /// The text stays out of the semantics tree, since the layer's own node
-  /// reads it.
-  Widget _defaultContent(StratumTheme theme) {
-    final content = _themeContent(theme);
-    if (!widget.showLabel) return content;
-    final label = _spokenLabel(context);
-    return ColumnLayout(
-      mainAxisSize: MainAxisSize.min,
-      crossAxisAlignment: CrossAxisAlignment.center,
-      gap: theme.space.md,
-      children: [
-        content,
-        ExcludeSemantics(
-          child: ContainerLayout(
-            style: WidgetStyle(
-              padding: EdgeInsetsDirectional.symmetric(
-                horizontal: theme.space.md,
-              ),
-            ),
-            child: Text(
-              label,
-              textAlign: TextAlign.center,
-              style: _labelStyle.build(context),
-            ),
-          ),
-        ),
-      ],
-    );
-  }
-
-  @override
-  Widget build(BuildContext context) {
-    final loading = widget.loading;
-    if (!loading && _fade.isDismissed) return const SizedBox.shrink();
-    final theme = context.theme;
-    final curve = theme.animation.normal.curve ?? Curves.easeInOutSine;
-    final opacity = _fade.drive(CurveTween(curve: curve));
-    return IgnorePointer(
-      ignoring: !loading,
-      child: ExcludeSemantics(
-        excluding: !loading,
-        child: FadeTransition(
-          opacity: opacity,
-          alwaysIncludeSemantics: true,
-          child: AbsorbPointer(
-            child: BlockSemantics(
-              child: Semantics(
-                container: true,
-                liveRegion: true,
-                label: _spokenLabel(context),
-                child: StackLayout(
-                  fit: StackFit.expand,
-                  children: [
-                    _washBox(opacity),
-                    Center(
-                      child:
-                          widget.builder?.call(context) ??
-                          _defaultContent(theme),
-                    ),
-                  ],
-                ),
-              ),
-            ),
-          ),
-        ),
-      ),
-    );
-  }
-
-  /// The wash under the content, declaring its color scaled by [opacity] at
-  /// every frame, so the bar icons follow the page as it is seen during the
-  /// fade. The box behind the boundary paints the same pixels each frame;
-  /// the boundary stops the changing declaration from repainting the blur.
-  Widget _washBox(Animation<double> opacity) {
-    final base = solidFillColor(widget.wash);
-    return AnimatedBuilder(
-      animation: opacity,
-      builder: (context, child) => SystemBarFill(
-        color: base.withValues(alpha: base.a * opacity.value),
-        child: child!,
-      ),
-      child: RepaintBoundary(child: ContainerLayout(style: widget.wash)),
-    );
   }
 }
 

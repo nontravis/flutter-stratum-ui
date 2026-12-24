@@ -56,7 +56,7 @@ changes at once and only the fade plays, a removed item fading over the
 item that takes its place; under a fixed extent a removed last item
 leaves at once. A leaving item takes no tap, drag, reorder key, or
 focus, and focus inside it moves to the next item, else the one before,
-else the list's own Tab stop when the list is focusable, unless the app
+else the list itself when it is focusable, unless the app
 moves focus itself in the same turn. A focused item the app removes and
 inserts back with its key in the same turn keeps focus, and the list
 shows it at its new slot. A reorder of the item a leaving item is drawn

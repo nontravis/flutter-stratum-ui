@@ -16,6 +16,7 @@ import 'package:flutter/rendering.dart'
 import 'package:flutter_stratum_ui/src/components/common/utility/scrollbar.dart';
 import 'package:flutter_stratum_ui/src/components/form/common/box_row.dart'
     show FirstRowReporter;
+import 'package:flutter_stratum_ui/src/components/form/common/field_bar_layer.dart';
 import 'package:material_ui/material_ui.dart' hide Badge;
 import 'package:meta/meta.dart';
 
@@ -36,6 +37,9 @@ import 'package:meta/meta.dart';
 /// [isDragEnabled] is false, only a trackpad pan drags them, so a touch or
 /// mouse drag moves the page that holds the box; the wheel scrolls the rows at
 /// any time.
+///
+/// A press on the scrollbar stops there; any other press also reaches what is
+/// stacked behind the rows, where the field puts its selection gestures.
 @internal
 class TagRows extends StatelessWidget {
   const new({
@@ -43,6 +47,7 @@ class TagRows extends StatelessWidget {
     required this.maxLines,
     required this.controller,
     required this.isDragEnabled,
+    required this.isDisabled,
     required this.padding,
     required this.child,
   }) : assert(maxLines >= 1, 'maxLines must be at least 1.');
@@ -57,8 +62,12 @@ class TagRows extends StatelessWidget {
   /// such a drag to the page.
   final bool isDragEnabled;
 
-  /// The space around the rows inside the scroll view; the box height is the
-  /// rows' plus its vertical part.
+  /// Whether the field is disabled, which draws no scrollbar part.
+  final bool isDisabled;
+
+  /// The space around the rows inside the scroll view, its end at least the
+  /// room the scrollbar takes; the box height is the rows' plus its vertical
+  /// part.
   final EdgeInsetsGeometry padding;
 
   /// The wrap, or a widget holding one, whose runs set the height.
@@ -79,12 +88,20 @@ class TagRows extends StatelessWidget {
           // and a tag stays clear of it by the padding. A scroll view is as
           // wide as its content, so the content takes the full width, and
           // the bar stays at the box edge when every run is short of it.
-          child: StratumScrollbar(
-            controller: controller,
-            child: SingleChildScrollView(
-              controller: controller,
-              padding: padding,
-              child: SizedBox(width: double.infinity, child: child),
+          child: FieldBarLayer(
+            // A mouse press outside the input's tap region drops its focus.
+            child: TextFieldTapRegion(
+              child: StratumScrollbar(
+                controller: controller,
+                customStyle: isDisabled ? disabledScrollbarStyle : null,
+                child: FieldBarContent(
+                  child: SingleChildScrollView(
+                    controller: controller,
+                    padding: padding,
+                    child: SizedBox(width: double.infinity, child: child),
+                  ),
+                ),
+              ),
             ),
           ),
         ),

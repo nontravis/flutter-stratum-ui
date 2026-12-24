@@ -63,7 +63,7 @@ const _docs = CatalogDocs(
         'vertical scroll and a bounded height for a horizontal one.',
   ],
   accessibility: [
-    'A focusable grid, by default on web and desktop, is a Tab stop whose '
+    'On web and desktop the grid is a Tab stop while it can scroll; its '
         'arrows, Page Up, Page Down, Home, and End scroll it.',
     'The semanticsLabel knob names the grid for a screen reader.',
   ],

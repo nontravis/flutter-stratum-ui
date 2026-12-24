@@ -12,6 +12,7 @@ import 'package:flutter/foundation.dart' hide IterableFilter;
 import 'package:flutter_falconx/flutter_falconx.dart' hide ImageDecoderCallback;
 import 'package:flutter_stratum_ui/src/components/common/layout/container_layout.dart';
 import 'package:flutter_stratum_ui/src/components/common/layout/focus_group.dart';
+import 'package:flutter_stratum_ui/src/components/common/layout/scroll_key_layer.dart';
 import 'package:flutter_stratum_ui/src/components/common/layout/stratum_scrollbar_behavior.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/focus_border/stratum_focus_border_style.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/scroll_focus/scroll_focus_style.dart';
@@ -143,8 +144,8 @@ class _ScrollFrameScope extends InheritedWidget {
 }
 
 /// Whether a scroll view takes keyboard focus when its `focusable` is null:
-/// on web, mobile web included, and on desktop. Every scroller is then a
-/// Tab stop, as in Firefox.
+/// on web, mobile web included, and on desktop. Such a scroller is a Tab
+/// stop only while it can scroll, as in Firefox.
 bool defaultScrollFocusable({
   required bool isWeb,
   required TargetPlatform platform,
@@ -201,6 +202,52 @@ void jumpToEnd(
 /// Runs [jump] at once: [jumpToEnd]'s default retry.
 void _jumpNow(VoidCallback jump) => jump();
 
+bool _isPageKey(LogicalKeyboardKey key) =>
+    key == LogicalKeyboardKey.pageUp || key == LogicalKeyboardKey.pageDown;
+
+/// Whether [position] has room left toward the end that [delta] points at.
+bool _hasRoom(ScrollPosition position, double delta) {
+  final room = delta > 0
+      ? position.maxScrollExtent - position.pixels
+      : position.pixels - position.minScrollExtent;
+  return room > precisionErrorTolerance;
+}
+
+/// Whether a page key is held that an area took.
+@visibleForTesting
+bool get debugIsPageKeyHeld => _PageKeyHold.current != null;
+
+/// The held page key and the area that took its press, one for every area,
+/// so an area knows a hold that began in another one. It ends itself on the
+/// key's release, wherever focus is then.
+class _PageKeyHold {
+  new _(this.key, this.owner) {
+    HardwareKeyboard.instance.addHandler(_endOnRelease);
+  }
+
+  static _PageKeyHold? current;
+
+  final LogicalKeyboardKey key;
+  final _ScrollFocusState owner;
+
+  static void take(LogicalKeyboardKey key, _ScrollFocusState owner) {
+    end();
+    current = _PageKeyHold._(key, owner);
+  }
+
+  static void end() {
+    final hold = current;
+    if (hold == null) return;
+    HardwareKeyboard.instance.removeHandler(hold._endOnRelease);
+    current = null;
+  }
+
+  bool _endOnRelease(KeyEvent event) {
+    if (event is KeyUpEvent && event.logicalKey == key) end();
+    return false;
+  }
+}
+
 /// [style]'s duration, else [Duration.zero] for a hand-built [AnimationStyle]
 /// that sets none (for example [AnimationStyle.noAnimation]).
 Duration _durationOf(AnimationStyle style) => style.duration ?? Duration.zero;
@@ -223,6 +270,14 @@ enum ScrollFocusMode {
 
 /// Keyboard scrolling for one scroll view: the focus node, the keys,
 /// and the focus ring.
+///
+/// With a null [focusable] on web and desktop, the area is a Tab stop only
+/// while its content overflows, under a collapsing header the header's
+/// extent included. The stop comes and goes after layout, and the content
+/// keeps its State and offset. Focus on an area that stops overflowing
+/// stays until the next move, and focus handed to it in code stays too.
+/// While it is no stop, a screen reader reads its label and finds it
+/// focusable only while it holds focus.
 ///
 /// Sits outside the box's clip, so the ring, which paints outside the box,
 /// stays visible: around the box of a scroll view, and in `boxBuilder` for
@@ -258,6 +313,16 @@ enum ScrollFocusMode {
 /// Flutter's default, and Page Up, Page Down, Home, and End still scroll.
 /// No key acts while focus is inside a text field.
 ///
+/// A key this area cannot use goes on to the area around it, else to the
+/// platform default: Page Up, Page Down, Home, and End while the content
+/// fits, and Page Up or Page Down once the view rests at that end. Home and
+/// End stay with an area that can scroll. The arrows on an area that fits
+/// keep the platform default, which moves focus. A held page key stays with
+/// the area that took its press: the repeats stop at that area's end, and
+/// only a new press goes on. Inside a layer open over the page, such as a
+/// menu, a drawer, a modal, or a popover, Page Up, Page Down, Home, and End
+/// never scroll anything outside the layer.
+///
 /// The scroll view reads its controller through [controllerOf]: the
 /// caller's [controller]; else none when it inherits the
 /// [PrimaryScrollController], which the keys then use; else, when
@@ -266,11 +331,13 @@ enum ScrollFocusMode {
 /// In [ScrollFocusMode.pages] the view is a [PageView]. The arrows along
 /// [axis] go to the page on that side of the screen, Page Down and Page Up
 /// to the next and the previous page, and Home and End to the first and
-/// the last page; End needs [pageCount]. A page change slides over the
-/// theme's `slow` level, or jumps when the app or the platform asks for
-/// less motion or the level has no duration; Home and End always jump. A
-/// key during a slide counts from the slide's target page, and a key that
-/// would go past the first or last page is not handled. The page view
+/// the last page; End needs [pageCount], and without it moves nothing. A
+/// page change slides over the theme's `slow` level, or jumps when the app
+/// or the platform asks for less motion or the level has no duration; Home
+/// and End always jump. A key during a slide counts from the slide's target
+/// page. A key that would
+/// go past the first or last page is not handled, except that a view still
+/// sliding to that page keeps Page Up and Page Down. The page view
 /// never inherits the [PrimaryScrollController]: [controller] must be a
 /// [PageController], and without one a focusable view gets an internal
 /// one.
@@ -316,9 +383,11 @@ class ScrollFocus extends StatefulWidget {
          'pass null for no label.',
        );
 
-  /// Whether the viewport takes focus and handles keys; false passes
-  /// [child] through.
-  final bool focusable;
+  /// Whether the viewport takes focus and handles keys: true makes it a Tab
+  /// stop whether or not its content fits, false adds no stop, ring, or
+  /// keys, and null, the platform default ([defaultScrollFocusable]), makes
+  /// it a stop only while it can scroll.
+  final bool? focusable;
 
   /// The scroll axis the arrows act along.
   final Axis axis;
@@ -332,8 +401,8 @@ class ScrollFocus extends StatefulWidget {
   /// which makes End do nothing.
   final int? pageCount;
 
-  /// Names the viewport node that a screen reader announces on focus; null
-  /// leaves it unnamed. An empty text asserts in debug builds.
+  /// Names the viewport for a screen reader, whether or not it takes focus;
+  /// unused without [ownsFocus]. An empty text asserts in debug builds.
   final String? semanticsLabel;
 
   /// Shape of the focus ring.
@@ -397,6 +466,18 @@ class _ScrollFocusState extends State<ScrollFocus> with WidgetsBindingObserver {
       StratumTheme.maybeOf(context)?.animation ??
       StratumAnimation.packageDefault;
 
+  /// The controller of the last build, which the Tab stop reads with no
+  /// inherited lookup: traversal may ask outside a build.
+  ScrollController? _builtController;
+
+  /// What [_canScroll] read in the last build.
+  var _builtCanScroll = true;
+
+  /// False between [deactivate] and [activate].
+  var _isActive = true;
+
+  var _isWatchingOuterRange = false;
+
   // Created on first use and kept until dispose, as StratumInkWell keeps
   // its node.
   FocusNode? _node;
@@ -421,8 +502,64 @@ class _ScrollFocusState extends State<ScrollFocus> with WidgetsBindingObserver {
   bool get _pages => widget.mode == ScrollFocusMode.pages;
 
   FocusNode get _focusNode =>
-      _node ??= FocusNode(debugLabel: 'ScrollFocus')
-        ..addListener(_handleFocusChange);
+      _node ??= _AreaFocusNode(_isTabStop)..addListener(_handleFocusChange);
+
+  bool get _focusable => _resolveFocusable(widget.focusable);
+
+  static bool _resolveFocusable(bool? focusable) =>
+      focusable ??
+      defaultScrollFocusable(isWeb: kIsWeb, platform: defaultTargetPlatform);
+
+  bool _isTabStop() =>
+      _isActive && ((widget.focusable ?? false) || _canScroll());
+
+  /// Whether the view below can move at all, the header's extent of a
+  /// nested scroll view included; true until the view is laid out.
+  bool _canScroll() {
+    final controller = _builtController;
+    if (controller == null) return true;
+    final position = _ownPosition(controller);
+    if (position == null || !position.hasContentDimensions) return true;
+    var extent = position.maxScrollExtent - position.minScrollExtent;
+    final outer = _nestedScrollView(controller)?.outerController;
+    if (outer != null && outer.hasClients) {
+      final header = outer.position;
+      if (header.hasContentDimensions) {
+        extent += header.maxScrollExtent - header.minScrollExtent;
+      }
+    }
+    return extent > precisionErrorTolerance;
+  }
+
+  /// Rebuilds the semantics when the range became empty or stopped being
+  /// empty; the node reads the range by itself. The semantics of an area
+  /// that is not focusable do not follow the range.
+  void _followRange() {
+    if (!_isActive || !_focusable) return;
+    if (_canScroll() != _builtCanScroll) setState(() {});
+  }
+
+  bool _handleMetrics(ScrollMetricsNotification notification) {
+    if (notification.depth == 0) _followRange();
+    return false;
+  }
+
+  /// Follows the header of a nested scroll view after each frame: its
+  /// position sits above this widget, so no metrics report reaches here. It
+  /// stops once the area is no longer focusable or no longer scrolls with
+  /// one; a later build starts it again.
+  void _watchOuterRange() {
+    if (_isWatchingOuterRange) return;
+    _isWatchingOuterRange = true;
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      _isWatchingOuterRange = false;
+      final controller = _builtController;
+      if (!mounted || !_focusable || controller == null) return;
+      if (_nestedScrollView(controller) == null) return;
+      _followRange();
+      _watchOuterRange();
+    });
+  }
 
   /// The node the [Focus] holds without [ScrollFocus.ownsFocus]: it takes
   /// no focus and only hears keys bubbling up from the tap surface.
@@ -445,7 +582,7 @@ class _ScrollFocusState extends State<ScrollFocus> with WidgetsBindingObserver {
   ScrollController? get _viewController {
     final controller = widget.controller;
     if (controller != null) return controller;
-    if (!widget.focusable || _inheritsPrimary) return null;
+    if (!_focusable || _inheritsPrimary) return null;
     return _internalController ??= _pages
         ? PageController()
         : ScrollController();
@@ -480,12 +617,28 @@ class _ScrollFocusState extends State<ScrollFocus> with WidgetsBindingObserver {
     }
     final owned = oldWidget.ownsFocus;
     final owns = widget.ownsFocus;
-    if (!oldWidget.focusable || !widget.focusable || owned == owns) return;
+    if (!_resolveFocusable(oldWidget.focusable) ||
+        !_focusable ||
+        owned == owns) {
+      return;
+    }
     // The Focus below still holds the old node here, so this reads the Tab
     // stop as it was before the flip.
     final handler = owned ? _node : _surfaceKeys;
     if (handler == null || !_viewportFocused(handler, owns: owned)) return;
     WidgetsBinding.instance.addPostFrameCallback((_) => _handOver(owns));
+  }
+
+  @override
+  void activate() {
+    super.activate();
+    _isActive = true;
+  }
+
+  @override
+  void deactivate() {
+    _isActive = false;
+    super.deactivate();
   }
 
   @override
@@ -570,7 +723,7 @@ class _ScrollFocusState extends State<ScrollFocus> with WidgetsBindingObserver {
   /// own node, which leaves the tree. Focus that has meanwhile settled
   /// outside the box stays there.
   void _handOver(bool owns) {
-    if (!mounted || !widget.focusable || widget.ownsFocus != owns) return;
+    if (!mounted || !_focusable || widget.ownsFocus != owns) return;
     final handler = owns ? _focusNode : _surfaceKeysNode;
     final primary = FocusManager.instance.primaryFocus;
     if (primary != null && !handler.hasFocus) return;
@@ -607,6 +760,10 @@ class _ScrollFocusState extends State<ScrollFocus> with WidgetsBindingObserver {
 
   KeyEventResult _handleKey(FocusNode handler, KeyEvent event) {
     if (event is KeyUpEvent) return KeyEventResult.ignored;
+    final key = event.logicalKey;
+    final paging = _isPageKey(key);
+    // A new press, whoever takes it, ends a hold whose release went unseen.
+    if (paging && event is KeyDownEvent) _PageKeyHold.end();
     final keyboard = HardwareKeyboard.instance;
     if (keyboard.isShiftPressed ||
         keyboard.isControlPressed ||
@@ -617,18 +774,86 @@ class _ScrollFocusState extends State<ScrollFocus> with WidgetsBindingObserver {
     }
     final controller = _keyController;
     if (controller == null) return KeyEventResult.ignored;
-    final key = event.logicalKey;
-    if (_pages) {
-      if (controller is! PageController || controller.positions.length != 1) {
-        return KeyEventResult.ignored;
-      }
-      return _handlePageKey(handler, controller, key);
-    }
-    final nested = _nestedScrollView(controller);
-    final position = nested == null
-        ? (controller.positions.length == 1 ? controller.position : null)
-        : _ownPosition(controller);
+    final position = _keyPosition(controller);
     if (position == null) return KeyEventResult.ignored;
+    final leavesArea =
+        paging ||
+        key == LogicalKeyboardKey.home ||
+        key == LogicalKeyboardKey.end;
+    if (leavesArea && _isFocusInAnotherLayer()) return KeyEventResult.ignored;
+    if (paging && event is KeyRepeatEvent) {
+      return _handleHeldPageKey(handler, controller, position, key);
+    }
+    if (!_canScroll()) return KeyEventResult.ignored;
+    final result = _scrollBy(handler, controller, position, key);
+    if (paging && result == KeyEventResult.handled) {
+      _PageKeyHold.take(key, this);
+    }
+    return result;
+  }
+
+  /// The position the keys move; null when there is none, or, in
+  /// [ScrollFocusMode.pages], not exactly one.
+  ScrollPosition? _keyPosition(ScrollController controller) {
+    if (!_pages) return _ownPosition(controller);
+    if (controller is! PageController || controller.positions.length != 1) {
+      return null;
+    }
+    return controller.position;
+  }
+
+  /// Whether focus sits in a layer open over this area, or this area in one
+  /// that focus is not in.
+  bool _isFocusInAnotherLayer() {
+    final focus = FocusManager.instance.primaryFocus?.context;
+    return focus != null &&
+        _isInTree(focus) &&
+        ScrollKeyLayer.of(focus) != ScrollKeyLayer.of(context);
+  }
+
+  /// A repeat of a held page key stays with the area that took its press:
+  /// this one scrolls while it has room, and no other area starts on it.
+  KeyEventResult _handleHeldPageKey(
+    FocusNode handler,
+    ScrollController controller,
+    ScrollPosition position,
+    LogicalKeyboardKey key,
+  ) {
+    final hold = _PageKeyHold.current;
+    // No area took the press, so the platform default goes on.
+    if (hold == null || hold.key != key) return KeyEventResult.ignored;
+    if (hold.owner == this) {
+      _scrollBy(handler, controller, position, key);
+      return KeyEventResult.handled;
+    }
+    return hold.owner._hasFocusBelow
+        ? KeyEventResult.ignored
+        : KeyEventResult.handled;
+  }
+
+  /// Whether a key from the primary focus still bubbles up to this area.
+  bool get _hasFocusBelow =>
+      _isActive &&
+      ((widget.ownsFocus ? _node : _surfaceKeys)?.hasFocus ?? false);
+
+  KeyEventResult _scrollBy(
+    FocusNode handler,
+    ScrollController controller,
+    ScrollPosition position,
+    LogicalKeyboardKey key,
+  ) => _pages && controller is PageController
+      ? _handlePageKey(handler, controller, key)
+      : _handleLineKey(handler, controller, position, key);
+
+  /// The keys of [ScrollFocusMode.lines]; a page key with no room in its
+  /// direction is not handled.
+  KeyEventResult _handleLineKey(
+    FocusNode handler,
+    ScrollController controller,
+    ScrollPosition position,
+    LogicalKeyboardKey key,
+  ) {
+    final nested = _nestedScrollView(controller);
     if (key == LogicalKeyboardKey.home) {
       // In a nested scroll view the header expands, and the coordinator
       // returns the body to its start.
@@ -644,8 +869,7 @@ class _ScrollFocusState extends State<ScrollFocus> with WidgetsBindingObserver {
       return KeyEventResult.handled;
     }
     final vertical = position.axis == Axis.vertical;
-    final page =
-        key == LogicalKeyboardKey.pageUp || key == LogicalKeyboardKey.pageDown;
+    final page = _isPageKey(key);
     final AxisDirection? direction;
     if (key == LogicalKeyboardKey.pageUp) {
       direction = vertical ? AxisDirection.up : AxisDirection.left;
@@ -661,12 +885,19 @@ class _ScrollFocusState extends State<ScrollFocus> with WidgetsBindingObserver {
     // 0.8 of the viewport.
     final amount = page ? 0.8 * position.viewportDimension : 50.0;
     final delta = direction == position.axisDirection ? amount : -amount;
+    final outer = nested?.outerController.position;
+    if (page &&
+        !(outer == null
+            ? _hasRoom(position, delta)
+            : _hasNestedRoom(outer, position, delta))) {
+      return KeyEventResult.ignored;
+    }
     // A zero duration makes moveTo jump.
     final line = context.reducesMotion
         ? AnimationStyle.noAnimation
         : _motion.fast;
-    if (nested != null) {
-      _moveNested(nested.outerController.position, position, delta, line);
+    if (outer != null) {
+      _moveNested(outer, position, delta, line);
     } else {
       position.moveTo(
         position.pixels + delta,
@@ -686,10 +917,14 @@ class _ScrollFocusState extends State<ScrollFocus> with WidgetsBindingObserver {
   }
 
   /// The position of the scroll view below this widget, among the several
-  /// that a nested scroll view's inner controller may hold.
+  /// that a shared controller, such as a nested scroll view's inner one, may
+  /// hold.
   ScrollPosition? _ownPosition(ScrollController controller) {
     for (final position in controller.positions) {
+      // A shared controller still holds the position of a view this frame
+      // took out of the tree, which may look up no ancestor.
       final scrollable = position.context.storageContext;
+      if (!_isInTree(scrollable)) continue;
       if (scrollable.findAncestorStateOfType<_ScrollFocusState>() == this) {
         return position;
       }
@@ -713,11 +948,11 @@ class _ScrollFocusState extends State<ScrollFocus> with WidgetsBindingObserver {
     AnimationStyle line,
   ) {
     final header = outer.maxScrollExtent - outer.minScrollExtent;
-    final scrolled = inner.pixels - inner.minScrollExtent;
-    final offset =
-        outer.pixels - outer.minScrollExtent + (scrolled > 0 ? scrolled : 0);
-    final end = header + inner.maxScrollExtent - inner.minScrollExtent;
-    final target = clampDouble(offset + delta, 0, end);
+    final target = clampDouble(
+      _nestedOffset(outer, inner) + delta,
+      0,
+      _nestedEnd(outer, inner),
+    );
     if (target <= header) {
       outer.moveTo(
         outer.minScrollExtent + target,
@@ -731,6 +966,29 @@ class _ScrollFocusState extends State<ScrollFocus> with WidgetsBindingObserver {
         curve: line.curve,
       );
     }
+  }
+
+  /// Where the one range of [_moveNested] stands.
+  static double _nestedOffset(ScrollPosition outer, ScrollPosition inner) {
+    final scrolled = inner.pixels - inner.minScrollExtent;
+    return outer.pixels - outer.minScrollExtent + (scrolled > 0 ? scrolled : 0);
+  }
+
+  /// The length of the one range of [_moveNested].
+  static double _nestedEnd(ScrollPosition outer, ScrollPosition inner) =>
+      outer.maxScrollExtent -
+      outer.minScrollExtent +
+      inner.maxScrollExtent -
+      inner.minScrollExtent;
+
+  static bool _hasNestedRoom(
+    ScrollPosition outer,
+    ScrollPosition inner,
+    double delta,
+  ) {
+    final offset = _nestedOffset(outer, inner);
+    final room = delta > 0 ? _nestedEnd(outer, inner) - offset : offset;
+    return room > precisionErrorTolerance;
   }
 
   /// The keys of [ScrollFocusMode.pages]: each goes to one page, counted
@@ -749,7 +1007,8 @@ class _ScrollFocusState extends State<ScrollFocus> with WidgetsBindingObserver {
       target = 0;
       jump = true;
     } else if (key == LogicalKeyboardKey.end) {
-      if (count == null) return KeyEventResult.ignored;
+      // Handled, so End never goes on to the area around this view.
+      if (count == null) return KeyEventResult.handled;
       target = count - 1;
       jump = true;
     } else if (key == LogicalKeyboardKey.pageDown) {
@@ -764,11 +1023,77 @@ class _ScrollFocusState extends State<ScrollFocus> with WidgetsBindingObserver {
       // The page on that side of the screen.
       target = direction == position.axisDirection ? current + 1 : current - 1;
     }
-    if (target < 0 || (count != null && target >= count)) {
-      return KeyEventResult.ignored;
+    final position = controller.position;
+    // At rest on an end, which a view may reach between two page numbers, no
+    // key but Home and End has anywhere to go.
+    final isRestingAtEnd =
+        !jump &&
+        _slideTarget == null &&
+        !_hasPageRoom(controller, forward: target > current);
+    if (target < 0 || isRestingAtEnd || !_hasPage(controller, target)) {
+      // A view still moving to its first or last page keeps the page key.
+      final isMoving =
+          _slideTarget != null || position.isScrollingNotifier.value;
+      return _isPageKey(key) && isMoving
+          ? KeyEventResult.handled
+          : KeyEventResult.ignored;
     }
     _goToPage(controller, target, jump: jump, focusPage: !viewportFocused);
     return KeyEventResult.handled;
+  }
+
+  /// Whether the view can still move toward its end, or with [forward]
+  /// false toward its start. With an unknown page count the end has no
+  /// offset, so a page tells: the next one where pages rest centered, else
+  /// the one past the trailing edge.
+  bool _hasPageRoom(PageController controller, {required bool forward}) {
+    final position = controller.position;
+    if (!forward || position.maxScrollExtent.isFinite) {
+      return _hasRoom(position, forward ? 1 : -1);
+    }
+    final view = position.context.storageContext
+        .findAncestorWidgetOfExactType<PageView>();
+    if (view?.padEnds ?? true) {
+      return _hasPage(controller, (controller.page ?? 0).round() + 1);
+    }
+    final viewport = position.viewportDimension;
+    final edge = position.pixels + viewport;
+    final extent = viewport * controller.viewportFraction;
+    return _hasPage(
+      controller,
+      (edge / extent + precisionErrorTolerance).floor(),
+    );
+  }
+
+  /// Whether the view has a page at [index], 0 or above. With an unknown
+  /// page count the view's own delegate answers, as of this press: at rest
+  /// the last page leaves no trace in the scroll metrics.
+  bool _hasPage(PageController controller, int index) {
+    final count = widget.pageCount;
+    if (count != null) return index < count;
+    // Asked with the element that builds the pages, so the app's builder
+    // reads from it what it reads during layout.
+    final pages = _pageElementIn(controller.position.context.storageContext);
+    if (pages == null) return true;
+    final delegate = (pages.widget as SliverMultiBoxAdaptorWidget).delegate;
+    return delegate.build(pages, index) != null;
+  }
+
+  /// The element that builds the pages of the view at [context]: the first
+  /// lazy sliver below it, above any inside a page.
+  static Element? _pageElementIn(BuildContext context) {
+    Element? found;
+    void visit(Element element) {
+      if (found != null) return;
+      if (element is SliverMultiBoxAdaptorElement) {
+        found = element;
+      } else {
+        element.visitChildren(visit);
+      }
+    }
+
+    context.visitChildElements(visit);
+    return found;
   }
 
   /// Slides to [page] over the theme's `slow` level, or jumps there for
@@ -847,7 +1172,17 @@ class _ScrollFocusState extends State<ScrollFocus> with WidgetsBindingObserver {
       pages: _pages ? this : null,
       child: widget.child,
     );
-    if (!widget.focusable) return result;
+    if (!_focusable) {
+      // Built with no label too, where it adds no node, so a label set or
+      // cleared later keeps the child's State.
+      final label = widget.ownsFocus ? widget.semanticsLabel : null;
+      return Semantics(container: label != null, label: label, child: result);
+    }
+    final controller = _builtController = _keyController;
+    _builtCanScroll = _canScroll();
+    if (controller != null && _nestedScrollView(controller) != null) {
+      _watchOuterRange();
+    }
     // One structure for both modes, so a flip of ownsFocus never remounts
     // the child. Without ownership the Focus holds the surface keys node.
     final owns = widget.ownsFocus;
@@ -860,7 +1195,10 @@ class _ScrollFocusState extends State<ScrollFocus> with WidgetsBindingObserver {
       // and so change the surface's semantics tree.
       includeSemantics: false,
       onKeyEvent: _handleKey,
-      child: result,
+      child: NotificationListener<ScrollMetricsNotification>(
+        onNotification: _handleMetrics,
+        child: result,
+      ),
     );
     // StratumFocusBorder reads the theme; without one the viewport has no
     // ring.
@@ -875,7 +1213,11 @@ class _ScrollFocusState extends State<ScrollFocus> with WidgetsBindingObserver {
     }
     // What Focus's semantics report for the own node; without ownership
     // nothing, so the surface's node speaks alone.
-    final focusable = owns && _focusNode.canRequestFocus;
+    final isStop = (widget.focusable ?? false) || _builtCanScroll;
+    final focusable =
+        owns &&
+        _focusNode.canRequestFocus &&
+        (isStop || _focusNode.hasPrimaryFocus);
     return Semantics(
       container: owns,
       label: owns ? widget.semanticsLabel : null,
@@ -887,6 +1229,35 @@ class _ScrollFocusState extends State<ScrollFocus> with WidgetsBindingObserver {
       child: result,
     );
   }
+}
+
+/// The area's own node: out of Tab order while the area is no Tab stop, yet
+/// always able to take focus, so focus handed to it stays.
+class _AreaFocusNode extends FocusNode {
+  new(this._isTabStop) : super(debugLabel: 'ScrollFocus');
+
+  final ValueGetter<bool> _isTabStop;
+
+  @override
+  bool get skipTraversal => super.skipTraversal || !_isTabStop();
+}
+
+/// Whether [context] is still in the tree, so it may look up its ancestors:
+/// a deactivated element reads `mounted` true, but its render object is
+/// detached.
+bool _isInTree(BuildContext context) =>
+    context is Element && (context.renderObject?.attached ?? false);
+
+/// The own node of the nearest [ScrollFocus] above [context], a Tab stop or
+/// not; null when [context] has left the tree, or that one is not focusable
+/// or does not own its focus.
+FocusNode? scrollFocusNodeOf(BuildContext context) {
+  if (!_isInTree(context)) return null;
+  final state = context.findAncestorStateOfType<_ScrollFocusState>();
+  if (state == null || !state._focusable || !state.widget.ownsFocus) {
+    return null;
+  }
+  return state._focusNode;
 }
 
 /// The policy of [ScrollFocus.contentGroup]: reading order among the
@@ -1348,8 +1719,8 @@ class ScrollViewBox extends StatelessWidget {
 
   final WidgetStyle? style;
 
-  /// Whether the view is a Tab stop that scrolls by keyboard; null resolves
-  /// through [defaultScrollFocusable].
+  /// Whether the view takes focus and scrolls by keyboard; see
+  /// [ScrollFocus.focusable].
   final bool? focusable;
   final Axis axis;
 
@@ -1384,9 +1755,6 @@ class ScrollViewBox extends StatelessWidget {
     // Resolved before the split: an override's padding or radius replaces
     // the whole field, so it must reach the view, the box, and the ring.
     final style = this.style?.resolvedIn(context);
-    final focusable =
-        this.focusable ??
-        defaultScrollFocusable(isWeb: kIsWeb, platform: defaultTargetPlatform);
     final padding = scrollsPadding ? style?.padding : null;
     Widget view = ScrollFrame(
       showScrollbar: showScrollbar,

@@ -2,9 +2,10 @@ import 'package:cupertino_ui/cupertino_ui.dart'
     show DefaultCupertinoLocalizations;
 import 'package:flutter/foundation.dart'
     show debugDefaultTargetPlatformOverride;
-import 'package:flutter/gestures.dart' show PointerDeviceKind;
+import 'package:flutter/gestures.dart'
+    show PointerDeviceKind, PointerScrollEvent;
 import 'package:flutter/rendering.dart'
-    show RenderObject, RenderParagraph, RenderProxyBox;
+    show PaintingContext, RenderObject, RenderParagraph, RenderProxyBox;
 import 'package:flutter/semantics.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_stratum_ui/src/components/common/base/disabled.dart'
@@ -18,18 +19,24 @@ import 'package:flutter_stratum_ui/src/components/common/model/field/stratum_fie
 import 'package:flutter_stratum_ui/src/components/common/model/keyboard_shortcuts/stratum_keyboard_shortcut.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/keyboard_shortcuts/stratum_shortcut_hint_visibility.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/keyboard_shortcuts/stratum_shortcut_override.dart';
+import 'package:flutter_stratum_ui/src/components/common/model/scrollbar/stratum_scrollbar_look.dart';
+import 'package:flutter_stratum_ui/src/components/common/model/scrollbar/stratum_scrollbar_metrics.dart';
+import 'package:flutter_stratum_ui/src/components/common/model/scrollbar/stratum_scrollbar_style.dart';
+import 'package:flutter_stratum_ui/src/components/common/model/scrollbar/stratum_scrollbar_visibility.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/shortcut/stratum_key.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/shortcut/stratum_shortcut_style.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/text_input/stratum_text_input_left_item.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/text_input/stratum_text_input_metrics.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/text_input/stratum_text_input_right_item.dart';
 import 'package:flutter_stratum_ui/src/components/common/style/style_decoration.dart';
+import 'package:flutter_stratum_ui/src/components/common/utility/scrollbar.dart';
 import 'package:flutter_stratum_ui/src/components/display/shortcut/shortcut_group.dart';
 import 'package:flutter_stratum_ui/src/components/form/common/clear_button.dart';
 import 'package:flutter_stratum_ui/src/components/form/common/field_target.dart'
     show FieldTarget, FieldTargetHost, RenderFieldTarget, fieldTargetExtent;
 import 'package:flutter_stratum_ui/src/components/form/text_input/text_input.dart';
 import 'package:flutter_stratum_ui/src/components/form/text_input/text_input_item.dart';
+import 'package:flutter_stratum_ui/src/themes/component_defaults.dart';
 import 'package:flutter_stratum_ui/src/themes/config/animation_config.dart';
 import 'package:flutter_stratum_ui/src/themes/constant/widget_size.dart';
 import 'package:flutter_stratum_ui/src/themes/theme.dart';
@@ -41,8 +48,9 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart' hide Badge;
 
 import '../../common/fakes/cursor_probe.dart'
-    show enabledTapCursor, withCursorSentinel;
+    show cursorAt, enabledTapCursor, withCursorSentinel;
 import '../../common/fakes/fake_stratum_theme.dart';
+import '../../common/fakes/windows_arrow_finder.dart';
 
 const _parentWidth = 360.0;
 
@@ -470,6 +478,193 @@ final List<_EndSlotCase> _endSlotCases = [
 final StratumColorTextDefaultsTokens _text = fakeTheme.color.text.defaults;
 final StratumColorBorderDefaultsTokens _borders =
     fakeTheme.color.border.defaults;
+
+/// A multi-line field whose value overflows its three lines, under an app-wide
+/// always-shown bar of [look] on [platform], whose app draws scrollbars.
+Widget _barHost({
+  required StratumScrollbarLook look,
+  required TextEditingController controller,
+  TargetPlatform platform = TargetPlatform.macOS,
+  TextDirection textDirection = TextDirection.ltr,
+  int maxLines = 3,
+  bool disabled = false,
+  bool clearable = true,
+  ScrollBehavior behavior = const MaterialScrollBehavior(),
+  double scale = 1,
+  ScrollController? page,
+}) => _host(
+  scale: scale,
+  Directionality(
+    textDirection: textDirection,
+    child: Theme(
+      data: ThemeData(platform: platform),
+      child: ScrollConfiguration(
+        behavior: behavior,
+        child: StratumComponentDefaults(
+          styles: const {},
+          parts: {
+            StratumScrollbar: StratumScrollbarStyle(
+              look: look,
+              visibility: StratumScrollbarVisibility.always,
+            ),
+          },
+          child: StratumDisabled(
+            disabled: disabled,
+            child: _inPage(
+              page,
+              StratumTextInput(
+                controller: controller,
+                maxLines: maxLines,
+                isClearable: clearable,
+                rightItem: const StratumTextInputRightItem.suffix('kg'),
+              ),
+            ),
+          ),
+        ),
+      ),
+    ),
+  ),
+);
+
+/// [field] as it is, or in a 250 point high page that [page] scrolls, with
+/// room to scroll above and below it.
+Widget _inPage(ScrollController? page, Widget field) => page == null
+    ? field
+    : SizedBox(
+        height: 250,
+        child: SingleChildScrollView(
+          controller: page,
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              const SizedBox(height: 100),
+              field,
+              const SizedBox(height: 400),
+            ],
+          ),
+        ),
+      );
+
+Finder get _barPainters => find.descendant(
+  of: _subject,
+  matching: find.byWidgetPredicate(
+    (widget) =>
+        widget is CustomPaint && widget.foregroundPainter is ScrollbarPainter,
+  ),
+);
+
+/// The colors with some opacity that the field's scrollbar painter draws,
+/// thumb, track, and track edge, apart from what the value paints under it.
+List<Color> _barInk(WidgetTester tester) {
+  final painter = tester.widget<CustomPaint>(_barPainters).foregroundPainter!;
+  final size = tester.getSize(_barPainters);
+  final ink = <Color>[];
+  final pattern = paints
+    ..something((method, arguments) {
+      for (final paint in arguments.whereType<Paint>()) {
+        if (paint.color.a > 0) ink.add(paint.color);
+      }
+      return false;
+    });
+  (pattern as Matcher).matches(
+    (PaintingContext context, Offset offset) =>
+        painter.paint(context.canvas, size),
+    {},
+  );
+  return ink;
+}
+
+/// A scroll behavior that builds no scrollbar, so the field mounts none.
+class _NoBarBehavior extends MaterialScrollBehavior {
+  const new();
+
+  @override
+  Widget buildScrollbar(
+    BuildContext context,
+    Widget child,
+    ScrollableDetails details,
+  ) => child;
+}
+
+/// Points on the shown bar of an unscrolled field: its thumb, its track past
+/// the thumb, and in the Windows look its two arrow buttons.
+({Offset thumb, Offset track, List<Offset> arrows}) _barPoints(
+  WidgetTester tester,
+  StratumScrollbarLook look,
+) {
+  final bar = tester.getRect(_barPainters);
+  final metrics = StratumScrollbarMetrics.of(look);
+  final x = bar.right - metrics.barThickness / 2;
+  final end = metrics.mainPadding + metrics.buttonLength;
+  return (
+    thumb: Offset(x, bar.top + end + 4),
+    track: Offset(x, bar.bottom - end - 2),
+    arrows: [
+      if (metrics.buttonLength > 0) ...[
+        Offset(x, bar.top + metrics.buttonLength / 2),
+        Offset(x, bar.bottom - metrics.buttonLength / 2),
+      ],
+    ],
+  );
+}
+
+ScrollPosition _valuePosition(WidgetTester tester) =>
+    tester.widget<EditableText>(_editable).scrollController!.position;
+
+/// A mouse press at [at] held past the text selection deadline.
+Future<void> _holdMouse(WidgetTester tester, Offset at) async {
+  final mouse = await tester.startGesture(at, kind: PointerDeviceKind.mouse);
+  await tester.pump(const Duration(milliseconds: 200));
+  await mouse.up();
+  await tester.pumpAndSettle();
+}
+
+Future<void> _dragMouse(WidgetTester tester, Offset from, Offset by) async {
+  final mouse = await tester.startGesture(from, kind: PointerDeviceKind.mouse);
+  await tester.pump(const Duration(milliseconds: 200));
+  // The first move passes the drag slop; the second one drags.
+  await mouse.moveBy(by);
+  await mouse.moveBy(by);
+  await tester.pump();
+  await mouse.up();
+  await tester.pumpAndSettle();
+}
+
+/// What a screen reader reads under the field, one line per node.
+List<String> _readNodes(WidgetTester tester) {
+  final read = <String>[];
+  bool visit(SemanticsNode node) {
+    final data = node.getSemanticsData();
+    read.add(
+      '${data.label}|${data.value}|${data.hint}|${data.flagsCollection}'
+      '|${data.actions}',
+    );
+    node.visitChildren(visit);
+    return true;
+  }
+
+  visit(tester.getSemantics(_subject));
+  return read;
+}
+
+/// The boxes of the value's glyphs, in global coordinates.
+List<Rect> _glyphBoxes(WidgetTester tester, String value) {
+  final editable = tester.state<EditableTextState>(_editable).renderEditable;
+  final origin = editable.localToGlobal(Offset.zero);
+  return [
+    for (final box in editable.getBoxesForSelection(
+      TextSelection(baseOffset: 0, extentOffset: value.length),
+    ))
+      box.toRect().shift(origin),
+  ];
+}
+
+/// The rectangles of the field's parts beside the value.
+List<Rect> _besideValue(WidgetTester tester) => [
+  tester.getRect(_box),
+  tester.getRect(find.byType(ClearButton)),
+  tester.getRect(find.byType(TextInputItem)),
+];
 
 void main() {
   test('custom height: a height under 24 px does not build', () {
@@ -3640,6 +3835,494 @@ void main() {
         expect(valueBaseline, moreOrLessEquals(besideBaseline));
         expect(_baseline(_row(tester)), moreOrLessEquals(valueBaseline));
       });
+    });
+  });
+
+  group('StratumTextInput scrollbar', () {
+    final value = 'wwwwwwwwwwwwwwwwwwww wwwwwwwwww ' * 8;
+
+    TextEditingController valued() {
+      final controller = TextEditingController(text: value);
+      addTearDown(controller.dispose);
+      return controller;
+    }
+
+    for (final look in StratumScrollbarLook.values) {
+      for (final direction in TextDirection.values) {
+        testWidgets('the ${look.name} bar of a multi-line field leaves every '
+            'line clear in $direction and moves no part beside the value', (
+          tester,
+        ) async {
+          final controller = valued();
+          await tester.pumpWidget(
+            _barHost(
+              look: StratumScrollbarLook.custom,
+              controller: controller,
+              textDirection: direction,
+            ),
+          );
+          await tester.pumpAndSettle();
+          final beside = _besideValue(tester);
+
+          await tester.pumpWidget(
+            _barHost(
+              look: look,
+              controller: controller,
+              textDirection: direction,
+            ),
+          );
+          await tester.pumpAndSettle();
+
+          expect(_barPainters, findsOneWidget);
+          final bar = tester.getRect(_barPainters);
+          final thickness = StratumScrollbarMetrics.of(look).barThickness;
+          final painter =
+              tester.widget<CustomPaint>(_barPainters).foregroundPainter!
+                  as ScrollbarPainter;
+          final thumb = _barPoints(tester, look).thumb - bar.topLeft;
+          expect(
+            painter.hitTestOnlyThumbInteractive(
+              direction == TextDirection.ltr
+                  ? thumb
+                  : Offset(bar.width - thumb.dx, thumb.dy),
+              PointerDeviceKind.mouse,
+            ),
+            isTrue,
+          );
+          final editable = tester.getRect(_editable);
+          expect((bar.top, bar.bottom), (editable.top, editable.bottom));
+          if (direction == TextDirection.ltr) {
+            expect(editable.right, lessThanOrEqualTo(bar.right - thickness));
+          } else {
+            expect(editable.left, greaterThanOrEqualTo(bar.left + thickness));
+          }
+          for (final glyphs in _glyphBoxes(tester, value)) {
+            if (direction == TextDirection.ltr) {
+              expect(glyphs.right, lessThanOrEqualTo(bar.right - thickness));
+            } else {
+              expect(glyphs.left, greaterThanOrEqualTo(bar.left + thickness));
+            }
+          }
+          expect(_besideValue(tester), beside);
+        });
+      }
+    }
+
+    for (final look in const [
+      StratumScrollbarLook.macOs,
+      StratumScrollbarLook.windows,
+    ]) {
+      testWidgets('a touch platform gives the ${look.name} look no bar and no '
+          'room', (tester) async {
+        final controller = valued();
+        Future<Rect> editableRect(StratumScrollbarLook look) async {
+          await tester.pumpWidget(
+            _barHost(
+              look: look,
+              controller: controller,
+              platform: TargetPlatform.iOS,
+            ),
+          );
+          await tester.pumpAndSettle();
+          return tester.getRect(_editable);
+        }
+
+        final plain = await editableRect(StratumScrollbarLook.custom);
+        expect(await editableRect(look), plain);
+        expect(_barPainters, findsNothing);
+      });
+
+      testWidgets(
+        'a one-line field takes no room under the ${look.name} look',
+        (tester) async {
+          final controller = valued();
+          Future<Rect> editableRect(StratumScrollbarLook look) async {
+            await tester.pumpWidget(
+              _barHost(look: look, controller: controller, maxLines: 1),
+            );
+            await tester.pumpAndSettle();
+            return tester.getRect(_editable);
+          }
+
+          final plain = await editableRect(StratumScrollbarLook.custom);
+          expect(await editableRect(look), plain);
+        },
+      );
+    }
+
+    for (final look in StratumScrollbarLook.values) {
+      testWidgets('turning a field off under the ${look.name} look moves no '
+          'line and paints no bar', (tester) async {
+        final controller = valued();
+        await tester.pumpWidget(
+          _barHost(look: look, controller: controller, clearable: false),
+        );
+        await tester.pumpAndSettle();
+        final enabled = tester.getRect(_editable);
+        expect(_barInk(tester), isNotEmpty);
+        expect(
+          windowsArrowPainters,
+          findsNWidgets(look == StratumScrollbarLook.windows ? 2 : 0),
+        );
+
+        await tester.pumpWidget(
+          _barHost(
+            look: look,
+            controller: controller,
+            clearable: false,
+            disabled: true,
+          ),
+        );
+        await tester.pumpAndSettle();
+
+        expect(tester.getRect(_editable), enabled);
+        expect(_barInk(tester), isEmpty);
+        expect(windowsArrowPainters, findsNothing);
+      });
+    }
+
+    for (final look in StratumScrollbarLook.values) {
+      testWidgets('mouse cursor: over the ${look.name} bar of a multi-line '
+          'field the arrow shows, over the text the text cursor, and disabled '
+          'both show the forbidden cursor', (tester) async {
+        final controller = valued();
+        Widget host({required bool disabled}) => withCursorSentinel(
+          _barHost(look: look, controller: controller, disabled: disabled),
+        );
+        await tester.pumpWidget(host(disabled: false));
+        await tester.pumpAndSettle();
+        final points = _barPoints(tester, look);
+        final onBar = [points.thumb, points.track, ...points.arrows];
+        final onText = tester.getRect(_editable).topLeft + const Offset(4, 4);
+
+        for (final at in onBar) {
+          expect(await cursorAt(tester, at), SystemMouseCursors.basic);
+        }
+        expect(await cursorAt(tester, onText), SystemMouseCursors.text);
+
+        await tester.pumpWidget(host(disabled: true));
+        await tester.pumpAndSettle();
+        for (final at in [...onBar, onText]) {
+          expect(await cursorAt(tester, at), SystemMouseCursors.forbidden);
+        }
+      });
+
+      testWidgets('pointer and drag: a press on the ${look.name} track pages '
+          'the value, focused or not, and leaves the selection', (
+        tester,
+      ) async {
+        final controller = TextEditingController(text: value * 4);
+        addTearDown(controller.dispose);
+        await tester.pumpWidget(_barHost(look: look, controller: controller));
+        await tester.pumpAndSettle();
+        final position = _valuePosition(tester);
+        expect(
+          position.maxScrollExtent,
+          greaterThan(position.viewportDimension),
+        );
+        final unfocused = controller.selection;
+
+        await _holdMouse(tester, _barPoints(tester, look).track);
+
+        expect(_valuePosition(tester).pixels, position.viewportDimension);
+        expect(controller.selection, unfocused);
+
+        await tester.showKeyboard(_editable);
+        controller.selection = const TextSelection.collapsed(offset: 0);
+        await tester.pumpAndSettle();
+        _valuePosition(tester).jumpTo(0);
+        await tester.pumpAndSettle();
+
+        await _holdMouse(tester, _barPoints(tester, look).track);
+
+        expect(_valuePosition(tester).pixels, position.viewportDimension);
+        expect(controller.selection, const TextSelection.collapsed(offset: 0));
+      });
+
+      testWidgets('pointer and drag: a press or a drag where the ${look.name} '
+          'bar was moves nothing in a disabled field', (tester) async {
+        final controller = valued();
+        Widget host({required bool disabled}) =>
+            _barHost(look: look, controller: controller, disabled: disabled);
+        await tester.pumpWidget(host(disabled: false));
+        await tester.pumpAndSettle();
+        final points = _barPoints(tester, look);
+        final position = _valuePosition(tester);
+        await _dragMouse(tester, points.thumb, const Offset(0, 20));
+        expect(position.pixels, greaterThan(0));
+        position.jumpTo(0);
+        await tester.pumpWidget(host(disabled: true));
+        await tester.pumpAndSettle();
+        final selection = controller.selection;
+
+        for (final at in [points.track, ...points.arrows]) {
+          await _holdMouse(tester, at);
+        }
+        await _dragMouse(tester, points.thumb, const Offset(0, 20));
+
+        expect(_valuePosition(tester).pixels, 0);
+        expect(controller.selection, selection);
+      });
+    }
+
+    for (final look in const [
+      StratumScrollbarLook.custom,
+      StratumScrollbarLook.windows,
+    ]) {
+      testWidgets('text scale: at twice the text size no line meets the '
+          '${look.name} bar, which is as tall as the lines', (tester) async {
+        // No space in the value, so no trailing one hangs past its line.
+        final text = 'w' * 200;
+        final controller = TextEditingController(text: text);
+        addTearDown(controller.dispose);
+        await tester.pumpWidget(
+          _barHost(look: look, controller: controller, scale: 2),
+        );
+        await tester.pumpAndSettle();
+
+        final bar = tester.getRect(_barPainters);
+        final editable = tester.getRect(_editable);
+        final edge = bar.right - StratumScrollbarMetrics.of(look).barThickness;
+        expect((bar.top, bar.bottom), (editable.top, editable.bottom));
+        for (final glyphs in _glyphBoxes(tester, text)) {
+          expect(glyphs.right, lessThanOrEqualTo(edge));
+        }
+        expect(tester.takeException(), isNull);
+      });
+
+      testWidgets('screen reader: the ${look.name} bar adds no node to the '
+          'field', (tester) async {
+        final handle = tester.ensureSemantics();
+        final controller = valued();
+        Future<List<String>> read(ScrollBehavior behavior) async {
+          await tester.pumpWidget(
+            _barHost(look: look, controller: controller, behavior: behavior),
+          );
+          await tester.pumpAndSettle();
+          return _readNodes(tester);
+        }
+
+        final without = await read(const _NoBarBehavior());
+        expect(_barPainters, findsNothing);
+        final withBar = await read(const MaterialScrollBehavior());
+        expect(_barPainters, findsOneWidget);
+
+        expect(withBar, without);
+        handle.dispose();
+      });
+    }
+
+    for (final (look, platform) in const [
+      (StratumScrollbarLook.macOs, TargetPlatform.macOS),
+      (StratumScrollbarLook.windows, TargetPlatform.windows),
+    ]) {
+      testWidgets(
+        'pointer and drag: a mouse on the ${look.name} bar of a focused field '
+        'scrolls and keeps focus, selection, and value',
+        (tester) async {
+          final controller = TextEditingController(text: value * 4);
+          addTearDown(controller.dispose);
+          await tester.pumpWidget(
+            TapRegionSurface(
+              child: ColoredBox(
+                color: const Color(0x00000000),
+                child: _barHost(
+                  look: look,
+                  platform: platform,
+                  controller: controller,
+                ),
+              ),
+            ),
+          );
+          await tester.showKeyboard(_editable);
+          const selection = TextSelection(baseOffset: 0, extentOffset: 4);
+          controller.selection = selection;
+          await tester.pumpAndSettle();
+          final focusNode = tester.widget<EditableText>(_editable).focusNode;
+          final points = _barPoints(tester, look);
+
+          for (final press in [
+            () => _holdMouse(tester, points.track),
+            () => _dragMouse(tester, points.thumb, const Offset(0, 20)),
+            if (points.arrows.isNotEmpty)
+              () => _holdMouse(tester, points.arrows.last),
+          ]) {
+            _valuePosition(tester).jumpTo(0);
+            await tester.pumpAndSettle();
+            await press();
+
+            expect(focusNode.hasFocus, isTrue);
+            expect(controller.selection, selection);
+            expect(controller.text, value * 4);
+            expect(_valuePosition(tester).pixels, greaterThan(0));
+          }
+
+          await _holdMouse(tester, const Offset(1, 1));
+          expect(focusNode.hasFocus, isFalse);
+        },
+        variant: TargetPlatformVariant.only(platform),
+      );
+    }
+
+    testWidgets('a click in the room above or below the lines of a field with '
+        'a bar focuses it', (tester) async {
+      await tester.pumpWidget(
+        _barHost(look: StratumScrollbarLook.macOs, controller: valued()),
+      );
+      await tester.pumpAndSettle();
+      final lines = tester.getRect(_editable);
+      final focusNode = tester.widget<EditableText>(_editable).focusNode;
+
+      for (final y in [lines.top - 2, lines.bottom + 2]) {
+        focusNode.unfocus();
+        await tester.pumpAndSettle();
+        await _holdMouse(tester, Offset(lines.left + 30, y));
+
+        expect(focusNode.hasFocus, isTrue);
+      }
+    });
+
+    testWidgets('a double click across the top edge of the lines selects the '
+        'word', (tester) async {
+      final controller = TextEditingController(text: 'alpha\nbeta\ngamma\nd');
+      addTearDown(controller.dispose);
+      await tester.pumpWidget(
+        _barHost(look: StratumScrollbarLook.macOs, controller: controller),
+      );
+      await tester.pumpAndSettle();
+      final edge = tester.getRect(_editable).topLeft + const Offset(20, 0);
+
+      await tester.tapAt(
+        edge - const Offset(0, 1),
+        kind: PointerDeviceKind.mouse,
+      );
+      await tester.pump(const Duration(milliseconds: 60));
+      await tester.tapAt(
+        edge + const Offset(0, 1),
+        kind: PointerDeviceKind.mouse,
+      );
+      await tester.pumpAndSettle();
+
+      expect(
+        controller.selection,
+        const TextSelection(baseOffset: 0, extentOffset: 5),
+      );
+    });
+
+    testWidgets('an unfocused multi-line field scrolls its own lines by '
+        'trackpad', (tester) async {
+      await tester.pumpWidget(
+        _barHost(look: StratumScrollbarLook.custom, controller: valued()),
+      );
+      await tester.pumpAndSettle();
+      final center = tester.getCenter(_editable);
+      final pointer = TestPointer(1, PointerDeviceKind.trackpad);
+
+      await tester.sendEventToBinding(pointer.panZoomStart(center));
+      for (var i = 1; i <= 6; i++) {
+        await tester.sendEventToBinding(
+          pointer.panZoomUpdate(center, pan: Offset(0, -10.0 * i)),
+        );
+        await tester.pump();
+      }
+      await tester.sendEventToBinding(pointer.panZoomEnd());
+      await tester.pumpAndSettle();
+
+      expect(
+        tester.widget<EditableText>(_editable).focusNode.hasFocus,
+        isFalse,
+      );
+      expect(_valuePosition(tester).pixels, greaterThan(0));
+    });
+
+    testWidgets('in a scrolling page the wheel scrolls the value and, at '
+        'either end of it, the page', (tester) async {
+      final page = ScrollController();
+      addTearDown(page.dispose);
+      await tester.pumpWidget(
+        _barHost(
+          look: StratumScrollbarLook.custom,
+          controller: valued(),
+          page: page,
+        ),
+      );
+      await tester.pumpAndSettle();
+      page.jumpTo(50);
+      await tester.pumpAndSettle();
+      Future<void> wheel(double by) async {
+        await tester.sendEventToBinding(
+          PointerScrollEvent(
+            position: tester.getCenter(_editable),
+            scrollDelta: Offset(0, by),
+          ),
+        );
+        await tester.pumpAndSettle();
+      }
+
+      final end = _valuePosition(tester).maxScrollExtent;
+      await wheel(10);
+      expect((_valuePosition(tester).pixels, page.offset), (10, 50));
+
+      _valuePosition(tester).jumpTo(end);
+      await tester.pumpAndSettle();
+      await wheel(10);
+      expect((_valuePosition(tester).pixels, page.offset), (end, 60));
+
+      _valuePosition(tester).jumpTo(0);
+      await tester.pumpAndSettle();
+      await wheel(-10);
+      expect((_valuePosition(tester).pixels, page.offset), (0, 50));
+    });
+
+    testWidgets('an unfocused multi-line field scrolls its own lines by '
+        'wheel', (tester) async {
+      await tester.pumpWidget(
+        _barHost(look: StratumScrollbarLook.custom, controller: valued()),
+      );
+      await tester.pumpAndSettle();
+
+      await tester.sendEventToBinding(
+        PointerScrollEvent(
+          position: tester.getCenter(_editable),
+          scrollDelta: const Offset(0, 40),
+        ),
+      );
+      await tester.pumpAndSettle();
+
+      expect(_valuePosition(tester).pixels, 40);
+    });
+
+    testWidgets('a page whose own bar turns the inner ones off leaves the '
+        'field its bar', (tester) async {
+      await tester.pumpWidget(
+        _barHost(
+          look: StratumScrollbarLook.custom,
+          controller: valued(),
+          behavior: const MaterialScrollBehavior().copyWith(scrollbars: false),
+        ),
+      );
+      await tester.pumpAndSettle();
+
+      expect(_barPainters, findsOneWidget);
+    });
+
+    testWidgets('the custom look draws the Stratum bar and keeps the value '
+        'beside its own padding', (tester) async {
+      await tester.pumpWidget(
+        _barHost(look: StratumScrollbarLook.custom, controller: valued()),
+      );
+      await tester.pumpAndSettle();
+
+      expect(_barPainters, findsOneWidget);
+      expect(
+        _barInk(tester).single,
+        isSameColorAs(fakeTheme.color.misc.scrollbar),
+      );
+      expect(
+        tester.getRect(find.byType(ClearButton)).left -
+            tester.getRect(_editable).right,
+        StratumTextInputMetrics.of(WidgetSize.medium).itemGap,
+      );
     });
   });
 

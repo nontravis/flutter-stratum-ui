@@ -89,8 +89,8 @@ abstract class BoxLayout extends StatelessWidget {
   /// radius, and shadow stay in place; the media padding on both ends of
   /// that axis pads the scrolled content outside the style's padding, as a
   /// [ListView] with no padding of its own does. Null does not scroll. On
-  /// web and desktop a scrolling box is a Tab stop whose arrows, Page Up,
-  /// Page Down, Home, and End scroll it.
+  /// web and desktop a scrolling box whose content overflows is a Tab stop
+  /// whose arrows, Page Up, Page Down, Home, and End scroll it.
   final Scroll? scroll;
 
   @nonVirtual
@@ -138,8 +138,8 @@ abstract class BoxLayout extends StatelessWidget {
     final aspect = ratio;
     final duration = style?.animationStyle?.duration ?? Duration.zero;
     final scroll = this.scroll;
-    // Box layouts take no focusable parameter: a scrolling box is a Tab
-    // stop on web and desktop.
+    // Box layouts take no focusable parameter: on web and desktop a
+    // scrolling box is a Tab stop while it can scroll.
     final focusable =
         scroll != null &&
         defaultScrollFocusable(isWeb: kIsWeb, platform: defaultTargetPlatform);
@@ -193,12 +193,12 @@ abstract class BoxLayout extends StatelessWidget {
   }
 
   /// [_boxBuilder] inside a [ScrollFocus], which sits outside the clip so
-  /// its ring stays visible. The box is exactly one Tab stop: the tap
+  /// its ring stays visible. The box has at most one Tab stop: the tap
   /// surface's node when the surface can take focus, else [ScrollFocus]'s
-  /// own, also around a hover-only, focus-change-only, highlight-only, or
-  /// disabled surface. [ScrollFocus] builds the same widgets either way,
-  /// so toggling [Interaction.disabled] or a callback keeps the
-  /// content's State and the scroll offset.
+  /// own while the box can scroll, also around a hover-only,
+  /// focus-change-only, highlight-only, or disabled surface. [ScrollFocus]
+  /// builds the same widgets either way, so toggling [Interaction.disabled]
+  /// or a callback keeps the content's State and the scroll offset.
   StyledBoxBuilder _focusBuilder(Scroll scroll) {
     final inner = _boxBuilder;
     final interaction = this.interaction;
@@ -215,7 +215,7 @@ abstract class BoxLayout extends StatelessWidget {
           shortcuts: interaction.shortcuts,
         );
     return (style, box) => ScrollFocus(
-      focusable: true,
+      focusable: null,
       axis: scroll.direction ?? scrollDirection,
       controller: scroll.controller,
       primary: scroll.primary,

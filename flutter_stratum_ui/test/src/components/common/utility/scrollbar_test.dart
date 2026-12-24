@@ -10,11 +10,13 @@ import 'package:flutter_stratum_ui/src/components/common/model/widget_style.dart
 import 'package:flutter_stratum_ui/src/components/common/utility/scrollbar.dart';
 import 'package:flutter_stratum_ui/src/themes/component_defaults.dart';
 import 'package:flutter_stratum_ui/src/themes/theme_application.dart';
+import 'package:flutter_stratum_ui/src/themes/theme_data.dart';
 import 'package:flutter_stratum_ui/src/themes/theme_set.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart' hide Badge;
 
 import '../fakes/fake_stratum_theme.dart';
+import '../fakes/windows_arrow_finder.dart';
 
 const _viewport = 200.0;
 const _itemCount = 20;
@@ -107,6 +109,47 @@ final Finder _bar = find
   final thumb = _thumb(tester);
   return thumb != null && thumb.color.a > 0 ? thumb : null;
 }
+
+/// The colors of every [method] call [finder]'s painter makes, each read from
+/// the paint at argument [paintAt].
+List<Color> _paintedColors(
+  WidgetTester tester,
+  Finder finder,
+  Symbol method,
+  int paintAt,
+) {
+  final colors = <Color>[];
+  final pattern = paints
+    ..something((name, arguments) {
+      if (name == method) colors.add((arguments[paintAt] as Paint).color);
+      return false;
+    });
+  (pattern as Matcher).matches(tester.renderObject(finder), {});
+  return colors;
+}
+
+/// The track the scrollbar paints now, on the screen, or null when it paints
+/// none.
+Rect? _track(WidgetTester tester) {
+  Rect? track;
+  final pattern = paints
+    ..something((method, arguments) {
+      if (method != #drawRect) return false;
+      track = arguments[0] as Rect;
+      return true;
+    });
+  (pattern as Matcher).matches(tester.renderObject(_bar), {});
+  return track?.shift(tester.getTopLeft(_bar));
+}
+
+/// The two Windows arrow buttons on the screen, top or left first.
+List<Rect> _arrowRects(WidgetTester tester) => [
+  for (final arrow in windowsArrowPainters.evaluate())
+    tester.getRect(find.byElementPredicate((element) => element == arrow)),
+]..sort((a, b) => (a.top + a.left).compareTo(b.top + b.left));
+
+/// The first Windows arrow button's painter.
+final Finder _arrowButton = windowsArrowPainters.first;
 
 Offset _thumbCenter(WidgetTester tester) =>
     tester.getTopLeft(_bar) + _thumb(tester)!.rrect.center;
@@ -364,6 +407,75 @@ void main() {
         await mouse.up();
       },
     );
+
+    for (final (mode, theme, look, hover, drag)
+        in <(String, StratumThemeData, StratumScrollbarLook, Color, Color)>[
+          (
+            'light',
+            defaultThemeSet.light,
+            StratumScrollbarLook.windows,
+            const Color(0xFF919191),
+            const Color(0xFF616161),
+          ),
+          (
+            'light',
+            defaultThemeSet.light,
+            StratumScrollbarLook.macOs,
+            const Color(0x6E000000),
+            const Color(0x9E000000),
+          ),
+          (
+            'light',
+            defaultThemeSet.light,
+            StratumScrollbarLook.custom,
+            const Color(0x66000000),
+            const Color(0x99000000),
+          ),
+          (
+            'dark',
+            defaultThemeSet.dark!,
+            StratumScrollbarLook.windows,
+            const Color(0xFF8E8E8E),
+            const Color(0xFFB4B4B4),
+          ),
+          (
+            'dark',
+            defaultThemeSet.dark!,
+            StratumScrollbarLook.macOs,
+            const Color(0xFF909090),
+            const Color(0xFFB5B5B5),
+          ),
+          (
+            'dark',
+            defaultThemeSet.dark!,
+            StratumScrollbarLook.custom,
+            const Color(0x66FFFFFF),
+            const Color(0x99FFFFFF),
+          ),
+        ]) {
+      testWidgets(
+        'hover and drag strengthen the ${look.name} thumb in $mode mode',
+        (tester) async {
+          final controller = _controller();
+          await _pump(
+            tester,
+            controller,
+            look: look,
+            customStyle: _always,
+            host: (child) => themedHost(child, theme: theme),
+          );
+          final mouse = await _mouse(tester);
+          await mouse.moveTo(_thumbCenter(tester));
+          await tester.pumpAndSettle();
+          expect(_thumb(tester)!.color, isSameColorAs(hover));
+          await mouse.down(_thumbCenter(tester));
+          await mouse.moveBy(const Offset(0, 20));
+          await tester.pumpAndSettle();
+          expect(_thumb(tester)!.color, isSameColorAs(drag));
+          await mouse.up();
+        },
+      );
+    }
 
     testWidgets('pressing the track below the thumb scrolls one viewport', (
       tester,
@@ -725,6 +837,102 @@ void main() {
       },
     );
 
+    for (final (name, axis, host) in [
+      ('vertical', Axis.vertical, _ltrHost),
+      ('horizontal', Axis.horizontal, _ltrHost),
+      ('horizontal right-to-left', Axis.horizontal, _rtlHost),
+    ]) {
+      testWidgets('Windows arrows sit at the ends of the track of a $name '
+          'scroll view with padding around it', (tester) async {
+        final controller = _controller();
+        await tester.pumpWidget(
+          host(
+            SizedBox.square(
+              dimension: _viewport,
+              child: StratumScrollbar(
+                controller: controller,
+                look: StratumScrollbarLook.windows,
+                customStyle: _always,
+                child: Padding(
+                  padding: const EdgeInsets.all(12),
+                  child: ListView(
+                    controller: controller,
+                    scrollDirection: axis,
+                    children: const [SizedBox.square(dimension: 1000)],
+                  ),
+                ),
+              ),
+            ),
+          ),
+        );
+        await tester.pump();
+
+        final track = _track(tester)!;
+        final [first, last] = _arrowRects(tester);
+        expect(first.topLeft, track.topLeft);
+        expect(last.bottomRight, track.bottomRight);
+      });
+    }
+
+    for (final (name, axis, host) in [
+      ('vertical', Axis.vertical, _ltrHost),
+      ('horizontal', Axis.horizontal, _ltrHost),
+      ('horizontal right-to-left', Axis.horizontal, _rtlHost),
+    ]) {
+      testWidgets('a $name track too short for a thumb is split between the '
+          'Windows arrows, which still scroll', (tester) async {
+        final controller = _controller();
+        await _pump(
+          tester,
+          controller,
+          look: StratumScrollbarLook.windows,
+          customStyle: _always,
+          customHeight: 32,
+          axis: axis,
+          host: host,
+        );
+        await tester.pump();
+
+        final [first, last] = _arrowRects(tester);
+        final (firstSize, lastSize) = axis == Axis.vertical
+            ? (first.height, last.height)
+            : (first.width, last.width);
+        expect((firstSize, lastSize), (16.0, 16.0));
+        expect(
+          axis == Axis.vertical ? first.bottomLeft : first.topRight,
+          last.topLeft,
+        );
+        expect(_thumb(tester), isNull);
+
+        final rtl = host == _rtlHost;
+        await tester.tapAt((rtl ? first : last).center);
+        await tester.pump();
+        expect(
+          controller.offset,
+          StratumScrollbarMetrics.of(StratumScrollbarLook.windows).arrowStep,
+        );
+      });
+    }
+
+    testWidgets('a Windows bar draws a thumb from the length that holds its '
+        'arrows and the least thumb', (tester) async {
+      final controller = _controller();
+      Future<void> pumpLength(double length) => _pump(
+        tester,
+        controller,
+        look: StratumScrollbarLook.windows,
+        customStyle: _always,
+        customHeight: length,
+      );
+      await pumpLength(53);
+      expect(_thumb(tester), isNull);
+      expect(_arrowRects(tester).first.height, 26.5);
+
+      await pumpLength(54);
+      expect(_thumb(tester)!.rrect.height, 18);
+      expect(_arrowRects(tester).first.height, 18);
+    });
+
     testWidgets('an arrow press scrolls nothing when the view refuses input', (
       tester,
     ) async {
@@ -824,20 +1032,13 @@ void main() {
       /// The alpha the top arrow's triangle paints with now.
       double arrowAlpha(WidgetTester tester) {
         Color? color;
-        final finder = find
-            .byWidgetPredicate(
-              (widget) =>
-                  widget is CustomPaint &&
-                  widget.painter.runtimeType.toString() == '_ArrowPainter',
-            )
-            .first;
         final pattern = paints
           ..something((method, arguments) {
             if (method != #drawPath) return false;
             color = (arguments[1] as Paint).color;
             return true;
           });
-        (pattern as Matcher).matches(tester.renderObject(finder), {});
+        (pattern as Matcher).matches(tester.renderObject(_arrowButton), {});
         return color!.a;
       }
 
@@ -1625,6 +1826,34 @@ void main() {
         expect(_thumb(tester)!.color, isSameColorAs(ownColor));
       });
 
+      for (final look in [
+        StratumScrollbarLook.macOs,
+        StratumScrollbarLook.windows,
+      ]) {
+        testWidgets("a bar's own thumb and track colors win on ${look.name}", (
+          tester,
+        ) async {
+          final controller = _controller();
+          const thumbColor = Color(0xFF123456);
+          const trackColor = Color(0xFF654321);
+          await _pump(
+            tester,
+            controller,
+            look: look,
+            customStyle: const StratumScrollbarStyle(
+              thumbColor: thumbColor,
+              trackColor: trackColor,
+              visibility: StratumScrollbarVisibility.always,
+            ),
+          );
+          expect(_thumb(tester)!.color, isSameColorAs(thumbColor));
+          expect(
+            _paintedColors(tester, _bar, #drawRect, 1).single,
+            isSameColorAs(trackColor),
+          );
+        });
+      }
+
       testWidgets('an app-wide mode changed at run time reaches a mounted '
           'bar', (tester) async {
         final controller = _controller();
@@ -1678,6 +1907,97 @@ void main() {
         final second = _thumb(tester, bar: bars.at(1));
         expect(first != null && first.color.a > 0, isTrue);
         expect(second == null || second.color.a == 0, isTrue);
+      });
+
+      double thumbWidth(WidgetTester tester) => _thumb(tester)!.rrect.width;
+      double widthOf(StratumScrollbarLook look) =>
+          StratumScrollbarMetrics.of(look).thumbThickness;
+      StratumScrollbarStyle styled(StratumScrollbarLook look) =>
+          StratumScrollbarStyle(
+            look: look,
+            visibility: StratumScrollbarVisibility.always,
+          );
+
+      testWidgets('an app-wide look applies to a bar with none', (
+        tester,
+      ) async {
+        final controller = _controller();
+        await _pump(
+          tester,
+          controller,
+          host: (child) =>
+              appWideHost(styled(StratumScrollbarLook.macOs), child),
+        );
+        expect(thumbWidth(tester), widthOf(StratumScrollbarLook.macOs));
+      });
+
+      testWidgets("the look of a bar's custom style wins over the app-wide "
+          'one', (tester) async {
+        final controller = _controller();
+        await _pump(
+          tester,
+          controller,
+          customStyle: const StratumScrollbarStyle(
+            look: StratumScrollbarLook.windows,
+          ),
+          host: (child) =>
+              appWideHost(styled(StratumScrollbarLook.macOs), child),
+        );
+        expect(thumbWidth(tester), widthOf(StratumScrollbarLook.windows));
+      });
+
+      testWidgets("a bar's own look wins over its custom style and the "
+          'app-wide one', (tester) async {
+        final controller = _controller();
+        await _pump(
+          tester,
+          controller,
+          look: StratumScrollbarLook.custom,
+          customStyle: const StratumScrollbarStyle(
+            look: StratumScrollbarLook.windows,
+          ),
+          host: (child) =>
+              appWideHost(styled(StratumScrollbarLook.macOs), child),
+        );
+        expect(thumbWidth(tester), widthOf(StratumScrollbarLook.custom));
+      });
+
+      testWidgets(
+        'no look at any level draws the custom look on every desktop platform',
+        (tester) async {
+          final controller = _controller();
+          await _pump(
+            tester,
+            controller,
+            host: (child) => appWideHost(always, child),
+          );
+          expect(thumbWidth(tester), widthOf(StratumScrollbarLook.custom));
+          expect(windowsArrowPainters, findsNothing);
+        },
+        variant: const TargetPlatformVariant({
+          TargetPlatform.macOS,
+          TargetPlatform.windows,
+        }),
+      );
+
+      testWidgets('an app-wide look changed at run time reaches a mounted '
+          'bar', (tester) async {
+        final controller = _controller();
+        await _pump(
+          tester,
+          controller,
+          host: (child) =>
+              appWideHost(styled(StratumScrollbarLook.macOs), child),
+        );
+        expect(windowsArrowPainters, findsNothing);
+        await _pump(
+          tester,
+          controller,
+          host: (child) =>
+              appWideHost(styled(StratumScrollbarLook.windows), child),
+        );
+        expect(thumbWidth(tester), widthOf(StratumScrollbarLook.windows));
+        expect(windowsArrowPainters, findsNWidgets(2));
       });
 
       testWidgets('a widget style under the scrollbar in the styles map '
@@ -1829,6 +2149,42 @@ void main() {
             expect(oneFrame, reduced ? settled : isNot(settled));
           },
         );
+      }
+
+      for (final input in ['hover', 'drag']) {
+        testWidgets('reduced motion: a $input thickens the thumb at once while '
+            'its color fades', (tester) async {
+          final fast = fakeTheme.animation.fast.duration!;
+          final controller = _controller();
+          await tester.pumpWidget(
+            MediaQuery(
+              data: const MediaQueryData(disableAnimations: true),
+              child: themedHost(_scrollbar(controller, customStyle: _always)),
+            ),
+          );
+          await tester.pump();
+          final rest = _thumb(tester)!;
+          final gesture = input == 'hover'
+              ? await _mouse(tester)
+              : await tester.startGesture(_thumbCenter(tester));
+          if (input == 'hover') {
+            await gesture.moveTo(_thumbCenter(tester));
+          } else {
+            await gesture.moveBy(const Offset(0, 20));
+          }
+          await tester.pump();
+          final oneFrame = _thumb(tester)!.rrect.width;
+          await tester.pump(fast ~/ 2);
+          final fading = _thumb(tester)!.color.a;
+          await tester.pumpAndSettle();
+          final settled = _thumb(tester)!;
+
+          expect(settled.rrect.width, greaterThan(rest.rrect.width));
+          expect(oneFrame, settled.rrect.width);
+          expect(fading, greaterThan(rest.color.a));
+          expect(fading, lessThan(settled.color.a));
+          if (input == 'drag') await gesture.up();
+        });
       }
 
       for (final (source, app, platform) in [
@@ -2049,6 +2405,96 @@ void main() {
         },
       );
 
+      final dark = defaultThemeSet.dark!;
+      for (final (mode, theme, thumbMac, edge, thumbWin, track, arrow)
+          in <(String, StratumThemeData, Color, Color, Color, Color, Color)>[
+            (
+              'light',
+              defaultThemeSet.light,
+              const Color(0x3D000000),
+              const Color(0xFFDEDEDE),
+              const Color(0xFFC1C1C1),
+              const Color(0xFFF1F1F1),
+              const Color(0xFF505050),
+            ),
+            (
+              'dark',
+              dark,
+              dark.color.misc.scrollbarMacosThumb,
+              dark.color.misc.scrollbarMacosBorder,
+              dark.color.misc.scrollbarWindowsThumb,
+              dark.color.misc.scrollbarWindowsTrack,
+              dark.color.misc.scrollbarWindowsArrow,
+            ),
+          ]) {
+        testWidgets(
+          'theme look: the macOS and Windows parts follow the theme roles in '
+          '$mode',
+          (tester) async {
+            final controller = _controller();
+            Widget host(Widget child) => themedHost(child, theme: theme);
+            await _pump(
+              tester,
+              controller,
+              look: StratumScrollbarLook.macOs,
+              customStyle: _always,
+              host: host,
+            );
+            expect(_thumb(tester)!.color, isSameColorAs(thumbMac));
+            expect(
+              _paintedColors(tester, _bar, #drawLine, 2).single,
+              isSameColorAs(edge),
+            );
+            await _pump(
+              tester,
+              controller,
+              look: StratumScrollbarLook.windows,
+              customStyle: _always,
+              host: host,
+            );
+            expect(_thumb(tester)!.color, isSameColorAs(thumbWin));
+            expect(
+              _paintedColors(tester, _bar, #drawRect, 1).single,
+              isSameColorAs(track),
+            );
+            expect(
+              _paintedColors(tester, _arrowButton, #drawRect, 1).single,
+              isSameColorAs(track),
+            );
+            expect(
+              _paintedColors(tester, _arrowButton, #drawPath, 1).single,
+              isSameColorAs(arrow),
+            );
+          },
+        );
+      }
+
+      for (final (name, look, trackColor) in const [
+        ('the Windows look', StratumScrollbarLook.windows, null),
+        (
+          'a custom bar with a track color',
+          StratumScrollbarLook.custom,
+          Color(0xFF654321),
+        ),
+      ]) {
+        testWidgets('theme look: $name paints no track edge', (tester) async {
+          final controller = _controller();
+          await _pump(
+            tester,
+            controller,
+            look: look,
+            customStyle: StratumScrollbarStyle(
+              trackColor: trackColor,
+              visibility: StratumScrollbarVisibility.always,
+            ),
+          );
+          expect(
+            _paintedColors(tester, _bar, #drawLine, 2).where((c) => c.a > 0),
+            isEmpty,
+          );
+        });
+      }
+
       testWidgets(
         'custom style: one field shows and a second keeps the theme default',
         (tester) async {
@@ -2067,6 +2513,23 @@ void main() {
           expect(
             thumb.rrect.tlRadiusX,
             StratumScrollbarMetrics.of(StratumScrollbarLook.custom).thumbRadius,
+          );
+          await _pump(
+            tester,
+            controller,
+            customStyle: const StratumScrollbarStyle(
+              look: StratumScrollbarLook.macOs,
+              visibility: StratumScrollbarVisibility.always,
+            ),
+          );
+          expect(
+            _thumb(tester)!.rrect.width,
+            StratumScrollbarMetrics.of(StratumScrollbarLook.macOs)
+                .thumbThickness,
+          );
+          expect(
+            _thumb(tester)!.color,
+            isSameColorAs(defaultThemeSet.light.color.misc.scrollbarMacosThumb),
           );
         },
       );

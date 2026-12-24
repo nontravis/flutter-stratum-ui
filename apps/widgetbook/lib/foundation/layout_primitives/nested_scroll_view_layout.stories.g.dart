@@ -31,14 +31,15 @@ The box (fill, border, radius, and shadow) stays in place, and
 behavior and physics come from [resolveScrollBehavior]; [physics]
 applies on top of them.
 
-The layout is not a Tab stop. The scroll views in [body] are, and their
-keys scroll the header and the body as one range: an arrow or a page
-first collapses or expands the header and then scrolls the body, Home
-expands the header and returns the body to its start, and End scrolls
-the body to its end. [body] should be a vertical layout scroll view,
-such as `ListViewLayout`, whose `controller` is null and whose
-`primary` is null or true, so it attaches to the inner controller; a
-scroll view with its own controller scrolls on its own, as in Flutter.
+The layout is not a Tab stop. A scroll view in [body] is one while it or
+the header can scroll, and its keys scroll the header and the body as one
+range: an arrow or a page first collapses or expands the header and then
+scrolls the body, Home expands the header and returns the body to its
+start, and End scrolls the body to its end. [body] should be a vertical
+layout scroll view, such as `ListViewLayout`, whose `controller` is null
+and whose `primary` is null or true, so it attaches to the inner
+controller; a scroll view with its own controller scrolls on its own, as
+in Flutter.
 
 The scroll views of a `TabBarView` body share the inner controller.
 Build them with `showScrollbar: false`: a desktop scrollbar asserts

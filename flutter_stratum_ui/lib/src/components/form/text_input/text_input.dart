@@ -1,5 +1,6 @@
 import 'dart:math';
 
+import 'package:flutter/gestures.dart' show PointerDeviceKind;
 import 'package:flutter/rendering.dart'
     show RenderProxyBox, SemanticsConfiguration;
 import 'package:flutter/semantics.dart'
@@ -8,6 +9,7 @@ import 'package:flutter/services.dart';
 import 'package:flutter_stratum_ui/src/components/common/base/disabled.dart'
     show StratumDisabled, StratumDisabledScope;
 import 'package:flutter_stratum_ui/src/components/common/base/stateful_widget.dart';
+import 'package:flutter_stratum_ui/src/components/common/feedback_slot_scope.dart';
 import 'package:flutter_stratum_ui/src/components/common/keyboard_shortcuts/shortcut_hint.dart';
 import 'package:flutter_stratum_ui/src/components/common/keyboard_shortcuts/shown_shortcuts.dart';
 import 'package:flutter_stratum_ui/src/components/common/l10n/built_in_labels.dart';
@@ -24,9 +26,11 @@ import 'package:flutter_stratum_ui/src/components/common/model/text_input/stratu
 import 'package:flutter_stratum_ui/src/components/common/model/text_input/stratum_text_input_metrics.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/text_input/stratum_text_input_right_item.dart';
 import 'package:flutter_stratum_ui/src/components/common/touch_selection_handles.dart';
+import 'package:flutter_stratum_ui/src/components/common/utility/scrollbar.dart';
 import 'package:flutter_stratum_ui/src/components/display/shortcut/shortcut_group.dart';
 import 'package:flutter_stratum_ui/src/components/form/common/box_row.dart';
 import 'package:flutter_stratum_ui/src/components/form/common/clear_button.dart';
+import 'package:flutter_stratum_ui/src/components/form/common/field_bar_layer.dart';
 import 'package:flutter_stratum_ui/src/components/form/common/field_caret.dart';
 import 'package:flutter_stratum_ui/src/components/form/common/field_cursor_region.dart';
 import 'package:flutter_stratum_ui/src/components/form/common/field_target.dart';
@@ -212,6 +216,12 @@ class StratumTextInput extends StratumStatefulWidget {
   final VoidCallback? onCleared;
 
   @override
+  WidgetSize resolveDefaultSize(BuildContext context) =>
+      size ??
+      FeedbackSlotScope.maybeOf(context)?.fieldSize ??
+      super.resolveDefaultSize(context);
+
+  @override
   State<StratumTextInput> createState() => _StratumTextInputState();
 }
 
@@ -237,6 +247,9 @@ class _StratumTextInputState extends State<StratumTextInput>
 
   TextEditingController? _ownController;
   FocusNode? _ownFocusNode;
+
+  /// The scroll of the value, which the bar of a multi-line field follows.
+  final _scroll = ScrollController();
 
   TextEditingController get _controller =>
       widget.controller ?? (_ownController ??= TextEditingController());
@@ -297,6 +310,7 @@ class _StratumTextInputState extends State<StratumTextInput>
     _stopListening();
     _ownController?.dispose();
     _ownFocusNode?.dispose();
+    _scroll.dispose();
     super.dispose();
   }
 
@@ -422,8 +436,14 @@ class _StratumTextInputState extends State<StratumTextInput>
     ShortcutHint hint,
   ) {
     final padding = _verticalPadding(context, metrics, height);
-    final fast = state.animationStyle;
     final leftItem = widget.leftItem;
+    final valuePadding = EdgeInsetsDirectional.only(
+      start: leftItem == null ? metrics.horizontalPadding : 0,
+      end: metrics.itemGap,
+      top: padding,
+      bottom: padding,
+    );
+    final fast = state.animationStyle;
     final rightItem = widget.rightItem;
     final endParts = _endParts(context, hint);
     return FieldCursorRegion(
@@ -460,19 +480,7 @@ class _StratumTextInputState extends State<StratumTextInput>
                     ),
                   RowSlot(
                     part: RowPart.value,
-                    child: _selectable(
-                      Padding(
-                        padding: EdgeInsetsDirectional.only(
-                          start: leftItem == null
-                              ? metrics.horizontalPadding
-                              : 0,
-                          end: metrics.itemGap,
-                          top: padding,
-                          bottom: padding,
-                        ),
-                        child: _buildEditor(context, metrics),
-                      ),
-                    ),
+                    child: _buildValue(context, metrics, valuePadding),
                   ),
                   RowSlot(
                     part: endParts.isSpace ? RowPart.space : RowPart.fixed,
@@ -556,7 +564,82 @@ class _StratumTextInputState extends State<StratumTextInput>
     return max(0, room);
   }
 
-  Widget _buildEditor(BuildContext context, StratumTextInputMetrics metrics) {
+  /// The selectable editor inside [padding]. Where the app's scroll behavior
+  /// builds scrollbars, a multi-line value takes one Stratum bar at the end of
+  /// this slot, as tall as its lines, in place of the editor's own bar, and
+  /// keeps the lines clear of a macOS or Windows one. As that own bar does, it
+  /// shows under a configuration that turns scrollbars off. A disabled field
+  /// paints no bar.
+  Widget _buildValue(
+    BuildContext context,
+    StratumTextInputMetrics metrics,
+    EdgeInsetsDirectional padding,
+  ) {
+    final behavior = ScrollConfiguration.of(context);
+    // EditableText turns scrollbars on for more than one line.
+    final hasBar =
+        _isMultiLine &&
+        buildsScrollbar(context, behavior.copyWith(scrollbars: true));
+    // An unfocused multi-line value leaves a drag to the page; its bar, the
+    // wheel, and a trackpad still scroll it.
+    final leavesDrag = _isMultiLine && !_hasFocus;
+    final editorBehavior = behavior.copyWith(
+      scrollbars: false,
+      overscroll: false,
+      dragDevices: leavesDrag ? const {PointerDeviceKind.trackpad} : null,
+    );
+    if (!hasBar) {
+      return _selectable(
+        Padding(
+          padding: padding,
+          child: _buildEditor(
+            context,
+            metrics,
+            leavesDrag ? editorBehavior : null,
+          ),
+        ),
+      );
+    }
+    final cleared = clearOfScrollbar(context, padding);
+    // The one layer of selection gestures sits behind the bar, so a press on
+    // the bar leaves the caret, and takes every other press on the slot.
+    return StackLayout(
+      fit: StackFit.passthrough,
+      clipBehavior: Clip.none,
+      children: [
+        Positioned.fill(child: _selectable(const SizedBox.expand())),
+        Padding(
+          padding: EdgeInsets.only(top: cleared.top, bottom: cleared.bottom),
+          child: FieldBarLayer(
+            // A mouse press outside the editor's tap region drops its focus.
+            child: TextFieldTapRegion(
+              child: StratumScrollbar(
+                controller: _scroll,
+                customStyle: StratumDisabledScope.of(context)
+                    ? disabledScrollbarStyle
+                    : null,
+                child: FieldBarContent(
+                  child: Padding(
+                    padding: EdgeInsetsDirectional.only(
+                      start: cleared.start,
+                      end: cleared.end,
+                    ),
+                    child: _buildEditor(context, metrics, editorBehavior),
+                  ),
+                ),
+              ),
+            ),
+          ),
+        ),
+      ],
+    );
+  }
+
+  Widget _buildEditor(
+    BuildContext context,
+    StratumTextInputMetrics metrics,
+    ScrollBehavior? scrollBehavior,
+  ) {
     return StackLayout(
       alignment: AlignmentDirectional.centerStart,
       children: [
@@ -564,7 +647,7 @@ class _StratumTextInputState extends State<StratumTextInput>
         Semantics(
           isRequired: widget.isRequired ? true : null,
           child: _SingleLineSemantics(
-            child: _buildEditableText(context, metrics),
+            child: _buildEditableText(context, metrics, scrollBehavior),
           ),
         ),
       ],
@@ -760,6 +843,7 @@ class _StratumTextInputState extends State<StratumTextInput>
   Widget _buildEditableText(
     BuildContext context,
     StratumTextInputMetrics metrics,
+    ScrollBehavior? scrollBehavior,
   ) {
     final colors = StratumTheme.of(context).color;
     final style = metrics.textStyle
@@ -769,6 +853,8 @@ class _StratumTextInputState extends State<StratumTextInput>
       key: editableTextKey,
       controller: _controller,
       focusNode: _focusNode,
+      scrollController: _scroll,
+      scrollBehavior: scrollBehavior,
       style: style,
       cursorColor: colors.text.defaults.primary,
       cursorWidth: fieldCaretWidth,
@@ -784,10 +870,6 @@ class _StratumTextInputState extends State<StratumTextInput>
         actionsBuilder: widget.selectionActionsBuilder,
       ),
       maxLines: widget.obscureText ? 1 : widget.maxLines,
-      // An unfocused multi-line value leaves a vertical drag to the page.
-      scrollPhysics: _isMultiLine && !_hasFocus
-          ? const NeverScrollableScrollPhysics()
-          : null,
       minLines: 1,
       keyboardType: widget.keyboardType ?? _fallbackKeyboardType,
       textInputAction: widget.textInputAction ?? TextInputAction.done,

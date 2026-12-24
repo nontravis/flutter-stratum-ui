@@ -260,7 +260,11 @@ void main() {
       CatalogFolder.qrCodeAndBarcode,
       ['QR code', 'Barcode'],
     ),
-    ('Text input', CatalogFolder.textInput, ['Text input', 'Tag input']),
+    (
+      'Text input',
+      CatalogFolder.textInput,
+      ['Text input', 'Tag input', 'Pin input'],
+    ),
     (
       'Shortcut',
       CatalogFolder.shortcut,
@@ -373,6 +377,15 @@ void main() {
           .singleWhere((component) => component.name == 'Avatar group')
           .fullPath,
       '${CatalogSection.display.label}/Avatar group',
+    );
+  });
+
+  test('the Alert modal page is one page directly under Feedback', () {
+    expect(
+      components
+          .singleWhere((component) => component.name == 'Alert modal')
+          .fullPath,
+      '${CatalogSection.feedback.label}/Alert modal',
     );
   });
 
