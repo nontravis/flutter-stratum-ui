@@ -156,7 +156,8 @@ class StratumTreeView extends StratumStatefulWidget {
   State<StratumTreeView> createState() => _StratumTreeViewState();
 }
 
-class _StratumTreeViewState extends State<StratumTreeView> {
+class _StratumTreeViewState extends State<StratumTreeView>
+    with SingleTickerProviderStateMixin {
   static const _unboundedHeightMessage =
       'StratumTreeView needs a bounded height: it scrolls its own rows, '
       'so give it a parent that limits its height, such as an Expanded '
@@ -184,12 +185,22 @@ class _StratumTreeViewState extends State<StratumTreeView> {
   String? _trackedId;
   String? _focusedId;
   bool _ringShows = false;
+  bool _isRingRevealPending = false;
+  bool _isTakingFocusBack = false;
+
+  /// The id of the row a key last asked to open or close, until it does.
+  String? _keyToggledId;
+
+  /// Ticks beside the slide of a toggle a key asked for, since the sliver
+  /// tells nothing about its own: both start in one frame and end in one.
+  late final AnimationController _keySlide;
   double _plainPitch = 0;
   double _captionedPitch = 0;
 
   @override
   void initState() {
     super.initState();
+    _keySlide = AnimationController(vsync: this);
     FocusVisibility.instance.addListener(_onFocusVisibility);
   }
 
@@ -197,6 +208,7 @@ class _StratumTreeViewState extends State<StratumTreeView> {
   void dispose() {
     FocusVisibility.instance.removeListener(_onFocusVisibility);
     _windowTimer?.cancel();
+    _keySlide.dispose();
     _scroll.dispose();
     _focusNode.dispose();
     super.dispose();
@@ -215,6 +227,8 @@ class _StratumTreeViewState extends State<StratumTreeView> {
       // sliver's slide in flight would clip the rows of the new shape.
       _controller = TreeSliverController();
       _tree = _treeOf(widget.nodes, widget.expandedIds);
+      _keySlide.stop();
+      _keyToggledId = null;
     } else if (!setEquals(oldWidget.expandedIds, widget.expandedIds)) {
       _scheduleToggles();
     }
@@ -258,6 +272,7 @@ class _StratumTreeViewState extends State<StratumTreeView> {
     final keptFocus = treeViewRefocuses && _hasFocus;
     final keptTracked = _trackedId;
     var toggled = false;
+    var toggledByKey = false;
     for (final node in _flatten(_tree)) {
       final wanted = widget.expandedIds.contains(node.content);
       if (node.children.isEmpty ||
@@ -266,6 +281,7 @@ class _StratumTreeViewState extends State<StratumTreeView> {
         continue;
       }
       toggled = true;
+      toggledByKey = toggledByKey || node.content == _keyToggledId;
       if (wanted) {
         _controller.expandNode(node);
       } else {
@@ -273,6 +289,15 @@ class _StratumTreeViewState extends State<StratumTreeView> {
       }
     }
     if (keptFocus && toggled) _openFocusWindow(keptTracked);
+    if (toggledByKey) _showRingAfterSlide();
+  }
+
+  /// Shows the tracked row again when the slide ends, which can move it; a
+  /// stopped or restarted clock shows nothing.
+  void _showRingAfterSlide() {
+    _keyToggledId = null;
+    _keySlide.duration = _slideStyleOf(context).duration ?? Duration.zero;
+    unawaited(_keySlide.forward(from: 0).then((_) => _scheduleShowRing()));
   }
 
   /// Opens the span, from a toggle until its slide and the frame after it
@@ -494,12 +519,51 @@ class _StratumTreeViewState extends State<StratumTreeView> {
     final rows = _visibleRows();
     final entry = hasFocus ? _effectiveTrackedId(rows) : null;
     final recover = !hasFocus && _focusWindowOpen && _focusIsParked();
+    final isTakenBack = hasFocus && _isTakingFocusBack;
+    if (hasFocus) _isTakingFocusBack = false;
     setState(() {
       _hasFocus = hasFocus;
       _trackedId = recover ? _windowTracked : entry;
     });
     if (entry != null) _scrollTo(rows, entry);
-    if (recover) _focusNode.requestFocus();
+    if (recover) {
+      _isTakingFocusBack = true;
+      _focusNode.requestFocus();
+    }
+    // Focus taken back after a toggle is no arrival, so it moves no page.
+    if (entry != null && !isTakenBack && FocusVisibility.instance.value) {
+      _scheduleShowRing();
+    }
+  }
+
+  /// Scrolls the tree and every scroll view around it, after this frame lays
+  /// out, just far enough to show the tracked row, where the ring paints.
+  ///
+  /// Focus traversal scrolls the page to an edge of the whole tree, which can
+  /// leave that row off screen. Calls within one frame scroll once.
+  void _scheduleShowRing() {
+    if (_isRingRevealPending) return;
+    _isRingRevealPending = true;
+    // A key that changes nothing draws no frame on its own.
+    WidgetsBinding.instance.ensureVisualUpdate();
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      _isRingRevealPending = false;
+      if (!mounted) return;
+      // Checked here, not at scheduling: the focus and the ring can change
+      // before this frame ends, and a focus change may still be pending.
+      FocusManager.instance.applyFocusChangesIfNeeded();
+      if (!_hasFocus || !FocusVisibility.instance.value) return;
+      final rows = _visibleRows();
+      final tracked = _effectiveTrackedId(rows);
+      if (tracked == null) return;
+      final row = _scrollTo(rows, tracked);
+      // Asked of the tree's own box, so a row that is not built yet shows too.
+      // It jumps, as the tree's own scroll does.
+      if (row == null) return;
+      context.findRenderObject()?.showOnScreen(
+        rect: Rect.fromLTWH(0, row.top, context.size!.width, row.height),
+      );
+    });
   }
 
   static TreeKey? _treeKeyOf(LogicalKeyboardKey key) => switch (key) {
@@ -541,10 +605,14 @@ class _StratumTreeViewState extends State<StratumTreeView> {
         setState(() => _trackedId = id);
         _scrollTo(rows, id);
       case TreeExpandChange(:final id, :final expand):
+        _keyToggledId = id;
         widget.onExpandChanged?.call(id, expand);
       case TreeSelect(:final id):
+        _keyToggledId = id;
         _activate(id);
     }
+    // A handled key shows the ring, even one that moves no row.
+    _scheduleShowRing();
     return KeyEventResult.handled;
   }
 
@@ -576,9 +644,10 @@ class _StratumTreeViewState extends State<StratumTreeView> {
   static double _pitchOf(double extent) =>
       math.max(extent, TapTargetSize.currentMinimum.height);
 
-  /// Scrolls the least that brings the row [id] fully into the viewport.
-  void _scrollTo(List<VisibleRow> rows, String id) {
-    if (!_scroll.hasClients) return;
+  /// Scrolls the least that brings the row [id] fully into the viewport, and
+  /// returns where the row then sits in the tree's box, with no width.
+  Rect? _scrollTo(List<VisibleRow> rows, String id) {
+    if (!_scroll.hasClients) return null;
     final inset = _rowsInset();
     var top = inset.top;
     for (final row in rows) {
@@ -595,10 +664,11 @@ class _StratumTreeViewState extends State<StratumTreeView> {
             position,
           ).clamp(position.minScrollExtent, position.maxScrollExtent),
         );
-        return;
+        return Rect.fromLTWH(0, top - position.pixels, 0, extent);
       }
       top += extent;
     }
+    return null;
   }
 
   /// The scroll offset nearest [position]'s that shows the row from [top] to
@@ -673,10 +743,18 @@ class _StratumTreeViewState extends State<StratumTreeView> {
       selected: id == widget.selectedId,
       focused: id == _focusedId,
       showsRing: _ringShows,
-      onTap: _canActivate(id) ? () => _activate(id) : null,
+      onTap: _canActivate(id)
+          ? () {
+              _keyToggledId = null;
+              _activate(id);
+            }
+          : null,
       onExpandTap: widget.onExpandChanged == null
           ? null
-          : () => widget.onExpandChanged!(id, !widget.expandedIds.contains(id)),
+          : () {
+              _keyToggledId = null;
+              widget.onExpandChanged!(id, !widget.expandedIds.contains(id));
+            },
       state: model.disabled ? FullWidgetState.disabled : FullWidgetState.normal,
       loading: model.loading,
       inList: true,
