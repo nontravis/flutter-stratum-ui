@@ -952,6 +952,88 @@
       "count": {"type": "int"}
     }
   },
+  "mediaFilePhrase": "File {position} of {count}",
+  "@mediaFilePhrase": {
+    "description": "Media file phrase: the label of a media viewer file with none of its own, with the one-based item number and the item total.",
+    "placeholders": {
+      "position": {"type": "int"},
+      "count": {"type": "int"}
+    }
+  },
+  "mediaViewerShare": "Share",
+  "@mediaViewerShare": {
+    "description": "Share label: the name of the media viewer's share action."
+  },
+  "mediaViewerDownload": "Download",
+  "@mediaViewerDownload": {
+    "description": "Download label: the name of the media viewer's download action."
+  },
+  "mediaViewerCopy": "Copy",
+  "@mediaViewerCopy": {
+    "description": "Copy label: the name of the media viewer's copy action."
+  },
+  "mediaViewerOpenWith": "Open with",
+  "@mediaViewerOpenWith": {
+    "description": "Open with label: the name of the media viewer's open with action and of its file card's button."
+  },
+  "mediaViewerSaved": "Saved",
+  "@mediaViewerSaved": {
+    "description": "Saved text: the media viewer's notice after a file is downloaded."
+  },
+  "mediaViewerCopied": "Copied",
+  "@mediaViewerCopied": {
+    "description": "Copied text: the media viewer's notice after a file is copied."
+  },
+  "mediaViewerNoApp": "No app opens this file",
+  "@mediaViewerNoApp": {
+    "description": "No app text: the media viewer's notice when no app opens a file."
+  },
+  "mediaViewerActionFailed": "{action} failed. Try again.",
+  "@mediaViewerActionFailed": {
+    "description": "Action failed text: the media viewer's error notice, with the name of the action that failed.",
+    "placeholders": {
+      "action": {"type": "String"}
+    }
+  },
+  "mediaViewerActionUnsupported": "{action} doesn't work with this file.",
+  "@mediaViewerActionUnsupported": {
+    "description": "Action unsupported text: the media viewer's error notice for a file an action cannot take, with the name of the action.",
+    "placeholders": {
+      "action": {"type": "String"}
+    }
+  },
+  "mediaViewerDeletePrompt": "Delete this item?",
+  "@mediaViewerDeletePrompt": {
+    "description": "Delete prompt: the question of the media viewer's delete confirm."
+  },
+  "mediaViewerEmptyFile": "Empty file",
+  "@mediaViewerEmptyFile": {
+    "description": "Empty file text: the media viewer's text page for a file with no text."
+  },
+  "mediaViewerTooLong": "Showing the start only. This file is too long to show in full.",
+  "@mediaViewerTooLong": {
+    "description": "Too long text: the line under the start of a text file the media viewer cuts short."
+  },
+  "mediaViewerCannotPreview": "Cannot preview",
+  "@mediaViewerCannotPreview": {
+    "description": "Cannot preview text: the line of the media viewer's card for a file it cannot show."
+  },
+  "mediaViewerFileFailed": "The file couldn't be opened.",
+  "@mediaViewerFileFailed": {
+    "description": "File failed text: the line of the media viewer's card for a file that arrived and could not be opened."
+  },
+  "mediaViewerLoadFailed": "Couldn't load the file. Try again.",
+  "@mediaViewerLoadFailed": {
+    "description": "Load failed text: the line of the media viewer's card, over Retry, for a file whose load failed."
+  },
+  "mediaViewerPdfPage": "Page {page} of {count}",
+  "@mediaViewerPdfPage": {
+    "description": "PDF page name: the name of a media viewer PDF page, with the one-based page number and the page total.",
+    "placeholders": {
+      "page": {"type": "int"},
+      "count": {"type": "int"}
+    }
+  },
   "qrCodeLabel": "QR code",
   "@qrCodeLabel": {
     "description": "QR code label: the name a screen reader reads for a QR code when the app gives none."

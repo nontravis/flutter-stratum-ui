@@ -736,7 +736,7 @@ class StratumLabelsTh extends StratumLabels {
   }
 
   @override
-  String get mediaViewerLabel => 'ตัวดูรูปและวิดีโอ';
+  String get mediaViewerLabel => 'ตัวดูรูป วิดีโอ และไฟล์';
 
   @override
   String get zoomInLabel => 'ซูมเข้า';
@@ -766,6 +766,66 @@ class StratumLabelsTh extends StratumLabels {
   @override
   String mediaVideoPhrase(int position, int count) {
     return 'วิดีโอที่ $position จาก $count';
+  }
+
+  @override
+  String mediaFilePhrase(int position, int count) {
+    return 'ไฟล์ที่ $position จาก $count';
+  }
+
+  @override
+  String get mediaViewerShare => 'แชร์';
+
+  @override
+  String get mediaViewerDownload => 'ดาวน์โหลด';
+
+  @override
+  String get mediaViewerCopy => 'คัดลอก';
+
+  @override
+  String get mediaViewerOpenWith => 'เปิดด้วย';
+
+  @override
+  String get mediaViewerSaved => 'บันทึกแล้ว';
+
+  @override
+  String get mediaViewerCopied => 'คัดลอกแล้ว';
+
+  @override
+  String get mediaViewerNoApp => 'ไม่มีแอปที่เปิดไฟล์นี้ได้';
+
+  @override
+  String mediaViewerActionFailed(String action) {
+    return '$actionไม่สำเร็จ ลองอีกครั้ง';
+  }
+
+  @override
+  String mediaViewerActionUnsupported(String action) {
+    return '$actionใช้กับไฟล์นี้ไม่ได้';
+  }
+
+  @override
+  String get mediaViewerDeletePrompt => 'ลบรายการนี้ไหม';
+
+  @override
+  String get mediaViewerEmptyFile => 'ไฟล์ว่าง';
+
+  @override
+  String get mediaViewerTooLong =>
+      'แสดงเฉพาะส่วนต้น ไฟล์ยาวเกินกว่าจะแสดงทั้งหมด';
+
+  @override
+  String get mediaViewerCannotPreview => 'ไม่สามารถแสดงตัวอย่างได้';
+
+  @override
+  String get mediaViewerFileFailed => 'เปิดไฟล์นี้ไม่สำเร็จ';
+
+  @override
+  String get mediaViewerLoadFailed => 'โหลดไฟล์ไม่สำเร็จ ลองอีกครั้ง';
+
+  @override
+  String mediaViewerPdfPage(int page, int count) {
+    return 'หน้า $page จาก $count';
   }
 
   @override

@@ -1,9 +1,18 @@
+import 'dart:typed_data' show ByteData, Uint8List;
+import 'dart:ui' as ui;
+
 import 'package:flutter_stratum_ui/src/components/common/ink_well.dart';
+import 'package:flutter_stratum_ui/src/components/common/loading/spinner.dart';
+import 'package:flutter_stratum_ui/src/components/common/model/file/stratum_file_kind.dart';
+import 'package:flutter_stratum_ui/src/components/common/model/media_viewer/media_viewer_file.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/media_viewer/media_viewer_item.dart';
 import 'package:flutter_stratum_ui/src/components/control/back_button/back_button.dart';
+import 'package:flutter_stratum_ui/src/components/control/icon_button/icon_button.dart';
 import 'package:flutter_stratum_ui/src/components/display/badge_tag/badge.dart';
+import 'package:flutter_stratum_ui/src/components/display/file/file_mark.dart';
 import 'package:flutter_stratum_ui/src/components/display/media/media_placeholder.dart';
 import 'package:flutter_stratum_ui/src/components/display/media_viewer/media_viewer.dart';
+import 'package:flutter_stratum_ui/src/components/display/media_viewer/media_viewer_file_cache.dart';
 import 'package:flutter_stratum_ui/src/components/display/media_viewer/media_viewer_page.dart';
 import 'package:flutter_stratum_ui/src/components/display/media_viewer/media_viewer_strip.dart';
 import 'package:flutter_stratum_ui/src/components/display/media_viewer/show_media_viewer.dart';
@@ -13,9 +22,33 @@ import 'package:material_ui/material_ui.dart' hide Badge;
 
 import '../../common/fakes/fake_stratum_theme.dart';
 import '../media/fake_picture.dart';
+import 'guarded_picture_fixtures.dart';
 
 const Size _window = Size(390, 844);
+
+/// A memory picture that counts each load it is asked for.
+class _LoadCountingImage extends MemoryImage {
+  const new(super.bytes, {required this.onLoad});
+
+  final VoidCallback onLoad;
+
+  @override
+  ImageStreamCompleter loadImage(MemoryImage key, ImageDecoderCallback decode) {
+    onLoad();
+    return super.loadImage(key, decode);
+  }
+}
+
 const Duration _fade = Duration(milliseconds: 200);
+
+/// Lets the real async work of every image load finish.
+Future<void> _letLoadsFinish(WidgetTester tester) async {
+  await tester.runAsync(
+    () => Future<void>.delayed(const Duration(milliseconds: 200)),
+  );
+  await tester.pump();
+  await tester.pump(const Duration(seconds: 1));
+}
 
 void main() {
   Future<void> pumpPage(
@@ -31,6 +64,9 @@ void main() {
     double devicePixelRatio = 1,
     VoidCallback? onTap,
     Size? pageSize,
+    MediaViewerFileCache? files,
+    bool isScrubbing = false,
+    double textScale = 1,
   }) async {
     tester.view.physicalSize = _window * devicePixelRatio;
     tester.view.devicePixelRatio = devicePixelRatio;
@@ -41,8 +77,10 @@ void main() {
         supportedLocales: const [Locale('en'), Locale('th')],
         localizationsDelegates: GlobalMaterialLocalizations.delegates,
         builder: (context, child) => MediaQuery(
-          data: MediaQuery.of(context)
-              .copyWith(disableAnimations: reduceMotion),
+          data: MediaQuery.of(context).copyWith(
+            disableAnimations: reduceMotion,
+            textScaler: TextScaler.linear(textScale),
+          ),
           child: StratumThemeApplication(
             themes: defaultThemeSet,
             themeMode: ThemeMode.dark,
@@ -58,6 +96,8 @@ void main() {
               position: position,
               count: count,
               isDetailed: isDetailed,
+              isScrubbing: isScrubbing,
+              files: files,
               videoBadgeLabel: videoBadgeLabel,
               onTap: onTap,
               positionLabelBuilder: positionLabelBuilder,
@@ -69,11 +109,7 @@ void main() {
   }
 
   Finder shownAs(ImageProvider provider) => find.byWidgetPredicate(
-    (widget) =>
-        widget is Image &&
-        (widget.image == provider ||
-            (widget.image is ResizeImage &&
-                (widget.image as ResizeImage).imageProvider == provider)),
+    (widget) => widget is Image && sourceOf(widget.image) == provider,
   );
 
   int drawnPictures(WidgetTester tester) => tester
@@ -204,6 +240,206 @@ void main() {
 
       expect(find.text('Video unavailable'), findsOneWidget);
       expect(find.byType(StratumBadge), findsOneWidget);
+    });
+
+    testWidgets('an image item whose picture is over the budget shows the '
+        'failed look', (tester) async {
+      var granted = 0;
+      await pumpPage(
+        tester,
+        MediaViewerItem.image(
+          DecodeGrantedMemoryImage(
+            hostilePng(16000, 16000),
+            onGranted: () => granted++,
+          ),
+        ),
+        isDetailed: true,
+      );
+      await _letLoadsFinish(tester);
+
+      expect(granted, 0);
+      expect(find.byType(MediaPlaceholder), findsOneWidget);
+      expect(find.text('Image unavailable'), findsOneWidget);
+      expect(tester.takeException(), isNull);
+    });
+
+    testWidgets('an animated image item over the zoom range shows the '
+        'failed look', (tester) async {
+      var granted = 0;
+      await pumpPage(
+        tester,
+        MediaViewerItem.image(
+          DecodeGrantedMemoryImage(
+            animatedGif(5000, 5000),
+            onGranted: () => granted++,
+          ),
+        ),
+        isDetailed: true,
+      );
+      await _letLoadsFinish(tester);
+
+      expect(granted, 0);
+      expect(find.byType(MediaPlaceholder), findsOneWidget);
+      expect(find.text('Image unavailable'), findsOneWidget);
+      expect(tester.takeException(), isNull);
+    });
+
+    testWidgets('an animated image within the zoom range shows as a '
+        'picture', (tester) async {
+      await pumpPage(
+        tester,
+        MediaViewerItem.image(MemoryImage(animatedGif(40, 30))),
+        isDetailed: true,
+      );
+      await _letLoadsFinish(tester);
+
+      expect(find.byType(MediaPlaceholder), findsNothing);
+      expect(
+        tester
+            .widgetList<RawImage>(find.byType(RawImage))
+            .where((raw) => raw.image != null),
+        isNotEmpty,
+      );
+      expect(tester.takeException(), isNull);
+    });
+
+    for (final (name, bytesOf) in <(String, Uint8List Function(int))>[
+      ('over the budget', (height) => hostilePng(16000, height + 11000)),
+      ('an animated one over the zoom range', (h) => animatedGif(5000, h)),
+    ]) {
+      testWidgets('a strip thumbnail whose picture is $name shows the failed '
+          'look and throws nothing', (tester) async {
+        tester.view.physicalSize = _window;
+        tester.view.devicePixelRatio = 1;
+        addTearDown(tester.view.reset);
+        var granted = 0;
+        final hostile = [
+          for (final height in [5000, 5001])
+            MediaViewerItem.image(
+              DecodeGrantedMemoryImage(
+                bytesOf(height),
+                onGranted: () => granted++,
+              ),
+            ),
+        ];
+        await tester.pumpWidget(
+          MaterialApp(
+            locale: const Locale('en'),
+            localizationsDelegates: GlobalMaterialLocalizations.delegates,
+            supportedLocales: const [Locale('en')],
+            builder: (context, child) => StratumThemeApplication(
+              themes: defaultThemeSet,
+              themeMode: ThemeMode.light,
+              child: child!,
+            ),
+            home: Builder(
+              builder: (context) => TextButton(
+                onPressed: () => showMediaViewer(context, items: hostile),
+                child: const Text('Open'),
+              ),
+            ),
+          ),
+        );
+        await tester.tap(find.text('Open'));
+        await tester.pumpAndSettle();
+        await _letLoadsFinish(tester);
+
+        expect(
+          find.descendant(
+            of: find.byType(MediaViewerStrip),
+            matching: find.byType(MediaPlaceholder),
+          ),
+          findsNWidgets(2),
+        );
+        expect(find.text('Image unavailable'), findsWidgets);
+        expect(granted, 0);
+        expect(tester.takeException(), isNull);
+      });
+    }
+  });
+
+  group('resize the window', () {
+    Future<Uint8List> pngOf(WidgetTester tester, int width) async =>
+        (await tester.runAsync(() async {
+          final image = await createTestImage(width: width, height: 30);
+          final data = await image.toByteData(format: ui.ImageByteFormat.png);
+          return Uint8List.sublistView(data ?? ByteData(0));
+        }))!;
+
+    /// Starts inside one ladder step of the decode sizes (1600 by 3400
+    /// pixels), then drags the window 30 steps of one pixel each.
+    Future<void> dragWindow(
+      WidgetTester tester, {
+      required int Function() loads,
+    }) async {
+      tester.view.physicalSize = const Size(400, 850);
+      await tester.pump();
+      await _letLoadsFinish(tester);
+      final loadsAtStart = loads();
+
+      for (var step = 1; step <= 30; step++) {
+        tester.view.physicalSize = Size(400.0 + step, 850.0 + step);
+        await tester.pump();
+      }
+      await _letLoadsFinish(tester);
+
+      expect(loadsAtStart, greaterThan(0));
+      expect(loads(), loadsAtStart);
+      expect(tester.takeException(), isNull);
+    }
+
+    testWidgets('a drag of one pixel steps loads the page picture once', (
+      tester,
+    ) async {
+      var loads = 0;
+      final png = await pngOf(tester, 40);
+      await pumpPage(
+        tester,
+        MediaViewerItem.image(_LoadCountingImage(png, onLoad: () => loads++)),
+      );
+      await _letLoadsFinish(tester);
+
+      await dragWindow(tester, loads: () => loads);
+    });
+
+    testWidgets('a drag of one pixel steps loads each page and strip '
+        'picture once', (tester) async {
+      var loads = 0;
+      final items = [
+        for (final width in [40, 41])
+          MediaViewerItem.image(
+            _LoadCountingImage(
+              await pngOf(tester, width),
+              onLoad: () => loads++,
+            ),
+          ),
+      ];
+      tester.view.physicalSize = _window;
+      tester.view.devicePixelRatio = 1;
+      addTearDown(tester.view.reset);
+      await tester.pumpWidget(
+        MaterialApp(
+          locale: const Locale('en'),
+          localizationsDelegates: GlobalMaterialLocalizations.delegates,
+          supportedLocales: const [Locale('en')],
+          builder: (context, child) => StratumThemeApplication(
+            themes: defaultThemeSet,
+            themeMode: ThemeMode.light,
+            child: child!,
+          ),
+          home: Builder(
+            builder: (context) => TextButton(
+              onPressed: () => showMediaViewer(context, items: items),
+              child: const Text('Open'),
+            ),
+          ),
+        ),
+      );
+      await tester.tap(find.text('Open'));
+      await tester.pumpAndSettle();
+      await _letLoadsFinish(tester);
+
+      await dragWindow(tester, loads: () => loads);
     });
   });
 
@@ -429,6 +665,171 @@ void main() {
       expect(find.bySemanticsLabel(RegExp('Image')), findsOneWidget);
       expect(find.bySemanticsLabel('Image 3 of 10'), findsOneWidget);
       handle.dispose();
+    });
+  });
+
+  group('show a video or audio file', () {
+    late List<int> loads;
+    late MediaViewerFileCache cache;
+
+    setUp(() {
+      loads = [];
+      cache = MediaViewerFileCache();
+      addTearDown(cache.dispose);
+    });
+
+    MediaViewerFile fileNamed(String name) => MediaViewerFile.load((_) async {
+      loads.add(1);
+      return Uint8List(8);
+    }, name: name);
+
+    /// No button, badge, or glyph draws over the page, a mark's own aside.
+    void expectNoPlayButton() {
+      expect(find.byType(StratumIconButton), findsNothing);
+      expect(find.byType(StratumBadge), findsNothing);
+      final ofMarks = find
+          .descendant(of: find.byType(FileMark), matching: find.byType(Icon))
+          .evaluate()
+          .toSet();
+      expect(find.byType(Icon).evaluate().toSet().difference(ofMarks), isEmpty);
+    }
+
+    for (final name in ['clip.mp4', 'song.mp3']) {
+      testWidgets('a video or audio file with a cover shows it as the picture '
+          'with no play button ($name)', (tester) async {
+        final cover = ReadyPicture(await pictureOf(tester));
+        await pumpPage(
+          tester,
+          MediaViewerItem.file(fileNamed(name), cover: cover),
+          files: cache,
+        );
+        await tester.pumpAndSettle();
+
+        expect(shownAs(cover), findsOneWidget);
+        expect(find.byType(FileMark), findsNothing);
+        expectNoPlayButton();
+        expect(loads, isEmpty);
+      });
+
+      testWidgets('one with neither shows the file mark and no play button '
+          '($name)', (tester) async {
+        await pumpPage(
+          tester,
+          MediaViewerItem.file(fileNamed(name)),
+          files: cache,
+        );
+        await tester.pump();
+
+        expect(find.byType(FileMark), findsOneWidget);
+        expect(
+          tester.getSize(find.byType(FileMark).first).height,
+          fileMarkHeight,
+        );
+        final drawn = tester.getRect(find.byType(FileMark));
+        expect(drawn.height, greaterThan(fileMarkHeight * 2));
+        expect(drawn.center, (Offset.zero & _window).center);
+        expect(find.byType(StratumSpinner), findsNothing);
+        expectNoPlayButton();
+        expect(loads, isEmpty);
+      });
+    }
+
+    for (final name in ['clip.mp4', 'song.mp3']) {
+      testWidgets('a video or audio file whose cover fails shows the image '
+          'placeholder and no file mark ($name)', (tester) async {
+        await pumpPage(
+          tester,
+          MediaViewerItem.file(fileNamed(name), cover: const BrokenPicture()),
+          files: cache,
+        );
+        await tester.pumpAndSettle();
+
+        expect(find.text('Image unavailable'), findsOneWidget);
+        expect(find.byType(FileMark), findsNothing);
+        expect(loads, isEmpty);
+      });
+    }
+
+    testWidgets('screen reader: a file mark page reads as the one file node', (
+      tester,
+    ) async {
+      final handle = tester.ensureSemantics();
+      await pumpPage(
+        tester,
+        MediaViewerItem.file(fileNamed('song.mp3')),
+        files: cache,
+      );
+      await tester.pump();
+
+      expect(find.bySemanticsLabel('File 3 of 10'), findsOneWidget);
+      expect(find.bySemanticsLabel(RegExp('MP3')), findsNothing);
+      handle.dispose();
+    });
+
+    testWidgets('text scale: the file mark keeps its size at twice the text '
+        'size', (tester) async {
+      await pumpPage(
+        tester,
+        MediaViewerItem.file(fileNamed('song.mp3')),
+        files: cache,
+      );
+      await tester.pump();
+      final size = tester.getRect(find.byType(FileMark)).size;
+      final label = tester.getRect(find.text('MP3'));
+
+      await pumpPage(
+        tester,
+        MediaViewerItem.file(fileNamed('song.mp3')),
+        files: cache,
+        textScale: 2,
+      );
+      await tester.pump();
+
+      expect(tester.getRect(find.byType(FileMark)).size, size);
+      expect(tester.getRect(find.text('MP3')), label);
+      expect(tester.takeException(), isNull);
+    });
+
+    testWidgets('a file item with no cover and no cache draws its file mark', (
+      tester,
+    ) async {
+      await pumpPage(tester, MediaViewerItem.file(fileNamed('report.pdf')));
+      await tester.pump();
+
+      expect(find.byType(FileMark), findsOneWidget);
+    });
+
+    testWidgets('a scrubbed image file with no cover or preview shows its '
+        'file mark, not a blank page', (tester) async {
+      final item = MediaViewerItem.file(
+        MediaViewerFile.bytes(Uint8List(8), name: 'photo.png'),
+      );
+      await cache.bytesOf(item);
+      await pumpPage(tester, item, files: cache, isScrubbing: true);
+      await tester.pump();
+
+      expect(find.byType(FileMark), findsOneWidget);
+    });
+
+    testWidgets('an SVG file named only by its MIME type has the vector mark', (
+      tester,
+    ) async {
+      await pumpPage(
+        tester,
+        MediaViewerItem.file(
+          MediaViewerFile.bytes(
+            Uint8List(8),
+            name: 'logo',
+            mimeType: 'image/svg+xml',
+          ),
+        ),
+      );
+      await tester.pump();
+
+      expect(
+        tester.widget<FileMark>(find.byType(FileMark)).kind,
+        StratumFileKind.vector,
+      );
     });
   });
 }

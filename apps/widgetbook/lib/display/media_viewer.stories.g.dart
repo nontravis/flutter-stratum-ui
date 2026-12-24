@@ -53,6 +53,7 @@ class MediaViewerKnobsArgs extends StoryArgs<MediaViewer> {
     required Arg<RequiredPreset<List<MediaSample>>> items,
     Arg<int>? initialIndex,
     required Arg<Preset<List<MediaViewerAction>>> actions,
+    required Arg<Preset<List<MediaViewerPreviewer>>> previewers,
     required Arg<Preset<String>> semanticLabel,
     required Arg<Preset<String>> zoomInLabel,
     required Arg<Preset<String>> zoomOutLabel,
@@ -62,6 +63,19 @@ class MediaViewerKnobsArgs extends StoryArgs<MediaViewer> {
     required Arg<Preset<String>> videoBadgeLabel,
     required Arg<Preset<String Function(int, int, MediaViewerItem)>>
     positionLabelBuilder,
+    required Arg<Preset<String>> savedLabel,
+    required Arg<Preset<String>> copiedLabel,
+    required Arg<Preset<String>> noAppLabel,
+    required Arg<Preset<String Function(String)>> actionFailedLabelBuilder,
+    required Arg<Preset<String Function(String)>> actionUnsupportedLabelBuilder,
+    required Arg<Preset<String>> emptyFileLabel,
+    required Arg<Preset<String>> tooLongLabel,
+    required Arg<Preset<String>> cannotPreviewLabel,
+    required Arg<Preset<String>> openWithLabel,
+    required Arg<Preset<String>> retryLabel,
+    required Arg<Preset<String>> fileFailedLabel,
+    required Arg<Preset<String>> loadFailedLabel,
+    required Arg<Preset<String Function(int, int)>> pdfPageLabelBuilder,
   }) : this.itemsArg = $initArg('items', items, null)!,
        this.initialIndexArg = $initArg(
          'initialIndex',
@@ -69,6 +83,7 @@ class MediaViewerKnobsArgs extends StoryArgs<MediaViewer> {
          IntArg(0),
        )!,
        this.actionsArg = $initArg('actions', actions, null)!,
+       this.previewersArg = $initArg('previewers', previewers, null)!,
        this.semanticLabelArg = $initArg('semanticLabel', semanticLabel, null)!,
        this.zoomInLabelArg = $initArg('zoomInLabel', zoomInLabel, null)!,
        this.zoomOutLabelArg = $initArg('zoomOutLabel', zoomOutLabel, null)!,
@@ -84,12 +99,54 @@ class MediaViewerKnobsArgs extends StoryArgs<MediaViewer> {
          'positionLabelBuilder',
          positionLabelBuilder,
          null,
+       )!,
+       this.savedLabelArg = $initArg('savedLabel', savedLabel, null)!,
+       this.copiedLabelArg = $initArg('copiedLabel', copiedLabel, null)!,
+       this.noAppLabelArg = $initArg('noAppLabel', noAppLabel, null)!,
+       this.actionFailedLabelBuilderArg = $initArg(
+         'actionFailedLabelBuilder',
+         actionFailedLabelBuilder,
+         null,
+       )!,
+       this.actionUnsupportedLabelBuilderArg = $initArg(
+         'actionUnsupportedLabelBuilder',
+         actionUnsupportedLabelBuilder,
+         null,
+       )!,
+       this.emptyFileLabelArg = $initArg(
+         'emptyFileLabel',
+         emptyFileLabel,
+         null,
+       )!,
+       this.tooLongLabelArg = $initArg('tooLongLabel', tooLongLabel, null)!,
+       this.cannotPreviewLabelArg = $initArg(
+         'cannotPreviewLabel',
+         cannotPreviewLabel,
+         null,
+       )!,
+       this.openWithLabelArg = $initArg('openWithLabel', openWithLabel, null)!,
+       this.retryLabelArg = $initArg('retryLabel', retryLabel, null)!,
+       this.fileFailedLabelArg = $initArg(
+         'fileFailedLabel',
+         fileFailedLabel,
+         null,
+       )!,
+       this.loadFailedLabelArg = $initArg(
+         'loadFailedLabel',
+         loadFailedLabel,
+         null,
+       )!,
+       this.pdfPageLabelBuilderArg = $initArg(
+         'pdfPageLabelBuilder',
+         pdfPageLabelBuilder,
+         null,
        )!;
 
   MediaViewerKnobsArgs.fixed({
     required RequiredPreset<List<MediaSample>> items,
     int initialIndex = 0,
     required Preset<List<MediaViewerAction>> actions,
+    required Preset<List<MediaViewerPreviewer>> previewers,
     required Preset<String> semanticLabel,
     required Preset<String> zoomInLabel,
     required Preset<String> zoomOutLabel,
@@ -99,6 +156,19 @@ class MediaViewerKnobsArgs extends StoryArgs<MediaViewer> {
     required Preset<String> videoBadgeLabel,
     required Preset<String Function(int, int, MediaViewerItem)>
     positionLabelBuilder,
+    required Preset<String> savedLabel,
+    required Preset<String> copiedLabel,
+    required Preset<String> noAppLabel,
+    required Preset<String Function(String)> actionFailedLabelBuilder,
+    required Preset<String Function(String)> actionUnsupportedLabelBuilder,
+    required Preset<String> emptyFileLabel,
+    required Preset<String> tooLongLabel,
+    required Preset<String> cannotPreviewLabel,
+    required Preset<String> openWithLabel,
+    required Preset<String> retryLabel,
+    required Preset<String> fileFailedLabel,
+    required Preset<String> loadFailedLabel,
+    required Preset<String Function(int, int)> pdfPageLabelBuilder,
   }) : this.itemsArg = $initArg('items', Arg.fixed(items), null)!,
        this.initialIndexArg = $initArg(
          'initialIndex',
@@ -106,6 +176,11 @@ class MediaViewerKnobsArgs extends StoryArgs<MediaViewer> {
          null,
        )!,
        this.actionsArg = $initArg('actions', Arg.fixed(actions), null)!,
+       this.previewersArg = $initArg(
+         'previewers',
+         Arg.fixed(previewers),
+         null,
+       )!,
        this.semanticLabelArg = $initArg(
          'semanticLabel',
          Arg.fixed(semanticLabel),
@@ -137,6 +212,71 @@ class MediaViewerKnobsArgs extends StoryArgs<MediaViewer> {
          'positionLabelBuilder',
          Arg.fixed(positionLabelBuilder),
          null,
+       )!,
+       this.savedLabelArg = $initArg(
+         'savedLabel',
+         Arg.fixed(savedLabel),
+         null,
+       )!,
+       this.copiedLabelArg = $initArg(
+         'copiedLabel',
+         Arg.fixed(copiedLabel),
+         null,
+       )!,
+       this.noAppLabelArg = $initArg(
+         'noAppLabel',
+         Arg.fixed(noAppLabel),
+         null,
+       )!,
+       this.actionFailedLabelBuilderArg = $initArg(
+         'actionFailedLabelBuilder',
+         Arg.fixed(actionFailedLabelBuilder),
+         null,
+       )!,
+       this.actionUnsupportedLabelBuilderArg = $initArg(
+         'actionUnsupportedLabelBuilder',
+         Arg.fixed(actionUnsupportedLabelBuilder),
+         null,
+       )!,
+       this.emptyFileLabelArg = $initArg(
+         'emptyFileLabel',
+         Arg.fixed(emptyFileLabel),
+         null,
+       )!,
+       this.tooLongLabelArg = $initArg(
+         'tooLongLabel',
+         Arg.fixed(tooLongLabel),
+         null,
+       )!,
+       this.cannotPreviewLabelArg = $initArg(
+         'cannotPreviewLabel',
+         Arg.fixed(cannotPreviewLabel),
+         null,
+       )!,
+       this.openWithLabelArg = $initArg(
+         'openWithLabel',
+         Arg.fixed(openWithLabel),
+         null,
+       )!,
+       this.retryLabelArg = $initArg(
+         'retryLabel',
+         Arg.fixed(retryLabel),
+         null,
+       )!,
+       this.fileFailedLabelArg = $initArg(
+         'fileFailedLabel',
+         Arg.fixed(fileFailedLabel),
+         null,
+       )!,
+       this.loadFailedLabelArg = $initArg(
+         'loadFailedLabel',
+         Arg.fixed(loadFailedLabel),
+         null,
+       )!,
+       this.pdfPageLabelBuilderArg = $initArg(
+         'pdfPageLabelBuilder',
+         Arg.fixed(pdfPageLabelBuilder),
+         null,
        )!;
 
   final Arg<RequiredPreset<List<MediaSample>>> itemsArg;
@@ -144,6 +284,8 @@ class MediaViewerKnobsArgs extends StoryArgs<MediaViewer> {
   final Arg<int> initialIndexArg;
 
   final Arg<Preset<List<MediaViewerAction>>> actionsArg;
+
+  final Arg<Preset<List<MediaViewerPreviewer>>> previewersArg;
 
   final Arg<Preset<String>> semanticLabelArg;
 
@@ -162,11 +304,39 @@ class MediaViewerKnobsArgs extends StoryArgs<MediaViewer> {
   final Arg<Preset<String Function(int, int, MediaViewerItem)>>
   positionLabelBuilderArg;
 
+  final Arg<Preset<String>> savedLabelArg;
+
+  final Arg<Preset<String>> copiedLabelArg;
+
+  final Arg<Preset<String>> noAppLabelArg;
+
+  final Arg<Preset<String Function(String)>> actionFailedLabelBuilderArg;
+
+  final Arg<Preset<String Function(String)>> actionUnsupportedLabelBuilderArg;
+
+  final Arg<Preset<String>> emptyFileLabelArg;
+
+  final Arg<Preset<String>> tooLongLabelArg;
+
+  final Arg<Preset<String>> cannotPreviewLabelArg;
+
+  final Arg<Preset<String>> openWithLabelArg;
+
+  final Arg<Preset<String>> retryLabelArg;
+
+  final Arg<Preset<String>> fileFailedLabelArg;
+
+  final Arg<Preset<String>> loadFailedLabelArg;
+
+  final Arg<Preset<String Function(int, int)>> pdfPageLabelBuilderArg;
+
   RequiredPreset<List<MediaSample>> get items => itemsArg.value;
 
   int get initialIndex => initialIndexArg.value;
 
   Preset<List<MediaViewerAction>> get actions => actionsArg.value;
+
+  Preset<List<MediaViewerPreviewer>> get previewers => previewersArg.value;
 
   Preset<String> get semanticLabel => semanticLabelArg.value;
 
@@ -185,11 +355,41 @@ class MediaViewerKnobsArgs extends StoryArgs<MediaViewer> {
   Preset<String Function(int, int, MediaViewerItem)> get positionLabelBuilder =>
       positionLabelBuilderArg.value;
 
+  Preset<String> get savedLabel => savedLabelArg.value;
+
+  Preset<String> get copiedLabel => copiedLabelArg.value;
+
+  Preset<String> get noAppLabel => noAppLabelArg.value;
+
+  Preset<String Function(String)> get actionFailedLabelBuilder =>
+      actionFailedLabelBuilderArg.value;
+
+  Preset<String Function(String)> get actionUnsupportedLabelBuilder =>
+      actionUnsupportedLabelBuilderArg.value;
+
+  Preset<String> get emptyFileLabel => emptyFileLabelArg.value;
+
+  Preset<String> get tooLongLabel => tooLongLabelArg.value;
+
+  Preset<String> get cannotPreviewLabel => cannotPreviewLabelArg.value;
+
+  Preset<String> get openWithLabel => openWithLabelArg.value;
+
+  Preset<String> get retryLabel => retryLabelArg.value;
+
+  Preset<String> get fileFailedLabel => fileFailedLabelArg.value;
+
+  Preset<String> get loadFailedLabel => loadFailedLabelArg.value;
+
+  Preset<String Function(int, int)> get pdfPageLabelBuilder =>
+      pdfPageLabelBuilderArg.value;
+
   @override
   List<Arg?> get list => [
     itemsArg,
     initialIndexArg,
     actionsArg,
+    previewersArg,
     semanticLabelArg,
     zoomInLabelArg,
     zoomOutLabelArg,
@@ -198,5 +398,18 @@ class MediaViewerKnobsArgs extends StoryArgs<MediaViewer> {
     moreLabelArg,
     videoBadgeLabelArg,
     positionLabelBuilderArg,
+    savedLabelArg,
+    copiedLabelArg,
+    noAppLabelArg,
+    actionFailedLabelBuilderArg,
+    actionUnsupportedLabelBuilderArg,
+    emptyFileLabelArg,
+    tooLongLabelArg,
+    cannotPreviewLabelArg,
+    openWithLabelArg,
+    retryLabelArg,
+    fileFailedLabelArg,
+    loadFailedLabelArg,
+    pdfPageLabelBuilderArg,
   ];
 }

@@ -216,9 +216,7 @@ class StratumToastHost extends StatefulWidget {
   /// Reads through `getInheritedWidgetOfExactType`, so a call from an
   /// event handler registers no rebuild tie to the host.
   static StratumToastHostState of(BuildContext context) {
-    final host = context
-        .getInheritedWidgetOfExactType<_StratumToastHostScope>()
-        ?.host;
+    final host = maybeOf(context);
     if (host == null) {
       throw FlutterError(
         'No StratumToastHost found in context.\n'
@@ -229,6 +227,14 @@ class StratumToastHost extends StatefulWidget {
     }
     return host;
   }
+
+  /// The host state above [context], or null when none sits above it.
+  ///
+  /// Lets a caller check for a host before a `showToast` call, so a missing
+  /// host never reaches [of]'s `FlutterError`.
+  @internal
+  static StratumToastHostState? maybeOf(BuildContext context) =>
+      context.getInheritedWidgetOfExactType<_StratumToastHostScope>()?.host;
 
   @override
   State<StratumToastHost> createState() => StratumToastHostState();

@@ -1,0 +1,504 @@
+import 'dart:collection' show SplayTreeMap;
+import 'dart:math' as math;
+
+import 'package:flutter/foundation.dart'
+    show ErrorDescription, ValueListenable, clampDouble;
+import 'package:flutter/gestures.dart' show PointerDeviceKind;
+import 'package:flutter/rendering.dart' show RenderAbstractViewport;
+import 'package:flutter_stratum_ui/src/components/common/l10n/built_in_labels.dart';
+import 'package:flutter_stratum_ui/src/components/common/layout/container_layout.dart';
+import 'package:flutter_stratum_ui/src/components/common/model/media_viewer/media_viewer_file.dart';
+import 'package:flutter_stratum_ui/src/components/common/model/media_viewer/media_viewer_previewer.dart';
+import 'package:flutter_stratum_ui/src/components/common/model/widget_style.dart';
+import 'package:flutter_stratum_ui/src/components/display/media_viewer/media_viewer.dart';
+import 'package:flutter_stratum_ui/src/components/display/media_viewer/media_viewer_chrome_extents.dart';
+import 'package:flutter_stratum_ui/src/components/display/media_viewer/media_viewer_held_image.dart';
+import 'package:flutter_stratum_ui/src/components/display/media_viewer/media_viewer_scroll_gestures.dart';
+import 'package:flutter_stratum_ui/src/components/display/media_viewer/media_viewer_scrollbar.dart';
+import 'package:flutter_stratum_ui/src/components/display/media_viewer/media_viewer_zoom.dart';
+import 'package:flutter_stratum_ui/src/themes/theme.dart';
+import 'package:material_ui/material_ui.dart' hide Badge;
+
+/// A loaded file that a [MediaViewerPreviewer] shows, with the scroll, zoom,
+/// and card it builds with.
+///
+/// Give each file its own key.
+class MediaViewerPreviewedFile extends StatefulWidget {
+  const new({
+    super.key,
+    required this.previewer,
+    required this.file,
+    required this.held,
+    required this.fixedBuilder,
+    required this.zoomedBuilder,
+    required this.loadingBuilder,
+    required this.cardBuilder,
+    this.zoom,
+    this.handOff,
+    required this.onShown,
+  });
+
+  final MediaViewerPreviewer previewer;
+  final MediaViewerFile file;
+  final MediaViewerHeldBytes held;
+
+  /// Holds a child at 1x.
+  final Widget Function(Widget child) fixedBuilder;
+
+  /// Puts the pages inside the zoom, which reads their scroll controller.
+  final Widget Function(Widget child, ScrollController scroll) zoomedBuilder;
+
+  /// Draws the spinner shown until the previewer has pages; `isSpoken` for the
+  /// one a screen reader hears, of which only one is mounted at a time.
+  final Widget Function({required bool isSpoken}) loadingBuilder;
+
+  /// Runs once the previewer first shows its pages.
+  final VoidCallback onShown;
+
+  /// Draws the cannot-preview card.
+  final Widget Function() cardBuilder;
+
+  /// The zoom around the page; null on a page that is not in view.
+  final MediaViewerZoomController? zoom;
+
+  /// The pager a sideways drag goes to.
+  final MediaViewerHandOff? handOff;
+
+  @override
+  State<MediaViewerPreviewedFile> createState() =>
+      _MediaViewerPreviewedFileState();
+}
+
+class _MediaViewerPreviewedFileState extends State<MediaViewerPreviewedFile> {
+  final _scroll = ScrollController();
+
+  /// Stands in for the chrome of a page shown outside a viewer.
+  final _noChrome = MediaViewerChromeExtents();
+
+  late Listenable _view = _viewOf(widget.zoom);
+
+  /// The loading look a screen reader hears; null while none is mounted.
+  _LoadingLookState? _spokenLook;
+
+  /// The loading looks mounted now, the oldest first.
+  final _looks = <_LoadingLookState>{};
+
+  /// Whether the previewer's own failure has been reported.
+  bool _hasReported = false;
+
+  /// Whether the previewer threw, after which it builds no more.
+  bool _hasThrown = false;
+
+  Listenable _viewOf(MediaViewerZoomController? zoom) =>
+      Listenable.merge([_scroll, zoom?.transformation]);
+
+  @override
+  void didUpdateWidget(MediaViewerPreviewedFile oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (oldWidget.zoom != widget.zoom) _view = _viewOf(widget.zoom);
+  }
+
+  @override
+  void dispose() {
+    _scroll.dispose();
+    _noChrome.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final bytes = widget.held.bytes;
+    if (bytes == null) return widget.fixedBuilder(const SizedBox.shrink());
+    // The viewer words each page, the app's own text winning.
+    final viewer = context.findAncestorStateOfType<MediaViewerState>();
+    final pageLabel =
+        viewer?.pdfPageLabel ?? builtInLabelsOf(context).mediaViewerPdfPage;
+    final chrome = viewer?.chromeExtents ?? _noChrome;
+    return _built(
+      MediaViewerPreviewRequest(
+        bytes: bytes,
+        file: widget.file,
+        isInView: widget.zoom != null,
+        view: _view,
+        pageLabel: pageLabel,
+        loading: () => _LoadingLook(
+          file: this,
+          builder: ({required isSpoken}) =>
+              widget.fixedBuilder(widget.loadingBuilder(isSpoken: isSpoken)),
+        ),
+        cannotPreview: (error) {
+          _reportFailure(error);
+          return widget.fixedBuilder(widget.cardBuilder());
+        },
+        pages:
+            ({required count, required aspectRatioOf, required pageBuilder}) =>
+                MediaViewerScrollbar(
+                  controller: _scroll,
+                  insets: chrome,
+                  overlap: StratumTheme.of(context).space.xl4,
+                  zoom: widget.zoom,
+                  child: widget.zoomedBuilder(
+                    _PageList(
+                      count: count,
+                      aspectRatioOf: aspectRatioOf,
+                      pageBuilder: pageBuilder,
+                      pageLabel: pageLabel,
+                      scroll: _scroll,
+                      chrome: chrome,
+                      zoom: widget.zoom,
+                      handOff: widget.handOff,
+                      viewer: viewer,
+                      onShown: widget.onShown,
+                    ),
+                    _scroll,
+                  ),
+                ),
+      ),
+    );
+  }
+
+  /// Gives the voice to the oldest look left, after the frame that took the
+  /// speaking one away, unless a look mounted in its place has it.
+  void _passVoice() => WidgetsBinding.instance.addPostFrameCallback((_) {
+    if (_spokenLook == null) _looks.firstOrNull?._takeVoice();
+  });
+
+  /// Reports the [error] the previewer gave for the file, once however often it
+  /// builds.
+  void _reportFailure(Object error) {
+    if (_hasReported) return;
+    _hasReported = true;
+    FlutterError.reportError(
+      FlutterErrorDetails(
+        exception: error,
+        stack: error is Error ? error.stackTrace : null,
+        library: 'flutter_stratum_ui',
+        context: ErrorDescription('while previewing a media viewer file'),
+        // The file is at fault, so a crash reporter may skip it.
+        silent: true,
+      ),
+    );
+  }
+
+  /// What the previewer builds from [request], or the card once it threw.
+  Widget _built(MediaViewerPreviewRequest request) {
+    if (!_hasThrown) {
+      try {
+        return widget.previewer.build(context, request);
+      } on Object catch (error, stack) {
+        _hasThrown = true;
+        FlutterError.reportError(
+          FlutterErrorDetails(
+            exception: error,
+            stack: stack,
+            library: 'flutter_stratum_ui',
+            context: ErrorDescription('while a media viewer previewer built'),
+          ),
+        );
+      }
+    }
+    return widget.fixedBuilder(widget.cardBuilder());
+  }
+}
+
+/// One loading look of a previewer, which may show several, as one for each
+/// page. A screen reader hears the oldest one mounted.
+class _LoadingLook extends StatefulWidget {
+  const new({required this.file, required this.builder});
+
+  final _MediaViewerPreviewedFileState file;
+  final Widget Function({required bool isSpoken}) builder;
+
+  @override
+  State<_LoadingLook> createState() => _LoadingLookState();
+}
+
+class _LoadingLookState extends State<_LoadingLook> {
+  @override
+  void initState() {
+    super.initState();
+    _join();
+  }
+
+  @override
+  void activate() {
+    super.activate();
+    _join();
+  }
+
+  /// Gives the voice up before a look that takes this one's place mounts.
+  @override
+  void deactivate() {
+    final file = widget.file.._looks.remove(this);
+    if (identical(file._spokenLook, this)) {
+      file
+        .._spokenLook = null
+        .._passVoice();
+    }
+    super.deactivate();
+  }
+
+  void _join() {
+    widget.file._looks.add(this);
+    widget.file._spokenLook ??= this;
+  }
+
+  void _takeVoice() => setState(() => widget.file._spokenLook = this);
+
+  @override
+  Widget build(BuildContext context) =>
+      widget.builder(isSpoken: identical(widget.file._spokenLook, this));
+}
+
+/// The flattest and the tallest page box, as width over height. A file may
+/// declare any size, and a page a pixel high would build every page at once.
+const double _minAspectRatio = 1 / 5;
+const double _maxAspectRatio = 20;
+
+/// How far a page's top may sit from the scroll's place and still be there.
+const double _placeTolerance = 1;
+
+/// Pages in one vertical scroll on the dark theme's ground, laid out only near
+/// the screen, each named by [pageLabel].
+class _PageList extends StatefulWidget {
+  const new({
+    required this.count,
+    required this.aspectRatioOf,
+    required this.pageBuilder,
+    required this.pageLabel,
+    required this.scroll,
+    required this.chrome,
+    required this.zoom,
+    required this.handOff,
+    required this.viewer,
+    required this.onShown,
+  });
+
+  final int count;
+  final double Function(int index) aspectRatioOf;
+  final IndexedWidgetBuilder pageBuilder;
+  final String Function(int page, int count) pageLabel;
+  final ScrollController scroll;
+  final ValueListenable<EdgeInsets> chrome;
+  final MediaViewerZoomController? zoom;
+  final MediaViewerHandOff? handOff;
+
+  /// The viewer whose chrome a tap toggles and whose keys step the pages.
+  final MediaViewerState? viewer;
+  final VoidCallback onShown;
+
+  @override
+  State<_PageList> createState() => _PageListState();
+}
+
+class _PageListState extends State<_PageList> with MediaViewerScrollGestures {
+  /// The boxes of the pages built now, by index.
+  final _built = SplayTreeMap<int, BuildContext>();
+
+  /// The room above the first page, which a step keeps above each page.
+  double _topRoom = 0;
+  double _gap = 0;
+
+  @override
+  ScrollController get scroll => widget.scroll;
+
+  @override
+  MediaViewerZoomController? get zoom => widget.zoom;
+
+  @override
+  MediaViewerHandOff? get handOff => widget.handOff;
+
+  @override
+  ValueListenable<EdgeInsets> get chrome => widget.chrome;
+
+  /// A page holds no text to select, so a mouse drags it too.
+  @override
+  Set<PointerDeviceKind> get dragDevices => const {
+    PointerDeviceKind.touch,
+    PointerDeviceKind.stylus,
+    PointerDeviceKind.invertedStylus,
+    PointerDeviceKind.mouse,
+  };
+
+  @override
+  void initState() {
+    super.initState();
+    _syncStepper();
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (mounted) widget.onShown();
+    });
+  }
+
+  @override
+  void didUpdateWidget(_PageList oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    _syncStepper();
+  }
+
+  @override
+  void dispose() {
+    widget.viewer?.dropPageStepper(this);
+    super.dispose();
+  }
+
+  void _syncStepper() {
+    if (widget.zoom != null) {
+      widget.viewer?.holdPageStepper(this, _stepBy);
+    } else {
+      widget.viewer?.dropPageStepper(this);
+    }
+  }
+
+  double _ratioOf(int index) {
+    final ratio = widget.aspectRatioOf(index);
+    return ratio.isNaN
+        ? 1
+        : clampDouble(ratio, _minAspectRatio, _maxAspectRatio);
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = StratumTheme.of(context, themeMode: ThemeMode.dark);
+    return ContainerLayout(
+      style: WidgetStyle(
+        backgroundColor: theme.color.background.defaults.normal,
+      ),
+      child: pointers(
+        child: touches(
+          context,
+          onTap: () => widget.viewer?.tapItem(),
+          child: _pages(context, theme),
+        ),
+      ),
+    );
+  }
+
+  Widget _pages(BuildContext context, StratumTheme theme) {
+    final sides = MediaQuery.viewPaddingOf(context);
+    _gap = theme.space.md;
+    final last = widget.count - 1;
+    return blocks(
+      itemCount: widget.count,
+      itemBuilder: (context, index, room) {
+        _topRoom = room.top + _gap;
+        return Padding(
+          padding: EdgeInsets.only(
+            left: sides.left,
+            right: sides.right,
+            top: index == 0 ? _topRoom : 0,
+            bottom: index == last
+                ? math.max(room.bottom, sides.bottom) + _gap
+                : _gap,
+          ),
+          child: Align(
+            alignment: Alignment.topCenter,
+            child: ConstrainedBox(
+              constraints: BoxConstraints(maxWidth: theme.layouts.maxWidthRead),
+              child: _BuiltPage(
+                index: index,
+                built: _built,
+                child: Semantics(
+                  container: true,
+                  image: true,
+                  label: widget.pageLabel(index + 1, widget.count),
+                  child: ExcludeSemantics(
+                    child: AspectRatio(
+                      aspectRatio: _ratioOf(index),
+                      child: widget.pageBuilder(context, index),
+                    ),
+                  ),
+                ),
+              ),
+            ),
+          ),
+        );
+      },
+    );
+  }
+
+  /// The scroll offset that puts the built page [index] below the chrome; null
+  /// when it is not laid out.
+  double? _offsetOf(int index) {
+    final box = _built[index]?.findRenderObject();
+    if (box is! RenderBox || !box.hasSize) return null;
+    return RenderAbstractViewport.of(box).getOffsetToReveal(box, 0).offset -
+        _topRoom;
+  }
+
+  /// Scrolls to the page [step] after the one at the top of the screen.
+  void _stepBy(int step) {
+    if (!scroll.hasClients) return;
+    final zoom = this.zoom;
+    final panned = zoom == null
+        ? 0.0
+        : -zoom.transformation.value.getTranslation().y / zoom.scale;
+    final top = scroll.position.pixels + panned + _placeTolerance;
+    int? current;
+    for (final index in _built.keys) {
+      final offset = _offsetOf(index);
+      if (offset != null && (current == null || offset <= top)) current = index;
+    }
+    if (current == null) return;
+    final target = current + step;
+    if (target < 0 || target >= widget.count) return;
+    _jumpTo(_offsetOf(target) ?? _besideOffset(current, step));
+    // A page's own top, not the place the zoom was panned to.
+    if (zoom != null) zoom.panBy(Offset(0, zoom.viewport.height * zoom.scale));
+    // A page not laid out before may have landed off the estimate.
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (!mounted) return;
+      final offset = _offsetOf(target);
+      if (offset != null) _jumpTo(offset);
+    });
+  }
+
+  /// Where the page [step] beside [current] starts, from its declared size.
+  double _besideOffset(int current, int step) {
+    final box = _built[current]!.findRenderObject()! as RenderBox;
+    final offset = _offsetOf(current)!;
+    return step > 0
+        ? offset + box.size.height + _gap
+        : offset - _gap - box.size.width / _ratioOf(current + step);
+  }
+
+  void _jumpTo(double offset) {
+    final position = scroll.position;
+    final target = clampDouble(
+      offset,
+      position.minScrollExtent,
+      position.maxScrollExtent,
+    );
+    if ((target - position.pixels).abs() > _placeTolerance / 2) {
+      position.jumpTo(target);
+    }
+  }
+}
+
+/// Lists its box in [built] while the page [index] is mounted.
+class _BuiltPage extends StatefulWidget {
+  const new({required this.index, required this.built, required this.child});
+
+  final int index;
+  final Map<int, BuildContext> built;
+  final Widget child;
+
+  @override
+  State<_BuiltPage> createState() => _BuiltPageState();
+}
+
+class _BuiltPageState extends State<_BuiltPage> {
+  @override
+  void initState() {
+    super.initState();
+    widget.built[widget.index] = context;
+  }
+
+  @override
+  void dispose() {
+    widget.built.remove(widget.index);
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) => widget.child;
+}

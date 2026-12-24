@@ -1,0 +1,279 @@
+# flutter_stratum_ui_media_actions
+
+Ready actions and a PDF previewer for the media viewer of `flutter_stratum_ui`. It is opt-in: an app that does not
+depend on it carries none of its plugins.
+
+## Install
+
+The package lives in the same repository as `flutter_stratum_ui`, so add it as a git dependency with its own path:
+
+```yaml
+dependencies:
+  flutter_stratum_ui_media_actions:
+    git:
+      url: <the repository you take flutter_stratum_ui from>
+      path: flutter_stratum_ui_media_actions
+```
+
+List the actions you want on the viewer:
+
+```dart
+showMediaViewer(
+  context,
+  items: items,
+  actions: [
+    MediaViewerActions.download(),
+    MediaViewerActions.copy(),
+    MediaViewerActions.openWith(),
+  ],
+);
+```
+
+To show PDF files inside the viewer, list the previewer too: `previewers: const [MediaViewerPdfPreviewer()]`.
+
+An action shows only on an item that carries a file. A failure goes to `FlutterError.onError`, marked `silent` when the
+file or the reader caused it (a refused file, a refused permission, your loader failing), so a crash reporter can leave
+those out. A report can hold paths, file names, and addresses, so scrub it before it leaves the device; a refused launch
+of another app is reported by its error code alone.
+
+## Download
+
+`MediaViewerActions.download()` saves the file by the platform's own route:
+
+| Platform              | Picture or video     | Any other file       |
+|-----------------------|----------------------|----------------------|
+| Android               | Gallery              | Downloads            |
+| iOS                   | Photos               | Document picker      |
+| macOS, Windows, Linux | Save As dialog       | Save As dialog       |
+| Web                   | Browser download     | Browser download     |
+
+The file is saved under the last part of the item's name, without control, invisible, or text-direction characters, and
+with each line break or run of spaces cut to one space. Characters and
+names that Windows refuses are replaced, and a long name is cut to 255 bytes. A name with no extension gets one from its
+MIME type. A picture, video, audio, or PDF file whose extension belongs to another kind of file gets the right one added, so
+`holiday.hta` sent as `image/gif` is saved as `holiday.hta.gif`; text files keep the name they came with.
+
+On macOS, Windows, and Linux a file given by its path reaches the Save As dialog as a temporary copy, removed once the
+dialog closes, so picking the file itself as the target cannot empty it. Saving such a file therefore needs room for it
+twice, once in the temporary folder (held in memory on many Linux systems) and once where it is saved. A copy left
+behind because the app closed while the dialog was open is removed by a later save, a day or more on.
+
+The `mimeType` you declare names a missing extension and picks the route. It never reaches the system: the type handed on
+comes from the final extension, else it is `application/octet-stream`, so a file named `holiday.jpg` is never saved as an
+app. On the web only a picture, video, audio, or PDF type goes to the browser, and SVG goes as
+`application/octet-stream`, so a web view that opens the file instead of saving it cannot run it.
+
+A saved file may come from a stranger. On Windows the action marks it as downloaded from the internet, so the system
+warns before it runs it; a drive that keeps no such mark still saves the file. A sandboxed macOS app gets the same from
+the system.
+
+It ends in a "Saved" Toast, in nothing when the dialog is cancelled, or in an error Toast with Retry.
+
+### iOS
+
+Add to `ios/Runner/Info.plist`:
+
+```xml
+<key>NSPhotoLibraryAddUsageDescription</key>
+<string>Saves pictures and videos to your library.</string>
+```
+
+### Android
+
+The `file_saver` plugin adds `INTERNET`, and `WRITE_EXTERNAL_STORAGE` up to Android 9, to your app's merged manifest.
+
+On Android 9 and below, saving needs the `WRITE_EXTERNAL_STORAGE` permission, granted at run time. Your app asks for
+it; the action does not, and without it the save ends in the error Toast. Android 10 and later need no permission.
+
+### macOS
+
+A sandboxed app needs the `com.apple.security.files.user-selected.read-write` entitlement to write the file the Save
+As dialog picks. Add it to `DebugProfile.entitlements` and `Release.entitlements`.
+
+An app without the sandbox marks no saved file, so Gatekeeper does not check what a stranger sent. Set
+`LSFileQuarantineEnabled` in `macos/Runner/Info.plist`:
+
+```xml
+<key>LSFileQuarantineEnabled</key>
+<true/>
+```
+
+## Copy
+
+`MediaViewerActions.copy()` puts a picture file on the clipboard as a picture, and a UTF-8 text file as text. It hides
+for every other kind of file, on Linux, and on a web page the browser gives no clipboard, such as one served over plain
+`http` from another machine. It ends in a "Copied" Toast, or in an error Toast with Retry.
+
+A file that cannot be copied ends in the "Copy doesn't work with this file." Toast, with no Retry, and the clipboard is
+left as it was:
+
+- A text file over 256 KiB on Android, or 8 MiB elsewhere: Android drops a longer clipboard without saying so. Copy hides
+  for it when the size is known, from the bytes or from your `byteSize`.
+- A text file that is not UTF-8.
+- A picture that does not decode, or that the viewer's decode budget refuses (over 256 MiB decoded, or a format whose
+  header it cannot read).
+
+A picture is copied as PNG on every platform, and only after it has decoded, so a broken file leaves the clipboard as it
+was. An animated picture copies its first frame. On Android and iOS a picture over 16 megapixels is copied smaller,
+since a larger one can run the app out of memory. Off the web, a side longer than 8192 pixels is cut to that, with the other in
+proportion. On the web the action writes through the browser's own clipboard and waits for
+the answer, so a refusal, for example without permission, ends in the error Toast.
+
+### Android
+
+The plugin hands a copied picture over through a file provider. Add it inside `<application>` in
+`android/app/src/main/AndroidManifest.xml`:
+
+```xml
+<provider
+    android:name="androidx.core.content.FileProvider"
+    android:authorities="${applicationId}.provider"
+    android:exported="false"
+    android:grantUriPermissions="true">
+    <meta-data
+        android:name="android.support.FILE_PROVIDER_PATHS"
+        android:resource="@xml/provider_paths" />
+</provider>
+```
+
+and create `android/app/src/main/res/xml/provider_paths.xml`:
+
+```xml
+<?xml version="1.0" encoding="utf-8"?>
+<paths xmlns:android="http://schemas.android.com/apk/res/android">
+    <cache-path name="copied_pictures" path="." />
+</paths>
+```
+
+The plugin writes each copied picture to the root of your app's cache folder and deletes none of them, so they stay
+until the system or your app clears the cache. The provider above therefore has to map the whole cache folder. It is not
+exported, but any code of yours that builds a URI for it from outside input could hand out any file in that folder.
+
+### Windows
+
+The plugin passes a copied picture through a file in the temporary folder, which stays there when the copy fails.
+
+## Open with
+
+`MediaViewerActions.openWith()` opens a copy of the file in another app. It shows on the top bar, and as a button on
+each page that cannot show the whole file: the cannot-preview card, a video or audio file with no cover, and a text cut
+short.
+
+| Platform              | How it opens                                                             |
+|-----------------------|--------------------------------------------------------------------------|
+| Android               | The default app for the type its extension names, or a choice of apps    |
+| iOS                   | A preview with a share button, or the "Open in" menu for a type without  |
+| macOS, Windows, Linux | The default app for the type                                             |
+| Web                   | Hidden                                                                   |
+
+On Android an extension that neither the plugin nor this package knows is offered to every app that opens files.
+
+It ends in nothing when the file opened, in a "No app opens this file" Toast, or in an error Toast with Retry. Linux
+gives no reason when it opens nothing, so there every refusal reads as "No app opens this file".
+
+It hides for a file that would run, install, or lead to a program on any platform, such as `.exe`, `.bat`, `.js`, `.py`,
+`.sh`, `.lnk`, `.dmg`, or `.apk`, judged by the cleaned name the file would get. It also hides for a name that ends up
+with no extension, since the system would judge that file by its content. Linux judges an extension it does not know the
+same way, so there Open with shows only for known document, picture, video, and audio extensions, and a Windows program
+under such a name ends in the "Open with doesn't work with this file." Toast. Download still saves all of these.
+
+Some files that open can hold code. A web page (`.html`, `.htm`, `.mht`) and an SVG picture open in a browser, which
+runs their script or can show a fake sign-in page. An Office document can hold macros: the types made for them (`.docm`,
+`.xlsm`), the old formats (`.doc`, `.xls`, `.ppt`), and OpenDocument files (`.odt`, `.ods`, `.odp`). It opens in the
+office app, which asks first only where the copy carries the internet mark. Linux has no such mark. There a web page, an
+SVG picture, `.docm`, and `.xlsm` hide, while the old formats and OpenDocument files open. A page or an SVG picture
+named `.png`, or another extension Linux knows two types for, can still open as what it is. If your app takes files from
+people it does not trust, refuse them before you give the viewer the file.
+
+The other app gets a copy under the cleaned name that Download uses, never your own file, so what the reader edits there
+does not come back. The copy sits in a private temporary folder. It goes when nothing opened it, and at the next Open
+with otherwise. Until then it outlives its item: deleting the item in the viewer, or signing out, leaves it. Remove it
+yourself at app start, at sign-out, and after a delete:
+
+```dart
+await MediaViewerActions.removeOpenedCopies();
+```
+
+The call leaves a copy that is opening at that moment, and does nothing on the web. On macOS, Windows, and Linux a
+Download of a file given by its path also removes the copies older than a day.
+
+On Windows the copy is marked as downloaded from the internet, and a copy that takes no mark does not open. On macOS it
+is quarantined; there the system marks what a sandboxed app writes, and a copy that takes no mark still opens. Android,
+iOS, and Linux have no such mark.
+
+### Android
+
+The `open_filex` plugin adds `READ_EXTERNAL_STORAGE` (up to Android 12L), `READ_MEDIA_IMAGES`, `READ_MEDIA_VIDEO`, and
+`READ_MEDIA_AUDIO` to your app's merged manifest. Open with needs none of them, since its copy sits in the app's own
+folder, and Google Play asks an app to justify the media ones. When nothing else in your app needs them, remove them in
+`android/app/src/main/AndroidManifest.xml`:
+
+```xml
+<manifest xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:tools="http://schemas.android.com/tools">
+    <uses-permission android:name="android.permission.READ_EXTERNAL_STORAGE" tools:node="remove" />
+    <uses-permission android:name="android.permission.READ_MEDIA_IMAGES" tools:node="remove" />
+    <uses-permission android:name="android.permission.READ_MEDIA_VIDEO" tools:node="remove" />
+    <uses-permission android:name="android.permission.READ_MEDIA_AUDIO" tools:node="remove" />
+</manifest>
+```
+
+The plugin also adds a file provider of its own, which is not exported but maps the whole file system. Build no URI for
+it from outside input.
+
+### iOS
+
+The plugin needs iOS 13 or later. It answers only once the reader closes the preview or the menu, and never when iOS can
+show neither. The action therefore waits 2 seconds and then ends with no Toast, so a file that no app takes can end with
+nothing shown.
+
+## PDF preview
+
+`MediaViewerPdfPreviewer()` shows a PDF file's pages in one vertical scroll, with the viewer's own zoom, keys, scrollbar,
+and drag to close. Without it, a PDF shows the cannot-preview card.
+
+It draws with PDFium through `pdfrx`. A script, a form action, or a link in the file does nothing, and nothing in the
+file reaches the network. Text in a font the file does not carry draws in one of PDFium's built-in Latin fonts, so such
+Thai, Chinese, Japanese, or Korean text may be missing.
+
+These files show the cannot-preview card instead: one that needs a password, is broken or cut short, has no page or more
+than 200,000, or whose first page does not draw. So does one with a compressed part, other than a picture, that inflates
+to over 32 MiB, or whose parts inflate to over 256 MiB together. That check catches the plain case only, and does not run
+on the web.
+
+All PDF pages on screen share 16 megapixels (64 MB), so a very large page draws coarser. Zooming in draws the part in
+view sharp again.
+
+### Keep the engine current
+
+PDFium is native code that reads the file inside your app, with no sandbox around it. A flaw in it gives a crafted PDF
+your app's data and rights, and new flaws are published about every month. Your app resolves its own version of `pdfrx`,
+so keep it current: run `flutter pub upgrade pdfrx pdfrx_engine pdfium_dart pdfium_flutter`, and release when it moves.
+
+`pdfrx` 3.8.2 holds PDFium 158.0.8125.0 on Android, iOS, macOS, Windows, and Linux, and 149.0.7811.0 on the web, where
+the browser's own sandbox is around it. Both are older than 159.0.8154.107, which fixes published flaws that a crafted
+PDF can use. Until `pdfrx` ships a newer one, list the previewer only for files from people your app trusts, or check
+the files on a server first.
+
+### Files made to stall
+
+PDFium reads one file at a time for the whole app, and nothing can stop it. A small file can be built to keep it busy for
+hours. The previewer gives up on a file after 15 seconds and shows the card, but PDFium still holds one processor core, and
+no other PDF opens until it finishes or the app restarts. Pages of a PDF already open that have not drawn yet stay blank
+until then.
+
+PDFium's memory can also grow the whole time, and nothing here limits it. On a phone the system may end your app when it
+grows too far. If your app shows PDF files from people it does not trust, check them on a server first.
+
+### Build
+
+PDFium adds about 3 to 7 MB per platform. A build needs a C compiler (Developer Mode as well on Windows) and downloads
+PDFium from GitHub once. iOS needs version 15 or later, and macOS version 12 or later.
+
+### Web
+
+The engine ships with your app: `flutter build web` puts `pdfium.wasm`, `pdfium_worker.js`, and `pdfium_client.js` in
+`assets/packages/pdfrx/assets/`, and the browser loads them from there when the first PDF opens, about 5 MB. No other
+address is used. To serve them from elsewhere, set `Pdfrx.pdfiumWasmModulesUrl` or a
+`<meta name="pdfium-wasm-module-url">` tag. A content security policy has to allow `worker-src blob:` and
+`script-src 'wasm-unsafe-eval'`.
