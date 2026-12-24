@@ -288,18 +288,7 @@ class MenuItemRow extends StratumStatelessWidget {
     required WidgetSize size,
     this.onPressed,
     this.onHover,
-  }) : _step = size,
-       assert(
-         item is StratumMenuItemAction ||
-             item is StratumMenuItemCheckbox ||
-             item is StratumMenuItemRadio ||
-             item is StratumMenuItemToggle ||
-             item is StratumMenuItemGroupHeading ||
-             item is StratumMenuItemDivider ||
-             item is StratumMenuItemTextField ||
-             item is StratumMenuItemSlot,
-         'MenuItemRow draws every row kind but the submenu and more popover.',
-       );
+  }) : _step = size;
 
   /// The row to draw.
   final StratumMenuItem item;
