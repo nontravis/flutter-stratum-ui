@@ -249,7 +249,13 @@ List<MediaViewerTextBlock> mediaViewerTextBlocks(String text) {
       final isCut = end < text.length && text.codeUnitAt(end - 1) != _lineFeed;
       paragraph = isCut ? _paragraphDirection(text, start) : null;
     }
-    if (isMixed) end = _directionEnd(text, start, end, paragraph);
+    if (isInParagraph && paragraph == null) {
+      // A cut paragraph with no letter takes none from the lines after it.
+      final feed = text.substring(start, end).indexOf('\n');
+      if (feed >= 0) end = start + feed + 1;
+    } else if (isMixed) {
+      end = _directionEnd(text, start, end, paragraph);
+    }
     blocks.add(
       MediaViewerTextBlock(
         text.substring(start, end),

@@ -1424,6 +1424,52 @@ void main() {
         expect(_focusedButton(), _buttonLabels[0]);
         expect(tester.getRect(button).bottom, lessThanOrEqualTo(568));
       });
+
+      /// Loads with the focus on the primary button and the title in view, then
+      /// ends loading with that button gone and [left] in the secondary slot.
+      Future<void> loadUntilOnly(
+        WidgetTester tester,
+        StratumButton? left,
+      ) async {
+        final alert = ValueNotifier(_actionAlert(buttons: _buttons()));
+        addTearDown(alert.dispose);
+        await open(
+          tester,
+          (_) => ValueListenableBuilder(
+            valueListenable: alert,
+            builder: (_, value, _) => value,
+          ),
+        );
+        await _press(tester, LogicalKeyboardKey.tab);
+        expect(_focusedButton(), _buttonLabels[0]);
+        alert.value = _retryAlert(loading: true);
+        await _pumpFrames(tester);
+        scroll(tester).jumpTo(0);
+
+        alert.value = _actionAlert(buttons: (null, left, null));
+        await tester.pumpAndSettle();
+      }
+
+      testWidgets('rests on the alert after loading when showing the button '
+          'left would hide the title', (tester) async {
+        await loadUntilOnly(tester, _buttons().$2);
+
+        expect(scroll(tester).pixels, 0);
+        expect(_focusedButton(), isNull);
+        expect(_focused<StratumAlertModal>(), isNotNull);
+      });
+
+      testWidgets('rests on the alert after loading when no control is left', (
+        tester,
+      ) async {
+        await loadUntilOnly(tester, null);
+
+        expect(scroll(tester).pixels, 0);
+        expect(
+          FocusManager.instance.primaryFocus,
+          same(FocusScope.of(tester.element(_layout))),
+        );
+      });
     });
   }
 
