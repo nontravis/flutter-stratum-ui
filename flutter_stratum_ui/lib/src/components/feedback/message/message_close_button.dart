@@ -1,6 +1,7 @@
 import 'package:flutter_stratum_ui/src/components/common/l10n/built_in_labels.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/modal_close_button/stratum_modal_close_button_custom_style.dart';
 import 'package:flutter_stratum_ui/src/components/control/modal_close_button/modal_close_button.dart';
+import 'package:flutter_stratum_ui/src/components/feedback/message/leave_focus.dart';
 import 'package:flutter_stratum_ui/src/components/feedback/message/message_look.dart';
 import 'package:flutter_stratum_ui/src/themes/constant/widget_size.dart';
 import 'package:material_ui/material_ui.dart' hide Badge;
@@ -65,53 +66,12 @@ class MessageCloseButton extends StatelessWidget {
           customStyle: color == null
               ? null
               : StratumModalCloseButtonCustomStyle(foreground: color),
-          onPressed: () => _close(context, buttonContext),
+          onPressed: () {
+            leaveGroupFocus(context, buttonContext);
+            onClose();
+          },
         ),
       ),
     );
-  }
-
-  /// Moves focus to the node after the widget's group, else to the node
-  /// before it, then calls [onClose].
-  ///
-  /// A bare `nextFocus()` can wrap to the first control of the screen, and
-  /// `previousFocus()` can land on the widget's own action; so the walk starts
-  /// from the button's own node and skips the group's.
-  void _close(BuildContext groupContext, BuildContext buttonContext) {
-    final group = Focus.of(groupContext, createDependency: false);
-    final exit = Focus.of(
-      buttonContext,
-      createDependency: false,
-    ).traversalDescendants.lastOrNull;
-    if (exit != null) {
-      _leave(
-        FocusTraversalGroup.of(groupContext),
-        group.traversalDescendants.toSet(),
-        exit,
-      );
-    }
-    FocusManager.instance.applyFocusChangesIfNeeded();
-    onClose();
-  }
-
-  /// [own] is the group's focusable nodes; [exit] is the close button's node,
-  /// the last of the group in tab order.
-  static void _leave(
-    FocusTraversalPolicy policy,
-    Set<FocusNode> own,
-    FocusNode exit,
-  ) {
-    exit.requestFocus();
-    if (!own.contains(policy.findLastFocus(exit, ignoreCurrentFocus: true))) {
-      policy.next(exit);
-      return;
-    }
-    final scope = exit.nearestScope;
-    FocusNode? landed = exit;
-    for (var step = 0; step < own.length && own.contains(landed); step++) {
-      policy.previous(exit);
-      landed = scope?.focusedChild;
-    }
-    if (own.contains(landed)) landed?.unfocus();
   }
 }

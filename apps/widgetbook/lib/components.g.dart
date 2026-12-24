@@ -98,6 +98,7 @@ import 'package:stratum_ui_widgetbook/display/steps.stories.dart' as _stratum_ui
 import 'package:stratum_ui_widgetbook/display/tag.stories.dart' as _stratum_ui_widgetbook_display_tag_stories;
 import 'package:stratum_ui_widgetbook/display/video.stories.dart' as _stratum_ui_widgetbook_display_video_stories;
 import 'package:stratum_ui_widgetbook/feedback/alert.stories.dart' as _stratum_ui_widgetbook_feedback_alert_stories;
+import 'package:stratum_ui_widgetbook/feedback/alert_modal.stories.dart' as _stratum_ui_widgetbook_feedback_alert_modal_stories;
 import 'package:stratum_ui_widgetbook/feedback/buffering_bar.stories.dart' as _stratum_ui_widgetbook_feedback_buffering_bar_stories;
 import 'package:stratum_ui_widgetbook/feedback/callout.stories.dart' as _stratum_ui_widgetbook_feedback_callout_stories;
 import 'package:stratum_ui_widgetbook/feedback/empty_state_section.stories.dart' as _stratum_ui_widgetbook_feedback_empty_state_section_stories;
@@ -263,6 +264,7 @@ final components = <_widgetbook.Component>[
   _stratum_ui_widgetbook_display_tag_stories.StratumTagComponent,
   _stratum_ui_widgetbook_display_video_stories.StratumVideoComponent,
   _stratum_ui_widgetbook_feedback_alert_stories.StratumAlertComponent,
+  _stratum_ui_widgetbook_feedback_alert_modal_stories.StratumAlertModalComponent,
   _stratum_ui_widgetbook_feedback_buffering_bar_stories.StratumBufferingBarComponent,
   _stratum_ui_widgetbook_feedback_callout_stories.StratumCalloutComponent,
   _stratum_ui_widgetbook_feedback_empty_state_section_stories.StratumEmptyStateSectionComponent,

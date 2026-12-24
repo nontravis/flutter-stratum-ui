@@ -5,6 +5,7 @@ import 'dart:async';
 
 import 'package:flutter/rendering.dart';
 import 'package:flutter/scheduler.dart';
+import 'package:flutter_stratum_ui/src/components/common/layout/modal_focus_gate.dart';
 import 'package:flutter_stratum_ui/src/components/common/overlay/overlay_focus.dart';
 import 'package:material_ui/material_ui.dart' hide Badge;
 import 'package:meta/meta.dart';
@@ -120,6 +121,11 @@ class ModalPageEntry {
 /// Internal: `layout.dart` hides it.
 @internal
 class ModalPagesController extends ChangeNotifier {
+  new({this.focus});
+
+  /// The gate of the route that shows the layout; null for one drawn inline.
+  final ModalFocusGate? focus;
+
   final List<ModalPageEntry> _entries = [];
 
   /// The pushed pages, oldest first; the last shows.
@@ -137,7 +143,11 @@ class ModalPagesController extends ChangeNotifier {
 
   Future<T?> push<T>(ModalPage page) {
     if (_disposed) return Future<T?>.value();
-    final entry = ModalPageEntry(page, FocusManager.instance.primaryFocus);
+    final focus = this.focus;
+    final entry = ModalPageEntry(
+      page,
+      focus == null ? FocusManager.instance.primaryFocus : focus.focused,
+    );
     _entries.add(entry);
     notifyListeners();
     return entry.result.future.then((value) => value as T?);
@@ -162,8 +172,16 @@ class ModalPagesController extends ChangeNotifier {
 
   void _restoreFocus(FocusNode? node) {
     if (node == null) return;
+    bool take() {
+      if (node.context == null || !node.canRequestFocus) return false;
+      node.requestFocus();
+      // A scope that held focus itself held it for no control.
+      return node is! FocusScopeNode;
+    }
+
     SchedulerBinding.instance.addPostFrameCallback((_) {
-      if (node.context != null && node.canRequestFocus) node.requestFocus();
+      final focus = _disposed ? null : this.focus;
+      focus == null ? take() : focus.request(take);
     });
   }
 }
@@ -328,23 +346,33 @@ class _ModalPageMotionState extends State<ModalPageMotion>
   void _focusFirstStop() {
     SchedulerBinding.instance.addPostFrameCallback((_) {
       scheduleMicrotask(() {
-        if (!mounted || widget.placement != ModalPagePlacement.shown) return;
-        if (isFocusWithin(FocusManager.instance.primaryFocus, _pageFocus)) {
-          return;
-        }
-        final context = _pageFocus.context;
-        if (context == null) return;
-        final stops = _pageFocus.traversalDescendants.where(
-          (node) => !node.ancestors.any((a) => a is _HeaderFocusNode),
-        );
-        final policy = FocusTraversalGroup.of(context);
-        // The group's own order, so the stop is the one Tab reaches first;
-        // the policy has no public way to rank a subset of stops.
-        // ignore: invalid_use_of_protected_member
-        final ranked = policy.sortDescendants(stops, _pageFocus);
-        ranked.firstOrNull?.requestFocus();
+        if (!mounted) return;
+        final gate = context
+            .getInheritedWidgetOfExactType<ModalPagesScope>()
+            ?.controller
+            .focus;
+        gate == null ? _takeFirstStop() : gate.requestPageStop(_takeFirstStop);
       });
     });
+  }
+
+  bool _takeFirstStop() {
+    if (!mounted || widget.placement != ModalPagePlacement.shown) return false;
+    if (isFocusWithin(FocusManager.instance.primaryFocus, _pageFocus)) {
+      return true;
+    }
+    final context = _pageFocus.context;
+    if (context == null) return false;
+    final stops = _pageFocus.traversalDescendants.where(
+      (node) => !node.ancestors.any((a) => a is _HeaderFocusNode),
+    );
+    final policy = FocusTraversalGroup.of(context);
+    // The group's own order, so the stop is the one Tab reaches first;
+    // the policy has no public way to rank a subset of stops.
+    // ignore: invalid_use_of_protected_member
+    final first = policy.sortDescendants(stops, _pageFocus).firstOrNull;
+    first?.requestFocus();
+    return first != null;
   }
 
   void _move() {

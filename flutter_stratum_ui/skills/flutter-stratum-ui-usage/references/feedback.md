@@ -1067,9 +1067,177 @@ and content that is still loading takes `StratumListSkeleton`.
 
 **Catalog path:** Feedback / State / Empty state section
 
+## Alert modal
+
+**When to use and not:** Ask the user to confirm one decision or acknowledge one outcome, such as before a delete; a
+form, a list, or more than one decision belongs on `ModalLayout`, and a status that stays on the page on
+`StratumAlert`.
+
+- **`StratumAlertModal(title:, description:)`** — the alert's content on a `ModalLayout`: a graphic, the title, and
+  the description. Both texts must not be empty; a debug build asserts.
+- **`showAlertModal(context, builder:)`** — opens the alert in the look `showAutoModal` picks and completes with the
+  value a button pops with, else null. It also takes `semanticsLabel:` and `useRootNavigator:`. For a fixed look, call
+  `showCenterModal`, `showFloatModal`, or `showSheetModal` with the same `builder`. Return the alert from the builder's
+  first frame, with no placeholder before it: until the alert is there, a tap outside closes the modal.
+
+  ```dart
+  final confirmed = await showAlertModal<bool>(
+    context,
+    builder: (modalContext) => StratumAlertModal(
+      title: 'Delete this file?',
+      description: 'You cannot undo this.',
+      feedbackState: FeedbackState.negative,
+      primaryButton: StratumButton(
+        label: 'Delete',
+        style: StratumButtonStyle.destructive,
+        onPressed: () => Navigator.of(modalContext).pop(true),
+      ),
+      secondaryButton: StratumButton(
+        label: 'Cancel',
+        onPressed: () => Navigator.of(modalContext).pop(false),
+      ),
+    ),
+  );
+  ```
+
+- **Kinds** — `feedbackState` picks the mark: `positive` (the default, a check), `negative` (a triangle), `warning`
+  (a diamond), or `info`.
+- **Slots** — `icon:` draws in the mark's place; `illustration:` draws there in a 256 x 194 box, beside the text where
+  both fit, else above it. Pass one of the two, not both; a screen reader skips the graphic. `content:` draws in place
+  of the graphic, the title, and the description.
+- **Look** — `showGraphic: false` hides the graphic; `align: StratumAlertModalAlign.start` starts the graphic and text
+  at the start edge instead of `center`.
+- **Surface** — `layoutSize:` (`ModalLayoutSize`, default `medium`), `showClose:` (the centered modal's close button,
+  default true), `customStyle:` (`ModalLayoutStyle`), and `themeMode:`.
+  `customStyle` draws nothing when the alert sits inside another modal layout.
+- **Inside another modal layout**, such as a pushed `ModalPage`, the alert draws its content alone; open it there with
+  `showClose` and `layoutSize` left to the outer layout.
+- **Buttons** — `primaryButton:`, `secondaryButton:`, and `tertiaryButton:` take a `StratumButton`; a button that sets no
+  `style` or `size` draws filled brand, outline, or ghost, all large. A press runs the button's own `onPressed` and
+  leaves the alert open. `actions:` draws a widget in the buttons' place.
+- **Closing** — in every show call, a tap outside does nothing unless `dismissOnTapOutside: true` (default false)
+  and the call's own `dismissOnTapOutside` also allows it. Esc, back, and a drag down on a sheet close the modal with
+  null, also with `showClose: false`, and run no button's handler. A tap on a sheet's handle closes it while a tap
+  outside does nothing, or when no scrim is left to tap. With the call's `dismissOnDrag: false`, a drag only resizes
+  the sheet between half and full height and the handle takes no tap. On a pushed page, Esc and back leave only that
+  page.
+- **First focus** — in a show call, or on a pushed `ModalPage`, focus starts on the first button that can take it, by
+  rank: primary, secondary, tertiary. A button whose own `style` is `destructive` ranks after all the others, so it
+  starts with the focus only when no other button can. A disabled button is passed over. With no button that can, focus
+  starts on the first control of the content and actions, else on the alert itself, where Tab reaches the close button
+  in the centered look. The focused control is scrolled into view. An alert so long that this would scroll the title,
+  or the start of the `content:` in its place, away opens there instead: the focus rests on the alert itself, nothing
+  scrolls, and Tab goes on in reading order. It is placed
+  once; a later rebuild leaves focus where the user put it. Closing gives focus back to the control that opened the modal.
+- **Cancel button** — give a destructive alert a cancel button as its `secondaryButton`; nothing in the component
+  enforces this, and with no other button the focus starts on the destructive one.
+- **Screen reader** — in a show call, the modal reads as an alert dialog named by the `title`, then the
+  `description`, also when `content:` shows in their place. The show call's `semanticsLabel:` replaces the title. The
+  title is a header. On a pushed page the modal takes the alert's name and role while that page shows.
+- **Button position** — `actionsPosition:` (`StratumAlertModalActionsPosition`): `fullWidth` (default, equal widths),
+  `fullWidthStacked`, `start`, `end`, or `center`. In one row, `start` draws primary, secondary, tertiary; the others
+  draw tertiary, secondary, primary.
+- **Stacking** — buttons that do not fit one row stack at full width, the primary one on top.
+- **Loading** — `loading: true` covers the navigator the route is on, scrim included, with the loading layer. That is the
+  whole window for the root navigator, the default; with `useRootNavigator: false`, what sits outside the nearest
+  navigator, such as a tab bar, stays live. No tap, drag, Esc,
+  back, key, shortcut, or screen reader reaches the alert, and only the app's own `Navigator.pop` closes it; media,
+  volume, brightness, and power keys still reach the device. `loadingLabel:` replaces the built-in loading label, and
+  `showLoadingLabel: false` (default true) hides it while a screen reader still reads it. Focus returns to the control
+  that held it once loading ends, else to the first button by the first-focus rank. When loading ends with a `title` or `description` other than the one it started
+  with, a screen reader speaks both once; with the same text it stays quiet. The show call takes a `builder`, so hold the flag in the app and rebuild the alert.
+  An alert drawn in a page, with no show call, draws no layer.
+
+  ```dart
+  final deleting = ValueNotifier(false);
+  final failed = ValueNotifier(false);
+
+  showAutoModal<bool>(
+    context,
+    builder: (modalContext) => ListenableBuilder(
+      listenable: Listenable.merge([deleting, failed]),
+      builder: (_, _) => StratumAlertModal(
+        title: failed.value ? 'Could not delete the file' : 'Delete this file?',
+        description: failed.value
+            ? 'Check your connection and try again.'
+            : 'You cannot undo this.',
+        feedbackState: FeedbackState.negative,
+        loading: deleting.value,
+        loadingLabel: 'Deleting',
+        primaryButton: StratumButton(
+          label: 'Delete',
+          style: StratumButtonStyle.destructive,
+          onPressed: () async {
+            failed.value = false;
+            deleting.value = true;
+            try {
+              await deleteFile();
+              if (modalContext.mounted) Navigator.of(modalContext).pop(true);
+            } catch (error, stackTrace) {
+              FlutterError.reportError(
+                FlutterErrorDetails(exception: error, stack: stackTrace),
+              );
+              // Without this the layer stays, and nothing closes the alert.
+              failed.value = true;
+              deleting.value = false;
+            }
+          },
+        ),
+        secondaryButton: StratumButton(
+          label: 'Cancel',
+          onPressed: () => Navigator.of(modalContext).pop(false),
+        ),
+      ),
+    ),
+  );
+  ```
+
+**Related:** `ModalLayout` and the show calls in [layout.md](layout.md).
+
+**Catalog path:** Feedback / Alert modal
+
+## Marketing modal
+
+**Use for:** announcing one new feature or upgrade offer in the page, with no backdrop. An error or a system status
+belongs on `StratumAlert` or `StratumAlertModal`.
+
+- **`StratumMarketingModal(title:, description:)`** — a card with a graphic, the title, and the description. Both
+  texts must not be empty; a debug build asserts. `content:` draws below the description.
+- **Slots** — pass at most one of `icon:` (drawn in the brand circle in place of the lightbulb), `illustration:`, and
+  `media:` (an image or a video); a debug build asserts. A screen reader skips the icon and the illustration.
+- **Position** — `position:` (`StratumMarketingModalPosition`): `start` (default), `end`, or `top`; start and end
+  follow the text direction.
+- **Width** — the card fills its parent up to 560 for the icon, 600 for the illustration, and 880 for media at the
+  start or end, and up to 560 on top. `customWidth:` or a `customStyle:` `width` replaces that limit, and only a
+  `customStyle:` `maxWidth` then caps it; `customHeight:` is a minimum height.
+- **Narrow card** — a card at `start` or `end` that draws narrower than its limit above (560, 600, or 880) takes the
+  whole `top` look. Its own width decides, never the window's: the `width`, `minWidth`, `maxWidth`, and `margin` of
+  `customStyle:`, then `customWidth:`, then the parent's width. `content:`, `actions:`, and the graphic keep their state.
+  The card cannot sit under `IntrinsicWidth` or `IntrinsicHeight`.
+- **Surface** — `customStyle:` (`WidgetStyle`) lays over the card surface, and `themeMode:` picks the theme.
+- **Buttons** — `primaryButton:`, `secondaryButton:`, and `tertiaryButton:` take a `StratumButton`; a button that sets no
+  `style` or `size` draws filled brand, outline, or ghost, all large. A press runs the button's own `onPressed`.
+  `actions:` draws a widget in the buttons' place. Both sit below `content`.
+- **Text input** — `textInput:` takes a `StratumTextInput` and draws it before the primary button, both on the field's
+  box line; the secondary and tertiary buttons are not drawn. The field takes the width left and keeps its own label,
+  error, and callbacks; it draws large unless it sets `size`. When a 200 px field, the gap, and the button do not fit,
+  or `actionsPosition` is `fullWidthStacked`, the button goes below at full width. The typed text stays. `actions:`
+  replaces the field too.
+- **Button position** — `actionsPosition:` (`StratumMarketingModalActionsPosition`): `start`, `center`, `fullWidth`
+  (equal widths), or `fullWidthStacked`. Left unset, the buttons center in the `top` look and sit at the start beside the
+  graphic. One row draws primary, secondary, tertiary.
+- **Stacking** — buttons that do not fit one row stack at full width, the primary one on top.
+- **Close** — `onClose:` draws a close button at the top end; left out, none shows. A press moves focus to the next
+  control outside the card, else the previous one, then calls `onClose`. The card never hides itself: the app removes
+  it. `closeLabel:` is the button's spoken name, else the built-in "Close"; it must not be empty. Over media at the end
+  or top, the button sits on a dark disc.
+- **Screen reader** — the title reads as a heading, then the description, `content:`, and the buttons; the close button
+  reads last, as Tab reaches it. A `media:` widget reads as its own semantics say, so give one that shows the feature a
+  label.
+- **Appearing** — the card takes no focus, announces nothing, runs no motion, and leaves the page behind it usable.
+
+**Catalog path:** Feedback / Marketing modal
+
 ## Planned
 
-Not built yet. To use one now, follow Planned or missing components in [SKILL.md](../SKILL.md).
-
-- `StratumModal` (Modal): planned
-- `StratumMarketingModal` (Marketing modal): planned
+None.

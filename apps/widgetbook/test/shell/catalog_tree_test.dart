@@ -380,6 +380,15 @@ void main() {
     );
   });
 
+  test('the Alert modal page is one page directly under Feedback', () {
+    expect(
+      components
+          .singleWhere((component) => component.name == 'Alert modal')
+          .fullPath,
+      '${CatalogSection.feedback.label}/Alert modal',
+    );
+  });
+
   test('no page sits at the old icon and flag paths', () {
     expect([
       for (final component in components)

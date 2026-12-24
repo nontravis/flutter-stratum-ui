@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- New `StratumAlertModal`, an alert that asks the user to confirm one decision or acknowledge one outcome, and
+  `showAlertModal`, which opens it in the look the window and the screen corners pick.
 - On web and desktop, a key that a scrolling area cannot use goes on to the area around it, else to the platform
   default: Page Up, Page Down, Home, and End while its content fits, and Page Up or Page Down once it rests at that end,
   so an inner list no longer traps them. The arrows on an area that fits keep their platform default. A held page key

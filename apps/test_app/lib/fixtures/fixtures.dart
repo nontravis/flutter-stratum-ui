@@ -24,6 +24,7 @@ import 'display/media_viewer.dart';
 import 'display/shortcut.dart';
 import 'display/tag.dart';
 import 'feedback/alert_announce.dart';
+import 'feedback/alert_modal.dart';
 import 'feedback/loading_bar.dart';
 import 'feedback/loading_more.dart';
 import 'feedback/loading_spinner.dart';
@@ -152,6 +153,9 @@ final Map<String, FixtureEntry> fixtures = <String, FixtureEntry>{
   'feedback/alert_later_success': FixtureEntry(
     builder: (context) =>
         const AlertAnnounceFixture(feedbackState: FeedbackState.positive),
+  ),
+  'feedback/alert_modal': FixtureEntry(
+    builder: (context) => const AlertModalFixture(),
   ),
   'feedback/loading_bar': FixtureEntry(
     builder: (context) => const LoadingBarFixture(),
