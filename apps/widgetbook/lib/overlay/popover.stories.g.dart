@@ -61,7 +61,9 @@ container passes the side and offset its overlay reports.
 - Each button reads as a button named by its label, and [link] reads as
   the link its caller builds; all take a Tab stop in reading order
 - A container opens it with focus on the first control that is not the
-  negative button, or on that button when it is the only control
+  negative button, or on that button when it is the only control; on web
+  and desktop a popover whose buttons scroll after the content opens on
+  that scroll
 - Inside a container the title names the popover's region, so the title
   text itself is not read a second time
 - The popover adds no tap target of its own

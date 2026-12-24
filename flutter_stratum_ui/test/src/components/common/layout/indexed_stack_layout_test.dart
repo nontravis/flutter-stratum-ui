@@ -68,6 +68,7 @@ Widget _stackOfList(
   required FocusNode outgoing,
   required ScrollController controller,
   bool? focusable,
+  int rows = 100,
 }) {
   return _host(
     SizedBox(
@@ -81,7 +82,7 @@ Widget _stackOfList(
           ListViewLayout.builder(
             controller: controller,
             focusable: focusable,
-            itemCount: 100,
+            itemCount: rows,
             itemBuilder: (context, i) =>
                 Focus(debugLabel: 'row $i', child: const SizedBox(height: 40)),
           ),
@@ -270,6 +271,28 @@ void main() {
 
       expect(_focused(), 'ScrollFocus');
       expect(_focusInView(tester), isTrue);
+    }, variant: TargetPlatformVariant.only(TargetPlatform.macOS));
+
+    testWidgets('switching to a list that fits focuses its first item', (
+      tester,
+    ) async {
+      final outgoing = _node('outgoing');
+      final controller = ScrollController();
+      addTearDown(controller.dispose);
+      Widget build(int index) => _stackOfList(
+        index,
+        outgoing: outgoing,
+        controller: controller,
+        rows: 2,
+      );
+      await tester.pumpWidget(build(0));
+      outgoing.requestFocus();
+      await tester.pump();
+
+      await tester.pumpWidget(build(1));
+      await tester.pump();
+
+      expect(_focused(), 'row 0');
     }, variant: TargetPlatformVariant.only(TargetPlatform.macOS));
 
     testWidgets(

@@ -15,6 +15,7 @@ import 'package:flutter_stratum_ui/src/components/common/layout/page_areas.dart'
     show PageAreasController, PageAreasRegistry;
 import 'package:flutter_stratum_ui/src/components/common/layout/scrim.dart'
     show Scrim;
+import 'package:flutter_stratum_ui/src/components/common/layout/scroll_key_layer.dart';
 import 'package:flutter_stratum_ui/src/components/common/layout/stack_layout.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/widget_style.dart';
 import 'package:flutter_stratum_ui/src/components/common/responsive/device_window.dart';
@@ -1072,60 +1073,62 @@ class _RouteScope extends StatelessWidget {
   }
 
   @override
-  Widget build(BuildContext context) => ModalRouteSemantics(
-    label: label,
-    fallbackLabel: switch (type) {
-      ModalLayoutType.modal => builtInLabelsOf(context).dialogLabel,
-      _ => builtInLabelsOf(context).sheetLabel,
-    },
-    content: content,
-    // Esc sits above the focus scope so it also reaches a scope node that
-    // holds focus itself, and it asks the route to pop through the
-    // navigator, so a `PopScope` stays in charge. The route's own Esc
-    // action is off whenever its barrier refuses a tap.
-    child: Shortcuts(
-      shortcuts: const {
-        SingleActivator(LogicalKeyboardKey.escape): DismissIntent(),
+  Widget build(BuildContext context) => ScrollKeyLayer(
+    child: ModalRouteSemantics(
+      label: label,
+      fallbackLabel: switch (type) {
+        ModalLayoutType.modal => builtInLabelsOf(context).dialogLabel,
+        _ => builtInLabelsOf(context).sheetLabel,
       },
-      child: Actions(
-        actions: {
-          DismissIntent: CallbackAction<DismissIntent>(
-            onInvoke: (_) {
-              onPop();
-              return null;
-            },
-          ),
+      content: content,
+      // Esc sits above the focus scope so it also reaches a scope node that
+      // holds focus itself, and it asks the route to pop through the
+      // navigator, so a `PopScope` stays in charge. The route's own Esc
+      // action is off whenever its barrier refuses a tap.
+      child: Shortcuts(
+        shortcuts: const {
+          SingleActivator(LogicalKeyboardKey.escape): DismissIntent(),
         },
-        child: FocusScope(
-          autofocus: true,
-          onKeyEvent: _onKey,
-          onFocusChange: (hasFocus) {
-            if (hasFocus) content.reopen();
-          },
-          child: ListenableBuilder(
-            listenable: content.settled,
-            child: Material(
-              type: MaterialType.transparency,
-              child: ModalLayoutScope(
-                type: type,
-                onDismiss: onDismiss,
-                onPop: onPop,
-                onPageSwitched: onPageSwitched,
-                pages: pages,
-                showBackground: showBackground,
-                reachesTop: reachesTop,
-                pulledUp: pulledUp,
-                handleTapDismisses: handleTapDismisses,
-                dismissOnDrag: dismissOnDrag,
-                dragsSheet: dragsSheet,
-                child: ModalContentScope(controller: content, child: child),
-              ),
+        child: Actions(
+          actions: {
+            DismissIntent: CallbackAction<DismissIntent>(
+              onInvoke: (_) {
+                onPop();
+                return null;
+              },
             ),
-            builder: (_, inside) => _LoadingHold(
-              loading: content.spec?.loading ?? false,
-              content: content,
-              pointers: pointers,
-              child: inside!,
+          },
+          child: FocusScope(
+            autofocus: true,
+            onKeyEvent: _onKey,
+            onFocusChange: (hasFocus) {
+              if (hasFocus) content.reopen();
+            },
+            child: ListenableBuilder(
+              listenable: content.settled,
+              child: Material(
+                type: MaterialType.transparency,
+                child: ModalLayoutScope(
+                  type: type,
+                  onDismiss: onDismiss,
+                  onPop: onPop,
+                  onPageSwitched: onPageSwitched,
+                  pages: pages,
+                  showBackground: showBackground,
+                  reachesTop: reachesTop,
+                  pulledUp: pulledUp,
+                  handleTapDismisses: handleTapDismisses,
+                  dismissOnDrag: dismissOnDrag,
+                  dragsSheet: dragsSheet,
+                  child: ModalContentScope(controller: content, child: child),
+                ),
+              ),
+              builder: (_, inside) => _LoadingHold(
+                loading: content.spec?.loading ?? false,
+                content: content,
+                pointers: pointers,
+                child: inside!,
+              ),
             ),
           ),
         ),

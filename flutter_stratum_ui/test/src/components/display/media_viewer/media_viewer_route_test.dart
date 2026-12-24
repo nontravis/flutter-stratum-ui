@@ -22,6 +22,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart' hide Badge;
 
 import '../../common/fakes/fake_stratum_theme.dart';
+import '../../common/fakes/scroll_keys.dart';
 import '../media/fake_picture.dart';
 
 const Size _window = Size(390, 844);
@@ -1974,6 +1975,37 @@ void main() {
       await tester.pumpAndSettle();
       expect(run.closed, isTrue);
     });
+  });
+
+  group('a viewer and a scrolling page', () {
+    testWidgets('keyboard and focus: scroll keys in a viewer opened inside a '
+        'scrolling page leave it still', (tester) async {
+      await makePictures(tester);
+      final page = pageController();
+      final openerKey = GlobalKey();
+      await pumpApp(
+        tester,
+        home: () => scrollingPage(
+          page,
+          Navigator(
+            onGenerateRoute: (_) => MaterialPageRoute<void>(
+              builder: (_) => SizedBox(key: openerKey),
+            ),
+          ),
+        ),
+      );
+      unawaited(
+        showMediaViewer(
+          tester.element(find.byKey(openerKey)),
+          items: items(),
+          useRootNavigator: false,
+        ),
+      );
+      await tester.pumpAndSettle();
+      expect(find.byType(MediaViewer), findsOneWidget);
+
+      await expectPageStill(tester, page);
+    }, variant: TargetPlatformVariant.only(TargetPlatform.macOS));
   });
 }
 

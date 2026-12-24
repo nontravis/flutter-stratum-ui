@@ -12,9 +12,10 @@ import 'package:material_ui/material_ui.dart' hide Badge;
 /// with the items; the media padding on both ends of [scrollDirection] adds
 /// to it, as a [ListView] with no padding of its own pads by it, and the
 /// items read none of it. Scroll behavior and physics come from
-/// [resolveScrollBehavior]; [physics] applies on top of them. A [focusable]
-/// list, by default one on web or on macOS, Windows, or Linux, is a Tab
-/// stop whose arrows, Page Up, Page Down, Home, and End scroll it.
+/// [resolveScrollBehavior]; [physics] applies on top of them. On web, macOS,
+/// Windows, and Linux the list is a Tab stop while it can scroll, and its
+/// arrows, Page Up, Page Down, Home, and End scroll it; [focusable] true
+/// keeps the stop on content that fits.
 class ListViewLayout extends StatelessWidget {
   const new builder({
     super.key,
@@ -95,12 +96,12 @@ class ListViewLayout extends StatelessWidget {
   final String? restorationId;
   final Clip clipBehavior;
 
-  /// Whether the list is a Tab stop that scrolls by keyboard; null means
-  /// on web, mobile web included, and on macOS, Windows, and Linux.
+  /// Whether the list is a Tab stop that scrolls by keyboard: true always,
+  /// false never, and null on web and desktop only while it can scroll.
   final bool? focusable;
 
-  /// Names the focusable list for a screen reader; null leaves it unnamed.
-  /// An empty text asserts in debug builds.
+  /// Names the list for a screen reader, focusable or not; null leaves it
+  /// unnamed. An empty text asserts in debug builds.
   final String? semanticsLabel;
 
   /// The view's focus ring style, level 3, beside `style`, which draws the

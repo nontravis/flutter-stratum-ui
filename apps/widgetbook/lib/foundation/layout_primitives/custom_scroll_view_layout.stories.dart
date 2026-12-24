@@ -68,7 +68,7 @@ const _docs = CatalogDocs(
         'once, where slivers build only what is near the viewport.',
   ],
   accessibility: [
-    'A focusable view, by default on web and desktop, is a Tab stop whose '
+    'On web and desktop the view is a Tab stop while it can scroll; its '
         'arrows, Page Up, Page Down, Home, and End scroll it.',
     'The semanticsLabel knob names the view for a screen reader.',
   ],
