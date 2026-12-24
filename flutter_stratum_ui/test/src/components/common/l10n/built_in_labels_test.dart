@@ -74,6 +74,22 @@ void main() {
     });
   });
 
+  group('media preview kind words', () {
+    test('read in English and Thai', () {
+      final en = builtInLabelsFor(const Locale('en'));
+      final th = builtInLabelsFor(const Locale('th'));
+
+      expect(
+        [en.mediaPreviewPicture, en.mediaPreviewAudio, en.mediaPreviewFile],
+        ['Picture', 'Audio', 'File'],
+      );
+      expect(
+        [th.mediaPreviewPicture, th.mediaPreviewAudio, th.mediaPreviewFile],
+        ['รูปภาพ', 'เสียง', 'ไฟล์'],
+      );
+    });
+  });
+
   group('outcome and progress count labels', () {
     test('the loading more label reads in English and Thai', () {
       expect(

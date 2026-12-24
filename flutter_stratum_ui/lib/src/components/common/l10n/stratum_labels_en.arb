@@ -163,6 +163,18 @@
   "@videoKindLabel": {
     "description": "Video label prefix: the word a screen reader reads before the video's name."
   },
+  "mediaPreviewPicture": "Picture",
+  "@mediaPreviewPicture": {
+    "description": "Media preview picture word: the name a screen reader reads for a picture preview that has none."
+  },
+  "mediaPreviewAudio": "Audio",
+  "@mediaPreviewAudio": {
+    "description": "Media preview audio word: the name a screen reader reads for an audio preview that has none."
+  },
+  "mediaPreviewFile": "File",
+  "@mediaPreviewFile": {
+    "description": "Media preview file word: the name a screen reader reads for a file preview that has none."
+  },
   "shiftKeyName": "Shift",
   "@shiftKeyName": {
     "description": "Shift key name: the word a screen reader reads for the Shift key, and the word a large shortcut cap shows in lower case."

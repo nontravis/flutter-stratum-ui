@@ -1498,6 +1498,47 @@ chat tile whose `onMediaPressed` your app wires to `showMediaViewer`; the tile o
 
 **Catalog path:** Display / Media viewer
 
+## Media preview
+
+**When to use:** `StratumMediaPreview` shows one picture, clip, or file at a small size, from the same `MediaViewerItem`
+the media viewer takes: a file in an upload row, or the picture or clip of a popover, rich tooltip, or marketing modal.
+It draws at rest and takes no press. For an attachment in a sent message use the chat attachments, and for a picture in
+page content that never opens use `StratumImage` or `StratumVideo`.
+
+**Short example:**
+
+```dart
+StratumMediaPreview(
+  item: MediaViewerItem.file(MediaViewerFile.bytes(bytes, name: 'report.pdf')),
+  fileName: 'report.pdf',
+)
+```
+
+**Key props:**
+
+- **`item`** — required; it decides the look. An image, or a file with a `cover`, draws the picture cropped to cover
+  the box; a video adds a play glyph. A file with no cover draws by its preview kind: audio a music glyph, a text file
+  its first lines, and any other file its format's mark. The first lines show only for UTF-8 bytes in memory
+  (`MediaViewerFile.bytes`), read from the first 4,096 bytes; a file on a path or behind a loader is never read for its
+  look, and it draws its mark, as empty or non-text bytes do.
+- **`fileName`** — null shows no name; set, it stays on one line at the bottom, cut in the middle so the ending shows,
+  with hidden and text-direction characters dropped.
+- **`ratio`** — a `StratumMediaRatio`, square by default; it gives the height from the parent's width.
+  `customWidth` and `customHeight` replace those sides, and with both set the preview fills that box.
+- **`semanticLabel`** — what the preview shows, in words.
+
+**Variants:** picture, video, audio, text, or file, by the item.
+
+**Slots:** —
+
+**Responsive props:** None; it fills the width it is given.
+
+**Accessibility:** A screen reader reads one image named by `semanticLabel`, else the item's `semanticLabel`, else the
+shown `fileName`, else the file's own name, even when none shows, else the item's kind, such as "Picture". Name a
+picture by what it shows.
+
+**Related:** `showMediaViewer` shows the same item full screen; `StratumImage` and `StratumVideo` draw page content.
+
 ## Planned
 
 Not built yet. To use one now, follow Planned or missing components in [SKILL.md](../SKILL.md).

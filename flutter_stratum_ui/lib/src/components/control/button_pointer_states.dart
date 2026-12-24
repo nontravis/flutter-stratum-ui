@@ -27,6 +27,9 @@ mixin ButtonPointerStates<T extends StatefulWidget> on State<T> {
 
   /// Records the pointer's hover and press and rebuilds on a change.
   void trackPointer({bool? hovered, bool? pressed}) {
+    // A raw pointer listener still hears the lift of a press whose widget
+    // has left the tree.
+    if (!mounted) return;
     final nextHovered = hovered ?? _hovered;
     final nextPressed = pressed ?? _pressed;
     if (nextHovered == _hovered && nextPressed == _pressed) return;

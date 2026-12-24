@@ -129,6 +129,15 @@ class StratumLabelsEn extends StratumLabels {
   String get videoKindLabel => 'Video';
 
   @override
+  String get mediaPreviewPicture => 'Picture';
+
+  @override
+  String get mediaPreviewAudio => 'Audio';
+
+  @override
+  String get mediaPreviewFile => 'File';
+
+  @override
   String get shiftKeyName => 'Shift';
 
   @override

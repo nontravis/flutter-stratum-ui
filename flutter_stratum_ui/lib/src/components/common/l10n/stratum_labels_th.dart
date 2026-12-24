@@ -129,6 +129,15 @@ class StratumLabelsTh extends StratumLabels {
   String get videoKindLabel => 'วิดีโอ';
 
   @override
+  String get mediaPreviewPicture => 'รูปภาพ';
+
+  @override
+  String get mediaPreviewAudio => 'เสียง';
+
+  @override
+  String get mediaPreviewFile => 'ไฟล์';
+
+  @override
   String get shiftKeyName => 'Shift';
 
   @override

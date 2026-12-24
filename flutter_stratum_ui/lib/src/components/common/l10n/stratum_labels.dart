@@ -308,6 +308,24 @@ abstract class StratumLabels {
   /// **'Video'**
   String get videoKindLabel;
 
+  /// Media preview picture word: the name a screen reader reads for a picture preview that has none.
+  ///
+  /// In en, this message translates to:
+  /// **'Picture'**
+  String get mediaPreviewPicture;
+
+  /// Media preview audio word: the name a screen reader reads for an audio preview that has none.
+  ///
+  /// In en, this message translates to:
+  /// **'Audio'**
+  String get mediaPreviewAudio;
+
+  /// Media preview file word: the name a screen reader reads for a file preview that has none.
+  ///
+  /// In en, this message translates to:
+  /// **'File'**
+  String get mediaPreviewFile;
+
   /// Shift key name: the word a screen reader reads for the Shift key, and the word a large shortcut cap shows in lower case.
   ///
   /// In en, this message translates to:
