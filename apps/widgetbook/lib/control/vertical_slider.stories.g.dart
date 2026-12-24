@@ -67,7 +67,7 @@ the width the slider takes.
   a step, Page Up and Page Down by ten, and Home and End as far as it may
   go; no arrow swaps under right-to-left text
 - Takes a tap or a drag along the track, also in the platform's minimum
-  target around it
+  target around it, and across it on the whole of a larger handle
 - Fades once while [disabled], with no input and no Tab stop
 - Leaves out middle tick labels that would touch, keeping the two ends
 - Jumps to a new value, with no glide, when motion is reduced

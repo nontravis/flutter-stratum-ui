@@ -1303,9 +1303,9 @@ minimums.
 
 ## Media viewer
 
-**When to use and not:** Open one full-screen viewer for the pictures and clips of a chat or a gallery, with zoom, paging,
-and your own actions; not for a picture inside a screen (use `StratumImage`) or to play a clip, since a video item shows
-its poster.
+**When to use and not:** Open one full-screen viewer for the pictures, clips, and files of a chat or a gallery, with
+zoom, paging, ready actions, and your own; not for a picture inside a screen (use `StratumImage`) or to play a clip or a
+sound, since a video item shows its poster and a video or audio file shows its file mark.
 
 **Short example:** `showMediaViewer(context, items: [MediaViewerItem.image(AssetImage(path), tag: 'a')],
 actions: [MediaViewerAction(icon: icon, label: 'Share', onPressed: share)])` opens the viewer over the app and completes
@@ -1314,16 +1314,84 @@ when it closes.
 **Key props:**
 
 - **`showMediaViewer`** — the call that opens the viewer as a route over the whole window: `items` (at least one),
-  `initialIndex` (0 by default), `actions`, and the label overrides `semanticLabel`, `zoomInLabel`, `zoomOutLabel`,
-  `nextLabel`, `previousLabel`, `moreLabel`, `videoBadgeLabel`, and `positionLabelBuilder`. A null label reads the
-  built-in text in the app's language. It opens on the root navigator; `useRootNavigator: false` keeps it in the
-  nearest one. An empty list stops a debug build and opens nothing in a release build; an index outside the list
-  stops a debug build and falls to the nearest valid one in a release build. While a viewer on the same navigator
-  opens or closes, the call opens nothing and completes at once.
+  `initialIndex` (0 by default), `actions`, `previewers` (none by default), and the label overrides
+  `semanticLabel`, `zoomInLabel`, `zoomOutLabel`,
+  `nextLabel`, `previousLabel`, `moreLabel`, `videoBadgeLabel`, and `positionLabelBuilder`, which also receives a file
+  item and words its position as "File 3 of 10" by default. File and ready-action strings take `savedLabel`,
+  `copiedLabel`, `noAppLabel`, `actionFailedLabelBuilder` and `actionUnsupportedLabelBuilder` (each from the action's name), `emptyFileLabel`,
+  `tooLongLabel`, `cannotPreviewLabel`, `fileFailedLabel` (the card's line "The file couldn't be opened." for a file that
+  arrived), `loadFailedLabel` (its line "Couldn't load the file. Try again." over Retry, for one that did not),
+  `openWithLabel`, `retryLabel`, and `pdfPageLabelBuilder` (from the page and the page count). A null label reads the
+  built-in text in the app's language, English or Thai. It opens on the root navigator; `useRootNavigator: false` keeps
+  it in the nearest one. An empty list stops a debug build and opens nothing in a release build; an index outside the list stops a debug build and falls to the nearest valid one in a
+  release build. While a viewer on the same navigator opens or closes, the call opens nothing and completes at once.
 - **`MediaViewerItem`** — `MediaViewerItem.image(picture, ...)` or `MediaViewerItem.video(poster, ...)`, each with an
   optional `preview` (a ThumbHash or a small `ImageProvider` shown before the picture), `caption`, `title` and
   `subtitle` (plain strings, such as a sender and a send time), `semanticLabel`, `tag`, and `pictureSize`. Items take any
   `ImageProvider`; for a picture from a web address, pass `StratumNetworkImage(url)`, which keeps its own copy.
+  `MediaViewerItem.file(file, cover: ...)` is a file item with the same optional parts; with no `cover` it has no
+  picture. An image or a video item may also take `file:`.
+- **`MediaViewerFile`** — the file an item carries: `MediaViewerFile.bytes(bytes, name:)`,
+  `MediaViewerFile.path(path, name:)`, or `MediaViewerFile.load((onProgress) async => bytes, name:)`, each with an
+  optional `mimeType` and `byteSize`. The viewer reads a path or calls a loader only when something needs the file.
+  Never build a path from a stranger's input, and resolve links first: an action saves whatever the path leads to.
+  The viewer keeps the item in view and one neighbor each side, and other loaded files within a 64 MiB cap, least
+  recently viewed dropped first; a dropped file loads again when its page shows. Bytes you pass in are never dropped.
+  No page previews a file over 100 MiB: by `byteSize`, or a path file's length off the web, it shows the cannot-preview
+  card and reads nothing, and a loader that returns more shows the card too. Actions take any size. Bound the download
+  of your own loader, and pass `byteSize` when you know it.
+- **`canDecodeMediaPicture(bytes)`** — true when the header names a picture (PNG, JPEG, GIF, WebP, BMP, HEIF still)
+  within the viewer's 256 MiB decode budget, and false for any other format, AVIF among them; ask it before you decode a stranger's picture yourself.
+- **`cleanFileName(name)`** — a stranger's file name without control, hidden, and text-direction characters, a line
+  break or a run of spaces cut to one space, and half of a character replaced by U+FFFD; empty when nothing visible is left. The card shows and reads its file's
+  name this way, cut in the middle past 255 characters, or the kind of file when the name is empty. Call it before your
+  own screen shows such a name.
+- **`previewKindOf(file)`** — returns the `MediaViewerPreviewKind` the viewer previews a file as: `image`, `pdf`,
+  `text`, `video`, `audio`, or `none`. Any `mimeType` but an empty, `application/octet-stream`, or
+  `binary/octet-stream` one decides, an unknown one too (`application/zip` is `none` whatever the name); those three
+  fall through to the extension of `name`. `html`, `eps`, and `svg` are `none`: the viewer never parses an SVG, so an
+  SVG file shows the cannot-preview card.
+- **File pages** — what a file item shows follows `previewKindOf`. An `image` file decodes and zooms like a picture.
+  A UTF-8 `text` file shows as selectable text that scrolls and zooms, in a centered column no wider than the theme's
+  reading width (`layouts.maxWidthRead`), its first 512 KiB followed by a line saying the
+  file is too long (`tooLongLabel`) when there is more; an empty one reads "Empty file" (`emptyFileLabel`), and bytes
+  that are not UTF-8 show the cannot-preview card. A `video` or `audio` file shows its file mark and plays nothing; with
+  a `cover` it shows the cover. A `pdf` file shows its pages when `previewers` lists a PDF previewer. Every other file, and a `pdf` with no previewer, shows the cannot-preview card: the file mark, the
+  name, the size when known, and "Cannot preview" (`cannotPreviewLabel`). Only an image, a text file, or a file a
+  previewer takes loads for its page, once the pager rests or stands still. A spinner shows from the page's first frame, over
+  the item's `cover` when it has one, and draws the loader's progress when it reports one; the card shows at once and calls no loader. The zoom
+  commands are off on the card, on a file mark, and while a file loads. A load that fails shows the card with "Couldn't load
+  the file. Try again." and a Retry button. Each
+  failed load is also reported once through `FlutterError.reportError`, marked `silent`; none of the thrown text
+  reaches the screen. An image or a video item that also has `file:` draws its picture, and the file serves its
+  actions.
+- **`previewers`** — a `List<MediaViewerPreviewer>` for the kinds the viewer cannot show itself (`pdf` and `none`); the
+  first whose `canPreview(kind)` is true shows the file. For a PDF, list `MediaViewerPdfPreviewer()` from the opt-in
+  package `flutter_stratum_ui_media_actions`: `previewers: const [MediaViewerPdfPreviewer()]`. It shows the pages in one
+  vertical scroll and runs no script, form action, or link of the file. A page reads "Page 2 of 9"
+  (`pdfPageLabelBuilder`), and shows that phrase until it has drawn. A locked, broken, or empty PDF shows the card with
+  its failure line and no Retry. A file built to stall the PDF engine shows the card after 15 seconds, and then no PDF
+  opens until the engine finishes or the app restarts. Its memory can grow meanwhile until a phone's system ends the
+  app, so check a stranger's PDF on a server first. PDFium reads the file inside the app with no sandbox, so keep
+  `pdfrx` current. Even the newest `pdfrx` (3.8.2) holds a PDFium with published flaws, so until it ships a fixed one,
+  list the previewer only for files from people your app trusts, or check them on a server first. The package's README lists the limits, the build needs, and the web
+  files.
+- **`MediaViewerPreviewer`** — extend it to show another kind: `canPreview(kind)` and `build(context, request)`. When
+  either throws, the viewer shows the card and reports the error through `FlutterError.reportError`. The
+  `MediaViewerPreviewRequest` holds `bytes`, `file`, `isInView`, `view` (notifies as the pages move or zoom),
+  `pageLabel(page, count)`, `loading()`, and `cannotPreview(error)`, which shows the
+  card and reports the error once, marked `silent`, so report it nowhere else. Its `pages(count:, aspectRatioOf:, pageBuilder:)`,
+  a `MediaViewerPageScroll`, builds the viewer's own page scroll with its zoom, keys, scrollbar, and drag to close;
+  `aspectRatioOf(index)` is width over height, and your `pageBuilder` only fills each page's box.
+- **Picture size limit** — a picture whose header declares a decoded size over 256 MiB (width × height × 4 bytes), or
+  whose header the engine cannot read, decodes nothing: an image item shows the failed look, and a file shows the
+  cannot-preview card with no Retry. An in-memory picture, such as a file, is checked first by reading its PNG, JPEG,
+  GIF (up to its first frame), WebP, BMP, or HEIF still header; a file in any other format, AVIF and HEIF image
+  sequences included, shows the cannot-preview card on every platform; a GIF whose graphic control or loop count block
+  has a length browsers read apart is refused on every platform. On the web that is the only check: any other picture decodes
+  unchecked there. A picture of more than one frame, such as an animated GIF, whose header is wider or taller than
+  the zoom range needs also shows the failed look or the card, since shrinking it would still hold every frame; on
+  the web that rule applies only to an in-memory picture in a format the header reader knows.
 - **`tag`** — a widget on the opener's screen wrapped in a `SharedElement` with the same tag makes the
   viewer enlarge from it, on the picture that widget already draws, and shrink back to the item in view. The flight
   starts from that widget's look, which a Stratum picture component gives it (else set `borderRadius` and `fit` on the
@@ -1333,15 +1401,75 @@ when it closes.
   [style.md](style.md) (Fly one element between two pages).
 - **`pictureSize`** — the real picture's size in logical px, so the flight aims at the picture's rect from its first
   frame; left null, the flight reads the size once the picture has decoded.
-- **`MediaViewerAction`** — `MediaViewerAction(icon:, label:, onPressed:)`; the first two actions draw as icon
+- **`MediaViewerAction`** — `MediaViewerAction(icon:, label:, onPressed:)` makes a `MediaViewerAppAction`; the first
+  two actions draw as icon
   buttons on the top bar, after the zoom buttons in a wide window and after the back arrow and title in a compact one
   (window class mobile or watch, under 600 px on the short side). The others sit by icon and label in a More menu
   (named by `moreLabel`), which shows once there are three or more actions. In a compact window, on any platform, the
   zoom commands sit in that menu too, so More always shows there, and
   the menu opens as the popup menu's bottom sheet. `onPressed` receives the item in view. The viewer saves, shares,
-  forwards, and deletes nothing itself.
+  forwards, and deletes nothing unless you list an action that does: your own, or a ready one.
+- **`MediaViewerAction.ready(action)`** — lists a ready action in the same `actions` list. Extend
+  `MediaViewerReadyAction` to write one: set `role`, `icon`, `builtInLabel(labels)`, `canRun(item)`, and `run(run)`,
+  and optionally `label`, `successText(labels)`, and `needsFile` (true by default). `run` gets a
+  `MediaViewerActionRun` (`context`, `item`, `file()`, and `anchor`, the pressed button's rect) and returns a
+  `MediaViewerActionOutcome`: `done()`, `cancelled()`, `failed(error)`, `unsupported()` (the file does not fit the action), or `noApp()`; it never
+  throws one. The top bar
+  hides an action the item in view cannot take (it needs a file the item lacks, or `canRun` is false), with no gap,
+  never disabled, and counts the first two it can take, so the bar changes as the page settles.
+  `MediaViewerAction.ready` makes a `MediaViewerReadyEntry`; `role` is a `MediaViewerReadyRole`:
+  `delete` removes the item from the viewer on success, `openWith` also draws a button on the page, and `share` adds
+  nothing. While a ready action
+  runs, its button, or its More row, shows a spinner and reads as busy, and a second press does nothing. When it
+  ends, a Toast tells the outcome: the action's own `successText` with a check icon, else "Saved" (`savedLabel`) for a
+  `download` role and "Copied" (`copiedLabel`) for a `copy` role, and none for any other role; "Download failed. Try
+  again." with Retry for `failed()`, "Download doesn't work with this file." with no Retry for `unsupported()`,
+  and "No app opens this file" for `noApp()`; `cancelled()` shows nothing. A `StratumToastHost` must sit above the
+  viewer, which `StratumApplication` installs by default; without one the action still runs with no Toast, and a debug build
+  reports the missing host.
+  `item.file` reads the item's file, null on an image or video item with none; `builtInLabel` and `successText` get
+  `StratumLabels`, the built-in texts in the app's language.
+- **`MediaViewerActions.download()`** — from the opt-in package `flutter_stratum_ui_media_actions` (same repository,
+  path `flutter_stratum_ui_media_actions`): saves the item's file to the gallery or Downloads on Android, to Photos or
+  the document picker on iOS, through a Save As dialog on desktop, and as a browser download on the web. It shows on an
+  item with a file, and `label` replaces "Download". It cleans the file's name, adds the right extension to a picture,
+  video, audio, or PDF file that carries one of another kind, and marks a file saved on Windows as downloaded. Its README lists the
+  iOS, Android, and macOS setup.
+- **`MediaViewerActions.copy()`** — from the same package: copies a picture file as a picture (PNG on every
+  platform; Android and iOS copy one over 16 megapixels smaller, and
+  off the web no side passes 8192 pixels) and a UTF-8 text file as text, up to 256 KiB on
+  Android and 8 MiB elsewhere. It hides for a text known to be longer, so pass `byteSize`; one that turns out longer, a
+  text that is not UTF-8, and a picture that `canDecodeMediaPicture` refuses or that does not decode end in the
+  "Copy doesn't work with this file." Toast. It shows only on those two kinds, never on Linux, and never on a web page the browser gives no clipboard
+  (plain `http` from another machine); `label` replaces "Copy". Android needs
+  the file provider its README lists.
+- **`MediaViewerActions.openWith()`** — from the same package: opens a copy of the item's file in another app, on
+  Android in the person's default app for the type its extension names when one is set, else from the system's list of
+  apps; on iOS in a preview with a share button first, or from the "Open in" menu for a type with no preview; and in
+  the default app on desktop. It hides on the web, and for a file that runs, installs, or leads to a program on any
+  platform (`.exe`, `.js`, `.sh`, `.apk`, and the like). On Linux it shows only for known document, picture, video, and
+  audio extensions. Elsewhere web pages and SVG pictures do open, and so do Office documents that can hold macros
+  (`.docm`, `.xlsm`); the old `.doc`, `.xls`, and `.ppt`, and `.odt`, `.ods`, and `.odp`, can hold them too and open on
+  Linux as well. Refuse those yourself when they come from people your app does not trust. It also hides for a file whose name ends up with no
+  extension, whatever `mimeType` says when the package knows no extension for it; a known one adds its own first
+  (`invoice` sent as `image/png` opens as `invoice.png`). Download still saves such a file. Listed, it also shows as a
+  button on the page, the same run as the one on the bar: on the cannot-preview card (before Retry), under the mark of
+  a video or audio file with no cover, and after a text cut short. Any ready action whose `role` is `openWith` gets
+  that button. Its name is its own `label`, else `openWithLabel`, else "Open with". What the reader edits in the other
+  app does not come back. Its README lists the Android permissions to remove. The opened copy outlives its item, so call
+  `MediaViewerActions.removeOpenedCopies()` at app start, at sign-out, and after a delete.
+- **`MediaViewerDeleteAction`** — the ready Delete action:
+  `MediaViewerAction.ready(MediaViewerDeleteAction(onDelete: (item) async => await remove(item)))`. `onDelete` deletes
+  the item in your data and returns true when it did. With `confirm` on (the default) the press first opens a modal
+  that asks `promptLabel` (built-in "Delete this item?") with a destructive Delete button and a Cancel button, focus
+  on Cancel; Esc or Cancel keeps the item, and `confirm: false` runs `onDelete` at once. On true the viewer removes
+  the item from its own copy of the list, so your list stays yours, and shows the next item, else the previous one,
+  and closes when none is left; a success shows no Toast, and a screen reader hears the position of the item now in
+  view. A false result or a throw keeps the item and shows the
+  error Toast, whose Retry runs `onDelete` again with no second confirm. `label` replaces the "Delete" name on the
+  button and in the modal. It takes no file, so any item shows it.
 
-**Variants:** image or video item; with or without a preview, caption, title, subtitle, and tag.
+**Variants:** image, video, or file item; with or without a preview, caption, title, subtitle, and tag.
 
 **Slots:** —
 
@@ -1349,18 +1477,21 @@ when it closes.
 safe area. On Android and iOS the status bar hides with the chrome and shows with it, and the app's own bar mode returns
 when the viewer closes; with a screen reader on, the chrome and the status bar stay.
 
-**Accessibility:** The viewer reads as a modal route, then one image node per item, and each action is also a custom
-action on the item. Every drag or pinch has a button or key, and Esc closes it. At 1x a trackpad swipe moves the item
+**Accessibility:** The viewer reads as a modal route, then one node per item (an image, or a named node holding a
+file's text or card), and the item in view offers next, previous, zoom in, zoom out, and close as custom actions, each
+while it can work. Your actions and the ready ones are not among them: they stay buttons. Every drag or pinch has a
+button or key, and Esc closes it. On a text page Up and Down scroll the text; on a PDF page they scroll too, and
+PageUp and PageDown step to the previous and next page. When the wait for a file in view ends, a screen reader hears
+the item's name, or the card's lines when there is nothing to show. At 1x a trackpad swipe moves the item
 with the fingers and, once they lift, settles back unless it travelled 50 logical px and ended moving the same way, or
 flung past 650 logical px per second (a mostly vertical swipe moves no item), and a mouse wheel burst moves one item
 once it travels about 50 logical px; the counter, title, and strip change once the page rests; a zoomed item pans on
-the wheel or trackpad, and a long caption or the strip takes the wheel over it. The strip keeps the current
-thumbnail at the middle of
-the viewer; dragging it (a finger, a stylus, or the mouse's primary button), flinging it, or wheeling it makes the
-thumbnail under the middle the item in view at once, and on release it settles on the nearest thumbnail. Every gap
-between two thumbnails is 6 px, the current one's included. The chrome draws in the dark theme on black whatever the
-app's theme mode, and reduced motion opens with the item in place as the ground and controls fade, and jumps paging,
-zoom, and the strip.
+the wheel or trackpad, and a long caption or the strip takes the wheel over it. The strip keeps the current thumbnail
+at the middle of the viewer; dragging it (a finger, a stylus, or the mouse's primary button), flinging it, or wheeling
+it makes the thumbnail under the middle the item in view at once, and on release it settles on the nearest thumbnail.
+Every gap between two thumbnails is 6 px, the current one's included. The chrome draws in the dark theme on black
+whatever the app's theme mode, and reduced motion opens with the item in place as the ground and controls fade, and
+jumps paging, zoom, and the strip.
 
 **Related:** `StratumImage` and `StratumVideo` draw the thumbnails you open it from; `StratumMediaAttachment` is the
 chat tile whose `onMediaPressed` your app wires to `showMediaViewer`; the tile opens nothing on its own.

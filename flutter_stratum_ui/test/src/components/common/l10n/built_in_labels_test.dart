@@ -483,7 +483,7 @@ void main() {
     test('th reads the Thai names, steps, and position phrases', () {
       final labels = builtInLabelsFor(const Locale('th'));
 
-      expect(labels.mediaViewerLabel, 'ตัวดูรูปและวิดีโอ');
+      expect(labels.mediaViewerLabel, 'ตัวดูรูป วิดีโอ และไฟล์');
       expect(labels.zoomInLabel, 'ซูมเข้า');
       expect(labels.zoomOutLabel, 'ซูมออก');
       expect(labels.nextLabel, 'ถัดไป');
@@ -493,6 +493,86 @@ void main() {
       expect(labels.mediaPositionPhrase(3, 10), '3 จาก 10');
       expect(labels.mediaImagePhrase(3, 10), 'รูปที่ 3 จาก 10');
       expect(labels.mediaVideoPhrase(3, 10), 'วิดีโอที่ 3 จาก 10');
+    });
+
+    test('the failed and unsupported texts read well with every built-in '
+        'action name', () {
+      final en = builtInLabelsFor(const Locale('en'));
+      final th = builtInLabelsFor(const Locale('th'));
+      List<String> namesOf(StratumLabels labels) => [
+        labels.mediaViewerShare,
+        labels.mediaViewerDownload,
+        labels.mediaViewerCopy,
+        labels.mediaViewerOpenWith,
+        labels.deleteLabel,
+      ];
+
+      expect(namesOf(en).map(en.mediaViewerActionFailed), [
+        'Share failed. Try again.',
+        'Download failed. Try again.',
+        'Copy failed. Try again.',
+        'Open with failed. Try again.',
+        'Delete failed. Try again.',
+      ]);
+      expect(namesOf(th).map(th.mediaViewerActionFailed), [
+        'แชร์ไม่สำเร็จ ลองอีกครั้ง',
+        'ดาวน์โหลดไม่สำเร็จ ลองอีกครั้ง',
+        'คัดลอกไม่สำเร็จ ลองอีกครั้ง',
+        'เปิดด้วยไม่สำเร็จ ลองอีกครั้ง',
+        'ลบไม่สำเร็จ ลองอีกครั้ง',
+      ]);
+      expect(namesOf(en).map(en.mediaViewerActionUnsupported), [
+        "Share doesn't work with this file.",
+        "Download doesn't work with this file.",
+        "Copy doesn't work with this file.",
+        "Open with doesn't work with this file.",
+        "Delete doesn't work with this file.",
+      ]);
+      expect(namesOf(th).map(th.mediaViewerActionUnsupported), [
+        'แชร์ใช้กับไฟล์นี้ไม่ได้',
+        'ดาวน์โหลดใช้กับไฟล์นี้ไม่ได้',
+        'คัดลอกใช้กับไฟล์นี้ไม่ได้',
+        'เปิดด้วยใช้กับไฟล์นี้ไม่ได้',
+        'ลบใช้กับไฟล์นี้ไม่ได้',
+      ]);
+    });
+
+    test('every new viewer string has an English and a Thai entry', () {
+      final en = builtInLabelsFor(const Locale('en'));
+      final th = builtInLabelsFor(const Locale('th'));
+
+      expect(en.mediaFilePhrase(3, 10), 'File 3 of 10');
+      expect(th.mediaFilePhrase(3, 10), 'ไฟล์ที่ 3 จาก 10');
+      expect(en.mediaViewerShare, 'Share');
+      expect(th.mediaViewerShare, 'แชร์');
+      expect(en.mediaViewerDownload, 'Download');
+      expect(th.mediaViewerDownload, 'ดาวน์โหลด');
+      expect(en.mediaViewerCopy, 'Copy');
+      expect(th.mediaViewerCopy, 'คัดลอก');
+      expect(en.mediaViewerOpenWith, 'Open with');
+      expect(th.mediaViewerOpenWith, 'เปิดด้วย');
+      expect(en.mediaViewerSaved, 'Saved');
+      expect(th.mediaViewerSaved, 'บันทึกแล้ว');
+      expect(en.mediaViewerCopied, 'Copied');
+      expect(th.mediaViewerCopied, 'คัดลอกแล้ว');
+      expect(en.mediaViewerNoApp, 'No app opens this file');
+      expect(th.mediaViewerNoApp, 'ไม่มีแอปที่เปิดไฟล์นี้ได้');
+      expect(en.mediaViewerDeletePrompt, 'Delete this item?');
+      expect(th.mediaViewerDeletePrompt, 'ลบรายการนี้ไหม');
+      expect(en.mediaViewerEmptyFile, 'Empty file');
+      expect(th.mediaViewerEmptyFile, 'ไฟล์ว่าง');
+      expect(
+        en.mediaViewerTooLong,
+        'Showing the start only. This file is too long to show in full.',
+      );
+      expect(
+        th.mediaViewerTooLong,
+        'แสดงเฉพาะส่วนต้น ไฟล์ยาวเกินกว่าจะแสดงทั้งหมด',
+      );
+      expect(en.mediaViewerCannotPreview, 'Cannot preview');
+      expect(th.mediaViewerCannotPreview, 'ไม่สามารถแสดงตัวอย่างได้');
+      expect(en.mediaViewerPdfPage(2, 5), 'Page 2 of 5');
+      expect(th.mediaViewerPdfPage(2, 5), 'หน้า 2 จาก 5');
     });
 
     test('ja, a language the table lacks, reads the English entries', () {

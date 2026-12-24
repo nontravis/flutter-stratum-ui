@@ -35,6 +35,8 @@ const _placeholders = <String, Object>{
   'text': 'Hello',
   'author': 'Jane Cooper',
   'thread': 'Support team',
+  'page': 2,
+  'action': 'Download',
   'length': 6,
   'reference': 'A1B2',
 };
@@ -329,6 +331,31 @@ final _getters = <String, String Function(StratumLabels)>{
     _placeholders['position']! as int,
     _placeholders['count']! as int,
   ),
+  'mediaFilePhrase': (labels) => labels.mediaFilePhrase(
+    _placeholders['position']! as int,
+    _placeholders['count']! as int,
+  ),
+  'mediaViewerShare': (labels) => labels.mediaViewerShare,
+  'mediaViewerDownload': (labels) => labels.mediaViewerDownload,
+  'mediaViewerCopy': (labels) => labels.mediaViewerCopy,
+  'mediaViewerOpenWith': (labels) => labels.mediaViewerOpenWith,
+  'mediaViewerSaved': (labels) => labels.mediaViewerSaved,
+  'mediaViewerCopied': (labels) => labels.mediaViewerCopied,
+  'mediaViewerNoApp': (labels) => labels.mediaViewerNoApp,
+  'mediaViewerActionFailed': (labels) =>
+      labels.mediaViewerActionFailed(_placeholders['action']! as String),
+  'mediaViewerActionUnsupported': (labels) =>
+      labels.mediaViewerActionUnsupported(_placeholders['action']! as String),
+  'mediaViewerDeletePrompt': (labels) => labels.mediaViewerDeletePrompt,
+  'mediaViewerEmptyFile': (labels) => labels.mediaViewerEmptyFile,
+  'mediaViewerTooLong': (labels) => labels.mediaViewerTooLong,
+  'mediaViewerCannotPreview': (labels) => labels.mediaViewerCannotPreview,
+  'mediaViewerFileFailed': (labels) => labels.mediaViewerFileFailed,
+  'mediaViewerLoadFailed': (labels) => labels.mediaViewerLoadFailed,
+  'mediaViewerPdfPage': (labels) => labels.mediaViewerPdfPage(
+    _placeholders['page']! as int,
+    _placeholders['count']! as int,
+  ),
   'qrCodeLabel': (labels) => labels.qrCodeLabel,
   'barcodeLabel': (labels) => labels.barcodeLabel,
   'codeExpiredText': (labels) => labels.codeExpiredText,
@@ -399,9 +426,9 @@ void main() {
   final en = _messages('stratum_labels_en.arb');
   final th = _messages('stratum_labels_th.arb');
 
-  test('the table holds exactly the 208 built-in string kinds', () {
+  test('the table holds exactly the 225 built-in string kinds', () {
     expect(en.keys.toSet(), _getters.keys.toSet());
-    expect(_getters, hasLength(208));
+    expect(_getters, hasLength(225));
   });
 
   test('the back label reads in English and Thai', () {

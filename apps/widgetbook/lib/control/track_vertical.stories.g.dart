@@ -67,7 +67,7 @@ it.
 - Shows the focus border around a handle the keyboard moves, never after a
   pointer press
 - Takes a tap or a drag along the track, also in the platform's minimum
-  target around it
+  target around it, and across it on the whole of a larger handle
 - Fades once while [disabled], with no input and no Tab stop
 - Jumps to a new value, with no glide, when motion is reduced
 - Asserts in a debug build with no [semanticLabel], on a scale with no room,

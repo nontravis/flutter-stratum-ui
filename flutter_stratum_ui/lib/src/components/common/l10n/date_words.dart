@@ -1,6 +1,7 @@
 import 'dart:async';
 import 'dart:math' as math;
 
+import 'package:clock/clock.dart';
 import 'package:flutter/widgets.dart';
 import 'package:flutter_stratum_ui/src/components/common/l10n/built_in_labels.dart';
 import 'package:intl/date_symbol_data_local.dart';
@@ -62,7 +63,7 @@ String shortDateLabel(DateTime date, Locale locale) =>
 /// Both moments read in local time. Internal: no barrel exports this file.
 String dayLabelOf(BuildContext context, DateTime day, {DateTime? now}) {
   final local = day.toLocal();
-  final behind = _calendarDay(now ?? DateTime.now())
+  final behind = _calendarDay(now ?? clock.now())
       .difference(_calendarDay(local))
       .inDays;
   final labels = builtInLabelsOf(context);
@@ -82,7 +83,7 @@ String dayLabelOf(BuildContext context, DateTime day, {DateTime? now}) {
 /// exports this file.
 String messageTimeLabel(BuildContext context, DateTime time, {DateTime? now}) {
   final local = time.toLocal();
-  final age = (now ?? DateTime.now()).toLocal().difference(local);
+  final age = (now ?? clock.now()).toLocal().difference(local);
   final labels = builtInLabelsOf(context);
   if (age < const Duration(hours: 1)) {
     return labels.relativeMinutesAgo(math.max(1, age.inMinutes));
@@ -91,8 +92,8 @@ String messageTimeLabel(BuildContext context, DateTime time, {DateTime? now}) {
     return labels.relativeHoursAgo(age.inHours);
   }
   final locale = builtInLocaleOf(context);
-  final clock = DateFormat.jm(dateTagOf(locale)).format(local);
-  return '${shortDateLabel(local, locale)} $clock';
+  final timeOfDay = DateFormat.jm(dateTagOf(locale)).format(local);
+  return '${shortDateLabel(local, locale)} $timeOfDay';
 }
 
 /// How long until the word [messageTimeLabel] gives for [time] changes, counted

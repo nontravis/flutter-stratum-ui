@@ -92,7 +92,7 @@ part 'reorder/reorder_slots.dart';
 /// item that takes its place; under a fixed extent a removed last item
 /// leaves at once. A leaving item takes no tap, drag, reorder key, or
 /// focus, and focus inside it moves to the next item, else the one before,
-/// else the list's own Tab stop when the list is focusable, unless the app
+/// else the list itself when it is focusable, unless the app
 /// moves focus itself in the same turn. A focused item the app removes and
 /// inserts back with its key in the same turn keeps focus, and the list
 /// shows it at its new slot. A reorder of the item a leaving item is drawn
@@ -230,12 +230,12 @@ class ReorderableListViewLayout extends StatelessWidget {
   final Clip clipBehavior;
   final double? autoScrollerVelocityScalar;
 
-  /// Whether the list is a Tab stop that scrolls by keyboard; null means
-  /// on web, mobile web included, and on macOS, Windows, and Linux.
+  /// Whether the list is a Tab stop that scrolls by keyboard: true always,
+  /// false never, and null on web and desktop only while it can scroll.
   final bool? focusable;
 
-  /// Names the focusable list for a screen reader; null leaves it unnamed.
-  /// An empty text asserts in debug builds.
+  /// Names the list for a screen reader, focusable or not; null leaves it
+  /// unnamed. An empty text asserts in debug builds.
   final String? semanticsLabel;
 
   /// The view's focus ring style, level 3, beside
@@ -4522,23 +4522,14 @@ class _ReorderableBodyState extends State<_ReorderableBody>
     return reveal ? _revealedStopIn(node) : firstTabStopIn(node, reveal: false);
   }
 
-  /// The list's own Tab stop when the list is focusable: the first node
-  /// above its content group that takes focus and traversal, the node of
-  /// `ScrollFocus`.
+  /// The list's own node when the list is focusable, the node of
+  /// `ScrollFocus`, whether or not it is a Tab stop now.
   FocusNode? _ownTabStop() {
     final focusable =
         _layout.focusable ??
         defaultScrollFocusable(isWeb: kIsWeb, platform: defaultTargetPlatform);
     if (!focusable) return null;
-    // Read once after the frame: no rebuild each time focus moves.
-    for (
-      var node = Focus.maybeOf(context, createDependency: false);
-      node != null;
-      node = node.parent
-    ) {
-      if (node.canRequestFocus && !node.skipTraversal) return node;
-    }
-    return null;
+    return scrollFocusNodeOf(context);
   }
 
   Widget _proxy(Widget child, int index, Animation<double> animation) {

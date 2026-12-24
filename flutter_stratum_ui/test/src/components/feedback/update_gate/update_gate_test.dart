@@ -10,6 +10,7 @@ import 'package:go_router/go_router.dart';
 
 import '../../../themes/theme_runtime_fakes.dart';
 import '../../common/deep_link/route_link_test_support.dart';
+import '../../common/fakes/scroll_keys.dart';
 
 /// An update check whose every ask waits until the test answers it.
 class _Checker implements UpdateChecker {
@@ -1590,6 +1591,35 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.text('Available'), findsOneWidget);
     expect(find.text('Third'), findsOneWidget);
+  });
+
+  group('StratumUpdateGate and a scrolling page', () {
+    testWidgets('keyboard and focus: scroll keys in an update dialog opened '
+        'inside a scrolling page leave it still', (tester) async {
+      final page = pageController();
+      final checker = _Checker();
+      await tester.pumpWidget(
+        MaterialApp(
+          home: scrollingPage(
+            page,
+            StratumUpdateGate(
+              checker: checker,
+              builder: _screens,
+              child: Navigator(
+                onGenerateRoute: (_) => MaterialPageRoute<void>(
+                  builder: (_) => const SizedBox.expand(),
+                ),
+              ),
+            ),
+          ),
+        ),
+      );
+      checker.answer(UpdateStatus.available);
+      await tester.pumpAndSettle();
+      expect(find.text('Later'), findsOneWidget);
+
+      await expectPageStill(tester, page);
+    }, variant: TargetPlatformVariant.only(TargetPlatform.macOS));
   });
 }
 

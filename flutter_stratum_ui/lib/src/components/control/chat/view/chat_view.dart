@@ -1,6 +1,7 @@
 import 'dart:async' show Completer, StreamSubscription, Timer, unawaited;
 import 'dart:math' as math;
 
+import 'package:clock/clock.dart';
 import 'package:flutter/rendering.dart'
     show
         RenderProxyBox,
@@ -849,7 +850,7 @@ class _StratumChatViewState extends State<StratumChatView> {
         messages.isEmpty) {
       return;
     }
-    final now = DateTime.now();
+    final now = clock.now();
     var soonest = _rows.values.any((row) => row.dayBreak != null)
         ? untilNextDay(now)
         : null;

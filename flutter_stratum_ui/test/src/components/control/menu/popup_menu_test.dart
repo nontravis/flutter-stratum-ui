@@ -31,6 +31,7 @@ import 'package:material_ui/material_ui.dart' hide Badge;
 
 import '../../common/fakes/cursor_probe.dart';
 import '../../common/fakes/fake_stratum_theme.dart';
+import '../../common/fakes/scroll_keys.dart';
 
 /// An app's own bar, which needs the position of an attached controller.
 class _PositionReadingBehavior extends ScrollBehavior {
@@ -2020,5 +2021,86 @@ void main() {
 
       expect(_surfaceStyle(tester).backgroundColor, isNot(light));
     });
+  });
+
+  group('StratumPopupMenu inside a scrolling page', () {
+    for (final (name, count) in [('overflows', 40), ('fits', 3)]) {
+      testWidgets(
+        'keyboard and focus: Page Down in an open menu that $name scrolls the '
+        'menu at most, never the page',
+        (tester) async {
+          final page = ScrollController();
+          final controller = StratumOverlayController();
+          addTearDown(page.dispose);
+          addTearDown(controller.dispose);
+          await tester.pumpWidget(
+            WidgetsApp(
+              color: const Color(0xFF000000),
+              pageRouteBuilder: <T>(settings, builder) => PageRouteBuilder<T>(
+                settings: settings,
+                pageBuilder: (context, _, _) => builder(context),
+              ),
+              home: StratumThemeApplication(
+                themes: defaultThemeSet,
+                themeMode: ThemeMode.light,
+                child: listOf(
+                  controller: page,
+                  children: [
+                    const SizedBox(height: 400),
+                    Align(
+                      alignment: Alignment.topLeft,
+                      child: StratumPopupMenu(
+                        triggerLabel: _name,
+                        controller: controller,
+                        items: [
+                          for (var i = 0; i < count; i++)
+                            StratumMenuItem.action(
+                              label: 'Row $i',
+                              onPressed: () {},
+                            ),
+                        ],
+                        child: _glyph(),
+                      ),
+                    ),
+                    const SizedBox(height: 3000),
+                  ],
+                ),
+              ),
+            ),
+          );
+          page.jumpTo(200);
+          await tester.pumpAndSettle();
+          controller.open();
+          await tester.pumpAndSettle();
+          final menu = tester
+              .state<ScrollableState>(
+                find.descendant(
+                  of: find.byType(MenuList),
+                  matching: find.byType(Scrollable),
+                ),
+              )
+              .position;
+
+          await tester.sendKeyEvent(LogicalKeyboardKey.pageDown);
+          await tester.pumpAndSettle();
+          expect(menu.pixels, count > 3 ? greaterThan(0) : 0);
+          expect(page.offset, 200);
+
+          menu.jumpTo(menu.maxScrollExtent);
+          await tester.pumpAndSettle();
+          for (final key in [
+            LogicalKeyboardKey.pageDown,
+            LogicalKeyboardKey.pageUp,
+            LogicalKeyboardKey.home,
+            LogicalKeyboardKey.end,
+          ]) {
+            await tester.sendKeyEvent(key);
+            await tester.pumpAndSettle();
+            expect(page.offset, 200, reason: key.keyLabel);
+          }
+        },
+        variant: TargetPlatformVariant.only(TargetPlatform.macOS),
+      );
+    }
   });
 }

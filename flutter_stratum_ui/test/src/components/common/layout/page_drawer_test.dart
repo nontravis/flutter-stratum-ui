@@ -32,6 +32,7 @@ import 'package:flutter_stratum_ui/src/themes/typography/dimension.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 import '../fakes/fake_stratum_theme.dart';
+import '../fakes/scroll_keys.dart';
 
 // Target size: the drawer's own target is its scrim, which covers the whole
 // page; the right overlay drawer adds a close button, and each inline pane
@@ -3726,5 +3727,64 @@ void main() {
       expect(find.text('right pane'), findsNothing);
       expect(made.single, 1);
     });
+  });
+
+  group('PageDrawer and a scrolling page', () {
+    testWidgets('keyboard and focus: scroll keys in an open drawer leave the '
+        'page still', (tester) async {
+      final page = pageController();
+      await _pump(
+        tester,
+        PrimaryScrollController(
+          controller: page,
+          automaticallyInheritForPlatforms: TargetPlatform.values.toSet(),
+          child: _page(
+            left: TextButton(onPressed: () {}, child: const Text('in drawer')),
+            body: const SingleChildScrollView(
+              primary: true,
+              child: Column(children: [_Menu(), SizedBox(height: 3000)]),
+            ),
+          ),
+        ),
+      );
+      await _openMenu(tester);
+      Focus.of(tester.element(find.text('in drawer'))).requestFocus();
+      await tester.pump();
+
+      await expectPageStill(tester, page);
+    }, variant: TargetPlatformVariant.only(TargetPlatform.macOS));
+
+    testWidgets(
+      'keyboard and focus: scroll keys in a page drawer opened inside '
+      'a scrolling page leave it still',
+      (tester) async {
+        final page = pageController();
+        _view(tester);
+        await tester.pumpWidget(
+          _app(
+            scrollingPage(
+              page,
+              Navigator(
+                onGenerateRoute: (_) => MaterialPageRoute<void>(
+                  builder: (_) => _page(
+                    leftSide: const PageSide(type: PageDrawerType.page),
+                    left: TextButton(
+                      onPressed: () {},
+                      child: const Text('in drawer'),
+                    ),
+                  ),
+                ),
+              ),
+            ),
+          ),
+        );
+        await _openMenu(tester);
+        Focus.of(tester.element(find.text('in drawer'))).requestFocus();
+        await tester.pump();
+
+        await expectPageStill(tester, page);
+      },
+      variant: TargetPlatformVariant.only(TargetPlatform.macOS),
+    );
   });
 }

@@ -453,6 +453,25 @@ Rect _rectOf(WidgetTester tester, Key key) {
 }
 
 void main() {
+  testWidgets('draws the passed glyph color and shadows, else its own', (
+    tester,
+  ) async {
+    Icon glyph() =>
+        tester.widget<Icon>(find.byIcon(PhosphorIconsFill.checkFat));
+
+    await tester.pumpWidget(themedHost(const StateIcon()));
+    expect(glyph().color, fakeTheme.color.icon.defaults.primaryInverse);
+    expect(glyph().shadows, isNull);
+
+    const color = Color(0xFF123456);
+    const shadows = [Shadow(blurRadius: 2)];
+    await tester.pumpWidget(
+      themedHost(const StateIcon(glyphColor: color, glyphShadows: shadows)),
+    );
+    expect(glyph().color, color);
+    expect(glyph().shadows, shadows);
+  });
+
   for (final MapEntry(key: name, value: build) in _sections.entries) {
     group(name, () {
       for (final kind in StratumStateKind.values) {

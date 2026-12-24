@@ -10,6 +10,22 @@
 - Breaking: the getter `StratumColorTokens.misc.sliderDisabled` and the `byName` key `misc.slider-disabled` are gone. A
   theme file that sets `color.<set>.misc.slider-disabled` still loads and changes nothing; an alias that names it fails
   as `unknown_alias`.
+- New `StratumAlertModal`, an alert that asks the user to confirm one decision or acknowledge one outcome, and
+  `showAlertModal`, which opens it in the look the window and the screen corners pick.
+- On web and desktop, a key that a scrolling area cannot use goes on to the area around it, else to the platform
+  default: Page Up, Page Down, Home, and End while its content fits, and Page Up or Page Down once it rests at that end,
+  so an inner list no longer traps them. The arrows on an area that fits keep their platform default. A held page key
+  stops at the end of the area that took the press. On Android and iOS this holds only between areas that are all set
+  `focusable: true`. A page view that takes keys and has no page count keeps End and moves nothing. On every platform,
+  inside an open menu, drawer, sheet, modal, popover, tooltip, media viewer, or update dialog, Page Up, Page Down, Home,
+  and End no longer scroll the page behind it.
+- On web and desktop a scrolling area, a scrolling box included, is a Tab stop only while it can scroll, so Tab passes
+  over content that fits. Pass `focusable: true` to keep the stop. `ScrollFocus.focusable` widens from `bool` to
+  `bool?`, where null is the platform default.
+- On web and desktop, when an open `StratumPopover` changes so that its content fits, focus moves from its scroll to its
+  first control. It stayed on a scroll that could no longer move, or left the popover when its buttons were removed.
+- A screen reader now also reads a scroll view's `semanticsLabel` when the view takes no focus: with `focusable: false`,
+  and with `focusable` left null on Android and iOS. The label was dropped there before.
 - Breaking: `StratumScrollbar.look` changes from `StratumScrollbarLook`, default `StratumScrollbarLook.custom`, to
   `StratumScrollbarLook?`, default null. A null `look` takes `customStyle.look`, then the app-wide `look`, then custom;
   the running platform never picks it.
@@ -24,6 +40,13 @@
 - A multi-line `StratumTextInput` on desktop draws the Stratum scrollbar on every page, in the default look too, where
   it drew the Material one outside a Stratum scroll view. The bar moved out into the gap beside the value, so it no
   longer touches the text, and no line moves.
+- An unfocused multi-line `StratumTextInput` now scrolls its value by the wheel, a trackpad, and its scrollbar, which
+  did nothing until the field had focus. A drag on the value still moves the page.
+- A mouse press on the scrollbar of a focused `StratumTextInput`, `StratumTextArea`, or `StratumTagInput` now only
+  scrolls and leaves focus, the caret, and the selection, where it dropped focus and moved the caret. A press or drag
+  on the resize corner of a focused `StratumTextArea` keeps them too.
+- On macOS and iOS, a right click at the caret of a text field focused by code now opens the selection menu, where a
+  multi-line field opened nothing.
 - The far arrow button of a Windows scrollbar now ends where its track ends when the scroll view has padding around it,
   and the macOS and Windows bars of a resizable `StratumTextArea` run down to its resize corner.
 - A Windows scrollbar shorter than 54 px, such as the one of a one-row `StratumTagInput`, splits its length between its

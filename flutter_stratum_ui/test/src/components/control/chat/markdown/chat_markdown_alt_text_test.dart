@@ -1,3 +1,5 @@
+import 'dart:math' as math;
+
 import 'package:flutter_stratum_ui/src/components/control/chat/markdown/chat_markdown.dart';
 import 'package:flutter_stratum_ui/src/components/control/chat/markdown/chat_markdown_alt_text.dart';
 import 'package:flutter_stratum_ui/src/components/control/link/link_surface.dart';
@@ -111,50 +113,86 @@ void main() {
   });
 }
 
-/// How long [run] takes, in milliseconds.
-int _millis(void Function() run) {
-  final watch = Stopwatch()..start();
-  run();
-  return watch.elapsedMilliseconds;
-}
+/// How many samples each line size takes; the lowest counts, so a sample the
+/// machine paused does not.
+const int _samples = 15;
 
-void _expectLinearAndUnchanged(String line) {
+/// How far past its share of length the long line's pass may go: a linear
+/// pass stays near 1, a quadratic one near 8.
+const int _slack = 3;
+
+/// The size of a long line, as a multiple of the short one.
+const int _longScale = 8;
+
+/// The time [passes] reads of [line] take, in microseconds.
+int _micros(String line, int passes) {
   late String result;
-  final millis = _millis(() => result = replaceImagesWithAltText(line));
-  expect(
-    millis,
-    lessThan(_budgetMillis),
-    reason: 'one line of ${line.length} chars',
-  );
+  final watch = Stopwatch()..start();
+  for (var i = 0; i < passes; i++) {
+    result = replaceImagesWithAltText(line);
+  }
+  watch.stop();
   expect(result, line);
+  return watch.elapsedMicroseconds;
 }
 
-/// Far above a linear pass, far below a quadratic one on these lines.
-const int _budgetMillis = 1000;
+/// Fails when the cost of reading grows faster than the line, from [short]
+/// to [long].
+///
+/// One sample reads [short] as many times as its length fits in [long], so
+/// both samples last about as long and load slows them alike.
+void _expectLinearAndUnchanged(String short, String long) {
+  final passes = long.length ~/ short.length;
+  var shortest = _micros(short, passes);
+  var longest = _micros(long, 1);
+  for (var i = 1; i < _samples; i++) {
+    shortest = math.min(shortest, _micros(short, passes));
+    longest = math.min(longest, _micros(long, 1));
+  }
 
-const int _repeats = 50000;
+  expect(
+    longest,
+    lessThan(_slack * shortest * long.length / (short.length * passes)),
+    reason:
+        '${long.length} chars against $passes reads of ${short.length} chars',
+  );
+}
+
+/// Backtick runs falling from [count] long, after a "!" so the line is
+/// scanned rather than copied.
+String _fallingBacktickRuns(int count) =>
+    '!${[for (var n = count; n > 0; n--) '`' * n].join('a')}';
 
 void altTextCostAndSmuggling() {
   group('replaceImagesWithAltText', () {
-    final hostileLines = <String, String>{
-      '"![" repeated': '![' * 25000,
-      '"![a](" repeated': '![a](' * 10000,
-      '"<img" with no ">"': '<img' * 12500,
-      'backtick runs falling in length': [for (var n = 300; n > 0; n--) '`' * n]
-          .join('a'),
-      '"![" repeated, then "]" repeated': '![' * _repeats + ']' * _repeats,
-      '"![" repeated, then "](" repeated': '![' * _repeats + '](' * _repeats,
-      '"![(" repeated, then "]" repeated': '![(' * _repeats + ']' * _repeats,
-      '"![`" repeated, then "]" repeated': '![`' * _repeats + ']' * _repeats,
+    final hostileLines = <String, String Function(int scale)>{
+      '"![" repeated': (scale) => '![' * (3000 * scale),
+      '"![a](" repeated': (scale) => '![a](' * (1200 * scale),
+      '"<img" with no ">"': (scale) => '<img' * (1500 * scale),
+      'backtick runs falling in length': (scale) =>
+          _fallingBacktickRuns(100 * scale),
+      '"![" repeated, then "]" repeated': (scale) =>
+          '![' * (2000 * scale) + ']' * (2000 * scale),
+      '"![" repeated, then "](" repeated': (scale) =>
+          '![' * (1500 * scale) + '](' * (1500 * scale),
+      '"![(" repeated, then "]" repeated': (scale) =>
+          '![(' * (1500 * scale) + ']' * (1500 * scale),
+      '"![`" repeated, then "]" repeated': (scale) =>
+          '![`' * (1500 * scale) + ']' * (1500 * scale),
     };
     for (final shape in hostileLines.entries) {
       test('a line of ${shape.key} is read in one pass', () {
-        _expectLinearAndUnchanged(shape.value);
+        _expectLinearAndUnchanged(shape.value(1), shape.value(_longScale));
       });
 
       test('a line of ${shape.key} is read in one pass while the text '
           'defines a reference label', () {
-        _expectLinearAndUnchanged('${shape.value}\n\n[r]: https://x/p.png');
+        const defined = '\n\n[r]: https://x/p.png';
+
+        _expectLinearAndUnchanged(
+          '${shape.value(1)}$defined',
+          '${shape.value(_longScale)}$defined',
+        );
       });
     }
 

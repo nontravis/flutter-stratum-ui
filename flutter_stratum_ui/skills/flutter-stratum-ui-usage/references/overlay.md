@@ -80,7 +80,8 @@ StratumPopover(
 - **`negativeLabel`, `onNegativePressed`** — a fourth button for an action that deletes or discards, drawn in the
   destructive style; it can show beside the primary button and, like the others, stays disabled with no callback.
   An opening popover puts focus on its first other control, or on this button when it is the only one; Tab still
-  reaches it in the drawn order.
+  reaches it in the drawn order. On web and desktop, a popover whose buttons scroll after the content opens with
+  focus on that scroll instead.
 - **`primaryClosesPopover`, `secondaryClosesPopover`, `tertiaryClosesPopover`, `negativeClosesPopover`** — each
   defaults to `true`: a pressed button closes the popover, then runs its callback. Set one to `false` to run the
   callback and keep the popover open.

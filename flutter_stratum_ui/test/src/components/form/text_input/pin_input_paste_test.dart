@@ -188,6 +188,42 @@ void main() {
     expect(_tooltip, findsNothing);
   });
 
+  testWidgets('a paste or an autofill that turns a full code into another '
+      'full one reports it once', (tester) async {
+    final handles = _handles();
+    final log = <String>[];
+    await tester.pumpWidget(
+      _app(
+        StratumPinInput(
+          semanticLabel: 'Verification code',
+          secure: false,
+          controller: handles.controller,
+          focusNode: handles.focusNode,
+          onChanged: (code) => log.add('changed $code'),
+          onCompleted: (code) => log.add('completed $code'),
+        ),
+      ),
+    );
+    await _type(tester, '111111');
+    log.clear();
+
+    _mockClipboard(tester, '222222');
+    await _pressPasteKeys(tester);
+    await _platformSets(tester, '333333');
+    _mockClipboard(tester, '333333');
+    await _pressPasteKeys(tester);
+    handles.controller.text = '444444';
+    await tester.pump();
+    await _platformSets(tester, '444444');
+
+    expect(log, [
+      'changed 222222',
+      'completed 222222',
+      'changed 333333',
+      'completed 333333',
+    ]);
+  });
+
   testWidgets('a paste replaces typed digits, separators dropped and the rest '
       "cut: by the platform's paste keys", (tester) async {
     _mockClipboard(tester, '12 34 56 78');

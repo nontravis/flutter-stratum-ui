@@ -1269,6 +1269,108 @@ abstract class StratumLabels {
   /// **'Video {position} of {count}'**
   String mediaVideoPhrase(int position, int count);
 
+  /// Media file phrase: the label of a media viewer file with none of its own, with the one-based item number and the item total.
+  ///
+  /// In en, this message translates to:
+  /// **'File {position} of {count}'**
+  String mediaFilePhrase(int position, int count);
+
+  /// Share label: the name of the media viewer's share action.
+  ///
+  /// In en, this message translates to:
+  /// **'Share'**
+  String get mediaViewerShare;
+
+  /// Download label: the name of the media viewer's download action.
+  ///
+  /// In en, this message translates to:
+  /// **'Download'**
+  String get mediaViewerDownload;
+
+  /// Copy label: the name of the media viewer's copy action.
+  ///
+  /// In en, this message translates to:
+  /// **'Copy'**
+  String get mediaViewerCopy;
+
+  /// Open with label: the name of the media viewer's open with action and of its file card's button.
+  ///
+  /// In en, this message translates to:
+  /// **'Open with'**
+  String get mediaViewerOpenWith;
+
+  /// Saved text: the media viewer's notice after a file is downloaded.
+  ///
+  /// In en, this message translates to:
+  /// **'Saved'**
+  String get mediaViewerSaved;
+
+  /// Copied text: the media viewer's notice after a file is copied.
+  ///
+  /// In en, this message translates to:
+  /// **'Copied'**
+  String get mediaViewerCopied;
+
+  /// No app text: the media viewer's notice when no app opens a file.
+  ///
+  /// In en, this message translates to:
+  /// **'No app opens this file'**
+  String get mediaViewerNoApp;
+
+  /// Action failed text: the media viewer's error notice, with the name of the action that failed.
+  ///
+  /// In en, this message translates to:
+  /// **'{action} failed. Try again.'**
+  String mediaViewerActionFailed(String action);
+
+  /// Action unsupported text: the media viewer's error notice for a file an action cannot take, with the name of the action.
+  ///
+  /// In en, this message translates to:
+  /// **'{action} doesn\'t work with this file.'**
+  String mediaViewerActionUnsupported(String action);
+
+  /// Delete prompt: the question of the media viewer's delete confirm.
+  ///
+  /// In en, this message translates to:
+  /// **'Delete this item?'**
+  String get mediaViewerDeletePrompt;
+
+  /// Empty file text: the media viewer's text page for a file with no text.
+  ///
+  /// In en, this message translates to:
+  /// **'Empty file'**
+  String get mediaViewerEmptyFile;
+
+  /// Too long text: the line under the start of a text file the media viewer cuts short.
+  ///
+  /// In en, this message translates to:
+  /// **'Showing the start only. This file is too long to show in full.'**
+  String get mediaViewerTooLong;
+
+  /// Cannot preview text: the line of the media viewer's card for a file it cannot show.
+  ///
+  /// In en, this message translates to:
+  /// **'Cannot preview'**
+  String get mediaViewerCannotPreview;
+
+  /// File failed text: the line of the media viewer's card for a file that arrived and could not be opened.
+  ///
+  /// In en, this message translates to:
+  /// **'The file couldn\'t be opened.'**
+  String get mediaViewerFileFailed;
+
+  /// Load failed text: the line of the media viewer's card, over Retry, for a file whose load failed.
+  ///
+  /// In en, this message translates to:
+  /// **'Couldn\'t load the file. Try again.'**
+  String get mediaViewerLoadFailed;
+
+  /// PDF page name: the name of a media viewer PDF page, with the one-based page number and the page total.
+  ///
+  /// In en, this message translates to:
+  /// **'Page {page} of {count}'**
+  String mediaViewerPdfPage(int page, int count);
+
   /// QR code label: the name a screen reader reads for a QR code when the app gives none.
   ///
   /// In en, this message translates to:

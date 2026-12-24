@@ -61,6 +61,7 @@ const Set<String> _widgetBases = <String>{
   'Semantics',
   'IgnorePointer',
   'ScrollView',
+  'ListView',
   'InheritedTheme',
   'InheritedNotifier',
   'InheritedModel',
@@ -91,6 +92,7 @@ const Set<String> _nonWidgetBases = <String>{
   'Action',
   'ContextAction',
   'Drag',
+  'ScaleGestureRecognizer',
   'CustomPainter',
   'CustomClipper',
   'BoxPainter',
@@ -127,6 +129,7 @@ const Set<String> _nonWidgetBases = <String>{
   'PageRoute',
   'ScrollPhysics',
   'PageScrollPhysics',
+  'ClampingScrollPhysics',
   'ScrollBehavior',
   'BytesLoader',
 };

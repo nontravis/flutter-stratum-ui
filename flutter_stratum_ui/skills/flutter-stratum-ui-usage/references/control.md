@@ -2897,7 +2897,7 @@ whole, or a list that draws its own handle, takes none; a value the user sets on
   `look` param wins over both.
   Set the same fields app-wide under `StratumScrollbar` in `componentPartDefaults`
   (`{StratumScrollbar: StratumScrollbarStyle(look: StratumScrollbarLook.windows)}`): every bar, the ones the layout
-  scroll views draw included, follows it, and a bar's own `customStyle` wins field by field. A
+  scroll views draw included, follows it, except that the media viewer's bar keeps the `custom` look, and a bar's own `customStyle` wins field by field. A
   `WidgetStyle` under `StratumScrollbar` in the styles map throws a `FlutterError`.
 - **`StratumScrollbarVisibility`** — `always` (set per bar with `StratumScrollbarStyle(visibility:
   StratumScrollbarVisibility.always)`, or app-wide) keeps the thumb visible while the content overflows. `onScroll`, the

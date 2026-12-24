@@ -546,6 +546,7 @@ class MediaViewerPager extends StatelessWidget {
     required this.itemCount,
     required this.isLocked,
     required this.itemBuilder,
+    required this.indexOfPageKey,
     required this.onSettled,
   });
 
@@ -560,6 +561,10 @@ class MediaViewerPager extends StatelessWidget {
 
   /// Builds the page at an index.
   final IndexedWidgetBuilder itemBuilder;
+
+  /// Finds the place of a page by its key, below 0 when it is gone, so a page
+  /// keeps its state as pages before it leave.
+  final int Function(Key key) indexOfPageKey;
 
   /// Called with the page the pager rests on each time its scroll ends on a
   /// whole page, so a swipe changes the item in view once, as it settles.
@@ -601,6 +606,10 @@ class MediaViewerPager extends StatelessWidget {
           focusable: false,
           itemCount: itemCount,
           itemBuilder: itemBuilder,
+          findChildIndexCallback: (key) {
+            final place = indexOfPageKey(key);
+            return place < 0 ? null : place;
+          },
         ),
       ),
     );

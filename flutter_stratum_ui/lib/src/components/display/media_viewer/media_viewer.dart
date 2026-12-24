@@ -11,14 +11,27 @@ import 'package:flutter_stratum_ui/src/animations/screen_transition.dart'
 import 'package:flutter_stratum_ui/src/components/common/base/stateful_widget.dart';
 import 'package:flutter_stratum_ui/src/components/common/l10n/built_in_labels.dart';
 import 'package:flutter_stratum_ui/src/components/common/layout/column_layout.dart';
+import 'package:flutter_stratum_ui/src/components/common/layout/scroll_key_layer.dart';
 import 'package:flutter_stratum_ui/src/components/common/layout/stack_layout.dart';
+import 'package:flutter_stratum_ui/src/components/common/model/feedback_accent/stratum_feedback_accent.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/media_viewer/media_viewer_action.dart';
+import 'package:flutter_stratum_ui/src/components/common/model/media_viewer/media_viewer_action_outcome.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/media_viewer/media_viewer_item.dart';
+import 'package:flutter_stratum_ui/src/components/common/model/media_viewer/media_viewer_previewer.dart';
+import 'package:flutter_stratum_ui/src/components/common/model/media_viewer/media_viewer_ready_action.dart';
+import 'package:flutter_stratum_ui/src/components/common/model/toast/stratum_toast_layout.dart';
+import 'package:flutter_stratum_ui/src/components/common/overlay/overlay_controller.dart';
+import 'package:flutter_stratum_ui/src/components/control/button/button.dart';
+import 'package:flutter_stratum_ui/src/components/display/media_viewer/media_viewer_action_runner.dart';
+import 'package:flutter_stratum_ui/src/components/display/media_viewer/media_viewer_announcement.dart';
 import 'package:flutter_stratum_ui/src/components/display/media_viewer/media_viewer_band.dart';
 import 'package:flutter_stratum_ui/src/components/display/media_viewer/media_viewer_caption.dart';
+import 'package:flutter_stratum_ui/src/components/display/media_viewer/media_viewer_chrome_extents.dart';
 import 'package:flutter_stratum_ui/src/components/display/media_viewer/media_viewer_chrome_visibility.dart';
 import 'package:flutter_stratum_ui/src/components/display/media_viewer/media_viewer_counter.dart';
 import 'package:flutter_stratum_ui/src/components/display/media_viewer/media_viewer_dismiss.dart';
+import 'package:flutter_stratum_ui/src/components/display/media_viewer/media_viewer_file_cache.dart';
+import 'package:flutter_stratum_ui/src/components/display/media_viewer/media_viewer_leaving_focus.dart';
 import 'package:flutter_stratum_ui/src/components/display/media_viewer/media_viewer_page.dart';
 import 'package:flutter_stratum_ui/src/components/display/media_viewer/media_viewer_page_gap.dart';
 import 'package:flutter_stratum_ui/src/components/display/media_viewer/media_viewer_pager.dart';
@@ -26,7 +39,10 @@ import 'package:flutter_stratum_ui/src/components/display/media_viewer/media_vie
 import 'package:flutter_stratum_ui/src/components/display/media_viewer/media_viewer_strip.dart';
 import 'package:flutter_stratum_ui/src/components/display/media_viewer/media_viewer_top_bar.dart';
 import 'package:flutter_stratum_ui/src/components/display/media_viewer/media_viewer_zoom.dart';
+import 'package:flutter_stratum_ui/src/components/feedback/toast/toast_host.dart';
+import 'package:flutter_stratum_ui/src/components/feedback/toast/toast_request.dart';
 import 'package:flutter_stratum_ui/src/extensions/context_extension.dart';
+import 'package:flutter_stratum_ui/src/themes/constant/feedback_state.dart';
 import 'package:flutter_stratum_ui/src/themes/theme.dart';
 import 'package:material_ui/material_ui.dart' hide Badge;
 
@@ -41,6 +57,7 @@ class MediaViewer extends StratumStatefulWidget {
     required this.items,
     this.initialIndex = 0,
     this.actions = const [],
+    this.previewers = const [],
     this.semanticLabel,
     this.zoomInLabel,
     this.zoomOutLabel,
@@ -49,18 +66,36 @@ class MediaViewer extends StratumStatefulWidget {
     this.moreLabel,
     this.videoBadgeLabel,
     this.positionLabelBuilder,
+    this.savedLabel,
+    this.copiedLabel,
+    this.noAppLabel,
+    this.actionFailedLabelBuilder,
+    this.actionUnsupportedLabelBuilder,
+    this.emptyFileLabel,
+    this.tooLongLabel,
+    this.cannotPreviewLabel,
+    this.openWithLabel,
+    this.retryLabel,
+    this.fileFailedLabel,
+    this.loadFailedLabel,
+    this.pdfPageLabelBuilder,
   }) : assert(items.length > 0, 'A MediaViewer needs at least one item.'),
        super(themeMode: ThemeMode.dark);
 
-  /// The items to show; at least one.
+  /// The items to show; at least one. The viewer copies the list once, so a
+  /// later change to it shows nothing, and a delete removes from the copy.
   final List<MediaViewerItem> items;
 
   /// The zero-based place of the item shown first.
   final int initialIndex;
 
-  /// The app's own actions: the first two draw on the bar, the rest sit in
-  /// the More menu.
+  /// The app's own actions and the ready ones: the first two the item in view
+  /// can take draw on the bar, the rest sit in the More menu.
   final List<MediaViewerAction> actions;
+
+  /// Show the file kinds the viewer cannot, such as a PDF; the first one that
+  /// can preview a kind does.
+  final List<MediaViewerPreviewer> previewers;
 
   /// The route's screen-reader name; null reads the built-in label.
   final String? semanticLabel;
@@ -88,6 +123,56 @@ class MediaViewer extends StratumStatefulWidget {
   final String Function(int position, int count, MediaViewerItem item)?
   positionLabelBuilder;
 
+  /// The Toast text after a download whose action has no success text of its
+  /// own; null reads the built-in label.
+  final String? savedLabel;
+
+  /// The Toast text after a copy whose action has no success text of its own;
+  /// null reads the built-in label.
+  final String? copiedLabel;
+
+  /// The Toast text when no app opens the file; null reads the built-in
+  /// label.
+  final String? noAppLabel;
+
+  /// Words the error Toast of a failed action from the action's name; null
+  /// reads the built-in text.
+  final String Function(String action)? actionFailedLabelBuilder;
+
+  /// Words the error Toast of an action that does not fit the file from the
+  /// action's name; null reads the built-in text.
+  final String Function(String action)? actionUnsupportedLabelBuilder;
+
+  /// The text page's line for an empty file; null reads the built-in label.
+  final String? emptyFileLabel;
+
+  /// The text page's line for a text cut short; null reads the built-in
+  /// label.
+  final String? tooLongLabel;
+
+  /// The card's line for a file the viewer cannot show; null reads the
+  /// built-in label.
+  final String? cannotPreviewLabel;
+
+  /// The Open with action's name and its card button's; null reads the
+  /// built-in label. An action's own label wins.
+  final String? openWithLabel;
+
+  /// The card's Retry button's name; null reads the built-in label.
+  final String? retryLabel;
+
+  /// The card's second line for a file that arrived and could not be opened;
+  /// null reads the built-in label.
+  final String? fileFailedLabel;
+
+  /// The card's one line, over Retry, for a file whose load failed; null reads
+  /// the built-in label.
+  final String? loadFailedLabel;
+
+  /// Names a PDF page from its one-based number and the page count; null
+  /// reads the built-in text.
+  final String Function(int page, int count)? pdfPageLabelBuilder;
+
   @override
   State<MediaViewer> createState() => MediaViewerState();
 }
@@ -104,29 +189,52 @@ class MediaViewerState extends State<MediaViewer>
   late final _zoom = MediaViewerZoomController(vsync: this);
   late final _pager = MediaViewerPagerController(initialPage: _current.value);
   final _chrome = MediaViewerChromeVisibility();
+  final _extents = MediaViewerChromeExtents();
   final _itemFocus = FocusNode(skipTraversal: true);
   final _isLocked = ValueNotifier<bool>(false);
   final _canZoomIn = ValueNotifier<bool>(true);
   final _canZoomOut = ValueNotifier<bool>(false);
   final _isDetailed = ValueNotifier<bool>(false);
+  final _runner = MediaViewerActionRunner();
+  final _files = MediaViewerFileCache();
+  final _moreMenu = StratumOverlayController();
+
+  /// The viewer's own copy of the items, so a delete never changes the list
+  /// the app passed; a removal replaces it with a shorter list.
+  late List<MediaViewerItem> _items = List.of(widget.items);
+
+  /// The key of each item's page, which moves with the item, so a page whose
+  /// place a removal shifted keeps its state. A key per place, as the app may
+  /// list one item twice.
+  late final List<Key> _pageKeys = [
+    for (var place = 0; place < widget.items.length; place++) ValueKey(place),
+  ];
 
   /// Whether the strip is being scrubbed; a page built meanwhile draws from
   /// its thumbnail, and loads its full picture once the strip rests.
   final _isScrubbing = ValueNotifier<bool>(false);
 
-  /// What the current page draws beside its item: the zoom limits its
-  /// actions follow and whether it shows the full detail.
-  late final _currentLooks = Listenable.merge([
-    _canZoomIn,
-    _canZoomOut,
-    _isDetailed,
-  ]);
+  /// The zoom limits the screen-reader actions of the item in view follow.
+  late final _zoomLimits = Listenable.merge([_canZoomIn, _canZoomOut]);
 
   /// The page widgets by index, made once, so a pager rebuild rebuilds no
   /// page.
   final _pages = <int, Widget>{};
   bool _wasHandingOff = false;
+
+  /// Whether the last item was removed, so nothing runs on it while the
+  /// viewer closes.
+  bool _isEnding = false;
+
+  /// Whether the viewer, empty under another route, closes once its own route
+  /// is the current one.
+  bool _closesOnceCurrent = false;
   double _topInset = 0;
+
+  /// The position words after the last removal, and how many there were, so
+  /// each is told once.
+  String? _placeAfterRemoval;
+  int _removals = 0;
 
   /// The one zoom of the item in view; it returns to 1× on a page change.
   MediaViewerZoomController get zoom => _zoom;
@@ -134,12 +242,111 @@ class MediaViewerState extends State<MediaViewer>
   /// The zero-based place of the item in view.
   int get index => _current.value;
 
+  /// The Toast text after a download.
+  String get savedLabel =>
+      widget.savedLabel ?? builtInLabelsOf(context).mediaViewerSaved;
+
+  /// The Toast text after a copy.
+  String get copiedLabel =>
+      widget.copiedLabel ?? builtInLabelsOf(context).mediaViewerCopied;
+
+  /// The Toast text when no app opens the file.
+  String get noAppLabel =>
+      widget.noAppLabel ?? builtInLabelsOf(context).mediaViewerNoApp;
+
+  /// The error Toast text of a failed action named [action].
+  String actionFailedLabel(String action) =>
+      widget.actionFailedLabelBuilder?.call(action) ??
+      builtInLabelsOf(context).mediaViewerActionFailed(action);
+
+  /// The error Toast text of an action named [action] that does not fit the
+  /// file.
+  String actionUnsupportedLabel(String action) =>
+      widget.actionUnsupportedLabelBuilder?.call(action) ??
+      builtInLabelsOf(context).mediaViewerActionUnsupported(action);
+
+  /// How far the chrome reaches over the item in view, shown or hidden.
+  MediaViewerChromeExtents get chromeExtents => _extents;
+
+  /// Reads a tap on an item whose own gestures keep it from the page.
+  void tapItem() => _chrome.tap();
+
+  /// Takes back the taps of a double or triple click the item used itself.
+  void dropItemTap() => _chrome.doubleTapped();
+
+  /// The text page's line for an empty file.
+  String get emptyFileLabel =>
+      widget.emptyFileLabel ?? builtInLabelsOf(context).mediaViewerEmptyFile;
+
+  /// The text page's line for a text cut short.
+  String get tooLongLabel =>
+      widget.tooLongLabel ?? builtInLabelsOf(context).mediaViewerTooLong;
+
+  /// The card's line for a file the viewer cannot show.
+  String get cannotPreviewLabel =>
+      widget.cannotPreviewLabel ??
+      builtInLabelsOf(context).mediaViewerCannotPreview;
+
+  /// The Open with name, before an action's own label.
+  String get openWithLabel =>
+      widget.openWithLabel ?? builtInLabelsOf(context).mediaViewerOpenWith;
+
+  /// The Open with action the app listed first of those that take [item]; null
+  /// when none does.
+  MediaViewerReadyAction? openWithFor(MediaViewerItem item) {
+    for (final entry in widget.actions) {
+      if (entry case MediaViewerReadyEntry(:final action)
+          when action.role == MediaViewerReadyRole.openWith &&
+              entry.canTake(item)) {
+        return action;
+      }
+    }
+    return null;
+  }
+
+  /// Runs the viewer's ready actions and tells which are running.
+  MediaViewerActionRunner get runner => _runner;
+
+  /// The card's Retry button's name.
+  String get retryLabel =>
+      widget.retryLabel ?? builtInLabelsOf(context).retryLabel;
+
+  /// The card's second line for a file that arrived and could not be opened.
+  String get fileFailedLabel =>
+      widget.fileFailedLabel ?? builtInLabelsOf(context).mediaViewerFileFailed;
+
+  /// The card's line for a file whose load failed.
+  String get loadFailedLabel =>
+      widget.loadFailedLabel ?? builtInLabelsOf(context).mediaViewerLoadFailed;
+
+  /// The name of the PDF page numbered [page] of [count].
+  String pdfPageLabel(int page, int count) =>
+      widget.pdfPageLabelBuilder?.call(page, count) ??
+      builtInLabelsOf(context).mediaViewerPdfPage(page, count);
+
+  /// Steps the pages of the item in view by 1 or -1, and what set it.
+  ValueChanged<int>? _pageStepper;
+  Object? _pageStepperHolder;
+
+  /// Gives the PageUp and PageDown keys to [stepper] until [holder] drops it.
+  void holdPageStepper(Object holder, ValueChanged<int> stepper) {
+    _pageStepperHolder = holder;
+    _pageStepper = stepper;
+  }
+
+  /// Takes the page keys back from [holder], unless another item has them.
+  void dropPageStepper(Object holder) {
+    if (!identical(_pageStepperHolder, holder)) return;
+    _pageStepperHolder = null;
+    _pageStepper = null;
+  }
+
   /// Shows the item at [index] at once, with no page animation.
   @visibleForTesting
   void showItem(int index) {
     assert(
-      index >= 0 && index < widget.items.length,
-      'showItem index $index lies outside the ${widget.items.length} items.',
+      index >= 0 && index < _items.length,
+      'showItem index $index lies outside the ${_items.length} items.',
     );
     _jumpTo(index);
   }
@@ -149,8 +356,11 @@ class MediaViewerState extends State<MediaViewer>
     super.initState();
     _zoom.handOff = _pager;
     _zoom.addListener(_syncLock);
+    // A first item that does not zoom never tells the listener.
+    WidgetsBinding.instance.addPostFrameCallback((_) => _syncLock());
     _pager.addListener(_onPagerChanged);
     _chrome.onHiddenWhileFocused = _itemFocus.requestFocus;
+    _keepAround(_current.value);
   }
 
   @override
@@ -195,6 +405,7 @@ class MediaViewerState extends State<MediaViewer>
       ..removeListener(_onPagerChanged)
       ..dispose();
     _chrome.dispose();
+    _extents.dispose();
     _itemFocus.dispose();
     _current.dispose();
     _isLocked.dispose();
@@ -202,15 +413,128 @@ class MediaViewerState extends State<MediaViewer>
     _canZoomOut.dispose();
     _isDetailed.dispose();
     _isScrubbing.dispose();
+    _runner.dispose();
+    _files.dispose();
+    _moreMenu.dispose();
     super.dispose();
+  }
+
+  /// Removes [item] from the viewer's own list and keeps the item in view
+  /// valid: the item that takes the removed one's place, else the previous
+  /// one, else the viewer ends.
+  ///
+  /// The item in view stays in view when another item goes, and a settle or
+  /// scrub in flight ends on the page the removal leaves.
+  void _removeItem(MediaViewerItem item) {
+    final removed = _items.indexWhere((other) => identical(other, item));
+    if (!mounted || removed < 0 || _isEnding) return;
+    if (_items.length == 1) {
+      unawaited(_end());
+      return;
+    }
+    final shown = _current.value;
+    final next = switch (removed.compareTo(shown)) {
+      < 0 => shown - 1,
+      > 0 => shown,
+      _ => removed < _items.length - 1 ? removed : removed - 1,
+    };
+    if (removed == shown) {
+      _moreMenu.close();
+      keepFocusFromPage();
+      _zoom.reset(animate: false);
+      _isDetailed.value = false;
+    }
+    _isScrubbing.value = false;
+    setState(() {
+      _pageKeys.removeAt(removed);
+      _items = [..._items]..removeAt(removed);
+      _files.release(item);
+      _pages.clear();
+    });
+    // The place comes before the jump, whose settle would else commit a page
+    // change and reset the zoom of an item that stays in view.
+    _current.value = next;
+    if (_pager.hasClients) _pager.jumpToPage(next);
+    _keepAround(next);
+    _announcePosition();
+  }
+
+  /// Ends the viewer after its last item was removed.
+  ///
+  /// On the current route it closes with the item still drawn, for the flight
+  /// back to the opener. Under another route, or when a `PopScope` keeps it
+  /// open, the item goes from the stage at once and only the back arrow stays;
+  /// under another route the viewer then closes when that route leaves.
+  Future<void> _end() async {
+    _isEnding = true;
+    // On a phone the open menu is a route of its own above the viewer.
+    _moreMenu.close();
+    final route = ModalRoute.of(context);
+    final isCurrent = route?.isCurrent ?? false;
+    if (isCurrent) {
+      await Navigator.maybePop(context);
+      if (!mounted || !route!.isActive) return;
+    }
+    keepFocusFromPage();
+    // No item is left to tap the back arrow back.
+    _chrome.show();
+    _zoom.reset(animate: false);
+    _isDetailed.value = false;
+    _isScrubbing.value = false;
+    setState(() {
+      _items.forEach(_files.release);
+      _items = const [];
+      _pageKeys.clear();
+      _pages.clear();
+      _closesOnceCurrent = !isCurrent;
+    });
+  }
+
+  /// Whether the viewer removed [item], so no action may run on it any more; a
+  /// viewer that closed keeps the items it had.
+  bool _isGone(MediaViewerItem item) =>
+      _isEnding || !_items.any((other) => identical(other, item));
+
+  /// Tells a screen reader the counter's words for the item in view, the only
+  /// cue it gets that a delete ended and another item took the place.
+  void _announcePosition() {
+    final position = _current.value + 1;
+    final count = _items.length;
+    setState(() {
+      _removals++;
+      _placeAfterRemoval =
+          widget.positionLabelBuilder?.call(
+            position,
+            count,
+            _items[_current.value],
+          ) ??
+          builtInLabelsOf(context).mediaPositionPhrase(position, count);
+    });
+  }
+
+  /// Tells the file cache which files to keep: the item at [index] and one
+  /// neighbor each side.
+  void _keepAround(int index) => _files.keep([
+    for (var place = index - 1; place <= index + 1; place++)
+      if (place >= 0 && place < _items.length) _items[place],
+  ]);
+
+  /// Takes focus off a control of the page that is about to leave, so it
+  /// stays on the item rather than dropping with the page.
+  void keepFocusFromPage() {
+    if (_itemFocus.hasFocus) _itemFocus.requestFocus();
   }
 
   /// Makes [page] the item in view, returns its zoom to 1×, and drops the
   /// full detail of the item that leaves.
   void _commit(int page) {
     if (page == _current.value || !mounted) return;
+    // The menu's rows run on the item in view, so none outlasts its item.
+    _moreMenu.close();
+    keepFocusFromPage();
     _zoom.reset(animate: false);
     _isDetailed.value = false;
+    _keepAround(page);
     _current.value = page;
   }
 
@@ -248,6 +572,116 @@ class MediaViewerState extends State<MediaViewer>
     if (ModalRoute.of(context)?.isCurrent ?? false) {
       await Navigator.maybePop(context);
     }
+  }
+
+  /// Runs the ready [action] on [item], pressed at [anchor], and reports its
+  /// outcome as a Toast when it ends; an item removed since runs nothing.
+  ///
+  /// The Toast shows through the host found now, so it still shows, and its
+  /// Retry still runs, after the viewer closed. With no Toast host above the
+  /// viewer the action runs and ends as ever, and only its Toast is left out; a
+  /// debug build reports the missing host at the press.
+  Future<void> runReady(
+    MediaViewerReadyAction action,
+    MediaViewerItem item,
+    Rect anchor,
+  ) {
+    if (_isGone(item)) return Future.syncValue(null);
+    final host = StratumToastHost.maybeOf(context);
+    assert(host != null || _debugReportNoHost(), 'It reports, never fails.');
+    final run = MediaViewerActionRun(
+      context: context,
+      item: item,
+      file: () => _files.bytesOf(item),
+      anchor: anchor,
+    );
+    final labels = builtInLabelsOf(context);
+    final name = readyActionName(
+      action,
+      labels,
+      openWithLabel: widget.openWithLabel,
+    );
+    final successText =
+        action.successText(labels) ??
+        switch (action.role) {
+          MediaViewerReadyRole.download => savedLabel,
+          MediaViewerReadyRole.copy => copiedLabel,
+          MediaViewerReadyRole.share ||
+          MediaViewerReadyRole.openWith ||
+          MediaViewerReadyRole.delete => null,
+        };
+    final failedText = actionFailedLabel(name);
+    final unsupportedText = actionUnsupportedLabel(name);
+    final noApp = noAppLabel;
+    final retry = retryLabel;
+    void report(MediaViewerActionOutcome outcome) {
+      switch (outcome) {
+        case MediaViewerActionCancelled():
+          return;
+        case MediaViewerActionDone():
+          if (action.role == MediaViewerReadyRole.delete) _removeItem(item);
+          if (successText != null) {
+            _showToast(host, successText, FeedbackState.positive);
+          }
+        case MediaViewerActionUnsupported():
+          _showToast(host, unsupportedText, FeedbackState.negative);
+        case MediaViewerActionNoApp():
+          _showToast(host, noApp, FeedbackState.negative);
+        case MediaViewerActionFailed():
+          _showToast(
+            host,
+            failedText,
+            FeedbackState.negative,
+            retryButton: StratumButton(
+              label: retry,
+              onPressed: () {
+                if (_isGone(item)) return;
+                unawaited(_runner.press(action, run, onOutcome: report));
+              },
+            ),
+          );
+      }
+    }
+
+    return _runner.press(action, run, onOutcome: report);
+  }
+
+  /// Reports the missing Toast host rather than throwing, so the action a
+  /// debug build runs ends as it does in a release build.
+  static bool _debugReportNoHost() {
+    FlutterError.reportError(
+      FlutterErrorDetails(
+        exception: AssertionError(
+          'The media viewer needs a StratumToastHost above it to show the '
+          'outcome of an action. Wrap the app root in one, for example '
+          'MaterialApp(builder: (context, child) => '
+          'StratumToastHost(child: child!)).',
+        ),
+        library: 'flutter_stratum_ui',
+        context: ErrorDescription('while running a media viewer action'),
+      ),
+    );
+    return true;
+  }
+
+  /// Shows [message] through [host], with [retryButton] when set; an empty
+  /// message, no host, or a host gone from the tree shows nothing.
+  static void _showToast(
+    StratumToastHostState? host,
+    String message,
+    FeedbackState kind, {
+    StratumButton? retryButton,
+  }) {
+    if (host == null || message.isEmpty || !host.mounted) return;
+    host.show(
+      StratumToastRequest(
+        message: message,
+        kind: kind,
+        accent: StratumFeedbackAccent.light,
+        layout: StratumToastLayout.card,
+        primaryButton: retryButton,
+      ),
+    );
   }
 
   /// The page a step counts from: the one a move in flight lands on, else
@@ -294,7 +728,7 @@ class MediaViewerState extends State<MediaViewer>
 
   bool _canPageBy(int step) {
     final target = _stepBase + step;
-    return !_zoom.isZoomed && target >= 0 && target < widget.items.length;
+    return !_zoom.isZoomed && target >= 0 && target < _items.length;
   }
 
   /// Moves to [page]; a move still in flight lands at once first, so the
@@ -316,84 +750,102 @@ class MediaViewerState extends State<MediaViewer>
     // holds focus itself, and it asks the route to pop through the
     // navigator, so a `PopScope` stays in charge. The arrow keys page here
     // too: a zoomed item's pan action sits below and takes them first.
-    return Semantics(
-      scopesRoute: true,
-      namesRoute: true,
-      explicitChildNodes: true,
-      label: label,
-      child: Shortcuts(
-        shortcuts: const {
-          SingleActivator(LogicalKeyboardKey.escape): DismissIntent(),
-          SingleActivator(LogicalKeyboardKey.arrowLeft): _PageIntent(
-            isRight: false,
-          ),
-          SingleActivator(LogicalKeyboardKey.arrowRight): _PageIntent(
-            isRight: true,
-          ),
-        },
-        child: Actions(
-          actions: {
-            DismissIntent: CallbackAction<DismissIntent>(
-              onInvoke: (_) {
-                unawaited(_close());
-                return null;
-              },
+    return ScrollKeyLayer(
+      child: Semantics(
+        scopesRoute: true,
+        namesRoute: true,
+        explicitChildNodes: true,
+        label: label,
+        child: Shortcuts(
+          shortcuts: const {
+            SingleActivator(LogicalKeyboardKey.escape): DismissIntent(),
+            SingleActivator(LogicalKeyboardKey.arrowLeft): _PageIntent(
+              isRight: false,
             ),
-            _PageIntent: _PageAction(
-              isRtl: Directionality.of(context) == TextDirection.rtl,
-              canPageBy: _canPageBy,
-              pageBy: _pageBy,
+            SingleActivator(LogicalKeyboardKey.arrowRight): _PageIntent(
+              isRight: true,
             ),
+            SingleActivator(LogicalKeyboardKey.pageUp): _StepIntent(-1),
+            SingleActivator(LogicalKeyboardKey.pageDown): _StepIntent(1),
           },
-          child: MediaViewerZoomKeys(
-            controller: _zoom,
-            child: MediaViewerStatusBar(
-              visibility: _chrome,
-              child: FocusTraversalGroup(
-                policy: OrderedTraversalPolicy(),
-                child: FocusScope(
-                  autofocus: true,
-                  child: Listener(
-                    onPointerSignal: _onViewerSignal,
-                    child: MediaViewerDismiss(
-                      isEnabled: () => !_zoom.isZoomed,
-                      onClose: _close,
-                      overlay: MediaViewerChromeFade(
-                        visibility: _chrome,
-                        child: ListenableBuilder(
-                          listenable: _chrome,
-                          builder: (context, child) => MediaQuery(
-                            data: _held(MediaQuery.of(context)),
-                            child: child!,
-                          ),
-                          child: StackLayout(
-                            fit: StackFit.expand,
-                            children: _controls(
-                              MediaQuery.viewPaddingOf(context)
-                                  .copyWith(top: 0),
+          child: Actions(
+            actions: {
+              DismissIntent: CallbackAction<DismissIntent>(
+                onInvoke: (_) {
+                  unawaited(_close());
+                  return null;
+                },
+              ),
+              _PageIntent: _PageAction(
+                isRtl: Directionality.of(context) == TextDirection.rtl,
+                canPageBy: _canPageBy,
+                pageBy: _pageBy,
+              ),
+              _StepIntent: _StepAction(() => _pageStepper),
+            },
+            child: MediaViewerZoomKeys(
+              controller: _zoom,
+              child: MediaViewerStatusBar(
+                visibility: _chrome,
+                child: FocusTraversalGroup(
+                  policy: OrderedTraversalPolicy(),
+                  child: FocusScope(
+                    autofocus: true,
+                    child: Listener(
+                      onPointerSignal: _onViewerSignal,
+                      child: MediaViewerDismiss(
+                        // An item that scrolls closes only from its start.
+                        isEnabled: () =>
+                            !_zoom.isZoomed &&
+                            !_zoom.isSelecting &&
+                            !_zoom.canScrollBy(-1),
+                        onClose: _close,
+                        overlay: MediaViewerChromeFade(
+                          visibility: _chrome,
+                          child: ListenableBuilder(
+                            listenable: _chrome,
+                            builder: (context, child) => MediaQuery(
+                              data: _held(MediaQuery.of(context)),
+                              child: child!,
+                            ),
+                            child: StackLayout(
+                              fit: StackFit.expand,
+                              children: _controls(
+                                MediaQuery.viewPaddingOf(context)
+                                    .copyWith(top: 0),
+                              ),
                             ),
                           ),
                         ),
-                      ),
-                      child: Focus(
-                        focusNode: _itemFocus,
-                        child: Listener(
-                          onPointerDown: (event) => _chrome.pointerDown(
-                            event.pointer,
-                            event.position,
-                          ),
-                          onPointerUp: (event) =>
-                              _chrome.pointerReleased(event.pointer),
-                          onPointerCancel: (event) =>
-                              _chrome.pointerReleased(event.pointer),
-                          child: ValueListenableBuilder<bool>(
-                            valueListenable: _isLocked,
-                            builder: (context, isLocked, _) => MediaViewerPager(
-                              controller: _pager,
-                              itemCount: widget.items.length,
-                              isLocked: isLocked,
-                              onSettled: _onSettled,
-                              itemBuilder: _page,
+                        // The page's buttons take their Tab stops between
+                        // the top bar and the side buttons.
+                        child: FocusTraversalOrder(
+                          order: const NumericFocusOrder(_pageOrder),
+                          child: FocusTraversalGroup(
+                            child: Focus(
+                              focusNode: _itemFocus,
+                              child: Listener(
+                                onPointerDown: (event) => _chrome.pointerDown(
+                                  event.pointer,
+                                  event.position,
+                                ),
+                                onPointerUp: (event) =>
+                                    _chrome.pointerReleased(event.pointer),
+                                onPointerCancel: (event) =>
+                                    _chrome.pointerReleased(event.pointer),
+                                child: ValueListenableBuilder<bool>(
+                                  valueListenable: _isLocked,
+                                  builder: (context, isLocked, _) =>
+                                      MediaViewerPager(
+                                        controller: _pager,
+                                        itemCount: _items.length,
+                                        isLocked: isLocked,
+                                        onSettled: _onSettled,
+                                        itemBuilder: _page,
+                                        indexOfPageKey: _pageKeys.indexOf,
+                                      ),
+                                ),
+                              ),
                             ),
                           ),
                         ),
@@ -410,18 +862,18 @@ class MediaViewerState extends State<MediaViewer>
   }
 
   Widget _page(BuildContext context, int index) => _pages[index] ??= _PageSlot(
-    key: ValueKey(index),
+    key: _pageKeys[index],
     index: index,
     current: _current,
-    looks: _currentLooks,
+    looks: _isDetailed,
     scrubbing: _isScrubbing,
     builder: (context, isCurrent, scrub) => MediaViewerPageGap(
       controller: _pager,
       index: index,
       child: MediaViewerPage(
-        item: widget.items[index],
+        item: _items[index],
         position: index + 1,
-        count: widget.items.length,
+        count: _items.length,
         zoom: isCurrent ? _zoom : null,
         handOff: _pager,
         isDetailed: isCurrent && _isDetailed.value,
@@ -430,9 +882,15 @@ class MediaViewerState extends State<MediaViewer>
         onTap: _chrome.tap,
         onDoubleTap: _chrome.doubleTapped,
         onWheelStep: _onWheelStep,
-        customActions: isCurrent ? _itemActions(context) : null,
+        customActions: isCurrent ? () => _itemActions(context) : null,
+        customActionsChanged: _zoomLimits,
         videoBadgeLabel: widget.videoBadgeLabel,
         positionLabelBuilder: widget.positionLabelBuilder,
+        files: _files,
+        cannotPreviewLabel: cannotPreviewLabel,
+        retryLabel: retryLabel,
+        fileFailedLabel: fileFailedLabel,
+        loadFailedLabel: loadFailedLabel,
       ),
     ),
   );
@@ -443,7 +901,7 @@ class MediaViewerState extends State<MediaViewer>
     final labels = builtInLabelsOf(context);
     final index = _current.value;
     return {
-      if (index < widget.items.length - 1)
+      if (index < _items.length - 1)
         CustomSemanticsAction(
           label: widget.nextLabel ?? labels.nextLabel,
         ): () =>
@@ -471,14 +929,17 @@ class MediaViewerState extends State<MediaViewer>
     key: ValueKey(order),
     visibility: _chrome,
     order: order,
-    child: child,
+    child: MediaViewerLeavingFocus(
+      onLeave: _itemFocus.requestFocus,
+      child: child,
+    ),
   );
 
   /// The controls inside the notch and bar [insets], each band reaching its
   /// screen edge: the top bar, the caption above the strip, and, with 2 or
   /// more items, the side buttons and strip.
   List<Widget> _controls(EdgeInsets insets) {
-    final hasMany = widget.items.length > 1;
+    final hasMany = _items.length > 1;
     final sides = EdgeInsets.only(left: insets.left, right: insets.right);
     return [
       if (hasMany)
@@ -488,7 +949,10 @@ class MediaViewerState extends State<MediaViewer>
             _sideOrder,
             MediaViewerSideButtons(
               index: _current,
-              count: widget.items.length,
+              count: _items.length,
+              endRoom: _zoom.sideRoom,
+              columnWidth: _zoom.columnWidth,
+              isZoomed: _canZoomOut,
               previousLabel: widget.previousLabel,
               nextLabel: widget.nextLabel,
               onPrevious: () => _pageBy(-1),
@@ -498,91 +962,139 @@ class MediaViewerState extends State<MediaViewer>
         ),
       Align(
         alignment: Alignment.topCenter,
-        child: MediaViewerChromeSlide(
-          visibility: _chrome,
+        child: MediaViewerChromeExtent(
+          extents: _extents,
           isTop: true,
-          child: _part(
-            _topOrder,
-            ColumnLayout(
-              mainAxisSize: MainAxisSize.min,
-              crossAxisAlignment: CrossAxisAlignment.stretch,
-              children: [
-                MediaViewerBand(
-                  child: Padding(
-                    padding: sides,
-                    child: MediaViewerTopBar(
-                      items: widget.items,
-                      index: _current,
-                      actions: widget.actions,
-                      zoom: _zoom,
-                      canZoomIn: _canZoomIn,
-                      canZoomOut: _canZoomOut,
-                      onClose: _close,
-                      zoomInLabel: widget.zoomInLabel,
-                      zoomOutLabel: widget.zoomOutLabel,
-                      moreLabel: widget.moreLabel,
+          child: MediaViewerChromeSlide(
+            visibility: _chrome,
+            isTop: true,
+            child: _part(
+              _topOrder,
+              ColumnLayout(
+                mainAxisSize: MainAxisSize.min,
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  MediaViewerBand(
+                    child: Padding(
+                      padding: sides,
+                      child: MediaViewerTopBar(
+                        items: _items,
+                        index: _current,
+                        actions: widget.actions,
+                        zoom: _zoom,
+                        canZoomIn: _canZoomIn,
+                        canZoomOut: _canZoomOut,
+                        onClose: _close,
+                        runner: _runner,
+                        onReadyPressed: (action, item, anchor) =>
+                            unawaited(runReady(action, item, anchor)),
+                        onFocusLeaving: _itemFocus.requestFocus,
+                        moreMenu: _moreMenu,
+                        openWithLabel: widget.openWithLabel,
+                        zoomInLabel: widget.zoomInLabel,
+                        zoomOutLabel: widget.zoomOutLabel,
+                        moreLabel: widget.moreLabel,
+                      ),
                     ),
                   ),
-                ),
-                if (hasMany)
-                  Padding(
-                    padding: sides,
-                    child: MediaViewerCounter(
-                      items: widget.items,
-                      index: _current,
-                      positionLabelBuilder: widget.positionLabelBuilder,
+                  if (hasMany)
+                    Padding(
+                      padding: sides,
+                      child: MediaViewerCounter(
+                        items: _items,
+                        index: _current,
+                        positionLabelBuilder: widget.positionLabelBuilder,
+                      ),
                     ),
-                  ),
-              ],
+                ],
+              ),
             ),
           ),
         ),
       ),
       Align(
         alignment: Alignment.bottomCenter,
-        child: ValueListenableBuilder<int>(
-          valueListenable: _current,
-          child: hasMany
-              ? _part(
-                  _stripOrder,
-                  MediaViewerStrip(
-                    items: widget.items,
-                    index: _current,
-                    pager: _pager,
-                    positionLabelBuilder: widget.positionLabelBuilder,
-                    onPicked: _moveTo,
-                    onScrubbed: _jumpTo,
-                    onScrubbingChanged: (value) => _isScrubbing.value = value,
-                  ),
-                )
-              : null,
-          builder: (context, index, strip) {
-            final caption = widget.items[index].caption;
-            final hasCaption = caption != null && caption.isNotEmpty;
-            if (!hasCaption && strip == null) return const SizedBox.shrink();
-            return MediaViewerChromeSlide(
-              visibility: _chrome,
-              isTop: false,
-              child: MediaViewerBand(
-                child: Padding(
-                  padding: insets,
-                  child: ColumnLayout(
-                    mainAxisSize: MainAxisSize.min,
-                    crossAxisAlignment: CrossAxisAlignment.stretch,
-                    children: [
-                      if (hasCaption)
-                        _part(_captionOrder, MediaViewerCaption(text: caption)),
-                      ?strip,
-                    ],
+        child: MediaViewerChromeExtent(
+          extents: _extents,
+          isTop: false,
+          child: ValueListenableBuilder<int>(
+            valueListenable: _current,
+            child: hasMany
+                ? _part(
+                    _stripOrder,
+                    MediaViewerStrip(
+                      items: _items,
+                      index: _current,
+                      pager: _pager,
+                      positionLabelBuilder: widget.positionLabelBuilder,
+                      onPicked: _moveTo,
+                      onScrubbed: _jumpTo,
+                      onScrubbingChanged: (value) => _isScrubbing.value = value,
+                    ),
+                  )
+                : null,
+            builder: (context, index, strip) {
+              final caption = _items.isEmpty ? null : _items[index].caption;
+              final hasCaption = caption != null && caption.isNotEmpty;
+              if (!hasCaption && strip == null) return const SizedBox.shrink();
+              return MediaViewerChromeSlide(
+                visibility: _chrome,
+                isTop: false,
+                child: MediaViewerBand(
+                  child: Padding(
+                    padding: insets,
+                    child: ColumnLayout(
+                      mainAxisSize: MainAxisSize.min,
+                      crossAxisAlignment: CrossAxisAlignment.stretch,
+                      children: [
+                        if (hasCaption)
+                          _part(
+                            _captionOrder,
+                            MediaViewerCaption(text: caption),
+                          ),
+                        ?strip,
+                      ],
+                    ),
                   ),
                 ),
-              ),
-            );
-          },
+              );
+            },
+          ),
         ),
       ),
+      if (_placeAfterRemoval case final words? when _items.isNotEmpty)
+        MediaViewerAnnouncement(words, key: ValueKey('removal $_removals')),
+      if (_closesOnceCurrent) _OnceCurrent(onCurrent: _close),
     ];
   }
+}
+
+/// Calls [onCurrent] once, after the frame in which the route around it is the
+/// current one.
+class _OnceCurrent extends StatefulWidget {
+  const new({required this.onCurrent});
+
+  final VoidCallback onCurrent;
+
+  @override
+  State<_OnceCurrent> createState() => _OnceCurrentState();
+}
+
+class _OnceCurrentState extends State<_OnceCurrent> {
+  bool _isDone = false;
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    if (_isDone || !(ModalRoute.isCurrentOf(context) ?? false)) return;
+    _isDone = true;
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (mounted) widget.onCurrent();
+    });
+  }
+
+  @override
+  Widget build(BuildContext context) => const SizedBox.shrink();
 }
 
 /// How the strip's scrub relates to a page.
@@ -687,18 +1199,42 @@ class _PageSlotState extends State<_PageSlot> {
   );
 }
 
-/// The Tab order of the chrome: the top bar, the side buttons, the caption,
-/// then the strip.
+/// The viewer's Tab order: the top bar, the page's own controls, the side
+/// buttons, the caption, then the strip.
 const double _topOrder = 0;
-const double _sideOrder = 1;
-const double _captionOrder = 2;
-const double _stripOrder = 3;
+const double _pageOrder = 1;
+const double _sideOrder = 2;
+const double _captionOrder = 3;
+const double _stripOrder = 4;
 
 /// A step to the item on the arrow key's side of the screen.
 class _PageIntent extends Intent {
   const new({required this.isRight});
 
   final bool isRight;
+}
+
+/// A step to the next (1) or previous (-1) page of an item that has pages.
+class _StepIntent extends Intent {
+  const new(this.step);
+
+  final int step;
+}
+
+/// Steps the pages of the item in view; with none, the key bubbles on.
+class _StepAction extends Action<_StepIntent> {
+  new(this.stepper);
+
+  final ValueGetter<ValueChanged<int>?> stepper;
+
+  @override
+  bool isEnabled(_StepIntent intent) => stepper() != null;
+
+  @override
+  Object? invoke(_StepIntent intent) {
+    stepper()?.call(intent.step);
+    return null;
+  }
 }
 
 /// Pages only an item at 1× with a neighbor that way, so any other press

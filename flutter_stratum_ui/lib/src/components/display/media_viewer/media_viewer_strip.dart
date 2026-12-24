@@ -15,21 +15,28 @@ import 'package:flutter_stratum_ui/src/animations/screen_transition.dart'
     show curveOf, durationOf;
 import 'package:flutter_stratum_ui/src/components/common/ink_well.dart';
 import 'package:flutter_stratum_ui/src/components/common/l10n/built_in_labels.dart';
+import 'package:flutter_stratum_ui/src/components/common/layout/container_layout.dart';
 import 'package:flutter_stratum_ui/src/components/common/layout/scroll_frame.dart'
     show ScrollViewBox;
 import 'package:flutter_stratum_ui/src/components/common/loading/loading_fraction.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/media_viewer/media_viewer_item.dart';
+import 'package:flutter_stratum_ui/src/components/common/model/widget_style.dart';
 import 'package:flutter_stratum_ui/src/components/common/tap_target_padding.dart';
 import 'package:flutter_stratum_ui/src/components/display/media/media_placeholder.dart';
+import 'package:flutter_stratum_ui/src/components/display/media_viewer/media_viewer_file_mark.dart';
 import 'package:flutter_stratum_ui/src/components/display/media_viewer/media_viewer_pager.dart';
 import 'package:flutter_stratum_ui/src/components/display/media_viewer/media_viewer_route.dart';
 import 'package:flutter_stratum_ui/src/components/display/media_viewer/media_viewer_strip_geometry.dart';
 import 'package:flutter_stratum_ui/src/components/display/media_viewer/media_viewer_wheel.dart';
+import 'package:flutter_stratum_ui/src/components/display/media_viewer/media_viewer_zoom.dart';
 import 'package:flutter_stratum_ui/src/extensions/context_extension.dart';
 import 'package:flutter_stratum_ui/src/themes/cover_picture.dart';
 import 'package:flutter_stratum_ui/src/themes/icons/phosphor_icons.g.dart';
 import 'package:flutter_stratum_ui/src/themes/theme.dart';
 import 'package:material_ui/material_ui.dart' hide Badge;
+
+/// The share of its tile's height a file mark takes.
+const double _markShare = 0.75;
 
 /// Draws the bottom row of thumbnails with the current one at the middle,
 /// where a tap picks an item, a drag or fling scrubs through the items, and
@@ -774,7 +781,7 @@ class _StripThumbnailState extends State<_StripThumbnail> {
   ImageProvider _previewOf(ImageProvider preview) => ResizeImage.resizeIfNeeded(
     (_widestSize.width * MediaQuery.devicePixelRatioOf(context)).ceil(),
     null,
-    preview,
+    mediaViewerGuardedImage(context, preview),
   );
 
   @override
@@ -782,15 +789,18 @@ class _StripThumbnailState extends State<_StripThumbnail> {
     final theme = StratumTheme.of(context);
     final labels = builtInLabelsOf(context);
     final item = widget.item;
+    final picture = item.picture;
     final position = widget.index + 1;
     final preview = item.preview;
     final radius = BorderRadius.circular(theme.radius.xs2);
     final name =
         item.semanticLabel ??
         widget.positionLabelBuilder?.call(position, widget.count, item) ??
-        (item.isVideo
-            ? labels.mediaVideoPhrase(position, widget.count)
-            : labels.mediaImagePhrase(position, widget.count));
+        switch ((item.isFile, item.isVideo)) {
+          (true, _) => labels.mediaFilePhrase(position, widget.count),
+          (_, true) => labels.mediaVideoPhrase(position, widget.count),
+          _ => labels.mediaImagePhrase(position, widget.count),
+        };
     final previewPicture = preview == null
         ? null
         : Image(
@@ -800,16 +810,32 @@ class _StripThumbnailState extends State<_StripThumbnail> {
           );
     // The picture loads once the route has opened, so the open's frames
     // fetch and decode nothing beyond the page in view.
+    final file = item.file;
     final crop = ClipRRect(
       borderRadius: radius,
       child: widget.isFailed
           ? _failedLook()
+          : picture == null && file != null
+          // The tile fills the crop, so the current one widens with it.
+          ? ContainerLayout(
+              style: WidgetStyle(
+                backgroundColor: theme.color.background.muted.gray,
+              ),
+              child: Center(
+                child: MediaViewerFileMark(
+                  file: file,
+                  size: widget.height * _markShare,
+                ),
+              ),
+            )
           : ValueListenableBuilder<bool>(
               valueListenable: MediaViewerRoute.isOpenedOf(context),
               builder: (context, isOpened, _) => !isOpened
                   ? previewPicture ?? const SizedBox.shrink()
+                  : picture == null
+                  ? const SizedBox.shrink()
                   : CoverPicture(
-                      image: item.picture,
+                      image: mediaViewerGuardedImage(context, picture),
                       decodeBox: _widestSize,
                       fit: BoxFit.cover,
                       fadeDuration: loadingFillDuration(
@@ -820,9 +846,9 @@ class _StripThumbnailState extends State<_StripThumbnail> {
                       placeholderBuilder: previewPicture == null
                           ? null
                           : (_) => previewPicture,
-                      pictureBuilder: (_, picture) => _AspectProbe(
+                      pictureBuilder: (_, loaded) => _AspectProbe(
                         onAspect: widget.onAspect,
-                        child: picture,
+                        child: loaded,
                       ),
                       errorBuilder: (_, _, _) {
                         widget.onFailed();

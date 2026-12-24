@@ -9,6 +9,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart' show ThemeMode;
 
 import '../fakes/fake_stratum_theme.dart';
+import '../fakes/scroll_keys.dart';
 import 'show_modal_by_type.dart';
 
 const _phone = Size(390, 844);
@@ -307,4 +308,45 @@ void main() {
       });
     }
   }
+
+  group('a modal and a scrolling page', () {
+    for (final (layer, size) in [
+      ('a centered modal', _tablet),
+      ('a sheet', _phone),
+    ]) {
+      testWidgets(
+        'keyboard and focus: scroll keys in $layer opened inside a scrolling '
+        'page leave it still',
+        (tester) async {
+          final page = pageController();
+          final nearest = GlobalKey<NavigatorState>();
+          await _pumpApp(
+            tester,
+            size,
+            home: scrollingPage(
+              page,
+              Navigator(
+                key: nearest,
+                onGenerateRoute: (_) => PageRouteBuilder<void>(
+                  pageBuilder: (_, _, _) => const SizedBox.expand(),
+                ),
+              ),
+            ),
+          );
+          unawaited(
+            showAutoModal<void>(
+              nearest.currentContext!,
+              useRootNavigator: false,
+              builder: _body,
+            ),
+          );
+          await tester.pumpAndSettle();
+          expect(find.text('Body'), findsOneWidget);
+
+          await expectPageStill(tester, page);
+        },
+        variant: TargetPlatformVariant.only(TargetPlatform.macOS),
+      );
+    }
+  });
 }

@@ -1123,33 +1123,43 @@ class _StratumTagInputState extends State<StratumTagInput>
                   part: RowPart.value,
                   child: FocusTraversalOrder(
                     order: _inputOrder,
-                    child: _selectable(
-                      Align(
-                        alignment: AlignmentDirectional.centerStart,
-                        child: Padding(
-                          padding: EdgeInsetsDirectional.only(
-                            top: border,
-                            end: endInset,
-                            bottom: border,
-                          ),
-                          child: TagRows(
-                            key: _rowsKey,
-                            maxLines: widget.maxLines,
-                            controller: _rowsController,
-                            isDragEnabled: state.isFocused,
-                            isDisabled: state.isDisabled,
-                            padding: rowsPadding,
-                            child: _buildRow(
-                              context,
-                              look,
-                              tagHeight,
-                              _hintOf(state),
-                              state,
-                              hint.keyPhrase,
+                    // The one layer of selection gestures sits behind the
+                    // rows and their bar, so a press on the bar leaves the
+                    // caret.
+                    child: StackLayout(
+                      fit: StackFit.passthrough,
+                      clipBehavior: Clip.none,
+                      children: [
+                        Positioned.fill(
+                          child: _selectable(const SizedBox.expand()),
+                        ),
+                        Align(
+                          alignment: AlignmentDirectional.centerStart,
+                          child: Padding(
+                            padding: EdgeInsetsDirectional.only(
+                              top: border,
+                              end: endInset,
+                              bottom: border,
+                            ),
+                            child: TagRows(
+                              key: _rowsKey,
+                              maxLines: widget.maxLines,
+                              controller: _rowsController,
+                              isDragEnabled: state.isFocused,
+                              isDisabled: state.isDisabled,
+                              padding: rowsPadding,
+                              child: _buildRow(
+                                context,
+                                look,
+                                tagHeight,
+                                _hintOf(state),
+                                state,
+                                hint.keyPhrase,
+                              ),
                             ),
                           ),
                         ),
-                      ),
+                      ],
                     ),
                   ),
                 ),

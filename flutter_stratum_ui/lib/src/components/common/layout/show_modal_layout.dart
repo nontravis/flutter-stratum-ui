@@ -1,10 +1,13 @@
 /// @docImport 'package:flutter_stratum_ui/src/themes/constant/window_size.dart';
 library;
 
+import 'package:flutter/gestures.dart' show GestureBinding;
 import 'package:flutter_falconx/flutter_falconx.dart' hide ImageDecoderCallback;
 import 'package:flutter_stratum_ui/src/components/common/ink_well.dart';
 import 'package:flutter_stratum_ui/src/components/common/l10n/built_in_labels.dart';
 import 'package:flutter_stratum_ui/src/components/common/layout/container_layout.dart';
+import 'package:flutter_stratum_ui/src/components/common/layout/loading_layer.dart';
+import 'package:flutter_stratum_ui/src/components/common/layout/modal_content.dart';
 import 'package:flutter_stratum_ui/src/components/common/layout/modal_layout.dart';
 import 'package:flutter_stratum_ui/src/components/common/layout/modal_pages.dart'
     show ModalPagesController;
@@ -12,6 +15,8 @@ import 'package:flutter_stratum_ui/src/components/common/layout/page_areas.dart'
     show PageAreasController, PageAreasRegistry;
 import 'package:flutter_stratum_ui/src/components/common/layout/scrim.dart'
     show Scrim;
+import 'package:flutter_stratum_ui/src/components/common/layout/scroll_key_layer.dart';
+import 'package:flutter_stratum_ui/src/components/common/layout/stack_layout.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/widget_style.dart';
 import 'package:flutter_stratum_ui/src/components/common/responsive/device_window.dart';
 import 'package:flutter_stratum_ui/src/extensions/context_extension.dart';
@@ -40,11 +45,19 @@ import 'package:smooth_sheets/smooth_sheets.dart'
 /// With [dismissOnTapOutside] false a tap on the scrim or beside a narrower
 /// sheet does nothing; with [showBackground] false that tap lands on the page
 /// behind. Esc, back, and the close button still dismiss it.
+/// An alert modal in the layout also refuses that tap, unless it allows one.
 /// With [dismissOnDrag] false a sheet settles at half height instead of
 /// hidden, so a drag never dismisses it; a centered modal ignores it.
 ///
-/// [semanticsLabel] null gives the built-in dialog or sheet label; an empty
-/// string asserts in debug builds.
+/// A screen reader names the modal by [semanticsLabel]; null gives the
+/// built-in dialog or sheet label, and an empty string asserts in debug builds.
+/// With an alert modal in the layout, the name is [semanticsLabel], else the
+/// alert's title, then the alert's description.
+///
+/// While that alert is loading, a loading layer covers the navigator the route
+/// is on, the whole window for the root one, and only the app's own pop closes
+/// the modal. [builder] returns the alert from its first frame: until then, the
+/// modal follows the rules of one with no alert.
 ///
 /// [useRootNavigator] false pushes the route on the nearest navigator, not
 /// the root one.
@@ -209,15 +222,22 @@ Future<T?> pushModalLayoutRoute<T>(
       transitionCurve: curve,
       barrierLabel: labels.dismissLabel,
       barrierDismissible: dismissOnTapOutside,
-      barrierBuilder: (route, _) => carry(
-        Scrim(
-          animation: route.animation!.drive(CurveTween(curve: curve)),
-          showBackground: showBackground && !route.offstage,
-          inverse: inverseBackground,
-          dismissible: dismissOnTapOutside,
-          onDismiss: (route as _PagedRoute<T>).closeWhole,
-        ),
-      ),
+      barrierBuilder: (route, _) {
+        final paged = route as _PagedRoute<T>;
+        return carry(
+          ListenableBuilder(
+            listenable: paged.content.settled,
+            builder: (_, _) => Scrim(
+              animation: route.animation!.drive(CurveTween(curve: curve)),
+              showBackground: showBackground && !route.offstage,
+              inverse: inverseBackground,
+              dismissible: paged.allowsTapOutside(dismissOnTapOutside),
+              onDismiss: paged.closeWhole,
+            ),
+          ),
+        );
+      },
+      carry: carry,
       builder: (context) => carry(
         _SheetContent(
           type: shown,
@@ -269,22 +289,47 @@ mixin _PageAreasWake<T> on ModalRoute<T> {
 /// still closes the route with its value, and [closeWhole] closes it with
 /// every page.
 mixin _PagedRoute<T> on ModalRoute<T> {
-  /// The page stack of the modal layout this route shows.
-  final ModalPagesController pages = ModalPagesController();
+  /// What the content of the layout asks of this route.
+  late final ModalContentController content = ModalContentController(
+    isRouteCurrent: () => isCurrent,
+  );
 
-  /// The app's guard wins; else a page past the first shows, and the route
-  /// refuses the pop to leave that page in [onPopInvokedWithResult].
+  /// The page stack of the modal layout this route shows.
+  late final ModalPagesController pages = ModalPagesController(
+    focus: content.focus,
+  );
+
+  /// The pointers down on the modal layout, a trackpad pan included.
+  final Set<int> pointers = {};
+
+  /// Wraps what the route draws in the themes captured from the opener.
+  Widget Function(Widget) get carry;
+
+  /// Whether the content asks for the loading layer. While it does, only the
+  /// app's own `Navigator.pop` closes the route.
+  bool get isLoading => content.spec?.loading ?? false;
+
+  /// Whether a tap outside dismisses: the call's [callAllows] and the
+  /// content must both allow it, and nothing is loading.
+  bool allowsTapOutside(bool callAllows) =>
+      !isLoading && callAllows && (content.spec?.dismissOnTapOutside ?? true);
+
+  /// Refuses while loading; else the app's guard wins; else a page past the
+  /// first shows, and the route refuses the pop to leave that page in
+  /// [onPopInvokedWithResult].
   @override
   RoutePopDisposition get popDisposition {
+    if (isLoading) return RoutePopDisposition.doNotPop;
     final guard = super.popDisposition;
     if (guard == RoutePopDisposition.doNotPop || !pages.canPop) return guard;
     return RoutePopDisposition.doNotPop;
   }
 
   /// Leaves the shown page, and tells no pop entry, unless the app's guard
-  /// is what refused.
+  /// is what refused; a press while loading does neither.
   @override
   void onPopInvokedWithResult(bool didPop, T? result) {
+    if (!didPop && isLoading) return;
     if (!didPop &&
         pages.canPop &&
         super.popDisposition != RoutePopDisposition.doNotPop) {
@@ -292,6 +337,19 @@ mixin _PagedRoute<T> on ModalRoute<T> {
       return;
     }
     super.onPopInvokedWithResult(didPop, result);
+  }
+
+  /// Refuses while loading before any `WillPopScope` callback runs, since
+  /// the navigator awaits this ahead of [popDisposition].
+  // WORKAROUND: a dependent app may still guard the pop through the
+  // deprecated `WillPopScope`; remove when Flutter removes `WillPopScope`
+  // and `Route.willPop`.
+  @override
+  Future<RoutePopDisposition> willPop() async {
+    if (isLoading) return RoutePopDisposition.doNotPop;
+    // The route keeps asking the callbacks Flutter still supports.
+    // ignore: deprecated_member_use
+    return super.willPop();
   }
 
   /// Completes every page's push before the route's own result, unless the
@@ -305,6 +363,7 @@ mixin _PagedRoute<T> on ModalRoute<T> {
   @override
   void dispose() {
     pages.dispose();
+    content.dispose();
     super.dispose();
   }
 
@@ -316,7 +375,7 @@ mixin _PagedRoute<T> on ModalRoute<T> {
   /// for the guards' answer, so two asks in one turn leave one page.
   Future<void> popOne() async {
     final navigator = this.navigator;
-    if (!isCurrent || navigator == null || _isPopping) return;
+    if (isLoading || !isCurrent || navigator == null || _isPopping) return;
     _isPopping = true;
     try {
       await navigator.maybePop();
@@ -328,16 +387,15 @@ mixin _PagedRoute<T> on ModalRoute<T> {
   /// Closes this route whatever page shows, through the app's guards, as
   /// `Navigator.maybePop` does for a route with no pages: the guard's own
   /// answer decides, and a refusal tells the pop entries. Does nothing unless
-  /// this is the top route.
+  /// this is the top route, or while loading.
   Future<void> closeWhole() async {
     final navigator = this.navigator;
-    if (!isCurrent || navigator == null) return;
+    if (isLoading || !isCurrent || navigator == null) return;
     // WORKAROUND: a dependent app may still guard the pop through the
     // deprecated `WillPopScope`, which only `willPop` consults; remove when
     // Flutter removes `WillPopScope` and `Route.willPop`.
-    // ignore: deprecated_member_use
     if (await willPop() == RoutePopDisposition.doNotPop) return;
-    if (!navigator.mounted || !isCurrent) return;
+    if (isLoading || !navigator.mounted || !isCurrent) return;
     switch (super.popDisposition) {
       case RoutePopDisposition.bubble:
         return;
@@ -347,6 +405,38 @@ mixin _PagedRoute<T> on ModalRoute<T> {
         super.onPopInvokedWithResult(false, null);
     }
   }
+
+  /// The route's own fade, which the loading layer follows.
+  Animation<double> get fade;
+
+  /// One widget for the route's life, so a frame of the route's transition
+  /// rebuilds none of it.
+  late final Widget _loadingLayer = carry(
+    ListenableBuilder(
+      listenable: content.settled,
+      builder: (context, _) {
+        final spec = content.spec;
+        return LoadingLayer(
+          loading: isLoading,
+          builder: null,
+          label: spec?.loadingLabel,
+          showLabel: spec?.showLoadingLabel ?? true,
+          inverse: false,
+          spinnerMetrics: null,
+          wash: LoadingLayer.washOf(context.theme),
+          wrap: (layer) => FadeTransition(
+            opacity: fade,
+            child: Material(type: MaterialType.transparency, child: layer),
+          ),
+        );
+      },
+    ),
+  );
+
+  /// [route] under the loading layer, which covers the route's navigator, the
+  /// scrim included, fades with the route, and never moves with a sheet.
+  Widget underLoadingLayer(Widget route) =>
+      StackLayout(fit: StackFit.passthrough, children: [route, _loadingLayer]);
 }
 
 /// The centered modal's route: a fade over the theme's `normal` level on
@@ -373,7 +463,12 @@ class _ModalLayoutRoute<T> extends PopupRoute<T>
   /// The theme's `standard` curve, which the scrim fades on.
   final Curve curve;
 
-  /// Wraps the route's content in the themes captured from the opener.
+  @override
+  late final Animation<double> fade = animation!.drive(
+    CurveTween(curve: curve),
+  );
+
+  @override
   final Widget Function(Widget) carry;
 
   /// The route's semantics label; null reads the built-in dialog label.
@@ -383,7 +478,7 @@ class _ModalLayoutRoute<T> extends PopupRoute<T>
 
   final bool inverseBackground;
 
-  /// Whether a tap outside the modal layout dismisses it.
+  /// Whether the call lets a tap outside dismiss the modal layout.
   final bool dismissOnTapOutside;
 
   @override
@@ -399,16 +494,19 @@ class _ModalLayoutRoute<T> extends PopupRoute<T>
   Color? get barrierColor => null;
 
   @override
-  bool get barrierDismissible => dismissOnTapOutside;
+  bool get barrierDismissible => allowsTapOutside(dismissOnTapOutside);
 
   @override
   Widget buildModalBarrier() => carry(
-    Scrim(
-      animation: animation!.drive(CurveTween(curve: curve)),
-      showBackground: showBackground,
-      inverse: inverseBackground,
-      dismissible: dismissOnTapOutside,
-      onDismiss: closeWhole,
+    ListenableBuilder(
+      listenable: content.settled,
+      builder: (_, _) => Scrim(
+        animation: animation!.drive(CurveTween(curve: curve)),
+        showBackground: showBackground,
+        inverse: inverseBackground,
+        dismissible: barrierDismissible,
+        onDismiss: closeWhole,
+      ),
     ),
   );
 
@@ -444,6 +542,8 @@ class _ModalLayoutRoute<T> extends PopupRoute<T>
                 onDismiss: closeWhole,
                 onPop: popOne,
                 pages: pages,
+                content: content,
+                pointers: pointers,
                 child: builder(context),
               ),
             ),
@@ -459,10 +559,7 @@ class _ModalLayoutRoute<T> extends PopupRoute<T>
     Animation<double> animation,
     Animation<double> secondaryAnimation,
     Widget child,
-  ) => FadeTransition(
-    opacity: animation.drive(CurveTween(curve: curve)),
-    child: child,
-  );
+  ) => underLoadingLayer(FadeTransition(opacity: fade, child: child));
 }
 
 /// The sheet's route: a slide on the theme's `standard` curve, or a fade
@@ -481,10 +578,22 @@ class _SheetLayoutRoute<T> extends ModalSheetRoute<T>
     required super.barrierLabel,
     required super.barrierBuilder,
     required super.barrierDismissible,
+    required this.carry,
   });
 
   @override
+  final Widget Function(Widget) carry;
+
+  @override
+  late final Animation<double> fade = animation!.drive(
+    CurveTween(curve: transitionCurve),
+  );
+
+  @override
   final Duration reverseTransitionDuration;
+
+  @override
+  bool get barrierDismissible => allowsTapOutside(super.barrierDismissible);
 
   @override
   Widget buildTransitions(
@@ -492,20 +601,11 @@ class _SheetLayoutRoute<T> extends ModalSheetRoute<T>
     Animation<double> animation,
     Animation<double> secondaryAnimation,
     Widget child,
-  ) {
-    if (!context.reducesMotion) {
-      return super.buildTransitions(
-        context,
-        animation,
-        secondaryAnimation,
-        child,
-      );
-    }
-    return FadeTransition(
-      opacity: animation.drive(CurveTween(curve: transitionCurve)),
-      child: child,
-    );
-  }
+  ) => underLoadingLayer(
+    context.reducesMotion
+        ? FadeTransition(opacity: fade, child: child)
+        : super.buildTransitions(context, animation, secondaryAnimation, child),
+  );
 }
 
 /// The sheet: hidden, half, and full resting heights, the settle of
@@ -532,8 +632,8 @@ class _SheetContent extends StatefulWidget {
   /// Whether a drag may settle the sheet hidden and so dismiss it.
   final bool dismissOnDrag;
 
-  /// Whether a tap on the scrim dismisses the route; when it does, a tap on
-  /// the handle does not.
+  /// Whether the call lets a tap on the scrim dismiss the route; while such a
+  /// tap dismisses, a tap on the handle does not.
   final bool dismissOnTapOutside;
 
   final WidgetBuilder builder;
@@ -565,14 +665,18 @@ class _SheetContentState extends State<_SheetContent> {
   /// The status bar height at the last build.
   var _statusBar = 0.0;
 
-  /// The pointers down on the sheet, a trackpad pan included: while any
-  /// is, a drag may still move it, so reaching the hidden height dismisses
-  /// nothing yet.
-  var _pointers = 0;
+  /// The content of the route, listened to for [_loading].
+  ModalContentController? _content;
+
+  /// Whether the route is loading, so a release never settles hidden.
+  var _loading = false;
 
   /// Whether the sheet sits hidden and has asked the route to pop, so it
   /// asks once each time it settles there.
   var _hidden = false;
+
+  /// Whether the last settle to start ends on the hidden resting height.
+  var _settlesHidden = false;
 
   /// Hidden, half, and full resting heights.
   static const _dismissibleGrid = SheetSnapGrid(
@@ -601,11 +705,30 @@ class _SheetContentState extends State<_SheetContent> {
   }
 
   @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    final content = _route.content;
+    if (content == _content) return;
+    _content?.settled.removeListener(_onContent);
+    _content = content..settled.addListener(_onContent);
+  }
+
+  @override
   void dispose() {
+    _content?.settled.removeListener(_onContent);
     _controller
       ..removeListener(_onMoved)
       ..dispose();
     super.dispose();
+  }
+
+  /// Drops the hidden resting height while the route loads, and brings back a
+  /// sheet already on its way there.
+  void _onContent() {
+    final loading = _route.isLoading;
+    if (loading == _loading) return;
+    setState(() => _loading = loading);
+    if (loading && _settlesHidden && _route.pointers.isEmpty) _moveToFull();
   }
 
   void _onMoved() {
@@ -614,7 +737,7 @@ class _SheetContentState extends State<_SheetContent> {
     final tolerance = Tolerance.defaultTolerance.distance;
     if (metrics.offset > tolerance) {
       _hidden = false;
-    } else if (widget.dismissOnDrag && _pointers == 0 && !_hidden) {
+    } else if (widget.dismissOnDrag && _route.pointers.isEmpty && !_hidden) {
       _hidden = true;
       unawaited(_settleHidden());
     }
@@ -653,6 +776,9 @@ class _SheetContentState extends State<_SheetContent> {
   /// later refusal takes that one path, also when the refusal opens a dialog
   /// over the sheet, and a scope still hears the attempt.
   Future<void> _settleHidden() async {
+    // The settle ends ahead of this frame's build, which may start loading.
+    await WidgetsBinding.instance.endOfFrame;
+    if (!mounted) return;
     final route = ModalRoute.of(context);
     if (route is! _PagedRoute<Object?> || !route.isActive) return;
     if (route.isCurrent) {
@@ -671,21 +797,21 @@ class _SheetContentState extends State<_SheetContent> {
     WidgetsBinding.instance
       ..ensureVisualUpdate()
       ..addPostFrameCallback((_) {
-        if (!mounted) return;
-        unawaited(
-          _controller.animateTo(
-            const SheetOffset(1),
-            duration: _physics.duration > Duration.zero
-                ? _physics.duration
-                // WORKAROUND: smooth_sheets 1.3.0 animateTo asserts a
-                // non-zero duration and exposes no jump; remove when it
-                // does.
-                : const Duration(microseconds: 1),
-            curve: _physics.curve,
-          ),
-        );
+        if (mounted) _moveToFull();
       });
   }
+
+  void _moveToFull() => unawaited(
+    _controller.animateTo(
+      const SheetOffset(1),
+      duration: _physics.duration > Duration.zero
+          ? _physics.duration
+          // WORKAROUND: smooth_sheets 1.3.0 animateTo asserts a non-zero
+          // duration and exposes no jump; remove when it does.
+          : const Duration(microseconds: 1),
+      curve: _physics.curve,
+    ),
+  );
 
   /// The route this sheet sits in.
   _PagedRoute<Object?> get _route =>
@@ -713,6 +839,8 @@ class _SheetContentState extends State<_SheetContent> {
           ? Duration.zero
           : snap.duration ?? Duration.zero,
       curve: snap.curve ?? Curves.easeInOutSine,
+      onSettle: (target) =>
+          _settlesHidden = target <= Tolerance.defaultTolerance.distance,
     );
     // A mouse drags the sheet and its body's scroll views as touch does, on
     // top of the devices the app's scroll behavior lets drag.
@@ -727,7 +855,9 @@ class _SheetContentState extends State<_SheetContent> {
       behavior: _sheetScroll,
       child: Sheet(
         controller: _controller,
-        snapGrid: widget.dismissOnDrag ? _dismissibleGrid : _keptOpenGrid,
+        snapGrid: widget.dismissOnDrag && !_loading
+            ? _dismissibleGrid
+            : _keptOpenGrid,
         physics: _physics,
         scrollConfiguration: const SheetScrollConfiguration(),
         // Only the drawn modal layout takes a drag, so a press beside a
@@ -742,34 +872,38 @@ class _SheetContentState extends State<_SheetContent> {
         child: Align(
           alignment: Alignment.bottomCenter,
           heightFactor: 1,
-          child: Listener(
+          child: KeyedSubtree(
             key: _contentKey,
-            onPointerDown: (_) => _pointers++,
-            onPointerUp: (_) => _pointers--,
-            onPointerCancel: (_) => _pointers--,
-            onPointerPanZoomStart: (_) => _pointers++,
-            onPointerPanZoomEnd: (_) => _pointers--,
             child: Builder(
               builder: (context) => PrimaryScrollController(
                 controller: PrimaryScrollController.of(context),
                 automaticallyInheritForPlatforms: TargetPlatform.values.toSet(),
-                child: _RouteScope(
-                  type: widget.type,
-                  label: widget.label,
-                  showBackground: widget.showBackground,
-                  reachesTop: _reachesTop,
-                  pulledUp: _pulledUp,
-                  // With no scrim left to tap, a pointer user keeps a non-drag
-                  // way out through the handle.
-                  handleTapDismisses:
-                      !widget.dismissOnTapOutside || _noScrimLeft,
-                  dismissOnDrag: widget.dismissOnDrag,
-                  dragsSheet: true,
-                  onDismiss: _route.closeWhole,
-                  onPop: _route.popOne,
-                  onPageSwitched: _returnToFull,
-                  pages: _route.pages,
+                child: ListenableBuilder(
+                  listenable: _route.content.settled,
+                  // Built outside, so the app's content never rebuilds for
+                  // what it attached itself.
                   child: widget.builder(context),
+                  builder: (_, child) => _RouteScope(
+                    type: widget.type,
+                    label: widget.label,
+                    showBackground: widget.showBackground,
+                    reachesTop: _reachesTop,
+                    pulledUp: _pulledUp,
+                    // With no scrim left to tap, a pointer user keeps a
+                    // non-drag way out through the handle.
+                    handleTapDismisses:
+                        !_route.allowsTapOutside(widget.dismissOnTapOutside) ||
+                        _noScrimLeft,
+                    dismissOnDrag: widget.dismissOnDrag,
+                    dragsSheet: true,
+                    onDismiss: _route.closeWhole,
+                    onPop: _route.popOne,
+                    onPageSwitched: _returnToFull,
+                    pages: _route.pages,
+                    content: _route.content,
+                    pointers: _route.pointers,
+                    child: child!,
+                  ),
                 ),
               ),
             ),
@@ -784,10 +918,17 @@ class _SheetContentState extends State<_SheetContent> {
 /// height over [duration] on [curve], and at once when [duration] is zero,
 /// instead of the package spring.
 class _SnapPhysics extends BouncingSheetPhysics {
-  const new({required this.duration, required this.curve});
+  const new({
+    required this.duration,
+    required this.curve,
+    required this.onSettle,
+  });
 
   final Duration duration;
   final Curve curve;
+
+  /// Hears the offset each settle ends on, as it starts.
+  final ValueChanged<double> onSettle;
 
   @override
   Simulation? createBallisticSimulation(
@@ -798,6 +939,7 @@ class _SnapPhysics extends BouncingSheetPhysics {
     final target = snapGrid
         .getSnapOffset(metrics, metrics.offset, velocity)
         .resolve(metrics);
+    onSettle(target);
     if ((target - metrics.offset).abs() < Tolerance.defaultTolerance.distance) {
       return null;
     }
@@ -841,9 +983,10 @@ class _CurveSimulation extends Simulation {
 }
 
 /// The route state and semantics around the modal layout: a named route scope
-/// labeled [label], a focus scope that takes focus when it shows, Esc as a
-/// dismissal, a transparent [Material] so an SDK widget such as a list tile
-/// works in it, and the [ModalLayoutScope].
+/// of [ModalRouteSemantics], a focus scope that takes focus when it shows, Esc
+/// as a dismissal, a transparent [Material] so an SDK widget such as a list
+/// tile works in it, and the [ModalLayoutScope]. While [content] is loading,
+/// no key, focus, or screen reader reaches what is inside.
 class _RouteScope extends StatelessWidget {
   const new({
     required this.type,
@@ -853,6 +996,8 @@ class _RouteScope extends StatelessWidget {
     required this.onPop,
     this.onPageSwitched,
     required this.pages,
+    required this.content,
+    required this.pointers,
     this.reachesTop = false,
     this.pulledUp = false,
     this.handleTapDismisses = true,
@@ -863,8 +1008,9 @@ class _RouteScope extends StatelessWidget {
 
   final ModalLayoutType type;
 
-  /// The route's label; null reads the built-in dialog label for a modal
-  /// and the sheet label for a sheet, in the current language.
+  /// The show call's label; null reads the name [content] attached, else the
+  /// built-in dialog label for a modal and the sheet label for a sheet, in the
+  /// current language.
   final String? label;
 
   final bool showBackground;
@@ -872,6 +1018,10 @@ class _RouteScope extends StatelessWidget {
   final VoidCallback onPop;
   final VoidCallback? onPageSwitched;
   final ModalPagesController pages;
+  final ModalContentController content;
+
+  /// Filled with the pointers down on the modal layout.
+  final Set<int> pointers;
   final bool reachesTop;
   final bool pulledUp;
   final bool handleTapDismisses;
@@ -879,55 +1029,169 @@ class _RouteScope extends StatelessWidget {
   final bool dragsSheet;
   final Widget child;
 
+  /// The keys the device itself acts on, which loading lets through.
+  static final Set<LogicalKeyboardKey> _deviceKeys = {
+    LogicalKeyboardKey.audioVolumeDown,
+    LogicalKeyboardKey.audioVolumeMute,
+    LogicalKeyboardKey.audioVolumeUp,
+    LogicalKeyboardKey.brightnessDown,
+    LogicalKeyboardKey.brightnessUp,
+    LogicalKeyboardKey.headsetHook,
+    LogicalKeyboardKey.mediaApps,
+    LogicalKeyboardKey.mediaAudioTrack,
+    LogicalKeyboardKey.mediaClose,
+    LogicalKeyboardKey.mediaFastForward,
+    LogicalKeyboardKey.mediaLast,
+    LogicalKeyboardKey.mediaPause,
+    LogicalKeyboardKey.mediaPlay,
+    LogicalKeyboardKey.mediaPlayPause,
+    LogicalKeyboardKey.mediaRecord,
+    LogicalKeyboardKey.mediaRewind,
+    LogicalKeyboardKey.mediaSkip,
+    LogicalKeyboardKey.mediaSkipBackward,
+    LogicalKeyboardKey.mediaSkipForward,
+    LogicalKeyboardKey.mediaStepBackward,
+    LogicalKeyboardKey.mediaStepForward,
+    LogicalKeyboardKey.mediaStop,
+    LogicalKeyboardKey.mediaTopMenu,
+    LogicalKeyboardKey.mediaTrackNext,
+    LogicalKeyboardKey.mediaTrackPrevious,
+    LogicalKeyboardKey.microphoneVolumeDown,
+    LogicalKeyboardKey.microphoneVolumeMute,
+    LogicalKeyboardKey.microphoneVolumeUp,
+    LogicalKeyboardKey.power,
+    LogicalKeyboardKey.powerOff,
+  };
+
+  /// Takes every key while loading, so none reaches a control or a shortcut
+  /// outside the focus path.
+  KeyEventResult _onKey(FocusNode node, KeyEvent event) {
+    final blocked = content.spec?.loading ?? false;
+    return blocked && !_deviceKeys.contains(event.logicalKey)
+        ? KeyEventResult.handled
+        : KeyEventResult.ignored;
+  }
+
   @override
-  Widget build(BuildContext context) => Semantics(
-    scopesRoute: true,
-    namesRoute: true,
-    explicitChildNodes: true,
-    label:
-        label ??
-        switch (type) {
-          ModalLayoutType.modal => builtInLabelsOf(context).dialogLabel,
-          _ => builtInLabelsOf(context).sheetLabel,
-        },
-    // Esc sits above the focus scope so it also reaches a scope node that
-    // holds focus itself, and it asks the route to pop through the
-    // navigator, so a `PopScope` stays in charge. The route's own Esc
-    // action is off whenever its barrier refuses a tap.
-    child: Shortcuts(
-      shortcuts: const {
-        SingleActivator(LogicalKeyboardKey.escape): DismissIntent(),
+  Widget build(BuildContext context) => ScrollKeyLayer(
+    child: ModalRouteSemantics(
+      label: label,
+      fallbackLabel: switch (type) {
+        ModalLayoutType.modal => builtInLabelsOf(context).dialogLabel,
+        _ => builtInLabelsOf(context).sheetLabel,
       },
-      child: Actions(
-        actions: {
-          DismissIntent: CallbackAction<DismissIntent>(
-            onInvoke: (_) {
-              onPop();
-              return null;
-            },
-          ),
+      content: content,
+      // Esc sits above the focus scope so it also reaches a scope node that
+      // holds focus itself, and it asks the route to pop through the
+      // navigator, so a `PopScope` stays in charge. The route's own Esc
+      // action is off whenever its barrier refuses a tap.
+      child: Shortcuts(
+        shortcuts: const {
+          SingleActivator(LogicalKeyboardKey.escape): DismissIntent(),
         },
-        child: FocusScope(
-          autofocus: true,
-          child: Material(
-            type: MaterialType.transparency,
-            child: ModalLayoutScope(
-              type: type,
-              onDismiss: onDismiss,
-              onPop: onPop,
-              onPageSwitched: onPageSwitched,
-              pages: pages,
-              showBackground: showBackground,
-              reachesTop: reachesTop,
-              pulledUp: pulledUp,
-              handleTapDismisses: handleTapDismisses,
-              dismissOnDrag: dismissOnDrag,
-              dragsSheet: dragsSheet,
-              child: child,
+        child: Actions(
+          actions: {
+            DismissIntent: CallbackAction<DismissIntent>(
+              onInvoke: (_) {
+                onPop();
+                return null;
+              },
+            ),
+          },
+          child: FocusScope(
+            autofocus: true,
+            onKeyEvent: _onKey,
+            onFocusChange: (hasFocus) {
+              if (hasFocus) content.reopen();
+            },
+            child: ListenableBuilder(
+              listenable: content.settled,
+              child: Material(
+                type: MaterialType.transparency,
+                child: ModalLayoutScope(
+                  type: type,
+                  onDismiss: onDismiss,
+                  onPop: onPop,
+                  onPageSwitched: onPageSwitched,
+                  pages: pages,
+                  showBackground: showBackground,
+                  reachesTop: reachesTop,
+                  pulledUp: pulledUp,
+                  handleTapDismisses: handleTapDismisses,
+                  dismissOnDrag: dismissOnDrag,
+                  dragsSheet: dragsSheet,
+                  child: ModalContentScope(controller: content, child: child),
+                ),
+              ),
+              builder: (_, inside) => _LoadingHold(
+                loading: content.spec?.loading ?? false,
+                content: content,
+                pointers: pointers,
+                child: inside!,
+              ),
             ),
           ),
         ),
       ),
+    ),
+  );
+}
+
+/// Keeps focus and the screen reader out of [child] while [loading], then has
+/// [content] place the focus again. It records in [pointers] what is down on
+/// [child] and cancels each as loading starts, so neither a drag nor a press
+/// already under way acts.
+class _LoadingHold extends StatefulWidget {
+  const new({
+    required this.loading,
+    required this.content,
+    required this.pointers,
+    required this.child,
+  });
+
+  final bool loading;
+  final ModalContentController content;
+  final Set<int> pointers;
+  final Widget child;
+
+  @override
+  State<_LoadingHold> createState() => _LoadingHoldState();
+}
+
+class _LoadingHoldState extends State<_LoadingHold> {
+  /// Runs too when the route becomes current again, as a dialog over it closes.
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    if (ModalRoute.isCurrentOf(context) ?? true) widget.content.reopen();
+  }
+
+  @override
+  void didUpdateWidget(_LoadingHold oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (!widget.loading) return widget.content.reopen();
+    if (oldWidget.loading) return;
+    widget.content.focus.noteMove();
+    // After this frame, so a sheet has dropped its hidden resting height.
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      widget.pointers.toList().forEach(GestureBinding.instance.cancelPointer);
+    });
+  }
+
+  @override
+  Widget build(BuildContext context) => Listener(
+    onPointerDown: (event) => widget.pointers.add(event.pointer),
+    onPointerUp: (event) => widget.pointers.remove(event.pointer),
+    onPointerCancel: (event) => widget.pointers.remove(event.pointer),
+    onPointerPanZoomStart: (event) => widget.pointers.add(event.pointer),
+    onPointerPanZoomEnd: (event) => widget.pointers.remove(event.pointer),
+    child: Focus(
+      focusNode: widget.content.focus.node,
+      includeSemantics: false,
+      // Not `descendantsAreTraversable`: a `Focus` with its own node that
+      // rebuilds under it stays skipped by Tab after loading ends.
+      descendantsAreFocusable: !widget.loading,
+      child: ExcludeSemantics(excluding: widget.loading, child: widget.child),
     ),
   );
 }
