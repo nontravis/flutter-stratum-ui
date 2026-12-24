@@ -19,6 +19,64 @@ import '../kit/sample_text.dart';
 
 // MARK: - Examples
 
+/// The Figma examples of the horizontal tab bars, in Figma order.
+final List<GalleryExample> horizontalTabsExamples = [
+  _horizontal(
+    'Project settings, the open tab closable',
+    itemsOf: _projectSettings,
+    style: StratumTabsStyle.underline,
+  ),
+  _horizontal(
+    'A billing period with a discount',
+    itemsOf: _billingPeriods,
+    style: StratumTabsStyle.filled,
+  ),
+  _horizontal(
+    'A preview and its code',
+    itemsOf: _previewAndCode,
+    style: StratumTabsStyle.shaded,
+  ),
+  _horizontal(
+    'Countries with their flags',
+    itemsOf: _countries,
+    style: StratumTabsStyle.filled,
+    selected: 2,
+  ),
+  _horizontal(
+    'Kinds of stay, one not available',
+    itemsOf: _staysWithMountainsDisabled,
+    style: StratumTabsStyle.underline,
+    iconPosition: StratumTabIconPosition.top,
+  ),
+  _horizontal(
+    'An inbox filter',
+    itemsOf: _inboxFilters,
+    style: StratumTabsStyle.outline,
+  ),
+  _horizontal(
+    'Chart types, icons alone',
+    itemsOf: _chartTypeIcons,
+    style: StratumTabsStyle.outline,
+  ),
+  _horizontal(
+    'A workspace with three open tasks',
+    itemsOf: _openTasks,
+    style: StratumTabsStyle.filled,
+    selected: 1,
+  ),
+  _horizontal(
+    'A code repository with 30 open issues',
+    itemsOf: _openIssues,
+    style: StratumTabsStyle.underline,
+  ),
+  _horizontal(
+    'A payment method at checkout',
+    itemsOf: _paymentMethods,
+    style: StratumTabsStyle.shaded,
+    iconPosition: StratumTabIconPosition.top,
+  ),
+];
+
 /// The Figma examples of the vertical tab bars, in Figma order.
 final List<GalleryExample> verticalTabsExamples = [
   _vertical(
@@ -145,6 +203,22 @@ class _TabsFigmaExampleState extends State<TabsFigmaExample> {
   }
 }
 
+GalleryExample _horizontal(
+  String caption, {
+  required List<StratumTabItem> Function(BuildContext context) itemsOf,
+  required StratumTabsStyle style,
+  StratumTabIconPosition iconPosition = StratumTabIconPosition.start,
+  int selected = 0,
+}) => (
+  caption: caption,
+  build: (_) => TabsFigmaExample(
+    itemsOf: itemsOf,
+    style: style,
+    iconPosition: iconPosition,
+    selected: selected,
+  ),
+);
+
 GalleryExample _vertical(
   String caption, {
   required List<StratumTabItem> Function(BuildContext context) itemsOf,
@@ -226,6 +300,21 @@ List<StratumTabItem> _projectSettings(BuildContext context) => [
 
 List<StratumTabItem> _repository(BuildContext context) => [
   ..._codeAndIssues(context),
+  ..._pullRequestsAndActions(context),
+];
+
+List<StratumTabItem> _openIssues(BuildContext context) => [
+  _item(context, _code, PhosphorIconsRegular.codeSimple),
+  _item(
+    context,
+    _issues,
+    PhosphorIconsRegular.circlesThree,
+    badge: _counter(30, StratumCounterVariant.subtle),
+  ),
+  ..._pullRequestsAndActions(context),
+];
+
+List<StratumTabItem> _pullRequestsAndActions(BuildContext context) => [
   _item(context, _pullRequests, PhosphorIconsRegular.gitPullRequest),
   _item(context, _actions, PhosphorIconsRegular.playCircle),
 ];
@@ -271,6 +360,17 @@ List<StratumTabItem> _workspace(BuildContext context) => [
   ),
 ];
 
+List<StratumTabItem> _openTasks(BuildContext context) => [
+  _item(context, _activity, PhosphorIconsRegular.pulse),
+  _item(context, _files, PhosphorIconsRegular.files),
+  _item(
+    context,
+    _tasks,
+    PhosphorIconsRegular.checkSquare,
+    badge: _counter(3, StratumCounterVariant.subtle),
+  ),
+];
+
 List<StratumTabItem> _billingPeriods(BuildContext context) => [
   StratumTabItem(
     label: _yearly.of(context),
@@ -292,6 +392,11 @@ List<StratumTabItem> _stays(BuildContext context) => [
   _item(context, _mountains, PhosphorIconsRegular.mountains),
 ];
 
+List<StratumTabItem> _staysWithMountainsDisabled(BuildContext context) {
+  final stays = _stays(context);
+  return [...stays.take(stays.length - 1), stays.last.copyWith(disabled: true)];
+}
+
 List<StratumTabItem> _paymentMethods(BuildContext context) => [
   _item(context, _creditCard, PhosphorIconsRegular.creditCard),
   _item(context, _bankDebit, PhosphorIconsRegular.bank),
@@ -305,6 +410,11 @@ List<StratumTabItem> _chartTypes(BuildContext context) => [
   _item(context, _barChart, PhosphorIconsRegular.chartBarHorizontal),
   _item(context, _pieChart, PhosphorIconsRegular.chartDonut),
   _item(context, _lineChart, PhosphorIconsRegular.chartLine),
+];
+
+List<StratumTabItem> _chartTypeIcons(BuildContext context) => [
+  for (final item in _chartTypes(context))
+    item.copyWith(showLabel: false, semanticsLabel: item.label),
 ];
 
 List<StratumTabItem> _previewAndCode(BuildContext context) => [

@@ -1,5 +1,4 @@
 import 'package:flutter_stratum_ui/src/components/common/layout/container_layout.dart';
-import 'package:flutter_stratum_ui/src/components/common/layout/row_layout.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/tabs/stratum_tab_icon_position.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/tabs/stratum_tab_item.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/tabs/stratum_tabs_direction.dart';
@@ -9,7 +8,6 @@ import 'package:flutter_stratum_ui/src/components/common/model/text_style/stratu
 import 'package:flutter_stratum_ui/src/components/common/model/widget_style.dart';
 import 'package:flutter_stratum_ui/src/components/display/badge_tag/counter.dart';
 import 'package:flutter_stratum_ui/src/components/navigation/tabs/tabs.dart';
-import 'package:flutter_stratum_ui/src/extensions/context_extension.dart';
 import 'package:flutter_stratum_ui/src/themes/constant/widget_size.dart';
 import 'package:flutter_stratum_ui/src/themes/icons/phosphor_icons.g.dart';
 import 'package:material_ui/material_ui.dart' hide Badge;
@@ -21,12 +19,14 @@ import '../kit/docs/catalog_docs.dart';
 import '../kit/docs/catalog_usage.dart';
 import '../kit/docs/stratum_docs.dart';
 import '../kit/docs/usage_example.dart';
+import '../kit/example_gallery.dart';
 import '../kit/example_scenario.dart';
 import '../kit/playground_frame.dart';
 import '../kit/preset.dart';
 import '../kit/sample_text.dart';
 import '../kit/variants_grid.dart';
 import '../shell/catalog_section.dart';
+import 'tabs_figma_examples.dart';
 import 'tabs_knobs.dart';
 
 part 'tabs.stories.g.dart';
@@ -452,220 +452,11 @@ final $Accessibility = _Story(
   setup: accessibilitySetup,
 );
 
-const _settingsScenario = 'Banking: sections of a settings page';
-const _documentsScenario = 'Code editor: open documents the user can close';
-const _ordersScenario = 'E-commerce: orders with a count of new items';
-const _bookingScenario = 'Travel: a booking section that is not available now';
-const _mailScenario = 'Email: a side rail of app areas';
-const _musicScenario = 'Music player: a compact icon rail';
-const _fitnessScenario = 'Fitness: an area not available now';
-
-const _settingsLabels = [
-  SampleText(th: 'บัญชี', en: 'Account'),
-  SampleText(th: 'การแจ้งเตือน', en: 'Notifications'),
-  SampleText(th: 'ความเป็นส่วนตัว', en: 'Privacy'),
-  SampleText(th: 'บัตร', en: 'Cards'),
-  SampleText(th: 'ช่วยเหลือ', en: 'Help'),
-];
-
-const _documentLabels = [
-  SampleText(th: 'งบประมาณ.xlsx', en: 'budget.xlsx'),
-  SampleText(th: 'รายงาน.docx', en: 'report.docx'),
-  SampleText(th: 'แผนงาน.md', en: 'plan.md'),
-  SampleText(th: 'บันทึก.txt', en: 'notes.txt'),
-];
-
-const _orderLabels = [
-  SampleText(th: 'คำสั่งซื้อใหม่', en: 'New orders'),
-  SampleText(th: 'กำลังจัดส่ง', en: 'Shipping'),
-  SampleText(th: 'จัดส่งแล้ว', en: 'Delivered'),
-];
-
-const _bookingLabels = [
-  SampleText(th: 'เที่ยวบิน', en: 'Flights'),
-  SampleText(th: 'โรงแรม', en: 'Hotels'),
-  SampleText(th: 'รถเช่า', en: 'Car rental'),
-  SampleText(th: 'ประกันการเดินทาง', en: 'Travel insurance'),
-];
-
-const _mailLabels = [
-  SampleText(th: 'กล่องจดหมาย', en: 'Inbox'),
-  SampleText(th: 'ปฏิทิน', en: 'Calendar'),
-  SampleText(th: 'รายชื่อ', en: 'Contacts'),
-];
-
-const _mailIcons = [
-  PhosphorIconsRegular.tray,
-  PhosphorIconsRegular.calendar,
-  PhosphorIconsRegular.addressBook,
-];
-
-const _musicLabels = [
-  SampleText(th: 'หน้าแรก', en: 'Home'),
-  SampleText(th: 'ค้นหา', en: 'Search'),
-  SampleText(th: 'คลังเพลง', en: 'Library'),
-  SampleText(th: 'การตั้งค่า', en: 'Settings'),
-];
-
-const _musicIcons = [
-  PhosphorIconsRegular.house,
-  PhosphorIconsRegular.magnifyingGlass,
-  PhosphorIconsRegular.books,
-  PhosphorIconsRegular.gear,
-];
-
-const _fitnessLabels = [
-  SampleText(th: 'ออกกำลังกาย', en: 'Workouts'),
-  SampleText(th: 'มื้ออาหาร', en: 'Meals'),
-  SampleText(th: 'โค้ช', en: 'Coaching'),
-];
-
-const _fitnessIcons = [
-  PhosphorIconsRegular.barbell,
-  PhosphorIconsRegular.forkKnife,
-  PhosphorIconsRegular.heartbeat,
-];
-
-/// A vertical bar beside the label of its selected tab, as an app places it;
-/// with [icons] the bar draws each icon above its label.
-class _TabsScene extends StatefulWidget {
-  const _TabsScene({
-    required this.labels,
-    required this.style,
-    required this.size,
-    this.icons,
-    this.hideLabels = false,
-    this.closable = false,
-    this.badgeOnFirst = false,
-    this.disabledLast = false,
-  });
-
-  final List<SampleText> labels;
-  final StratumTabsStyle style;
-  final WidgetSize size;
-  final List<IconData>? icons;
-  final bool hideLabels;
-  final bool closable;
-  final bool badgeOnFirst;
-  final bool disabledLast;
-
-  @override
-  State<_TabsScene> createState() => _TabsSceneState();
-}
-
-class _TabsSceneState extends State<_TabsScene> {
-  /// The indexes of the labels still open, in order.
-  late final List<int> _open = [
-    for (var i = 0; i < widget.labels.length; i++) i,
-  ];
-  int _selected = 0;
-
-  @override
-  Widget build(BuildContext context) {
-    final lastLabel = widget.labels.length - 1;
-    final selected = _selected.clamp(0, _open.length - 1);
-    return RowLayout(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      gap: context.theme.space.md,
-      style: WidgetStyle(padding: EdgeInsets.all(context.theme.space.md)),
-      children: [
-        StratumTabs(
-          direction: StratumTabsDirection.vertical,
-          iconPosition: widget.icons == null
-              ? StratumTabIconPosition.start
-              : StratumTabIconPosition.top,
-          style: widget.style,
-          size: widget.size,
-          items: [
-            for (final (position, label) in _open.indexed)
-              StratumTabItem(
-                label: widget.labels[label].of(context),
-                icon: widget.icons == null ? null : Icon(widget.icons![label]),
-                showLabel: !widget.hideLabels,
-                semanticsLabel: widget.hideLabels
-                    ? widget.labels[label].of(context)
-                    : null,
-                closable: widget.closable,
-                badge: widget.badgeOnFirst && position == 0
-                    ? const StratumCounter(count: 12)
-                    : null,
-                disabled: widget.disabledLast && label == lastLabel,
-              ),
-          ],
-          selectedIndex: selected,
-          onSelected: (index) => setState(() => _selected = index),
-          onClose: (index) => setState(() => _open.removeAt(index)),
-        ),
-        Flexible(
-          child: Text(
-            widget.labels[_open[selected]].of(context),
-            style: StratumTextStyle.header.s20.build(context),
-          ),
-        ),
-      ],
-    );
-  }
-}
-
-Widget _settingsScene(BuildContext context) => const _TabsScene(
-  labels: _settingsLabels,
-  style: StratumTabsStyle.shaded,
-  size: WidgetSize.medium,
-);
-
-Widget _documentsScene(BuildContext context) => const _TabsScene(
-  labels: _documentLabels,
-  style: StratumTabsStyle.outline,
-  size: WidgetSize.small,
-  closable: true,
-);
-
-Widget _ordersScene(BuildContext context) => const _TabsScene(
-  labels: _orderLabels,
-  style: StratumTabsStyle.filled,
-  size: WidgetSize.large,
-  badgeOnFirst: true,
-);
-
-Widget _bookingScene(BuildContext context) => const _TabsScene(
-  labels: _bookingLabels,
-  style: StratumTabsStyle.shaded,
-  size: WidgetSize.large,
-  disabledLast: true,
-);
-
-Widget _mailScene(BuildContext context) => const _TabsScene(
-  labels: _mailLabels,
-  icons: _mailIcons,
-  style: StratumTabsStyle.shaded,
-  size: WidgetSize.medium,
-);
-
-Widget _musicScene(BuildContext context) => const _TabsScene(
-  labels: _musicLabels,
-  icons: _musicIcons,
-  hideLabels: true,
-  style: StratumTabsStyle.filled,
-  size: WidgetSize.small,
-);
-
-Widget _fitnessScene(BuildContext context) => const _TabsScene(
-  labels: _fitnessLabels,
-  icons: _fitnessIcons,
-  style: StratumTabsStyle.outline,
-  size: WidgetSize.large,
-  disabledLast: true,
-);
-
 final $Example = _Story(
   scenarios: [
-    ExampleScenario(name: _settingsScenario, scene: _settingsScene),
-    ExampleScenario(name: _documentsScenario, scene: _documentsScene),
-    ExampleScenario(name: _ordersScenario, scene: _ordersScene),
-    ExampleScenario(name: _bookingScenario, scene: _bookingScene),
-    ExampleScenario(name: _mailScenario, scene: _mailScene),
-    ExampleScenario(name: _musicScenario, scene: _musicScene),
-    ExampleScenario(name: _fitnessScenario, scene: _fitnessScene),
+    ExampleGalleryScenario(
+      examples: [...horizontalTabsExamples, ...verticalTabsExamples],
+    ),
   ],
   args: _fixedKnobs(),
   builder: _frameChild,
