@@ -1,6 +1,7 @@
 import 'package:flutter/foundation.dart'
-    show TargetPlatform, debugDefaultTargetPlatformOverride;
+    show TargetPlatform, ValueListenable, debugDefaultTargetPlatformOverride;
 import 'package:flutter_falconx/flutter_falconx.dart' hide ImageDecoderCallback;
+import 'package:flutter_stratum_ui/src/components/common/base/disabled.dart';
 import 'package:flutter_stratum_ui/src/components/common/base/stateless_widget.dart';
 import 'package:flutter_stratum_ui/src/components/common/ink_well.dart';
 import 'package:flutter_stratum_ui/src/components/common/l10n/stratum_labels.dart';
@@ -12,9 +13,14 @@ import 'package:flutter_stratum_ui/src/components/common/model/field/stratum_fie
 import 'package:flutter_stratum_ui/src/components/common/model/menu/stratum_menu_item.dart'
     show StratumMenuItemRadio;
 import 'package:flutter_stratum_ui/src/components/common/model/menu/stratum_menu_style.dart';
+import 'package:flutter_stratum_ui/src/components/common/model/scrollbar/stratum_scrollbar_look.dart';
+import 'package:flutter_stratum_ui/src/components/common/model/scrollbar/stratum_scrollbar_metrics.dart';
+import 'package:flutter_stratum_ui/src/components/common/model/scrollbar/stratum_scrollbar_style.dart';
+import 'package:flutter_stratum_ui/src/components/common/model/scrollbar/stratum_scrollbar_visibility.dart';
 import 'package:flutter_stratum_ui/src/components/common/style/animated_styled_box.dart';
 import 'package:flutter_stratum_ui/src/components/common/utility/caret.dart';
 import 'package:flutter_stratum_ui/src/components/common/utility/focus_border.dart';
+import 'package:flutter_stratum_ui/src/components/common/utility/scrollbar.dart';
 import 'package:flutter_stratum_ui/src/components/control/menu/menu_item_row.dart';
 import 'package:flutter_stratum_ui/src/components/control/radio/radio.dart';
 import 'package:flutter_stratum_ui/src/components/form/combobox/combobox.dart';
@@ -72,6 +78,7 @@ Widget _page({
   WidgetSize? size,
   String? label = _label,
   ValueChanged<String>? onSelected,
+  ValueChanged<String>? onChanged,
   FutureOr<Iterable<String>> Function(String query)? optionsBuilder,
   FocusNode? afterNode,
   FocusNode? secondAfterNode,
@@ -93,6 +100,7 @@ Widget _page({
           disabled: disabled,
           useRootNavigator: useRootNavigator,
           onSelected: onSelected,
+          onChanged: onChanged,
         ),
       ),
       if (afterNode != null)
@@ -109,6 +117,19 @@ Widget _page({
   ),
 );
 
+/// [build]'s page, disabled while [turnsDisabled] holds: through the combobox's
+/// own prop, or with [byAncestor] through a disabled component above it.
+Widget _togglable(
+  ValueListenable<bool> turnsDisabled,
+  Widget Function({required bool disabled}) build, {
+  required bool byAncestor,
+}) => ValueListenableBuilder<bool>(
+  valueListenable: turnsDisabled,
+  builder: (context, isOff, _) => byAncestor
+      ? StratumDisabled(disabled: isOff, child: build(disabled: false))
+      : build(disabled: isOff),
+);
+
 /// The app. A given [nestedUseRoot] puts the page in a nested navigator beside
 /// [outsideNode], a stop of the root page, and opens the sheet on the root
 /// navigator or on the nested one by its value.
@@ -117,6 +138,9 @@ Widget _app({
   WidgetSize? size,
   String? label = _label,
   ValueChanged<String>? onSelected,
+  ValueChanged<String>? onChanged,
+  ValueNotifier<bool>? turnsDisabled,
+  bool byAncestor = false,
   ValueNotifier<bool>? isShown,
   FutureOr<Iterable<String>> Function(String query)? optionsBuilder,
   bool reducedMotion = false,
@@ -129,6 +153,8 @@ Widget _app({
   bool? nestedUseRoot,
   bool disabled = false,
   WindowSize? givenWindowSize,
+  StratumScrollbarStyle? scrollbar,
+  TextDirection textDirection = TextDirection.ltr,
 }) => WidgetsApp(
   color: const Color(0xFF000000),
   pageRouteBuilder: <T>(settings, builder) => PageRouteBuilder<T>(
@@ -139,8 +165,9 @@ Widget _app({
     themes: defaultThemeSet,
     themeMode: themeMode,
     highContrast: highContrast,
+    componentPartDefaults: (_) => {StratumScrollbar: ?scrollbar},
     child: Directionality(
-      textDirection: TextDirection.ltr,
+      textDirection: textDirection,
       child: MediaQuery(
         data: MediaQuery.of(context).copyWith(
           disableAnimations: reducedMotion ? true : null,
@@ -154,18 +181,25 @@ Widget _app({
     valueListenable: isShown ?? ValueNotifier(true),
     builder: (context, shown, _) {
       if (!shown) return const SizedBox();
-      Widget page(bool useRootNavigator) => _page(
-        menuStyle: menuStyle,
-        size: size,
-        label: label,
-        onSelected: onSelected,
-        optionsBuilder: optionsBuilder,
-        afterNode: afterNode,
-        secondAfterNode: secondAfterNode,
-        disabled: disabled,
-        givenWindowSize: givenWindowSize,
-        useRootNavigator: useRootNavigator,
-      );
+      Widget page(bool useRootNavigator) {
+        Widget build({required bool disabled}) => _page(
+          menuStyle: menuStyle,
+          size: size,
+          label: label,
+          onSelected: onSelected,
+          onChanged: onChanged,
+          optionsBuilder: optionsBuilder,
+          afterNode: afterNode,
+          secondAfterNode: secondAfterNode,
+          disabled: disabled,
+          givenWindowSize: givenWindowSize,
+          useRootNavigator: useRootNavigator,
+        );
+        return turnsDisabled == null
+            ? build(disabled: disabled)
+            : _togglable(turnsDisabled, build, byAncestor: byAncestor);
+      }
+
       final useRoot = nestedUseRoot;
       if (useRoot == null) return page(true);
       return Column(
@@ -190,6 +224,13 @@ Widget _app({
 );
 
 Finder get _sheet => find.byType(ModalLayout);
+
+/// A scrollbar of [look] that stays in view while its list overflows.
+StratumScrollbarStyle _alwaysShown(StratumScrollbarLook look) =>
+    StratumScrollbarStyle(
+      look: look,
+      visibility: StratumScrollbarVisibility.always,
+    );
 
 /// The focus node of the open sheet's drag handle.
 FocusNode _handleNode(WidgetTester tester) {
@@ -321,6 +362,34 @@ Future<void> _pressAltUp(WidgetTester tester) async {
 }
 
 void main() {
+  for (final direction in TextDirection.values) {
+    testWidgets('a ${direction.name} sheet row ends before a windows scrollbar '
+        'on a narrow desktop window', (tester) async {
+      tester.view.physicalSize = const Size(500, 800);
+      tester.view.devicePixelRatio = 1;
+      addTearDown(tester.view.reset);
+      await tester.pumpWidget(
+        _app(
+          textDirection: direction,
+          scrollbar: _alwaysShown(StratumScrollbarLook.windows),
+          optionsBuilder: (_) => [for (var i = 0; i < 40; i++) 'City $i'],
+        ),
+      );
+      await _openByArrowButton(tester);
+
+      final list = tester.getRect(
+        find.descendant(of: _sheet, matching: find.byType(ListView)),
+      );
+      final row = tester.getRect(_sheetRows.first);
+      expect(
+        direction == TextDirection.ltr
+            ? list.right - row.right
+            : row.left - list.left,
+        StratumScrollbarMetrics.of(StratumScrollbarLook.windows).barThickness,
+      );
+    }, variant: TargetPlatformVariant.only(TargetPlatform.windows));
+  }
+
   group('Combobox below the tablet window size', () {
     testWidgets('the arrow button opens a ModalLayout with the text field '
         'above the matching rows', (tester) async {
@@ -1785,6 +1854,64 @@ void main() {
         handle.dispose();
       },
     );
+
+    for (final (source, byAncestor) in [
+      ('its own prop', false),
+      ('a disabled ancestor', true),
+    ]) {
+      testWidgets('an open sheet closes when $source disables the combobox, '
+          'with no report and no focus back on the field', (tester) async {
+        _phone(tester);
+        final turnsDisabled = ValueNotifier(false);
+        addTearDown(turnsDisabled.dispose);
+        final typed = <String>[];
+        final picked = <String>[];
+        await tester.pumpWidget(
+          _app(
+            turnsDisabled: turnsDisabled,
+            byAncestor: byAncestor,
+            onChanged: typed.add,
+            onSelected: picked.add,
+          ),
+        );
+        await _focusPageByTab(tester);
+        await tester.sendKeyEvent(LogicalKeyboardKey.enter);
+        await tester.pumpAndSettle();
+        await tester.enterText(_sheetField, 'ger');
+        await tester.pumpAndSettle();
+        expect(_sheet, findsOneWidget);
+
+        turnsDisabled.value = true;
+        await tester.pumpAndSettle();
+
+        expect(_sheet, findsNothing);
+        expect(find.byType(MenuItemRow), findsNothing);
+        expect(typed, ['ger']);
+        expect(picked, isEmpty);
+        expect(_isFocused(tester, _pageField), isFalse);
+      });
+    }
+
+    testWidgets('after a disable closed the sheet, a tap on the field in a '
+        'widened window shows the list again', (tester) async {
+      _phone(tester);
+      final turnsDisabled = ValueNotifier(false);
+      addTearDown(turnsDisabled.dispose);
+      await tester.pumpWidget(_app(turnsDisabled: turnsDisabled));
+      await _openByArrowButton(tester);
+      tester.view.physicalSize = const Size(800, 600);
+      await tester.pumpAndSettle();
+      turnsDisabled.value = true;
+      await tester.pumpAndSettle();
+      turnsDisabled.value = false;
+      await tester.pumpAndSettle();
+
+      await tester.tap(_pageField);
+      await tester.pumpAndSettle();
+
+      expect(_sheet, findsNothing);
+      expect(find.byType(MenuItemRow), findsWidgets);
+    });
   });
 
   group('Combobox list presentation when the window narrows', () {

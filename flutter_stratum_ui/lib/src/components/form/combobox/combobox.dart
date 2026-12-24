@@ -4,7 +4,7 @@ import 'package:flutter/foundation.dart' hide IterableFilter;
 import 'package:flutter/semantics.dart';
 import 'package:flutter_falconx/flutter_falconx.dart' hide ImageDecoderCallback;
 import 'package:flutter_stratum_ui/src/components/common/base/disabled.dart'
-    show StratumDisabled, StratumDisabledScope;
+    show StratumDisabledScope;
 import 'package:flutter_stratum_ui/src/components/common/base/stateful_widget.dart';
 import 'package:flutter_stratum_ui/src/components/common/ink_well.dart';
 import 'package:flutter_stratum_ui/src/components/common/l10n/built_in_labels.dart';
@@ -23,12 +23,12 @@ import 'package:flutter_stratum_ui/src/components/common/model/menu/stratum_menu
 import 'package:flutter_stratum_ui/src/components/common/model/menu/stratum_menu_style.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/overlay/stratum_overlay_side.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/select_tooltip/stratum_select_tooltip_defaults.dart';
+import 'package:flutter_stratum_ui/src/components/common/model/text_style/stratum_text_style.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/widget_style.dart';
 import 'package:flutter_stratum_ui/src/components/common/overlay/overlay_fade.dart';
 import 'package:flutter_stratum_ui/src/components/common/overlay/overlay_placement.dart';
 import 'package:flutter_stratum_ui/src/components/common/overlay/overlay_safe_area.dart';
 import 'package:flutter_stratum_ui/src/components/common/responsive/window_size_scope.dart';
-import 'package:flutter_stratum_ui/src/components/common/style/text_style_builder.dart';
 import 'package:flutter_stratum_ui/src/components/common/touch_selection_handles.dart';
 import 'package:flutter_stratum_ui/src/components/common/utility/caret.dart';
 import 'package:flutter_stratum_ui/src/components/common/utility/focus_border.dart'
@@ -231,9 +231,6 @@ class StratumCombobox<T extends Object> extends StratumStatefulWidget {
   final StratumFieldStyle style;
 
   @override
-  bool get dimsWhenDisabled => false;
-
-  @override
   State<StratumCombobox<T>> createState() => _StratumComboboxState<T>();
 }
 
@@ -359,20 +356,6 @@ class _StratumComboboxState<T extends Object> extends State<StratumCombobox<T>>
 
   final FocusNode _focusNode = FocusNode();
 
-  /// Whether the field draws its own disabled look in [context]: it is
-  /// disabled and no disabled component above already fades it.
-  bool _isDimmed(BuildContext context) =>
-      StratumDisabledScope.of(context) && !StratumDisabled.fadesOf(context);
-
-  /// [child] at the theme's disabled opacity while [_isDimmed].
-  Widget _fadeWhenDisabled(
-    BuildContext context,
-    StratumTheme theme,
-    Widget child,
-  ) => _isDimmed(context)
-      ? Opacity(opacity: theme.data.opacity.disabled, child: child)
-      : child;
-
   /// Whether the list shows now.
   final ValueNotifier<bool> _isOpen = ValueNotifier(false);
 
@@ -483,8 +466,15 @@ class _StratumComboboxState<T extends Object> extends State<StratumCombobox<T>>
   }
 
   @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    _closeSheetWhenDisabled();
+  }
+
+  @override
   void didUpdateWidget(StratumCombobox<T> oldWidget) {
     super.didUpdateWidget(oldWidget);
+    _closeSheetWhenDisabled();
     if (!_isSameOption(
       widget.value,
       widget.displayStringForOption,
@@ -610,9 +600,21 @@ class _StratumComboboxState<T extends Object> extends State<StratumCombobox<T>>
     return _currentQuery.isEmpty ? null : [const _Row.none()];
   }
 
+  /// Closes an open sheet once the field is disabled, by its own prop or from
+  /// above, as the sheet's route sits outside what the disabled wrapper blocks.
+  void _closeSheetWhenDisabled() {
+    final sheet = _sheet;
+    if (!isSelectionDisabled || sheet == null) return;
+    // The build may be running, so the sheet closes after it.
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (mounted && isSelectionDisabled) sheet.close();
+    });
+  }
+
   /// Closes the sheet's state at its pop, however it closed, and hands focus
   /// back to the field once the sheet has left the screen, so the text field
-  /// keeps focus and the rows stay while it slides away.
+  /// keeps focus and the rows stay while it slides away. A disabled field
+  /// takes no focus back.
   void _onSheetClosed(_ListSheet sheet) {
     if (!identical(_sheet, sheet) || !mounted) return;
     _sheet = null;
@@ -627,7 +629,12 @@ class _StratumComboboxState<T extends Object> extends State<StratumCombobox<T>>
     unawaited(
       sheet.ended.whenComplete(() {
         if (!mounted) return;
-        _focusNode.requestFocus();
+        // With no focus to hand back, no return is under way.
+        if (isSelectionDisabled) {
+          _isSheetReturn = false;
+        } else {
+          _focusNode.requestFocus();
+        }
       }),
     );
   }
@@ -1207,15 +1214,12 @@ class _StratumComboboxState<T extends Object> extends State<StratumCombobox<T>>
     final outline = widget.style == StratumFieldStyle.outline;
     final label = widget.label;
     final colors = theme.color;
-    final isDisabled = state.isDisabled;
     // The state, ring, and status belong to the input box, squared at the
     // arrow button; the arrow button keeps its own look at rest.
     final inputRadius = BorderRadiusDirectional.horizontal(
       start: state.borderRadius.topLeft,
     );
-    final rest = isDisabled
-        ? colors.background.control.inputDisabled
-        : outline
+    final rest = outline
         ? colors.background.control.inputOutlined
         : colors.background.control.inputShaded;
     return RowLayout(
@@ -1262,8 +1266,8 @@ class _StratumComboboxState<T extends Object> extends State<StratumCombobox<T>>
                 )
               : _ButtonLooks(
                   idle: rest,
-                  hovered: isDisabled ? rest : colors.button.shaded.hover,
-                  pressed: isDisabled ? rest : colors.button.shaded.active,
+                  hovered: colors.button.shaded.hover,
+                  pressed: colors.button.shaded.active,
                 ),
           borderRadius: BorderRadiusDirectional.horizontal(
             end: state.borderRadius.topRight,
@@ -1273,9 +1277,7 @@ class _StratumComboboxState<T extends Object> extends State<StratumCombobox<T>>
               outline || state.borderAlign == BorderSide.strokeAlignOutside
               ? null
               : colors.border.defaults.normal,
-          caretColor: _isDimmed(context)
-              ? colors.icon.defaults.tertiary
-              : colors.icon.defaults.secondary,
+          caretColor: colors.icon.defaults.secondary,
         ),
       ],
     );
@@ -1347,17 +1349,13 @@ class _StratumComboboxState<T extends Object> extends State<StratumCombobox<T>>
                     padding: EdgeInsetsDirectional.only(
                       end: metrics.clearInset,
                     ),
-                    child: _fadeWhenDisabled(
-                      context,
-                      theme,
-                      ClearButton(
-                        label: labels.clearLabel,
-                        onPressed: _clear,
-                        size: step,
-                        side: metrics.clearSide,
-                        glyphSize: metrics.clearGlyphSize,
-                        boxHeight: height,
-                      ),
+                    child: ClearButton(
+                      label: labels.clearLabel,
+                      onPressed: _clear,
+                      size: step,
+                      side: metrics.clearSide,
+                      glyphSize: metrics.clearGlyphSize,
+                      boxHeight: height,
                     ),
                   ),
           ),
@@ -1404,24 +1402,19 @@ class _StratumComboboxState<T extends Object> extends State<StratumCombobox<T>>
       least: fieldLeadSide(step) + metrics.iconGap,
       child: RowLayout(
         gap: metrics.iconGap,
-        children: [_buildLead(context, theme, step, lead), editor],
+        children: [_buildLead(step, lead), editor],
       ),
     );
   }
 
-  Widget _buildLead(
-    BuildContext context,
-    StratumTheme theme,
-    WidgetSize step,
-    StratumIconContent lead,
-  ) => ExcludeSemantics(
-    child: FieldLead(
-      content: lead,
-      style: widget.leadStyle,
-      fieldStep: step,
-      opacity: _isDimmed(context) ? theme.data.opacity.disabled : 1,
-    ),
-  );
+  Widget _buildLead(WidgetSize step, StratumIconContent lead) =>
+      ExcludeSemantics(
+        child: FieldLead(
+          content: lead,
+          style: widget.leadStyle,
+          fieldStep: step,
+        ),
+      );
 
   Widget _buildEditor(
     BuildContext context,
@@ -1440,7 +1433,6 @@ class _StratumComboboxState<T extends Object> extends State<StratumCombobox<T>>
       WidgetSize.extraHuge => StratumTextStyle.body.s16,
     };
     final placeholder = widget.placeholder;
-    final isDimmed = _isDimmed(context);
     return StackLayout(
       alignment: AlignmentDirectional.centerStart,
       children: [
@@ -1455,7 +1447,7 @@ class _StratumComboboxState<T extends Object> extends State<StratumCombobox<T>>
             readOnly: _showsInSheet,
             mouseCursor: _inputCursor,
             showCursor: _showsInSheet ? false : null,
-            style: (isDimmed ? style.colorTertiary : style).build(context),
+            style: style.build(context),
             cursorColor: colors.text.defaults.primary,
             cursorWidth: fieldCaretWidth,
             cursorHeight: fieldCaretHeight(
@@ -1496,9 +1488,7 @@ class _StratumComboboxState<T extends Object> extends State<StratumCombobox<T>>
                     placeholder,
                     maxLines: 1,
                     overflow: TextOverflow.ellipsis,
-                    style:
-                        (isDimmed ? style.colorTertiary : style.colorSecondary)
-                            .build(context),
+                    style: style.colorSecondary.build(context),
                   ),
                 ),
               );
@@ -1933,8 +1923,11 @@ class _PopupBodyState<T extends Object> extends State<_PopupBody<T>> {
     final list = ListViewLayout.builder(
       controller: _scroll,
       style: widget.isBare
-          ? WidgetStyle(padding: widget.listPadding)
+          ? WidgetStyle(
+              padding: menuSheetListInsets(context, widget.listPadding),
+            )
           : menuSurfaceStyle(
+              context,
               theme,
               rowStep,
               maxHeight: widget.metrics.popupMaxHeight,
@@ -1961,8 +1954,10 @@ class _PopupBodyState<T extends Object> extends State<_PopupBody<T>> {
   static const _fitRowsWithoutExtent = 12;
 
   List<String>? _fitLabels;
+  Object? _fitThemeKey;
   TextScaler? _fitScaler;
   WidgetSize? _fitStep;
+  double? _fitInset;
   double _fitWidth = 0;
 
   /// The width of the surface that fits its widest row in view: that row's
@@ -1970,7 +1965,8 @@ class _PopupBodyState<T extends Object> extends State<_PopupBody<T>> {
   /// measured. Only the rows the list can show at once are measured, so a long
   /// answer costs the same as a short one, and a row that scrolls in later
   /// ellipsizes inside the width. A row is measured by its text, and only when
-  /// the labels, the step, or the text scale differ from the last measure.
+  /// the labels, the step, the text scale, the padding, or what the theme gives
+  /// the text differ from the last measure.
   double _fitWidthOf(
     BuildContext context,
     StratumTheme theme,
@@ -1986,13 +1982,24 @@ class _PopupBodyState<T extends Object> extends State<_PopupBody<T>> {
     for (final row in widget.rows.take(inView)) {
       labels.add(row.option == null ? noResults : widget.displayOf(row));
     }
+    final inset =
+        menuSurfaceInsets(context, theme, rowStep).horizontal +
+        2 * theme.border.sm;
+    final themeKey = MenuItemRow(
+      item: const StratumMenuItem.action(label: ''),
+      size: rowStep,
+    ).measureThemeKey(context);
     if (_fitStep == rowStep &&
+        _fitInset == inset &&
         _fitScaler == scaler &&
+        _fitThemeKey == themeKey &&
         listEquals(_fitLabels, labels)) {
       return _fitWidth;
     }
     _fitLabels = labels;
+    _fitThemeKey = themeKey;
     _fitStep = rowStep;
+    _fitInset = inset;
     _fitScaler = scaler;
     var widest = 0.0;
     for (final label in labels) {
@@ -2007,7 +2014,6 @@ class _PopupBodyState<T extends Object> extends State<_PopupBody<T>> {
       if (width == null) return _fitWidth = 0;
       widest = math.max(widest, width);
     }
-    final inset = 2 * (menuSurfacePadding(theme, rowStep) + theme.border.sm);
     return _fitWidth = widest + inset;
   }
 

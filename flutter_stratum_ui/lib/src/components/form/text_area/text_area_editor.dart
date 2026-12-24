@@ -1,10 +1,9 @@
 import 'package:flutter_stratum_ui/src/components/common/base/disabled.dart'
     show StratumDisabledScope;
 import 'package:flutter_stratum_ui/src/components/common/layout/stack_layout.dart';
-import 'package:flutter_stratum_ui/src/components/common/model/scrollbar/stratum_scrollbar_style.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/select_tooltip/stratum_select_tooltip_defaults.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/text_area/stratum_text_area_metrics.dart';
-import 'package:flutter_stratum_ui/src/components/common/style/text_style_builder.dart';
+import 'package:flutter_stratum_ui/src/components/common/model/text_style/stratum_text_style.dart';
 import 'package:flutter_stratum_ui/src/components/common/touch_selection_handles.dart';
 import 'package:flutter_stratum_ui/src/components/common/utility/scrollbar.dart';
 import 'package:flutter_stratum_ui/src/components/form/common/field_caret.dart';
@@ -35,7 +34,6 @@ class StratumTextAreaEditor extends StatefulWidget {
     this.contentAlignment = AlignmentDirectional.topStart,
     this.cursorWidth = fieldCaretWidth,
     this.cursorHeight,
-    this.placeholderStyle,
     this.scrollbarHeight,
     this.corner,
     this.selectionActionsBuilder,
@@ -67,9 +65,10 @@ class StratumTextAreaEditor extends StatefulWidget {
   /// Whether the text is fixed: no edit and no caret.
   final bool readOnly;
 
-  /// The space between the editor's edge and the text and placeholder; null
-  /// takes the text area's own metrics.
-  final EdgeInsetsGeometry? textPadding;
+  /// The space between the editor's edge and the text and placeholder, grown
+  /// where a macOS or Windows scrollbar needs more; null takes the text area's
+  /// own metrics.
+  final EdgeInsetsDirectional? textPadding;
 
   /// Where the text sits when the editor is taller than its text.
   final AlignmentGeometry contentAlignment;
@@ -79,10 +78,6 @@ class StratumTextAreaEditor extends StatefulWidget {
 
   /// The height of the caret; null takes the height of the text line.
   final double? cursorHeight;
-
-  /// The style of the placeholder; null sets [textStyle] in the secondary
-  /// ink.
-  final StratumTextStyle? placeholderStyle;
 
   /// The height of the scrollbar's track; null takes the viewport's.
   final double? scrollbarHeight;
@@ -138,12 +133,18 @@ class _StratumTextAreaEditorState extends State<StratumTextAreaEditor>
 
   @override
   Widget build(BuildContext context) {
-    final textPadding =
-        widget.textPadding ??
-        EdgeInsetsDirectional.symmetric(
-          horizontal: _metrics.horizontalPadding,
-          vertical: _metrics.verticalPadding,
-        );
+    // The app-wide look decides the room, disabled or not, so turning the
+    // field off never moves its text.
+    final textPadding = clearOfScrollbar(
+      context,
+      widget.textPadding ??
+          EdgeInsetsDirectional.symmetric(
+            horizontal: _metrics.horizontalPadding,
+            vertical: _metrics.verticalPadding,
+          ),
+      // An editable text of one line scrolls sideways.
+      axis: widget.maxLines == 1 ? Axis.horizontal : Axis.vertical,
+    );
     return SelectTooltipEditorScope(
       editableTextKey: editableTextKey,
       child: selectionGestures.buildGestureDetector(
@@ -157,10 +158,10 @@ class _StratumTextAreaEditorState extends State<StratumTextAreaEditor>
               StratumScrollbar(
                 controller: _scroll,
                 customHeight: widget.scrollbarHeight,
-                // A disabled area takes no pointer input and has no scrollbar
-                // look of its own, so the thumb stays hidden.
+                // A disabled area takes no pointer input, so no bar part may
+                // show.
                 customStyle: isSelectionDisabled
-                    ? const StratumScrollbarStyle(thumbColor: Color(0x00000000))
+                    ? disabledScrollbarStyle
                     : null,
                 // The text paints unclipped inside the padding and this clip
                 // cuts it at the editor's own edge, so the padding scrolls
@@ -251,9 +252,7 @@ class _StratumTextAreaEditorState extends State<StratumTextAreaEditor>
               padding: textPadding,
               child: Text(
                 placeholder,
-                style:
-                    (widget.placeholderStyle ?? widget.textStyle.colorSecondary)
-                        .build(context),
+                style: widget.textStyle.colorSecondary.build(context),
               ),
             ),
           ),

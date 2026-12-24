@@ -1,3 +1,5 @@
+import 'dart:io';
+
 import 'package:flutter_stratum_ui/src/themes/config/pipeline/check_keys.dart';
 import 'package:flutter_stratum_ui/src/themes/config/pipeline/load.dart';
 import 'package:flutter_stratum_ui/src/themes/config/pipeline/merge.dart';
@@ -124,6 +126,33 @@ void main() {
 
       expect(merged.tree.containsKey(r'$schema'), isFalse);
       expect(merged.tree['name'], 'x');
+    });
+  });
+
+  group('mergeThemes package default roles', () {
+    test('an app theme with no scrollbar role reads each macOS and Windows '
+        'scrollbar role from the package default in both modes', () {
+      final all = sources([
+        layer('color:\n  light:\n    misc:\n      highlight: "#112233"'),
+      ], base: File('assets/themes/default/theme.yaml').readAsStringSync());
+      final errors = errorsFor(all);
+      final merged = mergeThemes(
+        checkThemeKeys(loadThemes(all, errors), errors),
+        errors,
+      );
+
+      expect(problems(errors), isEmpty);
+      const roles = {
+        'scrollbar-macos-thumb': ('#0000003D', '#6B6B6B'),
+        'scrollbar-macos-border': ('#DEDEDE', '#3D3D3D'),
+        'scrollbar-windows-track': ('#F1F1F1', '#424242'),
+        'scrollbar-windows-thumb': ('#C1C1C1', '#686868'),
+        'scrollbar-windows-arrow': ('#505050', '#FFFFFF'),
+      };
+      for (final MapEntry(key: role, value: (light, dark)) in roles.entries) {
+        expect(_at(merged.tree, 'color.light.misc.$role'), light, reason: role);
+        expect(_at(merged.tree, 'color.dark.misc.$role'), dark, reason: role);
+      }
     });
   });
 

@@ -15,8 +15,8 @@ import 'package:flutter_stratum_ui/src/components/common/model/brand_button/stra
 import 'package:flutter_stratum_ui/src/components/common/model/brand_button/stratum_brand_mark_layer.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/interaction.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/spinner/stratum_spinner_metrics.dart';
+import 'package:flutter_stratum_ui/src/components/common/model/text_style/stratum_text_style.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/widget_style.dart';
-import 'package:flutter_stratum_ui/src/components/common/style/text_style_builder.dart';
 import 'package:flutter_stratum_ui/src/components/control/brand_button/brand_artwork.dart';
 import 'package:flutter_stratum_ui/src/components/control/brand_button/brand_button_look.dart';
 import 'package:flutter_stratum_ui/src/components/control/button/button_content.dart';

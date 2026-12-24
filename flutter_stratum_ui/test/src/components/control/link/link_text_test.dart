@@ -14,7 +14,7 @@ import 'package:flutter_stratum_ui/src/components/common/layout/list_view_layout
 import 'package:flutter_stratum_ui/src/components/common/layout/row_layout.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/link_text/stratum_link_text_metrics.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/link_text/stratum_link_text_style.dart';
-import 'package:flutter_stratum_ui/src/components/common/style/text_style_builder.dart';
+import 'package:flutter_stratum_ui/src/components/common/model/text_style/stratum_text_style.dart';
 import 'package:flutter_stratum_ui/src/components/common/utility/focus_border.dart';
 import 'package:flutter_stratum_ui/src/components/control/link/link_surface.dart';
 import 'package:flutter_stratum_ui/src/components/control/link/link_text.dart';

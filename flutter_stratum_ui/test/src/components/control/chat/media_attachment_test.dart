@@ -10,8 +10,8 @@ import 'package:flutter_stratum_ui/src/components/common/model/chat/stratum_chat
 import 'package:flutter_stratum_ui/src/components/common/model/chip_style/stratum_chip_style.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/media/stratum_media_style.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/media_attachment/stratum_media_attachment_custom_style.dart';
+import 'package:flutter_stratum_ui/src/components/common/model/text_style/stratum_text_style.dart';
 import 'package:flutter_stratum_ui/src/components/common/style/style_decoration.dart';
-import 'package:flutter_stratum_ui/src/components/common/style/text_style_builder.dart';
 import 'package:flutter_stratum_ui/src/components/common/utility/focus_border.dart';
 import 'package:flutter_stratum_ui/src/components/control/chat/media_attachment.dart';
 import 'package:flutter_stratum_ui/src/components/display/image/image.dart';

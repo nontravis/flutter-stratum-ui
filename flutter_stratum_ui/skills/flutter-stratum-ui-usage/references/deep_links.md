@@ -8,8 +8,9 @@ same way.
 ## Build the router outside appBuilder
 
 Create the router once, in a field or a top-level `final`, never inside `appBuilder`. `appBuilder` runs again on a
-theme switch, a window-size change, a text-scale change, and a locale change, and a router built there restarts at
-its first location each time, so the link the app opened on is lost.
+theme switch, a window-size change, a text-scale change, a locale change, and a Google font face that registers after
+the app starts, and a router built there restarts at its first location each time, so the link the app opened on is
+lost.
 
 ```dart
 final router = GoRouter(

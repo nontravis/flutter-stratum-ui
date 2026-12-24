@@ -26,9 +26,10 @@ final StratumScrollbarComponent =
 By default the thumb and track show while the content scrolls and fade out
 after it rests; set `visibility` to `always` in `customStyle` to keep the
 thumb in view while the content overflows. A mouse over the bar's edge
-reveals it, and the thumb darkens and thickens under the pointer. Pressing
-the track scrolls one viewport; the Windows look adds an arrow button at
-each end. Pass the scroll view's own [controller]; the scroll view's axis
+reveals it. Under the pointer or a drag the thumb grows stronger (darker
+in light mode, lighter in dark), and thickens except in the Windows look.
+Pressing the track scrolls one viewport; the Windows look adds an arrow
+button at each end. Pass the scroll view's own [controller]; its axis
 picks the bar's axis. `customWidth` sets the bar's thickness and
 `customHeight` its length along the scroll axis.
 
@@ -55,7 +56,7 @@ picks the bar's axis. `customWidth` sets the bar's thickness and
 - At rest the clipped edge is the cue that content overflows in on-scroll
   mode, and the thumb is the cue in always mode
 - Keeps its fades and the wait when motion is reduced; only the hover and
-  drag change in thickness and color jumps''',
+  drag change in thickness jumps''',
       stories: [
         $Playground..$generatedName = 'Playground',
         $Variants..$generatedName = 'Variants',
@@ -85,7 +86,7 @@ class StratumScrollbarStory
 class ScrollbarKnobsArgs extends StoryArgs<StratumScrollbar> {
   ScrollbarKnobsArgs({
     Arg<ScrollbarContent>? child,
-    Arg<StratumScrollbarLook>? look,
+    Arg<StratumScrollbarLook?>? look,
     required Arg<Preset<double>> customWidth,
     required Arg<Preset<double>> customHeight,
     required Arg<Preset<StratumScrollbarStyle>> customStyle,
@@ -100,8 +101,8 @@ class ScrollbarKnobsArgs extends StoryArgs<StratumScrollbar> {
        this.lookArg = $initArg(
          'look',
          look,
-         EnumArg<StratumScrollbarLook>(
-           StratumScrollbarLook.custom,
+         NullableEnumArg<StratumScrollbarLook>(
+           null,
            values: StratumScrollbarLook.values,
          ),
        )!,
@@ -111,12 +112,16 @@ class ScrollbarKnobsArgs extends StoryArgs<StratumScrollbar> {
 
   ScrollbarKnobsArgs.fixed({
     ScrollbarContent child = ScrollbarContent.verticalList,
-    StratumScrollbarLook look = StratumScrollbarLook.custom,
+    StratumScrollbarLook? look = null,
     required Preset<double> customWidth,
     required Preset<double> customHeight,
     required Preset<StratumScrollbarStyle> customStyle,
   }) : this.childArg = $initArg('child', Arg.fixed(child), null)!,
-       this.lookArg = $initArg('look', Arg.fixed(look), null)!,
+       this.lookArg = $initArg(
+         'look',
+         look == null ? null : Arg.fixed(look),
+         null,
+       ),
        this.customWidthArg = $initArg(
          'customWidth',
          Arg.fixed(customWidth),
@@ -135,7 +140,7 @@ class ScrollbarKnobsArgs extends StoryArgs<StratumScrollbar> {
 
   final Arg<ScrollbarContent> childArg;
 
-  final Arg<StratumScrollbarLook> lookArg;
+  final Arg<StratumScrollbarLook?>? lookArg;
 
   final Arg<Preset<double>> customWidthArg;
 
@@ -145,7 +150,7 @@ class ScrollbarKnobsArgs extends StoryArgs<StratumScrollbar> {
 
   ScrollbarContent get child => childArg.value;
 
-  StratumScrollbarLook get look => lookArg.value;
+  StratumScrollbarLook? get look => lookArg?.value;
 
   Preset<double> get customWidth => customWidthArg.value;
 

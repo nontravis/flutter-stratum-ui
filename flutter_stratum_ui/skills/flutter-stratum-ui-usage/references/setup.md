@@ -58,12 +58,13 @@
   ```
 
   `stratum.builder` inserts the theme application, the update gate, the notice host (`notices: false` leaves it
-  out), and web zoom, outer to inner; your router, locales, and providers stay yours. With a builder of your own,
+  out), web zoom, and two layers no flag leaves out, the modal page header scope and one root `HitOnlyRegion`, outer to
+  inner; your router, locales, and providers stay yours. With a builder of your own,
   chain it: `builder: (context, child) => stratum.builder(context, MyWrapper(child: child!))`. `CupertinoApp` and
   `WidgetsApp` take the same `builder`. Add the `## Install` override lines first.
-- `appBuilder` runs again on a theme switch, a `StratumApplication` rebuild, and a change of window size class, text
-  scale, or platform locale: build the router and providers outside it. For links that open the app on a page, see
-  [deep_links.md](deep_links.md).
+- `appBuilder` runs again on a theme switch, a `StratumApplication` rebuild, a change of window size class, text
+  scale, or platform locale, and a Google font face that registers after the app starts: build the router and
+  providers outside it. For links that open the app on a page, see [deep_links.md](deep_links.md).
 - `themeMode:`, `highContrast:`, and `componentDefaults:` go on `StratumApplication`, which forwards them to the theme
   application; pass `stratum.themeMode` to the app widget. Never set the mode on `MaterialApp(themeMode:)` alone: the
   theme application inside its builder keeps the wrapper's `themeMode` (default `ThemeMode.system`) on every route.

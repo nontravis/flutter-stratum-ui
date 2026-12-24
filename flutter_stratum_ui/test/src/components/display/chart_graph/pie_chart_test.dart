@@ -1,5 +1,3 @@
-import 'dart:math' as math;
-
 import 'package:fl_chart/fl_chart.dart';
 import 'package:flutter_stratum_ui/src/components/common/l10n/built_in_labels.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/chart/stratum_pie_slice.dart';
@@ -20,6 +18,7 @@ import 'package:material_ui/material_ui.dart' hide Badge;
 
 import '../../common/fakes/fake_stratum_theme.dart';
 import 'chart_drawn_rods.dart';
+import 'chart_painted_text.dart';
 import 'chart_reading_probe.dart';
 
 const _slices = [
@@ -78,12 +77,6 @@ Widget _highContrastHost(Widget child) => StratumThemeApplication(
     child: Center(child: child),
   ),
 );
-
-double _ratio(Color a, Color b) {
-  final lighter = math.max(a.computeLuminance(), b.computeLuminance());
-  final darker = math.min(a.computeLuminance(), b.computeLuminance());
-  return (lighter + 0.05) / (darker + 0.05);
-}
 
 void main() {
   group('StratumPieChart', () {
@@ -359,7 +352,9 @@ void main() {
         final page = value.color.background.defaults.normal;
         for (final color in ColorEnum.values) {
           final slice = value.color.icon.color[color]!;
-          if (_ratio(slice, page) < 3) failures.add('$key ${color.name}');
+          if (contrastRatio(slice, page) < 3) {
+            failures.add('$key ${color.name}');
+          }
         }
       }
 

@@ -29,10 +29,10 @@ import 'package:flutter_stratum_ui/src/components/common/model/menu/stratum_menu
 import 'package:flutter_stratum_ui/src/components/common/model/radio/stratum_radio_metrics.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/text_input/stratum_text_input_left_item.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/text_skeleton/stratum_text_skeleton_length.dart';
+import 'package:flutter_stratum_ui/src/components/common/model/text_style/stratum_text_style.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/toggle/stratum_toggle_metrics.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/widget_style.dart';
 import 'package:flutter_stratum_ui/src/components/common/style/bent_radius.dart';
-import 'package:flutter_stratum_ui/src/components/common/style/text_style_builder.dart';
 import 'package:flutter_stratum_ui/src/components/common/utility/caret.dart';
 import 'package:flutter_stratum_ui/src/components/common/utility/focus_border.dart';
 import 'package:flutter_stratum_ui/src/components/common/utility/focus_visibility.dart';
@@ -58,6 +58,7 @@ import 'package:flutter_stratum_ui/src/themes/constant/font_size.dart';
 import 'package:flutter_stratum_ui/src/themes/constant/widget_size.dart';
 import 'package:flutter_stratum_ui/src/themes/icons/phosphor_icons.g.dart';
 import 'package:flutter_stratum_ui/src/themes/theme.dart';
+import 'package:flutter_stratum_ui/src/themes/typography/patched_font_metrics.dart';
 import 'package:material_ui/material_ui.dart' hide Badge;
 
 /// The opacity of a disabled row's label.
@@ -515,11 +516,15 @@ class MenuItemRow extends StratumStatelessWidget {
   double labelLineHeight(BuildContext context) =>
       _textHeight(context, _labelType.build(context), 'Ag', 1, null);
 
-  /// The sizes and text styles of the theme that [measureHeight] reads, the
-  /// same for every row of one size.
+  /// The sizes and text styles of the theme that [measureHeight] and
+  /// [measureWidth] read, the same for every row of one size.
+  ///
+  /// Holds [PatchedFontMetrics.generation], since a font that registers under
+  /// the family a style already names changes the width of its text.
   Object measureThemeKey(BuildContext context) {
     final theme = StratumTheme.of(context);
     return (
+      PatchedFontMetrics.generation,
       theme.space.sm,
       theme.space.xs2,
       theme.space.xs4,

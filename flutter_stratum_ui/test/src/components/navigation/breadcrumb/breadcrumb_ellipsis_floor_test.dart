@@ -22,17 +22,20 @@ const _family = 'InterEllipsisFloor';
 const _names = ['Home', 'Shop', 'Shoes', 'Sneakers'];
 const _middles = ['Shop', 'Shoes'];
 
-/// Registers the Inter fixture under [_family], off the web, where the
+/// Registers the Inter fixture under [family], off the web, where the
 /// fixture file can be read; on the web the test font stays.
 ///
 /// A loaded font stays for every later test file of the shard, so the family
 /// is one no theme names.
-Future<void> _registerInter(WidgetTester tester) async {
+Future<void> _registerInter(
+  WidgetTester tester, {
+  String family = _family,
+}) async {
   if (kIsWeb) return;
   await tester.runAsync(() async {
     final bytes = File(_fixture).readAsBytesSync();
     await (FontLoader(
-      _family,
+      family,
     )..addFont(Future.syncValue(ByteData.sublistView(bytes)))).load();
   });
 }
@@ -262,6 +265,53 @@ void main() {
     expect(ink!.right, greaterThanOrEqualTo(floor.size.width - 2));
     expect(ink.left, greaterThanOrEqualTo(2));
   }, variant: TargetPlatformVariant.only(TargetPlatform.macOS));
+
+  testWidgets(
+    'a label painted as a lone ellipsis paints it in its own font '
+    'once that font registers',
+    (tester) async {
+      const late = 'InterEllipsisLate';
+      final boundary = GlobalKey();
+      Future<Rect?> paintedInk() async {
+        await tester.pumpWidget(
+          themedHost(
+            RepaintBoundary(
+              key: boundary,
+              child: const SizedBox(
+                width: 15,
+                child: BreadcrumbLabel(
+                  label: 'Shop',
+                  style: TextStyle(
+                    fontFamily: late,
+                    fontSize: 12,
+                    color: Color(0xFF000000),
+                  ),
+                ),
+              ),
+            ),
+          ),
+        );
+        final floor = tester.renderObject<RenderBreadcrumbEllipsisFloor>(
+          find.byType(BreadcrumbEllipsisFloor),
+        );
+        expect(floor.isCollapsed, isTrue);
+        final capture = await _capture(tester, boundary);
+        return capture.inkBounds(Offset.zero & floor.size);
+      }
+
+      final fallback = await paintedInk();
+      await _registerInter(tester, family: late);
+      await tester.pump();
+      final afterRegister = await paintedInk();
+      await tester.pumpWidget(const SizedBox());
+      final fresh = await paintedInk();
+
+      expect(fresh, isNot(fallback), reason: 'the two fonts paint apart');
+      expect(afterRegister, fresh);
+    },
+    variant: TargetPlatformVariant.only(TargetPlatform.macOS),
+    skip: kIsWeb,
+  );
 
   testWidgets('a label painted as a lone ellipsis paints in the label color '
       'and repaints in the new one after a theme change', (tester) async {

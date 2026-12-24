@@ -18,9 +18,9 @@ import 'package:flutter_stratum_ui/src/components/common/model/chat/stratum_chat
 import 'package:flutter_stratum_ui/src/components/common/model/chat/stratum_chat_send_status.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/chat_message/stratum_chat_message_custom_style.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/file_attachment/stratum_file_attachment_custom_style.dart';
+import 'package:flutter_stratum_ui/src/components/common/model/text_style/stratum_text_style.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/widget_style.dart';
 import 'package:flutter_stratum_ui/src/components/common/style/conversation_motion.dart';
-import 'package:flutter_stratum_ui/src/components/common/style/text_style_builder.dart';
 import 'package:flutter_stratum_ui/src/components/control/bottom_actions/bottom_actions.dart';
 import 'package:flutter_stratum_ui/src/components/control/button/button.dart';
 import 'package:flutter_stratum_ui/src/components/control/chat/chat_bubble_column.dart';

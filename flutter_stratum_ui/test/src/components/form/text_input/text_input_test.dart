@@ -4,7 +4,7 @@ import 'package:flutter/foundation.dart'
     show debugDefaultTargetPlatformOverride;
 import 'package:flutter/gestures.dart' show PointerDeviceKind;
 import 'package:flutter/rendering.dart'
-    show RenderObject, RenderParagraph, RenderProxyBox;
+    show PaintingContext, RenderObject, RenderParagraph, RenderProxyBox;
 import 'package:flutter/semantics.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_stratum_ui/src/components/common/base/disabled.dart'
@@ -18,18 +18,24 @@ import 'package:flutter_stratum_ui/src/components/common/model/field/stratum_fie
 import 'package:flutter_stratum_ui/src/components/common/model/keyboard_shortcuts/stratum_keyboard_shortcut.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/keyboard_shortcuts/stratum_shortcut_hint_visibility.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/keyboard_shortcuts/stratum_shortcut_override.dart';
+import 'package:flutter_stratum_ui/src/components/common/model/scrollbar/stratum_scrollbar_look.dart';
+import 'package:flutter_stratum_ui/src/components/common/model/scrollbar/stratum_scrollbar_metrics.dart';
+import 'package:flutter_stratum_ui/src/components/common/model/scrollbar/stratum_scrollbar_style.dart';
+import 'package:flutter_stratum_ui/src/components/common/model/scrollbar/stratum_scrollbar_visibility.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/shortcut/stratum_key.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/shortcut/stratum_shortcut_style.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/text_input/stratum_text_input_left_item.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/text_input/stratum_text_input_metrics.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/text_input/stratum_text_input_right_item.dart';
 import 'package:flutter_stratum_ui/src/components/common/style/style_decoration.dart';
+import 'package:flutter_stratum_ui/src/components/common/utility/scrollbar.dart';
 import 'package:flutter_stratum_ui/src/components/display/shortcut/shortcut_group.dart';
 import 'package:flutter_stratum_ui/src/components/form/common/clear_button.dart';
 import 'package:flutter_stratum_ui/src/components/form/common/field_target.dart'
     show FieldTarget, FieldTargetHost, RenderFieldTarget, fieldTargetExtent;
 import 'package:flutter_stratum_ui/src/components/form/text_input/text_input.dart';
 import 'package:flutter_stratum_ui/src/components/form/text_input/text_input_item.dart';
+import 'package:flutter_stratum_ui/src/themes/component_defaults.dart';
 import 'package:flutter_stratum_ui/src/themes/config/animation_config.dart';
 import 'package:flutter_stratum_ui/src/themes/constant/widget_size.dart';
 import 'package:flutter_stratum_ui/src/themes/theme.dart';
@@ -43,6 +49,7 @@ import 'package:material_ui/material_ui.dart' hide Badge;
 import '../../common/fakes/cursor_probe.dart'
     show enabledTapCursor, withCursorSentinel;
 import '../../common/fakes/fake_stratum_theme.dart';
+import '../../common/fakes/windows_arrow_finder.dart';
 
 const _parentWidth = 360.0;
 
@@ -53,6 +60,7 @@ const _shortHeight = 40.0;
 const _tallHeight = 56.0;
 const _placeholder = 'name@example.com';
 const _label = 'Email address';
+const _helper = 'Helper words';
 const _requiredMark = '\u2731';
 const _lineHeight = 24.0;
 const _twoLineValue = 'wrap this value twice';
@@ -469,6 +477,95 @@ final List<_EndSlotCase> _endSlotCases = [
 final StratumColorTextDefaultsTokens _text = fakeTheme.color.text.defaults;
 final StratumColorBorderDefaultsTokens _borders =
     fakeTheme.color.border.defaults;
+
+/// A multi-line field whose value overflows its three lines, under an app-wide
+/// always-shown bar of [look] on [platform], whose app draws scrollbars.
+Widget _barHost({
+  required StratumScrollbarLook look,
+  required TextEditingController controller,
+  TargetPlatform platform = TargetPlatform.macOS,
+  TextDirection textDirection = TextDirection.ltr,
+  int maxLines = 3,
+  bool disabled = false,
+  bool clearable = true,
+  ScrollBehavior behavior = const MaterialScrollBehavior(),
+}) => _host(
+  Directionality(
+    textDirection: textDirection,
+    child: Theme(
+      data: ThemeData(platform: platform),
+      child: ScrollConfiguration(
+        behavior: behavior,
+        child: StratumComponentDefaults(
+          styles: const {},
+          parts: {
+            StratumScrollbar: StratumScrollbarStyle(
+              look: look,
+              visibility: StratumScrollbarVisibility.always,
+            ),
+          },
+          child: StratumDisabled(
+            disabled: disabled,
+            child: StratumTextInput(
+              controller: controller,
+              maxLines: maxLines,
+              isClearable: clearable,
+              rightItem: const StratumTextInputRightItem.suffix('kg'),
+            ),
+          ),
+        ),
+      ),
+    ),
+  ),
+);
+
+Finder get _barPainters => find.descendant(
+  of: _subject,
+  matching: find.byWidgetPredicate(
+    (widget) =>
+        widget is CustomPaint && widget.foregroundPainter is ScrollbarPainter,
+  ),
+);
+
+/// The colors with some opacity that the field's scrollbar painter draws,
+/// thumb, track, and track edge, apart from what the value paints under it.
+List<Color> _barInk(WidgetTester tester) {
+  final painter = tester.widget<CustomPaint>(_barPainters).foregroundPainter!;
+  final size = tester.getSize(_barPainters);
+  final ink = <Color>[];
+  final pattern = paints
+    ..something((method, arguments) {
+      for (final paint in arguments.whereType<Paint>()) {
+        if (paint.color.a > 0) ink.add(paint.color);
+      }
+      return false;
+    });
+  (pattern as Matcher).matches(
+    (PaintingContext context, Offset offset) =>
+        painter.paint(context.canvas, size),
+    {},
+  );
+  return ink;
+}
+
+/// The boxes of the value's glyphs, in global coordinates.
+List<Rect> _glyphBoxes(WidgetTester tester, String value) {
+  final editable = tester.state<EditableTextState>(_editable).renderEditable;
+  final origin = editable.localToGlobal(Offset.zero);
+  return [
+    for (final box in editable.getBoxesForSelection(
+      TextSelection(baseOffset: 0, extentOffset: value.length),
+    ))
+      box.toRect().shift(origin),
+  ];
+}
+
+/// The rectangles of the field's parts beside the value.
+List<Rect> _besideValue(WidgetTester tester) => [
+  tester.getRect(_box),
+  tester.getRect(find.byType(ClearButton)),
+  tester.getRect(find.byType(TextInputItem)),
+];
 
 void main() {
   test('custom height: a height under 24 px does not build', () {
@@ -1715,21 +1812,66 @@ void main() {
       expect(_ringAlpha(tester), idle);
     });
 
-    testWidgets('disabled: the value and the placeholder take the tertiary '
-        'text color', (tester) async {
-      await tester.pumpWidget(
-        _host(
-          const StratumTextInput(placeholder: _placeholder, disabled: true),
-        ),
-      );
-      final dim = _text.tertiary;
-      expect(_placeholderColor(tester), isSameColorAs(dim));
+    testWidgets('disabled: the whole field fades once at the theme disabled '
+        'opacity', (tester) async {
       final controller = TextEditingController(text: 'ann');
       addTearDown(controller.dispose);
-      await tester.pumpWidget(
-        _host(StratumTextInput(controller: controller, disabled: true)),
+      Widget field(TextEditingController controller) => _host(
+        StratumTextInput(
+          controller: controller,
+          label: _label,
+          helperText: _helper,
+          placeholder: _placeholder,
+          isRequired: true,
+          leftItem: const StratumTextInputLeftItem.icon(icon: IconData(0xe001)),
+          disabled: true,
+        ),
       );
-      expect(_valueColor(tester), isSameColorAs(dim));
+      await tester.pumpWidget(field(controller));
+      final disabledOpacity = StratumThemeApplication.of(
+        tester.element(_subject),
+      ).opacity.disabled;
+      final fadedLayers = find.ancestor(
+        of: _box,
+        matching: find.byWidgetPredicate(
+          (widget) =>
+              (widget is Opacity && widget.opacity < 1) ||
+              (widget is AnimatedOpacity && widget.opacity < 1),
+        ),
+      );
+      expect(fadedLayers, findsOneWidget);
+      expect(
+        find.descendant(
+          of: find.descendant(
+            of: _subject,
+            matching: find.byType(StratumDisabled),
+          ),
+          matching: fadedLayers,
+        ),
+        findsOneWidget,
+      );
+      expect(
+        tester.widget<AnimatedOpacity>(fadedLayers).opacity,
+        disabledOpacity,
+      );
+      expect(_opacityAbove(tester, _box), moreOrLessEquals(disabledOpacity));
+      expect(_opacityAbove(tester, find.text(_label)), disabledOpacity);
+      expect(_opacityAbove(tester, find.text(_helper)), disabledOpacity);
+      expect(
+        _fill(tester),
+        isSameColorAs(fakeTheme.color.background.control.inputOutlined),
+      );
+      expect(_valueColor(tester), isSameColorAs(_text.primary));
+      expect(tester.widget<EditableText>(_editable).cursorColor, _text.primary);
+      expect(
+        tester.widget<Icon>(find.byType(Icon).first).color,
+        fakeTheme.color.icon.defaults.secondary,
+      );
+      final empty = TextEditingController();
+      addTearDown(empty.dispose);
+      await tester.pumpWidget(field(empty));
+      expect(_placeholderColor(tester), isSameColorAs(_text.secondary));
+      expect(_markColor(tester), isSameColorAs(_text.secondary));
     });
 
     testWidgets('enabled: a filled value takes the primary text color', (
@@ -1741,14 +1883,14 @@ void main() {
       expect(_valueColor(tester), isSameColorAs(_text.primary));
     });
 
-    testWidgets('required: the mark takes the secondary text color '
-        'enabled and the tertiary disabled', (tester) async {
+    testWidgets('required: the mark takes the secondary text color enabled '
+        'and disabled', (tester) async {
       await tester.pumpWidget(_host(const StratumTextInput(isRequired: true)));
       expect(_markColor(tester), isSameColorAs(_text.secondary));
       await tester.pumpWidget(
         _host(const StratumTextInput(isRequired: true, disabled: true)),
       );
-      expect(_markColor(tester), isSameColorAs(_text.tertiary));
+      expect(_markColor(tester), isSameColorAs(_text.secondary));
     });
 
     testWidgets('required: a tap on the mark focuses the field', (
@@ -2124,51 +2266,34 @@ void main() {
       }),
     );
 
-    for (final ancestorFades in [false, true]) {
-      testWidgets('disabled: ${ancestorFades ? 'under' : 'with no'} fading '
-          'ancestor the value, the placeholder, and the mark paint '
-          '${ancestorFades ? 'their enabled alpha under that one fade' : 'the '
-                    'tertiary text color'}', (tester) async {
-        Widget field(StratumTextInput input) => _host(
-          ancestorFades
-              ? StratumDisabled(disabled: true, opacity: 0.5, child: input)
-              : input,
-        );
-        double painted(Color color, Finder part) =>
-            color.a * _opacityAbove(tester, part);
-        final fade = ancestorFades ? 0.5 : 1.0;
-        final empty = ancestorFades ? _text.secondary : _text.tertiary;
-        final filled = ancestorFades ? _text.primary : _text.tertiary;
-        await tester.pumpWidget(
-          field(
-            StratumTextInput(
-              placeholder: _placeholder,
-              isRequired: true,
-              disabled: !ancestorFades,
-            ),
-          ),
-        );
-        expect(
-          painted(_placeholderColor(tester), find.text(_placeholder)),
-          moreOrLessEquals(empty.a * fade),
-        );
-        expect(
-          painted(_markColor(tester), find.text(_requiredMark)),
-          moreOrLessEquals(empty.a * fade),
-        );
-        final controller = TextEditingController(text: 'ann');
-        addTearDown(controller.dispose);
-        await tester.pumpWidget(
-          field(
-            StratumTextInput(controller: controller, disabled: !ancestorFades),
-          ),
-        );
-        expect(
-          painted(_valueColor(tester), _editable),
-          moreOrLessEquals(filled.a * fade),
-        );
-      });
-    }
+    testWidgets('disabled: under a fading ancestor the value, the '
+        'placeholder, and the mark paint their enabled alpha under that one '
+        'fade', (tester) async {
+      Widget field(StratumTextInput input) =>
+          _host(StratumDisabled(disabled: true, opacity: 0.5, child: input));
+      double painted(Color color, Finder part) =>
+          color.a * _opacityAbove(tester, part);
+      await tester.pumpWidget(
+        field(
+          const StratumTextInput(placeholder: _placeholder, isRequired: true),
+        ),
+      );
+      expect(
+        painted(_placeholderColor(tester), find.text(_placeholder)),
+        moreOrLessEquals(_text.secondary.a * 0.5),
+      );
+      expect(
+        painted(_markColor(tester), find.text(_requiredMark)),
+        moreOrLessEquals(_text.secondary.a * 0.5),
+      );
+      final controller = TextEditingController(text: 'ann');
+      addTearDown(controller.dispose);
+      await tester.pumpWidget(field(StratumTextInput(controller: controller)));
+      expect(
+        painted(_valueColor(tester), _editable),
+        moreOrLessEquals(_text.primary.a * 0.5),
+      );
+    });
 
     testWidgets('controller: a field whose app controller is dropped keeps '
         'its text', (tester) async {
@@ -2367,8 +2492,9 @@ void main() {
         handle.dispose();
       });
 
-      testWidgets("disabled: the spinner draws at the loading part's "
-          'disabled opacity', (tester) async {
+      testWidgets('disabled: the spinner fades once with the whole field', (
+        tester,
+      ) async {
         await tester.pumpWidget(
           _host(const StratumTextInput(disabled: true, loading: true)),
         );
@@ -3610,6 +3736,170 @@ void main() {
         expect(valueBaseline, moreOrLessEquals(besideBaseline));
         expect(_baseline(_row(tester)), moreOrLessEquals(valueBaseline));
       });
+    });
+  });
+
+  group('StratumTextInput scrollbar', () {
+    final value = 'wwwwwwwwwwwwwwwwwwww wwwwwwwwww ' * 8;
+
+    TextEditingController valued() {
+      final controller = TextEditingController(text: value);
+      addTearDown(controller.dispose);
+      return controller;
+    }
+
+    for (final look in StratumScrollbarLook.values) {
+      for (final direction in TextDirection.values) {
+        testWidgets('the ${look.name} bar of a multi-line field leaves every '
+            'line clear in $direction and moves no part beside the value', (
+          tester,
+        ) async {
+          final controller = valued();
+          await tester.pumpWidget(
+            _barHost(
+              look: StratumScrollbarLook.custom,
+              controller: controller,
+              textDirection: direction,
+            ),
+          );
+          await tester.pumpAndSettle();
+          final beside = _besideValue(tester);
+
+          await tester.pumpWidget(
+            _barHost(
+              look: look,
+              controller: controller,
+              textDirection: direction,
+            ),
+          );
+          await tester.pumpAndSettle();
+
+          expect(_barPainters, findsOneWidget);
+          final bar = tester.getRect(_barPainters);
+          final thickness = StratumScrollbarMetrics.of(look).barThickness;
+          final editable = tester.getRect(_editable);
+          expect((bar.top, bar.bottom), (editable.top, editable.bottom));
+          if (direction == TextDirection.ltr) {
+            expect(editable.right, lessThanOrEqualTo(bar.right - thickness));
+          } else {
+            expect(editable.left, greaterThanOrEqualTo(bar.left + thickness));
+          }
+          for (final glyphs in _glyphBoxes(tester, value)) {
+            if (direction == TextDirection.ltr) {
+              expect(glyphs.right, lessThanOrEqualTo(bar.right - thickness));
+            } else {
+              expect(glyphs.left, greaterThanOrEqualTo(bar.left + thickness));
+            }
+          }
+          expect(_besideValue(tester), beside);
+        });
+      }
+    }
+
+    for (final look in const [
+      StratumScrollbarLook.macOs,
+      StratumScrollbarLook.windows,
+    ]) {
+      testWidgets('a touch platform gives the ${look.name} look no bar and no '
+          'room', (tester) async {
+        final controller = valued();
+        Future<Rect> editableRect(StratumScrollbarLook look) async {
+          await tester.pumpWidget(
+            _barHost(
+              look: look,
+              controller: controller,
+              platform: TargetPlatform.iOS,
+            ),
+          );
+          await tester.pumpAndSettle();
+          return tester.getRect(_editable);
+        }
+
+        final plain = await editableRect(StratumScrollbarLook.custom);
+        expect(await editableRect(look), plain);
+        expect(_barPainters, findsNothing);
+      });
+
+      testWidgets(
+        'a one-line field takes no room under the ${look.name} look',
+        (tester) async {
+          final controller = valued();
+          Future<Rect> editableRect(StratumScrollbarLook look) async {
+            await tester.pumpWidget(
+              _barHost(look: look, controller: controller, maxLines: 1),
+            );
+            await tester.pumpAndSettle();
+            return tester.getRect(_editable);
+          }
+
+          final plain = await editableRect(StratumScrollbarLook.custom);
+          expect(await editableRect(look), plain);
+        },
+      );
+    }
+
+    for (final look in StratumScrollbarLook.values) {
+      testWidgets('turning a field off under the ${look.name} look moves no '
+          'line and paints no bar', (tester) async {
+        final controller = valued();
+        await tester.pumpWidget(
+          _barHost(look: look, controller: controller, clearable: false),
+        );
+        await tester.pumpAndSettle();
+        final enabled = tester.getRect(_editable);
+        expect(_barInk(tester), isNotEmpty);
+        expect(
+          windowsArrowPainters,
+          findsNWidgets(look == StratumScrollbarLook.windows ? 2 : 0),
+        );
+
+        await tester.pumpWidget(
+          _barHost(
+            look: look,
+            controller: controller,
+            clearable: false,
+            disabled: true,
+          ),
+        );
+        await tester.pumpAndSettle();
+
+        expect(tester.getRect(_editable), enabled);
+        expect(_barInk(tester), isEmpty);
+        expect(windowsArrowPainters, findsNothing);
+      });
+    }
+
+    testWidgets('a page whose own bar turns the inner ones off leaves the '
+        'field its bar', (tester) async {
+      await tester.pumpWidget(
+        _barHost(
+          look: StratumScrollbarLook.custom,
+          controller: valued(),
+          behavior: const MaterialScrollBehavior().copyWith(scrollbars: false),
+        ),
+      );
+      await tester.pumpAndSettle();
+
+      expect(_barPainters, findsOneWidget);
+    });
+
+    testWidgets('the custom look draws the Stratum bar and keeps the value '
+        'beside its own padding', (tester) async {
+      await tester.pumpWidget(
+        _barHost(look: StratumScrollbarLook.custom, controller: valued()),
+      );
+      await tester.pumpAndSettle();
+
+      expect(_barPainters, findsOneWidget);
+      expect(
+        _barInk(tester).single,
+        isSameColorAs(fakeTheme.color.misc.scrollbar),
+      );
+      expect(
+        tester.getRect(find.byType(ClearButton)).left -
+            tester.getRect(_editable).right,
+        StratumTextInputMetrics.of(WidgetSize.medium).itemGap,
+      );
     });
   });
 

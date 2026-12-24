@@ -9,6 +9,7 @@ import 'package:flutter_stratum_ui/src/components/common/layout/column_layout.da
 import 'package:flutter_stratum_ui/src/components/common/layout/container_layout.dart';
 import 'package:flutter_stratum_ui/src/components/common/layout/page_areas.dart';
 import 'package:flutter_stratum_ui/src/components/common/layout/page_drawer.dart';
+import 'package:flutter_stratum_ui/src/components/common/layout/scroll_key_layer.dart';
 import 'package:flutter_stratum_ui/src/components/common/layout/side_divider.dart';
 import 'package:flutter_stratum_ui/src/components/common/layout/split_layout.dart';
 import 'package:flutter_stratum_ui/src/components/common/layout/stack_layout.dart';
@@ -22,11 +23,11 @@ import 'package:flutter_stratum_ui/src/components/common/model/responsive/respon
 import 'package:flutter_stratum_ui/src/components/common/model/solid_fill.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/spinner/stratum_spinner_metrics.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/split_layout/split_pane.dart';
+import 'package:flutter_stratum_ui/src/components/common/model/text_style/stratum_text_style.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/widget_setting/widget_setting_key.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/widget_style.dart';
 import 'package:flutter_stratum_ui/src/components/common/responsive/device_window.dart';
 import 'package:flutter_stratum_ui/src/components/common/responsive/window_size_scope.dart';
-import 'package:flutter_stratum_ui/src/components/common/style/text_style_builder.dart';
 import 'package:flutter_stratum_ui/src/components/common/widget_settings/setting_binding.dart';
 import 'package:flutter_stratum_ui/src/extensions/context_extension.dart';
 import 'package:flutter_stratum_ui/src/themes/component_defaults.dart';
@@ -1303,34 +1304,38 @@ class _PageLayoutState extends State<PageLayout>
   Widget _drawerPage(BuildContext context, PageDrawerSide side) {
     final start = side == PageDrawerSide.left;
     final style = _style(context);
-    return Semantics(
-      scopesRoute: true,
-      namesRoute: true,
-      explicitChildNodes: true,
-      label:
-          _sideOf(side).semanticsLabel ?? builtInLabelsOf(context).drawerLabel,
-      child: CallbackShortcuts(
-        bindings: {
-          const SingleActivator(LogicalKeyboardKey.escape): () =>
-              _closePage(context),
-        },
-        // The route's own scope holds focus after the push, above any key
-        // binding inside the page; this scope takes it, so Esc reaches the
-        // binding above.
-        child: FocusScope(
-          autofocus: true,
-          child: IconTheme.merge(
-            data: IconThemeData(
-              color: context.theme.color.icon.defaults.primary,
-            ),
-            child: _slotBox(
-              start ? _Slot.left : _Slot.right,
-              _slotOf(side) ?? const SizedBox.shrink(),
-              WidgetStyle(
-                backgroundColor: context.theme.color.background.defaults.normal,
-              ).merge(start ? style.left : style.right),
-              (insets: _insets(context), textStyle: _textStyle(context)),
-              edges: (top: true, bottom: true, start: true, end: true),
+    return ScrollKeyLayer(
+      child: Semantics(
+        scopesRoute: true,
+        namesRoute: true,
+        explicitChildNodes: true,
+        label:
+            _sideOf(side).semanticsLabel ??
+            builtInLabelsOf(context).drawerLabel,
+        child: CallbackShortcuts(
+          bindings: {
+            const SingleActivator(LogicalKeyboardKey.escape): () =>
+                _closePage(context),
+          },
+          // The route's own scope holds focus after the push, above any key
+          // binding inside the page; this scope takes it, so Esc reaches the
+          // binding above.
+          child: FocusScope(
+            autofocus: true,
+            child: IconTheme.merge(
+              data: IconThemeData(
+                color: context.theme.color.icon.defaults.primary,
+              ),
+              child: _slotBox(
+                start ? _Slot.left : _Slot.right,
+                _slotOf(side) ?? const SizedBox.shrink(),
+                WidgetStyle(
+                  backgroundColor:
+                      context.theme.color.background.defaults.normal,
+                ).merge(start ? style.left : style.right),
+                (insets: _insets(context), textStyle: _textStyle(context)),
+                edges: (top: true, bottom: true, start: true, end: true),
+              ),
             ),
           ),
         ),
@@ -2246,7 +2251,7 @@ class _RenderBodyRoom extends RenderProxyBox {
     RenderObject? descendant,
     Rect? rect,
     Duration duration = Duration.zero,
-    Curve curve = Curves.ease,
+    Curve curve = Curves.easeInOutSine,
   }) {
     super.showOnScreen(
       descendant: descendant,

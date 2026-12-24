@@ -15,7 +15,8 @@ T _$identity<T>(T value) => value;
 /// @nodoc
 mixin _$StratumScrollbarStyle {
 
-/// The thumb's color at rest; hover and drag emphasize it.
+/// Which Figma variant the bar draws; a bar's own `look` wins over it.
+ StratumScrollbarLook? get look;/// The thumb's color at rest; hover and drag emphasize it.
  Color? get thumbColor;/// The track's fill.
  Color? get trackColor;/// The thumb's corner radius in logical px.
  double? get thumbRadius;/// When the thumb shows; null keeps the next lower level's value.
@@ -31,20 +32,20 @@ $StratumScrollbarStyleCopyWith<StratumScrollbarStyle> get copyWith => _$StratumS
 @override
 bool operator ==(Object other) {
   final _this = this as StratumScrollbarStyle;
-  return identical(this, other) || (other.runtimeType == runtimeType&&other is StratumScrollbarStyle&&(identical(other.thumbColor, _this.thumbColor) || other.thumbColor == _this.thumbColor)&&(identical(other.trackColor, _this.trackColor) || other.trackColor == _this.trackColor)&&(identical(other.thumbRadius, _this.thumbRadius) || other.thumbRadius == _this.thumbRadius)&&(identical(other.visibility, _this.visibility) || other.visibility == _this.visibility));
+  return identical(this, other) || (other.runtimeType == runtimeType&&other is StratumScrollbarStyle&&(identical(other.look, _this.look) || other.look == _this.look)&&(identical(other.thumbColor, _this.thumbColor) || other.thumbColor == _this.thumbColor)&&(identical(other.trackColor, _this.trackColor) || other.trackColor == _this.trackColor)&&(identical(other.thumbRadius, _this.thumbRadius) || other.thumbRadius == _this.thumbRadius)&&(identical(other.visibility, _this.visibility) || other.visibility == _this.visibility));
 }
 
 
 @override
 int get hashCode {
   final _this = this as StratumScrollbarStyle;
-  return Object.hash(runtimeType,_this.thumbColor,_this.trackColor,_this.thumbRadius,_this.visibility);
+  return Object.hash(runtimeType,_this.look,_this.thumbColor,_this.trackColor,_this.thumbRadius,_this.visibility);
 }
 
 @override
 String toString() {
   final _this = this as StratumScrollbarStyle;
-  return 'StratumScrollbarStyle(thumbColor: ${_this.thumbColor}, trackColor: ${_this.trackColor}, thumbRadius: ${_this.thumbRadius}, visibility: ${_this.visibility})';
+  return 'StratumScrollbarStyle(look: ${_this.look}, thumbColor: ${_this.thumbColor}, trackColor: ${_this.trackColor}, thumbRadius: ${_this.thumbRadius}, visibility: ${_this.visibility})';
 }
 
 
@@ -55,7 +56,7 @@ abstract mixin class $StratumScrollbarStyleCopyWith<$Res>  {
   factory $StratumScrollbarStyleCopyWith(StratumScrollbarStyle value, $Res Function(StratumScrollbarStyle) _then) = _$StratumScrollbarStyleCopyWithImpl;
 @useResult
 $Res call({
- Color? thumbColor, Color? trackColor, double? thumbRadius, StratumScrollbarVisibility? visibility
+ StratumScrollbarLook? look, Color? thumbColor, Color? trackColor, double? thumbRadius, StratumScrollbarVisibility? visibility
 });
 
 
@@ -72,9 +73,10 @@ class _$StratumScrollbarStyleCopyWithImpl<$Res>
 
 /// Create a copy of StratumScrollbarStyle
 /// with the given fields replaced by the non-null parameter values.
-@pragma('vm:prefer-inline') @override $Res call({Object? thumbColor = freezed,Object? trackColor = freezed,Object? thumbRadius = freezed,Object? visibility = freezed,}) {
+@pragma('vm:prefer-inline') @override $Res call({Object? look = freezed,Object? thumbColor = freezed,Object? trackColor = freezed,Object? thumbRadius = freezed,Object? visibility = freezed,}) {
   return _then(StratumScrollbarStyle(
-thumbColor: freezed == thumbColor ? _self.thumbColor : thumbColor // ignore: cast_nullable_to_non_nullable
+look: freezed == look ? _self.look : look // ignore: cast_nullable_to_non_nullable
+as StratumScrollbarLook?,thumbColor: freezed == thumbColor ? _self.thumbColor : thumbColor // ignore: cast_nullable_to_non_nullable
 as Color?,trackColor: freezed == trackColor ? _self.trackColor : trackColor // ignore: cast_nullable_to_non_nullable
 as Color?,thumbRadius: freezed == thumbRadius ? _self.thumbRadius : thumbRadius // ignore: cast_nullable_to_non_nullable
 as double?,visibility: freezed == visibility ? _self.visibility : visibility // ignore: cast_nullable_to_non_nullable
@@ -90,9 +92,11 @@ as StratumScrollbarVisibility?,
 
 
 class _StratumScrollbarStyle extends StratumScrollbarStyle {
-  const _StratumScrollbarStyle({this.thumbColor, this.trackColor, this.thumbRadius, this.visibility}): super._();
+  const _StratumScrollbarStyle({this.look, this.thumbColor, this.trackColor, this.thumbRadius, this.visibility}): super._();
   
 
+/// Which Figma variant the bar draws; a bar's own `look` wins over it.
+@override final  StratumScrollbarLook? look;
 /// The thumb's color at rest; hover and drag emphasize it.
 @override final  Color? thumbColor;
 /// The track's fill.
@@ -112,18 +116,18 @@ _$StratumScrollbarStyleCopyWith<_StratumScrollbarStyle> get copyWith => __$Strat
 
 @override
 bool operator ==(Object other) {
-    return identical(this, other) || (other.runtimeType == runtimeType&&other is _StratumScrollbarStyle&&(identical(other.thumbColor, thumbColor) || other.thumbColor == thumbColor)&&(identical(other.trackColor, trackColor) || other.trackColor == trackColor)&&(identical(other.thumbRadius, thumbRadius) || other.thumbRadius == thumbRadius)&&(identical(other.visibility, visibility) || other.visibility == visibility));
+    return identical(this, other) || (other.runtimeType == runtimeType&&other is _StratumScrollbarStyle&&(identical(other.look, look) || other.look == look)&&(identical(other.thumbColor, thumbColor) || other.thumbColor == thumbColor)&&(identical(other.trackColor, trackColor) || other.trackColor == trackColor)&&(identical(other.thumbRadius, thumbRadius) || other.thumbRadius == thumbRadius)&&(identical(other.visibility, visibility) || other.visibility == visibility));
 }
 
 
 @override
 int get hashCode {
-    return Object.hash(runtimeType,thumbColor,trackColor,thumbRadius,visibility);
+    return Object.hash(runtimeType,look,thumbColor,trackColor,thumbRadius,visibility);
 }
 
 @override
 String toString() {
-    return 'StratumScrollbarStyle(thumbColor: $thumbColor, trackColor: $trackColor, thumbRadius: $thumbRadius, visibility: $visibility)';
+    return 'StratumScrollbarStyle(look: $look, thumbColor: $thumbColor, trackColor: $trackColor, thumbRadius: $thumbRadius, visibility: $visibility)';
 }
 
 
@@ -134,7 +138,7 @@ abstract mixin class _$StratumScrollbarStyleCopyWith<$Res> implements $StratumSc
   factory _$StratumScrollbarStyleCopyWith(_StratumScrollbarStyle value, $Res Function(_StratumScrollbarStyle) _then) = __$StratumScrollbarStyleCopyWithImpl;
 @override @useResult
 $Res call({
- Color? thumbColor, Color? trackColor, double? thumbRadius, StratumScrollbarVisibility? visibility
+ StratumScrollbarLook? look, Color? thumbColor, Color? trackColor, double? thumbRadius, StratumScrollbarVisibility? visibility
 });
 
 
@@ -151,9 +155,10 @@ class __$StratumScrollbarStyleCopyWithImpl<$Res>
 
 /// Create a copy of StratumScrollbarStyle
 /// with the given fields replaced by the non-null parameter values.
-@override @pragma('vm:prefer-inline') $Res call({Object? thumbColor = freezed,Object? trackColor = freezed,Object? thumbRadius = freezed,Object? visibility = freezed,}) {
+@override @pragma('vm:prefer-inline') $Res call({Object? look = freezed,Object? thumbColor = freezed,Object? trackColor = freezed,Object? thumbRadius = freezed,Object? visibility = freezed,}) {
   return _then(_StratumScrollbarStyle(
-thumbColor: freezed == thumbColor ? _self.thumbColor : thumbColor // ignore: cast_nullable_to_non_nullable
+look: freezed == look ? _self.look : look // ignore: cast_nullable_to_non_nullable
+as StratumScrollbarLook?,thumbColor: freezed == thumbColor ? _self.thumbColor : thumbColor // ignore: cast_nullable_to_non_nullable
 as Color?,trackColor: freezed == trackColor ? _self.trackColor : trackColor // ignore: cast_nullable_to_non_nullable
 as Color?,thumbRadius: freezed == thumbRadius ? _self.thumbRadius : thumbRadius // ignore: cast_nullable_to_non_nullable
 as double?,visibility: freezed == visibility ? _self.visibility : visibility // ignore: cast_nullable_to_non_nullable

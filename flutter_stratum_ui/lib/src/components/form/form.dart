@@ -9,5 +9,6 @@ export 'file_uploader/file_uploader.dart';
 export 'number_input/number_input.dart';
 export 'stepper/stepper.dart';
 export 'text_area/text_area.dart';
+export 'text_input/pin_input.dart';
 export 'text_input/tag_input.dart';
 export 'text_input/text_input.dart';

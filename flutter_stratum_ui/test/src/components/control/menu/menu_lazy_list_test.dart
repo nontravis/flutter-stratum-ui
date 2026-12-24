@@ -1,14 +1,21 @@
+import 'package:flutter/foundation.dart'
+    show TargetPlatform, debugDefaultTargetPlatformOverride;
 import 'package:flutter/services.dart' show LogicalKeyboardKey;
 import 'package:flutter_stratum_ui/src/components/common/model/icon/stratum_icon_content.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/menu/stratum_menu_item.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/menu/stratum_menu_item_badge.dart';
+import 'package:flutter_stratum_ui/src/components/common/model/scrollbar/stratum_scrollbar_look.dart';
+import 'package:flutter_stratum_ui/src/components/common/model/scrollbar/stratum_scrollbar_style.dart';
+import 'package:flutter_stratum_ui/src/components/common/utility/scrollbar.dart';
 import 'package:flutter_stratum_ui/src/components/control/menu/menu_item_row.dart';
 import 'package:flutter_stratum_ui/src/components/control/menu/menu_list.dart';
 import 'package:flutter_stratum_ui/src/components/control/menu/popup_menu.dart';
+import 'package:flutter_stratum_ui/src/themes/component_defaults.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart' hide Badge;
 
 import '../../common/fakes/fake_stratum_theme.dart';
+import '../../common/fakes/late_font_face.dart';
 
 const _triggerKey = Key('trigger');
 
@@ -142,6 +149,76 @@ void main() {
 
       expect(full, greaterThan(menuMinWidth));
       expect(tester.getSize(find.byType(MenuList)).width, closeTo(full, 0.5));
+    });
+
+    testWidgets('a list that fits its widest row keeps that row as wide when '
+        'the app-wide scrollbar look grows the end padding while it is open', (
+      tester,
+    ) async {
+      Widget app(StratumScrollbarLook look) => themedHost(
+        Align(
+          alignment: Alignment.topLeft,
+          child: StratumComponentDefaults(
+            styles: const {},
+            parts: {StratumScrollbar: StratumScrollbarStyle(look: look)},
+            child: StratumPopupMenu(
+              triggerLabel: 'Menu',
+              items: [
+                StratumMenuItem.action(
+                  label: 'The label of a row wider than the least menu',
+                  onPressed: () {},
+                ),
+              ],
+              fitsWidestRow: true,
+              child: const SizedBox(key: _triggerKey, width: 40, height: 40),
+            ),
+          ),
+        ),
+      );
+      debugDefaultTargetPlatformOverride = TargetPlatform.windows;
+      addTearDown(() => debugDefaultTargetPlatformOverride = null);
+      await tester.pumpWidget(app(StratumScrollbarLook.custom));
+      await tester.tap(find.byKey(_triggerKey));
+      await tester.pumpAndSettle();
+      final menu = tester.getSize(find.byType(MenuList)).width;
+      final row = tester.getSize(find.byType(MenuItemRow)).width;
+      expect(menu, greaterThan(menuMinWidth));
+
+      await tester.pumpWidget(app(StratumScrollbarLook.windows));
+      await tester.pumpAndSettle();
+
+      expect(tester.getSize(find.byType(MenuItemRow)).width, row);
+      expect(tester.getSize(find.byType(MenuList)).width, greaterThan(menu));
+    });
+
+    testWidgets('an open list that fits its widest row follows the width '
+        'its text draws at once its Google face registers', (tester) async {
+      fakeGoogleFaces();
+      final theme = centeredGoogleTheme('Late Menu');
+      Widget app() => themedHost(
+        StratumPopupMenu(
+          triggerLabel: 'Menu',
+          items: [StratumMenuItem.action(label: 'i' * 40, onPressed: () {})],
+          fitsWidestRow: true,
+          child: const SizedBox(key: _triggerKey, width: 40, height: 40),
+        ),
+        theme: theme,
+      );
+      Future<double> openWidth() async {
+        await tester.pumpWidget(app());
+        await tester.tap(find.byKey(_triggerKey));
+        await tester.pumpAndSettle();
+        return tester.getSize(find.byType(MenuList)).width;
+      }
+
+      final before = await openWidth();
+      await registerRealFace(tester, 'Late Menu patched');
+      await tester.pumpAndSettle();
+      final after = tester.getSize(find.byType(MenuList)).width;
+      await tester.pumpWidget(const SizedBox());
+
+      expect(after, lessThan(before));
+      expect(after, await openWidth());
     });
 
     testWidgets('a menu closed while it scrolls to its first row throws '

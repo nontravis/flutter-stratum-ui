@@ -92,7 +92,14 @@ void main() {
         false,
         button.shaded.hover,
       ),
-      (StratumTextDropdownStyle.shaded, 'disabled', false, false, true, null),
+      (
+        StratumTextDropdownStyle.shaded,
+        'disabled',
+        true,
+        true,
+        true,
+        button.shaded.normal,
+      ),
     ]) {
       testWidgets('fill: ${style.name} $rest takes its theme token', (
         tester,

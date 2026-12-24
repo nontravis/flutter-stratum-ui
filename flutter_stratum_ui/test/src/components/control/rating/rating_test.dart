@@ -6,7 +6,7 @@ import 'package:flutter_stratum_ui/src/components/common/ink_well.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/rating/stratum_rating_custom_style.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/rating/stratum_rating_metrics.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/rating/stratum_rating_style.dart';
-import 'package:flutter_stratum_ui/src/components/common/style/text_style_builder.dart';
+import 'package:flutter_stratum_ui/src/components/common/model/text_style/stratum_text_style.dart';
 import 'package:flutter_stratum_ui/src/components/common/utility/focus_border.dart';
 import 'package:flutter_stratum_ui/src/components/common/utility/premultiplied_color_tween.dart';
 import 'package:flutter_stratum_ui/src/components/control/rating/rating.dart';

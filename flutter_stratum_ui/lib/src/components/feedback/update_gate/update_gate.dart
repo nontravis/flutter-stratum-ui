@@ -1,5 +1,6 @@
 import 'package:flutter_falconx/flutter_falconx.dart' hide ImageDecoderCallback;
 import 'package:flutter_stratum_ui/src/components/common/deep_link/route_link_keeper.dart';
+import 'package:flutter_stratum_ui/src/components/common/layout/scroll_key_layer.dart';
 import 'package:flutter_stratum_ui/src/components/feedback/update_gate/update_checker.dart';
 import 'package:flutter_stratum_ui/src/components/feedback/update_gate/update_gate_state.dart';
 
@@ -228,26 +229,28 @@ class _StratumUpdateGateState extends State<StratumUpdateGate>
   /// control inside, so its choice of first focus wins over the gate's,
   /// and with none, focus sits on the scope itself, still inside the Esc
   /// mapping.
-  Widget _dialogPage() => Shortcuts(
-    shortcuts: const <ShortcutActivator, Intent>{
-      SingleActivator(LogicalKeyboardKey.escape): DismissIntent(),
-    },
-    child: Actions(
-      actions: <Type, Action<Intent>>{
-        DismissIntent: CallbackAction<DismissIntent>(
-          onInvoke: (_) {
-            _dismiss();
-            return null;
-          },
-        ),
+  Widget _dialogPage() => ScrollKeyLayer(
+    child: Shortcuts(
+      shortcuts: const <ShortcutActivator, Intent>{
+        SingleActivator(LogicalKeyboardKey.escape): DismissIntent(),
       },
-      child: FocusScope(
-        autofocus: true,
-        child: ValueListenableBuilder<bool>(
-          valueListenable: _dialogChecking,
-          builder: (context, checking, _) => widget.builder(
-            context,
-            UpdateGateAvailable(dismiss: _dismiss, checking: checking),
+      child: Actions(
+        actions: <Type, Action<Intent>>{
+          DismissIntent: CallbackAction<DismissIntent>(
+            onInvoke: (_) {
+              _dismiss();
+              return null;
+            },
+          ),
+        },
+        child: FocusScope(
+          autofocus: true,
+          child: ValueListenableBuilder<bool>(
+            valueListenable: _dialogChecking,
+            builder: (context, checking, _) => widget.builder(
+              context,
+              UpdateGateAvailable(dismiss: _dismiss, checking: checking),
+            ),
           ),
         ),
       ),

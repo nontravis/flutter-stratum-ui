@@ -346,25 +346,40 @@ const _checkoutQuestion = SampleText(
   en: 'How was checking out?',
 );
 
-/// The Figma example: the row starts on the neutral face and collects.
-final List<GalleryExample> _figmaExamples = [
-  (
-    caption: 'A feedback answer after checkout, neutral picked',
-    build: (context) => _Picked(
-      initial: 3,
-      builder: (context, score, onChanged) {
-        final report = reportValue<int>(context, 'onChanged');
-        return StratumEmojiRating(
-          score: score,
-          size: WidgetSize.large,
-          semanticLabel: _checkoutQuestion.of(context),
-          onChanged: (next) {
-            onChanged(next);
-            report(next);
-          },
-        );
-      },
-    ),
+/// One Figma example: a large row that starts at [initial] and keeps its own
+/// pick.
+GalleryExample _checkoutExample(String caption, {required int initial}) => (
+  caption: caption,
+  build: (context) => _Picked(
+    initial: initial,
+    builder: (context, score, onChanged) {
+      final report = reportValue<int>(context, 'onChanged');
+      return StratumEmojiRating(
+        score: score,
+        size: WidgetSize.large,
+        semanticLabel: _checkoutQuestion.of(context),
+        onChanged: (next) {
+          onChanged(next);
+          report(next);
+        },
+      );
+    },
+  ),
+);
+
+/// The Figma examples, in Figma order.
+final _figmaExamples = <GalleryExample>[
+  _checkoutExample(
+    'A feedback answer after checkout, neutral picked',
+    initial: 3,
+  ),
+  _checkoutExample(
+    'A feedback question after checkout, not answered yet',
+    initial: 0,
+  ),
+  _checkoutExample(
+    'A feedback answer after checkout, grinning picked',
+    initial: 5,
   ),
 ];
 

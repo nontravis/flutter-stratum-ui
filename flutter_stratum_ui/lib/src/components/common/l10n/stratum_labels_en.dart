@@ -839,4 +839,14 @@ class StratumLabelsEn extends StratumLabels {
 
   @override
   String get reorderHandleLabel => 'Reorder';
+
+  @override
+  String pinCodeLengthLabel(int length) {
+    return '$length-digit code';
+  }
+
+  @override
+  String pinReferenceLabel(String reference) {
+    return 'Reference: $reference';
+  }
 }
