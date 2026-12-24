@@ -54,7 +54,7 @@ const String _kOwner = 'StratumTrackVertical';
 /// - Shows the focus border around a handle the keyboard moves, never after a
 ///   pointer press
 /// - Takes a tap or a drag along the track, also in the platform's minimum
-///   target around it
+///   target around it, and across it on the whole of a larger handle
 /// - Fades once while [disabled], with no input and no Tab stop
 /// - Jumps to a new value, with no glide, when motion is reduced
 /// - Asserts in a debug build with no [semanticLabel], on a scale with no room,
@@ -144,7 +144,7 @@ class StratumTrackVertical extends StratumStatelessWidget {
   final bool colored;
 
   /// The text of a value, for the tooltip and the screen reader; null gives
-  /// the number.
+  /// the number. An empty text opens no tooltip and reads as the number.
   final String Function(double value)? valueText;
 
   /// The word a screen reader adds to the start handle of a range; null gives

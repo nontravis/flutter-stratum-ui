@@ -298,10 +298,7 @@ void main() {
                     builder: (context, setState) {
                       set = setState;
                       return Padding(
-                        padding: EdgeInsets.only(
-                          left: indent,
-                          right: 40 - indent,
-                        ),
+                        padding: EdgeInsets.only(left: indent),
                         child: StratumTrackHorizontal(
                           semanticLabel: 'Position',
                           value: value,
@@ -328,4 +325,54 @@ void main() {
       },
     );
   }
+
+  testWidgets(
+    'when a range moves and shortens after the press, a tap moves the '
+    'handle that was nearer, to the place it pressed',
+    (tester) async {
+      var insets = EdgeInsets.zero;
+      var values = const RangeValues(20, 60);
+      late StateSetter set;
+      await tester.pumpWidget(
+        themedHost(
+          HitOnlyRegion(
+            child: Center(
+              child: SizedBox(
+                width: 400,
+                child: StatefulBuilder(
+                  builder: (context, setState) {
+                    set = setState;
+                    return Padding(
+                      padding: insets,
+                      child: StratumTrackHorizontal.range(
+                        semanticLabel: 'Clip',
+                        startValue: values.start,
+                        endValue: values.end,
+                        onChanged: (next) => setState(() => values = next),
+                      ),
+                    );
+                  },
+                ),
+              ),
+            ),
+          ),
+        ),
+      );
+
+      // On the 400 px track this is nearer the start handle; on the 300 px one
+      // the end handle would be nearer.
+      final finger = await tester.startGesture(
+        tester.getRect(find.byType(SliderTrack)).centerLeft +
+            const Offset(140, 0),
+      );
+      set(() => insets = const EdgeInsets.only(left: 40, right: 60));
+      await tester.pump();
+      await finger.up();
+      await tester.pump();
+
+      // 135 of the 380 px the handles travel on the longer track.
+      expect(values.start, moreOrLessEquals(35.5, epsilon: 0.5));
+      expect(values.end, 60);
+    },
+  );
 }

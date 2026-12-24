@@ -61,9 +61,10 @@ void Function(double? start, double end)? sliderReportOf(
 ///
 /// While [onChanged] is set, the [scale] is usable, and nothing above disables
 /// it, the whole track takes a tap and a drag along the [axis], also in the
-/// platform's minimum target around the box, through the `HitOnlyRegion` the
-/// track needs above it. A swipe across the axis stays with the page, and so
-/// does every trackpad scroll.
+/// platform's minimum target around the box, and across the axis as far as
+/// a larger handle, through the `HitOnlyRegion` the track needs above it. A
+/// swipe across the axis stays with the page, and so does every trackpad
+/// scroll.
 ///
 /// Each handle is then one Tab stop, the start one first, and ringed while the
 /// keyboard moves it. The arrows move it by a step, Page Up and Page Down by
@@ -238,7 +239,7 @@ class _SliderTrackState extends State<SliderTrack>
 
   _Drag? _drag;
 
-  /// The length of the track as the pointer a drag may take came down.
+  /// The length of the track as the pointer of a tap or a drag came down.
   late double _pressedLength;
 
   final SliderTooltipUse _tooltip = SliderTooltipUse();
@@ -334,7 +335,7 @@ class _SliderTrackState extends State<SliderTrack>
     final disabled = StratumDisabledScope.of(context);
     final takes = !disabled && _canChange;
     return TapTargetPadding(
-      minSize: TapTargetSize.currentMinimum,
+      minSize: _reach,
       hitOnly: true,
       child: MouseRegion(
         cursor: disabled
@@ -368,6 +369,16 @@ class _SliderTrackState extends State<SliderTrack>
         ),
       ),
     );
+  }
+
+  /// The least size a press takes: the platform's, and across the axis no
+  /// less than the handle as drawn.
+  Size get _reach {
+    final least = TapTargetSize.currentMinimum;
+    final handle = widget.lengths.handle;
+    return _isHorizontal
+        ? Size(least.width, math.max(least.height, handle))
+        : Size(math.max(least.width, handle), least.height);
   }
 
   Widget _buildParts(BuildContext context) {
@@ -475,9 +486,9 @@ class _SliderTrackState extends State<SliderTrack>
           : null,
       sortKey: OrdinalSortKey(order),
       label: _nameOf(context, which),
-      value: _textOf(_shownValue(which)),
-      increasedValue: raised == null ? null : _textOf(raised),
-      decreasedValue: lowered == null ? null : _textOf(lowered),
+      value: _spokenOf(_shownValue(which)),
+      increasedValue: raised == null ? null : _spokenOf(raised),
+      decreasedValue: lowered == null ? null : _spokenOf(lowered),
       onIncrease: raised == null ? null : () => _nudge(which, 1),
       onDecrease: lowered == null ? null : () => _nudge(which, -1),
       child: FocusTraversalOrder(
@@ -504,6 +515,13 @@ class _SliderTrackState extends State<SliderTrack>
 
   String _textOf(double value) =>
       (widget.valueText ?? widget.scale.textOf)(value);
+
+  /// The text a screen reader gets: the scale's own where [_textOf] is empty,
+  /// since a slider with an action must have a value.
+  String _spokenOf(double value) {
+    final text = _textOf(value);
+    return text.isEmpty ? widget.scale.textOf(value) : text;
+  }
 
   /// The name of the slider, followed on a range by the word for [which].
   String _nameOf(BuildContext context, SliderHandle which) {
@@ -775,13 +793,14 @@ class _SliderTrackState extends State<SliderTrack>
     // A second finger's tap during a drag moves nothing.
     if (_drag != null) return;
     final offset = _along(details.localPosition);
-    final handle = _nearest(offset);
+    final handle = _nearest(offset, length: _pressedLength);
     _focusOf(handle).requestFocus();
-    final values = _valuesAt(handle, offset, length: _length);
+    final values = _valuesAt(handle, offset, length: _pressedLength);
     if (values.of(handle) != _held().of(handle)) _run(values);
   }
 
-  // Comes with the press, before the app can rebuild in answer to it.
+  // Comes with the press, before the app can rebuild in answer to it. The tap
+  // takes the same pointers, so it reads this length too.
   void _handleDragDown(DragDownDetails details) => _pressedLength = _length;
 
   void _handleDragStart(DragStartDetails details) {
