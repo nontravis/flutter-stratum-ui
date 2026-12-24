@@ -939,9 +939,11 @@ whose length varies, such as a password, takes `StratumTextInput`. It takes type
 - **Screen-reader name** — `semanticLabel`, then the number of digits, `6-digit code` in English or Thai by the app's
   locale. `codeLengthLabel` builds that second part from `length` and must not return empty text.
 - **Reading the code** — `onChanged` gets the whole code after each edit of the user: typing, Backspace, autofill, or a
-  paste. A write to `controller` or a selection change makes no call. `onCompleted` gets the code once when it goes from
-  fewer digits than `length` to `length`, by the user or by the app; it does not repeat while the code stays full, and a
-  shorter `length` alone makes no call. The field then keeps its focus, keyboard, and digits.
+  paste. A write to `controller` or a selection change makes no call. `onCompleted` gets the code once each time it goes
+  from fewer digits than `length` to `length`, by the user or by the app, and when an edit of the user (a paste, an
+  autofill, or set text by assistive technology) turns a full code into a different one. It does not repeat for the same
+  digits, for another full code the app writes, or for a change of `length` alone. It comes after `onChanged` with the
+  same code. The field then keeps its focus, keyboard, and digits.
 - **Controller value** — text that holds anything but digits, or more than `length` of them, is written back as the
   cells draw it: at once for a later write, and after the frame at first show, after a new `controller`, or after a
   shorter `length`.
