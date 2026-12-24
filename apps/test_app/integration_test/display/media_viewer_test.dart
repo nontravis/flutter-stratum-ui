@@ -1,6 +1,9 @@
 // Proves, on every engine, that the open media viewer is one route that scopes
 // and names itself `Media viewer`, hides the page behind it from the semantics
-// tree, and keeps Tab inside it. What the operating system's accessibility tree
+// tree, and keeps Tab inside it; that a file page and the cannot-preview card
+// read their names; that a text file and the pages of a document read theirs, and
+// the end of a load is said once; that a ready action ends in its Toast; and that the delete
+// prompt takes focus on Cancel over the viewer and removes the item. What the operating system's accessibility tree
 // and a screen reader then do with that is out of reach of Dart, so the e2e leg
 // owns it.
 //
@@ -42,6 +45,58 @@ Future<void> _openViewer(WidgetTester tester) async {
   await tester.pumpAndSettle();
 }
 
+Future<void> _openFiles(WidgetTester tester) async {
+  await tester.tap(find.text(mediaViewerFixtureOpenFilesLabel));
+  await tester.pumpAndSettle();
+}
+
+/// Collects what a screen reader is told from its creation on: the
+/// announcements, and on Android the live regions.
+class _Hearing {
+  _Hearing(this._tester) {
+    _listen();
+  }
+
+  final WidgetTester _tester;
+  final _heard = <String>{};
+  bool _isOver = false;
+
+  /// Looks after every frame, since a live region stays for one alone.
+  void _listen() => _tester.binding.addPostFrameCallback((_) {
+    if (_isOver) return;
+    final live = find.semantics.byPredicate(
+      (node) => node.getSemanticsData().flagsCollection.isLiveRegion,
+    );
+    _heard.addAll(live.evaluate().map((node) => node.label));
+    _listen();
+  });
+
+  /// Pumps until [words] were told, for five seconds at most, and returns all
+  /// that was.
+  Future<Set<String>> until(String words) async {
+    for (var frame = 0; frame < 300 && !_heard.contains(words); frame++) {
+      await _tester.pump(const Duration(milliseconds: 16));
+      _heard.addAll(_tester.takeAnnouncements().map((said) => said.message));
+    }
+    _isOver = true;
+    return _heard;
+  }
+}
+
+/// Whether the engine under test tells a screen reader anything.
+bool _canHear(WidgetTester tester) =>
+    (!kIsWeb && defaultTargetPlatform == TargetPlatform.android) ||
+    MediaQuery.supportsAnnounceOf(
+      tester.element(find.byType(StratumBackButton).first),
+    );
+
+/// Pumps past a press whose button spins, so nothing would settle.
+Future<void> _pumpFrames(WidgetTester tester) async {
+  for (var frame = 0; frame < 20; frame++) {
+    await tester.pump(const Duration(milliseconds: 50));
+  }
+}
+
 /// The chrome button under the focused control, or null for any other.
 String? _focusedChrome() {
   final focus = FocusManager.instance.primaryFocus;
@@ -67,7 +122,6 @@ void main() {
   testWidgets('the open viewer scopes and names the route, and the page '
       'behind it leaves the semantics tree', (tester) async {
     final semantics = tester.ensureSemantics();
-    addTearDown(semantics.dispose);
     await _pumpFixture(tester);
     expect(find.bySemanticsLabel(mediaViewerFixtureOpenLabel), findsOneWidget);
     expect(
@@ -80,18 +134,18 @@ void main() {
     final flags = route.getSemanticsData().flagsCollection;
     expect(flags.scopesRoute, isTrue);
     expect(flags.namesRoute, isTrue);
-    expect(find.bySemanticsLabel(mediaViewerFixtureOpenLabel), findsNothing);
+    expect(find.semantics.byLabel(mediaViewerFixtureOpenLabel), findsNothing);
     expect(
-      find.bySemanticsLabel(mediaViewerFixturePageControlLabel),
+      find.semantics.byLabel(mediaViewerFixturePageControlLabel),
       findsNothing,
     );
     expect(tester.takeException(), isNull);
+    semantics.dispose();
   });
 
   testWidgets('Tab walks the viewer controls in order, wraps to Close, and '
       'never reaches the page behind it', (tester) async {
     final semantics = tester.ensureSemantics();
-    addTearDown(semantics.dispose);
     await _pumpFixture(tester);
     await _openViewer(tester);
     final pageRoute = ModalRoute.of(
@@ -133,5 +187,98 @@ void main() {
     expect(walked, containsAll(['Close', 'Zoom in', 'Next']));
     expect(thumbnailsAfterNext, greaterThan(0), reason: 'no thumbnail focus');
     expect(tester.takeException(), isNull);
+    semantics.dispose();
+  });
+
+  testWidgets('a file page and the cannot-preview card read their place and '
+      'the name of the file', (tester) async {
+    final semantics = tester.ensureSemantics();
+    await _pumpFixture(tester);
+    await _openFiles(tester);
+
+    expect(find.bySemanticsLabel(RegExp('File 1 of 2')), findsWidgets);
+    expect(
+      find.semantics.byLabel(mediaViewerFixtureOpenFilesLabel),
+      findsNothing,
+    );
+    await tester.tap(find.bySemanticsLabel('Next').first);
+    await tester.pumpAndSettle();
+
+    expect(find.bySemanticsLabel(RegExp('File 2 of 2')), findsWidgets);
+    expect(
+      find.bySemanticsLabel(RegExp(mediaViewerFixtureCardFile)),
+      findsWidgets,
+    );
+    expect(find.text('Cannot preview'), findsOneWidget);
+    expect(tester.takeException(), isNull);
+    semantics.dispose();
+  });
+
+  testWidgets('a text file reads its words and a document its pages, and the '
+      'end of the load is said', (tester) async {
+    final semantics = tester.ensureSemantics();
+    await _pumpFixture(tester);
+    final hearing = _Hearing(tester);
+    await tester.tap(find.text(mediaViewerFixtureOpenDocumentsLabel));
+    final heard = await hearing.until('File 1 of 2');
+    await tester.pumpAndSettle();
+
+    if (_canHear(tester)) expect(heard, contains('File 1 of 2'));
+    expect(find.bySemanticsLabel(mediaViewerFixtureText), findsOneWidget);
+    await tester.tap(find.bySemanticsLabel('Next').first);
+    await tester.pumpAndSettle();
+
+    expect(find.bySemanticsLabel('Page 1 of 2'), findsOneWidget);
+    expect(tester.takeException(), isNull);
+    semantics.dispose();
+  });
+
+  testWidgets('a ready action runs from its button and ends in its Toast', (
+    tester,
+  ) async {
+    final semantics = tester.ensureSemantics();
+    await _pumpFixture(tester);
+    await _openFiles(tester);
+
+    await tester.tap(find.bySemanticsLabel(mediaViewerFixtureKeepLabel).first);
+    await _pumpFrames(tester);
+
+    expect(find.text(mediaViewerFixtureKeptText), findsOneWidget);
+    expect(tester.takeException(), isNull);
+    semantics.dispose();
+  });
+
+  testWidgets('the delete prompt hides the viewer from the semantics tree, '
+      'takes focus on Cancel, and removes the item once confirmed', (
+    tester,
+  ) async {
+    final semantics = tester.ensureSemantics();
+    await _pumpFixture(tester);
+    await _openFiles(tester);
+    await tester.tap(find.bySemanticsLabel('Delete').first);
+    await _pumpFrames(tester);
+
+    expect(find.text('Delete this item?'), findsOneWidget);
+    expect(find.semantics.byLabel(mediaViewerFixtureKeepLabel), findsNothing);
+    final focus = FocusManager.instance.primaryFocus!;
+    expect(
+      _rectOf(find.text('Cancel')).inflate(24).contains(focus.rect.center),
+      isTrue,
+      reason: 'focus is on $focus',
+    );
+    final hearing = _Hearing(tester);
+    await tester.tap(find.widgetWithText(StratumButton, 'Delete'));
+    final heard = await hearing.until('1 of 1');
+    await tester.pumpAndSettle();
+    if (_canHear(tester)) expect(heard, contains('1 of 1'));
+
+    expect(find.text('Delete this item?'), findsNothing);
+    expect(find.bySemanticsLabel(RegExp('File 1 of 1')), findsWidgets);
+    expect(
+      find.bySemanticsLabel(RegExp(mediaViewerFixtureCardFile)),
+      findsWidgets,
+    );
+    expect(tester.takeException(), isNull);
+    semantics.dispose();
   });
 }

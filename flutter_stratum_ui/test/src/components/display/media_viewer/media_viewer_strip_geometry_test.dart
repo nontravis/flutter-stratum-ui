@@ -1,7 +1,21 @@
+import 'dart:typed_data' show Uint8List;
+
 import 'package:flutter/rendering.dart' show SliverLayoutDimensions;
 import 'package:flutter/widgets.dart';
+import 'package:flutter_stratum_ui/src/components/common/layout/container_layout.dart';
+import 'package:flutter_stratum_ui/src/components/common/model/media_viewer/media_viewer_file.dart';
+import 'package:flutter_stratum_ui/src/components/common/model/media_viewer/media_viewer_item.dart';
+import 'package:flutter_stratum_ui/src/components/display/file/file_mark.dart';
+import 'package:flutter_stratum_ui/src/components/display/media_viewer/media_viewer_strip.dart';
 import 'package:flutter_stratum_ui/src/components/display/media_viewer/media_viewer_strip_geometry.dart';
+import 'package:flutter_stratum_ui/src/components/display/media_viewer/show_media_viewer.dart';
+import 'package:flutter_stratum_ui/src/themes/theme_application.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:material_ui/material_ui.dart'
+    show MaterialApp, TextButton, ThemeMode;
+
+import '../../common/fakes/fake_stratum_theme.dart';
+import '../media/fake_picture.dart';
 
 const double _viewport = 400;
 const double _height = 56;
@@ -288,5 +302,104 @@ void main() {
 
     expect(large, lessThan(small * 2));
     expect(scanning, greaterThan(large * 100));
+  });
+
+  group('the strip of file items', () {
+    testWidgets('a file item with no cover has a file mark tile in the '
+        'strip', (tester) async {
+      late ReadyPicture cover;
+      await tester.runAsync(() async {
+        cover = ReadyPicture(await createTestImage(width: 64, height: 48));
+      });
+      MediaViewerFile file(String name) =>
+          MediaViewerFile.bytes(Uint8List(8), name: name);
+      await tester.pumpWidget(
+        MaterialApp(
+          builder: (context, child) => StratumThemeApplication(
+            themes: defaultThemeSet,
+            themeMode: ThemeMode.light,
+            child: child!,
+          ),
+          home: Builder(
+            builder: (context) => TextButton(
+              onPressed: () => showMediaViewer(
+                context,
+                items: [
+                  MediaViewerItem.image(cover),
+                  MediaViewerItem.file(file('report.pdf')),
+                  MediaViewerItem.file(file('song.mp3'), cover: cover),
+                  MediaViewerItem.file(file('take.ogg'), preview: cover),
+                ],
+              ),
+              child: const Text('Open'),
+            ),
+          ),
+        ),
+      );
+      await tester.tap(find.text('Open'));
+      await tester.pumpAndSettle();
+
+      final marks = find.descendant(
+        of: find.byType(MediaViewerStrip),
+        matching: find.byType(FileMark),
+      );
+      expect(marks, findsNWidgets(2));
+      final strip = tester.getRect(find.byType(MediaViewerStrip));
+      for (final element in marks.evaluate()) {
+        final box = element.renderObject! as RenderBox;
+        final drawn = MatrixUtils.transformRect(
+          box.getTransformTo(null),
+          Offset.zero & box.size,
+        );
+        expect(drawn.height, lessThanOrEqualTo(strip.height));
+        expect(drawn.width, lessThan(drawn.height));
+      }
+      expect(tester.takeException(), isNull);
+    });
+
+    testWidgets('color-only meaning: the current file mark tile is drawn '
+        'wider than its neighbor', (tester) async {
+      MediaViewerItem item(String name) =>
+          MediaViewerItem.file(MediaViewerFile.bytes(Uint8List(8), name: name));
+      await tester.pumpWidget(
+        MaterialApp(
+          builder: (context, child) => StratumThemeApplication(
+            themes: defaultThemeSet,
+            themeMode: ThemeMode.light,
+            child: child!,
+          ),
+          home: Builder(
+            builder: (context) => TextButton(
+              onPressed: () => showMediaViewer(
+                context,
+                items: [item('song.mp3'), item('clip.mp4')],
+              ),
+              child: const Text('Open'),
+            ),
+          ),
+        ),
+      );
+      await tester.tap(find.text('Open'));
+      await tester.pumpAndSettle();
+
+      // The box the tile paints, which is what an EndUser sees widen.
+      double tileWidth(int index) => tester
+          .getSize(
+            find
+                .ancestor(
+                  of: find
+                      .descendant(
+                        of: find.byType(MediaViewerStrip),
+                        matching: find.byType(FileMark),
+                      )
+                      .at(index),
+                  matching: find.byType(ContainerLayout),
+                )
+                .first,
+          )
+          .width;
+
+      expect(tileWidth(0), greaterThanOrEqualTo(tileWidth(1) * 1.25 - 0.01));
+    });
   });
 }

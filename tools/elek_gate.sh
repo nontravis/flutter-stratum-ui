@@ -1,7 +1,8 @@
 #!/usr/bin/env bash
 # Runs one package's tests through elek's result cache.
 # Usage: tools/elek_gate.sh <package dir> [--no-cache]
-# <package dir> is `flutter_stratum_ui` or `apps/widgetbook`, relative to the working directory.
+# <package dir> is `flutter_stratum_ui`, `flutter_stratum_ui_media_actions`, or `apps/widgetbook`, relative to
+# the working directory.
 set -euo pipefail
 
 readonly SHARDS=6
@@ -26,6 +27,11 @@ main() {
   if [[ "${package_dir}" == "${root}/flutter_stratum_ui" ]]; then
     name=main
     prefix="flutter_stratum_ui/"
+  elif [[ "${package_dir}" == "${root}/flutter_stratum_ui_media_actions" ]]; then
+    name=media_actions
+    prefix="flutter_stratum_ui_media_actions/"
+    # Read by its viewer tests from the main package; elek does not fingerprint it.
+    outside_inputs=(../flutter_stratum_ui/assets/themes/default/theme.yaml)
   elif [[ "${package_dir}" == "${root}/apps/widgetbook" ]]; then
     name=widgetbook
     prefix="apps/widgetbook/"
@@ -36,7 +42,8 @@ main() {
     return 2
   fi
   cd "${package_dir}"
-  check_generated_files || return 1
+  # The media actions package generates no file and has no build_runner.
+  [[ "${name}" == media_actions ]] || check_generated_files || return 1
 
   # elek fingerprints neither outside input, so the store is keyed by their digest: a green marker made under
   # other contents can never be reused, and checkouts that differ there do not share or invalidate each other.

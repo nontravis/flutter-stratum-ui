@@ -1,5 +1,6 @@
 import 'package:flutter_stratum_ui/src/components/common/model/media_viewer/media_viewer_action.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/media_viewer/media_viewer_item.dart';
+import 'package:flutter_stratum_ui/src/components/common/model/media_viewer/media_viewer_previewer.dart';
 import 'package:flutter_stratum_ui/src/components/display/media_viewer/media_viewer.dart';
 import 'package:flutter_stratum_ui/src/components/display/media_viewer/media_viewer_route.dart';
 import 'package:flutter_stratum_ui/src/extensions/context_extension.dart';
@@ -22,12 +23,16 @@ import 'package:material_ui/material_ui.dart' hide Badge;
 /// it also covers what sits outside a nested navigator, such as a tab bar;
 /// false pushes it on the nearest navigator.
 ///
+/// [previewers] show the file kinds the viewer cannot, such as a PDF; with
+/// none that can, such a file shows the cannot-preview card.
+///
 /// A null label reads the built-in text in the app's language.
 Future<void> showMediaViewer(
   BuildContext context, {
   required List<MediaViewerItem> items,
   int initialIndex = 0,
   List<MediaViewerAction> actions = const [],
+  List<MediaViewerPreviewer> previewers = const [],
   String? semanticLabel,
   String? zoomInLabel,
   String? zoomOutLabel,
@@ -37,6 +42,19 @@ Future<void> showMediaViewer(
   String? videoBadgeLabel,
   String Function(int position, int count, MediaViewerItem item)?
   positionLabelBuilder,
+  String? savedLabel,
+  String? copiedLabel,
+  String? noAppLabel,
+  String Function(String action)? actionFailedLabelBuilder,
+  String Function(String action)? actionUnsupportedLabelBuilder,
+  String? emptyFileLabel,
+  String? tooLongLabel,
+  String? cannotPreviewLabel,
+  String? openWithLabel,
+  String? retryLabel,
+  String? fileFailedLabel,
+  String? loadFailedLabel,
+  String Function(int page, int count)? pdfPageLabelBuilder,
   bool useRootNavigator = true,
 }) {
   assert(items.isNotEmpty, 'showMediaViewer needs at least one item.');
@@ -69,6 +87,7 @@ Future<void> showMediaViewer(
         items: items,
         initialIndex: initialIndex,
         actions: actions,
+        previewers: previewers,
         semanticLabel: semanticLabel,
         zoomInLabel: zoomInLabel,
         zoomOutLabel: zoomOutLabel,
@@ -77,6 +96,19 @@ Future<void> showMediaViewer(
         moreLabel: moreLabel,
         videoBadgeLabel: videoBadgeLabel,
         positionLabelBuilder: positionLabelBuilder,
+        savedLabel: savedLabel,
+        copiedLabel: copiedLabel,
+        noAppLabel: noAppLabel,
+        actionFailedLabelBuilder: actionFailedLabelBuilder,
+        actionUnsupportedLabelBuilder: actionUnsupportedLabelBuilder,
+        emptyFileLabel: emptyFileLabel,
+        tooLongLabel: tooLongLabel,
+        cannotPreviewLabel: cannotPreviewLabel,
+        openWithLabel: openWithLabel,
+        retryLabel: retryLabel,
+        fileFailedLabel: fileFailedLabel,
+        loadFailedLabel: loadFailedLabel,
+        pdfPageLabelBuilder: pdfPageLabelBuilder,
       ),
     ),
   );

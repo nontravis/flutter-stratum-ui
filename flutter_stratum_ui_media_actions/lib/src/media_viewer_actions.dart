@@ -1,0 +1,30 @@
+import 'package:flutter_stratum_ui/flutter_stratum_ui.dart';
+import 'package:flutter_stratum_ui_media_actions/src/media_viewer_copy_action.dart';
+import 'package:flutter_stratum_ui_media_actions/src/media_viewer_download_action.dart';
+import 'package:flutter_stratum_ui_media_actions/src/media_viewer_local_files_stub.dart'
+    if (dart.library.io) 'package:flutter_stratum_ui_media_actions/src/media_viewer_local_files.dart'
+    as local_files;
+import 'package:flutter_stratum_ui_media_actions/src/media_viewer_open_with_action.dart';
+
+/// The ready actions of this package, to list in the viewer's actions.
+abstract final class MediaViewerActions {
+  /// Saves the item's file; a null [label] reads the built-in "Download".
+  static MediaViewerAction download({String? label}) =>
+      MediaViewerAction.ready(MediaViewerDownloadAction(label: label));
+
+  /// Copies a picture or a text file; a null [label] reads the built-in "Copy".
+  static MediaViewerAction copy({String? label}) =>
+      MediaViewerAction.ready(MediaViewerCopyAction(label: label));
+
+  /// Opens the item's file in another app; a null [label] reads the viewer's
+  /// `openWithLabel`, else the built-in "Open with".
+  static MediaViewerAction openWith({String? label}) =>
+      MediaViewerAction.ready(MediaViewerOpenWithAction(label: label));
+
+  /// Removes the copies of files that Open with made for other apps, but for
+  /// one that is opening now.
+  ///
+  /// Call it at app start, at sign-out, and after a delete, since a copy
+  /// outlives the item it came from. Does nothing on the web.
+  static Future<void> removeOpenedCopies() => local_files.removeOpenedCopies();
+}

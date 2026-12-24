@@ -1,0 +1,30 @@
+name: flutter_stratum_ui_media_actions
+description: "Opt-in media viewer actions for Stratum UI: Download, Copy, Open with, and a PDF previewer."
+version: 1.1.0
+publish_to: none
+resolution: workspace
+
+environment:
+  sdk: ^3.14.0
+  flutter: ">=3.50.0"
+
+dependencies:
+  file_saver: ^0.7.0
+  flutter:
+    sdk: flutter
+  flutter_stratum_ui:
+    path: ../flutter_stratum_ui
+  open_filex: ^5.0.0
+  pasteboard: ^0.6.2
+  pdfrx: ^3.8.2
+  url_launcher: ^6.3.3
+  web: ^1.1.2
+
+dev_dependencies:
+  elek: ^0.1.1
+  flutter_test:
+    sdk: flutter
+  very_good_analysis: ^11.1.0
+
+flutter:
+  uses-material-design: true

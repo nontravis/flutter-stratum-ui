@@ -1,14 +1,20 @@
 import 'dart:async';
+import 'dart:typed_data' show Uint8List;
 
 import 'package:flutter/foundation.dart'
     show debugDefaultTargetPlatformOverride;
 import 'package:flutter/gestures.dart'
     show PointerDeviceKind, kDoubleTapTimeout;
 import 'package:flutter/rendering.dart' show RenderBox, RenderParagraph;
+import 'package:flutter/services.dart' show LogicalKeyboardKey;
 import 'package:flutter_stratum_ui/src/components/common/ink_well.dart';
+import 'package:flutter_stratum_ui/src/components/common/l10n/stratum_labels.dart';
 import 'package:flutter_stratum_ui/src/components/common/layout/container_layout.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/media_viewer/media_viewer_action.dart';
+import 'package:flutter_stratum_ui/src/components/common/model/media_viewer/media_viewer_action_outcome.dart';
+import 'package:flutter_stratum_ui/src/components/common/model/media_viewer/media_viewer_file.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/media_viewer/media_viewer_item.dart';
+import 'package:flutter_stratum_ui/src/components/common/model/media_viewer/media_viewer_ready_action.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/menu/stratum_menu_item.dart';
 import 'package:flutter_stratum_ui/src/components/common/tap_target_padding.dart'
     show drawnRectOf;
@@ -17,6 +23,7 @@ import 'package:flutter_stratum_ui/src/components/control/icon_button/icon_butto
 import 'package:flutter_stratum_ui/src/components/control/menu/menu_list.dart';
 import 'package:flutter_stratum_ui/src/components/control/menu/popup_menu.dart';
 import 'package:flutter_stratum_ui/src/components/display/media_viewer/media_viewer.dart';
+import 'package:flutter_stratum_ui/src/components/display/media_viewer/media_viewer_action_runner.dart';
 import 'package:flutter_stratum_ui/src/components/display/media_viewer/media_viewer_band.dart';
 import 'package:flutter_stratum_ui/src/components/display/media_viewer/media_viewer_caption.dart';
 import 'package:flutter_stratum_ui/src/components/display/media_viewer/media_viewer_counter.dart';
@@ -26,6 +33,7 @@ import 'package:flutter_stratum_ui/src/components/display/media_viewer/media_vie
 import 'package:flutter_stratum_ui/src/components/display/media_viewer/media_viewer_top_bar.dart';
 import 'package:flutter_stratum_ui/src/components/display/media_viewer/media_viewer_zoom.dart';
 import 'package:flutter_stratum_ui/src/components/display/media_viewer/show_media_viewer.dart';
+import 'package:flutter_stratum_ui/src/components/feedback/toast/toast_host.dart';
 import 'package:flutter_stratum_ui/src/themes/config/by_window_size.dart';
 import 'package:flutter_stratum_ui/src/themes/constant/widget_size.dart';
 import 'package:flutter_stratum_ui/src/themes/icons/phosphor_icons.g.dart';
@@ -79,6 +87,17 @@ void main() {
     String? videoBadgeLabel,
     String Function(int position, int count, MediaViewerItem item)?
     positionLabelBuilder,
+    String? savedLabel,
+    String? copiedLabel,
+    String? noAppLabel,
+    String Function(String action)? actionFailedLabelBuilder,
+    String? emptyFileLabel,
+    String? tooLongLabel,
+    String? cannotPreviewLabel,
+    String? openWithLabel,
+    String? retryLabel,
+    String Function(int page, int count)? pdfPageLabelBuilder,
+    List<MediaViewerItem> Function(ReadyPicture picture)? itemsOf,
     TargetPlatform platform = TargetPlatform.macOS,
     StratumThemeData? theme,
   }) async {
@@ -94,23 +113,25 @@ void main() {
         captions != null && i < captions.length ? captions[i] : null;
     String? at(List<String?>? list, int i) =>
         list != null && i < list.length ? list[i] : null;
-    final list = [
-      for (var i = 0; i < (captions?.length ?? count); i++)
-        if (i == 1)
-          MediaViewerItem.video(
-            pictures[0],
-            caption: captionOf(i),
-            title: at(titles, i),
-            subtitle: at(subtitles, i),
-          )
-        else
-          MediaViewerItem.image(
-            pictures[0],
-            caption: captionOf(i),
-            title: at(titles, i),
-            subtitle: at(subtitles, i),
-          ),
-    ];
+    final list =
+        itemsOf?.call(pictures[0]) ??
+        [
+          for (var i = 0; i < (captions?.length ?? count); i++)
+            if (i == 1)
+              MediaViewerItem.video(
+                pictures[0],
+                caption: captionOf(i),
+                title: at(titles, i),
+                subtitle: at(subtitles, i),
+              )
+            else
+              MediaViewerItem.image(
+                pictures[0],
+                caption: captionOf(i),
+                title: at(titles, i),
+                subtitle: at(subtitles, i),
+              ),
+        ];
     await tester.pumpWidget(
       MaterialApp(
         locale: locale,
@@ -127,7 +148,7 @@ void main() {
                 ? defaultThemeSet
                 : StratumThemeSet(light: theme),
             themeMode: ThemeMode.light,
-            child: child!,
+            child: StratumToastHost(child: child!),
           ),
         ),
         home: SizedBox(key: _openerKey),
@@ -149,6 +170,16 @@ void main() {
         moreLabel: moreLabel,
         videoBadgeLabel: videoBadgeLabel,
         positionLabelBuilder: positionLabelBuilder,
+        savedLabel: savedLabel,
+        copiedLabel: copiedLabel,
+        noAppLabel: noAppLabel,
+        actionFailedLabelBuilder: actionFailedLabelBuilder,
+        emptyFileLabel: emptyFileLabel,
+        tooLongLabel: tooLongLabel,
+        cannotPreviewLabel: cannotPreviewLabel,
+        openWithLabel: openWithLabel,
+        retryLabel: retryLabel,
+        pdfPageLabelBuilder: pdfPageLabelBuilder,
       ).whenComplete(() => closed = true),
     );
     await tester.pumpAndSettle();
@@ -1096,6 +1127,9 @@ void main() {
               canZoomIn: canZoom,
               canZoomOut: canZoom,
               onClose: () {},
+              runner: MediaViewerActionRunner(),
+              onReadyPressed: (_, _, _) {},
+              onFocusLeaving: () {},
             ),
           ),
         ),
@@ -1288,6 +1322,334 @@ void main() {
         expect(zoom.scale, atMax);
       },
     );
+  });
+
+  group('ready actions', () {
+    List<MediaViewerItem> Function(ReadyPicture) itemsWithFiles(
+      List<bool> hasFile,
+    ) =>
+        (picture) => [
+          for (final has in hasFile)
+            MediaViewerItem.image(
+              picture,
+              file: has
+                  ? MediaViewerFile.bytes(Uint8List(1), name: 'a.png')
+                  : null,
+            ),
+        ];
+
+    testWidgets('a ready action the item cannot take hides with no gap and no '
+        'More', (tester) async {
+      await open(
+        tester,
+        window: _tablet,
+        itemsOf: itemsWithFiles([false, false]),
+        actions: [
+          const MediaViewerAction.ready(_FakeReadyAction(label: 'Hidden')),
+          action('Act 2'),
+          action('Act 3'),
+        ],
+      );
+
+      expect(iconButton('Hidden'), findsNothing);
+      expect(iconButton('More'), findsNothing);
+      expect(isDisabled(tester, 'Act 2'), isFalse);
+      expect(isDisabled(tester, 'Act 3'), isFalse);
+      double gap(Finder before, Finder after) =>
+          startOf(tester, after) - tester.getTopRight(before).dx;
+      expect(
+        gap(iconButton('Act 2'), iconButton('Act 3')),
+        gap(iconButton('Zoom in'), iconButton('Act 2')),
+      );
+    });
+
+    testWidgets('a ready action the platform cannot run hides even when the '
+        'item carries a file', (tester) async {
+      await open(
+        tester,
+        window: _tablet,
+        itemsOf: itemsWithFiles([true]),
+        actions: [
+          const MediaViewerAction.ready(
+            _FakeReadyAction(label: 'Hidden', runnable: false),
+          ),
+          action('Act 2'),
+        ],
+      );
+
+      expect(iconButton('Hidden'), findsNothing);
+      expect(iconButton('Act 2'), findsOneWidget);
+    });
+
+    testWidgets('a ready action that needs no file shows on an item with '
+        'none', (tester) async {
+      await open(
+        tester,
+        window: _tablet,
+        itemsOf: itemsWithFiles([false]),
+        actions: [
+          const MediaViewerAction.ready(
+            _FakeReadyAction(label: 'Anywhere', needsFileValue: false),
+          ),
+        ],
+      );
+
+      expect(iconButton('Anywhere'), findsOneWidget);
+    });
+
+    testWidgets('a ready action with no label reads its built-in name', (
+      tester,
+    ) async {
+      await open(
+        tester,
+        window: _tablet,
+        itemsOf: itemsWithFiles([true]),
+        actions: [const MediaViewerAction.ready(_FakeReadyAction())],
+      );
+
+      expect(iconButton('Download'), findsOneWidget);
+    });
+
+    testWidgets('the bar recomputes its two leading buttons from the current '
+        'item after each settled page', (tester) async {
+      await open(
+        tester,
+        window: _tablet,
+        itemsOf: itemsWithFiles([true, false, true]),
+        actions: [
+          const MediaViewerAction.ready(_FakeReadyAction(label: 'Save')),
+          action('Act 2'),
+          action('Act 3'),
+          action('Act 4'),
+        ],
+      );
+      final state = tester.state<MediaViewerState>(find.byType(MediaViewer));
+
+      expect(iconButton('Save'), findsOneWidget);
+      expect(iconButton('Act 2'), findsOneWidget);
+      expect(iconButton('Act 3'), findsNothing);
+
+      state.showItem(1);
+      await tester.pumpAndSettle();
+      expect(iconButton('Save'), findsNothing);
+      expect(iconButton('Act 2'), findsOneWidget);
+      expect(iconButton('Act 3'), findsOneWidget);
+      await openMore(tester);
+      expect(menuRow('Act 4'), findsOneWidget);
+      expect(menuRow('Save'), findsNothing);
+      await tester.tapAt(Offset.zero);
+      await tester.pumpAndSettle();
+
+      state.showItem(2);
+      await tester.pumpAndSettle();
+      expect(iconButton('Save'), findsOneWidget);
+      expect(iconButton('Act 3'), findsNothing);
+    });
+
+    testWidgets('a ready action runs with the item in view and the viewer '
+        'stays open', (tester) async {
+      final runs = <MediaViewerActionRun>[];
+      await open(
+        tester,
+        window: _tablet,
+        itemsOf: itemsWithFiles([true, true]),
+        actions: [
+          MediaViewerAction.ready(
+            _FakeReadyAction(label: 'Save', onRun: runs.add),
+          ),
+        ],
+      );
+      final state = tester.state<MediaViewerState>(find.byType(MediaViewer));
+      final widget = tester.widget<MediaViewer>(find.byType(MediaViewer));
+
+      state.showItem(1);
+      await tester.pumpAndSettle();
+      await tester.tap(iconButton('Save'));
+      await tester.pumpAndSettle();
+
+      expect(runs.map((run) => run.item), [widget.items[1]]);
+      expect(find.byType(MediaViewer), findsOneWidget);
+      expect(isClosed(), isFalse);
+    });
+
+    testWidgets('a ready action pressed from the More menu runs with the item '
+        'in view', (tester) async {
+      final runs = <MediaViewerActionRun>[];
+      await open(
+        tester,
+        window: _tablet,
+        itemsOf: itemsWithFiles([true]),
+        actions: [
+          action('Act 1'),
+          action('Act 2'),
+          MediaViewerAction.ready(
+            _FakeReadyAction(label: 'Save', onRun: runs.add),
+          ),
+        ],
+      );
+      final widget = tester.widget<MediaViewer>(find.byType(MediaViewer));
+
+      expect(iconButton('Save'), findsNothing);
+      await openMore(tester);
+      await tester.tap(menuRow('Save'));
+      await tester.pumpAndSettle();
+
+      expect(runs.map((run) => run.item), [widget.items[0]]);
+      expect(isClosed(), isFalse);
+    });
+
+    testWidgets('in a compact window with every action hidden More shows only '
+        'its zoom rows', (tester) async {
+      await open(
+        tester,
+        window: _phone,
+        itemsOf: itemsWithFiles([false]),
+        actions: [
+          const MediaViewerAction.ready(_FakeReadyAction(label: 'Hidden')),
+          const MediaViewerAction.ready(_FakeReadyAction(label: 'Gone')),
+          const MediaViewerAction.ready(_FakeReadyAction(label: 'Away')),
+        ],
+      );
+
+      expect(iconButton('Hidden'), findsNothing);
+      await openMore(tester);
+      expect(
+        find
+            .descendant(of: find.byType(MenuList), matching: find.byType(Text))
+            .evaluate()
+            .map((element) => (element.widget as Text).data),
+        ['Zoom out', 'Zoom in'],
+      );
+    });
+  });
+
+  group('focus of a bar button that leaves with its item', () {
+    late List<String> ran;
+
+    setUp(() => ran = []);
+
+    /// An image with a file, which Save takes, then one without, which hides
+    /// Save.
+    List<MediaViewerItem> fileThenNone(ReadyPicture picture) => [
+      MediaViewerItem.image(
+        picture,
+        file: MediaViewerFile.bytes(Uint8List(1), name: 'a.png'),
+      ),
+      MediaViewerItem.image(picture),
+    ];
+
+    MediaViewerAction recorded(String label) =>
+        action(label, (_) => ran.add(label));
+
+    bool hasFocusIn(Finder owner) {
+      final focused = FocusManager.instance.primaryFocus?.context;
+      return focused != null &&
+          find
+              .ancestor(
+                of: find.byElementPredicate((element) => element == focused),
+                matching: owner,
+              )
+              .evaluate()
+              .isNotEmpty;
+    }
+
+    Future<void> tabTo(WidgetTester tester, String label) async {
+      for (var i = 0; i < 20 && !hasFocusIn(iconButton(label)); i++) {
+        await tester.sendKeyEvent(LogicalKeyboardKey.tab);
+        await tester.pump();
+      }
+      expect(hasFocusIn(iconButton(label)), isTrue);
+    }
+
+    testWidgets('keyboard and focus: an action button that hides gives its '
+        'focus to the item, and Enter runs no other action', (tester) async {
+      await open(
+        tester,
+        window: _tablet,
+        itemsOf: fileThenNone,
+        actions: [
+          const MediaViewerAction.ready(_FakeReadyAction(label: 'Save')),
+          recorded('Two'),
+          recorded('Three'),
+        ],
+      );
+      await tabTo(tester, 'Save');
+
+      await tester.sendKeyEvent(LogicalKeyboardKey.arrowRight);
+      await tester.pumpAndSettle();
+      expect(iconButton('Save'), findsNothing);
+      expect(hasFocusIn(find.byType(MediaViewerTopBar)), isFalse);
+      await tester.sendKeyEvent(LogicalKeyboardKey.enter);
+      await tester.pumpAndSettle();
+
+      expect(ran, isEmpty);
+      expect(find.byType(MenuList), findsNothing);
+      await tester.sendKeyEvent(LogicalKeyboardKey.arrowLeft);
+      await tester.pumpAndSettle();
+      expect(iconButton('Save'), findsOneWidget);
+    });
+
+    testWidgets('keyboard and focus: an action button that stays keeps its '
+        'focus as another one hides', (tester) async {
+      await open(
+        tester,
+        window: _tablet,
+        itemsOf: fileThenNone,
+        actions: [
+          const MediaViewerAction.ready(_FakeReadyAction(label: 'Save')),
+          recorded('Two'),
+          recorded('Three'),
+        ],
+      );
+      await tabTo(tester, 'Two');
+
+      await tester.sendKeyEvent(LogicalKeyboardKey.arrowRight);
+      await tester.pumpAndSettle();
+
+      expect(hasFocusIn(iconButton('Two')), isTrue);
+    });
+
+    testWidgets('keyboard and focus: a More button that leaves gives its '
+        'focus to the item', (tester) async {
+      await open(
+        tester,
+        window: _tablet,
+        itemsOf: fileThenNone,
+        actions: [
+          const MediaViewerAction.ready(_FakeReadyAction(label: 'Save')),
+          recorded('Two'),
+          recorded('Three'),
+        ],
+      );
+      await tabTo(tester, 'More');
+
+      await tester.sendKeyEvent(LogicalKeyboardKey.arrowRight);
+      await tester.pumpAndSettle();
+      expect(iconButton('More'), findsNothing);
+      expect(hasFocusIn(find.byType(MediaViewerTopBar)), isFalse);
+      await tester.sendKeyEvent(LogicalKeyboardKey.enter);
+      await tester.pumpAndSettle();
+
+      expect(ran, isEmpty);
+    });
+
+    testWidgets('an open More menu closes when the item in view changes', (
+      tester,
+    ) async {
+      await open(
+        tester,
+        window: _tablet,
+        count: 3,
+        actions: [for (var i = 1; i <= 4; i++) recorded('Act $i')],
+      );
+      await openMore(tester);
+      expect(menuRow('Act 3'), findsOneWidget);
+
+      tester.state<MediaViewerState>(find.byType(MediaViewer)).showItem(1);
+      await tester.pumpAndSettle();
+
+      expect(find.byType(MenuList), findsNothing);
+    });
   });
 
   group('the caption', () {
@@ -1483,7 +1845,7 @@ void main() {
         locale: const Locale('th'),
       );
 
-      expect(find.bySemanticsLabel('ตัวดูรูปและวิดีโอ'), findsOneWidget);
+      expect(find.bySemanticsLabel('ตัวดูรูป วิดีโอ และไฟล์'), findsOneWidget);
       expect(iconButton('ซูมเข้า'), findsOneWidget);
       expect(iconButton('ซูมออก'), findsOneWidget);
       expect(iconButton('ถัดไป'), findsOneWidget);
@@ -1599,6 +1961,115 @@ void main() {
         'Place 3/10',
       );
       handle.dispose();
+    });
+  });
+
+  group('the file strings', () {
+    /// Three items whose last is a file item with no cover and no label.
+    List<MediaViewerItem> withFile(ReadyPicture picture) => [
+      MediaViewerItem.image(picture),
+      MediaViewerItem.image(picture),
+      MediaViewerItem.file(
+        MediaViewerFile.bytes(Uint8List(0), name: 'notes.txt'),
+      ),
+    ];
+
+    Finder pageAt(int index) => find.descendant(
+      of: find.byKey(ValueKey(index)),
+      matching: find.byType(MediaViewerPage),
+    );
+
+    testWidgets('a file item with no label reads the built-in file position '
+        'phrase', (tester) async {
+      final handle = tester.ensureSemantics();
+      await open(tester, itemsOf: withFile);
+      tester.state<MediaViewerState>(find.byType(MediaViewer)).showItem(2);
+      await tester.pumpAndSettle();
+
+      expect(tester.getSemantics(pageAt(2)).label, 'File 3 of 3');
+      handle.dispose();
+    });
+
+    Finder stripName(String label) => find.descendant(
+      of: find.byType(MediaViewerStrip),
+      matching: find.bySemanticsLabel(label),
+    );
+
+    testWidgets('a file item with no label names its strip thumbnail with the '
+        'built-in file phrase', (tester) async {
+      final handle = tester.ensureSemantics();
+      await open(tester, itemsOf: withFile);
+
+      expect(stripName('File 3 of 3'), findsOneWidget);
+      expect(stripName('Image 3 of 3'), findsNothing);
+      handle.dispose();
+    });
+
+    testWidgets('a position formatter receives a file item', (tester) async {
+      final handle = tester.ensureSemantics();
+      final seen = <MediaViewerItem>[];
+      await open(
+        tester,
+        itemsOf: withFile,
+        initialIndex: 2,
+        positionLabelBuilder: (position, count, item) {
+          seen.add(item);
+          return 'Place $position/$count';
+        },
+      );
+      final widget = tester.widget<MediaViewer>(find.byType(MediaViewer));
+
+      expect(seen, contains(widget.items[2]));
+      expect(find.text('Place 3/3'), findsOneWidget);
+      expect(stripName('Place 3/3'), findsOneWidget);
+      handle.dispose();
+    });
+
+    testWidgets('each new string param reaches the viewer state in place of '
+        'its labels lookup', (tester) async {
+      await open(tester);
+      var state = tester.state<MediaViewerState>(find.byType(MediaViewer));
+
+      expect(state.savedLabel, 'Saved');
+      expect(state.copiedLabel, 'Copied');
+      expect(state.noAppLabel, 'No app opens this file');
+      expect(state.actionFailedLabel('Copy'), 'Copy failed. Try again.');
+      expect(state.emptyFileLabel, 'Empty file');
+      expect(
+        state.tooLongLabel,
+        'Showing the start only. This file is too long to show in full.',
+      );
+      expect(state.cannotPreviewLabel, 'Cannot preview');
+      expect(state.openWithLabel, 'Open with');
+      expect(state.retryLabel, 'Retry');
+      expect(state.pdfPageLabel(2, 5), 'Page 2 of 5');
+
+      await tester.pumpWidget(const SizedBox());
+      await open(
+        tester,
+        savedLabel: 'Stored',
+        copiedLabel: 'Taken',
+        noAppLabel: 'Nothing opens it',
+        actionFailedLabelBuilder: (action) => 'No $action',
+        emptyFileLabel: 'Blank',
+        tooLongLabel: 'Cut short',
+        cannotPreviewLabel: 'No preview',
+        openWithLabel: 'Pick an app',
+        retryLabel: 'Again',
+        pdfPageLabelBuilder: (page, count) => 'Sheet $page/$count',
+      );
+      state = tester.state<MediaViewerState>(find.byType(MediaViewer));
+
+      expect(state.savedLabel, 'Stored');
+      expect(state.copiedLabel, 'Taken');
+      expect(state.noAppLabel, 'Nothing opens it');
+      expect(state.actionFailedLabel('Copy'), 'No Copy');
+      expect(state.emptyFileLabel, 'Blank');
+      expect(state.tooLongLabel, 'Cut short');
+      expect(state.cannotPreviewLabel, 'No preview');
+      expect(state.openWithLabel, 'Pick an app');
+      expect(state.retryLabel, 'Again');
+      expect(state.pdfPageLabel(2, 5), 'Sheet 2/5');
     });
   });
 
@@ -1882,4 +2353,38 @@ void main() {
       lessThanOrEqualTo(window.height * 0.25 + 0.01),
     );
   });
+}
+
+class _FakeReadyAction extends MediaViewerReadyAction {
+  const new({
+    super.label,
+    this.runnable = true,
+    this.needsFileValue = true,
+    this.onRun,
+  });
+
+  final bool runnable;
+  final bool needsFileValue;
+  final void Function(MediaViewerActionRun run)? onRun;
+
+  @override
+  MediaViewerReadyRole get role => MediaViewerReadyRole.download;
+
+  @override
+  IconData get icon => PhosphorIconsRegular.downloadSimple;
+
+  @override
+  String builtInLabel(StratumLabels labels) => labels.mediaViewerDownload;
+
+  @override
+  bool get needsFile => needsFileValue;
+
+  @override
+  bool canRun(MediaViewerItem item) => runnable;
+
+  @override
+  Future<MediaViewerActionOutcome> run(MediaViewerActionRun run) async {
+    onRun?.call(run);
+    return const MediaViewerActionOutcome.done();
+  }
 }

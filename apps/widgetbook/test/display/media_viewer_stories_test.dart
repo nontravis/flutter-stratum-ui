@@ -1,10 +1,27 @@
 import 'dart:async';
+import 'dart:convert' show utf8;
+import 'dart:typed_data' show Uint8List;
 import 'dart:ui' as ui;
 
 import 'package:flutter/services.dart' show LogicalKeyboardKey, rootBundle;
 import 'package:flutter_stratum_ui/src/animations/shared_element/shared_element_flight.dart';
+import 'package:flutter_stratum_ui/src/components/common/model/media_viewer/media_viewer_action.dart';
+import 'package:flutter_stratum_ui/src/components/common/model/media_viewer/media_viewer_file.dart';
+import 'package:flutter_stratum_ui/src/components/common/model/media_viewer/media_viewer_preview_kind.dart';
+import 'package:flutter_stratum_ui/src/components/common/model/media_viewer/media_viewer_ready_action.dart';
 import 'package:flutter_stratum_ui/src/components/common/utility/thumb_hash_image.dart';
+import 'package:flutter_stratum_ui/src/components/control/button/button.dart';
+import 'package:flutter_stratum_ui/src/components/control/toggle/right_toggle.dart';
+import 'package:flutter_stratum_ui/src/components/display/file/file_mark.dart';
 import 'package:flutter_stratum_ui/src/components/display/image/image.dart';
+import 'package:flutter_stratum_ui/src/components/display/media_viewer/media_viewer.dart';
+import 'package:flutter_stratum_ui/src/components/display/media_viewer/media_viewer_cannot_preview.dart';
+import 'package:flutter_stratum_ui/src/components/display/media_viewer/media_viewer_delete_action.dart';
+import 'package:flutter_stratum_ui/src/components/display/media_viewer/media_viewer_delete_confirm.dart';
+import 'package:flutter_stratum_ui/src/components/display/media_viewer/media_viewer_page.dart';
+import 'package:flutter_stratum_ui/src/components/display/media_viewer/media_viewer_text_file.dart';
+import 'package:flutter_stratum_ui_media_actions/flutter_stratum_ui_media_actions.dart'
+    show MediaViewerPdfPreviewer;
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart' hide Badge;
 import 'package:stratum_ui_widgetbook/display/image_knobs.dart'
@@ -105,7 +122,212 @@ Future<List<double>> _averageColour(ui.Image image) async {
 /// picture's average; a hash of another picture strays by far more.
 const _colourTolerance = 24.0;
 
+/// Opens the files scenario and its viewer, and returns the viewer's widget.
+///
+/// [confirm] false turns the scene's confirm toggle off first.
+Future<MediaViewer> _openFiles(
+  WidgetTester tester, {
+  bool confirm = true,
+}) async {
+  await openScenario<StratumButton>(
+    tester,
+    '${_page.fullPath}/${StoryNames.example}',
+    'Cloud storage - preview files and act on them',
+    catalog: [_page],
+  );
+  if (!confirm) {
+    await tester.tap(find.byType(StratumRightToggle).first);
+    await tester.pumpAndSettle();
+  }
+  await tester.tap(find.byType(StratumButton));
+  // A spinner may still turn, so the frames are counted.
+  for (var i = 0; i < 10; i++) {
+    await tester.pump(_frame);
+  }
+  return tester.widget<MediaViewer>(find.byType(MediaViewer));
+}
+
+MediaViewerDeleteAction _deleteOf(MediaViewer viewer) => [
+  for (final action in viewer.actions)
+    if (action case MediaViewerReadyEntry(
+      :final MediaViewerDeleteAction action,
+    ))
+      action,
+].single;
+
+Uint8List _bytesOf(MediaViewerFile file) =>
+    (file as MediaViewerBytesFile).bytes;
+
 void main() {
+  testWidgets('the files and actions story opens a viewer whose pages cover '
+      'every file kind', (tester) async {
+    final viewer = await _openFiles(tester);
+
+    final files = {
+      for (final item in viewer.items) item.file!.name: item.file!,
+    };
+    expect({
+      for (final file in files.values) previewKindOf(file),
+    }, MediaViewerPreviewKind.values.toSet());
+    expect(previewKindOf(files['logo.svg']!), MediaViewerPreviewKind.none);
+    expect(_bytesOf(files['empty.txt']!), isEmpty);
+    expect(
+      _bytesOf(files['long-log.log']!).length,
+      greaterThan(kMediaViewerTextMaxBytes),
+    );
+    expect(
+      () => utf8.decode(_bytesOf(files['broken.txt']!)),
+      throwsFormatException,
+    );
+    final failing = files['unreachable.txt']! as MediaViewerLoadedFile;
+    await expectLater(failing.load((_) {}), throwsStateError);
+    expect(
+      [
+        for (final action in viewer.actions)
+          (action as MediaViewerReadyEntry).action.role,
+      ],
+      [
+        MediaViewerReadyRole.download,
+        MediaViewerReadyRole.copy,
+        MediaViewerReadyRole.openWith,
+        MediaViewerReadyRole.delete,
+      ],
+    );
+    expect(_deleteOf(viewer).confirm, isTrue);
+    expect(viewer.previewers, [isA<MediaViewerPdfPreviewer>()]);
+    expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('each page of the files and actions story lands on the look of '
+      'its kind', (tester) async {
+    final viewer = await _openFiles(tester);
+    final state = tester.state<MediaViewerState>(find.byType(MediaViewer));
+
+    /// The page of the file named [name], once it shows and has loaded.
+    Future<Finder> show(String name) async {
+      final index = viewer.items.indexWhere((item) => item.file!.name == name);
+      state.showItem(index);
+      // An asset loads and a long text is checked off the fake clock, and a
+      // spinner never settles.
+      for (var i = 0; i < 10; i++) {
+        await tester.runAsync(
+          () => Future<void>.delayed(const Duration(milliseconds: 20)),
+        );
+        await tester.pump(_frame);
+      }
+      return find.byWidgetPredicate(
+        (widget) =>
+            widget is MediaViewerPage &&
+            identical(widget.item, viewer.items[index]),
+      );
+    }
+
+    Finder on(Finder page, Finder matching) =>
+        find.descendant(of: page, matching: matching);
+    final card = find.byType(MediaViewerCannotPreview);
+    final retry = find.widgetWithText(StratumButton, 'Retry');
+
+    var page = await show('sunset.png');
+    expect(on(page, find.byType(RawImage)), findsOneWidget);
+    expect(on(page, card), findsNothing);
+
+    page = await show('trip-notes.txt');
+    expect(on(page, find.textContaining('Meet at the pier.')), findsOneWidget);
+    expect(on(page, card), findsNothing);
+
+    page = await show('empty.txt');
+    expect(on(page, find.text('Empty file')), findsOneWidget);
+
+    page = await show('long-log.log');
+    final tooLong = on(page, find.textContaining('This file is too long'));
+    final position = tester
+        .state<ScrollableState>(on(page, find.byType(Scrollable)).first)
+        .position;
+    // The list is lazy, so its end moves as more of it is laid out.
+    for (var i = 0; i < 20 && tooLong.evaluate().isEmpty; i++) {
+      position.jumpTo(position.maxScrollExtent);
+      await tester.pump(_frame);
+    }
+    expect(tooLong, findsOneWidget);
+
+    for (final name in ['logo.svg', 'broken.txt', 'backup.zip']) {
+      page = await show(name);
+      expect(on(page, card), findsOneWidget, reason: name);
+      expect(on(page, retry), findsNothing, reason: name);
+    }
+
+    for (final name in ['voice-memo.mp3', 'boat-trip.mp4']) {
+      page = await show(name);
+      expect(on(page, find.byType(FileMark)), findsOneWidget, reason: name);
+      expect(on(page, card), findsNothing, reason: name);
+    }
+    expect(tester.takeException(), isNull);
+
+    final reports = <FlutterErrorDetails>[];
+    final onError = FlutterError.onError;
+    FlutterError.onError = reports.add;
+    addTearDown(() => FlutterError.onError = onError);
+
+    page = await show('ticket.pdf');
+    expect(on(page, find.text("The file couldn't be opened.")), findsOneWidget);
+    expect(on(page, retry), findsNothing);
+    expect('${reports.single.exception}', contains('PDF does not open'));
+    expect(reports.single.silent, isTrue);
+
+    reports.clear();
+    page = await show('unreachable.txt');
+    expect(
+      on(page, find.text("Couldn't load the file. Try again.")),
+      findsOneWidget,
+    );
+    expect(on(page, retry), findsOneWidget);
+    expect(reports.single.exception, isStateError);
+    expect(reports.single.silent, isTrue);
+  });
+
+  testWidgets('the files and actions story deletes at once with its confirm '
+      'toggle off', (tester) async {
+    final viewer = await _openFiles(tester, confirm: false);
+    expect(_deleteOf(viewer).confirm, isFalse);
+
+    // Delete sits in More, whose menu opens on the root navigator, so the
+    // action is called as the viewer calls it.
+    expect(await _deleteOf(viewer).onDelete(viewer.items.first), isTrue);
+    await tester.pump(_frame);
+
+    expect(find.text('Delete called'), findsOneWidget);
+    expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('the Accessibility story shows a file page, a card, a text page, '
+      'a PDF page, and the delete prompt', (tester) async {
+    await openAccessibilityScenario<MediaViewer>(
+      tester,
+      _page,
+      StoryNames.highContrast,
+    );
+    for (var i = 0; i < 10; i++) {
+      await tester.pump(_frame);
+    }
+
+    final shown = [
+      for (final viewer in tester.widgetList<MediaViewer>(
+        find.byType(MediaViewer),
+      ))
+        ?viewer.items.single.file?.name,
+    ];
+    expect(shown, [
+      'boat-trip.mp4',
+      'backup.zip',
+      'trip-notes.txt',
+      'itinerary.pdf',
+    ]);
+    expect(find.byType(MediaViewerCannotPreview), findsOneWidget);
+    expect(find.textContaining('Meet at the pier.'), findsOneWidget);
+    expect(find.byType(MediaViewerDeletePrompt), findsOneWidget);
+    expect(tester.takeException(), isNull);
+  });
+
   testWidgets('the viewer opened from a stage page flies from the '
       'thumbnail', (tester) async {
     final resting = await _openPlayground(tester);

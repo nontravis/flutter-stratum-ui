@@ -1,5 +1,3 @@
-import 'dart:math' as math;
-
 import 'package:flutter/semantics.dart' show CustomSemanticsAction;
 import 'package:flutter_stratum_ui/src/animations/screen_transition.dart'
     show curveOf;
@@ -14,6 +12,10 @@ import 'package:flutter_stratum_ui/src/components/common/model/badge/stratum_bad
 import 'package:flutter_stratum_ui/src/components/common/model/media_viewer/media_viewer_item.dart';
 import 'package:flutter_stratum_ui/src/components/display/badge_tag/badge.dart';
 import 'package:flutter_stratum_ui/src/components/display/media/media_placeholder.dart';
+import 'package:flutter_stratum_ui/src/components/display/media_viewer/media_viewer_file_cache.dart';
+import 'package:flutter_stratum_ui/src/components/display/media_viewer/media_viewer_file_mark.dart';
+import 'package:flutter_stratum_ui/src/components/display/media_viewer/media_viewer_file_page.dart';
+import 'package:flutter_stratum_ui/src/components/display/media_viewer/media_viewer_held_image.dart';
 import 'package:flutter_stratum_ui/src/components/display/media_viewer/media_viewer_route.dart';
 import 'package:flutter_stratum_ui/src/components/display/media_viewer/media_viewer_strip_geometry.dart'
     show stripPictureBox;
@@ -25,11 +27,13 @@ import 'package:flutter_stratum_ui/src/themes/icons/phosphor_icons.g.dart';
 import 'package:flutter_stratum_ui/src/themes/theme.dart';
 import 'package:material_ui/material_ui.dart' hide Badge;
 
-/// The most pixels the zoom detail decodes, about 64 MB as RGBA.
-const int _detailPixelBudget = 16 * 1000 * 1000;
-
 /// One item's page: its picture contained in the window, the failed look
 /// when the picture fails, and a video's poster with its badge.
+///
+/// A file item draws as a file page when [files] is set: it loads its file on
+/// demand and shows the preview, else the cannot-preview card. A video or
+/// audio file with a cover draws it as a picture instead, with no badge. With
+/// no [files] a file item draws its cover, else its file mark.
 ///
 /// The picture shows the preview until it arrives, then crossfades to it on
 /// the theme's normal motion. The page reads as one image node named by the
@@ -49,8 +53,14 @@ class MediaViewerPage extends StatelessWidget {
     this.isScrubbing = false,
     this.wasScrubbed = false,
     this.customActions,
+    this.customActionsChanged,
     this.videoBadgeLabel,
     this.positionLabelBuilder,
+    this.files,
+    this.cannotPreviewLabel,
+    this.retryLabel,
+    this.fileFailedLabel,
+    this.loadFailedLabel,
     this.onTap,
     this.onDoubleTap,
     this.onWheelStep,
@@ -86,6 +96,23 @@ class MediaViewerPage extends StatelessWidget {
   /// arrives it keeps the thumbnail's decode, and crossfades from it.
   final bool wasScrubbed;
 
+  /// The viewer's cache of loaded files; a file item draws as a file page
+  /// only when it is set.
+  final MediaViewerFileCache? files;
+
+  /// The cannot-preview card's line; null reads the built-in text.
+  final String? cannotPreviewLabel;
+
+  /// The cannot-preview card's Retry text; null reads the built-in text.
+  final String? retryLabel;
+
+  /// The card's second line for a file that arrived and could not be opened;
+  /// null reads the built-in text.
+  final String? fileFailedLabel;
+
+  /// The card's line after a failed load; null reads the built-in text.
+  final String? loadFailedLabel;
+
   /// Runs when the picture is tapped; null makes the picture take no tap.
   /// The picture adds no Tab stop and no button node.
   final VoidCallback? onTap;
@@ -97,8 +124,13 @@ class MediaViewerPage extends StatelessWidget {
   /// item and -1 for the previous one.
   final ValueChanged<int>? onWheelStep;
 
-  /// The screen-reader actions on the item's node, by name; null offers none.
-  final Map<CustomSemanticsAction, VoidCallback>? customActions;
+  /// Reads the screen-reader actions on the item's node, by name; null offers
+  /// none.
+  final ValueGetter<Map<CustomSemanticsAction, VoidCallback>>? customActions;
+
+  /// Tells that [customActions] now reads other actions, which rebuilds the
+  /// item's node alone and never the page under it.
+  final Listenable? customActionsChanged;
 
   /// The video badge's text; null reads the built-in label.
   final String? videoBadgeLabel;
@@ -112,13 +144,18 @@ class MediaViewerPage extends StatelessWidget {
     final theme = StratumTheme.of(context);
     final labels = builtInLabelsOf(context);
     final isVideo = item.isVideo;
+    final files = this.files;
+    final file = item.file;
+    final isCoveredClip =
+        item.picture != null && file != null && isPlayableFile(file);
+    if (item.isFile && files != null && !isCoveredClip) {
+      return _filePage(context, labels, files);
+    }
     final tag = item.tag;
     final picture = _picture(context, theme, labels, isVideo);
-    return Semantics(
-      container: true,
-      image: true,
+    return _node(
+      isImage: true,
       label: _name(labels, isVideo),
-      customSemanticsActions: customActions,
       child: ExcludeSemantics(
         child: MediaViewerItemFade(
           opacity: MediaViewerRoute.itemFadeOf(context),
@@ -145,6 +182,63 @@ class MediaViewerPage extends StatelessWidget {
       ),
     );
   }
+
+  /// A file item's page: one named node holding the file's own nodes, with
+  /// the paging gestures of a picture at 1×.
+  Widget _filePage(
+    BuildContext context,
+    StratumLabels labels,
+    MediaViewerFileCache files,
+  ) {
+    return _node(
+      label: _name(labels, false),
+      child: MediaViewerItemFade(
+        opacity: MediaViewerRoute.itemFadeOf(context),
+        child: _tappable(
+          MediaViewerFilePage(
+            item: item,
+            name: _name(labels, false),
+            files: files,
+            isScrubbing: isScrubbing,
+            zoom: zoom,
+            handOff: handOff,
+            onDoubleTap: onDoubleTap,
+            onWheelStep: onWheelStep,
+            imageBuilder:
+                (context, held, {required onDrawn, required onFailed}) =>
+                    _picture(
+                      context,
+                      StratumTheme.of(context),
+                      labels,
+                      false,
+                      source: MediaViewerHeldImage(held),
+                      onDrawn: onDrawn,
+                      onFailed: onFailed,
+                    ),
+            standInBuilder: _thumbnail,
+            cannotPreviewLabel: cannotPreviewLabel,
+            retryLabel: retryLabel,
+            fileFailedLabel: fileFailedLabel,
+            loadFailedLabel: loadFailedLabel,
+          ),
+        ),
+      ),
+    );
+  }
+
+  /// The item's one named node over [child], with its screen-reader actions.
+  Widget _node({bool? isImage, required String label, required Widget child}) =>
+      ListenableBuilder(
+        listenable: customActionsChanged ?? Listenable.merge(const []),
+        builder: (context, child) => Semantics(
+          container: true,
+          image: isImage,
+          label: label,
+          customSemanticsActions: customActions?.call(),
+          child: child,
+        ),
+        child: child,
+      );
 
   /// Sits above the zoom, whose double tap reads a tap a detector above it
   /// leaves free.
@@ -174,22 +268,39 @@ class MediaViewerPage extends StatelessWidget {
   String _name(StratumLabels labels, bool isVideo) =>
       item.semanticLabel ??
       positionLabelBuilder?.call(position, count, item) ??
-      (isVideo
-          ? labels.mediaVideoPhrase(position, count)
-          : labels.mediaImagePhrase(position, count));
+      switch ((item.isFile, isVideo)) {
+        (true, _) => labels.mediaFilePhrase(position, count),
+        (_, true) => labels.mediaVideoPhrase(position, count),
+        _ => labels.mediaImagePhrase(position, count),
+      };
 
   /// The window picture, with the detail picture over it once the zoom asks.
+  /// A file item's ready image draws from [source], its loaded bytes, calls
+  /// [onDrawn] each time it builds with a frame to show, and shows [onFailed]
+  /// when they do not decode; the strip's thumbnail is the
+  /// item's own cover, never a decode of [source].
   Widget _picture(
     BuildContext context,
     StratumTheme theme,
     StratumLabels labels,
-    bool isVideo,
-  ) {
+    bool isVideo, {
+    ImageProvider? source,
+    VoidCallback? onDrawn,
+    WidgetBuilder? onFailed,
+  }) {
+    final unguarded = source ?? item.picture;
+    // Only a file item with no cover has no picture.
+    if (unguarded == null) return _mark();
+    // Every decode of the picture below sits over this one guard.
+    final picture = mediaViewerGuardedImage(context, unguarded);
     final preview = item.preview;
     final previewImage = preview == null
         ? null
         : Image(
-            image: _windowSized(context, preview),
+            image: _windowSized(
+              context,
+              mediaViewerGuardedImage(context, preview),
+            ),
             fit: BoxFit.contain,
             errorBuilder: (_, _, _) => const SizedBox.shrink(),
           );
@@ -203,34 +314,39 @@ class MediaViewerPage extends StatelessWidget {
         !context.reducesMotion &&
         MediaViewerRoute.isCarriedOf(context, tag);
     final windowPicture = isScrubbing
-        ? previewImage ?? _thumbnailPicture(context, theme)
+        ? previewImage ?? _thumbnail(context)
         : CoverPicture(
-            image: item.picture,
+            image: picture,
             fit: BoxFit.contain,
             fadeDuration: loadingFillDuration(context, theme.animation),
             fadeCurve: curveOf(theme.animation.normal),
             placeholderBuilder: preview == null && !wasScrubbed
                 ? null
-                : (_) => previewImage ?? _thumbnailPicture(context, theme),
+                : (_) => previewImage ?? _thumbnail(context),
             // The flight's crossfade into the picture is the only fade at the
             // hand-off, so a carried picture shows at once.
             skipsFirstFade: (_) => isCarried,
-            pictureBuilder: (_, picture) => SharedElementLoadReport(
-              load: SharedElementLoad.loaded,
-              child: picture,
-            ),
-            errorBuilder: (_, _, _) => SharedElementLoadReport(
-              load: SharedElementLoad.failed,
-              child: MediaPlaceholder(
-                icon: isVideo
-                    ? PhosphorIconsFill.filmStrip
-                    : PhosphorIconsFill.image,
-                showIcon: true,
-                label: isVideo
-                    ? labels.videoUnavailableLabel
-                    : labels.imageUnavailableLabel,
-              ),
-            ),
+            pictureBuilder: (_, picture) {
+              onDrawn?.call();
+              return SharedElementLoadReport(
+                load: SharedElementLoad.loaded,
+                child: picture,
+              );
+            },
+            errorBuilder: (context, _, _) => onFailed != null
+                ? onFailed(context)
+                : SharedElementLoadReport(
+                    load: SharedElementLoad.failed,
+                    child: MediaPlaceholder(
+                      icon: isVideo
+                          ? PhosphorIconsFill.filmStrip
+                          : PhosphorIconsFill.image,
+                      showIcon: true,
+                      label: isVideo
+                          ? labels.videoUnavailableLabel
+                          : labels.imageUnavailableLabel,
+                    ),
+                  ),
           );
     final shown = isCarried
         ? ValueListenableBuilder<bool>(
@@ -244,43 +360,42 @@ class MediaViewerPage extends StatelessWidget {
       fit: BoxFit.contain,
       child: StackLayout(
         fit: StackFit.expand,
-        children: [shown, if (isDetailed) _detail(context)],
+        children: [shown, if (isDetailed) _detail(context, picture)],
       ),
     );
   }
 
+  Widget _mark() {
+    final file = item.file;
+    if (file == null) return const SizedBox.shrink();
+    return Center(
+      child: MediaViewerFileMark(file: file, size: mediaViewerPageMarkSize),
+    );
+  }
+
   /// The picture as its strip thumbnail decodes it, the same provider, so
-  /// the decode the thumbnail made is the one drawn.
-  Widget _thumbnailPicture(BuildContext context, StratumTheme theme) => Image(
-    image: CoverResizeImage(
-      item.picture,
-      box: stripPictureBox(theme.space.xl6),
-      devicePixelRatio: MediaQuery.devicePixelRatioOf(context),
-    ),
-    fit: BoxFit.contain,
-    errorBuilder: (_, _, _) => const SizedBox.shrink(),
-  );
+  /// the decode the thumbnail made is the one drawn; a file item with no cover
+  /// shows its mark, since its bytes never decode as a thumbnail.
+  Widget _thumbnail(BuildContext context) {
+    final picture = item.picture;
+    if (picture == null) return _mark();
+    return Image(
+      image: CoverResizeImage(
+        mediaViewerGuardedImage(context, picture),
+        box: stripPictureBox(StratumTheme.of(context).space.xl6),
+        devicePixelRatio: MediaQuery.devicePixelRatioOf(context),
+      ),
+      fit: BoxFit.contain,
+      errorBuilder: (_, _, _) => const SizedBox.shrink(),
+    );
+  }
 
   /// The picture decoded at up to the highest zoom's size, capped to
-  /// [_detailPixelBudget], drawn only once it has a frame, over the same box
+  /// the pixel budget, drawn only once it has a frame, over the same box
   /// as the window-size one.
-  Widget _detail(BuildContext context) {
-    final zoomed =
-        MediaQuery.sizeOf(context) *
-        MediaQuery.devicePixelRatioOf(context) *
-        MediaViewerZoomController.maxScale;
-    final fit = math.min(
-      1.0,
-      math.sqrt(_detailPixelBudget / (zoomed.width * zoomed.height)),
-    );
-    final box = zoomed * fit;
+  Widget _detail(BuildContext context, ImageProvider picture) {
     return Image(
-      image: ResizeImage(
-        item.picture,
-        width: fit < 1 ? box.width.floor() : box.width.ceil(),
-        height: fit < 1 ? box.height.floor() : box.height.ceil(),
-        policy: ResizeImagePolicy.fit,
-      ),
+      image: mediaViewerDetailImage(context, picture),
       fit: BoxFit.contain,
       filterQuality: FilterQuality.medium,
       frameBuilder: (_, child, frame, _) =>

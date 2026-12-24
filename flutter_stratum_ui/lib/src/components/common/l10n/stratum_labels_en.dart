@@ -791,6 +791,66 @@ class StratumLabelsEn extends StratumLabels {
   }
 
   @override
+  String mediaFilePhrase(int position, int count) {
+    return 'File $position of $count';
+  }
+
+  @override
+  String get mediaViewerShare => 'Share';
+
+  @override
+  String get mediaViewerDownload => 'Download';
+
+  @override
+  String get mediaViewerCopy => 'Copy';
+
+  @override
+  String get mediaViewerOpenWith => 'Open with';
+
+  @override
+  String get mediaViewerSaved => 'Saved';
+
+  @override
+  String get mediaViewerCopied => 'Copied';
+
+  @override
+  String get mediaViewerNoApp => 'No app opens this file';
+
+  @override
+  String mediaViewerActionFailed(String action) {
+    return '$action failed. Try again.';
+  }
+
+  @override
+  String mediaViewerActionUnsupported(String action) {
+    return '$action doesn\'t work with this file.';
+  }
+
+  @override
+  String get mediaViewerDeletePrompt => 'Delete this item?';
+
+  @override
+  String get mediaViewerEmptyFile => 'Empty file';
+
+  @override
+  String get mediaViewerTooLong =>
+      'Showing the start only. This file is too long to show in full.';
+
+  @override
+  String get mediaViewerCannotPreview => 'Cannot preview';
+
+  @override
+  String get mediaViewerFileFailed => 'The file couldn\'t be opened.';
+
+  @override
+  String get mediaViewerLoadFailed => 'Couldn\'t load the file. Try again.';
+
+  @override
+  String mediaViewerPdfPage(int page, int count) {
+    return 'Page $page of $count';
+  }
+
+  @override
   String get qrCodeLabel => 'QR code';
 
   @override

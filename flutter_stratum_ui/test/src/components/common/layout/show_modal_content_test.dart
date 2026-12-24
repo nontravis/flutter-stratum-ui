@@ -453,8 +453,8 @@ void main() {
         _expectClosedWithNull(shown);
       });
 
-      testWidgets('closes with null on a tap on the handle while a tap '
-          'outside does nothing', (tester) async {
+      testWidgets('pointer and drag: a tap on the handle closes the sheet as '
+          'a drag down does, while a tap outside does nothing', (tester) async {
         final shown = await _open(
           tester,
           type: type,

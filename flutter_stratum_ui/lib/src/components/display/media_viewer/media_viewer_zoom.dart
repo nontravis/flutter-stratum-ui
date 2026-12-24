@@ -18,7 +18,9 @@ import 'package:flutter/services.dart'
 import 'package:flutter_stratum_ui/src/animations/screen_transition.dart'
     show curveOf, durationOf;
 import 'package:flutter_stratum_ui/src/components/common/utility/zoom_gestures.dart';
+import 'package:flutter_stratum_ui/src/components/display/media_viewer/media_viewer_chrome_extents.dart';
 import 'package:flutter_stratum_ui/src/components/display/media_viewer/media_viewer_dismiss.dart';
+import 'package:flutter_stratum_ui/src/components/display/media_viewer/media_viewer_guarded_image.dart';
 import 'package:flutter_stratum_ui/src/components/display/media_viewer/media_viewer_wheel.dart';
 import 'package:flutter_stratum_ui/src/extensions/context_extension.dart';
 import 'package:flutter_stratum_ui/src/themes/theme.dart';
@@ -71,6 +73,19 @@ class MediaViewerZoomController extends ChangeNotifier {
   /// Takes the horizontal drag the item's bound stops; null drops it.
   MediaViewerHandOff? handOff;
 
+  /// The scroll of an item that scrolls, which the wheel and the Up and Down
+  /// keys move before they pan; null for a picture.
+  ScrollController? scroller;
+
+  /// The room an item's own scrollbar takes at the end side.
+  final sideRoom = MediaViewerItemWidth();
+
+  /// The width of the centered column an item that scrolls draws in at 1×.
+  final columnWidth = MediaViewerItemWidth();
+
+  /// Whether a mouse press selects text, so its drag closes nothing.
+  bool isSelecting = false;
+
   /// Pages the viewer by the wheel at 1×, through [handOff] for a trackpad.
   late final wheel = MediaViewerWheel(handOff: () => handOff);
 
@@ -87,11 +102,37 @@ class MediaViewerZoomController extends ChangeNotifier {
   /// The scale shown now.
   double get scale => transformation.value.getMaxScaleOnAxis();
 
+  /// The widget that shows the transform now; null while the item in view
+  /// holds at 1×, as a page with nothing to look closer at does.
+  Object? _shownBy;
+  bool _isDisposed = false;
+
+  /// Lets [item] show the transform, so a zoom has something to change.
+  void attach(Object item) {
+    _shownBy = item;
+    _tellAfterFrame();
+  }
+
+  /// Takes the transform back from [item], unless another one shows it since.
+  void detach(Object item) {
+    if (!identical(_shownBy, item)) return;
+    _shownBy = null;
+    _tellAfterFrame();
+  }
+
+  /// A listener rebuilds, which a build or an unmount under way may not ask
+  /// for. A scale nothing shows would keep the pager locked, so it goes.
+  void _tellAfterFrame() => WidgetsBinding.instance.addPostFrameCallback((_) {
+    if (_isDisposed) return;
+    if (_shownBy == null) reset(animate: false);
+    notifyListeners();
+  });
+
   /// Whether a zoom in step still changes the scale.
-  bool get canZoomIn => _pending < maxScale - _tolerance;
+  bool get canZoomIn => _shownBy != null && _pending < maxScale - _tolerance;
 
   /// Whether a zoom out step still changes the scale.
-  bool get canZoomOut => _pending > minScale + _tolerance;
+  bool get canZoomOut => _shownBy != null && _pending > minScale + _tolerance;
 
   /// Whether the item is zoomed above 1×.
   bool get isZoomed => scale > minScale + _tolerance;
@@ -152,6 +193,29 @@ class MediaViewerZoomController extends ChangeNotifier {
     transformation.zoom(_bounded(matrix));
   }
 
+  /// Whether [scroller] still has room toward [delta], positive toward its end.
+  bool canScrollBy(double delta) {
+    final scroller = this.scroller;
+    if (scroller == null || !scroller.hasClients || delta == 0) return false;
+    final position = scroller.position;
+    return delta < 0
+        ? position.pixels > position.minScrollExtent
+        : position.pixels < position.maxScrollExtent;
+  }
+
+  /// Scrolls [scroller] by [delta], within its ends.
+  void scrollBy(double delta) {
+    if (!canScrollBy(delta)) return;
+    final position = scroller!.position;
+    position.jumpTo(
+      clampDouble(
+        position.pixels + delta,
+        position.minScrollExtent,
+        position.maxScrollExtent,
+      ),
+    );
+  }
+
   /// Notes the scale a pinch starts from and stops a running ease.
   void startGesture() {
     _ease.stop();
@@ -183,8 +247,11 @@ class MediaViewerZoomController extends ChangeNotifier {
 
   @override
   void dispose() {
+    _isDisposed = true;
     _ease.dispose();
     wheel.dispose();
+    sideRoom.dispose();
+    columnWidth.dispose();
     transformation
       ..removeListener(notifyListeners)
       ..dispose();
@@ -198,6 +265,7 @@ class MediaViewerZoomController extends ChangeNotifier {
   }
 
   void _stepBy(double change) {
+    if (_shownBy == null) return;
     final target = clampDouble(_pending + change, minScale, maxScale);
     if ((target - _pending).abs() < _tolerance) return;
     _animateTo(target);
@@ -277,6 +345,52 @@ abstract interface class MediaViewerHandOff {
   Future<void> release(double velocityX, {double? commitDistance});
 }
 
+/// The most pixels a picture decodes at for the zoom, about 64 MB as RGBA.
+const int _detailPixelBudget = 16 * 1000 * 1000;
+
+/// The size, in whole device pixels, the highest zoom needs over the window,
+/// capped to a pixel budget, keeping the window's aspect ratio.
+Size _detailBox(BuildContext context) {
+  final zoomed =
+      MediaQuery.sizeOf(context) *
+      MediaQuery.devicePixelRatioOf(context) *
+      MediaViewerZoomController.maxScale;
+  final fit = math.min(
+    1.0,
+    math.sqrt(_detailPixelBudget / (zoomed.width * zoomed.height)),
+  );
+  final box = zoomed * fit;
+  return fit < 1
+      ? Size(box.width.floorToDouble(), box.height.floorToDouble())
+      : Size(box.width.ceilToDouble(), box.height.ceilToDouble());
+}
+
+/// Guards the decode of [picture] against a header that declares a huge
+/// picture, and refuses a picture of more than one frame bigger than the
+/// size the zoom range needs.
+ImageProvider mediaViewerGuardedImage(
+  BuildContext context,
+  ImageProvider picture,
+) => MediaViewerGuardedImage(picture, maxAnimatedSize: _detailBox(context));
+
+/// Wraps [picture] to decode at up to the highest zoom's size over the
+/// window, capped to a pixel budget, keeping the window's aspect ratio.
+/// The decode is guarded as [mediaViewerGuardedImage] guards it.
+ImageProvider mediaViewerDetailImage(
+  BuildContext context,
+  ImageProvider picture,
+) {
+  final box = _detailBox(context);
+  return ResizeImage(
+    picture is MediaViewerGuardedImage
+        ? picture
+        : mediaViewerGuardedImage(context, picture),
+    width: box.width.toInt(),
+    height: box.height.toInt(),
+    policy: ResizeImagePolicy.fit,
+  );
+}
+
 /// Draws [child] zoomable by double tap, pinch, drag, and wheel, within 1× to
 /// 4×, and stretches a pinch past a limit with resistance.
 ///
@@ -294,6 +408,7 @@ class MediaViewerZoom extends StatefulWidget {
     required this.controller,
     required this.child,
     this.handOff,
+    this.scroller,
     this.onDoubleTap,
     this.onWheelStep,
   });
@@ -311,6 +426,10 @@ class MediaViewerZoom extends StatefulWidget {
   /// Runs when a double tap on the item toggles its zoom.
   final VoidCallback? onDoubleTap;
 
+  /// The scroll of a [child] that scrolls; it takes the wheel, and the Up and
+  /// Down keys, while it has room.
+  final ScrollController? scroller;
+
   /// Runs when a mouse wheel burst at 1× with no Ctrl or Cmd held travels far
   /// enough to page, with 1 for the next item and -1 for the previous one in
   /// reading direction; null leaves every wheel at 1× to the scroll view
@@ -318,10 +437,12 @@ class MediaViewerZoom extends StatefulWidget {
   final ValueChanged<int>? onWheelStep;
 
   @override
-  State<MediaViewerZoom> createState() => _MediaViewerZoomState();
+  State<MediaViewerZoom> createState() => MediaViewerZoomState();
 }
 
-class _MediaViewerZoomState extends State<MediaViewerZoom> {
+/// The state of [MediaViewerZoom], which an item that scrolls asks about its
+/// touches and its wheel.
+class MediaViewerZoomState extends State<MediaViewerZoom> {
   final GlobalKey _doubleTapKey = GlobalKey();
 
   /// The 1× transform shown while no controller is set.
@@ -353,6 +474,10 @@ class _MediaViewerZoomState extends State<MediaViewerZoom> {
 
   bool _isRtl = false;
 
+  /// The axis of the wheel burst over a scrolling item, and its last event.
+  Axis _wheelAxis = Axis.vertical;
+  Duration? _wheelAt;
+
   /// The controller; read only where [_isActive] holds.
   MediaViewerZoomController get _zoom => widget.controller!;
 
@@ -365,6 +490,23 @@ class _MediaViewerZoomState extends State<MediaViewerZoom> {
   MediaViewerHandOff? get _pager => _isActive ? _zoom.handOff : widget.handOff;
 
   @override
+  void initState() {
+    super.initState();
+    widget.controller
+      ?..scroller = widget.scroller
+      ..attach(this);
+  }
+
+  /// Takes back the scroll [from] lent its controller, unless another item
+  /// has lent one since.
+  void _dropScroller(MediaViewerZoom from) {
+    final controller = from.controller;
+    if (controller != null && identical(controller.scroller, from.scroller)) {
+      controller.scroller = null;
+    }
+  }
+
+  @override
   void didChangeDependencies() {
     super.didChangeDependencies();
     _isRtl = Directionality.of(context) == TextDirection.rtl;
@@ -374,7 +516,14 @@ class _MediaViewerZoomState extends State<MediaViewerZoom> {
   @override
   void didUpdateWidget(MediaViewerZoom oldWidget) {
     super.didUpdateWidget(oldWidget);
+    if (oldWidget.controller != widget.controller ||
+        oldWidget.scroller != widget.scroller) {
+      _dropScroller(oldWidget);
+      widget.controller?.scroller = widget.scroller;
+    }
     if (oldWidget.controller == widget.controller) return;
+    oldWidget.controller?.detach(this);
+    widget.controller?.attach(this);
     _endDrags(oldWidget.controller?.handOff ?? oldWidget.handOff);
     _hasLookedUpDismiss = false;
     _useMotion();
@@ -382,6 +531,8 @@ class _MediaViewerZoomState extends State<MediaViewerZoom> {
 
   @override
   void dispose() {
+    _dropScroller(widget);
+    widget.controller?.detach(this);
     _endDrags(_pager);
     _idle.dispose();
     super.dispose();
@@ -412,6 +563,7 @@ class _MediaViewerZoomState extends State<MediaViewerZoom> {
         _setViewport(constraints.biggest);
         return _WheelGuard(
           controller: _transformation,
+          holdsTrackpad: widget.scroller != null,
           child: Listener(
             onPointerDown: _onPointerDown,
             onPointerUp: _onPointerEnd,
@@ -628,6 +780,17 @@ class _MediaViewerZoomState extends State<MediaViewerZoom> {
     final isZoomKeyDown =
         HardwareKeyboard.instance.isControlPressed ||
         HardwareKeyboard.instance.isMetaPressed;
+    // A scrolling item takes the wheel itself, and that burst never pages.
+    final isScrolling =
+        !isZoomKeyDown &&
+        _zoom.canScrollBy(event.scrollDelta.dy) &&
+        !_isSidewaysPage(event);
+    if (isScrolling) {
+      _zoom.wheel.hold(event.timeStamp, event.scrollDelta);
+      // The scroll uses only the vertical part.
+      _zoom.panBy(Offset(-event.scrollDelta.dx, 0));
+      return;
+    }
     final isPaging = !isZoomKeyDown && !_zoom.isZoomed;
     if (!isPaging) {
       _zoom.wheel.hold(event.timeStamp, event.scrollDelta);
@@ -640,10 +803,44 @@ class _MediaViewerZoomState extends State<MediaViewerZoom> {
     );
   }
 
-  /// Zooms about the pointer with [isZoomKeyDown], else pans; a trackpad
-  /// scroll pans in `InteractiveViewer` on its own.
+  /// Takes a wheel [event] over a scrolling item before the item's own scroll
+  /// can, when the event zooms or pages.
+  void claimWheel(PointerScrollEvent event) {
+    if (!_isActive) return;
+    final keyboard = HardwareKeyboard.instance;
+    final isZoom = keyboard.isControlPressed || keyboard.isMetaPressed;
+    if (!isZoom && !_isSidewaysPage(event)) return;
+    GestureBinding.instance.pointerSignalResolver.register(
+      event,
+      isZoom ? _swallow : _onBurstEvent,
+    );
+  }
+
+  /// Turns a [global] position into one on the viewport, whatever its zoom.
+  Offset toViewport(Offset global) =>
+      (context.findRenderObject()! as RenderBox).globalToLocal(global);
+
+  /// Whether [event] belongs to a burst that began sideways at 1x, which pages
+  /// whatever vertical travel it carries.
+  bool _isSidewaysPage(PointerScrollEvent event) {
+    final last = _wheelAt;
+    _wheelAt = event.timeStamp;
+    if (last == null || event.timeStamp - last > mediaViewerTrackpadLiftGap) {
+      final delta = event.scrollDelta;
+      _wheelAxis = delta.dx.abs() > delta.dy.abs()
+          ? Axis.horizontal
+          : Axis.vertical;
+    }
+    return _wheelAxis == Axis.horizontal && !_zoom.isZoomed;
+  }
+
+  /// Zooms about the pointer with [isZoomKeyDown], else pans; over an item
+  /// that does not scroll, a trackpad scroll pans in `InteractiveViewer` on
+  /// its own.
   void _zoomOrPan(PointerScrollEvent event, {required bool isZoomKeyDown}) {
-    if (event.kind == PointerDeviceKind.trackpad) return;
+    if (event.kind == PointerDeviceKind.trackpad && widget.scroller == null) {
+      return;
+    }
     if (isZoomKeyDown) {
       _zoom.zoomByWheel(event.scrollDelta.dy, event.localPosition);
     } else {
@@ -673,8 +870,8 @@ const double _handOffTolerance = 1e-3;
 /// Binds the zoom and pan keys to [controller].
 ///
 /// Ctrl or Cmd with plus, minus, or 0 zoom in, zoom out, or reset, unless
-/// [isWeb], where they stay the browser's page zoom. The arrow keys pan only
-/// above 1×; at 1× the key bubbles to the pager.
+/// [isWeb], where they stay the browser's page zoom. Up and Down scroll an item
+/// that scrolls; else the arrow keys pan above 1×, and at 1× bubble up.
 class MediaViewerZoomKeys extends StatelessWidget {
   const new({
     super.key,
@@ -748,17 +945,27 @@ class _PanIntent extends Intent {
   final Offset direction;
 }
 
-/// Pans only a zoomed item, so a disabled one lets the key bubble.
+/// The scroll an arrow asks of a scrolling item: Up and Down, none sideways.
+double _scrollOf(_PanIntent intent) =>
+    -intent.direction.dy * MediaViewerZoomController.panStep;
+
+/// Scrolls a scrolling item or pans a zoomed one, else lets the key bubble.
 class _PanAction extends Action<_PanIntent> {
   new(this.controller);
 
   final MediaViewerZoomController controller;
 
   @override
-  bool isEnabled(_PanIntent intent) => controller.isZoomed;
+  bool isEnabled(_PanIntent intent) =>
+      controller.isZoomed || controller.canScrollBy(_scrollOf(intent));
 
   @override
   Object? invoke(_PanIntent intent) {
+    final scroll = _scrollOf(intent);
+    if (controller.canScrollBy(scroll)) {
+      controller.scrollBy(scroll / controller.scale);
+      return null;
+    }
     controller.panBy(intent.direction * MediaViewerZoomController.panStep);
     return null;
   }
@@ -799,20 +1006,29 @@ final Map<ShortcutActivator, Intent> _zoomKeys = {
 /// such scroll into scale, and Flutter hands a pointer signal to every
 /// hit-test entry in order, so no child can stop it.
 class _WheelGuard extends SingleChildRenderObjectWidget {
-  const new({required this.controller, required super.child});
+  const new({
+    required this.controller,
+    required this.holdsTrackpad,
+    required super.child,
+  });
 
   final HeldTransformationController controller;
 
+  /// Whether a trackpad scroll holds too, as over an item that scrolls by it.
+  final bool holdsTrackpad;
+
   @override
   _RenderWheelGuard createRenderObject(BuildContext context) =>
-      _RenderWheelGuard(controller);
+      _RenderWheelGuard(controller, holdsTrackpad: holdsTrackpad);
 
   @override
   void updateRenderObject(
     BuildContext context,
     _RenderWheelGuard renderObject,
   ) {
-    renderObject.controller = controller;
+    renderObject
+      ..controller = controller
+      ..holdsTrackpad = holdsTrackpad;
   }
 }
 
@@ -825,9 +1041,10 @@ final class _GuardEntry extends BoxHitTestEntry {
 }
 
 class _RenderWheelGuard extends RenderProxyBox {
-  new(this.controller);
+  new(this.controller, {required this.holdsTrackpad});
 
   HeldTransformationController controller;
+  bool holdsTrackpad;
 
   @override
   bool hitTest(BoxHitTestResult result, {required Offset position}) {
@@ -838,13 +1055,13 @@ class _RenderWheelGuard extends RenderProxyBox {
     return hit;
   }
 
-  /// A trackpad scroll pans in `InteractiveViewer`, so only a mouse wheel
-  /// scroll holds.
+  /// A trackpad scroll pans in `InteractiveViewer`, so it holds only over an
+  /// item that scrolls.
   @override
   void handleEvent(PointerEvent event, BoxHitTestEntry entry) {
     if (entry is! _GuardEntry) return;
     if (event is! PointerScrollEvent) return;
-    if (event.kind == PointerDeviceKind.trackpad) return;
+    if (event.kind == PointerDeviceKind.trackpad && !holdsTrackpad) return;
     controller.held = entry.first;
   }
 }
