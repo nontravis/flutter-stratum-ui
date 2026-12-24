@@ -386,7 +386,7 @@ const _variantRows = [
   ),
 ];
 
-const _tabText = SampleText(th: 'ข้อความแท็บ', en: 'Tab text');
+const _tabText = SampleText(th: 'แท็บ', en: 'Tab text');
 
 /// The Figma variants of the four tab sets, then the disabled tab they do not
 /// draw.
