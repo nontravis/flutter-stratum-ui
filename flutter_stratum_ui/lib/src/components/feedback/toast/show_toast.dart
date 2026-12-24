@@ -4,6 +4,7 @@ import 'package:flutter_stratum_ui/src/components/common/model/toast/stratum_toa
 import 'package:flutter_stratum_ui/src/components/common/model/widget_style.dart';
 import 'package:flutter_stratum_ui/src/components/control/button/button.dart';
 import 'package:flutter_stratum_ui/src/components/control/link/link_text.dart';
+import 'package:flutter_stratum_ui/src/components/feedback/toast/toast_controller.dart';
 import 'package:flutter_stratum_ui/src/components/feedback/toast/toast_host.dart';
 import 'package:flutter_stratum_ui/src/components/feedback/toast/toast_request.dart';
 import 'package:flutter_stratum_ui/src/themes/constant/feedback_state.dart';
@@ -37,8 +38,10 @@ extension StratumToastContextExtension on BuildContext {
   /// Every notice carries one screen-reader dismiss action, whatever
   /// [showCloseable] says.
   ///
+  /// The returned controller updates or closes this one notice.
+  ///
   /// Throws the host's `FlutterError` when none is above.
-  void showToast({
+  StratumToastController showToast({
     required String message,
     String? title,
     FeedbackState? kind,
@@ -57,7 +60,7 @@ extension StratumToastContextExtension on BuildContext {
   }) {
     assert(message != '', 'showToast message must not be empty.');
     assert(title != '', 'showToast title must not be empty.');
-    StratumToastHost.of(this).show(
+    return StratumToastHost.of(this).show(
       StratumToastRequest(
         message: message,
         title: title,

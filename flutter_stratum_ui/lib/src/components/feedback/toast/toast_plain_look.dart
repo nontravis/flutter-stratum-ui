@@ -110,9 +110,9 @@ class StratumToastPlainLook extends StatelessWidget {
         ),
       ),
     );
-    final surface = band == null
-        ? box
-        : CustomPaint(foregroundPainter: band, child: box);
+    // One wrapper for every accent: a change to or from the medium one
+    // keeps the content mounted.
+    final surface = CustomPaint(foregroundPainter: band, child: box);
     // A solid notice's surface declares the one solid color it paints,
     // opacity folded, on both edges.
     // The host sizes and places every look, so a float one is the surface

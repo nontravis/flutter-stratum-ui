@@ -62,6 +62,21 @@ along a screen edge, above every route; never make its action the only way to do
     primaryButton: StratumButton(label: 'Undo', onPressed: undo),
   );
   ```
+- **`StratumToastController`** — what `showToast` (and `StratumToastHostState.show`) returns; ignore it for a notice
+  that never changes. `update(...)` states the notice's whole content in place: `message` is required, and a `title`,
+  `kind`, button, `link`, `icon`, `showIcon`, `showCloseable`, or `isBusy` you leave out takes its `showToast`
+  default, so restate every value you want to keep; only `accent` left out stays the notice's own. The layout, size,
+  placement, and `customStyle` never change. Each update starts the close time again (none while busy), and a pause
+  in force holds it. Each changed message is spoken, so skip percent ticks. `close()` closes the notice, or takes a
+  waiting solid one out of the queue. Once the notice ended (its timer, a swipe, a button, `close()`,
+  `dismissAllToasts`, or its host leaving), both calls do nothing.
+
+  ```dart
+  final notice = context.showToast(message: 'Uploading', isBusy: true);
+  notice.update(message: 'Processing', isBusy: true);
+  await upload;
+  notice.update(message: 'Uploaded', kind: FeedbackState.positive);
+  ```
 - **`context.dismissAllToasts()`** — closes every notice at once, float and solid, and empties the solid queue, so no
   waiting notice shows later; it does nothing while none shows or waits, runs no exit animation under reduced motion,
   and returns focus from a notice that held it. Call it on logout and on account switch, as

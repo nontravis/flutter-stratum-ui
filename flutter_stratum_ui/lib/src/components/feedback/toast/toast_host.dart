@@ -13,6 +13,8 @@ import 'package:flutter_stratum_ui/src/components/common/model/responsive/respon
 import 'package:flutter_stratum_ui/src/components/common/model/toast/stratum_toast_metrics.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/toast/stratum_toast_placement.dart';
 import 'package:flutter_stratum_ui/src/components/common/responsive/device_window.dart';
+import 'package:flutter_stratum_ui/src/components/feedback/toast/toast_close_timer.dart';
+import 'package:flutter_stratum_ui/src/components/feedback/toast/toast_controller.dart';
 import 'package:flutter_stratum_ui/src/components/feedback/toast/toast_notice.dart';
 import 'package:flutter_stratum_ui/src/components/feedback/toast/toast_placement.dart'
     show defaultToastPlacement, toastManagerKey;
@@ -249,10 +251,8 @@ class StratumToastHostState extends State<StratumToastHost> {
   /// The show context below the solid config; solid notices read it.
   final GlobalKey _solidKey = GlobalKey(debugLabel: 'StratumToastHost.solid');
 
-  /// Solid notices waiting for the one on screen to close, in call order,
-  /// each with its resolved edge.
-  final List<(StratumToastRequest, StratumToastSolid, WidgetSize)> _solidQueue =
-      [];
+  /// Solid notices waiting for the one on screen to close, in call order.
+  final List<_HeldNotice> _solidQueue = [];
 
   /// Whether a solid notice holds the solid slot: from its show until it
   /// closes with no solid notice queued behind it, the slot passing
@@ -403,15 +403,29 @@ class StratumToastHostState extends State<StratumToastHost> {
   /// Takes off the shared lists, once this frame's tree is final, this
   /// host's corner items and each notice no timer is sure to remove: a float
   /// one, whose pause at dispose never lifts, since no exit or focus change
-  /// runs on unmount, and a busy one, which has no timer.
+  /// runs on unmount, one [_OpenNotice.closesWithoutHost] does not hold for,
+  /// and, with the last host, every one, since that host stops all item
+  /// timers.
   void _dropUnclosedItems() {
+    final isLastHost = _liveHosts.length == 1;
     bool isUnclosed(_OpenNotice notice) =>
-        notice.placement is StratumToastFloat || notice.request.isBusy;
-    final items = [
+        isLastHost ||
+        notice.placement is StratumToastFloat ||
+        !notice.closesWithoutHost;
+    final dropped = [
       ..._corners.values,
       for (final MapEntry(key: item, value: notice) in _open.entries)
         if (isUnclosed(notice)) item,
     ];
+    // Read now: the last host clears the shared map right after this.
+    final items = [
+      for (final item in dropped)
+        // ignore: invalid_use_of_visible_for_testing_member, reads toastification's process-wide managers
+        (item, toastification.managers[item.alignment]),
+    ];
+    for (final notice in _open.values) {
+      notice.cancelHostTime();
+    }
     _corners.clear();
     _open.removeWhere((_, notice) => isUnclosed(notice));
     // WORKAROUND: AnimatedList's insertItem completes a zero-time insert in
@@ -421,27 +435,100 @@ class StratumToastHostState extends State<StratumToastHost> {
     // insertItem tolerates an item removed before its insert completes.
     SchedulerBinding.instance.addPostFrameCallback(
       (_) => scheduleMicrotask(() {
-        for (final item in items) {
-          toastification.dismiss(item, showRemoveAnimation: false);
+        for (final (item, manager) in items) {
+          // With every host gone, an overlay that left took its notices
+          // along: a dismissal there only starts a timer nothing waits for.
+          if (_liveHosts.isEmpty &&
+              // ignore: invalid_use_of_visible_for_testing_member, see above.
+              !(manager?.overlayEntry?.mounted ?? false)) {
+            continue;
+          }
+          manager?.dismiss(item, showRemoveAnimation: false);
         }
       }),
     );
   }
 
   /// Shows [call] now, or queues it when it is a solid notice and one
-  /// shows already.
+  /// shows already, and returns the notice's controller.
   ///
   /// A call with no placement takes the default for the window size, and
   /// one with no size the theme's default size, both read here from the
   /// host's own context, so the caller registers no rebuild tie to the
-  /// window size and a queued notice keeps the size its call saw.
-  void show(StratumToastRequest call) {
-    if (_disposed) return;
-    final size = call.size ?? _defaultSize();
-    final placement =
-        call.placement ?? defaultToastPlacement(context.windowSize);
-    _whenOverlayIsFree(() => _show(call, placement, size));
+  /// window size and a queued notice keeps the size its call saw. On a host
+  /// that left the tree, nothing shows and the controller does nothing.
+  StratumToastController show(StratumToastRequest call) {
+    if (_disposed) {
+      return StratumToastController(onUpdate: (_) {}, onClose: () {});
+    }
+    final held = _HeldNotice(
+      call,
+      call.placement ?? defaultToastPlacement(context.windowSize),
+      call.size ?? _defaultSize(),
+      _dismissals,
+    );
+    _whenOverlayIsFree(() => _show(held));
+    return StratumToastController(
+      onUpdate: (change) => _whenOverlayIsFree(() => _update(held, change)),
+      onClose: () => _whenOverlayIsFree(() => _closeByApp(held)),
+    );
   }
+
+  /// Whether [held] can still show or change: the host lives, no dismiss-all
+  /// ran since its call, and it has not ended.
+  bool _isLive(_HeldNotice held) =>
+      !_disposed &&
+      held.dismissals == _dismissals &&
+      held.stage != _NoticeStage.ended;
+
+  /// Gives [held] the content [change] makes of its newest one, and starts
+  /// the close time again when it is on screen.
+  void _update(_HeldNotice held, ToastContentChange change) {
+    if (!_isLive(held)) return;
+    held.content = change(held.content);
+    final item = held.item;
+    final notice = item == null ? null : _open[item];
+    if (notice == null) return;
+    notice.shown.value = held.content;
+    final context = switch (held.placement) {
+      StratumToastSolid() => _solidKey.currentContext!,
+      StratumToastFloat() => _floatKey.currentContext!,
+    };
+    notice.restartTime(
+      _closeTimeOf(context, held.content),
+      () => _closeOnTime(notice.item),
+    );
+  }
+
+  /// Closes [held] for the app: a queued notice leaves the queue, and one on
+  /// screen leaves as by its close button.
+  void _closeByApp(_HeldNotice held) {
+    if (!_isLive(held)) return;
+    final item = held.item;
+    if (item == null) {
+      _solidQueue.remove(held);
+      held.stage = _NoticeStage.ended;
+      return;
+    }
+    _dismissWhereverAdded(item, animate: false);
+    _closed(item);
+  }
+
+  /// Closes [item] at the end of a time the host ran, as `toastification`'s
+  /// own timer closes one.
+  void _closeOnTime(ToastificationItem item) {
+    toastification.dismiss(item);
+    _closed(item);
+  }
+
+  static Duration? _closeTimeOf(
+    BuildContext context,
+    StratumToastRequest request,
+  ) => toastCloseTime(
+    hasAction: request.hasAction,
+    screenReader: MediaQuery.accessibleNavigationOf(context),
+    isBusy: request.isBusy,
+  );
 
   /// The theme's default widget size for the window, read from the host's
   /// own context, the way [show] reads the default placement.
@@ -460,6 +547,9 @@ class StratumToastHostState extends State<StratumToastHost> {
   void dismissAll() {
     if (_disposed) return;
     _dismissals++;
+    for (final held in _solidQueue) {
+      held.stage = _NoticeStage.ended;
+    }
     _solidQueue.clear();
     final animate = !context.reducesMotion;
     for (final item in _open.keys.toList()) {
@@ -496,8 +586,9 @@ class StratumToastHostState extends State<StratumToastHost> {
   /// callbacks, where an overlay insert is legal, else once this frame
   /// ends, with a frame requested so it never waits for an unrelated one.
   ///
-  /// A [dismissAll] call before the deferred run voids it: deferred work
-  /// is always a show or a queued notice taking the solid slot.
+  /// A [dismissAll] call before the deferred run voids it: all deferred work
+  /// (a show, an update, a close, or a queued notice taking the solid slot)
+  /// acts on a notice that call ends.
   void _whenOverlayIsFree(VoidCallback work) {
     final scheduler = SchedulerBinding.instance;
     switch (scheduler.schedulerPhase) {
@@ -516,34 +607,29 @@ class StratumToastHostState extends State<StratumToastHost> {
   }
 
   /// [show]'s own work, once the overlay takes an insert.
-  void _show(
-    StratumToastRequest request,
-    StratumToastPlacement placement,
-    WidgetSize size,
-  ) {
-    switch (placement) {
-      case final StratumToastSolid solid:
+  void _show(_HeldNotice held) {
+    if (!_isLive(held)) return;
+    switch (held.placement) {
+      case StratumToastSolid():
         if (_solidShowing) {
-          _solidQueue.add((request, solid, size));
+          _solidQueue.add(held);
           return;
         }
         _solidShowing = true;
-        _present(request, solid, size);
+        _present(held);
       case StratumToastFloat(:final corner):
-        _present(request, placement, size);
+        _present(held);
         _evictOverCap(corner);
     }
   }
 
-  /// Hands [request] to `toastification` at [placement]'s manager key
+  /// Hands [held] to `toastification` at its placement's manager key
   /// under the direction of the show context, so solid notices reach the
   /// solid config and float notices the float one, opens it in
   /// [_open], and announces it on show, never while queued.
-  void _present(
-    StratumToastRequest request,
-    StratumToastPlacement placement,
-    WidgetSize size,
-  ) {
+  void _present(_HeldNotice held) {
+    final request = held.content;
+    final placement = held.placement;
     final context = switch (placement) {
       StratumToastSolid() => _solidKey.currentContext,
       StratumToastFloat() => _floatKey.currentContext,
@@ -553,14 +639,12 @@ class StratumToastHostState extends State<StratumToastHost> {
     final alignment = toastManagerKey(placement, direction);
     _announce(context, request);
     final isFloat = placement is StratumToastFloat;
+    // `toastification` builds an item only after its add, so [notice] is set.
+    late final _OpenNotice notice;
     final item = toastification.showCustom(
       context: context,
       alignment: alignment,
-      autoCloseDuration: toastCloseTime(
-        hasAction: request.hasAction,
-        screenReader: MediaQuery.accessibleNavigationOf(context),
-        isBusy: request.isBusy,
-      ),
+      autoCloseDuration: _closeTimeOf(context, request),
       // A float notice's own item draws nothing, so its list motion moves
       // nothing.
       // WORKAROUND: AnimatedList's insertItem throws when an item inserted at
@@ -577,15 +661,16 @@ class StratumToastHostState extends State<StratumToastHost> {
           ? _drawsNothing
           : (_, item) => _ToastView(
               key: GlobalObjectKey(item),
-              request: request,
-              placement: placement,
-              size: size,
+              notice: notice,
               host: this,
-              item: item,
             ),
       callbacks: ToastificationCallbacks(onAutoCompleteCompleted: _closed),
     );
-    _open[item] = _OpenNotice(item, placement, request, size);
+    notice = _OpenNotice(item, held);
+    _open[item] = notice;
+    held
+      ..item = item
+      ..stage = _NoticeStage.open;
     if (isFloat) {
       _showCorner(context, alignment);
       final stack = _stackAt(alignment)..add(item);
@@ -599,14 +684,10 @@ class StratumToastHostState extends State<StratumToastHost> {
   /// The view of the open float [item]. The global key keeps the
   /// notice's element, and every state under it, as the corner moves it.
   Widget _floatViewOf(ToastificationItem item) {
-    final notice = _open[item]!;
     return _ToastView(
       key: GlobalObjectKey(item),
-      request: notice.request,
-      placement: notice.placement,
-      size: notice.size,
+      notice: _open[item]!,
       host: this,
-      item: item,
     );
   }
 
@@ -768,6 +849,8 @@ class StratumToastHostState extends State<StratumToastHost> {
   void _closed(ToastificationItem item, {bool atOnce = false}) {
     final notice = _open.remove(item);
     if (notice == null) return;
+    notice.cancelHostTime();
+    notice.held.stage = _NoticeStage.ended;
     _returnFocusIfInside(item);
     _stacks[item.alignment]?.remove(item, atOnce: atOnce);
     _retireManagerOf(item);
@@ -782,8 +865,12 @@ class StratumToastHostState extends State<StratumToastHost> {
       return;
     }
     _whenOverlayIsFree(() {
-      final (request, placement, size) = _solidQueue.removeAt(0);
-      _present(request, placement, size);
+      // A close of the last waiting notice can run before this does.
+      if (_solidQueue.isEmpty) {
+        _solidShowing = false;
+        return;
+      }
+      _present(_solidQueue.removeAt(0));
     });
   }
 
@@ -1204,31 +1291,89 @@ class _StratumToastHostScope extends InheritedWidget {
   bool updateShouldNotify(_StratumToastHostScope oldWidget) => false;
 }
 
-/// One open notice of the host: its placement, and why its close timer is
-/// paused right now, so the timer resumes only once every reason has
-/// ended.
+/// Where a held notice stands: in the solid queue or before its frame, on
+/// screen, or gone.
+enum _NoticeStage { waiting, open, ended }
+
+/// The one notice of a `showToast` call, which outlives any showing of it.
+final class _HeldNotice {
+  new(this.content, this.placement, this.size, this.dismissals);
+
+  /// The newest content, on screen or not.
+  StratumToastRequest content;
+
+  /// The call's placement, its default resolved when the call arrived.
+  final StratumToastPlacement placement;
+
+  /// The call's size, its default resolved when the call arrived.
+  final WidgetSize size;
+
+  /// The host's dismiss-all count when the call arrived.
+  final int dismissals;
+
+  _NoticeStage stage = _NoticeStage.waiting;
+
+  /// The item of the showing, null until the notice shows.
+  ToastificationItem? item;
+}
+
+/// One showing of a held notice: the content its view draws, and why its
+/// close timer is paused right now, so the timer resumes only once every
+/// reason has ended.
+///
+/// `toastification`'s item times a notice never updated. The first update
+/// retires that timer for good, and a [ToastCloseTimer] of the host times the
+/// notice from then on; a pause or resume drives only the one in force.
 ///
 /// Lives in the host, never in the notice's widget state, so it outlasts
 /// any rebuild of `toastification`'s list.
 final class _OpenNotice {
-  new(this.item, this.placement, this.request, this.size);
+  new(this.item, this.held) : shown = ValueNotifier(held.content);
 
   final ToastificationItem item;
-  final StratumToastPlacement placement;
-  final StratumToastRequest request;
+  final _HeldNotice held;
 
-  /// [request]'s size, its default resolved when the call arrived.
-  final WidgetSize size;
+  /// What the view draws; nothing writes it once the notice closed, so a
+  /// leaving card keeps its content.
+  final ValueNotifier<StratumToastRequest> shown;
+
   final Set<_PauseReason> _pauses = {};
+  bool _isItemTimerRetired = false;
+  ToastCloseTimer? _hostTime;
+
+  StratumToastPlacement get placement => held.placement;
+
+  WidgetSize get size => held.size;
+
+  /// Whether a timer still closes this notice once its host left: only the
+  /// item's own, while it has a close time and no pause holds it, since a
+  /// pause held then never lifts.
+  bool get closesWithoutHost =>
+      !_isItemTimerRetired && item.hasTimer && _pauses.isEmpty;
+
+  /// Starts the close time again from zero, [time] long, none when null,
+  /// held while a pause reason is.
+  void restartTime(Duration? time, VoidCallback onEnd) {
+    item.stop();
+    _isItemTimerRetired = true;
+    cancelHostTime();
+    if (time == null) return;
+    final timer = _hostTime = ToastCloseTimer(time, onEnd);
+    if (_pauses.isEmpty) timer.start();
+  }
+
+  void cancelHostTime() => _hostTime?.cancel();
 
   /// Pauses the close timer when [reason] is the first one to hold it.
   void pause(_PauseReason reason) {
-    if (_pauses.add(reason) && _pauses.length == 1) item.pause();
+    if (!_pauses.add(reason) || _pauses.length > 1) return;
+    _isItemTimerRetired ? _hostTime?.pause() : item.pause();
   }
 
   /// Resumes the close timer when [reason] was the last one holding it.
   void resume(_PauseReason reason) {
-    if (_pauses.remove(reason) && _pauses.isEmpty) item.start();
+    if (!_pauses.remove(reason) || _pauses.isNotEmpty) return;
+    _isItemTimerRetired ? _hostTime?.start() : item.start();
   }
 }
 
@@ -1238,25 +1383,10 @@ final class _OpenNotice {
 /// cancelled touch counting as ended; Esc while focus is inside, the
 /// close button, and a horizontal swipe close it.
 class _ToastView extends StatefulWidget {
-  const new({
-    super.key,
-    required this.request,
-    required this.placement,
-    required this.size,
-    required this.host,
-    required this.item,
-  });
+  const new({super.key, required this.notice, required this.host});
 
-  final StratumToastRequest request;
-
-  /// [request]'s placement, its default resolved by the host.
-  final StratumToastPlacement placement;
-
-  /// [request]'s size, its default resolved by the host when the call
-  /// arrived.
-  final WidgetSize size;
+  final _OpenNotice notice;
   final StratumToastHostState host;
-  final ToastificationItem item;
 
   @override
   State<_ToastView> createState() => _ToastViewState();
@@ -1284,6 +1414,21 @@ class _ToastViewState extends State<_ToastView>
 
   bool _faded = false;
 
+  /// The pointers down on the notice.
+  final Set<int> _fingers = {};
+
+  /// The swipe's direction, held while a finger is down, so a drag ends as it
+  /// began when an update turns the close button on or off.
+  DismissDirection _swipe = DismissDirection.none;
+
+  StratumToastRequest get _request => widget.notice.shown.value;
+
+  StratumToastPlacement get _placement => widget.notice.placement;
+
+  WidgetSize get _size => widget.notice.size;
+
+  ToastificationItem get _item => widget.notice.item;
+
   @override
   void didChangeDependencies() {
     super.didChangeDependencies();
@@ -1301,44 +1446,57 @@ class _ToastViewState extends State<_ToastView>
     super.dispose();
   }
 
-  void _pause(_PauseReason reason) => widget.host._pause(widget.item, reason);
+  void _pause(_PauseReason reason) => widget.host._pause(_item, reason);
 
-  void _resume(_PauseReason reason) => widget.host._resume(widget.item, reason);
+  void _resume(_PauseReason reason) => widget.host._resume(_item, reason);
+
+  void _fingerDown(PointerDownEvent event) {
+    _fingers.add(event.pointer);
+    _pause(_PauseReason.touch);
+  }
+
+  void _fingerUp(PointerEvent event) {
+    _fingers.remove(event.pointer);
+    // The drag ends before the rebuild that may change its direction. The
+    // notice may have closed under the finger.
+    if (_fingers.isEmpty && mounted) setState(() {});
+    _resume(_PauseReason.touch);
+  }
 
   /// Closes the notice through the host's single close path
   /// ([StratumToastHostState._closeItem] then
   /// [StratumToastHostState._closed]), the one a timer close takes too.
   void _close({bool swiped = false}) =>
-      widget.host._closeItem(widget.item, swiped: swiped);
+      widget.host._closeItem(_item, swiped: swiped);
 
   /// The notice as its look reads it, with [context] resolving the
   /// close button and kind labels, a passed prop winning over the built-in
   /// one.
   StratumToastNotice _notice(BuildContext context) => StratumToastNotice(
-    message: widget.request.message,
-    title: widget.request.title,
-    kind: widget.request.kind,
-    accent: widget.request.accent,
-    layout: widget.request.layout,
-    size: widget.size,
-    placement: widget.placement,
-    insets: widget.host._edgeInset(widget.placement),
+    message: _request.message,
+    title: _request.title,
+    kind: _request.kind,
+    accent: _request.accent,
+    layout: _request.layout,
+    size: _size,
+    placement: _placement,
+    insets: widget.host._edgeInset(_placement),
     pageSnack: StratumToastHostState._currentAreasOf(context)?.snack,
-    customStyle: widget.request.customStyle,
+    customStyle: _request.customStyle,
     close: _close,
-    primaryButton: widget.request.primaryButton,
-    secondaryButton: widget.request.secondaryButton,
-    link: widget.request.link,
-    icon: widget.request.icon,
-    showIcon: widget.request.showIcon,
-    showCloseable: widget.request.isCloseable,
-    isBusy: widget.request.isBusy,
+    primaryButton: _request.primaryButton,
+    secondaryButton: _request.secondaryButton,
+    link: _request.link,
+    icon: _request.icon,
+    showIcon: _request.showIcon,
+    showCloseable: _request.isCloseable,
+    isBusy: _request.isBusy,
     closeLabel:
         widget.host.widget.closeButtonLabel ??
         builtInLabelsOf(context).closeButtonLabel,
     kindLabel: _kindLabel(
       context,
-      widget.request.kind,
+      _request.kind,
       widget.host.widget.kindLabels,
     ),
   );
@@ -1362,8 +1520,8 @@ class _ToastViewState extends State<_ToastView>
     }
     final look = builder(context, notice);
     // A stacked card takes the newest card's height; an app look fits it.
-    return widget.placement is StratumToastFloat
-        ? ToastCardFit(atTop: widget.item.alignment.y < 0, child: look)
+    return _placement is StratumToastFloat
+        ? ToastCardFit(atTop: _item.alignment.y < 0, child: look)
         : look;
   }
 
@@ -1371,35 +1529,40 @@ class _ToastViewState extends State<_ToastView>
   /// corner, floored at the Figma radius of its layout and size; null for a
   /// solid one, which the look draws square.
   BorderRadius? _corners(BuildContext context) {
-    if (widget.placement is! StratumToastFloat) return null;
+    if (_placement is! StratumToastFloat) return null;
     final token = StratumToastMetrics.radiusOf(
       context.theme,
-      widget.request.layout,
-      widget.size,
+      _request.layout,
+      _size,
     );
     final screen = context.deviceWindow.radius;
     if (screen == null) return BorderRadius.circular(token);
     final frame = _FloatFrame.of(
       context,
-      widget.item.alignment,
+      _item.alignment,
       viewPadding: widget.host._viewPadding(),
     );
     return frame.corners(
       screen,
       token,
-      nearest: widget.host._nearestItsEdge(widget.item),
+      nearest: widget.host._nearestItsEdge(_item),
     );
   }
 
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context) => ValueListenableBuilder(
+    valueListenable: widget.notice.shown,
+    builder: (context, _, _) => _slot(context),
+  );
+
+  Widget _slot(BuildContext context) {
     final view = _view(context);
-    if (widget.placement is! StratumToastFloat) return view;
-    final stack = widget.host._stackAt(widget.item.alignment);
+    if (_placement is! StratumToastFloat) return view;
+    final stack = widget.host._stackAt(_item.alignment);
     return ToastStackSlot(
       stack: stack,
-      item: widget.item,
-      size: widget.size,
+      item: _item,
+      size: _size,
       contentFade: _opacity,
       onTapOutside: () => widget.host._collapseOnTapOutside(stack),
       child: view,
@@ -1412,17 +1575,19 @@ class _ToastViewState extends State<_ToastView>
     final reducesMotion = context.reducesMotion;
     // The swipe needs the close button as its tap alternative, so it goes
     // off with it.
-    final swipe = widget.request.isCloseable
-        ? DismissDirection.horizontal
-        : DismissDirection.none;
+    if (_fingers.isEmpty) {
+      _swipe = _request.isCloseable
+          ? DismissDirection.horizontal
+          : DismissDirection.none;
+    }
     // The dismiss action wraps every notice here, the plain look's and an
     // app builder's alike, so each carries exactly one.
     return Semantics(
       container: true,
       onDismiss: _close,
       child: Dismissible(
-        key: ValueKey(widget.item.id),
-        direction: swipe,
+        key: ValueKey(_item.id),
+        direction: _swipe,
         // Under reduced motion the finger's own drag is the only motion: no
         // settle after release, and no resize of the notices beside it.
         movementDuration: reducesMotion ? Duration.zero : _swipeSettle,
@@ -1444,12 +1609,12 @@ class _ToastViewState extends State<_ToastView>
             onEnter: (_) => _pause(_PauseReason.hover),
             onExit: (_) => _resume(_PauseReason.hover),
             child: Listener(
-              onPointerDown: (_) => _pause(_PauseReason.touch),
-              onPointerUp: (_) => _resume(_PauseReason.touch),
-              onPointerCancel: (_) => _resume(_PauseReason.touch),
+              onPointerDown: _fingerDown,
+              onPointerUp: _fingerUp,
+              onPointerCancel: _fingerUp,
               child: _PauseOnFocus(
                 host: widget.host,
-                item: widget.item,
+                item: _item,
                 onFocusInside: (inside) => inside
                     ? _pause(_PauseReason.focus)
                     : _resume(_PauseReason.focus),
@@ -1459,7 +1624,7 @@ class _ToastViewState extends State<_ToastView>
                   width: double.infinity,
                   // A float notice's card enters opaque: the stack fades in its
                   // content alone.
-                  child: widget.placement is StratumToastFloat
+                  child: _placement is StratumToastFloat
                       ? _look(context)
                       : ToastFade(opacity: _opacity, child: _look(context)),
                 ),

@@ -1811,69 +1811,82 @@ void main() {
     });
   }
 
-  testWidgets('contrast in every theme: the spinner holds 3:1 on the notice '
-      'fill', (tester) async {
-    var checkedGaps = 0;
-    for (final (name, mode, highContrast) in const [
-      ('light', ThemeMode.light, StratumHighContrastMode.system),
-      ('dark', ThemeMode.dark, StratumHighContrastMode.system),
-      ('highContrastLight', ThemeMode.light, StratumHighContrastMode.on),
-      ('highContrastDark', ThemeMode.dark, StratumHighContrastMode.on),
-    ]) {
-      for (final kind in [null, ...FeedbackState.values]) {
-        for (final accent in StratumFeedbackAccent.values) {
-          // The whole theme set, so a look that reads the light theme's
-          // colors under a dark one gets them.
-          await tester.pumpWidget(
-            StratumThemeApplication(
-              themes: defaultThemeSet,
-              themeMode: mode,
-              highContrast: highContrast,
-              child: Directionality(
-                textDirection: TextDirection.ltr,
-                child: Align(
-                  child: SizedBox(
-                    width: 360,
-                    child: StratumToastPlainLook(
-                      notice: _notice(kind: kind, accent: accent, isBusy: true),
+  for (final layout in StratumToastLayout.values) {
+    testWidgets('contrast in every theme: the spinner holds 3:1 on the notice '
+        'fill: ${layout.name}', (tester) async {
+      var checkedGaps = 0;
+      for (final (name, mode, highContrast) in const [
+        ('light', ThemeMode.light, StratumHighContrastMode.system),
+        ('dark', ThemeMode.dark, StratumHighContrastMode.system),
+        ('highContrastLight', ThemeMode.light, StratumHighContrastMode.on),
+        ('highContrastDark', ThemeMode.dark, StratumHighContrastMode.on),
+      ]) {
+        for (final kind in [null, ...FeedbackState.values]) {
+          for (final accent in StratumFeedbackAccent.values) {
+            // The whole theme set, so a look that reads the light theme's
+            // colors under a dark one gets them.
+            await tester.pumpWidget(
+              StratumThemeApplication(
+                themes: defaultThemeSet,
+                themeMode: mode,
+                highContrast: highContrast,
+                child: Directionality(
+                  textDirection: TextDirection.ltr,
+                  child: Align(
+                    child: SizedBox(
+                      width: 360,
+                      child: StratumToastPlainLook(
+                        notice: _notice(
+                          layout: layout,
+                          kind: kind,
+                          accent: accent,
+                          isBusy: true,
+                        ),
+                      ),
                     ),
                   ),
                 ),
               ),
-            ),
-          );
-          await tester.pump(const Duration(seconds: 1));
-          final ratio = _contrastOn(
-            _themeOf(tester).color.background.defaults.normal,
-            _surface(tester).backgroundColor!,
-            _arc(tester).valueColor!.value!,
-          );
+            );
+            await tester.pump(const Duration(seconds: 1));
+            final ratio = _contrastOn(
+              _themeOf(tester).color.background.defaults.normal,
+              _surface(tester).backgroundColor!,
+              _arc(tester).valueColor!.value!,
+            );
 
-          final isGap =
-              _spinnerFigmaContrastGaps[name]?.contains((kind, accent)) ??
-              false;
-          if (isGap) checkedGaps++;
-          expect(
-            ratio,
-            isGap ? lessThan(3) : greaterThanOrEqualTo(3),
-            reason: '$name: ${kind?.name ?? 'no kind'} ${accent.name}',
-          );
+            final isGap =
+                _spinnerFigmaContrastGaps[name]?.contains((kind, accent)) ??
+                false;
+            if (isGap) checkedGaps++;
+            expect(
+              ratio,
+              isGap ? lessThan(3) : greaterThanOrEqualTo(3),
+              reason: '$name: ${kind?.name ?? 'no kind'} ${accent.name}',
+            );
+          }
         }
       }
-    }
-    expect(
-      checkedGaps,
-      _spinnerFigmaContrastGaps.values.expand((pairs) => pairs).length,
-      reason: 'every listed gap names a bundled theme and a pair',
-    );
-  });
+      expect(
+        checkedGaps,
+        _spinnerFigmaContrastGaps.values.expand((pairs) => pairs).length,
+        reason: 'every listed gap names a bundled theme and a pair',
+      );
+    });
+  }
 
-  testWidgets('reduced motion: a busy notice holds a still arc and its '
-      'message', (tester) async {
-    await _pumpLook(tester, _notice(isBusy: true), disableAnimations: true);
+  for (final layout in StratumToastLayout.values) {
+    testWidgets('reduced motion: a busy notice holds a still arc and its '
+        'message: ${layout.name}', (tester) async {
+      await _pumpLook(
+        tester,
+        _notice(layout: layout, isBusy: true),
+        disableAnimations: true,
+      );
 
-    expect(_arc(tester).value, isNotNull);
-    expect(find.text(_message), findsOneWidget);
-    expect(tester.binding.hasScheduledFrame, isFalse);
-  });
+      expect(_arc(tester).value, isNotNull);
+      expect(find.text(_message), findsOneWidget);
+      expect(tester.binding.hasScheduledFrame, isFalse);
+    });
+  }
 }
