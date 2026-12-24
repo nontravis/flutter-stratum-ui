@@ -14,6 +14,7 @@ import 'package:flutter_stratum_ui/src/components/control/icon_button/icon_butto
 import 'package:flutter_stratum_ui/src/components/control/menu/menu_item_row.dart';
 import 'package:flutter_stratum_ui/src/components/control/menu/menu_list.dart';
 import 'package:flutter_stratum_ui/src/components/control/menu/popup_menu.dart';
+import 'package:flutter_stratum_ui/src/components/form/text_input/text_input.dart';
 import 'package:flutter_stratum_ui/src/themes/theme_application.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart' hide Badge;
@@ -58,6 +59,28 @@ final StratumMenuItem _projectHeading = StratumMenuItem.groupHeading(
   morePopover: _popover,
   moreButtonLabel: 'More about Project',
 );
+
+/// 'Project' as an action row or a heading whose popover holds a text field.
+StratumMenuItem _projectWithField({
+  required bool isHeading,
+  required bool hasSubmenu,
+}) {
+  const submenu = [StratumMenuItem.action(label: 'Mail')];
+  const popover = StratumTextInput();
+  return isHeading
+      ? StratumMenuItem.groupHeading(
+          'Project',
+          submenu: hasSubmenu ? submenu : null,
+          morePopover: popover,
+          moreButtonLabel: 'More about Project',
+        )
+      : StratumMenuItem.action(
+          label: 'Project',
+          submenu: hasSubmenu ? submenu : null,
+          morePopover: popover,
+          moreButtonLabel: 'More about Project',
+        );
+}
 
 Widget _app({
   required StratumOverlayController controller,
@@ -571,6 +594,49 @@ void main() {
         }
       }
     });
+  }
+
+  for (final isHeading in [false, true]) {
+    for (final gainsSubmenu in [true, false]) {
+      testWidgets('the open popover of ${isHeading ? 'a heading' : 'a row'} '
+          'that ${gainsSubmenu ? 'gains' : 'loses'} its submenu keeps the '
+          'typed text and focus', (tester) async {
+        StratumMenuItem project({required bool hasSubmenu}) =>
+            _projectWithField(isHeading: isHeading, hasSubmenu: hasSubmenu);
+        final controller = await _open(
+          tester,
+          project: project(hasSubmenu: !gainsSubmenu),
+        );
+        await _tap(tester, _button);
+        final field = find.byType(EditableText);
+        await tester.enterText(field, 'draft');
+        await tester.pumpAndSettle();
+        expect(_hasFocusIn(field), isTrue);
+
+        await tester.pumpWidget(
+          _app(
+            controller: controller,
+            textDirection: TextDirection.ltr,
+            items: [
+              _alpha,
+              project(hasSubmenu: gainsSubmenu),
+              _omega,
+            ],
+          ),
+        );
+        await tester.pumpAndSettle();
+
+        expect(
+          find.descendant(
+            of: _row('Project'),
+            matching: find.byType(StratumCaret),
+          ),
+          gainsSubmenu ? findsOneWidget : findsNothing,
+        );
+        expect(find.text('draft'), findsOneWidget);
+        expect(_hasFocusIn(field), isTrue);
+      });
+    }
   }
 
   testWidgets('a scroll that moves the more button from under a still pointer '

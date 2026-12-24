@@ -1096,12 +1096,16 @@ class _MenuListState extends State<MenuList> {
 
   /// The more button of the row at [index], which opens [popover], in a sheet
   /// as a page titled [pageTitle].
+  ///
+  /// Its key keeps the button, and with it the open popover, when the row gains
+  /// or loses its submenu and builds as another widget.
   Widget _moreButton(
     int index,
     Widget popover,
     String semanticLabel, {
     required String pageTitle,
   }) => MenuMoreButton(
+    key: GlobalObjectKey(_rowNodes[index]),
     popover: popover,
     semanticLabel: semanticLabel,
     inMenuRow: true,
