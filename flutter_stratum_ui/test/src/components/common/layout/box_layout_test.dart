@@ -1128,10 +1128,13 @@ void main() {
         addTearDown(surface.dispose);
         await tester.pumpWidget(
           themedHost(
-            _Layout(
-              style: const WidgetStyle(),
-              scroll: const Scroll(),
-              interaction: interaction(surface),
+            SizedBox(
+              height: 10,
+              child: _Layout(
+                style: const WidgetStyle(),
+                scroll: const Scroll(),
+                interaction: interaction(surface),
+              ),
             ),
           ),
         );
@@ -1148,6 +1151,27 @@ void main() {
         );
       }, variant: TargetPlatformVariant.only(TargetPlatform.macOS));
     }
+
+    testWidgets('a box that fits takes focus from its tap surface when the '
+        'tap is disabled', (tester) async {
+      final surface = FocusNode(debugLabel: 'surface');
+      addTearDown(surface.dispose);
+      Widget build(VoidCallback? onTap) => themedHost(
+        _Layout(
+          style: const WidgetStyle(),
+          scroll: const Scroll(),
+          interaction: Interaction(onTap: onTap, focusNode: surface),
+        ),
+      );
+      await tester.pumpWidget(build(_noop));
+      surface.requestFocus();
+      await tester.pump();
+
+      await tester.pumpWidget(build(null));
+      await tester.pumpAndSettle();
+
+      expect(FocusManager.instance.primaryFocus?.debugLabel, 'ScrollFocus');
+    }, variant: TargetPlatformVariant.only(TargetPlatform.macOS));
 
     testWidgets('changing reverse or showScrollbar keeps the scroll offset', (
       tester,

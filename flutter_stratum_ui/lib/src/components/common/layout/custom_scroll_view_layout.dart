@@ -13,9 +13,10 @@ import 'package:material_ui/material_ui.dart' hide Badge;
 /// [SliverPadding], so it scrolls with the content, and the children read
 /// none of that media padding; with [slivers], wrap them in a
 /// [SliverPadding] or a [SliverSafeArea] yourself, because grouping several
-/// slivers changes how pinned headers behave. A [focusable] view, by default
-/// one on web or on macOS, Windows, or Linux, is a Tab stop whose arrows,
-/// Page Up, Page Down, Home, and End scroll it.
+/// slivers changes how pinned headers behave. On web, macOS, Windows, and
+/// Linux the view is a Tab stop while it can scroll, and its arrows, Page Up,
+/// Page Down, Home, and End scroll it; [focusable] true keeps the stop on
+/// content that fits.
 class CustomScrollViewLayout extends StatelessWidget {
   const new({
     super.key,
@@ -62,12 +63,12 @@ class CustomScrollViewLayout extends StatelessWidget {
   /// Null keeps the scroll behavior's choice: a scrollbar on desktop.
   final bool? showScrollbar;
 
-  /// Whether the view is a Tab stop that scrolls by keyboard; null means
-  /// on web, mobile web included, and on macOS, Windows, and Linux.
+  /// Whether the view is a Tab stop that scrolls by keyboard: true always,
+  /// false never, and null on web and desktop only while it can scroll.
   final bool? focusable;
 
-  /// Names the focusable view for a screen reader; null leaves it unnamed.
-  /// An empty text asserts in debug builds.
+  /// Names the view for a screen reader, focusable or not; null leaves it
+  /// unnamed. An empty text asserts in debug builds.
   final String? semanticsLabel;
 
   /// The view's focus ring style, level 3, beside `style`, which draws the

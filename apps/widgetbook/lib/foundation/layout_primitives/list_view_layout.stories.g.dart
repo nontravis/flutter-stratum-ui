@@ -28,9 +28,10 @@ items scroll. `style.padding` becomes the list padding, so it scrolls
 with the items; the media padding on both ends of [scrollDirection] adds
 to it, as a [ListView] with no padding of its own pads by it, and the
 items read none of it. Scroll behavior and physics come from
-[resolveScrollBehavior]; [physics] applies on top of them. A [focusable]
-list, by default one on web or on macOS, Windows, or Linux, is a Tab
-stop whose arrows, Page Up, Page Down, Home, and End scroll it.''',
+[resolveScrollBehavior]; [physics] applies on top of them. On web, macOS,
+Windows, and Linux the list is a Tab stop while it can scroll, and its
+arrows, Page Up, Page Down, Home, and End scroll it; [focusable] true
+keeps the stop on content that fits.''',
       stories: [
         $Playground..$generatedName = 'Playground',
         $Variants..$generatedName = 'Variants',

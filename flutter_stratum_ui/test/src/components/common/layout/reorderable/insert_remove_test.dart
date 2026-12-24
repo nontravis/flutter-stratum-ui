@@ -8,6 +8,7 @@ import 'package:flutter/rendering.dart'
         SliverLayoutDimensions;
 import 'package:flutter/semantics.dart';
 import 'package:flutter/services.dart';
+import 'package:flutter_stratum_ui/src/components/common/layout/list_view_layout.dart';
 import 'package:flutter_stratum_ui/src/components/common/layout/reorderable_list_view_layout.dart';
 import 'package:flutter_stratum_ui/src/components/control/reorder_handle/reorder_handle.dart';
 import 'package:flutter_stratum_ui/src/themes/theme_data.dart';
@@ -2540,6 +2541,68 @@ void main() {
   }
 
   group('ReorderableListViewLayout insert and remove', () {
+    testWidgets("focus of the last removed item goes to the list's own node, "
+        'not to the list around it', (tester) async {
+      final ids = [0];
+      final controller = ReorderableItemsController();
+      final item = FocusNode(debugLabel: 'item');
+      addTearDown(item.dispose);
+      late StateSetter setIds;
+      await tester.pumpWidget(
+        Localizations(
+          locale: const Locale('en'),
+          delegates: const [DefaultWidgetsLocalizations.delegate],
+          child: themedHost(
+            SizedBox(
+              width: 200,
+              height: 300,
+              child: ListViewLayout.builder(
+                itemCount: 10,
+                itemBuilder: (_, index) => SizedBox(
+                  height: 100,
+                  child: index != 0
+                      ? null
+                      : StatefulBuilder(
+                          builder: (context, setState) {
+                            setIds = setState;
+                            return ReorderableListViewLayout.builder(
+                              itemCount: ids.length,
+                              itemsController: controller,
+                              onReorderItem: (from, to) {},
+                              itemBuilder: (context, index) => SizedBox(
+                                key: ValueKey(ids[index]),
+                                height: 40,
+                                child: Focus(
+                                  focusNode: item,
+                                  child: const SizedBox(height: 20),
+                                ),
+                              ),
+                            );
+                          },
+                        ),
+                ),
+              ),
+            ),
+          ),
+        ),
+      );
+      await tester.pumpAndSettle();
+      item.requestFocus();
+      await tester.pump();
+
+      setIds(ids.clear);
+      controller.removeItem(0);
+      await tester.pumpAndSettle();
+
+      final focused = FocusManager.instance.primaryFocus!;
+      expect(focused.debugLabel, 'ScrollFocus');
+      expect(
+        focused.context!
+            .findAncestorWidgetOfExactType<ReorderableListViewLayout>(),
+        isNotNull,
+      );
+    }, variant: TargetPlatformVariant.only(TargetPlatform.macOS));
+
     insertAndRemoveTests();
     insertAndRemoveOnceTests();
   });

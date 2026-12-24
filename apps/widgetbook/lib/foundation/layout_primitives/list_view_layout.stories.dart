@@ -66,8 +66,13 @@ const _docs = CatalogDocs(
         'give the page or column a bounded height first.',
   ],
   accessibility: [
-    'A focusable list, by default on web and desktop, is a Tab stop whose '
+    'On web and desktop the list is a Tab stop while it can scroll; its '
         'arrows, Page Up, Page Down, Home, and End scroll it.',
+    'On web and desktop, a page key at the end of the list, and a page key, '
+        'Home, or End on a list that fits, goes on to the area around it; a '
+        'held page key stops at the end.',
+    'On Android and iOS the same holds when the list and the area around '
+        'it are both set focusable: true.',
     'The semanticsLabel knob names the list for a screen reader.',
   ],
 );
