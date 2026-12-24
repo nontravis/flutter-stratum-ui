@@ -213,6 +213,19 @@ void main() {
     expect(await share(TargetPlatform.windows, _item('a.pdf')), done);
   });
 
+  test('a system whose sheet takes no files, as Windows before 10 1809, ends '
+      'as unsupported, since a Retry cannot help', () async {
+    final reported = collectReports();
+    onSheet = () async => throw UnimplementedError('no file sheet');
+
+    expect(
+      await share(TargetPlatform.windows, _item('a.pdf')),
+      const MediaViewerActionOutcome.unsupported(),
+    );
+    expect(File(pathOf(sheets.single)).parent.existsSync(), isFalse);
+    expect(reported.single.silent, isTrue);
+  });
+
   test('Windows and macOS hold the file as come from the internet, and one '
       'that takes no mark is still shared', () async {
     final reported = collectReports();

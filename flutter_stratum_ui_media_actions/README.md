@@ -238,12 +238,13 @@ nothing shown.
 | Android  | The system's share sheet                                                                |
 | iOS      | The share sheet; on an iPad it points at the Share button, or at More                   |
 | macOS    | The share menu, at the Share button, or at More                                         |
-| Windows  | The share window, on Windows 10 version 1809 or later; an older one ends in the error Toast |
+| Windows  | The share window, on Windows 10 version 1809 or later; an older one shares no files      |
 | Linux    | Hidden, since Linux has no share sheet for files                                        |
-| Web      | The browser's share sheet; hidden for a file the browser says it does not share         |
+| Web      | The browser's share sheet; hidden for a file the browser says it cannot share           |
 
 It ends in nothing when the file was shared or the sheet was closed, or in an error Toast with Retry. Windows does not
-tell how its window closed.
+tell how its window closed. On a Windows older than 10 version 1809 every Share ends in the "Share doesn't work with this
+file." Toast, with no Retry.
 
 The file goes under the cleaned name that Download uses, with the type its final extension names, never the `mimeType`
 you declare. Share also shows for the programs, scripts, and names with no extension that Open with hides: a share sheet
@@ -280,11 +281,11 @@ too. The sheet draws a small preview only of a picture that is safe to decode.
 ### Web
 
 Browsers share files only on a page served over `https` or from `localhost`. Each browser also keeps its own list of the
-types it shares.
+types it shares. Share hides when the browser says it cannot share a type. Chrome may say it can and then refuse, for
+example a `.zip` or an Office file: there Share shows, and a press ends in the "Share doesn't work with this file." Toast.
 
 A browser opens its sheet only for a few seconds after a press. A file that loads for longer ends in the error Toast,
-and its Retry shares the file already loaded. A file the browser refuses on a fresh press ends in the "Share doesn't work
-with this file." Toast. Share never turns into a download.
+and its Retry shares the file already loaded. Share never turns into a download.
 
 ## PDF preview
 

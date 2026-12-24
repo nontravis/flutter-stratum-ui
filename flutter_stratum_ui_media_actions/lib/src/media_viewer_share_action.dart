@@ -18,9 +18,10 @@ final Expando<Uint8List> _loadedBytes = Expando('shared file bytes');
 
 /// Hands the item's file to the platform's share sheet.
 ///
-/// It hides on Linux, which has no sheet, and for a file the browser does not
-/// share. It shows for a program too: a sheet runs nothing, and the reader
-/// picks who gets the file.
+/// It hides on Linux, which has no sheet, and for a file the browser says it
+/// cannot share. Chrome says yes to types it then refuses, so there Share shows
+/// and ends as unsupported. It shows for a program too: a sheet runs nothing,
+/// and the reader picks who gets the file.
 class MediaViewerShareAction extends MediaViewerReadyAction {
   /// Creates the Share action; [share] replaces the plugin call, and
   /// [markDownloaded] the write that marks the copy as come from the internet
@@ -154,6 +155,15 @@ class MediaViewerShareAction extends MediaViewerReadyAction {
       return result.status;
     } on PlatformException catch (error, stack) {
       Error.throwWithStackTrace(PlatformException(code: error.code), stack);
+      // The plugin's only word for a Windows older than 10 1809.
+      // ignore: avoid_catching_errors
+    } on UnimplementedError catch (_, stack) {
+      Error.throwWithStackTrace(
+        const MediaViewerRefusal(
+          'The share sheet of this system takes no files.',
+        ),
+        stack,
+      );
     }
   }
 

@@ -1459,8 +1459,10 @@ when it closes.
   app does not come back. Its README lists the Android permissions to remove. The opened copy outlives its item, so call
   `MediaViewerActions.removeOpenedCopies()` at app start, at sign-out, and after a delete.
 - **`MediaViewerActions.share()`** — from the same package: opens the platform's share sheet with a copy of the item's
-  file, at the pressed button, or at More when Share sits in the menu. It hides on Linux and for a file the browser does
-  not share, and shows for every other file, programs and names with no extension included, since a sheet runs nothing.
+  file, at the pressed button, or at More when Share sits in the menu. It hides on Linux and for a file the browser
+  says it cannot share, and shows for every other file, programs and names with no extension included, since a sheet runs
+  nothing. Chrome may say it can share a type and then refuse it, and Windows before 10 version 1809 shares no files: there
+  Share shows and ends in the "Share doesn't work with this file." Toast.
   A shared file and a closed sheet show no Toast. On the web a file that loads for longer than the browser counts the
   press ends in the error Toast, whose Retry shares the file already loaded; it never becomes a download. `label`
   replaces "Share". The copy stays for the receiving app, so `MediaViewerActions.removeOpenedCopies()` removes it as

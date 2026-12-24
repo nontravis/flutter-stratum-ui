@@ -63,7 +63,8 @@ void main() {
     shared = [];
     refusal = null;
     pressIs(fresh: true);
-    // As Chrome does, it takes a picture and refuses a program.
+    // A browser that tells which types it shares. Chrome says yes to every
+    // type and refuses at the press, which the last tests cover.
     put(
       'canShare',
       ((web.ShareData data) =>
