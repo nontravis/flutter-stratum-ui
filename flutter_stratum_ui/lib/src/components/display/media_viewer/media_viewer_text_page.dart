@@ -1,7 +1,8 @@
 import 'dart:collection' show SplayTreeMap;
 import 'dart:math' as math;
+import 'dart:ui' show BoxHeightStyle;
 
-import 'package:flutter/foundation.dart' show ValueListenable;
+import 'package:flutter/foundation.dart' show ValueListenable, clampDouble;
 import 'package:flutter/gestures.dart'
     show
         GestureBinding,
@@ -11,7 +12,15 @@ import 'package:flutter/gestures.dart'
         kPrecisePointerHitSlop,
         kPrimaryButton;
 import 'package:flutter/rendering.dart'
-    show ClearSelectionEvent, SelectedContent, SelectionEvent, SelectionResult;
+    show
+        ClearSelectionEvent,
+        MatrixUtils,
+        RenderParagraph,
+        SelectedContent,
+        SelectionEdgeUpdateEvent,
+        SelectionEvent,
+        SelectionEventType,
+        SelectionResult;
 import 'package:flutter/services.dart' show HardwareKeyboard;
 import 'package:flutter_stratum_ui/src/components/common/layout/column_layout.dart';
 import 'package:flutter_stratum_ui/src/components/common/layout/container_layout.dart';
@@ -105,6 +114,9 @@ class _MediaViewerTextPageState extends State<MediaViewerTextPage>
   /// no click on the text.
   int? _buttonPress;
 
+  /// Whether a mouse made the last press, so it selects from the ground too.
+  bool _isMousePress = false;
+
   @override
   ScrollController get scroll => widget.scroll;
 
@@ -152,15 +164,20 @@ class _MediaViewerTextPageState extends State<MediaViewerTextPage>
       // The touches sit inside the selection, whose recognizers would else
       // take the tap that toggles the chrome and the sideways drag that pages.
       child: pointers(
-        child: SelectionArea(
-          key: _selection,
-          focusNode: _selectionFocus,
-          child: SelectionContainer(
-            delegate: _joined,
-            child: touches(
-              context,
-              onTap: _onTap,
-              child: _list(context, theme),
+        child: Listener(
+          onPointerDown: _onPageDown,
+          onPointerUp: (_) => widget.zoom?.isSelecting = false,
+          onPointerCancel: (_) => widget.zoom?.isSelecting = false,
+          child: SelectionArea(
+            key: _selection,
+            focusNode: _selectionFocus,
+            child: SelectionContainer(
+              delegate: _joined,
+              child: touches(
+                context,
+                onTap: _onTap,
+                child: _list(context, theme),
+              ),
             ),
           ),
         ),
@@ -233,24 +250,20 @@ class _MediaViewerTextPageState extends State<MediaViewerTextPage>
 
   Widget _block(BuildContext context, int index, StratumTextStyle style) {
     final text = widget.blocks[index];
-    return Listener(
-      onPointerDown: _onTextDown,
-      onPointerUp: (_) => widget.zoom?.isSelecting = false,
-      onPointerCancel: (_) => widget.zoom?.isSelecting = false,
-      child: _SelectableBlock(
-        index: index,
-        built: _built,
-        child: Semantics(
-          container: true,
-          // The text takes the selection style's cursor.
-          child: DefaultSelectionStyle.merge(
-            mouseCursor: SystemMouseCursors.text,
-            child: Text(
-              // The next block starts the next line on its own.
-              _endsLine(text) ? text.substring(0, text.length - 1) : text,
-              textDirection: MediaViewerTextPage.directionOf(text),
-              style: style.colorPrimary.build(context),
-            ),
+    return _SelectableBlock(
+      index: index,
+      built: _built,
+      takesGround: () => _isMousePress,
+      child: Semantics(
+        container: true,
+        // The text takes the selection style's cursor.
+        child: DefaultSelectionStyle.merge(
+          mouseCursor: SystemMouseCursors.text,
+          child: Text(
+            // The next block starts the next line on its own.
+            _endsLine(text) ? text.substring(0, text.length - 1) : text,
+            textDirection: MediaViewerTextPage.directionOf(text),
+            style: style.colorPrimary.build(context),
           ),
         ),
       ),
@@ -333,18 +346,25 @@ class _MediaViewerTextPageState extends State<MediaViewerTextPage>
     }
   }
 
-  /// A mouse drag on the text selects it, so it closes nothing.
-  void _onTextDown(PointerDownEvent event) {
-    if (event.kind == PointerDeviceKind.mouse) widget.zoom?.isSelecting = true;
+  /// A mouse drag on the page selects its text, so it closes nothing.
+  void _onPageDown(PointerDownEvent event) {
+    _isMousePress = event.kind == PointerDeviceKind.mouse;
+    if (_isMousePress) widget.zoom?.isSelecting = true;
   }
 }
 
 /// One block's own selection, listed in [built] while the block is mounted.
 class _SelectableBlock extends StatefulWidget {
-  const new({required this.index, required this.built, required this.child});
+  const new({
+    required this.index,
+    required this.built,
+    required this.takesGround,
+    required this.child,
+  });
 
   final int index;
   final Map<int, SelectionContainerDelegate> built;
+  final ValueGetter<bool> takesGround;
   final Widget child;
 
   @override
@@ -352,7 +372,9 @@ class _SelectableBlock extends StatefulWidget {
 }
 
 class _SelectableBlockState extends State<_SelectableBlock> {
-  final _delegate = StaticSelectionContainerDelegate();
+  late final _delegate = _BlockSelection(
+    () => widget.takesGround() ? _paragraph() : null,
+  );
 
   @override
   void initState() {
@@ -370,6 +392,81 @@ class _SelectableBlockState extends State<_SelectableBlock> {
   @override
   Widget build(BuildContext context) =>
       SelectionContainer(delegate: _delegate, child: widget.child);
+
+  /// The laid-out text, which a `Text` in a selection wraps in more boxes.
+  RenderParagraph? _paragraph() {
+    RenderParagraph? found;
+    void visit(RenderObject child) {
+      if (child is RenderParagraph) {
+        found = child;
+      } else {
+        child.visitChildren(visit);
+      }
+    }
+
+    context.visitChildElements((child) => visit(child.renderObject!));
+    return found;
+  }
+}
+
+/// Selects from the nearest line for a point beside the text of
+/// [_paragraphBesideGround], where a text alone takes its own start or end.
+class _BlockSelection extends StaticSelectionContainerDelegate {
+  new(this._paragraphBesideGround);
+
+  /// The block's text; null when only a point on it selects.
+  final ValueGetter<RenderParagraph?> _paragraphBesideGround;
+
+  /// How far inside its side a text takes a point as its own, in logical px.
+  static const double _inset = 0.5;
+
+  @override
+  SelectionResult dispatchSelectionEvent(SelectionEvent event) =>
+      super.dispatchSelectionEvent(
+        event is SelectionEdgeUpdateEvent ? _onNearestLine(event) : event,
+      );
+
+  SelectionEdgeUpdateEvent _onNearestLine(SelectionEdgeUpdateEvent event) {
+    final paragraph = _paragraphBesideGround();
+    if (paragraph == null) return event;
+    final toGlobal = paragraph.getTransformTo(null);
+    final toText = Matrix4.tryInvert(toGlobal);
+    // A block scrolled away but kept for its selection has no place.
+    if (toText == null) return event;
+    final lines = _linesOf(paragraph);
+    if (lines == null || lines.width <= _inset * 2) return event;
+    final point = MatrixUtils.transformPoint(toText, event.globalPosition);
+    final beside = MatrixUtils.transformPoint(
+      toGlobal,
+      Offset(
+        clampDouble(point.dx, lines.left + _inset, lines.right - _inset),
+        point.dy,
+      ),
+    );
+    return event.type == SelectionEventType.startEdgeUpdate
+        ? SelectionEdgeUpdateEvent.forStart(
+            globalPosition: beside,
+            granularity: event.granularity,
+          )
+        : SelectionEdgeUpdateEvent.forEnd(
+            globalPosition: beside,
+            granularity: event.granularity,
+          );
+  }
+
+  /// The box around the drawn lines, outside which a text takes its own start
+  /// or end; null when it draws none.
+  static Rect? _linesOf(RenderParagraph paragraph) {
+    final length = paragraph.text.toPlainText().length;
+    final boxes = paragraph.getBoxesForSelection(
+      TextSelection(baseOffset: 0, extentOffset: length),
+      boxHeightStyle: BoxHeightStyle.max,
+    );
+    if (boxes.isEmpty) return null;
+    return boxes
+        .map((box) => box.toRect())
+        .reduce((all, line) => all.expandToInclude(line));
+  }
 }
 
 /// Gives a copy the text [_read] joins, since a selection over many texts else

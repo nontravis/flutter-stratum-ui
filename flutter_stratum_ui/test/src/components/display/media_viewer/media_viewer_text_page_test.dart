@@ -793,6 +793,89 @@ void main() {
     done();
   });
 
+  for (final (side, x, first, last) in [
+    ('left', 40.0, 'Line number 3 ', 'Line number 5 of the log'),
+    ('right', 1240.0, 'Line number 4 ', 'Line number 6 of the log'),
+  ]) {
+    testWidgets('a slow mouse drag down from the ground on the $side of the '
+        'text selects from the nearest line, and moves and closes nothing', (
+      tester,
+    ) async {
+      await open(
+        tester,
+        utf8.encode(_lines(200)),
+        platform: TargetPlatform.macOS,
+        window: const Size(1280, 800),
+      );
+      final top = tester.getTopLeft(page);
+      double lineAt(int line) => placeOf(
+        tester,
+        'number 0 ',
+        _lines(200).indexOf('Line number $line '),
+      ).dy;
+      final from = lineAt(3);
+      final to = lineAt(6);
+
+      final mouse = await tester.startGesture(
+        Offset(x, from),
+        kind: PointerDeviceKind.mouse,
+      );
+      for (var y = from; y < to; y++) {
+        await mouse.moveBy(const Offset(0, 1));
+        await tester.pump(const Duration(milliseconds: 8));
+        expect(tester.getTopLeft(page), top);
+      }
+      await mouse.up();
+      await tester.pumpAndSettle();
+
+      final text = selected(tester, 'number 0 ').trim();
+      expect(text, startsWith(first));
+      expect(text, endsWith(last));
+      done();
+    });
+  }
+
+  testWidgets('a slow sideways mouse drag on the ground beside the text never '
+      'pages', (tester) async {
+    await open(
+      tester,
+      utf8.encode(_lines(200)),
+      platform: TargetPlatform.macOS,
+      window: const Size(1280, 800),
+    );
+    final left = tester.getTopLeft(page);
+
+    final mouse = await tester.startGesture(
+      const Offset(240, 300),
+      kind: PointerDeviceKind.mouse,
+    );
+    for (var i = 0; i < 200; i++) {
+      await mouse.moveBy(const Offset(-1, 0));
+    }
+    await tester.pump();
+    expect(tester.getTopLeft(page), left);
+    await mouse.up();
+    await tester.pumpAndSettle();
+    expect(viewer(tester).index, 1);
+    done();
+  });
+
+  testWidgets('a click on the ground beside the text toggles the chrome', (
+    tester,
+  ) async {
+    await open(
+      tester,
+      utf8.encode(_lines(200)),
+      platform: TargetPlatform.macOS,
+      window: const Size(1280, 800),
+    );
+
+    await click(tester, const Offset(200, 300));
+    await settleClicks(tester);
+    expect(isChromeShown(tester), isFalse);
+    done();
+  });
+
   testWidgets('mouse cursor: the pointer over the text shows the text cursor', (
     tester,
   ) async {
