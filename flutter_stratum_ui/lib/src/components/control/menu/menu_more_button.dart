@@ -7,6 +7,7 @@ import 'package:flutter_stratum_ui/src/components/common/layout/container_layout
 import 'package:flutter_stratum_ui/src/components/common/layout/modal_pages.dart'
     show ModalPage, ModalPages;
 import 'package:flutter_stratum_ui/src/components/common/model/button/stratum_button_style.dart';
+import 'package:flutter_stratum_ui/src/components/common/model/icon_button/stratum_icon_button_custom_style.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/widget_style.dart';
 import 'package:flutter_stratum_ui/src/components/common/overlay/overlay_controller.dart';
 import 'package:flutter_stratum_ui/src/components/common/overlay/stratum_popover_scope.dart';
@@ -16,6 +17,7 @@ import 'package:flutter_stratum_ui/src/components/control/menu/menu_presentation
 import 'package:flutter_stratum_ui/src/components/overlay/popover/popover.dart';
 import 'package:flutter_stratum_ui/src/components/overlay/popover/popover_container.dart';
 import 'package:flutter_stratum_ui/src/themes/icons/phosphor_icons.g.dart';
+import 'package:flutter_stratum_ui/src/themes/theme.dart';
 
 /// The side of the drawn button.
 const double menuMoreButtonSide = 24;
@@ -206,14 +208,21 @@ class _MenuMoreButtonState extends State<MenuMoreButton> {
     return KeyEventResult.handled;
   }
 
-  Widget _button({required VoidCallback onPressed}) => StratumIconButton(
-    icon: PhosphorIconsRegular.dotsThree,
-    semanticLabel: widget.semanticLabel,
-    style: StratumButtonStyle.ghost,
-    customSize: menuMoreButtonSide,
-    focusNode: _node,
-    onPressed: onPressed,
-  );
+  Widget _button({required VoidCallback onPressed}) {
+    final theme = StratumTheme.of(context);
+    return StratumIconButton(
+      icon: PhosphorIconsRegular.dotsThreeVertical,
+      semanticLabel: widget.semanticLabel,
+      style: StratumButtonStyle.ghost,
+      customSize: menuMoreButtonSide,
+      customStyle: StratumIconButtonCustomStyle(
+        borderRadius: BorderRadius.circular(theme.radius.sm),
+        foreground: theme.color.icon.defaults.secondary,
+      ),
+      focusNode: _node,
+      onPressed: onPressed,
+    );
+  }
 
   @override
   Widget build(BuildContext context) {

@@ -14,6 +14,7 @@ import 'package:flutter_stratum_ui/src/components/control/menu/menu_more_button.
 import 'package:flutter_stratum_ui/src/components/control/menu/popup_menu.dart';
 import 'package:flutter_stratum_ui/src/components/display/badge_tag/counter.dart';
 import 'package:flutter_stratum_ui/src/themes/constant/widget_size.dart';
+import 'package:flutter_stratum_ui/src/themes/icons/phosphor_icons.g.dart';
 import 'package:flutter_stratum_ui/src/themes/theme.dart';
 import 'package:flutter_stratum_ui/src/themes/theme_application.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -181,6 +182,18 @@ LogicalKeyboardKey _towardEnd(TextDirection direction) =>
 
 void main() {
   group('the more button of a group heading', () {
+    testWidgets('draws three vertical dots', (tester) async {
+      await _open(tester);
+
+      final glyph = tester.widget<Icon>(
+        find.descendant(
+          of: _buttonOf('Favorites'),
+          matching: find.byType(Icon),
+        ),
+      );
+      expect(glyph.icon, PhosphorIconsRegular.dotsThreeVertical);
+    });
+
     for (final (name, press) in <(String, Future<void> Function(WidgetTester))>[
       ('a tap', (tester) => tester.tap(_buttonOf('Favorites'))),
       (

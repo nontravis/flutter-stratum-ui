@@ -3,6 +3,7 @@ import 'package:flutter/foundation.dart'
 import 'package:flutter/gestures.dart' show PointerDeviceKind;
 import 'package:flutter/services.dart' show LogicalKeyboardKey;
 import 'package:flutter_stratum_ui/src/components/common/ink_well.dart';
+import 'package:flutter_stratum_ui/src/components/common/layout/container_layout.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/menu/stratum_menu_item.dart';
 import 'package:flutter_stratum_ui/src/components/common/overlay/overlay_controller.dart';
 import 'package:flutter_stratum_ui/src/components/common/style/style_decoration.dart';
@@ -14,6 +15,7 @@ import 'package:flutter_stratum_ui/src/components/control/menu/menu_more_button.
 import 'package:flutter_stratum_ui/src/components/control/menu/popup_menu.dart';
 import 'package:flutter_stratum_ui/src/components/overlay/popover/popover.dart';
 import 'package:flutter_stratum_ui/src/themes/constant/widget_size.dart';
+import 'package:flutter_stratum_ui/src/themes/icons/phosphor_icons.g.dart';
 import 'package:flutter_stratum_ui/src/themes/theme_application.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart' hide Badge;
@@ -139,6 +141,11 @@ Rect _drawnRect(WidgetTester tester) {
 
 Size _drawnSize(WidgetTester tester) => _drawnRect(tester).size;
 
+/// The glyph the button draws.
+Icon _glyph(WidgetTester tester) => tester.widget<Icon>(
+  find.descendant(of: _button, matching: find.byType(Icon)),
+);
+
 void main() {
   late StratumOverlayController controller;
   late List<String> pressed;
@@ -150,6 +157,16 @@ void main() {
   });
 
   group('a more button on a menu row', () {
+    testWidgets('draws three vertical dots', (tester) async {
+      await tester.pumpWidget(
+        _menuApp(controller: controller, pressed: pressed),
+      );
+      await tester.tap(find.byKey(_triggerKey));
+      await tester.pumpAndSettle();
+
+      expect(_glyph(tester).icon, PhosphorIconsRegular.dotsThreeVertical);
+    });
+
     testWidgets('mouse cursor: a mouse on the button shows the enabled tap '
         'cursor', (tester) async {
       _platform(TargetPlatform.macOS);
@@ -611,6 +628,38 @@ void main() {
     Widget standalone() => _host(
       const MenuMoreButton(popover: Text(_detail), semanticLabel: _label),
     );
+
+    testWidgets('draws three vertical dots', (tester) async {
+      await tester.pumpWidget(standalone());
+
+      expect(_glyph(tester).icon, PhosphorIconsRegular.dotsThreeVertical);
+    });
+
+    testWidgets(
+      'draws its glyph in the secondary icon color, closed and open',
+      (tester) async {
+        await tester.pumpWidget(standalone());
+        final secondary = fakeTheme.color.icon.defaults.secondary;
+        expect(_glyph(tester).color, isSameColorAs(secondary));
+
+        await tester.tap(_button);
+        await tester.pumpAndSettle();
+
+        expect(find.text(_detail), findsOneWidget);
+        expect(_glyph(tester).color, isSameColorAs(secondary));
+      },
+    );
+
+    testWidgets("rounds its corners by the theme's small radius", (
+      tester,
+    ) async {
+      await tester.pumpWidget(standalone());
+
+      final surface = tester.widget<ContainerLayout>(
+        find.descendant(of: _button, matching: find.byType(ContainerLayout)),
+      );
+      expect(surface.style?.borderRadius, BorderRadius.circular(8));
+    });
 
     testWidgets('mouse cursor: a mouse on the button shows the enabled tap '
         'cursor', (tester) async {
