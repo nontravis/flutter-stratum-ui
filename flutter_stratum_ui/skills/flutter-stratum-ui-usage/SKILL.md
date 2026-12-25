@@ -110,7 +110,7 @@ Open only the reference your task needs.
 | `StratumCommentsBlock`       | CommentsBlock       | built   |
 | `StratumEmojiRating`         | EmojiRating         | built   |
 | `StratumLinkText`            | Link                | built   |
-| `StratumMenu`                | Menu                | planned, its row values `StratumMenuItem` and `StratumMenuItemLead` built |
+| `StratumMenu`                | Menu                | planned, its row values `StratumMenuItem` and `StratumMenuItemBadge` built                         |
 | `StratumPopupMenu`           | Menu                | built, opens `StratumMenuItem` rows from a trigger or at a point with `StratumPointMenuController` |
 | `StratumRadio`               | Radio               | built   |
 | `StratumLeftRadio`           | LeftRadio           | built   |

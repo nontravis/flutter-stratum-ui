@@ -12,10 +12,28 @@
 - New `StratumMediaPreview`, a small preview of a picture, clip, or file that draws the same `MediaViewerItem` the
   media viewer takes, with an optional file name. A press opens the viewer on that one item, which enlarges from the
   preview; `onPressed` runs in its place, and `opensViewer: false` draws the picture alone. `loading` and `progress`
-  show a bar over the file, a picture that cannot be shown says "Cannot preview", or draws a glyph in a box too small for the words, and `onRemove` adds a remove button.
+  show a bar over the file, a picture that cannot be shown says "Cannot preview", or draws a glyph in a box too small
+  for the words, and `onRemove` adds a remove button.
 - While a route covers an open `StratumPopoverContainer` popover, such as the media viewer, no press there closes it,
   and it is still open when the route closes. A press in the viewer closed a popover in a nested navigator, and opening
   its More menu closed any popover.
+- Breaking: `StratumMenuItem` rows change three parts. `badgeCount` is renamed `badge`, on group headings too, and takes
+  a `StratumMenuItemBadge`: pass `StratumMenuItemBadge.count(3)` for `badgeCount: 3`. `StratumMenuItemLead` is removed,
+  and `lead` takes a `StratumIconContent`: `StratumMenuItemLead.icon(icon)` becomes `StratumIconContent.icon(icon)`,
+  and `StratumMenuItemLead.avatar(name:, image:)` becomes `StratumIconContent.circleAvatar(initials:, image:)`, which
+  takes the initials, not the name. `StratumMenuItem.action` drops `right`; only a group heading takes one now.
+- A menu row's or group heading's `badge` can also show a short word, with `StratumMenuItemBadge.text('New')`, and its
+  `lead` an emoji or a squared avatar, styled by the new `leadStyle`. `StratumMenuItem.groupHeading` gains `lead`,
+  `leadStyle`, `right`, `submenu`, and `morePopover` with its `moreButtonLabel`, and an action row or a heading can hold
+  a `submenu` and a `morePopover` together.
+- In a menu row, a disabled checkbox, radio, or toggle no longer fades twice: it draws at 70 %, or at 20 % when checked.
+  The submenu caret draws a lighter line, and the checkbox, radio, or toggle keeps its colors while the row is hovered,
+  pressed, or highlighted, in the dropdown and `StratumCombobox` lists too.
+- The more button on a menu row or group heading draws three vertical dots, not horizontal ones, in the
+  secondary icon color, not the primary one, and rounds its corners by `radius.sm`, not `radius.xs`.
+- An anchored menu with no `customWidth` is at least 200 px wide at large, 180 px at medium, and 160 px at small, not
+  200 px at every size; the `StratumCombobox`, `StratumTextDropdown`, and `StratumIconDropdown` lists follow. On iOS
+  and Android the rows draw large, so it stays 200 px at every size.
 - New `StratumTrackHorizontal` and `StratumTrackVertical`, bare slider tracks for one value or, with `.range`, two, to
   place inside a control of your own, and `StratumHorizontalSlider` and `StratumVerticalSlider`, whole sliders with
   boundary labels, ticks, and, on the horizontal one, a label and helper text. All four take `metrics`, a

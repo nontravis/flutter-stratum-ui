@@ -16,7 +16,8 @@ T _$identity<T>(T value) => value;
 mixin _$StratumTabsMetrics {
 
 /// The height of a tab at the text scale of 1.
- double get height;/// The least width of a tab, 0 for none.
+ double get height;/// The least width of a tab, 0 for none; [of] gives one only to an
+/// underline tab whose icon position is `start`.
  double get minWidth;/// The space between two tabs of an underline or outline bar; a filled or
 /// shaded bar reads its gap from the theme's space tokens instead.
  double get tabGap;/// The space between a tab's label and its close glyph: 2 at small and 0
@@ -112,7 +113,8 @@ class _StratumTabsMetrics extends StratumTabsMetrics {
 
 /// The height of a tab at the text scale of 1.
 @override final  double height;
-/// The least width of a tab, 0 for none.
+/// The least width of a tab, 0 for none; [of] gives one only to an
+/// underline tab whose icon position is `start`.
 @override final  double minWidth;
 /// The space between two tabs of an underline or outline bar; a filled or
 /// shaded bar reads its gap from the theme's space tokens instead.
