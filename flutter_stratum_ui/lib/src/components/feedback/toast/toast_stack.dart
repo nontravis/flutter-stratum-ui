@@ -58,6 +58,10 @@ final class ToastFloatStack extends ChangeNotifier {
   /// The notice whose content changed, set only while this stack notifies of
   /// that change.
   ToastificationItem? _touched;
+
+  /// The notice brought to the front, set only while this stack notifies of
+  /// that move.
+  ToastificationItem? _broughtForward;
   bool _pinned = false;
   bool _expanded = false;
   bool _disposed = false;
@@ -89,6 +93,20 @@ final class ToastFloatStack extends ChangeNotifier {
     _touched = notice;
     notifyListeners();
     _touched = null;
+  }
+
+  /// Whether [notice] came to the front; true only while this stack
+  /// notifies of that move.
+  bool isBroughtForward(ToastificationItem notice) =>
+      identical(notice, _broughtForward);
+
+  /// Moves [notice] to the front as the newest; its card enters again.
+  void bringToFront(ToastificationItem notice) {
+    if (_disposed || !_notices.remove(notice)) return;
+    _notices.add(notice);
+    _broughtForward = notice;
+    _update();
+    _broughtForward = null;
   }
 
   /// How far [notice] sits from the newest, 0 for the newest; null once it
@@ -227,6 +245,8 @@ final class ToastFloatStack extends ChangeNotifier {
 ///   drops once the timeline settles; the cards behind it move forward.
 /// - A whole notice that leaves slides out to the screen edge as it fades;
 ///   a notice closed at once drops at once.
+/// - A notice brought to the front enters again as a new one does, its
+///   element and state kept.
 class ToastFloatCorner extends StatefulWidget {
   const new({
     super.key,
@@ -340,6 +360,7 @@ class _ToastFloatCornerState extends State<ToastFloatCorner>
             outermost: entry.outermost,
             leaving: entry.leaving,
             evicting: entry.evicting,
+            entries: entry.entries,
             child: FocusTraversalOrder(
               order: NumericFocusOrder(
                 (widget.atTop ? _entries.length - 1 - index : index).toDouble(),
@@ -375,15 +396,22 @@ class _ToastFloatCornerState extends State<ToastFloatCorner>
       }
     }
     _entries.removeWhere((entry) => entry.gone);
+    // A card that left at once runs no exit, so it restarts none.
+    final restartsExit = left.any((entry) => !entry.gone);
     for (final item in live) {
       if (_entries.any((entry) => identical(entry.item, item))) continue;
       _entries.add(_CornerEntry(item, widget.viewOf(item)));
     }
+    // The newest draws last, so one brought to the front moves to the end.
+    final forward = _entries.indexWhere(
+      (entry) => stack.isBroughtForward(entry.item),
+    );
+    if (forward >= 0) _entries.add(_entries.removeAt(forward)..enterAgain());
     var moves = false;
     for (final entry in _entries) {
       if (!entry.leaving) entry.place(stack);
       moves =
-          entry.aim(_curve, _exitCurve, restartsExit: left.isNotEmpty) ||
+          entry.aim(_curve, _exitCurve, restartsExit: restartsExit) ||
           stack.isTouched(entry.item) ||
           moves;
     }
@@ -393,7 +421,7 @@ class _ToastFloatCornerState extends State<ToastFloatCorner>
         ..duration = widget.duration
         ..forward(from: 0);
     }
-    if (_entries.any((entry) => left.contains(entry) && !entry.gone)) {
+    if (restartsExit) {
       _exit
         ..duration = widget.duration
         ..forward(from: 0);
@@ -438,6 +466,10 @@ final class _CornerEntry {
   bool expanded = false;
   bool outermost = false;
 
+  /// How many times the card has entered again, as the one brought to the
+  /// front.
+  int entries = 0;
+
   /// Whether the notice has left its stack and runs its exit.
   bool leaving = false;
 
@@ -476,6 +508,9 @@ final class _CornerEntry {
     expanded = stack.expanded;
     outermost = depth > 0 && depth == stack.length - 1;
   }
+
+  /// Starts the card from where a new one starts.
+  void enterAgain() => entries++;
 
   /// Marks the notice left: it runs its exit, or drops at once.
   void leave({required bool atOnce}) {
@@ -543,6 +578,7 @@ class _SlotPose extends InheritedWidget {
     required this.outermost,
     required this.leaving,
     required this.evicting,
+    required this.entries,
     required super.child,
   });
 
@@ -560,6 +596,9 @@ class _SlotPose extends InheritedWidget {
   /// Whether the notice fades out behind the others as the overflow.
   final bool evicting;
 
+  /// How many times the card has entered again.
+  final int entries;
+
   bool get isBack => depth > 0 && !expanded;
 
   static _SlotPose of(BuildContext context) {
@@ -576,7 +615,8 @@ class _SlotPose extends InheritedWidget {
       expanded != oldWidget.expanded ||
       outermost != oldWidget.outermost ||
       leaving != oldWidget.leaving ||
-      evicting != oldWidget.evicting;
+      evicting != oldWidget.evicting ||
+      entries != oldWidget.entries;
 }
 
 /// One float notice in its corner's peek stack: whole when it is the
@@ -624,6 +664,7 @@ class ToastStackSlot extends StatelessWidget {
       leaving: pose.leaving,
       evicting: pose.evicting,
       outermost: pose.outermost,
+      entries: pose.entries,
       peek: _peekOf(context, size),
       child: IgnorePointer(
         ignoring: pose.leaving,
@@ -692,6 +733,7 @@ class ToastStackPreview extends StatelessWidget {
             leaving: false,
             evicting: false,
             outermost: false,
+            entries: 0,
             peek: peek,
             child: ToastContentOpacity(
               opacity: index == newest
@@ -880,6 +922,7 @@ class _CardPlace extends ParentDataWidget<_CardParentData> {
     required this.leaving,
     required this.evicting,
     required this.outermost,
+    required this.entries,
     required this.peek,
     required super.child,
   });
@@ -889,6 +932,9 @@ class _CardPlace extends ParentDataWidget<_CardParentData> {
   final bool leaving;
   final bool evicting;
   final bool outermost;
+
+  /// A change starts the card again from the pose of one that joins.
+  final int entries;
 
   /// How far the card shows past the card in front of it once pushed back,
   /// in logical px.
@@ -902,15 +948,19 @@ class _CardPlace extends ParentDataWidget<_CardParentData> {
         data.leaving == leaving &&
         data.evicting == evicting &&
         data.outermost == outermost &&
+        data.entries == entries &&
         data.peek == peek) {
       return;
     }
+    // The next layout then places it as a card that has just joined.
+    if (data.entries != entries) data.from = null;
     data
       ..depth = depth
       ..expanded = expanded
       ..leaving = leaving
       ..evicting = evicting
       ..outermost = outermost
+      ..entries = entries
       ..peek = peek;
     renderObject.parent?.markNeedsLayout();
   }
@@ -925,6 +975,7 @@ class _CardParentData extends ContainerBoxParentData<RenderBox> {
   bool leaving = false;
   bool evicting = false;
   bool outermost = false;
+  int entries = 0;
   double peek = 0;
 
   /// The card's own height, from the latest layout at it.

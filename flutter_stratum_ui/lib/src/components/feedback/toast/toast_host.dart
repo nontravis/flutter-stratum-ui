@@ -520,9 +520,19 @@ class StratumToastHostState extends State<StratumToastHost> {
     final before = notice.shown.value;
     final after = held.content;
     _keepFocus(notice);
+    final comesForward = _comesForward(notice, after);
+    if (comesForward) _moveToEnd(notice);
     notice
       ..isDrawDue = false
       ..shown.value = after;
+    if (held.placement is StratumToastFloat) {
+      final stack = _stackAt(notice.item.alignment);
+      if (comesForward) {
+        stack.bringToFront(notice.item);
+      } else if (before != after) {
+        stack.touch(notice.item);
+      }
+    }
     final context = switch (held.placement) {
       StratumToastSolid() => _solidKey.currentContext!,
       StratumToastFloat() => _floatKey.currentContext!,
@@ -536,6 +546,22 @@ class StratumToastHostState extends State<StratumToastHost> {
       _closeTimeOf(context, held.content),
       () => _closeOnTime(notice.item),
     );
+  }
+
+  /// Whether [after] is an outcome that lands behind another notice of a
+  /// collapsed float stack.
+  bool _comesForward(_OpenNotice notice, StratumToastRequest after) {
+    if (notice.placement is! StratumToastFloat || after.isBusy) return false;
+    final stack = _stackAt(notice.item.alignment);
+    return !stack.expanded && (stack.depthOf(notice.item) ?? 0) > 0;
+  }
+
+  /// Makes [notice] the newest of [_open], the order the host shortcut, the
+  /// eviction, and [_nearestItsEdge] read.
+  void _moveToEnd(_OpenNotice notice) {
+    _open
+      ..remove(notice.item)
+      ..[notice.item] = notice;
   }
 
   /// Moves focus on once the next frame has drawn [notice], when that took
@@ -1510,6 +1536,13 @@ class _ToastViewState extends State<_ToastView> with TickerProviderStateMixin {
 
   bool _faded = false;
 
+  /// The float stack it listens to, null for a solid notice.
+  ToastFloatStack? _stack;
+
+  /// Whether the look last drew its corners as the notice nearest its edge,
+  /// true while no screen corner makes that matter.
+  bool _drawnNearest = true;
+
   /// The change from the old content to the new, resting at 1.
   late final AnimationController _contentChange = AnimationController(
     vsync: this,
@@ -1543,6 +1576,18 @@ class _ToastViewState extends State<_ToastView> with TickerProviderStateMixin {
   void initState() {
     super.initState();
     widget.notice.shown.addListener(_contentChanged);
+    if (_placement is! StratumToastFloat) return;
+    _stack = widget.host._stackAt(_item.alignment)..addListener(_stackChanged);
+  }
+
+  /// Draws the screen-corner curve once the notice becomes the one nearest
+  /// its edge; one pushed back keeps the corners it has, and one that left
+  /// keeps them as it leaves.
+  void _stackChanged() {
+    if (_drawnNearest || !identical(widget.host._open[_item], widget.notice)) {
+      return;
+    }
+    if (widget.host._nearestItsEdge(_item)) setState(() {});
   }
 
   @override
@@ -1562,6 +1607,7 @@ class _ToastViewState extends State<_ToastView> with TickerProviderStateMixin {
   @override
   void dispose() {
     widget.notice.shown.removeListener(_contentChanged);
+    _stack?.removeListener(_stackChanged);
     _changeProgress.dispose();
     _contentChange.dispose();
     _changeStarts.dispose();
@@ -1569,18 +1615,14 @@ class _ToastViewState extends State<_ToastView> with TickerProviderStateMixin {
     super.dispose();
   }
 
-  /// Runs before the new content builds: the look takes its picture, the
-  /// change starts from 0, and a float corner eases the notice's height.
+  /// Runs before the new content builds: the look takes its picture and the
+  /// change starts from 0.
   void _contentChanged() {
-    if (!context.reducesMotion) {
-      _changeStarts.value++;
-      _contentChange
-        ..duration = StratumToastHostState._normalDuration(context)
-        ..forward(from: 0);
-    }
-    if (_placement is StratumToastFloat) {
-      widget.host._stackAt(_item.alignment).touch(_item);
-    }
+    if (context.reducesMotion) return;
+    _changeStarts.value++;
+    _contentChange
+      ..duration = StratumToastHostState._normalDuration(context)
+      ..forward(from: 0);
   }
 
   /// Rebuilds the look at rest once the change has landed.
@@ -1704,11 +1746,8 @@ class _ToastViewState extends State<_ToastView> with TickerProviderStateMixin {
       _item.alignment,
       viewPadding: widget.host._viewPadding(),
     );
-    return frame.corners(
-      screen,
-      token,
-      nearest: widget.host._nearestItsEdge(_item),
-    );
+    _drawnNearest = widget.host._nearestItsEdge(_item);
+    return frame.corners(screen, token, nearest: _drawnNearest);
   }
 
   @override

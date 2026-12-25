@@ -17,6 +17,7 @@ import 'package:flutter_stratum_ui/src/components/common/model/toast/stratum_toa
 import 'package:flutter_stratum_ui/src/components/control/button/button.dart';
 import 'package:flutter_stratum_ui/src/components/control/modal_close_button/modal_close_button.dart';
 import 'package:flutter_stratum_ui/src/components/feedback/toast/show_toast.dart';
+import 'package:flutter_stratum_ui/src/components/feedback/toast/toast_controller.dart';
 import 'package:flutter_stratum_ui/src/components/feedback/toast/toast_host.dart';
 import 'package:flutter_stratum_ui/src/components/feedback/toast/toast_notice.dart';
 import 'package:flutter_stratum_ui/src/components/feedback/toast/toast_plain_look.dart';
@@ -581,7 +582,259 @@ Future<void> _expectOnePumpSettlesStack(
   await _drain(tester);
 }
 
+/// Runs long enough for every enter and change motion to end, without
+/// settling: a busy notice's arc never stops.
+Future<void> _runBusyMotion(WidgetTester tester) async {
+  await tester.pump();
+  for (var i = 0; i < 10; i++) {
+    await tester.pump(const Duration(milliseconds: 100));
+  }
+}
+
+/// Shows the busy `a`, then `b` and `c`, from one tap at [placement], and
+/// returns the controller of `a`.
+Future<StratumToastController> _showWorkingStack(
+  WidgetTester tester, {
+  StratumToastPlacement placement = _bottomEnd,
+  StratumToastBuilder? builder,
+  MediaQueryData Function(MediaQueryData data)? media,
+}) async {
+  late StratumToastController controller;
+  await tester.pumpWidget(
+    _app(
+      Builder(
+        builder: (c) => TextButton(
+          onPressed: () {
+            controller = c.showToast(
+              message: 'a',
+              placement: placement,
+              isBusy: true,
+            );
+            c
+              ..showToast(message: 'b', placement: placement)
+              ..showToast(message: 'c', placement: placement);
+          },
+          child: const Text('go'),
+        ),
+      ),
+      builder: builder,
+      media: media,
+    ),
+  );
+  await tester.tap(find.text('go'));
+  await _runBusyMotion(tester);
+  return controller;
+}
+
+/// Holds that the card of [front] sits nearer the bottom edge than that of
+/// [back].
+void _expectInFront(
+  WidgetTester tester, {
+  required String front,
+  required String back,
+}) => expect(
+  _slotRect(tester, front).bottom,
+  greaterThan(_slotRect(tester, back).bottom),
+  reason: '$front stands in front of $back',
+);
+
+/// An app's own look that counts the taps on its count.
+class _Counter extends StatefulWidget {
+  const new(this.message);
+
+  final String message;
+
+  @override
+  State<_Counter> createState() => _CounterState();
+}
+
+class _CounterState extends State<_Counter> {
+  int _count = 0;
+
+  @override
+  Widget build(BuildContext context) => SizedBox(
+    height: 60,
+    child: Column(
+      children: [
+        Text(widget.message),
+        GestureDetector(
+          onTap: () => setState(() => _count++),
+          child: Text('${widget.message} count $_count'),
+        ),
+      ],
+    ),
+  );
+}
+
 void main() {
+  for (final placement in _corners) {
+    final atTop = placement == _topEnd;
+    final corner = atTop ? 'top' : 'bottom';
+
+    testWidgets('an outcome behind the newest comes to the front '
+        '($corner corner)', (tester) async {
+      _view(tester);
+      final controller = await _showWorkingStack(tester, placement: placement);
+
+      controller.update(message: 'done');
+      await _runBusyMotion(tester);
+
+      _expectWhole(tester, 'done');
+      for (final (message, front, depth) in [('c', 'done', 1), ('b', 'c', 2)]) {
+        expect(
+          _scaleOf(tester, message),
+          closeTo(1 - scalePerDepth * depth, 0.001),
+          reason: message,
+        );
+        expect(
+          _peekPast(tester, message, front, atTop: atTop),
+          closeTo(mediumPeek, 0.01),
+          reason: message,
+        );
+        _expectBack(tester, message);
+      }
+      await _drain(tester);
+    });
+
+    testWidgets('it enters from the screen edge in front of the others '
+        '($corner corner)', (tester) async {
+      _view(tester);
+      final controller = await _showWorkingStack(tester, placement: placement);
+
+      controller.update(message: 'done');
+      await tester.pump();
+      final duration = stackDuration(tester);
+      await tester.pump(duration * 0.25);
+      final mid = _slotRect(tester, 'done');
+
+      for (final older in ['b', 'c']) {
+        expect(
+          _paintIndex(tester, _fill(older)),
+          lessThan(_paintIndex(tester, _fill('done'))),
+          reason: older,
+        );
+      }
+      _expectScaleBetween(tester, 'c', from: 1, to: 1 - scalePerDepth);
+      await _runBusyMotion(tester);
+      final rest = _slotRect(tester, 'done');
+      expect(
+        atTop ? rest.top - mid.top : mid.top - rest.top,
+        closeTo(rest.height * (1 - _eased(0.25)), 0.5),
+        reason: 'partly past its rest, toward the screen edge',
+      );
+      await _drain(tester);
+    });
+  }
+
+  testWidgets('the notice that comes to the front keeps its State', (
+    tester,
+  ) async {
+    _view(tester);
+    final controller = await _showWorkingStack(
+      tester,
+      builder: (context, notice) => _Counter(notice.message),
+    );
+    await tester.tapAt(_peekPoint(tester, 'b'));
+    await _runBusyMotion(tester);
+    await tester.tap(find.text('a count 0'));
+    await tester.tapAt(const Offset(10, 400));
+    await _runBusyMotion(tester);
+    final state = tester.state(
+      find.ancestor(of: find.text('a'), matching: find.byType(_Counter)),
+    );
+
+    controller.update(message: 'done');
+    await _runBusyMotion(tester);
+
+    _expectInFront(tester, front: 'done count 1', back: 'c');
+    expect(find.text('done count 1'), findsOneWidget);
+    expect(
+      tester.state(
+        find.ancestor(of: find.text('done'), matching: find.byType(_Counter)),
+      ),
+      same(state),
+    );
+    await _drain(tester);
+  });
+
+  testWidgets('keyboard and focus: Tab follows the order on screen after a '
+      'notice comes to the front', (tester) async {
+    _view(tester);
+    final controller = await _showWorkingStack(tester);
+    controller.update(message: 'done');
+    await _runBusyMotion(tester);
+    final slots = {
+      for (final m in ['done', 'b', 'c'])
+        tester.widget<ToastStackSlot>(_slot(m)).item: m,
+    };
+    final reached = <String>[];
+    for (var i = 0; i < 12 && reached.length < 3; i++) {
+      await tester.sendKeyEvent(LogicalKeyboardKey.tab);
+      await tester.pump();
+      final slot = FocusManager.instance.primaryFocus?.context
+          ?.findAncestorWidgetOfExactType<ToastStackSlot>();
+      final message = slots[slot?.item];
+      if (message != null && !reached.contains(message)) reached.add(message);
+    }
+
+    expect(reached, ['b', 'c', 'done']);
+    await tester.tapAt(const Offset(10, 400));
+    await _drain(tester);
+  });
+
+  testWidgets('reduced motion: it comes to the front at once', (tester) async {
+    _view(tester);
+    final controller = await _showWorkingStack(
+      tester,
+      media: (data) => data.copyWith(disableAnimations: true),
+    );
+
+    controller.update(message: 'done');
+    await tester.pump();
+
+    _expectWhole(tester, 'done');
+    final front = _slotRect(tester, 'done');
+    await tester.pumpAndSettle();
+    expect(_slotRect(tester, 'done'), front);
+    for (final (message, depth) in [('c', 1), ('b', 2)]) {
+      expect(
+        _scaleOf(tester, message),
+        closeTo(1 - scalePerDepth * depth, 0.001),
+        reason: message,
+      );
+    }
+    await _drain(tester);
+  });
+
+  testWidgets('a card fading out does not jump when its neighbor is swiped '
+      'away', (tester) async {
+    _view(tester);
+    await _showFrom(tester, _app(_go(['a', 'b', 'c'])));
+    await _tapBack(tester, 'b');
+    // `b` slides off, then its space closes up for 300 ms before it leaves.
+    await tester.fling(find.text('b'), const Offset(-300, 0), 1000);
+    while (find.text('b').evaluate().isNotEmpty) {
+      await tester.pump(const Duration(milliseconds: 16));
+    }
+    await tester.pump(const Duration(milliseconds: 250));
+    await tester.tap(
+      find.descendant(
+        of: _slot('a'),
+        matching: find.byType(StratumModalCloseButton),
+      ),
+    );
+    await tester.pump();
+    var opacity = _opacityOf(tester, _fill('a'));
+    for (var i = 0; i < 20; i++) {
+      await tester.pump(const Duration(milliseconds: 5));
+      final next = _opacityOf(tester, _fill('a'));
+      expect((opacity - next).abs(), lessThan(0.1), reason: 'a at frame $i');
+      opacity = next;
+    }
+    expect(find.byType(ToastStackSlot), findsNWidgets(2), reason: 'b left');
+    await _drain(tester);
+  });
+
   testWidgets('a whole notice paints its shadow uncut', (tester) async {
     _view(tester);
     await _showFrom(tester, _app(_go(['a'])));

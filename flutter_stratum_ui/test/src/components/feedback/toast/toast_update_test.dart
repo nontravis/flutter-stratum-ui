@@ -4,6 +4,7 @@ import 'package:flutter/rendering.dart';
 import 'package:flutter/scheduler.dart';
 import 'package:flutter_falconx/flutter_falconx.dart' hide ImageDecoderCallback;
 import 'package:flutter_stratum_ui/src/components/common/l10n/built_in_labels.dart';
+import 'package:flutter_stratum_ui/src/components/common/layout/container_layout.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/feedback_accent/stratum_feedback_accent.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/toast/stratum_toast_layout.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/toast/stratum_toast_placement.dart';
@@ -1088,7 +1089,7 @@ void _changeTests() {
         .opacity
         .value;
 
-    older.update(message: 'Done', kind: FeedbackState.positive);
+    older.update(message: 'Done', kind: FeedbackState.positive, isBusy: true);
     await tester.pump();
     for (var step = 0; step < 6; step++) {
       expect(opacity('Done'), 0);
@@ -1261,7 +1262,243 @@ void _changeTests() {
   }
 }
 
+/// Shows the notices of [messages] at [placement] from one tap, the first
+/// one busy when [isBusy], and returns their controllers; a tap of `more`
+/// shows `d` there.
+Future<List<StratumToastController>> _shownStack(
+  WidgetTester tester,
+  List<String> messages, {
+  StratumToastPlacement placement = _corner,
+  bool isBusy = true,
+  double? screenRadius,
+}) async {
+  _view(tester);
+  final controllers = <StratumToastController>[];
+  await tester.pumpWidget(
+    MaterialApp(
+      builder: (context, child) {
+        final app = StratumThemeApplication(
+          themes: StratumThemeSet(light: fakeTheme),
+          themeMode: ThemeMode.light,
+          child: StratumToastHost(child: child!),
+        );
+        if (screenRadius == null) return app;
+        final data = MediaQuery.of(context);
+        // `copyWith` takes no corner radii.
+        return MediaQuery(
+          data: MediaQueryData(
+            size: data.size,
+            devicePixelRatio: data.devicePixelRatio,
+            displayCornerRadii: BorderRadius.circular(screenRadius),
+          ),
+          child: app,
+        );
+      },
+      home: Scaffold(
+        body: Column(
+          mainAxisAlignment: MainAxisAlignment.center,
+          children: [
+            _button('go', (c) {
+              for (final (index, message) in messages.indexed) {
+                controllers.add(
+                  c.showToast(
+                    message: message,
+                    placement: placement,
+                    primaryButton: _action('Act $message'),
+                    isBusy: isBusy && index == 0,
+                  ),
+                );
+              }
+            }),
+            _button(
+              'more',
+              (c) => c.showToast(message: 'd', placement: placement),
+            ),
+          ],
+        ),
+      ),
+    ),
+  );
+  await _go(tester);
+  return controllers;
+}
+
+/// Holds that the notices show in [order], the one nearest the screen edge
+/// first: each older one further down a top corner and behind the one before.
+void _expectOrder(WidgetTester tester, List<String> order) {
+  final slots = [
+    for (final message in order)
+      tester.getRect(
+        find.ancestor(
+          of: find.text(message),
+          matching: find.byType(ToastStackSlot),
+        ),
+      ),
+  ];
+  for (var i = 1; i < slots.length; i++) {
+    expect(
+      slots[i].bottom,
+      greaterThan(slots[i - 1].bottom),
+      reason: '${order[i]} stands behind ${order[i - 1]}',
+    );
+  }
+}
+
+/// The corners the notice holding [message] draws.
+BorderRadiusGeometry? _radiusOf(WidgetTester tester, String message) => tester
+    .widget<ContainerLayout>(
+      find
+          .descendant(
+            of: _lookOf(message),
+            matching: find.byType(ContainerLayout),
+          )
+          .first,
+    )
+    .style
+    ?.borderRadius;
+
+/// Pins the stack of the float corner holding [older] open by a tap on the
+/// strip of its card that shows below the card in front.
+Future<void> _expand(WidgetTester tester, String older) async {
+  final card = tester.getRect(
+    find.ancestor(of: find.text(older), matching: find.byType(ToastStackSlot)),
+  );
+  await tester.tapAt(Offset(card.center.dx, card.bottom - 2));
+  await _runMotion(tester);
+}
+
+void _frontTests() {
+  testWidgets('an update that stays busy keeps its place', (tester) async {
+    final [controller, ...] = await _shownStack(tester, ['a', 'b', 'c']);
+
+    controller.update(message: 'still working', isBusy: true);
+    await _runMotion(tester);
+
+    _expectOrder(tester, ['c', 'b', 'still working']);
+  });
+
+  testWidgets('an outcome in an expanded stack keeps its place', (
+    tester,
+  ) async {
+    final [controller, ...] = await _shownStack(tester, ['a', 'b', 'c']);
+    await _expand(tester, 'b');
+
+    controller.update(message: 'Done', primaryButton: _action('Act a'));
+    await _runMotion(tester);
+    _expectOrder(tester, ['c', 'b', 'Done']);
+
+    await tester.tapAt(const Offset(10, 800));
+    await _runMotion(tester);
+    _expectOrder(tester, ['c', 'b', 'Done']);
+  });
+
+  testWidgets('a plain notice updated behind another comes to the front', (
+    tester,
+  ) async {
+    final [controller, ...] = await _shownStack(tester, [
+      'a',
+      'b',
+      'c',
+    ], isBusy: false);
+
+    controller.update(message: 'Done', primaryButton: _action('Act a'));
+    await _runMotion(tester);
+
+    _expectOrder(tester, ['Done', 'c', 'b']);
+  });
+
+  testWidgets('the host shortcut reaches the notice that came to the front', (
+    tester,
+  ) async {
+    final handle = tester.ensureSemantics();
+    final [controller, ...] = await _shownStack(tester, ['a', 'b', 'c']);
+    controller.update(message: 'Done', primaryButton: _action('Act a'));
+    await _runMotion(tester);
+
+    await tester.sendKeyEvent(LogicalKeyboardKey.f8);
+    await _runMotion(tester);
+
+    _expectFocused(tester, 'Act a');
+    handle.dispose();
+  });
+
+  testWidgets('a notice after that closes the oldest by the new order', (
+    tester,
+  ) async {
+    final [controller, ...] = await _shownStack(tester, ['a', 'b', 'c']);
+    controller.update(message: 'Done', primaryButton: _action('Act a'));
+    await _runMotion(tester);
+
+    await tester.tap(find.text('more'));
+    await _runMotion(tester);
+
+    expect(find.text('b'), findsNothing);
+    _expectOrder(tester, ['d', 'Done', 'c']);
+  });
+
+  testWidgets('a notice that comes to the front follows the screen corner: '
+      'after the move', (tester) async {
+    final [controller, ...] = await _shownStack(tester, [
+      'a',
+      'b',
+      'c',
+    ], screenRadius: 55);
+    final curved = _radiusOf(tester, 'c');
+    expect(_radiusOf(tester, 'a'), isNot(curved), reason: 'behind');
+
+    controller.update(message: 'Done', primaryButton: _action('Act a'));
+    await _runMotion(tester);
+
+    expect(_radiusOf(tester, 'Done'), curved);
+  });
+
+  testWidgets('a notice that comes to the front follows the screen corner: '
+      'updated behind, once the newest closes', (tester) async {
+    final [first, second] = await _shownStack(tester, [
+      'a',
+      'b',
+    ], screenRadius: 55);
+    final curved = _radiusOf(tester, 'b');
+    first.update(message: 'Done');
+    await _runMotion(tester);
+    second.update(message: 'still working', isBusy: true);
+    await _runMotion(tester);
+    final flat = _radiusOf(tester, 'still working');
+    expect(flat, isNot(curved), reason: 'rebuilt while behind');
+
+    await tester.tap(
+      find.descendant(
+        of: _lookOf('Done'),
+        matching: find.byType(StratumModalCloseButton),
+      ),
+    );
+    await _runMotion(tester);
+
+    expect(_radiusOf(tester, 'still working'), curved);
+  });
+}
+
 void main() {
+  _frontTests();
+  testWidgets('an outcome that waited for a swipe comes to the front once the '
+      'card behind springs back', (tester) async {
+    final [controller] = await _shownStack(tester, ['a']);
+    final finger = await tester.startGesture(tester.getCenter(find.text('a')));
+    await finger.moveBy(const Offset(-30, 0));
+    await finger.moveBy(const Offset(-30, 0));
+    await tester.pump();
+    controller.update(message: 'Done', primaryButton: _action('Act a'));
+    await tester.tap(find.text('more'));
+    await _runMotion(tester);
+    expect(find.text('a'), findsOneWidget, reason: 'the outcome still waits');
+    _expectOrder(tester, ['d', 'a']);
+
+    await finger.up();
+    await _runMotion(tester);
+
+    _expectOrder(tester, ['Done', 'd']);
+  });
+
   _changeTests();
   for (final (name, button) in const [
     ('no button', null),
