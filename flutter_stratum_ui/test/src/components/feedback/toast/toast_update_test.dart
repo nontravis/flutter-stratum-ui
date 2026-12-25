@@ -891,6 +891,34 @@ void _steadyUpdateTests() {
     });
   }
 
+  testWidgets('no text repaints while a stack of two heights opens', (
+    tester,
+  ) async {
+    await _emptyScreen(tester);
+    _showBare(tester, _tenLines);
+    await _runMotion(tester);
+    _showBare(tester, 'two');
+    await _runMotion(tester);
+    double olderHeight() => tester.getSize(_lookOf(_tenLines)).height;
+    final collapsed = olderHeight();
+    final mouse = await tester.createGesture(kind: PointerDeviceKind.mouse);
+    await mouse.addPointer(location: Offset.zero);
+    addTearDown(mouse.removePointer);
+    await mouse.moveTo(tester.getCenter(find.text('two')));
+    await tester.pump();
+
+    final painted = <RenderObject>[];
+    debugOnProfilePaint = painted.add;
+    addTearDown(() => debugOnProfilePaint = null);
+    await tester.pump(_change * 0.25);
+    await tester.pump(_change * 0.25);
+    debugOnProfilePaint = null;
+
+    expect(olderHeight(), greaterThan(collapsed), reason: 'its height eases');
+    expect(painted.whereType<RenderParagraph>(), isEmpty);
+    await _runMotion(tester);
+  });
+
   testWidgets('a busy notice behind the newest asks for no frame until it '
       'comes forward', (tester) async {
     _view(tester);

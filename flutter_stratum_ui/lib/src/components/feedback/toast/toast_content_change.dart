@@ -212,6 +212,8 @@ class _RenderDissolve extends RenderProxyBox {
     final picture = _picture;
     if (picture == null) return;
     // This box has the card's inner height, so the picture ends in the card.
+    // Under a style with an `alignment` it has the new content's height, so
+    // the picture is cut there at once.
     final clip = Size(math.max(size.width, _pictureSize.width), size.height);
     context.canvas
       ..save()

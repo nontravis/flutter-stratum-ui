@@ -830,7 +830,11 @@ class ToastCardContent extends StatelessWidget {
     if (!changes && opacity == null) return child;
     // The fit goes inside, so the dissolve reads the card's height from its own
     // size and cuts the old content there.
-    Widget content = ToastCardFit(child: child);
+    Widget content = ToastCardFit(
+      // An eased height repaints the fit on every frame; the content's own
+      // layer spares its text and buttons.
+      child: RepaintBoundary(child: child),
+    );
     if (changes) content = ToastContentDissolve(child: content);
     if (opacity == null) return content;
     return ToastFade(
