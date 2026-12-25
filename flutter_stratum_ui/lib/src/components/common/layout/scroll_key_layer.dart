@@ -50,20 +50,22 @@ class _ScrollKeyLayerState extends State<ScrollKeyLayer> {
         _ => _keyScroll,
       };
 
-  /// Whether [action], found from [context], is the scroll action Flutter binds
-  /// in each app: a [ScrollAction], which [WidgetsApp] wraps so that an action
-  /// above the app overrides it. The wrapper's type is private, so a wrapper
-  /// built here tells it.
+  /// Whether what runs for [action], found from [context], is Flutter's own
+  /// scroll action, by the private type [WidgetsApp] wraps it in.
+  ///
+  /// A wrapper the app binds inside itself yields to Flutter's above it; one
+  /// given as the app's actions takes its place.
   static bool _isFlutters(Action<ScrollIntent> action, BuildContext context) {
     if (action.runtimeType == ScrollAction) return true;
     final wrapper = Action<ScrollIntent>.overridable(
       defaultAction: ScrollAction(),
       context: context,
     );
-    final app = context.findAncestorStateOfType<State<WidgetsApp>>()?.context;
+    final app = context.findAncestorStateOfType<State<WidgetsApp>>();
     if (action.runtimeType != wrapper.runtimeType || app == null) return false;
-    final above = Actions.maybeFind<ScrollIntent>(app);
-    return above == null || _isFlutters(above, app);
+    if (app.widget.actions != null) return false;
+    final above = Actions.maybeFind<ScrollIntent>(app.context);
+    return above == null || _isFlutters(above, app.context);
   }
 
   @override

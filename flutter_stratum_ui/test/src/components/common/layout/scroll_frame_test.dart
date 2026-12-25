@@ -5369,44 +5369,56 @@ void main() {
       }),
     );
 
-    for (final (name, isAbove) in [('above the app', true), ('in it', false)]) {
-      testWidgets("an app's own scroll action $name runs for a layer's own "
-          'list', (tester) async {
-        final list = _controller();
-        final item = _node();
-        final asked = <ScrollIntent>[];
-        Widget bound(Widget child) => Actions(
-          actions: {
-            ScrollIntent: CallbackAction<ScrollIntent>(
-              onInvoke: (intent) {
-                asked.add(intent);
-                return null;
-              },
+    for (final isOverridable in [false, true]) {
+      for (final place in _ActionPlace.values) {
+        final kind = isOverridable ? 'own overridable' : 'own';
+        // Flutter's action above overrides it, with no layer too.
+        final yields = isOverridable && place == _ActionPlace.aroundThePage;
+        testWidgets("an app's $kind scroll action, ${place.words}, "
+            "${yields ? "yields to Flutter's" : 'runs'} for a layer's own "
+            'list', (tester) async {
+          final list = _controller();
+          final item = _node();
+          final own = _AskedScroll();
+          Map<Type, Action<Intent>> actions(BuildContext context) => {
+            ScrollIntent: isOverridable
+                ? Action<ScrollIntent>.overridable(
+                    defaultAction: own,
+                    context: context,
+                  )
+                : own,
+          };
+          Widget bound(Widget child) => Builder(
+            builder: (context) =>
+                Actions(actions: actions(context), child: child),
+          );
+          final layer = ScrollKeyLayer(
+            child: ListView(
+              controller: list,
+              children: [
+                Focus(focusNode: item, child: const SizedBox(height: 20)),
+                const SizedBox(height: 3000),
+              ],
             ),
-          },
-          child: child,
-        );
-        final layer = ScrollKeyLayer(
-          child: ListView(
-            controller: list,
-            children: [
-              Focus(focusNode: item, child: const SizedBox(height: 20)),
-              const SizedBox(height: 3000),
-            ],
-          ),
-        );
-        await tester.pumpWidget(
-          isAbove
-              ? bound(MaterialApp(home: layer))
-              : MaterialApp(home: bound(layer)),
-        );
-        await _focus(tester, item);
+          );
+          await tester.pumpWidget(switch (place) {
+            _ActionPlace.aboveTheApp => bound(MaterialApp(home: layer)),
+            _ActionPlace.givenToTheApp => Builder(
+              builder: (context) => MaterialApp(
+                actions: {...WidgetsApp.defaultActions, ...actions(context)},
+                home: layer,
+              ),
+            ),
+            _ActionPlace.aroundThePage => MaterialApp(home: bound(layer)),
+          });
+          await _focus(tester, item);
 
-        await _key(tester, LogicalKeyboardKey.pageDown);
+          await _key(tester, LogicalKeyboardKey.pageDown);
 
-        expect(asked, hasLength(1));
-        expect(list.offset, 0);
-      }, variant: macOS);
+          expect(own.asked, yields ? 0 : 1);
+          expect(list.offset, yields ? greaterThan(0) : 0);
+        }, variant: macOS);
+      }
     }
 
     testWidgets('Page Down held while focus moves into a layer leaves the page '
@@ -5477,6 +5489,25 @@ void main() {
       expect(page.offset, greaterThan(0));
     }, variant: macOS);
   });
+}
+
+/// Where an app binds an action.
+enum _ActionPlace {
+  aboveTheApp('bound above the app'),
+  givenToTheApp('given to the app'),
+  aroundThePage('bound around the page');
+
+  new(this.words);
+
+  final String words;
+}
+
+/// An app's own scroll action, which counts its runs and moves nothing.
+class _AskedScroll extends ContextAction<ScrollIntent> {
+  int asked = 0;
+
+  @override
+  void invoke(ScrollIntent intent, [BuildContext? context]) => asked++;
 }
 
 /// Tabs once from a node before [area], 200 by 100, and returns the label
