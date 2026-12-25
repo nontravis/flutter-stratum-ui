@@ -18,6 +18,7 @@ import 'package:flutter_stratum_ui/src/components/common/responsive/window_size_
 import 'package:flutter_stratum_ui/src/components/display/file/file_format.dart';
 import 'package:flutter_stratum_ui/src/components/display/file/file_mark.dart';
 import 'package:flutter_stratum_ui/src/components/display/file/middle_ellipsis_text.dart';
+import 'package:flutter_stratum_ui/src/components/display/media/sharp_backed_blur.dart';
 import 'package:flutter_stratum_ui/src/components/display/media_viewer/media_preview_bar.dart';
 import 'package:flutter_stratum_ui/src/components/display/media_viewer/media_preview_look.dart';
 import 'package:flutter_stratum_ui/src/components/display/media_viewer/media_viewer_file_mark.dart';
@@ -207,27 +208,27 @@ class MediaPreviewSurface extends StatelessWidget {
     );
     final file = item.file;
     return switch (look) {
-      MediaPreviewLook.image => enlarging(
-        _picture(context, theme, blursItself: true),
-      ),
-      // The glyph lies under the blur with the picture.
+      MediaPreviewLook.image => enlarging(_picture(context, theme)),
       MediaPreviewLook.video => enlarging(
-        _blurred(
-          theme,
-          enabled: _isBusy && isOverDrawnPicture,
-          child: StackLayout(
-            fit: StackFit.expand,
-            children: [
-              _picture(context, theme, blursItself: false),
-              if (!isFailed)
-                _glyph(
+        StackLayout(
+          fit: StackFit.expand,
+          children: [
+            _picture(context, theme),
+            if (!isFailed)
+              // The glyph blurs with the picture under it.
+              ImageFiltered(
+                enabled: _isBusy && isOverDrawnPicture,
+                imageFilter: theme.blur.level4
+                    .copyWith(tileMode: TileMode.decal)
+                    .blur,
+                child: _glyph(
                   PhosphorIconsFill.play,
                   _isBusy
                       ? theme.color.icon.defaults.tertiary
                       : theme.color.icon.defaults.primaryOnColor,
                 ),
-            ],
-          ),
+              ),
+          ],
         ),
       ),
       MediaPreviewLook.audio => Center(
@@ -270,13 +271,8 @@ class MediaPreviewSurface extends StatelessWidget {
     };
   }
 
-  /// The item's picture; with [blursItself] it blurs while busy, else the
-  /// layer above it does.
-  Widget _picture(
-    BuildContext context,
-    StratumTheme theme, {
-    required bool blursItself,
-  }) {
+  /// The item's picture, which blurs while busy.
+  Widget _picture(BuildContext context, StratumTheme theme) {
     final picture = item.picture;
     if (picture == null) return const SizedBox.shrink();
     return CoverPicture(
@@ -286,10 +282,8 @@ class MediaPreviewSurface extends StatelessWidget {
       fadeDuration: loadingFillDuration(context, theme.animation),
       fadeCurve: curveOf(theme.animation.normal),
       // A picture fades in, and is asked whether to, only over a placeholder.
-      placeholderBuilder: (_) => _reporting(
-        MediaPreviewPhase.decoding,
-        _decodingLook(context, theme, blurred: blursItself),
-      ),
+      placeholderBuilder: (_) =>
+          _reporting(MediaPreviewPhase.decoding, _decodingLook(context, theme)),
       // A flight's crossfade into the picture is the only fade at the
       // hand-off, so the picture a flight carries shows at once.
       skipsFirstFade: SharedElementLook.isCarriedAt,
@@ -297,9 +291,9 @@ class MediaPreviewSurface extends StatelessWidget {
         MediaPreviewPhase.shown,
         SharedElementLoadReport(
           load: SharedElementLoad.loaded,
-          child: _blurred(
-            theme,
-            enabled: blursItself && isLoading,
+          child: SharpBackedBlur(
+            filter: theme.blur.level4,
+            enabled: isLoading,
             child: picture,
           ),
         ),
@@ -318,11 +312,7 @@ class MediaPreviewSurface extends StatelessWidget {
       _PhaseReport(phase: phase, onPhase: onPhase, child: child);
 
   /// The item's small preview picture, else the shimmer.
-  Widget _decodingLook(
-    BuildContext context,
-    StratumTheme theme, {
-    required bool blurred,
-  }) {
+  Widget _decodingLook(BuildContext context, StratumTheme theme) {
     const shimmer = SkeletonShape(radius: 0);
     final preview = item.preview;
     if (preview == null) return shimmer;
@@ -332,22 +322,10 @@ class MediaPreviewSurface extends StatelessWidget {
       errorBuilder: (_, _, _) => shimmer,
       pictureBuilder: (_, picture) => _reporting(
         MediaPreviewPhase.previewing,
-        _blurred(theme, enabled: blurred, child: picture),
+        SharpBackedBlur(filter: theme.blur.level4, child: picture),
       ),
     );
   }
-
-  /// Always in the tree, so turning the blur on and off keeps the picture.
-  Widget _blurred(
-    StratumTheme theme, {
-    required bool enabled,
-    required Widget child,
-  }) => ImageFiltered(
-    enabled: enabled,
-    // A decal edge would fade the picture into the surface.
-    imageFilter: theme.blur.level4.copyWith(tileMode: TileMode.clamp).blur,
-    child: child,
-  );
 
   /// Three rows above the bar, their text scale held to what fits there.
   Widget _skeletonLines(StratumTheme theme) {

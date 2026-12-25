@@ -28,6 +28,7 @@ import 'package:skeletonizer/skeletonizer.dart'
 
 import '../../common/fakes/fake_stratum_theme.dart';
 import 'fake_picture.dart';
+import 'sharp_copy.dart';
 
 Finder get _frame => find.byType(MediaFrame);
 
@@ -163,19 +164,15 @@ PaintingEffect _shimmerEffect(WidgetTester tester) =>
         .config
         .effect;
 
-/// The pictures painted in the frame outside every blur filter.
-int _unblurredPictures(WidgetTester tester) =>
-    find
-        .descendant(of: _frame, matching: find.byType(RawImage))
-        .evaluate()
-        .length -
-    find
-        .descendant(
-          of: find.descendant(of: _frame, matching: find.byType(ImageFiltered)),
-          matching: find.byType(RawImage),
-        )
-        .evaluate()
-        .length;
+/// The sharp pictures in the frame that no blurred copy covers.
+int _unblurredPictures(WidgetTester tester) {
+  final all = find.descendant(of: _frame, matching: find.byType(RawImage));
+  final blurred = find.descendant(
+    of: find.descendant(of: _frame, matching: find.byType(ImageFiltered)),
+    matching: find.byType(RawImage),
+  );
+  return all.evaluate().length - 2 * blurred.evaluate().length;
+}
 
 /// The landscape width to height of each ratio, written out so a wrong table
 /// entry in the enum fails.
@@ -1545,11 +1542,7 @@ void main() {
         );
         await tester.pumpAndSettle();
 
-        expect(find.byType(RawImage), findsOneWidget);
-        expect(
-          find.descendant(of: blur(), matching: find.byType(RawImage)),
-          findsOneWidget,
-        );
+        expectSharpCopyBelow(tester, _frame);
         expect(
           tester.widget<ImageFiltered>(blur()).imageFilter,
           fakeTheme.blur.level4.copyWith(tileMode: TileMode.clamp).blur,

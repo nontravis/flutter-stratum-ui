@@ -24,6 +24,7 @@ import 'package:material_ui/material_ui.dart' hide Badge;
 
 import '../../common/fakes/fake_stratum_theme.dart';
 import '../media/fake_picture.dart';
+import '../media/sharp_copy.dart';
 
 Finder get _subject => find.byType(StratumMediaPreview);
 Finder get _surface => find.byType(MediaPreviewSurface);
@@ -126,10 +127,7 @@ void main() {
       find.descendant(of: _surface, matching: find.byType(ImageFiltered)),
     );
     expect(blur.where((filtered) => filtered.enabled), hasLength(1));
-    expect(
-      find.descendant(of: _surface, matching: find.byType(RawImage)),
-      findsOneWidget,
-    );
+    expectSharpCopyBelow(tester, _surface);
     expect(_bar, findsNothing);
     expect(find.byType(MiddleEllipsisText), findsNothing);
   });
@@ -582,6 +580,23 @@ void main() {
       }
     });
   }
+
+  testWidgets('a blurred picture always has its sharp copy below it', (
+    tester,
+  ) async {
+    final picture = ReadyPicture(await pictureOf(tester));
+    for (final item in [
+      MediaViewerItem.image(picture),
+      MediaViewerItem.video(picture),
+      MediaViewerItem.image(PendingPicture(), preview: picture),
+      MediaViewerItem.video(PendingPicture(), preview: picture),
+    ]) {
+      await tester.pumpWidget(const SizedBox.shrink());
+      await _pump(tester, StratumMediaPreview(item: item, loading: true));
+
+      expectSharpCopyBelow(tester, _surface);
+    }
+  });
 
   testWidgets('a clip and a picture that decode with no preview draw a sharp '
       'shimmer', (tester) async {
