@@ -8,6 +8,7 @@ import 'package:stratum_ui_widgetbook/control/horizontal_slider.stories.dart';
 import 'package:stratum_ui_widgetbook/control/track_horizontal.stories.dart';
 import 'package:stratum_ui_widgetbook/control/track_vertical.stories.dart';
 import 'package:stratum_ui_widgetbook/control/vertical_slider.stories.dart';
+import 'package:stratum_ui_widgetbook/kit/example_gallery.dart';
 import 'package:stratum_ui_widgetbook/kit/story_set.dart';
 import 'package:widgetbook/widgetbook.dart' hide ThemeMode;
 
@@ -78,12 +79,81 @@ final _pages = <String, _Open>{
   },
 };
 
+/// The key step, the handle choice, and the screen reader's words for 65 of
+/// the track the Playground of [page] builds with [knobs].
+typedef _Passed = (double? keyStep, bool onlyInUse, String? spoken);
+
+final _tracks =
+    <String, Future<_Passed> Function(WidgetTester, Map<String, String>)>{
+      'Track horizontal': (tester, knobs) async {
+        final s = await _open<StratumTrackHorizontal>(
+          tester,
+          StratumTrackHorizontalComponent,
+          knobs,
+        );
+        return (
+          s.keyStep,
+          s.showHandleOnlyInUse,
+          s.semanticValueText?.call(65),
+        );
+      },
+      'Track vertical': (tester, knobs) async {
+        final s = await _open<StratumTrackVertical>(
+          tester,
+          StratumTrackVerticalComponent,
+          knobs,
+        );
+        return (
+          s.keyStep,
+          s.showHandleOnlyInUse,
+          s.semanticValueText?.call(65),
+        );
+      },
+    };
+
 /// 1e19 and 1e308. A knob value needs a decimal point or an exponent: on the
 /// VM Widgetbook reads a whole number as an int, which its double field rejects.
 const _huge = '10000000000000000000.0';
 const _largest = '1e+308';
 
 void main() {
+  testWidgets('the song position example words its position and length for a '
+      'screen reader', (tester) async {
+    final page = StratumTrackHorizontalComponent;
+    await openScenario<StratumTrackHorizontal>(
+      tester,
+      '${page.fullPath}/${StoryNames.example}',
+      figmaExamplesScenarioName,
+      catalog: [page],
+    );
+
+    final song = tester
+        .widgetList<StratumTrackHorizontal>(find.byType(StratumTrackHorizontal))
+        .singleWhere((track) => track.maximum == 51);
+
+    expect(song.semanticValueText?.call(1), '1 second of 51 seconds');
+  });
+
+  testWidgets("each track's Playground passes its key step, screen reader "
+      'text, and handle choice', (tester) async {
+    for (final MapEntry(key: page, value: open) in _tracks.entries) {
+      for (final range in ['false', 'true']) {
+        final passed = await open(tester, {
+          'range': range,
+          'keyStep': '5.0',
+          'semanticValueText': 'Minutes and seconds',
+          'showHandleOnlyInUse': 'true',
+        });
+
+        expect(passed, (
+          5,
+          true,
+          '1 minute 5 seconds',
+        ), reason: '$page, range $range');
+      }
+    }
+  });
+
   for (final MapEntry(key: page, value: open) in _pages.entries) {
     testWidgets('$page: the value knob reaches a value of a scale past 100', (
       tester,

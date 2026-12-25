@@ -63,8 +63,11 @@ final _docs = CatalogDocs(
     'Tab reaches each handle as one stop, the start handle first; the arrow '
         'keys move it by a step, or `keyStep`, Page Up and Page Down by ten '
         'of them, and Home and End to the ends.',
-    '`semanticValueText` words the value for a screen reader alone, and a '
-        'handle hidden by `showHandleOnlyInUse` keeps its Tab stop.',
+    '`semanticValueText` gives a screen reader other words than the tooltip '
+        'shows, such as minutes and seconds.',
+    'With `showHandleOnlyInUse` the handles show on hover, on keyboard focus, '
+        'and in a drag; hidden, each stays a Tab stop and a slider to a screen '
+        'reader.',
     'A tap on the rail moves the nearest handle there, so a drag is never '
         'the only way; the touch area reaches past the drawn track.',
     'A disabled slider fades as a whole, takes no input and no Tab stop, '

@@ -1,3 +1,5 @@
+import 'package:flutter_stratum_ui/src/components/common/l10n/built_in_labels.dart';
+import 'package:flutter_stratum_ui/src/components/common/l10n/media_duration_words.dart';
 import 'package:flutter_stratum_ui/src/components/common/layout/container_layout.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/slider_range/stratum_horizontal_slider_custom_style.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/slider_range/stratum_slider_metrics.dart';
@@ -109,11 +111,11 @@ final sliderValueTexts = <Preset<String Function(double value)>>[
 /// `None`, then words a screen reader reads in place of the value text.
 final sliderSpokenTexts = <Preset<String Function(double value)>>[
   const Preset.none(),
-  Preset(
-    'Seconds',
-    (context) =>
-        (value) => '${value.round()} seconds',
-  ),
+  Preset('Minutes and seconds', (context) {
+    final labels = builtInLabelsOf(context);
+    return (value) =>
+        mediaDurationWords(labels, Duration(seconds: value.round()));
+  }),
 ];
 
 /// `None`, then lengths in px for a track's long side.
