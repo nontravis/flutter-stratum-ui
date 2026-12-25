@@ -8,6 +8,7 @@ import 'package:flutter_stratum_ui/src/components/common/layout/container_layout
 import 'package:flutter_stratum_ui/src/components/common/model/media_viewer/media_viewer_file.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/media_viewer/media_viewer_item.dart';
 import 'package:flutter_stratum_ui/src/components/common/utility/focus_border.dart';
+import 'package:flutter_stratum_ui/src/components/display/file/middle_ellipsis_text.dart';
 import 'package:flutter_stratum_ui/src/components/display/media/media_close_button.dart';
 import 'package:flutter_stratum_ui/src/components/display/media_viewer/media_preview.dart';
 import 'package:flutter_stratum_ui/src/components/display/media_viewer/media_preview_bar.dart';
@@ -569,6 +570,33 @@ void main() {
         );
       }
     }
+  });
+
+  testWidgets('text scale: a failed box too small for the name draws the glyph '
+      'alone, centered', (tester) async {
+    final handle = tester.ensureSemantics();
+    await _pump(
+      tester,
+      const Center(
+        child: StratumMediaPreview(
+          item: _broken,
+          fileName: 'lunch.png',
+          customWidth: 32,
+          customHeight: 32,
+        ),
+      ),
+    );
+
+    expect(find.byType(MiddleEllipsisText), findsNothing);
+    expect(
+      tester.getCenter(find.byIcon(PhosphorIconsFill.image)),
+      tester.getCenter(_surface),
+    );
+    expect(
+      find.bySemanticsLabel('Open picture, lunch.png, Cannot preview'),
+      findsOneWidget,
+    );
+    handle.dispose();
   });
 
   testWidgets('screen reader: a button that opens, disabled while loading or '

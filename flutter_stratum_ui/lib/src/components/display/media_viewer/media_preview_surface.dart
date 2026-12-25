@@ -366,11 +366,58 @@ class MediaPreviewSurface extends StatelessWidget {
   }
 
   /// The cannot-preview text, else the broken-picture glyph where the whole
-  /// text has no room, and the name under it with no fade behind it.
+  /// text has no room, and the name under it with no fade behind it. A box too
+  /// small for both draws the glyph alone.
   Widget _failedLook(BuildContext context, StratumTheme theme, String? name) {
     final labelStyle = StratumTextStyle.body.s14.medium.colorTertiary.build(
       context,
     );
+    final nameStyle = StratumTextStyle.body.s12.medium.colorSecondary.build(
+      context,
+    );
+    // Filled, so that the LayoutBuilder never answers an intrinsic size query.
+    return Positioned.fill(
+      child: LayoutBuilder(
+        builder: (context, box) => _failedLayers(
+          context,
+          theme,
+          labelStyle,
+          nameStyle,
+          name != null &&
+                  _leavesGlyphRoom(context, name, nameStyle, box.biggest)
+              ? name
+              : null,
+        ),
+      ),
+    );
+  }
+
+  /// Whether [name] leaves the glyph its smallest side above it in [box].
+  bool _leavesGlyphRoom(
+    BuildContext context,
+    String name,
+    TextStyle style,
+    Size box,
+  ) {
+    final nameHeight =
+        chartTextHeight(
+          context,
+          text: name,
+          style: style,
+          maxWidth: double.infinity,
+          maxLines: 1,
+        ) +
+        _overlayNamePadding.vertical;
+    return box.height - nameHeight >= math.min(_minGlyphSize, box.shortestSide);
+  }
+
+  Widget _failedLayers(
+    BuildContext context,
+    StratumTheme theme,
+    TextStyle labelStyle,
+    TextStyle nameStyle,
+    String? name,
+  ) {
     return CustomMultiChildLayout(
       delegate: _FailedLookDelegate(),
       children: [
@@ -400,12 +447,7 @@ class MediaPreviewSurface extends StatelessWidget {
               padding: _overlayNamePadding,
               child: Center(
                 heightFactor: 1,
-                child: MiddleEllipsisText(
-                  name,
-                  style: StratumTextStyle.body.s12.medium.colorSecondary.build(
-                    context,
-                  ),
-                ),
+                child: MiddleEllipsisText(name, style: nameStyle),
               ),
             ),
           ),
@@ -592,13 +634,9 @@ class _FailedLookDelegate extends MultiChildLayoutDelegate {
       positionChild(_FailedPart.name, Offset(0, size.height - nameHeight));
     }
     final room = math.max(0.0, size.height - nameHeight);
-    // A glyph in the label's place keeps its smallest side over the name.
     final label = layoutChild(
       _FailedPart.label,
-      BoxConstraints(
-        maxWidth: size.width,
-        maxHeight: math.max(room, math.min(_minGlyphSize, size.shortestSide)),
-      ),
+      BoxConstraints(maxWidth: size.width, maxHeight: room),
     );
     final centered = (size.height - label.height) / 2;
     positionChild(

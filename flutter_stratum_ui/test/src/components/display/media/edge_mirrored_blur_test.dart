@@ -109,16 +109,20 @@ void main() {
 
   testWidgets('a blurred box that is not square takes each edge from its own '
       'side', (tester) async {
+    const red = Color(0xFFFF0000);
+    const green = Color(0xFF00FF00);
+    const blue = Color(0xFF0000FF);
+    const black = Color(0xFF000000);
     final recorder = ui.PictureRecorder();
-    Canvas(recorder)
-      ..drawRect(
-        const Rect.fromLTWH(0, 0, 50, 60),
-        Paint()..color = const Color(0xFFFF0000),
-      )
-      ..drawRect(
-        const Rect.fromLTWH(50, 0, 50, 60),
-        Paint()..color = const Color(0xFF0000FF),
-      );
+    final canvas = Canvas(recorder);
+    for (final (left, top, color) in [
+      (0.0, 0.0, red),
+      (50.0, 0.0, green),
+      (0.0, 30.0, blue),
+      (50.0, 30.0, black),
+    ]) {
+      canvas.drawRect(Rect.fromLTWH(left, top, 50, 30), Paint()..color = color);
+    }
     final image = (await tester.runAsync(
       () => recorder.endRecording().toImage(100, 60),
     ))!;
@@ -126,16 +130,23 @@ void main() {
     await tester.pumpWidget(_blurred(image, size: const Size(100, 60)));
 
     final bytes = await _pixels(tester);
-    (int, int) redAndBlue(int x) =>
-        (bytes[(30 * 100 + x) * 4], bytes[(30 * 100 + x) * 4 + 2]);
 
     // A plain copy would bring the far color past each edge.
-    final (leftRed, leftBlue) = redAndBlue(0);
-    final (rightRed, rightBlue) = redAndBlue(99);
-    expect(leftRed, greaterThan(240));
-    expect(leftBlue, lessThan(15));
-    expect(rightBlue, greaterThan(240));
-    expect(rightRed, lessThan(15));
+    for (final (x, y, color) in [
+      (0, 0, red),
+      (99, 0, green),
+      (0, 59, blue),
+      (99, 59, black),
+    ]) {
+      final at = (y * 100 + x) * 4;
+      for (final (channel, value) in [color.r, color.g, color.b].indexed) {
+        expect(
+          bytes[at + channel],
+          closeTo(value * 255, 15),
+          reason: '$x,$y channel $channel',
+        );
+      }
+    }
   });
 
   testWidgets('turning the blur on and off keeps one child, and copies it only '

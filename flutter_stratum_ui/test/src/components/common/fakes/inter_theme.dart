@@ -1,10 +1,9 @@
-import 'dart:io' show File;
-
 import 'package:flutter/foundation.dart' show kIsWeb;
-import 'package:flutter/services.dart' show ByteData, FontLoader;
 import 'package:flutter_stratum_ui/src/themes/font_data.dart';
 import 'package:flutter_stratum_ui/src/themes/theme_data.dart';
 import 'package:flutter_test/flutter_test.dart';
+
+import 'late_font_face.dart';
 
 /// A family no theme names, since a loaded font stays for every later test
 /// file of the shard.
@@ -14,13 +13,7 @@ const _family = 'InterTextFit';
 /// read; on the web the test font stays.
 Future<void> registerInter(WidgetTester tester) async {
   if (kIsWeb) return;
-  await tester.runAsync(() async {
-    final bytes = File('test/fixtures/fonts/Inter-Regular.ttf')
-        .readAsBytesSync();
-    await (FontLoader(
-      _family,
-    )..addFont(Future.syncValue(ByteData.sublistView(bytes)))).load();
-  });
+  await registerRealFace(tester, _family);
 }
 
 /// [theme] with each font that is Inter drawn in the registered fixture.
