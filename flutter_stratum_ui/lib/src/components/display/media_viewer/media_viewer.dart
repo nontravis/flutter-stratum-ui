@@ -591,12 +591,22 @@ class MediaViewerState extends State<MediaViewer>
     if (_isGone(item)) return Future.syncValue(null);
     final host = StratumToastHost.maybeOf(context);
     assert(host != null || _debugReportNoHost(), 'It reports, never fails.');
+    Object? loadError;
     final run = MediaViewerActionRun(
       context: context,
       item: item,
-      file: () => _files.bytesOf(item),
+      file: () async {
+        try {
+          return await _files.bytesOf(item);
+        } on Object catch (error) {
+          loadError = error;
+          rethrow;
+        }
+      },
       anchor: anchor,
     );
+    // The file cache reports a failed load, with no path in it.
+    bool isReported(Object error) => identical(error, loadError);
     final labels = builtInLabelsOf(context);
     final name = readyActionName(
       action,
@@ -638,14 +648,26 @@ class MediaViewerState extends State<MediaViewer>
               label: retry,
               onPressed: () {
                 if (_isGone(item)) return;
-                unawaited(_runner.press(action, run, onOutcome: report));
+                unawaited(
+                  _runner.press(
+                    action,
+                    run,
+                    onOutcome: report,
+                    isReported: isReported,
+                  ),
+                );
               },
             ),
           );
       }
     }
 
-    return _runner.press(action, run, onOutcome: report);
+    return _runner.press(
+      action,
+      run,
+      onOutcome: report,
+      isReported: isReported,
+    );
   }
 
   /// Reports the missing Toast host rather than throwing, so the action a
