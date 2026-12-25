@@ -216,6 +216,7 @@ class MediaViewerPage extends StatelessWidget {
                       onFailed: onFailed,
                     ),
             standInBuilder: _thumbnail,
+            preview: item.picture == null ? _preview(context) : null,
             cannotPreviewLabel: cannotPreviewLabel,
             retryLabel: retryLabel,
             fileFailedLabel: fileFailedLabel,
@@ -293,17 +294,7 @@ class MediaViewerPage extends StatelessWidget {
     if (unguarded == null) return _mark();
     // Every decode of the picture below sits over this one guard.
     final picture = mediaViewerGuardedImage(context, unguarded);
-    final preview = item.preview;
-    final previewImage = preview == null
-        ? null
-        : Image(
-            image: _windowSized(
-              context,
-              mediaViewerGuardedImage(context, preview),
-            ),
-            fit: BoxFit.contain,
-            errorBuilder: (_, _, _) => const SizedBox.shrink(),
-          );
+    final previewImage = _preview(context);
     final tag = item.tag;
     // The flight draws the opener's decode, so the page loads its own once
     // the route has opened; with no decode to fly, or motion reduced, it
@@ -320,7 +311,7 @@ class MediaViewerPage extends StatelessWidget {
             fit: BoxFit.contain,
             fadeDuration: loadingFillDuration(context, theme.animation),
             fadeCurve: curveOf(theme.animation.normal),
-            placeholderBuilder: preview == null && !wasScrubbed
+            placeholderBuilder: previewImage == null && !wasScrubbed
                 ? null
                 : (_) => previewImage ?? _thumbnail(context),
             // The flight's crossfade into the picture is the only fade at the
@@ -362,6 +353,18 @@ class MediaViewerPage extends StatelessWidget {
         fit: StackFit.expand,
         children: [shown, if (isDetailed) _detail(context, picture)],
       ),
+    );
+  }
+
+  /// The item's preview where its picture will show; null for none.
+  Widget? _preview(BuildContext context) {
+    final preview = item.preview;
+    if (preview == null) return null;
+    return Image(
+      image: _windowSized(context, mediaViewerGuardedImage(context, preview)),
+      fit: BoxFit.contain,
+      excludeFromSemantics: true,
+      errorBuilder: (_, _, _) => const SizedBox.shrink(),
     );
   }
 

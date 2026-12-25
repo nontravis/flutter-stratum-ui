@@ -1359,7 +1359,7 @@ when it closes.
   a `cover` it shows the cover. A `pdf` file shows its pages when `previewers` lists a PDF previewer. Every other file, and a `pdf` with no previewer, shows the cannot-preview card: the file mark, the
   name, the size when known, and "Cannot preview" (`cannotPreviewLabel`). Only an image, a text file, or a file a
   previewer takes loads for its page, once the pager rests or stands still. A spinner shows from the page's first frame, over
-  the item's `cover` when it has one, and draws the loader's progress when it reports one; the card shows at once and calls no loader. The zoom
+  the item's `cover` when it has one, else over its `preview`, and draws the loader's progress when it reports one; the card shows at once and calls no loader. The zoom
   commands are off on the card, on a file mark, and while a file loads. A load that fails shows the card with "Couldn't load
   the file. Try again." and a Retry button. Each
   failed load is also reported once through `FlutterError.reportError`, marked `silent`; none of the thrown text

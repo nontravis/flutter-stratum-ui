@@ -2081,6 +2081,49 @@ void main() {
       await tester.pumpAndSettle();
     });
 
+    testWidgets('a mark flies to a page that loads, gives way to its preview, '
+        'and flies back from it', (tester) async {
+      await pumpApp(tester);
+      await show(tester, [
+        MediaViewerItem.file(
+          MediaViewerFile.load(
+            (_) => Completer<Uint8List>().future,
+            name: 'photo.png',
+          ),
+          preview: pictures[2],
+          tag: 'a',
+        ),
+        ...items(),
+      ]);
+      await tester.pump(_midFlight);
+      expect(flownMark(), findsOneWidget);
+      await tester.pump(const Duration(seconds: 1));
+      await tester.pump(const Duration(seconds: 1));
+
+      final opacity = tester.widget<AnimatedOpacity>(
+        find
+            .ancestor(
+              of: find.descendant(
+                of: find.byType(MediaViewerPager),
+                matching: find.byType(FileMark),
+              ),
+              matching: find.byType(AnimatedOpacity),
+            )
+            .first,
+      );
+      expect(opacity.opacity, 0);
+      expect(
+        tester.getCenter(find.byType(StratumSpinner)),
+        tester.getCenter(find.byType(MediaViewer)),
+      );
+
+      await closeByEsc(tester);
+      await tester.pump(_midFlight);
+      expect(flownMark(), findsOneWidget);
+      await tester.pumpAndSettle();
+      expect(run.closed, isTrue);
+    });
+
     testWidgets('an untagged file item with no cover fades in and out', (
       tester,
     ) async {

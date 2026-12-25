@@ -52,7 +52,8 @@ class MediaViewerPreviewedFile extends StatefulWidget {
   /// one a screen reader hears, of which only one is mounted at a time.
   final Widget Function({required bool isSpoken}) loadingBuilder;
 
-  /// Runs once the previewer first shows its pages.
+  /// Runs once the previewer first shows its pages, or anything else that is
+  /// neither its loading look nor the card.
   final VoidCallback onShown;
 
   /// The item whose thumbnail takes the small picture the previewer offers.
@@ -89,6 +90,10 @@ class _MediaViewerPreviewedFileState extends State<MediaViewerPreviewedFile> {
   /// The viewer that holds an offer of this page's file.
   MediaViewerState? _offeredTo;
 
+  /// Whether the previewer has asked for the viewer's scroll of pages.
+  bool _hasPages = false;
+  bool _hasShown = false;
+
   /// Whether the previewer's own failure has been reported.
   bool _hasReported = false;
 
@@ -97,6 +102,26 @@ class _MediaViewerPreviewedFileState extends State<MediaViewerPreviewedFile> {
 
   Listenable _viewOf(MediaViewerZoomController? zoom) =>
       Listenable.merge([_scroll, zoom?.transformation]);
+
+  @override
+  void initState() {
+    super.initState();
+    _checkOwnContent();
+  }
+
+  /// Tells that the previewer shows content of its own, once a frame has
+  /// neither its loading look nor pages nor the card.
+  void _checkOwnContent() => WidgetsBinding.instance.addPostFrameCallback((_) {
+    final isWaiting = _looks.isNotEmpty || _hasPages;
+    if (!mounted || isWaiting || _hasReported || _hasThrown) return;
+    _onShown();
+  });
+
+  void _onShown() {
+    if (_hasShown) return;
+    _hasShown = true;
+    widget.onShown();
+  }
 
   @override
   void didUpdateWidget(MediaViewerPreviewedFile oldWidget) {
@@ -143,28 +168,30 @@ class _MediaViewerPreviewedFileState extends State<MediaViewerPreviewedFile> {
           return widget.fixedBuilder(widget.cardBuilder());
         },
         pages:
-            ({required count, required aspectRatioOf, required pageBuilder}) =>
-                MediaViewerScrollbar(
-                  controller: _scroll,
-                  insets: chrome,
-                  overlap: StratumTheme.of(context).space.xl4,
-                  zoom: widget.zoom,
-                  child: widget.zoomedBuilder(
-                    _PageList(
-                      count: count,
-                      aspectRatioOf: aspectRatioOf,
-                      pageBuilder: pageBuilder,
-                      pageLabel: pageLabel,
-                      scroll: _scroll,
-                      chrome: chrome,
-                      zoom: widget.zoom,
-                      handOff: widget.handOff,
-                      viewer: viewer,
-                      onShown: widget.onShown,
-                    ),
-                    _scroll,
+            ({required count, required aspectRatioOf, required pageBuilder}) {
+              _hasPages = true;
+              return MediaViewerScrollbar(
+                controller: _scroll,
+                insets: chrome,
+                overlap: StratumTheme.of(context).space.xl4,
+                zoom: widget.zoom,
+                child: widget.zoomedBuilder(
+                  _PageList(
+                    count: count,
+                    aspectRatioOf: aspectRatioOf,
+                    pageBuilder: pageBuilder,
+                    pageLabel: pageLabel,
+                    scroll: _scroll,
+                    chrome: chrome,
+                    zoom: widget.zoom,
+                    handOff: widget.handOff,
+                    viewer: viewer,
+                    onShown: _onShown,
                   ),
+                  _scroll,
                 ),
+              );
+            },
       ),
     );
   }
@@ -173,6 +200,7 @@ class _MediaViewerPreviewedFileState extends State<MediaViewerPreviewedFile> {
   /// speaking one away, unless a look mounted in its place has it.
   void _passVoice() => WidgetsBinding.instance.addPostFrameCallback((_) {
     if (_spokenLook == null) _looks.firstOrNull?._takeVoice();
+    _checkOwnContent();
   });
 
   /// Reports the [error] the previewer gave for the file, once however often it

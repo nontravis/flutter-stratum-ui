@@ -15,6 +15,7 @@ import 'package:flutter_stratum_ui/src/components/common/model/spinner/stratum_s
 import 'package:flutter_stratum_ui/src/components/common/model/widget_style.dart';
 import 'package:flutter_stratum_ui/src/components/display/media_viewer/media_viewer.dart';
 import 'package:flutter_stratum_ui/src/components/display/media_viewer/media_viewer_announcement.dart';
+import 'package:flutter_stratum_ui/src/components/display/media_viewer/media_viewer_arrival.dart';
 import 'package:flutter_stratum_ui/src/components/display/media_viewer/media_viewer_band.dart';
 import 'package:flutter_stratum_ui/src/components/display/media_viewer/media_viewer_between_bars.dart';
 import 'package:flutter_stratum_ui/src/components/display/media_viewer/media_viewer_cannot_preview.dart';
@@ -41,7 +42,8 @@ const Duration _stillTime = Duration(milliseconds: 300);
 /// shows the card. It loads from [files] once the pager rests or stands still,
 /// never while the strip scrubs past it, when its cover or mark stands in. A
 /// centered spinner, over the item's cover, shows from the page's first frame
-/// until the file has loaded. A load that fails shows
+/// until the file has loaded. An item with no cover shows its preview under the
+/// spinner, and its content fades in over it. A load that fails shows
 /// the card with its own line and a Retry button. Only a ready
 /// image, text, and previewed file zoom; the rest stays at 1x. A video or
 /// audio file shows its file mark, and every other kind the card.
@@ -65,6 +67,7 @@ class MediaViewerFilePage extends StatefulWidget {
     required this.files,
     required this.imageBuilder,
     required this.standInBuilder,
+    this.preview,
     this.isScrubbing = false,
     this.zoom,
     this.handOff,
@@ -102,6 +105,10 @@ class MediaViewerFilePage extends StatefulWidget {
 
   /// Draws the item's cover, else its mark, for a page the strip scrubs past.
   final WidgetBuilder standInBuilder;
+
+  /// Shows in place of the file until its content has faded in over it; null
+  /// for none, as for an item with a cover.
+  final Widget? preview;
 
   /// Zooms and pans a ready picture; null holds it at 1x.
   final MediaViewerZoomController? zoom;
@@ -153,6 +160,12 @@ class _MediaViewerFilePageState extends State<MediaViewerFilePage> {
   /// The bytes whose content shows after a wait of its own: a text once checked
   /// and the viewer rests, or a previewed file once it has pages.
   MediaViewerHeldBytes? _checked;
+
+  /// The bytes whose content covers the preview, which then goes.
+  MediaViewerHeldBytes? _covering;
+
+  /// The bytes whose content fades in over the preview now.
+  MediaViewerHeldBytes? _arriving;
 
   /// Whether a card has taken the shared mark over from the page's center,
   /// where it then never shows again.
@@ -330,7 +343,11 @@ class _MediaViewerFilePageState extends State<MediaViewerFilePage> {
 
   /// Marks the bytes in [held] as shown.
   void _onShown(MediaViewerHeldBytes held) {
-    setState(() => _checked = held);
+    setState(() {
+      _checked = held;
+      // Content with no fade of its own hides the preview at once.
+      if (!identical(held, _arriving)) _covering = held;
+    });
     _onContent();
   }
 
@@ -422,7 +439,9 @@ class _MediaViewerFilePageState extends State<MediaViewerFilePage> {
     final content = switch (state) {
       // The landing mark already stands in for the content.
       MediaViewerFileIdle() when widget.isScrubbing => _fixed(
-        _isLanding ? const SizedBox.shrink() : widget.standInBuilder(context),
+        _isLanding || widget.preview != null
+            ? const SizedBox.shrink()
+            : widget.standInBuilder(context),
       ),
       MediaViewerFileIdle() => _fixed(_waiting(null)),
       MediaViewerFileLoading(:final progress) => _fixed(_waiting(progress)),
@@ -436,16 +455,36 @@ class _MediaViewerFilePageState extends State<MediaViewerFilePage> {
       ),
     };
     final tag = _markTag;
-    if (tag == null) return content;
+    final preview = widget.preview;
+    if (tag == null && preview == null) return content;
     return StackLayout(
       fit: StackFit.expand,
       children: [
+        // An empty box keeps the content's place when the preview goes.
+        if (preview != null && !isCard && _showsPreview(file, state))
+          preview
+        else
+          const SizedBox.shrink(),
         content,
-        if (!isCard || _isLanding)
-          _landingMark(file, tag, isArrived: isCard || _isArrived(file, state)),
+        if (tag != null && (!isCard || _isLanding))
+          _landingMark(
+            file,
+            tag,
+            isArrived: isCard || preview != null || _isArrived(file, state),
+          ),
       ],
     );
   }
+
+  /// Whether the preview stands in for what [state] will show. A picture that
+  /// is ready draws it itself, to fade in over it.
+  bool _showsPreview(MediaViewerFile file, MediaViewerFileState state) =>
+      switch (state) {
+        MediaViewerFileReady(:final held) =>
+          previewKindOf(file) != MediaViewerPreviewKind.image &&
+              !identical(held, _covering),
+        _ => true,
+      };
 
   /// Whether [state] has content to show; a text or a previewed file has once
   /// it says so.
@@ -468,26 +507,39 @@ class _MediaViewerFilePageState extends State<MediaViewerFilePage> {
   );
 
   /// The spinner at the center, or below the landing mark that holds it. Over a
-  /// cover it stands on the chrome's dark ground. A page beside the one in view
-  /// shows a spinner that says nothing, as one not [isSpoken] does.
+  /// cover or a preview it draws bright on the chrome's dark ground. A page
+  /// beside the one in view shows a spinner that says nothing, as one not
+  /// [isSpoken] does.
   Widget _spinner(double? progress, {bool isSpoken = true}) {
     _isWaiting = true;
     final theme = StratumTheme.of(context);
+    final isOverPicture = widget.item.picture != null || widget.preview != null;
+    final style = isOverPicture
+        ? WidgetStyle(
+            foregroundColor: StratumTheme.of(
+              context,
+              themeMode: ThemeMode.dark,
+            ).color.icon.defaults.primary,
+          )
+        : null;
     return Center(
       child: Transform.translate(
-        offset: Offset(0, _isLanding ? mediaViewerPageMarkSize : 0),
+        // The mark goes once it has landed on a page with a preview.
+        offset: Offset(
+          0,
+          _isLanding && widget.preview == null ? mediaViewerPageMarkSize : 0,
+        ),
         child: ContainerLayout(
           style: WidgetStyle(
             padding: EdgeInsets.all(theme.space.xs2),
             borderRadius: BorderRadius.circular(theme.radius.full),
-            backgroundColor: widget.item.picture == null
-                ? null
-                : mediaViewerBandColor(theme),
+            backgroundColor: isOverPicture ? mediaViewerBandColor(theme) : null,
           ),
           child: widget.zoom == null || !isSpoken
-              ? const StratumSpinnerIndeterminate(
+              ? StratumSpinnerIndeterminate(
                   size: null,
                   themeMode: ThemeMode.dark,
+                  customStyle: style,
                 )
               : StratumSpinner(
                   key: _spinnerKey,
@@ -496,6 +548,7 @@ class _MediaViewerFilePageState extends State<MediaViewerFilePage> {
                       : StratumSpinnerType.progress,
                   value: progress,
                   themeMode: ThemeMode.dark,
+                  customStyle: style,
                 ),
         ),
       ),
@@ -576,6 +629,17 @@ class _MediaViewerFilePageState extends State<MediaViewerFilePage> {
     child: child,
   );
 
+  /// Fades the first show of [content], the file in [held], in over the
+  /// preview.
+  Widget _arrivingOver(MediaViewerHeldBytes held, Widget content) {
+    if (widget.preview == null) return content;
+    _arriving = held;
+    return MediaViewerArrival(
+      onEnd: () => setState(() => _covering = held),
+      child: content,
+    );
+  }
+
   Widget _zoomed(Widget child, {ScrollController? scroller}) => MediaViewerZoom(
     controller: widget.zoom,
     scroller: scroller,
@@ -589,7 +653,14 @@ class _MediaViewerFilePageState extends State<MediaViewerFilePage> {
     final previewer = _previewerOf(file);
     Widget undrawn() {
       _markUndrawn(held);
-      return _arrivingCard(file, hasFailed: previewer != null, isInZoom: true);
+      final card = _arrivingCard(
+        file,
+        hasFailed: previewer != null,
+        isInZoom: true,
+      );
+      if (widget.preview == null) return card;
+      // The preview under it goes in the next frame.
+      return ColoredBox(color: mediaViewerGroundOf(context), child: card);
     }
 
     if (previewKindOf(file) == MediaViewerPreviewKind.image) {
@@ -609,7 +680,8 @@ class _MediaViewerFilePageState extends State<MediaViewerFilePage> {
         file: file,
         held: held,
         fixedBuilder: _fixed,
-        zoomedBuilder: (child, scroll) => _zoomed(child, scroller: scroll),
+        zoomedBuilder: (child, scroll) =>
+            _zoomed(_arrivingOver(held, child), scroller: scroll),
         loadingBuilder: ({required isSpoken}) =>
             _spinner(null, isSpoken: isSpoken),
         onShown: () => _onShown(held),
@@ -623,7 +695,8 @@ class _MediaViewerFilePageState extends State<MediaViewerFilePage> {
       key: ObjectKey(held),
       held: held,
       fixedBuilder: _fixed,
-      zoomedBuilder: (child, scroll) => _zoomed(child, scroller: scroll),
+      zoomedBuilder: (child, scroll) =>
+          _zoomed(_arrivingOver(held, child), scroller: scroll),
       loadingBuilder: () => _spinner(null),
       onShown: () => _onShown(held),
       cardBuilder: undrawn,
