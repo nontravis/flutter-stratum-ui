@@ -1227,15 +1227,13 @@ void main() {
     (widget) => widget is StratumIconButton && widget.semanticLabel == label,
   );
 
-  for (final (look, inset) in [
-    (null, 8.0),
-    (StratumScrollbarLook.macOs, 15.0),
-    (StratumScrollbarLook.windows, 16.0),
-  ]) {
+  for (final look in [null, StratumScrollbarLook.windows]) {
     testWidgets('both side buttons keep one inset on a picture and on a long '
-        'text, clear of a ${look?.name ?? 'default'} scrollbar', (
+        'text, clear of the bar the viewer draws under '
+        '${look == null ? 'no app-wide look' : 'an app-wide Windows look'}', (
       tester,
     ) async {
+      const inset = 8.0;
       await open(
         tester,
         utf8.encode(_lines(400)),

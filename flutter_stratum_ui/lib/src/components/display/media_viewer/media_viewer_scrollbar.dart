@@ -14,6 +14,11 @@ import 'package:flutter_stratum_ui/src/components/display/media_viewer/media_vie
 import 'package:flutter_stratum_ui/src/themes/theme.dart';
 import 'package:material_ui/material_ui.dart' hide Badge;
 
+/// The look of the viewer's bar under any app-wide one: the others bring arrow
+/// buttons, smaller than a tap target, and the light colors of a light app.
+const StratumScrollbarLook mediaViewerScrollbarLook =
+    StratumScrollbarLook.custom;
+
 /// Draws a scrollbar for the vertical scroll view inside [child], over
 /// [child] and between the viewer's chrome, on every platform.
 ///
@@ -168,9 +173,7 @@ class MediaViewerScrollbarState extends State<MediaViewerScrollbar> {
           pageExtent: _pageExtent,
           child: StratumScrollbar(
             controller: widget.controller,
-            // The other looks bring arrow buttons, smaller than a tap target,
-            // and the light colors of a light app.
-            look: StratumScrollbarLook.custom,
+            look: mediaViewerScrollbarLook,
             customStyle: StratumScrollbarStyle(
               visibility: StratumScrollbarVisibility.always,
               thumbColor: StratumTheme.of(

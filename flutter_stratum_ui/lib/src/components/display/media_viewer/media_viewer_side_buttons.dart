@@ -8,9 +8,9 @@ import 'package:flutter_stratum_ui/src/components/common/layout/stack_layout.dar
 import 'package:flutter_stratum_ui/src/components/common/model/button/stratum_button_style.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/icon_button/stratum_icon_button_custom_style.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/scrollbar/stratum_scrollbar_metrics.dart';
-import 'package:flutter_stratum_ui/src/components/common/utility/scrollbar.dart'
-    show scrollbarLookOf;
 import 'package:flutter_stratum_ui/src/components/control/icon_button/icon_button.dart';
+import 'package:flutter_stratum_ui/src/components/display/media_viewer/media_viewer_scrollbar.dart'
+    show mediaViewerScrollbarLook;
 import 'package:flutter_stratum_ui/src/themes/icons/phosphor_icons.g.dart';
 import 'package:flutter_stratum_ui/src/themes/theme.dart';
 import 'package:material_ui/material_ui.dart' hide Badge;
@@ -21,8 +21,8 @@ import 'package:material_ui/material_ui.dart' hide Badge;
 /// A button that lies on a text or PDF page takes a dark round ground, so it
 /// reads over a white page and over words. The ground is lighter than the
 /// chrome's bands, which hold text. Both buttons keep one inset on every item,
-/// clear of a scrollbar. Focus on a button that goes moves to the other one,
-/// never to nothing.
+/// clear of the viewer's scrollbar. Focus on a button that goes moves to the
+/// other one, never to nothing.
 class MediaViewerSideButtons extends StatefulWidget {
   const new({
     super.key,
@@ -139,7 +139,7 @@ class _MediaViewerSideButtonsState extends State<MediaViewerSideButtons> {
     // One inset for every item, so a button never moves as the item changes.
     final inset = math.max(
       StratumTheme.of(context).space.pageSpaceHalf,
-      StratumScrollbarMetrics.of(scrollbarLookOf(context)).barThickness,
+      StratumScrollbarMetrics.of(mediaViewerScrollbarLook).barThickness,
     );
     // The ink well pads a button to the platform's tap target; the padding
     // comes out of the inset so the drawn box sits on it.
