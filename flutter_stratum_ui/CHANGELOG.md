@@ -28,6 +28,9 @@
   fold. Focus then starts on the popover itself on Android and iOS, and on its scroll on web and desktop. A first
   control that shows still takes focus, unless the buttons scroll with the content on web and desktop. In a page under
   a `PageStorageKey` it opened where it was left; now it opens at its top there too.
+- Tab and Shift+Tab in an open popover or rich tooltip visit each control once, in reading order, wherever its scroll
+  views stand. With a link far down the content of a `StratumPopover`, Tab went to the pinned buttons first, and the
+  order changed as focus scrolled the content.
 - The scroll of a `StratumPopover` has a primary scroll controller of its own. On Android and iOS it used the page's, so
   a page that read its own offset there raised an error while a popover was open. Page Up, Page Down, and such an arrow
   on a pinned button or on the popover itself now scroll the popover, also where its trigger sits inside a scrolling

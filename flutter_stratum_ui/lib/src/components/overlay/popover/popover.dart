@@ -628,23 +628,15 @@ class _PopoverScrollsState extends State<_PopoverScrolls> {
     return hasContainer && node is! FocusScopeNode ? node : null;
   }
 
-  List<FocusNode> get _stops =>
-      focusStopsInReadingOrder(_contentGroup, Directionality.of(context));
-
-  /// The first of [stops] outside an [OpeningFocusSkip], else the first one,
-  /// as the popover's opening focus picks it.
-  static FocusNode? _firstOf(Iterable<FocusNode> stops) =>
-      stops.where((stop) => !OpeningFocusSkip.isAbove(stop)).firstOrNull ??
-      stops.firstOrNull;
-
-  /// The popover's first control, the body's before the row's: a control below
-  /// the fold lies lower on screen than a pinned row, yet reads before it.
+  /// The popover's first control outside an [OpeningFocusSkip], else its first
+  /// one, as its container picks the opening focus.
   FocusNode? get _firstStop {
-    final stops = _stops;
-    return _firstOf([
-      ...stops.where((stop) => !_isInRow(stop)),
-      ...stops.where(_isInRow),
-    ]);
+    final stops = focusStopsInReadingOrder(
+      _contentGroup,
+      Directionality.of(context),
+    );
+    return stops.where((stop) => !OpeningFocusSkip.isAbove(stop)).firstOrNull ??
+        stops.firstOrNull;
   }
 
   /// The node inside the popover that its nearest focus scope was asked for
@@ -740,11 +732,10 @@ class _PopoverScrollsState extends State<_PopoverScrolls> {
   /// popover's first stop, whose request still waits, so focus moves once.
   void _settleOpening() {
     if (!mounted || StratumPopoverScope.maybeOf(context) == null) return;
-    final asked = _firstOf(_stops);
-    if (asked == null || _holder != asked) return;
     final first = _firstStop;
+    if (first == null || _holder != first) return;
     final startsOnScroll = _shouldJoin && _canMove && _scroll != null;
-    final keepsFirst = !startsOnScroll && first != null && _showsAtTop(first);
+    final keepsFirst = !startsOnScroll && _showsAtTop(first);
     (keepsFirst ? first : _restingPlace)?.requestFocus();
   }
 

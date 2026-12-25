@@ -423,25 +423,101 @@ class RenderTriggerSemantics extends RenderProxyBox {
 /// The Tab stops below [root] in reading order.
 ///
 /// A stop is a focusable node with no focusable node below it, so a scroll
-/// box around the controls is never one.
+/// box around the controls is never one. The stops of a scroll view come
+/// together, where the view itself stands, so scrolling changes no order.
 @internal
 List<FocusNode> focusStopsInReadingOrder(
   FocusNode root,
   TextDirection direction,
-) {
-  final stops = [
-    for (final node in root.traversalDescendants)
-      if (node.traversalDescendants.isEmpty) node,
-  ];
-  int byReadingOrder(FocusNode a, FocusNode b) {
-    final rowGap = a.rect.top - b.rect.top;
-    if (rowGap.abs() > 1) return rowGap.sign.toInt();
-    return direction == TextDirection.rtl
-        ? b.rect.right.compareTo(a.rect.right)
-        : a.rect.left.compareTo(b.rect.left);
-  }
+) => _inReadingOrder([
+  for (final node in root.traversalDescendants)
+    if (node.traversalDescendants.isEmpty) node,
+], direction);
 
-  return stops..sort(byReadingOrder);
+/// How far apart the tops of two parts of one row may lie, in px.
+const double _rowTolerance = 1;
+
+/// Sorts [stops], all inside [scrollView] when it is given, row by row.
+List<FocusNode> _inReadingOrder(
+  List<FocusNode> stops,
+  TextDirection direction, {
+  ScrollableState? scrollView,
+}) {
+  final loose = <_ReadingPart>[];
+  final byView = <ScrollableState, List<FocusNode>>{};
+  for (final stop in stops) {
+    final view = _outermostScrollView(stop, inside: scrollView);
+    if (view == null) {
+      loose.add(_ReadingPart(stop.rect, [stop]));
+    } else {
+      (byView[view] ??= []).add(stop);
+    }
+  }
+  final parts = [
+    ...loose,
+    for (final MapEntry(key: view, value: held) in byView.entries)
+      _ReadingPart(
+        _screenRectOf(view.context),
+        _inReadingOrder(held, direction, scrollView: view),
+      ),
+  ];
+  return [
+    for (final row in _rowsOf(parts))
+      for (final part in row..sort(_byStart(direction))) ...part.stops,
+  ];
+}
+
+/// The outermost scroll view around [stop], or around it [inside] another;
+/// null when none is.
+ScrollableState? _outermostScrollView(
+  FocusNode stop, {
+  ScrollableState? inside,
+}) {
+  ScrollableState? outermost;
+  var view = stop.context?.findAncestorStateOfType<ScrollableState>();
+  while (view != null && view != inside) {
+    outermost = view;
+    view = view.context.findAncestorStateOfType<ScrollableState>();
+  }
+  return outermost;
+}
+
+Rect _screenRectOf(BuildContext context) {
+  final box = context.findRenderObject()! as RenderBox;
+  return MatrixUtils.transformRect(
+    box.getTransformTo(null),
+    Offset.zero & box.size,
+  );
+}
+
+/// Splits [parts] into rows from the top. A part joins a row by the row's
+/// topmost part alone: a comparison of neighbors would chain rows together and
+/// give no consistent order.
+List<List<_ReadingPart>> _rowsOf(List<_ReadingPart> parts) {
+  final rows = <List<_ReadingPart>>[];
+  for (final part in parts..sort((a, b) => a.rect.top.compareTo(b.rect.top))) {
+    final top = rows.lastOrNull?.first.rect.top;
+    if (top == null || part.rect.top - top > _rowTolerance) {
+      rows.add([part]);
+    } else {
+      rows.last.add(part);
+    }
+  }
+  return rows;
+}
+
+Comparator<_ReadingPart> _byStart(TextDirection direction) =>
+    switch (direction) {
+      TextDirection.ltr => (a, b) => a.rect.left.compareTo(b.rect.left),
+      TextDirection.rtl => (a, b) => b.rect.right.compareTo(a.rect.right),
+    };
+
+/// A stop, or a scroll view with the stops inside it in reading order.
+class _ReadingPart {
+  const new(this.rect, this.stops);
+
+  final Rect rect;
+  final List<FocusNode> stops;
 }
 
 /// Opens a tooltip beside [child] on a pointer rest, keyboard focus, or a

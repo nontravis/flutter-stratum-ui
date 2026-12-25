@@ -1327,6 +1327,90 @@ void main() {
     }
   });
 
+  group('StratumPopover Tab order', () {
+    const after = Key('after');
+
+    /// Opens a popover with two pinned buttons and a link far down its content,
+    /// before a control of the page.
+    Future<void> openLongPopover(WidgetTester tester) async {
+      view(tester, _tall);
+      await tester.pumpWidget(
+        _app(
+          Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              container(_popoverWith(buttons: 2, content: _farDown(_link))),
+              const Focus(child: SizedBox.square(key: after, dimension: 10)),
+            ],
+          ),
+        ),
+      );
+      controller.open();
+      await tester.pumpAndSettle();
+      _expectLayout(tester, _Buttons.pinned);
+    }
+
+    Future<void> tab(WidgetTester tester, {bool isBackward = false}) async {
+      if (isBackward) {
+        await tester.sendKeyDownEvent(LogicalKeyboardKey.shiftLeft);
+      }
+      await tester.sendKeyEvent(LogicalKeyboardKey.tab);
+      if (isBackward) await tester.sendKeyUpEvent(LogicalKeyboardKey.shiftLeft);
+      await tester.pumpAndSettle();
+    }
+
+    /// The control of the popover that has focus; null for any other node.
+    String? focusedControl() {
+      if (_hasFocusIn(find.byType(StratumLinkText))) return 'More';
+      for (final label in ['Two', _lastButton]) {
+        if (_hasFocusIn(_button(label))) return label;
+      }
+      return null;
+    }
+
+    testWidgets(
+      'keyboard and focus: Tab visits a link far down, then the pinned '
+      'buttons, each once, and moves on to the page',
+      (tester) async {
+        await openLongPopover(tester);
+
+        final visited = <String?>[];
+        for (var i = 0; i < 3; i++) {
+          await tab(tester);
+          visited.add(focusedControl());
+        }
+        expect(visited, ['More', 'Two', _lastButton]);
+
+        await tab(tester);
+        expect(_focused, same(Focus.of(tester.element(find.byKey(after)))));
+        expect(controller.isOpen, isFalse);
+      },
+      variant: _platforms,
+    );
+
+    testWidgets(
+      'keyboard and focus: Shift+Tab visits the pinned buttons, then a link '
+      'far up, each once, and goes back to the trigger',
+      (tester) async {
+        await openLongPopover(tester);
+        await focusButton(tester, _lastButton);
+
+        final visited = <String?>[];
+        for (var i = 0; i < 2; i++) {
+          await tab(tester, isBackward: true);
+          visited.add(focusedControl());
+        }
+        expect(visited, ['Two', 'More']);
+
+        await tab(tester, isBackward: true);
+        expect(focusedControl(), isNull);
+        expect(_hasFocusIn(find.byType(StratumPopoverContainer)), isTrue);
+        expect(controller.isOpen, isTrue);
+      },
+      variant: _platforms,
+    );
+  });
+
   group('StratumPopover with no control left', () {
     final words = List.filled(300, 'Words').join(' ');
 

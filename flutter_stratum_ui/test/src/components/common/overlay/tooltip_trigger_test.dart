@@ -86,6 +86,51 @@ Future<TestGesture> _mouse(WidgetTester tester) async {
 Offset _center(WidgetTester tester, String name) =>
     tester.getCenter(find.byKey(Key(name)));
 
+/// A 30 by 20 px control named [name].
+Widget _stop(String name) =>
+    Focus(debugLabel: name, child: const SizedBox(width: 30, height: 20));
+
+/// A scroll view 100 by 60 px whose [children] stand 200 px apart.
+Widget _scrollOf(List<Widget> children, {ScrollController? controller}) =>
+    SizedBox(
+      width: 100,
+      height: 60,
+      child: SingleChildScrollView(
+        controller: controller,
+        child: Column(
+          children: [
+            for (final child in children) ...[
+              child,
+              const SizedBox(height: 200),
+            ],
+          ],
+        ),
+      ),
+    );
+
+/// The names of the stops of [child] in the order Tab visits them.
+Future<List<String?> Function()> _orderOf(
+  WidgetTester tester,
+  Widget child, {
+  TextDirection direction = TextDirection.ltr,
+}) async {
+  final root = FocusNode(canRequestFocus: false, skipTraversal: true);
+  addTearDown(root.dispose);
+  await tester.pumpWidget(
+    Directionality(
+      textDirection: direction,
+      child: Align(
+        alignment: AlignmentDirectional.topStart,
+        child: Focus(focusNode: root, child: child),
+      ),
+    ),
+  );
+  return () => [
+    for (final stop in focusStopsInReadingOrder(root, direction))
+      stop.debugLabel,
+  ];
+}
+
 void main() {
   late StratumOverlayController controller;
 
@@ -97,6 +142,145 @@ void main() {
       FocusManager.instance.highlightStrategy =
           FocusHighlightStrategy.automatic;
       controller.dispose();
+    });
+  });
+
+  group('reading order of the Tab stops', () {
+    testWidgets('a control keeps its place before the row below its scroll '
+        'view wherever that view stands', (tester) async {
+      final scroll = ScrollController();
+      addTearDown(scroll.dispose);
+      final order = await _orderOf(
+        tester,
+        Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            _stop('above'),
+            _scrollOf([
+              _stop('first'),
+              _stop('second'),
+              _stop('third'),
+            ], controller: scroll),
+            _stop('below'),
+          ],
+        ),
+      );
+
+      for (final offset in [0.0, 200.0, scroll.position.maxScrollExtent]) {
+        scroll.jumpTo(offset);
+        await tester.pump();
+        expect(order(), [
+          'above',
+          'first',
+          'second',
+          'third',
+          'below',
+        ], reason: 'at $offset');
+      }
+    });
+
+    testWidgets('a scroll view inside another one keeps its controls together '
+        'wherever either stands', (tester) async {
+      final outer = ScrollController();
+      final inner = ScrollController();
+      addTearDown(outer.dispose);
+      addTearDown(inner.dispose);
+      final order = await _orderOf(
+        tester,
+        Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            _scrollOf([
+              _stop('before'),
+              _scrollOf([
+                _stop('inner first'),
+                _stop('inner second'),
+              ], controller: inner),
+              _stop('after'),
+            ], controller: outer),
+            _stop('below'),
+          ],
+        ),
+      );
+
+      for (final (outerOffset, innerOffset) in [
+        (0.0, 0.0),
+        (0.0, inner.position.maxScrollExtent),
+        (outer.position.maxScrollExtent, 0.0),
+      ]) {
+        outer.jumpTo(outerOffset);
+        inner.jumpTo(innerOffset);
+        await tester.pump();
+        expect(order(), [
+          'before',
+          'inner first',
+          'inner second',
+          'after',
+          'below',
+        ], reason: 'at $outerOffset and $innerOffset');
+      }
+    });
+
+    for (final direction in TextDirection.values) {
+      testWidgets('of two scroll views side by side, the one at the reading '
+          'start comes first, whole, in ${direction.name}', (tester) async {
+        final start = ScrollController();
+        addTearDown(start.dispose);
+        final order = await _orderOf(
+          tester,
+          direction: direction,
+          Row(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              _scrollOf([
+                _stop('start first'),
+                _stop('start second'),
+              ], controller: start),
+              _scrollOf([_stop('end first'), _stop('end second')]),
+            ],
+          ),
+        );
+
+        for (final offset in [0.0, start.position.maxScrollExtent]) {
+          start.jumpTo(offset);
+          await tester.pump();
+          expect(order(), [
+            'start first',
+            'start second',
+            'end first',
+            'end second',
+          ], reason: 'at $offset');
+        }
+      });
+    }
+
+    testWidgets('controls whose tops lie within a px of the next one have one '
+        'order, whatever order they are built in', (tester) async {
+      Widget at(double left, double top) =>
+          Positioned(left: left, top: top, child: _stop('$left'));
+      final right = at(80, 0);
+      final middle = at(40, 0.8);
+      final left = at(0, 1.6);
+
+      for (final children in [
+        [right, middle, left],
+        [right, left, middle],
+        [middle, right, left],
+        [middle, left, right],
+        [left, right, middle],
+        [left, middle, right],
+      ]) {
+        final order = await _orderOf(
+          tester,
+          SizedBox(
+            key: UniqueKey(),
+            width: 120,
+            height: 40,
+            child: Stack(children: children),
+          ),
+        );
+        expect(order(), ['40.0', '80.0', '0.0']);
+      }
     });
   });
 
