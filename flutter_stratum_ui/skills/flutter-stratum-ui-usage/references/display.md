@@ -1506,7 +1506,7 @@ jumps paging, zoom, and the strip.
 chat tile whose `onMediaPressed` your app wires to `showMediaViewer`; the tile opens nothing on its own.
 `StratumMediaPreview` is the small picture or clip that opens the viewer by itself.
 
-**Catalog path:** Display / Media viewer
+**Catalog path:** Display / Media viewer / Media viewer
 
 ## Media preview
 
@@ -1573,6 +1573,8 @@ percent when `progress` is set, or ", Cannot preview". The remove button follows
 reader and reads "Remove <name>"; with no name it reads "Remove photo", "Remove video", or "Remove file".
 
 **Related:** `showMediaViewer` shows the same item full screen; `StratumImage` and `StratumVideo` draw page content.
+
+**Catalog path:** Display / Media viewer / Media preview
 
 ## Planned
 

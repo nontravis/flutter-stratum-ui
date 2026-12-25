@@ -19,7 +19,7 @@ import '../support/catalog_pages.dart';
 /// The catalog pages that draw no Figma node and sit outside the Layout
 /// primitives folder, whose pages all draw none: the pages with no design.
 final _noFigmaPages = <String>{
-  '${CatalogSection.display.label}/Media viewer',
+  '${CatalogFolder.mediaViewer}/Media viewer',
   '${CatalogSection.layout.label}/ModalLayout',
   '${CatalogFolder.chat}/Chat view',
   '${CatalogFolder.link}/Linkified text',
