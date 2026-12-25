@@ -6,6 +6,7 @@ import 'package:cross_file_io/cross_file_io.dart';
 import 'package:flutter/rendering.dart' show RenderParagraph;
 import 'package:flutter_stratum_ui/src/components/common/l10n/stratum_labels.dart';
 import 'package:flutter_stratum_ui/src/components/common/loading/spinner_indeterminate.dart';
+import 'package:flutter_stratum_ui/src/components/common/model/feedback_accent/stratum_feedback_accent.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/media_viewer/media_viewer_action.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/media_viewer/media_viewer_action_outcome.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/media_viewer/media_viewer_file.dart';
@@ -16,10 +17,12 @@ import 'package:flutter_stratum_ui/src/components/common/model/toast/stratum_toa
 import 'package:flutter_stratum_ui/src/components/control/button/button.dart';
 import 'package:flutter_stratum_ui/src/components/control/icon_button/icon_button.dart';
 import 'package:flutter_stratum_ui/src/components/control/menu/menu_list.dart';
+import 'package:flutter_stratum_ui/src/components/control/modal_close_button/modal_close_button.dart';
 import 'package:flutter_stratum_ui/src/components/display/media_viewer/media_viewer.dart';
 import 'package:flutter_stratum_ui/src/components/display/media_viewer/media_viewer_action_runner.dart';
 import 'package:flutter_stratum_ui/src/components/display/media_viewer/show_media_viewer.dart';
 import 'package:flutter_stratum_ui/src/components/feedback/toast/toast_host.dart';
+import 'package:flutter_stratum_ui/src/components/feedback/toast/toast_plain_look.dart';
 import 'package:flutter_stratum_ui/src/themes/constant/widget_size.dart';
 import 'package:flutter_stratum_ui/src/themes/icons/phosphor_icons.g.dart';
 import 'package:flutter_stratum_ui/src/themes/theme_application.dart';
@@ -64,6 +67,7 @@ void main() {
     String Function(String action)? actionFailedLabelBuilder,
     String Function(String action)? actionUnsupportedLabelBuilder,
     String? retryLabel,
+    Locale? locale,
   }) async {
     tester.view.physicalSize = window;
     tester.view.devicePixelRatio = 1;
@@ -74,6 +78,7 @@ void main() {
     });
     await tester.pumpWidget(
       MaterialApp(
+        locale: locale,
         supportedLocales: const [Locale('en'), Locale('th')],
         localizationsDelegates: GlobalMaterialLocalizations.delegates,
         builder: (context, child) => MediaQuery(
@@ -159,6 +164,9 @@ void main() {
       return outcomes[(runs.length - 1).clamp(0, outcomes.length - 1)];
     },
   );
+
+  StratumToastPlainLook shownToast(WidgetTester tester) =>
+      tester.widget(find.byType(StratumToastPlainLook));
 
   Future<void> press(WidgetTester tester, String label) async {
     await tester.tap(iconButton(label));
@@ -483,7 +491,66 @@ void main() {
 
         expect(
           tester.widget<Icon>(_checkIcon).size,
-          StratumToastMetrics.of(StratumToastLayout.card, size).iconSize,
+          StratumToastMetrics.of(StratumToastLayout.inline, size).iconSize,
+        );
+        expect(shownToast(tester).notice.layout, StratumToastLayout.inline);
+        expect(shownToast(tester).notice.accent, StratumFeedbackAccent.light);
+        await finish(tester);
+      });
+    }
+
+    for (final (width, scale, locale, isUnder) in const [
+      (390.0, 1.0, Locale('en'), false),
+      (390.0, 1.0, Locale('th'), null),
+      (320.0, 2.0, Locale('en'), true),
+      (320.0, 2.0, Locale('th'), true),
+      (390.0, 2.0, Locale('en'), true),
+      (320.0, 1.0, Locale('en'), null),
+      (320.0, 1.0, Locale('th'), null),
+      (390.0, 2.0, Locale('th'), true),
+    ]) {
+      testWidgets('target size: at ${scale}x text on a $width px phone in '
+          '${locale.languageCode} the error Toast overflows nothing and its '
+          'buttons keep their size', (tester) async {
+        final action = ending([
+          MediaViewerActionOutcome.failed(StateError('denied')),
+        ]);
+        await open(
+          tester,
+          actions: [MediaViewerAction.ready(action)],
+          window: Size(width, 844),
+          textScale: scale,
+          locale: locale,
+        );
+        await press(tester, 'Save');
+        await tester.pump(const Duration(seconds: 1));
+
+        expect(tester.takeException(), isNull);
+        final toast = find.byType(StratumToastPlainLook);
+        Finder on(Type type) =>
+            find.descendant(of: toast, matching: find.byType(type));
+        final card = tester.getRect(toast);
+        final retry = tester.getRect(on(StratumButton));
+        final close = tester.getRect(on(StratumModalCloseButton));
+        final text = tester.getRect(
+          find.descendant(
+            of: toast,
+            matching: find.text(shownToast(tester).notice.message),
+          ),
+        );
+        for (final part in [retry, close, text]) {
+          expect(card.expandToInclude(part), card);
+        }
+        expect(retry.overlaps(text), isFalse);
+        expect(retry.overlaps(close), isFalse);
+        if (isUnder != null) {
+          expect(retry.top >= text.bottom, isUnder);
+        }
+        await expectLater(
+          tester,
+          meetsGuideline(
+            const MinimumTapTargetGuideline(size: Size(24, 24), link: ''),
+          ),
         );
         await finish(tester);
       });

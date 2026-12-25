@@ -746,7 +746,7 @@ class MediaViewerState extends State<MediaViewer>
         message: message,
         kind: kind,
         accent: StratumFeedbackAccent.light,
-        layout: StratumToastLayout.card,
+        layout: StratumToastLayout.inline,
         // A phone shows the small step; elsewhere the theme's default holds.
         size: switch (host.context.windowSize) {
           WindowSize.watch || WindowSize.mobile => WidgetSize.small,

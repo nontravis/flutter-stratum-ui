@@ -1429,7 +1429,7 @@ when it closes.
   `delete` removes the item from the viewer on success, `openWith` also draws a button on the page, and `share` adds
   nothing. While a ready action
   runs, its button, or its More row, shows a spinner and reads as busy, and a second press does nothing. When it
-  ends, a Toast (the small size on a phone, else the theme's default size) tells the outcome: the action's own `successText` with a check icon, else "Saved" (`savedLabel`) for a
+  ends, a Toast (inline, the small size on a phone, else the theme's default size) tells the outcome: the action's own `successText` with a check icon, else "Saved" (`savedLabel`) for a
   `download` role and "Copied" (`copiedLabel`) for a `copy` role, and none for any other role; "Download failed. Try
   again." with Retry for `failed()`, "Download doesn't work with this file." with no Retry for `unsupported()`,
   and "No app opens this file" for `noApp()`; `cancelled()` shows nothing. A `StratumToastHost` must sit above the
