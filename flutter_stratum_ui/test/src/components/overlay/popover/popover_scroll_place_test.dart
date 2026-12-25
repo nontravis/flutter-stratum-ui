@@ -1824,6 +1824,27 @@ void main() {
     );
   }
 
+  testWidgets('a short popover above its trigger asks for no more frames once '
+      'it is open', (tester) async {
+    const top = 192.0;
+    view(tester, _short);
+    await tester.pumpWidget(
+      _app(
+        Padding(
+          padding: const EdgeInsets.only(top: top),
+          child: container(_popoverWith(buttons: 1, description: null)),
+        ),
+      ),
+    );
+    controller.open();
+    for (var second = 0; second < 5; second++) {
+      await tester.pump(const Duration(seconds: 1));
+    }
+
+    expect(tester.getRect(_popover).bottom, lessThanOrEqualTo(top));
+    expect(tester.binding.hasScheduledFrame, isFalse);
+  }, variant: _platforms);
+
   testWidgets('a page that goes a frame after the buttons change throws '
       'nothing', (tester) async {
     await openAt(tester, _short, _popoverWith(content: _rows));

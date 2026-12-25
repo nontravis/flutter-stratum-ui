@@ -18,6 +18,9 @@
   `bool?`, where null is the platform default.
 - On web and desktop, when an open `StratumPopover` changes so that its content fits, focus moves from its scroll to its
   first control. It stayed on a scroll that could no longer move, or left the popover when its buttons were removed.
+- On web and desktop, a `StratumPopover` that opens above its trigger no longer keeps drawing frames while nothing
+  changes. The same went for any scroll view that its parent lays out more than once in a frame, when the content fits
+  at one size and not at the other.
 - An open `StratumPopover` keeps its reading place when its buttons change or the window is resized, where it jumped to
   the top. It scrolls to a button only when the change hides the button that shows keyboard focus.
 - A tall `StratumPopover` now opens at its top on every platform, where it scrolled down to a first control below the

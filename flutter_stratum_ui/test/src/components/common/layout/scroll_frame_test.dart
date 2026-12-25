@@ -6,7 +6,7 @@ import 'package:flutter/gestures.dart';
 // inside it.
 // target size: n/a, the area takes no tap of its own; the tap surfaces inside
 // it meet the platform minimum themselves.
-import 'package:flutter/rendering.dart' show ViewportOffset;
+import 'package:flutter/rendering.dart' show RenderProxyBox, ViewportOffset;
 import 'package:flutter/services.dart';
 import 'package:flutter_falmodel/flutter_falmodel.dart';
 import 'package:flutter_stratum_ui/src/components/common/ink_well.dart';
@@ -537,6 +537,36 @@ Widget _area({
   ),
   theme: theme,
 );
+
+/// Lays [child] out once at each of [heights] in every layout, as a popover
+/// is that tries the room on both sides of its trigger; the last one stays.
+class _LaidOutAtHeights extends SingleChildRenderObjectWidget {
+  const new({required this.heights, required Widget super.child});
+
+  final List<double> heights;
+
+  @override
+  RenderObject createRenderObject(BuildContext context) =>
+      _RenderLaidOutAtHeights(heights);
+}
+
+class _RenderLaidOutAtHeights extends RenderProxyBox {
+  new(this.heights);
+
+  final List<double> heights;
+
+  @override
+  void performLayout() {
+    for (final height in heights) {
+      child!.layout(
+        // Tight constraints would end the relayout at the child.
+        BoxConstraints(maxWidth: 200, maxHeight: height),
+        parentUsesSize: true,
+      );
+    }
+    size = child!.size;
+  }
+}
 
 /// The platforms where a screen reader reads a scrolling area's label.
 const _screenReaderPlatforms = TargetPlatformVariant({
@@ -4254,6 +4284,110 @@ void main() {
       expect(
         tester.getSemantics(files),
         isSemantics(isFocusable: true, isFocused: false),
+      );
+      semantics.dispose();
+    }, variant: macOS);
+
+    for (final (name, heights, canScroll) in [
+      ('overflows in the last', [400.0, 100.0], true),
+      ('fits in the last', [100.0, 400.0], false),
+    ]) {
+      testWidgets('screen reader: a list laid out twice in a frame, whose '
+          'content $name layout, reads by that one and asks for no more '
+          'frames', (tester) async {
+        final semantics = tester.ensureSemantics();
+        await tester.pumpWidget(
+          themedHost(
+            _LaidOutAtHeights(
+              heights: heights,
+              child: LayoutBuilder(
+                builder: (_, _) => ListViewLayout.builder(
+                  semanticsLabel: 'Files',
+                  itemCount: 10,
+                  itemBuilder: (_, _) => const SizedBox(height: 20),
+                ),
+              ),
+            ),
+          ),
+        );
+        for (var second = 0; second < 5; second++) {
+          await tester.pump(const Duration(seconds: 1));
+        }
+
+        expect(tester.binding.hasScheduledFrame, isFalse);
+        expect(
+          tester.getSemantics(find.bySemanticsLabel('Files')),
+          isSemantics(isFocusable: canScroll, hasFocusAction: canScroll),
+        );
+        semantics.dispose();
+      }, variant: macOS);
+    }
+
+    testWidgets('screen reader: a list is focusable only while the window is '
+        'too short for its content', (tester) async {
+      final semantics = tester.ensureSemantics();
+      tester.view
+        ..physicalSize = const Size(800, 100)
+        ..devicePixelRatio = 1;
+      addTearDown(tester.view.reset);
+      await tester.pumpWidget(
+        themedHost(
+          ListViewLayout.builder(
+            semanticsLabel: 'Files',
+            itemCount: 10,
+            itemBuilder: (_, _) => const SizedBox(height: 20),
+          ),
+        ),
+      );
+      for (final (height, isFocusable) in [
+        (100.0, true),
+        (400.0, false),
+        (100.0, true),
+      ]) {
+        tester.view.physicalSize = Size(800, height);
+        await tester.pumpAndSettle();
+        expect(
+          tester.getSemantics(find.bySemanticsLabel('Files')),
+          isSemantics(isFocusable: isFocusable, hasFocusAction: isFocusable),
+        );
+      }
+      semantics.dispose();
+    }, variant: macOS);
+
+    testWidgets('screen reader: a list whose content came to fit while it was '
+        'set to take no focus is not focusable once it may take focus again', (
+      tester,
+    ) async {
+      final semantics = tester.ensureSemantics();
+      final controller = _controller();
+      Widget build(int count, {bool? focusable}) => themedHost(
+        SizedBox(
+          width: 200,
+          height: 100,
+          child: ListViewLayout.builder(
+            semanticsLabel: 'Files',
+            controller: controller,
+            focusable: focusable,
+            itemCount: count,
+            itemBuilder: (_, _) => const SizedBox(height: 20),
+          ),
+        ),
+      );
+      await tester.pumpWidget(build(50));
+      final node = _scrollFocusNode(tester)..requestFocus();
+      await tester.pumpAndSettle();
+      // The list keeps the focus it holds here.
+      await tester.pumpWidget(build(50, focusable: false));
+      await tester.pumpWidget(build(2, focusable: false));
+      await tester.pumpAndSettle();
+
+      await tester.pumpWidget(build(2));
+      node.unfocus();
+      await tester.pumpAndSettle();
+
+      expect(
+        tester.getSemantics(find.bySemanticsLabel('Files')),
+        isSemantics(isFocusable: false, hasFocusAction: false),
       );
       semantics.dispose();
     }, variant: macOS);

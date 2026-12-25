@@ -476,13 +476,15 @@ class _ScrollFocusState extends State<ScrollFocus> with WidgetsBindingObserver {
   /// inherited lookup: traversal may ask outside a build.
   ScrollController? _builtController;
 
-  /// What [_canScroll] read in the last build.
-  var _builtCanScroll = true;
+  /// What [_canScroll] read after the last frame, for [build] to read: a
+  /// parent may lay the view out more than once in a frame, and a build in
+  /// between would see the range of a layout that does not stay.
+  var _settledCanScroll = true;
 
   /// False between [deactivate] and [activate].
   var _isActive = true;
 
-  var _isWatchingOuterRange = false;
+  var _isSettlePending = false;
 
   /// Moves [ScrollFocus.child], State and all, between the two trees of
   /// [build].
@@ -553,32 +555,38 @@ class _ScrollFocusState extends State<ScrollFocus> with WidgetsBindingObserver {
   }
 
   /// Rebuilds the semantics when the range became empty or stopped being
-  /// empty; the node reads the range by itself. The semantics of an area
-  /// that is not focusable do not follow the range.
-  void _followRange() {
+  /// empty; the node reads the range by itself. Call it only after layout.
+  /// The semantics of an area that is not focusable do not follow the range.
+  void _settleRange() {
     if (!_isActive || !_focusable) return;
-    if (_canScroll() != _builtCanScroll) setState(() {});
+    final canScroll = _canScroll();
+    if (canScroll == _settledCanScroll) return;
+    setState(() => _settledCanScroll = canScroll);
   }
 
+  // Flutter reports metrics after the frame that changed them.
   bool _handleMetrics(ScrollMetricsNotification notification) {
-    if (notification.depth == 0) _followRange();
+    if (notification.depth == 0) _settleRange();
     return false;
   }
 
-  /// Follows the header of a nested scroll view after each frame: its
-  /// position sits above this widget, so no metrics report reaches here. It
-  /// stops once the area is no longer focusable or no longer scrolls with
-  /// one; a later build starts it again.
-  void _watchOuterRange() {
-    if (_isWatchingOuterRange) return;
-    _isWatchingOuterRange = true;
+  /// Settles the range once this frame is done, for a build that changed
+  /// which range counts, which no metrics report tells.
+  ///
+  /// Under a nested scroll view it goes on after each later frame: the
+  /// header's position sits above this widget, so no report of it reaches
+  /// here. It asks for no frame of its own.
+  void _settleRangeAfterFrame() {
+    if (_isSettlePending) return;
+    _isSettlePending = true;
     WidgetsBinding.instance.addPostFrameCallback((_) {
-      _isWatchingOuterRange = false;
+      _isSettlePending = false;
+      if (!mounted || !_focusable) return;
+      _settleRange();
       final controller = _builtController;
-      if (!mounted || !_focusable || controller == null) return;
-      if (_nestedScrollView(controller) == null) return;
-      _followRange();
-      _watchOuterRange();
+      if (controller != null && _nestedScrollView(controller) != null) {
+        _settleRangeAfterFrame();
+      }
     });
   }
 
@@ -1200,11 +1208,8 @@ class _ScrollFocusState extends State<ScrollFocus> with WidgetsBindingObserver {
       final label = widget.ownsFocus ? widget.semanticsLabel : null;
       return Semantics(container: label != null, label: label, child: result);
     }
-    final controller = _builtController = _keyController;
-    _builtCanScroll = _canScroll();
-    if (controller != null && _nestedScrollView(controller) != null) {
-      _watchOuterRange();
-    }
+    _builtController = _keyController;
+    _settleRangeAfterFrame();
     // One structure for both modes, so a flip of ownsFocus never remounts
     // the child. Without ownership the Focus holds the surface keys node,
     // unless the own node still keeps focus.
@@ -1239,7 +1244,7 @@ class _ScrollFocusState extends State<ScrollFocus> with WidgetsBindingObserver {
     // What Focus's semantics report for the own node; without ownership
     // nothing, so the surface's node speaks alone.
     final isStop =
-        _focusable && ((widget.focusable ?? false) || _builtCanScroll);
+        _focusable && ((widget.focusable ?? false) || _settledCanScroll);
     final focusable =
         owns &&
         _focusNode.canRequestFocus &&
