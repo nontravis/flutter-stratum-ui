@@ -54,7 +54,7 @@ abstract class StratumToastMetrics with _$StratumToastMetrics {
       ),
       StratumToastLayout.inline => StratumToastMetrics(
         minWidth: isSmall ? 220 : 280,
-        minHeight: isSmall ? 32 : 48,
+        minHeight: isSmall ? 40 : 48,
         iconSize: isSmall ? 16 : 24,
         textGap: 8,
         ringWidth: _ringWidth,

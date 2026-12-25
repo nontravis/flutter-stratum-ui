@@ -266,7 +266,7 @@ class StratumToastPlainLook extends StatelessWidget {
         bottom: space.xs2,
       ),
       (StratumToastLayout.inline, true) => SpaceDirectional.insetOnly(
-        start: hasBar ? space.xs : space.xs2,
+        start: hasBar ? space.md : space.sm,
         top: space.xs4,
         end: space.xs2,
         bottom: space.xs4,

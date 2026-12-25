@@ -852,6 +852,55 @@ void main() {
     expect(buttons.top, greaterThanOrEqualTo(message.bottom));
   });
 
+  for (final direction in TextDirection.values) {
+    for (final (accent, start) in [
+      (StratumFeedbackAccent.light, 12.0),
+      (StratumFeedbackAccent.medium, 16.0),
+      (StratumFeedbackAccent.strong, 12.0),
+    ]) {
+      testWidgets('a small inline notice with no button is at least 40 high '
+          'and its icon starts ${start.round()} from the edge: '
+          '${accent.name}, ${direction.name}', (tester) async {
+        await _pumpLook(
+          tester,
+          _notice(
+            layout: StratumToastLayout.inline,
+            size: WidgetSize.small,
+            accent: accent,
+          ),
+          direction: direction,
+        );
+
+        final look = tester.getRect(find.byType(StratumToastPlainLook));
+        final icon = tester.getRect(
+          find.byIcon(PhosphorIconsFill.warningCircle),
+        );
+        expect(look.height, greaterThanOrEqualTo(40));
+        expect(
+          direction == TextDirection.ltr
+              ? icon.left - look.left
+              : look.right - icon.right,
+          closeTo(start, 1),
+        );
+      });
+    }
+  }
+
+  testWidgets('a small inline notice stays 40 high with its padding taken '
+      'away', (tester) async {
+    await _pumpLook(
+      tester,
+      _notice(
+        layout: StratumToastLayout.inline,
+        size: WidgetSize.small,
+        showCloseable: false,
+        customStyle: const WidgetStyle(padding: EdgeInsets.zero),
+      ),
+    );
+
+    expect(tester.getSize(find.byType(StratumToastPlainLook)).height, 40);
+  });
+
   testWidgets('inline layout draws the title before the message on one row', (
     tester,
   ) async {
@@ -1371,7 +1420,7 @@ void main() {
           theme.radius.md,
         ),
         StratumToastLayout.inline => (
-          EdgeInsets.fromLTRB(space.xs2, space.xs4, space.xs2, space.xs4),
+          EdgeInsets.fromLTRB(space.sm, space.xs4, space.xs2, space.xs4),
           theme.radius.sm,
         ),
       };
