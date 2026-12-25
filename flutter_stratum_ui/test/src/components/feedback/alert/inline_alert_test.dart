@@ -948,7 +948,7 @@ final _medium = _Step(
   radius: 10,
   height: 48,
   paddingTop: 8,
-  paddingStart: 16,
+  paddingStart: 12,
   paddingEnd: 12,
   icon: 24,
   iconGap: 12,

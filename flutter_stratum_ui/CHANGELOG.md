@@ -23,6 +23,7 @@
   icon above the text.
 - Toasts match the Figma look more closely: the strong accent draws its 1 px ring, the medium accent's bar curves with
   the corners, and a strong notice with no kind draws readable buttons in the dark theme.
+- A medium `StratumInlineAlert` pads its start side by `space.sm`, not `space.md`, the same as its end side.
 - A small inline toast is at least 40 px high, not 32 px, and pads its start side by `space.sm`, not `space.xs2`, or
   by `space.md`, not `space.xs`, with the medium accent's bar.
 - `context.showToast` and `StratumToastNotice` gain `isBusy`, for work that still runs: the notice draws a spinner in

@@ -247,7 +247,7 @@ class StratumInlineAlert extends StratumStatelessWidget {
       minWidth: metrics.minWidth,
       radius: theme.radius.md,
       padding: SpaceDirectional.insetOnly(
-        start: space.md,
+        start: space.sm,
         top: space.xs2,
         end: space.sm,
         bottom: space.xs2,
