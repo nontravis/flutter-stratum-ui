@@ -1,9 +1,11 @@
 import 'package:flutter_stratum_ui/src/components/common/layout/column_layout.dart';
 import 'package:flutter_stratum_ui/src/components/common/layout/row_layout.dart';
+import 'package:flutter_stratum_ui/src/components/common/model/media/stratum_media_ratio.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/overlay/stratum_overlay_side.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/overlay/stratum_touch_trigger.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/widget_style.dart';
 import 'package:flutter_stratum_ui/src/components/control/button/button.dart';
+import 'package:flutter_stratum_ui/src/components/display/media_viewer/media_preview.dart';
 import 'package:flutter_stratum_ui/src/components/overlay/tooltip/rich_tooltip.dart';
 import 'package:flutter_stratum_ui/src/components/overlay/tooltip/rich_tooltip_container.dart';
 import 'package:flutter_stratum_ui/src/extensions/context_extension.dart';
@@ -11,6 +13,8 @@ import 'package:flutter_stratum_ui/src/themes/icons/phosphor_icons.g.dart';
 import 'package:material_ui/material_ui.dart' hide Badge;
 import 'package:widgetbook/widgetbook.dart' hide ThemeMode;
 
+import '../display/media_viewer_knobs.dart' show mediaImageSample;
+import '../display/open_in_stage.dart';
 import '../kit/accessibility_scenarios.dart';
 import '../kit/docs/catalog_docs.dart';
 import '../kit/docs/catalog_usage.dart';
@@ -54,7 +58,8 @@ final _docs = CatalogDocs(
     'Use it when a hint with a title, a body, an image, or an action must '
         'point at a specific control.',
     'Pass the control\'s name as the trigger label: a screen reader reads it '
-        'once, and a hint with no action reads as its description.',
+        'once, and a hint with no action and no picture that opens reads as '
+        'its description.',
     'Build the bubble as a rich tooltip and hand it over: the container '
         'takes no title, body, or action of its own.',
   ],
@@ -67,15 +72,18 @@ final _docs = CatalogDocs(
         'hard.',
   ],
   accessibility: [
-    'The trigger label names the control; a bubble with no action reads as '
-        'its description and stays hidden from the screen reader.',
-    'With an action, the trigger reads as expanded while the tooltip is open, '
-        'and the bubble reads as a region.',
-    'The tooltip opens on keyboard focus at once; Tab moves into the actions, '
-        'Tab past the last one closes it, and Escape returns focus to the '
-        'trigger.',
-    'With an action, a touch opens it with no timeout, and an outside tap or '
-        'back closes it.',
+    'The trigger label names the control; a bubble with no action and no '
+        'picture that opens reads as its description and stays hidden from '
+        'the screen reader.',
+    'With an action or a picture that opens, the trigger reads as expanded '
+        'while the tooltip is open, and the bubble reads as a region.',
+    'The tooltip opens on keyboard focus at once; Tab moves through the '
+        'picture and the actions, Tab past the last one closes it, and Escape '
+        'returns focus to the trigger.',
+    'With an action or a picture that opens, a touch opens it with no '
+        'timeout, and an outside tap or back closes it.',
+    'A press on the picture keeps the tooltip open, and it is still there '
+        'when the viewer closes.',
     'The container adds no tap target: the control keeps its own.',
   ],
 );
@@ -121,14 +129,17 @@ StratumRichTooltipContainer _frameChild(
 
 void _noop() {}
 
-/// A bubble with the parts the arguments name; with no action it is a hint.
+/// A bubble with the parts the arguments name; with no action and no picture
+/// that opens it is a hint.
 StratumRichTooltip _bubble(
   BuildContext context, {
   SampleText? title = RichTooltipTexts.title,
   SampleText? description = RichTooltipTexts.description,
   SampleText? primary,
   SampleText? secondary,
+  StratumMediaPreview? image,
 }) => StratumRichTooltip(
+  image: image,
   title: title?.of(context),
   description: description?.of(context),
   primaryActionLabel: primary?.of(context),
@@ -259,6 +270,7 @@ const _toolbarScenario = 'Editor - a feature hint under a toolbar button';
 const _sidebarScenario = 'Workspace - a hint beside a sidebar item';
 const _cardScenario = 'Board - a hint above a card action';
 const _offScenario = 'Notes - a hint kept off for a moment';
+const _pictureScenario = 'Editor - a picture in a feature hint';
 
 const _toolbarTitle = SampleText(th: 'เอกสารฉบับร่าง', en: 'Draft document');
 const _sidebarInfo = SampleText(th: 'ข้อมูล', en: 'Info');
@@ -272,6 +284,18 @@ const _cardHint = SampleText(th: 'ปักหมุดการ์ด', en: 'Pi
 const _cardBody = SampleText(
   th: 'การ์ดที่ปักหมุดอยู่บนสุดเสมอ',
   en: 'A pinned card stays on top.',
+);
+
+const _photoTitle = SampleText(th: 'รูปปกเอกสาร', en: 'Document cover');
+const _cropName = SampleText(th: 'ครอบรูป', en: 'Crop');
+const _cropTitle = SampleText(th: 'ครอบรูปภาพ', en: 'Crop a picture');
+const _cropBody = SampleText(
+  th: 'แตะภาพเพื่อดูตัวอย่างแบบเต็มจอ',
+  en: 'Tap the picture to see an example in full.',
+);
+const _cropPictureLabel = SampleText(
+  th: 'ตัวอย่างภาพที่ครอบแล้ว',
+  en: 'Example of a cropped picture',
 );
 
 /// [children] in a padded column, with room around them for the bubble.
@@ -337,12 +361,37 @@ Widget _offScene(BuildContext context) => _stage(context, [
   _container(context, tooltip: const StratumRichTooltip()),
 ]);
 
+Widget _pictureScene(BuildContext context) {
+  final item = mediaImageSample.toItem(context, context);
+  return _stage(context, [
+    Text(_photoTitle.of(context)),
+    _container(
+      context,
+      side: StratumOverlaySide.bottom,
+      icon: PhosphorIconsRegular.crop,
+      name: _cropName,
+      tooltip: _bubble(
+        context,
+        title: _cropTitle,
+        description: _cropBody,
+        image: StratumMediaPreview(
+          item: item,
+          semanticLabel: _cropPictureLabel.of(context),
+          ratio: StratumMediaRatio.r16x10,
+          onPressed: openInStage(context, item),
+        ),
+      ),
+    ),
+  ]);
+}
+
 final $Example = _Story(
   scenarios: [
     ExampleScenario(name: _toolbarScenario, scene: _toolbarScene),
     ExampleScenario(name: _sidebarScenario, scene: _sidebarScene),
     ExampleScenario(name: _cardScenario, scene: _cardScene),
     ExampleScenario(name: _offScenario, scene: _offScene),
+    ExampleScenario(name: _pictureScenario, scene: _pictureScene),
   ],
   args: _fixedKnobs(),
   builder: _frameChild,

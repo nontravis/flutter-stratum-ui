@@ -1,9 +1,11 @@
 import 'package:flutter_stratum_ui/src/components/common/model/media/stratum_media_ratio.dart';
+import 'package:flutter_stratum_ui/src/components/common/model/media_viewer/media_viewer_item.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/overlay/stratum_overlay_side.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/popover/stratum_popover_type.dart';
 import 'package:flutter_stratum_ui/src/components/control/link/link_text.dart';
 import 'package:flutter_stratum_ui/src/components/display/avatar_group/stratum_avatar_group.dart';
 import 'package:flutter_stratum_ui/src/components/display/image/image.dart';
+import 'package:flutter_stratum_ui/src/components/display/media_viewer/media_preview.dart';
 import 'package:material_ui/material_ui.dart' hide Badge;
 
 import '../display/avatar_group_knobs.dart' show avatarGroupPeople;
@@ -86,6 +88,18 @@ StratumImage samplePopoverImage(BuildContext context) => StratumImage(
   ratio: StratumMediaRatio.r16x10,
 );
 
+/// The sample picture as a preview that opens the viewer on a press, at the
+/// ratio of [samplePopoverImage].
+StratumMediaPreview samplePopoverPreview(BuildContext context) =>
+    StratumMediaPreview(
+      item: const MediaViewerItem.image(
+        AssetImage(samplePicturePath),
+        tag: 'popover-picture',
+      ),
+      semanticLabel: PopoverTexts.imageLabel.of(context),
+      ratio: StratumMediaRatio.r16x10,
+    );
+
 /// A row of five sample people, the avatar group the popover's image spot
 /// takes in place of a picture.
 Widget samplePopoverAvatarGroup(BuildContext context) =>
@@ -111,10 +125,12 @@ final popoverDescriptionPresets = <Preset<String>>[
   const Preset.none(),
 ];
 
-/// The image spot: `None`, then a sample picture, then an avatar group.
+/// The image spot: `None`, then a sample picture, a preview that opens the
+/// viewer, and an avatar group.
 final popoverImagePresets = <Preset<Widget>>[
   const Preset.none(),
   Preset('Sample picture', samplePopoverImage),
+  Preset('Preview that opens', samplePopoverPreview),
   Preset('Avatar group', samplePopoverAvatarGroup),
 ];
 
