@@ -196,8 +196,8 @@ StratumToastNotice toastNoticeOf(
 /// The caption of a kind in the Variants grid: `normal` for no kind.
 String _kindCaption(FeedbackState? kind) => kind?.name ?? 'normal';
 
-/// The sizes the Figma toast draws, medium first.
-const _figmaSizes = [WidgetSize.medium, WidgetSize.small];
+/// The sizes the Figma toast draws, large first as Figma lays them out.
+const _figmaSizes = [WidgetSize.large, WidgetSize.medium];
 
 /// Every kind, none included, at every accent and both sizes, each a static
 /// [StratumToastPlainLook] of the Figma default instance of [layout], then
@@ -209,18 +209,18 @@ Widget toastVariantsGrid(StratumToastLayout layout) => CallbackReport(
         for (final size in _figmaSizes)
           for (final accent in StratumFeedbackAccent.values)
             VariantSection(
-              title: size == WidgetSize.medium
+              title: size == WidgetSize.large
                   ? 'accent ${accent.name}'
-                  : 'accent ${accent.name} small',
+                  : 'accent ${accent.name} medium',
               cells: [
                 for (final kind in <FeedbackState?>[
                   null,
                   ...FeedbackState.values,
                 ])
                   VariantCell(
-                    caption: size == WidgetSize.medium
+                    caption: size == WidgetSize.large
                         ? _kindCaption(kind)
-                        : '${_kindCaption(kind)} small',
+                        : '${_kindCaption(kind)} medium',
                     child: SizedBox(
                       width: _frameWidth,
                       child: StratumToastPlainLook(

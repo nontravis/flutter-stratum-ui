@@ -777,7 +777,7 @@ class ToastStackPreview extends StatelessWidget {
 /// How far an older card of [size] shows past the card in front of it.
 double _peekOf(BuildContext context, WidgetSize size) {
   final space = context.theme.space;
-  return StratumToastMetrics.isSmallStep(size) ? space.xs2 : space.sm;
+  return StratumToastMetrics.isMediumStep(size) ? space.xs2 : space.sm;
 }
 
 /// Hands the opacity of a stacked card's content to the look inside it:

@@ -434,16 +434,17 @@ void main() {
         expect(find.text('accent ${accent.name}'), findsOneWidget);
       }
       expect(find.text('Short descriptive message'), findsNWidgets(33));
-      expect(find.text('normal small'), findsNWidgets(3));
-      expect(find.text('info small'), findsNWidgets(3));
+      expect(find.text('normal medium'), findsNWidgets(3));
+      expect(find.text('info medium'), findsNWidgets(3));
       for (final accent in StratumFeedbackAccent.values) {
-        expect(find.text('accent ${accent.name} small'), findsOneWidget);
+        expect(find.text('accent ${accent.name} medium'), findsOneWidget);
       }
       expect(find.text('stacked'), findsNWidgets(2));
       expect(find.byType(ToastStackPreview), findsOneWidget);
       expect(
-        looks.where((look) => look.notice.size == WidgetSize.small),
-        hasLength(15),
+        // The medium cells and the three stacked notices, which are medium.
+        looks.where((look) => look.notice.size == WidgetSize.medium),
+        hasLength(18),
       );
       expect(find.text(_cardMessage), findsNWidgets(33));
       // Both buttons of every card carry the same label.

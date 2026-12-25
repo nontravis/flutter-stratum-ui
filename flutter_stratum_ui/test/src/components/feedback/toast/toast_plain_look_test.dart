@@ -84,7 +84,7 @@ StratumToastNotice _notice({
   FeedbackState? kind = FeedbackState.negative,
   StratumFeedbackAccent accent = StratumFeedbackAccent.light,
   StratumToastLayout layout = StratumToastLayout.card,
-  WidgetSize size = WidgetSize.medium,
+  WidgetSize size = WidgetSize.large,
   String message = _message,
   String? title,
   StratumButton? primaryButton,
@@ -415,7 +415,7 @@ List<String> _readingOrderLabels(WidgetTester tester) {
   };
 }
 
-/// The Figma border of a medium card of [kind] on [accent]: the light
+/// The Figma border of a large card of [kind] on [accent]: the light
 /// accent's thin ring, the medium accent's bar on top in the kind's icon
 /// color, and on the strong accent a thin ring on the no-kind notice alone.
 Border? _figmaCardBorder(
@@ -605,7 +605,7 @@ void main() {
       },
     );
 
-    for (final size in const [WidgetSize.medium, WidgetSize.small]) {
+    for (final size in const [WidgetSize.large, WidgetSize.medium]) {
       testWidgets('a developer icon replaces the kind icon at the icon size: '
           '${layout.name} ${size.name}', (tester) async {
         final handle = tester.ensureSemantics();
@@ -760,10 +760,10 @@ void main() {
   });
 
   for (final (layout, size, radius) in [
-    (StratumToastLayout.card, WidgetSize.medium, 'radius.card-small'),
-    (StratumToastLayout.card, WidgetSize.small, 'radius.md'),
+    (StratumToastLayout.card, WidgetSize.large, 'radius.card-small'),
+    (StratumToastLayout.card, WidgetSize.medium, 'radius.md'),
+    (StratumToastLayout.inline, WidgetSize.large, 'radius.md'),
     (StratumToastLayout.inline, WidgetSize.medium, 'radius.md'),
-    (StratumToastLayout.inline, WidgetSize.small, 'radius.sm'),
   ]) {
     testWidgets('a null corners takes the Figma radius of the ${layout.name} '
         'layout at the ${size.name} size', (tester) async {
@@ -772,8 +772,7 @@ void main() {
       final tokens = _themeOf(tester).radius;
       final expected = switch (radius) {
         'radius.card-small' => tokens.cardSmall,
-        'radius.md' => tokens.md,
-        _ => tokens.sm,
+        _ => tokens.md,
       };
       expect(_surface(tester).borderRadius, BorderRadius.circular(expected));
     });
@@ -858,14 +857,14 @@ void main() {
       (StratumFeedbackAccent.medium, 16.0),
       (StratumFeedbackAccent.strong, 12.0),
     ]) {
-      testWidgets('a small inline notice with no button is at least 40 high '
+      testWidgets('a medium inline notice with no button is at least 40 high '
           'and its icon starts ${start.round()} from the edge: '
           '${accent.name}, ${direction.name}', (tester) async {
         await _pumpLook(
           tester,
           _notice(
             layout: StratumToastLayout.inline,
-            size: WidgetSize.small,
+            size: WidgetSize.medium,
             accent: accent,
           ),
           direction: direction,
@@ -886,13 +885,13 @@ void main() {
     }
   }
 
-  testWidgets('a small inline notice stays 40 high with its padding taken '
+  testWidgets('a medium inline notice stays 40 high with its padding taken '
       'away', (tester) async {
     await _pumpLook(
       tester,
       _notice(
         layout: StratumToastLayout.inline,
-        size: WidgetSize.small,
+        size: WidgetSize.medium,
         showCloseable: false,
         customStyle: const WidgetStyle(padding: EdgeInsets.zero),
       ),
@@ -1003,19 +1002,19 @@ void main() {
   // mode follow the same table as the card, so one kind and accent per size
   // pins them.
   for (final (layout, size, kind, accent) in [
-    for (final size in const [WidgetSize.medium, WidgetSize.small])
+    for (final size in const [WidgetSize.large, WidgetSize.medium])
       for (final kind in [null, ...FeedbackState.values])
         for (final accent in StratumFeedbackAccent.values)
           (StratumToastLayout.card, size, kind, accent),
     (
       StratumToastLayout.inline,
-      WidgetSize.medium,
+      WidgetSize.large,
       FeedbackState.negative,
       StratumFeedbackAccent.strong,
     ),
     (
       StratumToastLayout.inline,
-      WidgetSize.small,
+      WidgetSize.medium,
       FeedbackState.warning,
       StratumFeedbackAccent.strong,
     ),
@@ -1038,7 +1037,8 @@ void main() {
       _ => (null, null),
     };
     final buttonSize = switch (layout) {
-      StratumToastLayout.card => size,
+      StratumToastLayout.card =>
+        size == WidgetSize.large ? WidgetSize.medium : WidgetSize.small,
       StratumToastLayout.inline => WidgetSize.small,
     };
     testWidgets('slot defaults: an unset primary and secondary button take the '
@@ -1197,10 +1197,10 @@ void main() {
   }
 
   for (final (layout, size, button) in [
-    (StratumToastLayout.card, WidgetSize.medium, WidgetSize.medium),
-    (StratumToastLayout.card, WidgetSize.small, WidgetSize.small),
+    (StratumToastLayout.card, WidgetSize.large, WidgetSize.medium),
+    (StratumToastLayout.card, WidgetSize.medium, WidgetSize.small),
+    (StratumToastLayout.inline, WidgetSize.large, WidgetSize.small),
     (StratumToastLayout.inline, WidgetSize.medium, WidgetSize.small),
-    (StratumToastLayout.inline, WidgetSize.small, WidgetSize.small),
   ]) {
     testWidgets('a ${size.name} ${layout.name} notice draws ${button.name} '
         'buttons', (tester) async {
@@ -1333,7 +1333,7 @@ void main() {
                 kind: FeedbackState.info,
                 accent: StratumFeedbackAccent.strong,
                 layout: StratumToastLayout.inline,
-                size: WidgetSize.small,
+                size: WidgetSize.medium,
                 primaryButton: const StratumButton(
                   label: _primary,
                   onPressed: _noop,
@@ -1404,12 +1404,12 @@ void main() {
   });
 
   for (final layout in StratumToastLayout.values) {
-    testWidgets('a small notice takes the small metrics: ${layout.name}', (
+    testWidgets('a medium notice takes the medium metrics: ${layout.name}', (
       tester,
     ) async {
       await _pumpLook(
         tester,
-        _notice(layout: layout, size: WidgetSize.small, title: _title),
+        _notice(layout: layout, size: WidgetSize.medium, title: _title),
       );
 
       final theme = _themeOf(tester);
@@ -1421,19 +1421,26 @@ void main() {
         ),
         StratumToastLayout.inline => (
           EdgeInsets.fromLTRB(space.sm, space.xs4, space.xs2, space.xs4),
-          theme.radius.sm,
+          theme.radius.md,
         ),
       };
       final surface = _surface(tester);
       expect(surface.padding?.resolve(TextDirection.ltr), padding);
       expect(surface.borderRadius, BorderRadius.circular(radius));
       expect(surface.minWidth, 220);
-      expect(_kindIcon(tester).size, 16);
-      final small = StratumTextStyle.body.s12.regular
-          .build(tester.element(find.text(_message)))
-          .fontSize;
-      expect(tester.widget<Text>(find.text(_message)).style!.fontSize, small);
-      expect(tester.widget<Text>(find.text(_title)).style!.fontSize, small);
+      expect(_kindIcon(tester).size, 20);
+      final message = tester.element(find.text(_message));
+      final body = switch (layout) {
+        StratumToastLayout.card => StratumTextStyle.paragraph.s14.regular,
+        StratumToastLayout.inline => StratumTextStyle.body.s14.regular,
+      }.build(message);
+      final drawn = tester.widget<Text>(find.text(_message)).style!;
+      expect(drawn.fontSize, body.fontSize);
+      expect(drawn.height, body.height);
+      expect(
+        tester.widget<Text>(find.text(_title)).style!.fontSize,
+        StratumTextStyle.body.s14.semiBold.build(message).fontSize,
+      );
     });
   }
 
@@ -1712,8 +1719,8 @@ void main() {
   Finder kindGlyph() => find.byIcon(PhosphorIconsFill.warningCircle);
 
   for (final (size, stacks) in [
-    (WidgetSize.medium, true),
-    (WidgetSize.small, false),
+    (WidgetSize.large, true),
+    (WidgetSize.medium, false),
   ]) {
     testWidgets('a ${size.name} card 320 wide puts its icon '
         '${stacks ? 'above' : 'beside'} the text', (tester) async {
@@ -1732,15 +1739,15 @@ void main() {
   }
 
   for (final (size, least, gap) in const [
-    (WidgetSize.medium, 200.0, 16.0),
-    (WidgetSize.small, 180.0, 8.0),
+    (WidgetSize.large, 200.0, 16.0),
+    (WidgetSize.medium, 180.0, 8.0),
   ]) {
     testWidgets('a ${size.name} card keeps its icon beside a text column of '
         '${least.toInt()} and no narrower', (tester) async {
       final notice = _notice(size: size, title: _title, showCloseable: false);
       await _pumpLook(tester, notice);
       final space = _themeOf(tester).space;
-      final padding = size == WidgetSize.medium ? space.lg : space.sm;
+      final padding = size == WidgetSize.large ? space.lg : space.sm;
       final iconSize = tester.getSize(kindGlyph()).width;
       final width = 2 * padding + iconSize + gap + least;
 
@@ -1803,10 +1810,10 @@ void main() {
   });
 
   for (final (layout, size, kind, ringed) in [
-    (StratumToastLayout.card, WidgetSize.small, null, false),
-    (StratumToastLayout.card, WidgetSize.small, FeedbackState.info, true),
-    (StratumToastLayout.card, WidgetSize.medium, null, true),
-    (StratumToastLayout.inline, WidgetSize.small, null, true),
+    (StratumToastLayout.card, WidgetSize.medium, null, false),
+    (StratumToastLayout.card, WidgetSize.medium, FeedbackState.info, true),
+    (StratumToastLayout.card, WidgetSize.large, null, true),
+    (StratumToastLayout.inline, WidgetSize.medium, null, true),
   ]) {
     testWidgets('a strong ${size.name} ${layout.name} notice of '
         '${kind?.name ?? 'no kind'} ${ringed ? 'draws' : 'draws no'} ring', (
@@ -1912,7 +1919,7 @@ void main() {
   });
 
   for (final layout in StratumToastLayout.values) {
-    for (final size in const [WidgetSize.medium, WidgetSize.small]) {
+    for (final size in const [WidgetSize.large, WidgetSize.medium]) {
       testWidgets('a busy notice draws a spinner at the icon size in the icon '
           'color: ${layout.name} ${size.name}', (tester) async {
         for (final kind in [null, ...FeedbackState.values]) {

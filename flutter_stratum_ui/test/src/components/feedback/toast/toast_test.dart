@@ -2671,7 +2671,7 @@ void main() {
             'go',
             (c) => c.showToast(
               message: 'Curved',
-              size: WidgetSize.medium,
+              size: WidgetSize.large,
               placement: const StratumToastPlacement.float(
                 StratumToastCorner.bottomStart,
               ),
@@ -2686,7 +2686,7 @@ void main() {
       final token = StratumToastMetrics.radiusOf(
         theme,
         StratumToastLayout.card,
-        WidgetSize.medium,
+        WidgetSize.large,
       );
       // On a phone the notice spans the window less the float margin, so
       // both bottom corners sit `space.lg` off a screen corner on each
@@ -2713,7 +2713,7 @@ void main() {
       _app(
         _button('go', (c) {
           for (final m in ['old', 'new']) {
-            c.showToast(message: m, size: WidgetSize.medium);
+            c.showToast(message: m, size: WidgetSize.large);
           }
         }),
         media: (data) => _withScreenRadius(data, 55),
@@ -2726,7 +2726,7 @@ void main() {
       StratumToastMetrics.radiusOf(
         theme,
         StratumToastLayout.card,
-        WidgetSize.medium,
+        WidgetSize.large,
       ),
     );
     expect(_radius(tester, 'old'), token);
@@ -2750,7 +2750,7 @@ void main() {
       _app(
         _button(
           'go',
-          (c) => c.showToast(message: 'Plain', size: WidgetSize.medium),
+          (c) => c.showToast(message: 'Plain', size: WidgetSize.large),
         ),
       ),
     );
@@ -2763,7 +2763,7 @@ void main() {
         StratumToastMetrics.radiusOf(
           theme,
           StratumToastLayout.card,
-          WidgetSize.medium,
+          WidgetSize.large,
         ),
       ),
     );

@@ -39,7 +39,8 @@ show one busy notice and end it with its outcome.
   none), `kind` (`FeedbackState.info`, `.positive`, `.warning`, `.negative`, or null, the default: the neutral look with
   the info icon, and no kind name read), `accent` (a `StratumFeedbackAccent`, the enum Alert, InlineAlert, Callout,
   InlineCallout, and Toast share: `light` by default, `medium`, `strong`), `layout` (`StratumToastLayout.card` by
-  default, or `.inline`), `size` (`WidgetSize.medium` or `.small`; null takes the theme's default size for the window),
+  default, or `.inline`), `size` (two steps: `WidgetSize.medium`, which every smaller size takes, or `.large`, which every larger one
+  takes; null takes the theme's default size for the window),
   `primaryButton` and `secondaryButton` (each your own `StratumButton`), `link` (your own `StratumLinkText`), `icon`
   (a widget drawn in place of the kind's icon, at the icon's size), `showIcon` (default true; false draws no icon, and
   a screen reader still reads the kind name), `showCloseable` (default true; false draws no close button and turns the
@@ -47,8 +48,8 @@ show one busy notice and end it with its outcome.
   that still runs: a spinner draws in place of the kind's icon and of `icon`, none with `showIcon` false, a screen
   reader reads the built-in loading label after the kind name, and no close timer runs), and `placement`. A style, size, or theme mode a button leaves unset takes the notice's default for its
   slot: shaded on the light and medium accents, filled brand on a strong notice with no kind, filled on a strong kind,
-  and ghost for the secondary; on a card the buttons take the notice's size, on an inline row the small step at both
-  sizes, and on a strong accent they draw in dark mode, bar the no-kind primary and the warning secondary; a value you
+  and ghost for the secondary; a card draws small buttons at `medium` and medium ones at `large`, an inline row small ones
+  at both, the link is medium everywhere, and on a strong accent they draw in dark mode, bar the no-kind primary and the warning secondary; a value you
   set wins. In the Figma look a link that leaves `isExternal` unset shows the outside mark; a `builder` that draws
   the link sets its own mark. A tap on a slot runs its `onPressed`, then closes the notice; a button or link with no
   `onPressed`, or set `disabled`, counts as no action for the close time. A call with no host above throws a `FlutterError` naming `StratumToastHost`.
@@ -135,7 +136,8 @@ the app's own.
   the width it gets, and an unbounded one (a `Row` child, a horizontal list) throws a layout error.
 - **`StratumToastMetrics`** — `StratumToastMetrics.of(layout, size)` holds the lengths Figma leaves unbound (least width
   and height, icon side, gaps, border widths), and `StratumToastMetrics.radiusOf(theme, layout, size)` the token-bound
-  corner radius; `WidgetSize.small` and below take the small step.
+  corner radius; `WidgetSize.medium` and below take the medium step, with a 20 px icon, every larger size the
+  large one, with a 24 px icon.
 
 **Slots:** `builder` on the host replaces the look of every notice.
 
@@ -835,15 +837,16 @@ continuing takes `StratumCallout`.
   `showIcon: false` draws none. `primaryButton` and `secondaryButton` are a `StratumButton` each and `link` is a
   `StratumLinkText`, drawn under the text; each is null by default and draws no row and no gap when none is passed.
   A button that sets no `style`, `size`, or `themeMode` takes the alert's: shaded for the primary and ghost for the
-  secondary, at the alert's size, and a style, size, or mode you set wins. A link is external by default inside the
+  secondary, small at the medium step and medium at the large one, and a style, size, or mode you set wins. A link is external by default inside the
   alert: it draws the external mark and speaks "opens in a new tab"; pass `isExternal: false` for a link inside the app,
   and `externalLabel:` to replace the spoken words; its size and, on a `strong` alert, its color follow the alert unless
   you set them. `onClose` draws a close button at the end of the first row; null draws none. A press moves focus to the
   next control outside the alert (the previous one when nothing follows), then calls `onClose`; the alert never hides
   itself, so the app removes it. `closeLabel` replaces the button's spoken "Close", which the button also shows as its
-  tooltip. `size` takes `WidgetSize.medium` (default) or `WidgetSize.small`, which sets the radius, padding, icon,
-  button, and text size. The alert takes `customWidth` when set, else the parent's width, raises a `customWidth` below
-  the least width of its size to it (280 px at `medium`, 180 px at `small`; a narrower parent still wins), and hugs its
+  tooltip. `size` takes `WidgetSize.medium` (default) or `WidgetSize.large`, which sets the padding, icon (20 or 24 px),
+  button, and title size; a smaller size draws as `medium`, a larger one as `large`. At `medium` the icon centers on
+  the first line of text, and it takes the text's shadow where the look gives one. The alert takes `customWidth` when set, else the parent's width, raises a `customWidth` below
+  the least width of its size to it (280 px at `large`, 180 px at `medium`; a narrower parent still wins), and hugs its
   text, so longer text or a larger text scale makes it taller; `customHeight` is a least height and never clips the
   text. At or above its least width it never clips or overflows; a tight parent narrower than the least width may
   overflow. It needs a bounded width: in a `Row` or a horizontal scroll, wrap it in `Expanded` or a `SizedBox`.
@@ -864,7 +867,7 @@ continuing takes `StratumCallout`.
   `StratumSplashScreen` or after any earlier frame, on a route another route covers, and each time a lazy list builds a
   row that holds one; pass `announce: false` there, always for a list row.
 - **`StratumAlertMetrics`** — `StratumAlertMetrics.of(size)` holds the least width the alert draws: `minWidth`, 280 px
-  at `medium` and above and 180 px at `small` and below.
+  at `large` and above and 180 px at `medium` and below.
 
 **Short example:**
 `StratumAlert(title: 'Sync stopped', description: 'The last sync did not finish.', feedbackState: FeedbackState.negative)`
@@ -889,16 +892,17 @@ section takes `StratumAlert`.
   replacing the kind word; the announcement rule and `announce` also act as on `StratumAlert`: a row a lazy list builds
   speaks each time, so a list of inline alerts takes `announce: false`. It draws the same kinds and accents as
   `StratumAlert` in a compact row: the title and the description align to the top; the title keeps its one-line width
-  and the description takes the rest of the row and wraps, never cut short. At `medium` the description drops under the
-  title, 8 px below it, when they do not fit side by side. At `small` the title wraps only to leave the description its
+  and the description takes the rest of the row and wraps, never cut short. At `large` the description drops under the
+  title, 8 px below it, when they do not fit side by side. At `medium` the title wraps only to leave the description its
   longest word, and the two stack, 8 px apart, once their two longest words cannot sit side by side, as at a large text
-  scale. `size` takes `WidgetSize.medium` (default, at least 48 px tall) or `WidgetSize.small` (at least 40 px). The row
+  scale. `size` takes `WidgetSize.medium` (default, at least 40 px tall, a 20 px icon) or `WidgetSize.large` (at least
+  48 px, a 24 px icon). The row
   takes `customWidth` when set, else the parent's width, and raises a `customWidth` below the least width of its size to
-  it (280 px at `medium`, 220 px at `small`; a narrower parent still wins); `customHeight` is a least height above the
+  it (280 px at `large`, 220 px at `medium`; a narrower parent still wins); `customHeight` is a least height above the
   size's. The icon and the close button sit at the top of the first row, each centered in a 32 px box, and the text has
-  4 px above and below it at `medium` and 8 px at `small`, so one line fills 32 px. It keeps one row, wrapping the text,
+  4 px above and below it, so one line fills 32 px. It keeps one row, wrapping the text,
   while the text keeps 120 px, or its longest word when wider, beside the actions, which center on the text; when it
-  does not, only the actions move under the text, 4 px below it at `medium` and right under it at `small`, from its
+  does not, only the actions move under the text, 4 px below it at `large` and right under it at `medium`, from its
   start edge, while the close button keeps the end of the first row, so a narrow parent or a large text scale makes it
   taller and never clips or overflows at or above its least width. A tight parent narrower than the least width may
   overflow. It needs a bounded width: in a `Row` or a horizontal scroll, wrap it in `Expanded` or a `SizedBox`.
@@ -907,7 +911,7 @@ section takes `StratumAlert`.
   one in the light mode.
 
 - **`StratumInlineAlertMetrics`** — `StratumInlineAlertMetrics.of(size)` holds the least width the row draws:
-  `minWidth`, 280 px at `medium` and above and 220 px at `small` and below.
+  `minWidth`, 280 px at `large` and above and 220 px at `medium` and below.
 
 **Short example:**
 `StratumInlineAlert(description: 'The file was not uploaded.', feedbackState: FeedbackState.negative)`
@@ -938,10 +942,9 @@ status takes `StratumAlert`, and a message that fits on one line with no body te
   spoken words; its size and, on a `strong` callout, its color follow the callout unless you set them. `onClose` draws a
   close button at the end of the first row; null draws none. A press moves focus to the next control outside the callout
   (the previous one when nothing follows), then calls `onClose`; the callout never hides itself, so the app removes it.
-  `closeLabel` replaces the button's spoken "Close". `size` takes `WidgetSize.medium` (default) or `WidgetSize.small`,
-  which sets the radius, padding, icon, button, and text size. The callout takes `customWidth` when set, else the
-  parent's width, raises a `customWidth` below the least width of its size to it (280 px at `medium`, 180 px at `small`;
-  a narrower parent still wins), and hugs its text, so longer text or a larger text scale makes it taller;
+  `closeLabel` replaces the button's spoken "Close". `size` takes `WidgetSize.medium` (default) or `WidgetSize.large`,
+  which sets the padding, icon (20 or 24 px), button, and title size, as on `StratumAlert`. The callout takes `customWidth` when set, else the
+  parent's width, raises a `customWidth` below the least width of its size to it (280 px at `large`, 180 px at `medium`; a narrower parent still wins), and hugs its text, so longer text or a larger text scale makes it taller;
   `customHeight` is a least height and never clips the text. At or above its least width it never clips or overflows; a
   tight parent narrower than the least width may overflow. It needs a bounded width: in a `Row` or a horizontal scroll,
   wrap it in `Expanded` or a `SizedBox`. `themeMode` draws the look of that mode instead of the app's. `customStyle` is
@@ -951,7 +954,7 @@ status takes `StratumAlert`, and a message that fits on one line with no body te
   description, with the icon hidden; the actions and the close button stay their own nodes in it.
 
 - **`StratumCalloutMetrics`** — `StratumCalloutMetrics.of(size)` holds the least width the callout draws: `minWidth`,
-  280 px at `medium` and above and 180 px at `small` and below.
+  280 px at `large` and above and 180 px at `medium` and below.
 
 **Short example:**
 `StratumCallout(title: 'New terms apply', description: 'The terms change on the first of the month.')`
@@ -976,18 +979,18 @@ text or more than two actions takes `StratumCallout`, and the status of one row,
   act as on `StratumCallout`, and so does the `strong` secondary button's theme mode, which follows the surface's
   brightness. It draws the same accents as `StratumCallout` in a compact row, except that `strong` has no border, and
   lays out as `StratumInlineAlert` does: the same top-aligned title and description with the same padding (at both sizes
-  as on a `small` inline alert: the title keeps its one-line width and the description takes the rest and wraps, the
+  as on a `medium` inline alert: the title keeps its one-line width and the description takes the rest and wraps, the
   title wraps only to leave the description its longest word, and the two stack once their two longest words cannot sit
-  side by side), `size` steps (`WidgetSize.medium`, default, at least 48 px tall, or `WidgetSize.small`, at least 40
+  side by side), `size` steps (`WidgetSize.medium`, default, at least 40 px tall, or `WidgetSize.large`, at least 48
   px), least widths, `customWidth` and `customHeight`, icon and close button at the top, and reflow, where only the
   actions move under the text and the close button keeps the end of the first row. Its own side paddings differ: 12 px
-  each side at `medium`, 12 px start and 8 px end at `small`. A tight parent narrower than the least width may overflow.
+  each side at `large`, 12 px start and 8 px end at `medium`. A tight parent narrower than the least width may overflow.
   It needs a bounded width: in a `Row` or a horizontal scroll, wrap it in `Expanded` or a `SizedBox`. `customStyle` is a
   `StratumInlineCalloutCustomStyle` (`background`, `borderColor`, `textColor`, `iconColor`) that acts as
   `StratumCallout`'s does.
 
 - **`StratumInlineCalloutMetrics`** — `StratumInlineCalloutMetrics.of(size)` holds the least width the row draws:
-  `minWidth`, 280 px at `medium` and above and 220 px at `small` and below.
+  `minWidth`, 280 px at `large` and above and 220 px at `medium` and below.
 
 **Short example:** `StratumInlineCallout(description: 'Changes apply after you save.')`
 

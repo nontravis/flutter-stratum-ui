@@ -41,6 +41,7 @@ class ToastCardLook extends StatelessWidget {
     required this.contentGap,
     required this.textGap,
     required this.textLeastWidth,
+    this.iconLineHeight,
   });
 
   /// Null draws no icon and no gap for one.
@@ -71,6 +72,10 @@ class ToastCardLook extends StatelessWidget {
   /// The least width the text and actions keep beside the icon.
   final double textLeastWidth;
 
+  /// The first line's height, on which an icon beside the text centers; null
+  /// keeps the icon at the top.
+  final double? iconLineHeight;
+
   @override
   Widget build(BuildContext context) {
     final actions = this.actions;
@@ -91,6 +96,7 @@ class ToastCardLook extends StatelessWidget {
             hasIcon: icon != null,
             gap: iconGap,
             bodyLeastWidth: textLeastWidth,
+            iconLineHeight: iconLineHeight,
             textDirection: Directionality.of(context),
             children: [
               ?icon,
@@ -124,6 +130,7 @@ class _IconAndBody extends MultiChildRenderObjectWidget {
     required this.hasIcon,
     required this.gap,
     required this.bodyLeastWidth,
+    required this.iconLineHeight,
     required this.textDirection,
     required super.children,
   });
@@ -131,6 +138,7 @@ class _IconAndBody extends MultiChildRenderObjectWidget {
   final bool hasIcon;
   final double gap;
   final double bodyLeastWidth;
+  final double? iconLineHeight;
   final TextDirection textDirection;
 
   @override
@@ -138,6 +146,7 @@ class _IconAndBody extends MultiChildRenderObjectWidget {
     hasIcon: hasIcon,
     gap: gap,
     bodyLeastWidth: bodyLeastWidth,
+    iconLineHeight: iconLineHeight,
     textDirection: textDirection,
   );
 
@@ -150,6 +159,7 @@ class _IconAndBody extends MultiChildRenderObjectWidget {
       ..hasIcon = hasIcon
       ..gap = gap
       ..bodyLeastWidth = bodyLeastWidth
+      ..iconLineHeight = iconLineHeight
       ..textDirection = textDirection;
   }
 }
@@ -189,10 +199,12 @@ class _RenderIconAndBody extends RenderBox
     required bool hasIcon,
     required double gap,
     required double bodyLeastWidth,
+    required double? iconLineHeight,
     required TextDirection textDirection,
   }) : _hasIcon = hasIcon,
        _gap = gap,
        _bodyLeastWidth = bodyLeastWidth,
+       _iconLineHeight = iconLineHeight,
        _textDirection = textDirection;
 
   bool _hasIcon;
@@ -213,6 +225,13 @@ class _RenderIconAndBody extends RenderBox
   set bodyLeastWidth(double value) {
     if (_bodyLeastWidth == value) return;
     _bodyLeastWidth = value;
+    markNeedsLayout();
+  }
+
+  double? _iconLineHeight;
+  set iconLineHeight(double? value) {
+    if (_iconLineHeight == value) return;
+    _iconLineHeight = value;
     markNeedsLayout();
   }
 
@@ -255,12 +274,20 @@ class _RenderIconAndBody extends RenderBox
       width: math.max(0, width - inset),
     ).enforce(natural);
     final bodySize = measure(parts.last, bodyConstraints);
+    final line = _iconLineHeight;
+    // A stacked icon sits above the first line, not on it.
+    final iconTop = iconSize == null || line == null || stacked
+        ? 0.0
+        : math.max(0.0, (line - iconSize.height) / 2);
     return _Placing(
       size: constraints.constrain(
-        Size(width, math.max(top + bodySize.height, iconSize?.height ?? 0)),
+        Size(
+          width,
+          math.max(top + bodySize.height, iconTop + (iconSize?.height ?? 0)),
+        ),
       ),
       constraints: [if (iconSize != null) natural, bodyConstraints],
-      offsets: [if (iconSize != null) Offset.zero, Offset(inset, top)],
+      offsets: [if (iconSize != null) Offset(0, iconTop), Offset(inset, top)],
     );
   }
 

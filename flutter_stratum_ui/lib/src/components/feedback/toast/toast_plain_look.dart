@@ -16,6 +16,7 @@ import 'package:flutter_stratum_ui/src/components/common/style/backdrop_root.dar
 import 'package:flutter_stratum_ui/src/components/common/utility/space_directional.dart';
 import 'package:flutter_stratum_ui/src/components/control/modal_close_button/modal_close_button.dart';
 import 'package:flutter_stratum_ui/src/components/feedback/message/message_action_row.dart';
+import 'package:flutter_stratum_ui/src/components/feedback/message/message_body.dart';
 import 'package:flutter_stratum_ui/src/components/feedback/toast/toast_card_look.dart';
 import 'package:flutter_stratum_ui/src/components/feedback/toast/toast_content_change.dart';
 import 'package:flutter_stratum_ui/src/components/feedback/toast/toast_host.dart';
@@ -46,13 +47,13 @@ Duration? toastCloseTime({
 
 /// The card's gap between the icon and the text, which Figma leaves unbound
 /// to a token.
-const double _mediumCardIconGap = 16;
-const double _smallCardIconGap = 8;
+const double _largeCardIconGap = 16;
+const double _mediumCardIconGap = 8;
 
 /// The least width the text of a card keeps beside its icon before the icon
 /// moves above it, which Figma binds to no token.
-const double _mediumCardTextLeastWidth = 200;
-const double _smallCardTextLeastWidth = 180;
+const double _largeCardTextLeastWidth = 200;
+const double _mediumCardTextLeastWidth = 180;
 
 /// The width of the strong accent's ring.
 const double _strongRingWidth = 1;
@@ -193,7 +194,7 @@ class StratumToastPlainLook extends StatelessWidget {
           .resolvedIn(context);
 
   /// The light accent's thin ring, or the strong accent's ring, which a
-  /// small card with no kind alone goes without; the medium accent's bar is
+  /// medium card with no kind alone goes without; the medium accent's bar is
   /// [_accentBand].
   Border? _border(
     StratumTheme theme,
@@ -203,7 +204,7 @@ class StratumToastPlainLook extends StatelessWidget {
     final isBare =
         notice.layout == StratumToastLayout.card &&
         notice.kind == null &&
-        _isSmall;
+        _isMedium;
     return switch (notice.accent) {
       StratumFeedbackAccent.light => Border.all(
         color: colors.ring,
@@ -251,7 +252,7 @@ class StratumToastPlainLook extends StatelessWidget {
   EdgeInsetsGeometry _padding(StratumTheme theme) {
     final space = theme.space;
     final hasBar = notice.accent == StratumFeedbackAccent.medium;
-    return switch ((notice.layout, _isSmall)) {
+    return switch ((notice.layout, _isMedium)) {
       (StratumToastLayout.card, false) => SpaceDirectional.insetAll(space.lg),
       (StratumToastLayout.card, true) => SpaceDirectional.insetOnly(
         start: space.sm,
@@ -274,7 +275,7 @@ class StratumToastPlainLook extends StatelessWidget {
     };
   }
 
-  bool get _isSmall => StratumToastMetrics.isSmallStep(notice.size);
+  bool get _isMedium => StratumToastMetrics.isMediumStep(notice.size);
 
   /// The parts in the notice's layout, read and focused in the order icon,
   /// title, message, buttons and link, then the close button.
@@ -321,12 +322,18 @@ class StratumToastPlainLook extends StatelessWidget {
         actions: orderedActions,
         close: close,
         closeGap: space.md,
-        iconGap: _isSmall ? _smallCardIconGap : _mediumCardIconGap,
-        contentGap: _isSmall ? space.sm : space.md,
+        iconGap: _isMedium ? _mediumCardIconGap : _largeCardIconGap,
+        contentGap: _isMedium ? space.sm : space.md,
         textGap: metrics.textGap,
-        textLeastWidth: _isSmall
-            ? _smallCardTextLeastWidth
-            : _mediumCardTextLeastWidth,
+        textLeastWidth: _isMedium
+            ? _mediumCardTextLeastWidth
+            : _largeCardTextLeastWidth,
+        iconLineHeight: _isMedium
+            ? firstLineHeightOf(
+                context,
+                (title == null ? _messageStyle : _titleStyle).build(context),
+              )
+            : null,
       ),
       StratumToastLayout.inline => ToastInlineLook(
         icon: icon,
@@ -335,12 +342,12 @@ class StratumToastPlainLook extends StatelessWidget {
         actions: orderedActions,
         close: close,
         iconSize: metrics.iconSize,
-        gap: _isSmall ? space.xs2 : space.sm,
+        gap: _isMedium ? space.xs2 : space.sm,
         textGap: metrics.textGap,
         lineHeight: space.xl3,
-        textPadding: _isSmall ? space.xs2 : space.xs4,
+        textPadding: space.xs4,
         textLeastWidth: _inlineTextLeastWidth,
-        runGap: _isSmall ? space.zero : space.xs4,
+        runGap: _isMedium ? space.zero : space.xs4,
         minHeight: _rowMinHeight(theme, metrics),
       ),
     };
@@ -371,23 +378,15 @@ class StratumToastPlainLook extends StatelessWidget {
     return minHeight > vertical ? minHeight - vertical : 0;
   }
 
-  /// The title or the message in the Figma type of the notice's layout and
-  /// size; it wraps and is never cut.
+  /// The title or the message in the Figma type of the notice's layout; it
+  /// wraps and is never cut.
   Widget _text(
     BuildContext context,
     String text,
     _ToastColors colors, {
     required bool isTitle,
   }) {
-    final style = switch ((notice.layout, _isSmall, isTitle)) {
-      (_, false, true) => StratumTextStyle.body.s14.semiBold,
-      (_, true, true) => StratumTextStyle.body.s12.semiBold,
-      (StratumToastLayout.card, false, false) =>
-        StratumTextStyle.paragraph.s14.regular,
-      (StratumToastLayout.inline, false, false) =>
-        StratumTextStyle.body.s14.regular,
-      (_, true, false) => StratumTextStyle.body.s12.regular,
-    };
+    final style = isTitle ? _titleStyle : _messageStyle;
     return Text(
       text,
       softWrap: true,
@@ -397,6 +396,13 @@ class StratumToastPlainLook extends StatelessWidget {
           .build(context),
     );
   }
+
+  StratumTextStyle get _titleStyle => StratumTextStyle.body.s14.semiBold;
+
+  StratumTextStyle get _messageStyle => switch (notice.layout) {
+    StratumToastLayout.card => StratumTextStyle.paragraph.s14.regular,
+    StratumToastLayout.inline => StratumTextStyle.body.s14.regular,
+  };
 
   /// A spinner while busy, else the notice's icon, else the kind's, in a box
   /// of the icon size it cannot outgrow, named by [_iconLabel]; null with
@@ -418,7 +424,11 @@ class StratumToastPlainLook extends StatelessWidget {
                   customStyle: WidgetStyle(foregroundColor: colors.icon),
                 )
               : IconTheme(
-                  data: IconThemeData(color: colors.icon, size: size),
+                  data: IconThemeData(
+                    color: colors.icon,
+                    size: size,
+                    shadows: colors.textShadows,
+                  ),
                   child:
                       notice.icon ??
                       Icon(

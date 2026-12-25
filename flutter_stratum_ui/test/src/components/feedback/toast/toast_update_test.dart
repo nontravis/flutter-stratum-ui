@@ -905,7 +905,7 @@ void _changeTests() {
       ),
     );
     final look = tester.getRect(find.byType(StratumToastPlainLook));
-    final point = look.topCenter + const Offset(0, 2);
+    final point = look.topCenter + const Offset(0, 1);
     final before = await _pixels(tester);
     void update() => controller.update(
       message: _message,

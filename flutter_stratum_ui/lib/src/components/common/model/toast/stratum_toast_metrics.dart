@@ -40,25 +40,25 @@ abstract class StratumToastMetrics with _$StratumToastMetrics {
 
   static const double _ringWidth = 0.5;
 
-  /// The step of [layout] at [size]: [WidgetSize.small] and below take the
-  /// small step, every other size the medium one.
+  /// The step of [layout] at [size]: [WidgetSize.medium] and below take the
+  /// medium step, every other size the large one.
   static StratumToastMetrics of(StratumToastLayout layout, WidgetSize size) {
-    final isSmall = isSmallStep(size);
+    final isMedium = isMediumStep(size);
     return switch (layout) {
       StratumToastLayout.card => StratumToastMetrics(
-        minWidth: isSmall ? 220 : 280,
-        iconSize: isSmall ? 16 : 24,
+        minWidth: isMedium ? 220 : 280,
+        iconSize: isMedium ? 20 : 24,
         textGap: 4,
         ringWidth: _ringWidth,
-        barWidth: isSmall ? 2 : 4,
+        barWidth: isMedium ? 2 : 4,
       ),
       StratumToastLayout.inline => StratumToastMetrics(
-        minWidth: isSmall ? 220 : 280,
-        minHeight: isSmall ? 40 : 48,
-        iconSize: isSmall ? 16 : 24,
+        minWidth: isMedium ? 220 : 280,
+        minHeight: isMedium ? 40 : 48,
+        iconSize: isMedium ? 20 : 24,
         textGap: 8,
         ringWidth: _ringWidth,
-        barWidth: isSmall ? 2 : 4,
+        barWidth: isMedium ? 2 : 4,
       ),
     };
   }
@@ -71,20 +71,20 @@ abstract class StratumToastMetrics with _$StratumToastMetrics {
     WidgetSize size,
   ) {
     final radius = theme.radius;
-    final isSmall = isSmallStep(size);
     return switch (layout) {
-      StratumToastLayout.card => isSmall ? radius.md : radius.cardSmall,
-      StratumToastLayout.inline => isSmall ? radius.sm : radius.md,
+      StratumToastLayout.card =>
+        isMediumStep(size) ? radius.md : radius.cardSmall,
+      StratumToastLayout.inline => radius.md,
     };
   }
 
-  /// Whether [size] draws Figma's small step: [WidgetSize.small] and below
-  /// take it, every other size the medium one.
-  static bool isSmallStep(WidgetSize size) => switch (size) {
-    WidgetSize.extraTiny || WidgetSize.tiny || WidgetSize.small => true,
-    WidgetSize.medium ||
-    WidgetSize.large ||
-    WidgetSize.huge ||
-    WidgetSize.extraHuge => false,
+  /// Whether [size] draws Figma's medium step: [WidgetSize.medium] and below
+  /// take it, every other size the large one.
+  static bool isMediumStep(WidgetSize size) => switch (size) {
+    WidgetSize.extraTiny ||
+    WidgetSize.tiny ||
+    WidgetSize.small ||
+    WidgetSize.medium => true,
+    WidgetSize.large || WidgetSize.huge || WidgetSize.extraHuge => false,
   };
 }

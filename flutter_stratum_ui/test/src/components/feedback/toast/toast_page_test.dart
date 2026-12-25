@@ -1654,7 +1654,7 @@ void main() {
     (StratumToastCorner.topEnd, true),
   ]) {
     for (final layout in StratumToastLayout.values) {
-      for (final size in [WidgetSize.medium, WidgetSize.small]) {
+      for (final size in [WidgetSize.large, WidgetSize.medium]) {
         for (final screen in [55.0, 24.0]) {
           testWidgets(
             "a ${corner.name} float ${layout.name} ${size.name} notice's "

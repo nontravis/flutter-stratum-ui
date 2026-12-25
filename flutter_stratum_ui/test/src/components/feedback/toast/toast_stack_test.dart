@@ -181,17 +181,17 @@ const double scalePerDepth = 0.1;
 /// The scale of the oldest card as a fourth notice evicts it.
 const double evictionScale = 0.7;
 
-/// How much of an older medium notice shows past the card in front of it.
-const double mediumPeek = 12;
+/// How much of an older large notice shows past the card in front of it.
+const double largePeek = 12;
 
-/// How much of an older small notice shows past the card in front of it.
-const double smallPeek = 8;
+/// How much of an older medium notice shows past the card in front of it.
+const double mediumPeek = 8;
 
 /// The gap an expanded corner leaves between two notices.
 const double expandedGap = 8;
 
 /// The notice sizes the stack tests cover: both steps of the Figma stack.
-const _sizes = <WidgetSize>[WidgetSize.medium, WidgetSize.small];
+const _sizes = <WidgetSize>[WidgetSize.large, WidgetSize.medium];
 
 /// The corners the stack tests cover: one at the bottom, one at the top.
 const _corners = <StratumToastPlacement>[_bottomEnd, _topEnd];
@@ -392,7 +392,7 @@ List<T> _layers<T extends Layer>() {
 
 /// How much of an older notice of [size] shows past the card in front.
 double _peekOf(WidgetSize size) =>
-    size == WidgetSize.small ? smallPeek : mediumPeek;
+    size == WidgetSize.medium ? mediumPeek : largePeek;
 
 /// A label for the case under test, so a failure names where it drifted.
 String _caseLabel(
@@ -915,14 +915,14 @@ void main() {
     late BuildContext context;
     await _showFrom(
       tester,
-      _appWith(['a'], (c) => context = c, size: WidgetSize.medium),
+      _appWith(['a'], (c) => context = c, size: WidgetSize.large),
     );
     context
-      ..showToast(message: 'b', placement: _bottomEnd, size: WidgetSize.small)
-      ..showToast(message: 'c', placement: _bottomEnd, size: WidgetSize.medium);
+      ..showToast(message: 'b', placement: _bottomEnd, size: WidgetSize.medium)
+      ..showToast(message: 'c', placement: _bottomEnd, size: WidgetSize.large);
     await tester.pumpAndSettle();
-    expect(_peekPast(tester, 'b', 'c'), closeTo(smallPeek, 0.01));
-    expect(_peekPast(tester, 'a', 'b'), closeTo(mediumPeek, 0.01));
+    expect(_peekPast(tester, 'b', 'c'), closeTo(mediumPeek, 0.01));
+    expect(_peekPast(tester, 'a', 'b'), closeTo(largePeek, 0.01));
     _expectBack(tester, 'b');
     _expectBack(tester, 'a');
     await _drain(tester);
@@ -1567,7 +1567,7 @@ void main() {
     });
   }
 
-  for (final size in [WidgetSize.medium, WidgetSize.small]) {
+  for (final size in [WidgetSize.large, WidgetSize.medium]) {
     for (final placement in _corners) {
       final atTop = placement == _topEnd;
       testWidgets('target size: an older card takes a tap across the least '
@@ -1810,7 +1810,7 @@ void main() {
             child: SizedBox(
               width: 320,
               child: ToastStackPreview(
-                size: WidgetSize.medium,
+                size: WidgetSize.large,
                 looks: [
                   for (final key in keys)
                     ColoredBox(
@@ -1835,7 +1835,7 @@ void main() {
       expect(card.width, closeTo(320 * scale, 0.01));
       expect(card.height, closeTo(88 * scale, 0.01));
       expect(card.center.dx, closeTo(newest.center.dx, 0.01));
-      expect(front.top - card.top, closeTo(mediumPeek, 0.01));
+      expect(front.top - card.top, closeTo(largePeek, 0.01));
       front = card;
     }
   });
