@@ -4259,6 +4259,42 @@ void main() {
     }, variant: macOS);
   });
 
+  group('ScrollFocus reads the range again', () {
+    testWidgets('screen reader: a list turned focusable again after its '
+        'content outgrew it is focusable from the first frame', (tester) async {
+      final semantics = tester.ensureSemantics();
+      final controller = ScrollController();
+      addTearDown(controller.dispose);
+      Widget build(int count, {bool? focusable}) => themedHost(
+        SizedBox(
+          width: 200,
+          height: 100,
+          child: ListViewLayout.builder(
+            controller: controller,
+            focusable: focusable,
+            semanticsLabel: 'Files',
+            itemCount: count,
+            itemBuilder: (_, _) => const SizedBox(height: 20),
+          ),
+        ),
+      );
+      await tester.pumpWidget(build(2));
+      await tester.pumpAndSettle();
+      await tester.pumpWidget(build(2, focusable: false));
+      await tester.pumpWidget(build(50, focusable: false));
+      await tester.pumpAndSettle();
+
+      // No settle: a later report would hide a range left unread.
+      await tester.pumpWidget(build(50));
+
+      expect(
+        tester.getSemantics(find.bySemanticsLabel('Files')),
+        isSemantics(isFocusable: true),
+      );
+      semantics.dispose();
+    }, variant: TargetPlatformVariant.only(TargetPlatform.macOS));
+  });
+
   group('keys an area cannot use', () {
     final desktop = TargetPlatformVariant.desktop();
 

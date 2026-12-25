@@ -223,7 +223,13 @@ class _StratumMediaPreviewState extends State<StratumMediaPreview>
   @override
   void didUpdateWidget(StratumMediaPreview oldWidget) {
     super.didUpdateWidget(oldWidget);
-    if (oldWidget.item.picture != widget.item.picture) _phase = null;
+    if (oldWidget.item.picture != widget.item.picture) {
+      _phase = null;
+    } else if (_phase == MediaPreviewPhase.previewing &&
+        oldWidget.item.preview != widget.item.preview) {
+      // Null would count as a drawn picture.
+      _phase = MediaPreviewPhase.decoding;
+    }
   }
 
   void _follow(MediaPreviewPhase phase) {

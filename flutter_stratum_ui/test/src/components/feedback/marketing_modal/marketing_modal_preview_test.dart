@@ -16,6 +16,7 @@ import 'package:material_ui/material_ui.dart' hide Badge;
 
 import '../../common/fakes/fake_stratum_theme.dart';
 import '../../display/media/fake_picture.dart';
+import '../../display/media/preview_focus.dart';
 
 const _viewerCorner = Offset(8, 592);
 
@@ -73,12 +74,6 @@ Future<void> _escape(WidgetTester tester) async {
   await tester.pumpAndSettle();
 }
 
-/// Whether the primary focus sits on a preview.
-bool _previewHasFocus() =>
-    FocusManager.instance.primaryFocus?.context
-        ?.findAncestorWidgetOfExactType<StratumMediaPreview>() !=
-    null;
-
 void main() {
   testWidgets('Escape closes the viewer and leaves the modal', (tester) async {
     await _openModal(tester);
@@ -97,11 +92,11 @@ void main() {
   testWidgets('the viewer opened by key from the modal returns focus to the '
       'preview', (tester) async {
     await _openModal(tester);
-    for (var tab = 0; tab < 5 && !_previewHasFocus(); tab++) {
+    for (var tab = 0; tab < 5 && !previewHasFocus(); tab++) {
       await tester.sendKeyEvent(LogicalKeyboardKey.tab);
       await tester.pump();
     }
-    expect(_previewHasFocus(), isTrue);
+    expect(previewHasFocus(), isTrue);
 
     await tester.sendKeyEvent(LogicalKeyboardKey.enter);
     await tester.pumpAndSettle();
@@ -109,7 +104,7 @@ void main() {
     await _escape(tester);
 
     expect(_viewer, findsNothing);
-    expect(_previewHasFocus(), isTrue);
+    expect(previewHasFocus(), isTrue);
   });
 
   testWidgets('a press in the viewer leaves the modal open', (tester) async {

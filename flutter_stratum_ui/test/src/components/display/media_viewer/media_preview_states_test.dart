@@ -3,7 +3,6 @@ import 'package:flutter/gestures.dart' show PointerDeviceKind;
 import 'package:flutter/services.dart';
 import 'package:flutter_falmodel/flutter_falmodel.dart' show FullWidgetState;
 import 'package:flutter_stratum_ui/src/animations/shared_element/shared_element.dart';
-import 'package:flutter_stratum_ui/src/components/common/ink_well.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/media_viewer/media_viewer_file.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/media_viewer/media_viewer_item.dart';
 import 'package:flutter_stratum_ui/src/components/display/file/middle_ellipsis_text.dart';
@@ -24,6 +23,7 @@ import 'package:material_ui/material_ui.dart' hide Badge;
 
 import '../../common/fakes/fake_stratum_theme.dart';
 import '../media/fake_picture.dart';
+import '../media/preview_focus.dart';
 import '../media/sharp_copy.dart';
 
 Finder get _subject => find.byType(StratumMediaPreview);
@@ -97,18 +97,6 @@ int _tints(WidgetTester tester) => tester
           box.color == _light.color.state.press,
     )
     .length;
-
-bool _previewHasFocus() => find
-    .descendant(
-      of: find.ancestor(of: _surface, matching: find.byType(StratumInkWell)),
-      matching: find.byWidgetPredicate(
-        (widget) =>
-            widget is Focus &&
-            widget.focusNode == FocusManager.instance.primaryFocus,
-      ),
-    )
-    .evaluate()
-    .isNotEmpty;
 
 void main() {
   testWidgets('a picture still decoding shows its blurred preview and no bar', (
@@ -419,14 +407,14 @@ void main() {
     );
     await tester.sendKeyEvent(LogicalKeyboardKey.tab);
     await tester.pump();
-    expect(_previewHasFocus(), isTrue);
+    expect(previewHasFocus(), isTrue);
 
     for (final value in [true, false]) {
       loading.value = value;
       await tester.pump();
       await tester.pump();
 
-      expect(_previewHasFocus(), isTrue);
+      expect(previewHasFocus(), isTrue);
     }
   });
 
@@ -598,6 +586,81 @@ void main() {
     }
   });
 
+  for (final (name, next) in [
+    ('dropped', null),
+    ('replaced by one still loading', PendingPicture()),
+  ]) {
+    testWidgets('a preview $name while the picture decodes gives the remove '
+        'button and the bar the colors of the shimmer', (tester) async {
+      final small = ReadyPicture(await pictureOf(tester));
+      final picture = PendingPicture();
+      final item = ValueNotifier(
+        MediaViewerItem.image(picture, preview: small),
+      );
+      addTearDown(item.dispose);
+      await _pump(
+        tester,
+        ValueListenableBuilder(
+          valueListenable: item,
+          builder: (_, value, _) => StratumMediaPreview(
+            item: value,
+            loading: true,
+            progress: 0.4,
+            onRemove: () {},
+          ),
+        ),
+      );
+
+      item.value = MediaViewerItem.image(picture, preview: next);
+      await tester.pump();
+      await tester.pump();
+
+      final glyph = find.descendant(
+        of: _close,
+        matching: find.byIcon(PhosphorIconsRegular.x),
+      );
+      expect(find.byType(SkeletonShape), findsOneWidget);
+      expect(
+        tester.widget<Icon>(glyph).color,
+        _light.color.icon.defaults.secondary,
+      );
+      expect(
+        tester.widget<LinearProgressIndicator>(_indicator).color,
+        _light.color.background.defaults.normalInverse,
+      );
+    });
+  }
+
+  testWidgets('a preview replaced while the picture decodes takes the colors '
+      'of a picture once it draws', (tester) async {
+    final small = ReadyPicture(await pictureOf(tester));
+    final other = ReadyPicture(await pictureOf(tester));
+    final picture = PendingPicture();
+    final item = ValueNotifier(MediaViewerItem.image(picture, preview: small));
+    addTearDown(item.dispose);
+    await _pump(
+      tester,
+      ValueListenableBuilder(
+        valueListenable: item,
+        builder: (_, value, _) =>
+            StratumMediaPreview(item: value, onRemove: () {}),
+      ),
+    );
+
+    item.value = MediaViewerItem.image(picture, preview: other);
+    await tester.pump();
+    await tester.pump();
+
+    final glyph = find.descendant(
+      of: _close,
+      matching: find.byIcon(PhosphorIconsRegular.x),
+    );
+    expect(
+      tester.widget<Icon>(glyph).color,
+      _light.color.icon.defaults.primaryOnColor,
+    );
+  });
+
   testWidgets('a clip and a picture that decode with no preview draw a sharp '
       'shimmer', (tester) async {
     for (final item in [
@@ -665,6 +728,26 @@ void main() {
     tester,
   ) async {
     await _pump(tester, const StratumMediaPreview(item: _broken));
+
+    expect(
+      tester.getCenter(find.text(_cannotPreview)),
+      tester.getCenter(_surface),
+    );
+  });
+
+  testWidgets('the cannot-preview text that clears the name is centered at '
+      'text scale 1', (tester) async {
+    // The test font is wide: a 100 px box has no room for both.
+    await tester.pumpWidget(
+      _app(
+        const SizedBox(
+          width: 120,
+          child: StratumMediaPreview(item: _broken, fileName: 'lunch.png'),
+        ),
+      ),
+    );
+    await tester.pump();
+    await tester.pump();
 
     expect(
       tester.getCenter(find.text(_cannotPreview)),

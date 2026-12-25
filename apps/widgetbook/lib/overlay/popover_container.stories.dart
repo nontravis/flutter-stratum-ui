@@ -13,7 +13,7 @@ import 'package:flutter_stratum_ui/src/themes/icons/phosphor_icons.g.dart';
 import 'package:material_ui/material_ui.dart' hide Badge;
 import 'package:widgetbook/widgetbook.dart' hide ThemeMode;
 
-import '../display/media_viewer_knobs.dart' show mediaImageSample;
+import '../display/media_viewer_knobs.dart' show MediaSample, mediaImageSample;
 import '../display/open_in_stage.dart';
 import '../kit/accessibility_scenarios.dart';
 import '../kit/docs/catalog_docs.dart';
@@ -339,8 +339,21 @@ Widget _closedScene(BuildContext context) => _stage(context, [
   ),
 ]);
 
+/// The picture of the tour, in the words of its bubble.
+final _lessonSample = MediaSample(
+  id: 'first-lesson',
+  name: _tourPictureLabel,
+  picture: mediaImageSample.picture,
+  title: const SampleText(th: 'บทเรียนแรก', en: 'The first lesson'),
+  caption: const SampleText(
+    th: 'ภาพเต็มของบทเรียนแรกในทัวร์แนะนำ',
+    en: 'The first lesson of the tour, in full',
+  ),
+  isLabelled: true,
+);
+
 Widget _tourScene(BuildContext context) {
-  final item = mediaImageSample.toItem(context, context);
+  final item = _lessonSample.toItem(context, context);
   return _stage(context, [
     Text(_courseTitle.of(context)),
     _container(
@@ -354,7 +367,6 @@ Widget _tourScene(BuildContext context) {
         primary: _tourNext,
         image: StratumMediaPreview(
           item: item,
-          semanticLabel: _tourPictureLabel.of(context),
           ratio: StratumMediaRatio.r16x10,
           onPressed: openInStage(context, item),
         ),

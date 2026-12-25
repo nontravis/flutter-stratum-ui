@@ -13,7 +13,7 @@ import 'package:flutter_stratum_ui/src/themes/icons/phosphor_icons.g.dart';
 import 'package:material_ui/material_ui.dart' hide Badge;
 import 'package:widgetbook/widgetbook.dart' hide ThemeMode;
 
-import '../display/media_viewer_knobs.dart' show mediaImageSample;
+import '../display/media_viewer_knobs.dart' show MediaSample, mediaImageSample;
 import '../display/open_in_stage.dart';
 import '../kit/accessibility_scenarios.dart';
 import '../kit/docs/catalog_docs.dart';
@@ -77,9 +77,9 @@ final _docs = CatalogDocs(
         'the screen reader.',
     'With an action or a picture that opens, the trigger reads as expanded '
         'while the tooltip is open, and the bubble reads as a region.',
-    'The tooltip opens on keyboard focus at once; Tab moves through the '
-        'picture and the actions, Tab past the last one closes it, and Escape '
-        'returns focus to the trigger.',
+    'The tooltip opens on keyboard focus at once; Tab moves through a '
+        'picture that opens and the actions, Tab past the last one closes it, '
+        'and Escape returns focus to the trigger.',
     'With an action or a picture that opens, a touch opens it with no '
         'timeout, and an outside tap or back closes it.',
     'A press on the picture keeps the tooltip open, and it is still there '
@@ -361,8 +361,21 @@ Widget _offScene(BuildContext context) => _stage(context, [
   _container(context, tooltip: const StratumRichTooltip()),
 ]);
 
+/// The example picture, in the words of its bubble.
+final _cropSample = MediaSample(
+  id: 'cropped-example',
+  name: _cropPictureLabel,
+  picture: mediaImageSample.picture,
+  title: const SampleText(th: 'ตัวอย่างการครอบรูป', en: 'Cropping example'),
+  caption: const SampleText(
+    th: 'ภาพตัวอย่างหลังครอบแล้ว แบบเต็มจอ',
+    en: 'An example picture after cropping, in full',
+  ),
+  isLabelled: true,
+);
+
 Widget _pictureScene(BuildContext context) {
-  final item = mediaImageSample.toItem(context, context);
+  final item = _cropSample.toItem(context, context);
   return _stage(context, [
     Text(_photoTitle.of(context)),
     _container(
@@ -376,7 +389,6 @@ Widget _pictureScene(BuildContext context) {
         description: _cropBody,
         image: StratumMediaPreview(
           item: item,
-          semanticLabel: _cropPictureLabel.of(context),
           ratio: StratumMediaRatio.r16x10,
           onPressed: openInStage(context, item),
         ),

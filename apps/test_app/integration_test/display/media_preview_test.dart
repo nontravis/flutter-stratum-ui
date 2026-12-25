@@ -50,10 +50,11 @@ Rect _rectOf(Finder finder) {
   return box.localToGlobal(Offset.zero) & box.size;
 }
 
-/// Whether the primary focus sits on [finder], not on a scope around it.
+/// Whether the primary focus sits on [finder], not on a scope around it,
+/// which its larger rect tells apart.
 bool _hasFocusOn(Finder finder) {
   final focus = FocusManager.instance.primaryFocus;
-  if (focus == null || !focus.hasPrimaryFocus) return false;
+  if (focus == null) return false;
   final target = _rectOf(finder).inflate(1);
   return target.contains(focus.rect.topLeft) &&
       target.contains(focus.rect.bottomRight);
@@ -67,14 +68,15 @@ void main() {
     final semantics = tester.ensureSemantics();
     await _pumpFixture(tester);
     final preview = find.byType(StratumMediaPreview);
-    expect(
-      find.bySemanticsLabel('Open picture, $mediaPreviewFixtureName'),
-      findsOneWidget,
+    final button = find.bySemanticsLabel(
+      'Open picture, $mediaPreviewFixtureName',
     );
+    expect(button, findsOneWidget);
     for (var press = 0; press < _tabs && !_hasFocusOn(preview); press++) {
       await _press(tester, LogicalKeyboardKey.tab);
     }
     expect(_hasFocusOn(preview), isTrue, reason: 'Tab never reached it');
+    expect(tester.getSemantics(button), isSemantics(isFocused: true));
 
     await _press(tester, LogicalKeyboardKey.enter);
     expect(find.byType(MediaViewer), findsOneWidget);

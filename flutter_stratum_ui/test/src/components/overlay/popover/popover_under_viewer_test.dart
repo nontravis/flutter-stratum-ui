@@ -18,6 +18,7 @@ import 'package:material_ui/material_ui.dart' hide Badge;
 
 import '../../common/fakes/fake_stratum_theme.dart';
 import '../../display/media/fake_picture.dart';
+import '../../display/media/preview_focus.dart';
 
 const _triggerKey = Key('trigger');
 const _slotKey = Key('slot');
@@ -124,12 +125,6 @@ Future<void> _openPopover(WidgetTester tester) async {
   await tester.tap(find.byKey(_triggerKey));
   await tester.pumpAndSettle();
 }
-
-/// Whether the primary focus sits on a preview.
-bool _previewHasFocus() =>
-    FocusManager.instance.primaryFocus?.context
-        ?.findAncestorWidgetOfExactType<StratumMediaPreview>() !=
-    null;
 
 /// The route's first frame, the one that draws the flight, then one inside it.
 Future<void> _pumpMidFlight(WidgetTester tester) async {
@@ -242,11 +237,11 @@ void main() {
       'preview', (tester) async {
     await _pumpHost(tester, controller, nested: false, slot: _previewSlot);
     await _openPopover(tester);
-    for (var tab = 0; tab < 5 && !_previewHasFocus(); tab++) {
+    for (var tab = 0; tab < 5 && !previewHasFocus(); tab++) {
       await tester.sendKeyEvent(LogicalKeyboardKey.tab);
       await tester.pump();
     }
-    expect(_previewHasFocus(), isTrue);
+    expect(previewHasFocus(), isTrue);
 
     await tester.sendKeyEvent(LogicalKeyboardKey.enter);
     await tester.pumpAndSettle();
@@ -255,7 +250,7 @@ void main() {
 
     expect(find.byType(MediaViewer), findsNothing);
     expect(controller.isOpen, isTrue);
-    expect(_previewHasFocus(), isTrue);
+    expect(previewHasFocus(), isTrue);
   });
 
   testWidgets('the viewer enlarges from the popover and shrinks back into it', (
@@ -273,6 +268,9 @@ void main() {
     await _pumpMidFlight(tester);
     expect(find.byType(SharedElementFlightView), findsOneWidget);
     await tester.pumpAndSettle();
+
+    expect(find.byType(MediaViewer), findsNothing);
+    expect(controller.isOpen, isTrue);
   });
 
   testWidgets('a press on the preview does not close the popover', (

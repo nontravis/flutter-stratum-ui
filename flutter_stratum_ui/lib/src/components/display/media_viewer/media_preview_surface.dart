@@ -317,6 +317,8 @@ class MediaPreviewSurface extends StatelessWidget {
     final preview = item.preview;
     if (preview == null) return shimmer;
     return CoverPicture(
+      // A new preview must not keep the one before.
+      key: ValueKey<ImageProvider>(preview),
       image: mediaViewerGuardedImage(context, preview),
       placeholderBuilder: (_) => shimmer,
       errorBuilder: (_, _, _) => shimmer,
