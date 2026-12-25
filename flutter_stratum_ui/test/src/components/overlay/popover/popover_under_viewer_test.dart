@@ -1,11 +1,13 @@
 import 'dart:async';
 
 import 'package:flutter/services.dart' show LogicalKeyboardKey;
+import 'package:flutter_stratum_ui/src/animations/shared_element/shared_element_flight.dart';
 import 'package:flutter_stratum_ui/src/components/common/ink_well.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/media_viewer/media_viewer_action.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/media_viewer/media_viewer_item.dart';
 import 'package:flutter_stratum_ui/src/components/common/overlay/overlay_controller.dart';
 import 'package:flutter_stratum_ui/src/components/control/icon_button/icon_button.dart';
+import 'package:flutter_stratum_ui/src/components/display/media_viewer/media_preview.dart';
 import 'package:flutter_stratum_ui/src/components/display/media_viewer/media_viewer.dart';
 import 'package:flutter_stratum_ui/src/components/display/media_viewer/show_media_viewer.dart';
 import 'package:flutter_stratum_ui/src/components/overlay/popover/popover.dart';
@@ -29,14 +31,39 @@ PageRoute<T> _route<T>(RouteSettings settings, WidgetBuilder builder) =>
       pageBuilder: (context, _, _) => builder(context),
     );
 
-/// A popover whose picture slot opens the viewer, under the default themes in
-/// an 800 x 600 view; [nested] puts it inside a second navigator, and [sibling]
-/// adds a second popover to the same page.
+/// A slot that opens the viewer with more actions than its bar holds.
+Widget _actionSlot(MediaViewerItem item) => Builder(
+  builder: (context) => StratumInkWell(
+    key: _slotKey,
+    onTap: () => unawaited(
+      showMediaViewer(
+        context,
+        items: [item],
+        actions: [
+          for (final label in _actionLabels)
+            MediaViewerAction(
+              icon: Icons.star,
+              label: label,
+              onPressed: (_) {},
+            ),
+        ],
+      ),
+    ),
+    child: const SizedBox.square(dimension: 48),
+  ),
+);
+
+Widget _previewSlot(MediaViewerItem item) => StratumMediaPreview(item: item);
+
+/// A popover whose picture slot holds what [slot] builds, under the default
+/// themes in an 800 x 600 view; [nested] puts it inside a second navigator, and
+/// [sibling] adds a second popover to the same page.
 Future<void> _pumpHost(
   WidgetTester tester,
   StratumOverlayController controller, {
   required bool nested,
   StratumOverlayController? sibling,
+  Widget Function(MediaViewerItem item) slot = _actionSlot,
 }) async {
   tester.view.physicalSize = const Size(800, 600);
   tester.view.devicePixelRatio = 1;
@@ -48,26 +75,7 @@ Future<void> _pumpHost(
       controller: controller,
       popover: StratumPopover(
         title: 'Narrow the list',
-        image: Builder(
-          builder: (context) => StratumInkWell(
-            key: _slotKey,
-            onTap: () => unawaited(
-              showMediaViewer(
-                context,
-                items: [MediaViewerItem.image(picture)],
-                actions: [
-                  for (final label in _actionLabels)
-                    MediaViewerAction(
-                      icon: Icons.star,
-                      label: label,
-                      onPressed: (_) {},
-                    ),
-                ],
-              ),
-            ),
-            child: const SizedBox.square(dimension: 48),
-          ),
-        ),
+        image: slot(MediaViewerItem.image(picture)),
       ),
       child: const Focus(
         key: _triggerKey,
@@ -115,6 +123,19 @@ Future<void> _pumpHost(
 Future<void> _openPopover(WidgetTester tester) async {
   await tester.tap(find.byKey(_triggerKey));
   await tester.pumpAndSettle();
+}
+
+/// Whether the primary focus sits on a preview.
+bool _previewHasFocus() =>
+    FocusManager.instance.primaryFocus?.context
+        ?.findAncestorWidgetOfExactType<StratumMediaPreview>() !=
+    null;
+
+/// The route's first frame, the one that draws the flight, then one inside it.
+Future<void> _pumpMidFlight(WidgetTester tester) async {
+  await tester.pump();
+  await tester.pump();
+  await tester.pump(const Duration(milliseconds: 40));
 }
 
 Future<void> _openViewer(WidgetTester tester) async {
@@ -215,5 +236,55 @@ void main() {
     await tester.pumpAndSettle();
 
     expect(controller.isOpen, isFalse);
+  });
+
+  testWidgets('the viewer opened by key from a popover returns focus to the '
+      'preview', (tester) async {
+    await _pumpHost(tester, controller, nested: false, slot: _previewSlot);
+    await _openPopover(tester);
+    for (var tab = 0; tab < 5 && !_previewHasFocus(); tab++) {
+      await tester.sendKeyEvent(LogicalKeyboardKey.tab);
+      await tester.pump();
+    }
+    expect(_previewHasFocus(), isTrue);
+
+    await tester.sendKeyEvent(LogicalKeyboardKey.enter);
+    await tester.pumpAndSettle();
+    expect(find.byType(MediaViewer), findsOneWidget);
+    await _escape(tester);
+
+    expect(find.byType(MediaViewer), findsNothing);
+    expect(controller.isOpen, isTrue);
+    expect(_previewHasFocus(), isTrue);
+  });
+
+  testWidgets('the viewer enlarges from the popover and shrinks back into it', (
+    tester,
+  ) async {
+    await _pumpHost(tester, controller, nested: false, slot: _previewSlot);
+    await _openPopover(tester);
+
+    await tester.tap(find.byType(StratumMediaPreview));
+    await _pumpMidFlight(tester);
+    expect(find.byType(SharedElementFlightView), findsOneWidget);
+    await tester.pumpAndSettle();
+
+    await tester.sendKeyEvent(LogicalKeyboardKey.escape);
+    await _pumpMidFlight(tester);
+    expect(find.byType(SharedElementFlightView), findsOneWidget);
+    await tester.pumpAndSettle();
+  });
+
+  testWidgets('a press on the preview does not close the popover', (
+    tester,
+  ) async {
+    await _pumpHost(tester, controller, nested: false, slot: _previewSlot);
+    await _openPopover(tester);
+
+    await tester.tap(find.byType(StratumMediaPreview));
+    await tester.pumpAndSettle();
+
+    expect(find.byType(MediaViewer), findsOneWidget);
+    expect(controller.isOpen, isTrue);
   });
 }
