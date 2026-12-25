@@ -7,6 +7,7 @@ import 'package:flutter/gestures.dart' show PointerDeviceKind;
 import 'package:flutter/rendering.dart' show RenderAbstractViewport;
 import 'package:flutter_stratum_ui/src/components/common/l10n/built_in_labels.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/media_viewer/media_viewer_file.dart';
+import 'package:flutter_stratum_ui/src/components/common/model/media_viewer/media_viewer_item.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/media_viewer/media_viewer_previewer.dart';
 import 'package:flutter_stratum_ui/src/components/display/media_viewer/media_viewer.dart';
 import 'package:flutter_stratum_ui/src/components/display/media_viewer/media_viewer_chrome_extents.dart';
@@ -34,7 +35,7 @@ class MediaViewerPreviewedFile extends StatefulWidget {
     this.zoom,
     this.handOff,
     required this.onShown,
-    required this.onThumbnail,
+    required this.item,
   });
 
   final MediaViewerPreviewer previewer;
@@ -54,8 +55,8 @@ class MediaViewerPreviewedFile extends StatefulWidget {
   /// Runs once the previewer first shows its pages.
   final VoidCallback onShown;
 
-  /// Takes the small picture the previewer offers for the strip.
-  final ValueChanged<MediaViewerThumbnailDraw> onThumbnail;
+  /// The item whose thumbnail takes the small picture the previewer offers.
+  final MediaViewerItem item;
 
   /// Draws the cannot-preview card.
   final Widget Function() cardBuilder;
@@ -85,6 +86,9 @@ class _MediaViewerPreviewedFileState extends State<MediaViewerPreviewedFile> {
   /// The loading looks mounted now, the oldest first.
   final _looks = <_LoadingLookState>{};
 
+  /// The viewer that holds an offer of this page's file.
+  MediaViewerState? _offeredTo;
+
   /// Whether the previewer's own failure has been reported.
   bool _hasReported = false;
 
@@ -102,6 +106,7 @@ class _MediaViewerPreviewedFileState extends State<MediaViewerPreviewedFile> {
 
   @override
   void dispose() {
+    _offeredTo?.withdrawThumbnail(widget.item, by: this);
     _scroll.dispose();
     _noChrome.dispose();
     super.dispose();
@@ -123,7 +128,11 @@ class _MediaViewerPreviewedFileState extends State<MediaViewerPreviewedFile> {
         isInView: widget.zoom != null,
         view: _view,
         pageLabel: pageLabel,
-        offerThumbnail: widget.onThumbnail,
+        offerThumbnail: (draw) {
+          if (!mounted) return;
+          _offeredTo = viewer;
+          viewer?.offerThumbnail(widget.item, draw, by: this);
+        },
         loading: () => _LoadingLook(
           file: this,
           builder: ({required isSpoken}) =>

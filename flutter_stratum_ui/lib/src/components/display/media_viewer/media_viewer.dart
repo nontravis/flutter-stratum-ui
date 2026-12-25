@@ -40,6 +40,7 @@ import 'package:flutter_stratum_ui/src/components/display/media_viewer/media_vie
 import 'package:flutter_stratum_ui/src/components/display/media_viewer/media_viewer_strip.dart';
 import 'package:flutter_stratum_ui/src/components/display/media_viewer/media_viewer_strip_geometry.dart'
     show stripPictureBox;
+import 'package:flutter_stratum_ui/src/components/display/media_viewer/media_viewer_strip_image.dart';
 import 'package:flutter_stratum_ui/src/components/display/media_viewer/media_viewer_strip_pictures.dart';
 import 'package:flutter_stratum_ui/src/components/display/media_viewer/media_viewer_top_bar.dart';
 import 'package:flutter_stratum_ui/src/components/display/media_viewer/media_viewer_zoom.dart';
@@ -49,7 +50,6 @@ import 'package:flutter_stratum_ui/src/extensions/context_extension.dart';
 import 'package:flutter_stratum_ui/src/themes/constant/feedback_state.dart';
 import 'package:flutter_stratum_ui/src/themes/constant/widget_size.dart';
 import 'package:flutter_stratum_ui/src/themes/constant/window_size.dart';
-import 'package:flutter_stratum_ui/src/themes/cover_resize_image.dart';
 import 'package:flutter_stratum_ui/src/themes/theme.dart';
 import 'package:material_ui/material_ui.dart' hide Badge;
 
@@ -206,12 +206,11 @@ class MediaViewerState extends State<MediaViewer>
   final _files = MediaViewerFileCache();
   late final _stripPictures = MediaViewerStripPictures(
     files: _files,
-    shrink: (picture) => CoverResizeImage(
+    shrink: (picture) => MediaViewerStripImage(
       mediaViewerGuardedImage(context, picture),
       box: _thumbnailBox,
-      devicePixelRatio: MediaQuery.devicePixelRatioOf(context),
     ),
-    boxOf: () => _thumbnailBox * MediaQuery.devicePixelRatioOf(context),
+    boxOf: () => _thumbnailBox,
   );
   final _moreMenu = StratumOverlayController();
 
@@ -357,11 +356,22 @@ class MediaViewerState extends State<MediaViewer>
     _pageStepper = null;
   }
 
-  Size get _thumbnailBox => stripPictureBox(StratumTheme.of(context).space.xl6);
+  /// The widest thumbnail, in device pixels.
+  Size get _thumbnailBox =>
+      stripPictureBox(StratumTheme.of(context).space.xl6) *
+      MediaQuery.devicePixelRatioOf(context);
 
-  /// Takes the small picture a previewer offers for [item]'s thumbnail.
-  void offerThumbnail(MediaViewerItem item, MediaViewerThumbnailDraw draw) =>
-      _stripPictures.offer(item, draw);
+  /// Takes the small picture a previewer offers for [item]'s thumbnail, until
+  /// the page [by] withdraws it.
+  void offerThumbnail(
+    MediaViewerItem item,
+    MediaViewerThumbnailDraw draw, {
+    required Object by,
+  }) => _stripPictures.offer(item, draw, by: by);
+
+  /// Drops the offer of [by], whose page goes; a picture made of it stays.
+  void withdrawThumbnail(MediaViewerItem item, {required Object by}) =>
+      _stripPictures.withdraw(item, by: by);
 
   void _followStrip() => _stripPictures.follow(
     isOpened: MediaViewerRoute.isOpenedOf(context),
@@ -477,8 +487,11 @@ class MediaViewerState extends State<MediaViewer>
     setState(() {
       _pageKeys.removeAt(removed);
       _items = [..._items]..removeAt(removed);
-      _files.release(item);
-      _stripPictures.release(item);
+      // The app may list one item twice.
+      if (!_items.any((other) => identical(other, item))) {
+        _files.release(item);
+        _stripPictures.release(item);
+      }
       _pages.clear();
     });
     _followStrip();

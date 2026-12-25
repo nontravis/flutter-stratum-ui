@@ -18,7 +18,10 @@ import 'package:flutter_stratum_ui/src/components/common/model/media_viewer/medi
 import 'package:flutter_stratum_ui/src/components/display/file/file_mark.dart';
 import 'package:flutter_stratum_ui/src/components/display/media_viewer/media_viewer.dart';
 import 'package:flutter_stratum_ui/src/components/display/media_viewer/media_viewer_delete_action.dart';
+import 'package:flutter_stratum_ui/src/components/display/media_viewer/media_viewer_file_cache.dart';
 import 'package:flutter_stratum_ui/src/components/display/media_viewer/media_viewer_strip.dart';
+import 'package:flutter_stratum_ui/src/components/display/media_viewer/media_viewer_strip_file.dart';
+import 'package:flutter_stratum_ui/src/components/display/media_viewer/media_viewer_strip_pictures.dart';
 import 'package:flutter_stratum_ui/src/components/display/media_viewer/show_media_viewer.dart';
 import 'package:flutter_stratum_ui/src/components/feedback/toast/toast_host.dart';
 import 'package:flutter_stratum_ui/src/themes/theme_application.dart';
@@ -138,6 +141,15 @@ void main() {
 
   MediaViewerState viewer(WidgetTester tester) =>
       tester.state<MediaViewerState>(find.byType(MediaViewer));
+
+  /// Deletes [item] with no confirm.
+  void delete(WidgetTester tester, MediaViewerItem item) => unawaited(
+    viewer(tester).runReady(
+      MediaViewerDeleteAction(confirm: false, onDelete: (_) async => true),
+      item,
+      Rect.zero,
+    ),
+  );
 
   Finder thumbnail(int index) => find
       .descendant(
@@ -390,23 +402,176 @@ void main() {
       });
     }
 
-    testWidgets('is drawn after the one before it, and a draw that hangs '
-        'holds up no image', (tester) async {
-      final first = Completer<ui.Image?>();
-      final previewer = _OfferingPreviewer((_) => first.future);
-      final image = file(await png(tester, 60, 40));
-      await open(tester, [pdf(), pdf(), image], previewer: previewer);
+    testWidgets('keeps no more of a huge picture than its thumbnail draws', (
+      tester,
+    ) async {
+      final page = await tester.runAsync(
+        () => createTestImage(width: 400, height: 300, cache: false),
+      );
+      await open(tester, [
+        pdf(),
+        other,
+      ], previewer: _OfferingPreviewer((_) async => page!.clone()));
 
-      expect(previewer.boxes, hasLength(1));
-      expect(inThumbnail(2, RawImage), findsOneWidget);
-      viewer(tester).showItem(1);
-      await work(tester);
-      expect(previewer.boxes, hasLength(1));
-
-      first.complete(null);
-      await work(tester);
-      expect(previewer.boxes, hasLength(greaterThan(1)));
+      expect(pictureIn(tester, 0).width, 84);
+      expect(pictureIn(tester, 0).height, 63);
     });
+
+    for (final isDisposed in [true, false]) {
+      testWidgets('${isDisposed ? 'keeps its mark' : 'shows'} when the app '
+          'hands over a picture it ${isDisposed ? 'disposed' : 'uses twice'}, '
+          'and the viewer closes with no error', (tester) async {
+        final shared = await tester.runAsync(
+          () => createTestImage(width: 30, height: 40, cache: false),
+        );
+        if (isDisposed) shared!.dispose();
+        final reported = <FlutterErrorDetails>[];
+        final onError = FlutterError.onError;
+        FlutterError.onError = reported.add;
+        int pictures;
+        int marks;
+        try {
+          await open(tester, [
+            pdf(),
+            pdf(),
+            other,
+          ], previewer: _OfferingPreviewer((_) async => shared));
+          viewer(tester).showItem(1);
+          await work(tester);
+          pictures = inThumbnail(0, RawImage).evaluate().length;
+          marks = inThumbnail(0, FileMark).evaluate().length;
+          await tester.pumpWidget(const SizedBox());
+        } finally {
+          FlutterError.onError = onError;
+        }
+
+        expect(reported, isEmpty);
+        expect((pictures, marks), isDisposed ? (0, 1) : (1, 0));
+      });
+    }
+
+    testWidgets('gives way to the next once its page goes, though its draw '
+        'never ends', (tester) async {
+      final previewer = _OfferingPreviewer(
+        (_) => Completer<ui.Image?>().future,
+      );
+      await open(tester, [
+        pdf(),
+        other,
+        other,
+        other,
+        pdf(),
+      ], previewer: previewer);
+      expect(previewer.boxes, hasLength(1));
+
+      viewer(tester).showItem(4);
+      await work(tester);
+      expect(previewer.boxes, hasLength(2));
+    });
+
+    testWidgets('holds up no image when its draw hangs', (tester) async {
+      final image = file(await png(tester, 60, 40));
+      await open(tester, [
+        pdf(),
+        image,
+      ], previewer: _OfferingPreviewer((_) => Completer<ui.Image?>().future));
+
+      expect(inThumbnail(0, FileMark), findsOneWidget);
+      expect(inThumbnail(1, RawImage), findsOneWidget);
+    });
+
+    test('is drawn after the one before it, and on its own once the page of '
+        'that one goes', () async {
+      final files = MediaViewerFileCache();
+      final pictures = MediaViewerStripPictures(
+        files: files,
+        shrink: (picture) => picture,
+        boxOf: () => const Size(84, 56),
+      )..follow(isOpened: ValueNotifier(true), isStripShown: true);
+      addTearDown(() {
+        pictures.dispose();
+        files.dispose();
+      });
+      final items = [pdf(), pdf(), pdf()];
+      final draws = [for (final _ in items) Completer<ui.Image?>()];
+      final started = <int>[];
+      for (final (index, item) in items.indexed) {
+        pictures.offer(item, (_) {
+          started.add(index);
+          return draws[index].future;
+        }, by: item);
+      }
+      Future<void> turn() => Future<void>.delayed(Duration.zero);
+
+      await turn();
+      expect(started, [0]);
+      draws[0].complete(null);
+      await turn();
+      expect(started, [0, 1]);
+      pictures.withdraw(items[1], by: items[1]);
+      await turn();
+      expect(started, [0, 1, 2]);
+    });
+  });
+
+  testWidgets('an animated image keeps no more pixels than its thumbnail '
+      'draws, though its decoder ignores the size asked for', (tester) async {
+    await open(tester, [other, file(animatedGif(3000, 3000), name: 'a.gif')]);
+
+    final picture = pictureIn(tester, 1);
+    expect(picture.width, inInclusiveRange(1, _height * 1.5));
+    expect(picture.height, inInclusiveRange(1, _height * 2));
+  });
+
+  testWidgets('a decode that waits while an earlier item is deleted still '
+      'gives its picture', (tester) async {
+    final first = file(await png(tester, 60, 40));
+    final rest = [
+      file(await png(tester, 50, 50)),
+      file(await png(tester, 40, 60)),
+    ];
+    // Nothing decodes before the route has opened.
+    await startOpen(tester, [first, ...rest]);
+    delete(tester, first);
+    await work(tester);
+
+    expect(tester.widgetList(find.byType(MediaViewerStripFile)), hasLength(2));
+    expect(pictureIn(tester, 0).width, 50);
+    expect(pictureIn(tester, 1).width, 40);
+  });
+
+  testWidgets('an item listed twice keeps its picture when one of the two is '
+      'deleted', (tester) async {
+    final twice = file(await png(tester, 60, 40));
+    await open(tester, [twice, twice, other]);
+
+    delete(tester, twice);
+    await work(tester);
+
+    expect(pictureIn(tester, 0).width, 60);
+  });
+
+  testWidgets('a move to a sharper screen makes each picture again', (
+    tester,
+  ) async {
+    final page = await tester.runAsync(
+      () => createTestImage(width: 400, height: 300, cache: false),
+    );
+    final previewer = _OfferingPreviewer((_) async => page!.clone());
+    await open(tester, [
+      file(Uint8List(8), name: 'a.pdf'),
+      file(await png(tester, 600, 400)),
+    ], previewer: previewer);
+    expect(pictureIn(tester, 0).width, 84);
+    expect(pictureIn(tester, 1).width, 84);
+
+    tester.view
+      ..devicePixelRatio = 2
+      ..physicalSize = _tablet * 2;
+    await work(tester);
+
+    expect(pictureIn(tester, 0).width, 168);
+    expect(pictureIn(tester, 1).width, 168);
   });
 
   testWidgets('the current thumbnail widens to its picture in small steps '
@@ -434,13 +599,7 @@ void main() {
     final square = file(await png(tester, 50, 50));
     await open(tester, [wide, square, other]);
 
-    unawaited(
-      viewer(tester).runReady(
-        MediaViewerDeleteAction(confirm: false, onDelete: (_) async => true),
-        wide,
-        Rect.zero,
-      ),
-    );
+    delete(tester, wide);
     await work(tester);
 
     expect(pictureIn(tester, 0).width, 50);

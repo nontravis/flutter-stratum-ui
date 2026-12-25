@@ -16,10 +16,11 @@ import 'package:flutter_stratum_ui/src/components/display/media_viewer/media_vie
 /// the viewer closes or the item goes.
 ///
 /// It holds decoded pixels alone, never a file's bytes, so a picture outlives
-/// the file the cache drops. Pictures are made one at a time, and none while
-/// the route still opens. An image file gives its own picture and calls no
-/// loader; any other file gives the one its previewer offers. A file that gives
-/// none reports nothing, since its page reports it.
+/// the file the cache drops. Images decode one at a time, and beside them the
+/// previewers draw one at a time; nothing runs while the route still opens. An
+/// image file gives its own picture and calls no loader; any other file gives
+/// the one its previewer offers. A file that gives none reports nothing, since
+/// its page reports it.
 class MediaViewerStripPictures {
   /// Reads files from [files]; [shrink] wraps a picture to decode at the widest
   /// thumbnail's size under the page's own limits, and [boxOf] is that size in
@@ -37,12 +38,13 @@ class MediaViewerStripPictures {
   final ValueGetter<Size> boxOf;
 
   final _pictures = Map<MediaViewerItem, _StripPicture>.identity();
-  late final _decodes = _Queue(_canRun);
+  late final _decodes = _Queue(_canRun, () => _box);
 
   /// Apart from the decodes, so a previewer whose engine hangs holds up no
   /// image.
-  late final _draws = _Queue(_canRun);
+  late final _draws = _Queue(_canRun, () => _box);
   ValueListenable<bool>? _isOpened;
+  Size _box = Size.zero;
   bool _isStripShown = false;
   bool _isDisposed = false;
 
@@ -50,7 +52,8 @@ class MediaViewerStripPictures {
       !_isDisposed && _isStripShown && (_isOpened?.value ?? false);
 
   /// Holds every picture back until [isOpened] turns true, and makes none
-  /// while no strip shows.
+  /// while no strip shows. Reads the thumbnail's size again, and makes the
+  /// pictures in reach again once it has grown.
   void follow({
     required ValueListenable<bool> isOpened,
     required bool isStripShown,
@@ -60,6 +63,12 @@ class MediaViewerStripPictures {
       _isOpened = isOpened..addListener(_run);
     }
     _isStripShown = isStripShown;
+    _box = boxOf();
+    for (final entry in _pictures.values) {
+      if (entry.picture.value == null || !entry.isShortOf(_box)) continue;
+      if (entry.wants > 0 && !entry.hasFailed) _decode(entry);
+      _draw(entry);
+    }
     _run();
   }
 
@@ -69,28 +78,57 @@ class MediaViewerStripPictures {
 
   /// Asks for the picture of [item], whose thumbnail shows.
   void want(MediaViewerItem item) {
-    final entry = _entryOf(item);
+    final entry = _entryOf(item)..wants += 1;
     if (!entry.hasFailed) _decode(entry);
   }
 
-  /// Takes [want] back once the thumbnail is gone, unless the file is one the
-  /// cache may drop before the thumbnail returns.
+  /// Takes one [want] back as its thumbnail goes. The last one stops a decode
+  /// that waits, unless the cache may drop the file before a thumbnail returns.
   void unwant(MediaViewerItem item) {
     final entry = _pictures[item];
     if (entry == null) return;
+    entry.wants -= 1;
+    if (entry.wants > 0) return;
     final canAskAgain =
         item.file is MediaViewerBytesFile || !_files.isLoaded(item);
     if (canAskAgain) _decodes.remove(entry);
   }
 
-  /// Takes the picture a previewer can [draw] of [item]'s file.
-  void offer(MediaViewerItem item, MediaViewerThumbnailDraw draw) {
+  /// Takes the picture a previewer can [draw] of [item]'s file, while the page
+  /// [by] is mounted.
+  void offer(
+    MediaViewerItem item,
+    MediaViewerThumbnailDraw draw, {
+    required Object by,
+  }) {
     if (_isDisposed || !_isStripShown || item.picture != null) return;
-    final entry = _entryOf(item);
-    if (entry.picture.value != null) return;
-    _draws.add(entry, () async {
+    final entry = _entryOf(item)
+      ..offered = draw
+      ..offeredBy = by;
+    _draw(entry);
+  }
+
+  /// Lets go of the offer of [by], and of the file its draw may hold, even
+  /// when that draw never ends.
+  void withdraw(MediaViewerItem item, {required Object by}) {
+    final entry = _pictures[item];
+    if (entry == null || !identical(entry.offeredBy, by)) return;
+    entry
+      ..offered = null
+      ..offeredBy = null;
+    _draws.abandon(entry);
+  }
+
+  void _draw(_StripPicture entry) {
+    final draw = entry.offered;
+    if (draw == null || !entry.isShortOf(_box)) return;
+    _draws.add(entry, (box) async {
       try {
-        return await _trimmed(await draw(boxOf()));
+        final given = await draw(box);
+        // A copy, so a picture the app uses again or disposes breaks nothing.
+        final own = given?.clone();
+        given?.dispose();
+        return await _trimmed(own, box);
       } on Object {
         // The previewer's page tells and reports a file that does not show.
         return null;
@@ -103,7 +141,7 @@ class MediaViewerStripPictures {
     final entry = _pictures.remove(item);
     if (entry == null) return;
     _decodes.remove(entry);
-    _draws.remove(entry);
+    _draws.abandon(entry);
     entry.letGo();
   }
 
@@ -136,16 +174,16 @@ class MediaViewerStripPictures {
     final item = entry.item;
     final file = item.file;
     if (_isDisposed ||
-        entry.picture.value != null ||
+        !entry.isShortOf(_box) ||
         item.picture != null ||
         file == null ||
         previewKindOf(file) != MediaViewerPreviewKind.image) {
       return;
     }
-    _decodes.add(entry, () async {
+    _decodes.add(entry, (box) async {
       try {
         return await _files.lend(item, (held) async {
-          final image = await _trimmed(await _decoded(held));
+          final image = await _trimmed(await _decoded(held), box);
           entry.hasFailed = image == null;
           return image;
         });
@@ -177,9 +215,10 @@ class MediaViewerStripPictures {
     return image;
   }
 
-  /// [image] cut about its middle to the shapes a thumbnail draws, which show
-  /// no more of it, so a picture long as a ribbon keeps few pixels.
-  static Future<ui.Image?> _trimmed(ui.Image? image) async {
+  /// [image] cut about its middle to the shapes a thumbnail draws, and shrunk
+  /// to cover [box]. So no more stays than a thumbnail shows, whatever a
+  /// decoder or an app gives.
+  static Future<ui.Image?> _trimmed(ui.Image? image, Size box) async {
     if (image == null) return null;
     final whole = Size(image.width.toDouble(), image.height.toDouble());
     final kept = Size(
@@ -189,17 +228,27 @@ class MediaViewerStripPictures {
         (whole.width / stripThumbnailAspect).ceilToDouble(),
       ),
     );
-    if (kept == whole) return image;
+    final scale = math.max(
+      box.width.ceilToDouble() / kept.width,
+      box.height.ceilToDouble() / kept.height,
+    );
+    final drawn = scale < 1
+        ? Size(
+            math.max(1, (kept.width * scale).roundToDouble()),
+            math.max(1, (kept.height * scale).roundToDouble()),
+          )
+        : kept;
+    if (drawn == whole) return image;
     final recorder = ui.PictureRecorder();
     ui.Canvas(recorder).drawImageRect(
       image,
       Alignment.center.inscribe(kept, Offset.zero & whole),
-      Offset.zero & kept,
-      Paint(),
+      Offset.zero & drawn,
+      Paint()..filterQuality = FilterQuality.medium,
     );
     final picture = recorder.endRecording();
     try {
-      return await picture.toImage(kept.width.toInt(), kept.height.toInt());
+      return await picture.toImage(drawn.width.toInt(), drawn.height.toInt());
     } finally {
       picture.dispose();
       image.dispose();
@@ -207,7 +256,8 @@ class MediaViewerStripPictures {
   }
 }
 
-typedef _Make = Future<ui.Image?> Function();
+/// Makes a picture that covers `box` device pixels; null for none. Never fails.
+typedef _Make = Future<ui.Image?> Function(Size box);
 
 /// One item's small picture.
 class _StripPicture {
@@ -216,17 +266,37 @@ class _StripPicture {
   final MediaViewerItem item;
   final picture = ValueNotifier<ui.Image?>(null);
 
+  /// The box the picture was made to cover.
+  Size _madeFor = Size.zero;
+
+  /// How many thumbnails of the item are mounted.
+  int wants = 0;
+
+  /// What the previewer's page offers, and that page; null while it is gone.
+  MediaViewerThumbnailDraw? offered;
+  Object? offeredBy;
+
   /// Whether the file was read and gave no picture.
   bool hasFailed = false;
   bool _isGone = false;
 
-  /// Shows [image], or drops it when the item is gone.
-  void take(ui.Image? image) {
-    if (_isGone || picture.value != null) {
-      image?.dispose();
-    } else if (image != null) {
-      picture.value = image;
+  /// Whether there is no picture yet that covers [box].
+  bool isShortOf(Size box) =>
+      picture.value == null ||
+      _madeFor.width < box.width ||
+      _madeFor.height < box.height;
+
+  /// Shows [image], made to cover [box], or drops it when the item is gone.
+  void take(ui.Image? image, Size box) {
+    if (image == null) return;
+    if (_isGone || !isShortOf(box)) {
+      image.dispose();
+      return;
     }
+    final old = picture.value;
+    _madeFor = box;
+    picture.value = image;
+    old?.dispose();
   }
 
   void letGo() {
@@ -237,13 +307,19 @@ class _StripPicture {
   }
 }
 
-/// Makes pictures one after another while [canRun] holds.
+/// Makes pictures one after another, at the size [boxOf] tells, while [canRun]
+/// holds.
 class _Queue {
-  new(this.canRun);
+  new(this.canRun, this.boxOf);
 
   final ValueGetter<bool> canRun;
+  final ValueGetter<Size> boxOf;
   final _waiting = <_StripPicture, _Make>{};
   bool _isRunning = false;
+
+  /// The picture in the making, and what ends the wait for it.
+  _StripPicture? _current;
+  Completer<ui.Image?>? _left;
 
   void add(_StripPicture entry, _Make make) {
     _waiting[entry] = make;
@@ -251,6 +327,15 @@ class _Queue {
   }
 
   void remove(_StripPicture entry) => _waiting.remove(entry);
+
+  /// Drops the work for [entry], and goes on without it when it runs now.
+  void abandon(_StripPicture entry) {
+    remove(entry);
+    final left = _left;
+    if (identical(_current, entry) && left != null && !left.isCompleted) {
+      left.complete(null);
+    }
+  }
 
   Future<void> run() async {
     if (_isRunning) return;
@@ -260,9 +345,23 @@ class _Queue {
     while (canRun() && _waiting.isNotEmpty) {
       final MapEntry(key: entry, value: make) = _waiting.entries.first;
       _waiting.remove(entry);
-      if (entry.picture.value != null) continue;
-      entry.take(await make());
+      final box = boxOf();
+      if (!entry.isShortOf(box)) continue;
+      entry.take(await _made(entry, make(box)), box);
     }
     _isRunning = false;
+  }
+
+  /// What [making] gives, or null once [abandon] leaves it; a picture that
+  /// comes after that is disposed.
+  Future<ui.Image?> _made(_StripPicture entry, Future<ui.Image?> making) {
+    final left = _left = Completer<ui.Image?>();
+    _current = entry;
+    unawaited(
+      making.then((image) {
+        left.isCompleted ? image?.dispose() : left.complete(image);
+      }),
+    );
+    return left.future;
   }
 }

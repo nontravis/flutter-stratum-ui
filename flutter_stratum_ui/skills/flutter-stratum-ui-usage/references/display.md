@@ -1384,8 +1384,8 @@ when it closes.
   a `MediaViewerPageScroll`, builds the viewer's own page scroll with its zoom, keys, scrollbar, and drag to close;
   `aspectRatioOf(index)` is width over height, and your `pageBuilder` only fills each page's box. Optionally call
   `offerThumbnail((box) async => image)` once the file is open to give the strip a small `ui.Image` that covers `box`
-  device pixels: the viewer runs the draw when the strip needs it, keeps the picture until it closes, and disposes it.
-  Return null for none.
+  device pixels: the viewer runs the draw while the page is mounted, keeps the picture until it closes, and disposes it.
+  Return a picture of its own on each call, or null for none.
 - **Thumbnails of file items** — a file item with a `cover` shows it in the strip. With none, the strip shows the file's
   own small picture once there is one, else the item's `preview` (a ThumbHash), else the file mark. An `image` file in
   memory or at a path gives its picture once the viewer has opened; one behind a loader gives it once its page or an

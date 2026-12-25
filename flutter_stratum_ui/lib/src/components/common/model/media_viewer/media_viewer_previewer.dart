@@ -39,8 +39,8 @@ typedef MediaViewerPageScroll = Widget Function({
 /// Draws a small picture of a file for its thumbnail, large enough to cover
 /// [box], which is in device pixels; null when there is none.
 ///
-/// The viewer disposes the picture. A draw that throws leaves the thumbnail as
-/// it is, unreported.
+/// Return a picture of its own on each call, since the viewer disposes it. A
+/// draw that throws leaves the thumbnail as it is, unreported.
 typedef MediaViewerThumbnailDraw = Future<ui.Image?> Function(Size box);
 
 /// The loaded file a [MediaViewerPreviewer] shows, and the viewer's parts it
@@ -88,9 +88,9 @@ final class MediaViewerPreviewRequest {
 
   /// Offers the viewer a small picture for the file's thumbnail; optional.
   ///
-  /// The viewer runs the draw later, once at most when it gives a picture, and
-  /// keeps the picture until it closes. With no offer the thumbnail keeps the
-  /// item's `preview`, else its file mark.
+  /// The viewer runs the draw later while the page is mounted, again if the
+  /// screen needs a larger picture, and keeps the picture until it closes. With
+  /// no offer the thumbnail keeps the item's `preview`, else its file mark.
   final ValueChanged<MediaViewerThumbnailDraw> offerThumbnail;
 
   static void _offerNothing(MediaViewerThumbnailDraw draw) {}
