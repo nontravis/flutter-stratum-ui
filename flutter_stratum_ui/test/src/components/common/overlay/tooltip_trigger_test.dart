@@ -375,6 +375,36 @@ void main() {
       });
     }
 
+    for (final (direction, expected) in [
+      (TextDirection.ltr, ['left 0', 'left 1', 'right 0', 'right 1']),
+      (TextDirection.rtl, ['right 0', 'right 1', 'left 0', 'left 1']),
+    ]) {
+      testWidgets('of two slivers side by side, the one at the reading start '
+          'comes first in ${direction.name}', (tester) async {
+        Widget sliver(String name) => SliverToBoxAdapter(
+          child: Column(children: [_stop('$name 0'), _stop('$name 1')]),
+        );
+        final order = await _orderOf(
+          tester,
+          direction: direction,
+          SizedBox(
+            width: 100,
+            height: 100,
+            child: CustomScrollView(
+              slivers: [
+                // Flutter puts the first one at the left in both directions.
+                SliverCrossAxisGroup(
+                  slivers: [sliver('left'), sliver('right')],
+                ),
+              ],
+            ),
+          ),
+        );
+
+        expect(order(), expected);
+      });
+    }
+
     testWidgets('the rows of a reversed list go from the top of the screen, '
         'and each row of a reversed grid from its start', (tester) async {
       final list = await _orderOf(

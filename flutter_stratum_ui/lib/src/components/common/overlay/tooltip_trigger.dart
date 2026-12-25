@@ -517,8 +517,11 @@ Comparator<_ReadingPart> _byPlace(TextDirection direction) => (a, b) {
 /// in a reversed list.
 bool _runsBackward(RenderObject object, TextDirection direction) {
   final axisDirection = switch (object.parent) {
-    // It lays its slivers side by side, whichever way the view runs.
-    RenderSliverCrossAxisGroup() => null,
+    // Side by side it always starts at the left, in a sideways view at the top.
+    RenderSliverCrossAxisGroup(:final constraints) =>
+      constraints.axis == Axis.vertical
+          ? AxisDirection.right
+          : AxisDirection.down,
     RenderViewportBase(:final axisDirection) => axisDirection,
     RenderSliver(:final constraints) => applyGrowthDirectionToAxisDirection(
       constraints.axisDirection,
