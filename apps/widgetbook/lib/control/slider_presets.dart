@@ -106,6 +106,16 @@ final sliderValueTexts = <Preset<String Function(double value)>>[
   ),
 ];
 
+/// `None`, then words a screen reader reads in place of the value text.
+final sliderSpokenTexts = <Preset<String Function(double value)>>[
+  const Preset.none(),
+  Preset(
+    'Seconds',
+    (context) =>
+        (value) => '${value.round()} seconds',
+  ),
+];
+
 /// `None`, then lengths in px for a track's long side.
 final sliderLengthPresets = customSizePresets(const [120.0, 200.0, 320.0]);
 
@@ -172,12 +182,16 @@ final verticalSliderCustomStylePresets =
       ),
     ];
 
+/// [step], or a key step, when a slider takes it; null for 0 or less and for
+/// no finite number, on which a slider asserts.
+double? heldSliderStep(double? step) =>
+    step != null && step.isFinite && step > 0 ? step : null;
+
 /// A scale a slider can draw, made from free number knobs that may hold any
 /// number: a slider asserts on a scale with no room or a step of 0 or less.
 final class SliderKnobScale {
   factory SliderKnobScale(double minimum, double maximum, double? step) {
-    final usable = step != null && step.isFinite && step > 0;
-    final kept = usable ? step : null;
+    final kept = heldSliderStep(step);
     var min = minimum.isFinite ? minimum : 0.0;
     var max = _hasRoom(min, maximum) ? maximum : min + 100;
     // A huge minimum swallows the 100 added to it.

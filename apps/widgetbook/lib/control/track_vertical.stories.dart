@@ -61,8 +61,10 @@ final _docs = CatalogDocs(
     'Each handle is one slider with a name, a value, and actions to raise '
         'and lower it.',
     'Tab reaches each handle as one stop, the start handle first; the arrow '
-        'keys move it by a step, Page Up and Page Down by ten, and Home and '
-        'End to the ends.',
+        'keys move it by a step, or `keyStep`, Page Up and Page Down by ten '
+        'of them, and Home and End to the ends.',
+    '`semanticValueText` words the value for a screen reader alone, and a '
+        'handle hidden by `showHandleOnlyInUse` keeps its Tab stop.',
     'A tap on the rail moves the nearest handle there, so a drag is never '
         'the only way; the touch area reaches past the drawn track.',
     'A disabled slider fades as a whole, takes no input and no Tab stop, '
@@ -87,6 +89,7 @@ final componentMeta = ComponentMeta(
 TrackVerticalKnobsArgs _knobs() => TrackVerticalKnobsArgs(
   value: handleArg('value', 50),
   valueText: presetKnob('valueText', sliderValueTexts),
+  semanticValueText: presetKnob('semanticValueText', sliderSpokenTexts),
   semanticLabel: presetKnob('semanticLabel', sliderSemanticLabels),
   size: NullableEnumArg<WidgetSize>(null, name: 'size', values: sliderSizes),
   customWidth: presetKnob('customWidth', sliderThicknessPresets),
@@ -102,6 +105,7 @@ TrackVerticalKnobsArgs _knobs() => TrackVerticalKnobsArgs(
 /// Knobs for a story that has no Playground: fixed, so the panel hides them.
 TrackVerticalKnobsArgs _fixedKnobs() => TrackVerticalKnobsArgs.fixed(
   valueText: sliderValueTexts.first,
+  semanticValueText: sliderSpokenTexts.first,
   semanticLabel: sliderSemanticLabels.first,
   customWidth: sliderThicknessPresets.first,
   customHeight: sliderLengthPresets.first,
@@ -137,11 +141,14 @@ StratumTrackVertical _playgroundSlider(
       minimum: scale.minimum,
       maximum: scale.maximum,
       step: scale.step,
+      keyStep: heldSliderStep(args.keyStep),
       colored: args.colored,
       valueText: args.valueText.build(context),
+      semanticValueText: args.semanticValueText.build(context),
       minimumName: args.minimumName.build(context),
       maximumName: args.maximumName.build(context),
       showTooltip: args.showTooltip,
+      showHandleOnlyInUse: args.showHandleOnlyInUse,
       semanticLabel: name,
       size: args.size,
       customWidth: args.customWidth.build(context),
@@ -159,9 +166,12 @@ StratumTrackVertical _playgroundSlider(
     minimum: scale.minimum,
     maximum: scale.maximum,
     step: scale.step,
+    keyStep: heldSliderStep(args.keyStep),
     colored: args.colored,
     valueText: args.valueText.build(context),
+    semanticValueText: args.semanticValueText.build(context),
     showTooltip: args.showTooltip,
+    showHandleOnlyInUse: args.showHandleOnlyInUse,
     semanticLabel: name,
     size: args.size,
     customWidth: args.customWidth.build(context),

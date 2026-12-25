@@ -2200,6 +2200,10 @@ label and scale instead. A vertical axis takes `StratumTrackVertical`.
 `onChanged` and `onChangeEnd` (`ValueChanged<double>`, or `ValueChanged<RangeValues>` on a range), where no `onChanged`
 only shows the value; `colored` (true takes the brand color); `valueText` for the words of a value, where an empty text
 opens no tooltip and a screen reader gets the number instead; `showTooltip`;
+`keyStep` for the move of one arrow key or screen reader action, clamped to the scale and never snapped to `step`, which
+a drag and a tap keep to; `semanticValueText` for the words a screen reader reads in place of `valueText`, such as "25
+seconds of 51 seconds" beside a "0:25" tooltip; `showHandleOnlyInUse` (false) to keep the handles invisible until a
+hover, the keyboard's focus, or a drag, where a touch user sees one only while dragging;
 `minimumName` and `maximumName` on a range; `size`; `customWidth` for the length (else a bounded width, else 280 px);
 `customHeight` for the rail's thickness; `disabled`; `themeMode`; `customStyle`, a `StratumTrackCustomStyle` of
 `rail`, `fill`, `handle` (rest, hover, and press), and `handleRing` colors; `metrics`, a
@@ -2209,11 +2213,13 @@ handle: 24)`, where a track reads `thickness`, `trackLength`, `railRadius`, `han
 `customWidth` and `customHeight` still win.
 
 **Accessibility:** Each handle is one slider named by `semanticLabel`, followed on a range by "Minimum" or "Maximum" in
-English or Thai, with increase and decrease actions, and one Tab stop, the start handle first. Arrows move by a step,
-Page Up and Page Down by ten, and Home and End as far as the handle may go; Left and Right swap under right-to-left
-text. The track takes a tap or a drag, also in the platform's minimum target around it and, across the track, on the
-whole of a handle that `metrics` draws larger, and it jumps with no glide under reduced motion. A disabled track, or one that only shows its value, takes no Tab stop. Name it from the text beside it,
-and word the value in the user's unit with `valueText`, such as minutes and seconds.
+English or Thai, with increase and decrease actions, and one Tab stop, the start handle first. Arrows move by a step, or
+`keyStep`, Page Up and Page Down by ten of them, and Home and End as far as the handle may go; Left and Right swap under
+right-to-left text. The track takes a tap or a drag, also in the platform's minimum target around it and, across the
+track, on the whole of a handle that `metrics` draws larger, and it jumps with no glide under reduced motion. A disabled
+track, or one that only shows its value, takes no Tab stop, and a handle hidden by `showHandleOnlyInUse` keeps its Tab
+stop and its slider node. Name it from the text beside it, and word the value in the user's unit with `valueText`, such
+as minutes and seconds.
 
 **Related:** `StratumTrackVertical`.
 

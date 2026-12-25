@@ -130,5 +130,11 @@ void main() {
         await open(tester, knobs);
       });
     }
+    if (page.startsWith('Track')) {
+      testWidgets('$page: no red screen at a key step of 0 with a hidden '
+          'handle', (tester) async {
+        await open(tester, {'keyStep': '0.0', 'showHandleOnlyInUse': 'true'});
+      });
+    }
   }
 }

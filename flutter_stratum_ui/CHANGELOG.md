@@ -4,6 +4,9 @@
 
 - New members of `StratumLabels` for media players, in English and Thai: the play, sound, position, settings, caption,
   and full screen words, the reading of a seek position and of a length of time, and "Audio unavailable".
+- `StratumTrackHorizontal` and `StratumTrackVertical` take `keyStep`, the move of one arrow key or screen reader action
+  apart from the drag's `step`; `semanticValueText`, the words a screen reader reads in place of `valueText`; and
+  `showHandleOnlyInUse`, which hides the handles until a hover, the keyboard's focus, or a drag.
 - New `StratumTrackHorizontal` and `StratumTrackVertical`, bare slider tracks for one value or, with `.range`, two, to
   place inside a control of your own, and `StratumHorizontalSlider` and `StratumVerticalSlider`, whole sliders with
   boundary labels, ticks, and, on the horizontal one, a label and helper text. All four take `metrics`, a

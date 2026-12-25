@@ -1,6 +1,7 @@
 import 'package:flutter_stratum_ui/src/components/common/base/stateless_widget.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/slider_range/stratum_slider_metrics.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/slider_range/stratum_track_custom_style.dart';
+import 'package:flutter_stratum_ui/src/components/control/slider_range/slider_asserts.dart';
 import 'package:flutter_stratum_ui/src/components/control/slider_range/slider_lengths.dart';
 import 'package:flutter_stratum_ui/src/components/control/slider_range/slider_setup.dart';
 import 'package:flutter_stratum_ui/src/components/control/slider_range/slider_track.dart';
@@ -49,8 +50,10 @@ const String _kOwner = 'StratumTrackVertical';
 ///   text and actions to raise and lower it; a range adds "Minimum" or
 ///   "Maximum", in English or Thai, or [minimumName] and [maximumName]
 /// - Holds one Tab stop per handle, the start one first; the arrows move it by
-///   a step, Page Up and Page Down by ten, and Home and End as far as it may
-///   go; no arrow swaps under right-to-left text
+///   a step, or [keyStep], Page Up and Page Down by ten, and Home and End as
+///   far as it may go; no arrow swaps under right-to-left text
+/// - Reads [semanticValueText] for a value when given, and keeps a handle
+///   hidden by [showHandleOnlyInUse] as a Tab stop and a slider
 /// - Shows the focus border around a handle the keyboard moves, never after a
 ///   pointer press
 /// - Takes a tap or a drag along the track, also in the platform's minimum
@@ -58,8 +61,8 @@ const String _kOwner = 'StratumTrackVertical';
 /// - Fades once while [disabled], with no input and no Tab stop
 /// - Jumps to a new value, with no glide, when motion is reduced
 /// - Asserts in a debug build with no [semanticLabel], on a scale with no room,
-///   no finite numbers, or a [step] of 0 or below, and on a range that starts
-///   above its end
+///   no finite numbers, or a [step] or [keyStep] of 0 or below, and on a range
+///   that starts above its end
 class StratumTrackVertical extends StratumStatelessWidget {
   /// A track with one handle at [value].
   const new({
@@ -68,9 +71,12 @@ class StratumTrackVertical extends StratumStatelessWidget {
     this.minimum = 0,
     this.maximum = 100,
     this.step,
+    this.keyStep,
     this.colored = true,
     this.valueText,
+    this.semanticValueText,
     this.showTooltip = false,
+    this.showHandleOnlyInUse = false,
     this.semanticLabel,
     super.size,
     super.customWidth,
@@ -97,11 +103,14 @@ class StratumTrackVertical extends StratumStatelessWidget {
     this.minimum = 0,
     this.maximum = 100,
     this.step,
+    this.keyStep,
     this.colored = true,
     this.valueText,
+    this.semanticValueText,
     this.minimumName,
     this.maximumName,
     this.showTooltip = false,
+    this.showHandleOnlyInUse = false,
     this.semanticLabel,
     super.size,
     super.customWidth,
@@ -140,12 +149,22 @@ class StratumTrackVertical extends StratumStatelessWidget {
   /// continuous.
   final double? step;
 
+  /// The move of one arrow key or screen reader action, above 0, with ten of
+  /// them for Page Up and Page Down. It is clamped to the scale and never
+  /// snapped to [step], which a drag and a tap keep to; null moves by [step].
+  final double? keyStep;
+
   /// Whether the fill and handles take the brand color, else the neutral one.
   final bool colored;
 
   /// The text of a value, for the tooltip and the screen reader; null gives
   /// the number. An empty text opens no tooltip and reads as the number.
   final String Function(double value)? valueText;
+
+  /// The words a screen reader reads for a value in place of [valueText], such
+  /// as "25 seconds of 51 seconds" beside a tooltip of "0:25"; null or an empty
+  /// text reads as [valueText] does.
+  final String Function(double value)? semanticValueText;
 
   /// The word a screen reader adds to the start handle of a range; null gives
   /// the built-in minimum word.
@@ -157,6 +176,10 @@ class StratumTrackVertical extends StratumStatelessWidget {
 
   /// Whether a handle in use shows its value in a tooltip.
   final bool showTooltip;
+
+  /// Whether the handles are invisible until a hover, the keyboard's focus, or
+  /// a drag; a hidden handle keeps its Tab stop and screen reader node.
+  final bool showHandleOnlyInUse;
 
   /// The name a screen reader reads. Required, since the track draws no text.
   final String? semanticLabel;
@@ -182,6 +205,7 @@ class StratumTrackVertical extends StratumStatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    assertSliderKeyStep(owner: _kOwner, keyStep: keyStep);
     final start = startValue;
     final fit = resolveBoxSize(
       context,
@@ -219,8 +243,11 @@ class StratumTrackVertical extends StratumStatelessWidget {
       semanticLabel: semanticLabel ?? '',
       startWord: minimumName,
       endWord: maximumName,
+      keyStep: keyStep,
       valueText: valueText,
+      semanticValueText: semanticValueText,
       showTooltip: showTooltip,
+      showHandleOnlyInUse: showHandleOnlyInUse,
       themeMode: themeMode,
       onChanged: sliderReportOf(_onChanged, _onRangeChanged),
       onChangeEnd: sliderReportOf(_onChangeEnd, _onRangeChangeEnd),
