@@ -1824,6 +1824,83 @@ void main() {
       );
       await expectOneFrame(tester, host);
     });
+
+    // The children slide under their folder, where the paint clips them.
+    const frame = Duration(milliseconds: 16);
+    final frames = normal.inMilliseconds ~/ frame.inMilliseconds + 2;
+
+    for (final (motion, from, to) in [
+      ('open', <String>{}, {'docs'}),
+      ('close', {'docs'}, <String>{}),
+    ]) {
+      testWidgets('through the $motion slide, a mouse at rest on the folder '
+          'never hovers another row', (tester) async {
+        await tester.pumpWidget(host(from));
+        await hoverOver(tester, _rowOf('Documents'));
+        await tester.pumpAndSettle();
+
+        await tester.pumpWidget(host(to));
+        final hovered = <String>{};
+        for (var i = 0; i < frames; i++) {
+          await tester.pump(frame);
+          for (final label in ['Invoices', 'Receipts', 'Pictures']) {
+            if (_rowOf(label).evaluate().isEmpty) continue;
+            final fill = paintedFill(tester, _rowOf(label));
+            if (fill != null && fill.a > 0) hovered.add(label);
+          }
+        }
+
+        expect(hovered, isEmpty);
+      });
+
+      testWidgets('a click on the folder through the $motion slide selects '
+          'the folder, never a child hidden under it', (tester) async {
+        final selected = <String>[];
+        Widget selecting(Set<String> expandedIds) => _tree(
+          nodes: fresh(),
+          expandedIds: expandedIds,
+          theme: theme,
+          onSelected: selected.add,
+        );
+        await tester.pumpWidget(selecting(from));
+        final folder = tester.getCenter(_rowOf('Documents'));
+
+        await tester.pumpWidget(selecting(to));
+        for (var i = 0; i < frames; i++) {
+          await tester.pump(frame);
+          await tester.tapAt(folder);
+        }
+
+        expect(selected, List.filled(frames, 'docs'));
+      });
+    }
+
+    testWidgets('a child that has slid clear of its folder takes the hover '
+        'and the tap', (tester) async {
+      final selected = <String>[];
+      Widget selecting(Set<String> expandedIds) => _tree(
+        nodes: fresh(),
+        expandedIds: expandedIds,
+        theme: theme,
+        onSelected: selected.add,
+      );
+      await tester.pumpWidget(selecting({}));
+      await tester.pumpWidget(selecting({'docs'}));
+      await tester.pump();
+      await tester.pump(normal ~/ 2);
+      expect(
+        tester.getRect(_rowOf('Receipts')).top,
+        greaterThanOrEqualTo(tester.getRect(_rowOf('Documents')).bottom),
+      );
+
+      await hoverOver(tester, _rowOf('Receipts'));
+      await tester.pump(frame);
+      final fill = paintedFill(tester, _rowOf('Receipts'));
+      await tester.tapAt(tester.getCenter(_rowOf('Receipts')));
+
+      expect(fill?.a, greaterThan(0));
+      expect(selected, ['receipts']);
+    });
   });
 
   group('chevron taps', () {
