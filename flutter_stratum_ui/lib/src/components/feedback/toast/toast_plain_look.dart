@@ -89,7 +89,15 @@ class StratumToastPlainLook extends StatelessWidget {
     final theme = context.theme;
     final colors = _ToastColors.of(context, theme, notice.kind, notice.accent);
     final metrics = StratumToastMetrics.of(notice.layout, notice.size);
-    final style = _style(context, theme, colors, metrics);
+    final look = _style(context, theme, colors, metrics);
+    final lineSlack = _lineSlack(theme, look);
+    final style = lineSlack == 0
+        ? look
+        : look.copyWith(
+            padding: look.padding?.subtract(
+              SpaceDirectional.insetOnly(bottom: lineSlack),
+            ),
+          );
     final band = style.border == null
         ? _accentBand(context, style, colors, metrics)
         : null;
@@ -101,7 +109,9 @@ class StratumToastPlainLook extends StatelessWidget {
       child: BackdropRoot(
         child: Padding(
           padding: notice.insets,
-          child: ToastCardContent(child: _content(context, colors, metrics)),
+          child: ToastCardContent(
+            child: _content(context, colors, metrics, lineSlack),
+          ),
         ),
       ),
     );
@@ -227,6 +237,25 @@ class StratumToastPlainLook extends StatelessWidget {
     };
   }
 
+  /// The part of Figma's bottom padding a card of a message alone hands to its
+  /// row, so one line can sit on the card's middle; a padding set in a style
+  /// stays whole.
+  double _lineSlack(StratumTheme theme, WidgetStyle look) {
+    final isMessageAlone =
+        notice.layout == StratumToastLayout.card &&
+        notice.title == null &&
+        !_hasActions;
+    final padding = _padding(theme);
+    if (!isMessageAlone || look.padding != padding) return 0;
+    final EdgeInsets(:top, :bottom) = padding.resolve(TextDirection.ltr);
+    return bottom - top;
+  }
+
+  bool get _hasActions =>
+      notice.primaryButton != null ||
+      notice.secondaryButton != null ||
+      notice.link != null;
+
   bool get _isSmall => StratumToastMetrics.isSmallStep(notice.size);
 
   /// The parts in the notice's layout, read and focused in the order icon,
@@ -235,6 +264,7 @@ class StratumToastPlainLook extends StatelessWidget {
     BuildContext context,
     _ToastColors colors,
     StratumToastMetrics metrics,
+    double lineSlack,
   ) {
     final theme = context.theme;
     final space = theme.space;
@@ -275,6 +305,7 @@ class StratumToastPlainLook extends StatelessWidget {
         iconGap: _isSmall ? _smallCardIconGap : _mediumCardIconGap,
         contentGap: _isSmall ? space.sm : space.md,
         textGap: metrics.textGap,
+        lineSlack: lineSlack,
       ),
       StratumToastLayout.inline => ToastInlineLook(
         icon: icon,

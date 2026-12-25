@@ -1,5 +1,6 @@
 import 'package:flutter_stratum_ui/src/components/common/layout/column_layout.dart';
 import 'package:flutter_stratum_ui/src/components/common/layout/row_layout.dart';
+import 'package:flutter_stratum_ui/src/components/feedback/toast/toast_line_row.dart';
 import 'package:material_ui/material_ui.dart' hide Badge;
 
 /// The Figma Toast card of one notice: the icon beside the title above the
@@ -8,6 +9,8 @@ import 'package:material_ui/material_ui.dart' hide Badge;
 ///
 /// The parts come built; this only places them. The text wraps and the card
 /// grows taller, and the buttons wrap onto more runs when they do not fit.
+/// With no title and no actions, a message of one line sits on one middle
+/// with the icon and the close button.
 class ToastCardLook extends StatelessWidget {
   const new({
     super.key,
@@ -20,6 +23,7 @@ class ToastCardLook extends StatelessWidget {
     required this.iconGap,
     required this.contentGap,
     required this.textGap,
+    this.lineSlack = 0,
   });
 
   /// Null draws no icon and no gap for one.
@@ -47,11 +51,25 @@ class ToastCardLook extends StatelessWidget {
   /// The space between the title and the message.
   final double textGap;
 
+  /// The height a card of a message alone adds under its parts, shared by the
+  /// two sides of one line.
+  final double lineSlack;
+
   @override
   Widget build(BuildContext context) {
     final actions = this.actions;
     final icon = this.icon;
     final close = this.close;
+    if (title == null && actions == null) {
+      return ToastLineRow(
+        slack: lineSlack,
+        children: [
+          if (icon != null) ...[icon, SizedBox(width: iconGap)],
+          Expanded(child: message),
+          if (close != null) ...[SizedBox(width: closeGap), close],
+        ],
+      );
+    }
     final text = ColumnLayout(
       mainAxisSize: MainAxisSize.min,
       crossAxisAlignment: CrossAxisAlignment.start,

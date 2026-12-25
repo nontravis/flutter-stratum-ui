@@ -15,7 +15,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart' hide Badge;
 import 'package:stratum_ui_widgetbook/feedback/toast.stories.dart';
 import 'package:stratum_ui_widgetbook/feedback/toast_story_parts.dart'
-    show toastExampleNotices, toastShowAgain;
+    show toastExampleNotices, toastOneLineMessage, toastShowAgain;
 import 'package:stratum_ui_widgetbook/kit/preset.dart';
 import 'package:stratum_ui_widgetbook/kit/story_set.dart';
 import 'package:stratum_ui_widgetbook/shell/catalog_section.dart';
@@ -335,7 +335,7 @@ void main() {
       final looks = tester.widgetList<StratumToastPlainLook>(
         find.byType(StratumToastPlainLook),
       );
-      expect(looks, hasLength(33));
+      expect(looks, hasLength(35));
       expect(looks.map((look) => look.notice.layout).toSet(), {
         StratumToastLayout.card,
       });
@@ -346,9 +346,13 @@ void main() {
       expect(find.text('normal'), findsNWidgets(3));
       for (final MapEntry(:key, :value) in labels.entries) {
         expect(find.text(key.name), findsNWidgets(3), reason: key.name);
-        // Three accents at each of two sizes, and the stacked cell's three
-        // info notices.
-        final named = key == FeedbackState.info ? 9 : 6;
+        // Three accents at each of two sizes, then the stacked cell's three
+        // info notices and the two positive cards of one line.
+        final named = switch (key) {
+          FeedbackState.info => 9,
+          FeedbackState.positive => 8,
+          _ => 6,
+        };
         expect(
           find.bySemanticsLabel(value),
           findsNWidgets(named),
@@ -368,16 +372,45 @@ void main() {
       expect(find.byType(ToastStackPreview), findsOneWidget);
       expect(
         looks.where((look) => look.notice.size == WidgetSize.small),
-        hasLength(15),
+        hasLength(16),
       );
       expect(find.text('View details'), findsNWidgets(33));
       expect(find.text('Not now'), findsNWidgets(33));
 
       await tester.pump(_noticeCloseTime);
 
-      expect(find.byType(StratumToastPlainLook), findsNWidgets(33));
+      expect(find.byType(StratumToastPlainLook), findsNWidgets(35));
     } finally {
       semantics.dispose();
+    }
+  });
+
+  testWidgets('the Toast Variants draw a one-line card in both sizes, its '
+      'close button on the middle of the line', (tester) async {
+    await openStory<StratumToastPlainLook>(
+      tester,
+      '$_page/Variants',
+      catalog: _catalog,
+    );
+
+    final cards = find.ancestor(
+      of: find.text(toastOneLineMessage.en),
+      matching: find.byType(StratumToastPlainLook),
+    );
+    expect(
+      tester
+          .widgetList<StratumToastPlainLook>(cards)
+          .map((look) => look.notice.size),
+      [WidgetSize.medium, WidgetSize.small],
+    );
+    for (var index = 0; index < 2; index++) {
+      Finder on(Finder part) =>
+          find.descendant(of: cards.at(index), matching: part);
+      final line = tester.getCenter(on(find.text(toastOneLineMessage.en))).dy;
+      expect(
+        tester.getCenter(on(find.byIcon(PhosphorIconsRegular.x))).dy,
+        closeTo(line, 0.01),
+      );
     }
   });
 

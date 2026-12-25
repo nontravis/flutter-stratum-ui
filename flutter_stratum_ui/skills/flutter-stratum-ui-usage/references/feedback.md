@@ -77,7 +77,8 @@ along a screen edge, above every route; never make its action the only way to do
 the app's own.
 
 - **`StratumToastLayout`** — `card` (the Figma Toast: the icon beside the title above the message, the buttons and the
-  link under the text, the close button at the top end) or `inline` (the Figma InlineToast: one row of the icon, the
+  link under the text, the close button at the top end; a message of one line with no title, button, or link sits on
+  the card's middle with the icon and the close button) or `inline` (the Figma InlineToast: one row of the icon, the
   title before the message, the link and the buttons, then the close button). An inline row that does not fit wraps the
   message and moves the buttons under the text, as the inline alert does; no text is cut.
 - **`accent`** — `light` draws the popover fill with a thin border, `medium` adds a bar in the kind's icon color (on top

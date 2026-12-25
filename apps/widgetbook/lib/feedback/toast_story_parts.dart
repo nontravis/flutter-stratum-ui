@@ -59,6 +59,9 @@ final toastCloseLabels = <Preset<String>>[
   Preset('Close', (context) => SampleTexts.close.of(context)),
 ];
 
+/// A message that keeps to one line in a Figma frame.
+const toastOneLineMessage = SampleText(th: 'บันทึกแล้ว', en: 'Saved');
+
 const _infoLabel = SampleText(th: 'ข้อมูล', en: 'Info');
 const _negativeLabel = SampleText(th: 'ผิดพลาด', en: 'Error');
 const _warningLabel = SampleText(th: 'คำเตือน', en: 'Warning');
@@ -158,10 +161,11 @@ StratumToastNotice toastNoticeOf(
   StratumFeedbackAccent accent = StratumFeedbackAccent.light,
   WidgetSize size = WidgetSize.medium,
   bool figmaDefault = false,
+  SampleText message = SampleTexts.message,
 }) {
   final defaults = figmaDefault ? _FigmaDefault(context, layout) : null;
   return StratumToastNotice(
-    message: defaults?.message ?? SampleTexts.message.of(context),
+    message: defaults?.message ?? message.of(context),
     title: defaults?.title,
     kind: kind,
     accent: accent,
@@ -187,7 +191,7 @@ const _figmaSizes = [WidgetSize.medium, WidgetSize.small];
 
 /// Every kind, none included, at every accent and both sizes, each a static
 /// [StratumToastPlainLook] of the Figma default instance of [layout], then
-/// the stacked look.
+/// the stacked look, and for a card one line beside its close button.
 Widget toastVariantsGrid(StratumToastLayout layout) => CallbackReport(
   child: Builder(
     builder: (context) => VariantsGrid(
@@ -235,6 +239,28 @@ Widget toastVariantsGrid(StratumToastLayout layout) => CallbackReport(
             ),
           ],
         ),
+        if (layout == StratumToastLayout.card)
+          VariantSection(
+            title: 'one line',
+            cells: [
+              for (final size in _figmaSizes)
+                VariantCell(
+                  caption: 'one line ${size.name}',
+                  child: SizedBox(
+                    width: _frameWidth,
+                    child: StratumToastPlainLook(
+                      notice: toastNoticeOf(
+                        context,
+                        kind: FeedbackState.positive,
+                        layout: layout,
+                        size: size,
+                        message: toastOneLineMessage,
+                      ),
+                    ),
+                  ),
+                ),
+            ],
+          ),
       ],
     ),
   ),

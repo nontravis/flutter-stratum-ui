@@ -16,6 +16,7 @@ import 'package:flutter_stratum_ui/src/components/control/link/link_text.dart';
 import 'package:flutter_stratum_ui/src/components/control/modal_close_button/modal_close_button.dart';
 import 'package:flutter_stratum_ui/src/components/feedback/toast/show_toast.dart';
 import 'package:flutter_stratum_ui/src/components/feedback/toast/toast_host.dart';
+import 'package:flutter_stratum_ui/src/components/feedback/toast/toast_line_row.dart';
 import 'package:flutter_stratum_ui/src/components/feedback/toast/toast_notice.dart';
 import 'package:flutter_stratum_ui/src/components/feedback/toast/toast_plain_look.dart';
 import 'package:flutter_stratum_ui/src/components/feedback/toast/toast_stack.dart'
@@ -636,7 +637,9 @@ void main() {
               find
                   .ancestor(
                     of: find.text(_message),
-                    matching: find.byType(RowLayout),
+                    matching: find.byWidgetPredicate(
+                      (widget) => widget is RowLayout || widget is ToastLineRow,
+                    ),
                   )
                   .first,
             )
@@ -802,6 +805,125 @@ void main() {
     final buttons = tester.getRect(find.text(_primary));
     expect(buttons.top, greaterThanOrEqualTo(message.bottom));
   });
+
+  final closeButton = find.byType(StratumModalCloseButton);
+  Finder kindIcon(WidgetTester tester) => find.byWidget(_kindIcon(tester));
+
+  for (final size in [WidgetSize.small, WidgetSize.medium]) {
+    for (final accent in StratumFeedbackAccent.values) {
+      for (final direction in TextDirection.values) {
+        testWidgets('a ${size.name} ${accent.name} card of one line centers '
+            'the icon, the line, and the close button on its own middle: '
+            '${direction.name}', (tester) async {
+          await _pumpLook(
+            tester,
+            _notice(size: size, accent: accent),
+            direction: direction,
+          );
+
+          final card = tester.getRect(find.byType(StratumToastPlainLook));
+          final parts = [kindIcon(tester), find.text(_message), closeButton];
+          for (final part in parts) {
+            expect(tester.getCenter(part).dy, closeTo(card.center.dy, 0.01));
+          }
+          final starts = [for (final part in parts) tester.getRect(part).left];
+          expect(starts, switch (direction) {
+            TextDirection.ltr => [...starts]..sort(),
+            TextDirection.rtl => [...starts]..sort((a, b) => b.compareTo(a)),
+          });
+
+          final padding = _surface(tester).padding!.resolve(direction);
+          final space = _themeOf(tester).space;
+          expect(padding.top, size == WidgetSize.small ? space.sm : space.lg);
+          expect(
+            card.height,
+            tester.getSize(closeButton).height +
+                (size == WidgetSize.small ? space.sm + space.md : space.lg * 2),
+          );
+        });
+      }
+    }
+
+    for (final (cause, width, scale) in [
+      ('a narrow card', 220.0, 1.0),
+      ('a large text scale', 360.0, 3.0),
+    ]) {
+      testWidgets('a ${size.name} card whose one message wraps in $cause keeps '
+          'its parts at the top', (tester) async {
+        await _pumpLook(
+          tester,
+          _notice(size: size, message: 'Could not save the last file'),
+          width: width,
+          scale: scale,
+        );
+
+        final card = tester.getRect(find.byType(StratumToastPlainLook));
+        final space = _themeOf(tester).space;
+        final (top, bottom) = size == WidgetSize.small
+            ? (space.sm, space.md)
+            : (space.lg, space.lg);
+        final text = tester.getRect(find.text('Could not save the last file'));
+        expect(text.top, card.top + top);
+        expect(card.bottom - text.bottom, bottom);
+        expect(tester.getRect(kindIcon(tester)).top, card.top + top);
+        expect(tester.getRect(closeButton).top, card.top + top);
+      });
+    }
+  }
+
+  for (final (part, notice) in [
+    ('a title', _notice(title: _title)),
+    (
+      'a button',
+      _notice(
+        primaryButton: const StratumButton(label: _primary, onPressed: _noop),
+      ),
+    ),
+  ]) {
+    testWidgets('a card of one line with $part keeps its top alignment', (
+      tester,
+    ) async {
+      await _pumpLook(tester, notice);
+
+      final top = _contentRect(tester).top;
+      expect(tester.getRect(kindIcon(tester)).top, top);
+      expect(tester.getRect(closeButton).top, top);
+    });
+  }
+
+  testWidgets('a card of one line keeps a padding its custom style sets', (
+    tester,
+  ) async {
+    const padding = EdgeInsets.fromLTRB(8, 40, 8, 8);
+    await _pumpLook(
+      tester,
+      _notice(
+        size: WidgetSize.small,
+        customStyle: const WidgetStyle(padding: padding),
+      ),
+    );
+
+    final card = tester.getRect(find.byType(StratumToastPlainLook));
+    expect(tester.getRect(closeButton).top, card.top + padding.top);
+    expect(tester.getRect(closeButton).bottom, card.bottom - padding.bottom);
+  });
+
+  for (final message in [_message, 'Could not save ${'more ' * 10}']) {
+    testWidgets('dry layout: a small card of the message "$message" alone '
+        'sizes the same in dry, intrinsic, and real layout', (tester) async {
+      await _pumpLook(
+        tester,
+        _notice(size: WidgetSize.small, message: message),
+      );
+
+      final look = tester.renderObject<RenderBox>(
+        find.byType(StratumToastPlainLook),
+      );
+      expect(look.getDryLayout(look.constraints), look.size);
+      expect(look.getMinIntrinsicHeight(look.size.width), look.size.height);
+      expect(look.getMaxIntrinsicHeight(look.size.width), look.size.height);
+    });
+  }
 
   testWidgets('inline layout draws the title before the message on one row', (
     tester,
