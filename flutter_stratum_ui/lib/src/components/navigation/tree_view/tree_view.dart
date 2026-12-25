@@ -13,7 +13,7 @@ import 'package:flutter_stratum_ui/src/components/common/layout/scroll_frame.dar
 import 'package:flutter_stratum_ui/src/components/common/model/tree_view/stratum_tree_node.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/tree_view/stratum_tree_view_metrics.dart';
 import 'package:flutter_stratum_ui/src/components/common/utility/focus_visibility.dart';
-import 'package:flutter_stratum_ui/src/components/navigation/tree_view/tree_row_hit_test.dart';
+import 'package:flutter_stratum_ui/src/components/navigation/tree_view/tree_row_slide_and_hit_test.dart';
 import 'package:flutter_stratum_ui/src/components/navigation/tree_view/tree_view_keys.dart';
 import 'package:flutter_stratum_ui/src/components/navigation/tree_view/tree_view_refocus.dart';
 import 'package:flutter_stratum_ui/src/components/navigation/tree_view/tree_view_row.dart';
@@ -444,7 +444,8 @@ class _StratumTreeViewState extends State<StratumTreeView>
             child: SliverSemantics(
               role: SemanticsRole.list,
               container: true,
-              sliver: TreeRowHitTest(
+              sliver: TreeRowSlideAndHitTest(
+                tree: _tree,
                 child: TreeSliver<String>(
                   key: ObjectKey(_controller),
                   tree: _tree,

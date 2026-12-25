@@ -1993,6 +1993,242 @@ void main() {
     });
   });
 
+  group('a folder that holds open folders', () {
+    const normal = Duration(milliseconds: 400);
+    const frame = Duration(milliseconds: 16);
+    final framesPastSlide = normal.inMilliseconds ~/ frame.inMilliseconds + 4;
+    final theme = motionTheme(normal: normal, fast: normal ~/ 2);
+
+    List<StratumTreeNode> library({bool captions = false}) => [
+      StratumTreeNode(
+        id: 'music',
+        label: 'Music',
+        children: [
+          const StratumTreeNode(
+            id: 'band',
+            label: 'GarageBand',
+            expandable: true,
+          ),
+          StratumTreeNode(
+            id: 'itunes',
+            label: 'iTunes',
+            children: [
+              for (var i = 0; i < 7; i++)
+                StratumTreeNode(
+                  id: 'track$i',
+                  label: 'Track $i',
+                  bottomCaption: captions && i.isEven ? '2.4 MB' : null,
+                ),
+            ],
+          ),
+        ],
+      ),
+      const StratumTreeNode(id: 'after', label: 'After'),
+    ];
+
+    Widget host(Set<String> expandedIds, {bool captions = false}) => _tree(
+      nodes: library(captions: captions),
+      expandedIds: expandedIds,
+      theme: theme,
+    );
+
+    double afterTop(WidgetTester tester) =>
+        tester.getTopLeft(_rowOf('After')).dy;
+
+    Future<double> restingTop(WidgetTester tester, Widget tree) async {
+      await tester.pumpWidget(tree);
+      await tester.pumpAndSettle();
+      return afterTop(tester);
+    }
+
+    Future<List<double>> tops(WidgetTester tester, int frames) async {
+      final seen = <double>[];
+      for (var i = 0; i < frames; i++) {
+        await tester.pump(frame);
+        seen.add(afterTop(tester));
+      }
+      return seen;
+    }
+
+    /// The farthest a row moves in one frame of one eased slide of [distance].
+    double curveStep(double distance) {
+      final span = frame.inMilliseconds / normal.inMilliseconds;
+      var steepest = 0.0;
+      for (var t = 0.0; t + span <= 1; t += 0.001) {
+        steepest = math.max(
+          steepest,
+          Curves.easeInOutSine.transform(t + span) -
+              Curves.easeInOutSine.transform(t),
+        );
+      }
+      return distance.abs() * steepest;
+    }
+
+    /// Asserts that [seen] runs from [start] to [end] one way, in steps no
+    /// longer than [maxStep], and lands on [end].
+    void expectSlide(
+      List<double> seen, {
+      required double start,
+      required double end,
+      required double maxStep,
+    }) {
+      final way = (end - start).sign;
+      var last = start;
+      for (final top in seen) {
+        expect(
+          (top - last) * way,
+          greaterThanOrEqualTo(-0.01),
+          reason: '$seen',
+        );
+        expect((top - last).abs(), lessThan(maxStep + 0.5), reason: '$seen');
+        last = top;
+      }
+      expect(seen.last, closeTo(end, 0.01));
+    }
+
+    for (final captions in [false, true]) {
+      for (final (motion, from, to) in [
+        ('closes', {'music', 'itunes'}, {'itunes'}),
+        ('opens', {'itunes'}, {'music', 'itunes'}),
+      ]) {
+        final rows = captions ? 'captioned' : 'plain';
+        testWidgets('$motion all the way, with $rows rows: the row after it '
+            'moves no farther in a frame than the curve allows and lands where '
+            'it rests', (tester) async {
+          final end = await restingTop(tester, host(to, captions: captions));
+          final start = await restingTop(
+            tester,
+            host(from, captions: captions),
+          );
+
+          await tester.pumpWidget(host(to, captions: captions));
+          final seen = await tops(tester, framesPastSlide);
+
+          expectSlide(
+            seen,
+            start: start,
+            end: end,
+            maxStep: curveStep(end - start),
+          );
+        });
+      }
+    }
+
+    // Two slides at once add up, so a frame can move twice one slide's step.
+    for (final (motion, from, first, to) in [
+      ('opens', <String>{}, {'music'}, {'music', 'itunes'}),
+      ('closes', {'music', 'itunes'}, {'music'}, <String>{}),
+    ]) {
+      for (final delay in [0, 8]) {
+        testWidgets('$motion with the folder inside it, $delay frames apart: '
+            'the row after them moves one way, with no jump, and lands where '
+            'it rests', (tester) async {
+          final end = await restingTop(tester, host(to));
+          final start = await restingTop(tester, host(from));
+
+          await tester.pumpWidget(host(delay == 0 ? to : first));
+          final seen = await tops(tester, delay);
+          await tester.pumpWidget(host(to));
+          seen.addAll(await tops(tester, framesPastSlide));
+
+          expectSlide(
+            seen,
+            start: start,
+            end: end,
+            maxStep: 2 * curveStep(end - start),
+          );
+        });
+      }
+    }
+
+    testWidgets('closes before the folder closing inside it ends, with no '
+        'error, and the row after them lands where it rests', (tester) async {
+      final end = await restingTop(tester, host({}));
+      await restingTop(tester, host({'music', 'itunes'}));
+
+      await tester.pumpWidget(host({'itunes'}));
+      await tops(tester, 8);
+      await tester.pumpWidget(host({}));
+      final seen = await tops(tester, framesPastSlide);
+
+      expect(tester.takeException(), isNull);
+      expect(seen.last, closeTo(end, 0.01));
+    });
+
+    testWidgets('a scroll in the middle of two slides moves the row after '
+        'them by the scroll and no more', (tester) async {
+      Widget short(Set<String> expandedIds) => _tree(
+        nodes: library(),
+        expandedIds: expandedIds,
+        theme: theme,
+        height: 400,
+      );
+      await tester.pumpWidget(short({}));
+      await tester.pumpWidget(short({'music', 'itunes'}));
+      await tops(tester, 12);
+      final before = afterTop(tester);
+
+      // Lays out again with no tick of either slide.
+      tester
+          .state<ScrollableState>(find.byType(Scrollable))
+          .position
+          .jumpTo(10);
+      tester.binding.rootPipelineOwner.flushLayout();
+
+      expect(afterTop(tester), closeTo(before - 10, 0.01));
+      await tester.pumpAndSettle();
+    });
+
+    testWidgets('closes and opens by the arrow keys and ends in view', (
+      tester,
+    ) async {
+      var open = {'itunes', 'music'};
+      await tester.pumpWidget(
+        MaterialApp(
+          home: Material(
+            child: StatefulBuilder(
+              builder: (context, setState) => _tree(
+                nodes: [
+                  for (var i = 0; i < 4; i++)
+                    StratumTreeNode(id: 'before$i', label: 'Before $i'),
+                  ...library(),
+                ],
+                expandedIds: open,
+                height: 200,
+                theme: theme,
+                onExpandChanged: (id, expanded) => setState(
+                  () => open = expanded ? {...open, id} : open.difference({id}),
+                ),
+              ),
+            ),
+          ),
+        ),
+      );
+      await tester.sendKeyEvent(LogicalKeyboardKey.tab);
+      for (var i = 0; i < 4; i++) {
+        await tester.sendKeyEvent(LogicalKeyboardKey.arrowDown);
+      }
+      await tester.pumpAndSettle();
+      Rect view() => tester.getRect(find.byType(StratumTreeView));
+
+      for (final key in [
+        LogicalKeyboardKey.arrowLeft,
+        LogicalKeyboardKey.arrowRight,
+      ]) {
+        await tester.sendKeyEvent(key);
+        await tester.pumpAndSettle();
+
+        final music = tester.getRect(_rowOf('Music'));
+        expect(music.top, greaterThanOrEqualTo(view().top - 0.01));
+        expect(
+          music.bottom,
+          lessThanOrEqualTo(view().bottom + 0.01),
+          reason: '$key $music ${view()}',
+        );
+      }
+    });
+  });
+
   group('chevron taps', () {
     testWidgets('a chevron tap with no onExpandChanged selects the row', (
       tester,
