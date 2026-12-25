@@ -90,6 +90,8 @@ StratumTabs(
   reader reads in place of `label` when set. A closable tab draws a close glyph after its label; `badge` is a slot
   for a counter or badge, drawn after the label and before the glyph. A bar with its icons on top draws neither
   part, and a debug build asserts on an item that sets one.
+- A tab keeps one size, selected or not: each label takes the room of its medium weight text, which the selected tab
+  draws, so a selection moves no tab.
 - The selected tab's mark moves to the new tab with a slide on the theme's `fast` level, and jumps under reduced
   motion. An `outline` mark always jumps, and both tabs take their new fill and border at once; the bar still
   scrolls to the new tab with that motion.
