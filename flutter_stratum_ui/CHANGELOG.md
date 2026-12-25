@@ -2,6 +2,23 @@
 
 ## Unreleased
 
+- Breaking: `StratumMenuItem` rows change three parts. `badgeCount` is renamed `badge`, on group headings too, and takes
+  a `StratumMenuItemBadge`: pass `StratumMenuItemBadge.count(3)` for `badgeCount: 3`. `StratumMenuItemLead` is removed,
+  and `lead` takes a `StratumIconContent`: `StratumMenuItemLead.icon(icon)` becomes `StratumIconContent.icon(icon)`,
+  and `StratumMenuItemLead.avatar(name:, image:)` becomes `StratumIconContent.circleAvatar(initials:, image:)`, which
+  takes the initials, not the name. `StratumMenuItem.action` drops `right`; only a group heading takes one now.
+- A menu row's or group heading's `badge` can also show a short word, with `StratumMenuItemBadge.text('New')`, and its
+  `lead` an emoji or a squared avatar, styled by the new `leadStyle`. `StratumMenuItem.groupHeading` gains `lead`,
+  `leadStyle`, `right`, `submenu`, and `morePopover` with its `moreButtonLabel`, and an action row or a heading can hold
+  a `submenu` and a `morePopover` together.
+- In a menu row, a disabled checkbox, radio, or toggle no longer fades twice: it draws at 70 %, or at 20 % when checked.
+  The submenu caret draws a lighter line, and the checkbox, radio, or toggle keeps its colors while the row is hovered,
+  pressed, or highlighted, in the dropdown and `StratumCombobox` lists too.
+- The more button on a menu row or group heading draws three vertical dots, not horizontal ones, in the
+  secondary icon color, not the primary one, and rounds its corners by `radius.sm`, not `radius.xs`.
+- An anchored menu with no `customWidth` is at least 200 px wide at large, 180 px at medium, and 160 px at small, not
+  200 px at every size; the `StratumCombobox`, `StratumTextDropdown`, and `StratumIconDropdown` lists follow. On iOS
+  and Android the rows draw large, so it stays 200 px at every size.
 - A toast card too narrow for its icon and a readable text column (200 px at medium, 180 px at small) now draws the
   icon above the text.
 - Toasts match the Figma look more closely: the strong accent draws its 1 px ring, the medium accent's bar curves with

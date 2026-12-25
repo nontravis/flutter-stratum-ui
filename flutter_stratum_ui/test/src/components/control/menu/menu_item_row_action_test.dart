@@ -1,27 +1,37 @@
 import 'dart:ui' show Tristate;
 
+import 'package:flutter/foundation.dart'
+    show TargetPlatform, debugDefaultTargetPlatformOverride;
 import 'package:flutter/semantics.dart' show SemanticsAction;
 import 'package:flutter_stratum_ui/src/components/common/keyboard_shortcuts/shortcut_scope.dart';
 import 'package:flutter_stratum_ui/src/components/common/keyboard_shortcuts/shortcut_setup.dart';
 import 'package:flutter_stratum_ui/src/components/common/layout/container_layout.dart';
+import 'package:flutter_stratum_ui/src/components/common/model/badge/stratum_badge_color.dart';
+import 'package:flutter_stratum_ui/src/components/common/model/badge/stratum_badge_variant.dart';
+import 'package:flutter_stratum_ui/src/components/common/model/icon/stratum_icon_content.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/keyboard_shortcuts/stratum_keyboard_shortcut.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/keyboard_shortcuts/stratum_shortcut_hint_visibility.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/keyboard_shortcuts/stratum_shortcut_override.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/menu/stratum_menu_item.dart';
-import 'package:flutter_stratum_ui/src/components/common/model/menu/stratum_menu_item_lead.dart';
+import 'package:flutter_stratum_ui/src/components/common/model/menu/stratum_menu_item_badge.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/shortcut/stratum_key.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/text_style/stratum_text_style.dart';
+import 'package:flutter_stratum_ui/src/components/common/tap_target_padding.dart';
 import 'package:flutter_stratum_ui/src/components/common/utility/caret.dart';
+import 'package:flutter_stratum_ui/src/components/control/icon_button/icon_button.dart';
 import 'package:flutter_stratum_ui/src/components/control/menu/menu_item_row.dart';
 import 'package:flutter_stratum_ui/src/components/control/menu/menu_list.dart';
 import 'package:flutter_stratum_ui/src/components/control/menu/menu_more_button.dart';
 import 'package:flutter_stratum_ui/src/components/display/avatar/circle_avatar.dart';
 import 'package:flutter_stratum_ui/src/components/display/badge_tag/badge.dart';
+import 'package:flutter_stratum_ui/src/components/display/badge_tag/counter.dart';
 import 'package:flutter_stratum_ui/src/components/display/shortcut/shortcut_group.dart';
 import 'package:flutter_stratum_ui/src/components/feedback/oval_skeleton/oval_skeleton.dart';
 import 'package:flutter_stratum_ui/src/components/feedback/text_skeleton/text_skeleton.dart';
 import 'package:flutter_stratum_ui/src/themes/constant/font_size.dart';
 import 'package:flutter_stratum_ui/src/themes/constant/widget_size.dart';
+import 'package:flutter_stratum_ui/src/themes/system/system_bars.dart'
+    show contrastRatio;
 import 'package:flutter_stratum_ui/src/themes/theme.dart';
 import 'package:flutter_stratum_ui/src/themes/theme_data.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -106,12 +116,14 @@ Widget _host(
   double width = 320,
   double textScale = 1,
   bool disableAnimations = false,
+  bool highContrast = false,
   TextDirection textDirection = TextDirection.ltr,
   StratumThemeData? theme,
   List<StratumKeyboardShortcut>? declared,
   StratumShortcutHintVisibility visibility = .always,
   Map<String, StratumShortcutOverride> overrides = const {},
   VoidCallback? onPressed,
+  Widget? moreButton,
 }) => themedHost(
   theme: theme,
   textDirection: textDirection,
@@ -124,15 +136,40 @@ Widget _host(
         data: MediaQueryData(
           textScaler: TextScaler.linear(textScale),
           disableAnimations: disableAnimations,
+          highContrast: highContrast,
         ),
         child: SizedBox(
           width: width,
-          child: MenuItemRow(item: item, size: size, onPressed: onPressed),
+          child: MenuItemRow(
+            item: item,
+            size: size,
+            onPressed: onPressed,
+            moreButton: moreButton,
+          ),
         ),
       ),
     ),
   ),
 );
+
+/// The more button the list hands a row with a more popover.
+const _moreButton = MenuMoreButton(
+  popover: Text('Details'),
+  semanticLabel: 'More about Project',
+  inMenuRow: true,
+);
+
+const _submenu = [StratumMenuItem.action(label: 'Mail')];
+
+/// The part of the more button that paints, in screen space.
+Rect _drawnMoreRect(WidgetTester tester) {
+  final box = tester.renderObject<RenderBox>(find.byType(StratumIconButton));
+  final drawn = drawnRectOf(box);
+  return box.localToGlobal(drawn.topLeft) & drawn.size;
+}
+
+StratumCaret _caret(WidgetTester tester) =>
+    tester.widget<StratumCaret>(find.byType(StratumCaret));
 
 final Finder _row = find.byType(MenuItemRow);
 
@@ -211,7 +248,7 @@ void main() {
           _host(
             const StratumMenuItem.action(
               label: 'Copy',
-              lead: StratumMenuItemLead.icon(Icons.copy),
+              lead: StratumIconContent.icon(Icons.copy),
             ),
             size: step.size,
           ),
@@ -223,7 +260,7 @@ void main() {
           _host(
             const StratumMenuItem.action(
               label: 'Copy',
-              lead: StratumMenuItemLead.avatar(name: 'Jane Cooper'),
+              lead: StratumIconContent.circleAvatar(initials: 'JC'),
             ),
             size: step.size,
           ),
@@ -244,7 +281,7 @@ void main() {
             const StratumMenuItem.action(
               label: 'Delete filters',
               description: _description,
-              lead: StratumMenuItemLead.icon(Icons.delete),
+              lead: StratumIconContent.icon(Icons.delete),
               isDestructive: true,
             ),
             size: step.size,
@@ -273,7 +310,7 @@ void main() {
             const StratumMenuItem.action(
               label: 'Copy',
               description: _description,
-              lead: StratumMenuItemLead.icon(Icons.copy),
+              lead: StratumIconContent.icon(Icons.copy),
             ),
             size: step.size,
           ),
@@ -329,21 +366,53 @@ void main() {
       });
 
       for (final destructive in [false, true]) {
+        testWidgets('draws the ${destructive ? 'destructive' : 'plain'} row '
+            'text badge subtle and ${destructive ? 'red' : 'black'}', (
+          tester,
+        ) async {
+          await tester.pumpWidget(
+            _host(
+              StratumMenuItem.action(
+                label: 'Copy',
+                badge: const StratumMenuItemBadge.text('New'),
+                isDestructive: destructive,
+              ),
+              size: step.size,
+            ),
+          );
+          final badge = tester.widget<StratumBadge>(find.byType(StratumBadge));
+
+          expect(badge.variant, StratumBadgeVariant.subtle);
+          expect(
+            badge.badgeColor,
+            destructive ? StratumBadgeColor.red : StratumBadgeColor.black,
+          );
+        });
+      }
+
+      for (final (destructive, highContrast) in [
+        (false, false),
+        (true, false),
+        (true, true),
+      ]) {
         testWidgets('dims a disabled ${destructive ? 'destructive' : 'plain'} '
             'row label, description, lead, badge, and shortcut by their own '
-            'opacities', (tester) async {
+            'opacities${highContrast ? ' in high contrast' : ''}', (
+          tester,
+        ) async {
           await tester.pumpWidget(
             _host(
               StratumMenuItem.action(
                 label: 'Copy',
                 description: _description,
-                lead: const StratumMenuItemLead.icon(Icons.copy),
-                badgeCount: 3,
+                lead: const StratumIconContent.icon(Icons.copy),
+                badge: const StratumMenuItemBadge.count(3),
                 shortcut: _copyShortcut(),
                 isDestructive: destructive,
                 disabled: true,
               ),
               size: step.size,
+              highContrast: highContrast,
             ),
           );
 
@@ -355,7 +424,7 @@ void main() {
           expect(paintedOpacity(tester, find.text('Copy')), 0.4);
           expect(paintedOpacity(tester, find.text(_description)), description);
           expect(paintedOpacity(tester, find.byType(Icon)), 0.5);
-          expect(paintedOpacity(tester, find.byType(StratumBadge)), 0.5);
+          expect(paintedOpacity(tester, find.byType(StratumCounter)), 0.5);
           expect(
             paintedOpacity(tester, find.byType(StratumShortcutGroup)),
             0.5,
@@ -370,8 +439,8 @@ void main() {
             StratumMenuItem.action(
               label: 'Copy',
               description: _description,
-              lead: const StratumMenuItemLead.icon(Icons.copy),
-              badgeCount: 3,
+              lead: const StratumIconContent.icon(Icons.copy),
+              badge: const StratumMenuItemBadge.count(3),
               shortcut: _copyShortcut(),
             ),
             size: step.size,
@@ -380,7 +449,7 @@ void main() {
 
         expect(paintedOpacity(tester, find.text('Copy')), 1);
         expect(paintedOpacity(tester, find.byType(Icon)), 1);
-        expect(paintedOpacity(tester, find.byType(StratumBadge)), 1);
+        expect(paintedOpacity(tester, find.byType(StratumCounter)), 1);
         expect(paintedOpacity(tester, find.byType(StratumShortcutGroup)), 1);
       });
 
@@ -391,8 +460,8 @@ void main() {
             StratumMenuItem.action(
               label: 'Copy',
               description: _description,
-              lead: const StratumMenuItemLead.icon(Icons.copy),
-              badgeCount: 3,
+              lead: const StratumIconContent.icon(Icons.copy),
+              badge: const StratumMenuItemBadge.count(3),
               shortcut: _copyShortcut(),
               submenu: [const StratumMenuItem.action(label: 'Inner')],
               loading: true,
@@ -413,7 +482,7 @@ void main() {
         expect(find.text('Copy'), findsNothing);
         expect(find.text(_description), findsNothing);
         expect(find.byType(Icon), findsNothing);
-        expect(find.byType(StratumBadge), findsNothing);
+        expect(find.byType(StratumCounter), findsNothing);
         expect(find.byType(StratumShortcutGroup), findsNothing);
         expect(find.byType(StratumCaret), findsNothing);
       });
@@ -425,7 +494,7 @@ void main() {
           _host(
             const StratumMenuItem.action(
               label: 'Copy',
-              lead: StratumMenuItemLead.icon(Icons.copy),
+              lead: StratumIconContent.icon(Icons.copy),
             ),
             size: step.size,
           ),
@@ -462,56 +531,6 @@ void main() {
         expect(
           face.style?.borderRadius,
           BorderRadius.circular(step.radius(_theme(tester))),
-        );
-      });
-
-      testWidgets('pads its right slot 8 px above and below and keeps the '
-          'row height', (tester) async {
-        const shortKey = Key('short');
-        const tallKey = Key('tall');
-        Widget row(Widget right) => _host(
-          StratumMenuItem.action(
-            label: 'Copy',
-            description: _description,
-            right: right,
-          ),
-          size: step.size,
-        );
-
-        await tester.pumpWidget(
-          row(const SizedBox(key: shortKey, width: 20, height: 8)),
-        );
-        final top = tester.getTopLeft(_row).dy;
-        final rowPadding = step.size == WidgetSize.large
-            ? _theme(tester).space.sm
-            : _theme(tester).space.xs2;
-
-        expect(_heightOf(tester), step.height);
-        expect(
-          tester.getTopLeft(find.byKey(shortKey)).dy,
-          top + rowPadding + 8,
-        );
-
-        await tester.pumpWidget(
-          row(const SizedBox(key: tallKey, width: 20, height: 16)),
-        );
-
-        expect(_heightOf(tester), step.height);
-        expect(tester.getTopLeft(find.byKey(tallKey)).dy, top + rowPadding + 8);
-
-        final overflowing = step.height - 2 * rowPadding - 16 + 10;
-        await tester.pumpWidget(
-          row(SizedBox(key: tallKey, width: 20, height: overflowing)),
-        );
-
-        expect(
-          _heightOf(tester),
-          2 * rowPadding + 16 + overflowing,
-          reason: 'a right slot taller than the content grows the row',
-        );
-        expect(
-          tester.getTopLeft(find.byKey(tallKey)).dy,
-          tester.getTopLeft(_row).dy + rowPadding + 8,
         );
       });
     });
@@ -556,7 +575,7 @@ void main() {
         'mirrors the caret under right-to-left text', (tester) async {
       const item = StratumMenuItem.action(
         label: 'Recent',
-        lead: StratumMenuItemLead.icon(Icons.history),
+        lead: StratumIconContent.icon(Icons.history),
         submenu: [StratumMenuItem.action(label: 'File')],
       );
       double angleOf() {
@@ -603,8 +622,8 @@ void main() {
             description:
                 'A description that wraps onto a second line when '
                 'the text grows to twice its size',
-            lead: const StratumMenuItemLead.avatar(name: 'Jane Cooper'),
-            badgeCount: 12,
+            lead: const StratumIconContent.circleAvatar(initials: 'JC'),
+            badge: const StratumMenuItemBadge.count(12),
             shortcut: _copyShortcut(),
             submenu: [const StratumMenuItem.action(label: 'Inner')],
           ),
@@ -641,6 +660,156 @@ void main() {
       await hoverOver(tester, _row);
 
       expect(paintedFill(tester, _row), fakeTheme.color.state.hoverLight);
+    });
+  });
+
+  group('the row with a submenu', () {
+    for (final step in _steps) {
+      for (final direction in TextDirection.values) {
+        for (final platform in [TargetPlatform.macOS, TargetPlatform.android]) {
+          testWidgets('draws the more button, then the caret, at the end of '
+              'the ${step.size.name} row, ${direction.name} on '
+              '${platform.name}', (tester) async {
+            debugDefaultTargetPlatformOverride = platform;
+            addTearDown(() => debugDefaultTargetPlatformOverride = null);
+            await tester.pumpWidget(
+              _host(
+                const StratumMenuItem.action(label: 'Project'),
+                size: step.size,
+                textDirection: direction,
+              ),
+            );
+            final bareHeight = _heightOf(tester);
+
+            await tester.pumpWidget(
+              _host(
+                const StratumMenuItem.action(
+                  label: 'Project',
+                  submenu: _submenu,
+                ),
+                size: step.size,
+                textDirection: direction,
+                moreButton: _moreButton,
+              ),
+            );
+
+            final space = _theme(tester).space;
+            final padding = step.size == WidgetSize.large
+                ? space.sm
+                : space.xs2;
+            final row = tester.getRect(_row);
+            final caret = tester.getRect(find.byType(StratumCaret));
+            final button = _drawnMoreRect(tester);
+            final isLtr = direction == TextDirection.ltr;
+            expect(
+              isLtr ? caret.left - button.right : button.left - caret.right,
+              space.xs4,
+            );
+            expect(
+              isLtr ? row.right - caret.right : caret.left - row.left,
+              padding,
+            );
+            expect(_heightOf(tester), bareHeight);
+          });
+        }
+      }
+    }
+
+    testWidgets('the caret draws the light glyph in the secondary icon color', (
+      tester,
+    ) async {
+      for (final isDestructive in [false, true]) {
+        await tester.pumpWidget(
+          _host(
+            StratumMenuItem.action(
+              label: 'Project',
+              submenu: _submenu,
+              isDestructive: isDestructive,
+            ),
+          ),
+        );
+
+        expect(
+          _caret(tester).customColor,
+          fakeTheme.color.icon.defaults.secondary,
+        );
+        expect(_caret(tester).style, StratumCaretGlyph.light);
+        expect(paintedOpacity(tester, find.byType(StratumCaret)), 1);
+      }
+
+      await tester.pumpWidget(
+        _host(
+          const StratumMenuItem.action(
+            label: 'Project',
+            submenu: _submenu,
+            disabled: true,
+          ),
+        ),
+      );
+
+      expect(
+        _caret(tester).customColor,
+        fakeTheme.color.icon.defaults.secondary,
+      );
+      expect(paintedOpacity(tester, find.byType(StratumCaret)), 0.5);
+    });
+
+    testWidgets('contrast in every theme: the caret over the row', (
+      tester,
+    ) async {
+      final themes = [
+        defaultThemeSet.light,
+        defaultThemeSet.dark,
+        defaultThemeSet.highContrastLight,
+        defaultThemeSet.highContrastDark,
+      ].nonNulls;
+      expect(themes, hasLength(4));
+      for (final (index, theme) in themes.indexed) {
+        await tester.pumpWidget(
+          _host(
+            const StratumMenuItem.action(label: 'Project', submenu: _submenu),
+            theme: theme,
+          ),
+        );
+        await tester.pumpAndSettle();
+        final color = _theme(tester).color;
+        final popover = color.background.control.popover;
+        for (final (name, fill) in [
+          ('rest', popover),
+          ('hover', Color.alphaBlend(color.state.hoverLight, popover)),
+          ('press', Color.alphaBlend(color.state.pressLight, popover)),
+        ]) {
+          final caret = Color.alphaBlend(_caret(tester).customColor!, fill);
+
+          expect(
+            contrastRatio(caret, fill),
+            greaterThanOrEqualTo(3),
+            reason: 'theme $index, $name',
+          );
+        }
+      }
+    });
+
+    testWidgets('text scale: a row with both parts overflows nothing at twice '
+        'the text size', (tester) async {
+      await tester.pumpWidget(
+        _host(
+          StratumMenuItem.action(
+            label: 'A label that is long enough to need the whole line',
+            description: 'A description that wraps onto a second line',
+            lead: const StratumIconContent.circleAvatar(initials: 'JC'),
+            badge: const StratumMenuItemBadge.text('Waiting for review'),
+            shortcut: _copyShortcut(),
+            submenu: _submenu,
+          ),
+          textScale: 2,
+          moreButton: _moreButton,
+        ),
+      );
+
+      expect(tester.takeException(), isNull);
+      expect(find.byType(StratumCaret), findsOneWidget);
+      expect(find.byType(MenuMoreButton), findsOneWidget);
     });
   });
 
@@ -796,7 +965,7 @@ void main() {
         _host(
           StratumMenuItem.action(
             label: 'Copy',
-            lead: const StratumMenuItemLead.icon(Icons.copy),
+            lead: const StratumIconContent.icon(Icons.copy),
             shortcut: _copyShortcut(),
             loading: true,
           ),

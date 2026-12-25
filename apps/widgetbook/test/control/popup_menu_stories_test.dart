@@ -1,6 +1,12 @@
+import 'dart:io';
+
 import 'package:flutter/services.dart';
 import 'package:flutter_stratum_ui/src/components/common/layout/modal_layout.dart';
+import 'package:flutter_stratum_ui/src/components/common/model/menu/stratum_menu_item.dart';
 import 'package:flutter_stratum_ui/src/components/control/menu/menu_item_row.dart';
+import 'package:flutter_stratum_ui/src/components/control/menu/menu_list.dart';
+import 'package:flutter_stratum_ui/src/components/control/menu/menu_presentation.dart'
+    show MenuSheet;
 import 'package:flutter_stratum_ui/src/components/control/menu/popup_menu.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart' hide Badge;
@@ -22,7 +28,107 @@ Future<void> _settle(WidgetTester tester) async {
   await tester.pump(const Duration(seconds: 1));
 }
 
+/// Loads Inter, the font Figma draws in, since the test font draws every glyph
+/// one em wide and makes the sample rows wider than Figma's.
+Future<void> _loadInter() {
+  final loader = FontLoader('Inter')
+    ..addFont(
+      Future(
+        () => ByteData.sublistView(
+          File('../example/assets/google_fonts/inter/Inter-Regular.ttf')
+              .readAsBytesSync(),
+        ),
+      ),
+    );
+  return loader.load();
+}
+
 void main() {
+  setUpAll(_loadInter);
+
+  testWidgets('each size cell of the Variants story draws the rows and the '
+      'width of the Figma variant its caption names', (tester) async {
+    await openStory<StratumPopupMenu>(
+      tester,
+      '${_page.fullPath}/${StoryNames.variants}',
+      toolbar: const {
+        'locale': {'name': 'en'},
+      },
+      catalog: _catalog,
+    );
+
+    for (final (index, (caption, width)) in const [
+      ('style=POPUP, size=SMALL · 55839:95188', 160.0),
+      ('style=POPUP, size=MEDIUM · 55839:94578', 180.0),
+      ('style=POPUP, size=LARGE · 55839:94023', 200.0),
+    ].indexed) {
+      final menu = find.byType(MenuList).at(index);
+      expect(find.text(caption), findsOneWidget);
+      expect(tester.getSize(menu).width, width, reason: caption);
+      expect(
+        [
+          for (final row in tester.widgetList<MenuItemRow>(
+            find.descendant(of: menu, matching: find.byType(MenuItemRow)),
+          ))
+            (row.item as StratumMenuItemAction).label,
+        ],
+        ['Menu item 1', 'Menu item 2', 'Menu item 3', 'Menu item 4'],
+      );
+    }
+    expect(find.text('three rows loading · no Figma variant'), findsOneWidget);
+    await tester.pumpWidget(const SizedBox());
+  }, variant: TargetPlatformVariant.only(TargetPlatform.macOS));
+
+  testWidgets('each sheet cell of the Variants story draws the menu in the '
+      'sheet of the Figma variant its caption names', (tester) async {
+    await openStory<StratumPopupMenu>(
+      tester,
+      '${_page.fullPath}/${StoryNames.variants}',
+      toolbar: const {
+        'locale': {'name': 'en'},
+      },
+      catalog: _catalog,
+    );
+
+    for (final (index, (caption, type)) in const [
+      ('style=FLOAT, size=LARGE · 40002273:365243', ModalLayoutType.floating),
+      (
+        'style=BOTTOM_SHEET, size=LARGE · 40002273:366830',
+        ModalLayoutType.bottomSheet,
+      ),
+    ].indexed) {
+      final sheet = find.byType(MenuSheet).at(index);
+      expect(find.text(caption), findsOneWidget);
+      expect(tester.getSize(sheet).width, 380, reason: caption);
+      expect(ModalLayoutScope.maybeOf(tester.element(sheet))?.type, type);
+      for (final text in const [
+        'Popover heading',
+        'Menu item 1',
+        'Menu item 2',
+        'Menu item 3',
+        'Menu item 4',
+      ]) {
+        expect(
+          find.descendant(of: sheet, matching: find.text(text)),
+          findsOneWidget,
+          reason: '$caption: $text',
+        );
+      }
+      expect(
+        tester
+            .getSize(
+              find
+                  .descendant(of: sheet, matching: find.byType(MenuItemRow))
+                  .first,
+            )
+            .height,
+        48,
+      );
+    }
+    expect(tester.takeException(), isNull);
+    await tester.pumpWidget(const SizedBox());
+  });
+
   testWidgets('a menu with a submenu row opens in a sheet on a phone, its '
       'submenu as a page of that sheet', (tester) async {
     await openStory<StratumPopupMenu>(
