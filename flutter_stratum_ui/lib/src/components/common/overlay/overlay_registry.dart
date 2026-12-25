@@ -29,6 +29,9 @@ abstract interface class OverlayParticipant {
   /// inside this one's content sits below it.
   BuildContext get context;
 
+  /// The routes the overlay sits under, nearest first.
+  List<ModalRoute<Object?>> get routes;
+
   /// Whether the overlay sits on the route the user is looking at.
   bool get isOnCurrentRoute;
 
@@ -88,8 +91,9 @@ class OverlayRegistry {
   }
 
   static bool _replaces(OverlayParticipant opening, OverlayParticipant other) {
-    // An opening on the covered page itself still takes the other's place.
-    if (_isHeld(other) && opening.isOnCurrentRoute) return false;
+    // An opening on the covered page itself, or beside it, still takes the
+    // other's place.
+    if (_isHeld(other) && _opensAboveCover(opening, other)) return false;
     return switch (other.kind) {
       OverlayKind.tooltip => true,
       OverlayKind.popover || OverlayKind.menu =>
@@ -99,6 +103,17 @@ class OverlayRegistry {
 
   static bool _isHeld(OverlayParticipant overlay) =>
       overlay.staysOpenUnderRoute && !overlay.isOnCurrentRoute;
+
+  /// Whether [opening] sits above the route that covers [held], on the
+  /// navigator that pushed it.
+  static bool _opensAboveCover(
+    OverlayParticipant opening,
+    OverlayParticipant held,
+  ) {
+    final covered = held.routes.firstWhere((route) => !route.isCurrent);
+    return opening.isOnCurrentRoute &&
+        opening.routes.any((route) => route.navigator == covered.navigator);
+  }
 
   /// Whether [inner]'s host is built inside [outer]'s overlay content.
   static bool _sitsInside(OverlayParticipant inner, OverlayParticipant outer) {

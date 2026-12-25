@@ -58,12 +58,14 @@ Widget _previewSlot(MediaViewerItem item) => StratumMediaPreview(item: item);
 
 /// A popover whose picture slot holds what [slot] builds, under the default
 /// themes in an 800 x 600 view; [nested] puts it inside a second navigator, and
-/// [sibling] adds a second popover to the same page.
+/// [sibling] adds a second popover to the same page, and [shell] one beside the
+/// navigator.
 Future<void> _pumpHost(
   WidgetTester tester,
   StratumOverlayController controller, {
   required bool nested,
   StratumOverlayController? sibling,
+  StratumOverlayController? shell,
   Widget Function(MediaViewerItem item) slot = _actionSlot,
 }) async {
   tester.view.physicalSize = const Size(800, 600);
@@ -110,16 +112,37 @@ Future<void> _pumpHost(
       home: StratumThemeApplication(
         themes: defaultThemeSet,
         themeMode: ThemeMode.light,
-        child: nested
-            ? Navigator(
-                onGenerateRoute: (settings) =>
-                    _route<void>(settings, (_) => page),
-              )
-            : page,
+        child: _inShell(
+          nested
+              ? Navigator(
+                  onGenerateRoute: (settings) =>
+                      _route<void>(settings, (_) => page),
+                )
+              : page,
+          shell,
+        ),
       ),
     ),
   );
 }
+
+/// [page] alone, or under a second popover that sits on the root route.
+Widget _inShell(Widget page, StratumOverlayController? shell) => shell == null
+    ? page
+    : Stack(
+        children: [
+          page,
+          Align(
+            alignment: Alignment.topLeft,
+            child: StratumPopoverContainer(
+              triggerLabel: 'Shell',
+              controller: shell,
+              popover: const StratumPopover(title: 'Around the pages'),
+              child: const SizedBox.square(dimension: 48),
+            ),
+          ),
+        ],
+      );
 
 Future<void> _openPopover(WidgetTester tester) async {
   await tester.tap(find.byKey(_triggerKey));
@@ -218,6 +241,26 @@ void main() {
 
     expect(controller.isOpen, isFalse);
     expect(sibling.isOpen, isTrue);
+  });
+
+  testWidgets('a popover opened from the shell closes the one on a covered page '
+      'of a nested navigator', (tester) async {
+    final shell = StratumOverlayController();
+    addTearDown(shell.dispose);
+    await _pumpHost(tester, controller, nested: true, shell: shell);
+    await _openPopover(tester);
+    unawaited(
+      Navigator.of(tester.element(find.byKey(_triggerKey))).push(
+        _route<void>(const RouteSettings(), (_) => const SizedBox.expand()),
+      ),
+    );
+    await tester.pumpAndSettle();
+
+    shell.open();
+    await tester.pumpAndSettle();
+
+    expect(controller.isOpen, isFalse);
+    expect(shell.isOpen, isTrue);
   });
 
   testWidgets('an outside press closes the popover once the viewer is gone', (

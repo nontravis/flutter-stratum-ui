@@ -116,6 +116,9 @@ class _AnchoredOverlayState extends State<AnchoredOverlay>
   StratumOverlayController get controller => widget.controller;
 
   @override
+  List<ModalRoute<Object?>> get routes => _routes;
+
+  @override
   bool get isOnCurrentRoute => areAllCurrent(_routes);
 
   @override
