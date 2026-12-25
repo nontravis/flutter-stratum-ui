@@ -4,7 +4,7 @@ import 'package:flutter/widgets.dart';
 /// Gives a point to the first row of a [TreeSliver] that covers it.
 ///
 /// That is the row painted there while a folder slides. While nested folders
-/// slide at once, the SDK paints the inner folder's later rows over the rows
+/// slide at once, the SDK paints the rows after the inner folder over the rows
 /// above; the earlier row still takes the point there, on purpose.
 ///
 /// [child] must be a [TreeSliver] with no indentation. Library-internal: the

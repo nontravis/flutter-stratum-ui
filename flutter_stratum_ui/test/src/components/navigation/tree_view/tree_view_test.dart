@@ -1333,7 +1333,7 @@ void main() {
         ),
       );
 
-      await tester.tap(_slots(_rowOf('Pictures')).first);
+      await tester.tapAt(tester.getCenter(_slots(_rowOf('Pictures')).first));
       await tester.pump();
 
       expect(selected, ['pics']);
