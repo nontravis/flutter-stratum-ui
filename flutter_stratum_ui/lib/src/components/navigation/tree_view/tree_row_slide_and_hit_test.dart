@@ -4,8 +4,9 @@ import 'package:flutter/widgets.dart';
 /// Slides the rows of a [TreeSliver] and gives them the pointer where the user
 /// sees them.
 ///
-/// A folder slides by every row shown below it, unless its own row is outside
-/// the sliver's cached window: it then opens or closes at once. A point goes to
+/// A folder slides by every row shown below it. It opens or closes at once
+/// instead when its slide starts with its row past the sliver's cached window,
+/// and from the moment its row is above that window. A point goes to
 /// the first row that covers it, which is the row painted there. While nested
 /// folders slide at once, the SDK paints the rows after the inner folder over
 /// the rows above; the earlier row still takes the point there, on purpose.
@@ -59,13 +60,21 @@ class TreeRowSlideAndHitTest extends SingleChildRenderObjectWidget {
 }
 
 class _RenderTreeRowSlideAndHitTest extends RenderProxySliver {
-  new(this.tree, this.controller);
+  new(this.tree, this._controller);
 
   List<TreeSliverNode<String>> tree;
-  TreeSliverController controller;
 
-  /// The running slides, by the sliver's own key.
-  final _slides = <UniqueKey, _FolderSlide>{};
+  TreeSliverController _controller;
+  set controller(TreeSliverController value) {
+    if (identical(value, _controller)) return;
+    _controller = value;
+    // A new controller comes with a new sliver and new nodes.
+    _slides.clear();
+  }
+
+  /// The last slide of each folder that has slid. A folder keeps one entry, so
+  /// an ended slide stays until the folder slides again.
+  final _slides = <TreeSliverNode<String>, _FolderSlide>{};
 
   @override
   void performLayout() {
@@ -75,7 +84,8 @@ class _RenderTreeRowSlideAndHitTest extends RenderProxySliver {
 
   /// Rewrites the record of each sliding folder, before the sliver reads it,
   /// to move every row shown below the folder, and drops the record of a
-  /// folder that no longer shows or is outside the cached window.
+  /// folder that no longer shows or moves at once. A dropped slide stays
+  /// dropped until it ends.
   ///
   /// The sliver cuts the distance it sizes at the end of that window, so the
   /// record spans the first row below the folder, which it never cuts, and the
@@ -84,15 +94,13 @@ class _RenderTreeRowSlideAndHitTest extends RenderProxySliver {
   /// again.
   void _sizeSlides(RenderTreeSliver rows) {
     final records = rows.activeAnimations;
-    _slides.removeWhere((key, _) => !records.containsKey(key));
     if (records.isEmpty) return;
-    final keyOfFolder = {
-      for (final MapEntry(:key, :value) in _slides.entries) value.folder: key,
-    };
-    // A new record names its folder by index, which is true on its first tick.
+    final known = {for (final slide in _slides.values) slide.key};
+    // A record not seen before names its folder by index, which is true on its
+    // first tick only: the slide is held by its folder from then on.
     final newKeyAt = {
       for (final MapEntry(:key, :value) in records.entries)
-        if (!_slides.containsKey(key)) value.fromIndex - 1: key,
+        if (!known.contains(key)) value.fromIndex - 1: key,
     };
     final dimensions = SliverLayoutDimensions(
       scrollOffset: constraints.scrollOffset,
@@ -116,31 +124,44 @@ class _RenderTreeRowSlideAndHitTest extends RenderProxySliver {
         final top = position;
         position += extentOf(at);
         if (node.children.isEmpty) continue;
-        final key = keyOfFolder[node] ?? newKeyAt[at];
         // A closing folder is no longer open, but the sliver holds its rows
-        // till its slide ends, with a record or with none.
-        if (key == null &&
-            !node.isExpanded &&
-            !controller.isActive(node.children.first)) {
+        // till its slide ends.
+        if (!node.isExpanded && !_controller.isActive(node.children.first)) {
           continue;
         }
+        final newKey = newKeyAt[at];
+        if (newKey != null) _slides[node] = _FolderSlide(newKey);
         final start = position;
         walk(node.children);
-        if (key == null || top < windowStart || top >= windowEnd) continue;
-        final distance = extentOf(at + 1);
+        final slide = _slides[node];
+        final record = slide == null ? null : records[slide.key];
+        if (slide == null || record == null) continue;
+        // Past the window at its start, the sliver sizes no distance for it.
+        slide.slides ??= top < windowEnd;
+        // Above the window, the sliver draws no rows.
+        if (!slide.slides! || top < windowStart) continue;
+        final rowExtent = extentOf(at + 1);
         // Rows with no height have nothing to slide, and no share to divide.
-        if (distance == 0) continue;
-        sliding.add(key);
-        final slide = _slides[key] ??= _FolderSlide(node, distance);
+        if (rowExtent == 0) continue;
+        sliding.add(slide.key);
         final shown = position - start;
-        records[key] = slide.resize(records[key]!, row: at + 1, shown: shown);
+        records[slide.key] = slide.resize(
+          record,
+          row: at + 1,
+          rowExtent: rowExtent,
+          shown: shown,
+        );
         position -= (1 - slide.value) * shown;
       }
     }
 
     walk(tree);
+    for (final slide in _slides.values) {
+      if (!sliding.contains(slide.key) && records.containsKey(slide.key)) {
+        slide.slides = false;
+      }
+    }
     records.removeWhere((key, _) => !sliding.contains(key));
-    _slides.removeWhere((key, _) => !sliding.contains(key));
   }
 
   @override
@@ -170,32 +191,38 @@ class _RenderTreeRowSlideAndHitTest extends RenderProxySliver {
   }
 }
 
-/// One folder's running slide.
+/// One folder's slide.
 ///
 /// The sliver keeps the distance it first computes for a record, so a change
 /// of what shows below the folder, such as a folder sliding inside it, goes
 /// into the record's value instead.
 class _FolderSlide {
-  new(this.folder, this.distance);
+  new(this.key);
 
-  final TreeSliverNode<String> folder;
+  /// The sliver's key for this slide.
+  final UniqueKey key;
+
+  /// Whether the folder slides or moves at once, null until chosen.
+  bool? slides;
 
   /// The height of the first row below the folder, which the sliver slides by.
-  final double distance;
+  double? _distance;
 
   /// How far out the folder is, as the sliver last wrote it.
   double value = 0;
   TreeSliverNodesAnimation? _written;
 
-  /// The record over the one row [row] that hides [shown] by the part of the
-  /// folder still in; a [record] written by this object keeps the value it came
-  /// from.
+  /// The record over the one row [row], [rowExtent] high, that hides [shown] by
+  /// the part of the folder still in; a [record] written by this object keeps
+  /// the value it came from.
   TreeSliverNodesAnimation resize(
     TreeSliverNodesAnimation record, {
     required int row,
+    required double rowExtent,
     required double shown,
   }) {
     if (record != _written) value = record.value;
+    final distance = _distance ??= rowExtent;
     return _written = (
       fromIndex: row,
       toIndex: row,

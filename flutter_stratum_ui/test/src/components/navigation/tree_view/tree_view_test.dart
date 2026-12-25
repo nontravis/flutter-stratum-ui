@@ -2377,6 +2377,116 @@ void main() {
       await tester.pumpAndSettle();
       expect(tester.takeException(), isNull);
     });
+
+    testWidgets('opened below the window while a folder above it opens and '
+        'turns back, it draws with no error and no blank frame', (
+      tester,
+    ) async {
+      final nodes = [
+        for (var i = 0; i < 40; i++)
+          StratumTreeNode(
+            id: 'f$i',
+            label: 'f$i',
+            children: leaves('f$i child ', i == 0 ? 5 : 2),
+          ),
+      ];
+      await tester.pumpWidget(host(nodes, {}));
+      await tester.pumpWidget(host(nodes, {'f30'}));
+      for (var i = 0; i < 3; i++) {
+        await tester.pump(frame);
+      }
+      await tester.pumpWidget(host(nodes, {'f0', 'f30'}));
+      for (var i = 0; i < 6; i++) {
+        await tester.pump(frame);
+      }
+
+      await tester.pumpWidget(host(nodes, {'f30'}));
+
+      await expectRowsEveryFrame(tester);
+    });
+
+    testWidgets('scrolled away above and back while it closes, it stays '
+        'whole until its slide ends', (tester) async {
+      final nodes = [
+        StratumTreeNode(id: 'top', label: 'top', children: leaves('in ', 3)),
+        ...leaves('leaf', 40),
+      ];
+      await tester.pumpWidget(host(nodes, {'top'}));
+      double firstLeaf() =>
+          tester.getTopLeft(_rowOf('leaf 0')).dy -
+          tester.getTopLeft(find.byType(StratumTreeView)).dy;
+      final open = firstLeaf();
+      await tester.pumpWidget(host(nodes, {}));
+      for (var i = 0; i < 8; i++) {
+        await tester.pump(frame);
+      }
+
+      position(tester).jumpTo(900);
+      await tester.pump(frame);
+      position(tester).jumpTo(0);
+      await tester.pump(frame);
+
+      expect(firstLeaf(), closeTo(open, 0.01));
+      await tester.pumpAndSettle();
+      expect(firstLeaf(), closeTo(open - 3 * 48, 0.01));
+    });
+
+    // Under 10 rows and then 13, the nested folder starts past the window's
+    // end while they are open and before it while they are closed.
+    final library = [
+      StratumTreeNode(id: 'u', label: 'u', children: leaves('u child ', 10)),
+      StratumTreeNode(
+        id: 'o',
+        label: 'o',
+        children: [
+          ...leaves('o child ', 13),
+          StratumTreeNode(id: 'i', label: 'i', children: leaves('deep ', 10)),
+        ],
+      ),
+      const StratumTreeNode(id: 'after', label: 'After'),
+    ];
+    const all = {'u', 'o', 'i'};
+
+    for (final (motion, from, to, after) in [
+      // The nested folder moves at once, so its rows close with its parent.
+      ('closing', all, <String>{}, (double out) => 96 + 1632 * out),
+      // It slides, so its own rows come out too.
+      (
+        'opening',
+        <String>{},
+        all,
+        (double out) => 96 + 1152 * out + 480 * out * out,
+      ),
+    ]) {
+      testWidgets('$motion every folder, a nested one crossing the window end '
+          'moves no row a second time', (tester) async {
+        Widget tall(Set<String> expandedIds) => _tree(
+          nodes: library,
+          expandedIds: expandedIds,
+          theme: theme,
+          height: 600,
+        );
+        await tester.pumpWidget(tall(from));
+        double topOf(String label) =>
+            tester.getTopLeft(_rowOf(label)).dy -
+            tester.getTopLeft(find.byType(StratumTreeView)).dy;
+
+        await tester.pumpWidget(tall(to));
+        var checked = 0;
+        for (var i = 0; i < framesPastSlide; i++) {
+          await tester.pump(frame);
+          if (_rowOf('After').evaluate().isEmpty) continue;
+          // How far out the first folder is, read from the row under it.
+          final out = (topOf('o') - 48) / 480;
+          if (out <= 0 || out >= 1) continue;
+          checked++;
+          expect(topOf('After'), closeTo(after(out), 0.5), reason: 'out $out');
+        }
+
+        expect(checked, greaterThan(3));
+        expect(tester.takeException(), isNull);
+      });
+    }
   });
 
   testWidgets('a sliding folder of rows with no height draws with no error', (
