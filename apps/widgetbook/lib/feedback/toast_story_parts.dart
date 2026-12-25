@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter/semantics.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_stratum_ui/src/components/common/ink_well.dart';
@@ -367,6 +369,7 @@ const toastSwipeAlternative = GestureAlternative(
 const _foodScenario = 'Food delivery: rider is arriving';
 const _bankScenario = 'Banking: transfer failed, retry';
 const _chatScenario = 'Chat: message sent while offline';
+const _uploadScenario = 'File storage: upload, then its outcome';
 
 /// The text of the notice each Example scenario shows over its screen.
 const toastExampleNotices = {
@@ -382,6 +385,7 @@ const toastExampleNotices = {
     th: 'ข้อความจะถูกส่งเมื่อกลับมาออนไลน์',
     en: 'Your message sends when you are back online',
   ),
+  _uploadScenario: SampleText(th: 'กำลังอัปโหลดไฟล์', en: 'Uploading the file'),
 };
 
 const _callRider = SampleText(th: 'โทรหาไรเดอร์', en: 'Call rider');
@@ -407,19 +411,33 @@ const _chatMessages = [
   SampleText(th: 'โอเคค่ะ รอนะคะ', en: 'Okay, I will wait'),
 ];
 
+const _filesTitle = SampleText(th: 'ไฟล์ของฉัน', en: 'My files');
+const _fileName = SampleText(th: 'รายงานประจำปี.pdf', en: 'Annual report.pdf');
+const _fileSize = SampleText(th: '2.4 MB', en: '2.4 MB');
+
+const _uploaded = SampleText(
+  th: 'อัปโหลดไฟล์เรียบร้อยแล้ว',
+  en: 'File uploaded',
+);
+
+/// How long a scene's busy notice works before its outcome.
+const _workTime = Duration(seconds: 3);
+
 /// The label of the action that shows a scene's notice again.
 const toastShowAgain = SampleText(th: 'แสดงอีกครั้ง', en: 'Show again');
 
 /// Shows its notice after the first frame, so the notice shows without a
 /// tap, again in the new language after the toolbar language switches, and
 /// again on a tap of the `Show again` action under [child], so the scene
-/// keeps its component after the notice closes itself.
+/// keeps its component after the notice closes itself. With an [outcome] the
+/// notice shows busy, then changes to it and ends positive on its own.
 class _ReplayableNotice extends StatefulWidget {
   const _ReplayableNotice({
     required this.message,
     required this.kind,
     required this.layout,
     this.action,
+    this.outcome,
     required this.child,
   });
 
@@ -427,6 +445,7 @@ class _ReplayableNotice extends StatefulWidget {
   final FeedbackState kind;
   final StratumToastLayout layout;
   final SampleText? action;
+  final SampleText? outcome;
   final Widget child;
 
   @override
@@ -435,6 +454,15 @@ class _ReplayableNotice extends StatefulWidget {
 
 class _ReplayableNoticeState extends State<_ReplayableNotice> {
   Locale? _shownIn;
+
+  /// Ends the work of the busy notice on show, if any.
+  Timer? _workTimer;
+
+  @override
+  void dispose() {
+    _workTimer?.cancel();
+    super.dispose();
+  }
 
   @override
   void didChangeDependencies() {
@@ -475,19 +503,29 @@ class _ReplayableNoticeState extends State<_ReplayableNotice> {
   /// Closes the notice on show, if any, and shows it in the current language.
   void _show() {
     final action = widget.action;
-    context
-      ..dismissAllToasts()
-      ..showToast(
-        message: widget.message.of(context),
-        kind: widget.kind,
-        layout: widget.layout,
-        primaryButton: action == null
-            ? null
-            : StratumButton(
-                label: action.of(context),
-                onPressed: reportCallback(context, 'onPressed'),
-              ),
-      );
+    final outcome = widget.outcome;
+    _workTimer?.cancel();
+    context.dismissAllToasts();
+    final notice = context.showToast(
+      message: widget.message.of(context),
+      kind: widget.kind,
+      layout: widget.layout,
+      primaryButton: action == null
+          ? null
+          : StratumButton(
+              label: action.of(context),
+              onPressed: reportCallback(context, 'onPressed'),
+            ),
+      isBusy: outcome != null,
+    );
+    if (outcome == null) return;
+    _workTimer = Timer(
+      _workTime,
+      () => notice.update(
+        message: outcome.of(context),
+        kind: FeedbackState.positive,
+      ),
+    );
   }
 }
 
@@ -499,6 +537,7 @@ Widget _screenWithNotice({
   required FeedbackState kind,
   required StratumToastLayout layout,
   SampleText? action,
+  SampleText? outcome,
   required Widget screen,
 }) => StratumToastHost(
   child: _ReplayableNotice(
@@ -506,6 +545,7 @@ Widget _screenWithNotice({
     kind: kind,
     layout: layout,
     action: action,
+    outcome: outcome,
     child: screen,
   ),
 );
@@ -597,9 +637,36 @@ Widget _chatScene(BuildContext context, StratumToastLayout layout) =>
       ),
     );
 
+Widget _uploadScene(BuildContext context, StratumToastLayout layout) =>
+    _screenWithNotice(
+      scenario: _uploadScenario,
+      kind: FeedbackState.info,
+      layout: layout,
+      outcome: _uploaded,
+      screen: Builder(
+        builder: (context) => ColumnLayout(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          gap: context.theme.space.sm,
+          style: WidgetStyle(padding: EdgeInsets.all(context.theme.space.md)),
+          children: [
+            Text(_filesTitle.of(context)),
+            RowLayout(
+              gap: context.theme.space.sm,
+              children: [
+                const Icon(PhosphorIconsRegular.filePdf),
+                Flexible(child: Text(_fileName.of(context))),
+                Text(_fileSize.of(context)),
+              ],
+            ),
+          ],
+        ),
+      ),
+    );
+
 /// The Example scenes of a page of [layout], by scenario name, in order.
 Map<String, WidgetBuilder> toastExampleScenes(StratumToastLayout layout) => {
   _foodScenario: (context) => _foodScene(context, layout),
   _bankScenario: (context) => _bankScene(context, layout),
   _chatScenario: (context) => _chatScene(context, layout),
+  _uploadScenario: (context) => _uploadScene(context, layout),
 };

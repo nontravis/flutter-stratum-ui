@@ -28,12 +28,12 @@ final class StratumToastController {
   final void Function(ToastContentChange change) _onUpdate;
   final VoidCallback _onClose;
 
-  /// Replaces the notice's whole content in place and restarts its close time.
+  /// Replaces the notice's whole content and restarts its close time.
   ///
-  /// A value left out takes its `showToast` default; only [accent] keeps the
-  /// notice's own. Layout, size, placement, and custom style never change.
-  /// A queued notice shows the change in its turn; an ended one ignores it.
-  /// An empty [message] or [title] asserts in debug builds.
+  /// A value left out takes its `showToast` default, [accent] excepted; layout,
+  /// size, placement, and style never change. An outcome behind other notices
+  /// of a collapsed stack comes to the front. A queued notice waits its turn,
+  /// an ended one ignores this, and an empty [message] or [title] asserts.
   void update({
     required String message,
     String? title,

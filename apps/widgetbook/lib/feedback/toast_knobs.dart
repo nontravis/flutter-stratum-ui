@@ -34,6 +34,7 @@ class ToastKnobs {
     required this.icon,
     this.showIcon = true,
     this.showCloseable = true,
+    this.isBusy = false,
     required this.placement,
     required this.customStyle,
   });
@@ -56,6 +57,7 @@ class ToastKnobs {
   final Preset<Widget> icon;
   final bool showIcon;
   final bool showCloseable;
+  final bool isBusy;
   final Preset<StratumToastPlacement> placement;
   final Preset<WidgetStyle> customStyle;
 }

@@ -3,7 +3,8 @@
 ## Toast
 
 **When to use and not:** Show a short notice from one call, as a float toast in a screen corner or a solid snackbar
-along a screen edge, above every route; never make its action the only way to do that action.
+along a screen edge, above every route; never make its action the only way to do that action. For work that takes time,
+show one busy notice and end it with its outcome.
 
 **Short example:** Place one host, then call `context.showToast(message: 'Saved')` from any context below it.
 
@@ -67,7 +68,8 @@ along a screen edge, above every route; never make its action the only way to do
   `kind`, button, `link`, `icon`, `showIcon`, `showCloseable`, or `isBusy` you leave out takes its `showToast`
   default, so restate every value you want to keep; only `accent` left out stays the notice's own. The layout, size,
   placement, and `customStyle` never change. Each update starts the close time again (none while busy), and a pause
-  in force holds it. Each changed message is spoken, so skip percent ticks. `close()` closes the notice, or takes a
+  in force holds it. An update with `isBusy` false, to a float notice behind others in a collapsed corner, brings it to
+  the front of its stack. Each changed message is spoken, so skip percent ticks. `close()` closes the notice, or takes a
   waiting solid one out of the queue. Closing a busy notice (close button, swipe, Esc, dismiss action, a button, the
   link, or a 4th notice in its corner) does not lose its outcome: the first update with `isBusy` false shows it as a
   new notice, which the controller then holds. A Cancel button's callback calls `controller.close()` so that no
@@ -151,17 +153,17 @@ the app's own.
 **Responsive props:** An omitted `placement` follows the window size, and the notice width is capped by the window (see
 Variants and Slots).
 
-**Accessibility:** Each notice announces once on show, and again when an update changes its kind, title, or message. It
-closes by swipe, button, or Esc, and pauses while hovered, focused, or touched; a swipe closes it only while the close button shows.
+**Accessibility:** A notice closes by swipe, button, or Esc, and pauses while hovered, focused, or touched; a swipe
+closes it only while the close button shows.
 
 - A notice closes after 4 s, or 8 s with any button or link that has a callback and is not disabled
   (`primaryButton: StratumButton(label: 'Undo', onPressed: undo)`); hover, focus, and touch pause it, and a notice with
-  a button or a link never closes by itself while a screen reader runs. A busy notice (`isBusy: true`) has no close
-  time. A swipe while the close button shows, the close
+  a button or a link never closes by itself while a screen reader runs. A swipe while the close button shows, the close
   button, the screen reader's dismiss action (every notice carries one), or Esc while focus is inside it closes a
   notice; a tap on a button or the link runs its callback, then closes it. Each notice announces once on show, and again
-  when an update changes its kind, title, or message: the kind's name, the title, then the message, taking no focus. Tab and a screen reader reach the icon, the title, the
-  message, the buttons and the link in their drawn order, then the close button.
+  when an update changes its kind, title, or message: the kind's name, the title, then the message, taking no focus. Tab
+  and a screen reader reach the icon, the title, the message, the buttons and the link in their drawn order, then the
+  close button.
 - **`StratumToastHost(closeButtonLabel:, kindLabels:)`** — replace the built-in close-button label and, per
   `FeedbackState`, the kind's name; each reaches the announcement and the accessible names alike, and a kind missing
   from `kindLabels` keeps its built-in name. An empty `closeButtonLabel` or an empty name in `kindLabels` asserts in

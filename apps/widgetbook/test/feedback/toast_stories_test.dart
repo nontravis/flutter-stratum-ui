@@ -1,4 +1,5 @@
 import 'package:flutter_stratum_ui/src/components/common/layout/container_layout.dart';
+import 'package:flutter_stratum_ui/src/components/common/loading/spinner_indeterminate.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/feedback_accent/stratum_feedback_accent.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/toast/stratum_toast_layout.dart';
 import 'package:flutter_stratum_ui/src/components/common/utility/slot.dart';
@@ -66,6 +67,8 @@ Future<void> _closeStory(WidgetTester tester) async {
   await tester.pump(_noticeCloseTime);
 }
 
+const _uploadScenario = 'File storage: upload, then its outcome';
+
 /// What an Example scenario draws besides its notice, in Thai.
 class _SceneTexts {
   const _SceneTexts({required this.screen, this.action});
@@ -84,6 +87,7 @@ const _sceneTexts = {
     action: 'ลองอีกครั้ง',
   ),
   'Chat: message sent while offline': _SceneTexts(screen: 'พี่แดง'),
+  _uploadScenario: _SceneTexts(screen: 'รายงานประจำปี.pdf'),
 };
 
 void main() {
@@ -122,7 +126,11 @@ void main() {
         },
         catalog: _catalog,
       );
-      await tester.pump(const Duration(seconds: 1));
+      // A busy notice draws frames without end, so the open itself already
+      // ran 2 s of the upload scene's 3 s of work.
+      if (name != _uploadScenario) {
+        await tester.pump(const Duration(seconds: 1));
+      }
 
       expect(find.text(text.th), findsOneWidget, reason: name);
       final drawn = _sceneTexts[name]!;
@@ -251,6 +259,60 @@ void main() {
       StratumThemeApplication.of(tester.element(find.text(_message))).themeMode,
       ThemeMode.dark,
     );
+    await _closeStory(tester);
+  });
+
+  testWidgets('the upload scene goes from busy to its outcome', (tester) async {
+    await openScenario<StratumToastHost>(
+      tester,
+      '$_page/Example',
+      _uploadScenario.replaceFirst(': ', ' - '),
+      toolbar: {
+        'viewport': {'name': 'mobile'},
+        'locale': {'name': 'th'},
+      },
+      catalog: _catalog,
+    );
+    expect(find.byType(StratumSpinnerIndeterminate), findsOneWidget);
+    expect(find.text('กำลังอัปโหลดไฟล์'), findsOneWidget);
+
+    await tester.pump(const Duration(seconds: 1));
+    await tester.pump(const Duration(milliseconds: 500));
+
+    expect(find.text('อัปโหลดไฟล์เรียบร้อยแล้ว'), findsOneWidget);
+    expect(find.byIcon(PhosphorIconsFill.checkCircle), findsOneWidget);
+    expect(find.byType(StratumSpinnerIndeterminate), findsNothing);
+    expect(find.byType(StratumToastPlainLook), findsOneWidget);
+    await _closeStory(tester);
+  });
+
+  testWidgets('showing the upload again, then leaving while it works, leaves '
+      'no timer', (tester) async {
+    await openScenario<StratumToastHost>(
+      tester,
+      '$_page/Example',
+      _uploadScenario.replaceFirst(': ', ' - '),
+      catalog: _catalog,
+    );
+
+    // Before the first run's work ends, so only a cancel stops its timer.
+    await tester.tap(find.text('Show again'));
+    await tester.pump();
+    await tester.pumpWidget(const SizedBox());
+    // Lets the closed notice go, short of the end of the first run's work.
+    await tester.pump(const Duration(milliseconds: 600));
+  });
+
+  testWidgets('the busy knob shows a spinner in the notice', (tester) async {
+    await openStory<StratumToastHost>(
+      tester,
+      _playground,
+      knobs: {'isBusy': 'true'},
+      catalog: _catalog,
+    );
+    await _showToast(tester);
+
+    expect(find.byType(StratumSpinnerIndeterminate), findsOneWidget);
     await _closeStory(tester);
   });
 
