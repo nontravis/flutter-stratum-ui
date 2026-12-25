@@ -3,7 +3,6 @@ import 'package:flutter/semantics.dart' show SemanticsNode;
 import 'package:flutter_falconx/flutter_falconx.dart' hide ImageDecoderCallback;
 import 'package:flutter_stratum_ui/src/components/common/feedback_slot_scope.dart';
 import 'package:flutter_stratum_ui/src/components/common/layout/column_layout.dart';
-import 'package:flutter_stratum_ui/src/components/common/layout/container_layout.dart';
 import 'package:flutter_stratum_ui/src/components/common/layout/page_layout.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/feedback_accent/stratum_feedback_accent.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/page_layout/page_layout_style.dart';
@@ -40,6 +39,7 @@ import '../../../themes/system/system_style_fakes.dart';
 import '../../common/fakes/assertion_matchers.dart';
 import '../../common/fakes/cursor_probe.dart';
 import '../../common/fakes/fake_stratum_theme.dart';
+import '../../common/fakes/toast_surface.dart';
 
 // The accessibility checks of the plain look, plus the close rules, the
 // announcement, and the style layers. The host's placement, queue, and stack
@@ -109,11 +109,8 @@ Widget _builderApp(
   home: Scaffold(body: _button('go', show)),
 );
 
-/// The surface box of the notice holding [message]: the outermost
-/// `ContainerLayout` under it.
-Finder _fill(String message) => find
-    .ancestor(of: find.text(message), matching: find.byType(ContainerLayout))
-    .last;
+/// The surface box of the notice holding [message].
+Finder _fill(String message) => toastSurface(message);
 
 /// Runs [body] with [defaultTargetPlatform] overridden to [platform],
 /// restored before this returns (`ink_well_test.dart`'s pattern: try/finally,
@@ -1653,7 +1650,7 @@ void main() {
     );
     await tester.tap(find.text('go'));
     await tester.pumpAndSettle();
-    final style = tester.widget<ContainerLayout>(_fill('S')).style!;
+    final style = toastSurfaceStyle(tester, 'S');
     expect(style.backgroundColor, red);
     expect(style.dropShadow, isNotEmpty);
   });
@@ -1673,7 +1670,7 @@ void main() {
     );
     await tester.tap(find.text('go'));
     await tester.pumpAndSettle();
-    final style = tester.widget<ContainerLayout>(_fill('P')).style!;
+    final style = toastSurfaceStyle(tester, 'P');
     expect(style.backgroundColor, green);
   });
 
@@ -3015,7 +3012,7 @@ MediaQueryData _withScreenRadius(MediaQueryData data, double radius) =>
 
 /// The border radius of the notice holding [message].
 BorderRadiusGeometry? _radius(WidgetTester tester, String message) =>
-    tester.widget<ContainerLayout>(_fill(message)).style?.borderRadius;
+    toastSurfaceStyle(tester, message).borderRadius;
 
 /// Expects the primary focus on [scope] or one of its descendants.
 void _expectFocusInside(FocusScopeNode scope) {
@@ -3029,7 +3026,7 @@ void _expectFocusInside(FocusScopeNode scope) {
 
 /// The fill color of the notice holding [message].
 Color? _surfaceColor(WidgetTester tester, String message) =>
-    tester.widget<ContainerLayout>(_fill(message)).style?.backgroundColor;
+    toastSurfaceStyle(tester, message).backgroundColor;
 
 /// Expects [target], while it holds primary focus, sits inside its
 /// `StratumFocusBorder` ring and the ring paints its border, so the

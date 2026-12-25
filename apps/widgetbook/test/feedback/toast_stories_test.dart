@@ -1,7 +1,7 @@
-import 'package:flutter_stratum_ui/src/components/common/layout/container_layout.dart';
 import 'package:flutter_stratum_ui/src/components/common/loading/spinner_indeterminate.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/feedback_accent/stratum_feedback_accent.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/toast/stratum_toast_layout.dart';
+import 'package:flutter_stratum_ui/src/components/common/style/animated_styled_box.dart';
 import 'package:flutter_stratum_ui/src/components/common/utility/slot.dart';
 import 'package:flutter_stratum_ui/src/components/feedback/toast/toast_host.dart';
 import 'package:flutter_stratum_ui/src/components/feedback/toast/toast_plain_look.dart';
@@ -183,11 +183,11 @@ void main() {
 
   testWidgets('a style preset restyles the notice', (tester) async {
     BoxBorder? noticeBorder() => tester
-        .widget<ContainerLayout>(
+        .widget<AnimatedStyledBox>(
           find
               .ancestor(
                 of: find.text(_message),
-                matching: find.byType(ContainerLayout),
+                matching: find.byType(AnimatedStyledBox),
               )
               .first,
         )

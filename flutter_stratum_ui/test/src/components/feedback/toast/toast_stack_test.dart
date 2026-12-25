@@ -10,7 +10,6 @@ import 'package:flutter/rendering.dart'
         SemanticsNode,
         TransformLayer;
 import 'package:flutter_falconx/flutter_falconx.dart' hide ImageDecoderCallback;
-import 'package:flutter_stratum_ui/src/components/common/layout/container_layout.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/feedback_accent/stratum_feedback_accent.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/toast/stratum_toast_layout.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/toast/stratum_toast_placement.dart';
@@ -33,6 +32,7 @@ import 'package:toastification/toastification.dart'
 
 import '../../common/fakes/cursor_probe.dart' show withCursorSentinel;
 import '../../common/fakes/fake_stratum_theme.dart';
+import '../../common/fakes/toast_surface.dart';
 
 // The float peek stack: the newest notice of a corner whole, the older ones
 // as scaled cards, and how hover, focus, a tap on one, the host shortcut, and a
@@ -125,9 +125,7 @@ Finder _slot(String message) => find.ancestor(
 );
 
 /// The surface of the notice holding [message], under its slot.
-Finder _fill(String message) => find
-    .descendant(of: _slot(message), matching: find.byType(ContainerLayout))
-    .first;
+Finder _fill(String message) => toastSurface(message);
 
 /// The card of the notice holding [message] as drawn: scaled and moved.
 Rect _slotRect(WidgetTester tester, String message) =>
@@ -1132,7 +1130,7 @@ void main() {
       final theme = tester.element(find.byType(ToastStackSlot).first).theme;
       for (final message in ['a', 'b']) {
         _expectBack(tester, message);
-        final style = tester.widget<ContainerLayout>(_fill(message)).style!;
+        final style = toastSurfaceStyle(tester, message);
         expect(style.backgroundColor, theme.color.background.color.blue);
         expect(style.dropShadow, theme.shadow.level4);
         expect(

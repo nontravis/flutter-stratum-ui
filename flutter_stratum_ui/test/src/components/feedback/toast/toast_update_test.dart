@@ -4,7 +4,6 @@ import 'package:flutter/rendering.dart';
 import 'package:flutter/scheduler.dart';
 import 'package:flutter_falconx/flutter_falconx.dart' hide ImageDecoderCallback;
 import 'package:flutter_stratum_ui/src/components/common/l10n/built_in_labels.dart';
-import 'package:flutter_stratum_ui/src/components/common/layout/container_layout.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/feedback_accent/stratum_feedback_accent.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/toast/stratum_toast_layout.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/toast/stratum_toast_placement.dart';
@@ -32,6 +31,7 @@ import 'package:toastification/toastification.dart' show ToastificationWrapper;
 
 import '../../common/fakes/fake_stratum_theme.dart';
 import '../../common/fakes/rendered_pixels.dart';
+import '../../common/fakes/toast_surface.dart';
 
 // What the host does with a notice whose work still runs. Such a notice draws
 // an arc that never stops, so these tests pump by duration, never settle.
@@ -1897,17 +1897,8 @@ void _expectOrder(WidgetTester tester, List<String> order) {
 }
 
 /// The corners the notice holding [message] draws.
-BorderRadiusGeometry? _radiusOf(WidgetTester tester, String message) => tester
-    .widget<ContainerLayout>(
-      find
-          .descendant(
-            of: _lookOf(message),
-            matching: find.byType(ContainerLayout),
-          )
-          .first,
-    )
-    .style
-    ?.borderRadius;
+BorderRadiusGeometry? _radiusOf(WidgetTester tester, String message) =>
+    toastSurfaceStyle(tester, message).borderRadius;
 
 /// Pins the stack of the float corner holding [older] open by a tap on the
 /// strip of its card that shows below the card in front.
