@@ -603,8 +603,13 @@ void main() {
     );
   });
 
-  test('a refused permission fails the save', () async {
-    final error = PlatformException(code: 'PermissionDenied');
+  test('a refused permission fails the save, and is reported by its error '
+      'code, with no path or file name', () async {
+    final error = PlatformException(
+      code: 'PermissionDenied',
+      message: '/storage/emulated/0/Pictures/secret.png',
+      details: 'secret.png',
+    );
     saver.error = error;
     final reported = <FlutterErrorDetails>[];
     final onError = FlutterError.onError;
@@ -616,7 +621,11 @@ void main() {
       MediaViewerActionOutcome.failed(error),
     );
 
-    expect(reported.single.exception, same(error));
+    final report = reported.single.exception as PlatformException;
+    expect(
+      (report.code, report.message, report.details),
+      ('PermissionDenied', null, null),
+    );
     expect(reported.single.stack, isNotNull);
   });
 
@@ -704,7 +713,7 @@ void main() {
 
     markError = const FileSystemException('no streams on this drive');
     expect(await save(TargetPlatform.windows, _item('setup.exe')), done);
-    expect(reported.single.exception, same(markError));
+    expect('${reported.single.exception}', 'FileSystemException');
     expect(reported.single.silent, isTrue);
 
     marked.clear();
@@ -800,7 +809,7 @@ void main() {
 
     await pressDownload(tester);
     await tester.pump(const Duration(seconds: 1));
-    expect(tester.takeException(), same(saver.error));
+    expect(tester.takeException(), isA<PlatformException>());
 
     expect(find.text('Download failed. Try again.'), findsOneWidget);
     expect(find.text('Retry'), findsOneWidget);

@@ -30,7 +30,8 @@ abstract class StratumTabsMetrics with _$StratumTabsMetrics {
     /// The height of a tab at the text scale of 1.
     required double height,
 
-    /// The least width of a tab, 0 for none.
+    /// The least width of a tab, 0 for none; [of] gives one only to an
+    /// underline tab whose icon position is `start`.
     required double minWidth,
 
     /// The space between two tabs of an underline or outline bar; a filled or
@@ -84,7 +85,7 @@ abstract class StratumTabsMetrics with _$StratumTabsMetrics {
     final vertical = style != StratumTabsStyle.underline;
     return StratumTabsMetrics(
       height: height,
-      minWidth: metrics.minWidth,
+      minWidth: 0,
       tabGap: metrics.tabGap,
       closeGap: metrics.closeGap,
       icon: metrics.icon,

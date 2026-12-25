@@ -155,6 +155,7 @@ class _StratumTabsState extends State<StratumTabs>
   List<GlobalKey> _tabKeys = [];
   final FocusNode _focus = FocusNode(debugLabel: 'StratumTabs');
   bool _hasFocus = false;
+  bool _isRingRevealPending = false;
 
   @override
   void initState() {
@@ -207,32 +208,80 @@ class _StratumTabsState extends State<StratumTabs>
     _slide.animateTo(target, duration: duration, curve: motion.curve!);
   }
 
+  /// Shows the selected tab after it moves: in the page too while the focus
+  /// ring shows, else in the bar's own scroll view alone.
+  void _scheduleReveal({bool animate = true}) {
+    if (_hasFocus && FocusVisibility.instance.value) {
+      _scheduleShowRing();
+    } else {
+      _scheduleBarReveal(animate: animate);
+    }
+  }
+
   /// Scrolls the bar, after this frame lays out, just far enough to show the
   /// selected tab; the page around it never moves.
-  void _scheduleReveal({bool animate = true}) {
+  void _scheduleBarReveal({bool animate = true}) {
     WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (mounted) _revealInBar(animate: animate);
+    });
+  }
+
+  void _revealInBar({required bool animate}) {
+    final selected = _selectedIndexOf(widget);
+    final tab = selected < _tabKeys.length
+        ? _tabKeys[selected].currentContext
+        : null;
+    final object = tab?.findRenderObject();
+    if (tab == null || object == null || !tab.mounted) return;
+    final scrollable = Scrollable.maybeOf(tab);
+    final viewport = RenderAbstractViewport.maybeOf(object);
+    if (scrollable == null || viewport == null) return;
+    final position = scrollable.position;
+    // The offsets that put the tab at the viewport's start and at its end
+    // bound the offsets that show it whole.
+    final atStart = viewport.getOffsetToReveal(object, 0).offset;
+    final atEnd = viewport.getOffsetToReveal(object, 1).offset;
+    final lowest = math.min(atStart, atEnd);
+    final highest = math.max(atStart, atEnd);
+    if (position.pixels >= lowest && position.pixels <= highest) return;
+    final motion = animate ? _motionOf(context) : AnimationStyle.noAnimation;
+    position.ensureVisible(
+      object,
+      alignment: position.pixels < lowest ? 1 : 0,
+      duration: motion.duration ?? Duration.zero,
+      curve: motion.curve ?? Curves.easeInOutSine,
+    );
+  }
+
+  void _onFocusChange(bool hasFocus) {
+    setState(() => _hasFocus = hasFocus);
+    if (hasFocus && FocusVisibility.instance.value) _scheduleShowRing();
+  }
+
+  /// Scrolls the bar and every scroll view around it, after this frame lays
+  /// out, just far enough to show the selected tab, where the ring paints.
+  ///
+  /// Focus traversal scrolls the page to an edge of the whole bar, which can
+  /// leave that tab off screen. Calls within one frame scroll once.
+  void _scheduleShowRing() {
+    if (_isRingRevealPending) return;
+    _isRingRevealPending = true;
+    // A key that changes nothing draws no frame on its own.
+    WidgetsBinding.instance.ensureVisualUpdate();
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      _isRingRevealPending = false;
       if (!mounted) return;
+      // Checked here, not at scheduling: the focus and the ring can change
+      // before this frame ends, and a focus change may still be pending.
+      FocusManager.instance.applyFocusChangesIfNeeded();
+      if (!_hasFocus || !FocusVisibility.instance.value) {
+        _revealInBar(animate: true);
+        return;
+      }
       final selected = _selectedIndexOf(widget);
-      final tab = selected < _tabKeys.length
-          ? _tabKeys[selected].currentContext
-          : null;
-      final object = tab?.findRenderObject();
-      if (tab == null || object == null || !tab.mounted) return;
-      final scrollable = Scrollable.maybeOf(tab);
-      final viewport = RenderAbstractViewport.maybeOf(object);
-      if (scrollable == null || viewport == null) return;
-      final position = scrollable.position;
-      // The offsets that put the tab at the viewport's start and at its end
-      // bound the offsets that show it whole.
-      final atStart = viewport.getOffsetToReveal(object, 0).offset;
-      final atEnd = viewport.getOffsetToReveal(object, 1).offset;
-      final lowest = math.min(atStart, atEnd);
-      final highest = math.max(atStart, atEnd);
-      if (position.pixels >= lowest && position.pixels <= highest) return;
-      final motion = animate ? _motionOf(context) : AnimationStyle.noAnimation;
-      position.ensureVisible(
-        object,
-        alignment: position.pixels < lowest ? 1 : 0,
+      if (selected >= _tabKeys.length) return;
+      final motion = _motionOf(context);
+      _tabKeys[selected].currentContext?.findRenderObject()?.showOnScreen(
         duration: motion.duration ?? Duration.zero,
         curve: motion.curve ?? Curves.easeInOutSine,
       );
@@ -242,7 +291,7 @@ class _StratumTabsState extends State<StratumTabs>
   /// Shows the selected tab again when the bar's viewport changes size,
   /// which can cut it off.
   bool _onViewportResize(SizeChangedLayoutNotification notification) {
-    _scheduleReveal();
+    _scheduleBarReveal();
     return true;
   }
 
@@ -278,8 +327,15 @@ class _StratumTabsState extends State<StratumTabs>
         keyboard.isMetaPressed) {
       return KeyEventResult.ignored;
     }
-    final key = event.logicalKey;
-    if (key == LogicalKeyboardKey.delete) return _onDelete(event);
+    final result = event.logicalKey == LogicalKeyboardKey.delete
+        ? _onDelete(event)
+        : _onMoveKey(event.logicalKey);
+    // A handled key shows the ring, even one that moves no selection.
+    if (result == KeyEventResult.handled) _scheduleShowRing();
+    return result;
+  }
+
+  KeyEventResult _onMoveKey(LogicalKeyboardKey key) {
     final vertical = widget.direction == StratumTabsDirection.vertical;
     final rtl = Directionality.of(context) == TextDirection.rtl;
     final (previous, next) = vertical
@@ -388,7 +444,7 @@ class _StratumTabsState extends State<StratumTabs>
     return Focus(
       focusNode: _focus,
       canRequestFocus: widget.items.any((item) => !item.disabled),
-      onFocusChange: (hasFocus) => setState(() => _hasFocus = hasFocus),
+      onFocusChange: _onFocusChange,
       onKeyEvent: _onKeyEvent,
       child: widget.items.isEmpty
           ? const SizedBox.shrink()

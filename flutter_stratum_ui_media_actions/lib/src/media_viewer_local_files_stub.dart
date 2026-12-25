@@ -9,6 +9,10 @@ Future<void> quarantine(String path) =>
     throw UnsupportedError('There are no local files on the web.');
 
 /// The stand-in on the web, which has no local files.
+Future<Uint8List> readStart(String path, int length) =>
+    throw UnsupportedError('There are no local files on the web.');
+
+/// The stand-in on the web, which has no local files.
 Future<bool> isWindowsProgram(String path) =>
     throw UnsupportedError('There are no local files on the web.');
 
@@ -27,4 +31,13 @@ Future<bool> openPrivateCopy({
   required String? path,
   required Uint8List? bytes,
   required Future<bool> Function(String copyPath) open,
+}) => throw UnsupportedError('There are no local files on the web.');
+
+/// The stand-in on the web, which has no local files.
+Future<T> sharePrivateCopy<T>({
+  required String name,
+  required String? path,
+  required Uint8List? bytes,
+  required Future<T> Function(String copyPath) share,
+  required bool Function(T answer) isKept,
 }) => throw UnsupportedError('There are no local files on the web.');

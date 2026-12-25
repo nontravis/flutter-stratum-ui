@@ -1,5 +1,5 @@
 name: flutter_stratum_ui_media_actions
-description: "Opt-in media viewer actions for Stratum UI: Download, Copy, Open with, and a PDF previewer."
+description: "Opt-in media viewer actions for Stratum UI: Download, Copy, Open with, Share, and a PDF previewer."
 version: 1.1.0
 publish_to: none
 resolution: workspace
@@ -16,11 +16,19 @@ dependencies:
     path: ../flutter_stratum_ui
   open_filex: ^5.0.0
   pasteboard: ^0.6.2
+  path_provider: ^2.1.6
   pdfrx: ^3.8.2
+  # WORKAROUND: share_plus 13.3.1 requires cross_file ^0.3; fork nontravis/plus_plugins@fix/share-plus-cross-file-0-4; upstream fluttercommunity/plus_plugins#4019; remove when a share_plus release takes cross_file 0.4 (fork)
+  share_plus:
+    git:
+      url: https://github.com/nontravis/plus_plugins.git
+      ref: 3c2d4a44bf5420f80db43f5447349f9a960fad48
+      path: packages/share_plus/share_plus
   url_launcher: ^6.3.3
   web: ^1.1.2
 
 dev_dependencies:
+  cross_file_io: ^1.0.0
   elek: ^0.1.1
   flutter_test:
     sdk: flutter
