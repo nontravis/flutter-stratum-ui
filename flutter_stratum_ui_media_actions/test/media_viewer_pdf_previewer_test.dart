@@ -116,6 +116,62 @@ class _FakePdf implements MediaViewerPdfSource, MediaViewerPdfDocument {
   Future<void> close() async => closes++;
 }
 
+/// A file that opens, and whose every draw keeps the app's own engine queue
+/// busy for good.
+class _StallingPdf implements MediaViewerPdfSource, MediaViewerPdfDocument {
+  final _engine = MediaViewerPdfEngine(kMediaViewerPdfTimeLimit);
+  final _closed = Completer<void>();
+
+  /// The widths of the draws the engine started.
+  final started = <double>[];
+
+  @override
+  int get pageCount => 1;
+
+  @override
+  MediaViewerPdfOpening open(Uint8List bytes) => MediaViewerPdfOpening(
+    document: _engine.run(() async => this),
+    cancel: () {},
+  );
+
+  @override
+  double aspectRatioOf(int index) => _a4;
+
+  @override
+  bool isMeasured(int index) => true;
+
+  @override
+  Future<void> measure(List<int> indices) =>
+      _engine.runOnceFree<void>(() async {}, cancelled: _closed.future);
+
+  @override
+  MediaViewerPdfDraw draw(int index, {required Size full, required Rect part}) {
+    final cancelled = Completer<void>();
+    Future<ui.Image?> image() async {
+      try {
+        return await _engine.runOnceFree(() {
+          started.add(part.width);
+          return Completer<ui.Image?>().future;
+        }, cancelled: cancelled.future);
+      } on Object {
+        return null;
+      }
+    }
+
+    return MediaViewerPdfDraw(
+      image: image(),
+      cancel: () {
+        if (!cancelled.isCompleted) cancelled.complete();
+      },
+    );
+  }
+
+  @override
+  Future<void> close() async {
+    if (!_closed.isCompleted) _closed.complete();
+  }
+}
+
 void main() {
   late MediaViewerPdfPixels pixels;
 
@@ -123,7 +179,7 @@ void main() {
 
   Future<void> open(
     WidgetTester tester,
-    _FakePdf pdf, {
+    MediaViewerPdfSource pdf, {
     Size window = _phone,
     double devicePixelRatio = 1,
     double textScale = 1,
@@ -133,7 +189,7 @@ void main() {
     String Function(int page, int count)? pdfPageLabelBuilder,
     TargetPlatform platform = TargetPlatform.android,
   }) async {
-    pdf.held = () => pixels.held;
+    if (pdf is _FakePdf) pdf.held = () => pixels.held;
     tester.view.physicalSize = window * devicePixelRatio;
     tester.view.devicePixelRatio = devicePixelRatio;
     debugDefaultTargetPlatformOverride = platform;
@@ -174,7 +230,7 @@ void main() {
         pdfPageLabelBuilder: pdfPageLabelBuilder,
       ),
     );
-    if (pdf.openGate == null) {
+    if (pdf is! _FakePdf || pdf.openGate == null) {
       await tester.pumpAndSettle();
     } else {
       // The spinner of a file that opens never settles.
@@ -540,6 +596,7 @@ void main() {
               view: pixels,
               label: '',
               pixels: pixels,
+              onDrawn: () {},
               onFailed: () {},
             ),
           ),
@@ -646,6 +703,31 @@ void main() {
       expect(pdf.opens, 1);
     });
 
+    testWidgets('a PDF whose first page keeps the engine busy shows the card, '
+        'as the strip draws nothing of it before', (tester) async {
+      final reports = <FlutterErrorDetails>[];
+      final onError = FlutterError.onError;
+      final pdf = _StallingPdf();
+      int cards;
+      FlutterError.onError = reports.add;
+      try {
+        await open(tester, pdf, hasNeighbor: true);
+        await tester.sendKeyEvent(LogicalKeyboardKey.arrowRight);
+        await tester.pumpAndSettle();
+        for (var i = 0; i < 20; i++) {
+          await tester.pump(const Duration(seconds: 1));
+        }
+        cards = find.text("The file couldn't be opened.").evaluate().length;
+      } finally {
+        FlutterError.onError = onError;
+      }
+
+      expect(cards, 1);
+      expect(pdf.started.single, greaterThan(84));
+      expect(reports.single.exception, isStateError);
+      await tester.pumpWidget(const SizedBox());
+    });
+
     for (final ratio in [1e9, 1e-9, double.nan]) {
       testWidgets('the small picture of a page of shape $ratio stays small', (
         tester,
@@ -653,34 +735,47 @@ void main() {
         final pdf = _FakePdf(ratio: ratio);
         Future<ui.Image?> Function(Size box)? draw;
         await tester.pumpWidget(
-          Builder(
-            builder: (context) =>
-                MediaViewerPdfPreviewer.withSource(pdf, pixels: pixels).build(
-                  context,
-                  MediaViewerPreviewRequest(
-                    bytes: Uint8List(8),
-                    file: MediaViewerFile.bytes(Uint8List(8), name: 'a.pdf'),
-                    isInView: true,
-                    view: pixels,
-                    pageLabel: (page, count) => '',
-                    pages: ({
-                      required count,
-                      required aspectRatioOf,
-                      required pageBuilder,
-                    }) => const SizedBox(),
-                    loading: SizedBox.new,
-                    cannotPreview: (_) => const SizedBox(),
-                    offerThumbnail: (offered) => draw = offered,
+          MaterialApp(
+            builder: (context, child) => StratumThemeApplication(
+              themes: _themes,
+              themeMode: ThemeMode.light,
+              child: child!,
+            ),
+            home: Builder(
+              builder: (context) =>
+                  MediaViewerPdfPreviewer.withSource(pdf, pixels: pixels).build(
+                    context,
+                    MediaViewerPreviewRequest(
+                      bytes: Uint8List(8),
+                      file: MediaViewerFile.bytes(Uint8List(8), name: 'a.pdf'),
+                      isInView: true,
+                      view: pixels,
+                      pageLabel: (page, count) => '',
+                      pages:
+                          ({
+                            required count,
+                            required aspectRatioOf,
+                            required pageBuilder,
+                          }) => Builder(
+                            builder: (context) => pageBuilder(context, 0),
+                          ),
+                      loading: SizedBox.new,
+                      cannotPreview: (_) => const SizedBox(),
+                      offerThumbnail: (offered) => draw = offered,
+                    ),
                   ),
-                ),
+            ),
           ),
         );
-        await tester.pump();
+        await tester.pumpAndSettle();
+        pdf.draws.clear();
 
         (await draw!(const Size(84, 56)))?.dispose();
 
         expect(pdf.draws.single.pixels, inInclusiveRange(1, 84 * 112));
         expect(pdf.draws.single.part.left, greaterThanOrEqualTo(0));
+        // The engine works out the whole page's scale from it.
+        expect(pdf.draws.single.full.longestSide, lessThanOrEqualTo(8400));
 
         await tester.pumpWidget(const SizedBox());
         expect(await draw!(const Size(84, 56)), isNull);

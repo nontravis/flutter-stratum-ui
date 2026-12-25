@@ -135,7 +135,6 @@ class _PdfPreviewState extends State<_PdfPreview> {
       final document = await opening.document;
       if (isWanted()) {
         setState(() => _document = document);
-        widget.request.offerThumbnail(_drawThumbnail);
       } else {
         await document.close();
       }
@@ -200,6 +199,11 @@ class _PdfPreviewState extends State<_PdfPreview> {
           view: request.view,
           label: request.pageLabel(index + 1, count),
           pixels: widget.pixels,
+          // Drawn first, the thumbnail would take the time limit that sends a
+          // page the engine cannot finish to the card.
+          onDrawn: () {
+            if (index == 0) request.offerThumbnail(_drawThumbnail);
+          },
           // A file whose first page does not draw has nothing to show.
           onFailed: () {
             if (index == 0) _fail(StateError('The first page does not draw.'));
