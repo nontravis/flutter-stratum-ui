@@ -8,7 +8,7 @@ import 'package:material_ui/material_ui.dart' hide Badge;
 /// Has a screen reader read text aloud on Android, which deprecates
 /// announcements; draws [child] alone anywhere else.
 ///
-/// It sits over the whole app, since a notice still on its way in lies past
+/// It sits over its host's child, since a notice still on its way in lies past
 /// the screen edge, where a node of its own would be dropped.
 /// Public for the host, but no barrel exports it.
 class ToastLiveRegion extends StatefulWidget {
@@ -34,7 +34,15 @@ class ToastLiveRegionState extends State<ToastLiveRegion> {
 
   /// Reads [text] once, in a live region [MessageAnnouncer] keeps just long
   /// enough; texts of one frame are all read.
+  ///
+  /// The outermost region reads it: a dialog hides one inside the page it
+  /// covers.
   void read(String text) {
+    final outer = context.findAncestorStateOfType<ToastLiveRegionState>();
+    if (outer != null) {
+      outer.read(text);
+      return;
+    }
     setState(() {
       _speeches = [if (!_areDrawn) ..._speeches, _Speech(text)];
     });

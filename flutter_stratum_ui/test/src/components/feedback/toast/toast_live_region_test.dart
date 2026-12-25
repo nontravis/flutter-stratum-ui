@@ -18,6 +18,9 @@ import '../../common/fakes/fake_stratum_theme.dart';
 // announcements every other platform gets.
 
 const _solid = StratumToastPlacement.solid(StratumToastEdge.top);
+
+/// The name of the page's own focus node, which holds focus from the start.
+const _pageFocus = 'page';
 const _android = TargetPlatformVariant({TargetPlatform.android});
 
 Widget _app(void Function(BuildContext) show, {StratumToastBuilder? builder}) =>
@@ -28,10 +31,14 @@ Widget _app(void Function(BuildContext) show, {StratumToastBuilder? builder}) =>
         child: StratumToastHost(builder: builder, child: child!),
       ),
       home: Scaffold(
-        body: Center(
-          child: Builder(
-            builder: (c) =>
-                TextButton(onPressed: () => show(c), child: const Text('go')),
+        body: Focus(
+          autofocus: true,
+          debugLabel: _pageFocus,
+          child: Center(
+            child: Builder(
+              builder: (c) =>
+                  TextButton(onPressed: () => show(c), child: const Text('go')),
+            ),
           ),
         ),
       ),
@@ -116,7 +123,9 @@ void main() {
 
     for (final MapEntry(key: look, value: builder) in looks.entries) {
       testWidgets('screen reader: Android reads a notice and its update once '
-          'each from a live region: $look, $where', (tester) async {
+          'each from a live region and keeps focus: $look, $where', (
+        tester,
+      ) async {
         late StratumToastController controller;
         await tester.pumpWidget(
           _app(
@@ -132,6 +141,8 @@ void main() {
         );
         final heard = _heardRecorder(tester);
         final announced = _announceRecorder(tester);
+        String? focused() => FocusManager.instance.primaryFocus?.debugLabel;
+        expect(focused(), _pageFocus);
 
         await tester.tap(find.text('go'));
         await _runMotion(tester);
@@ -148,6 +159,7 @@ void main() {
         expect(heard, ['Success, Uploaded']);
         expect(_nodesLabeled(_root(tester), 'Success, Uploaded'), 0);
         expect(announced, isEmpty);
+        expect(focused(), _pageFocus);
       }, variant: _android);
     }
   }
@@ -194,5 +206,48 @@ void main() {
     await _runMotion(tester);
 
     expect(heard, ['Saved']);
+  }, variant: _android);
+
+  testWidgets('screen reader: Android reads a notice of a host inside a page '
+      'while a dialog covers that page', (tester) async {
+    late StratumToastController controller;
+    await tester.pumpWidget(
+      MaterialApp(
+        builder: (context, child) => StratumThemeApplication(
+          themes: StratumThemeSet(light: fakeTheme),
+          themeMode: ThemeMode.light,
+          child: StratumToastHost(child: child!),
+        ),
+        home: Scaffold(
+          body: StratumToastHost(
+            child: Center(
+              child: Builder(
+                builder: (c) => TextButton(
+                  onPressed: () {
+                    controller = c.showToast(
+                      message: 'Uploading',
+                      isBusy: true,
+                    );
+                    showDialog<void>(
+                      context: c,
+                      builder: (_) => const Text('dialog'),
+                    );
+                  },
+                  child: const Text('go'),
+                ),
+              ),
+            ),
+          ),
+        ),
+      ),
+    );
+    await tester.tap(find.text('go'));
+    await _runMotion(tester);
+    final heard = _heardRecorder(tester);
+
+    controller.update(message: 'Uploaded');
+    await _runMotion(tester);
+
+    expect(heard, ['Uploaded']);
   }, variant: _android);
 }

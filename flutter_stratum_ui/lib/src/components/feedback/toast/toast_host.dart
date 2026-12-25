@@ -286,6 +286,9 @@ class StratumToastHostState extends State<StratumToastHost> {
   /// item keeps only its timer and draws nothing.
   final Map<Alignment, ToastificationItem> _corners = {};
 
+  /// The items a microtask is about to dismiss, still in their manager's list.
+  final Set<ToastificationItem> _leavingList = {};
+
   bool _disposed = false;
 
   /// Whether the host sits in the tree. A notice's view can build after its
@@ -703,16 +706,20 @@ class StratumToastHostState extends State<StratumToastHost> {
     // ignore: invalid_use_of_visible_for_testing_member, reads toastification's process-wide managers
     final manager = toastification.managers[item.alignment];
     if (manager == null) return;
-    void dismissOnceLanded() => scheduleMicrotask(() {
-      manager.dismiss(item, showRemoveAnimation: false);
-      if (!_disposed) _retireManagerOf(item);
-    });
+    void dismissOnceLanded({required bool animate}) {
+      _leavingList.add(item);
+      scheduleMicrotask(() {
+        _leavingList.remove(item);
+        manager.dismiss(item, showRemoveAnimation: animate);
+      });
+    }
+
     final scheduler = SchedulerBinding.instance;
     // ignore: invalid_use_of_visible_for_testing_member, see above.
     if (!manager.notifications.contains(item)) {
-      scheduler.addPostFrameCallback((_) => dismissOnceLanded());
+      scheduler.addPostFrameCallback((_) => dismissOnceLanded(animate: false));
     } else if (scheduler.schedulerPhase == SchedulerPhase.postFrameCallbacks) {
-      dismissOnceLanded();
+      dismissOnceLanded(animate: animate);
     } else {
       manager.dismiss(item, showRemoveAnimation: animate);
     }
@@ -1080,8 +1087,11 @@ class StratumToastHostState extends State<StratumToastHost> {
     if (_open.keys.any((open) => open.alignment == alignment)) return;
     // ignore: invalid_use_of_visible_for_testing_member, reads toastification's process-wide managers
     final manager = toastification.managers[alignment];
-    // ignore: invalid_use_of_visible_for_testing_member, see above.
-    if (manager == null || manager.notifications.isNotEmpty) return;
+    if (manager == null ||
+        // ignore: invalid_use_of_visible_for_testing_member, see above.
+        !manager.notifications.every(_leavingList.contains)) {
+      return;
+    }
     // ignore: invalid_use_of_visible_for_testing_member, see above.
     toastification.managers.remove(alignment);
   }
