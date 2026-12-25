@@ -9,6 +9,7 @@ import 'package:flutter_stratum_ui/src/components/common/model/feedback_accent/s
 import 'package:flutter_stratum_ui/src/components/common/model/toast/stratum_toast_layout.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/toast/stratum_toast_placement.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/widget_style.dart';
+import 'package:flutter_stratum_ui/src/components/common/style/style_decoration.dart';
 import 'package:flutter_stratum_ui/src/components/control/button/button.dart';
 import 'package:flutter_stratum_ui/src/components/control/link/link_text.dart';
 import 'package:flutter_stratum_ui/src/components/control/modal_close_button/modal_close_button.dart';
@@ -473,10 +474,28 @@ Future<void> _updateTo(
 double _cardHeight(WidgetTester tester) =>
     tester.getSize(find.byType(StratumToastPlainLook)).height;
 
-/// Opens the boundary's screen with no notice and returns its pixels.
-Future<RenderedPixels> _emptyScreen(WidgetTester tester) async {
+/// Opens the boundary's screen with no notice, its corners of [screenRadius]
+/// when set, and returns its pixels.
+Future<RenderedPixels> _emptyScreen(
+  WidgetTester tester, {
+  double? screenRadius,
+}) async {
   _view(tester);
-  await tester.pumpWidget(_screenApp(const Center(child: Text('page'))));
+  await tester.pumpWidget(
+    _screenApp(
+      const Center(child: Text('page')),
+      media: screenRadius == null
+          ? null
+          // `copyWith` takes no corner radii.
+          : ValueNotifier(
+              (data) => MediaQueryData(
+                size: data.size,
+                devicePixelRatio: data.devicePixelRatio,
+                displayCornerRadii: BorderRadius.circular(screenRadius),
+              ),
+            ),
+    ),
+  );
   await tester.pump();
   return _pixels(tester);
 }
@@ -487,15 +506,35 @@ StratumToastController _showBare(
   WidgetTester tester,
   String message, {
   StratumToastPlacement placement = _corner,
+  FeedbackState? kind,
+  StratumFeedbackAccent accent = StratumFeedbackAccent.light,
   bool isBusy = false,
 }) => tester
     .element(find.text('page'))
     .showToast(
       message: message,
+      kind: kind,
+      accent: accent,
       placement: placement,
       customStyle: const WidgetStyle(dropShadow: []),
       isBusy: isBusy,
     );
+
+/// The corners the surface of the notice holding [message] draws in this
+/// frame.
+BorderRadius _drawnCorners(WidgetTester tester, String message) {
+  final surface = tester
+      .widgetList<DecoratedBox>(
+        find.descendant(
+          of: _lookOf(message),
+          matching: find.byType(DecoratedBox),
+        ),
+      )
+      .map((box) => box.decoration)
+      .whereType<StyleDecoration>()
+      .first;
+  return surface.borderRadius!.resolve(TextDirection.ltr);
+}
 
 /// Lets the motion of a call just made start, then runs [ms] of it.
 Future<void> _toMotion(WidgetTester tester, int ms) async {
@@ -1327,6 +1366,52 @@ void _changeTests() {
     expect(next.r, closeTo(mid.r, 0.05));
     expect(next.g, closeTo(mid.g, 0.05));
     expect(next.b, closeTo(mid.b, 0.05));
+  });
+
+  testWidgets("the medium accent's bar keeps to the card's corners while they "
+      'flatten', (tester) async {
+    await _emptyScreen(tester, screenRadius: 60);
+    final older = _showBare(
+      tester,
+      'one',
+      kind: FeedbackState.negative,
+      accent: StratumFeedbackAccent.medium,
+      isBusy: true,
+    );
+    await _runMotion(tester);
+    final curved = _drawnCorners(tester, 'one');
+    final bar = _colorAt(
+      await _pixels(tester),
+      tester.getRect(_lookOf('one')).topCenter + const Offset(0, 1),
+    );
+
+    // The push comes within the time of the change, so the corners ease.
+    older.update(message: 'uno', kind: FeedbackState.negative, isBusy: true);
+    await tester.pump();
+    _showBare(tester, 'two');
+    await _toMotion(tester, 0);
+    for (var step = 0; step < 5; step++) {
+      final card = tester.getRect(_lookOf('uno'));
+      final surface = _drawnCorners(tester, 'uno').toRRect(card).inflate(1);
+      final pixels = await _pixels(tester);
+      var past = 0;
+      for (var y = card.top.floor(); y < card.bottom; y++) {
+        for (var x = card.left.floor(); x < card.right; x++) {
+          final point = Offset(x + 0.5, y + 0.5);
+          if (surface.contains(point)) continue;
+          if (_colorAt(pixels, point) == bar) past++;
+        }
+      }
+      expect(past, 0, reason: 'step $step, surface $surface');
+      await tester.pump(const Duration(milliseconds: 16));
+    }
+    await _runMotion(tester);
+
+    expect(
+      _drawnCorners(tester, 'uno').topLeft.x,
+      lessThan(curved.topLeft.x),
+      reason: 'the push flattens the corners',
+    );
   });
 
   testWidgets('the other notices of the corner move with the changed one', (

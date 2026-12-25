@@ -1,3 +1,4 @@
+import 'package:flutter/rendering.dart' show RenderDecoratedBox, RenderObject;
 import 'package:flutter/semantics.dart';
 import 'package:flutter_stratum_ui/src/components/common/l10n/built_in_labels.dart';
 import 'package:flutter_stratum_ui/src/components/common/layout/container_layout.dart';
@@ -13,6 +14,7 @@ import 'package:flutter_stratum_ui/src/components/common/model/toast/stratum_toa
 import 'package:flutter_stratum_ui/src/components/common/model/widget_style.dart';
 import 'package:flutter_stratum_ui/src/components/common/responsive/window_size_scope.dart';
 import 'package:flutter_stratum_ui/src/components/common/style/backdrop_root.dart';
+import 'package:flutter_stratum_ui/src/components/common/style/style_decoration.dart';
 import 'package:flutter_stratum_ui/src/components/common/utility/space_directional.dart';
 import 'package:flutter_stratum_ui/src/components/control/modal_close_button/modal_close_button.dart';
 import 'package:flutter_stratum_ui/src/components/feedback/message/message_action_row.dart';
@@ -651,8 +653,8 @@ class _ToastColors {
   }
 }
 
-/// Paints [band] over [child], easing to a new color from the one on screen;
-/// a bar that comes or goes fades.
+/// Paints [band] over [child], the surface, easing to a new color from the one
+/// on screen; a bar that comes or goes fades.
 class _AccentBar extends StatefulWidget {
   const new({required this.band, required this.duration, required this.child});
 
@@ -703,11 +705,37 @@ class _AccentBarState extends State<_AccentBar>
     super.dispose();
   }
 
+  /// The corners the surface painted in this frame, which ease on a run of its
+  /// own; null when it painted no box.
+  BorderRadius? _paintedCorners() {
+    BorderRadius? corners;
+    void visit(RenderObject node) {
+      if (corners != null) return;
+      if (node case RenderDecoratedBox(
+        decoration: StyleDecoration(:final borderRadius),
+        :final configuration,
+      )) {
+        corners =
+            borderRadius?.resolve(configuration.textDirection) ??
+            BorderRadius.zero;
+        return;
+      }
+      node.visitChildren(visit);
+    }
+
+    context.findRenderObject()?.visitChildren(visit);
+    return corners;
+  }
+
   @override
   Widget build(BuildContext context) => AnimatedBuilder(
     animation: _progress,
     builder: (context, child) => CustomPaint(
-      foregroundPainter: _AccentBand.lerp(_from, widget.band, _progress.value),
+      foregroundPainter: _AccentBand.lerp(
+        _from,
+        widget.band,
+        _progress.value,
+      )?.keptTo(_paintedCorners),
       child: child,
     ),
     child: widget.child,
@@ -724,6 +752,7 @@ class _AccentBand extends CustomPainter {
     required this.side,
     required this.corners,
     required this.margin,
+    this.paintedCorners,
   });
 
   final Color color;
@@ -734,10 +763,15 @@ class _AccentBand extends CustomPainter {
   /// The surface side the bar runs along.
   final AxisDirection side;
 
+  /// The corners the surface rests at.
   final BorderRadius corners;
 
   /// The space around the surface inside the painted box.
   final EdgeInsets margin;
+
+  /// Reads, as the bar paints, the corners the surface has just painted; null,
+  /// or a null result, keeps to [corners].
+  final ValueGetter<BorderRadius?>? paintedCorners;
 
   /// The bar [t] of the way from [from] to [to], shaped as [to], or as
   /// [from] while it fades out.
@@ -753,8 +787,19 @@ class _AccentBand extends CustomPainter {
     );
   }
 
+  /// This bar on the corners [paintedCorners] reads.
+  _AccentBand keptTo(ValueGetter<BorderRadius?> paintedCorners) => _AccentBand(
+    color: color,
+    width: width,
+    side: side,
+    corners: corners,
+    margin: margin,
+    paintedCorners: paintedCorners,
+  );
+
   @override
   void paint(Canvas canvas, Size size) {
+    final corners = paintedCorners?.call() ?? this.corners;
     final card = margin.deflateRect(Offset.zero & size);
     final inset = switch (side) {
       AxisDirection.up => EdgeInsets.only(top: width),
@@ -775,5 +820,6 @@ class _AccentBand extends CustomPainter {
       width != oldDelegate.width ||
       side != oldDelegate.side ||
       corners != oldDelegate.corners ||
-      margin != oldDelegate.margin;
+      margin != oldDelegate.margin ||
+      paintedCorners != oldDelegate.paintedCorners;
 }
