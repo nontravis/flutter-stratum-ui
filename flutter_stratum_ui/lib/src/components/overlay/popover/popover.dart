@@ -1,6 +1,7 @@
 import 'dart:math' as math;
 
-import 'package:flutter/foundation.dart' show precisionErrorTolerance;
+import 'package:flutter/foundation.dart'
+    show clampDouble, precisionErrorTolerance;
 import 'package:flutter/rendering.dart';
 import 'package:flutter_stratum_ui/src/components/common/base/stateless_widget.dart';
 import 'package:flutter_stratum_ui/src/components/common/layout/column_layout.dart';
@@ -542,8 +543,8 @@ class _PopoverScrollsState extends State<_PopoverScrolls> {
   /// Whether a change waits for [_settle].
   bool _isSettling = false;
 
-  /// The focused control that showed whole when the popover last settled, its
-  /// reader last scrolled, or focus last moved.
+  /// The focused control that showed when the popover last settled, its reader
+  /// last scrolled, or focus last moved.
   FocusNode? _shownControl;
 
   late final AppLifecycleListener _lifecycle;
@@ -705,10 +706,10 @@ class _PopoverScrollsState extends State<_PopoverScrolls> {
     return scroll ?? _popoverItself;
   }
 
-  /// Notes the control that holds focus when it shows whole.
+  /// Notes the control that holds focus when it shows.
   void _noteShownControl() {
     final node = _holder;
-    final isShown = node != null && _isControl(node) && _showsWhole(node);
+    final isShown = node != null && _isControl(node) && _shows(node);
     _shownControl = isShown ? node : null;
   }
 
@@ -719,16 +720,16 @@ class _PopoverScrollsState extends State<_PopoverScrolls> {
   bool _isControl(FocusNode node) =>
       _isInRow(node) || _rectIn(_body, node) != null;
 
-  /// Whether [node], in the row or the body, shows whole where it stands.
-  bool _showsWhole(FocusNode node) {
+  /// Whether [node], in the row or the body, shows whole where it stands, or
+  /// its start when it is taller than the room.
+  bool _shows(FocusNode node) {
     final isInRow = _isInRow(node);
     if (!isInRow && !_showsInNestedScrolls(node)) return false;
     final room = isInRow && !_isJoined ? _row : _viewport;
     final rect = _rectIn(room, node);
     return room != null &&
         rect != null &&
-        rect.top >= -precisionErrorTolerance &&
-        rect.bottom <= room.size.height + precisionErrorTolerance;
+        _fits(rect.top, rect.height, room.size.height);
   }
 
   /// The box of [node] in the coordinates of [part]; null when [node] is not
@@ -847,8 +848,9 @@ class _PopoverScrollsState extends State<_PopoverScrolls> {
     if (scroll.skipTraversal) _firstStop?.requestFocus();
   }
 
-  /// Scrolls [_shownControl] back in, and nothing but this scroll, when a
-  /// layout put it out of view while it shows its focus.
+  /// Scrolls [_shownControl] back in, or its start when it is taller than the
+  /// view, and nothing but this scroll, when a layout put it out of view while
+  /// it shows its focus.
   ///
   /// Focus that shows no ring, as after a touch, holds no place: the reading
   /// place then stays.
@@ -856,8 +858,19 @@ class _PopoverScrollsState extends State<_PopoverScrolls> {
     final control = _shownControl;
     final scrollable = _scrollable;
     if (control == null || scrollable == null || _holder != control) return;
-    if (_showsWhole(control) || !FocusVisibility.instance.value) return;
-    revealInViewports(control, levels: {scrollable});
+    if (_shows(control) || !FocusVisibility.instance.value) return;
+    final rect = _rectIn(_viewport, control);
+    final position = scrollable.position;
+    if (rect == null || rect.height <= position.viewportDimension) {
+      return revealInViewports(control, levels: {scrollable});
+    }
+    position.jumpTo(
+      clampDouble(
+        position.pixels + rect.top,
+        position.minScrollExtent,
+        position.maxScrollExtent,
+      ),
+    );
   }
 
   /// Follows a layout that changed how far the scroll moves. Only the scroll's

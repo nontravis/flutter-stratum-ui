@@ -889,6 +889,51 @@ void main() {
       variant: _platforms,
     );
 
+    for (final (name, above, fills) in [
+      ('that still fills the view keeps the place', 0.0, true),
+      ('put below the view scrolls to its start', 300.0, false),
+    ]) {
+      testWidgets(
+        'keyboard and focus: a focused control taller than a shorter window '
+        '$name',
+        (tester) async {
+          const tall = Key('tall');
+          final popover = _popoverWith(
+            buttons: 1,
+            content: Column(
+              children: [
+                SizedBox(height: above),
+                const Focus(child: SizedBox(key: tall, height: 300)),
+                _rows,
+              ],
+            ),
+          );
+          await openAt(tester, _tall, popover);
+          // By a key, so the ring shows.
+          await focusButton(tester, _lastButton);
+          await tester.sendKeyDownEvent(LogicalKeyboardKey.shiftLeft);
+          await tester.sendKeyEvent(LogicalKeyboardKey.tab);
+          await tester.sendKeyUpEvent(LogicalKeyboardKey.shiftLeft);
+          await tester.pumpAndSettle();
+          final control = find.byKey(tall);
+          expect(_focused, same(Focus.of(tester.element(control))));
+          expect(_position(tester).pixels, 0);
+
+          await change(tester, popover, size: _short);
+
+          final view = tester.getRect(_scroll);
+          expect(view.height, lessThan(300));
+          fills
+              ? expect(_position(tester).pixels, 0)
+              : expect(
+                  tester.getRect(control).top,
+                  moreOrLessEquals(view.top, epsilon: 1),
+                );
+        },
+        variant: _platforms,
+      );
+    }
+
     testWidgets(
       'keyboard and focus: a link with focus and no ring holds no place',
       (tester) async {
