@@ -16,6 +16,7 @@ import 'package:flutter_stratum_ui/src/components/common/responsive/device_windo
 import 'package:flutter_stratum_ui/src/components/feedback/toast/toast_close_timer.dart';
 import 'package:flutter_stratum_ui/src/components/feedback/toast/toast_content_change.dart';
 import 'package:flutter_stratum_ui/src/components/feedback/toast/toast_controller.dart';
+import 'package:flutter_stratum_ui/src/components/feedback/toast/toast_live_region.dart';
 import 'package:flutter_stratum_ui/src/components/feedback/toast/toast_notice.dart';
 import 'package:flutter_stratum_ui/src/components/feedback/toast/toast_placement.dart'
     show defaultToastPlacement, toastManagerKey;
@@ -255,6 +256,11 @@ class StratumToastHostState extends State<StratumToastHost> {
 
   /// The show context below the solid config; solid notices read it.
   final GlobalKey _solidKey = GlobalKey(debugLabel: 'StratumToastHost.solid');
+
+  /// What reads a notice aloud on Android, over the host's child.
+  final GlobalKey<ToastLiveRegionState> _liveRegionKey = GlobalKey(
+    debugLabel: 'StratumToastHost.liveRegion',
+  );
 
   /// Solid notices waiting for the one on screen to close, in call order.
   final List<_HeldNotice> _solidQueue = [];
@@ -871,6 +877,8 @@ class StratumToastHostState extends State<StratumToastHost> {
   /// Announces [request] as its kind name, its title, then its message,
   /// then, [withHint] on desktop and web only, the shortcut hint, in the app's
   /// text direction, taking no focus; a missing kind or title adds no part.
+  /// Android reads it from a live region, any other platform as an
+  /// announcement.
   void _announce(
     BuildContext context,
     StratumToastRequest request, {
@@ -884,6 +892,10 @@ class StratumToastHostState extends State<StratumToastHost> {
       request.message,
       ?hint,
     ].join(', ');
+    if (ToastLiveRegion.isUsed) {
+      _liveRegionKey.currentState?.read(announcement);
+      return;
+    }
     unawaited(
       SemanticsService.sendAnnouncement(
         View.of(context),
@@ -1162,8 +1174,13 @@ class StratumToastHostState extends State<StratumToastHost> {
                   config: _solidConfig,
                   child: Builder(
                     key: _solidKey,
-                    builder: (solidContext) =>
-                        _wrapWhenNoWrapperAbove(solidContext, widget.child),
+                    builder: (solidContext) => ToastLiveRegion(
+                      key: _liveRegionKey,
+                      child: _wrapWhenNoWrapperAbove(
+                        solidContext,
+                        widget.child,
+                      ),
+                    ),
                   ),
                 ),
               ),

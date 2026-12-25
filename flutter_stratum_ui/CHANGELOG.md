@@ -10,6 +10,8 @@
   An outcome of a float notice behind others in a collapsed corner brings it to the front of its stack.
 - A busy notice the user closed, or a 4th notice in its corner pushed out, shows its outcome as a new notice: the
   first `update` that is not busy.
+- On Android a screen reader now reads each notice from a live region, as it does an alert, since Android deprecates the
+  announcement the host sent before.
 - New `StratumTrackHorizontal` and `StratumTrackVertical`, bare slider tracks for one value or, with `.range`, two, to
   place inside a control of your own, and `StratumHorizontalSlider` and `StratumVerticalSlider`, whole sliders with
   boundary labels, ticks, and, on the horizontal one, a label and helper text. All four take `metrics`, a

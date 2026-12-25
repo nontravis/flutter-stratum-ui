@@ -105,6 +105,9 @@ void _dismiss(WidgetTester tester) {
   owner.performAction(carriers.single.id, SemanticsAction.dismiss);
 }
 
+/// A platform that takes an announcement, which Android does not.
+const _announcing = TargetPlatformVariant({TargetPlatform.iOS});
+
 /// Records every `announce` message of [SystemChannels.accessibility].
 List<String> _announceRecorder(WidgetTester tester) {
   final announced = <String>[];
@@ -1951,7 +1954,7 @@ void main() {
 
     expect(plain, hasLength(1));
     expect(announced, plain);
-  });
+  }, variant: _announcing);
 
   testWidgets('a busy solid notice leaves with its nested host', (
     tester,
@@ -2389,7 +2392,7 @@ void main() {
     expect(find.text('two changed'), findsOneWidget);
     expect(find.text('three'), findsNothing);
     expect(announced, ['one', 'two changed']);
-  });
+  }, variant: _announcing);
 
   testWidgets('close takes a waiting solid notice out of the queue', (
     tester,
@@ -3308,7 +3311,7 @@ void main() {
       }
     },
     variant: const TargetPlatformVariant({
-      TargetPlatform.android,
+      TargetPlatform.iOS,
       TargetPlatform.macOS,
     }),
   );
@@ -3334,7 +3337,7 @@ void main() {
 
     expect(find.text('Cancel'), findsOneWidget);
     expect(announced, isEmpty);
-  });
+  }, variant: _announcing);
 
   testWidgets('an update to a waiting solid notice is silent until it shows', (
     tester,
@@ -3363,7 +3366,7 @@ void main() {
 
     expect(announced, hasLength(1));
     expect(announced.single, startsWith('Done'));
-  });
+  }, variant: _announcing);
 
   for (final layout in StratumToastLayout.values) {
     testWidgets('keyboard and focus: an update leaves focus on a button it '
@@ -3738,7 +3741,7 @@ void main() {
       await tester.pump(const Duration(seconds: 4));
       await _runMotion(tester);
       expect(find.text('Done'), findsNothing);
-    });
+    }, variant: _announcing);
 
     testWidgets('an outcome that lands mid-drag changes that notice once it '
         'rests: $where', (tester) async {
@@ -3763,7 +3766,7 @@ void main() {
       expect(tester.element(find.byType(StratumToastPlainLook)), same(look));
       expect(find.text('Done'), findsOneWidget);
       expect(announced, ['Done']);
-    });
+    }, variant: _announcing);
   }
 
   final sameFrameCloses =
