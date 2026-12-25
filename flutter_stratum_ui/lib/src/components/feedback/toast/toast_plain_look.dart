@@ -17,6 +17,7 @@ import 'package:flutter_stratum_ui/src/components/common/utility/space_direction
 import 'package:flutter_stratum_ui/src/components/control/modal_close_button/modal_close_button.dart';
 import 'package:flutter_stratum_ui/src/components/feedback/message/message_action_row.dart';
 import 'package:flutter_stratum_ui/src/components/feedback/toast/toast_card_look.dart';
+import 'package:flutter_stratum_ui/src/components/feedback/toast/toast_content_change.dart';
 import 'package:flutter_stratum_ui/src/components/feedback/toast/toast_host.dart';
 import 'package:flutter_stratum_ui/src/components/feedback/toast/toast_inline_look.dart';
 import 'package:flutter_stratum_ui/src/components/feedback/toast/toast_notice.dart';
@@ -99,7 +100,17 @@ class StratumToastPlainLook extends StatelessWidget {
     final theme = context.theme;
     final colors = _ToastColors.of(context, theme, notice.kind, notice.accent);
     final metrics = StratumToastMetrics.of(notice.layout, notice.size);
-    final style = _style(context, theme, colors, metrics);
+    final change = ToastChangeScope.maybeOf(context);
+    var style = _style(context, theme, colors, metrics);
+    // Only while the content changes, so a theme change stays as it is.
+    if (change != null && change.isChanging) {
+      style = style.copyWith(
+        animationStyle: AnimationStyle(
+          duration: change.duration,
+          curve: Curves.easeInOutSine,
+        ),
+      );
+    }
     final band = style.border == null
         ? _accentBand(context, style, colors, metrics)
         : null;
@@ -117,7 +128,12 @@ class StratumToastPlainLook extends StatelessWidget {
     );
     // One wrapper for every accent: a change to or from the medium one
     // keeps the content mounted.
-    final surface = CustomPaint(foregroundPainter: band, child: box);
+    final surface = _AccentBar(
+      band: band,
+      progress: change?.progress ?? kAlwaysCompleteAnimation,
+      starts: change?.starts,
+      child: box,
+    );
     // A solid notice's surface declares the one solid color it paints,
     // opacity folded, on both edges.
     // The host sizes and places every look, so a float one is the surface
@@ -601,8 +617,70 @@ class _ToastColors {
   }
 }
 
-/// Paints one side's accent bar inside the surface, clipped by its rounded
-/// corners: its outer edge on the corner curves, its inner edge straight.
+/// Paints [band] over [child], easing to a new one on [progress] from what
+/// shows as [starts] notifies; a bar that comes or goes fades.
+class _AccentBar extends StatefulWidget {
+  const new({
+    required this.band,
+    required this.progress,
+    required this.starts,
+    required this.child,
+  });
+
+  /// The bar to show, null for none.
+  final _AccentBand? band;
+  final Animation<double> progress;
+  final Listenable? starts;
+  final Widget child;
+
+  @override
+  State<_AccentBar> createState() => _AccentBarState();
+}
+
+class _AccentBarState extends State<_AccentBar> {
+  late _AccentBand? _from = widget.band;
+
+  @override
+  void initState() {
+    super.initState();
+    widget.starts?.addListener(_hold);
+  }
+
+  @override
+  void didUpdateWidget(_AccentBar oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (identical(oldWidget.starts, widget.starts)) return;
+    oldWidget.starts?.removeListener(_hold);
+    widget.starts?.addListener(_hold);
+  }
+
+  @override
+  void dispose() {
+    widget.starts?.removeListener(_hold);
+    super.dispose();
+  }
+
+  /// Keeps the bar on screen as the start of the change that begins.
+  void _hold() =>
+      _from = _AccentBand.lerp(_from, widget.band, widget.progress.value);
+
+  @override
+  Widget build(BuildContext context) => AnimatedBuilder(
+    animation: widget.progress,
+    builder: (context, child) => CustomPaint(
+      foregroundPainter: _AccentBand.lerp(
+        _from,
+        widget.band,
+        widget.progress.value,
+      ),
+      child: child,
+    ),
+    child: widget.child,
+  );
+}
+
+/// One side's accent bar inside the surface, clipped by its rounded corners:
+/// its outer edge on the corner curves, its inner edge straight.
 class _AccentBand extends CustomPainter {
   const new({
     required this.color,
@@ -624,6 +702,20 @@ class _AccentBand extends CustomPainter {
 
   /// The space around the surface inside the painted box.
   final EdgeInsets margin;
+
+  /// The bar [t] of the way from [from] to [to], shaped as [to], or as
+  /// [from] while it fades out.
+  static _AccentBand? lerp(_AccentBand? from, _AccentBand? to, double t) {
+    final shape = to ?? from;
+    if (t >= 1 || shape == null) return to;
+    return _AccentBand(
+      color: Color.lerp(from?.color, to?.color, t)!,
+      width: shape.width,
+      side: shape.side,
+      corners: shape.corners,
+      margin: shape.margin,
+    );
+  }
 
   @override
   void paint(Canvas canvas, Size size) {

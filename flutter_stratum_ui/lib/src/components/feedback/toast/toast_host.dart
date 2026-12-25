@@ -14,6 +14,7 @@ import 'package:flutter_stratum_ui/src/components/common/model/toast/stratum_toa
 import 'package:flutter_stratum_ui/src/components/common/model/toast/stratum_toast_placement.dart';
 import 'package:flutter_stratum_ui/src/components/common/responsive/device_window.dart';
 import 'package:flutter_stratum_ui/src/components/feedback/toast/toast_close_timer.dart';
+import 'package:flutter_stratum_ui/src/components/feedback/toast/toast_content_change.dart';
 import 'package:flutter_stratum_ui/src/components/feedback/toast/toast_controller.dart';
 import 'package:flutter_stratum_ui/src/components/feedback/toast/toast_notice.dart';
 import 'package:flutter_stratum_ui/src/components/feedback/toast/toast_placement.dart'
@@ -1488,8 +1489,7 @@ class _ToastView extends StatefulWidget {
   State<_ToastView> createState() => _ToastViewState();
 }
 
-class _ToastViewState extends State<_ToastView>
-    with SingleTickerProviderStateMixin {
+class _ToastViewState extends State<_ToastView> with TickerProviderStateMixin {
   /// `Dismissible`'s own settle and resize durations, kept under full
   /// motion.
   static const Duration _swipeSettle = Duration(milliseconds: 200);
@@ -1510,6 +1510,20 @@ class _ToastViewState extends State<_ToastView>
 
   bool _faded = false;
 
+  /// The change from the old content to the new, resting at 1.
+  late final AnimationController _contentChange = AnimationController(
+    vsync: this,
+    value: 1,
+  )..addStatusListener(_changeEnded);
+
+  late final CurvedAnimation _changeProgress = CurvedAnimation(
+    parent: _contentChange,
+    curve: Curves.easeInOutSine,
+  );
+
+  /// Notifies as a change begins, while the old content is still on screen.
+  final ValueNotifier<int> _changeStarts = ValueNotifier(0);
+
   /// The pointers down on the notice.
   final Set<int> _fingers = {};
 
@@ -1526,11 +1540,20 @@ class _ToastViewState extends State<_ToastView>
   ToastificationItem get _item => widget.notice.item;
 
   @override
+  void initState() {
+    super.initState();
+    widget.notice.shown.addListener(_contentChanged);
+  }
+
+  @override
   void didChangeDependencies() {
     super.didChangeDependencies();
+    final reducesMotion = context.reducesMotion;
+    // Reduced motion turned on mid-change lands it.
+    if (reducesMotion && _contentChange.isAnimating) _contentChange.value = 1;
     if (_faded) return;
     _faded = true;
-    if (!context.reducesMotion) return;
+    if (!reducesMotion) return;
     _reducedMotionFade
       ..duration = StratumToastHostState._normalDuration(context)
       ..forward(from: 0);
@@ -1538,8 +1561,31 @@ class _ToastViewState extends State<_ToastView>
 
   @override
   void dispose() {
+    widget.notice.shown.removeListener(_contentChanged);
+    _changeProgress.dispose();
+    _contentChange.dispose();
+    _changeStarts.dispose();
     _reducedMotionFade.dispose();
     super.dispose();
+  }
+
+  /// Runs before the new content builds: the look takes its picture, the
+  /// change starts from 0, and a float corner eases the notice's height.
+  void _contentChanged() {
+    if (!context.reducesMotion) {
+      _changeStarts.value++;
+      _contentChange
+        ..duration = StratumToastHostState._normalDuration(context)
+        ..forward(from: 0);
+    }
+    if (_placement is StratumToastFloat) {
+      widget.host._stackAt(_item.alignment).touch(_item);
+    }
+  }
+
+  /// Rebuilds the look at rest once the change has landed.
+  void _changeEnded(AnimationStatus status) {
+    if (status.isCompleted) setState(() {});
   }
 
   void _pause(_PauseReason reason) => widget.host._pause(_item, reason);
@@ -1622,13 +1668,23 @@ class _ToastViewState extends State<_ToastView>
   Widget _lookOf(BuildContext context, StratumToastNotice notice) {
     final builder = widget.host.widget.builder;
     if (builder == null) {
-      return StratumToastPlainLook(notice: notice, corners: _corners(context));
+      return ToastChangeScope(
+        progress: _changeProgress,
+        starts: _changeStarts,
+        isChanging: _contentChange.isAnimating && !context.reducesMotion,
+        duration: StratumToastHostState._normalDuration(context),
+        child: StratumToastPlainLook(
+          notice: notice,
+          corners: _corners(context),
+        ),
+      );
     }
-    final look = builder(context, notice);
-    // A stacked card takes the newest card's height; an app look fits it.
-    return _placement is StratumToastFloat
-        ? ToastCardFit(atTop: _item.alignment.y < 0, child: look)
-        : look;
+    // A stacked card takes the newest card's height, and a changing one the
+    // eased height; an app look fits it.
+    return ToastCardFit(
+      atTop: _placement is StratumToastFloat && _item.alignment.y < 0,
+      child: builder(context, notice),
+    );
   }
 
   /// The plain look's corners: a float notice's corners follow its screen
@@ -1731,7 +1787,13 @@ class _ToastViewState extends State<_ToastView>
                   // content alone.
                   child: _placement is StratumToastFloat
                       ? _look(context)
-                      : ToastFade(opacity: _opacity, child: _look(context)),
+                      : ToastFade(
+                          opacity: _opacity,
+                          child: ToastHeightEase(
+                            progress: _changeProgress,
+                            child: _look(context),
+                          ),
+                        ),
                 ),
               ),
             ),

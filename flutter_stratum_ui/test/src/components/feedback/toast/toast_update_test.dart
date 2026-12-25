@@ -1,6 +1,7 @@
-import 'package:flutter/foundation.dart' show defaultTargetPlatform;
+import 'package:flutter/foundation.dart'
+    show ValueListenable, defaultTargetPlatform;
+import 'package:flutter/rendering.dart';
 import 'package:flutter/scheduler.dart';
-import 'package:flutter/semantics.dart' show SemanticsNode;
 import 'package:flutter_falconx/flutter_falconx.dart' hide ImageDecoderCallback;
 import 'package:flutter_stratum_ui/src/components/common/l10n/built_in_labels.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/feedback_accent/stratum_feedback_accent.dart';
@@ -11,12 +12,14 @@ import 'package:flutter_stratum_ui/src/components/control/button/button.dart';
 import 'package:flutter_stratum_ui/src/components/control/link/link_text.dart';
 import 'package:flutter_stratum_ui/src/components/control/modal_close_button/modal_close_button.dart';
 import 'package:flutter_stratum_ui/src/components/feedback/toast/show_toast.dart';
+import 'package:flutter_stratum_ui/src/components/feedback/toast/toast_content_change.dart';
 import 'package:flutter_stratum_ui/src/components/feedback/toast/toast_controller.dart';
 import 'package:flutter_stratum_ui/src/components/feedback/toast/toast_host.dart';
 import 'package:flutter_stratum_ui/src/components/feedback/toast/toast_notice.dart';
 import 'package:flutter_stratum_ui/src/components/feedback/toast/toast_plain_look.dart';
 import 'package:flutter_stratum_ui/src/components/feedback/toast/toast_request.dart';
 import 'package:flutter_stratum_ui/src/components/feedback/toast/toast_stack.dart';
+import 'package:flutter_stratum_ui/src/components/feedback/toast/toast_surface_colors.dart';
 import 'package:flutter_stratum_ui/src/extensions/context_extension.dart';
 import 'package:flutter_stratum_ui/src/themes/constant/feedback_state.dart';
 import 'package:flutter_stratum_ui/src/themes/constant/widget_size.dart';
@@ -26,6 +29,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:toastification/toastification.dart' show ToastificationWrapper;
 
 import '../../common/fakes/fake_stratum_theme.dart';
+import '../../common/fakes/rendered_pixels.dart';
 
 // What the host does with a notice whose work still runs. Such a notice draws
 // an arc that never stops, so these tests pump by duration, never settle.
@@ -366,7 +370,899 @@ Future<StratumToastController> _shownWorking(
   (c) => c.showToast(message: _message, placement: placement, isBusy: true),
 );
 
+/// The theme's `normal` level, the time of one content change.
+final Duration _change =
+    fakeTheme.animation.normal.duration ?? const Duration(milliseconds: 300);
+
+final GlobalKey<State<StatefulWidget>> _screen = GlobalKey(
+  debugLabel: 'screen',
+);
+
+/// The app under the host in a boundary whose pixels the test reads, with
+/// [media] applied above the host.
+Widget _screenApp(
+  Widget home, {
+  StratumToastBuilder? builder,
+  ValueListenable<MediaQueryData Function(MediaQueryData)>? media,
+  TextDirection direction = TextDirection.ltr,
+}) => RepaintBoundary(
+  key: _screen,
+  child: MaterialApp(
+    debugShowCheckedModeBanner: false,
+    builder: (context, child) {
+      final app = Directionality(
+        textDirection: direction,
+        child: StratumThemeApplication(
+          themes: StratumThemeSet(light: fakeTheme),
+          themeMode: ThemeMode.light,
+          child: StratumToastHost(builder: builder, child: child!),
+        ),
+      );
+      if (media == null) return app;
+      return ValueListenableBuilder(
+        valueListenable: media,
+        builder: (context, apply, _) =>
+            MediaQuery(data: apply(MediaQuery.of(context)), child: app),
+      );
+    },
+    home: Scaffold(body: home),
+  ),
+);
+
+/// Shows one notice on the boundary's screen and returns its controller.
+Future<StratumToastController> _onScreen(
+  WidgetTester tester,
+  StratumToastController Function(BuildContext) show, {
+  StratumToastBuilder? builder,
+  ValueListenable<MediaQueryData Function(MediaQueryData)>? media,
+  TextDirection direction = TextDirection.ltr,
+}) async {
+  _view(tester);
+  late StratumToastController controller;
+  await tester.pumpWidget(
+    _screenApp(
+      _button('go', (c) => controller = show(c)),
+      builder: builder,
+      media: media,
+      direction: direction,
+    ),
+  );
+  await _go(tester);
+  return controller;
+}
+
+Future<RenderedPixels> _pixels(WidgetTester tester) =>
+    pixelsOf(tester, find.byKey(_screen));
+
+Color _colorAt(RenderedPixels pixels, Offset point) {
+  final i = (point.dy.floor() * pixels.width + point.dx.floor()) * 4;
+  final rgba = pixels.rgba;
+  return Color.fromARGB(rgba[i + 3], rgba[i], rgba[i + 1], rgba[i + 2]);
+}
+
+/// Holds that [mid] is a blend of [from] and [to], equal to neither.
+void _expectBetween(Color mid, Color from, Color to) {
+  expect(from, isNot(to), reason: 'the two ends must differ');
+  expect(mid, isNot(from));
+  expect(mid, isNot(to));
+  for (final (m, a, b) in [
+    (mid.r, from.r, to.r),
+    (mid.g, from.g, to.g),
+    (mid.b, from.b, to.b),
+  ]) {
+    expect(m, inInclusiveRange(a < b ? a : b, a < b ? b : a));
+  }
+}
+
+/// Runs [update] and pumps to [fraction] of the change.
+Future<void> _updateTo(
+  WidgetTester tester,
+  VoidCallback update,
+  double fraction,
+) async {
+  update();
+  await tester.pump();
+  await tester.pump(_change * fraction);
+}
+
+/// The height of the one card, as eased.
+double _cardHeight(WidgetTester tester) =>
+    tester.getSize(find.byType(StratumToastPlainLook)).height;
+
+ToastContentDissolveState _dissolve(WidgetTester tester, [String? message]) =>
+    tester.state<ToastContentDissolveState>(
+      message == null
+          ? find.byType(ToastContentDissolve)
+          : find.ancestor(
+              of: find.text(message),
+              matching: find.byType(ToastContentDissolve),
+            ),
+    );
+
+/// The opacity layers under the content of the one notice that no repaint
+/// boundary owns: a fade pushed for the change itself.
+Set<Layer> _fadeLayers(WidgetTester tester) {
+  final layers = <Layer>{};
+  void visit(Layer? layer) {
+    if (layer is OpacityLayer) layers.add(layer);
+    if (layer is! ContainerLayer) return;
+    for (
+      var child = layer.firstChild;
+      child != null;
+      child = child.nextSibling
+    ) {
+      visit(child);
+    }
+  }
+
+  final boundaries = <Layer>{};
+  void own(RenderObject node) {
+    if (node.debugLayer case final OpacityLayer layer) boundaries.add(layer);
+    node.visitChildren(own);
+  }
+
+  final content = tester.renderObject(find.byType(ToastContentDissolve));
+  visit(content.debugLayer);
+  own(content);
+  return layers.difference(boundaries);
+}
+
+const _fourLines = 'a\nb\nc\nd';
+
+/// Tall enough to run well past the card's least height half way through a
+/// growth.
+const _tenLines = 'a\nb\nc\nd\ne\nf\ng\nh\ni\nj';
+
+/// The reduced motion settings, the app's and the platform's.
+final _reducedMotion =
+    <String, MediaQueryData Function(MediaQueryData)? Function(WidgetTester)>{
+      "the app's setting": (_) =>
+          (data) => data.copyWith(disableAnimations: true),
+      "the platform's setting": (tester) {
+        tester.platformDispatcher.accessibilityFeaturesTestValue =
+            const FakeAccessibilityFeatures(reduceMotion: true);
+        addTearDown(
+          tester.platformDispatcher.clearAccessibilityFeaturesTestValue,
+        );
+        return null;
+      },
+    };
+
+MediaQueryData _asIs(MediaQueryData data) => data;
+
+void _changeTests() {
+  testWidgets('an update dissolves the old content into the new', (
+    tester,
+  ) async {
+    final controller = await _onScreen(
+      tester,
+      (c) => c.showToast(message: 'X'),
+    );
+    final text = tester.getRect(find.text('X'));
+    // One glyph of the test font is one square em; ' X' draws one em on.
+    final oldPoint = text.centerLeft + const Offset(7, 0);
+    final newPoint = text.centerLeft + const Offset(21, 0);
+    final before = await _pixels(tester);
+
+    await _updateTo(tester, () => controller.update(message: ' X'), 0.5);
+    final mid = await _pixels(tester);
+    await tester.pump(_change * 0.5);
+    final after = await _pixels(tester);
+
+    _expectBetween(
+      _colorAt(mid, oldPoint),
+      _colorAt(before, oldPoint),
+      _colorAt(after, oldPoint),
+    );
+    _expectBetween(
+      _colorAt(mid, newPoint),
+      _colorAt(before, newPoint),
+      _colorAt(after, newPoint),
+    );
+    expect(_dissolve(tester).hasPicture, isFalse);
+    expect(_fadeLayers(tester), isEmpty);
+  });
+
+  testWidgets('the fill and the border move with an update', (tester) async {
+    final controller = await _onScreen(
+      tester,
+      (c) => c.showToast(message: _message),
+    );
+    final look = tester.getRect(find.byType(StratumToastPlainLook));
+    final edge = look.centerLeft;
+    final inside = edge + const Offset(6, 0);
+    final before = await _pixels(tester);
+    void update() => controller.update(
+      message: _message,
+      kind: FeedbackState.negative,
+      accent: StratumFeedbackAccent.strong,
+    );
+
+    await _updateTo(tester, update, 0.5);
+    final mid = await _pixels(tester);
+    await tester.pump(_change * 0.5);
+    final after = await _pixels(tester);
+    final fill = toastFillOf(
+      tester.element(find.byType(StratumToastPlainLook)).theme,
+      FeedbackState.negative,
+      StratumFeedbackAccent.strong,
+    );
+
+    _expectBetween(
+      _colorAt(mid, inside),
+      _colorAt(before, inside),
+      _colorAt(after, inside),
+    );
+    // The ring of the light accent is still there half way, and gone at the
+    // end.
+    expect(_colorAt(before, edge), isNot(_colorAt(before, inside)));
+    expect(_colorAt(mid, edge), isNot(_colorAt(mid, inside)));
+    expect(_colorAt(after, edge), _colorAt(after, inside));
+    expect(_colorAt(after, inside), isSameColorAs(fill));
+  });
+
+  testWidgets("the medium accent's bar moves with an update", (tester) async {
+    final controller = await _onScreen(
+      tester,
+      (c) => c.showToast(
+        message: _message,
+        layout: StratumToastLayout.card,
+        kind: FeedbackState.positive,
+        accent: StratumFeedbackAccent.medium,
+      ),
+    );
+    final look = tester.getRect(find.byType(StratumToastPlainLook));
+    final point = look.topCenter + const Offset(0, 1);
+    final before = await _pixels(tester);
+    void update() =>
+        controller.update(message: _message, kind: FeedbackState.negative);
+
+    await _updateTo(tester, update, 0.5);
+    final mid = await _pixels(tester);
+    await tester.pump(_change * 0.5);
+    final after = await _pixels(tester);
+
+    _expectBetween(
+      _colorAt(mid, point),
+      _colorAt(before, point),
+      _colorAt(after, point),
+    );
+  });
+
+  testWidgets("the medium accent's bar fades with a change to no bar", (
+    tester,
+  ) async {
+    final controller = await _onScreen(
+      tester,
+      (c) => c.showToast(
+        message: _message,
+        layout: StratumToastLayout.card,
+        kind: FeedbackState.negative,
+        accent: StratumFeedbackAccent.medium,
+      ),
+    );
+    final look = tester.getRect(find.byType(StratumToastPlainLook));
+    final point = look.topCenter + const Offset(0, 2);
+    final before = await _pixels(tester);
+    void update() => controller.update(
+      message: _message,
+      kind: FeedbackState.negative,
+      accent: StratumFeedbackAccent.light,
+    );
+
+    await _updateTo(tester, update, 0.5);
+    final mid = await _pixels(tester);
+    await tester.pump(_change * 0.5);
+    final after = await _pixels(tester);
+
+    _expectBetween(
+      _colorAt(mid, point),
+      _colorAt(before, point),
+      _colorAt(after, point),
+    );
+  });
+
+  for (final placement in const [null, _solid]) {
+    final where = placement == null ? 'float' : 'solid';
+
+    testWidgets('the height moves with an update on the sine curve: $where', (
+      tester,
+    ) async {
+      final controller = await _onScreen(
+        tester,
+        (c) => c.showToast(message: 'a', placement: placement),
+      );
+      final short = _cardHeight(tester);
+      controller.update(message: _fourLines);
+      await _runMotion(tester);
+      final tall = _cardHeight(tester);
+      expect(tall, greaterThan(short + 20));
+      controller.update(message: 'a');
+      await _runMotion(tester);
+
+      for (final (message, from, to) in [
+        (_fourLines, short, tall),
+        ('a', tall, short),
+      ]) {
+        await _updateTo(
+          tester,
+          () => controller.update(message: message),
+          0.25,
+        );
+        expect(
+          _cardHeight(tester),
+          closeTo(from + Curves.easeInOutSine.transform(0.25) * (to - from), 1),
+        );
+        for (var step = 0; step < 8; step++) {
+          await tester.pump(_change * 0.125);
+          expect(tester.takeException(), isNull);
+        }
+        expect(_cardHeight(tester), closeTo(to, 0.01));
+      }
+    });
+
+    testWidgets('a second update starts from what is on screen: $where', (
+      tester,
+    ) async {
+      final controller = await _onScreen(
+        tester,
+        (c) => c.showToast(message: 'a', placement: placement),
+      );
+      final short = _cardHeight(tester);
+      Offset point() => tester
+          .getRect(find.byType(StratumToastPlainLook))
+          .centerLeft
+          .translate(6, 0);
+      final rest = _colorAt(await _pixels(tester), point());
+
+      await _updateTo(
+        tester,
+        () => controller.update(
+          message: _fourLines,
+          kind: FeedbackState.negative,
+          accent: StratumFeedbackAccent.strong,
+        ),
+        0.5,
+      );
+      final height = _cardHeight(tester);
+      final fill = _colorAt(await _pixels(tester), point());
+      expect(height, greaterThan(short + 10));
+      expect(fill, isNot(rest));
+
+      // An update keeps the accent, so the rest look needs it named.
+      controller.update(message: 'a', accent: StratumFeedbackAccent.light);
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 16));
+
+      final frame = 16 / _change.inMilliseconds * 1.6;
+      expect(
+        _cardHeight(tester),
+        closeTo(height, (height - short) * frame + 1),
+      );
+      final next = _colorAt(await _pixels(tester), point());
+      for (final (a, b) in [
+        (next.r, fill.r),
+        (next.g, fill.g),
+        (next.b, fill.b),
+      ]) {
+        expect(a, closeTo(b, frame));
+      }
+      await _runMotion(tester);
+      expect(_colorAt(await _pixels(tester), point()), rest);
+      expect(_cardHeight(tester), closeTo(short, 0.01));
+    });
+  }
+
+  testWidgets('updates closer together than one change show the newest words '
+      'at once', (tester) async {
+    final controller = await _onScreen(
+      tester,
+      (c) => c.showToast(message: 'X'),
+    );
+    final text = tester.getRect(find.text('X'));
+    // One glyph of the test font is one square em; ' X' draws one em on.
+    final points = {
+      'X': text.centerLeft + const Offset(7, 0),
+      ' X': text.centerLeft + const Offset(21, 0),
+    };
+    final settled = await _pixels(tester);
+    final ink = _colorAt(settled, points['X']!);
+    final fill = _colorAt(settled, points[' X']!);
+    // The first update after a rest dissolves.
+    controller.update(message: ' X');
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 50));
+
+    for (var i = 0; i < 8; i++) {
+      final (newest, older) = i.isEven ? ('X', ' X') : (' X', 'X');
+      controller.update(message: newest);
+      await tester.pump();
+      final pixels = await _pixels(tester);
+
+      expect(_colorAt(pixels, points[newest]!), ink, reason: 'update $i');
+      expect(_colorAt(pixels, points[older]!), fill, reason: 'update $i');
+      await tester.pump(const Duration(milliseconds: 50));
+    }
+  });
+
+  for (final placement in const [_corner, _solid]) {
+    final where = placement == _solid ? 'solid' : 'float';
+
+    testWidgets('a shrink in the middle of a growth paints nothing outside the '
+        'card: $where', (tester) async {
+      final controller = await _onScreen(
+        tester,
+        (c) => c.showToast(
+          message: 'a',
+          placement: placement,
+          customStyle: const WidgetStyle(dropShadow: []),
+        ),
+      );
+      final page = await _pixels(tester);
+
+      await _updateTo(tester, () => controller.update(message: _tenLines), 0.5);
+      controller.update(message: 'a');
+      await tester.pump();
+
+      for (var step = 0; step < 10; step++) {
+        final card = tester
+            .getRect(find.byType(StratumToastPlainLook))
+            .inflate(1);
+        final pixels = await _pixels(tester);
+        var outside = 0;
+        for (var y = 0; y < pixels.height; y++) {
+          for (var x = 0; x < pixels.width; x++) {
+            final point = Offset(x + 0.5, y + 0.5);
+            if (card.contains(point)) continue;
+            if (_colorAt(pixels, point) != _colorAt(page, point)) outside++;
+          }
+        }
+        expect(outside, 0, reason: 'step $step, card $card');
+        await tester.pump(_change * 0.125);
+      }
+    });
+  }
+
+  testWidgets('a notice closed in a corner leaves while its neighbor keeps '
+      'updating', (tester) async {
+    _view(tester);
+    late StratumToastController older;
+    late StratumToastController newer;
+    await tester.pumpWidget(
+      _app(
+        _button('go', (c) {
+          older = c.showToast(message: 'one', placement: _corner);
+          newer = c.showToast(message: 'two', placement: _corner);
+        }),
+      ),
+    );
+    await _go(tester);
+
+    older.close();
+    await tester.pump();
+    await tester.pump(_change * 0.5);
+    double card() => tester
+        .widget<ToastFade>(
+          find
+              .ancestor(of: find.text('one'), matching: find.byType(ToastFade))
+              .last,
+        )
+        .opacity
+        .value;
+    newer.update(message: 'half way');
+    await tester.pump();
+    // An update beside it leaves the fade of the leaving card where it was.
+    expect(card(), closeTo(0.5, 0.01));
+
+    const step = Duration(milliseconds: 50);
+    final steps = (_change * 1.5).inMilliseconds ~/ step.inMilliseconds;
+    for (var i = 0; i < steps; i++) {
+      newer.update(message: 'step $i');
+      await tester.pump(step);
+    }
+    await tester.pump();
+
+    expect(find.text('one'), findsNothing);
+    await _runMotion(tester);
+  });
+
+  testWidgets('an update that narrows the content keeps the whole old picture '
+      'in a right-to-left app', (tester) async {
+    final controller = await _onScreen(
+      tester,
+      (c) => c.showToast(
+        message: _message,
+        layout: StratumToastLayout.inline,
+        primaryButton: _action('Cancel'),
+        showCloseable: false,
+      ),
+      direction: TextDirection.rtl,
+    );
+    final look = tester.getRect(find.byType(StratumToastPlainLook));
+    final button = tester.getRect(find.byType(StratumButton));
+    final space = tester
+        .element(find.byType(StratumToastPlainLook))
+        .theme
+        .space;
+    // The medium accent's wider start padding moves the old picture this far
+    // past the end of the new content.
+    final shift = space.md - space.sm;
+    expect(shift, greaterThan(1));
+    final old = Offset(button.left - shift / 2, button.center.dy);
+    final blank = Offset(old.dx, look.top + 2);
+
+    await _updateTo(
+      tester,
+      () => controller.update(
+        message: _message,
+        accent: StratumFeedbackAccent.medium,
+        primaryButton: _action('Cancel'),
+        showCloseable: false,
+      ),
+      0.5,
+    );
+    final mid = await _pixels(tester);
+
+    expect(_colorAt(mid, old), isNot(_colorAt(mid, blank)));
+  });
+
+  testWidgets('a second update starts from what is on screen: the medium '
+      "accent's bar", (tester) async {
+    final controller = await _onScreen(
+      tester,
+      (c) => c.showToast(
+        message: _message,
+        layout: StratumToastLayout.card,
+        kind: FeedbackState.positive,
+        accent: StratumFeedbackAccent.medium,
+      ),
+    );
+    final point =
+        tester.getRect(find.byType(StratumToastPlainLook)).topCenter +
+        const Offset(0, 1);
+    final rest = _colorAt(await _pixels(tester), point);
+
+    await _updateTo(
+      tester,
+      () => controller.update(message: _message, kind: FeedbackState.negative),
+      0.5,
+    );
+    final mid = _colorAt(await _pixels(tester), point);
+    controller.update(message: _message, kind: FeedbackState.info);
+    await tester.pump();
+    final next = _colorAt(await _pixels(tester), point);
+
+    expect(mid, isNot(rest));
+    expect(next.r, closeTo(mid.r, 0.05));
+    expect(next.g, closeTo(mid.g, 0.05));
+    expect(next.b, closeTo(mid.b, 0.05));
+  });
+
+  testWidgets('the other notices of the corner move with the changed one', (
+    tester,
+  ) async {
+    _view(tester);
+    late StratumToastController newest;
+    await tester.pumpWidget(
+      _app(
+        _button('go', (c) {
+          c
+            ..showToast(message: 'one', placement: _corner)
+            ..showToast(message: 'two', placement: _corner);
+          newest = c.showToast(message: 'three', placement: _corner);
+        }),
+      ),
+    );
+    await _go(tester);
+    final mouse = await tester.createGesture(kind: PointerDeviceKind.mouse);
+    await mouse.addPointer(location: Offset.zero);
+    addTearDown(mouse.removePointer);
+    await mouse.moveTo(tester.getCenter(find.text('three')));
+    await _runMotion(tester);
+    var top = 'three';
+    List<double> gaps() => [
+      tester.getRect(_lookOf('two')).top - tester.getRect(_lookOf(top)).bottom,
+      tester.getRect(_lookOf('one')).top -
+          tester.getRect(_lookOf('two')).bottom,
+    ];
+    const gap = 8.0;
+    final before = tester.getRect(_lookOf('one')).top;
+
+    top = _fourLines;
+    await _updateTo(tester, () => newest.update(message: top), 0.25);
+    expect(gaps(), everyElement(closeTo(gap, 0.01)));
+    final quarter = tester.getRect(_lookOf('one')).top;
+    await tester.pump(_change * 0.25);
+    expect(gaps(), everyElement(closeTo(gap, 0.01)));
+    final half = tester.getRect(_lookOf('one')).top;
+
+    expect(quarter, greaterThan(before));
+    expect(half, greaterThan(quarter));
+  });
+
+  for (final MapEntry(key: name, value: setting) in _reducedMotion.entries) {
+    for (final placement in const [null, _solid]) {
+      final where = placement == null ? 'float' : 'solid';
+
+      testWidgets(
+        'reduced motion: an update shows at once under $name: $where',
+        (tester) async {
+          final apply = setting(tester) ?? _asIs;
+          final controller = await _onScreen(
+            tester,
+            (c) => c.showToast(message: 'a', placement: placement),
+            media: ValueNotifier(apply),
+          );
+
+          controller.update(
+            message: _fourLines,
+            kind: FeedbackState.negative,
+            accent: StratumFeedbackAccent.medium,
+          );
+          await tester.pump();
+          final rect = tester.getRect(find.byType(StratumToastPlainLook));
+          final first = await _pixels(tester);
+          await tester.pump(_change * 2);
+
+          expect(tester.getRect(find.byType(StratumToastPlainLook)), rect);
+          expect((await _pixels(tester)).rgba, first.rgba);
+        },
+      );
+    }
+  }
+
+  for (final placement in const [null, _solid]) {
+    final where = placement == null ? 'float' : 'solid';
+
+    testWidgets('reduced motion turned on during a change lands it: $where', (
+      tester,
+    ) async {
+      final media = ValueNotifier<MediaQueryData Function(MediaQueryData)>(
+        _asIs,
+      );
+      final controller = await _onScreen(
+        tester,
+        (c) => c.showToast(
+          message: 'a',
+          placement: placement,
+          layout: StratumToastLayout.card,
+          kind: FeedbackState.positive,
+          accent: StratumFeedbackAccent.medium,
+        ),
+        media: media,
+      );
+      await _updateTo(
+        tester,
+        () => controller.update(
+          message: _fourLines,
+          kind: FeedbackState.negative,
+        ),
+        0.5,
+      );
+
+      media.value = (data) => data.copyWith(disableAnimations: true);
+      await tester.pump();
+      final rect = tester.getRect(find.byType(StratumToastPlainLook));
+      final landed = await _pixels(tester);
+      await tester.pump(_change * 2);
+
+      expect(tester.getRect(find.byType(StratumToastPlainLook)), rect);
+      expect((await _pixels(tester)).rgba, landed.rgba);
+      expect(_dissolve(tester).hasPicture, isFalse);
+    });
+  }
+
+  testWidgets('an update of a notice behind the newest shows nothing of its '
+      'content', (tester) async {
+    _view(tester);
+    late StratumToastController older;
+    await tester.pumpWidget(
+      _app(
+        Column(
+          mainAxisAlignment: MainAxisAlignment.center,
+          children: [
+            _button(
+              'go',
+              (c) => older = c.showToast(message: 'one', placement: _corner),
+            ),
+            _button(
+              'more',
+              (c) => c.showToast(message: 'two', placement: _corner),
+            ),
+          ],
+        ),
+      ),
+    );
+    await _go(tester);
+    await tester.tap(find.text('more'));
+    await _runMotion(tester);
+    double opacity(String message) => tester
+        .widget<ToastFade>(
+          find
+              .ancestor(
+                of: find.text(message),
+                matching: find.byType(ToastFade),
+              )
+              .first,
+        )
+        .opacity
+        .value;
+
+    older.update(message: 'Done', kind: FeedbackState.positive);
+    await tester.pump();
+    for (var step = 0; step < 6; step++) {
+      expect(opacity('Done'), 0);
+      expect(_dissolve(tester, 'Done').hasPicture, isFalse);
+      await tester.pump(_change * 0.2);
+    }
+  });
+
+  testWidgets('a keyed icon kept through an update throws nothing', (
+    tester,
+  ) async {
+    final key = GlobalKey();
+    final controller = await _onScreen(
+      tester,
+      (c) => c.showToast(
+        message: _message,
+        icon: SizedBox(key: key),
+      ),
+    );
+
+    await _updateTo(
+      tester,
+      () => controller.update(
+        message: 'Done',
+        icon: SizedBox(key: key),
+      ),
+      0.5,
+    );
+    await _runMotion(tester);
+
+    expect(tester.takeException(), isNull);
+    expect(find.byKey(key), findsOneWidget);
+  });
+
+  final ownLooks = <String, StratumToastBuilder>{
+    'its own text': (_, notice) =>
+        ColoredBox(color: const Color(0xFFEEEEEE), child: Text(notice.message)),
+    'the Figma look inside': (_, notice) =>
+        StratumToastPlainLook(notice: notice),
+  };
+  for (final MapEntry(key: name, value: builder) in ownLooks.entries) {
+    for (final placement in const [null, _solid]) {
+      final where = placement == null ? 'float' : 'solid';
+
+      testWidgets("an app's own look changes its content at once and eases "
+          'its height: $name, $where', (tester) async {
+        final controller = await _onScreen(
+          tester,
+          (c) => c.showToast(message: 'a', placement: placement),
+          builder: builder,
+        );
+        double height() =>
+            tester.getSize(find.byType(ToastCardFit).first).height;
+        double eased() => placement == null
+            ? height()
+            : tester.getSize(find.byType(ToastHeightEase)).height;
+        final short = eased();
+        controller.update(message: _fourLines);
+        await _runMotion(tester);
+        final tall = eased();
+        controller.update(message: 'a');
+        await _runMotion(tester);
+
+        controller.update(message: _fourLines);
+        await tester.pump();
+
+        expect(find.text(_fourLines), findsOneWidget);
+        expect(find.byType(ToastContentDissolve), findsNothing);
+        await tester.pump(_change * 0.25);
+        expect(
+          eased(),
+          closeTo(
+            short + Curves.easeInOutSine.transform(0.25) * (tall - short),
+            1,
+          ),
+        );
+        expect(tester.takeException(), isNull);
+      });
+    }
+  }
+
+  testWidgets('a look drawn alone changes at once', (tester) async {
+    await _onScreen(tester, (c) => c.showToast(message: _message));
+    final notice = _drawn(tester);
+    Widget alone(StratumToastNotice notice) => RepaintBoundary(
+      key: _screen,
+      child: themedHost(
+        SizedBox(width: 300, child: StratumToastPlainLook(notice: notice)),
+      ),
+    );
+    await tester.pumpWidget(const SizedBox());
+    await tester.pumpWidget(alone(notice));
+
+    await tester.pumpWidget(
+      alone(
+        notice.copyWith(message: 'Done', accent: StratumFeedbackAccent.strong),
+      ),
+    );
+    final first = await _pixels(tester);
+    await tester.pump(_change * 2);
+
+    expect(find.byType(ToastContentDissolve), findsNothing);
+    expect((await _pixels(tester)).rgba, first.rgba);
+  });
+
+  testWidgets('text scale: an update at twice the text size grows the notice '
+      'with nothing cut', (tester) async {
+    final controller = await _onScreen(
+      tester,
+      (c) => c.showToast(message: 'a'),
+      media: ValueNotifier(
+        (data) => data.copyWith(textScaler: const TextScaler.linear(2)),
+      ),
+    );
+    final short = _cardHeight(tester);
+
+    controller.update(message: _fourLines);
+    await _runMotion(tester);
+
+    final look = tester.getRect(find.byType(StratumToastPlainLook));
+    final text = tester.getRect(find.text(_fourLines));
+    expect(look.height, greaterThan(short));
+    expect(text.top, greaterThanOrEqualTo(look.top));
+    expect(text.bottom, lessThanOrEqualTo(look.bottom));
+    expect(tester.takeException(), isNull);
+  });
+
+  for (final placement in const [null, _solid]) {
+    final where = placement == null ? 'float' : 'solid';
+
+    testWidgets('a busy spinner repaints neither the card surface nor its '
+        'shadow: $where', (tester) async {
+      await _onScreen(
+        tester,
+        (c) =>
+            c.showToast(message: _message, placement: placement, isBusy: true),
+      );
+      // The surface and its shadow paint in the render objects from the look
+      // down to the content.
+      final content = find.ancestor(
+        of: find.text(_message),
+        matching: find.byType(ToastCardContent),
+      );
+      final look = tester.renderObject(find.byType(StratumToastPlainLook));
+      final surface = <RenderObject>{};
+      for (
+        var node = tester.renderObject(content).parent;
+        node != null;
+        node = node.parent
+      ) {
+        surface.add(node);
+        if (identical(node, look)) break;
+      }
+      final arc = tester.renderObject(
+        find.descendant(
+          of: find.byType(CircularProgressIndicator),
+          matching: find.byType(CustomPaint),
+        ),
+      );
+      final painted = <RenderObject>{};
+      debugOnProfilePaint = painted.add;
+      addTearDown(() => debugOnProfilePaint = null);
+
+      await tester.pump(const Duration(milliseconds: 100));
+      debugOnProfilePaint = null;
+
+      expect(painted, contains(arc));
+      expect(painted.intersection(surface), isEmpty);
+    });
+  }
+}
+
 void main() {
+  _changeTests();
   for (final (name, button) in const [
     ('no button', null),
     ('a button', StratumButton(label: 'Cancel', onPressed: _noop)),

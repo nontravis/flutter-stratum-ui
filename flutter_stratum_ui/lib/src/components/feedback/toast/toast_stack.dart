@@ -19,6 +19,7 @@ import 'package:flutter/rendering.dart'
         TransformLayer;
 import 'package:flutter/scheduler.dart' show SchedulerBinding;
 import 'package:flutter_stratum_ui/src/components/common/model/toast/stratum_toast_metrics.dart';
+import 'package:flutter_stratum_ui/src/components/feedback/toast/toast_content_change.dart';
 import 'package:flutter_stratum_ui/src/extensions/context_extension.dart';
 import 'package:flutter_stratum_ui/src/themes/constant/widget_size.dart';
 import 'package:material_ui/material_ui.dart' hide Badge;
@@ -53,6 +54,10 @@ final class ToastFloatStack extends ChangeNotifier {
 
   /// The notices of the close being notified that run no exit motion.
   final Set<ToastificationItem> _closedAtOnce = {};
+
+  /// The notice whose content changed, set only while this stack notifies of
+  /// that change.
+  ToastificationItem? _touched;
   bool _pinned = false;
   bool _expanded = false;
   bool _disposed = false;
@@ -73,6 +78,18 @@ final class ToastFloatStack extends ChangeNotifier {
   /// stack notifies of that close.
   bool closesAtOnce(ToastificationItem notice) =>
       _closedAtOnce.contains(notice);
+
+  /// Whether [notice]'s content changed; true only while this stack
+  /// notifies of that change.
+  bool isTouched(ToastificationItem notice) => identical(notice, _touched);
+
+  /// Eases a changed notice: its corner measures every card again.
+  void touch(ToastificationItem notice) {
+    if (_disposed || !_notices.contains(notice)) return;
+    _touched = notice;
+    notifyListeners();
+    _touched = null;
+  }
 
   /// How far [notice] sits from the newest, 0 for the newest; null once it
   /// left the stack.
@@ -240,13 +257,24 @@ class ToastFloatCorner extends StatefulWidget {
 }
 
 class _ToastFloatCornerState extends State<ToastFloatCorner>
-    with SingleTickerProviderStateMixin {
+    with TickerProviderStateMixin {
   late final AnimationController _motion = AnimationController(
     vsync: this,
     value: 1,
-  )..addStatusListener(_settled);
+  );
   late final CurvedAnimation _curve = CurvedAnimation(
     parent: _motion,
+    curve: Curves.easeInOutSine,
+  );
+
+  /// Fades the leaving cards out, restarted only as one more leaves, so
+  /// changes that keep restarting [_motion] never keep them on screen.
+  late final AnimationController _exit = AnimationController(
+    vsync: this,
+    value: 1,
+  )..addStatusListener(_exited);
+  late final CurvedAnimation _exitCurve = CurvedAnimation(
+    parent: _exit,
     curve: Curves.easeInOutSine,
   );
 
@@ -272,8 +300,9 @@ class _ToastFloatCornerState extends State<ToastFloatCorner>
   void didUpdateWidget(ToastFloatCorner oldWidget) {
     super.didUpdateWidget(oldWidget);
     // Reduced motion turned on mid-change lands the stack at once.
-    if (widget.duration == Duration.zero && _motion.isAnimating) {
-      _motion.value = 1;
+    if (widget.duration == Duration.zero) {
+      if (_motion.isAnimating) _motion.value = 1;
+      if (_exit.isAnimating) _exit.value = 1;
     }
     if (identical(oldWidget.stack, widget.stack)) return;
     oldWidget.stack.removeListener(_follow);
@@ -285,6 +314,8 @@ class _ToastFloatCornerState extends State<ToastFloatCorner>
     widget.stack.removeListener(_follow);
     _curve.dispose();
     _motion.dispose();
+    _exitCurve.dispose();
+    _exit.dispose();
     super.dispose();
   }
 
@@ -330,8 +361,10 @@ class _ToastFloatCornerState extends State<ToastFloatCorner>
   void _resync() {
     final stack = widget.stack;
     final live = stack.notices;
+    final left = <_CornerEntry>{};
     for (final entry in _entries) {
       if (entry.leaving || live.contains(entry.item)) continue;
+      left.add(entry);
       final atOnce = stack.closesAtOnce(entry.item);
       if (entry.isPastLastBack) {
         entry.evict();
@@ -349,7 +382,10 @@ class _ToastFloatCornerState extends State<ToastFloatCorner>
     var moves = false;
     for (final entry in _entries) {
       if (!entry.leaving) entry.place(stack);
-      moves = entry.aim(_curve) || moves;
+      moves =
+          entry.aim(_curve, _exitCurve, restartsExit: left.isNotEmpty) ||
+          stack.isTouched(entry.item) ||
+          moves;
     }
     if (moves) {
       _generation++;
@@ -357,11 +393,16 @@ class _ToastFloatCornerState extends State<ToastFloatCorner>
         ..duration = widget.duration
         ..forward(from: 0);
     }
+    if (_entries.any((entry) => left.contains(entry) && !entry.gone)) {
+      _exit
+        ..duration = widget.duration
+        ..forward(from: 0);
+    }
     if (_entries.isEmpty) _reportEmpty();
   }
 
-  /// Drops the notices that have left once the timeline settles.
-  void _settled(AnimationStatus status) {
+  /// Drops the notices that have left once their exit ends.
+  void _exited(AnimationStatus status) {
     if (status != AnimationStatus.completed) return;
     widget.stack.exitsSettled();
     final before = _entries.length;
@@ -457,9 +498,14 @@ final class _CornerEntry {
     outermost = false;
   }
 
-  /// Eases both fades from their value now to their end, on [curve], and
-  /// returns whether the card moves at all.
-  bool aim(Animation<double> curve) {
+  /// Eases both fades from their value now to their end, and returns whether
+  /// the card moves at all. The card fades on [curve], and on [exit] once it
+  /// left, where only [restartsExit] starts its fade again.
+  bool aim(
+    Animation<double> curve,
+    Animation<double> exit, {
+    required bool restartsExit,
+  }) {
     final moves =
         whole.value != _wholeEnd ||
         opacity.value != _opacityEnd ||
@@ -469,7 +515,11 @@ final class _CornerEntry {
     _aimedDepth = depth;
     _aimedExpanded = expanded;
     whole = _ease(curve, whole.value, _wholeEnd);
-    opacity = _ease(curve, opacity.value, _opacityEnd);
+    if (!leaving) {
+      opacity = _ease(curve, opacity.value, _opacityEnd);
+    } else if (restartsExit) {
+      opacity = _ease(exit, opacity.value, _opacityEnd);
+    }
     return moves;
   }
 
@@ -696,8 +746,9 @@ class ToastContentOpacity extends InheritedWidget {
       !identical(fade, oldWidget.fade);
 }
 
-/// A look's content, faded by the [ToastContentOpacity] above it and fit to
-/// the card's height; outside a stack, [child] as is.
+/// A look's content: dissolved into its new self under a [ToastChangeScope],
+/// faded by the [ToastContentOpacity] above it, and fit to the card's height;
+/// with neither above, [child] as is.
 class ToastCardContent extends StatelessWidget {
   const new({super.key, required this.child});
 
@@ -705,11 +756,15 @@ class ToastCardContent extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final changes = ToastChangeScope.maybeOf(context) != null;
     final opacity = ToastContentOpacity.maybeOf(context);
-    if (opacity == null) return child;
-    return ToastCardFit(
-      child: ToastFade(opacity: opacity, child: child),
-    );
+    if (!changes && opacity == null) return child;
+    var content = child;
+    if (changes) content = ToastContentDissolve(child: content);
+    if (opacity != null) {
+      content = ToastFade(opacity: opacity, child: content);
+    }
+    return ToastCardFit(child: content);
   }
 }
 
