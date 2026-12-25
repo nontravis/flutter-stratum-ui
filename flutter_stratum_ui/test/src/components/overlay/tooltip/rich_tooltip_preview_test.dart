@@ -553,4 +553,46 @@ void main() {
     expect(find.text(_fileName), findsNothing);
     expect(find.byType(MediaCloseButton), findsNothing);
   });
+
+  for (final (state, isFailed) in [('ready', false), ('failed', true)]) {
+    testWidgets('text scale: twice the text size shows no overflow around a '
+        '$state preview', (tester) async {
+      final ImageProvider picture = isFailed
+          ? const BrokenPicture()
+          : ReadyPicture(await pictureOf(tester));
+      Future<Size> bubbleAt(double scale) async {
+        await tester.pumpWidget(const SizedBox.shrink());
+        await tester.pumpWidget(
+          MediaQuery(
+            data: MediaQueryData(textScaler: TextScaler.linear(scale)),
+            child: Directionality(
+              textDirection: TextDirection.ltr,
+              child: _themed(
+                Center(
+                  child: StratumRichTooltip(
+                    title: _title,
+                    description: _description,
+                    image: _picturePreview(picture),
+                  ),
+                ),
+              ),
+            ),
+          ),
+        );
+        await tester.pump();
+        await tester.pump();
+        return tester.getSize(find.byType(StratumRichTooltip));
+      }
+
+      final normal = await bubbleAt(1);
+      final large = await bubbleAt(2);
+
+      expect(tester.takeException(), isNull);
+      expect(large.height, greaterThan(normal.height));
+      expect(large.width, normal.width);
+      final bubble = tester.getRect(find.byType(StratumRichTooltip));
+      final preview = tester.getRect(_preview);
+      expect(bubble.expandToInclude(preview), bubble);
+    });
+  }
 }

@@ -243,25 +243,28 @@ void main() {
     expect(sibling.isOpen, isTrue);
   });
 
-  testWidgets('a popover opened from the shell closes the one on a covered page '
-      'of a nested navigator', (tester) async {
-    final shell = StratumOverlayController();
-    addTearDown(shell.dispose);
-    await _pumpHost(tester, controller, nested: true, shell: shell);
-    await _openPopover(tester);
-    unawaited(
-      Navigator.of(tester.element(find.byKey(_triggerKey))).push(
-        _route<void>(const RouteSettings(), (_) => const SizedBox.expand()),
-      ),
-    );
-    await tester.pumpAndSettle();
+  testWidgets(
+    'a popover opened from the shell closes the one on a covered page '
+    'of a nested navigator',
+    (tester) async {
+      final shell = StratumOverlayController();
+      addTearDown(shell.dispose);
+      await _pumpHost(tester, controller, nested: true, shell: shell);
+      await _openPopover(tester);
+      unawaited(
+        Navigator.of(tester.element(find.byKey(_triggerKey))).push(
+          _route<void>(const RouteSettings(), (_) => const SizedBox.expand()),
+        ),
+      );
+      await tester.pumpAndSettle();
 
-    shell.open();
-    await tester.pumpAndSettle();
+      shell.open();
+      await tester.pumpAndSettle();
 
-    expect(controller.isOpen, isFalse);
-    expect(shell.isOpen, isTrue);
-  });
+      expect(controller.isOpen, isFalse);
+      expect(shell.isOpen, isTrue);
+    },
+  );
 
   testWidgets('an outside press closes the popover once the viewer is gone', (
     tester,

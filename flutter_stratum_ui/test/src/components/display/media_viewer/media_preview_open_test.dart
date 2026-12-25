@@ -644,22 +644,33 @@ void main() {
     expect(drawn, findsNothing);
   });
 
-  testWidgets('reduced motion: an open fades and flies nothing', (
-    tester,
-  ) async {
-    await _pumpApp(
-      tester,
-      _sized(StratumMediaPreview(item: await _image(tester))),
-      reducesMotion: true,
-    );
+  for (final (source, app, platform) in [
+    ('app', true, false),
+    ('platform', false, true),
+  ]) {
+    testWidgets('reduced motion: with $source reduced motion an open fades and '
+        'flies nothing', (tester) async {
+      if (platform) {
+        tester.platformDispatcher.accessibilityFeaturesTestValue =
+            const FakeAccessibilityFeatures(reduceMotion: true);
+        addTearDown(
+          tester.platformDispatcher.clearAccessibilityFeaturesTestValue,
+        );
+      }
+      await _pumpApp(
+        tester,
+        _sized(StratumMediaPreview(item: await _image(tester))),
+        reducesMotion: app,
+      );
 
-    await _tapOpen(tester);
-    await tester.pump(_midFlight);
+      await _tapOpen(tester);
+      await tester.pump(_midFlight);
 
-    expect(_viewer, findsOneWidget);
-    expect(_flight, findsNothing);
-    await tester.pumpAndSettle();
-  });
+      expect(_viewer, findsOneWidget);
+      expect(_flight, findsNothing);
+      await tester.pumpAndSettle();
+    });
+  }
 
   testWidgets('a preview removed while the viewer shows closes with no error', (
     tester,
@@ -753,6 +764,7 @@ void main() {
 
   testWidgets('mouse cursor: the tap cursor when it opens, the arrow when it '
       'does not', (tester) async {
+    final picture = ReadyPicture(await pictureOf(tester));
     for (final (opens, cursor) in [
       (true, enabledTapCursor),
       (false, SystemMouseCursors.basic),
@@ -762,7 +774,7 @@ void main() {
           withCursorSentinel(
             _sized(
               StratumMediaPreview(
-                item: const MediaViewerItem.image(BrokenPicture()),
+                item: MediaViewerItem.image(picture),
                 semanticLabel: 'a',
                 opensViewer: opens,
               ),

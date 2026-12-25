@@ -276,29 +276,40 @@ void main() {
     }
   });
 
-  testWidgets('reduced motion: the hover and press tint change at once', (
-    tester,
-  ) async {
-    final item = MediaViewerItem.image(await _ready(tester));
-    await tester.pumpWidget(
-      themedHost(
-        MediaQuery(
-          data: const MediaQueryData(disableAnimations: true),
-          child: SizedBox(width: 100, child: StratumMediaPreview(item: item)),
+  for (final (source, app, platform) in [
+    ('app', true, false),
+    ('platform', false, true),
+  ]) {
+    testWidgets('reduced motion: with $source reduced motion the hover and '
+        'press tint change at once', (tester) async {
+      if (platform) {
+        tester.platformDispatcher.accessibilityFeaturesTestValue =
+            const FakeAccessibilityFeatures(reduceMotion: true);
+        addTearDown(
+          tester.platformDispatcher.clearAccessibilityFeaturesTestValue,
+        );
+      }
+      final item = MediaViewerItem.image(await _ready(tester));
+      await tester.pumpWidget(
+        themedHost(
+          MediaQuery(
+            data: MediaQueryData(disableAnimations: app),
+            child: SizedBox(width: 100, child: StratumMediaPreview(item: item)),
+          ),
         ),
-      ),
-    );
-    final mouse = await tester.createGesture(kind: PointerDeviceKind.mouse);
-    await mouse.addPointer(location: Offset.zero);
+      );
+      final mouse = await tester.createGesture(kind: PointerDeviceKind.mouse);
+      await mouse.addPointer(location: Offset.zero);
 
-    await mouse.moveTo(tester.getCenter(_subject));
-    await tester.pump();
-    expect(_tinted(fakeHover), findsOneWidget);
+      await mouse.moveTo(tester.getCenter(_subject));
+      await tester.pump();
+      expect(_tinted(fakeHover), findsOneWidget);
 
-    await mouse.down(tester.getCenter(_subject));
-    await tester.pump();
-    expect(_tinted(fakeActive), findsOneWidget);
-  });
+      await mouse.down(tester.getCenter(_subject));
+      await tester.pump();
+      expect(_tinted(fakeActive), findsOneWidget);
+    });
+  }
 
   testWidgets(
     'draws the music glyph, the PDF mark, and the first lines of a text',

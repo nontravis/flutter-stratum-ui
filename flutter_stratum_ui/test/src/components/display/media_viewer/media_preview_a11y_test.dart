@@ -6,6 +6,7 @@ import 'package:flutter/rendering.dart'
 import 'package:flutter/services.dart';
 import 'package:flutter_stratum_ui/src/components/common/ink_well.dart';
 import 'package:flutter_stratum_ui/src/components/common/layout/container_layout.dart';
+import 'package:flutter_stratum_ui/src/components/common/utility/focus_border.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/media_viewer/media_viewer_file.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/media_viewer/media_viewer_item.dart';
 import 'package:flutter_stratum_ui/src/components/display/media/media_close_button.dart';
@@ -105,8 +106,8 @@ Color _fadeAt(WidgetTester tester, double? y) {
   return Color.lerp(colors[below], colors[below + 1], at - below)!;
 }
 
-/// The ratio of each text the preview draws, under [theme]. A picture under a
-/// name is black.
+/// The ratio of each text the preview draws, under [theme]. A name over a
+/// picture is measured over a black one and over a white one, at its top edge.
 Future<Map<String, double>> _drawnRatios(
   WidgetTester tester,
   StratumThemeData theme,
@@ -114,6 +115,7 @@ Future<Map<String, double>> _drawnRatios(
 ) async {
   final surface = theme.color.background.defaults.surfaceLight;
   const black = Color(0xFF000000);
+  const white = Color(0xFFFFFFFF);
   final ratios = <String, double>{};
 
   Future<void> measure(
@@ -146,6 +148,16 @@ Future<Map<String, double>> _drawnRatios(
     MediaViewerItem.video(picture),
     (top) => overlay(top, black),
   );
+  await measure(
+    'image over white',
+    MediaViewerItem.image(picture),
+    (top) => overlay(top, white),
+  );
+  await measure(
+    'video over white',
+    MediaViewerItem.video(picture),
+    (top) => overlay(top, white),
+  );
   await measure('audio', _file('song.mp3'), (top) => overlay(top, surface));
   await measure('file', _file('report.pdf'), (_) => pageEnd());
   await measure('text', _file('notes.txt', 'hello'), (_) => pageEnd());
@@ -169,6 +181,21 @@ Future<Map<String, double>> _drawnRatios(
       _ratio(span.style?.color ?? lines.style!.color!, surface),
   ].reduce(math.min);
   return ratios;
+}
+
+/// The colors of the outlines [ring] and its child paint.
+List<Color> _outlines(WidgetTester tester, Finder ring) {
+  final colors = <Color>[];
+  expect(
+    tester.renderObject(ring),
+    paints..everything((method, arguments) {
+      if (method == #drawDRRect) {
+        colors.add(arguments.whereType<Paint>().single.color);
+      }
+      return true;
+    }),
+  );
+  return colors;
 }
 
 bool _hasFocus(Finder control) => find
@@ -202,6 +229,10 @@ void main() {
     // figma look: text.default.tertiary on background.default.surface-light
     expect(ratios['cannot preview'], closeTo(1.83, 0.05));
     // figma look: text.default.primary-on-color on transparent.black fade
+    // over a white picture
+    expect(ratios['image over white'], closeTo(1.83, 0.05));
+    expect(ratios['video over white'], closeTo(1.83, 0.05));
+    // figma look: text.default.primary-on-color on transparent.black fade
     expect(ratios['audio'], closeTo(1.93, 0.05));
     // figma look: text.default.secondary on transparent.100
     expect(ratios['file'], closeTo(3.98, 0.05));
@@ -214,7 +245,7 @@ void main() {
   testWidgets('contrast in every theme: the texts hold the floor but for the '
       'Figma look', (tester) async {
     final picture = ReadyPicture(await pictureOf(tester));
-    const kept = {
+    final kept = {
       'light cannot preview',
       'light audio',
       'light file',
@@ -222,6 +253,8 @@ void main() {
       'light failed name',
       'light high audio',
       'dark cannot preview',
+      for (final theme in ['light', 'dark', 'light high', 'dark high'])
+        for (final kind in ['image', 'video']) '$theme $kind over white',
     };
     final measured = <String, double>{};
     for (final (name, theme) in [
@@ -240,10 +273,56 @@ void main() {
       if (kept.contains(key)) continue;
       expect(value, greaterThanOrEqualTo(_textFloor), reason: key);
     }
+    printOnFailure('$measured');
+    // figma look: text.default.primary-on-color on transparent.black fade
+    // over a white picture
+    for (final theme in ['light', 'dark', 'light high', 'dark high']) {
+      for (final kind in ['image', 'video']) {
+        final key = '$theme $kind over white';
+        expect(measured[key], closeTo(1.83, 0.05), reason: key);
+      }
+    }
     // figma look: text.default.tertiary on background.default.surface-light
     expect(measured['dark cannot preview'], closeTo(2.19, 0.05));
     // figma look: text.default.primary-on-color on transparent.black fade
     expect(measured['light high audio'], closeTo(1.93, 0.05));
+  });
+
+  testWidgets('keyboard and focus: the preview and the remove button paint a '
+      'ring when focused and none idle', (tester) async {
+    addTearDown(
+      () => FocusManager.instance.highlightStrategy =
+          FocusHighlightStrategy.automatic,
+    );
+    FocusManager.instance.highlightStrategy =
+        FocusHighlightStrategy.alwaysTraditional;
+    await _pump(
+      tester,
+      StratumMediaPreview(item: _file('a.pdf'), onRemove: () {}),
+    );
+    final rings = [
+      find.descendant(of: _well, matching: find.byType(StratumFocusBorder)),
+      find.descendant(of: _close, matching: find.byType(StratumFocusBorder)),
+    ];
+
+    double strongest(Finder ring) => _outlines(
+      tester,
+      ring.first,
+    ).fold(0, (most, color) => math.max(most, color.a));
+    final idle = [for (final ring in rings) strongest(ring)];
+
+    for (final focused in [0, 1]) {
+      await tester.sendKeyEvent(LogicalKeyboardKey.tab);
+      await tester.pumpAndSettle();
+
+      for (final (index, ring) in rings.indexed) {
+        expect(
+          strongest(ring),
+          index == focused ? greaterThan(idle[index]) : idle[index],
+          reason: 'focus $focused, ring $index',
+        );
+      }
+    }
   });
 
   testWidgets('keyboard and focus: Tab reaches the preview, then the remove '
