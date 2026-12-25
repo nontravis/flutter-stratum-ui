@@ -24,7 +24,7 @@ import 'package:material_ui/material_ui.dart' hide Badge;
 import '../../common/fakes/fake_stratum_theme.dart';
 import '../media/fake_picture.dart';
 import '../media/preview_focus.dart';
-import '../media/sharp_copy.dart';
+import '../media/blurred_picture.dart';
 
 Finder get _subject => find.byType(StratumMediaPreview);
 Finder get _surface => find.byType(MediaPreviewSurface);
@@ -115,7 +115,7 @@ void main() {
       find.descendant(of: _surface, matching: find.byType(ImageFiltered)),
     );
     expect(blur.where((filtered) => filtered.enabled), hasLength(1));
-    expectSharpCopyBelow(tester, _surface);
+    expectBlurredAlone(tester, _surface);
     expect(_bar, findsNothing);
     expect(find.byType(MiddleEllipsisText), findsNothing);
   });
@@ -569,9 +569,7 @@ void main() {
     });
   }
 
-  testWidgets('a blurred picture always has its sharp copy below it', (
-    tester,
-  ) async {
+  testWidgets('a blurred picture shows no sharp copy', (tester) async {
     final picture = ReadyPicture(await pictureOf(tester));
     for (final item in [
       MediaViewerItem.image(picture),
@@ -582,7 +580,7 @@ void main() {
       await tester.pumpWidget(const SizedBox.shrink());
       await _pump(tester, StratumMediaPreview(item: item, loading: true));
 
-      expectSharpCopyBelow(tester, _surface);
+      expectBlurredAlone(tester, _surface);
     }
   });
 

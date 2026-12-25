@@ -12,7 +12,7 @@ import 'package:flutter_stratum_ui/src/components/common/model/media/stratum_med
 import 'package:flutter_stratum_ui/src/components/common/model/spinner/stratum_spinner_metrics.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/widget_style.dart';
 import 'package:flutter_stratum_ui/src/components/common/utility/thumb_hash_image.dart';
-import 'package:flutter_stratum_ui/src/components/display/media/sharp_backed_blur.dart';
+import 'package:flutter_stratum_ui/src/components/display/media/edge_mirrored_blur.dart';
 import 'package:flutter_stratum_ui/src/components/feedback/skeleton/skeleton_shape.dart';
 import 'package:flutter_stratum_ui/src/themes/constant/widget_size.dart';
 import 'package:flutter_stratum_ui/src/themes/cover_picture.dart';
@@ -260,7 +260,7 @@ class MediaFrame extends StatelessWidget {
         load: SharedElementLoad.loaded,
         child: ExcludeSemantics(
           child: loading
-              ? SharpBackedBlur(filter: theme.blur.level4, child: picture)
+              ? EdgeMirroredBlur(filter: theme.blur.level4, child: picture)
               : picture,
         ),
       ),

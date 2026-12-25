@@ -18,7 +18,7 @@ import 'package:flutter_stratum_ui/src/components/common/responsive/window_size_
 import 'package:flutter_stratum_ui/src/components/display/file/file_format.dart';
 import 'package:flutter_stratum_ui/src/components/display/file/file_mark.dart';
 import 'package:flutter_stratum_ui/src/components/display/file/middle_ellipsis_text.dart';
-import 'package:flutter_stratum_ui/src/components/display/media/sharp_backed_blur.dart';
+import 'package:flutter_stratum_ui/src/components/display/media/edge_mirrored_blur.dart';
 import 'package:flutter_stratum_ui/src/components/display/media_viewer/media_preview_bar.dart';
 import 'package:flutter_stratum_ui/src/components/display/media_viewer/media_preview_look.dart';
 import 'package:flutter_stratum_ui/src/components/display/media_viewer/media_viewer_file_mark.dart';
@@ -291,7 +291,7 @@ class MediaPreviewSurface extends StatelessWidget {
         MediaPreviewPhase.shown,
         SharedElementLoadReport(
           load: SharedElementLoad.loaded,
-          child: SharpBackedBlur(
+          child: EdgeMirroredBlur(
             filter: theme.blur.level4,
             enabled: isLoading,
             child: picture,
@@ -324,7 +324,7 @@ class MediaPreviewSurface extends StatelessWidget {
       errorBuilder: (_, _, _) => shimmer,
       pictureBuilder: (_, picture) => _reporting(
         MediaPreviewPhase.previewing,
-        SharpBackedBlur(filter: theme.blur.level4, child: picture),
+        EdgeMirroredBlur(filter: theme.blur.level4, child: picture),
       ),
     );
   }

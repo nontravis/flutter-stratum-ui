@@ -2,8 +2,8 @@
 
 ## Unreleased
 
-- Fixed: on the web, the blur over the picture of a busy `StratumImage` or `StratumVideo` faded it into the surface at
-  its edges.
+- Fixed: the blur over the picture of a busy `StratumImage` or `StratumVideo` could fade it into the surface at its
+  edges.
 - Fixed: on desktop and web, a popover that opened on the far side of its trigger could keep drawing frames for as
   long as it stayed open.
 - Breaking: `StratumRichTooltip.image` changes type from `StratumImage?` to `StratumMediaPreview?`. A preview there
