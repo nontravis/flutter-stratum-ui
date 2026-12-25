@@ -28,7 +28,8 @@ import 'package:flutter_stratum_ui/src/themes/theme.dart';
 /// open when its id is in [expandedIds] and selected when its id is
 /// [selectedId], so fresh node objects with the same ids keep both. A change
 /// of [expandedIds] opens and closes rows with a slide on the theme's
-/// `normal` level, a jump under reduced motion. [onSelected] reports
+/// `normal` level, a jump under reduced motion or for a row far outside the
+/// view. [onSelected] reports
 /// the id of a tapped row; a tap on the body of an expandable row also opens
 /// or closes it, while a tap on its chevron only does that.
 ///
@@ -446,6 +447,7 @@ class _StratumTreeViewState extends State<StratumTreeView>
               container: true,
               sliver: TreeRowSlideAndHitTest(
                 tree: _tree,
+                controller: _controller,
                 child: TreeSliver<String>(
                   key: ObjectKey(_controller),
                   tree: _tree,

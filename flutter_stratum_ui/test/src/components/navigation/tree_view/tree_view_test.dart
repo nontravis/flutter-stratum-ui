@@ -5,7 +5,8 @@ import 'dart:ui' show Tristate;
 
 import 'package:flutter/foundation.dart' hide IterableFilter;
 import 'package:flutter/gestures.dart' show PointerDeviceKind;
-import 'package:flutter/rendering.dart' show RenderParagraph;
+import 'package:flutter/rendering.dart'
+    show RenderParagraph, TreeSliverIndentationType;
 import 'package:flutter/scheduler.dart' show SchedulerBinding;
 import 'package:flutter/semantics.dart';
 import 'package:flutter/services.dart';
@@ -24,6 +25,7 @@ import 'package:flutter_stratum_ui/src/components/common/utility/focus_border.da
 import 'package:flutter_stratum_ui/src/components/common/utility/hit_target.dart';
 import 'package:flutter_stratum_ui/src/components/navigation/tree_view/tree_expand_button.dart';
 import 'package:flutter_stratum_ui/src/components/navigation/tree_view/tree_level_space.dart';
+import 'package:flutter_stratum_ui/src/components/navigation/tree_view/tree_row_slide_and_hit_test.dart';
 import 'package:flutter_stratum_ui/src/components/navigation/tree_view/tree_view.dart';
 import 'package:flutter_stratum_ui/src/components/navigation/tree_view/tree_view_refocus.dart'
     show debugTreeViewRefocusOverride;
@@ -1999,7 +2001,7 @@ void main() {
     final framesPastSlide = normal.inMilliseconds ~/ frame.inMilliseconds + 4;
     final theme = motionTheme(normal: normal, fast: normal ~/ 2);
 
-    List<StratumTreeNode> library({bool captions = false}) => [
+    List<StratumTreeNode> library({bool captions = false, int tracks = 7}) => [
       StratumTreeNode(
         id: 'music',
         label: 'Music',
@@ -2013,7 +2015,7 @@ void main() {
             id: 'itunes',
             label: 'iTunes',
             children: [
-              for (var i = 0; i < 7; i++)
+              for (var i = 0; i < tracks; i++)
                 StratumTreeNode(
                   id: 'track$i',
                   label: 'Track $i',
@@ -2179,6 +2181,49 @@ void main() {
       await tester.pumpAndSettle();
     });
 
+    for (final (motion, from, to) in [
+      ('closes', {'music', 'itunes'}, {'itunes'}),
+      ('opens', {'itunes'}, {'music', 'itunes'}),
+    ]) {
+      testWidgets('$motion all the way when it is taller than the view and its '
+          'cache: the row after it moves no farther in a frame than the curve '
+          'allows', (tester) async {
+        Widget tall(Set<String> expandedIds) => _tree(
+          nodes: library(tracks: 60),
+          expandedIds: expandedIds,
+          theme: theme,
+          height: 320,
+        );
+        // GarageBand, iTunes, and 60 tracks, each 48 px.
+        const distance = 62 * 48.0;
+        await tester.pumpWidget(tall({'itunes'}));
+        final closed = afterTop(tester);
+        await tester.pumpWidget(tall(from));
+        await tester.pumpAndSettle();
+
+        await tester.pumpWidget(tall(to));
+        final seen = <double>[];
+        for (var i = 0; i < framesPastSlide; i++) {
+          await tester.pump(frame);
+          if (_rowOf('After').evaluate().isNotEmpty) seen.add(afterTop(tester));
+        }
+
+        final way = motion == 'opens' ? 1 : -1;
+        var last = motion == 'opens' ? closed : seen.first;
+        for (final top in seen) {
+          expect((top - last) * way, greaterThanOrEqualTo(-0.01));
+          expect(
+            (top - last).abs(),
+            lessThan(curveStep(distance) + 0.5),
+            reason: '$seen',
+          );
+          last = top;
+        }
+        expect(seen.length, greaterThan(3), reason: '$seen');
+        if (motion == 'closes') expect(seen.last, closeTo(closed, 0.01));
+      });
+    }
+
     testWidgets('closes and opens by the arrow keys and ends in view', (
       tester,
     ) async {
@@ -2227,6 +2272,146 @@ void main() {
         );
       }
     });
+  });
+
+  group('a folder far outside the view', () {
+    const normal = Duration(milliseconds: 400);
+    const frame = Duration(milliseconds: 16);
+    final framesPastSlide = normal.inMilliseconds ~/ frame.inMilliseconds + 4;
+    final theme = motionTheme(normal: normal, fast: normal ~/ 2);
+    // Rows of 48 px that a 300 px view holds whole or in part.
+    const rowsThatFill = 6;
+
+    StratumTreeNode folder(String id) => StratumTreeNode(
+      id: id,
+      label: id,
+      children: [
+        for (var i = 0; i < 7; i++)
+          StratumTreeNode(id: '$id$i', label: '$id $i'),
+      ],
+    );
+
+    List<StratumTreeNode> leaves(String name, int count) => [
+      for (var i = 0; i < count; i++)
+        StratumTreeNode(id: '$name$i', label: '$name $i'),
+    ];
+
+    Widget host(List<StratumTreeNode> nodes, Set<String> expandedIds) => _tree(
+      nodes: nodes,
+      expandedIds: expandedIds,
+      theme: theme,
+      height: 300,
+    );
+
+    ScrollPosition position(WidgetTester tester) =>
+        tester.state<ScrollableState>(find.byType(Scrollable)).position;
+
+    int rowsInView(WidgetTester tester) {
+      final view = tester.getRect(find.byType(StratumTreeView));
+      return [
+        for (var i = 0; i < _rows.evaluate().length; i++)
+          tester.getRect(_rows.at(i)),
+      ].where((row) => row.overlaps(view)).length;
+    }
+
+    Future<void> expectRowsEveryFrame(WidgetTester tester) async {
+      for (var i = 0; i < framesPastSlide; i++) {
+        await tester.pump(frame);
+        expect(tester.takeException(), isNull);
+        expect(rowsInView(tester), greaterThanOrEqualTo(rowsThatFill));
+      }
+    }
+
+    testWidgets('scrolled away above, it closes by expandedIds with no error '
+        'and no blank frame', (tester) async {
+      final nodes = [folder('top'), ...leaves('leaf', 40)];
+      await tester.pumpWidget(host(nodes, {'top'}));
+      position(tester).jumpTo(900);
+      await tester.pumpAndSettle();
+
+      await tester.pumpWidget(host(nodes, {}));
+
+      await expectRowsEveryFrame(tester);
+    });
+
+    testWidgets('two folders below, opened at once, draw with no error and no '
+        'blank frame', (tester) async {
+      final nodes = [
+        ...leaves('leaf', 30),
+        folder('first'),
+        folder('second'),
+        ...leaves('tail', 10),
+      ];
+      await tester.pumpWidget(host(nodes, {}));
+
+      await tester.pumpWidget(host(nodes, {'first', 'second'}));
+
+      await expectRowsEveryFrame(tester);
+    });
+
+    testWidgets('closing above, it leaves a folder closing in view to move by '
+        'a scroll and no more', (tester) async {
+      final nodes = [
+        folder('top'),
+        ...leaves('leaf', 20),
+        folder('low'),
+        ...leaves('tail', 10),
+      ];
+      await tester.pumpWidget(host(nodes, {'top', 'low'}));
+      position(tester).jumpTo(1450);
+      await tester.pumpAndSettle();
+      await tester.pumpWidget(host(nodes, {}));
+      for (var i = 0; i < 8; i++) {
+        await tester.pump(frame);
+      }
+      final before = tester.getTopLeft(_rowOf('tail 0')).dy;
+
+      // Lays out again with no tick of the slide.
+      position(tester).jumpTo(1460);
+      tester.binding.rootPipelineOwner.flushLayout();
+
+      expect(
+        tester.getTopLeft(_rowOf('tail 0')).dy,
+        closeTo(before - 10, 0.01),
+      );
+      await tester.pumpAndSettle();
+      expect(tester.takeException(), isNull);
+    });
+  });
+
+  testWidgets('a sliding folder of rows with no height draws with no error', (
+    tester,
+  ) async {
+    final controller = TreeSliverController();
+    final tree = [
+      TreeSliverNode<String>('a', children: [TreeSliverNode<String>('b')]),
+    ];
+    await tester.pumpWidget(
+      themedHost(
+        CustomScrollView(
+          slivers: [
+            TreeRowSlideAndHitTest(
+              tree: tree,
+              controller: controller,
+              child: TreeSliver<String>(
+                tree: tree,
+                controller: controller,
+                indentation: TreeSliverIndentationType.none,
+                treeRowExtentBuilder: (_, _) => 0,
+                treeNodeBuilder: (_, _, _) => const SizedBox.shrink(),
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+
+    controller.toggleNode(tree.first);
+    for (var i = 0; i < 4; i++) {
+      await tester.pump(const Duration(milliseconds: 16));
+      expect(tester.takeException(), isNull);
+    }
+    await tester.pumpAndSettle();
   });
 
   group('chevron taps', () {
