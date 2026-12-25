@@ -5320,6 +5320,95 @@ void main() {
       );
     }
 
+    testWidgets(
+      "reduced motion: Page Down above a modal's scroll jumps it",
+      (tester) async {
+        final top = _node();
+        await tester.pumpWidget(
+          MaterialApp(
+            builder: (context, child) => MediaQuery(
+              data: MediaQuery.of(context).copyWith(disableAnimations: true),
+              child: StratumThemeApplication(
+                themes: defaultThemeSet,
+                themeMode: ThemeMode.light,
+                child: child!,
+              ),
+            ),
+            home: const SizedBox.expand(),
+          ),
+        );
+        unawaited(
+          showAutoModal<void>(
+            tester.element(find.byType(SizedBox)),
+            builder: (_) => ModalLayout(
+              top: Focus(
+                focusNode: top,
+                child: const SizedBox.square(dimension: 20),
+              ),
+              body: const Column(
+                children: [Text('Body'), SizedBox(height: 3000)],
+              ),
+            ),
+          ),
+        );
+        await tester.pumpAndSettle();
+        await _focus(tester, top);
+        final body = Scrollable.of(tester.element(find.text('Body'))).position;
+
+        await tester.sendKeyEvent(LogicalKeyboardKey.pageDown);
+        await tester.pump();
+
+        final jumped = body.pixels;
+        expect(jumped, greaterThan(0));
+        await tester.pumpAndSettle();
+        expect(body.pixels, jumped);
+      },
+      variant: const TargetPlatformVariant({
+        TargetPlatform.macOS,
+        TargetPlatform.android,
+      }),
+    );
+
+    for (final (name, isAbove) in [('above the app', true), ('in it', false)]) {
+      testWidgets("an app's own scroll action $name runs for a layer's own "
+          'list', (tester) async {
+        final list = _controller();
+        final item = _node();
+        final asked = <ScrollIntent>[];
+        Widget bound(Widget child) => Actions(
+          actions: {
+            ScrollIntent: CallbackAction<ScrollIntent>(
+              onInvoke: (intent) {
+                asked.add(intent);
+                return null;
+              },
+            ),
+          },
+          child: child,
+        );
+        final layer = ScrollKeyLayer(
+          child: ListView(
+            controller: list,
+            children: [
+              Focus(focusNode: item, child: const SizedBox(height: 20)),
+              const SizedBox(height: 3000),
+            ],
+          ),
+        );
+        await tester.pumpWidget(
+          isAbove
+              ? bound(MaterialApp(home: layer))
+              : MaterialApp(home: bound(layer)),
+        );
+        await _focus(tester, item);
+
+        await _key(tester, LogicalKeyboardKey.pageDown);
+
+        expect(asked, hasLength(1));
+        expect(list.offset, 0);
+      }, variant: macOS);
+    }
+
     testWidgets('Page Down held while focus moves into a layer leaves the page '
         'still', (tester) async {
       final page = _controller();

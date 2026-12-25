@@ -10,36 +10,35 @@
   default: Page Up, Page Down, Home, and End while its content fits, and Page Up or Page Down once it rests at that end,
   so an inner list no longer traps them. The arrows on an area that fits keep their platform default. A held page key
   stops at the end of the area that took the press. On Android and iOS this holds only between areas that are all set
-  `focusable: true`. A page view that takes keys and has no page count keeps End and moves nothing. On every platform,
-  inside an open menu, drawer, sheet, modal, popover, tooltip, media viewer, or update dialog, Page Up, Page Down, Home,
-  and End no longer scroll the page behind it. Neither does an arrow, which scrolls alone on web and with Ctrl (Cmd on
-  macOS and iOS) in other apps. When such a key would scroll the page and the layer has no scroll view of its own to
-  move, an app's own action for `ScrollIntent` is not run either.
+  `focusable: true`. A page view that takes keys and has no page count keeps End and moves nothing.
+- On every platform, a scroll key pressed inside an open menu, drawer, sheet, modal, popover, tooltip, media viewer, or
+  update dialog no longer scrolls the page behind it: Page Up, Page Down, Home, End, and an arrow that scrolls. That is
+  a plain arrow on web, and elsewhere one with Ctrl, or with Cmd on macOS and iOS. Page Up, Page Down, and the arrow
+  scroll the layer's primary scroll view, also from a control outside that view, such as a pinned button of a
+  `StratumPopover` or a control above the body of a modal, and jump it under reduced motion. When the key would scroll
+  the page and the layer has no such view, an app's own action for `ScrollIntent` is not run either.
 - On web and desktop a scrolling area, a scrolling box included, is a Tab stop only while it can scroll, so Tab passes
   over content that fits. Pass `focusable: true` to keep the stop. `ScrollFocus.focusable` widens from `bool` to
   `bool?`, where null is the platform default.
 - On web and desktop, when an open `StratumPopover` changes so that its content fits, focus moves from its scroll to its
   first control. It stayed on a scroll that could no longer move, or left the popover when its buttons were removed.
 - On web and desktop, a `StratumPopover` that opens above its trigger no longer keeps drawing frames while nothing
-  changes. The same went for any scroll view that its parent lays out more than once in a frame, when the content fits
-  at one size and not at the other.
+  changes, nor does another scroll view that its parent lays out more than once in a frame.
 - An open `StratumPopover` keeps its reading place when its buttons change or the window is resized, where it jumped to
   the top. It scrolls to a control only when the change hides the one that shows keyboard focus.
-- A tall `StratumPopover` now opens at its top on every platform, where it scrolled down to a first control below the
-  fold. Focus then starts on the popover itself on Android and iOS, and on its scroll on web and desktop. A first
-  control that shows still takes focus, unless the buttons scroll with the content on web and desktop. In a page under
-  a `PageStorageKey` it opened where it was left; now it opens at its top there too.
+- A tall `StratumPopover` now opens at its top each time, where it scrolled down to a first control below the fold, or
+  stood where it was left in a page under a `PageStorageKey`. With its first control out of view, focus starts on the
+  popover itself on Android and iOS, and on its scroll on web and desktop. A first control that shows still takes focus,
+  unless the buttons scroll with the content on web and desktop.
 - Tab and Shift+Tab in an open popover or rich tooltip visit each control once, in reading order, wherever its scroll
   views stand. With a link far down the content of a `StratumPopover`, Tab went to the pinned buttons first, and the
   order changed as focus scrolled the content. From a control that a lazy list keeps alive off screen, they now scroll
   back to it and go on from there, as elsewhere.
 - The scroll of a `StratumPopover` has a primary scroll controller of its own. On Android and iOS it used the page's, so
-  a page that read its own offset there raised an error while a popover was open. Page Up, Page Down, and an arrow that
-  scrolls now scroll the popover from a pinned button or from the popover itself, also where its trigger sits inside a
-  scrolling area. A modal or sheet opened in a `Navigator` inside a scrolling area scrolls its own body in the same way.
-  On iOS a tap on the status bar no longer takes an open popover back to its top; it still does so for the page. In a
-  popover you place without a container, Page Up and Page Down on a button no longer scroll the page behind it on web
-  and desktop, unless the popover itself sits inside the page's scrolling area.
+  a page that read its own offset there raised an error while a popover was open. On iOS a tap on the status bar no
+  longer takes an open popover back to its top; it still does so for the page. In a popover you place without a
+  container, a scroll key on a button no longer scrolls the page behind it on web and desktop, unless the popover itself
+  sits inside the page's scrolling area.
 - Breaking: `PrimaryScrollController.of` in the content of a `StratumPopover` throws on web and desktop too, where it
   gave the page's controller. Give a scrolling area in the content a controller of its own.
 - When an open `StratumPopover` loses its last control, focus moves to the popover itself. When the button that has

@@ -357,9 +357,9 @@ void main() {
     return node;
   }
 
-  /// Presses [key], an arrow with the modifier Flutter scrolls by, which is
-  /// none on web.
-  Future<void> pressScrollKey(
+  /// Sends [key], an arrow with the modifier Flutter scrolls by, which is none
+  /// on web.
+  Future<void> sendScrollKey(
     WidgetTester tester,
     LogicalKeyboardKey key,
   ) async {
@@ -373,6 +373,14 @@ void main() {
     if (needsModifier) await tester.sendKeyDownEvent(modifier);
     await tester.sendKeyEvent(key);
     if (needsModifier) await tester.sendKeyUpEvent(modifier);
+  }
+
+  /// Sends [key] and lets what it moves come to rest.
+  Future<void> pressScrollKey(
+    WidgetTester tester,
+    LogicalKeyboardKey key,
+  ) async {
+    await sendScrollKey(tester, key);
     await tester.pumpAndSettle();
   }
 
@@ -1398,6 +1406,41 @@ void main() {
           variant: _platforms,
         );
       }
+
+      testWidgets(
+        'reduced motion: scroll keys on $name jump the popover, and only then',
+        (tester) async {
+          tester.platformDispatcher.accessibilityFeaturesTestValue =
+              const FakeAccessibilityFeatures(reduceMotion: true);
+          addTearDown(
+            tester.platformDispatcher.clearAccessibilityFeaturesTestValue,
+          );
+          await openInList(tester, pageController(), content: _rows);
+          for (final key in [
+            LogicalKeyboardKey.pageDown,
+            LogicalKeyboardKey.arrowDown,
+          ]) {
+            _position(tester).jumpTo(0);
+            await tester.pumpAndSettle();
+            await sendScrollKey(tester, key);
+            await tester.pump();
+            final jumped = _position(tester).pixels;
+            expect(jumped, greaterThan(0), reason: key.keyLabel);
+            await tester.pumpAndSettle();
+            expect(_position(tester).pixels, jumped, reason: key.keyLabel);
+          }
+
+          tester.platformDispatcher.clearAccessibilityFeaturesTestValue();
+          _position(tester).jumpTo(0);
+          await tester.pumpAndSettle();
+          await sendScrollKey(tester, LogicalKeyboardKey.pageDown);
+          await tester.pump();
+          expect(_position(tester).pixels, 0);
+          await tester.pumpAndSettle();
+          expect(_position(tester).pixels, greaterThan(0));
+        },
+        variant: _platforms,
+      );
 
       testWidgets(
         'keyboard and focus: scroll keys on $name of a popover that fits leave '

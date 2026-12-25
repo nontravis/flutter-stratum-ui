@@ -948,9 +948,7 @@ class _ScrollFocusState extends State<ScrollFocus> with WidgetsBindingObserver {
       return KeyEventResult.ignored;
     }
     // A zero duration makes moveTo jump.
-    final line = context.reducesMotion
-        ? AnimationStyle.noAnimation
-        : _motion.fast;
+    final line = scrollKeyMotionOf(context);
     if (outer != null) {
       _moveNested(outer, position, delta, line);
     } else {

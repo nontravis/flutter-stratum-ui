@@ -73,7 +73,8 @@ container passes the side and offset its overlay reports.
 - Wraps its text and grows with it at a larger text scale; with too little
   height its content scrolls above the buttons, and buttons taller than
   half its room scroll after the content, so nothing overflows
-- Moves and resizes nothing itself, so reduced motion changes nothing
+- Moves nothing itself but its scroll when a key scrolls it, which jumps
+  under reduced motion
 - The light description reads under 4.5:1, which is the Figma look''',
       stories: [
         $Playground..$generatedName = 'Playground',

@@ -1,4 +1,15 @@
 import 'package:flutter/widgets.dart';
+import 'package:flutter_stratum_ui/src/extensions/context_extension.dart';
+import 'package:flutter_stratum_ui/src/themes/animation.dart';
+import 'package:flutter_stratum_ui/src/themes/theme.dart';
+
+/// How a scroll key moves a view: over the theme's `fast` level, or by a jump
+/// when the app or the platform asks for less motion.
+AnimationStyle scrollKeyMotionOf(BuildContext context) => context.reducesMotion
+    ? AnimationStyle.noAnimation
+    : (StratumTheme.maybeOf(context)?.animation ??
+              StratumAnimation.packageDefault)
+          .fast;
 
 /// Marks [child] as a layer open over the page, such as a menu, a drawer, or
 /// a modal, so that no scroll key pressed inside moves an area outside it.
@@ -27,16 +38,33 @@ class _ScrollKeyLayerState extends State<ScrollKeyLayer> {
     ScrollIntent: _LayerScrollAction(this),
   };
 
-  final _fallback = ScrollAction();
+  final _keyScroll = _KeyScrollAction();
 
   /// The scroll action this layer's own one stands in front of, past those
   /// of the layers around, which would turn down this layer's scroll views.
+  /// [_KeyScrollAction] takes the place of Flutter's own one.
   Action<ScrollIntent> _shadowed() =>
       switch (Actions.maybeFind<ScrollIntent>(context)) {
         _LayerScrollAction(:final layer) => layer._shadowed(),
-        final found? => found,
-        null => _fallback,
+        final found? when !_isFlutters(found, context) => found,
+        _ => _keyScroll,
       };
+
+  /// Whether [action], found from [context], is the scroll action Flutter binds
+  /// in each app: a [ScrollAction], which [WidgetsApp] wraps so that an action
+  /// above the app overrides it. The wrapper's type is private, so a wrapper
+  /// built here tells it.
+  static bool _isFlutters(Action<ScrollIntent> action, BuildContext context) {
+    if (action.runtimeType == ScrollAction) return true;
+    final wrapper = Action<ScrollIntent>.overridable(
+      defaultAction: ScrollAction(),
+      context: context,
+    );
+    final app = context.findAncestorStateOfType<State<WidgetsApp>>()?.context;
+    if (action.runtimeType != wrapper.runtimeType || app == null) return false;
+    final above = Actions.maybeFind<ScrollIntent>(app);
+    return above == null || _isFlutters(above, app);
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -113,4 +141,37 @@ class _LayerScrollAction extends ContextAction<ScrollIntent> {
   @override
   bool consumesKey(ScrollIntent intent) =>
       layer._shadowed().consumesKey(intent);
+}
+
+/// Flutter's scroll by a key with the motion of a scroll area's own keys:
+/// Flutter's own action always animates, under reduced motion too.
+class _KeyScrollAction extends ScrollAction {
+  @override
+  void invoke(ScrollIntent intent, [BuildContext? context]) {
+    final view = context == null ? null : _viewFrom(context);
+    if (context == null || view == null) return super.invoke(intent, context);
+    final position = view.position;
+    final physics = view.resolvedPhysics;
+    if (physics != null && !physics.shouldAcceptUserOffset(position)) return;
+    final increment = ScrollAction.getDirectionalIncrement(view, intent);
+    if (increment == 0) return;
+    final motion = scrollKeyMotionOf(context);
+    // A zero duration makes moveTo jump.
+    position.moveTo(
+      position.pixels + increment,
+      duration: motion.duration,
+      curve: motion.curve,
+    );
+  }
+
+  /// The view Flutter's action moves from [context]; null where it finds none,
+  /// or several on the primary controller, which it reports.
+  static ScrollableState? _viewFrom(BuildContext context) {
+    final nearest = Scrollable.maybeOf(context);
+    if (nearest != null) return nearest;
+    final controller = PrimaryScrollController.maybeOf(context);
+    if (controller == null || controller.positions.length != 1) return null;
+    final inside = controller.position.context.notificationContext;
+    return inside == null ? null : Scrollable.maybeOf(inside);
+  }
 }
