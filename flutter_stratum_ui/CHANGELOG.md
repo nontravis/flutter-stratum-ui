@@ -7,6 +7,13 @@
 - `StratumTrackHorizontal` and `StratumTrackVertical` take `keyStep`, the move of one arrow key or screen reader action
   apart from the drag's `step`; `semanticValueText`, the words a screen reader reads in place of `valueText`; and
   `showHandleOnlyInUse`, which hides the handles until a hover, the keyboard's focus, or a drag.
+- New `MediaPlaybackController` and `VideoPlaybackController`, the controllers every media player takes its playback
+  from. Extend one to bring an engine of your own; the package holds none. Both take a `source`; `pausesOthers`, by
+  default true, so a start pauses the controller that plays; `captionTrack`; and `onCaptionChanged`. Their `value` is a
+  `MediaPlaybackValue`, with a `MediaPlaybackPhase` and, after a failure, a `MediaPlaybackFailure`.
+- New `MediaSource`, what a controller plays: `.network`, `.file`, `.asset`, or `.bytes`. A `switch` reads it by its
+  cases `MediaNetworkSource`, `MediaFileSource`, `MediaAssetSource`, and `MediaBytesSource`.
+- New `MediaCaptionTrack` and `MediaCaptionCue`, the captions an app gives a video.
 - New `MediaPlayerLabels`, one value that replaces words of the media players; each word it leaves out stays the
   built-in one.
 - New `StratumTrackHorizontal` and `StratumTrackVertical`, bare slider tracks for one value or, with `.range`, two, to

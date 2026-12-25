@@ -19,7 +19,10 @@ final class MediaPlayerWords {
   /// empty; a release build shows it as given.
   static MediaPlayerWords of(BuildContext context, MediaPlayerLabels? labels) {
     final given = labels ?? const MediaPlayerLabels();
-    assert(_debugWordsAreNotEmpty(given), 'A player word is empty.');
+    assert(
+      _emptyFields(given).isEmpty,
+      _emptyWordMessage(_emptyFields(given).first),
+    );
     return MediaPlayerWords._(given, builtInLabelsOf(context));
   }
 
@@ -63,7 +66,7 @@ final class MediaPlayerWords {
         );
   }
 
-  static bool _debugWordsAreNotEmpty(MediaPlayerLabels labels) {
+  static Iterable<String> _emptyFields(MediaPlayerLabels labels) {
     final words = <String, String?>{
       'play': labels.play,
       'pause': labels.pause,
@@ -87,10 +90,7 @@ final class MediaPlayerWords {
       'videoUnavailable': labels.videoUnavailable,
       'audioUnavailable': labels.audioUnavailable,
     };
-    for (final MapEntry(key: field, value: word) in words.entries) {
-      assert(word != '', _emptyWordMessage(field));
-    }
-    return true;
+    return words.keys.where((field) => words[field] == '');
   }
 
   static String _emptyWordMessage(String field) {

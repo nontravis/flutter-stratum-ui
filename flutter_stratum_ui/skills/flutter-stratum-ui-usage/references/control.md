@@ -3060,9 +3060,61 @@ to the trigger when it closes.
 
 ## Media player
 
-**When to use and not:** Replace words that media players show and read, such as to name the play button in the app's
-own wording. An app that keeps the built-in words needs none of this.
+**When to use and not:** Drive audio or video from the app through a playback controller, and replace words that media
+players show and read, such as to name the play button in the app's own wording. The package holds no media engine: a
+controller here is a base class to extend over the engine the app picks. An app that keeps the built-in words needs no
+`MediaPlayerLabels`.
 
+- **`MediaPlaybackController`** — the abstract controller of one clip, a `ValueListenable<MediaPlaybackValue>`.
+  - **Make and dispose:** the app makes it with a `MediaSource` and disposes of it; a player does neither. It starts
+    idle, and must open no engine and fetch nothing until the first `load()` or `play()`, so one per list row costs
+    nothing. `dispose` tells the listeners once more, with `isDisposed` true; called while the tree builds, such as from
+    `State.dispose`, it tells them at the end of the frame. A second call does nothing.
+  - **Commands:** `load()` (after a failure, tries again), `play()` (loads first when needed), `pause()`,
+    `seek(position)`, `setVolume(volume)` from 0 to 1, `setMuted(isMuted)`, `setSpeed(speed)` with 1 as the normal
+    speed, and `setCaption(track)`, where null turns captions off. `canSetVolume` is false where the platform lets no
+    app change the volume. To start a clip at once, call `play()` yourself, and mute it first: a browser refuses sound
+    nobody asked for.
+  - **One at a time:** a start pauses the controller that plays, across the app, and a clip that still loads counts as
+    playing, so the clip asked last wins whatever loads first. `pausesOthers: false` takes a controller out of this,
+    both ways. A muted video takes no part until it is unmuted.
+  - **Captions:** `captionTrack` is the track shown from the start; with none, captions start off. `onCaptionChanged`
+    runs on each change of the choice, with null for off.
+  - **An engine of your own:** extend the class, carry out each command but `setCaption`, which is built in, and set
+    `value` as the engine reports; the turn and the listeners follow from it. Read `source` with a `switch`. The rules:
+    - In `play()` set `isPlaying` to true at once, before the load. A debug build asserts when a failed or ended clip is
+      playing, so a replay clears the end and a retry leaves the failed phase in that same value, as the example below
+      shows. Set `isPlaying` to false at a refused play, an end, and a failure. Give `play()` a time limit where an
+      engine may never answer.
+    - In `pause()` set `isPlaying` to false at once, also during a load, so the clip does not start when the load ends.
+      Ignore what the engine still reports of playing.
+    - Keep a seek, a volume, a mute, and a speed sent before the load, and apply them before the engine plays; else a
+      clip muted before its first `play()` starts with sound.
+    - `play()` after the end starts from the beginning. A seek after the end stays paused. Both set `isEnded` to false.
+    - End each command's future, and never throw from it: a failure goes into `value`, as the failed phase with a
+      `failure`.
+    - Override `dispose` to release the engine, and return first when `isDisposed`: a second call does nothing in the
+      base class only, so your own lines would release the engine twice.
+    - After each `await`, check `isDisposed`, and release the engine you just opened. A value set after `dispose` is
+      dropped, but an engine left open plays on. A command after `dispose` does nothing.
+    - Set what `canSetVolume` and `pictureSize` return before the value that reports ready; neither tells a listener.
+    - A value you set never changes the caption choice; only `setCaption` does.
+- **`VideoPlaybackController`** — a `MediaPlaybackController` with a picture: `pictureSize`, null until it is known, and
+  `buildView(context)`, the moving picture.
+- **`MediaSource`** — what to play: `MediaSource.network(uri, headers: {...})`, `.file(path)`, `.asset(name, package:
+  ...)`, or `.bytes(bytes, mimeType: ...)`. An engine may refuse request headers for audio or on the web, and a file
+  path on the web; load the file in the app then and pass its bytes. A `switch` reads a source by its cases:
+  `MediaNetworkSource`, `MediaFileSource`, `MediaAssetSource`, and `MediaBytesSource`. A printed source shows a web
+  address by its origin alone, and names the request headers without their values.
+- **`MediaPlaybackValue`** — the state: `phase` (a `MediaPlaybackPhase`: `idle`, `loading`, `ready`, or `failed`),
+  `isPlaying` (asked to play: true from `play()` on, also while the clip loads or buffers; false at a pause, a refused
+  play, an end, and a failure), `isBuffering`, `isEnded`, `position`, `duration` (null while unknown), `volume`,
+  `isMuted`, `speed`, `captionTrack`, `caption` (the text at the position, or null), and `failure`, a
+  `MediaPlaybackFailure` whose `canRetry` says if another load can help. Set `failure` with the failed phase and clear
+  it on the next load.
+- **`MediaCaptionTrack`** — one language of captions: `label`, `language` (a `Locale`), and `cues`, each a
+  `MediaCaptionCue` with `start`, `end`, and `text`. A cue shows from its start until just before its end; where cues
+  overlap, the one that starts later shows.
 - **`MediaPlayerLabels`** — one value holding every word of the media players: `play`, `pause`, `replay`, `mute`,
   `unmute`, `volume`, `playbackPosition`, `seekReading`, `settings`, `speed`, `normalSpeed`, `captions`, `captionsOff`,
   `fullScreen`, `exitFullScreen`, `loading`, `retry`, `close`, `previous`, `next`, `videoUnavailable`, and
@@ -3073,7 +3125,24 @@ own wording. An app that keeps the built-in words needs none of this.
 
 **Short example:** `const MediaPlayerLabels(play: 'Watch', retry: 'Try again')`
 
-**Key props:** the fields above.
+In a controller of your own, the first value `play()` sets, and `dispose`:
+
+```dart
+// A replay after the end.
+value = value.copyWith(isPlaying: true, isEnded: false, position: Duration.zero);
+
+// A first play, or a retry after a failure; the load comes next.
+value = value.copyWith(isPlaying: true, phase: MediaPlaybackPhase.loading, failure: null);
+
+@override
+void dispose() {
+  if (isDisposed) return;
+  _engine?.release();
+  super.dispose();
+}
+```
+
+**Key props:** the members above.
 
 **Variants:** —
 
@@ -3081,7 +3150,8 @@ own wording. An app that keeps the built-in words needs none of this.
 
 **Responsive props:** —
 
-**Accessibility:** A word given here is both the text shown and the name a screen reader reads.
+**Accessibility:** Most words of `MediaPlayerLabels` name an icon button: its tooltip shows the word and a screen reader
+reads it. `seekReading` is only read, never shown.
 
 **Related:** `StratumLabels` holds the built-in words.
 

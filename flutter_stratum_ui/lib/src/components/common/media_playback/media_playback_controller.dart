@@ -1,0 +1,158 @@
+import 'package:flutter/foundation.dart';
+import 'package:flutter/scheduler.dart';
+import 'package:flutter_stratum_ui/src/components/common/media_playback/media_playback_turn.dart';
+import 'package:flutter_stratum_ui/src/components/common/model/media_player/media_caption_track.dart';
+import 'package:flutter_stratum_ui/src/components/common/model/media_player/media_playback_phase.dart';
+import 'package:flutter_stratum_ui/src/components/common/model/media_player/media_playback_value.dart';
+import 'package:flutter_stratum_ui/src/components/common/model/media_player/media_source.dart';
+
+/// Plays one [source] for every media player built on it.
+///
+/// Extend it over an engine of your own, and set [value] as that reports.
+/// Open the engine at the first [load] or [play]. Release it in [dispose], and
+/// when an `await` ends after that. A command does nothing after [dispose],
+/// and its future always ends without a throw: a failure goes into [value].
+/// Set [canSetVolume] before the value that reports the clip ready.
+abstract class MediaPlaybackController extends ChangeNotifier
+    implements ValueListenable<MediaPlaybackValue> {
+  /// Captions start on [captionTrack], or off with none.
+  new(
+    this.source, {
+    this.pausesOthers = true,
+    MediaCaptionTrack? captionTrack,
+    this.onCaptionChanged,
+  }) : _value = MediaPlaybackValue(captionTrack: captionTrack);
+
+  // MARK: - Properties
+
+  final MediaSource source;
+
+  /// Whether a start pauses every other playing controller, and another start
+  /// pauses this one. A muted video takes no part either way.
+  final bool pausesOthers;
+
+  /// Runs on each change of the caption choice, with null for captions off.
+  final ValueChanged<MediaCaptionTrack?>? onCaptionChanged;
+
+  MediaPlaybackValue _value;
+  bool _isDisposed = false;
+
+  @override
+  MediaPlaybackValue get value => _value;
+
+  /// Tells the listeners when [next] differs. It keeps the caption choice,
+  /// which only [setCaption] changes, and drops a value set after [dispose].
+  @protected
+  set value(MediaPlaybackValue next) {
+    if (_isDisposed) return;
+    assert(
+      !next.isPlaying ||
+          !(next.isEnded || next.phase == MediaPlaybackPhase.failed),
+      'A clip that failed or ended is not playing. When it stops, set '
+      'isPlaying to false; when it plays again, clear isEnded and leave the '
+      'failed phase in the same value.',
+    );
+    _change(next.copyWith(captionTrack: _value.captionTrack));
+  }
+
+  /// Whether the platform lets [setVolume] change the volume. It tells no
+  /// listener.
+  bool get canSetVolume;
+
+  /// True from the call of [dispose] on.
+  bool get isDisposed => _isDisposed;
+
+  // MARK: - Commands
+
+  /// Opens the engine and loads the clip; after a failure, tries again.
+  Future<void> load();
+
+  /// Starts playback, from the beginning after the end, and loads the clip
+  /// first when none is loaded.
+  ///
+  /// Set the value to playing at once, before the load; in that same value,
+  /// clear `isEnded`, and leave the failed phase for the loading one. When the
+  /// platform refuses, set it back to not playing.
+  Future<void> play();
+
+  /// Pauses playback, and cancels a [play] that still waits for its load.
+  ///
+  /// Set the value to not playing at once, and ignore what the engine still
+  /// reports of playing, or this controller takes the turn back from the one
+  /// that paused it.
+  Future<void> pause();
+
+  /// Moves to [position]; after the end, the clip stays paused there.
+  ///
+  /// Keep a seek, a volume, a mute, or a speed sent before the load, and
+  /// apply it once the engine opens and before it plays.
+  Future<void> seek(Duration position);
+
+  /// Sets the volume, from 0 to 1.
+  Future<void> setVolume(double volume);
+
+  Future<void> setMuted(bool isMuted);
+
+  /// Sets the playback rate, where 1 is the normal speed.
+  Future<void> setSpeed(double speed);
+
+  /// Turns [track] on, or captions off with null.
+  void setCaption(MediaCaptionTrack? track) {
+    if (_isDisposed || track == _value.captionTrack) return;
+    _change(_value.copyWith(captionTrack: track));
+    onCaptionChanged?.call(track);
+  }
+
+  // MARK: - Lifecycle
+
+  /// Tells the listeners once more, with [isDisposed] true, then ends; a
+  /// second call does nothing.
+  ///
+  /// Override it to release the engine, and return first when [isDisposed],
+  /// or a second call releases the engine twice.
+  ///
+  /// During a build, the listeners hear it at the end of the frame, since
+  /// they may not rebuild before.
+  @override
+  void dispose() {
+    if (_isDisposed) return;
+    void end() {
+      notifyListeners();
+      super.dispose();
+    }
+
+    _isDisposed = true;
+    _value = _value.copyWith(isPlaying: false, isBuffering: false);
+    MediaPlaybackTurn.leave(this);
+    if (_isFrameBuilding) {
+      SchedulerBinding.instance.addPostFrameCallback(
+        (_) => end(),
+        debugLabel: 'MediaPlaybackController.dispose',
+      );
+    } else {
+      end();
+    }
+  }
+
+  // MARK: - Private Methods
+
+  void _change(MediaPlaybackValue next) {
+    if (next == _value) return;
+    _value = next;
+    MediaPlaybackTurn.update(this);
+    // A listener of the controller this one paused may have disposed it.
+    if (_isDisposed) return;
+    notifyListeners();
+  }
+
+  static bool get _isFrameBuilding {
+    try {
+      return SchedulerBinding.instance.schedulerPhase ==
+          SchedulerPhase.persistentCallbacks;
+    } on Object {
+      // The getter throws with no binding, where no frame can be building,
+      // and Flutter has no release-mode check for one.
+      return false;
+    }
+  }
+}
