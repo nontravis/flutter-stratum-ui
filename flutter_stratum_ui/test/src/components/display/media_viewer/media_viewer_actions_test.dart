@@ -3,7 +3,7 @@ import 'dart:io' show File;
 import 'dart:typed_data' show Uint8List;
 
 import 'package:cross_file_io/cross_file_io.dart';
-import 'package:flutter/rendering.dart' show RenderParagraph;
+import 'package:flutter/rendering.dart' show RenderParagraph, SemanticsNode;
 import 'package:flutter_stratum_ui/src/components/common/l10n/stratum_labels.dart';
 import 'package:flutter_stratum_ui/src/components/common/loading/spinner_indeterminate.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/media_viewer/media_viewer_action.dart';
@@ -43,6 +43,33 @@ final Matcher _namesTheHost = isA<AssertionError>().having(
   'message',
   contains('StratumToastHost'),
 );
+
+/// The labels of every live region under [node], itself included.
+List<String> _liveLabels(SemanticsNode node) {
+  final data = node.getSemanticsData();
+  final labels = [if (data.flagsCollection.isLiveRegion) data.label];
+  node.visitChildren((child) {
+    labels.addAll(_liveLabels(child));
+    return true;
+  });
+  return labels;
+}
+
+/// Records the label of each live region as it enters the semantics tree.
+List<String> _heardRecorder(WidgetTester tester) {
+  final owner = tester.binding.renderViews.single.owner!.semanticsOwner!;
+  final heard = <String>[];
+  var live = <String>[];
+  void look() {
+    final now = _liveLabels(owner.rootSemanticsNode!);
+    heard.addAll(now.where((label) => !live.contains(label)));
+    live = now;
+  }
+
+  owner.addListener(look);
+  addTearDown(() => owner.removeListener(look));
+  return heard;
+}
 
 void main() {
   late List<MediaViewerActionRun> runs;
@@ -672,14 +699,18 @@ void main() {
       expect(_errorIcon, findsNothing);
     });
 
-    testWidgets('screen reader: the outcome of an action is announced', (
-      tester,
-    ) async {
+    Future<void> openFailingThenDone(WidgetTester tester) async {
       final action = ending([
         MediaViewerActionOutcome.failed(StateError('denied')),
         const MediaViewerActionOutcome.done(),
       ]);
       await open(tester, actions: [MediaViewerAction.ready(action)]);
+    }
+
+    testWidgets('screen reader: the outcome of an action is announced on iOS', (
+      tester,
+    ) async {
+      await openFailingThenDone(tester);
       tester.takeAnnouncements();
 
       await press(tester, 'Save');
@@ -690,7 +721,27 @@ void main() {
       expect(failure, contains('Save failed. Try again.'));
       expect(success, contains('Saved'));
       await finish(tester);
-    });
+    }, variant: TargetPlatformVariant.only(TargetPlatform.iOS));
+
+    testWidgets(
+      'screen reader: the outcome of an action is read from a live region on '
+      'Android',
+      (tester) async {
+        await openFailingThenDone(tester);
+        final heard = _heardRecorder(tester);
+        tester.takeAnnouncements();
+
+        await press(tester, 'Save');
+        expect(heard.single, contains('Save failed. Try again.'));
+        heard.clear();
+        await press(tester, 'Save');
+        expect(heard.single, contains('Saved'));
+
+        expect(tester.takeAnnouncements(), isEmpty);
+        await finish(tester);
+      },
+      variant: TargetPlatformVariant.only(TargetPlatform.android),
+    );
 
     testWidgets("an action's own success text wins over the text of its role", (
       tester,
