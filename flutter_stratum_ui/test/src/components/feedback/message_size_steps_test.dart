@@ -204,7 +204,7 @@ void main() {
 
         expect(
           tester.getSize(find.byWidgetPredicate(_isSurface)).height,
-          closeTo(height, 1),
+          height,
         );
       },
       variant: _desktop,

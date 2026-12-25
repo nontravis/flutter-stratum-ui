@@ -839,12 +839,11 @@ continuing takes `StratumCallout`.
   A button that sets no `style`, `size`, or `themeMode` takes the alert's: shaded for the primary and ghost for the
   secondary, small at the medium step and medium at the large one, and a style, size, or mode you set wins. A link is external by default inside the
   alert: it draws the external mark and speaks "opens in a new tab"; pass `isExternal: false` for a link inside the app,
-  and `externalLabel:` to replace the spoken words; its size and, on a `strong` alert, its color follow the alert unless
-  you set them. `onClose` draws a close button at the end of the first row; null draws none. A press moves focus to the
+  and `externalLabel:` to replace the spoken words; it draws medium at both sizes and, on a `strong` alert, takes the alert's text color, unless you set them. `onClose` draws a close button at the end of the first row; null draws none. A press moves focus to the
   next control outside the alert (the previous one when nothing follows), then calls `onClose`; the alert never hides
   itself, so the app removes it. `closeLabel` replaces the button's spoken "Close", which the button also shows as its
-  tooltip. `size` takes `WidgetSize.medium` (default) or `WidgetSize.large`, which sets the padding, icon (20 or 24 px),
-  button, and title size; a smaller size draws as `medium`, a larger one as `large`. At `medium` the icon centers on
+  tooltip. `size` takes `WidgetSize.medium` (default) or `WidgetSize.large`, which sets the padding, gaps, icon (20 or 24 px), button size, and least width, the text styles staying the same; a
+  smaller size draws as `medium`, a larger one as `large`. At `medium` the icon centers on
   the first line of text, and it takes the text's shadow where the look gives one. The alert takes `customWidth` when set, else the parent's width, raises a `customWidth` below
   the least width of its size to it (280 px at `large`, 180 px at `medium`; a narrower parent still wins), and hugs its
   text, so longer text or a larger text scale makes it taller; `customHeight` is a least height and never clips the
@@ -936,14 +935,15 @@ status takes `StratumAlert`, and a message that fits on one line with no body te
   `StratumButton` each and `link` is a `StratumLinkText`, drawn under the text; each is null by default and draws no row
   and no gap when none is passed. A button that sets no `style`, `size`, or `themeMode` takes the callout's: a filled
   brand primary and an outline secondary (a filled one on `strong`, drawn in the theme mode that matches the surface's
-  brightness: dark on the dark surface, light once a dark theme flips the surface light), at the callout's size, and a
+  brightness: dark on the dark surface, light once a dark theme flips the surface light), small at `medium` and medium at `large`, and a
   style, size, or mode you set wins. A link is external by default inside the callout: it draws the external mark and
   speaks "opens in a new tab"; pass `isExternal: false` for a link inside the app, and `externalLabel:` to replace the
-  spoken words; its size and, on a `strong` callout, its color follow the callout unless you set them. `onClose` draws a
+  spoken words; it draws medium at both sizes and, on a `strong` callout, takes the callout's text color, unless you set them. `onClose` draws a
   close button at the end of the first row; null draws none. A press moves focus to the next control outside the callout
   (the previous one when nothing follows), then calls `onClose`; the callout never hides itself, so the app removes it.
   `closeLabel` replaces the button's spoken "Close". `size` takes `WidgetSize.medium` (default) or `WidgetSize.large`,
-  which sets the padding, icon (20 or 24 px), button, and title size, as on `StratumAlert`. The callout takes `customWidth` when set, else the
+  which sets the padding, gaps, icon (20 or 24 px), button size, and least width, as on
+  `StratumAlert`. The callout takes `customWidth` when set, else the
   parent's width, raises a `customWidth` below the least width of its size to it (280 px at `large`, 180 px at `medium`; a narrower parent still wins), and hugs its text, so longer text or a larger text scale makes it taller;
   `customHeight` is a least height and never clips the text. At or above its least width it never clips or overflows; a
   tight parent narrower than the least width may overflow. It needs a bounded width: in a `Row` or a horizontal scroll,
