@@ -177,6 +177,10 @@ class _StratumTabsState extends State<StratumTabs>
     if (resized || _selectedIndexOf(oldWidget) != _selectedIndexOf(widget)) {
       _moveIndicator(jump: resized);
       _scheduleReveal();
+    } else if (widget.style == StratumTabsStyle.outline &&
+        oldWidget.style != widget.style) {
+      // Ends a slide in flight: an outline mark never lies between two tabs.
+      _moveIndicator(jump: true);
     }
   }
 

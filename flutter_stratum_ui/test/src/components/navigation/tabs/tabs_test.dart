@@ -2,6 +2,7 @@ import 'dart:math' as math;
 import 'dart:ui' show Tristate;
 
 import 'package:flutter/foundation.dart' hide IterableFilter;
+import 'package:flutter/gestures.dart' show PointerDeviceKind;
 import 'package:flutter/semantics.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_falmodel/flutter_falmodel.dart' show FullWidgetState;
@@ -115,6 +116,17 @@ WidgetStyle _faceStyleOf(WidgetTester tester, Finder part) => tester
     .style!;
 
 Finder get _parts => find.byType(TabPart);
+
+/// The border the box of [part] paints this frame, or null while it paints
+/// none.
+BoxBorder? _paintedBorder(WidgetTester tester, Finder part) => tester
+    .widgetList<DecoratedBox>(
+      find.descendant(of: _faceOf(part), matching: find.byType(DecoratedBox)),
+    )
+    .map((box) => box.decoration)
+    .whereType<BoxDecoration>()
+    .firstOrNull
+    ?.border;
 
 /// The box a tab paints, which the tap size's padding leaves alone.
 Finder _faceOf(Finder part) =>
@@ -3313,6 +3325,109 @@ void _overflowAndSlide() {
         );
         await tester.pumpWidget(const SizedBox.shrink());
       }
+    });
+
+    testWidgets('a bar that turns outline while its mark slides puts the '
+        'mark under the selected tab at once', (tester) async {
+      final theme = motionTheme(fast: const Duration(milliseconds: 400));
+      await tester.pumpWidget(_tabs(3, theme: theme));
+      await tester.pumpWidget(_tabs(3, selectedIndex: 2, theme: theme));
+      await tester.pump(const Duration(milliseconds: 100));
+
+      await tester.pumpWidget(
+        _tabs(
+          3,
+          selectedIndex: 2,
+          style: StratumTabsStyle.outline,
+          theme: theme,
+        ),
+      );
+
+      expect(
+        tester.getRect(find.byType(TabsIndicator)),
+        _paintedRect(tester, _parts.at(2)),
+      );
+    });
+
+    testWidgets('an outline selection paints both tabs their final fill and '
+        'border on the first frame, in either direction', (tester) async {
+      final theme = motionTheme(fast: const Duration(milliseconds: 400));
+      for (final direction in StratumTabsDirection.values) {
+        Widget bar(int selected) => themedHost(
+          StratumTabs(
+            items: [
+              for (var i = 0; i < 3; i++) StratumTabItem(label: 'Tab $i'),
+            ],
+            selectedIndex: selected,
+            style: StratumTabsStyle.outline,
+            direction: direction,
+          ),
+          theme: theme,
+        );
+        await tester.pumpWidget(bar(0));
+        final tokens = _tokens(tester);
+
+        await tester.pumpWidget(bar(2));
+
+        expect(
+          paintedFill(tester, _parts.at(0)),
+          tokens.color.background.control.tab,
+          reason: direction.name,
+        );
+        expect(
+          _paintedBorder(tester, _parts.at(0)),
+          TabPart.outsideBorder(tokens.color.border.defaults.normal),
+          reason: direction.name,
+        );
+        expect(
+          paintedFill(tester, _parts.at(2)),
+          isNull,
+          reason: direction.name,
+        );
+        expect(
+          _paintedBorder(tester, _parts.at(2)),
+          isNull,
+          reason: direction.name,
+        );
+        await tester.pumpWidget(const SizedBox.shrink());
+      }
+    });
+
+    testWidgets('a hover on an outline tab still eases its fill, also after '
+        'a selection moved off it', (tester) async {
+      final theme = motionTheme(fast: const Duration(milliseconds: 400));
+      Widget bar(int selected) => _tabs(
+        3,
+        selectedIndex: selected,
+        style: StratumTabsStyle.outline,
+        theme: theme,
+      );
+      await tester.pumpWidget(bar(0));
+      final tokens = _tokens(tester);
+      final base = tokens.color.background.control.tab;
+      final hovered = Color.alphaBlend(tokens.color.state.hoverLight, base);
+      final mouse = await tester.createGesture(kind: PointerDeviceKind.mouse);
+      await mouse.addPointer(location: Offset.zero);
+      addTearDown(mouse.removePointer);
+
+      Future<void> expectEasedHover(int index) async {
+        await mouse.moveTo(tester.getCenter(_parts.at(index)));
+        await tester.pump();
+        await tester.pump(const Duration(milliseconds: 200));
+
+        expect(
+          paintedFill(tester, _parts.at(index)),
+          isNot(anyOf(base, hovered)),
+        );
+        await tester.pumpAndSettle();
+        expect(paintedFill(tester, _parts.at(index)), hovered);
+      }
+
+      await expectEasedHover(1);
+      await mouse.moveTo(Offset.zero);
+      await tester.pumpAndSettle();
+      await tester.pumpWidget(bar(2));
+      await expectEasedHover(0);
     });
 
     testWidgets('a vertical bar slides its indicator down the column', (
