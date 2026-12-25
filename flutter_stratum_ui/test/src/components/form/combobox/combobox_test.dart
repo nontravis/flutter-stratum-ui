@@ -335,6 +335,13 @@ Finder get _clear => find.byWidgetPredicate(
 String _text(WidgetTester tester) =>
     tester.widget<EditableText>(_editable).controller.text;
 
+/// Taps the clear button and lets the press land: on web that takes one more
+/// event-loop turn, which a pump with no duration never runs.
+Future<void> _pressClear(WidgetTester tester) async {
+  await tester.tap(_clear);
+  await tester.pump(Duration.zero);
+}
+
 /// Types [text] into the field, then lets the options settle.
 Future<void> _type(WidgetTester tester, String text) async {
   await tester.enterText(_editable, text);
@@ -1717,8 +1724,7 @@ void main() {
       await _type(tester, 'be');
       expect(_clear, findsOneWidget);
 
-      await tester.tap(_clear);
-      await tester.pump();
+      await _pressClear(tester);
       expect(_text(tester), '');
       expect(cleared, 1);
       expect(typed.last, '');
@@ -3460,8 +3466,7 @@ void main() {
       await tester.tap(_row('Berlin'));
       await _frames(tester);
       expect(log, ['Berlin']);
-      await tester.tap(_clear);
-      await tester.pump();
+      await _pressClear(tester);
       expect(cleared, 1);
     });
 
@@ -3550,7 +3555,7 @@ void main() {
       );
       await tester.tap(_editable);
       await _frames(tester);
-      await tester.tap(_clear);
+      await _pressClear(tester);
       await _frames(tester);
       expect(cleared, 1);
       expect(_text(tester), 'Berlin');
