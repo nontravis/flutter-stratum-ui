@@ -908,6 +908,25 @@ void main() {
     expect(tester.getRect(closeButton).bottom, card.bottom - padding.bottom);
   });
 
+  testWidgets('a small card of one line is as high as the least height its '
+      'custom style sets, with the line on its middle', (tester) async {
+    await _pumpLook(
+      tester,
+      _notice(
+        size: WidgetSize.small,
+        customStyle: const WidgetStyle(minHeight: 80),
+      ),
+    );
+
+    final card = tester.getRect(find.byType(StratumToastPlainLook));
+    expect(card.height, 80);
+    expect(tester.getCenter(closeButton).dy, card.center.dy);
+    final look = tester.renderObject<RenderBox>(
+      find.byType(StratumToastPlainLook),
+    );
+    expect(look.getDryLayout(look.constraints), look.size);
+  });
+
   for (final message in [_message, 'Could not save ${'more ' * 10}']) {
     testWidgets('dry layout: a small card of the message "$message" alone '
         'sizes the same in dry, intrinsic, and real layout', (tester) async {

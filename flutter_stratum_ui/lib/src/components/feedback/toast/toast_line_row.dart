@@ -51,8 +51,10 @@ class _RenderLineRow extends RenderFlex {
     markNeedsLayout();
   }
 
-  Size _withSlack(Size parts, BoxConstraints constraints) =>
-      constraints.constrain(Size(parts.width, parts.height + _slack));
+  /// The row's size around a tallest part of [height]; a least height in
+  /// [constraints] holds the slack too.
+  Size _sizeOf(double width, double height, BoxConstraints constraints) =>
+      constraints.constrain(Size(width, height + _slack));
 
   @override
   double computeMinIntrinsicHeight(double width) =>
@@ -63,13 +65,19 @@ class _RenderLineRow extends RenderFlex {
       super.computeMaxIntrinsicHeight(width) + _slack;
 
   @override
-  Size computeDryLayout(BoxConstraints constraints) =>
-      _withSlack(super.computeDryLayout(constraints), constraints);
+  Size computeDryLayout(BoxConstraints constraints) {
+    final parts = super.computeDryLayout(constraints.copyWith(minHeight: 0));
+    return _sizeOf(parts.width, parts.height, constraints);
+  }
 
   @override
   void performLayout() {
     super.performLayout();
-    size = _withSlack(size, constraints);
+    var tallest = 0.0;
+    for (var child = firstChild; child != null; child = childAfter(child)) {
+      tallest = math.max(tallest, child.size.height);
+    }
+    size = _sizeOf(size.width, tallest, constraints);
     if (!_isOneLine) return;
     for (var child = firstChild; child != null; child = childAfter(child)) {
       final place = child.parentData! as FlexParentData;
