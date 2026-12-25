@@ -188,7 +188,7 @@ class _MediaLauncherState extends State<_MediaLauncher> {
 
   Widget _picture(BuildContext context, MediaSample sample) {
     final name = sample.name.of(context);
-    if (sample.file case final file?) {
+    if (sample case MediaSample(picture: null, :final file?)) {
       return Semantics(
         label: name,
         child: MediaViewerFileMark(file: file, size: _thumbnailSide),
@@ -675,7 +675,7 @@ const _confirmDelete = SampleText(
 
 const _previewPdf = SampleText(th: 'พรีวิวไฟล์ PDF', en: 'Preview PDF files');
 
-/// One file item of every kind, opened with Download, Copy, Open with, Share,
+/// One file item of every kind, opened with Download, Share, Copy, Open with,
 /// and Delete.
 ///
 Widget _filesScene(BuildContext context) =>

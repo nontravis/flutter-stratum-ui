@@ -98,7 +98,7 @@ class MediaSample {
     this.subtitle,
     this.isLabelled = false,
     this.load = SampleLoad.instant,
-  }) : assert((picture == null) != (file == null), 'One of the two.');
+  }) : assert(picture != null || file != null, 'A picture, a file, or both.');
 
   /// Tells this sample from the others of its set; also its shared element tag's key.
   final String id;
@@ -110,7 +110,8 @@ class MediaSample {
   /// The item's picture; null for a file item, which has no cover.
   final ImageProvider? picture;
 
-  /// The file of a file item; null for a picture or a video.
+  /// The file the ready actions take. With no [picture] it makes the sample a
+  /// file item.
   final MediaViewerFile? file;
 
   /// Whether the item is a video, shown by its poster.
@@ -159,7 +160,7 @@ class MediaSample {
     final text = caption?.of(context);
     final titleText = title?.of(context);
     final subtitleText = subtitle?.of(context);
-    if (file case final file?) {
+    if (this case MediaSample(picture: null, :final file?)) {
       return MediaViewerItem.file(
         file,
         caption: text,
@@ -177,6 +178,7 @@ class MediaSample {
     return isVideo
         ? MediaViewerItem.video(
             itemPicture,
+            file: file,
             preview: preview,
             caption: text,
             title: titleText,
@@ -186,6 +188,7 @@ class MediaSample {
           )
         : MediaViewerItem.image(
             itemPicture,
+            file: file,
             preview: preview,
             caption: text,
             title: titleText,
@@ -208,10 +211,20 @@ const _oceanPath = 'assets/sample_ocean.png';
 /// The ThumbHash of the sunset picture.
 const _sunsetHash = 'F2gOPYp3iHeJeIeAeId3eoh2gIgH';
 
+/// The file of the asset picture at [path], under [name].
+MediaViewerFile _pictureFile(String path, String name) =>
+    MediaViewerFile.load((_) async {
+      final data = await rootBundle.load(path);
+      return Uint8List.sublistView(data);
+    }, name: name);
+
+final _sunsetFile = _pictureFile(_sunsetPath, 'sunset.png');
+
 final _sunset = MediaSample(
   id: 'sunset',
   name: const SampleText(th: 'พระอาทิตย์ตกที่อ่าว', en: 'Sunset over the bay'),
   picture: const AssetImage(_sunsetPath),
+  file: _sunsetFile,
   previewHash: _sunsetHash,
   caption: const SampleText(th: 'ท้องฟ้ายามเย็นที่อ่าว', en: 'The bay at dusk'),
   title: const SampleText(th: 'มาลี', en: 'Mali'),
@@ -223,6 +236,7 @@ final _ocean = MediaSample(
   id: 'ocean',
   name: const SampleText(th: 'ทะเลยามเช้า', en: 'Ocean at dawn'),
   picture: const AssetImage(_oceanPath),
+  file: _pictureFile(_oceanPath, 'ocean.png'),
   caption: const SampleText(th: 'คลื่นเล็กยามเช้า', en: 'Small waves at dawn'),
   title: const SampleText(th: 'มาลี', en: 'Mali'),
   subtitle: const SampleText(th: 'วันนี้ 06:12', en: 'Today, 06:12'),
@@ -232,12 +246,14 @@ final _checker = MediaSample(
   id: 'checker',
   name: const SampleText(th: 'ลายตารางหมากรุก', en: 'Checkerboard'),
   picture: const AssetImage(_checkerPath),
+  file: _pictureFile(_checkerPath, 'checkerboard.png'),
 );
 
 final _clip = MediaSample(
   id: 'clip',
   name: const SampleText(th: 'คลิปล่องเรือ', en: 'Boat trip clip'),
   picture: const AssetImage(_oceanPath),
+  file: _clipFile,
   isVideo: true,
   caption: const SampleText(th: 'ล่องเรือ 0:42', en: 'Boat trip, 0:42'),
   title: const SampleText(th: 'ชาติ', en: 'Chart'),
@@ -248,6 +264,7 @@ final _slowSunset = MediaSample(
   id: 'slow-sunset',
   name: const SampleText(th: 'ภาพที่โหลดช้า', en: 'A slow picture'),
   picture: const AssetImage(_sunsetPath),
+  file: _sunsetFile,
   previewHash: _sunsetHash,
   caption: const SampleText(
     th: 'พรีวิวขึ้นก่อน แล้วภาพจริงค่อยตามมา',
@@ -309,7 +326,7 @@ final mediaPreviewerPresets = <Preset<List<MediaViewerPreviewer>>>[
   Preset('PDF', (context) => const [MediaViewerPdfPreviewer()]),
 ];
 
-/// Download, Copy, Open with, Share, and Delete, which removes the item from
+/// Download, Share, Copy, Open with, and Delete, which removes the item from
 /// the viewer and shows `'Delete called'` in the page's report.
 List<MediaViewerAction> mediaReadyActions(
   BuildContext context, {
@@ -318,9 +335,9 @@ List<MediaViewerAction> mediaReadyActions(
   final reportDelete = reportCallback(context, 'Delete');
   return [
     MediaViewerActions.download(),
+    MediaViewerActions.share(),
     MediaViewerActions.copy(),
     MediaViewerActions.openWith(),
-    MediaViewerActions.share(),
     MediaViewerAction.ready(
       MediaViewerDeleteAction(
         confirm: isConfirmed,

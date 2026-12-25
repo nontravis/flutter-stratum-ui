@@ -23,12 +23,15 @@ showMediaViewer(
   items: items,
   actions: [
     MediaViewerActions.download(),
+    MediaViewerActions.share(),
     MediaViewerActions.copy(),
     MediaViewerActions.openWith(),
-    MediaViewerActions.share(),
   ],
 );
 ```
+
+List them in this order, then your own actions, and Delete last. The bar draws the first two actions the item can take, so
+Download and Share get those places, and the rest go into More.
 
 To show PDF files inside the viewer, list the previewer too: `previewers: const [MediaViewerPdfPreviewer()]`.
 

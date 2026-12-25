@@ -1425,6 +1425,8 @@ when it closes.
   throws one. The top bar
   hides an action the item in view cannot take (it needs a file the item lacks, or `canRun` is false), with no gap,
   never disabled, and counts the first two it can take, so the bar changes as the page settles.
+  List the ready actions as Download, Share, Copy, Open with, then your own, with Delete last, so Download and Share take
+  the bar's two places on every item whose file they can run on.
   `MediaViewerAction.ready` makes a `MediaViewerReadyEntry`; `role` is a `MediaViewerReadyRole`:
   `delete` removes the item from the viewer on success, `openWith` also draws a button on the page, and `share` adds
   nothing. While a ready action
@@ -1443,6 +1445,15 @@ when it closes.
   item with a file, and `label` replaces "Download". It cleans the file's name, adds the right extension to a picture,
   video, audio, or PDF file that carries one of another kind, and marks a file saved on Windows as downloaded. Its README lists the
   iOS, Android, and macOS setup.
+- **`MediaViewerActions.share()`** — from the same package: opens the platform's share sheet with a copy of the item's
+  file, at the pressed button, or at More when Share sits in the menu. It hides on Linux and for a file the browser
+  says it cannot share, and shows for every other file, programs and names with no extension included, since a sheet runs
+  nothing. Chrome may say it can share a type and then refuse it, and Windows before 10 version 1809 shares no files: there
+  Share shows and ends in the "Share doesn't work with this file." Toast.
+  A shared file and a closed sheet show no Toast. On the web a file that loads for longer than the browser counts the
+  press ends in the error Toast, whose Retry shares the file already loaded; it never becomes a download. `label`
+  replaces "Share". The copy stays for the receiving app, so `MediaViewerActions.removeOpenedCopies()` removes it as
+  well; do not call that right after a share. Its README lists the iOS key.
 - **`MediaViewerActions.copy()`** — from the same package: copies a picture file as a picture (PNG on every
   platform; Android and iOS copy one over 16 megapixels smaller, and
   off the web no side passes 8192 pixels) and a UTF-8 text file as text, up to 256 KiB on
@@ -1466,15 +1477,6 @@ when it closes.
   that button. Its name is its own `label`, else `openWithLabel`, else "Open with". What the reader edits in the other
   app does not come back. Its README lists the Android permissions to remove. The opened copy outlives its item, so call
   `MediaViewerActions.removeOpenedCopies()` at app start, at sign-out, and after a delete.
-- **`MediaViewerActions.share()`** — from the same package: opens the platform's share sheet with a copy of the item's
-  file, at the pressed button, or at More when Share sits in the menu. It hides on Linux and for a file the browser
-  says it cannot share, and shows for every other file, programs and names with no extension included, since a sheet runs
-  nothing. Chrome may say it can share a type and then refuse it, and Windows before 10 version 1809 shares no files: there
-  Share shows and ends in the "Share doesn't work with this file." Toast.
-  A shared file and a closed sheet show no Toast. On the web a file that loads for longer than the browser counts the
-  press ends in the error Toast, whose Retry shares the file already loaded; it never becomes a download. `label`
-  replaces "Share". The copy stays for the receiving app, so `MediaViewerActions.removeOpenedCopies()` removes it as
-  well; do not call that right after a share. Its README lists the iOS key.
 - **`MediaViewerDeleteAction`** — the ready Delete action:
   `MediaViewerAction.ready(MediaViewerDeleteAction(onDelete: (item) async => await remove(item)))`. `onDelete` deletes
   the item in your data and returns true when it did. With `confirm` on (the default) the press first opens a modal

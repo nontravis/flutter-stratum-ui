@@ -12,6 +12,7 @@ import 'package:flutter_stratum_ui/src/components/common/model/media_viewer/medi
 import 'package:flutter_stratum_ui/src/components/common/model/media_viewer/media_viewer_ready_action.dart';
 import 'package:flutter_stratum_ui/src/components/common/utility/thumb_hash_image.dart';
 import 'package:flutter_stratum_ui/src/components/control/button/button.dart';
+import 'package:flutter_stratum_ui/src/components/control/icon_button/icon_button.dart';
 import 'package:flutter_stratum_ui/src/components/control/toggle/right_toggle.dart';
 import 'package:flutter_stratum_ui/src/components/display/file/file_mark.dart';
 import 'package:flutter_stratum_ui/src/components/display/image/image.dart';
@@ -22,6 +23,8 @@ import 'package:flutter_stratum_ui/src/components/display/media_viewer/media_vie
 import 'package:flutter_stratum_ui/src/components/display/media_viewer/media_viewer_page.dart';
 import 'package:flutter_stratum_ui/src/components/display/media_viewer/media_viewer_strip.dart';
 import 'package:flutter_stratum_ui/src/components/display/media_viewer/media_viewer_text_file.dart';
+import 'package:flutter_stratum_ui/src/components/display/media_viewer/media_viewer_top_bar.dart';
+import 'package:flutter_stratum_ui/src/components/display/media_viewer/show_media_viewer.dart';
 import 'package:flutter_stratum_ui_media_actions/flutter_stratum_ui_media_actions.dart'
     show MediaViewerPdfPreviewer;
 import 'package:flutter_test/flutter_test.dart';
@@ -194,9 +197,9 @@ void main() {
       ],
       [
         MediaViewerReadyRole.download,
+        MediaViewerReadyRole.share,
         MediaViewerReadyRole.copy,
         MediaViewerReadyRole.openWith,
-        MediaViewerReadyRole.share,
         MediaViewerReadyRole.delete,
       ],
     );
@@ -204,6 +207,74 @@ void main() {
     expect(viewer.previewers, [isA<MediaViewerPdfPreviewer>()]);
     expect(tester.takeException(), isNull);
   });
+
+  testWidgets('Download and Share are the two buttons on the bar for each item '
+      'with a file, and the other actions sit in More', (tester) async {
+    await _openPlayground(tester);
+    final context = tester.element(find.byType(StratumImage).first);
+    final samples = {
+      for (final preset in mediaSetPresets) ...?preset.build(context),
+    };
+    expect(
+      [
+        for (final sample in samples)
+          if (sample.file == null) sample,
+      ],
+      [mediaFailedSample],
+    );
+    final items = [
+      for (final sample in samples)
+        if (sample.file != null) sample.toItem(context, null),
+      ...mediaFileItems(context),
+    ];
+    unawaited(
+      showMediaViewer(
+        context,
+        items: items,
+        actions: mediaReadyActions(context),
+        useRootNavigator: false,
+      ),
+    );
+    await tester.pump();
+    await tester.pump(_frame);
+    Iterable<String> bar() => tester
+        .widgetList<StratumIconButton>(
+          find.descendant(
+            of: find.byType(MediaViewerTopBar),
+            matching: find.byType(StratumIconButton),
+          ),
+        )
+        .map((button) => button.semanticLabel)
+        .where((label) => !label.startsWith('Zoom'));
+
+    final bars = <String, List<String>>{};
+    final reports = <FlutterErrorDetails>[];
+    final onError = FlutterError.onError;
+    FlutterError.onError = reports.add;
+    try {
+      for (final (index, item) in items.indexed) {
+        tester
+            .state<MediaViewerState>(find.byType(MediaViewer))
+            .showItem(index);
+        for (var i = 0; i < 10; i++) {
+          await tester.pump(_frame);
+        }
+        bars['$index ${item.file?.name}'] = bar().toList();
+      }
+    } finally {
+      FlutterError.onError = onError;
+    }
+
+    expect(bars, {
+      for (final name in bars.keys) name: ['Download', 'Share', 'More'],
+    });
+    expect(bars, hasLength(items.length));
+    // The one file whose load fails on purpose.
+    expect(
+      reports.map((report) => report.exception),
+      everyElement(isStateError),
+    );
+  }, variant: TargetPlatformVariant.only(TargetPlatform.android));
 
   testWidgets('the slow image of the files and actions story shows its blur in '
       'the strip, then its picture', (tester) async {
@@ -352,6 +423,8 @@ void main() {
         ?viewer.items.single.file?.name,
     ];
     expect(shown, [
+      // The video item, then the file page.
+      'boat-trip.mp4',
       'boat-trip.mp4',
       'backup.zip',
       'trip-notes.txt',
