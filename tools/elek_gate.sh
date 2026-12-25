@@ -1,8 +1,8 @@
 #!/usr/bin/env bash
 # Runs one package's tests through elek's result cache.
 # Usage: tools/elek_gate.sh <package dir> [--no-cache]
-# <package dir> is `flutter_stratum_ui`, `flutter_stratum_ui_media_actions`, or `apps/widgetbook`, relative to
-# the working directory.
+# <package dir> is `flutter_stratum_ui`, `flutter_stratum_ui_media_actions`, `flutter_stratum_ui_media`, or
+# `apps/widgetbook`, relative to the working directory.
 set -euo pipefail
 
 readonly SHARDS=6
@@ -32,6 +32,11 @@ main() {
     prefix="flutter_stratum_ui_media_actions/"
     # Read by its viewer tests from the main package; elek does not fingerprint it.
     outside_inputs=(../flutter_stratum_ui/assets/themes/default/theme.yaml)
+  elif [[ "${package_dir}" == "${root}/flutter_stratum_ui_media" ]]; then
+    name=media
+    prefix="flutter_stratum_ui_media/"
+    # Read by its player tests from the main package; elek does not fingerprint it.
+    outside_inputs=(../flutter_stratum_ui/assets/themes/default/theme.yaml)
   elif [[ "${package_dir}" == "${root}/apps/widgetbook" ]]; then
     name=widgetbook
     prefix="apps/widgetbook/"
@@ -42,8 +47,8 @@ main() {
     return 2
   fi
   cd "${package_dir}"
-  # The media actions package generates no file and has no build_runner.
-  [[ "${name}" == media_actions ]] || check_generated_files || return 1
+  # The media actions and media packages generate no file and have no build_runner.
+  [[ "${name}" == media_actions || "${name}" == media ]] || check_generated_files || return 1
 
   # elek fingerprints neither outside input, so the store is keyed by their digest: a green marker made under
   # other contents can never be reused, and checkouts that differ there do not share or invalidate each other.
@@ -121,7 +126,8 @@ check_always_run_list() {
   local list="$1" line
   while IFS= read -r line || [[ -n "${line}" ]]; do
     [[ -z "${line}" || "${line}" == \#* ]] && continue
-    [[ "${line}" == flutter_stratum_ui/* || "${line}" == apps/widgetbook/* ]] && continue
+    [[ "${line}" == flutter_stratum_ui/* || "${line}" == flutter_stratum_ui_media/* \
+      || "${line}" == apps/widgetbook/* ]] && continue
     echo "elek: ${list}: line has no package prefix: ${line}" >&2
     return 1
   done <"${list}"
