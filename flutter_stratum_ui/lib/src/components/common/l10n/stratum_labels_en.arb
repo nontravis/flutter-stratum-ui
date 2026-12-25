@@ -1115,5 +1115,94 @@
     "placeholders": {
       "reference": {"type": "String"}
     }
+  },
+  "playLabel": "Play",
+  "@playLabel": {
+    "description": "Play label: the name of a media player's play button while it is paused."
+  },
+  "pauseLabel": "Pause",
+  "@pauseLabel": {
+    "description": "Pause label: the name of a media player's play button while it plays."
+  },
+  "replayLabel": "Replay",
+  "@replayLabel": {
+    "description": "Replay label: the name of a media player's play button once the clip has ended."
+  },
+  "muteLabel": "Mute",
+  "@muteLabel": {
+    "description": "Mute label: the name of a media player's volume button while the sound is on."
+  },
+  "unmuteLabel": "Unmute",
+  "@unmuteLabel": {
+    "description": "Unmute label: the name of a media player's volume button while the sound is off."
+  },
+  "volumeLabel": "Volume",
+  "@volumeLabel": {
+    "description": "Volume label: the name of a media player's volume slider."
+  },
+  "playbackPositionLabel": "Playback position",
+  "@playbackPositionLabel": {
+    "description": "Playback position label: the name of a media player's scrubber."
+  },
+  "mediaSeekReading": "{past} of {total}",
+  "@mediaSeekReading": {
+    "description": "Media seek reading: the value a screen reader reads for a media player's scrubber, naming the past and the total time in words.",
+    "placeholders": {
+      "past": {"type": "String"},
+      "total": {"type": "String"}
+    }
+  },
+  "durationHours": "{count, plural, =1{1 hour} other{{count} hours}}",
+  "@durationHours": {
+    "description": "Duration hours: the hours part of a time in a media player's seek reading.",
+    "placeholders": {
+      "count": {"type": "int"}
+    }
+  },
+  "durationMinutes": "{count, plural, =1{1 minute} other{{count} minutes}}",
+  "@durationMinutes": {
+    "description": "Duration minutes: the minutes part of a time in a media player's seek reading.",
+    "placeholders": {
+      "count": {"type": "int"}
+    }
+  },
+  "durationSeconds": "{count, plural, =1{1 second} other{{count} seconds}}",
+  "@durationSeconds": {
+    "description": "Duration seconds: the seconds part of a time in a media player's seek reading.",
+    "placeholders": {
+      "count": {"type": "int"}
+    }
+  },
+  "settingsLabel": "Settings",
+  "@settingsLabel": {
+    "description": "Settings label: the name of a video player's settings button and menu."
+  },
+  "speedLabel": "Speed",
+  "@speedLabel": {
+    "description": "Speed label: the playback speed choice in a video player's settings menu."
+  },
+  "normalSpeedLabel": "Normal",
+  "@normalSpeedLabel": {
+    "description": "Normal speed label: the unchanged playback speed in a video player's settings menu."
+  },
+  "captionsLabel": "Captions",
+  "@captionsLabel": {
+    "description": "Captions label: the caption choice in a video player's settings menu."
+  },
+  "captionsOffLabel": "Off",
+  "@captionsOffLabel": {
+    "description": "Captions off label: the choice of no captions in a video player's caption choice."
+  },
+  "fullScreenLabel": "Full screen",
+  "@fullScreenLabel": {
+    "description": "Full screen label: the name of a video player's full screen button."
+  },
+  "exitFullScreenLabel": "Exit full screen",
+  "@exitFullScreenLabel": {
+    "description": "Exit full screen label: the name of a video player's full screen button while it fills the screen."
+  },
+  "audioUnavailableLabel": "Audio unavailable",
+  "@audioUnavailableLabel": {
+    "description": "Audio unavailable label: the message an audio player shows when it cannot play."
   }
 }

@@ -915,4 +915,87 @@ class StratumLabelsEn extends StratumLabels {
   String pinReferenceLabel(String reference) {
     return 'Reference: $reference';
   }
+
+  @override
+  String get playLabel => 'Play';
+
+  @override
+  String get pauseLabel => 'Pause';
+
+  @override
+  String get replayLabel => 'Replay';
+
+  @override
+  String get muteLabel => 'Mute';
+
+  @override
+  String get unmuteLabel => 'Unmute';
+
+  @override
+  String get volumeLabel => 'Volume';
+
+  @override
+  String get playbackPositionLabel => 'Playback position';
+
+  @override
+  String mediaSeekReading(String past, String total) {
+    return '$past of $total';
+  }
+
+  @override
+  String durationHours(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count hours',
+      one: '1 hour',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String durationMinutes(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count minutes',
+      one: '1 minute',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String durationSeconds(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count seconds',
+      one: '1 second',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get settingsLabel => 'Settings';
+
+  @override
+  String get speedLabel => 'Speed';
+
+  @override
+  String get normalSpeedLabel => 'Normal';
+
+  @override
+  String get captionsLabel => 'Captions';
+
+  @override
+  String get captionsOffLabel => 'Off';
+
+  @override
+  String get fullScreenLabel => 'Full screen';
+
+  @override
+  String get exitFullScreenLabel => 'Exit full screen';
+
+  @override
+  String get audioUnavailableLabel => 'Audio unavailable';
 }

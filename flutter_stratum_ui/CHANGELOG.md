@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- New members of `StratumLabels` for media players, in English and Thai: the play, sound, position, settings, caption,
+  and full screen words, the reading of a seek position and of a length of time, and "Audio unavailable".
 - New `StratumTrackHorizontal` and `StratumTrackVertical`, bare slider tracks for one value or, with `.range`, two, to
   place inside a control of your own, and `StratumHorizontalSlider` and `StratumVerticalSlider`, whole sliders with
   boundary labels, ticks, and, on the horizontal one, a label and helper text. All four take `metrics`, a

@@ -892,4 +892,84 @@ class StratumLabelsTh extends StratumLabels {
   String pinReferenceLabel(String reference) {
     return 'อ้างอิง: $reference';
   }
+
+  @override
+  String get playLabel => 'เล่น';
+
+  @override
+  String get pauseLabel => 'หยุดชั่วคราว';
+
+  @override
+  String get replayLabel => 'เล่นอีกครั้ง';
+
+  @override
+  String get muteLabel => 'ปิดเสียง';
+
+  @override
+  String get unmuteLabel => 'เปิดเสียง';
+
+  @override
+  String get volumeLabel => 'ระดับเสียง';
+
+  @override
+  String get playbackPositionLabel => 'ตำแหน่งการเล่น';
+
+  @override
+  String mediaSeekReading(String past, String total) {
+    return '$past จาก $total';
+  }
+
+  @override
+  String durationHours(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count ชั่วโมง',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String durationMinutes(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count นาที',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String durationSeconds(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count วินาที',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get settingsLabel => 'การตั้งค่า';
+
+  @override
+  String get speedLabel => 'ความเร็ว';
+
+  @override
+  String get normalSpeedLabel => 'ปกติ';
+
+  @override
+  String get captionsLabel => 'คำบรรยาย';
+
+  @override
+  String get captionsOffLabel => 'ปิด';
+
+  @override
+  String get fullScreenLabel => 'เต็มจอ';
+
+  @override
+  String get exitFullScreenLabel => 'ออกจากเต็มจอ';
+
+  @override
+  String get audioUnavailableLabel => 'เล่นเสียงไม่ได้';
 }
