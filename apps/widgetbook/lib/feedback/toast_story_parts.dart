@@ -121,31 +121,43 @@ final toastPlacements = <Preset<StratumToastPlacement>>[
 /// The width of every Figma toast variant, card and inline alike.
 const _frameWidth = 320.0;
 
+/// The message of the Figma default card.
+const _figmaCardMessage = SampleText(
+  th:
+      'ในโลกที่สมบูรณ์แบบ เนื้อหาจะสั้นกระชับ แต่เมื่อต้องใช้คำมากขึ้น '
+      'ก็จะขยายความแบบนี้',
+  en:
+      'In a perfect world, content stays brief. Yet, when more words, it '
+      'unfolds like this.',
+);
+
+/// The label of every button of the Figma default instance.
+const _figmaButton = SampleText(th: 'ปุ่ม', en: 'Button');
+
 /// The title, message, and buttons the Figma default instance of [layout]
 /// shows: the card has a title and both buttons, the inline row only a
 /// message and the primary button.
 class _FigmaDefault {
   _FigmaDefault(BuildContext context, StratumToastLayout layout)
-    : isCard = layout == StratumToastLayout.card,
-      message =
-          (layout == StratumToastLayout.card ? blockFigmaText : inlineFigmaText)
-              .description
+    : message =
+          (layout == StratumToastLayout.card
+                  ? _figmaCardMessage
+                  : inlineFigmaText.description)
               .of(context),
       title = layout == StratumToastLayout.card
           ? blockFigmaText.title.of(context)
           : null,
       primary = StratumButton(
-        label: MessageTexts.viewDetails.of(context),
+        label: _figmaButton.of(context),
         onPressed: reportCallback(context, 'primaryButton'),
       ),
       secondary = layout == StratumToastLayout.card
           ? StratumButton(
-              label: MessageTexts.dismiss.of(context),
+              label: _figmaButton.of(context),
               onPressed: reportCallback(context, 'secondaryButton'),
             )
           : null;
 
-  final bool isCard;
   final String message;
   final String? title;
   final StratumButton primary;

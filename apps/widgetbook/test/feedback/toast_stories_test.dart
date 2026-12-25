@@ -14,6 +14,8 @@ import 'package:flutter_stratum_ui/src/themes/icons/phosphor_icons.g.dart';
 import 'package:flutter_stratum_ui/src/themes/theme_application.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart' hide Badge;
+import 'package:stratum_ui_widgetbook/feedback/inline_toast.stories.dart'
+    as inline_toast;
 import 'package:stratum_ui_widgetbook/feedback/toast.stories.dart';
 import 'package:stratum_ui_widgetbook/feedback/toast_story_parts.dart'
     show toastExampleNotices, toastShowAgain;
@@ -33,6 +35,11 @@ final _catalog = <Component>[StratumToastHostComponent];
 /// The longest close time of a notice, pumped past so no timer outlives the
 /// test.
 const _noticeCloseTime = Duration(seconds: 10);
+
+/// The message of the Toast Variants' default card.
+const _cardMessage =
+    'In a perfect world, content stays brief. Yet, when more words, it '
+    'unfolds like this.';
 
 const _message = 'A sample message to see how text wraps in a narrow space';
 
@@ -432,8 +439,9 @@ void main() {
         looks.where((look) => look.notice.size == WidgetSize.small),
         hasLength(15),
       );
-      expect(find.text('View details'), findsNWidgets(33));
-      expect(find.text('Not now'), findsNWidgets(33));
+      expect(find.text(_cardMessage), findsNWidgets(33));
+      // Both buttons of every card carry the same label.
+      expect(find.text('Button'), findsNWidgets(66));
 
       await tester.pump(_noticeCloseTime);
 
@@ -441,6 +449,18 @@ void main() {
     } finally {
       semantics.dispose();
     }
+  });
+
+  testWidgets('the Inline toast Variants show a message and one button on '
+      'each row', (tester) async {
+    await openStory<StratumToastPlainLook>(
+      tester,
+      '${CatalogFolder.toast}/Inline toast/Variants',
+      catalog: [inline_toast.StratumToastHostComponent],
+    );
+
+    expect(find.text('Message'), findsNWidgets(33));
+    expect(find.text('Button'), findsNWidgets(33));
   });
 
   testWidgets('the Variants close button reports close '
