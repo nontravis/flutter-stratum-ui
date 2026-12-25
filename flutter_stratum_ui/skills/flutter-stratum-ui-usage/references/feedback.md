@@ -1144,7 +1144,7 @@ form, a list, or more than one decision belongs on `ModalLayout`, and a status t
   back, key, shortcut, or screen reader reaches the alert, and only the app's own `Navigator.pop` closes it; media,
   volume, brightness, and power keys still reach the device. `loadingLabel:` replaces the built-in loading label, and
   `showLoadingLabel: false` (default true) hides it while a screen reader still reads it. Focus returns to the control
-  that held it once loading ends, else to the first button by the first-focus rank. When loading ends with a `title` or `description` other than the one it started
+  that held it once loading ends, else to where First focus above would put it. When loading ends with a `title` or `description` other than the one it started
   with, a screen reader speaks both once; with the same text it stays quiet. The show call takes a `builder`, so hold the flag in the app and rebuild the alert.
   An alert drawn in a page, with no show call, draws no layer.
 
@@ -1198,6 +1198,9 @@ form, a list, or more than one decision belongs on `ModalLayout`, and a status t
 
 ## Marketing modal
 
+**Not ready to use:** `StratumMarketingModal` is exported, but its API changes in a coming release, where it opens as a
+modal in three styles. Use it only when the project accepts that change; it has no catalog page yet.
+
 **Use for:** announcing one new feature or upgrade offer in the page, with no backdrop. An error or a system status
 belongs on `StratumAlert` or `StratumAlertModal`.
 
@@ -1236,8 +1239,6 @@ belongs on `StratumAlert` or `StratumAlertModal`.
   label.
 - **Appearing** — the card takes no focus, announces nothing, runs no motion, and leaves the page behind it usable.
 
-**Catalog path:** Feedback / Marketing modal
-
 ## Planned
 
-None.
+- `StratumMarketingModal` (Marketing modal): planned; its section above says what is built.

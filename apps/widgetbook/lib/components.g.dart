@@ -34,6 +34,7 @@ import 'package:stratum_ui_widgetbook/control/emoji_button.stories.dart' as _str
 import 'package:stratum_ui_widgetbook/control/emoji_rating.stories.dart' as _stratum_ui_widgetbook_control_emoji_rating_stories;
 import 'package:stratum_ui_widgetbook/control/file_attachment.stories.dart' as _stratum_ui_widgetbook_control_file_attachment_stories;
 import 'package:stratum_ui_widgetbook/control/filter_button.stories.dart' as _stratum_ui_widgetbook_control_filter_button_stories;
+import 'package:stratum_ui_widgetbook/control/horizontal_slider.stories.dart' as _stratum_ui_widgetbook_control_horizontal_slider_stories;
 import 'package:stratum_ui_widgetbook/control/icon_button.stories.dart' as _stratum_ui_widgetbook_control_icon_button_stories;
 import 'package:stratum_ui_widgetbook/control/left_checkbox.stories.dart' as _stratum_ui_widgetbook_control_left_checkbox_stories;
 import 'package:stratum_ui_widgetbook/control/left_radio.stories.dart' as _stratum_ui_widgetbook_control_left_radio_stories;
@@ -61,7 +62,10 @@ import 'package:stratum_ui_widgetbook/control/theme_toggle_button.stories.dart' 
 import 'package:stratum_ui_widgetbook/control/tile_toggle.stories.dart' as _stratum_ui_widgetbook_control_tile_toggle_stories;
 import 'package:stratum_ui_widgetbook/control/toggle.stories.dart' as _stratum_ui_widgetbook_control_toggle_stories;
 import 'package:stratum_ui_widgetbook/control/toggle_group.stories.dart' as _stratum_ui_widgetbook_control_toggle_group_stories;
+import 'package:stratum_ui_widgetbook/control/track_horizontal.stories.dart' as _stratum_ui_widgetbook_control_track_horizontal_stories;
+import 'package:stratum_ui_widgetbook/control/track_vertical.stories.dart' as _stratum_ui_widgetbook_control_track_vertical_stories;
 import 'package:stratum_ui_widgetbook/control/vertical_button.stories.dart' as _stratum_ui_widgetbook_control_vertical_button_stories;
+import 'package:stratum_ui_widgetbook/control/vertical_slider.stories.dart' as _stratum_ui_widgetbook_control_vertical_slider_stories;
 import 'package:stratum_ui_widgetbook/disclosure/accordion.stories.dart' as _stratum_ui_widgetbook_disclosure_accordion_stories;
 import 'package:stratum_ui_widgetbook/disclosure/accordion_group.stories.dart' as _stratum_ui_widgetbook_disclosure_accordion_group_stories;
 import 'package:stratum_ui_widgetbook/disclosure/text_accordion.stories.dart' as _stratum_ui_widgetbook_disclosure_text_accordion_stories;
@@ -200,6 +204,7 @@ final components = <_widgetbook.Component>[
   _stratum_ui_widgetbook_control_emoji_rating_stories.StratumEmojiRatingComponent,
   _stratum_ui_widgetbook_control_file_attachment_stories.StratumFileAttachmentComponent,
   _stratum_ui_widgetbook_control_filter_button_stories.StratumFilterButtonComponent,
+  _stratum_ui_widgetbook_control_horizontal_slider_stories.StratumHorizontalSliderComponent,
   _stratum_ui_widgetbook_control_icon_button_stories.StratumIconButtonComponent,
   _stratum_ui_widgetbook_control_left_checkbox_stories.StratumLeftCheckboxComponent,
   _stratum_ui_widgetbook_control_left_radio_stories.StratumLeftRadioComponent,
@@ -227,7 +232,10 @@ final components = <_widgetbook.Component>[
   _stratum_ui_widgetbook_control_tile_toggle_stories.StratumTileToggleComponent,
   _stratum_ui_widgetbook_control_toggle_stories.StratumToggleComponent,
   _stratum_ui_widgetbook_control_toggle_group_stories.StratumToggleGroupComponent,
+  _stratum_ui_widgetbook_control_track_horizontal_stories.StratumTrackHorizontalComponent,
+  _stratum_ui_widgetbook_control_track_vertical_stories.StratumTrackVerticalComponent,
   _stratum_ui_widgetbook_control_vertical_button_stories.StratumVerticalButtonComponent,
+  _stratum_ui_widgetbook_control_vertical_slider_stories.StratumVerticalSliderComponent,
   _stratum_ui_widgetbook_disclosure_accordion_stories.StratumAccordionComponent,
   _stratum_ui_widgetbook_disclosure_accordion_group_stories.StratumAccordionGroupComponent,
   _stratum_ui_widgetbook_disclosure_text_accordion_stories.TextAccordionPageComponent,

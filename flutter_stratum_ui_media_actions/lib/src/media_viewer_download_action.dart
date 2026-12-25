@@ -90,7 +90,7 @@ class MediaViewerDownloadAction extends MediaViewerReadyAction {
     final isVideo = kind == MediaViewerPreviewKind.video;
     final mimeType = platform.isWeb
         ? browserMimeTypeOfExtension(extension, isVideo: isVideo)
-        : mimeTypeOfExtension(extension, isVideo: isVideo);
+        : safeMimeType(file);
     // A name such as `.png` reads as a picture but gives no type, and the
     // gallery refuses a file without one.
     final isMedia =

@@ -43,6 +43,8 @@ import 'package:flutter_stratum_ui/src/components/feedback/toast/toast_host.dart
 import 'package:flutter_stratum_ui/src/components/feedback/toast/toast_request.dart';
 import 'package:flutter_stratum_ui/src/extensions/context_extension.dart';
 import 'package:flutter_stratum_ui/src/themes/constant/feedback_state.dart';
+import 'package:flutter_stratum_ui/src/themes/constant/widget_size.dart';
+import 'package:flutter_stratum_ui/src/themes/constant/window_size.dart';
 import 'package:flutter_stratum_ui/src/themes/theme.dart';
 import 'package:material_ui/material_ui.dart' hide Badge;
 
@@ -589,12 +591,22 @@ class MediaViewerState extends State<MediaViewer>
     if (_isGone(item)) return Future.syncValue(null);
     final host = StratumToastHost.maybeOf(context);
     assert(host != null || _debugReportNoHost(), 'It reports, never fails.');
+    Object? loadError;
     final run = MediaViewerActionRun(
       context: context,
       item: item,
-      file: () => _files.bytesOf(item),
+      file: () async {
+        try {
+          return await _files.bytesOf(item);
+        } on Object catch (error) {
+          loadError = error;
+          rethrow;
+        }
+      },
       anchor: anchor,
     );
+    // The file cache reports a failed load, with no path in it.
+    bool isReported(Object error) => identical(error, loadError);
     final labels = builtInLabelsOf(context);
     final name = readyActionName(
       action,
@@ -636,14 +648,26 @@ class MediaViewerState extends State<MediaViewer>
               label: retry,
               onPressed: () {
                 if (_isGone(item)) return;
-                unawaited(_runner.press(action, run, onOutcome: report));
+                unawaited(
+                  _runner.press(
+                    action,
+                    run,
+                    onOutcome: report,
+                    isReported: isReported,
+                  ),
+                );
               },
             ),
           );
       }
     }
 
-    return _runner.press(action, run, onOutcome: report);
+    return _runner.press(
+      action,
+      run,
+      onOutcome: report,
+      isReported: isReported,
+    );
   }
 
   /// Reports the missing Toast host rather than throwing, so the action a
@@ -679,6 +703,11 @@ class MediaViewerState extends State<MediaViewer>
         kind: kind,
         accent: StratumFeedbackAccent.light,
         layout: StratumToastLayout.card,
+        // A phone shows the small step; elsewhere the theme's default holds.
+        size: switch (host.context.windowSize) {
+          WindowSize.watch || WindowSize.mobile => WidgetSize.small,
+          _ => null,
+        },
         primaryButton: retryButton,
       ),
     );

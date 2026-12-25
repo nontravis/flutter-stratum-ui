@@ -82,10 +82,10 @@ void main() {
 
   test('parses alone into the Figma token counts', () {
     expect(config.name, 'stratum-default');
-    expect(config.color.light, hasLength(308));
-    expect(config.color.dark, hasLength(308));
-    expect(config.color.highContrastLight, hasLength(308));
-    expect(config.color.highContrastDark, hasLength(308));
+    expect(config.color.light, hasLength(307));
+    expect(config.color.dark, hasLength(307));
+    expect(config.color.highContrastLight, hasLength(307));
+    expect(config.color.highContrastDark, hasLength(307));
     expect(config.palette, hasLength(27 * 11));
     expect(config.radius, hasLength(18));
     expect(
@@ -295,6 +295,12 @@ void main() {
     expect([dark.r, dark.g, dark.b], everyElement(1));
     expect(config.color.highContrastLight['misc.sheet-handle'], light);
     expect(config.color.highContrastDark['misc.sheet-handle'], dark);
+  });
+
+  test('the light and dark sets hold no disabled slider color', () {
+    for (final colorSet in [config.color.light, config.color.dark]) {
+      expect(colorSet.keys, isNot(contains('misc.slider-disabled')));
+    }
   });
 
   test('the rating misc colors are the same in light and dark', () {
@@ -730,6 +736,54 @@ void main() {
     ]);
   });
 
+  test('contrast in every theme: the slider fill and handle hold the non-text '
+      'contrast on the page and on the rail', () {
+    for (final (name, colorSet) in [
+      ('light', config.color.light),
+      ('dark', config.color.dark),
+    ]) {
+      final page = colorSet['background.default.normal']!;
+      final rail = Color.alphaBlend(
+        colorSet['background.default.surface-strong']!,
+        page,
+      );
+      for (final token in ['button.primary.normal', 'button.filled.normal']) {
+        for (final (under, background) in [('page', page), ('rail', rail)]) {
+          expect(
+            _contrast(
+              Color.alphaBlend(colorSet[token]!, background),
+              background,
+            ),
+            greaterThanOrEqualTo(3),
+            reason: '$name $token on the $under',
+          );
+        }
+      }
+    }
+  });
+
+  test('contrast in every theme: the slider keeps its pinned Figma gaps', () {
+    for (final (name, colorSet, rail, tick, tickLabel, helper) in [
+      ('light', config.color.light, 1.13, 1.83, 1.83, 3.98),
+      ('dark', config.color.dark, 1.03, 2.25, 2.25, 6.99),
+    ]) {
+      final page = colorSet['background.default.normal']!;
+
+      for (final (token, ratio) in [
+        ('background.default.surface-strong', rail),
+        ('icon.default.tertiary', tick),
+        ('text.default.tertiary', tickLabel),
+        ('text.default.secondary', helper),
+      ]) {
+        expect(
+          _contrast(Color.alphaBlend(colorSet[token]!, page), page),
+          closeTo(ratio, 0.01),
+          reason: '$name $token on the page',
+        );
+      }
+    }
+  });
+
   test('extensions and both asset slots are empty', () {
     expect(config.extensions, isEmpty);
     expect(config.assets, isEmpty);
@@ -761,7 +815,7 @@ void main() {
     );
   });
 
-  test('the raw yaml gives each color set 308 leaves, each an alias or a '
+  test('the raw yaml gives each color set 307 leaves, each an alias or a '
       'quoted hex color', () {
     final color = (loadYaml(text) as YamlMap)['color'] as YamlMap;
 
@@ -769,7 +823,7 @@ void main() {
       final leaves = <Object?>[];
       _collectLeaves(color[set], leaves);
 
-      expect(leaves, hasLength(308), reason: 'color.$set');
+      expect(leaves, hasLength(307), reason: 'color.$set');
       expect(leaves, everyElement(matches(_aliasOrHex)), reason: 'color.$set');
     }
   });

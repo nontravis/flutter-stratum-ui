@@ -372,6 +372,8 @@ final _getters = <String, String Function(StratumLabels)>{
   'dropZoneFilesAdded': (labels) =>
       labels.dropZoneFilesAdded(_placeholders['count']! as int),
   'reorderHandleLabel': (labels) => labels.reorderHandleLabel,
+  'sliderMinimumLabel': (labels) => labels.sliderMinimumLabel,
+  'sliderMaximumLabel': (labels) => labels.sliderMaximumLabel,
   'pinCodeLengthLabel': (labels) =>
       labels.pinCodeLengthLabel(_placeholders['length']! as int),
   'pinReferenceLabel': (labels) =>
@@ -424,9 +426,9 @@ void main() {
   final en = _messages('stratum_labels_en.arb');
   final th = _messages('stratum_labels_th.arb');
 
-  test('the table holds exactly the 223 built-in string kinds', () {
+  test('the table holds exactly the 225 built-in string kinds', () {
     expect(en.keys.toSet(), _getters.keys.toSet());
-    expect(_getters, hasLength(223));
+    expect(_getters, hasLength(225));
   });
 
   test('the back label reads in English and Thai', () {

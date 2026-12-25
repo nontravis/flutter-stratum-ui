@@ -639,7 +639,6 @@ color:
       scrollbar-windows-thumb: "#C1C1C1"
       scrollbar-windows-track: "#F1F1F1"
       sheet-handle: "{transparent.black.35}"
-      slider-disabled: "{palette.gray.400}"
     shadow:
       primary: "{transparent.black.15}"
       secondary: "{transparent.black.8}"
@@ -979,7 +978,6 @@ color:
       scrollbar-windows-thumb: "#686868"
       scrollbar-windows-track: "#424242"
       sheet-handle: "{transparent.white.35}"
-      slider-disabled: "{palette.gray.500}"
     shadow:
       primary: "{transparent.black.45}"
       secondary: "{transparent.black.30}"

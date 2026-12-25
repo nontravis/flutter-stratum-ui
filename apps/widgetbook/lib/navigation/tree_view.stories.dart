@@ -1,10 +1,13 @@
+import 'dart:math' as math;
+
 import 'package:flutter/foundation.dart' hide IterableFilter;
+import 'package:flutter_stratum_ui/src/components/common/ink_well.dart';
 import 'package:flutter_stratum_ui/src/components/common/layout/container_layout.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/tree_view/stratum_tree_node.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/tree_view/stratum_tree_view_metrics.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/widget_style.dart';
 import 'package:flutter_stratum_ui/src/components/navigation/tree_view/tree_view.dart';
-import 'package:flutter_stratum_ui/src/extensions/context_extension.dart';
+import 'package:flutter_stratum_ui/src/components/navigation/tree_view/tree_view_row.dart';
 import 'package:flutter_stratum_ui/src/themes/constant/widget_size.dart';
 import 'package:flutter_stratum_ui/src/themes/icons/phosphor_icons.g.dart';
 import 'package:material_ui/material_ui.dart' hide Badge;
@@ -16,6 +19,7 @@ import '../kit/docs/catalog_docs.dart';
 import '../kit/docs/catalog_usage.dart';
 import '../kit/docs/stratum_docs.dart';
 import '../kit/docs/usage_example.dart';
+import '../kit/example_gallery.dart';
 import '../kit/example_scenario.dart';
 import '../kit/playground_frame.dart';
 import '../kit/preset.dart';
@@ -23,6 +27,7 @@ import '../kit/sample_text.dart';
 import '../kit/story_set.dart';
 import '../kit/variants_grid.dart';
 import '../shell/catalog_section.dart';
+import 'tree_view_figma_examples.dart';
 import 'tree_view_knobs.dart';
 
 part 'tree_view.stories.g.dart';
@@ -84,6 +89,10 @@ const _documents = SampleText(th: 'เอกสาร', en: 'Documents');
 const _pictures = SampleText(th: 'รูปภาพ', en: 'Pictures');
 const _music = SampleText(th: 'เพลง', en: 'Music');
 const _invoices = SampleText(th: 'ใบแจ้งหนี้', en: 'Invoices');
+const _treeItem = SampleText(
+  th: 'ป้ายกำกับรายการต้นไม้',
+  en: 'Tree item label',
+);
 
 final _nodes = <RequiredPreset<List<StratumTreeNode>>>[
   RequiredPreset(
@@ -379,39 +388,166 @@ List<StratumTreeNode> _folders(
   ];
 }
 
-/// The sizes the tree draws.
-const _variantSizes = [WidgetSize.small, WidgetSize.medium, WidgetSize.large];
+/// Figma's node id of the three-item tree at each size.
+const _treeNodeIds = {
+  WidgetSize.large: '56714:40378',
+  WidgetSize.medium: '56714:47212',
+  WidgetSize.small: '56714:55380',
+};
+
+/// The rows Figma draws: one per held state and selection, at each size.
+const _rowVariants = [
+  _RowVariant(
+    disabled: false,
+    selected: false,
+    nodeIds: {
+      WidgetSize.large: '55803:88970',
+      WidgetSize.medium: '55803:89048',
+      WidgetSize.small: '55803:89126',
+    },
+  ),
+  _RowVariant(
+    disabled: false,
+    selected: true,
+    nodeIds: {
+      WidgetSize.large: '55803:89678',
+      WidgetSize.medium: '55803:89758',
+      WidgetSize.small: '55803:89838',
+    },
+  ),
+  _RowVariant(
+    disabled: true,
+    selected: false,
+    nodeIds: {
+      WidgetSize.large: '55803:89204',
+      WidgetSize.medium: '55803:89282',
+      WidgetSize.small: '55803:89360',
+    },
+  ),
+  _RowVariant(
+    disabled: true,
+    selected: true,
+    nodeIds: {
+      WidgetSize.large: '40001560:318654',
+      WidgetSize.medium: '40001560:318666',
+      WidgetSize.small: '40001560:318678',
+    },
+  ),
+];
+
+final class _RowVariant {
+  const _RowVariant({
+    required this.disabled,
+    required this.selected,
+    required this.nodeIds,
+  });
+
+  final bool disabled;
+  final bool selected;
+  final Map<WidgetSize, String> nodeIds;
+
+  String captionOf(WidgetSize size) =>
+      '🚦 state=${disabled ? 'DISABLED' : 'NORMAL'}, '
+      '✅ selected=${selected ? 'True' : 'False'}, '
+      '📐 size=${size.name.toUpperCase()} · ${nodeIds[size]}';
+}
+
+/// A closed folder as Figma draws it in the tree and row variants.
+StratumTreeNode _variantNode(
+  BuildContext context,
+  String id, {
+  bool disabled = false,
+}) => StratumTreeNode(
+  id: id,
+  label: _treeItem.of(context),
+  icon: const Icon(PhosphorIconsLight.folder),
+  expandable: true,
+  disabled: disabled,
+);
+
+/// A tree as wide as its Figma frame and tall enough to show every one of
+/// [nodes], none of which has a caption.
+///
+/// A row grows above the Figma height with the text scale and the platform's
+/// tap height.
+Widget _variantTree({
+  required WidgetSize size,
+  required List<StratumTreeNode> nodes,
+  String? selectedId,
+}) => Builder(
+  builder: (context) {
+    final metrics = StratumTreeViewMetrics.of(size);
+    final rowExtent = TreeViewRow.extentOf(
+      context,
+      step: size,
+      metrics: metrics,
+      height: metrics.rowHeight,
+      hasBottomCaption: false,
+    );
+    return ContainerLayout(
+      style: WidgetStyle(
+        width: 280,
+        height:
+            nodes.length *
+            math.max(rowExtent, TapTargetSize.currentMinimum.height),
+      ),
+      child: StratumTreeView(size: size, nodes: nodes, selectedId: selectedId),
+    );
+  },
+);
 
 /// A tree in the bounded box its own scroll view needs.
 Widget _boxed(Widget tree) => fixedBox(width: 280, height: 200, child: tree);
 
-/// Each size, then the guide lines, captions, and row states, with Documents
-/// open and Pictures selected.
+/// Each held Figma variant of the tree and its row, then the guide lines, captions,
+/// loading, and expandable values with Documents open and Pictures selected.
 Widget _variantsGrid() => Builder(
   builder: (context) {
     StratumTreeView tree({
-      WidgetSize? size,
       bool guideLines = false,
-      bool icons = true,
       bool captions = false,
       List<StratumTreeNode>? nodes,
     }) => StratumTreeView(
-      nodes: nodes ?? _folders(context, icons: icons, captions: captions),
+      nodes: nodes ?? _folders(context, icons: true, captions: captions),
       expandedIds: const {'documents'},
       selectedId: 'pictures',
       showGuideLines: guideLines,
-      size: size,
     );
     return VariantsGrid(
       sections: [
         VariantSection(
-          title: 'size',
+          title: 'Tree',
           cells: [
-            for (final size in _variantSizes)
+            for (final MapEntry(key: size, value: nodeId)
+                in _treeNodeIds.entries)
               VariantCell(
-                caption: size.name,
-                child: _boxed(tree(size: size)),
+                caption:
+                    '📐 size=${size.name.toUpperCase()}, 🔢 items=3 · $nodeId',
+                child: _variantTree(
+                  size: size,
+                  nodes: [
+                    for (var item = 1; item <= 3; item++)
+                      _variantNode(context, 'item-$item'),
+                  ],
+                ),
               ),
+          ],
+        ),
+        VariantSection(
+          title: 'Row',
+          cells: [
+            for (final row in _rowVariants)
+              for (final size in row.nodeIds.keys)
+                VariantCell(
+                  caption: row.captionOf(size),
+                  child: _variantTree(
+                    size: size,
+                    nodes: [
+                      _variantNode(context, 'item', disabled: row.disabled),
+                    ],
+                    selectedId: row.selected ? 'item' : null,
+                  ),
+                ),
           ],
         ),
         VariantSection(
@@ -433,17 +569,6 @@ Widget _variantsGrid() => Builder(
         VariantSection(
           title: 'row states',
           cells: [
-            VariantCell(
-              caption: 'disabled first row',
-              child: _boxed(
-                tree(
-                  nodes: [
-                    for (final (index, node) in _folders(context).indexed)
-                      node.copyWith(disabled: index == 0),
-                  ],
-                ),
-              ),
-            ),
             VariantCell(
               caption: 'loading second row',
               child: _boxed(
@@ -564,237 +689,8 @@ final $Accessibility = _Story(
   setup: accessibilitySetup,
 );
 
-const _storageScenario = 'Cloud storage: folders of a shared drive';
-const _shopScenario = 'E-commerce: a category menu';
-const _workspaceScenario = 'Project management: a folder that loads on open';
-const _bankScenario = 'Banking: accounts grouped by branch';
-
-/// A tree in a side panel as an app places it, open and selected as the user
-/// taps; [nodesOf] builds its rows.
-class _TreeScene extends StatefulWidget {
-  const _TreeScene({
-    required this.nodesOf,
-    required this.open,
-    required this.selected,
-    this.guideLines = false,
-    this.size,
-  });
-
-  final List<StratumTreeNode> Function(BuildContext context) nodesOf;
-  final Set<String> open;
-  final String selected;
-  final bool guideLines;
-  final WidgetSize? size;
-
-  @override
-  State<_TreeScene> createState() => _TreeSceneState();
-}
-
-class _TreeSceneState extends State<_TreeScene> {
-  late Set<String> _open = widget.open;
-  late String _selected = widget.selected;
-
-  @override
-  Widget build(BuildContext context) => ContainerLayout(
-    style: WidgetStyle(
-      width: 320,
-      height: 320,
-      padding: EdgeInsets.all(context.theme.space.md),
-    ),
-    child: StratumTreeView(
-      nodes: widget.nodesOf(context),
-      expandedIds: _open,
-      selectedId: _selected,
-      showGuideLines: widget.guideLines,
-      size: widget.size,
-      onSelected: (id) => setState(() => _selected = id),
-      onExpandChanged: (id, expanded) => setState(
-        () => _open = {
-          for (final open in _open)
-            if (open != id) open,
-          if (expanded) id,
-        },
-      ),
-    ),
-  );
-}
-
-List<StratumTreeNode> _storageNodes(BuildContext context) => [
-  StratumTreeNode(
-    id: 'team',
-    label: const SampleText(th: 'งานของทีม', en: 'Team files').of(context),
-    icon: const Icon(PhosphorIconsRegular.folder),
-    trailingCaption: '24',
-    children: [
-      StratumTreeNode(
-        id: 'budget',
-        label: const SampleText(
-          th: 'งบประมาณ 2569',
-          en: 'Budget 2026',
-        ).of(context),
-        icon: const Icon(PhosphorIconsRegular.folder),
-        bottomCaption: '18.2 MB',
-      ),
-      StratumTreeNode(
-        id: 'contracts',
-        label: const SampleText(th: 'สัญญา', en: 'Contracts').of(context),
-        icon: const Icon(PhosphorIconsRegular.folder),
-        bottomCaption: '6.7 MB',
-      ),
-    ],
-  ),
-  StratumTreeNode(
-    id: 'photos',
-    label: _pictures.of(context),
-    icon: const Icon(PhosphorIconsRegular.folder),
-    trailingCaption: '348',
-  ),
-];
-
-List<StratumTreeNode> _shopNodes(BuildContext context) => [
-  StratumTreeNode(
-    id: 'women',
-    label: const SampleText(th: 'ผู้หญิง', en: 'Women').of(context),
-    children: [
-      StratumTreeNode(
-        id: 'shoes',
-        label: const SampleText(th: 'รองเท้า', en: 'Shoes').of(context),
-        children: [
-          StratumTreeNode(
-            id: 'sneakers',
-            label: const SampleText(
-              th: 'รองเท้าผ้าใบ',
-              en: 'Sneakers',
-            ).of(context),
-            trailingCaption: '48',
-          ),
-          StratumTreeNode(
-            id: 'sandals',
-            label: const SampleText(
-              th: 'รองเท้าแตะ',
-              en: 'Sandals',
-            ).of(context),
-            trailingCaption: '31',
-          ),
-        ],
-      ),
-      StratumTreeNode(
-        id: 'bags',
-        label: const SampleText(th: 'กระเป๋า', en: 'Bags').of(context),
-        trailingCaption: '75',
-      ),
-    ],
-  ),
-  StratumTreeNode(
-    id: 'men',
-    label: const SampleText(th: 'ผู้ชาย', en: 'Men').of(context),
-    children: [
-      StratumTreeNode(
-        id: 'watches',
-        label: const SampleText(th: 'นาฬิกา', en: 'Watches').of(context),
-        trailingCaption: '19',
-      ),
-    ],
-  ),
-];
-
-List<StratumTreeNode> _workspaceNodes(BuildContext context) => [
-  StratumTreeNode(
-    id: 'launch',
-    label: const SampleText(th: 'โครงการเปิดตัว', en: 'Launch').of(context),
-    icon: const Icon(PhosphorIconsRegular.folder),
-    children: [
-      StratumTreeNode(
-        id: 'plan',
-        label: const SampleText(th: 'แผนงาน', en: 'Plan').of(context),
-        icon: const Icon(PhosphorIconsRegular.folder),
-      ),
-    ],
-  ),
-  StratumTreeNode(
-    id: 'archive',
-    label: const SampleText(th: 'เก็บถาวร', en: 'Archive').of(context),
-    icon: const Icon(PhosphorIconsRegular.folder),
-    loading: true,
-  ),
-  StratumTreeNode(
-    id: 'research',
-    label: const SampleText(th: 'งานวิจัย', en: 'Research').of(context),
-    icon: const Icon(PhosphorIconsRegular.folder),
-    expandable: true,
-  ),
-];
-
-List<StratumTreeNode> _bankNodes(BuildContext context) => [
-  StratumTreeNode(
-    id: 'silom',
-    label: const SampleText(th: 'สาขาสีลม', en: 'Silom branch').of(context),
-    icon: const Icon(PhosphorIconsRegular.bank),
-    children: [
-      StratumTreeNode(
-        id: 'savings',
-        label: const SampleText(th: 'ออมทรัพย์', en: 'Savings').of(context),
-        trailingCaption: '฿42,350',
-      ),
-      StratumTreeNode(
-        id: 'closed',
-        label: const SampleText(
-          th: 'บัญชีที่ปิดแล้ว',
-          en: 'Closed account',
-        ).of(context),
-        trailingCaption: '฿0',
-        disabled: true,
-      ),
-    ],
-  ),
-  StratumTreeNode(
-    id: 'siam',
-    label: const SampleText(th: 'สาขาสยาม', en: 'Siam branch').of(context),
-    icon: const Icon(PhosphorIconsRegular.bank),
-    children: [
-      StratumTreeNode(
-        id: 'current',
-        label: const SampleText(th: 'กระแสรายวัน', en: 'Current').of(context),
-        trailingCaption: '฿8,120',
-      ),
-    ],
-  ),
-];
-
-Widget _storageScene(BuildContext context) => const _TreeScene(
-  nodesOf: _storageNodes,
-  open: {'team'},
-  selected: 'budget',
-);
-
-Widget _shopScene(BuildContext context) => const _TreeScene(
-  nodesOf: _shopNodes,
-  open: {'women', 'shoes'},
-  selected: 'sneakers',
-  guideLines: true,
-  size: WidgetSize.small,
-);
-
-Widget _workspaceScene(BuildContext context) => const _TreeScene(
-  nodesOf: _workspaceNodes,
-  open: {'launch'},
-  selected: 'plan',
-  size: WidgetSize.large,
-);
-
-Widget _bankScene(BuildContext context) => const _TreeScene(
-  nodesOf: _bankNodes,
-  open: {'silom', 'siam'},
-  selected: 'savings',
-);
-
 final $Example = _Story(
-  scenarios: [
-    ExampleScenario(name: _storageScenario, scene: _storageScene),
-    ExampleScenario(name: _shopScenario, scene: _shopScene),
-    ExampleScenario(name: _workspaceScenario, scene: _workspaceScene),
-    ExampleScenario(name: _bankScenario, scene: _bankScene),
-  ],
+  scenarios: [ExampleGalleryScenario(examples: treeViewExamples)],
   args: _fixedKnobs(),
   builder: _frameChild,
   setup: exampleSetup,

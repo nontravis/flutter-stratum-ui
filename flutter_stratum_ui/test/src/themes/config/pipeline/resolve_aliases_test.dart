@@ -7,11 +7,15 @@ import 'package:flutter_stratum_ui/src/themes/config/reader.dart';
 import 'package:flutter_stratum_ui/src/themes/config/transparent.dart';
 import 'package:flutter_test/flutter_test.dart';
 
+import '../../../components/common/fakes/default_theme_yaml.g.dart';
 import '../theme_fixtures.dart';
 
-/// Runs stages 1 to 4 on the base fixture and [layers].
-(ResolvedTheme, ThemeErrors) _resolve(List<String> layers) {
-  final all = sources(layers);
+/// Runs stages 1 to 4 on the base fixture or [base] and [layers].
+(ResolvedTheme, ThemeErrors) _resolve(
+  List<String> layers, {
+  String base = baseYaml,
+}) {
+  final all = sources(layers, base: base);
   final errors = errorsFor(all);
   final roots = loadThemes(all, errors);
   expect(problems(errors), isEmpty, reason: 'stage 1');
@@ -37,17 +41,6 @@ final String _illustrationBase = baseYaml.replaceFirst(
 String _roleLayer(String ink) =>
     '\$schema: stratum-theme/v2.2.0\nillustrations:\n  roles:\n'
     '    ink: "$ink"';
-
-/// Runs stages 1 to 4 on the illustration base and [layers].
-(ResolvedTheme, ThemeErrors) _resolveIllustrations(List<String> layers) {
-  final all = sources(layers, base: _illustrationBase);
-  final errors = errorsFor(all);
-  final roots = loadThemes(all, errors);
-  expect(problems(errors), isEmpty, reason: 'stage 1');
-  final checked = checkThemeKeys(roots, errors);
-  final merged = mergeThemes(checked, errors);
-  return (resolveThemeAliases(merged, checked.schema, errors), errors);
-}
 
 /// The value at the dotted [path] of [tree].
 Object? _at(Map<String, Object?> tree, String path) {
@@ -346,6 +339,26 @@ color:
     });
   });
 
+  group('resolveThemeAliases the disabled slider color', () {
+    const alias = '{color.light.misc.slider-disabled}';
+    const holder = 'color:\n  light:\n    brand:\n      normal: "$alias"';
+    const files = {
+      'that names it': holder,
+      'that also sets it':
+          '$holder\n    misc:\n      slider-disabled: "#FFFFFF"',
+    };
+
+    for (final MapEntry(key: name, value: body) in files.entries) {
+      test('an alias in a file $name is unknown_alias', () {
+        final (_, errors) = _resolve([layer(body)], base: defaultThemeYaml);
+
+        const message = '"$alias" names no token [unknown_alias]';
+
+        expect(problems(errors), ['layer1 color.light.brand.normal: $message']);
+      });
+    }
+  });
+
   group('resolveThemeAliases border, blur, and shadow layer colors', () {
     // The `color` of layer [index] of `shadow.<level>` in [tree].
     Object? layerColor(Map<String, Object?> tree, String level, int index) {
@@ -488,9 +501,9 @@ shadow:
   group('resolveThemeAliases illustration roles', () {
     test('a role color alias resolves in each color set, so it stays a '
         'reference to a path every set holds', () {
-      final (resolved, errors) = _resolveIllustrations([
+      final (resolved, errors) = _resolve([
         _roleLayer('{color.brand.normal}'),
-      ]);
+      ], base: _illustrationBase);
 
       expect(problems(errors), isEmpty);
       expect(
@@ -520,7 +533,9 @@ shadow:
     ];
     for (final (name, alias, expected) in failures) {
       test(name, () {
-        final (resolved, errors) = _resolveIllustrations([_roleLayer(alias)]);
+        final (resolved, errors) = _resolve([
+          _roleLayer(alias),
+        ], base: _illustrationBase);
         final error = errors.sorted.single;
 
         expect('${error.code.key}: ${error.message}', expected);
@@ -535,7 +550,7 @@ shadow:
           '\$schema: stratum-theme/v2.2.0\nillustrations:\n  roles:\n'
           '    ink: "{palette.brand.600}"\n'
           '    fill: "{transparent.black.12}"';
-      final (resolved, errors) = _resolveIllustrations([layerYaml]);
+      final (resolved, errors) = _resolve([layerYaml], base: _illustrationBase);
 
       expect(problems(errors), isEmpty);
       expect(_at(resolved.tree, 'illustrations.roles.ink'), '#2563EB');

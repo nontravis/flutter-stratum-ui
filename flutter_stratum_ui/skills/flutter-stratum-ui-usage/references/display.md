@@ -1421,7 +1421,7 @@ when it closes.
   `delete` removes the item from the viewer on success, `openWith` also draws a button on the page, and `share` adds
   nothing. While a ready action
   runs, its button, or its More row, shows a spinner and reads as busy, and a second press does nothing. When it
-  ends, a Toast tells the outcome: the action's own `successText` with a check icon, else "Saved" (`savedLabel`) for a
+  ends, a Toast (the small size on a phone, else the theme's default size) tells the outcome: the action's own `successText` with a check icon, else "Saved" (`savedLabel`) for a
   `download` role and "Copied" (`copiedLabel`) for a `copy` role, and none for any other role; "Download failed. Try
   again." with Retry for `failed()`, "Download doesn't work with this file." with no Retry for `unsupported()`,
   and "No app opens this file" for `noApp()`; `cancelled()` shows nothing. A `StratumToastHost` must sit above the
@@ -1458,6 +1458,15 @@ when it closes.
   that button. Its name is its own `label`, else `openWithLabel`, else "Open with". What the reader edits in the other
   app does not come back. Its README lists the Android permissions to remove. The opened copy outlives its item, so call
   `MediaViewerActions.removeOpenedCopies()` at app start, at sign-out, and after a delete.
+- **`MediaViewerActions.share()`** — from the same package: opens the platform's share sheet with a copy of the item's
+  file, at the pressed button, or at More when Share sits in the menu. It hides on Linux and for a file the browser
+  says it cannot share, and shows for every other file, programs and names with no extension included, since a sheet runs
+  nothing. Chrome may say it can share a type and then refuse it, and Windows before 10 version 1809 shares no files: there
+  Share shows and ends in the "Share doesn't work with this file." Toast.
+  A shared file and a closed sheet show no Toast. On the web a file that loads for longer than the browser counts the
+  press ends in the error Toast, whose Retry shares the file already loaded; it never becomes a download. `label`
+  replaces "Share". The copy stays for the receiving app, so `MediaViewerActions.removeOpenedCopies()` removes it as
+  well; do not call that right after a share. Its README lists the iOS key.
 - **`MediaViewerDeleteAction`** — the ready Delete action:
   `MediaViewerAction.ready(MediaViewerDeleteAction(onDelete: (item) async => await remove(item)))`. `onDelete` deletes
   the item in your data and returns true when it did. With `confirm` on (the default) the press first opens a modal

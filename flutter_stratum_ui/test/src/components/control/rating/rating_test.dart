@@ -3805,6 +3805,28 @@ void main() {
       });
     });
   });
+
+  for (final (name, release) in <(String, Future<void> Function(TestGesture))>[
+    ('lift', (gesture) => gesture.up()),
+    ('cancel', (gesture) => gesture.cancel()),
+  ]) {
+    testWidgets('a $name after the rating left the tree does nothing', (
+      tester,
+    ) async {
+      final picked = <int>[];
+      await tester.pumpWidget(_host(_collecting(onChanged: picked.add)));
+      final gesture = await tester.startGesture(
+        tester.getCenter(find.byType(StratumRating)),
+      );
+      await tester.pump();
+
+      await tester.pumpWidget(_host(const SizedBox.shrink()));
+      await release(gesture);
+
+      expect(tester.takeException(), isNull);
+      expect(picked, isEmpty);
+    });
+  }
 }
 
 /// The bounds of the outline of [path], by walking it every 0.002 px; the

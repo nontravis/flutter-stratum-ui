@@ -4,8 +4,9 @@ import 'package:flutter/rendering.dart';
 import 'package:flutter/widgets.dart';
 import 'package:flutter_stratum_ui/src/components/common/hit_only_region.dart';
 
-/// Pads the child's layout footprint to [minSize] and redirects a hit
-/// outside it, but inside the padded box, to its center.
+/// Pads the child's layout footprint to [minSize] and forwards a hit
+/// outside it, but inside the padded box, as a hit on its center that moves
+/// with the pointer.
 ///
 /// Ported from the SDK's `_InputPadding` (`material/button.dart`): only the
 /// hit area and the reserved space grow, never the painted child.
@@ -99,7 +100,8 @@ abstract interface class HitOnlyReachOwner {
 }
 
 /// Lays [child] out at `constraints.constrain(max(child, minimumSize))`,
-/// centers it, and falls a hit outside it through to its center.
+/// centers it, and falls a hit outside it through to its center, shifting
+/// the rest of the gesture by the same step.
 ///
 /// In [hitOnly] mode its size is the child's, its [grownRect] reaches the
 /// minimum past each edge, and the nearest [RenderHitOnlyRegion] reaches it
@@ -272,11 +274,11 @@ class RenderTapTargetPadding extends RenderShiftedBox {
     if (hitOnly) return false;
     final child = this.child;
     if (child == null) return false;
-    final center = child.size.center(Offset.zero);
+    final shift = child.size.center(Offset.zero) - position;
     return result.addWithRawTransform(
-      transform: MatrixUtils.forceToPoint(center),
-      position: center,
-      hitTest: (result, position) => child.hitTest(result, position: center),
+      transform: Matrix4.translationValues(shift.dx, shift.dy, 0),
+      position: position,
+      hitTest: (result, position) => child.hitTest(result, position: position),
     );
   }
 }

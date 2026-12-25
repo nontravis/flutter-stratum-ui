@@ -246,6 +246,16 @@ void main() {
     ),
     ('Rating', CatalogFolder.rating, ['Rating', 'Emoji rating']),
     (
+      'Slider, range',
+      CatalogFolder.sliderAndRange,
+      [
+        'Horizontal slider',
+        'Vertical slider',
+        'Track horizontal',
+        'Track vertical',
+      ],
+    ),
+    (
       'Badges & Tags',
       CatalogFolder.badgesAndTags,
       ['Badge', 'Counter', 'Tag', 'Status dot', 'Status indicator'],

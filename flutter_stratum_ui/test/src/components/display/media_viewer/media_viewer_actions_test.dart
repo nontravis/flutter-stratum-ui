@@ -11,6 +11,8 @@ import 'package:flutter_stratum_ui/src/components/common/model/media_viewer/medi
 import 'package:flutter_stratum_ui/src/components/common/model/media_viewer/media_viewer_file.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/media_viewer/media_viewer_item.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/media_viewer/media_viewer_ready_action.dart';
+import 'package:flutter_stratum_ui/src/components/common/model/toast/stratum_toast_layout.dart';
+import 'package:flutter_stratum_ui/src/components/common/model/toast/stratum_toast_metrics.dart';
 import 'package:flutter_stratum_ui/src/components/control/button/button.dart';
 import 'package:flutter_stratum_ui/src/components/control/icon_button/icon_button.dart';
 import 'package:flutter_stratum_ui/src/components/control/menu/menu_list.dart';
@@ -18,6 +20,7 @@ import 'package:flutter_stratum_ui/src/components/display/media_viewer/media_vie
 import 'package:flutter_stratum_ui/src/components/display/media_viewer/media_viewer_action_runner.dart';
 import 'package:flutter_stratum_ui/src/components/display/media_viewer/show_media_viewer.dart';
 import 'package:flutter_stratum_ui/src/components/feedback/toast/toast_host.dart';
+import 'package:flutter_stratum_ui/src/themes/constant/widget_size.dart';
 import 'package:flutter_stratum_ui/src/themes/icons/phosphor_icons.g.dart';
 import 'package:flutter_stratum_ui/src/themes/theme_application.dart';
 import 'package:flutter_stratum_ui/src/themes/theme_set.dart';
@@ -458,6 +461,34 @@ void main() {
       await finish(tester);
     });
 
+    for (final (name, window, size) in const [
+      ('a phone', Size(390, 844), WidgetSize.small),
+      ('a tablet', _tablet, WidgetSize.medium),
+    ]) {
+      testWidgets('the Toast takes the ${size.name} size on $name', (
+        tester,
+      ) async {
+        final copy = ending(
+          [const MediaViewerActionOutcome.done()],
+          label: 'Copy',
+          role: MediaViewerReadyRole.copy,
+        );
+        await open(
+          tester,
+          actions: [MediaViewerAction.ready(copy)],
+          window: window,
+        );
+
+        await press(tester, 'Copy');
+
+        expect(
+          tester.widget<Icon>(_checkIcon).size,
+          StratumToastMetrics.of(StratumToastLayout.card, size).iconSize,
+        );
+        await finish(tester);
+      });
+    }
+
     testWidgets('a failure shows the error Toast whose Retry runs it again', (
       tester,
     ) async {
@@ -552,6 +583,42 @@ void main() {
       expect(find.widgetWithText(StratumButton, 'Retry'), findsOneWidget);
       await finish(tester);
     });
+
+    testWidgets(
+      'a failed load an action lets through is reported once a press, '
+      'by the viewer',
+      (tester) async {
+        final reported = <FlutterErrorDetails>[];
+        final old = FlutterError.onError;
+        FlutterError.onError = reported.add;
+        addTearDown(() => FlutterError.onError = old);
+        final error = StateError('offline');
+        file = MediaViewerFile.load((_) async => throw error, name: 'a.png');
+        final action = _FakeReadyAction(
+          label: 'Save',
+          onRun: (run) async {
+            await run.file();
+            return const MediaViewerActionOutcome.done();
+          },
+        );
+        await open(tester, actions: [MediaViewerAction.ready(action)]);
+        reported.clear();
+
+        await press(tester, 'Save');
+        final first = reported.length;
+        await tester.pump(const Duration(milliseconds: 400));
+        await tester.tap(find.widgetWithText(StratumButton, 'Retry'));
+        await tester.pump();
+        await tester.pump(const Duration(milliseconds: 400));
+        final both = reported.length;
+        FlutterError.onError = old;
+
+        expect((first, both), (1, 2));
+        expect(reported.every((report) => report.silent), isTrue);
+        expect(find.text('Save failed. Try again.'), findsOneWidget);
+        await finish(tester);
+      },
+    );
 
     testWidgets('no app shows the error Toast with no Retry', (tester) async {
       final action = ending([const MediaViewerActionOutcome.noApp()]);

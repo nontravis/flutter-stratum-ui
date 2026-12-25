@@ -901,6 +901,12 @@ class StratumLabelsEn extends StratumLabels {
   String get reorderHandleLabel => 'Reorder';
 
   @override
+  String get sliderMinimumLabel => 'Minimum';
+
+  @override
+  String get sliderMaximumLabel => 'Maximum';
+
+  @override
   String pinCodeLengthLabel(int length) {
     return '$length-digit code';
   }

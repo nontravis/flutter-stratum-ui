@@ -146,7 +146,88 @@ final String _onColorBase = baseYaml.replaceFirst(
   return (checkThemeKeys(roots, errors), errors);
 }
 
+/// [baseYaml] with one `misc` color in the light and the dark set.
+final String _miscBase = baseYaml
+    .replaceFirst(
+      '      0: "{transparent.white.0}"\n',
+      '      0: "{transparent.white.0}"\n'
+          '    misc:\n'
+          '      scrollbar: "{transparent.black.20}"\n',
+    )
+    .replaceFirst(
+      '      0: "{transparent.black.0}"\n',
+      '      0: "{transparent.black.0}"\n'
+          '    misc:\n'
+          '      scrollbar: "{transparent.white.20}"\n',
+    );
+
+/// Runs stages 1 and 2 on the misc base and [layers].
+(CheckedThemes, ThemeErrors) _checkMisc(List<String> layers) {
+  final all = sources(layers, base: _miscBase);
+  final errors = errorsFor(all);
+  final roots = loadThemes(all, errors);
+  expect(problems(errors), isEmpty, reason: 'stage 1');
+  return (checkThemeKeys(roots, errors), errors);
+}
+
 void main() {
+  group('checkThemeKeys the disabled slider color', () {
+    const versions = {'v2.0': layer, 'v2.10': _layerV210};
+
+    for (final colorSet in ThemeSchema.colorSets.keys) {
+      for (final MapEntry(key: version, value: file) in versions.entries) {
+        test(
+          'a $version file that sets it in $colorSet loads and drops it',
+          () {
+            final (checked, errors) = _checkMisc([
+              file(
+                'color:\n  $colorSet:\n    misc:\n'
+                '      slider-disabled: "#FFFFFF"',
+              ),
+            ]);
+
+            expect(problems(errors), isEmpty);
+            final color =
+                checked.files.last.tree['color']! as Map<String, Object?>;
+            final tokens = color[colorSet]! as Map<String, Object?>;
+            expect(tokens['misc'], isNot(contains('slider-disabled')));
+          },
+        );
+      }
+    }
+
+    test('a file that leaves it empty loads, since the key is never read', () {
+      final (_, errors) = _checkMisc([
+        layer('color:\n  light:\n    misc:\n      slider-disabled:'),
+      ]);
+
+      expect(problems(errors), isEmpty);
+    });
+
+    test('a misspelled neighbour key in misc is unknown_key', () {
+      final (_, errors) = _checkMisc([
+        layer('color:\n  light:\n    misc:\n      scrolbar: "#FFFFFF"'),
+      ]);
+
+      const message = 'unknown key "scrolbar" [unknown_key]';
+
+      expect(problems(errors), ['layer1 color.light.misc.scrolbar: $message']);
+    });
+  });
+
+  group('checkThemeKeys the disabled slider color outside misc', () {
+    test('a file that sets it under brand is unknown_key', () {
+      final (_, errors) = _checkMisc([
+        layer('color:\n  light:\n    brand:\n      slider-disabled: "#FFFFFF"'),
+      ]);
+      const message = 'unknown key "slider-disabled" [unknown_key]';
+
+      expect(problems(errors), [
+        'layer1 color.light.brand.slider-disabled: $message',
+      ]);
+    });
+  });
+
   group('checkThemeKeys the per-hue on-color groups', () {
     for (final group in ['text', 'icon']) {
       final body =

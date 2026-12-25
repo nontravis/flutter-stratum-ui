@@ -248,6 +248,26 @@ class Subject extends Base {
       expect(problems.single, contains('Subject.builder(style)'));
     });
 
+    test('a private named initializing formal takes its public name and '
+        'counts as a callback', () {
+      final sources = [
+        'class Subject { const Subject({this._onChanged, this._count = 0}); '
+            'final ValueChanged<int>? _onChanged; final int _count; }',
+      ];
+
+      final params = constructorParams(
+        'Subject',
+        '',
+        classIndexOfSources(sources),
+        const <String>{},
+      );
+
+      expect(
+        [for (final param in params) (param.name, param.isCallback)],
+        [('onChanged', true), ('count', false)],
+      );
+    });
+
     test('a const new source parses to its params', () {
       final index = classIndexOfSources([
         '''

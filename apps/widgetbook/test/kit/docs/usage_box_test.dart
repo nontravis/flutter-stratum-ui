@@ -1,6 +1,7 @@
 // ignore: deprecated_member_use
 import 'package:flutter/material.dart' as sdk;
 import 'package:flutter/services.dart';
+import 'package:flutter_stratum_ui/src/components/common/hit_only_region.dart';
 import 'package:flutter_stratum_ui/src/components/common/layout/column_layout.dart';
 import 'package:flutter_stratum_ui/src/components/common/layout/container_layout.dart';
 import 'package:flutter_stratum_ui/src/components/feedback/placeholder_page/placeholder_page.dart';
@@ -432,6 +433,19 @@ void main() {
     expect(
       tester.getTopLeft(find.byType(DartCodeView)).dy,
       tester.getTopLeft(find.byType(UsageBox)).dy,
+    );
+  });
+
+  testWidgets('the preview stage places one hit-only region above the '
+      'example', (tester) async {
+    await _openUsage(tester, _show());
+
+    expect(
+      find.ancestor(
+        of: find.byType(_Stub),
+        matching: find.byType(HitOnlyRegion),
+      ),
+      findsOneWidget,
     );
   });
 
