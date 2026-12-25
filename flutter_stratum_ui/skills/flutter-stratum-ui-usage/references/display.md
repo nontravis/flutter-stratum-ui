@@ -1552,7 +1552,8 @@ StratumMediaPreview(
 - **A picture that cannot be shown** — draws "Cannot preview", keeps `fileName` under it, and a press opens nothing.
   `loading` wins over it.
 - **`onRemove`** — null shows no remove button; set, the button at the top end corner runs it and never opens the
-  viewer, in every state.
+  viewer, in every state. Give a preview with a remove button 48 px or more on its short side, so a press in the
+  middle still opens it.
 - **`removeLabel`** replaces the remove button's whole phrase. **`loadingLabel`** and **`cannotPreviewLabel`** replace
   their word only; the name and the percent stay, and `cannotPreviewLabel` also replaces the drawn text.
 

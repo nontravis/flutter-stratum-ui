@@ -1,7 +1,8 @@
 import 'dart:math' as math;
 
 import 'package:flutter/foundation.dart' show defaultTargetPlatform;
-import 'package:flutter/rendering.dart' show DebugSemanticsDumpOrder;
+import 'package:flutter/rendering.dart'
+    show DebugSemanticsDumpOrder;
 import 'package:flutter/services.dart';
 import 'package:flutter_stratum_ui/src/components/common/ink_well.dart';
 import 'package:flutter_stratum_ui/src/components/common/layout/container_layout.dart';
@@ -338,6 +339,50 @@ void main() {
       expect(target.rect.width, greaterThanOrEqualTo(minimum));
       expect(target.rect.height, greaterThanOrEqualTo(minimum));
       handle.dispose();
+    },
+    variant: const TargetPlatformVariant({
+      TargetPlatform.iOS,
+      TargetPlatform.android,
+      TargetPlatform.macOS,
+    }),
+  );
+
+  testWidgets(
+    'target size: a center tap opens a small preview with a remove button, and '
+    'a corner tap removes',
+    (tester) async {
+      for (final side in [48.0, 64.0, 100.0]) {
+        for (final direction in TextDirection.values) {
+          var opened = 0;
+          var removed = 0;
+          await _pump(
+            tester,
+            Center(
+              child: StratumMediaPreview(
+                item: _file('a.pdf'),
+                customWidth: side,
+                onPressed: () => opened++,
+                onRemove: () => removed++,
+              ),
+            ),
+            direction: direction,
+          );
+          final box = tester.getRect(_surface);
+          // Inside the drawn button at every size: it sits up to 8 px in.
+          final corner = direction == TextDirection.ltr
+              ? box.topRight + const Offset(-16, 16)
+              : box.topLeft + const Offset(16, 16);
+          final reason = '$side $direction';
+
+          await tester.tapAt(box.center);
+          await tester.pump(const Duration(milliseconds: 400));
+          expect((opened, removed), (1, 0), reason: reason);
+
+          await tester.tapAt(corner);
+          await tester.pump(const Duration(milliseconds: 400));
+          expect((opened, removed), (1, 1), reason: reason);
+        }
+      }
     },
     variant: const TargetPlatformVariant({
       TargetPlatform.iOS,

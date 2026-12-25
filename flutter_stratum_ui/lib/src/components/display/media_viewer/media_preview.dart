@@ -19,6 +19,7 @@ import 'package:flutter_stratum_ui/src/components/common/model/media/stratum_med
 import 'package:flutter_stratum_ui/src/components/common/model/media_viewer/media_viewer_item.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/media_viewer/media_viewer_preview_kind.dart';
 import 'package:flutter_stratum_ui/src/components/common/responsive/window_size_scope.dart';
+import 'package:flutter_stratum_ui/src/components/common/tap_target_padding.dart';
 import 'package:flutter_stratum_ui/src/components/common/utility/file_name.dart';
 import 'package:flutter_stratum_ui/src/components/control/button_pointer_states.dart';
 import 'package:flutter_stratum_ui/src/components/display/media/media_close_button.dart';
@@ -180,6 +181,8 @@ class StratumMediaPreview extends StratumStatefulWidget {
   final VoidCallback? onPressed;
 
   /// Runs on a press of the remove button, which shows only when this is set.
+  /// A preview with it is 48 px or larger, so a press in the middle still
+  /// opens.
   final VoidCallback? onRemove;
 
   /// The ratio of the box when the parent leaves the height free.
@@ -366,37 +369,55 @@ class _StratumMediaPreviewState extends State<StratumMediaPreview>
     ].join(', ');
   }
 
-  /// The remove button at the top end corner, its whole tap target inside it.
+  /// The remove button at the top end corner, its whole tap target inside that
+  /// corner's quarter of the box, so a press in the middle reaches the preview.
   Widget _removeButton(
     BuildContext context,
     String? name,
     VoidCallback onRemove,
   ) {
-    final growth = math.max(
-      0.0,
-      (TapTargetSize.currentMinimum.shortestSide - MediaCloseButton.side) / 2,
-    );
-    final inset = math.max(_removeInset, growth) - growth;
     final colors = StratumTheme.of(context).color.icon.defaults;
-    return PositionedDirectional(
-      top: inset,
-      end: inset,
-      child: FocusTraversalOrder(
-        order: const NumericFocusOrder(1),
-        child: MergeSemantics(
-          child: Semantics(
-            sortKey: const OrdinalSortKey(1),
-            child: MediaCloseButton(
-              label: widget.removeLabel ?? _removePhrase(context, name),
-              onRemove: onRemove,
-              customStyle: StratumIconButtonCustomStyle(
-                foreground: _drawsPicture
-                    ? colors.primaryOnColor
-                    : colors.secondary,
+    final button = MediaCloseButton(
+      label: widget.removeLabel ?? _removePhrase(context, name),
+      onRemove: onRemove,
+      // The target shrinks with a small box, so it is padded here.
+      tapTargetSize: TapTargetSize.shrinkWrap,
+      customStyle: StratumIconButtonCustomStyle(
+        foreground: _drawsPicture ? colors.primaryOnColor : colors.secondary,
+      ),
+    );
+    return Positioned.fill(
+      child: LayoutBuilder(
+        builder: (context, constraints) {
+          final half = constraints.biggest.shortestSide / 2;
+          final target = math.max(
+            MediaCloseButton.side,
+            math.min(TapTargetSize.currentMinimum.shortestSide, half),
+          );
+          final growth = (target - MediaCloseButton.side) / 2;
+          final inset = math.max(
+            0.0,
+            math.min(math.max(_removeInset, growth) - growth, half - target),
+          );
+          return Align(
+            alignment: AlignmentDirectional.topEnd,
+            child: Padding(
+              padding: EdgeInsetsDirectional.only(top: inset, end: inset),
+              child: FocusTraversalOrder(
+                order: const NumericFocusOrder(1),
+                child: MergeSemantics(
+                  child: Semantics(
+                    sortKey: const OrdinalSortKey(1),
+                    child: TapTargetPadding(
+                      minSize: Size.square(target),
+                      child: button,
+                    ),
+                  ),
+                ),
               ),
             ),
-          ),
-        ),
+          );
+        },
       ),
     );
   }
