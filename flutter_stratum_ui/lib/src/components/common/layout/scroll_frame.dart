@@ -407,8 +407,9 @@ class ScrollFocus extends StatefulWidget {
   /// which makes End do nothing.
   final int? pageCount;
 
-  /// Names the viewport for a screen reader, whether or not it takes focus;
-  /// unused without [ownsFocus]. An empty text asserts in debug builds.
+  /// Names the viewport for a screen reader, whether or not it takes focus.
+  /// Without [ownsFocus] it is read only while the viewport keeps focus after
+  /// [focusable] turned off. An empty text asserts in debug builds.
   final String? semanticsLabel;
 
   /// Shape of the focus ring.
@@ -485,6 +486,9 @@ class _ScrollFocusState extends State<ScrollFocus> with WidgetsBindingObserver {
   var _isActive = true;
 
   var _isSettlePending = false;
+
+  /// Whether [_handleFocusMove] hears each focus move of the app.
+  var _isWatchingFocus = false;
 
   /// Moves [ScrollFocus.child], State and all, between the two trees of
   /// [build].
@@ -643,13 +647,12 @@ class _ScrollFocusState extends State<ScrollFocus> with WidgetsBindingObserver {
         (_node?.hasPrimaryFocus ?? false)) {
       _placeRingAfterLayout();
     }
-    final owned = oldWidget.ownsFocus;
+    _watchKeptFocus();
+    // An area that was not focusable can only have kept focus on its own node.
+    final owned =
+        oldWidget.ownsFocus || !_resolveFocusable(oldWidget.focusable);
     final owns = widget.ownsFocus;
-    if (!_resolveFocusable(oldWidget.focusable) ||
-        !_focusable ||
-        owned == owns) {
-      return;
-    }
+    if (!_focusable || owned == owns) return;
     // The Focus below still holds the old node here, so this reads the Tab
     // stop as it was before the flip.
     final handler = owned ? _node : _surfaceKeys;
@@ -673,6 +676,9 @@ class _ScrollFocusState extends State<ScrollFocus> with WidgetsBindingObserver {
   void dispose() {
     WidgetsBinding.instance.removeObserver(this);
     FocusVisibility.instance.removeListener(_handleVisibilityChange);
+    if (_isWatchingFocus) {
+      FocusManager.instance.removeListener(_handleFocusMove);
+    }
     _node?.dispose();
     _surfaceKeys?.dispose();
     _internalController?.dispose();
@@ -695,7 +701,27 @@ class _ScrollFocusState extends State<ScrollFocus> with WidgetsBindingObserver {
 
   void _handleFocusChange() {
     if (_focusNode.hasPrimaryFocus) _placeRingAfterLayout();
+    _watchKeptFocus();
     setState(() {});
+  }
+
+  /// Hears each focus move of the app while the own node keeps the focus of an
+  /// area no longer focusable without primary focus, and only then: a move
+  /// between other nodes, which ends that, tells this node nothing.
+  void _watchKeptFocus() {
+    final watches = _keepsFocus && !(_node?.hasPrimaryFocus ?? false);
+    if (watches == _isWatchingFocus) return;
+    _isWatchingFocus = watches;
+    if (watches) {
+      FocusManager.instance.addListener(_handleFocusMove);
+    } else {
+      FocusManager.instance.removeListener(_handleFocusMove);
+    }
+  }
+
+  void _handleFocusMove() {
+    _watchKeptFocus();
+    if (!_isWatchingFocus) setState(() {});
   }
 
   void _handleVisibilityChange() {

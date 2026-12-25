@@ -594,4 +594,90 @@ void main() {
     },
     variant: TargetPlatformVariant.only(TargetPlatform.macOS),
   );
+
+  for (final (name, ownsBefore) in [
+    ('stops owning its stop', true),
+    ('does not own its stop', false),
+  ]) {
+    testWidgets(
+      'keyboard and focus: an area that starts taking focus again and $name '
+      'hands the focus it kept to the surface inside',
+      (tester) async {
+        final controller = _controller();
+        final surface = _node();
+        final previous = _node();
+        Widget page({required bool takesFocus, required bool owns}) => _between(
+          ScrollFocus(
+            focusable: takesFocus,
+            ownsFocus: owns,
+            axis: Axis.vertical,
+            controller: controller,
+            child: Focus(
+              focusNode: surface,
+              child: Builder(
+                builder: (context) => ListView.builder(
+                  controller: ScrollFocus.controllerOf(context),
+                  itemCount: 100,
+                  itemBuilder: (_, index) => _Row(index),
+                ),
+              ),
+            ),
+          ),
+          previous: previous,
+          next: _node(),
+        );
+        await tester.pumpWidget(page(takesFocus: true, owns: true));
+        await tester.pumpAndSettle();
+        final held = await _tabIn(tester, previous);
+        await tester.pumpWidget(page(takesFocus: false, owns: ownsBefore));
+        await tester.pumpAndSettle();
+        expect(FocusManager.instance.primaryFocus, same(held));
+
+        await tester.pumpWidget(page(takesFocus: true, owns: false));
+        await tester.pumpAndSettle();
+
+        expect(FocusManager.instance.primaryFocus, same(surface));
+      },
+      variant: _platforms,
+    );
+  }
+
+  for (final interruption in _interruptions) {
+    for (final changesMeanwhile in [false, true]) {
+      final when = changesMeanwhile ? 'during' : 'before';
+      testWidgets(
+        'keyboard and focus: a list that stops taking focus $when '
+        '${interruption.name} takes it back no more once the app moved it',
+        (tester) async {
+          final previous = _node();
+          final next = _node();
+          Widget page(bool focusable) =>
+              _between(_list(focusable), previous: previous, next: next);
+          await tester.pumpWidget(page(true));
+          await tester.pumpAndSettle();
+          final held = await _tabIn(tester, previous);
+          if (!changesMeanwhile) await tester.pumpWidget(page(false));
+          await interruption.start(tester);
+          await tester.pumpAndSettle();
+          if (changesMeanwhile) await tester.pumpWidget(page(false));
+          await tester.pumpAndSettle();
+
+          next.requestFocus();
+          await tester.pumpAndSettle();
+          expect(find.byType(StratumFocusBorder), findsNothing);
+          await interruption.end(tester);
+          await tester.pumpAndSettle();
+          expect(next.hasPrimaryFocus, isTrue);
+          next.unfocus(disposition: UnfocusDisposition.previouslyFocusedChild);
+          await tester.pumpAndSettle();
+
+          expect(FocusManager.instance.primaryFocus, isNot(same(held)));
+        },
+        // A window that turns inactive takes focus on desktop only.
+        variant: interruption.hidesPage
+            ? _platforms
+            : TargetPlatformVariant.only(TargetPlatform.macOS),
+      );
+    }
+  }
 }
