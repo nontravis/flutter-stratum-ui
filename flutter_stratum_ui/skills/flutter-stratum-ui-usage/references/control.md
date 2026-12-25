@@ -3058,6 +3058,35 @@ to the trigger when it closes.
 
 **Catalog path:** Control / Menu / Popup menu
 
+## Media player
+
+**When to use and not:** Replace words that media players show and read, such as to name the play button in the app's
+own wording. An app that keeps the built-in words needs none of this.
+
+- **`MediaPlayerLabels`** — one value holding every word of the media players: `play`, `pause`, `replay`, `mute`,
+  `unmute`, `volume`, `playbackPosition`, `seekReading`, `settings`, `speed`, `normalSpeed`, `captions`, `captionsOff`,
+  `fullScreen`, `exitFullScreen`, `loading`, `retry`, `close`, `previous`, `next`, `videoUnavailable`, and
+  `audioUnavailable`. Every field is optional, and a field left null reads the built-in word, in English or Thai by the
+  locale. `seekReading` is a `String Function(Duration position, Duration duration)`: it returns what a screen reader
+  reads as the scrubber's value, in place of the built-in reading such as "25 seconds of 51 seconds". An empty word
+  fails a debug assertion that names its field; a release build shows it as given.
+
+**Short example:** `const MediaPlayerLabels(play: 'Watch', retry: 'Try again')`
+
+**Key props:** the fields above.
+
+**Variants:** —
+
+**Slots:** —
+
+**Responsive props:** —
+
+**Accessibility:** A word given here is both the text shown and the name a screen reader reads.
+
+**Related:** `StratumLabels` holds the built-in words.
+
+**Catalog path:** —
+
 ## Planned
 
 Not built yet. To use one now, follow Planned or missing components in [SKILL.md](../SKILL.md).
