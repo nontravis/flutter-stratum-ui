@@ -7,8 +7,9 @@ import 'package:flutter/semantics.dart'
 import 'package:flutter/services.dart' show LogicalKeyboardKey;
 import 'package:flutter_stratum_ui/src/components/common/ink_well.dart';
 import 'package:flutter_stratum_ui/src/components/common/layout/container_layout.dart';
+import 'package:flutter_stratum_ui/src/components/common/model/icon/stratum_icon_content.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/menu/stratum_menu_item.dart';
-import 'package:flutter_stratum_ui/src/components/common/model/menu/stratum_menu_item_lead.dart';
+import 'package:flutter_stratum_ui/src/components/common/model/menu/stratum_menu_item_badge.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/scrollbar/stratum_scrollbar_look.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/scrollbar/stratum_scrollbar_metrics.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/scrollbar/stratum_scrollbar_style.dart';
@@ -20,6 +21,7 @@ import 'package:flutter_stratum_ui/src/components/control/menu/menu_item_row.dar
 import 'package:flutter_stratum_ui/src/components/control/menu/menu_list.dart';
 import 'package:flutter_stratum_ui/src/components/control/menu/point_menu_controller.dart';
 import 'package:flutter_stratum_ui/src/components/control/menu/popup_menu.dart';
+import 'package:flutter_stratum_ui/src/components/display/badge_tag/badge.dart';
 import 'package:flutter_stratum_ui/src/components/form/text_input/text_input.dart';
 import 'package:flutter_stratum_ui/src/themes/constant/widget_size.dart';
 import 'package:flutter_stratum_ui/src/themes/icons/phosphor_icons.g.dart';
@@ -289,8 +291,6 @@ List<SemanticsNode> _nodesWithRole(WidgetTester tester, SemanticsRole role) {
   );
   return nodes;
 }
-
-const _minWidth = 200.0;
 
 /// The height Figma draws a label-only row at [size].
 double _labelRowHeight(WidgetSize size) => switch (size) {
@@ -881,14 +881,28 @@ void main() {
   });
 
   group('StratumPopupMenu width', () {
-    testWidgets('a menu of narrow rows is 200 px wide', (tester) async {
-      await tester.pumpWidget(
-        _app(pressed: pressed, controller: controller, items: _plainRows()),
-      );
-      await _openByTap(tester);
+    for (final (platform, size, width) in const [
+      (TargetPlatform.macOS, WidgetSize.large, 200.0),
+      (TargetPlatform.macOS, WidgetSize.medium, 180.0),
+      (TargetPlatform.macOS, WidgetSize.small, 160.0),
+      (TargetPlatform.iOS, WidgetSize.small, 200.0),
+    ]) {
+      testWidgets('a ${size.name} menu of narrow rows on ${platform.name} is '
+          '${width.round()} px wide', (tester) async {
+        _platform(platform);
+        await tester.pumpWidget(
+          _app(
+            pressed: pressed,
+            controller: controller,
+            items: _plainRows(),
+            size: size,
+          ),
+        );
+        await _openByTap(tester);
 
-      expect(tester.getSize(_surface).width, _minWidth);
-    });
+        expect(tester.getSize(_surface).width, width);
+      });
+    }
 
     testWidgets('a menu grows to its widest row', (tester) async {
       await tester.pumpWidget(
@@ -897,8 +911,8 @@ void main() {
           controller: controller,
           items: [
             const StratumMenuItem.action(label: 'Short'),
-            const StratumMenuItem.action(
-              label: 'Wide',
+            const StratumMenuItem.groupHeading(
+              'Wide',
               right: SizedBox(width: 400, height: 8),
             ),
           ],
@@ -918,7 +932,7 @@ void main() {
 
     for (final width in [150.0, 500.0]) {
       testWidgets('a custom width of $width sets the menu width, under the '
-          '200 px minimum or past its rows', (tester) async {
+          'minimum or past its rows', (tester) async {
         await tester.pumpWidget(
           _app(
             pressed: pressed,
@@ -1231,6 +1245,31 @@ void main() {
       expect(tester.getSize(_row('Row 0')).height, 48);
     });
 
+    testWidgets('an open menu that hugs its rows draws a long text badge with '
+        'no layout error', (tester) async {
+      await tester.pumpWidget(
+        _app(
+          pressed: pressed,
+          controller: controller,
+          items: const [
+            StratumMenuItem.action(
+              label: 'Copy',
+              badge: StratumMenuItemBadge.text(
+                'Waiting for a second review from the team',
+              ),
+            ),
+          ],
+        ),
+      );
+      await _openByTap(tester);
+
+      expect(tester.takeException(), isNull);
+      expect(
+        tester.getSize(find.byType(StratumBadge)).width,
+        lessThanOrEqualTo(tester.getSize(_row('Copy')).width / 2),
+      );
+    });
+
     testWidgets('Tab closes a scrolling desktop menu and moves focus to the '
         'next stop after the trigger', (tester) async {
       _platform(TargetPlatform.macOS);
@@ -1345,6 +1384,37 @@ void main() {
             expect(_hasFocusIn(_row('Apple')), isTrue);
           },
         );
+
+        testWidgets('arrow keys pass over a heading with a lead, a right slot, '
+            'and no submenu', (tester) async {
+          if (platform != null) _platform(platform);
+          await tester.pumpWidget(
+            _app(
+              pressed: pressed,
+              controller: controller,
+              items: [
+                const StratumMenuItem.action(label: 'Copy'),
+                StratumMenuItem.groupHeading(
+                  'Nuts',
+                  lead: const StratumIconContent.icon(
+                    PhosphorIconsRegular.copy,
+                  ),
+                  right: StratumInkWell(
+                    onTap: () {},
+                    child: const SizedBox.square(dimension: 24),
+                  ),
+                ),
+                const StratumMenuItem.action(label: 'Paste'),
+              ],
+            ),
+          );
+          await _openByTap(tester);
+          expect(_hasFocusIn(_row('Copy')), isTrue);
+
+          await press(tester, LogicalKeyboardKey.arrowDown);
+
+          expect(_hasFocusIn(_row('Paste')), isTrue);
+        });
 
         testWidgets(
           'Down Arrow past the last enabled row and Up Arrow past the '
@@ -1513,8 +1583,14 @@ void main() {
 
   group('StratumPopupMenu screen reader', () {
     List<StratumMenuItem> kinds() => [
-      const StratumMenuItem.groupHeading('Favorites', badgeCount: 3),
-      const StratumMenuItem.action(label: 'Copy', badgeCount: 7),
+      const StratumMenuItem.groupHeading(
+        'Favorites',
+        badge: StratumMenuItemBadge.count(3),
+      ),
+      const StratumMenuItem.action(
+        label: 'Copy',
+        badge: StratumMenuItemBadge.count(7),
+      ),
       StratumMenuItem.checkbox(label: 'Core', value: true, onChanged: (_) {}),
       StratumMenuItem.radio(label: 'Newest', value: false, onChanged: (_) {}),
       StratumMenuItem.toggle(
@@ -1777,7 +1853,7 @@ void main() {
       StratumMenuItem.radio(label: 'Newest', value: false, onChanged: (_) {}),
       const StratumMenuItem.action(
         label: 'Delete',
-        lead: StratumMenuItemLead.icon(PhosphorIconsRegular.trash),
+        lead: StratumIconContent.icon(PhosphorIconsRegular.trash),
         isDestructive: true,
       ),
     ];

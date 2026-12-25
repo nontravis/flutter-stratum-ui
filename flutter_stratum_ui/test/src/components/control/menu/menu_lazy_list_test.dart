@@ -1,8 +1,9 @@
 import 'package:flutter/foundation.dart'
     show TargetPlatform, debugDefaultTargetPlatformOverride;
 import 'package:flutter/services.dart' show LogicalKeyboardKey;
+import 'package:flutter_stratum_ui/src/components/common/model/icon/stratum_icon_content.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/menu/stratum_menu_item.dart';
-import 'package:flutter_stratum_ui/src/components/common/model/menu/stratum_menu_item_lead.dart';
+import 'package:flutter_stratum_ui/src/components/common/model/menu/stratum_menu_item_badge.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/scrollbar/stratum_scrollbar_look.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/scrollbar/stratum_scrollbar_style.dart';
 import 'package:flutter_stratum_ui/src/components/common/utility/scrollbar.dart';
@@ -10,6 +11,7 @@ import 'package:flutter_stratum_ui/src/components/control/menu/menu_item_row.dar
 import 'package:flutter_stratum_ui/src/components/control/menu/menu_list.dart';
 import 'package:flutter_stratum_ui/src/components/control/menu/popup_menu.dart';
 import 'package:flutter_stratum_ui/src/themes/component_defaults.dart';
+import 'package:flutter_stratum_ui/src/themes/constant/widget_size.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart' hide Badge;
 
@@ -18,13 +20,16 @@ import '../../common/fakes/late_font_face.dart';
 
 const _triggerKey = Key('trigger');
 
-/// Rows with a right slot, which the list does not measure, so it lays them
+/// The narrowest a menu of large rows draws.
+const _largeMinWidth = 200.0;
+
+/// Rows with a badge, which the list does not measure, so it lays them
 /// out one after another and reaches a far row over several frames.
 List<StratumMenuItem> _rows(int count) => [
   for (var i = 0; i < count; i++)
     StratumMenuItem.action(
       label: 'Row $i',
-      right: const SizedBox.square(dimension: 8),
+      badge: const StratumMenuItemBadge.count(1),
       onPressed: () {},
     ),
 ];
@@ -99,13 +104,43 @@ void main() {
       expect(_list.itemExtentBuilder, isNotNull);
     });
 
+    for (final (size, width) in const [
+      (WidgetSize.large, 200.0),
+      (WidgetSize.medium, 180.0),
+      (WidgetSize.small, 160.0),
+    ]) {
+      testWidgets('a ${size.name} list that fits its widest row is at least '
+          '${width.round()} px wide', (tester) async {
+        debugDefaultTargetPlatformOverride = TargetPlatform.macOS;
+        addTearDown(() => debugDefaultTargetPlatformOverride = null);
+        await tester.pumpWidget(
+          themedHost(
+            Align(
+              alignment: Alignment.topLeft,
+              child: StratumPopupMenu(
+                triggerLabel: 'Menu',
+                items: const [StratumMenuItem.action(label: 'A')],
+                size: size,
+                fitsWidestRow: true,
+                child: const SizedBox(key: _triggerKey, width: 40, height: 40),
+              ),
+            ),
+          ),
+        );
+        await tester.tap(find.byKey(_triggerKey));
+        await tester.pumpAndSettle();
+
+        expect(tester.getSize(find.byType(MenuList)).width, width);
+      });
+    }
+
     testWidgets('a list that fits its widest row is as wide as the same '
         'list laid out in full', (tester) async {
       final items = <StratumMenuItem>[
         StratumMenuItem.radio(
           label: 'A radio row with a rather long label to set the width',
           description: 'Short note',
-          lead: const StratumMenuItemLead.icon(IconData(0xe001)),
+          lead: const StratumIconContent.icon(IconData(0xe001)),
           value: false,
           onChanged: (_) {},
         ),
@@ -146,7 +181,7 @@ void main() {
       await tester.tap(find.byKey(_triggerKey));
       await tester.pumpAndSettle();
 
-      expect(full, greaterThan(menuMinWidth));
+      expect(full, greaterThan(_largeMinWidth));
       expect(tester.getSize(find.byType(MenuList)).width, closeTo(full, 0.5));
     });
 
@@ -181,7 +216,7 @@ void main() {
       await tester.pumpAndSettle();
       final menu = tester.getSize(find.byType(MenuList)).width;
       final row = tester.getSize(find.byType(MenuItemRow)).width;
-      expect(menu, greaterThan(menuMinWidth));
+      expect(menu, greaterThan(_largeMinWidth));
 
       await tester.pumpWidget(app(StratumScrollbarLook.windows));
       await tester.pumpAndSettle();

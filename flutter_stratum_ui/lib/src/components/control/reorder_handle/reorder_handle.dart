@@ -9,10 +9,10 @@ import 'package:flutter_stratum_ui/src/components/common/ink_well.dart'
 import 'package:flutter_stratum_ui/src/components/common/l10n/built_in_labels.dart';
 import 'package:flutter_stratum_ui/src/components/common/layout/reorder/reorder_item_scope.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/button/stratum_button_style.dart';
+import 'package:flutter_stratum_ui/src/components/common/model/icon/stratum_icon_content.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/icon_button/stratum_icon_button_custom_style.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/icon_button/stratum_icon_button_metrics.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/menu/stratum_menu_item.dart';
-import 'package:flutter_stratum_ui/src/components/common/model/menu/stratum_menu_item_lead.dart';
 import 'package:flutter_stratum_ui/src/components/common/overlay/overlay_controller.dart';
 import 'package:flutter_stratum_ui/src/components/common/overlay/tooltip_trigger.dart'
     show NoLongPressTooltip;
@@ -162,7 +162,7 @@ class _StratumReorderHandleState extends State<StratumReorderHandle> {
               if (scope.moves.contains(move))
                 StratumMenuItem.action(
                   label: _moveName(context, scope.axisDirection, move),
-                  lead: StratumMenuItemLead.icon(
+                  lead: StratumIconContent.icon(
                     _moveGlyph(context, scope.axisDirection, move),
                   ),
                   onPressed: () => scope.onMove(move),
