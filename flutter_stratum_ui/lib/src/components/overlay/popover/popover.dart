@@ -1,11 +1,11 @@
 import 'dart:math' as math;
 
+import 'package:flutter/foundation.dart' show precisionErrorTolerance;
 import 'package:flutter/rendering.dart';
-import 'package:flutter/scheduler.dart';
 import 'package:flutter_stratum_ui/src/components/common/base/stateless_widget.dart';
 import 'package:flutter_stratum_ui/src/components/common/layout/column_layout.dart';
 import 'package:flutter_stratum_ui/src/components/common/layout/container_layout.dart';
-import 'package:flutter_stratum_ui/src/components/common/layout/custom_scroll_view_layout.dart';
+import 'package:flutter_stratum_ui/src/components/common/layout/focus_group.dart';
 import 'package:flutter_stratum_ui/src/components/common/layout/scroll_frame.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/button/stratum_button_style.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/overlay/stratum_overlay_side.dart';
@@ -17,6 +17,7 @@ import 'package:flutter_stratum_ui/src/components/common/overlay/popover_region_
 import 'package:flutter_stratum_ui/src/components/common/overlay/popover_trigger.dart';
 import 'package:flutter_stratum_ui/src/components/common/overlay/stratum_popover_scope.dart';
 import 'package:flutter_stratum_ui/src/components/common/overlay/tooltip_trigger.dart';
+import 'package:flutter_stratum_ui/src/components/common/utility/focus_visibility.dart';
 import 'package:flutter_stratum_ui/src/components/control/bottom_actions/bottom_actions_run.dart';
 import 'package:flutter_stratum_ui/src/components/control/button/button.dart';
 import 'package:flutter_stratum_ui/src/components/overlay/popover/base_popover.dart';
@@ -69,6 +70,9 @@ const double _figmaWidth = 340;
 ///   negative button, or on that button when it is the only control; on web
 ///   and desktop a popover whose buttons scroll after the content opens on
 ///   that scroll
+/// - A tall popover opens at its top: with its first control out of view, focus
+///   starts on the popover itself on Android and iOS, and on its scroll on web
+///   and desktop
 /// - Inside a container the title names the popover's region, so the title
 ///   text itself is not read a second time
 /// - The popover adds no tap target of its own
@@ -226,6 +230,7 @@ class StratumPopover extends StratumStatelessWidget {
             body: body,
             buttons: buttons,
             mayHoldControls: _mayHoldControls,
+            liveButtons: {..._ButtonRole.values.where(_isLive)},
             heightLimit: constraints.maxHeight,
             bottom: bottom,
           );
@@ -306,6 +311,17 @@ class StratumPopover extends StratumStatelessWidget {
       _isShown(secondaryLabel) ||
       _isShown(tertiaryLabel) ||
       _isShown(negativeLabel);
+
+  /// Whether the button of [role] shows and can take focus.
+  bool _isLive(_ButtonRole role) => switch (role) {
+    _ButtonRole.negative =>
+      _isShown(negativeLabel) && onNegativePressed != null,
+    _ButtonRole.tertiary =>
+      _isShown(tertiaryLabel) && onTertiaryPressed != null,
+    _ButtonRole.secondary =>
+      _isShown(secondaryLabel) && onSecondaryPressed != null,
+    _ButtonRole.primary => _isShown(primaryLabel) && onPrimaryPressed != null,
+  };
 
   Widget _text(BuildContext context, StratumTheme theme) {
     final title = this.title;
@@ -433,31 +449,36 @@ enum _ButtonRole {
   final bool fills;
 }
 
-/// The popover's scrolls under [heightLimit], and the focus on them.
+/// The popover's one scroll under [heightLimit], its button row, and the focus
+/// on them.
 ///
-/// The body scrolls in the room above the buttons, which stay pinned under it
-/// while they take at most half of the limit, and otherwise scroll with it,
-/// after it, so no part overflows.
+/// The body always sits in the scroll. A button row of at most half the limit
+/// stays pinned beside the scroll, under it; a taller one joins it, after the
+/// body, so no part overflows. Only the row moves between the two places, so
+/// the scroll keeps its offset and its focus through every change. A row that
+/// just appeared or changed its height may stand one frame in its old place,
+/// where it takes at most half the limit.
 ///
-/// The scroll that moves is the one that exists and owns the Tab stop, on
-/// the platforms that give a scroll one: the body's own scroll while the
-/// buttons are pinned or there are none; once they join, the outer scroll,
-/// and the body drops its own scroll, never its controls. A flip, and buttons
-/// added or removed, replace these scrolls: focus on one of them waits on the
-/// content until the row is placed, then goes to the one that moves, else to
-/// the first control the opening focus would pick, else to the popover itself.
-/// A control or node that takes focus in between keeps it. A layout that
-/// leaves the focused scroll unable to move hands it on by the same order, but
-/// with no control focus stays. The first layout of a popover opened with
-/// buttons may join them a frame after the opening focus picked its stop from
-/// the pinned tree; focus still on that stop then goes to the outer scroll,
-/// where it is one, so the arrows read the popover from the top. Otherwise the
-/// body and the buttons keep their state and focus.
+/// The popover opens at the top of its content, with focus on its first
+/// control while that control shows there, else on the scroll while it can take
+/// focus and move, else on the popover itself. Where the platform gives the
+/// scroll focus, a popover too tall for its room whose buttons joined always
+/// opens on the scroll. The scroll stores no offset between openings.
+///
+/// Later, focus on a button of the row that goes or turns disabled moves to the
+/// scroll while it can take focus and move, else to the popover itself, never
+/// to another control, which a second Enter would press. With no control left,
+/// focus moves to the popover itself from anywhere inside. Focus on a scroll
+/// that can no longer move goes to the first control. While a dialog or another
+/// window has focus, it moves once focus comes back. A node another widget asks
+/// for wins. A button that showed its focus scrolls back in when a layout puts
+/// it out of view.
 class _PopoverScrolls extends StatefulWidget {
   const new({
     required this.body,
     required this.buttons,
     required this.mayHoldControls,
+    required this.liveButtons,
     required this.heightLimit,
     required this.bottom,
   });
@@ -468,6 +489,9 @@ class _PopoverScrolls extends StatefulWidget {
   /// Whether the popover may hold a control: without one it is read, never
   /// tabbed into, so its scroll takes no focus.
   final bool mayHoldControls;
+
+  /// The roles in [buttons] whose button can take focus.
+  final Set<_ButtonRole> liveButtons;
 
   /// The most height the popover's content may take, in px.
   final double heightLimit;
@@ -480,432 +504,510 @@ class _PopoverScrolls extends StatefulWidget {
 }
 
 class _PopoverScrollsState extends State<_PopoverScrolls> {
-  /// Keeps the content's State while the outer scroll gains or loses its Tab
-  /// stop, which rebuilds the widgets around the content.
-  final GlobalKey _contentKey = GlobalKey();
+  /// The scroll's controller where no trigger above gives the popover one.
+  PopoverScrollController? _ownController;
 
-  /// Keeps the body's State while its own scroll comes and goes.
+  /// Reaches the body's box, and keeps its State when it moves in the column.
   final GlobalKey _bodyKey = GlobalKey();
 
-  /// Reaches the row's placement.
+  /// Keeps the row's State and focus while it joins or leaves the scroll.
   final GlobalKey _rowKey = GlobalKey();
 
-  /// Bounds the search for the outer scroll's stop, and holds focus while a
-  /// scroll that had it is replaced; never a Tab stop.
-  final FocusNode _outerGroup = FocusNode(
-    debugLabel: 'Popover outer scroll',
+  /// Sits around the scroll and the pinned row.
+  final FocusNode _contentGroup = _group('Popover content');
+
+  /// Sits right inside the scroll.
+  final FocusNode _bodyGroup = _group('Popover body');
+
+  /// The natural height of the row in its last layout; 0 with no row.
+  double _rowHeight = 0;
+
+  /// Whether the last build put the row in the scroll.
+  bool _isJoined = false;
+
+  /// Takes the place of a node that goes, in the focus history of the page, and
+  /// passes the focus it gets on to [_restingPlace].
+  ///
+  /// A scope, since only a scope enters that history without taking focus from
+  /// a dialog.
+  final FocusScopeNode _standIn = FocusScopeNode(
+    debugLabel: 'Popover stand-in',
     skipTraversal: true,
   );
 
-  /// Sits right inside the outer scroll, around the content.
-  final FocusNode _contentGroup = _group('Popover content');
+  /// Whether a change waits for [_settle].
+  bool _isSettling = false;
 
-  /// Sits right inside the body's own scroll, around the body.
-  final FocusNode _bodyGroup = _group('Popover body');
+  /// The focused button that showed whole when the popover last settled, its
+  /// reader last scrolled, or focus last moved.
+  FocusNode? _shownButton;
 
-  bool _isJoined = false;
+  late final AppLifecycleListener _lifecycle;
 
-  /// Whether the next build replaces the popover's scrolls: the row joins or
-  /// leaves the outer scroll, or appears or goes.
-  bool _isFlipPending = false;
-
-  /// Whether the pending flip joins the row because of the first layout.
-  bool _isOpeningJoin = false;
-
-  /// Where focus waits for a due hand-over: [_outerGroup], off a scroll that a
-  /// flip replaces, or the opening focus's stop. Null when none is due.
-  FocusNode? _handOverFrom;
-
-  /// Whether the popover still has the row, or the lack of one, that it opened
-  /// with.
-  bool _hasOpeningRow = true;
+  /// The page the popover sits on; null outside a navigator.
+  ModalRoute<Object?>? _route;
 
   static FocusNode _group(String label) =>
       FocusNode(debugLabel: label, canRequestFocus: false, skipTraversal: true);
 
   @override
+  void initState() {
+    super.initState();
+    _lifecycle = AppLifecycleListener(onResume: _onResume);
+    FocusManager.instance.addListener(_onFocusMove);
+    WidgetsBinding.instance.addPostFrameCallback((_) => _settleOpening());
+  }
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    _route = ModalRoute.of(context);
+  }
+
+  @override
   void didUpdateWidget(_PopoverScrolls oldWidget) {
     super.didUpdateWidget(oldWidget);
-    if ((widget.buttons == null) == (oldWidget.buttons == null)) return;
-    _isJoined = false;
-    _isFlipPending = true;
-    _isOpeningJoin = false;
-    _hasOpeningRow = false;
+    if (widget.buttons == null) _rowHeight = 0;
+    final holder = _holder;
+    if (holder != null && _goes(holder) && _ownNode != null) {
+      _contentGroup.enclosingScope?.setFirstFocus(_standIn);
+    }
+    _settleAfterFrame();
   }
 
   @override
   void dispose() {
-    _outerGroup.dispose();
+    _lifecycle.dispose();
+    FocusManager.instance.removeListener(_onFocusMove);
     _contentGroup.dispose();
     _bodyGroup.dispose();
+    _standIn.dispose();
+    _ownController?.dispose();
     super.dispose();
   }
 
-  /// The Tab stop of the scroll right around [group], below [limit]: the
-  /// first node above [group] that takes focus and a Tab stop. Null when that
-  /// scroll is gone or the platform gives it no stop.
-  static FocusNode? _stopAround(FocusNode group, FocusNode limit) {
-    for (final node in group.ancestors) {
-      if (identical(node, limit)) return null;
-      if (node.canRequestFocus && !node.skipTraversal) return node;
+  bool get _shouldJoin => _rowHeight > widget.heightLimit / 2;
+
+  bool get _isPlaced => _isJoined == _shouldJoin;
+
+  RenderBox? get _body => _boxOf(_bodyKey);
+
+  RenderBox? get _row => _boxOf(_rowKey);
+
+  static RenderBox? _boxOf(GlobalKey key) =>
+      key.currentContext?.findRenderObject() as RenderBox?;
+
+  ScrollableState? get _scrollable {
+    final context = _bodyGroup.context;
+    return context == null ? null : Scrollable.maybeOf(context);
+  }
+
+  RenderBox? get _viewport =>
+      _scrollable?.context.findRenderObject() as RenderBox?;
+
+  /// The scroll's own focus node, a Tab stop or not; null where the platform
+  /// gives the scroll no focus.
+  FocusNode? get _scroll {
+    final context = _bodyGroup.context;
+    final node = context == null ? null : scrollFocusNodeOf(context);
+    return node != null && node.ancestors.contains(_contentGroup) ? node : null;
+  }
+
+  /// The node around the popover's content that may take focus itself.
+  FocusNode? get _popoverItself =>
+      _contentGroup.ancestors.where((node) => node.canRequestFocus).firstOrNull;
+
+  /// [_popoverItself] when it is a node its container gave it; null with no
+  /// container, where it belongs to the page.
+  ///
+  /// [_standIn] needs it: a scope asked for focus hands it back to the newest
+  /// node of its history, the stand-in itself.
+  FocusNode? get _ownNode {
+    final node = _popoverItself;
+    final hasContainer = StratumPopoverScope.maybeOf(context) != null;
+    return hasContainer && node is! FocusScopeNode ? node : null;
+  }
+
+  List<FocusNode> get _stops =>
+      focusStopsInReadingOrder(_contentGroup, Directionality.of(context));
+
+  /// The first of [stops] outside an [OpeningFocusSkip], else the first one,
+  /// as the popover's opening focus picks it.
+  static FocusNode? _firstOf(Iterable<FocusNode> stops) =>
+      stops.where((stop) => !OpeningFocusSkip.isAbove(stop)).firstOrNull ??
+      stops.firstOrNull;
+
+  /// The popover's first control, the body's before the row's: a control below
+  /// the fold lies lower on screen than a pinned row, yet reads before it.
+  FocusNode? get _firstStop {
+    final stops = _stops;
+    return _firstOf([
+      ...stops.where((stop) => !_isInRow(stop)),
+      ...stops.where(_isInRow),
+    ]);
+  }
+
+  /// The node inside the popover that its nearest focus scope was asked for
+  /// last, a request that moves focus later included; null when that node lies
+  /// outside.
+  ///
+  /// It holds focus, or gets it back once a dialog closes or the window is
+  /// active again. Only that scope counts: a navigator under the page rewrites
+  /// the history above it without moving focus.
+  FocusNode? get _holder {
+    final newest = _contentGroup.enclosingScope?.focusedChild;
+    return newest != null && newest.ancestors.contains(_contentGroup)
+        ? newest
+        : null;
+  }
+
+  /// Whether the new widget leaves [holder] no focus: any node with no control
+  /// left, else a button of this popover's own row, not one of a popover inside
+  /// its content.
+  bool _goes(FocusNode holder) {
+    if (!widget.mayHoldControls) return true;
+    if (!_isInRow(holder)) return false;
+    final key = holder.context
+        ?.findAncestorWidgetOfExactType<StratumButton>()
+        ?.key;
+    return key is ValueKey<_ButtonRole> &&
+        !widget.liveButtons.contains(key.value);
+  }
+
+  void _onStandInFocus(bool hasFocus) {
+    if (hasFocus) _restingPlace?.requestFocus();
+  }
+
+  void _onFocusMove() {
+    if (!_isSettling) _leaveStillScroll();
+    _noteShownButton();
+  }
+
+  /// Hands focus back that the focus manager could not: it restores only the
+  /// node it suspended, and that one may be gone.
+  void _onResume() {
+    final manager = FocusManager.instance..applyFocusChangesIfNeeded();
+    final isUnclaimed = manager.rootScope.hasPrimaryFocus;
+    final isOnTop = _route?.isCurrent ?? true;
+    if (isUnclaimed && isOnTop && _holder == _standIn) _standIn.requestFocus();
+  }
+
+  /// Where focus rests with no control to hold it: on the scroll while it can
+  /// take focus and move, else on the popover itself.
+  FocusNode? get _restingPlace {
+    final scroll = widget.mayHoldControls && _canMove ? _scroll : null;
+    return scroll ?? _popoverItself;
+  }
+
+  /// Notes the row's node that holds focus when it shows whole.
+  void _noteShownButton() {
+    final node = _holder;
+    final isShown = node != null && _isInRow(node) && _showsWhole(node);
+    _shownButton = isShown ? node : null;
+  }
+
+  bool _isInRow(FocusNode node) => _rectIn(_row, node) != null;
+
+  /// Whether [node], in the row, shows whole where the row stands.
+  bool _showsWhole(FocusNode node) {
+    final room = _isJoined ? _viewport : _row;
+    final rect = _rectIn(room, node);
+    return room != null &&
+        rect != null &&
+        rect.top >= -precisionErrorTolerance &&
+        rect.bottom <= room.size.height + precisionErrorTolerance;
+  }
+
+  /// The box of [node] in the coordinates of [part]; null when [node] is not
+  /// inside [part].
+  static Rect? _rectIn(RenderBox? part, FocusNode node) {
+    final box = node.context?.findRenderObject();
+    if (part == null || box == null) return null;
+    for (RenderObject? above = box; above != null; above = above.parent) {
+      if (!identical(above, part)) continue;
+      return MatrixUtils.transformRect(
+        box.getTransformTo(part),
+        box.semanticBounds,
+      );
     }
     return null;
   }
 
-  /// The own node of the scroll right around [group], below [limit], a Tab
-  /// stop or not: it may hold focus while its content fits.
-  static FocusNode? _scrollNodeAround(FocusNode group, FocusNode limit) {
-    final context = group.context;
-    final node = context == null ? null : scrollFocusNodeOf(context);
-    return node != null && node.ancestors.contains(limit) ? node : null;
-  }
-
-  FocusNode? get _outerStop => _stopAround(_contentGroup, _outerGroup);
-
-  FocusNode? get _bodyStop => _stopAround(_bodyGroup, _contentGroup);
-
-  FocusNode? get _outerScroll => _scrollNodeAround(_contentGroup, _outerGroup);
-
-  FocusNode? get _bodyScroll => _scrollNodeAround(_bodyGroup, _contentGroup);
-
-  /// The popover's own scroll that holds focus, with no request for another
-  /// node of its nearest focus scope waiting; null when none does.
+  /// Moves the opening focus to where reading starts, in a popover its
+  /// container just opened.
   ///
-  /// A request enters that scope's history at once and moves focus later. Only
-  /// that scope counts: a navigator under the page rewrites the history above
-  /// it without moving focus.
-  FocusNode? get _focusedScroll => [_bodyScroll, _outerScroll].nonNulls
-      .where(
-        (node) =>
-            node.hasPrimaryFocus && node.enclosingScope?.focusedChild == node,
-      )
-      .firstOrNull;
-
-  /// The popover's scroll that can move, else its first control.
-  FocusNode? get _liveStop =>
-      (_isJoined ? _outerStop : _bodyStop) ?? _firstStop;
-
-  /// The node around the popover's content that may take focus itself.
-  FocusNode? get _popoverItself =>
-      _outerGroup.ancestors.where((node) => node.canRequestFocus).firstOrNull;
-
-  /// Whether the last layout placed the row as the tree has it; true with no
-  /// row.
-  bool get _isPlacementSettled {
-    final row = _rowKey.currentContext?.findRenderObject();
-    return row is! _RenderRowPlacement || row.isSettled;
+  /// It runs after the first layout and after the container asked for the
+  /// popover's first stop, whose request still waits, so focus moves once.
+  void _settleOpening() {
+    if (!mounted || StratumPopoverScope.maybeOf(context) == null) return;
+    final asked = _firstOf(_stops);
+    if (asked == null || _holder != asked) return;
+    final first = _firstStop;
+    final startsOnScroll = _shouldJoin && _canMove && _scroll != null;
+    final keepsFirst = !startsOnScroll && first != null && _showsAtTop(first);
+    (keepsFirst ? first : _restingPlace)?.requestFocus();
   }
 
-  /// The first Tab stop of the content in reading order outside an
-  /// [OpeningFocusSkip], else the first stop, as the popover's opening focus
-  /// picks it.
-  FocusNode? get _firstStop {
-    final stops = focusStopsInReadingOrder(
-      _contentGroup,
-      Directionality.of(context),
-    );
-    return stops.where((stop) => !OpeningFocusSkip.isAbove(stop)).firstOrNull ??
-        stops.firstOrNull;
+  double get _bodyHeight => _body?.size.height ?? 0;
+
+  /// The height the scroll gets, and the height it holds, once the row stands
+  /// where its last height puts it.
+  double get _room => _shouldJoin
+      ? widget.heightLimit
+      : math.max(0, widget.heightLimit - widget.bottom - _rowHeight);
+
+  double get _contentHeight =>
+      _bodyHeight + (_shouldJoin ? _rowHeight + widget.bottom : 0);
+
+  bool get _canMove => _contentHeight - _room > precisionErrorTolerance;
+
+  /// Whether [stop] shows whole at the top of the content, or its top when it
+  /// is taller than the room, once the row stands where it belongs.
+  bool _showsAtTop(FocusNode stop) {
+    final inRow = _rectIn(_row, stop);
+    if (inRow != null && !_shouldJoin) return true;
+    final rect = inRow?.translate(0, _bodyHeight) ?? _rectIn(_body, stop);
+    // The scroll itself is no part of its content.
+    if (rect == null) return true;
+    return _fits(rect.top, rect.height, _room) &&
+        (inRow != null || _showsInNestedScrolls(stop));
   }
 
-  /// Follows the placement [_RowPlacement] reported after a layout.
-  void _onPlaced(bool isJoined, {required bool isFirstLayout}) {
-    if (!mounted || isJoined == _isJoined) return;
-    setState(() {
-      _isJoined = isJoined;
-      _isFlipPending = true;
-      _isOpeningJoin = _hasOpeningRow && isFirstLayout && isJoined;
-    });
-  }
-
-  /// Makes a hand-over due, before the flip rebuilds the tree, when focus
-  /// sits on a scroll of the popover's own, which it leaves for [_outerGroup]
-  /// at once, or on the opening focus's stop as the first layout joins the row.
-  ///
-  /// It runs from build, after the focus changes queued with the placement
-  /// report have applied, such as the popover's opening focus, and before the
-  /// content asks for any of its own, which therefore wins.
-  void _prepareHandOver() {
-    if (!_isFlipPending) return;
-    _isFlipPending = false;
-    if (_focusedScroll != null) {
-      _handOverFrom = _outerGroup..requestFocus();
-    } else if (_isOpeningJoin) {
-      final stop = _firstStop;
-      if (stop?.hasPrimaryFocus ?? false) _handOverFrom = stop;
+  /// Whether every scroll view of the body around [stop] shows it.
+  bool _showsInNestedScrolls(FocusNode stop) {
+    final body = _body;
+    var above = stop.context?.findRenderObject()?.parent;
+    for (; above != null && above != body; above = above.parent) {
+      if (above is! RenderBox || above is! RenderAbstractViewport) continue;
+      final rect = _rectIn(above, stop)!;
+      final size = above.size;
+      if (!_fits(rect.top, rect.height, size.height)) return false;
+      if (!_fits(rect.left, rect.width, size.width)) return false;
     }
-    if (_handOverFrom == null) return;
-    WidgetsBinding.instance.addPostFrameCallback((_) => _handOver());
+    return true;
   }
 
-  /// Hands focus on once the row's placement is settled, if it still waits
-  /// where [_prepareHandOver] left it. A layout that placed the row otherwise
-  /// leads to another flip, which tries again, so the stop is picked from the
-  /// tree that stays.
-  void _handOver() {
-    final from = _handOverFrom;
-    if (!mounted || from == null || !_isPlacementSettled) return;
-    _handOverFrom = null;
+  /// Whether a part from [start] shows whole in [room], or its start when it is
+  /// longer than the room.
+  static bool _fits(double start, double extent, double room) {
+    if (start < -precisionErrorTolerance) return false;
+    return extent > room
+        ? start < room
+        : start + extent <= room + precisionErrorTolerance;
+  }
+
+  void _onRowHeight(double height) {
+    _rowHeight = height;
+    if (!_isPlaced) _settleAfterFrame();
+  }
+
+  void _settleAfterFrame() {
+    if (_isSettling) return;
+    _isSettling = true;
+    WidgetsBinding.instance.addPostFrameCallback((_) => _settle());
+  }
+
+  /// Places the row by its last height, then, once a layout confirms the
+  /// place, settles focus.
+  void _settle() {
+    _isSettling = false;
+    if (!mounted) return;
+    if (!_isPlaced) {
+      setState(() {});
+      return _settleAfterFrame();
+    }
     // A request made in this frame is still queued.
     FocusManager.instance.applyFocusChangesIfNeeded();
-    if (!from.hasPrimaryFocus) return;
-    (_liveStop ?? _popoverItself)?.requestFocus();
+    _followLayout();
   }
 
-  /// Moves focus off a scroll of the popover's own that a layout left with
-  /// nothing to move. Only that scroll's own metrics count, not those of a
-  /// scroll view inside it. A pending flip hands focus over itself, once it has
-  /// built the scroll that stays: until then the going one may look still.
+  void _followLayout() {
+    _leaveStillScroll();
+    _revealShownButton();
+    _noteShownButton();
+  }
+
+  /// Moves focus off the scroll once it has nothing to move, to the first
+  /// control when there is one.
+  void _leaveStillScroll() {
+    final scroll = _scroll;
+    if (scroll == null || !scroll.hasPrimaryFocus || _holder != scroll) return;
+    if (scroll.skipTraversal) _firstStop?.requestFocus();
+  }
+
+  /// Scrolls [_shownButton] back in, and nothing but this scroll, when a layout
+  /// put it out of view while it shows its focus.
+  ///
+  /// Focus that shows no ring, as after a touch, holds no place: the reading
+  /// place then stays.
+  void _revealShownButton() {
+    final button = _shownButton;
+    final scrollable = _scrollable;
+    if (button == null || scrollable == null || _holder != button) return;
+    if (!_isJoined || _showsWhole(button)) return;
+    if (!FocusVisibility.instance.value) return;
+    revealInViewports(button, levels: {scrollable});
+  }
+
+  /// Follows a layout that changed how far the scroll moves. Only the scroll's
+  /// own metrics count, not those of a scroll view inside it. While the row
+  /// waits for its place the scroll may look still, so [_settle] decides then.
   bool _handleMetrics(ScrollMetricsNotification notification) {
-    if (notification.depth == 0 &&
-        !_isFlipPending &&
-        (_focusedScroll?.skipTraversal ?? false)) {
-      _liveStop?.requestFocus();
-    }
+    if (notification.depth == 0 && !_isSettling) _followLayout();
     return false;
   }
 
-  /// [scroll], one of the popover's own, watched for the loss of its range.
-  Widget _watched(Widget scroll) =>
-      NotificationListener<ScrollMetricsNotification>(
-        onNotification: _handleMetrics,
-        child: scroll,
-      );
+  /// Follows the reader's own scroll.
+  bool _handleScroll(ScrollUpdateNotification notification) {
+    if (notification.depth == 0 && !_isSettling) _noteShownButton();
+    return false;
+  }
 
   @override
   Widget build(BuildContext context) {
-    _prepareHandOver();
-    final buttons = widget.buttons;
-    return Focus(
-      focusNode: _outerGroup,
-      includeSemantics: false,
-      child: buttons == null ? _bodyAlone() : _outerScrolling(buttons),
-    );
-  }
-
-  /// The body scrolling in the popover's whole room, with no row under it.
-  Widget _bodyAlone() {
+    _isJoined = _shouldJoin;
     final body = widget.body;
-    return Focus(
+    final row = _buttonRow();
+    final content = Focus(
       focusNode: _contentGroup,
       includeSemantics: false,
       child: _column([
-        if (body != null) Flexible(child: _bodySlot(body)),
-      ], bottom: widget.bottom),
-    );
-  }
-
-  /// The body and [buttons] in the outer scroll, which takes focus once they
-  /// join it.
-  Widget _outerScrolling(Widget buttons) {
-    final body = widget.body;
-    return _watched(
-      CustomScrollViewLayout(
-        shrinkWrap: true,
-        focusable: _isJoined ? null : false,
-        slivers: [
-          SliverToBoxAdapter(
-            child: ContainerLayout(
-              key: _contentKey,
-              style: WidgetStyle(
-                padding: EdgeInsets.only(bottom: widget.bottom),
-              ),
-              child: Focus(
-                focusNode: _contentGroup,
-                includeSemantics: false,
-                child: _RowPlacement(
-                  key: _rowKey,
-                  heightLimit: widget.heightLimit,
-                  bottom: widget.bottom,
-                  isJoined: _isJoined,
-                  onPlaced: _onPlaced,
-                  children: [if (body != null) _bodySlot(body), buttons],
+        Flexible(
+          child: ExcludeFocus(
+            excluding: !widget.mayHoldControls,
+            child: NotificationListener<ScrollMetricsNotification>(
+              onNotification: _handleMetrics,
+              child: NotificationListener<ScrollUpdateNotification>(
+                onNotification: _handleScroll,
+                child: ContainerLayout(
+                  scroll: const Scroll(primary: true),
+                  child: Focus(
+                    focusNode: _bodyGroup,
+                    includeSemantics: false,
+                    child: _column([
+                      if (body != null)
+                        KeyedSubtree(key: _bodyKey, child: body),
+                      _rowSlot(_isJoined ? row : null),
+                    ], bottom: _isJoined ? widget.bottom : 0),
+                  ),
                 ),
               ),
             ),
           ),
-        ],
-      ),
+        ),
+        _rowSlot(_isJoined ? null : row),
+        FocusScope.withExternalFocusNode(
+          focusScopeNode: _standIn,
+          includeSemantics: false,
+          onFocusChange: _onStandInFocus,
+          child: const SizedBox.shrink(),
+        ),
+      ], bottom: _isJoined ? 0 : widget.bottom),
+    );
+    if (PrimaryScrollController.maybeOf(context) is PopoverScrollController) {
+      return content;
+    }
+    return PrimaryScrollController(
+      controller: _ownController ??= PopoverScrollController(),
+      child: content,
     );
   }
 
-  /// [body] in its own scroll while the buttons are pinned or there are none,
-  /// and bare once they join the outer scroll, where it never scrolls by
-  /// itself.
-  Widget _bodySlot(Widget body) {
-    final kept = KeyedSubtree(
-      key: _bodyKey,
-      child: Focus(focusNode: _bodyGroup, includeSemantics: false, child: body),
-    );
-    if (_isJoined) return kept;
-    return ExcludeFocus(
-      excluding: !widget.mayHoldControls,
-      child: _watched(ContainerLayout(scroll: const Scroll(), child: kept)),
+  /// One of the two places of the row, empty when [row] is null.
+  ///
+  /// It always holds a child: one frame can lay the popover out twice and move
+  /// the row back, and Flutter reports its key as a duplicate in a place left
+  /// with none.
+  static Widget _rowSlot(Widget? row) =>
+      SizedBox(child: row ?? const SizedBox.shrink());
+
+  Widget? _buttonRow() {
+    final buttons = widget.buttons;
+    if (buttons == null) return null;
+    final room = math.max(0.0, widget.heightLimit - widget.bottom);
+    return _ButtonRow(
+      key: _rowKey,
+      heightCap: _isJoined
+          ? double.infinity
+          : math.min(widget.heightLimit / 2, room),
+      onHeight: _onRowHeight,
+      child: buttons,
     );
   }
 }
 
-/// Takes whether the row joined, and whether the first layout placed it so.
-typedef _PlacedCallback = void Function(
-  bool isJoined, {
-  required bool isFirstLayout,
-});
-
-/// Lays out the button row, its last child, under the body, its first child
-/// when there are two.
-///
-/// A row of at most half of [heightLimit] stays pinned: the body gets the
-/// room the row and the [bottom] inset leave and scrolls inside it. A taller
-/// row lets the body take its full height, so both scroll in the scroll view
-/// around this widget. A body built without its own scroll, while [isJoined],
-/// always takes its full height, so it never overflows in the frame before
-/// the caller follows a new placement.
-class _RowPlacement extends MultiChildRenderObjectWidget {
+/// Lays [child] out with no height limit and tells [onHeight] its height, then
+/// takes and paints at most [heightCap] px of it.
+class _ButtonRow extends SingleChildRenderObjectWidget {
   const new({
     super.key,
-    required this.heightLimit,
-    required this.bottom,
-    required this.isJoined,
-    required this.onPlaced,
-    required super.children,
+    required this.heightCap,
+    required this.onHeight,
+    required super.child,
   });
 
-  /// The most height the popover's content may take, in px.
-  final double heightLimit;
+  /// The most height the row takes, in px, from its top.
+  final double heightCap;
 
-  /// The inset in px under the row, inside [heightLimit].
-  final double bottom;
-
-  /// Whether the caller built the row joined, the body without its own
-  /// scroll.
-  final bool isJoined;
-
-  /// Called after the frame when a layout places the row otherwise than
-  /// [isJoined] says.
-  final _PlacedCallback onPlaced;
+  /// Called during layout, so it must not rebuild.
+  final ValueChanged<double> onHeight;
 
   @override
-  _RenderRowPlacement createRenderObject(BuildContext context) =>
-      _RenderRowPlacement(
-        heightLimit: heightLimit,
-        bottom: bottom,
-        isJoined: isJoined,
-        onPlaced: onPlaced,
-      );
+  _RenderButtonRow createRenderObject(BuildContext context) =>
+      _RenderButtonRow(heightCap: heightCap, onHeight: onHeight);
 
   @override
-  void updateRenderObject(
-    BuildContext context,
-    _RenderRowPlacement renderObject,
-  ) {
+  void updateRenderObject(BuildContext context, _RenderButtonRow renderObject) {
     renderObject
-      ..heightLimit = heightLimit
-      ..bottom = bottom
-      ..isJoined = isJoined
-      ..onPlaced = onPlaced;
+      ..heightCap = heightCap
+      ..onHeight = onHeight;
   }
 }
 
-class _RowPlacementParentData extends ContainerBoxParentData<RenderBox>;
+class _RenderButtonRow extends RenderProxyBox {
+  new({required double heightCap, required this.onHeight})
+    : _heightCap = heightCap;
 
-class _RenderRowPlacement extends RenderBox
-    with
-        ContainerRenderObjectMixin<RenderBox, _RowPlacementParentData>,
-        RenderBoxContainerDefaultsMixin<RenderBox, _RowPlacementParentData> {
-  new({
-    required double heightLimit,
-    required double bottom,
-    required bool isJoined,
-    required this.onPlaced,
-  }) : _heightLimit = heightLimit,
-       _bottom = bottom,
-       _isJoined = isJoined;
+  final LayerHandle<ClipRectLayer> _clip = LayerHandle<ClipRectLayer>();
 
-  bool _isJoined;
-  set isJoined(bool value) {
-    if (_isJoined == value) return;
-    _isJoined = value;
+  ValueChanged<double> onHeight;
+
+  double _heightCap;
+  set heightCap(double value) {
+    if (_heightCap == value) return;
+    _heightCap = value;
     markNeedsLayout();
-  }
-
-  _PlacedCallback onPlaced;
-  bool _isReportPending = false;
-  bool _placedJoined = false;
-  bool _hasLaidOut = false;
-
-  /// Whether the last layout placed the row as the caller built it.
-  bool get isSettled => _placedJoined == _isJoined;
-
-  double _heightLimit;
-  set heightLimit(double value) {
-    if (_heightLimit == value) return;
-    _heightLimit = value;
-    markNeedsLayout();
-  }
-
-  double _bottom;
-  set bottom(double value) {
-    if (_bottom == value) return;
-    _bottom = value;
-    markNeedsLayout();
-  }
-
-  @override
-  void setupParentData(RenderBox child) {
-    if (child.parentData is! _RowPlacementParentData) {
-      child.parentData = _RowPlacementParentData();
-    }
   }
 
   @override
   void performLayout() {
-    final width = constraints.maxWidth;
-    final row = lastChild;
-    if (row == null) {
-      size = constraints.smallest;
-      return;
-    }
-    row.layout(BoxConstraints.tightFor(width: width), parentUsesSize: true);
-    final rowHeight = row.size.height;
-    final body = row == firstChild ? null : firstChild;
-    final isPinned = rowHeight <= _heightLimit / 2;
-    _report(isJoined: !isPinned, isFirstLayout: !_hasLaidOut);
-    _hasLaidOut = true;
-    var bodyHeight = 0.0;
-    if (body != null) {
-      final room = isPinned && !_isJoined
-          ? math.max(0.0, _heightLimit - _bottom - rowHeight)
-          : double.infinity;
-      body.layout(
-        BoxConstraints(minWidth: width, maxWidth: width, maxHeight: room),
-        parentUsesSize: true,
-      );
-      bodyHeight = body.size.height;
-    }
-    (row.parentData! as _RowPlacementParentData).offset = Offset(0, bodyHeight);
-    size = constraints.constrain(Size(width, bodyHeight + rowHeight));
-  }
-
-  /// Tells [onPlaced] after the frame when the row's placement differs from
-  /// how the caller built it, once per frame, with the last placement of
-  /// that frame.
-  void _report({required bool isJoined, required bool isFirstLayout}) {
-    _placedJoined = isJoined;
-    if (isJoined == _isJoined || _isReportPending) return;
-    _isReportPending = true;
-    SchedulerBinding.instance.addPostFrameCallback((_) {
-      _isReportPending = false;
-      if (attached && _placedJoined != _isJoined) {
-        onPlaced(_placedJoined, isFirstLayout: isFirstLayout);
-      }
-    });
+    final row = child!
+      ..layout(constraints.widthConstraints(), parentUsesSize: true);
+    final height = row.size.height;
+    onHeight(height);
+    size = constraints.constrain(
+      Size(row.size.width, math.min(height, _heightCap)),
+    );
   }
 
   @override
-  bool hitTestChildren(BoxHitTestResult result, {required Offset position}) =>
-      defaultHitTestChildren(result, position: position);
+  void paint(PaintingContext context, Offset offset) {
+    if (child!.size.height <= size.height) {
+      _clip.layer = null;
+      return super.paint(context, offset);
+    }
+    _clip.layer = context.pushClipRect(
+      needsCompositing,
+      offset,
+      Offset.zero & size,
+      super.paint,
+      oldLayer: _clip.layer,
+    );
+  }
 
   @override
-  void paint(PaintingContext context, Offset offset) =>
-      defaultPaint(context, offset);
+  void dispose() {
+    _clip.layer = null;
+    super.dispose();
+  }
 }

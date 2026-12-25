@@ -34,6 +34,9 @@ Space, and names [child] for a screen reader.
 - A tap, a click, Enter, or Space opens the popover and moves focus to its
   first control, or to the popover itself when it holds none; a pointer
   resting on [child] opens nothing
+- A tall popover opens at its top: with its first control out of view, focus
+  starts on the popover itself on Android and iOS, and on its scroll on web
+  and desktop
 - The popover shrinks to the safe-area width less 8 px on each side, and a
   tall popover stops 8 px short of the safe-area edge and scrolls its
   content, the buttons staying in place

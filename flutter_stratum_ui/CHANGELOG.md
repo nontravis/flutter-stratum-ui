@@ -18,6 +18,24 @@
   `bool?`, where null is the platform default.
 - On web and desktop, when an open `StratumPopover` changes so that its content fits, focus moves from its scroll to its
   first control. It stayed on a scroll that could no longer move, or left the popover when its buttons were removed.
+- An open `StratumPopover` keeps its reading place when its buttons change or the window is resized, where it jumped to
+  the top. It scrolls to a button only when the change hides the button that shows keyboard focus.
+- A tall `StratumPopover` now opens at its top on every platform, where it scrolled down to a first control below the
+  fold. Focus then starts on the popover itself on Android and iOS, and on its scroll on web and desktop. A first
+  control that shows still takes focus, unless the buttons scroll with the content on web and desktop. In a page under
+  a `PageStorageKey` it opened where it was left; now it opens at its top there too.
+- The scroll of a `StratumPopover` has a primary scroll controller of its own. On Android and iOS it used the page's, so
+  a page that read its own offset there raised an error while a popover was open. Page Up and Page Down on a pinned
+  button or on the popover itself now scroll the popover, except where its trigger sits inside a scrolling area. On iOS
+  a tap on the status bar no longer takes an open popover back to its top; it still does so for the page. In a popover
+  you place without a container, Page Up and Page Down on a button no longer scroll the page behind it on web and
+  desktop, unless the popover itself sits inside the page's scrolling area.
+- Breaking: `PrimaryScrollController.of` in the content of a `StratumPopover` throws on web and desktop too, where it
+  gave the page's controller. Give a scrolling area in the content a controller of its own.
+- When an open `StratumPopover` loses its last control, focus moves to the popover itself. When the button that has
+  focus goes or turns disabled, focus moves to the popover's scroll on web and desktop while that can move, else to the
+  popover itself, and never to another control, so a second Enter presses nothing. Focus left the popover before. If a
+  dialog or another window has focus at that moment, focus moves once it comes back.
 - A screen reader now also reads a scroll view's `semanticsLabel` when the view takes no focus: with `focusable: false`,
   and with `focusable` left null on Android and iOS. The label was dropped there before.
 - Breaking: `StratumScrollbar.look` changes from `StratumScrollbarLook`, default `StratumScrollbarLook.custom`, to

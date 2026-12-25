@@ -64,6 +64,9 @@ container passes the side and offset its overlay reports.
   negative button, or on that button when it is the only control; on web
   and desktop a popover whose buttons scroll after the content opens on
   that scroll
+- A tall popover opens at its top: with its first control out of view, focus
+  starts on the popover itself on Android and iOS, and on its scroll on web
+  and desktop
 - Inside a container the title names the popover's region, so the title
   text itself is not read a second time
 - The popover adds no tap target of its own
