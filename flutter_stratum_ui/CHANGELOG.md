@@ -24,7 +24,7 @@
   changes. The same went for any scroll view that its parent lays out more than once in a frame, when the content fits
   at one size and not at the other.
 - An open `StratumPopover` keeps its reading place when its buttons change or the window is resized, where it jumped to
-  the top. It scrolls to a button only when the change hides the button that shows keyboard focus.
+  the top. It scrolls to a control only when the change hides the one that shows keyboard focus.
 - A tall `StratumPopover` now opens at its top on every platform, where it scrolled down to a first control below the
   fold. Focus then starts on the popover itself on Android and iOS, and on its scroll on web and desktop. A first
   control that shows still takes focus, unless the buttons scroll with the content on web and desktop. In a page under

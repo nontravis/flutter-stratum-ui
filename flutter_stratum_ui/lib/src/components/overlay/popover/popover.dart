@@ -471,7 +471,7 @@ enum _ButtonRole {
 /// focus moves to the popover itself from anywhere inside. Focus on a scroll
 /// that can no longer move goes to the first control. While a dialog or another
 /// window has focus, it moves once focus comes back. A node another widget asks
-/// for wins. A button that showed its focus scrolls back in when a layout puts
+/// for wins. A control that showed its focus scrolls back in when a layout puts
 /// it out of view.
 class _PopoverScrolls extends StatefulWidget {
   const new({
@@ -504,7 +504,10 @@ class _PopoverScrolls extends StatefulWidget {
 }
 
 class _PopoverScrollsState extends State<_PopoverScrolls> {
-  /// The scroll's controller where no trigger above gives the popover one.
+  /// The controller the trigger above gives the popover; null with none.
+  PopoverScrollController? _givenController;
+
+  /// The scroll's controller without [_givenController].
   PopoverScrollController? _ownController;
 
   /// Reaches the body's box, and keeps its State when it moves in the column.
@@ -538,9 +541,9 @@ class _PopoverScrollsState extends State<_PopoverScrolls> {
   /// Whether a change waits for [_settle].
   bool _isSettling = false;
 
-  /// The focused button that showed whole when the popover last settled, its
+  /// The focused control that showed whole when the popover last settled, its
   /// reader last scrolled, or focus last moved.
-  FocusNode? _shownButton;
+  FocusNode? _shownControl;
 
   late final AppLifecycleListener _lifecycle;
 
@@ -555,13 +558,22 @@ class _PopoverScrollsState extends State<_PopoverScrolls> {
     super.initState();
     _lifecycle = AppLifecycleListener(onResume: _onResume);
     FocusManager.instance.addListener(_onFocusMove);
-    WidgetsBinding.instance.addPostFrameCallback((_) => _settleOpening());
   }
 
   @override
   void didChangeDependencies() {
     super.didChangeDependencies();
     _route = ModalRoute.of(context);
+    final primary = PrimaryScrollController.maybeOf(context);
+    final given = primary is PopoverScrollController ? primary : null;
+    if (given == _givenController) return;
+    _leaveController();
+    _givenController = given?..onOpened = _settleOpening;
+  }
+
+  void _leaveController() {
+    final given = _givenController;
+    if (given?.onOpened == _settleOpening) given?.onOpened = null;
   }
 
   @override
@@ -577,6 +589,7 @@ class _PopoverScrollsState extends State<_PopoverScrolls> {
 
   @override
   void dispose() {
+    _leaveController();
     _lifecycle.dispose();
     FocusManager.instance.removeListener(_onFocusMove);
     _contentGroup.dispose();
@@ -672,7 +685,7 @@ class _PopoverScrollsState extends State<_PopoverScrolls> {
 
   void _onFocusMove() {
     if (!_isSettling) _leaveStillScroll();
-    _noteShownButton();
+    _noteShownControl();
   }
 
   /// Hands focus back that the focus manager could not: it restores only the
@@ -691,18 +704,25 @@ class _PopoverScrollsState extends State<_PopoverScrolls> {
     return scroll ?? _popoverItself;
   }
 
-  /// Notes the row's node that holds focus when it shows whole.
-  void _noteShownButton() {
+  /// Notes the control that holds focus when it shows whole.
+  void _noteShownControl() {
     final node = _holder;
-    final isShown = node != null && _isInRow(node) && _showsWhole(node);
-    _shownButton = isShown ? node : null;
+    final isShown = node != null && _isControl(node) && _showsWhole(node);
+    _shownControl = isShown ? node : null;
   }
 
   bool _isInRow(FocusNode node) => _rectIn(_row, node) != null;
 
-  /// Whether [node], in the row, shows whole where the row stands.
+  /// Whether [node] is in the row or the body, unlike the scroll itself and the
+  /// controls of a popover opened from the body.
+  bool _isControl(FocusNode node) =>
+      _isInRow(node) || _rectIn(_body, node) != null;
+
+  /// Whether [node], in the row or the body, shows whole where it stands.
   bool _showsWhole(FocusNode node) {
-    final room = _isJoined ? _viewport : _row;
+    final isInRow = _isInRow(node);
+    if (!isInRow && !_showsInNestedScrolls(node)) return false;
+    final room = isInRow && !_isJoined ? _row : _viewport;
     final rect = _rectIn(room, node);
     return room != null &&
         rect != null &&
@@ -728,8 +748,8 @@ class _PopoverScrollsState extends State<_PopoverScrolls> {
   /// Moves the opening focus to where reading starts, in a popover its
   /// container just opened.
   ///
-  /// It runs after the first layout and after the container asked for the
-  /// popover's first stop, whose request still waits, so focus moves once.
+  /// It runs after the opening's first layout and after the container asked for
+  /// the popover's first stop, whose request still waits, so focus moves once.
   void _settleOpening() {
     if (!mounted || StratumPopoverScope.maybeOf(context) == null) return;
     final first = _firstStop;
@@ -814,8 +834,8 @@ class _PopoverScrollsState extends State<_PopoverScrolls> {
 
   void _followLayout() {
     _leaveStillScroll();
-    _revealShownButton();
-    _noteShownButton();
+    _revealShownControl();
+    _noteShownControl();
   }
 
   /// Moves focus off the scroll once it has nothing to move, to the first
@@ -826,18 +846,17 @@ class _PopoverScrollsState extends State<_PopoverScrolls> {
     if (scroll.skipTraversal) _firstStop?.requestFocus();
   }
 
-  /// Scrolls [_shownButton] back in, and nothing but this scroll, when a layout
-  /// put it out of view while it shows its focus.
+  /// Scrolls [_shownControl] back in, and nothing but this scroll, when a
+  /// layout put it out of view while it shows its focus.
   ///
   /// Focus that shows no ring, as after a touch, holds no place: the reading
   /// place then stays.
-  void _revealShownButton() {
-    final button = _shownButton;
+  void _revealShownControl() {
+    final control = _shownControl;
     final scrollable = _scrollable;
-    if (button == null || scrollable == null || _holder != button) return;
-    if (!_isJoined || _showsWhole(button)) return;
-    if (!FocusVisibility.instance.value) return;
-    revealInViewports(button, levels: {scrollable});
+    if (control == null || scrollable == null || _holder != control) return;
+    if (_showsWhole(control) || !FocusVisibility.instance.value) return;
+    revealInViewports(control, levels: {scrollable});
   }
 
   /// Follows a layout that changed how far the scroll moves. Only the scroll's
@@ -848,9 +867,9 @@ class _PopoverScrollsState extends State<_PopoverScrolls> {
     return false;
   }
 
-  /// Follows the reader's own scroll.
+  /// Follows the reader's own scroll, of this scroll or of one inside it.
   bool _handleScroll(ScrollUpdateNotification notification) {
-    if (notification.depth == 0 && !_isSettling) _noteShownButton();
+    if (!_isSettling) _noteShownControl();
     return false;
   }
 
@@ -895,9 +914,7 @@ class _PopoverScrollsState extends State<_PopoverScrolls> {
         ),
       ], bottom: _isJoined ? 0 : widget.bottom),
     );
-    if (PrimaryScrollController.maybeOf(context) is PopoverScrollController) {
-      return content;
-    }
+    if (_givenController != null) return content;
     return PrimaryScrollController(
       controller: _ownController ??= PopoverScrollController(),
       child: content,

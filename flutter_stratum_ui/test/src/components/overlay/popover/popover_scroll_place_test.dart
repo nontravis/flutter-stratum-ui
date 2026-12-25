@@ -773,6 +773,143 @@ void main() {
     );
   });
 
+  group('StratumPopover content focus', () {
+    final link = find.byType(StratumLinkText);
+
+    /// Moves focus by Tab, so it shows, to the link, which then stands at the
+    /// end of the scroll.
+    Future<void> tabToLink(WidgetTester tester) async {
+      for (var i = 0; i < 4 && !_hasFocusIn(link); i++) {
+        await tester.sendKeyEvent(LogicalKeyboardKey.tab);
+        await tester.pumpAndSettle();
+      }
+      expect(_hasFocusIn(link), isTrue);
+      expect(_showsInScroll(tester, link), isTrue);
+    }
+
+    for (final (name, before, after) in [
+      (
+        'a shorter window',
+        (buttons: 1, size: _tall),
+        (buttons: 1, size: _short),
+      ),
+      ('new buttons', (buttons: 0, size: _tall), (buttons: 2, size: _tall)),
+    ]) {
+      testWidgets(
+        'keyboard and focus: a focused link that $name puts out of view '
+        'scrolls in, and no further',
+        (tester) async {
+          StratumPopover popover(int buttons) =>
+              _popoverWith(buttons: buttons, content: _farDown(_link));
+          await openAt(tester, before.size, popover(before.buttons));
+          await tabToLink(tester);
+          final focused = _focused;
+
+          await change(
+            tester,
+            popover(after.buttons),
+            size: after.size,
+            check: () => expect(_focused, same(focused)),
+          );
+
+          expect(
+            tester.getRect(link).bottom,
+            moreOrLessEquals(tester.getRect(_scroll).bottom, epsilon: 1),
+          );
+        },
+        variant: _platforms,
+      );
+    }
+
+    testWidgets(
+      'keyboard and focus: a focused link the reader scrolled out of view does '
+      'not pull the popover to it',
+      (tester) async {
+        final popover = _popoverWith(buttons: 1, content: _farDown(_link));
+        await openAt(tester, _tall, popover);
+        await tabToLink(tester);
+        await scrollTo(tester, 0);
+
+        final painted = await change(tester, popover, size: _short);
+
+        _expectOffset(painted, 0);
+      },
+      variant: _platforms,
+    );
+
+    testWidgets(
+      'keyboard and focus: a focused link the reader scrolled out of a list in '
+      'the content does not pull the popover to it',
+      (tester) async {
+        final list = ScrollController();
+        addTearDown(list.dispose);
+        final popover = _popoverWith(
+          buttons: 1,
+          content: Column(
+            children: [
+              const SizedBox(height: 400),
+              SizedBox(
+                height: 60,
+                child: SingleChildScrollView(
+                  controller: list,
+                  child: Column(children: [_link, _rows]),
+                ),
+              ),
+              _rows,
+            ],
+          ),
+        );
+        await openAt(tester, _tall, popover);
+        // By a key on both platforms, so the ring shows.
+        await focusButton(tester, _lastButton);
+        await tester.sendKeyDownEvent(LogicalKeyboardKey.shiftLeft);
+        await tester.sendKeyEvent(LogicalKeyboardKey.tab);
+        await tester.sendKeyUpEvent(LogicalKeyboardKey.shiftLeft);
+        await tester.pumpAndSettle();
+        expect(_hasFocusIn(link), isTrue);
+        list.jumpTo(100);
+        await tester.pumpAndSettle();
+
+        view(tester, _short);
+        await tester.pumpWidget(_app(container(popover)));
+        await tester.pumpAndSettle();
+
+        // Read here, since a resize gives the scroll a new position.
+        final popoverScroll = tester.state<ScrollableState>(_scroll.first);
+        expect(popoverScroll.position.pixels, 0);
+      },
+      variant: _platforms,
+    );
+
+    testWidgets(
+      'keyboard and focus: a link with focus and no ring holds no place',
+      (tester) async {
+        final popover = _popoverWith(
+          buttons: 1,
+          content: Column(
+            children: [const SizedBox(height: 400), _link, _rows],
+          ),
+        );
+        await openAt(tester, _tall, popover);
+        // A press hides the ring; before any input a desktop shows it.
+        await tester.tap(find.text(_title));
+        final element = link.evaluate().single;
+        FocusManager.instance.rootScope.traversalDescendants
+            .firstWhere((node) => _isUnder(node, element))
+            .requestFocus();
+        await tester.pumpAndSettle();
+        expect(_hasFocusIn(link), isTrue);
+        expect(_showsInScroll(tester, link), isTrue);
+
+        final painted = await change(tester, popover, size: _short);
+
+        _expectOffset(painted, 0);
+        expect(_showsInScroll(tester, link), isFalse);
+      },
+      variant: _platforms,
+    );
+  });
+
   group('StratumPopover opening', () {
     /// Opens [popover] in a view of [size], and expects the top of its content
     /// from the first painted frame on.
@@ -889,6 +1026,41 @@ void main() {
           if (!isTouch) expect(_focused?.debugLabel, _scrollLabel);
         },
         variant: TargetPlatformVariant.only(platform),
+      );
+    }
+
+    for (final (name, content, startsOnLink) in [
+      ('at the top', Column(children: [_link, _rows]), true),
+      ('far down', _farDown(_link), false),
+    ]) {
+      testWidgets(
+        'keyboard and focus: a popover with a link $name opened again while it '
+        'fades out opens at its top, with focus where reading starts',
+        (tester) async {
+          await openAt(tester, _short, _popoverWith(content: content));
+          await scrollTo(tester, _offset);
+
+          for (var frames = 0; frames <= 3; frames++) {
+            _position(tester).jumpTo(_offset);
+            await tester.pumpAndSettle();
+            controller.close();
+            for (var i = 0; i < frames; i++) {
+              await tester.pump(_frame);
+            }
+            expect(_popover, findsOneWidget);
+
+            final painted = await _painted(() => _read(tester), () async {
+              controller.open();
+              await tester.pumpAndSettle();
+            });
+
+            _expectOffset(painted, 0);
+            startsOnLink
+                ? expect(_hasFocusIn(find.byType(StratumLinkText)), isTrue)
+                : expectFocusAtTheTop();
+          }
+        },
+        variant: _platforms,
       );
     }
 

@@ -84,8 +84,8 @@ StratumPopover(
   reaches it in the drawn order. On web and desktop, a popover whose buttons scroll after the content opens with
   focus on that scroll instead. A popover always opens at its top: when its first control is out of view there, focus
   starts on the popover itself on Android and iOS, and on its scroll on web and desktop. When a rebuild removes or
-  disables the focused button of an open popover, focus moves to those same places and never to another control, so a
-  second Enter presses nothing.
+  disables the focused button of an open popover, focus moves to its scroll on web and desktop while that can move, else
+  to the popover itself, and never to another control, so a second Enter presses nothing.
 - **`primaryClosesPopover`, `secondaryClosesPopover`, `tertiaryClosesPopover`, `negativeClosesPopover`** — each
   defaults to `true`: a pressed button closes the popover, then runs its callback. Set one to `false` to run the
   callback and keep the popover open.

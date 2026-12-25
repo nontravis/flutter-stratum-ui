@@ -42,6 +42,10 @@ class OpeningFocusSkip extends StatelessWidget {
 @internal
 class PopoverScrollController extends ScrollController {
   new() : super(keepScrollOffset: false);
+
+  /// Called at each opening of the popover, once its first control was asked to
+  /// take focus; set by the content that may move that focus.
+  VoidCallback? onOpened;
 }
 
 /// Opens a popover beside [child] on a tap, a click, or Enter or Space, and
@@ -200,6 +204,8 @@ class _PopoverTriggerState extends State<PopoverTrigger> {
     _wasOpen = isOpen;
     if (isOpen) {
       _returnFocus = _focusedInTrigger();
+      // A popover opened again while it fades out is still built.
+      if (_scrollController.hasClients) _scrollController.jumpTo(0);
       _moveFocusIn();
     } else {
       _restoreFocus();
@@ -250,6 +256,7 @@ class _PopoverTriggerState extends State<PopoverTrigger> {
           stops.where((stop) => !OpeningFocusSkip.isAbove(stop)).firstOrNull ??
           stops.firstOrNull;
       (stop ?? _popoverNode).requestFocus();
+      _scrollController.onOpened?.call();
     });
   }
 
