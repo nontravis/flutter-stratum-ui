@@ -169,8 +169,9 @@ class StratumMediaPreview extends StratumStatefulWidget {
   /// built-in one.
   final String? loadingLabel;
 
-  /// The text of a picture that cannot be shown, which also ends the name;
-  /// null reads the built-in one.
+  /// The text of a picture that cannot be shown, which also ends the name; a
+  /// box with no room for all of it draws a glyph instead. Null reads the
+  /// built-in one.
   final String? cannotPreviewLabel;
 
   /// The share done from 0 to 1 while [loading], held to the nearest end; null

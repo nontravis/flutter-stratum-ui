@@ -290,7 +290,8 @@ void main() {
     );
     await tester.pumpAndSettle();
 
-    expect(find.text(_cannotPreview), findsNWidgets(2));
+    // The wide test font leaves no room for the phrase above a name.
+    expect(find.byIcon(PhosphorIconsFill.image), findsNWidgets(2));
     final names = find.descendant(
       of: find.byType(MiddleEllipsisText),
       matching: find.byType(Text),
@@ -684,8 +685,8 @@ void main() {
     ('th', 'ไม่สามารถแสดงตัวอย่างได้'),
   ]) {
     for (final scale in [1.0, 1.3, 2.0]) {
-      testWidgets('the $language cannot-preview text stays clear of the name '
-          'at text scale $scale', (tester) async {
+      testWidgets('the $language cannot-preview text or its glyph stays clear '
+          'of the name at text scale $scale', (tester) async {
         await tester.pumpWidget(
           MediaQuery(
             data: MediaQueryData(textScaler: TextScaler.linear(scale)),
@@ -707,7 +708,12 @@ void main() {
         await tester.pump();
 
         final box = tester.getRect(_surface);
-        final text = tester.getRect(find.text(label));
+        final phrase = find.text(label);
+        final text = tester.getRect(
+          phrase.evaluate().isEmpty
+              ? find.byIcon(PhosphorIconsFill.image)
+              : phrase,
+        );
         final name = tester.getRect(
           find.descendant(
             of: find.byType(MiddleEllipsisText),

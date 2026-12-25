@@ -2,7 +2,7 @@ import 'dart:math' as math;
 
 import 'package:flutter/foundation.dart' show defaultTargetPlatform;
 import 'package:flutter/rendering.dart'
-    show DebugSemanticsDumpOrder;
+    show DebugSemanticsDumpOrder, RenderParagraph;
 import 'package:flutter/services.dart';
 import 'package:flutter_stratum_ui/src/components/common/ink_well.dart';
 import 'package:flutter_stratum_ui/src/components/common/layout/container_layout.dart';
@@ -13,6 +13,7 @@ import 'package:flutter_stratum_ui/src/components/display/media_viewer/media_pre
 import 'package:flutter_stratum_ui/src/components/display/media_viewer/media_preview_bar.dart';
 import 'package:flutter_stratum_ui/src/components/display/media_viewer/media_preview_surface.dart';
 import 'package:flutter_stratum_ui/src/components/display/media_viewer/media_viewer.dart';
+import 'package:flutter_stratum_ui/src/themes/icons/phosphor_icons.g.dart';
 import 'package:flutter_stratum_ui/src/themes/theme_application.dart';
 import 'package:flutter_stratum_ui/src/themes/theme_data.dart';
 import 'package:flutter_stratum_ui/src/themes/theme_set.dart';
@@ -149,6 +150,8 @@ Future<Map<String, double>> _drawnRatios(
   await measure('file', _file('report.pdf'), (_) => pageEnd());
   await measure('text', _file('notes.txt', 'hello'), (_) => pageEnd());
   await measure('failed name', _broken, (_) => surface);
+  // With no name the phrase has room to draw.
+  await _pump(tester, const StratumMediaPreview(item: _broken), theme: theme);
   ratios['cannot preview'] = _ratio(
     _textColor(tester, _cannotPreview),
     surface,
@@ -390,6 +393,53 @@ void main() {
       TargetPlatform.macOS,
     }),
   );
+
+  testWidgets('text scale: a failed preview draws its whole text or the broken '
+      'picture glyph', (tester) async {
+    for (final (side, scale, name) in [
+      (100.0, 1.0, null),
+      (100.0, 2.0, null),
+      (64.0, 1.0, 'lunch.png'),
+      (64.0, 2.0, 'lunch.png'),
+      (32.0, 1.0, null),
+      (32.0, 2.0, null),
+    ]) {
+      await tester.pumpWidget(const SizedBox.shrink());
+      await tester.pumpWidget(
+        MediaQuery(
+          data: MediaQueryData(textScaler: TextScaler.linear(scale)),
+          child: _host(
+            Center(
+              child: StratumMediaPreview(
+                item: _broken,
+                semanticLabel: 'Lunch',
+                fileName: name,
+                customWidth: side,
+              ),
+            ),
+          ),
+        ),
+      );
+      await tester.pump();
+      await tester.pump();
+      final reason = '$side at $scale';
+      final text = find.text(_cannotPreview);
+      final glyph = find.byIcon(PhosphorIconsFill.image);
+      final isWhole = text.evaluate().isNotEmpty;
+      expect(glyph, isWhole ? findsNothing : findsOneWidget, reason: reason);
+      expect(isWhole, side == 100 && scale == 1, reason: reason);
+      final drawn = tester.getRect(isWhole ? text : glyph);
+      final box = tester.getRect(_surface);
+      expect(drawn.shortestSide, greaterThan(0), reason: reason);
+      expect(box.expandToInclude(drawn), box, reason: reason);
+      if (isWhole) {
+        final paragraph = tester.renderObject<RenderParagraph>(
+          find.descendant(of: text, matching: find.byType(RichText)),
+        );
+        expect(paragraph.didExceedMaxLines, isFalse, reason: reason);
+      }
+    }
+  });
 
   testWidgets('screen reader: a button that opens, disabled while loading or '
       'failed', (tester) async {

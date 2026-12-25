@@ -152,7 +152,7 @@ class MediaPreviewSurface extends StatelessWidget {
         if (!_isOverPicture) tint,
         _content(context, theme, radius),
         if (_isOverPicture) tint,
-        if (isFailed) _failedLook(context, name),
+        if (isFailed) _failedLook(context, theme, name),
         if (name != null && !_isBusy && !isFailed)
           _nameLayer(context, theme, name),
         if (isLoading && look == MediaPreviewLook.text) _skeletonLines(theme),
@@ -360,8 +360,9 @@ class MediaPreviewSurface extends StatelessWidget {
     );
   }
 
-  /// The cannot-preview text, and the name under it with no fade behind it.
-  Widget _failedLook(BuildContext context, String? name) {
+  /// The cannot-preview text, else the broken-picture glyph where the whole
+  /// text has no room, and the name under it with no fade behind it.
+  Widget _failedLook(BuildContext context, StratumTheme theme, String? name) {
     final labelStyle = StratumTextStyle.body.s14.medium.colorTertiary.build(
       context,
     );
@@ -372,19 +373,17 @@ class MediaPreviewSurface extends StatelessWidget {
           id: _FailedPart.label,
           child: LayoutBuilder(
             builder: (context, constraints) {
-              final lines = _linesThatFit(
-                context,
-                labelStyle,
-                Directionality.of(context),
-                constraints.maxHeight,
-              );
-              if (lines < 1) return const SizedBox.shrink();
-              return Text(
-                cannotPreviewLabel,
-                textAlign: TextAlign.center,
-                maxLines: lines,
-                overflow: TextOverflow.ellipsis,
-                style: labelStyle,
+              if (_fitsWhole(context, labelStyle, constraints.biggest)) {
+                return Text(
+                  cannotPreviewLabel,
+                  textAlign: TextAlign.center,
+                  style: labelStyle,
+                );
+              }
+              return Icon(
+                PhosphorIconsFill.image,
+                size: math.min(_glyphSize, constraints.biggest.shortestSide),
+                color: theme.color.icon.defaults.tertiary,
               );
             },
           ),
@@ -407,6 +406,26 @@ class MediaPreviewSurface extends StatelessWidget {
           ),
       ],
     );
+  }
+
+  /// Whether [room] holds every line of the cannot-preview text.
+  bool _fitsWhole(BuildContext context, TextStyle style, Size room) {
+    final drawn = DefaultTextStyle.of(context).style.merge(style);
+    final painter = TextPainter(
+      text: TextSpan(
+        text: cannotPreviewLabel,
+        style: MediaQuery.boldTextOf(context)
+            ? drawn.copyWith(fontWeight: FontWeight.bold)
+            : drawn,
+      ),
+      textAlign: TextAlign.center,
+      textDirection: Directionality.of(context),
+      textScaler: MediaQuery.textScalerOf(context),
+      locale: Localizations.maybeLocaleOf(context),
+    )..layout(maxWidth: room.width);
+    final fits = painter.height <= room.height;
+    painter.dispose();
+    return fits;
   }
 
   /// How many whole lines of [style] a box [height] tall holds.

@@ -1550,6 +1550,7 @@ StratumMediaPreview(
 - **`progress`** — the share done, from 0 to 1, held to the nearest end; null or NaN moves the bar with no end, and
   reduced motion holds it still.
 - **A picture that cannot be shown** — draws "Cannot preview", keeps `fileName` under it, and a press opens nothing.
+  Where the whole phrase has no room, a picture glyph takes its place; a screen reader still reads the words.
   `loading` wins over it.
 - **`onRemove`** — null shows no remove button; set, the button at the top end corner runs it and never opens the
   viewer, in every state. Give a preview with a remove button 48 px or more on its short side, so a press in the
