@@ -32,6 +32,10 @@ import 'package:material_ui/material_ui.dart' hide Badge;
 /// The space between the drawn remove button and the corner, in logical px.
 const double _removeInset = 8;
 
+/// The space the remove target of a wide box leaves before the middle, since a
+/// hit test counts the target's left edge.
+const double _centerGap = 0.5;
+
 /// Below it, a preview draws no file name and no remove button, in the theme
 /// of the surface that holds it.
 @internal
@@ -370,8 +374,9 @@ class _StratumMediaPreviewState extends State<StratumMediaPreview>
     ].join(', ');
   }
 
-  /// The remove button at the top end corner, its whole tap target inside that
-  /// corner's quarter of the box, so a press in the middle reaches the preview.
+  /// The remove button at the top end corner, its whole tap target inside the
+  /// box and short of the middle of the long side, so a press there reaches
+  /// the preview.
   Widget _removeButton(
     BuildContext context,
     String? name,
@@ -390,15 +395,18 @@ class _StratumMediaPreviewState extends State<StratumMediaPreview>
     return Positioned.fill(
       child: LayoutBuilder(
         builder: (context, constraints) {
-          final half = constraints.biggest.shortestSide / 2;
+          final Size(:width, :height) = constraints.biggest;
+          final short = math.min(width, height);
+          final half = width > height ? width / 2 - _centerGap : height / 2;
+          final room = math.min(half, short);
           final target = math.max(
             MediaCloseButton.side,
-            math.min(TapTargetSize.currentMinimum.shortestSide, half),
+            math.min(TapTargetSize.currentMinimum.shortestSide, room),
           );
           final growth = (target - MediaCloseButton.side) / 2;
           final inset = math.max(
             0.0,
-            math.min(math.max(_removeInset, growth) - growth, half - target),
+            math.min(math.max(_removeInset, growth) - growth, room - target),
           );
           return Align(
             alignment: AlignmentDirectional.topEnd,

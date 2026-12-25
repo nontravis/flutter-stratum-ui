@@ -1,8 +1,7 @@
 import 'dart:math' as math;
 
 import 'package:flutter/foundation.dart' show defaultTargetPlatform, kIsWeb;
-import 'package:flutter/rendering.dart'
-    show DebugSemanticsDumpOrder, RenderParagraph;
+import 'package:flutter/rendering.dart' show DebugSemanticsDumpOrder;
 import 'package:flutter/services.dart';
 import 'package:flutter_stratum_ui/src/components/common/ink_well.dart';
 import 'package:flutter_stratum_ui/src/components/common/layout/container_layout.dart';
@@ -23,10 +22,15 @@ import 'package:material_ui/material_ui.dart' hide Badge;
 
 import '../../common/fakes/cursor_probe.dart';
 import '../../common/fakes/fake_stratum_theme.dart';
+import '../../common/fakes/inter_theme.dart';
 import '../media/fake_picture.dart';
 
 const _textFloor = 4.5;
 const _cannotPreview = 'Cannot preview';
+
+/// The narrowest round width that holds the longest word of the cannot-preview
+/// text in the wide test font.
+const double _phraseWidth = 120;
 const _broken = MediaViewerItem.image(BrokenPicture());
 
 Finder get _surface => find.byType(MediaPreviewSurface);
@@ -44,6 +48,7 @@ Widget _host(
   Widget child, {
   StratumThemeData? theme,
   TextDirection direction = TextDirection.ltr,
+  double width = 100,
 }) {
   final data = theme ?? defaultThemeSet.light;
   return themedHost(
@@ -55,7 +60,7 @@ Widget _host(
           actions: WidgetsApp.defaultActions,
           child: FocusScope(
             autofocus: true,
-            child: SizedBox(width: 100, child: child),
+            child: SizedBox(width: width, child: child),
           ),
         ),
       ),
@@ -71,9 +76,12 @@ Future<void> _pump(
   Widget child, {
   StratumThemeData? theme,
   TextDirection direction = TextDirection.ltr,
+  double width = 100,
 }) async {
   await tester.pumpWidget(const SizedBox.shrink());
-  await tester.pumpWidget(_host(child, theme: theme, direction: direction));
+  await tester.pumpWidget(
+    _host(child, theme: theme, direction: direction, width: width),
+  );
   await tester.pump();
   await tester.pump();
 }
@@ -163,7 +171,12 @@ Future<Map<String, double>> _drawnRatios(
   await measure('text', _file('notes.txt', 'hello'), (_) => pageEnd());
   await measure('failed name', _broken, (_) => surface);
   // With no name the phrase has room to draw.
-  await _pump(tester, const StratumMediaPreview(item: _broken), theme: theme);
+  await _pump(
+    tester,
+    const StratumMediaPreview(item: _broken),
+    theme: theme,
+    width: _phraseWidth,
+  );
   ratios['cannot preview'] = _ratio(
     _textColor(tester, _cannotPreview),
     surface,
@@ -273,7 +286,6 @@ void main() {
       if (kept.contains(key)) continue;
       expect(value, greaterThanOrEqualTo(_textFloor), reason: key);
     }
-    printOnFailure('$measured');
     // figma look: text.default.primary-on-color on transparent.black fade
     // over a white picture
     for (final theme in ['light', 'dark', 'light high', 'dark high']) {
@@ -434,7 +446,21 @@ void main() {
     'target size: a center tap opens a small preview with a remove button, and '
     'a corner tap removes',
     (tester) async {
-      for (final side in [48.0, 64.0, 100.0]) {
+      final handle = tester.ensureSemantics();
+      final minimum = switch (defaultTargetPlatform) {
+        TargetPlatform.iOS when !kIsWeb => 44.0,
+        TargetPlatform.android when !kIsWeb => 48.0,
+        _ => 24.0,
+      };
+      // Each box, and whether it has room for the platform's target.
+      for (final (size, isRoomy) in [
+        (const Size(48, 48), false),
+        (const Size(64, 64), false),
+        (const Size(100, 100), true),
+        (const Size(100, 56), true),
+        (const Size(120, 64), true),
+        (const Size(56, 100), true),
+      ]) {
         for (final direction in TextDirection.values) {
           var opened = 0;
           var removed = 0;
@@ -443,19 +469,22 @@ void main() {
             Center(
               child: StratumMediaPreview(
                 item: _file('a.pdf'),
-                customWidth: side,
+                customWidth: size.width,
+                customHeight: size.height,
                 onPressed: () => opened++,
                 onRemove: () => removed++,
               ),
             ),
             direction: direction,
+            width: 120,
           );
           final box = tester.getRect(_surface);
           // Inside the drawn button at every size: it sits up to 8 px in.
           final corner = direction == TextDirection.ltr
               ? box.topRight + const Offset(-16, 16)
               : box.topLeft + const Offset(16, 16);
-          final reason = '$side $direction';
+          final reason = '$size $direction';
+          expect(box.size, size, reason: reason);
 
           await tester.tapAt(box.center);
           await tester.pump(const Duration(milliseconds: 400));
@@ -464,8 +493,20 @@ void main() {
           await tester.tapAt(corner);
           await tester.pump(const Duration(milliseconds: 400));
           expect((opened, removed), (1, 1), reason: reason);
+
+          if (isRoomy) {
+            expect(
+              tester
+                  .getSemantics(find.bySemanticsLabel('Remove a.pdf'))
+                  .rect
+                  .size,
+              Size.square(minimum),
+              reason: reason,
+            );
+          }
         }
       }
+      handle.dispose();
     },
     variant: const TargetPlatformVariant({
       TargetPlatform.iOS,
@@ -476,47 +517,56 @@ void main() {
 
   testWidgets('text scale: a failed preview draws its whole text or the broken '
       'picture glyph', (tester) async {
-    for (final (side, scale, name) in [
-      (100.0, 1.0, null),
-      (100.0, 2.0, null),
-      (64.0, 1.0, 'lunch.png'),
-      (64.0, 2.0, 'lunch.png'),
-      (32.0, 1.0, null),
-      (32.0, 2.0, null),
+    await registerInter(tester);
+    for (final (size, scale, name, spacing, isWhole) in [
+      (const Size(100, 100), 1.0, null, null, true),
+      (const Size(100, 100), 1.0, 'lunch.png', null, true),
+      (const Size(100, 100), 2.0, null, null, false),
+      (const Size(100, 100), 1.0, null, 12.0, false),
+      (const Size(48, 120), 1.0, null, null, false),
+      (const Size(64, 64), 1.0, 'lunch.png', null, false),
+      (const Size(48, 48), 2.0, 'lunch.png', null, false),
+      (const Size(32, 32), 1.0, 'lunch.png', null, false),
+      (const Size(32, 32), 2.0, null, null, false),
+      (const Size(12, 12), 1.0, null, null, false),
     ]) {
       await tester.pumpWidget(const SizedBox.shrink());
       await tester.pumpWidget(
         MediaQuery(
-          data: MediaQueryData(textScaler: TextScaler.linear(scale)),
+          data: MediaQueryData(
+            textScaler: TextScaler.linear(scale),
+            letterSpacingOverride: spacing,
+          ),
           child: _host(
             Center(
               child: StratumMediaPreview(
                 item: _broken,
                 semanticLabel: 'Lunch',
                 fileName: name,
-                customWidth: side,
+                customWidth: size.width,
+                customHeight: size.height,
               ),
             ),
+            theme: inInter(defaultThemeSet.light),
           ),
         ),
       );
       await tester.pump();
       await tester.pump();
-      final reason = '$side at $scale';
+      final reason = '$size at $scale, spacing $spacing, name $name';
       final text = find.text(_cannotPreview);
       final glyph = find.byIcon(PhosphorIconsFill.image);
-      final isWhole = text.evaluate().isNotEmpty;
+      expect(text, isWhole ? findsOneWidget : findsNothing, reason: reason);
       expect(glyph, isWhole ? findsNothing : findsOneWidget, reason: reason);
-      expect(isWhole, side == 100 && scale == 1, reason: reason);
       final drawn = tester.getRect(isWhole ? text : glyph);
       final box = tester.getRect(_surface);
-      expect(drawn.shortestSide, greaterThan(0), reason: reason);
       expect(box.expandToInclude(drawn), box, reason: reason);
-      if (isWhole) {
-        final paragraph = tester.renderObject<RenderParagraph>(
-          find.descendant(of: text, matching: find.byType(RichText)),
+      if (!isWhole) {
+        expect(
+          drawn.shortestSide,
+          greaterThanOrEqualTo(math.min(16, size.shortestSide)),
+          reason: reason,
         );
-        expect(paragraph.didExceedMaxLines, isFalse, reason: reason);
       }
     }
   });
@@ -661,7 +711,9 @@ void main() {
       highContrast: StratumHighContrastMode.on,
       child: Directionality(
         textDirection: TextDirection.ltr,
-        child: Center(child: SizedBox(width: 100, child: child)),
+        child: Center(
+          child: SizedBox(width: _phraseWidth, child: child),
+        ),
       ),
     );
     await tester.pumpWidget(host(const StratumMediaPreview(item: _broken)));
@@ -730,6 +782,7 @@ void main() {
         tester,
         const StratumMediaPreview(item: _broken),
         theme: theme,
+        width: _phraseWidth,
       );
       colors.add(_textColor(tester, _cannotPreview));
     }

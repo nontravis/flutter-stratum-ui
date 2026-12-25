@@ -19,13 +19,17 @@ Future<ui.Image> _pictureWith(WidgetTester tester, Rect opaque) async {
   ))!;
 }
 
-Widget _blurred(ui.Image image, {bool enabled = true}) => Directionality(
+Widget _blurred(
+  ui.Image image, {
+  bool enabled = true,
+  Size size = const Size.square(100),
+}) => Directionality(
   textDirection: TextDirection.ltr,
   child: Center(
     child: RepaintBoundary(
       key: _boundary,
-      child: SizedBox.square(
-        dimension: _side.toDouble(),
+      child: SizedBox.fromSize(
+        size: size,
         child: EdgeMirroredBlur(
           filter: _filter,
           enabled: enabled,
@@ -36,8 +40,8 @@ Widget _blurred(ui.Image image, {bool enabled = true}) => Directionality(
   ),
 );
 
-/// The drawn alpha of each pixel of the box, row by row.
-Future<List<int>> _alphas(WidgetTester tester) async {
+/// The drawn RGBA bytes of the box, row by row.
+Future<List<int>> _pixels(WidgetTester tester) async {
   final boundary = tester.renderObject<RenderRepaintBoundary>(
     find.byKey(_boundary),
   );
@@ -47,6 +51,12 @@ Future<List<int>> _alphas(WidgetTester tester) async {
     image.dispose();
     return data!.buffer.asUint8List();
   }))!;
+  return bytes;
+}
+
+/// The drawn alpha of each pixel of the box, row by row.
+Future<List<int>> _alphas(WidgetTester tester) async {
+  final bytes = await _pixels(tester);
   return [for (var i = 3; i < bytes.length; i += 4) bytes[i]];
 }
 
@@ -96,6 +106,37 @@ void main() {
       expect(_at(alphas, 50, 50), greaterThan(0));
     },
   );
+
+  testWidgets('a blurred box that is not square takes each edge from its own '
+      'side', (tester) async {
+    final recorder = ui.PictureRecorder();
+    Canvas(recorder)
+      ..drawRect(
+        const Rect.fromLTWH(0, 0, 50, 60),
+        Paint()..color = const Color(0xFFFF0000),
+      )
+      ..drawRect(
+        const Rect.fromLTWH(50, 0, 50, 60),
+        Paint()..color = const Color(0xFF0000FF),
+      );
+    final image = (await tester.runAsync(
+      () => recorder.endRecording().toImage(100, 60),
+    ))!;
+    addTearDown(image.dispose);
+    await tester.pumpWidget(_blurred(image, size: const Size(100, 60)));
+
+    final bytes = await _pixels(tester);
+    (int, int) redAndBlue(int x) =>
+        (bytes[(30 * 100 + x) * 4], bytes[(30 * 100 + x) * 4 + 2]);
+
+    // A plain copy would bring the far color past each edge.
+    final (leftRed, leftBlue) = redAndBlue(0);
+    final (rightRed, rightBlue) = redAndBlue(99);
+    expect(leftRed, greaterThan(240));
+    expect(leftBlue, lessThan(15));
+    expect(rightBlue, greaterThan(240));
+    expect(rightRed, lessThan(15));
+  });
 
   testWidgets('turning the blur on and off keeps one child, and copies it only '
       'while on', (tester) async {

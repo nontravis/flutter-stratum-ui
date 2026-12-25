@@ -41,6 +41,10 @@ Finder get _endless => find.byWidgetPredicate(
 const _broken = MediaViewerItem.image(BrokenPicture());
 const _cannotPreview = 'Cannot preview';
 
+/// The narrowest round width that holds the longest word of the cannot-preview
+/// text in the wide test font.
+const double _phraseWidth = 120;
+
 MediaViewerItem _file(String name, [String content = 'x']) =>
     MediaViewerItem.file(
       MediaViewerFile.bytes(Uint8List.fromList(content.codeUnits), name: name),
@@ -73,14 +77,20 @@ Widget _app(Widget home, {TextDirection direction = TextDirection.ltr}) =>
 
 Widget _sized(Widget child) => SizedBox(width: 100, child: child);
 
-/// Draws [preview] at 100 px and lets the picture report its phase. It never
+/// Draws [preview] at [width] and lets the picture report its phase. It never
 /// settles, since a bar with no end and a shimmer run for good.
 Future<void> _pump(
   WidgetTester tester,
   Widget preview, {
   TextDirection direction = TextDirection.ltr,
+  double width = 100,
 }) async {
-  await tester.pumpWidget(_app(_sized(preview), direction: direction));
+  await tester.pumpWidget(
+    _app(
+      SizedBox(width: width, child: preview),
+      direction: direction,
+    ),
+  );
   await tester.pump();
   await tester.pump();
 }
@@ -227,7 +237,11 @@ void main() {
   testWidgets('a picture that fails shows the cannot-preview text', (
     tester,
   ) async {
-    await _pump(tester, const StratumMediaPreview(item: _broken));
+    await _pump(
+      tester,
+      const StratumMediaPreview(item: _broken),
+      width: _phraseWidth,
+    );
 
     expect(find.text(_cannotPreview), findsOneWidget);
     expect(_bar, findsNothing);
@@ -731,7 +745,11 @@ void main() {
   testWidgets('the cannot-preview text with no name stays centered', (
     tester,
   ) async {
-    await _pump(tester, const StratumMediaPreview(item: _broken));
+    await _pump(
+      tester,
+      const StratumMediaPreview(item: _broken),
+      width: _phraseWidth,
+    );
 
     expect(
       tester.getCenter(find.text(_cannotPreview)),
@@ -816,6 +834,7 @@ void main() {
         valueListenable: item,
         builder: (_, value, _) => StratumMediaPreview(item: value),
       ),
+      width: _phraseWidth,
     );
     expect(find.text(_cannotPreview), findsOneWidget);
 

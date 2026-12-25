@@ -15,6 +15,7 @@ import 'package:flutter_stratum_ui/src/components/common/model/text_skeleton/str
 import 'package:flutter_stratum_ui/src/components/common/model/text_style/stratum_text_style.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/widget_style.dart';
 import 'package:flutter_stratum_ui/src/components/common/responsive/window_size_scope.dart';
+import 'package:flutter_stratum_ui/src/components/display/chart_graph/chart_text_height.dart';
 import 'package:flutter_stratum_ui/src/components/display/file/file_format.dart';
 import 'package:flutter_stratum_ui/src/components/display/file/file_mark.dart';
 import 'package:flutter_stratum_ui/src/components/display/file/middle_ellipsis_text.dart';
@@ -36,6 +37,10 @@ import 'package:material_ui/material_ui.dart' hide Badge;
 
 /// The side of the play and music glyphs in logical px.
 const double _glyphSize = 32;
+
+/// The smallest side the broken-picture glyph shrinks to in logical px, unless
+/// the box itself is smaller.
+const double _minGlyphSize = 16;
 
 /// The space around a text file's first lines, from the top, left, and right.
 const double _textInset = 6;
@@ -408,24 +413,28 @@ class MediaPreviewSurface extends StatelessWidget {
     );
   }
 
-  /// Whether [room] holds every line of the cannot-preview text.
+  /// Whether [room] holds the cannot-preview text with no word broken.
   bool _fitsWhole(BuildContext context, TextStyle style, Size room) {
-    final drawn = DefaultTextStyle.of(context).style.merge(style);
+    // Read unwrapped: a layout narrower than a word reports its pieces.
     final painter = TextPainter(
       text: TextSpan(
         text: cannotPreviewLabel,
-        style: MediaQuery.boldTextOf(context)
-            ? drawn.copyWith(fontWeight: FontWeight.bold)
-            : drawn,
+        style: chartDrawnStyle(context, style),
       ),
-      textAlign: TextAlign.center,
       textDirection: Directionality.of(context),
       textScaler: MediaQuery.textScalerOf(context),
       locale: Localizations.maybeLocaleOf(context),
-    )..layout(maxWidth: room.width);
-    final fits = painter.height <= room.height;
+    )..layout();
+    final longestWord = painter.minIntrinsicWidth;
     painter.dispose();
-    return fits;
+    return longestWord <= room.width &&
+        chartTextHeight(
+              context,
+              text: cannotPreviewLabel,
+              style: style,
+              maxWidth: room.width,
+            ) <=
+            room.height;
   }
 
   /// How many whole lines of [style] a box [height] tall holds.
@@ -583,9 +592,13 @@ class _FailedLookDelegate extends MultiChildLayoutDelegate {
       positionChild(_FailedPart.name, Offset(0, size.height - nameHeight));
     }
     final room = math.max(0.0, size.height - nameHeight);
+    // A glyph in the label's place keeps its smallest side over the name.
     final label = layoutChild(
       _FailedPart.label,
-      BoxConstraints(maxWidth: size.width, maxHeight: room),
+      BoxConstraints(
+        maxWidth: size.width,
+        maxHeight: math.max(room, math.min(_minGlyphSize, size.shortestSide)),
+      ),
     );
     final centered = (size.height - label.height) / 2;
     positionChild(
