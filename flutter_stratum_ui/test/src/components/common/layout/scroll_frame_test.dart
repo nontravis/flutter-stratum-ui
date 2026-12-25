@@ -1,3 +1,4 @@
+import 'dart:async' show unawaited;
 import 'dart:ui' show SemanticsAction, Tristate;
 
 import 'package:flutter/foundation.dart' show defaultTargetPlatform, kIsWeb;
@@ -15,16 +16,19 @@ import 'package:flutter_stratum_ui/src/components/common/layout/container_layout
 import 'package:flutter_stratum_ui/src/components/common/layout/custom_scroll_view_layout.dart';
 import 'package:flutter_stratum_ui/src/components/common/layout/grid_view_layout.dart';
 import 'package:flutter_stratum_ui/src/components/common/layout/list_view_layout.dart';
+import 'package:flutter_stratum_ui/src/components/common/layout/modal_layout.dart';
 import 'package:flutter_stratum_ui/src/components/common/layout/nested_scroll_view_layout.dart';
 import 'package:flutter_stratum_ui/src/components/common/layout/page_view_layout.dart';
 import 'package:flutter_stratum_ui/src/components/common/layout/reorderable_list_view_layout.dart';
 import 'package:flutter_stratum_ui/src/components/common/layout/row_layout.dart';
 import 'package:flutter_stratum_ui/src/components/common/layout/scroll_frame.dart';
 import 'package:flutter_stratum_ui/src/components/common/layout/scroll_key_layer.dart';
+import 'package:flutter_stratum_ui/src/components/common/layout/show_modal_layout.dart';
 import 'package:flutter_stratum_ui/src/components/common/layout/stratum_scrollbar_behavior.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/focus_border/stratum_focus_border_style.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/focus_group.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/interaction.dart';
+import 'package:flutter_stratum_ui/src/components/common/model/menu/stratum_menu_item.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/scroll.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/scroll_focus/scroll_focus_style.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/scrollbar/stratum_scrollbar_look.dart';
@@ -34,10 +38,12 @@ import 'package:flutter_stratum_ui/src/components/common/model/widget_style.dart
 import 'package:flutter_stratum_ui/src/components/common/responsive/window_size_scope.dart';
 import 'package:flutter_stratum_ui/src/components/common/utility/focus_border.dart';
 import 'package:flutter_stratum_ui/src/components/common/utility/scrollbar.dart';
+import 'package:flutter_stratum_ui/src/components/control/menu/popup_menu.dart';
 import 'package:flutter_stratum_ui/src/themes/animation.dart';
 import 'package:flutter_stratum_ui/src/themes/behavior/scroll_behavior.dart';
 import 'package:flutter_stratum_ui/src/themes/component_defaults.dart';
 import 'package:flutter_stratum_ui/src/themes/config/animation_config.dart';
+import 'package:flutter_stratum_ui/src/themes/theme_application.dart';
 import 'package:flutter_stratum_ui/src/themes/theme_data.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart' hide Badge;
@@ -5066,6 +5072,174 @@ void main() {
       expect(plain.offset, greaterThan(0));
       expect(page.offset, 400);
     }, variant: macOS);
+
+    // The layer's own list needs a primary controller in reach that holds it
+    // and no other list of the layer.
+    for (final (name, isInLayer, lists) in [
+      ('one list outside the layer', false, 1),
+      ('two lists of the layer', true, 2),
+    ]) {
+      testWidgets(
+        'a page key in an open layer inside the page list moves nothing when '
+        'the primary controller holds $name',
+        (tester) async {
+          final page = _controller();
+          final primary = _controller();
+          final item = _node();
+          final held = [
+            for (var i = 0; i < lists; i++)
+              Expanded(
+                child: ListView(
+                  primary: true,
+                  children: const [SizedBox(height: 3000)],
+                ),
+              ),
+          ];
+          await tester.pumpWidget(
+            MaterialApp(
+              // A scrollbar takes no controller that two lists share.
+              scrollBehavior: const MaterialScrollBehavior().copyWith(
+                scrollbars: false,
+              ),
+              home: PrimaryScrollController(
+                controller: primary,
+                child: Column(
+                  children: [
+                    if (!isInLayer) ...held,
+                    Expanded(
+                      flex: 2,
+                      child: ListView(
+                        controller: page,
+                        primary: false,
+                        children: [
+                          SizedBox(
+                            height: 200,
+                            child: ScrollKeyLayer(
+                              child: Column(
+                                children: [
+                                  Focus(
+                                    focusNode: item,
+                                    child: const SizedBox(height: 20),
+                                  ),
+                                  if (isInLayer) ...held,
+                                ],
+                              ),
+                            ),
+                          ),
+                          const SizedBox(height: 3000),
+                        ],
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+            ),
+          );
+          final positions = [page.position, ...primary.positions];
+          expect(positions, hasLength(lists + 1));
+          for (final position in positions) {
+            position.jumpTo(10);
+          }
+          await tester.pumpAndSettle();
+          await _focus(tester, item);
+
+          for (final key in _layerKeys) {
+            await _key(tester, key);
+            expect(
+              [for (final position in positions) position.pixels],
+              everyElement(10),
+              reason: key.keyLabel,
+            );
+          }
+        },
+        variant: const TargetPlatformVariant({
+          TargetPlatform.macOS,
+          TargetPlatform.android,
+        }),
+      );
+    }
+
+    for (final (name, open) in <(String, Future<void> Function(WidgetTester))>[
+      ('a menu', (tester) => tester.tap(find.text('Menu'))),
+      ('a modal', (tester) => tester.tap(find.text('Modal'))),
+    ]) {
+      testWidgets(
+        'Page Down in $name opened from inside the page list scrolls its own '
+        'content alone',
+        (tester) async {
+          final page = _controller();
+          final top = _node();
+          await tester.pumpWidget(
+            MaterialApp(
+              builder: (_, child) => StratumThemeApplication(
+                themes: defaultThemeSet,
+                themeMode: ThemeMode.light,
+                child: child!,
+              ),
+              home: listOf(
+                controller: page,
+                children: [
+                  const SizedBox(height: 100),
+                  Align(
+                    alignment: Alignment.topLeft,
+                    child: StratumPopupMenu(
+                      triggerLabel: 'Menu',
+                      items: [
+                        for (var i = 0; i < 40; i++)
+                          StratumMenuItem.action(
+                            label: 'Row $i',
+                            onPressed: () {},
+                          ),
+                      ],
+                      child: const Focus(child: Text('Menu')),
+                    ),
+                  ),
+                  Builder(
+                    builder: (context) => GestureDetector(
+                      onTap: () => unawaited(
+                        showAutoModal<void>(
+                          context,
+                          builder: (_) => ModalLayout(
+                            top: Focus(
+                              focusNode: top,
+                              child: const SizedBox.square(dimension: 20),
+                            ),
+                            body: const Column(
+                              children: [Text('Row 0'), SizedBox(height: 3000)],
+                            ),
+                          ),
+                        ),
+                      ),
+                      child: const Text('Modal'),
+                    ),
+                  ),
+                  const SizedBox(height: 3000),
+                ],
+              ),
+            ),
+          );
+          page.jumpTo(10);
+          await tester.pumpAndSettle();
+          await open(tester);
+          await tester.pumpAndSettle();
+          // The menu opens with focus on a row; the modal gets it above its
+          // scroll.
+          if (name == 'a modal') await _focus(tester, top);
+          final content = Scrollable.of(tester.element(find.text('Row 0')))
+              .position;
+          expect(content.pixels, 0);
+
+          await _key(tester, LogicalKeyboardKey.pageDown);
+
+          expect(content.pixels, greaterThan(0));
+          expect(page.offset, 10);
+        },
+        variant: const TargetPlatformVariant({
+          TargetPlatform.macOS,
+          TargetPlatform.android,
+        }),
+      );
+    }
 
     testWidgets('Page Down held while focus moves into a layer leaves the page '
         'still', (tester) async {

@@ -3,9 +3,10 @@ import 'package:flutter/widgets.dart';
 /// Marks [child] as a layer open over the page, such as a menu, a drawer, or
 /// a modal, so that no scroll key pressed inside moves an area outside it.
 ///
-/// Flutter's default page scroll, which a page key reaches once every area
-/// has passed it on, is off where it would move a scroll view outside the
-/// layer; the app's own shortcuts on the key still run.
+/// Flutter's default scroll, which a page key or an arrow reaches once every
+/// area has passed it on, moves the layer's own primary scroll view where it
+/// would move one outside the layer. With no such view it is off, and the
+/// app's own shortcuts on the key still run.
 ///
 /// Internal: `layout.dart` does not export this file.
 class ScrollKeyLayer extends StatefulWidget {
@@ -43,8 +44,8 @@ class _ScrollKeyLayerState extends State<ScrollKeyLayer> {
   }
 }
 
-/// The scroll action inside [layer]: the one above it, turned off for a page
-/// scroll that would move a scroll view outside the layer.
+/// The scroll action inside [layer]: the one above it, kept to the scroll
+/// views of the layer.
 class _LayerScrollAction extends ContextAction<ScrollIntent> {
   new(this.layer);
 
@@ -53,38 +54,61 @@ class _LayerScrollAction extends ContextAction<ScrollIntent> {
   @override
   bool isEnabled(ScrollIntent intent, [BuildContext? context]) {
     if (context == null) return false;
-    if (intent.type == ScrollIncrementType.page && _leavesLayer(context)) {
-      return false;
-    }
+    final origin = _originOf(context);
+    if (origin == null) return false;
     final action = layer._shadowed();
     return action is ContextAction<ScrollIntent>
-        ? action.isEnabled(intent, context)
+        ? action.isEnabled(intent, origin)
         : action.isEnabled(intent);
   }
 
-  /// Whether the view that Flutter's [ScrollAction] would move from
-  /// [context] lies outside [layer]. The view is judged, never its
-  /// controller: a route's primary controller sits above the mark while the
-  /// list that holds it sits inside.
-  bool _leavesLayer(BuildContext context) {
+  /// Where the shadowed action runs from for an intent from [context], so that
+  /// it moves a view of [layer]; null when it would move one outside.
+  ///
+  /// An overlay is built below its trigger, so the nearest scroll view above
+  /// [context] may be the page's, which Flutter's [ScrollAction] takes before
+  /// it looks at the primary controller.
+  BuildContext? _originOf(BuildContext context) {
     final scrollable = Scrollable.maybeOf(context);
-    if (scrollable != null) {
-      return ScrollKeyLayer.of(scrollable.context) != layer;
+    if (scrollable != null && _isInLayer(scrollable.context)) return context;
+    final views = _primaryViewsOf(context);
+    if (scrollable == null) {
+      return views.every((view) => _isInLayer(view.storageContext))
+          ? context
+          : null;
     }
-    final positions = PrimaryScrollController.maybeOf(context)?.positions;
-    return positions?.any((position) {
-          final view = position.context.storageContext;
-          // A view this frame took out of the tree may look up no ancestor.
-          return view is Element &&
-              (view.renderObject?.attached ?? false) &&
-              ScrollKeyLayer.of(view) != layer;
-        }) ??
-        false;
+    final own = [
+      for (final view in views)
+        if (_isInLayer(view.storageContext)) view,
+    ];
+    return own.length == 1 ? own.single.notificationContext : null;
   }
 
+  /// The scroll views in the tree that hold the primary controller in reach
+  /// of [context].
+  static List<ScrollContext> _primaryViewsOf(BuildContext context) => [
+    for (final position
+        in PrimaryScrollController.maybeOf(context)?.positions ??
+            const <ScrollPosition>[])
+      if (_isInTree(position.context.storageContext)) position.context,
+  ];
+
+  /// Whether [view] may look up its ancestors, which one that this frame took
+  /// out of the tree may not.
+  static bool _isInTree(BuildContext view) =>
+      view is Element && (view.renderObject?.attached ?? false);
+
+  /// Whether [view] lies in [layer] and in no layer inside it. The view is
+  /// judged, never its controller: a route's primary controller sits above the
+  /// mark while the list that holds it sits inside.
+  bool _isInLayer(BuildContext view) => ScrollKeyLayer.of(view) == layer;
+
   @override
-  Object? invoke(ScrollIntent intent, [BuildContext? context]) =>
-      Actions.of(context!).invokeAction(layer._shadowed(), intent, context);
+  Object? invoke(ScrollIntent intent, [BuildContext? context]) {
+    final origin = _originOf(context!);
+    if (origin == null) return null;
+    return Actions.of(context).invokeAction(layer._shadowed(), intent, origin);
+  }
 
   @override
   bool consumesKey(ScrollIntent intent) =>

@@ -1,5 +1,5 @@
 import 'package:flutter/foundation.dart'
-    show TargetPlatform, ValueListenable, defaultTargetPlatform;
+    show TargetPlatform, ValueListenable, defaultTargetPlatform, kIsWeb;
 import 'package:flutter/services.dart' show LogicalKeyboardKey;
 import 'package:flutter_stratum_ui/src/components/common/layout/container_layout.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/scroll.dart';
@@ -13,6 +13,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart' hide Badge;
 
 import '../../common/fakes/fake_stratum_theme.dart';
+import '../../common/fakes/scroll_keys.dart';
 
 const _platforms = TargetPlatformVariant({
   TargetPlatform.macOS,
@@ -353,6 +354,49 @@ void main() {
     await tester.pumpAndSettle();
     expect(node.hasPrimaryFocus, isTrue);
     return node;
+  }
+
+  /// Presses [key], an arrow with the modifier Flutter scrolls by, which is
+  /// none on web.
+  Future<void> pressScrollKey(
+    WidgetTester tester,
+    LogicalKeyboardKey key,
+  ) async {
+    final needsModifier =
+        !kIsWeb &&
+        (key == LogicalKeyboardKey.arrowDown ||
+            key == LogicalKeyboardKey.arrowUp);
+    final modifier = defaultTargetPlatform == TargetPlatform.macOS
+        ? LogicalKeyboardKey.metaLeft
+        : LogicalKeyboardKey.controlLeft;
+    if (needsModifier) await tester.sendKeyDownEvent(modifier);
+    await tester.sendKeyEvent(key);
+    if (needsModifier) await tester.sendKeyUpEvent(modifier);
+    await tester.pumpAndSettle();
+  }
+
+  /// [down], then [up], moves [popover] and leaves each of [still].
+  Future<void> expectKeysMove(
+    WidgetTester tester,
+    ScrollPosition popover, {
+    required List<ScrollPosition> still,
+    LogicalKeyboardKey down = LogicalKeyboardKey.pageDown,
+    LogicalKeyboardKey up = LogicalKeyboardKey.pageUp,
+  }) async {
+    // Off both ends, so either key could move any of them.
+    for (final position in [popover, ...still]) {
+      position.jumpTo(10);
+    }
+    await tester.pumpAndSettle();
+
+    await pressScrollKey(tester, down);
+    final moved = popover.pixels;
+    expect(moved, greaterThan(10));
+    expect([for (final position in still) position.pixels], everyElement(10));
+
+    await pressScrollKey(tester, up);
+    expect(popover.pixels, lessThan(moved));
+    expect([for (final position in still) position.pixels], everyElement(10));
   }
 
   group('StratumPopover place', () {
@@ -1117,6 +1161,95 @@ void main() {
       );
     }
 
+    for (final name in ['a pinned button', 'the popover itself']) {
+      /// Opens a popover of [content] from inside the list on [page], with
+      /// focus on [name].
+      Future<void> openInList(
+        WidgetTester tester,
+        ScrollController page, {
+        Widget? content,
+      }) async {
+        view(tester, _short);
+        await tester.pumpWidget(
+          _app(
+            scrollingPage(
+              page,
+              Align(
+                alignment: Alignment.topCenter,
+                child: container(
+                  _popoverWith(buttons: 1, description: null, content: content),
+                ),
+              ),
+            ),
+          ),
+        );
+        controller.open();
+        await tester.pumpAndSettle();
+        if (name == 'the popover itself') {
+          FocusManager.instance.rootScope.descendants
+              .firstWhere((node) => node.debugLabel == _popoverItself)
+              .requestFocus();
+          await tester.pumpAndSettle();
+        } else {
+          await focusButton(tester, _lastButton);
+        }
+      }
+
+      for (final (keys, down, up) in [
+        (
+          'Page Down and Page Up',
+          LogicalKeyboardKey.pageDown,
+          LogicalKeyboardKey.pageUp,
+        ),
+        (
+          'the arrows that scroll',
+          LogicalKeyboardKey.arrowDown,
+          LogicalKeyboardKey.arrowUp,
+        ),
+      ]) {
+        testWidgets(
+          'keyboard and focus: $keys on $name scroll the popover and not the '
+          'list its trigger sits in',
+          (tester) async {
+            final page = pageController();
+            await openInList(tester, page, content: _rows);
+
+            await expectKeysMove(
+              tester,
+              _position(tester),
+              still: [page.position],
+              down: down,
+              up: up,
+            );
+          },
+          variant: _platforms,
+        );
+      }
+
+      testWidgets(
+        'keyboard and focus: scroll keys on $name of a popover that fits leave '
+        'the list its trigger sits in still',
+        (tester) async {
+          final page = pageController();
+          await openInList(tester, page);
+          expect(_position(tester).maxScrollExtent, 0);
+          page.jumpTo(10);
+          await tester.pumpAndSettle();
+
+          for (final key in [
+            LogicalKeyboardKey.pageDown,
+            LogicalKeyboardKey.pageUp,
+            LogicalKeyboardKey.arrowDown,
+            LogicalKeyboardKey.arrowUp,
+          ]) {
+            await pressScrollKey(tester, key);
+            expect(page.offset, 10, reason: key.keyLabel);
+          }
+        },
+        variant: _platforms,
+      );
+    }
+
     for (final (name, depth, below, desktopLabel) in [
       ('far down', 1000.0, 0.0, _popoverItself),
       ('just under the fold of', 100.0, 1000.0, _scrollLabel),
@@ -1384,6 +1517,66 @@ void main() {
         variant: _platforms,
       );
     }
+
+    testWidgets(
+      'keyboard and focus: Page Down and Page Up on a pinned button of a '
+      'popover inside it scroll that popover alone',
+      (tester) async {
+        final page = pageController();
+        view(tester, _tall);
+        await tester.pumpWidget(
+          _app(
+            scrollingPage(
+              page,
+              Align(
+                alignment: Alignment.topCenter,
+                child: container(
+                  _popoverWith(
+                    content: _withRows(
+                      StratumPopoverContainer(
+                        triggerLabel: 'Open inner',
+                        controller: inner,
+                        popover: StratumPopover(
+                          title: 'Inner',
+                          content: _rows,
+                          primaryLabel: 'Inner one',
+                          onPrimaryPressed: () {},
+                        ),
+                        child: const Focus(
+                          child: SizedBox.square(dimension: 48),
+                        ),
+                      ),
+                    ),
+                  ),
+                ),
+              ),
+            ),
+          ),
+        );
+        controller.open();
+        await tester.pumpAndSettle();
+        inner.open();
+        await tester.pumpAndSettle();
+        final button = tester.element(
+          find.widgetWithText(StratumButton, 'Inner one'),
+        );
+        FocusManager.instance.rootScope.traversalDescendants
+            .firstWhere((node) => _isUnder(node, button))
+            .requestFocus();
+        await tester.pumpAndSettle();
+        expect(_isUnder(_focused, button), isTrue);
+
+        await expectKeysMove(
+          tester,
+          Scrollable.of(tester.element(find.text('Inner'))).position,
+          still: [
+            Scrollable.of(tester.element(find.text(_title))).position,
+            page.position,
+          ],
+        );
+      },
+      variant: _platforms,
+    );
 
     testWidgets(
       'keyboard and focus: a button of a popover drawn in its content keeps '

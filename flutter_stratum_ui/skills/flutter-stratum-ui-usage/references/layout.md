@@ -110,8 +110,8 @@ Down, Home, and End while its content fits, and Page Up or Page Down once it res
 view that can scroll, and the arrows on a view that fits keep the platform default, which moves focus on desktop. A held
 page key stays with the view that took the press and stops at its end; only a new press goes on. On Android and iOS
 these rules hold only between views that are all set `focusable: true`. On every platform, inside an open menu, drawer,
-sheet, modal, popover, tooltip, media viewer, or update dialog, Page Up, Page Down, Home, and End never scroll the page
-behind it.
+sheet, modal, popover, tooltip, media viewer, or update dialog, Page Up, Page Down, Home, End, and the arrows never
+scroll the page behind it.
 `ScrollFocus` is the scrolling area's focus host: `componentPartDefaults: (theme) => {ScrollFocus:
 ScrollFocusStyle(focus: StratumFocusBorderStyle(...))}` restyles every scrolling area's ring, and each scroll
 view's `scrollFocusStyle` one area's; the window check counts a second ring's width.
