@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- Fixed: on desktop and web, a popover that opened on the far side of its trigger could keep drawing frames for as
+  long as it stayed open.
 - Breaking: `StratumRichTooltip.image` changes type from `StratumImage?` to `StratumMediaPreview?`. A preview there
   takes no `fileName` and no `onRemove`. One that opens makes the tooltip behave as one with an action, a press on it
   leaves the tooltip open, and nothing closes the tooltip while a route such as the media viewer covers it.

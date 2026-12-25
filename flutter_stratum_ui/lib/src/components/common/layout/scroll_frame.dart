@@ -470,7 +470,7 @@ class _ScrollFocusState extends State<ScrollFocus> with WidgetsBindingObserver {
   /// inherited lookup: traversal may ask outside a build.
   ScrollController? _builtController;
 
-  /// What [_canScroll] read in the last build.
+  /// What [_canScroll] read last, which the semantics were built from.
   var _builtCanScroll = true;
 
   /// False between [deactivate] and [activate].
@@ -536,7 +536,10 @@ class _ScrollFocusState extends State<ScrollFocus> with WidgetsBindingObserver {
   /// that is not focusable do not follow the range.
   void _followRange() {
     if (!_isActive || !_focusable) return;
-    if (_canScroll() != _builtCanScroll) setState(() {});
+    final canScroll = _canScroll();
+    if (canScroll != _builtCanScroll) {
+      setState(() => _builtCanScroll = canScroll);
+    }
   }
 
   bool _handleMetrics(ScrollMetricsNotification notification) {
@@ -1173,13 +1176,19 @@ class _ScrollFocusState extends State<ScrollFocus> with WidgetsBindingObserver {
       child: widget.child,
     );
     if (!_focusable) {
+      _builtController = null;
       // Built with no label too, where it adds no node, so a label set or
       // cleared later keeps the child's State.
       final label = widget.ownsFocus ? widget.semanticsLabel : null;
       return Semantics(container: label != null, label: label, child: result);
     }
-    final controller = _builtController = _keyController;
-    _builtCanScroll = _canScroll();
+    final controller = _keyController;
+    // A build can run between two layout passes of the parent, so the range is
+    // read here only for a new controller; the metrics report keeps it current.
+    if (controller == null || controller != _builtController) {
+      _builtController = controller;
+      _builtCanScroll = _canScroll();
+    }
     if (controller != null && _nestedScrollView(controller) != null) {
       _watchOuterRange();
     }
