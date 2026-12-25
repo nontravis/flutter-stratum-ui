@@ -310,18 +310,24 @@ void main() {
     await tester.pump(const Duration(milliseconds: 600));
   });
 
-  testWidgets('the busy knob shows a spinner in the notice', (tester) async {
-    await openStory<StratumToastHost>(
-      tester,
-      _playground,
-      knobs: {'isBusy': 'true'},
-      catalog: _catalog,
-    );
-    await _showToast(tester);
+  for (final (page, component) in [
+    ('Toast', StratumToastHostComponent),
+    ('Inline toast', inline_toast.StratumToastHostComponent),
+  ]) {
+    testWidgets('the busy knob of the $page page shows a spinner in the '
+        'notice', (tester) async {
+      await openStory<StratumToastHost>(
+        tester,
+        '${CatalogFolder.toast}/$page/Playground',
+        knobs: {'isBusy': 'true'},
+        catalog: [component],
+      );
+      await _showToast(tester);
 
-    expect(find.byType(StratumSpinnerIndeterminate), findsOneWidget);
-    await _closeStory(tester);
-  });
+      expect(find.byType(StratumSpinnerIndeterminate), findsOneWidget);
+      await _closeStory(tester);
+    });
+  }
 
   group('the Example notice', () {
     const scenario = 'Food delivery: rider is arriving';

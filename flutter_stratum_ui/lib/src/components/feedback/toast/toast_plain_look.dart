@@ -138,8 +138,7 @@ class StratumToastPlainLook extends StatelessWidget {
     // keeps the content mounted.
     final surface = _AccentBar(
       band: band,
-      progress: change?.progress ?? kAlwaysCompleteAnimation,
-      starts: change?.starts,
+      duration: change != null && change.isChanging ? change.duration : null,
       child: box,
     );
     // A solid notice's surface declares the one solid color it paints,
@@ -652,62 +651,63 @@ class _ToastColors {
   }
 }
 
-/// Paints [band] over [child], easing to a new one on [progress] from what
-/// shows as [starts] notifies; a bar that comes or goes fades.
+/// Paints [band] over [child], easing to a new color from the one on screen;
+/// a bar that comes or goes fades.
 class _AccentBar extends StatefulWidget {
-  const new({
-    required this.band,
-    required this.progress,
-    required this.starts,
-    required this.child,
-  });
+  const new({required this.band, required this.duration, required this.child});
 
   /// The bar to show, null for none.
   final _AccentBand? band;
-  final Animation<double> progress;
-  final Listenable? starts;
+
+  /// The time a new color takes, null to show it at once.
+  final Duration? duration;
   final Widget child;
 
   @override
   State<_AccentBar> createState() => _AccentBarState();
 }
 
-class _AccentBarState extends State<_AccentBar> {
-  late _AccentBand? _from = widget.band;
+class _AccentBarState extends State<_AccentBar>
+    with SingleTickerProviderStateMixin {
+  late final AnimationController _motion = AnimationController(
+    vsync: this,
+    value: 1,
+  );
+  late final CurvedAnimation _progress = CurvedAnimation(
+    parent: _motion,
+    curve: Curves.easeInOutSine,
+  );
 
-  @override
-  void initState() {
-    super.initState();
-    widget.starts?.addListener(_hold);
-  }
+  /// The bar the running ease started at.
+  _AccentBand? _from;
 
   @override
   void didUpdateWidget(_AccentBar oldWidget) {
     super.didUpdateWidget(oldWidget);
-    if (identical(oldWidget.starts, widget.starts)) return;
-    oldWidget.starts?.removeListener(_hold);
-    widget.starts?.addListener(_hold);
+    final duration = widget.duration;
+    if (duration == null) {
+      if (_motion.isAnimating) _motion.value = 1;
+      return;
+    }
+    if (oldWidget.band?.color == widget.band?.color) return;
+    _from = _AccentBand.lerp(_from, oldWidget.band, _progress.value);
+    _motion
+      ..duration = duration
+      ..forward(from: 0);
   }
 
   @override
   void dispose() {
-    widget.starts?.removeListener(_hold);
+    _progress.dispose();
+    _motion.dispose();
     super.dispose();
   }
 
-  /// Keeps the bar on screen as the start of the change that begins.
-  void _hold() =>
-      _from = _AccentBand.lerp(_from, widget.band, widget.progress.value);
-
   @override
   Widget build(BuildContext context) => AnimatedBuilder(
-    animation: widget.progress,
+    animation: _progress,
     builder: (context, child) => CustomPaint(
-      foregroundPainter: _AccentBand.lerp(
-        _from,
-        widget.band,
-        widget.progress.value,
-      ),
+      foregroundPainter: _AccentBand.lerp(_from, widget.band, _progress.value),
       child: child,
     ),
     child: widget.child,

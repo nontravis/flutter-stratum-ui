@@ -20,13 +20,14 @@ class ToastChangeScope extends InheritedWidget {
     required super.child,
   });
 
-  /// 0 old, 1 new, already curved.
+  /// 0 old, 1 new, already curved: how far the old content has dissolved.
   final Animation<double> progress;
 
-  /// Notifies as a change begins, while the old content is still on screen
-  /// and [progress] still holds its last value.
+  /// Notifies as a dissolve begins, while the old content is still on screen.
   final Listenable starts;
 
+  /// Whether the last update came less than [duration] ago, so a new fill,
+  /// border, or bar eases.
   final bool isChanging;
 
   /// The time of one change.
@@ -45,11 +46,10 @@ class ToastChangeScope extends InheritedWidget {
 
 /// Fades [child] in over a picture of what it painted before.
 ///
-/// The picture is taken as the [ToastChangeScope] above starts a change, and
+/// The picture is taken as the [ToastChangeScope] above starts a dissolve, and
 /// takes no part in layout, hits, or semantics. Content that paints nothing
-/// at that moment only fades in. A change that starts while the last one runs
-/// takes none and drops it: [child] shows at once, so words that keep coming
-/// stay readable.
+/// at that moment only fades in. A dissolve set to its end drops the picture:
+/// [child] shows at once.
 class ToastContentDissolve extends StatefulWidget {
   const new({super.key, required this.child});
 
@@ -146,9 +146,6 @@ class _RenderDissolve extends RenderProxyBox {
   ui.Image? _picture;
   Size _pictureSize = Size.zero;
 
-  /// Whether the running change shows the content at once.
-  bool _isAtOnce = false;
-
   final LayerHandle<OpacityLayer> _fade = LayerHandle<OpacityLayer>();
 
   @override
@@ -162,15 +159,13 @@ class _RenderDissolve extends RenderProxyBox {
       ) &
       extent;
 
-  /// Keeps what the boundary painted last, unless a change still runs or
-  /// [isHidden]. Reads the retained layer, so a queued paint does not block
-  /// it.
+  /// Keeps what the boundary painted last, unless [isHidden]. Reads the
+  /// retained layer, so a queued paint does not block it.
   void startChange(double pixelRatio, {required bool isHidden}) {
-    _isAtOnce = _progress.value < 1;
     _drop();
     markNeedsPaint();
     final layer = this.layer;
-    if (_isAtOnce || isHidden || layer is! OffsetLayer || !hasSize) return;
+    if (isHidden || layer is! OffsetLayer || !hasSize) return;
     _picture = layer.toImageSync(Offset.zero & size, pixelRatio: pixelRatio);
     _pictureSize = size;
   }
@@ -200,7 +195,7 @@ class _RenderDissolve extends RenderProxyBox {
   @override
   void paint(PaintingContext context, Offset offset) {
     final t = _progress.value;
-    if (t >= 1 || _isAtOnce) {
+    if (t >= 1) {
       _fade.layer = null;
       super.paint(context, offset);
       return;
@@ -236,24 +231,41 @@ class _RenderDissolve extends RenderProxyBox {
   }
 }
 
-/// Eases [child]'s height from where it is while [progress] runs: a change
-/// starts as [progress] falls back, and at 1 [child] takes its own height.
+/// Eases [child]'s height from where it is to a new one that comes with a
+/// notice of [changes]; any other new height shows at once.
 class ToastHeightEase extends SingleChildRenderObjectWidget {
-  const new({super.key, required this.progress, required Widget super.child});
+  const new({
+    super.key,
+    required this.progress,
+    required this.changes,
+    required this.onHeightChanged,
+    required Widget super.child,
+  });
 
+  /// 0 as an ease starts, 1 at rest, already curved.
   final Animation<double> progress;
+
+  /// Notifies as the content of [child] changes, before it lays out.
+  final Listenable changes;
+
+  /// Restarts [progress] from 0; runs in the layout that finds a change gave
+  /// [child] a new height.
+  final VoidCallback onHeightChanged;
 
   @override
   RenderObject createRenderObject(BuildContext context) =>
-      _RenderHeightEase(progress);
+      _RenderHeightEase(progress, changes, onHeightChanged);
 
   @override
   void updateRenderObject(BuildContext context, RenderObject renderObject) =>
-      (renderObject as _RenderHeightEase).progress = progress;
+      (renderObject as _RenderHeightEase)
+        ..progress = progress
+        ..changes = changes
+        ..onHeightChanged = onHeightChanged;
 }
 
 class _RenderHeightEase extends RenderProxyBox {
-  new(this._progress) : _last = _progress.value;
+  new(this._progress, this._changes, this.onHeightChanged);
 
   Animation<double> _progress;
   set progress(Animation<double> value) {
@@ -263,42 +275,74 @@ class _RenderHeightEase extends RenderProxyBox {
       value.addListener(_follow);
     }
     _progress = value;
-    _follow();
+    markNeedsLayout();
   }
 
-  double _last;
+  Listenable _changes;
+  set changes(Listenable value) {
+    if (identical(value, _changes)) return;
+    if (attached) {
+      _changes.removeListener(_awaitHeight);
+      value.addListener(_awaitHeight);
+    }
+    _changes = value;
+  }
 
-  /// The height the running change started at; null at rest.
+  VoidCallback onHeightChanged;
+
+  /// The height the running ease started at; null at rest.
   double? _from;
 
-  void _follow() {
-    final t = _progress.value;
-    if (t < _last && hasSize) _from = size.height;
-    _last = t;
+  /// The child's own height at the latest layout; null before the first.
+  double? _natural;
+
+  /// Whether a change waits for the layout that finds its height.
+  bool _easesHeight = false;
+
+  /// Whether this layout restarts [_progress], whose first tick then asks for
+  /// no other one.
+  bool _isRestarting = false;
+
+  void _awaitHeight() {
+    _easesHeight = true;
     markNeedsLayout();
+  }
+
+  void _follow() {
+    if (!_isRestarting) markNeedsLayout();
   }
 
   @override
   void attach(PipelineOwner owner) {
     super.attach(owner);
     _progress.addListener(_follow);
-    _follow();
+    _changes.addListener(_awaitHeight);
   }
 
   @override
   void detach() {
     _progress.removeListener(_follow);
+    _changes.removeListener(_awaitHeight);
     super.detach();
   }
 
   @override
   void performLayout() {
     final child = this.child!..layout(constraints, parentUsesSize: true);
+    final natural = child.size.height;
+    if (_easesHeight && _natural != null && natural != _natural) {
+      _from = size.height;
+      _isRestarting = true;
+      onHeightChanged();
+      _isRestarting = false;
+    }
+    _easesHeight = false;
+    _natural = natural;
     final t = _progress.value;
     if (t >= 1) _from = null;
     final from = _from;
     if (from != null) {
-      final height = lerpDouble(from, child.size.height, t)!;
+      final height = lerpDouble(from, natural, t)!;
       child.layout(
         constraints.tighten(height: constraints.constrainHeight(height)),
         parentUsesSize: true,

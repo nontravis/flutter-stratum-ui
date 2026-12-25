@@ -2040,17 +2040,50 @@ void main() {
   }
 
   for (final layout in StratumToastLayout.values) {
-    testWidgets('reduced motion: a busy notice holds a still arc and its '
-        'message: ${layout.name}', (tester) async {
-      await _pumpLook(
-        tester,
-        _notice(layout: layout, isBusy: true),
-        disableAnimations: true,
-      );
+    for (final byPlatform in const [false, true]) {
+      final source = byPlatform ? 'platform' : 'app';
 
-      expect(_arc(tester).value, isNotNull);
-      expect(find.text(_message), findsOneWidget);
-      expect(tester.binding.hasScheduledFrame, isFalse);
+      testWidgets('reduced motion: a busy notice holds a still arc and its '
+          'message under the $source setting: ${layout.name}', (tester) async {
+        if (byPlatform) {
+          tester.platformDispatcher.accessibilityFeaturesTestValue =
+              const FakeAccessibilityFeatures(reduceMotion: true);
+          addTearDown(
+            tester.platformDispatcher.clearAccessibilityFeaturesTestValue,
+          );
+        }
+        await _pumpLook(
+          tester,
+          _notice(layout: layout, isBusy: true),
+          disableAnimations: !byPlatform,
+        );
+
+        expect(_arc(tester).value, isNotNull);
+        expect(find.text(_message), findsOneWidget);
+        expect(tester.binding.hasScheduledFrame, isFalse);
+      });
+    }
+
+    testWidgets('color-only meaning: a busy notice draws an arc, not its kind '
+        'glyph, under high contrast: ${layout.name}', (tester) async {
+      for (final (kind, glyph) in const [
+        (FeedbackState.positive, PhosphorIconsFill.checkCircle),
+        (null, PhosphorIconsFill.info),
+      ]) {
+        await tester.pumpWidget(
+          highContrastHost(
+            SizedBox(
+              width: 360,
+              child: StratumToastPlainLook(
+                notice: _notice(kind: kind, layout: layout, isBusy: true),
+              ),
+            ),
+          ),
+        );
+
+        expect(find.byType(StratumSpinnerIndeterminate), findsOneWidget);
+        expect(find.byIcon(glyph), findsNothing);
+      }
     });
   }
 }

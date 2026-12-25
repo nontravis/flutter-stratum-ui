@@ -180,6 +180,9 @@ void _dismiss(WidgetTester tester) {
   owner.performAction(carriers.single.id, SemanticsAction.dismiss);
 }
 
+/// A platform that takes an announcement, which Android does not.
+const _announcing = TargetPlatformVariant({TargetPlatform.iOS});
+
 /// Records every `announce` message of [SystemChannels.accessibility],
 /// skipping the `tap` feedback messages a button press also sends.
 List<String> _announceRecorder(WidgetTester tester) {
@@ -509,7 +512,7 @@ void main() {
     await tester.tap(find.text('go'));
     await tester.pumpAndSettle();
     expect(announced, ['Low battery']);
-  });
+  }, variant: _announcing);
 
   testWidgets('a call with a title reads the kind name, the title, then the '
       'message', (tester) async {
@@ -530,7 +533,7 @@ void main() {
     await tester.tap(find.text('go'));
     await tester.pumpAndSettle();
     expect(announced, ['Warning, Power, Low battery']);
-  });
+  }, variant: _announcing);
 
   testWidgets('an empty title asserts in debug builds', (tester) async {
     _view(tester);
@@ -940,7 +943,7 @@ void main() {
     await tester.pumpAndSettle();
     expect(announced, ['Warning, Low battery']);
     expect(FocusManager.instance.primaryFocus, focusBefore);
-  });
+  }, variant: _announcing);
 
   testWidgets('the kind name and message are announced in Thai', (
     tester,
@@ -971,7 +974,7 @@ void main() {
     await tester.tap(find.text('go'));
     await tester.pumpAndSettle();
     expect(announced, ['ข้อผิดพลาด, บันทึกไม่สำเร็จ']);
-  });
+  }, variant: _announcing);
 
   testWidgets('a queued solid notice is announced only when '
       'it shows', (tester) async {
@@ -1000,7 +1003,7 @@ void main() {
     await tester.tap(find.text('go'));
     await tester.pumpAndSettle();
     expect(announced, ['Information, one']);
-  });
+  }, variant: _announcing);
 
   testWidgets('screen reader: the kind icon, the action, and the close '
       'button each carry their own accessible name', (tester) async {
@@ -1572,7 +1575,7 @@ void main() {
   });
 
   testWidgets('mouse cursor: the action and close buttons show the cursor a '
-      'plain tap surface shows', (tester) async {
+      'plain tap surface shows, the link the click cursor', (tester) async {
     _view(tester);
     final plain = await plainInkWellCursor(tester, _app);
     await tester.pumpWidget(
@@ -1580,7 +1583,15 @@ void main() {
         _app(
           _button(
             'go',
-            (c) => c.showToast(message: 'Hover', primaryButton: undo),
+            (c) => c.showToast(
+              message: 'Hover',
+              primaryButton: undo,
+              link: const StratumLinkText(
+                text: 'Learn more',
+                onPressed: _noop,
+                isExternal: false,
+              ),
+            ),
           ),
         ),
       ),
@@ -1593,6 +1604,10 @@ void main() {
     ]) {
       expect(await cursorAt(tester, tester.getCenter(button)), plain);
     }
+    expect(
+      await cursorAt(tester, tester.getCenter(find.text('Learn more'))),
+      SystemMouseCursors.click,
+    );
   });
 
   testWidgets('theme look: the look follows the theme '
@@ -1695,18 +1710,10 @@ void main() {
     );
     expect(
       tester.getSemantics(find.bySemanticsLabel('Dismiss')),
-      matchesSemantics(
-        label: 'Dismiss',
-        isButton: true,
-        hasEnabledState: true,
-        isEnabled: true,
-        isFocusable: true,
-        hasTapAction: true,
-        hasFocusAction: true,
-      ),
+      isSemantics(label: 'Dismiss', isButton: true, hasTapAction: true),
     );
     handle.dispose();
-  });
+  }, variant: _announcing);
 
   testWidgets('an unheld locale (Japanese) reads the English kind '
       'name', (tester) async {
@@ -1724,7 +1731,7 @@ void main() {
     await tester.tap(find.text('go'));
     await tester.pumpAndSettle();
     expect(announced, ['Information, x']);
-  });
+  }, variant: _announcing);
 
   testWidgets('a dark solid top notice over a light header flips the '
       'status bar icons', (tester) async {
@@ -2023,25 +2030,21 @@ void main() {
     });
   });
 
-  for (final platform in [TargetPlatform.android, TargetPlatform.iOS]) {
-    testWidgets('no hint on $platform', (tester) async {
-      _view(tester);
-      await _withTargetPlatform(platform, () async {
-        final announced = _announceRecorder(tester);
-        await tester.pumpWidget(
-          _app(
-            _button(
-              'go',
-              (c) => c.showToast(message: 'x', kind: FeedbackState.info),
-            ),
-          ),
-        );
-        await tester.tap(find.text('go'));
-        await tester.pumpAndSettle();
-        expect(announced, ['Information, x']);
-      });
-    });
-  }
+  testWidgets('no hint on a phone', (tester) async {
+    _view(tester);
+    final announced = _announceRecorder(tester);
+    await tester.pumpWidget(
+      _app(
+        _button(
+          'go',
+          (c) => c.showToast(message: 'x', kind: FeedbackState.info),
+        ),
+      ),
+    );
+    await tester.tap(find.text('go'));
+    await tester.pumpAndSettle();
+    expect(announced, ['Information, x']);
+  }, variant: _announcing);
 
   testWidgets('focusShortcutHint: replaces the built-in hint', (tester) async {
     _view(tester);

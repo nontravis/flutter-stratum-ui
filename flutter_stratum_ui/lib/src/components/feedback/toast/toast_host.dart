@@ -16,6 +16,7 @@ import 'package:flutter_stratum_ui/src/components/common/responsive/device_windo
 import 'package:flutter_stratum_ui/src/components/feedback/toast/toast_close_timer.dart';
 import 'package:flutter_stratum_ui/src/components/feedback/toast/toast_content_change.dart';
 import 'package:flutter_stratum_ui/src/components/feedback/toast/toast_controller.dart';
+import 'package:flutter_stratum_ui/src/components/feedback/toast/toast_live_region.dart';
 import 'package:flutter_stratum_ui/src/components/feedback/toast/toast_notice.dart';
 import 'package:flutter_stratum_ui/src/components/feedback/toast/toast_placement.dart'
     show defaultToastPlacement, toastManagerKey;
@@ -256,6 +257,11 @@ class StratumToastHostState extends State<StratumToastHost> {
   /// The show context below the solid config; solid notices read it.
   final GlobalKey _solidKey = GlobalKey(debugLabel: 'StratumToastHost.solid');
 
+  /// What reads a notice aloud on Android, over the host's child.
+  final GlobalKey<ToastLiveRegionState> _liveRegionKey = GlobalKey(
+    debugLabel: 'StratumToastHost.liveRegion',
+  );
+
   /// Solid notices waiting for the one on screen to close, in call order.
   final List<_HeldNotice> _solidQueue = [];
 
@@ -281,6 +287,14 @@ class StratumToastHostState extends State<StratumToastHost> {
   final Map<Alignment, ToastificationItem> _corners = {};
 
   bool _disposed = false;
+
+  /// Whether the host sits in the tree. A notice's view can build after its
+  /// host left and before the host's dispose, when no lookup from the host's
+  /// own contexts is legal.
+  bool _isInTree = true;
+
+  /// The window's `viewPadding` as [_viewPadding] read it last.
+  EdgeInsets _lastViewPadding = EdgeInsets.zero;
 
   /// How many [dismissAll] calls have run: deferred work queued before the
   /// latest one never runs.
@@ -379,6 +393,18 @@ class StratumToastHostState extends State<StratumToastHost> {
       node.ancestors.any(_noticeFocusNodes.contains);
 
   @override
+  void activate() {
+    super.activate();
+    _isInTree = true;
+  }
+
+  @override
+  void deactivate() {
+    _isInTree = false;
+    super.deactivate();
+  }
+
+  @override
   void dispose() {
     FocusManager.instance.removeListener(_trackFocus);
     for (final stack in _stacks.values) {
@@ -475,7 +501,7 @@ class StratumToastHostState extends State<StratumToastHost> {
     );
     _whenOverlayIsFree(() => _show(held));
     return StratumToastController(
-      onUpdate: (change) => _whenOverlayIsFree(() => _update(held, change)),
+      onUpdate: (change) => _update(held, change),
       onClose: () => _whenOverlayIsFree(() => _closeByApp(held)),
     );
   }
@@ -487,14 +513,20 @@ class StratumToastHostState extends State<StratumToastHost> {
       held.dismissals == _dismissals &&
       held.stage != _NoticeStage.ended;
 
-  /// Gives [held] the content [change] makes of its newest one, and starts
-  /// the close time again when it is on screen. A card that shows work and is
-  /// off its rest changes, and starts its close time, once it rests. One
-  /// closed while busy shows as a new notice at its first content that is not
-  /// busy.
+  /// Gives [held] the content [change] makes of its newest one now, so the
+  /// call made last wins, and shows it once the overlay is free.
   void _update(_HeldNotice held, ToastContentChange change) {
     if (!_isLive(held)) return;
     held.content = change(held.content);
+    _whenOverlayIsFree(() => _showNewest(held));
+  }
+
+  /// Shows [held]'s newest content and starts the close time again when it is
+  /// on screen. A card that shows work and is off its rest changes, and starts
+  /// its close time, once it rests. One closed while busy shows as a new
+  /// notice at its first content that is not busy.
+  void _showNewest(_HeldNotice held) {
+    if (!_isLive(held)) return;
     if (held.stage == _NoticeStage.closedWhileBusy) {
       if (held.content.isBusy) return;
       held.stage = _NoticeStage.waiting;
@@ -662,18 +694,28 @@ class StratumToastHostState extends State<StratumToastHost> {
   // dismisses only an item already in its manager's list, looked up by
   // alignment, so an item shown this frame needs its own manager after
   // the add; remove when toastification adds items synchronously.
+  // WORKAROUND: AnimatedList's insertItem completes a zero-time insert in a
+  // microtask that throws when the item already left, so a dismissal in the
+  // post-frame phase of the add waits for that microtask; remove when
+  // Flutter's insertItem tolerates an item removed before its insert
+  // completes.
   void _dismissWhereverAdded(ToastificationItem item, {required bool animate}) {
     // ignore: invalid_use_of_visible_for_testing_member, reads toastification's process-wide managers
     final manager = toastification.managers[item.alignment];
     if (manager == null) return;
-    // ignore: invalid_use_of_visible_for_testing_member, see above.
-    if (manager.notifications.contains(item)) {
-      manager.dismiss(item, showRemoveAnimation: animate);
-      return;
-    }
-    SchedulerBinding.instance.addPostFrameCallback((_) {
+    void dismissOnceLanded() => scheduleMicrotask(() {
       manager.dismiss(item, showRemoveAnimation: false);
+      if (!_disposed) _retireManagerOf(item);
     });
+    final scheduler = SchedulerBinding.instance;
+    // ignore: invalid_use_of_visible_for_testing_member, see above.
+    if (!manager.notifications.contains(item)) {
+      scheduler.addPostFrameCallback((_) => dismissOnceLanded());
+    } else if (scheduler.schedulerPhase == SchedulerPhase.postFrameCallbacks) {
+      dismissOnceLanded();
+    } else {
+      manager.dismiss(item, showRemoveAnimation: animate);
+    }
   }
 
   /// Runs [work] now while the scheduler is idle or running post-frame
@@ -835,6 +877,8 @@ class StratumToastHostState extends State<StratumToastHost> {
   /// Announces [request] as its kind name, its title, then its message,
   /// then, [withHint] on desktop and web only, the shortcut hint, in the app's
   /// text direction, taking no focus; a missing kind or title adds no part.
+  /// Android reads it from a live region, any other platform as an
+  /// announcement.
   void _announce(
     BuildContext context,
     StratumToastRequest request, {
@@ -848,6 +892,10 @@ class StratumToastHostState extends State<StratumToastHost> {
       request.message,
       ?hint,
     ].join(', ');
+    if (ToastLiveRegion.isUsed) {
+      _liveRegionKey.currentState?.read(announcement);
+      return;
+    }
     unawaited(
       SemanticsService.sendAnnouncement(
         View.of(context),
@@ -1073,18 +1121,11 @@ class StratumToastHostState extends State<StratumToastHost> {
   void _resume(ToastificationItem item, _PauseReason reason) =>
       _open[item]?.resume(reason);
 
-  /// The edge inset of a solid notice at [placement], read from the host's
-  /// own context outside `toastification`'s list, whose
-  /// `MediaQuery.removePadding` zeroes it, so the fill runs under the bar
-  /// while the content pads by it.
-  ///
-  /// Reads the `viewPadding` aspect alone, so a keyboard or resize frame
-  /// rebuilds no host builder.
+  /// The edge inset of a solid notice at [placement]: the fill runs under the
+  /// bar while the content pads by it.
   EdgeInsets _edgeInset(StratumToastPlacement placement) {
     if (placement is! StratumToastSolid) return EdgeInsets.zero;
-    final context = _solidKey.currentContext;
-    if (context == null) return EdgeInsets.zero;
-    final viewPadding = MediaQuery.viewPaddingOf(context);
+    final viewPadding = _viewPadding();
     return switch (placement.edge) {
       StratumToastEdge.top => EdgeInsets.only(top: viewPadding.top),
       StratumToastEdge.bottom => EdgeInsets.only(bottom: viewPadding.bottom),
@@ -1133,8 +1174,13 @@ class StratumToastHostState extends State<StratumToastHost> {
                   config: _solidConfig,
                   child: Builder(
                     key: _solidKey,
-                    builder: (solidContext) =>
-                        _wrapWhenNoWrapperAbove(solidContext, widget.child),
+                    builder: (solidContext) => ToastLiveRegion(
+                      key: _liveRegionKey,
+                      child: _wrapWhenNoWrapperAbove(
+                        solidContext,
+                        widget.child,
+                      ),
+                    ),
                   ),
                 ),
               ),
@@ -1264,12 +1310,17 @@ class StratumToastHostState extends State<StratumToastHost> {
       PageAreasRegistry.maybeOf(context)?.currentNest() ?? const [];
 
   /// The window's `viewPadding`, read from the host's own context outside
-  /// `toastification`'s list, whose `MediaQuery.removePadding` zeroes it.
+  /// `toastification`'s list, whose `MediaQuery.removePadding` zeroes it; the
+  /// last one read once the host left the tree.
+  ///
+  /// Reads the `viewPadding` aspect alone, so a keyboard or resize frame
+  /// rebuilds no host builder.
   EdgeInsets _viewPadding() {
     final context = _floatKey.currentContext;
-    return context == null
-        ? EdgeInsets.zero
-        : MediaQuery.viewPaddingOf(context);
+    if (_isInTree && context != null) {
+      _lastViewPadding = MediaQuery.viewPaddingOf(context);
+    }
+    return _lastViewPadding;
   }
 
   /// Whether [item] is the open notice nearest its screen edge: no notice
@@ -1543,25 +1594,40 @@ class _ToastViewState extends State<_ToastView> with TickerProviderStateMixin {
   /// true while no screen corner makes that matter.
   bool _drawnNearest = true;
 
-  /// The change from the old content to the new, resting at 1.
-  late final AnimationController _contentChange = AnimationController(
+  /// The dissolve of the old content into the new, resting at 1.
+  late final AnimationController _dissolve = AnimationController(
     vsync: this,
     value: 1,
-  )..addStatusListener(_changeEnded);
-
-  late final CurvedAnimation _changeProgress = CurvedAnimation(
-    parent: _contentChange,
+  );
+  late final CurvedAnimation _dissolveProgress = CurvedAnimation(
+    parent: _dissolve,
     curve: Curves.easeInOutSine,
   );
 
-  /// Notifies as a change begins, while the old content is still on screen.
-  final ValueNotifier<int> _changeStarts = ValueNotifier(0);
+  /// Notifies as a dissolve begins, while the old content is still on screen.
+  final ValueNotifier<int> _dissolveStarts = ValueNotifier(0);
+
+  /// The ease of a solid notice to a new height, resting at 1.
+  late final AnimationController _height = AnimationController(
+    vsync: this,
+    value: 1,
+  );
+  late final CurvedAnimation _heightProgress = CurvedAnimation(
+    parent: _height,
+    curve: Curves.easeInOutSine,
+  );
+
+  /// Runs for the time of one change from the last update, null after it: the
+  /// next update inside it shows its words at once, so words that keep coming
+  /// stay readable.
+  Timer? _sinceUpdate;
 
   /// The pointers down on the notice.
   final Set<int> _fingers = {};
 
-  /// The swipe's direction, held while a finger is down, so a drag ends as it
-  /// began when an update turns the close button on or off.
+  /// The swipe's direction, held while a finger is down or a swipe holds the
+  /// card aside, which a trackpad does with no pointer down, so a drag ends as
+  /// it began when an update turns the close button on or off.
   DismissDirection _swipe = DismissDirection.none;
 
   StratumToastRequest get _request => widget.notice.shown.value;
@@ -1595,7 +1661,10 @@ class _ToastViewState extends State<_ToastView> with TickerProviderStateMixin {
     super.didChangeDependencies();
     final reducesMotion = context.reducesMotion;
     // Reduced motion turned on mid-change lands it.
-    if (reducesMotion && _contentChange.isAnimating) _contentChange.value = 1;
+    if (reducesMotion) {
+      if (_dissolve.isAnimating) _dissolve.value = 1;
+      if (_height.isAnimating) _height.value = 1;
+    }
     if (_faded) return;
     _faded = true;
     if (!reducesMotion) return;
@@ -1608,27 +1677,39 @@ class _ToastViewState extends State<_ToastView> with TickerProviderStateMixin {
   void dispose() {
     widget.notice.shown.removeListener(_contentChanged);
     _stack?.removeListener(_stackChanged);
-    _changeProgress.dispose();
-    _contentChange.dispose();
-    _changeStarts.dispose();
+    _sinceUpdate?.cancel();
+    _dissolveProgress.dispose();
+    _dissolve.dispose();
+    _dissolveStarts.dispose();
+    _heightProgress.dispose();
+    _height.dispose();
     _reducedMotionFade.dispose();
     super.dispose();
   }
 
   /// Runs before the new content builds: the look takes its picture and the
-  /// change starts from 0.
+  /// dissolve starts, or ends at once when the last update is still fresh.
   void _contentChanged() {
     if (context.reducesMotion) return;
-    _changeStarts.value++;
-    _contentChange
-      ..duration = StratumToastHostState._normalDuration(context)
-      ..forward(from: 0);
+    final duration = StratumToastHostState._normalDuration(context);
+    if (_sinceUpdate != null) {
+      _dissolve.value = 1;
+    } else {
+      _dissolveStarts.value++;
+      _dissolve
+        ..duration = duration
+        ..forward(from: 0);
+    }
+    _sinceUpdate?.cancel();
+    // Rebuilds the look at rest once the last change has landed.
+    _sinceUpdate = Timer(duration, () => setState(() => _sinceUpdate = null));
   }
 
-  /// Rebuilds the look at rest once the change has landed.
-  void _changeEnded(AnimationStatus status) {
-    if (status.isCompleted) setState(() {});
-  }
+  void _easeHeight() => _height
+    ..duration = context.reducesMotion
+        ? Duration.zero
+        : StratumToastHostState._normalDuration(context)
+    ..forward(from: 0);
 
   void _pause(_PauseReason reason) => widget.host._pause(_item, reason);
 
@@ -1660,8 +1741,16 @@ class _ToastViewState extends State<_ToastView> with TickerProviderStateMixin {
 
   void _swiped(DismissUpdateDetails details) {
     final notice = widget.notice..swipeProgress = details.progress;
-    if (details.progress == 0 && notice.isDrawDue) widget.host._draw(notice);
+    if (details.progress > 0) return;
+    if (notice.isDrawDue) widget.host._draw(notice);
+    if (_swipe != _swipeAtRest) setState(() {});
   }
+
+  /// The swipe needs the close button as its tap alternative, so it goes off
+  /// with it.
+  DismissDirection get _swipeAtRest => _request.isCloseable
+      ? DismissDirection.horizontal
+      : DismissDirection.none;
 
   /// The notice as its look reads it, with [context] resolving the
   /// close button and kind labels, a passed prop winning over the built-in
@@ -1711,9 +1800,9 @@ class _ToastViewState extends State<_ToastView> with TickerProviderStateMixin {
     final builder = widget.host.widget.builder;
     if (builder == null) {
       return ToastChangeScope(
-        progress: _changeProgress,
-        starts: _changeStarts,
-        isChanging: _contentChange.isAnimating && !context.reducesMotion,
+        progress: _dissolveProgress,
+        starts: _dissolveStarts,
+        isChanging: _sinceUpdate != null && !context.reducesMotion,
         duration: StratumToastHostState._normalDuration(context),
         child: StratumToastPlainLook(
           notice: notice,
@@ -1774,12 +1863,8 @@ class _ToastViewState extends State<_ToastView> with TickerProviderStateMixin {
   /// paths.
   Widget _view(BuildContext context) {
     final reducesMotion = context.reducesMotion;
-    // The swipe needs the close button as its tap alternative, so it goes
-    // off with it.
-    if (_fingers.isEmpty) {
-      _swipe = _request.isCloseable
-          ? DismissDirection.horizontal
-          : DismissDirection.none;
+    if (_fingers.isEmpty && widget.notice.swipeProgress == 0) {
+      _swipe = _swipeAtRest;
     }
     // The dismiss action wraps every notice here, the plain look's and an
     // app builder's alike, so each carries exactly one.
@@ -1829,7 +1914,9 @@ class _ToastViewState extends State<_ToastView> with TickerProviderStateMixin {
                       : ToastFade(
                           opacity: _opacity,
                           child: ToastHeightEase(
-                            progress: _changeProgress,
+                            progress: _heightProgress,
+                            changes: widget.notice.shown,
+                            onHeightChanged: _easeHeight,
                             child: _look(context),
                           ),
                         ),
