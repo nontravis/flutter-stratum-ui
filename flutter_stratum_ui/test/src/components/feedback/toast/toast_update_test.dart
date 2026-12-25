@@ -3515,4 +3515,139 @@ void main() {
       expect(announced, ['Done']);
     });
   }
+
+  final sameFrameCloses =
+      <String, void Function(BuildContext, StratumToastController)>{
+        'its own close': (_, controller) => controller.close(),
+        'a dismiss-all': (c, _) => c.dismissAllToasts(),
+        'its own close, once it landed': (_, controller) => SchedulerBinding
+            .instance
+            .addPostFrameCallback((_) => controller.close()),
+      };
+  for (final MapEntry(key: name, value: close) in sameFrameCloses.entries) {
+    testWidgets('reduced motion: a solid notice closed in the frame it shows '
+        'leaves with no error, and the next one shows: $name', (tester) async {
+      await _onScreen(
+        tester,
+        (c) {
+          final controller = c.showToast(message: _message, placement: _solid);
+          close(c, controller);
+          return controller;
+        },
+        media: ValueNotifier((data) => data.copyWith(disableAnimations: true)),
+      );
+
+      expect(tester.takeException(), isNull);
+      expect(find.text(_message), findsNothing);
+
+      tester
+          .element(find.text('go'))
+          .showToast(message: 'next', placement: _solid);
+      await _runMotion(tester);
+      expect(find.text('next'), findsOneWidget);
+    });
+  }
+
+  testWidgets('the update called last wins when an earlier one waits for the '
+      'frame to end', (tester) async {
+    _view(tester);
+    final controller = await _shownWorking(tester, null);
+
+    // Runs ahead of the work the build-phase call leaves for the frame's end.
+    SchedulerBinding.instance.addPostFrameCallback(
+      (_) => controller.update(message: 'Done'),
+    );
+    SchedulerBinding.instance.scheduleFrameCallback(
+      (_) => controller.update(message: '9 of 10', isBusy: true),
+    );
+    await _runMotion(tester);
+
+    expect(find.text('Done'), findsOneWidget);
+    expect(find.text('9 of 10'), findsNothing);
+    expect(_drawn(tester).isBusy, isFalse);
+  });
+
+  testWidgets('a solid notice changing as its host leaves throws nothing and '
+      'keeps clear of the status bar', (tester) async {
+    _view(tester);
+    tester.view.viewPadding = const FakeViewPadding(top: 40);
+    tester.view.padding = const FakeViewPadding(top: 40);
+    final isMounted = ValueNotifier(true);
+    addTearDown(isMounted.dispose);
+    late StratumToastController controller;
+    // The app's own wrapper sits above the host, so the notice outlives it.
+    await tester.pumpWidget(
+      MaterialApp(
+        builder: (context, child) => StratumThemeApplication(
+          themes: StratumThemeSet(light: fakeTheme),
+          themeMode: ThemeMode.light,
+          child: ToastificationWrapper(
+            child: ValueListenableBuilder(
+              valueListenable: isMounted,
+              builder: (_, isThere, _) =>
+                  isThere ? StratumToastHost(child: child!) : child!,
+            ),
+          ),
+        ),
+        home: Scaffold(
+          body: _button(
+            'go',
+            (c) =>
+                controller = c.showToast(message: _message, placement: _solid),
+          ),
+        ),
+      ),
+    );
+    await _go(tester);
+    expect(_drawn(tester).insets.top, 40);
+
+    controller.update(message: 'Done');
+    isMounted.value = false;
+    await tester.pump();
+
+    expect(tester.takeException(), isNull);
+    expect(_drawn(tester).insets.top, 40);
+    await _remove(tester, isMounted);
+    expect(find.text('Done'), findsNothing);
+  });
+
+  for (final placement in const [null, _solid]) {
+    final where = placement == null ? 'float' : 'solid';
+
+    testWidgets('a trackpad swipe held as an update turns the close button off '
+        'springs back: $where', (tester) async {
+      _view(tester);
+      final controller = await _shown(
+        tester,
+        (c) => c.showToast(message: _message, placement: placement),
+      );
+      final rest = tester.getRect(find.byType(StratumToastPlainLook));
+      final gesture = await tester.createGesture(
+        kind: PointerDeviceKind.trackpad,
+      );
+      final at = tester.getCenter(find.text(_message));
+      await gesture.panZoomStart(at);
+      await gesture.panZoomUpdate(at, pan: const Offset(40, 0));
+      await gesture.panZoomUpdate(at, pan: const Offset(100, 0));
+      await tester.pump();
+      expect(
+        tester.getRect(find.byType(StratumToastPlainLook)).left,
+        greaterThan(rest.left + 20),
+      );
+
+      controller.update(message: 'Synced', showCloseable: false);
+      await tester.pump();
+      await gesture.panZoomEnd();
+      await _runMotion(tester);
+
+      expect(
+        tester.getRect(find.byType(StratumToastPlainLook)).left,
+        rest.left,
+      );
+      expect(
+        tester.widget<Dismissible>(find.byType(Dismissible)).direction,
+        DismissDirection.none,
+      );
+    });
+  }
 }
