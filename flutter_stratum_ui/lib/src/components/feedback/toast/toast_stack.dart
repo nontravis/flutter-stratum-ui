@@ -20,6 +20,7 @@ import 'package:flutter/rendering.dart'
 import 'package:flutter/scheduler.dart' show SchedulerBinding;
 import 'package:flutter_stratum_ui/src/components/common/model/toast/stratum_toast_metrics.dart';
 import 'package:flutter_stratum_ui/src/components/feedback/toast/toast_content_change.dart';
+import 'package:flutter_stratum_ui/src/components/feedback/toast/toast_moving_ease.dart';
 import 'package:flutter_stratum_ui/src/extensions/context_extension.dart';
 import 'package:flutter_stratum_ui/src/themes/constant/widget_size.dart';
 import 'package:material_ui/material_ui.dart' hide Badge;
@@ -233,10 +234,10 @@ final class ToastFloatStack extends ChangeNotifier {
 }
 
 /// One float corner's notices, laid out by this one widget on one timeline:
-/// each change of [stack]'s order or shape, and each new height of a notice,
-/// eases every notice from where it is to its new place together, on
-/// `Curves.easeInOutSine` over [duration]. A change of a notice's content
-/// alone restarts nothing, so updates that keep coming hold no card back.
+/// each change of [stack]'s order or shape eases every notice from where it is
+/// to its new place together, on `Curves.easeInOutSine` over [duration]. A new
+/// height of a notice moves those places while the timeline runs, and starts
+/// it again only at its end, so updates that keep coming hold no card back.
 ///
 /// - A new notice slides in from the screen edge in front of the older
 ///   ones, its card opaque from the first frame while only its content
@@ -1115,7 +1116,7 @@ class _CornerLayout extends MultiChildRenderObjectWidget {
   final int contentChanges;
 
   /// Restarts [progress] from 0; runs in the layout that finds a content
-  /// change gave a card a new height.
+  /// change gave a card a new height with no run left to take it.
   final VoidCallback? onHeightChanged;
 
   @override
@@ -1205,6 +1206,7 @@ class _RenderCorner extends RenderBox
   set generation(int value) {
     if (value == _generation) return;
     _generation = value;
+    _ease.restart();
     _easeFromNow();
     _needsMeasure = true;
     markNeedsLayout();
@@ -1220,6 +1222,8 @@ class _RenderCorner extends RenderBox
   }
 
   VoidCallback? onHeightChanged;
+
+  final ToastMovingEase _ease = ToastMovingEase();
 
   /// Whether a content change waits for the layout that finds its height.
   bool _easesHeights = false;
@@ -1244,7 +1248,7 @@ class _RenderCorner extends RenderBox
   /// Whether a card's height eases this timeline, so each tick lays it out.
   bool _extentMoves = false;
 
-  /// The timeline value the transforms were last set for.
+  /// The timeline's progress the transforms were last set for.
   double? _settledAt;
 
   /// Whether a card left with no exit since the latest layout.
@@ -1327,7 +1331,7 @@ class _RenderCorner extends RenderBox
     final cards = _cards;
     if (_needsMeasure || width != _measuredWidth) _measure(cards, width);
     if (_easesHeights) _easeNewHeights(cards);
-    final t = _progress.value;
+    final t = _ease.advance(_progress.value);
     // A card laid out at its own height may come out at a new one, which
     // moves every rest; one more pass takes it in.
     for (var pass = 0; pass < 2; pass++) {
@@ -1357,8 +1361,9 @@ class _RenderCorner extends RenderBox
     _settle(t);
   }
 
-  /// Starts the timeline again when the content that changed moves where a
-  /// card rests; one that starts in this frame anyway takes the new rests.
+  /// Eases each card on from where it is when the content that changed moves
+  /// where a card rests; a timeline that starts in this frame anyway takes the
+  /// new rests.
   void _easeNewHeights(List<RenderBox> cards) {
     _easesHeights = false;
     if (_progress.value == 0) return;
@@ -1369,6 +1374,7 @@ class _RenderCorner extends RenderBox
     });
     if (!moves) return;
     _easeFromNow();
+    if (_ease.retarget(_progress.value)) return;
     _isRestarting = true;
     onHeightChanged?.call();
     _isRestarting = false;
@@ -1516,9 +1522,10 @@ class _RenderCorner extends RenderBox
     return height;
   }
 
-  /// Sets every card's pose and transform for [t], and the tap band.
+  /// Sets every card's pose and transform for [t] of the ease, and the tap
+  /// band.
   void _settle(double t) {
-    _settledAt = t;
+    _settledAt = _progress.value;
     final width = size.width;
     for (final card in _cards) {
       final data = _dataOf(card);
@@ -1538,8 +1545,8 @@ class _RenderCorner extends RenderBox
 
   @override
   void paint(PaintingContext context, Offset offset) {
-    final t = _progress.value;
-    if (t != _settledAt) _settle(t);
+    final progress = _progress.value;
+    if (progress != _settledAt) _settle(_ease.advance(progress));
     for (final card in _backToFront) {
       final data = _dataOf(card);
       data.layer.layer = context.pushTransform(

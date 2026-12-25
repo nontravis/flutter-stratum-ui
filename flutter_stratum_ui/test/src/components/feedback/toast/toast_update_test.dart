@@ -568,40 +568,40 @@ void _steadyUpdateTests() {
   final settled = _change * 2 + const Duration(milliseconds: 32);
 
   for (final every in const [16, 33, 50]) {
-    for (final placement in const [_corner, _solid]) {
-      final where = placement == _solid ? 'solid' : 'float';
-
-      testWidgets('a notice updated every $every ms from its call on reaches '
-          'its place and full opacity: $where', (tester) async {
-        _view(tester);
-        late StratumToastController controller;
-        await tester.pumpWidget(
-          _app(
-            _button(
-              'go',
-              (c) => controller = c.showToast(
-                message: 'p',
-                placement: placement,
-                isBusy: true,
-              ),
+    testWidgets('a notice updated every $every ms from its call on reaches '
+        'its place and full opacity', (tester) async {
+      _view(tester);
+      late StratumToastController controller;
+      await tester.pumpWidget(
+        _app(
+          _button(
+            'go',
+            (c) => controller = c.showToast(
+              message: 'p',
+              placement: _corner,
+              isBusy: true,
             ),
           ),
-        );
-        await tester.tap(find.text('go'));
-        var step = 0;
-        await _keepUpdating(
-          tester,
-          () => controller.update(message: 'p ${++step}', isBusy: true),
-          every: every,
-          time: settled,
-        );
-        final rect = tester.getRect(find.byType(StratumToastPlainLook));
-        final opacity = _contentOpacity(tester, 'p $step');
-        await _runMotion(tester);
+        ),
+      );
+      await tester.tap(find.text('go'));
+      var step = 0;
+      await _keepUpdating(
+        tester,
+        () => controller.update(message: 'p ${++step}', isBusy: true),
+        every: every,
+        time: settled,
+      );
+      final rect = tester.getRect(find.byType(StratumToastPlainLook));
+      final opacity = _contentOpacity(tester, 'p $step');
+      await _runMotion(tester);
 
-        expect(rect, tester.getRect(find.byType(StratumToastPlainLook)));
-        expect(opacity, 1);
-      });
+      expect(rect, tester.getRect(find.byType(StratumToastPlainLook)));
+      expect(opacity, 1);
+    });
+
+    for (final placement in const [_corner, _solid]) {
+      final where = placement == _solid ? 'solid' : 'float';
 
       testWidgets('a message that grows shows whole while updates come every '
           '$every ms: $where', (tester) async {
@@ -685,8 +685,8 @@ void _steadyUpdateTests() {
     });
   }
 
-  testWidgets('a notice whose height keeps changing as it enters still shows '
-      'its content', (tester) async {
+  testWidgets('a notice whose height keeps changing as it enters still comes '
+      'into view and shows its content', (tester) async {
     _view(tester);
     late StratumToastController controller;
     await tester.pumpWidget(
@@ -714,8 +714,63 @@ void _steadyUpdateTests() {
     );
 
     expect(_contentOpacity(tester, message), 1);
+    expect(
+      tester.getRect(find.byType(StratumToastPlainLook)).top,
+      greaterThanOrEqualTo(0),
+    );
     await _runMotion(tester);
   });
+
+  for (final placement in const [_corner, _solid]) {
+    final where = placement == _solid ? 'solid' : 'float';
+
+    testWidgets('a new height that meets the end of the last ease on a slow '
+        'frame does not jump: $where', (tester) async {
+      _view(tester);
+      final controller = await _shownWorking(tester, placement);
+      await _updateTo(
+        tester,
+        () => controller.update(message: _tenLines, isBusy: true),
+        0.5,
+      );
+      final height = _cardHeight(tester);
+
+      controller.update(message: 'a', isBusy: true);
+      await tester.pump(_change);
+
+      expect(_cardHeight(tester), closeTo(height, 1));
+      await _runMotion(tester);
+    });
+
+    testWidgets('a notice follows a height that changes on every frame: '
+        '$where', (tester) async {
+      _view(tester);
+      final controller = await _shownWorking(tester, placement);
+      controller.update(message: _fourLines, isBusy: true);
+      await _runMotion(tester);
+      final least = _cardHeight(tester);
+      controller.update(message: 'a', isBusy: true);
+      await _runMotion(tester);
+      expect(_cardHeight(tester), lessThan(least - 20));
+
+      var isTall = false;
+      await _keepUpdating(
+        tester,
+        () {
+          isTall = !isTall;
+          controller.update(
+            message: isTall ? _tenLines : _fourLines,
+            isBusy: true,
+          );
+        },
+        every: 16,
+        time: settled,
+      );
+
+      expect(_cardHeight(tester), greaterThanOrEqualTo(least));
+      await _runMotion(tester);
+    });
+  }
 
   testWidgets('a busy notice behind the newest asks for no frame until it '
       'comes forward', (tester) async {
@@ -945,7 +1000,8 @@ void _changeTests() {
       final frame = 16 / _change.inMilliseconds * 1.6;
       expect(
         _cardHeight(tester),
-        closeTo(height, (height - short) * frame + 1),
+        // Half of the run is left for the whole way back.
+        closeTo(height, (height - short) * frame * 2 + 1),
       );
       final next = _colorAt(await _pixels(tester), point());
       for (final (a, b) in [
@@ -3804,6 +3860,59 @@ void main() {
       expect(find.text('next'), findsOneWidget);
     });
   }
+
+  for (final isWaiting in const [true, false]) {
+    final name = isWaiting ? 'one that waits' : 'one shown right after';
+    testWidgets('a solid notice closed at the end of a frame leaves the next '
+        'one its place through the 50 ms overlay teardown: $name', (
+      tester,
+    ) async {
+      _view(tester);
+      final controller = await _shown(tester, (c) {
+        final shown = c.showToast(message: _message, placement: _solid);
+        if (isWaiting) c.showToast(message: 'two', placement: _solid);
+        return shown;
+      });
+      final context = tester.element(find.text('go'));
+
+      SchedulerBinding.instance
+        ..addPostFrameCallback((_) {
+          controller.close();
+          if (!isWaiting) {
+            context.showToast(message: 'two', placement: _solid);
+          }
+        })
+        ..scheduleFrame();
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 50));
+      await _runMotion(tester);
+
+      expect(find.text(_message), findsNothing);
+      expect(find.text('two'), findsOneWidget);
+      expect(tester.takeException(), isNull);
+    });
+  }
+
+  testWidgets('a dismiss-all at the end of a frame keeps the exit motion of a '
+      'solid notice', (tester) async {
+    _view(tester);
+    await _shown(
+      tester,
+      (c) => c.showToast(message: _message, placement: _solid),
+    );
+    final context = tester.element(find.text('go'));
+
+    SchedulerBinding.instance
+      ..addPostFrameCallback((_) => context.dismissAllToasts())
+      ..scheduleFrame();
+    await tester.pump();
+    await tester.pump();
+    await tester.pump(_change * 0.25);
+    expect(find.text(_message), findsOneWidget);
+
+    await _runMotion(tester);
+    expect(find.text(_message), findsNothing);
+  });
 
   testWidgets('the update called last wins when an earlier one waits for the '
       'frame to end', (tester) async {

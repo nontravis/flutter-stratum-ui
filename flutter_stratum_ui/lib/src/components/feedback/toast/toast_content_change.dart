@@ -4,6 +4,7 @@ import 'dart:ui' show lerpDouble;
 
 import 'package:flutter/rendering.dart';
 import 'package:flutter/widgets.dart';
+import 'package:flutter_stratum_ui/src/components/feedback/toast/toast_moving_ease.dart';
 import 'package:flutter_stratum_ui/src/components/feedback/toast/toast_stack.dart'
     show ToastContentOpacity;
 
@@ -208,7 +209,7 @@ class _RenderDissolve extends RenderProxyBox {
     );
     final picture = _picture;
     if (picture == null) return;
-    // Cut where the card's edge is: its height eases on the same progress.
+    // Cut no lower than the card's edge, whose own height ease takes as long.
     final shown = lerpDouble(_pictureSize.height, size.height, t)!;
     final clip = Size(math.max(size.width, _pictureSize.width), shown);
     context.canvas
@@ -249,7 +250,7 @@ class ToastHeightEase extends SingleChildRenderObjectWidget {
   final Listenable changes;
 
   /// Restarts [progress] from 0; runs in the layout that finds a change gave
-  /// [child] a new height.
+  /// [child] a new height with no run left to take it.
   final VoidCallback onHeightChanged;
 
   @override
@@ -289,6 +290,8 @@ class _RenderHeightEase extends RenderProxyBox {
   }
 
   VoidCallback onHeightChanged;
+
+  final ToastMovingEase _ease = ToastMovingEase();
 
   /// The height the running ease started at; null at rest.
   double? _from;
@@ -332,13 +335,15 @@ class _RenderHeightEase extends RenderProxyBox {
     final natural = child.size.height;
     if (_easesHeight && _natural != null && natural != _natural) {
       _from = size.height;
-      _isRestarting = true;
-      onHeightChanged();
-      _isRestarting = false;
+      if (!_ease.retarget(_progress.value)) {
+        _isRestarting = true;
+        onHeightChanged();
+        _isRestarting = false;
+      }
     }
     _easesHeight = false;
     _natural = natural;
-    final t = _progress.value;
+    final t = _ease.advance(_progress.value);
     if (t >= 1) _from = null;
     final from = _from;
     if (from != null) {
