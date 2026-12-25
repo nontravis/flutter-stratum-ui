@@ -1577,19 +1577,33 @@ class _ToastViewState extends State<_ToastView> with TickerProviderStateMixin {
   /// true while no screen corner makes that matter.
   bool _drawnNearest = true;
 
-  /// The change from the old content to the new, resting at 1.
-  late final AnimationController _contentChange = AnimationController(
+  /// The dissolve of the old content into the new, resting at 1.
+  late final AnimationController _dissolve = AnimationController(
     vsync: this,
     value: 1,
-  )..addStatusListener(_changeEnded);
-
-  late final CurvedAnimation _changeProgress = CurvedAnimation(
-    parent: _contentChange,
+  );
+  late final CurvedAnimation _dissolveProgress = CurvedAnimation(
+    parent: _dissolve,
     curve: Curves.easeInOutSine,
   );
 
-  /// Notifies as a change begins, while the old content is still on screen.
-  final ValueNotifier<int> _changeStarts = ValueNotifier(0);
+  /// Notifies as a dissolve begins, while the old content is still on screen.
+  final ValueNotifier<int> _dissolveStarts = ValueNotifier(0);
+
+  /// The ease of a solid notice to a new height, resting at 1.
+  late final AnimationController _height = AnimationController(
+    vsync: this,
+    value: 1,
+  );
+  late final CurvedAnimation _heightProgress = CurvedAnimation(
+    parent: _height,
+    curve: Curves.easeInOutSine,
+  );
+
+  /// Runs for the time of one change from the last update, null after it: the
+  /// next update inside it shows its words at once, so words that keep coming
+  /// stay readable.
+  Timer? _sinceUpdate;
 
   /// The pointers down on the notice.
   final Set<int> _fingers = {};
@@ -1630,7 +1644,10 @@ class _ToastViewState extends State<_ToastView> with TickerProviderStateMixin {
     super.didChangeDependencies();
     final reducesMotion = context.reducesMotion;
     // Reduced motion turned on mid-change lands it.
-    if (reducesMotion && _contentChange.isAnimating) _contentChange.value = 1;
+    if (reducesMotion) {
+      if (_dissolve.isAnimating) _dissolve.value = 1;
+      if (_height.isAnimating) _height.value = 1;
+    }
     if (_faded) return;
     _faded = true;
     if (!reducesMotion) return;
@@ -1643,27 +1660,39 @@ class _ToastViewState extends State<_ToastView> with TickerProviderStateMixin {
   void dispose() {
     widget.notice.shown.removeListener(_contentChanged);
     _stack?.removeListener(_stackChanged);
-    _changeProgress.dispose();
-    _contentChange.dispose();
-    _changeStarts.dispose();
+    _sinceUpdate?.cancel();
+    _dissolveProgress.dispose();
+    _dissolve.dispose();
+    _dissolveStarts.dispose();
+    _heightProgress.dispose();
+    _height.dispose();
     _reducedMotionFade.dispose();
     super.dispose();
   }
 
   /// Runs before the new content builds: the look takes its picture and the
-  /// change starts from 0.
+  /// dissolve starts, or ends at once when the last update is still fresh.
   void _contentChanged() {
     if (context.reducesMotion) return;
-    _changeStarts.value++;
-    _contentChange
-      ..duration = StratumToastHostState._normalDuration(context)
-      ..forward(from: 0);
+    final duration = StratumToastHostState._normalDuration(context);
+    if (_sinceUpdate != null) {
+      _dissolve.value = 1;
+    } else {
+      _dissolveStarts.value++;
+      _dissolve
+        ..duration = duration
+        ..forward(from: 0);
+    }
+    _sinceUpdate?.cancel();
+    // Rebuilds the look at rest once the last change has landed.
+    _sinceUpdate = Timer(duration, () => setState(() => _sinceUpdate = null));
   }
 
-  /// Rebuilds the look at rest once the change has landed.
-  void _changeEnded(AnimationStatus status) {
-    if (status.isCompleted) setState(() {});
-  }
+  void _easeHeight() => _height
+    ..duration = context.reducesMotion
+        ? Duration.zero
+        : StratumToastHostState._normalDuration(context)
+    ..forward(from: 0);
 
   void _pause(_PauseReason reason) => widget.host._pause(_item, reason);
 
@@ -1754,9 +1783,9 @@ class _ToastViewState extends State<_ToastView> with TickerProviderStateMixin {
     final builder = widget.host.widget.builder;
     if (builder == null) {
       return ToastChangeScope(
-        progress: _changeProgress,
-        starts: _changeStarts,
-        isChanging: _contentChange.isAnimating && !context.reducesMotion,
+        progress: _dissolveProgress,
+        starts: _dissolveStarts,
+        isChanging: _sinceUpdate != null && !context.reducesMotion,
         duration: StratumToastHostState._normalDuration(context),
         child: StratumToastPlainLook(
           notice: notice,
@@ -1868,7 +1897,9 @@ class _ToastViewState extends State<_ToastView> with TickerProviderStateMixin {
                       : ToastFade(
                           opacity: _opacity,
                           child: ToastHeightEase(
-                            progress: _changeProgress,
+                            progress: _heightProgress,
+                            changes: widget.notice.shown,
+                            onHeightChanged: _easeHeight,
                             child: _look(context),
                           ),
                         ),

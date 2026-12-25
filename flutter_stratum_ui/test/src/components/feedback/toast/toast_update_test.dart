@@ -531,6 +531,206 @@ final _reducedMotion =
 
 MediaQueryData _asIs(MediaQueryData data) => data;
 
+/// Runs [update] every [every] ms for [time] of 16 ms frames.
+Future<void> _keepUpdating(
+  WidgetTester tester,
+  VoidCallback update, {
+  required int every,
+  required Duration time,
+}) async {
+  const frame = Duration(milliseconds: 16);
+  var due = 0;
+  for (var at = 0; at < time.inMilliseconds; at += frame.inMilliseconds) {
+    if (at >= due) {
+      update();
+      due += every;
+    }
+    await tester.pump(frame);
+  }
+}
+
+/// How opaque the content of the notice holding [message] paints.
+double _contentOpacity(WidgetTester tester, String message) => tester
+    .widget<ToastFade>(
+      find
+          .ancestor(of: find.text(message), matching: find.byType(ToastFade))
+          .first,
+    )
+    .opacity
+    .value;
+
+/// Updates that keep coming, each of them sooner than one change ends.
+void _steadyUpdateTests() {
+  // The frame that adds the notice, then twice the time of one change.
+  final settled = _change * 2 + const Duration(milliseconds: 32);
+
+  for (final every in const [16, 33, 50]) {
+    for (final placement in const [_corner, _solid]) {
+      final where = placement == _solid ? 'solid' : 'float';
+
+      testWidgets('a notice updated every $every ms from its call on reaches '
+          'its place and full opacity: $where', (tester) async {
+        _view(tester);
+        late StratumToastController controller;
+        await tester.pumpWidget(
+          _app(
+            _button(
+              'go',
+              (c) => controller = c.showToast(
+                message: 'p',
+                placement: placement,
+                isBusy: true,
+              ),
+            ),
+          ),
+        );
+        await tester.tap(find.text('go'));
+        var step = 0;
+        await _keepUpdating(
+          tester,
+          () => controller.update(message: 'p ${++step}', isBusy: true),
+          every: every,
+          time: settled,
+        );
+        final rect = tester.getRect(find.byType(StratumToastPlainLook));
+        final opacity = _contentOpacity(tester, 'p $step');
+        await _runMotion(tester);
+
+        expect(rect, tester.getRect(find.byType(StratumToastPlainLook)));
+        expect(opacity, 1);
+      });
+
+      testWidgets('a message that grows shows whole while updates come every '
+          '$every ms: $where', (tester) async {
+        _view(tester);
+        final controller = await _shownWorking(tester, placement);
+        var step = 0;
+        String message() => '$_fourLines $step';
+        await _keepUpdating(
+          tester,
+          () {
+            step++;
+            controller.update(message: message(), isBusy: true);
+          },
+          every: every,
+          time: settled,
+        );
+        final height = _cardHeight(tester);
+        final text = tester.getRect(find.text(message()));
+        final card = tester.getRect(find.byType(StratumToastPlainLook));
+        await _runMotion(tester);
+
+        expect(height, _cardHeight(tester));
+        expect(card.contains(text.topLeft), isTrue);
+        expect(card.contains(text.bottomRight), isTrue);
+      });
+    }
+
+    testWidgets('a second notice of the corner shows while the first updates '
+        'every $every ms', (tester) async {
+      _view(tester);
+      final controller = await _shownWorking(tester, _corner);
+      tester
+          .element(find.text('go'))
+          .showToast(message: 'Connection lost', placement: _corner);
+      var step = 0;
+      await _keepUpdating(
+        tester,
+        () => controller.update(message: 'p ${++step}', isBusy: true),
+        every: every,
+        time: settled,
+      );
+      final rect = tester.getRect(_lookOf('Connection lost'));
+      final opacity = _contentOpacity(tester, 'Connection lost');
+      await _runMotion(tester);
+
+      expect(rect, tester.getRect(_lookOf('Connection lost')));
+      expect(opacity, 1);
+    });
+
+    testWidgets("the medium accent's bar reaches a new color while updates "
+        'come every $every ms', (tester) async {
+      final controller = await _onScreen(
+        tester,
+        (c) => c.showToast(
+          message: _message,
+          kind: FeedbackState.positive,
+          accent: StratumFeedbackAccent.medium,
+          isBusy: true,
+        ),
+      );
+      final point =
+          tester.getRect(find.byType(StratumToastPlainLook)).topCenter +
+          const Offset(0, 1);
+      final old = _colorAt(await _pixels(tester), point);
+      var step = 0;
+      await _keepUpdating(
+        tester,
+        () => controller.update(
+          message: 'p ${++step}',
+          kind: FeedbackState.negative,
+          isBusy: true,
+        ),
+        every: every,
+        time: settled,
+      );
+      final during = _colorAt(await _pixels(tester), point);
+      await _runMotion(tester);
+
+      expect(during, isNot(old));
+      expect(during, _colorAt(await _pixels(tester), point));
+    });
+  }
+
+  testWidgets('a notice whose height keeps changing as it enters still shows '
+      'its content', (tester) async {
+    _view(tester);
+    late StratumToastController controller;
+    await tester.pumpWidget(
+      _app(
+        _button(
+          'go',
+          (c) => controller = c.showToast(
+            message: 'a',
+            placement: _corner,
+            isBusy: true,
+          ),
+        ),
+      ),
+    );
+    await tester.tap(find.text('go'));
+    var message = 'a';
+    await _keepUpdating(
+      tester,
+      () {
+        message = message == 'a' ? _tenLines : 'a';
+        controller.update(message: message, isBusy: true);
+      },
+      every: 16,
+      time: settled,
+    );
+
+    expect(_contentOpacity(tester, message), 1);
+    await _runMotion(tester);
+  });
+
+  testWidgets('a busy notice behind the newest asks for no frame until it '
+      'comes forward', (tester) async {
+    _view(tester);
+    await _shownWorking(tester, _corner);
+    final newest = tester
+        .element(find.text('go'))
+        .showToast(message: 'two', placement: _corner);
+    await _runMotion(tester);
+
+    expect(tester.binding.hasScheduledFrame, isFalse);
+
+    newest.close();
+    await _runMotion(tester);
+    expect(tester.binding.hasScheduledFrame, isTrue);
+  });
+}
+
 void _changeTests() {
   testWidgets('an update dissolves the old content into the new', (
     tester,
@@ -1517,6 +1717,7 @@ void main() {
   });
 
   _changeTests();
+  _steadyUpdateTests();
   for (final (name, button) in const [
     ('no button', null),
     ('a button', StratumButton(label: 'Cancel', onPressed: _noop)),
