@@ -123,6 +123,8 @@ class _Dissolve extends SingleChildRenderObjectWidget {
 }
 
 /// Its own repaint boundary, so the picture it takes holds the content alone.
+///
+/// It takes the height the card gives its content, which cuts the picture.
 class _RenderDissolve extends RenderProxyBox {
   new(this._progress, this._textDirection);
 
@@ -209,9 +211,8 @@ class _RenderDissolve extends RenderProxyBox {
     );
     final picture = _picture;
     if (picture == null) return;
-    // Cut no lower than the card's edge, whose own height ease takes as long.
-    final shown = lerpDouble(_pictureSize.height, size.height, t)!;
-    final clip = Size(math.max(size.width, _pictureSize.width), shown);
+    // This box has the card's inner height, so the picture ends in the card.
+    final clip = Size(math.max(size.width, _pictureSize.width), size.height);
     context.canvas
       ..save()
       ..clipRect(_fromTopStart(clip).shift(offset))

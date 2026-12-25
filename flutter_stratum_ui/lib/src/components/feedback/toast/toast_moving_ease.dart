@@ -2,7 +2,8 @@
 ///
 /// A moved target keeps the run and its end time: the ease goes on from where
 /// the last frame drew it over the time left. Only a run with little time left
-/// starts again, so targets that move on every frame never hold it back.
+/// that has moved starts again, so targets that move on every frame never hold
+/// it back, however slow the frames.
 /// Public for the toast folder, but no barrel exports it.
 final class ToastMovingEase {
   /// The progress past which a run is too near its end to take a new target
@@ -22,7 +23,8 @@ final class ToastMovingEase {
   /// whether the run, now at the timeline's [progress], goes on; when false,
   /// the caller starts it from 0.
   bool retarget(double progress) {
-    final goesOn = progress < _nearlyOver;
+    final hasMoved = _drawn > 0;
+    final goesOn = progress < _nearlyOver || !hasMoved;
     _start = goesOn ? _drawn : 0;
     return goesOn;
   }

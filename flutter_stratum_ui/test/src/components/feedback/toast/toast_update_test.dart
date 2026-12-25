@@ -473,6 +473,64 @@ Future<void> _updateTo(
 double _cardHeight(WidgetTester tester) =>
     tester.getSize(find.byType(StratumToastPlainLook)).height;
 
+/// Opens the boundary's screen with no notice and returns its pixels.
+Future<RenderedPixels> _emptyScreen(WidgetTester tester) async {
+  _view(tester);
+  await tester.pumpWidget(_screenApp(const Center(child: Text('page'))));
+  await tester.pump();
+  return _pixels(tester);
+}
+
+/// Shows a notice with no shadow on [_emptyScreen], with no tap whose ink
+/// would count as paint.
+StratumToastController _showBare(
+  WidgetTester tester,
+  String message, {
+  StratumToastPlacement placement = _corner,
+  bool isBusy = false,
+}) => tester
+    .element(find.text('page'))
+    .showToast(
+      message: message,
+      placement: placement,
+      customStyle: const WidgetStyle(dropShadow: []),
+      isBusy: isBusy,
+    );
+
+/// Lets the motion of a call just made start, then runs [ms] of it.
+Future<void> _toMotion(WidgetTester tester, int ms) async {
+  for (var frame = 0; frame < 4; frame++) {
+    await tester.pump();
+  }
+  await tester.pump(Duration(milliseconds: ms));
+}
+
+/// Holds that every pixel outside the cards stays as in [page] until a change
+/// that starts now has ended.
+Future<void> _expectNothingOutside(
+  WidgetTester tester,
+  RenderedPixels page,
+) async {
+  final looks = find.byType(StratumToastPlainLook);
+  for (var step = 0; step < 10; step++) {
+    final cards = [
+      for (var i = 0; i < looks.evaluate().length; i++)
+        tester.getRect(looks.at(i)).inflate(1),
+    ];
+    final pixels = await _pixels(tester);
+    var outside = 0;
+    for (var y = 0; y < pixels.height; y++) {
+      for (var x = 0; x < pixels.width; x++) {
+        final point = Offset(x + 0.5, y + 0.5);
+        if (cards.any((card) => card.contains(point))) continue;
+        if (_colorAt(pixels, point) != _colorAt(page, point)) outside++;
+      }
+    }
+    expect(outside, 0, reason: 'step $step, cards $cards');
+    await tester.pump(_change * 0.125);
+  }
+}
+
 ToastContentDissolveState _dissolve(WidgetTester tester, [String? message]) =>
     tester.state<ToastContentDissolveState>(
       message == null
@@ -714,6 +772,28 @@ void _steadyUpdateTests() {
     );
 
     expect(_contentOpacity(tester, message), 1);
+    expect(
+      tester.getRect(find.byType(StratumToastPlainLook)).top,
+      greaterThanOrEqualTo(0),
+    );
+    await _runMotion(tester);
+  });
+
+  testWidgets('a notice whose height changes on every slow frame still comes '
+      'into view', (tester) async {
+    _view(tester);
+    final frame = _change * 0.75;
+    await tester.pumpWidget(_app(const Center(child: Text('page'))));
+    final controller = _showBare(tester, 'a', isBusy: true);
+    await _toMotion(tester, 0);
+
+    var isTall = false;
+    for (var i = 0; i < 8; i++) {
+      isTall = !isTall;
+      controller.update(message: isTall ? _tenLines : 'a', isBusy: true);
+      await tester.pump(frame);
+    }
+
     expect(
       tester.getRect(find.byType(StratumToastPlainLook)).top,
       greaterThanOrEqualTo(0),
@@ -1068,24 +1148,71 @@ void _changeTests() {
       controller.update(message: 'a');
       await tester.pump();
 
-      for (var step = 0; step < 10; step++) {
-        final card = tester
-            .getRect(find.byType(StratumToastPlainLook))
-            .inflate(1);
-        final pixels = await _pixels(tester);
-        var outside = 0;
-        for (var y = 0; y < pixels.height; y++) {
-          for (var x = 0; x < pixels.width; x++) {
-            final point = Offset(x + 0.5, y + 0.5);
-            if (card.contains(point)) continue;
-            if (_colorAt(pixels, point) != _colorAt(page, point)) outside++;
-          }
-        }
-        expect(outside, 0, reason: 'step $step, card $card');
-        await tester.pump(_change * 0.125);
-      }
+      await _expectNothingOutside(tester, page);
     });
   }
+
+  // The card's height runs on the corner's motion here, not on the change's.
+  for (final ms in const [50, 100, 138]) {
+    testWidgets('an update $ms ms into the entry paints nothing outside the '
+        'card', (tester) async {
+      final page = await _emptyScreen(tester);
+      final controller = _showBare(tester, _tenLines);
+      await _toMotion(tester, ms);
+
+      controller.update(message: 'a');
+      await tester.pump();
+
+      await _expectNothingOutside(tester, page);
+    });
+  }
+
+  testWidgets('a shrink after a growth whose first frame came late paints '
+      'nothing outside a solid notice', (tester) async {
+    final page = await _emptyScreen(tester);
+    final controller = _showBare(tester, 'a', placement: _solid);
+    await _runMotion(tester);
+    controller.update(message: _tenLines);
+    // The growth starts in this frame, so it still runs once the time of one
+    // change has passed since the update.
+    await tester.pump(_change * 0.6);
+    await tester.pump(_change * 0.42);
+
+    controller.update(message: 'a');
+    await tester.pump();
+
+    await _expectNothingOutside(tester, page);
+  });
+
+  testWidgets('an update of a card a newer one pushes back paints nothing '
+      'outside the cards', (tester) async {
+    final page = await _emptyScreen(tester);
+    final older = _showBare(tester, _tenLines, isBusy: true);
+    await _runMotion(tester);
+    _showBare(tester, 'two');
+    await _toMotion(tester, 50);
+
+    older.update(message: 'a', isBusy: true);
+    await tester.pump();
+
+    await _expectNothingOutside(tester, page);
+  });
+
+  testWidgets('an update of a card that comes forward paints nothing outside '
+      'it', (tester) async {
+    final page = await _emptyScreen(tester);
+    final older = _showBare(tester, _tenLines, isBusy: true);
+    await _runMotion(tester);
+    final newer = _showBare(tester, 'two');
+    await _runMotion(tester);
+    newer.close();
+    await _toMotion(tester, 150);
+
+    older.update(message: 'a', isBusy: true);
+    await tester.pump();
+
+    await _expectNothingOutside(tester, page);
+  });
 
   testWidgets('a notice closed in a corner leaves while its neighbor keeps '
       'updating', (tester) async {
