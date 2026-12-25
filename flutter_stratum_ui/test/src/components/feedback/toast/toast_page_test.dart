@@ -24,6 +24,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart' hide Badge;
 
 import '../../common/fakes/fake_stratum_theme.dart';
+import '../../common/fakes/toast_surface.dart';
 
 // The page-area registration: the areas a PageLayout registers with the host
 // and the margins they move — footer, bottom, left pane, keyboard — plus the
@@ -71,11 +72,8 @@ Widget _button(String label, void Function(BuildContext) show) => Builder(
   builder: (c) => TextButton(onPressed: () => show(c), child: Text(label)),
 );
 
-/// The surface box of the notice holding [message]: the outermost
-/// `ContainerLayout` under it.
-Finder _fill(String message) => find
-    .ancestor(of: find.text(message), matching: find.byType(ContainerLayout))
-    .last;
+/// The surface box of the notice holding [message].
+Finder _fill(String message) => toastSurface(message);
 
 void main() {
   testWidgets('a solid bottom notice sits directly above the page '
@@ -681,7 +679,7 @@ void main() {
     );
     await tester.tap(find.text('go'));
     await tester.pumpAndSettle();
-    final style = tester.widget<ContainerLayout>(_fill('Snack')).style!;
+    final style = toastSurfaceStyle(tester, 'Snack');
     expect(style.backgroundColor, page);
   });
 
@@ -708,7 +706,7 @@ void main() {
     );
     await tester.tap(find.text('go'));
     await tester.pumpAndSettle();
-    final style = tester.widget<ContainerLayout>(_fill('Order')).style!;
+    final style = toastSurfaceStyle(tester, 'Order');
     expect(style.backgroundColor, call);
   });
 
@@ -1253,7 +1251,7 @@ void main() {
       );
       await tester.pumpAndSettle();
       Color? fillOf(String message) =>
-          tester.widget<ContainerLayout>(_fill(message)).style!.backgroundColor;
+          toastSurfaceStyle(tester, message).backgroundColor;
       await tester.tap(find.text('Before'));
       await tester.pumpAndSettle();
       final before = fillOf('Before');
@@ -1561,7 +1559,7 @@ void main() {
         expect(rect.left, 0);
         expect(rect.right, _phone.width);
         expect(
-          tester.widget<ContainerLayout>(_fill('Edge')).style?.borderRadius,
+          toastSurfaceStyle(tester, 'Edge').borderRadius,
           BorderRadius.zero,
         );
         // Nothing peeks from behind it: a solid notice never stacks.
@@ -1603,10 +1601,7 @@ void main() {
         await tester.tap(find.text('go'));
         await tester.pumpAndSettle();
 
-        final fill = tester
-            .widget<ContainerLayout>(_fill(message))
-            .style
-            ?.backgroundColor;
+        final fill = toastSurfaceStyle(tester, message).backgroundColor;
         final declared = tester
             .widget<SystemBarFill>(
               find
@@ -1696,10 +1691,7 @@ void main() {
                   ? Radius.circular(concentric)
                   : token;
               expect(
-                tester
-                    .widget<ContainerLayout>(_fill('Curve'))
-                    .style
-                    ?.borderRadius,
+                toastSurfaceStyle(tester, 'Curve').borderRadius,
                 BorderRadius.only(
                   topLeft: atTop ? curved : token,
                   topRight: atTop ? curved : token,

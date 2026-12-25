@@ -4,11 +4,11 @@ import 'package:flutter/rendering.dart';
 import 'package:flutter/scheduler.dart';
 import 'package:flutter_falconx/flutter_falconx.dart' hide ImageDecoderCallback;
 import 'package:flutter_stratum_ui/src/components/common/l10n/built_in_labels.dart';
-import 'package:flutter_stratum_ui/src/components/common/layout/container_layout.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/feedback_accent/stratum_feedback_accent.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/toast/stratum_toast_layout.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/toast/stratum_toast_placement.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/widget_style.dart';
+import 'package:flutter_stratum_ui/src/components/common/style/style_decoration.dart';
 import 'package:flutter_stratum_ui/src/components/control/button/button.dart';
 import 'package:flutter_stratum_ui/src/components/control/link/link_text.dart';
 import 'package:flutter_stratum_ui/src/components/control/modal_close_button/modal_close_button.dart';
@@ -31,6 +31,7 @@ import 'package:toastification/toastification.dart' show ToastificationWrapper;
 
 import '../../common/fakes/fake_stratum_theme.dart';
 import '../../common/fakes/rendered_pixels.dart';
+import '../../common/fakes/toast_surface.dart';
 
 // What the host does with a notice whose work still runs. Such a notice draws
 // an arc that never stops, so these tests pump by duration, never settle.
@@ -473,6 +474,102 @@ Future<void> _updateTo(
 double _cardHeight(WidgetTester tester) =>
     tester.getSize(find.byType(StratumToastPlainLook)).height;
 
+/// Opens the boundary's screen with no notice, its corners of [screenRadius]
+/// when set, and returns its pixels.
+Future<RenderedPixels> _emptyScreen(
+  WidgetTester tester, {
+  double? screenRadius,
+}) async {
+  _view(tester);
+  await tester.pumpWidget(
+    _screenApp(
+      const Center(child: Text('page')),
+      media: screenRadius == null
+          ? null
+          // `copyWith` takes no corner radii.
+          : ValueNotifier(
+              (data) => MediaQueryData(
+                size: data.size,
+                devicePixelRatio: data.devicePixelRatio,
+                displayCornerRadii: BorderRadius.circular(screenRadius),
+              ),
+            ),
+    ),
+  );
+  await tester.pump();
+  return _pixels(tester);
+}
+
+/// Shows a notice with no shadow on [_emptyScreen], with no tap whose ink
+/// would count as paint.
+StratumToastController _showBare(
+  WidgetTester tester,
+  String message, {
+  StratumToastPlacement placement = _corner,
+  FeedbackState? kind,
+  StratumFeedbackAccent accent = StratumFeedbackAccent.light,
+  bool isBusy = false,
+}) => tester
+    .element(find.text('page'))
+    .showToast(
+      message: message,
+      kind: kind,
+      accent: accent,
+      placement: placement,
+      customStyle: const WidgetStyle(dropShadow: []),
+      isBusy: isBusy,
+    );
+
+/// The corners the surface of the notice holding [message] draws in this
+/// frame.
+BorderRadius _drawnCorners(WidgetTester tester, String message) {
+  final surface = tester
+      .widgetList<DecoratedBox>(
+        find.descendant(
+          of: _lookOf(message),
+          matching: find.byType(DecoratedBox),
+        ),
+      )
+      .map((box) => box.decoration)
+      .whereType<StyleDecoration>()
+      .first;
+  return surface.borderRadius!.resolve(TextDirection.ltr);
+}
+
+/// Lets the motion of a call just made start, then runs [ms] of it.
+Future<void> _toMotion(WidgetTester tester, int ms) async {
+  for (var frame = 0; frame < 4; frame++) {
+    await tester.pump();
+  }
+  await tester.pump(Duration(milliseconds: ms));
+}
+
+/// Holds that every pixel outside the cards stays as in [page] until a change
+/// that starts now has ended.
+Future<void> _expectNothingOutside(
+  WidgetTester tester,
+  RenderedPixels page,
+) async {
+  final looks = find.byType(StratumToastPlainLook);
+  for (var step = 0; step < 10; step++) {
+    final cards = [
+      for (var i = 0; i < looks.evaluate().length; i++)
+        tester.getRect(looks.at(i)).inflate(1),
+    ];
+    final pixels = await _pixels(tester);
+    var outside = 0;
+    for (var y = 0; y < pixels.height; y++) {
+      for (var x = 0; x < pixels.width; x++) {
+        final point = Offset(x + 0.5, y + 0.5);
+        if (cards.any((card) => card.contains(point))) continue;
+        if (_colorAt(pixels, point) != _colorAt(page, point)) outside++;
+      }
+    }
+    expect(outside, 0, reason: 'step $step, cards $cards');
+    await tester.pump(_change * 0.125);
+  }
+}
+
 ToastContentDissolveState _dissolve(WidgetTester tester, [String? message]) =>
     tester.state<ToastContentDissolveState>(
       message == null
@@ -721,6 +818,28 @@ void _steadyUpdateTests() {
     await _runMotion(tester);
   });
 
+  testWidgets('a notice whose height changes on every slow frame still comes '
+      'into view', (tester) async {
+    _view(tester);
+    final frame = _change * 0.75;
+    await tester.pumpWidget(_app(const Center(child: Text('page'))));
+    final controller = _showBare(tester, 'a', isBusy: true);
+    await _toMotion(tester, 0);
+
+    var isTall = false;
+    for (var i = 0; i < 8; i++) {
+      isTall = !isTall;
+      controller.update(message: isTall ? _tenLines : 'a', isBusy: true);
+      await tester.pump(frame);
+    }
+
+    expect(
+      tester.getRect(find.byType(StratumToastPlainLook)).top,
+      greaterThanOrEqualTo(0),
+    );
+    await _runMotion(tester);
+  });
+
   for (final placement in const [_corner, _solid]) {
     final where = placement == _solid ? 'solid' : 'float';
 
@@ -771,6 +890,34 @@ void _steadyUpdateTests() {
       await _runMotion(tester);
     });
   }
+
+  testWidgets('no text repaints while a stack of two heights opens', (
+    tester,
+  ) async {
+    await _emptyScreen(tester);
+    _showBare(tester, _tenLines);
+    await _runMotion(tester);
+    _showBare(tester, 'two');
+    await _runMotion(tester);
+    double olderHeight() => tester.getSize(_lookOf(_tenLines)).height;
+    final collapsed = olderHeight();
+    final mouse = await tester.createGesture(kind: PointerDeviceKind.mouse);
+    await mouse.addPointer(location: Offset.zero);
+    addTearDown(mouse.removePointer);
+    await mouse.moveTo(tester.getCenter(find.text('two')));
+    await tester.pump();
+
+    final painted = <RenderObject>[];
+    debugOnProfilePaint = painted.add;
+    addTearDown(() => debugOnProfilePaint = null);
+    await tester.pump(_change * 0.25);
+    await tester.pump(_change * 0.25);
+    debugOnProfilePaint = null;
+
+    expect(olderHeight(), greaterThan(collapsed), reason: 'its height eases');
+    expect(painted.whereType<RenderParagraph>(), isEmpty);
+    await _runMotion(tester);
+  });
 
   testWidgets('a busy notice behind the newest asks for no frame until it '
       'comes forward', (tester) async {
@@ -1068,24 +1215,71 @@ void _changeTests() {
       controller.update(message: 'a');
       await tester.pump();
 
-      for (var step = 0; step < 10; step++) {
-        final card = tester
-            .getRect(find.byType(StratumToastPlainLook))
-            .inflate(1);
-        final pixels = await _pixels(tester);
-        var outside = 0;
-        for (var y = 0; y < pixels.height; y++) {
-          for (var x = 0; x < pixels.width; x++) {
-            final point = Offset(x + 0.5, y + 0.5);
-            if (card.contains(point)) continue;
-            if (_colorAt(pixels, point) != _colorAt(page, point)) outside++;
-          }
-        }
-        expect(outside, 0, reason: 'step $step, card $card');
-        await tester.pump(_change * 0.125);
-      }
+      await _expectNothingOutside(tester, page);
     });
   }
+
+  // The card's height runs on the corner's motion here, not on the change's.
+  for (final ms in const [50, 100, 138]) {
+    testWidgets('an update $ms ms into the entry paints nothing outside the '
+        'card', (tester) async {
+      final page = await _emptyScreen(tester);
+      final controller = _showBare(tester, _tenLines);
+      await _toMotion(tester, ms);
+
+      controller.update(message: 'a');
+      await tester.pump();
+
+      await _expectNothingOutside(tester, page);
+    });
+  }
+
+  testWidgets('a shrink after a growth whose first frame came late paints '
+      'nothing outside a solid notice', (tester) async {
+    final page = await _emptyScreen(tester);
+    final controller = _showBare(tester, 'a', placement: _solid);
+    await _runMotion(tester);
+    controller.update(message: _tenLines);
+    // The growth starts in this frame, so it still runs once the time of one
+    // change has passed since the update.
+    await tester.pump(_change * 0.6);
+    await tester.pump(_change * 0.42);
+
+    controller.update(message: 'a');
+    await tester.pump();
+
+    await _expectNothingOutside(tester, page);
+  });
+
+  testWidgets('an update of a card a newer one pushes back paints nothing '
+      'outside the cards', (tester) async {
+    final page = await _emptyScreen(tester);
+    final older = _showBare(tester, _tenLines, isBusy: true);
+    await _runMotion(tester);
+    _showBare(tester, 'two');
+    await _toMotion(tester, 50);
+
+    older.update(message: 'a', isBusy: true);
+    await tester.pump();
+
+    await _expectNothingOutside(tester, page);
+  });
+
+  testWidgets('an update of a card that comes forward paints nothing outside '
+      'it', (tester) async {
+    final page = await _emptyScreen(tester);
+    final older = _showBare(tester, _tenLines, isBusy: true);
+    await _runMotion(tester);
+    final newer = _showBare(tester, 'two');
+    await _runMotion(tester);
+    newer.close();
+    await _toMotion(tester, 150);
+
+    older.update(message: 'a', isBusy: true);
+    await tester.pump();
+
+    await _expectNothingOutside(tester, page);
+  });
 
   testWidgets('a notice closed in a corner leaves while its neighbor keeps '
       'updating', (tester) async {
@@ -1200,6 +1394,52 @@ void _changeTests() {
     expect(next.r, closeTo(mid.r, 0.05));
     expect(next.g, closeTo(mid.g, 0.05));
     expect(next.b, closeTo(mid.b, 0.05));
+  });
+
+  testWidgets("the medium accent's bar keeps to the card's corners while they "
+      'flatten', (tester) async {
+    await _emptyScreen(tester, screenRadius: 60);
+    final older = _showBare(
+      tester,
+      'one',
+      kind: FeedbackState.negative,
+      accent: StratumFeedbackAccent.medium,
+      isBusy: true,
+    );
+    await _runMotion(tester);
+    final curved = _drawnCorners(tester, 'one');
+    final bar = _colorAt(
+      await _pixels(tester),
+      tester.getRect(_lookOf('one')).topCenter + const Offset(0, 1),
+    );
+
+    // The push comes within the time of the change, so the corners ease.
+    older.update(message: 'uno', kind: FeedbackState.negative, isBusy: true);
+    await tester.pump();
+    _showBare(tester, 'two');
+    await _toMotion(tester, 0);
+    for (var step = 0; step < 5; step++) {
+      final card = tester.getRect(_lookOf('uno'));
+      final surface = _drawnCorners(tester, 'uno').toRRect(card).inflate(1);
+      final pixels = await _pixels(tester);
+      var past = 0;
+      for (var y = card.top.floor(); y < card.bottom; y++) {
+        for (var x = card.left.floor(); x < card.right; x++) {
+          final point = Offset(x + 0.5, y + 0.5);
+          if (surface.contains(point)) continue;
+          if (_colorAt(pixels, point) == bar) past++;
+        }
+      }
+      expect(past, 0, reason: 'step $step, surface $surface');
+      await tester.pump(const Duration(milliseconds: 16));
+    }
+    await _runMotion(tester);
+
+    expect(
+      _drawnCorners(tester, 'uno').topLeft.x,
+      lessThan(curved.topLeft.x),
+      reason: 'the push flattens the corners',
+    );
   });
 
   testWidgets('the other notices of the corner move with the changed one', (
@@ -1657,17 +1897,8 @@ void _expectOrder(WidgetTester tester, List<String> order) {
 }
 
 /// The corners the notice holding [message] draws.
-BorderRadiusGeometry? _radiusOf(WidgetTester tester, String message) => tester
-    .widget<ContainerLayout>(
-      find
-          .descendant(
-            of: _lookOf(message),
-            matching: find.byType(ContainerLayout),
-          )
-          .first,
-    )
-    .style
-    ?.borderRadius;
+BorderRadiusGeometry? _radiusOf(WidgetTester tester, String message) =>
+    toastSurfaceStyle(tester, message).borderRadius;
 
 /// Pins the stack of the float corner holding [older] open by a tap on the
 /// strip of its card that shows below the card in front.

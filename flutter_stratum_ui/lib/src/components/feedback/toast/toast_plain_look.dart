@@ -1,6 +1,5 @@
 import 'package:flutter/semantics.dart';
 import 'package:flutter_stratum_ui/src/components/common/l10n/built_in_labels.dart';
-import 'package:flutter_stratum_ui/src/components/common/layout/container_layout.dart';
 import 'package:flutter_stratum_ui/src/components/common/loading/spinner_indeterminate.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/button/stratum_button_style.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/feedback_accent/stratum_feedback_accent.dart';
@@ -12,6 +11,7 @@ import 'package:flutter_stratum_ui/src/components/common/model/toast/stratum_toa
 import 'package:flutter_stratum_ui/src/components/common/model/toast/stratum_toast_placement.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/widget_style.dart';
 import 'package:flutter_stratum_ui/src/components/common/responsive/window_size_scope.dart';
+import 'package:flutter_stratum_ui/src/components/common/style/animated_styled_box.dart';
 import 'package:flutter_stratum_ui/src/components/common/style/backdrop_root.dart';
 import 'package:flutter_stratum_ui/src/components/common/utility/space_directional.dart';
 import 'package:flutter_stratum_ui/src/components/control/modal_close_button/modal_close_button.dart';
@@ -120,11 +120,24 @@ class StratumToastPlainLook extends StatelessWidget {
         ),
       );
     }
-    final band = style.border == null
-        ? _accentBand(context, style, colors, metrics)
-        : null;
-    final box = ContainerLayout(
+    final hasBar =
+        notice.accent == StratumFeedbackAccent.medium && style.border == null;
+    // The surface paints through AnimatedStyledBox itself, the box under every
+    // box layout, for its box builder: the bar takes the corners of the frame
+    // the box draws. One wrapper for every accent, so a change to or from the
+    // medium one keeps the content mounted.
+    final surface = AnimatedStyledBox(
       style: style.copyWith(width: double.infinity),
+      boxBuilder: (frame, box) => _AccentBar(
+        color: hasBar ? colors.icon : null,
+        width: metrics.barWidth,
+        side: _barSide(context),
+        corners:
+            frame.borderRadius?.resolve(Directionality.of(context)) ??
+            BorderRadius.zero,
+        duration: change != null && change.isChanging ? change.duration : null,
+        child: box,
+      ),
       // A pressed ghost button blurs its backdrop; near the edge the blur
       // would read the page past the notice. Inside the box, so the drop
       // shadow stays out of the layer.
@@ -134,13 +147,6 @@ class StratumToastPlainLook extends StatelessWidget {
           child: ToastCardContent(child: _content(context, colors, metrics)),
         ),
       ),
-    );
-    // One wrapper for every accent: a change to or from the medium one
-    // keeps the content mounted.
-    final surface = _AccentBar(
-      band: band,
-      duration: change != null && change.isChanging ? change.duration : null,
-      child: box,
     );
     // A solid notice's surface declares the one solid color it paints,
     // opacity folded, on both edges.
@@ -195,7 +201,7 @@ class StratumToastPlainLook extends StatelessWidget {
 
   /// The light accent's thin ring, or the strong accent's ring, which a
   /// medium card with no kind alone goes without; the medium accent's bar is
-  /// [_accentBand].
+  /// [_AccentBar].
   Border? _border(
     StratumTheme theme,
     _ToastColors colors,
@@ -221,31 +227,15 @@ class StratumToastPlainLook extends StatelessWidget {
     };
   }
 
-  /// The medium accent's bar in the kind's icon color, on top of a card and
-  /// at the start of an inline row, curved with the surface's corners as
-  /// Figma's inside stroke on one side draws it; null for any other accent.
-  _AccentBand? _accentBand(
-    BuildContext context,
-    WidgetStyle style,
-    _ToastColors colors,
-    StratumToastMetrics metrics,
-  ) {
-    if (notice.accent != StratumFeedbackAccent.medium) return null;
-    final direction = Directionality.of(context);
-    return _AccentBand(
-      color: colors.icon,
-      width: metrics.barWidth,
-      side: switch (notice.layout) {
-        StratumToastLayout.card => AxisDirection.up,
-        StratumToastLayout.inline =>
-          direction == TextDirection.rtl
-              ? AxisDirection.right
-              : AxisDirection.left,
-      },
-      corners: style.borderRadius?.resolve(direction) ?? BorderRadius.zero,
-      margin: style.margin?.resolve(direction) ?? EdgeInsets.zero,
-    );
-  }
+  /// The side of the medium accent's bar: on top of a card and at the start of
+  /// an inline row.
+  AxisDirection _barSide(BuildContext context) => switch (notice.layout) {
+    StratumToastLayout.card => AxisDirection.up,
+    StratumToastLayout.inline =>
+      Directionality.of(context) == TextDirection.rtl
+          ? AxisDirection.right
+          : AxisDirection.left,
+  };
 
   /// The Figma padding of the notice's layout, size, and accent; an inline
   /// row's start side widens past its medium accent's bar.
@@ -661,13 +651,29 @@ class _ToastColors {
   }
 }
 
-/// Paints [band] over [child], easing to a new color from the one on screen;
-/// a bar that comes or goes fades.
+/// Paints the medium accent's bar over [child], the surface, easing to a new
+/// color from the one on screen; a bar that comes or goes fades.
 class _AccentBar extends StatefulWidget {
-  const new({required this.band, required this.duration, required this.child});
+  const new({
+    required this.color,
+    required this.width,
+    required this.side,
+    required this.corners,
+    required this.duration,
+    required this.child,
+  });
 
-  /// The bar to show, null for none.
-  final _AccentBand? band;
+  /// Null for no bar.
+  final Color? color;
+
+  /// The bar's thickness, in logical px.
+  final double width;
+
+  /// The surface side the bar runs along.
+  final AxisDirection side;
+
+  /// The corners the surface draws in this frame.
+  final BorderRadius corners;
 
   /// The time a new color takes, null to show it at once.
   final Duration? duration;
@@ -688,8 +694,12 @@ class _AccentBarState extends State<_AccentBar>
     curve: Curves.easeInOutSine,
   );
 
-  /// The bar the running ease started at.
-  _AccentBand? _from;
+  /// The color the running ease started at, null from no bar.
+  Color? _from;
+
+  /// The color on the way from [_from] to [to].
+  Color? _easedTo(Color? to) =>
+      _progress.value >= 1 ? to : Color.lerp(_from, to, _progress.value);
 
   @override
   void didUpdateWidget(_AccentBar oldWidget) {
@@ -699,8 +709,8 @@ class _AccentBarState extends State<_AccentBar>
       if (_motion.isAnimating) _motion.value = 1;
       return;
     }
-    if (oldWidget.band?.color == widget.band?.color) return;
-    _from = _AccentBand.lerp(_from, oldWidget.band, _progress.value);
+    if (oldWidget.color == widget.color) return;
+    _from = _easedTo(oldWidget.color);
     _motion
       ..duration = duration
       ..forward(from: 0);
@@ -716,10 +726,20 @@ class _AccentBarState extends State<_AccentBar>
   @override
   Widget build(BuildContext context) => AnimatedBuilder(
     animation: _progress,
-    builder: (context, child) => CustomPaint(
-      foregroundPainter: _AccentBand.lerp(_from, widget.band, _progress.value),
-      child: child,
-    ),
+    builder: (context, child) {
+      final color = _easedTo(widget.color);
+      return CustomPaint(
+        foregroundPainter: color == null
+            ? null
+            : _AccentBand(
+                color: color,
+                width: widget.width,
+                side: widget.side,
+                corners: widget.corners,
+              ),
+        child: child,
+      );
+    },
     child: widget.child,
   );
 }
@@ -733,39 +753,16 @@ class _AccentBand extends CustomPainter {
     required this.width,
     required this.side,
     required this.corners,
-    required this.margin,
   });
 
   final Color color;
-
-  /// The bar's thickness, in logical px.
   final double width;
-
-  /// The surface side the bar runs along.
   final AxisDirection side;
-
   final BorderRadius corners;
-
-  /// The space around the surface inside the painted box.
-  final EdgeInsets margin;
-
-  /// The bar [t] of the way from [from] to [to], shaped as [to], or as
-  /// [from] while it fades out.
-  static _AccentBand? lerp(_AccentBand? from, _AccentBand? to, double t) {
-    final shape = to ?? from;
-    if (t >= 1 || shape == null) return to;
-    return _AccentBand(
-      color: Color.lerp(from?.color, to?.color, t)!,
-      width: shape.width,
-      side: shape.side,
-      corners: shape.corners,
-      margin: shape.margin,
-    );
-  }
 
   @override
   void paint(Canvas canvas, Size size) {
-    final card = margin.deflateRect(Offset.zero & size);
+    final card = Offset.zero & size;
     final inset = switch (side) {
       AxisDirection.up => EdgeInsets.only(top: width),
       AxisDirection.down => EdgeInsets.only(bottom: width),
@@ -784,6 +781,5 @@ class _AccentBand extends CustomPainter {
       color != oldDelegate.color ||
       width != oldDelegate.width ||
       side != oldDelegate.side ||
-      corners != oldDelegate.corners ||
-      margin != oldDelegate.margin;
+      corners != oldDelegate.corners;
 }

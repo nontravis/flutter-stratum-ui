@@ -4,7 +4,6 @@ import 'package:flutter/foundation.dart' show listEquals;
 import 'package:flutter/semantics.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_stratum_ui/src/components/common/feedback_slot_scope.dart';
-import 'package:flutter_stratum_ui/src/components/common/layout/container_layout.dart';
 import 'package:flutter_stratum_ui/src/components/common/layout/row_layout.dart';
 import 'package:flutter_stratum_ui/src/components/common/loading/spinner_indeterminate.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/button/stratum_button_style.dart';
@@ -36,6 +35,7 @@ import 'package:material_ui/material_ui.dart' hide Badge;
 
 import '../../common/fakes/fake_stratum_theme.dart';
 import '../../common/fakes/rendered_pixels.dart';
+import '../../common/fakes/toast_surface.dart';
 import '../message_look_helpers.dart';
 
 const _message = 'Could not save';
@@ -275,16 +275,7 @@ Future<void> _pumpLook(
 }
 
 /// The style the look's surface box draws.
-WidgetStyle _surface(WidgetTester tester) => tester
-    .widget<ContainerLayout>(
-      find
-          .descendant(
-            of: find.byType(StratumToastPlainLook),
-            matching: find.byType(ContainerLayout),
-          )
-          .first,
-    )
-    .style!;
+WidgetStyle _surface(WidgetTester tester) => toastSurfaceStyle(tester);
 
 /// The box the look's parts sit in, inside the surface's padding.
 Rect _contentRect(WidgetTester tester) =>
@@ -785,12 +776,7 @@ void main() {
         .evaluate()
         .map((element) => (element.widget as ToastFade).opacity.value)
         .fold(1.0, (product, opacity) => product * opacity);
-    final surface = find
-        .descendant(
-          of: find.byType(StratumToastPlainLook),
-          matching: find.byType(ContainerLayout),
-        )
-        .first;
+    final surface = toastSurface();
 
     await _pumpLook(tester, _fullNotice());
     expect(contentOpacity(), 1, reason: 'no scope draws it whole');
