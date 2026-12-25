@@ -409,6 +409,28 @@ void main() {
       },
     );
 
+    test('a file missing at its path is reported by what went wrong, with no '
+        'path or file name', () async {
+      final reported = <FlutterErrorDetails>[];
+      final old = FlutterError.onError;
+      FlutterError.onError = reported.add;
+      addTearDown(() => FlutterError.onError = old);
+      CrossFileIO.registerWith();
+      const item = MediaViewerItem.file(
+        MediaViewerFile.path('/home/jane/secret.txt', name: 'secret.txt'),
+      );
+
+      await expectLater(
+        cache.bytesOf(item),
+        throwsA(isA<PathNotFoundException>()),
+      );
+
+      final report = '${reported.single.exception}';
+      expect(report, contains('PathNotFoundException'));
+      expect(report, isNot(contains('jane')));
+      expect(report, isNot(contains('secret')));
+    });
+
     test('a load that fails after the cache closed is reported too', () async {
       final reported = <FlutterErrorDetails>[];
       final old = FlutterError.onError;

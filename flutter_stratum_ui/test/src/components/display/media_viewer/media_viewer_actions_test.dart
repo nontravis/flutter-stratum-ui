@@ -584,6 +584,42 @@ void main() {
       await finish(tester);
     });
 
+    testWidgets(
+      'a failed load an action lets through is reported once a press, '
+      'by the viewer',
+      (tester) async {
+        final reported = <FlutterErrorDetails>[];
+        final old = FlutterError.onError;
+        FlutterError.onError = reported.add;
+        addTearDown(() => FlutterError.onError = old);
+        final error = StateError('offline');
+        file = MediaViewerFile.load((_) async => throw error, name: 'a.png');
+        final action = _FakeReadyAction(
+          label: 'Save',
+          onRun: (run) async {
+            await run.file();
+            return const MediaViewerActionOutcome.done();
+          },
+        );
+        await open(tester, actions: [MediaViewerAction.ready(action)]);
+        reported.clear();
+
+        await press(tester, 'Save');
+        final first = reported.length;
+        await tester.pump(const Duration(milliseconds: 400));
+        await tester.tap(find.widgetWithText(StratumButton, 'Retry'));
+        await tester.pump();
+        await tester.pump(const Duration(milliseconds: 400));
+        final both = reported.length;
+        FlutterError.onError = old;
+
+        expect((first, both), (1, 2));
+        expect(reported.every((report) => report.silent), isTrue);
+        expect(find.text('Save failed. Try again.'), findsOneWidget);
+        await finish(tester);
+      },
+    );
+
     testWidgets('no app shows the error Toast with no Retry', (tester) async {
       final action = ending([const MediaViewerActionOutcome.noApp()]);
       await open(tester, actions: [MediaViewerAction.ready(action)]);

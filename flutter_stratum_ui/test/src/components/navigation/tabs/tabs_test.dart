@@ -341,6 +341,7 @@ void main() {
   _overflowAndSlide();
   _pressFill();
   _keyboard();
+  _focusReveal();
   _announcements();
   _iconOnlyTabs();
   _verticalBarLook();
@@ -2020,9 +2021,6 @@ void _iconTopTabs() {
             final iconRect = tester.getRect(icon);
             final labelRect = tester.getRect(label);
             final inset = padding(theme, style, step);
-            final cluster = style == StratumTabsStyle.underline
-                ? 0.0
-                : theme.space.xs4;
             final left = math.min(iconRect.left, labelRect.left) - face.left;
             expect(face.height, height(style, step));
             expect(iconRect.top - face.top, greaterThanOrEqualTo(inset.top));
@@ -2030,11 +2028,7 @@ void _iconTopTabs() {
               face.bottom - labelRect.bottom,
               greaterThanOrEqualTo(inset.bottom),
             );
-            if (style == StratumTabsStyle.underline) {
-              expect(left, greaterThanOrEqualTo(inset.start));
-            } else {
-              expect(left, inset.start + cluster);
-            }
+            expect(left, inset.start);
             expect(tester.getSize(icon), Size.square(iconBox(step)));
             expect(
               tester.getRect(label).top - tester.getRect(icon).bottom,
@@ -2057,6 +2051,53 @@ void _iconTopTabs() {
           }
         });
       }
+    }
+
+    for (final style in StratumTabsStyle.values) {
+      for (final step in _steps) {
+        testWidgets('a ${style.name} ${step.name} icon tab is as wide as its '
+            'label and padding', (tester) async {
+          await tester.pumpWidget(bar(3, style: style, size: step));
+
+          final sides = padding(_tokens(tester), style, step).horizontal;
+          for (var index = 0; index < 3; index++) {
+            final label = tester.getSize(find.text('Tab $index'));
+            expect(
+              _paintedSize(tester, _parts.at(index)).width,
+              label.width + sides,
+            );
+          }
+        });
+      }
+    }
+
+    for (final step in _steps) {
+      testWidgets('an underline ${step.name} icon tab with a one-letter label '
+          'is as wide as its icon and padding', (tester) async {
+        await tester.pumpWidget(
+          themedHost(
+            StratumTabs(
+              items: const [
+                StratumTabItem(
+                  label: 'A',
+                  icon: Icon(PhosphorIconsRegular.gear, key: iconKey),
+                ),
+              ],
+              selectedIndex: 0,
+              style: StratumTabsStyle.underline,
+              size: step,
+              iconPosition: StratumTabIconPosition.top,
+            ),
+          ),
+        );
+
+        final sides = padding(
+          _tokens(tester),
+          StratumTabsStyle.underline,
+          step,
+        ).horizontal;
+        expect(_paintedSize(tester, _parts).width, iconBox(step) + sides);
+      });
     }
 
     testWidgets('a start icon adds no semantics node and its own label is not '
@@ -3437,6 +3478,408 @@ FullWidgetState _ringOf(WidgetTester tester, String label) {
 Future<void> _press(WidgetTester tester, LogicalKeyboardKey key) async {
   await tester.sendKeyEvent(key);
   await tester.pump();
+}
+
+/// The tab a [_PagedBar] selects at the start: in the middle, so either end of
+/// the bar leaves it out of the scroll view.
+const _pagedSelected = 5;
+
+/// A bar of ten tabs inside a scroll view of the page, smaller than the bar,
+/// with a focusable before it that holds the focus at the start.
+class _PagedBar extends StatefulWidget {
+  const new({
+    required this.page,
+    this.direction = StratumTabsDirection.horizontal,
+    this.bar,
+    this.barWidth,
+    this.panel,
+    this.movesFocusAfterFrame = false,
+  });
+
+  final ScrollController page;
+  final StratumTabsDirection direction;
+
+  /// The focus node of the bar's surroundings, for focus moved by code.
+  final FocusNode? bar;
+
+  /// The width the bar is held to; null lets it take its natural width.
+  final double? barWidth;
+
+  /// The focus node of a control far after the bar, which a selection scrolls
+  /// to and focuses; null adds no such control.
+  final FocusNode? panel;
+
+  /// Whether a selection focuses [panel] only after the next frame, as for a
+  /// panel that mounts with the new tab.
+  final bool movesFocusAfterFrame;
+
+  @override
+  State<_PagedBar> createState() => _PagedBarState();
+}
+
+class _PagedBarState extends State<_PagedBar> {
+  int selected = _pagedSelected;
+
+  void _select(int index) {
+    setState(() => selected = index);
+    final panel = widget.panel;
+    if (panel == null) return;
+    void moveFocus() {
+      panel.requestFocus();
+      Scrollable.ensureVisible(panel.context!);
+    }
+
+    if (widget.movesFocusAfterFrame) {
+      WidgetsBinding.instance.addPostFrameCallback((_) => moveFocus());
+    } else {
+      moveFocus();
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final direction = widget.direction;
+    final vertical = direction == StratumTabsDirection.vertical;
+    return Shortcuts(
+      shortcuts: WidgetsApp.defaultShortcuts,
+      child: Actions(
+        actions: WidgetsApp.defaultActions,
+        child: FocusScope(
+          child: SizedBox(
+            width: 200,
+            height: 120,
+            child: SingleChildScrollView(
+              controller: widget.page,
+              scrollDirection: vertical ? Axis.vertical : Axis.horizontal,
+              child: Flex(
+                direction: vertical ? Axis.vertical : Axis.horizontal,
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  const Focus(
+                    autofocus: true,
+                    child: SizedBox.square(dimension: 8),
+                  ),
+                  Focus(
+                    focusNode: widget.bar,
+                    canRequestFocus: false,
+                    skipTraversal: true,
+                    child: SizedBox(
+                      width: widget.barWidth,
+                      child: StratumTabs(
+                        items: [
+                          for (var i = 0; i < 10; i++)
+                            StratumTabItem(label: 'Tab $i'),
+                        ],
+                        selectedIndex: selected,
+                        direction: direction,
+                        onSelected: _select,
+                      ),
+                    ),
+                  ),
+                  if (widget.panel case final panel?) ...[
+                    const SizedBox.square(dimension: 2000),
+                    Focus(
+                      focusNode: panel,
+                      child: const SizedBox.square(dimension: 8),
+                    ),
+                  ],
+                ],
+              ),
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+void _focusReveal() {
+  group('a bar larger than the scroll view around it', () {
+    for (final (name, direction, textDirection) in const [
+      ('a horizontal bar', StratumTabsDirection.horizontal, TextDirection.ltr),
+      (
+        'a right-to-left bar',
+        StratumTabsDirection.horizontal,
+        TextDirection.rtl,
+      ),
+      ('a vertical bar', StratumTabsDirection.vertical, TextDirection.ltr),
+    ]) {
+      testWidgets('keyboard and focus: $name shows its selected tab whole when '
+          'it takes the keyboard focus', (tester) async {
+        final page = ScrollController();
+        addTearDown(page.dispose);
+        await tester.pumpWidget(
+          themedHost(
+            _PagedBar(page: page, direction: direction),
+            textDirection: textDirection,
+          ),
+        );
+        await tester.pump();
+
+        await tester.sendKeyEvent(LogicalKeyboardKey.tab);
+        await tester.pumpAndSettle();
+
+        expect(_barHasFocus(), isTrue);
+        final viewport = tester.getRect(
+          find.byType(SingleChildScrollView).first,
+        );
+        final selected = tester.getRect(_parts.at(_pagedSelected));
+        expect(viewport.expandToInclude(selected), viewport);
+      });
+    }
+
+    testWidgets('keyboard and focus: End and Home in a focused bar show the '
+        'newly selected tab whole', (tester) async {
+      final page = ScrollController();
+      addTearDown(page.dispose);
+      await tester.pumpWidget(themedHost(_PagedBar(page: page)));
+      await tester.pump();
+      await tester.sendKeyEvent(LogicalKeyboardKey.tab);
+      await tester.pumpAndSettle();
+      final viewport = tester.getRect(find.byType(SingleChildScrollView).first);
+
+      for (final (key, index) in [
+        (LogicalKeyboardKey.end, 9),
+        (LogicalKeyboardKey.home, 0),
+      ]) {
+        await tester.sendKeyEvent(key);
+        await tester.pumpAndSettle();
+
+        final selected = tester.getRect(_parts.at(index));
+        expect(viewport.expandToInclude(selected), viewport, reason: '$key');
+      }
+    });
+
+    testWidgets('a pointer tap on a tab leaves the page where it was', (
+      tester,
+    ) async {
+      final page = ScrollController();
+      addTearDown(page.dispose);
+      await tester.pumpWidget(themedHost(_PagedBar(page: page)));
+      page.jumpTo(150);
+      await tester.pump();
+      final viewport = tester.getRect(find.byType(SingleChildScrollView).first);
+      final cutOff = List.generate(10, (index) => index).firstWhere(
+        (index) => tester.getRect(_parts.at(index)).right > viewport.right,
+      );
+      final shown = tester.getRect(_parts.at(cutOff)).intersect(viewport);
+      expect(shown.width, greaterThan(0));
+
+      await tester.tapAt(shown.center);
+      await tester.pumpAndSettle();
+
+      final bar = tester.widget<StratumTabs>(find.byType(StratumTabs));
+      expect(bar.selectedIndex, cutOff);
+      expect(page.offset, 150);
+    });
+
+    testWidgets('a resize of a focused bar leaves the page where it was', (
+      tester,
+    ) async {
+      final page = ScrollController();
+      addTearDown(page.dispose);
+      await tester.pumpWidget(themedHost(_PagedBar(page: page, barWidth: 600)));
+      await tester.pump();
+      await tester.sendKeyEvent(LogicalKeyboardKey.tab);
+      await tester.pumpAndSettle();
+      page.jumpTo(0);
+      await tester.pump();
+
+      await tester.pumpWidget(themedHost(_PagedBar(page: page, barWidth: 400)));
+      await tester.pumpAndSettle();
+
+      expect(_barHasFocus(), isTrue);
+      expect(page.offset, 0);
+    });
+
+    testWidgets('keyboard and focus: a key that moves no selection shows the '
+        'selected tab whole, and a key the bar ignores moves nothing', (
+      tester,
+    ) async {
+      final page = ScrollController();
+      addTearDown(page.dispose);
+      await tester.pumpWidget(themedHost(_PagedBar(page: page)));
+      await tester.pump();
+      for (final key in [LogicalKeyboardKey.tab, LogicalKeyboardKey.home]) {
+        await tester.sendKeyEvent(key);
+        await tester.pumpAndSettle();
+      }
+      final viewport = tester.getRect(find.byType(SingleChildScrollView).first);
+
+      Future<void> scrollAway() async {
+        page.jumpTo(page.position.maxScrollExtent);
+        await tester.pump();
+      }
+
+      Future<void> expectHomeShowsFirstTab(String reason) async {
+        await tester.sendKeyEvent(LogicalKeyboardKey.home);
+        await tester.pumpAndSettle();
+        final first = tester.getRect(_parts.first);
+        expect(viewport.expandToInclude(first), viewport, reason: reason);
+      }
+
+      await tester.tapAt(tester.getRect(_parts.first).center);
+      await tester.pumpAndSettle();
+      await scrollAway();
+      await expectHomeShowsFirstTab('after a pointer press');
+
+      await scrollAway();
+      await expectHomeShowsFirstTab('with the ring already shown');
+
+      await scrollAway();
+      final offset = page.offset;
+      await tester.sendKeyEvent(LogicalKeyboardKey.keyA);
+      await tester.pumpAndSettle();
+      expect(page.offset, offset);
+    });
+
+    testWidgets(
+      'focus taken while no ring shows leaves the page where it was',
+      (tester) async {
+        final page = ScrollController();
+        final around = FocusNode();
+        addTearDown(page.dispose);
+        addTearDown(around.dispose);
+        await tester.pumpWidget(themedHost(_PagedBar(page: page, bar: around)));
+        page.jumpTo(150);
+        await tester.pump();
+
+        around.descendants
+            .firstWhere((node) => node.debugLabel == 'StratumTabs')
+            .requestFocus();
+        await tester.pumpAndSettle();
+
+        expect(_barHasFocus(), isTrue);
+        expect(page.offset, 150);
+      },
+    );
+
+    testWidgets('keyboard and focus: a selection that moves the focus away '
+        'leaves the page on the control that took it', (tester) async {
+      final page = ScrollController();
+      final panel = FocusNode();
+      addTearDown(page.dispose);
+      addTearDown(panel.dispose);
+      await tester.pumpWidget(themedHost(_PagedBar(page: page, panel: panel)));
+      await tester.pump();
+      await tester.sendKeyEvent(LogicalKeyboardKey.tab);
+      await tester.pumpAndSettle();
+
+      await tester.sendKeyEvent(LogicalKeyboardKey.arrowRight);
+      await tester.pumpAndSettle();
+
+      expect(panel.hasPrimaryFocus, isTrue);
+      final viewport = tester.getRect(find.byType(SingleChildScrollView).first);
+      final control = panel.rect;
+      expect(viewport.expandToInclude(control), viewport);
+    });
+
+    testWidgets('keyboard and focus: a selection that moves the focus after '
+        'the frame leaves the page on the control that took it', (
+      tester,
+    ) async {
+      final page = ScrollController();
+      final panel = FocusNode();
+      addTearDown(page.dispose);
+      addTearDown(panel.dispose);
+      await tester.pumpWidget(
+        themedHost(
+          _PagedBar(page: page, panel: panel, movesFocusAfterFrame: true),
+        ),
+      );
+      await tester.pump();
+      await tester.sendKeyEvent(LogicalKeyboardKey.tab);
+      await tester.pumpAndSettle();
+
+      await tester.sendKeyEvent(LogicalKeyboardKey.arrowRight);
+      await tester.pumpAndSettle();
+
+      expect(panel.hasPrimaryFocus, isTrue);
+      final viewport = tester.getRect(find.byType(SingleChildScrollView).first);
+      final control = panel.rect;
+      expect(viewport.expandToInclude(control), viewport);
+    });
+
+    testWidgets('keyboard and focus: a selection that moves the focus away '
+        'still shows its tab in the bar', (tester) async {
+      final page = ScrollController();
+      final panel = FocusNode();
+      addTearDown(page.dispose);
+      addTearDown(panel.dispose);
+      await tester.pumpWidget(
+        themedHost(_PagedBar(page: page, barWidth: 300, panel: panel)),
+      );
+      await tester.pump();
+      await tester.sendKeyEvent(LogicalKeyboardKey.tab);
+      await tester.pumpAndSettle();
+
+      await tester.sendKeyEvent(LogicalKeyboardKey.end);
+      await tester.pumpAndSettle();
+
+      expect(panel.hasPrimaryFocus, isTrue);
+      final viewport = tester.getRect(find.byType(SingleChildScrollView).first);
+      final control = panel.rect;
+      expect(viewport.expandToInclude(control), viewport);
+      final barViewport = tester.getRect(
+        find.descendant(
+          of: find.byType(StratumTabs),
+          matching: find.byType(SingleChildScrollView),
+        ),
+      );
+      final selected = tester.getRect(_parts.at(9));
+      expect(barViewport.expandToInclude(selected), barViewport);
+    });
+
+    testWidgets('keyboard and focus: with no ring, End and Home scroll the bar '
+        'to the selected tab and leave the page where it was', (tester) async {
+      final strategy = FocusManager.instance.highlightStrategy;
+      FocusManager.instance.highlightStrategy =
+          FocusHighlightStrategy.alwaysTouch;
+      addTearDown(() => FocusManager.instance.highlightStrategy = strategy);
+      final page = ScrollController();
+      addTearDown(page.dispose);
+      await tester.pumpWidget(themedHost(_PagedBar(page: page, barWidth: 300)));
+      await tester.pump();
+      await tester.sendKeyEvent(LogicalKeyboardKey.tab);
+      await tester.pumpAndSettle();
+      expect(_barHasFocus(), isTrue);
+      final barViewport = find.descendant(
+        of: find.byType(StratumTabs),
+        matching: find.byType(SingleChildScrollView),
+      );
+
+      for (final (key, index) in [
+        (LogicalKeyboardKey.end, 9),
+        (LogicalKeyboardKey.home, 0),
+      ]) {
+        final offset = page.offset;
+
+        await tester.sendKeyEvent(key);
+        await tester.pumpAndSettle();
+
+        expect(page.offset, offset, reason: '$key');
+        final viewport = tester.getRect(barViewport);
+        final selected = tester.getRect(_parts.at(index));
+        expect(viewport.expandToInclude(selected), viewport, reason: '$key');
+      }
+
+      // A key that moves no selection still brings its tab back into the bar.
+      final bar = tester.state<ScrollableState>(
+        find.descendant(of: barViewport, matching: find.byType(Scrollable)),
+      );
+      bar.position.jumpTo(bar.position.maxScrollExtent);
+      await tester.pump();
+      final offset = page.offset;
+
+      await tester.sendKeyEvent(LogicalKeyboardKey.home);
+      await tester.pumpAndSettle();
+
+      expect(page.offset, offset);
+      final viewport = tester.getRect(barViewport);
+      final first = tester.getRect(_parts.first);
+      expect(viewport.expandToInclude(first), viewport);
+    });
+  });
 }
 
 void _keyboard() {

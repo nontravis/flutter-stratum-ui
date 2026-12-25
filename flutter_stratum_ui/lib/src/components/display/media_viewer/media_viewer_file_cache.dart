@@ -319,7 +319,10 @@ class MediaViewerFileCache {
     } on Object catch (error, stack) {
       FlutterError.reportError(
         FlutterErrorDetails(
-          exception: error,
+          // The system's own text for a file at a path holds that path.
+          exception: file is MediaViewerPathFile
+              ? StateError('The file could not be read: ${error.runtimeType}')
+              : error,
           stack: stack,
           library: 'flutter_stratum_ui',
           context: ErrorDescription('while loading a media viewer file'),

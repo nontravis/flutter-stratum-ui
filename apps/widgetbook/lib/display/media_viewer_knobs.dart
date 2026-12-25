@@ -309,8 +309,8 @@ final mediaPreviewerPresets = <Preset<List<MediaViewerPreviewer>>>[
   Preset('PDF', (context) => const [MediaViewerPdfPreviewer()]),
 ];
 
-/// Download, Copy, Open with, and Delete, which removes the item from the
-/// viewer and shows `'Delete called'` in the page's report.
+/// Download, Copy, Open with, Share, and Delete, which removes the item from
+/// the viewer and shows `'Delete called'` in the page's report.
 List<MediaViewerAction> mediaReadyActions(
   BuildContext context, {
   bool isConfirmed = true,
@@ -320,6 +320,7 @@ List<MediaViewerAction> mediaReadyActions(
     MediaViewerActions.download(),
     MediaViewerActions.copy(),
     MediaViewerActions.openWith(),
+    MediaViewerActions.share(),
     MediaViewerAction.ready(
       MediaViewerDeleteAction(
         confirm: isConfirmed,
