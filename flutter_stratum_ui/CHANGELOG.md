@@ -13,7 +13,8 @@
   `focusable: true`. A page view that takes keys and has no page count keeps End and moves nothing. On every platform,
   inside an open menu, drawer, sheet, modal, popover, tooltip, media viewer, or update dialog, Page Up, Page Down, Home,
   and End no longer scroll the page behind it. Neither does an arrow, which scrolls alone on web and with Ctrl (Cmd on
-  macOS and iOS) in other apps.
+  macOS and iOS) in other apps. When such a key would scroll the page and the layer has no scroll view of its own to
+  move, an app's own action for `ScrollIntent` is not run either.
 - On web and desktop a scrolling area, a scrolling box included, is a Tab stop only while it can scroll, so Tab passes
   over content that fits. Pass `focusable: true` to keep the stop. `ScrollFocus.focusable` widens from `bool` to
   `bool?`, where null is the platform default.
@@ -32,12 +33,12 @@
   views stand. With a link far down the content of a `StratumPopover`, Tab went to the pinned buttons first, and the
   order changed as focus scrolled the content.
 - The scroll of a `StratumPopover` has a primary scroll controller of its own. On Android and iOS it used the page's, so
-  a page that read its own offset there raised an error while a popover was open. Page Up, Page Down, and such an arrow
-  on a pinned button or on the popover itself now scroll the popover, also where its trigger sits inside a scrolling
-  area. A modal or sheet opened in a `Navigator` inside a scrolling area scrolls its own body in the same way. On iOS a
-  tap on the status bar no longer takes an open popover back to its top; it still does so for the page. In a popover you
-  place without a container, Page Up and Page Down on a button no longer scroll the page behind it on web and desktop,
-  unless the popover itself sits inside the page's scrolling area.
+  a page that read its own offset there raised an error while a popover was open. Page Up, Page Down, and an arrow that
+  scrolls now scroll the popover from a pinned button or from the popover itself, also where its trigger sits inside a
+  scrolling area. A modal or sheet opened in a `Navigator` inside a scrolling area scrolls its own body in the same way.
+  On iOS a tap on the status bar no longer takes an open popover back to its top; it still does so for the page. In a
+  popover you place without a container, Page Up and Page Down on a button no longer scroll the page behind it on web
+  and desktop, unless the popover itself sits inside the page's scrolling area.
 - Breaking: `PrimaryScrollController.of` in the content of a `StratumPopover` throws on web and desktop too, where it
   gave the page's controller. Give a scrolling area in the content a controller of its own.
 - When an open `StratumPopover` loses its last control, focus moves to the popover itself. When the button that has

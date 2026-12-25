@@ -184,6 +184,18 @@ Future<void> _key(WidgetTester tester, LogicalKeyboardKey key) async {
   await tester.pumpAndSettle();
 }
 
+/// Presses [arrow] as the platform scrolls by it: alone on web, elsewhere with
+/// Cmd on macOS and Ctrl on the others.
+Future<void> _scrollArrow(WidgetTester tester, LogicalKeyboardKey arrow) async {
+  final modifier = defaultTargetPlatform == TargetPlatform.macOS
+      ? LogicalKeyboardKey.metaLeft
+      : LogicalKeyboardKey.controlLeft;
+  if (!kIsWeb) await tester.sendKeyDownEvent(modifier);
+  await tester.sendKeyEvent(arrow);
+  if (!kIsWeb) await tester.sendKeyUpEvent(modifier);
+  await tester.pumpAndSettle();
+}
+
 double _pixels(WidgetTester tester) => tester
     .state<ScrollableState>(find.byType(Scrollable).first)
     .position
@@ -5080,7 +5092,7 @@ void main() {
       ('two lists of the layer', true, 2),
     ]) {
       testWidgets(
-        'a page key in an open layer inside the page list moves nothing when '
+        'a scroll key in an open layer inside the page list moves nothing when '
         'the primary controller holds $name',
         (tester) async {
           final page = _controller();
@@ -5143,8 +5155,12 @@ void main() {
           await tester.pumpAndSettle();
           await _focus(tester, item);
 
-          for (final key in _layerKeys) {
-            await _key(tester, key);
+          for (final (key, press) in [
+            for (final key in _layerKeys) (key, _key),
+            (LogicalKeyboardKey.arrowDown, _scrollArrow),
+            (LogicalKeyboardKey.arrowUp, _scrollArrow),
+          ]) {
+            await press(tester, key);
             expect(
               [for (final position in positions) position.pixels],
               everyElement(10),
@@ -5232,6 +5248,69 @@ void main() {
           await _key(tester, LogicalKeyboardKey.pageDown);
 
           expect(content.pixels, greaterThan(0));
+          expect(page.offset, 10);
+        },
+        variant: const TargetPlatformVariant({
+          TargetPlatform.macOS,
+          TargetPlatform.android,
+        }),
+      );
+    }
+
+    for (final (key, press) in [
+      (LogicalKeyboardKey.pageDown, _key),
+      (LogicalKeyboardKey.arrowDown, _scrollArrow),
+    ]) {
+      testWidgets(
+        '${key.keyLabel} in a modal opened in a navigator inside the page list '
+        'scrolls the body of the modal alone',
+        (tester) async {
+          final page = _controller();
+          final top = _node();
+          final navigator = GlobalKey<NavigatorState>();
+          await tester.pumpWidget(
+            MaterialApp(
+              builder: (_, child) => StratumThemeApplication(
+                themes: defaultThemeSet,
+                themeMode: ThemeMode.light,
+                child: child!,
+              ),
+              home: scrollingPage(
+                page,
+                Navigator(
+                  key: navigator,
+                  onGenerateRoute: (_) => PageRouteBuilder<void>(
+                    pageBuilder: (_, _, _) => const SizedBox.expand(),
+                  ),
+                ),
+              ),
+            ),
+          );
+          unawaited(
+            showAutoModal<void>(
+              navigator.currentContext!,
+              useRootNavigator: false,
+              builder: (_) => ModalLayout(
+                top: Focus(
+                  focusNode: top,
+                  child: const SizedBox.square(dimension: 20),
+                ),
+                body: const Column(
+                  children: [Text('Body'), SizedBox(height: 3000)],
+                ),
+              ),
+            ),
+          );
+          await tester.pumpAndSettle();
+          page.jumpTo(10);
+          await _focus(tester, top);
+          final body = Scrollable.of(tester.element(find.text('Body')))
+              .position;
+          expect(body.pixels, 0);
+
+          await press(tester, key);
+
+          expect(body.pixels, greaterThan(0));
           expect(page.offset, 10);
         },
         variant: const TargetPlatformVariant({

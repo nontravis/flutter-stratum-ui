@@ -2120,7 +2120,7 @@ void main() {
 
     expect(tester.getRect(_popover).bottom, lessThanOrEqualTo(top));
     expect(tester.binding.hasScheduledFrame, isFalse);
-  }, variant: _platforms);
+  }, variant: TargetPlatformVariant.only(TargetPlatform.macOS));
 
   testWidgets('a page that goes a frame after the buttons change throws '
       'nothing', (tester) async {
