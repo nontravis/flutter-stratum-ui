@@ -1,4 +1,6 @@
 import 'dart:async';
+import 'dart:math' as math;
+import 'dart:ui' as ui show Image;
 
 import 'package:flutter_stratum_ui/flutter_stratum_ui.dart';
 import 'package:flutter_stratum_ui_media_actions/src/media_viewer_pdf_page.dart';
@@ -40,6 +42,32 @@ class MediaViewerPdfPreviewer extends MediaViewerPreviewer {
       );
 }
 
+/// How many times as long as wide, or as wide as long, a page's small picture
+/// may be, since a file may declare any size.
+const double _thumbnailStretch = 100;
+
+/// Draws the first page of [document] at the size that covers [box], and of it
+/// only the middle that a thumbnail can show.
+MediaViewerPdfDraw _drawCovering(MediaViewerPdfDocument document, Size box) {
+  final ratio = document.aspectRatioOf(0);
+  final shape = ratio.isNaN
+      ? 1.0
+      : clampDouble(ratio, 1 / _thumbnailStretch, _thumbnailStretch);
+  final width = math.max(box.width, box.height * shape).ceilToDouble();
+  final full = Size(width, (width / shape).ceilToDouble());
+  // The narrowest thumbnail is half as wide as [box], so it shows no more of a
+  // tall page than two boxes.
+  final shown = Size(
+    math.min(full.width, box.width.ceilToDouble()),
+    math.min(full.height, (box.height * 2).ceilToDouble()),
+  );
+  final start = Offset(
+    ((full.width - shown.width) / 2).floorToDouble(),
+    ((full.height - shown.height) / 2).floorToDouble(),
+  );
+  return document.draw(0, full: full, part: start & shown);
+}
+
 /// The pages measured at once, and how near its end one counts as near.
 const int _measureRun = 16;
 const int _measureAhead = 4;
@@ -63,6 +91,7 @@ class _PdfPreviewState extends State<_PdfPreview> {
   MediaViewerPdfOpening? _opening;
   MediaViewerPdfDocument? _document;
   Object? _error;
+  MediaViewerPdfDraw? _thumbnail;
 
   /// The runs of [_measureRun] pages asked for.
   final _measured = <int>{};
@@ -82,6 +111,7 @@ class _PdfPreviewState extends State<_PdfPreview> {
   @override
   void dispose() {
     _opening?.cancel();
+    _thumbnail?.cancel();
     _document?.close().ignore();
     super.dispose();
   }
@@ -105,6 +135,7 @@ class _PdfPreviewState extends State<_PdfPreview> {
       final document = await opening.document;
       if (isWanted()) {
         setState(() => _document = document);
+        widget.request.offerThumbnail(_drawThumbnail);
       } else {
         await document.close();
       }
@@ -112,6 +143,16 @@ class _PdfPreviewState extends State<_PdfPreview> {
       // An open that was stopped fails nobody.
       if (isWanted()) _fail(error);
     }
+  }
+
+  /// Draws the first page of the open file to cover [box]; null once the page
+  /// has gone, whose file is closed.
+  Future<ui.Image?> _drawThumbnail(Size box) async {
+    await _document?.measure(const [0]);
+    final document = _document;
+    if (!mounted || document == null) return null;
+    final draw = _thumbnail = _drawCovering(document, box);
+    return draw.image;
   }
 
   void _fail(Object error) {

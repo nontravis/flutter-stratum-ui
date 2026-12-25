@@ -1,0 +1,452 @@
+@TestOn('vm')
+library;
+
+import 'dart:async';
+import 'dart:io';
+import 'dart:typed_data' show Uint8List;
+import 'dart:ui' as ui;
+
+import 'package:cross_file_io/cross_file_io.dart';
+import 'package:flutter/foundation.dart'
+    show FlutterError, FlutterErrorDetails, debugDefaultTargetPlatformOverride;
+import 'package:flutter_stratum_ui/src/components/common/ink_well.dart';
+import 'package:flutter_stratum_ui/src/components/common/model/media_viewer/media_viewer_action.dart';
+import 'package:flutter_stratum_ui/src/components/common/model/media_viewer/media_viewer_file.dart';
+import 'package:flutter_stratum_ui/src/components/common/model/media_viewer/media_viewer_item.dart';
+import 'package:flutter_stratum_ui/src/components/common/model/media_viewer/media_viewer_preview_kind.dart';
+import 'package:flutter_stratum_ui/src/components/common/model/media_viewer/media_viewer_previewer.dart';
+import 'package:flutter_stratum_ui/src/components/display/file/file_mark.dart';
+import 'package:flutter_stratum_ui/src/components/display/media_viewer/media_viewer.dart';
+import 'package:flutter_stratum_ui/src/components/display/media_viewer/media_viewer_delete_action.dart';
+import 'package:flutter_stratum_ui/src/components/display/media_viewer/media_viewer_strip.dart';
+import 'package:flutter_stratum_ui/src/components/display/media_viewer/show_media_viewer.dart';
+import 'package:flutter_stratum_ui/src/components/feedback/toast/toast_host.dart';
+import 'package:flutter_stratum_ui/src/themes/theme_application.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:material_ui/material_ui.dart' hide Badge;
+
+import '../../common/fakes/fake_stratum_theme.dart';
+import '../media/fake_picture.dart';
+import 'guarded_picture_fixtures.dart';
+
+const Size _tablet = Size(800, 1000);
+const int _mib = 1024 * 1024;
+final GlobalKey _openerKey = GlobalKey();
+
+/// The widest a thumbnail decodes on a screen of one pixel per point: the
+/// first size step at or above its 84 px.
+const int _widestDecode = 92;
+
+/// The height of a thumbnail.
+const double _height = 56;
+
+/// Offers a picture of each file it shows, drawn by [draw].
+class _OfferingPreviewer extends MediaViewerPreviewer {
+  new(this.draw);
+
+  final MediaViewerThumbnailDraw draw;
+
+  /// The boxes of the draws the viewer started.
+  final boxes = <Size>[];
+
+  @override
+  bool canPreview(MediaViewerPreviewKind kind) =>
+      kind == MediaViewerPreviewKind.pdf;
+
+  @override
+  Widget build(BuildContext context, MediaViewerPreviewRequest request) {
+    request.offerThumbnail((box) {
+      boxes.add(box);
+      return draw(box);
+    });
+    return const SizedBox();
+  }
+}
+
+void main() {
+  /// A PNG of [width] by [height] pixels.
+  Future<Uint8List> png(WidgetTester tester, int width, int height) async =>
+      (await tester.runAsync(() => realPng(width, height)))!;
+
+  /// Starts to open the viewer on [items]; the route has drawn one frame.
+  Future<void> startOpen(
+    WidgetTester tester,
+    List<MediaViewerItem> items, {
+    bool reducesMotion = false,
+    MediaViewerPreviewer? previewer,
+  }) async {
+    tester.view.physicalSize = _tablet;
+    tester.view.devicePixelRatio = 1;
+    debugDefaultTargetPlatformOverride = TargetPlatform.android;
+    addTearDown(tester.view.reset);
+    await tester.pumpWidget(
+      MaterialApp(
+        builder: (context, child) => MediaQuery(
+          data: MediaQuery.of(context)
+              .copyWith(disableAnimations: reducesMotion),
+          child: StratumThemeApplication(
+            themes: defaultThemeSet,
+            themeMode: ThemeMode.light,
+            child: StratumToastHost(child: child!),
+          ),
+        ),
+        home: SizedBox(key: _openerKey),
+      ),
+    );
+    unawaited(
+      showMediaViewer(
+        tester.element(find.byKey(_openerKey)),
+        items: items,
+        previewers: [?previewer],
+        actions: [
+          MediaViewerAction.ready(
+            MediaViewerDeleteAction(
+              confirm: false,
+              onDelete: (_) async => true,
+            ),
+          ),
+        ],
+      ),
+    );
+    await tester.pump();
+    await tester.pump();
+    debugDefaultTargetPlatformOverride = null;
+  }
+
+  /// Lets real reads and decodes run, with [frame] between their results.
+  Future<void> work(
+    WidgetTester tester, {
+    Duration frame = const Duration(milliseconds: 50),
+    int times = 20,
+  }) async {
+    for (var i = 0; i < times; i++) {
+      await tester.runAsync(
+        () => Future<void>.delayed(const Duration(milliseconds: 10)),
+      );
+      await tester.pump(frame);
+    }
+  }
+
+  Future<void> open(
+    WidgetTester tester,
+    List<MediaViewerItem> items, {
+    MediaViewerPreviewer? previewer,
+  }) async {
+    await startOpen(tester, items, previewer: previewer);
+    await work(tester);
+  }
+
+  MediaViewerState viewer(WidgetTester tester) =>
+      tester.state<MediaViewerState>(find.byType(MediaViewer));
+
+  Finder thumbnail(int index) => find
+      .descendant(
+        of: find.byType(MediaViewerStrip),
+        matching: find.byType(StratumInkWell),
+      )
+      .at(index);
+
+  Finder inThumbnail(int index, Type type) =>
+      find.descendant(of: thumbnail(index), matching: find.byType(type));
+
+  ui.Image pictureIn(WidgetTester tester, int index) =>
+      tester.widget<RawImage>(inThumbnail(index, RawImage)).image!;
+
+  MediaViewerItem file(
+    Uint8List bytes, {
+    String name = 'a.png',
+    ImageProvider? preview,
+  }) => MediaViewerItem.file(
+    MediaViewerFile.bytes(bytes, name: name),
+    preview: preview,
+  );
+
+  final other = file(Uint8List(4), name: 'b.zip');
+
+  /// Opens the viewer on [items], works for [rounds] more, and returns what it
+  /// reports.
+  Future<List<FlutterErrorDetails>> reportsOf(
+    WidgetTester tester,
+    List<MediaViewerItem> items, {
+    MediaViewerPreviewer? previewer,
+    int rounds = 0,
+  }) async {
+    final reported = <FlutterErrorDetails>[];
+    final onError = FlutterError.onError;
+    FlutterError.onError = reported.add;
+    try {
+      await open(tester, items, previewer: previewer);
+      await work(tester, times: rounds);
+    } finally {
+      // A failed expectation reports here too.
+      FlutterError.onError = onError;
+    }
+    return reported;
+  }
+
+  testWidgets('screen reader: an image in memory shows in its thumbnail once '
+      'the viewer has opened, under the same name', (tester) async {
+    final handle = tester.ensureSemantics();
+    final bytes = await png(tester, 60, 40);
+    await startOpen(tester, [other, file(bytes)]);
+    await work(tester, frame: const Duration(milliseconds: 1), times: 5);
+    expect(inThumbnail(1, RawImage), findsNothing);
+    expect(inThumbnail(1, FileMark), findsOneWidget);
+
+    await work(tester);
+
+    expect(inThumbnail(1, RawImage), findsOneWidget);
+    expect(inThumbnail(1, FileMark), findsNothing);
+    for (final (index, isSelected) in [(0, true), (1, false)]) {
+      expect(
+        tester.getSemantics(thumbnail(index)),
+        isSemantics(label: 'File ${index + 1} of 2', isSelected: isSelected),
+      );
+    }
+    handle.dispose();
+  });
+
+  for (final isReduced in [false, true]) {
+    testWidgets('${isReduced ? 'reduced motion: ' : ''}a thumbnail shows its '
+        'preview first, and its picture then '
+        '${isReduced ? 'takes its place at once' : 'fades in over it'}', (
+      tester,
+    ) async {
+      final bytes = await png(tester, 60, 40);
+      final blur = ReadyPicture(
+        (await tester.runAsync(() => createTestImage(width: 6, height: 4)))!,
+      );
+      await startOpen(tester, [
+        other,
+        file(bytes, preview: blur),
+      ], reducesMotion: isReduced);
+      expect(inThumbnail(1, FileMark), findsNothing);
+      expect(pictureIn(tester, 1).width, 6);
+
+      var hasFaded = false;
+      for (var i = 0; i < 60; i++) {
+        await work(tester, frame: const Duration(milliseconds: 20), times: 1);
+        hasFaded |= inThumbnail(1, RawImage).evaluate().length == 2;
+      }
+
+      expect(hasFaded, !isReduced);
+      expect(pictureIn(tester, 1).width, 60);
+    });
+  }
+
+  testWidgets('a file with a preview and no picture of its own keeps the '
+      'preview, and one whose preview fails shows its mark', (tester) async {
+    final blur = ReadyPicture(
+      (await tester.runAsync(() => createTestImage(width: 6, height: 4)))!,
+    );
+    await open(tester, [
+      file(Uint8List(4), name: 'clip.mp4', preview: blur),
+      file(Uint8List(4), name: 'song.mp3', preview: const BrokenPicture()),
+    ]);
+
+    expect(pictureIn(tester, 0).width, 6);
+    expect(inThumbnail(0, FileMark), findsNothing);
+    expect(inThumbnail(1, FileMark), findsOneWidget);
+  });
+
+  testWidgets('an image behind a loader shows in its thumbnail once its page '
+      'has loaded it, stays after the viewer drops the file, and is never '
+      'loaded for the thumbnail', (tester) async {
+    final bytes = await png(tester, 60, 40);
+    final large = Uint8List(40 * _mib)..setAll(0, bytes);
+    final calls = <int>[];
+    MediaViewerItem loaded(int id) => MediaViewerItem.file(
+      MediaViewerFile.load((_) async {
+        calls.add(id);
+        return large;
+      }, name: '$id.png'),
+    );
+    await open(tester, [other, loaded(1), other, other, loaded(4)]);
+    expect(calls, isEmpty);
+    expect(inThumbnail(1, FileMark), findsOneWidget);
+
+    viewer(tester).showItem(1);
+    await work(tester);
+    expect(calls, [1]);
+    expect(inThumbnail(1, RawImage), findsOneWidget);
+
+    viewer(tester).showItem(4);
+    await work(tester);
+    expect(calls, [1, 4]);
+    expect(inThumbnail(1, RawImage), findsOneWidget);
+    expect(inThumbnail(4, RawImage), findsOneWidget);
+
+    viewer(tester).showItem(1);
+    await work(tester);
+    expect(calls, [1, 4, 1], reason: 'the viewer had dropped the file');
+  });
+
+  group('a file on the device', () {
+    late Directory folder;
+
+    setUp(() {
+      CrossFileIO.registerWith();
+      folder = Directory.systemTemp.createTempSync('strip');
+    });
+    tearDown(() => folder.deleteSync(recursive: true));
+
+    testWidgets('shows in its thumbnail before its page opens, and one that '
+        'cannot be read keeps its mark with no report', (tester) async {
+      final bytes = await png(tester, 60, 40);
+      final path = '${folder.path}/photo.png';
+      File(path).writeAsBytesSync(bytes);
+      final reports = await reportsOf(tester, [
+        other,
+        other,
+        MediaViewerItem.file(MediaViewerFile.path(path, name: 'photo.png')),
+        MediaViewerItem.file(
+          MediaViewerFile.path('${folder.path}/gone.png', name: 'gone.png'),
+        ),
+        // Each step of a read lands in a round of its own.
+      ], rounds: 60);
+
+      expect(inThumbnail(2, RawImage), findsOneWidget);
+      expect(inThumbnail(3, FileMark), findsOneWidget);
+      expect(reports, isEmpty);
+    });
+  });
+
+  for (final (name, bytes) in [
+    ('declares more pixels than a page decodes', hostilePng(100000, 100000)),
+    ('does not decode', corruptPng()),
+  ]) {
+    testWidgets('an image that $name keeps its mark with no report, and the '
+        'next one still shows', (tester) async {
+      final good = await png(tester, 60, 40);
+      final reports = await reportsOf(tester, [
+        other,
+        other,
+        file(bytes),
+        file(good),
+      ]);
+
+      expect(inThumbnail(2, FileMark), findsOneWidget);
+      expect(inThumbnail(3, RawImage), findsOneWidget);
+      expect(reports, isEmpty);
+    });
+  }
+
+  for (final (width, height) in [(600, 400), (3000, 60), (60, 3000)]) {
+    testWidgets('a $width by $height image takes no more pixels than the '
+        'widest thumbnail draws', (tester) async {
+      final bytes = await png(tester, width, height);
+      await open(tester, [other, file(bytes)]);
+
+      final picture = pictureIn(tester, 1);
+      expect(picture.width, lessThanOrEqualTo(_widestDecode + 4));
+      expect(picture.height, lessThanOrEqualTo(_widestDecode * 4 / 3 + 1));
+    });
+  }
+
+  group('a file a previewer shows', () {
+    MediaViewerItem pdf({ImageProvider? preview}) =>
+        file(Uint8List(8), name: 'a.pdf', preview: preview);
+
+    testWidgets('shows the picture the previewer offers, asked for once, at '
+        'the size of the widest thumbnail, after the viewer opened', (
+      tester,
+    ) async {
+      final page = await tester.runAsync(
+        () => createTestImage(width: 30, height: 40, cache: false),
+      );
+      final previewer = _OfferingPreviewer((_) async => page!.clone());
+      await startOpen(tester, [pdf(), other], previewer: previewer);
+      await work(tester, frame: const Duration(milliseconds: 1), times: 5);
+      expect(previewer.boxes, isEmpty);
+      expect(inThumbnail(0, FileMark), findsOneWidget);
+
+      await work(tester);
+      expect(pictureIn(tester, 0).width, 30);
+      viewer(tester).showItem(1);
+      await work(tester);
+      viewer(tester).showItem(0);
+      await work(tester);
+
+      expect(previewer.boxes, [const Size(_height * 1.5, _height)]);
+    });
+
+    for (final (name, draw) in <(String, MediaViewerThumbnailDraw)>[
+      ('gives none', (_) async => null),
+      ('throws', (_) => throw StateError('secret')),
+    ]) {
+      testWidgets('keeps its preview with no report when the draw $name', (
+        tester,
+      ) async {
+        final blur = ReadyPicture(
+          (await tester.runAsync(() => createTestImage(width: 6, height: 4)))!,
+        );
+        final reports = await reportsOf(tester, [
+          pdf(preview: blur),
+          other,
+        ], previewer: _OfferingPreviewer(draw));
+
+        expect(pictureIn(tester, 0).width, 6);
+        expect(reports, isEmpty);
+      });
+    }
+
+    testWidgets('is drawn after the one before it, and a draw that hangs '
+        'holds up no image', (tester) async {
+      final first = Completer<ui.Image?>();
+      final previewer = _OfferingPreviewer((_) => first.future);
+      final image = file(await png(tester, 60, 40));
+      await open(tester, [pdf(), pdf(), image], previewer: previewer);
+
+      expect(previewer.boxes, hasLength(1));
+      expect(inThumbnail(2, RawImage), findsOneWidget);
+      viewer(tester).showItem(1);
+      await work(tester);
+      expect(previewer.boxes, hasLength(1));
+
+      first.complete(null);
+      await work(tester);
+      expect(previewer.boxes, hasLength(greaterThan(1)));
+    });
+  });
+
+  testWidgets('the current thumbnail widens to its picture in small steps '
+      'about its own middle', (tester) async {
+    final bytes = await png(tester, 60, 40);
+    await startOpen(tester, [file(bytes), other]);
+    Rect tile() => tester.getRect(
+      find.descendant(of: thumbnail(0), matching: find.byType(ClipRRect)).first,
+    );
+    final middle = tile().center.dx;
+    var last = tile().width;
+    expect(last, closeTo(_height * 0.9375, 0.01));
+    for (var i = 0; i < 60; i++) {
+      await work(tester, frame: const Duration(milliseconds: 16), times: 1);
+      expect(tile().center.dx, closeTo(middle, 0.5));
+      expect((tile().width - last).abs(), lessThan(12));
+      last = tile().width;
+    }
+    expect(last, closeTo(_height * 1.5, 0.01));
+  });
+
+  testWidgets('after a delete each thumbnail keeps its own picture and '
+      'width', (tester) async {
+    final wide = file(await png(tester, 60, 40));
+    final square = file(await png(tester, 50, 50));
+    await open(tester, [wide, square, other]);
+
+    unawaited(
+      viewer(tester).runReady(
+        MediaViewerDeleteAction(confirm: false, onDelete: (_) async => true),
+        wide,
+        Rect.zero,
+      ),
+    );
+    await work(tester);
+
+    expect(pictureIn(tester, 0).width, 50);
+    final tile = find
+        .descendant(of: thumbnail(0), matching: find.byType(ClipRRect))
+        .first;
+    expect(tester.getSize(tile).width, closeTo(_height, 0.01));
+  });
+}

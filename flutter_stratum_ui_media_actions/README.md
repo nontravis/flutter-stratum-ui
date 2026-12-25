@@ -301,6 +301,9 @@ than 200,000, or whose first page does not draw. So does one with a compressed p
 to over 32 MiB, or whose parts inflate to over 256 MiB together. That check catches the plain case only, and does not run
 on the web.
 
+The thumbnail strip shows the first page once the file has been opened in the viewer. Until then it shows the item's
+`preview`, else a file mark: the strip opens no PDF on its own.
+
 All PDF pages on screen share 16 megapixels (64 MB), so a very large page draws coarser. Zooming in draws the part in
 view sharp again.
 

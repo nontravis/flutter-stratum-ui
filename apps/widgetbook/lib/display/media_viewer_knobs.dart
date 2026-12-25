@@ -622,20 +622,29 @@ MediaSample _fileSample(String id, MediaViewerFile file, SampleText name) =>
 /// One file item per page of the files example, each built afresh so a slow
 /// or failing load runs again on the next open.
 List<MediaViewerItem> mediaFileItems(BuildContext context) {
-  MediaViewerItem item(MediaViewerFile file, SampleText caption) =>
-      MediaViewerItem.file(
-        file,
-        title: file.name,
-        caption: caption.of(context),
-      );
+  MediaViewerItem item(
+    MediaViewerFile file,
+    SampleText caption, {
+    ImageProvider? preview,
+  }) => MediaViewerItem.file(
+    file,
+    preview: preview,
+    title: file.name,
+    caption: caption.of(context),
+  );
 
   return [
     item(
       MediaViewerFile.load((_) async {
+        await Future<void>.delayed(SampleLoad.slowDelay);
         final data = await rootBundle.load(_picturePath);
         return data.buffer.asUint8List();
       }, name: 'sunset.png'),
-      const SampleText(th: 'ไฟล์รูป ซูมได้', en: 'An image file, which zooms'),
+      const SampleText(
+        th: 'ไฟล์รูปที่โหลดช้า แถบรูปย่อเห็นภาพเบลอก่อนภาพจริง',
+        en: 'A slow image file, blurred in the strip until it loads',
+      ),
+      preview: ThumbHashImage.tryParse(_sunsetHash),
     ),
     item(
       MediaViewerFile.bytes(utf8.encode(_svg), name: 'logo.svg'),

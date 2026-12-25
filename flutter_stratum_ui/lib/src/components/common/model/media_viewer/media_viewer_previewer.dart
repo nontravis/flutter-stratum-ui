@@ -1,4 +1,5 @@
 import 'dart:typed_data' show Uint8List;
+import 'dart:ui' as ui show Image;
 
 import 'package:flutter/widgets.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/media_viewer/media_viewer_file.dart';
@@ -35,6 +36,13 @@ typedef MediaViewerPageScroll = Widget Function({
   required IndexedWidgetBuilder pageBuilder,
 });
 
+/// Draws a small picture of a file for its thumbnail, large enough to cover
+/// [box], which is in device pixels; null when there is none.
+///
+/// The viewer disposes the picture. A draw that throws leaves the thumbnail as
+/// it is, unreported.
+typedef MediaViewerThumbnailDraw = Future<ui.Image?> Function(Size box);
+
 /// The loaded file a [MediaViewerPreviewer] shows, and the viewer's parts it
 /// builds with.
 final class MediaViewerPreviewRequest {
@@ -48,6 +56,7 @@ final class MediaViewerPreviewRequest {
     required this.pages,
     required this.loading,
     required this.cannotPreview,
+    this.offerThumbnail = _offerNothing,
   });
 
   /// The file's bytes; do not change them.
@@ -76,4 +85,13 @@ final class MediaViewerPreviewRequest {
   /// The viewer reports the error once for the file, as silent, through
   /// [FlutterError.reportError], so do not report it yourself.
   final Widget Function(Object error) cannotPreview;
+
+  /// Offers the viewer a small picture for the file's thumbnail; optional.
+  ///
+  /// The viewer runs the draw later, once at most when it gives a picture, and
+  /// keeps the picture until it closes. With no offer the thumbnail keeps the
+  /// item's `preview`, else its file mark.
+  final ValueChanged<MediaViewerThumbnailDraw> offerThumbnail;
+
+  static void _offerNothing(MediaViewerThumbnailDraw draw) {}
 }

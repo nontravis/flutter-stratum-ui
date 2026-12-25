@@ -34,6 +34,7 @@ class MediaViewerPreviewedFile extends StatefulWidget {
     this.zoom,
     this.handOff,
     required this.onShown,
+    required this.onThumbnail,
   });
 
   final MediaViewerPreviewer previewer;
@@ -52,6 +53,9 @@ class MediaViewerPreviewedFile extends StatefulWidget {
 
   /// Runs once the previewer first shows its pages.
   final VoidCallback onShown;
+
+  /// Takes the small picture the previewer offers for the strip.
+  final ValueChanged<MediaViewerThumbnailDraw> onThumbnail;
 
   /// Draws the cannot-preview card.
   final Widget Function() cardBuilder;
@@ -119,6 +123,7 @@ class _MediaViewerPreviewedFileState extends State<MediaViewerPreviewedFile> {
         isInView: widget.zoom != null,
         view: _view,
         pageLabel: pageLabel,
+        offerThumbnail: widget.onThumbnail,
         loading: () => _LoadingLook(
           file: this,
           builder: ({required isSpoken}) =>

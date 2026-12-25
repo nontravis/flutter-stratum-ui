@@ -15,18 +15,17 @@ import 'package:flutter_stratum_ui/src/animations/screen_transition.dart'
     show curveOf, durationOf;
 import 'package:flutter_stratum_ui/src/components/common/ink_well.dart';
 import 'package:flutter_stratum_ui/src/components/common/l10n/built_in_labels.dart';
-import 'package:flutter_stratum_ui/src/components/common/layout/container_layout.dart';
 import 'package:flutter_stratum_ui/src/components/common/layout/scroll_frame.dart'
     show ScrollViewBox;
 import 'package:flutter_stratum_ui/src/components/common/loading/loading_fraction.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/media_viewer/media_viewer_item.dart';
-import 'package:flutter_stratum_ui/src/components/common/model/widget_style.dart';
 import 'package:flutter_stratum_ui/src/components/common/tap_target_padding.dart';
 import 'package:flutter_stratum_ui/src/components/display/media/media_placeholder.dart';
-import 'package:flutter_stratum_ui/src/components/display/media_viewer/media_viewer_file_mark.dart';
 import 'package:flutter_stratum_ui/src/components/display/media_viewer/media_viewer_pager.dart';
 import 'package:flutter_stratum_ui/src/components/display/media_viewer/media_viewer_route.dart';
+import 'package:flutter_stratum_ui/src/components/display/media_viewer/media_viewer_strip_file.dart';
 import 'package:flutter_stratum_ui/src/components/display/media_viewer/media_viewer_strip_geometry.dart';
+import 'package:flutter_stratum_ui/src/components/display/media_viewer/media_viewer_strip_pictures.dart';
 import 'package:flutter_stratum_ui/src/components/display/media_viewer/media_viewer_wheel.dart';
 import 'package:flutter_stratum_ui/src/components/display/media_viewer/media_viewer_zoom.dart';
 import 'package:flutter_stratum_ui/src/extensions/context_extension.dart';
@@ -34,9 +33,6 @@ import 'package:flutter_stratum_ui/src/themes/cover_picture.dart';
 import 'package:flutter_stratum_ui/src/themes/icons/phosphor_icons.g.dart';
 import 'package:flutter_stratum_ui/src/themes/theme.dart';
 import 'package:material_ui/material_ui.dart' hide Badge;
-
-/// The share of its tile's height a file mark takes.
-const double _markShare = 0.75;
 
 /// Draws the bottom row of thumbnails with the current one at the middle,
 /// where a tap picks an item, a drag or fling scrubs through the items, and
@@ -47,6 +43,7 @@ class MediaViewerStrip extends StatefulWidget {
     required this.items,
     required this.index,
     required this.pager,
+    required this.pictures,
     this.positionLabelBuilder,
     required this.onPicked,
     required this.onScrubbed,
@@ -61,6 +58,9 @@ class MediaViewerStrip extends StatefulWidget {
 
   /// The pager whose position the strip draws.
   final MediaViewerPagerController pager;
+
+  /// The pictures of the file items with no cover.
+  final MediaViewerStripPictures pictures;
 
   /// Called with the place of the thumbnail the EndUser taps.
   final ValueChanged<int> onPicked;
@@ -198,7 +198,7 @@ class _MediaViewerStripState extends State<MediaViewerStrip>
         (index, _) =>
             index >= _count ||
             index >= oldWidget.items.length ||
-            oldWidget.items[index].picture != widget.items[index].picture,
+            !_drawsSame(oldWidget.items[index], widget.items[index]),
       );
       _position.value = clampDouble(_position.value, 0, _count - 1);
     }
@@ -208,6 +208,12 @@ class _MediaViewerStripState extends State<MediaViewerStrip>
       _thumbnails.clear();
     }
   }
+
+  /// Whether two items draw one picture; a file item with no cover draws its
+  /// own file.
+  static bool _drawsSame(MediaViewerItem one, MediaViewerItem other) =>
+      one.picture == other.picture &&
+      (one.picture != null || identical(one, other));
 
   @override
   void dispose() {
@@ -574,6 +580,7 @@ class _MediaViewerStripState extends State<MediaViewerStrip>
         count: _count,
         current: widget.index,
         height: _height,
+        pictures: widget.pictures,
         widthOf: () => _geometry.widthAt(index, _position.value),
         isFailed: _failed.contains(index),
         positionLabelBuilder: widget.positionLabelBuilder,
@@ -716,6 +723,7 @@ class _StripThumbnail extends StatefulWidget {
     required this.count,
     required this.current,
     required this.height,
+    required this.pictures,
     required this.widthOf,
     required this.isFailed,
     required this.positionLabelBuilder,
@@ -731,6 +739,7 @@ class _StripThumbnail extends StatefulWidget {
 
   /// The height of the picture.
   final double height;
+  final MediaViewerStripPictures pictures;
 
   /// The width of the picture at the strip's position.
   final double Function() widthOf;
@@ -810,30 +819,23 @@ class _StripThumbnailState extends State<_StripThumbnail> {
           );
     // The picture loads once the route has opened, so the open's frames
     // fetch and decode nothing beyond the page in view.
-    final file = item.file;
     final crop = ClipRRect(
       borderRadius: radius,
       child: widget.isFailed
           ? _failedLook()
-          : picture == null && file != null
-          // The tile fills the crop, so the current one widens with it.
-          ? ContainerLayout(
-              style: WidgetStyle(
-                backgroundColor: theme.color.background.muted.gray,
-              ),
-              child: Center(
-                child: MediaViewerFileMark(
-                  file: file,
-                  size: widget.height * _markShare,
-                ),
-              ),
+          : picture == null
+          ? MediaViewerStripFile(
+              key: ObjectKey(item),
+              item: item,
+              pictures: widget.pictures,
+              height: widget.height,
+              preview: preview == null ? null : _previewOf(preview),
+              onAspect: widget.onAspect,
             )
           : ValueListenableBuilder<bool>(
               valueListenable: MediaViewerRoute.isOpenedOf(context),
               builder: (context, isOpened, _) => !isOpened
                   ? previewPicture ?? const SizedBox.shrink()
-                  : picture == null
-                  ? const SizedBox.shrink()
                   : CoverPicture(
                       image: mediaViewerGuardedImage(context, picture),
                       decodeBox: _widestSize,

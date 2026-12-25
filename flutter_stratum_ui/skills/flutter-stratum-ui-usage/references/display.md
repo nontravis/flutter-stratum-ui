@@ -1382,7 +1382,15 @@ when it closes.
   `pageLabel(page, count)`, `loading()`, and `cannotPreview(error)`, which shows the
   card and reports the error once, marked `silent`, so report it nowhere else. Its `pages(count:, aspectRatioOf:, pageBuilder:)`,
   a `MediaViewerPageScroll`, builds the viewer's own page scroll with its zoom, keys, scrollbar, and drag to close;
-  `aspectRatioOf(index)` is width over height, and your `pageBuilder` only fills each page's box.
+  `aspectRatioOf(index)` is width over height, and your `pageBuilder` only fills each page's box. Optionally call
+  `offerThumbnail((box) async => image)` once the file is open to give the strip a small `ui.Image` that covers `box`
+  device pixels: the viewer runs the draw when the strip needs it, keeps the picture until it closes, and disposes it.
+  Return null for none.
+- **Thumbnails of file items** — a file item with a `cover` shows it in the strip. With none, the strip shows the file's
+  own small picture once there is one, else the item's `preview` (a ThumbHash), else the file mark. An `image` file in
+  memory or at a path gives its picture once the viewer has opened; one behind a loader gives it once its page or an
+  action has loaded it, since the strip never calls a loader, so pass a `preview` for those. A PDF gives its first page
+  once its own page has opened it. A `video` or `audio` file keeps its `preview` or mark.
 - **Picture size limit** — a picture whose header declares a decoded size over 256 MiB (width × height × 4 bytes), or
   whose header the engine cannot read, decodes nothing: an image item shows the failed look, and a file shows the
   cannot-preview card with no Retry. An in-memory picture, such as a file, is checked first by reading its PNG, JPEG,

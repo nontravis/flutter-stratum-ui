@@ -5,6 +5,7 @@ import 'dart:ui' as ui;
 
 import 'package:flutter/services.dart' show LogicalKeyboardKey, rootBundle;
 import 'package:flutter_stratum_ui/src/animations/shared_element/shared_element_flight.dart';
+import 'package:flutter_stratum_ui/src/components/common/ink_well.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/media_viewer/media_viewer_action.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/media_viewer/media_viewer_file.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/media_viewer/media_viewer_preview_kind.dart';
@@ -19,6 +20,7 @@ import 'package:flutter_stratum_ui/src/components/display/media_viewer/media_vie
 import 'package:flutter_stratum_ui/src/components/display/media_viewer/media_viewer_delete_action.dart';
 import 'package:flutter_stratum_ui/src/components/display/media_viewer/media_viewer_delete_confirm.dart';
 import 'package:flutter_stratum_ui/src/components/display/media_viewer/media_viewer_page.dart';
+import 'package:flutter_stratum_ui/src/components/display/media_viewer/media_viewer_strip.dart';
 import 'package:flutter_stratum_ui/src/components/display/media_viewer/media_viewer_text_file.dart';
 import 'package:flutter_stratum_ui_media_actions/flutter_stratum_ui_media_actions.dart'
     show MediaViewerPdfPreviewer;
@@ -29,6 +31,7 @@ import 'package:stratum_ui_widgetbook/display/image_knobs.dart'
 import 'package:stratum_ui_widgetbook/display/media_viewer.stories.dart'
     as stories;
 import 'package:stratum_ui_widgetbook/display/media_viewer_knobs.dart';
+import 'package:stratum_ui_widgetbook/display/sample_load.dart';
 import 'package:stratum_ui_widgetbook/kit/story_set.dart';
 
 import '../support/open_story.dart';
@@ -124,10 +127,12 @@ const _colourTolerance = 24.0;
 
 /// Opens the files scenario and its viewer, and returns the viewer's widget.
 ///
-/// [confirm] false turns the scene's confirm toggle off first.
+/// [confirm] false turns the scene's confirm toggle off first, and
+/// [waitsForSlow] false returns while the slow image still loads.
 Future<MediaViewer> _openFiles(
   WidgetTester tester, {
   bool confirm = true,
+  bool waitsForSlow = true,
 }) async {
   await openScenario<StratumButton>(
     tester,
@@ -144,6 +149,7 @@ Future<MediaViewer> _openFiles(
   for (var i = 0; i < 10; i++) {
     await tester.pump(_frame);
   }
+  if (waitsForSlow) await tester.pump(SampleLoad.slowDelay);
   return tester.widget<MediaViewer>(find.byType(MediaViewer));
 }
 
@@ -196,6 +202,34 @@ void main() {
     );
     expect(_deleteOf(viewer).confirm, isTrue);
     expect(viewer.previewers, [isA<MediaViewerPdfPreviewer>()]);
+    expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('the slow image of the files and actions story shows its blur in '
+      'the strip, then its picture', (tester) async {
+    await _openFiles(tester, waitsForSlow: false);
+    final thumbnail = find.descendant(
+      of: find
+          .descendant(
+            of: find.byType(MediaViewerStrip),
+            matching: find.byType(StratumInkWell),
+          )
+          .first,
+      matching: find.byType(RawImage),
+    );
+    int width() => tester.widget<RawImage>(thumbnail).image!.width;
+    // A ThumbHash decodes to 32 px at most.
+    expect(width(), lessThanOrEqualTo(32));
+
+    await tester.pump(SampleLoad.slowDelay);
+    for (var i = 0; i < 20; i++) {
+      await tester.runAsync(
+        () => Future<void>.delayed(const Duration(milliseconds: 20)),
+      );
+      await tester.pump(_frame);
+    }
+
+    expect(width(), greaterThan(32));
     expect(tester.takeException(), isNull);
   });
 

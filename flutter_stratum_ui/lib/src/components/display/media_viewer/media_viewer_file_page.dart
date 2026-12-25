@@ -613,6 +613,9 @@ class _MediaViewerFilePageState extends State<MediaViewerFilePage> {
         loadingBuilder: ({required isSpoken}) =>
             _spinner(null, isSpoken: isSpoken),
         onShown: () => _onShown(held),
+        onThumbnail: (draw) => context
+            .findAncestorStateOfType<MediaViewerState>()
+            ?.offerThumbnail(widget.item, draw),
         cardBuilder: undrawn,
         zoom: widget.zoom,
         handOff: widget.handOff,

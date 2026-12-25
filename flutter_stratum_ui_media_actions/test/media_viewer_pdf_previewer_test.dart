@@ -617,6 +617,77 @@ void main() {
       expect(find.byType(MediaViewerPdfPage), findsWidgets);
     });
 
+    testWidgets('the strip shows the first page once its own page has opened '
+        'the file, from that one open, and keeps it after', (tester) async {
+      final pdf = _FakePdf();
+      await open(tester, pdf, hasNeighbor: true, after: 3);
+      final picture = find.descendant(
+        of: find.bySemanticsLabel('File 2 of 5'),
+        matching: find.byType(RawImage),
+      );
+      bool isThumbnail(_Draw draw) => draw.full.width < 100;
+      expect(picture, findsNothing);
+      expect(pdf.draws, isEmpty);
+
+      await tester.sendKeyEvent(LogicalKeyboardKey.arrowRight);
+      await tester.pumpAndSettle();
+      final thumbnail = pdf.draws.where(isThumbnail).single;
+      expect(thumbnail.index, 0);
+      expect(thumbnail.full.width, 84);
+      expect(picture, findsWidgets);
+
+      for (var i = 0; i < 3; i++) {
+        await tester.sendKeyEvent(LogicalKeyboardKey.arrowRight);
+        await tester.pumpAndSettle();
+      }
+      expect(pdf.closes, 1);
+      expect(find.byType(MediaViewerPdfPage), findsNothing);
+      expect(picture, findsOneWidget);
+      expect(pdf.opens, 1);
+    });
+
+    for (final ratio in [1e9, 1e-9, double.nan]) {
+      testWidgets('the small picture of a page of shape $ratio stays small', (
+        tester,
+      ) async {
+        final pdf = _FakePdf(ratio: ratio);
+        Future<ui.Image?> Function(Size box)? draw;
+        await tester.pumpWidget(
+          Builder(
+            builder: (context) =>
+                MediaViewerPdfPreviewer.withSource(pdf, pixels: pixels).build(
+                  context,
+                  MediaViewerPreviewRequest(
+                    bytes: Uint8List(8),
+                    file: MediaViewerFile.bytes(Uint8List(8), name: 'a.pdf'),
+                    isInView: true,
+                    view: pixels,
+                    pageLabel: (page, count) => '',
+                    pages: ({
+                      required count,
+                      required aspectRatioOf,
+                      required pageBuilder,
+                    }) => const SizedBox(),
+                    loading: SizedBox.new,
+                    cannotPreview: (_) => const SizedBox(),
+                    offerThumbnail: (offered) => draw = offered,
+                  ),
+                ),
+          ),
+        );
+        await tester.pump();
+
+        (await draw!(const Size(84, 56)))?.dispose();
+
+        expect(pdf.draws.single.pixels, inInclusiveRange(1, 84 * 112));
+        expect(pdf.draws.single.part.left, greaterThanOrEqualTo(0));
+
+        await tester.pumpWidget(const SizedBox());
+        expect(await draw!(const Size(84, 56)), isNull);
+        expect(pdf.draws, hasLength(1));
+      });
+    }
+
     testWidgets('an open stops while its item waits beside the one in view', (
       tester,
     ) async {
