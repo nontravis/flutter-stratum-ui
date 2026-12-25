@@ -2,7 +2,7 @@ import 'dart:async';
 import 'dart:ui' as ui;
 
 import 'package:flutter/foundation.dart'
-    show SynchronousFuture, defaultTargetPlatform;
+    show SynchronousFuture, defaultTargetPlatform, kIsWeb;
 import 'package:flutter/services.dart';
 import 'package:flutter_falmodel/flutter_falmodel.dart' show FullWidgetState;
 import 'package:flutter_stratum_ui/src/animations/shared_element/shared_element_flight.dart';
@@ -831,7 +831,10 @@ void main() {
       'target to the platform size',
       (tester) async {
         final semantics = tester.ensureSemantics();
-        final target = defaultTargetPlatform == TargetPlatform.iOS
+        // The web minimum is 24 px, which both sides meet, so none grows.
+        final target = kIsWeb
+            ? side
+            : defaultTargetPlatform == TargetPlatform.iOS
             ? 44.0
             : 48.0;
         var presses = 0;
@@ -853,7 +856,7 @@ void main() {
           tester.getCenter(_surface) + Offset(side / 2 + 3, 0),
         );
         await tester.pump();
-        expect(presses, 1);
+        expect(presses, kIsWeb ? 0 : 1);
         semantics.dispose();
       },
       variant: const TargetPlatformVariant({

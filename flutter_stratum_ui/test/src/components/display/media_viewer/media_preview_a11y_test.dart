@@ -1,6 +1,6 @@
 import 'dart:math' as math;
 
-import 'package:flutter/foundation.dart' show defaultTargetPlatform;
+import 'package:flutter/foundation.dart' show defaultTargetPlatform, kIsWeb;
 import 'package:flutter/rendering.dart'
     show DebugSemanticsDumpOrder, RenderParagraph;
 import 'package:flutter/services.dart';
@@ -412,9 +412,10 @@ void main() {
           const MinimumTapTargetGuideline(size: Size(24, 24), link: ''),
         ),
       );
+      // The web minimum is 24 px whatever the platform.
       final minimum = switch (defaultTargetPlatform) {
-        TargetPlatform.iOS => 44.0,
-        TargetPlatform.android => 48.0,
+        TargetPlatform.iOS when !kIsWeb => 44.0,
+        TargetPlatform.android when !kIsWeb => 48.0,
         _ => 24.0,
       };
       final target = tester.getSemantics(find.bySemanticsLabel('Remove a.pdf'));
