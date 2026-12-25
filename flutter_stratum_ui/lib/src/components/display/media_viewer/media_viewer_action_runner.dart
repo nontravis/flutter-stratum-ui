@@ -20,15 +20,16 @@ class MediaViewerActionRunner extends ChangeNotifier {
   bool isRunning(MediaViewerReadyAction action) => _running.contains(action);
 
   /// Runs [action] with [run] and calls [onOutcome] with how it ended, unless
-  /// it already runs.
+  /// it already runs. An error [isReported] knows is not reported again.
   Future<void> press(
     MediaViewerReadyAction action,
     MediaViewerActionRun run, {
     required void Function(MediaViewerActionOutcome outcome) onOutcome,
+    bool Function(Object error)? isReported,
   }) async {
     if (!_running.add(action)) return;
     _notify();
-    final outcome = await _runOnce(action, run);
+    final outcome = await _runOnce(action, run, isReported);
     _running.remove(action);
     _notify();
     onOutcome(outcome);
@@ -41,10 +42,14 @@ class MediaViewerActionRunner extends ChangeNotifier {
   Future<MediaViewerActionOutcome> _runOnce(
     MediaViewerReadyAction action,
     MediaViewerActionRun run,
+    bool Function(Object error)? isReported,
   ) async {
     try {
       return await action.run(run);
     } on Object catch (error, stack) {
+      if (isReported?.call(error) ?? false) {
+        return MediaViewerActionOutcome.failed(error);
+      }
       FlutterError.reportError(
         FlutterErrorDetails(
           exception: error,

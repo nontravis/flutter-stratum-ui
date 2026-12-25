@@ -256,7 +256,7 @@ const double _maxAspectRatio = 20;
 /// How far a page's top may sit from the scroll's place and still be there.
 const double _placeTolerance = 1;
 
-/// Pages in one vertical scroll on the dark theme's ground, laid out only near
+/// Pages in one vertical scroll on the viewer's own black, laid out only near
 /// the screen, each named by [pageLabel].
 class _PageList extends StatefulWidget {
   const new({
