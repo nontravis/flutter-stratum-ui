@@ -27,8 +27,8 @@ import 'package:skeletonizer/skeletonizer.dart'
     show ShimmerEffect;
 
 import '../../common/fakes/fake_stratum_theme.dart';
-import 'fake_picture.dart';
 import 'blurred_picture.dart';
+import 'fake_picture.dart';
 
 Finder get _frame => find.byType(MediaFrame);
 

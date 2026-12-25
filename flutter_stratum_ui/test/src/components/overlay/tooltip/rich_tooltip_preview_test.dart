@@ -557,8 +557,8 @@ void main() {
   for (final (state, isFailed) in [('ready', false), ('failed', true)]) {
     testWidgets('text scale: twice the text size shows no overflow around a '
         '$state preview', (tester) async {
-      final ImageProvider picture = isFailed
-          ? const BrokenPicture()
+      final picture = isFailed
+          ? const BrokenPicture() as ImageProvider
           : ReadyPicture(await pictureOf(tester));
       Future<Size> bubbleAt(double scale) async {
         await tester.pumpWidget(const SizedBox.shrink());

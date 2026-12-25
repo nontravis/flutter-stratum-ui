@@ -251,10 +251,8 @@ void main() {
       addTearDown(shell.dispose);
       await _pumpHost(tester, controller, nested: true, shell: shell);
       await _openPopover(tester);
-      unawaited(
-        Navigator.of(tester.element(find.byKey(_triggerKey))).push(
-          _route<void>(const RouteSettings(), (_) => const SizedBox.expand()),
-        ),
+      Navigator.of(tester.element(find.byKey(_triggerKey))).push(
+        _route<void>(const RouteSettings(), (_) => const SizedBox.expand()),
       );
       await tester.pumpAndSettle();
 

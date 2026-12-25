@@ -22,9 +22,9 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart' hide Badge;
 
 import '../../common/fakes/fake_stratum_theme.dart';
+import '../media/blurred_picture.dart';
 import '../media/fake_picture.dart';
 import '../media/preview_focus.dart';
-import '../media/blurred_picture.dart';
 
 Finder get _subject => find.byType(StratumMediaPreview);
 Finder get _surface => find.byType(MediaPreviewSurface);
