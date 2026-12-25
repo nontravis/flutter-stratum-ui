@@ -162,8 +162,7 @@ void main() {
     await tester.pumpAndSettle();
   }
 
-  testWidgets("the pages sit on the viewer's own black, which fades as a drag "
-      'closes it', (tester) async {
+  testWidgets("the pages sit on the viewer's own black", (tester) async {
     await open(tester, _PagesPreviewer(2, (_) => 1));
 
     final grounds = tester
