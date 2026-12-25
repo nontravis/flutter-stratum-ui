@@ -16,6 +16,8 @@ import 'package:flutter_stratum_ui/src/components/common/model/media_viewer/medi
 import 'package:flutter_stratum_ui/src/components/common/model/media_viewer/media_viewer_item.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/media_viewer/media_viewer_ready_action.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/menu/stratum_menu_item.dart';
+import 'package:flutter_stratum_ui/src/components/common/model/scrollbar/stratum_scrollbar_look.dart';
+import 'package:flutter_stratum_ui/src/components/common/model/scrollbar/stratum_scrollbar_metrics.dart';
 import 'package:flutter_stratum_ui/src/components/common/tap_target_padding.dart'
     show drawnRectOf;
 import 'package:flutter_stratum_ui/src/components/control/back_button/back_button.dart';
@@ -379,14 +381,15 @@ void main() {
       expect(padding.isNonNegative, isTrue);
     });
 
-    for (final (platform, barPad, sidePad) in [
-      (TargetPlatform.macOS, 2.0, 0.0),
-      (TargetPlatform.android, 4.0, 2.0),
+    for (final (platform, barPad) in [
+      (TargetPlatform.macOS, 2.0),
+      (TargetPlatform.android, 4.0),
     ]) {
       testWidgets('on $platform a page-space-half below the tap padding puts '
-          'the drawn box on the padding, in the bar and on the side buttons', (
-        tester,
-      ) async {
+          'the drawn box on the padding in the bar, and the side buttons the '
+          'width of a scrollbar in', (tester) async {
+        final sidePad = StratumScrollbarMetrics.of(StratumScrollbarLook.custom)
+            .barThickness;
         await open(
           tester,
           platform: platform,

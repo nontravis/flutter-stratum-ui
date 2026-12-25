@@ -16,6 +16,7 @@ import 'package:flutter_stratum_ui/src/components/common/model/media_viewer/medi
 import 'package:flutter_stratum_ui/src/components/common/model/media_viewer/media_viewer_file.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/media_viewer/media_viewer_item.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/scrollbar/stratum_scrollbar_look.dart';
+import 'package:flutter_stratum_ui/src/components/common/model/scrollbar/stratum_scrollbar_metrics.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/scrollbar/stratum_scrollbar_style.dart';
 import 'package:flutter_stratum_ui/src/components/common/utility/scrollbar.dart';
 import 'package:flutter_stratum_ui/src/components/control/icon_button/icon_button.dart';
@@ -1227,30 +1228,41 @@ void main() {
     (widget) => widget is StratumIconButton && widget.semanticLabel == label,
   );
 
-  testWidgets('the side button stays clear of the scrollbar, and at the edge '
-      'where there is none', (tester) async {
-    await openText(tester, _lines(400));
-    expect(
-      tester.getRect(sideButton('Next')).overlaps(tester.getRect(bar)),
-      isFalse,
-    );
-    final previous = tester.getRect(sideButton('Previous'));
+  for (final (look, inset) in [
+    (null, 8.0),
+    (StratumScrollbarLook.macOs, 15.0),
+    (StratumScrollbarLook.windows, 16.0),
+  ]) {
+    testWidgets('both side buttons keep one inset on a picture and on a long '
+        'text, clear of a ${look?.name ?? 'default'} scrollbar', (
+      tester,
+    ) async {
+      await open(
+        tester,
+        utf8.encode(_lines(400)),
+        scrollbarLook: look,
+        // Its tap target adds no padding around a button's drawn box.
+        platform: TargetPlatform.macOS,
+      );
+      final next = tester.getRect(sideButton('Next'));
+      final previous = tester.getRect(sideButton('Previous'));
+      expect(bar, findsOneWidget);
+      expect(_phone.width - next.right, inset);
+      expect(previous.left, inset);
+      final drawn =
+          tester.getRect(bar).right -
+          StratumScrollbarMetrics.of(StratumScrollbarLook.custom).barThickness;
+      expect(next.right, lessThanOrEqualTo(drawn));
 
-    viewer(tester).showItem(0);
-    await tester.pumpAndSettle();
-    expect(bar, findsNothing);
-    expect(
-      _phone.width - tester.getRect(sideButton('Next')).right,
-      previous.left,
-    );
-    viewer(tester).showItem(1);
-    await tester.pumpAndSettle();
-    expect(
-      tester.getRect(sideButton('Next')).overlaps(tester.getRect(bar)),
-      isFalse,
-    );
-    done();
-  });
+      viewer(tester).showItem(0);
+      for (var i = 0; i < 20; i++) {
+        await tester.pump(const Duration(milliseconds: 16));
+        expect(tester.getRect(sideButton('Next')), next);
+      }
+      expect(bar, findsNothing);
+      done();
+    });
+  }
 
   Color? groundOf(WidgetTester tester, String label) => tester
       .widget<StratumIconButton>(sideButton(label))
@@ -1299,6 +1311,19 @@ void main() {
     expect(groundOf(tester, 'Next'), isNull);
     done();
   });
+
+  for (final (width, hasGround) in [(822.0, true), (826.0, false)]) {
+    testWidgets('in a $width px window both side buttons '
+        '${hasGround ? 'touch the text and take a' : 'clear it and need no'} '
+        'ground', (tester) async {
+      await open(tester, utf8.encode(_lines(400)), window: Size(width, 900));
+
+      for (final label in ['Previous', 'Next']) {
+        expect(groundOf(tester, label), hasGround ? isNotNull : isNull);
+      }
+      done();
+    });
+  }
 
   testWidgets('a zoom that carries the text column under the side buttons '
       'gives them the ground', (tester) async {

@@ -1041,7 +1041,6 @@ void main() {
       List<MediaViewerItem> items, {
       int initialIndex = 0,
       Size window = _phone,
-      bool disableAnimations = false,
       List<String> actions = const [],
       MediaViewerReadyAction? openWith,
     }) async {
@@ -1053,14 +1052,10 @@ void main() {
       await tester.pumpWidget(
         MaterialApp(
           localizationsDelegates: GlobalMaterialLocalizations.delegates,
-          builder: (context, child) => MediaQuery(
-            data: MediaQuery.of(context)
-                .copyWith(disableAnimations: disableAnimations),
-            child: StratumThemeApplication(
-              themes: defaultThemeSet,
-              themeMode: ThemeMode.light,
-              child: StratumToastHost(child: child!),
-            ),
+          builder: (context, child) => StratumThemeApplication(
+            themes: defaultThemeSet,
+            themeMode: ThemeMode.light,
+            child: StratumToastHost(child: child!),
           ),
           home: SizedBox(key: _openerKey),
         ),
@@ -1082,40 +1077,6 @@ void main() {
         ),
       );
       await tester.pumpAndSettle();
-    }
-
-    for (final isReduced in [true, false]) {
-      testWidgets('reduced motion: the next button '
-          '${isReduced ? 'stands' : 'without it is still moving'} clear of a '
-          'scrollbar in the frame after it shows', (tester) async {
-        MediaViewerItem note() => MediaViewerItem.file(
-          MediaViewerFile.bytes(Uint8List(1), name: 'note.bin'),
-        );
-        await openFiles(tester, [
-          note(),
-          MediaViewerItem.file(
-            MediaViewerFile.bytes(
-              utf8.encode([for (var i = 0; i < 400; i++) 'line $i'].join('\n')),
-              name: 'log.txt',
-            ),
-          ),
-          note(),
-        ], disableAnimations: isReduced);
-        final state = viewerOf(tester);
-        double next() => tester.getCenter(iconButton('Next')).dx;
-        final start = next();
-
-        state.showItem(1);
-        for (var i = 0; i < 10 && state.zoom.sideRoom.value == 0; i++) {
-          await tester.pump();
-        }
-        await tester.pump();
-        final shown = next();
-        await tester.pumpAndSettle();
-
-        expect(next(), lessThan(start));
-        expect(shown, isReduced ? next() : greaterThan(next()));
-      });
     }
 
     Finder openWithOn(int position) => find.descendant(

@@ -77,9 +77,6 @@ class MediaViewerZoomController extends ChangeNotifier {
   /// keys move before they pan; null for a picture.
   ScrollController? scroller;
 
-  /// The room an item's own scrollbar takes at the end side.
-  final sideRoom = MediaViewerItemWidth();
-
   /// The width of the centered column an item that scrolls draws in at 1×.
   final columnWidth = MediaViewerItemWidth();
 
@@ -250,7 +247,6 @@ class MediaViewerZoomController extends ChangeNotifier {
     _isDisposed = true;
     _ease.dispose();
     wheel.dispose();
-    sideRoom.dispose();
     columnWidth.dispose();
     transformation
       ..removeListener(notifyListeners)
