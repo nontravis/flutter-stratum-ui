@@ -35,6 +35,7 @@ import 'package:flutter_stratum_ui/src/themes/theme_set.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart' hide Badge;
 
+import '../../common/fakes/cursor_probe.dart' show cursorAt;
 import '../../common/fakes/fake_stratum_theme.dart';
 import '../../common/fakes/windows_arrow_finder.dart';
 import '../media/fake_picture.dart';
@@ -891,6 +892,16 @@ void main() {
       RendererBinding.instance.mouseTracker.debugDeviceActiveCursor(1),
       SystemMouseCursors.text,
     );
+    done();
+  });
+
+  testWidgets('mouse cursor: the margins of a text keep the arrow', (
+    tester,
+  ) async {
+    await openText(tester, _lines(200), platform: TargetPlatform.macOS);
+
+    final at = tester.getRect(page).centerLeft + const Offset(4, 0);
+    expect(await cursorAt(tester, at), SystemMouseCursors.basic);
     done();
   });
 

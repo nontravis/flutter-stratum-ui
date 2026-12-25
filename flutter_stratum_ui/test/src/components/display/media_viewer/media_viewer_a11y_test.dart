@@ -706,7 +706,7 @@ void main() {
 
   group('mouse cursors', () {
     testWidgets(
-      'mouse cursor: each button and the item show the cursor of a tap '
+      'mouse cursor: each button and each thumbnail show the cursor of a tap '
       'surface',
       (tester) async {
         final plain = await plainInkWellCursor(tester, themedHost);
@@ -735,7 +735,40 @@ void main() {
           ),
           plain,
         );
-        expect(await cursorAt(tester, tester.getCenter(pageAt(1))), plain);
+        final thumbnails = find.descendant(
+          of: find.byType(MediaViewerStrip),
+          matching: find.byType(StratumInkWell),
+        );
+        expect(
+          await cursorAt(tester, tester.getCenter(thumbnails.at(1))),
+          plain,
+        );
+      },
+      variant: TargetPlatformVariant.only(TargetPlatform.macOS),
+    );
+
+    testWidgets(
+      'mouse cursor: a picture, a video poster, and the black around them '
+      'keep the arrow',
+      (tester) async {
+        // Wider than the picture, so black shows at its sides.
+        await open(tester, window: const Size(1200, 600));
+
+        for (final position in [1, 2]) {
+          viewerOf(tester).showItem(position - 1);
+          await tester.pumpAndSettle();
+          final item = tester.getRect(pageAt(position));
+          for (final at in [
+            item.centerLeft + const Offset(150, 0),
+            item.center,
+          ]) {
+            expect(
+              await cursorAt(tester, at),
+              SystemMouseCursors.basic,
+              reason: 'item $position at $at',
+            );
+          }
+        }
       },
       variant: TargetPlatformVariant.only(TargetPlatform.macOS),
     );

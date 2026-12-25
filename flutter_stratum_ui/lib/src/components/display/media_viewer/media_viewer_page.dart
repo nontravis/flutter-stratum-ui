@@ -253,6 +253,8 @@ class MediaViewerPage extends StatelessWidget {
       enableFeedback: false,
       tapTargetSize: TapTargetSize.shrinkWrap,
       themeMode: ThemeMode.dark,
+      // The whole window takes the tap, so a hand would mark nothing.
+      mouseCursor: SystemMouseCursors.basic,
       onTap: onTap,
       child: picture,
     );

@@ -7,7 +7,8 @@ import 'package:flutter/foundation.dart'
     show ValueChanged, debugDefaultTargetPlatformOverride;
 import 'package:flutter/rendering.dart' show RenderParagraph;
 import 'package:flutter/semantics.dart' show SemanticsNode;
-import 'package:flutter/services.dart' show LogicalKeyboardKey;
+import 'package:flutter/services.dart'
+    show LogicalKeyboardKey, SystemMouseCursors;
 import 'package:flutter_stratum_ui/src/components/common/layout/container_layout.dart';
 import 'package:flutter_stratum_ui/src/components/common/loading/spinner.dart';
 import 'package:flutter_stratum_ui/src/components/common/loading/spinner_indeterminate.dart';
@@ -39,6 +40,7 @@ import 'package:flutter_svg/flutter_svg.dart' show SvgPicture;
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart' hide Badge;
 
+import '../../common/fakes/cursor_probe.dart' show cursorAt;
 import '../../common/fakes/fake_stratum_theme.dart';
 import '../media/fake_picture.dart';
 import 'fake_open_with_action.dart';
@@ -262,6 +264,24 @@ void main() {
   );
 
   group('load a file only when needed', () {
+    testWidgets('mouse cursor: a page that loads keeps the arrow', (
+      tester,
+    ) async {
+      final (file, completer, _) = pending();
+      await open(tester, [file]);
+      await showItem(tester, 1);
+
+      for (final at in [_phone.center(Offset.zero), const Offset(195, 200)]) {
+        expect(
+          await cursorAt(tester, at),
+          SystemMouseCursors.basic,
+          reason: '$at',
+        );
+      }
+      completer.complete(_notText(1));
+      await tester.pumpAndSettle();
+    });
+
     testWidgets('a loader runs only when its page shows', (tester) async {
       final calls = <int>[];
       final (file, completer, _) = pending(calls: calls);
