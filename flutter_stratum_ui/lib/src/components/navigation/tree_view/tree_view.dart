@@ -762,6 +762,8 @@ class _StratumTreeViewState extends State<StratumTreeView>
     final expanded = widget.expandedIds.contains(id);
     final labels = builtInLabelsOf(context);
     return TreeViewRow(
+      // Built by index: the key keeps a row's fill and turn off its successor.
+      key: ValueKey(id),
       label: model.label,
       depth: node.depth ?? 0,
       step: step,

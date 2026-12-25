@@ -1901,6 +1901,96 @@ void main() {
       expect(fill?.a, greaterThan(0));
       expect(selected, ['receipts']);
     });
+
+    // The slide, then the fill of a row easing after it.
+    final framesPastSlide =
+        (normal + fast).inMilliseconds ~/ frame.inMilliseconds + 2;
+
+    testWidgets('a close by the chevron keeps the selected fill on the '
+        'selected row, and no row below it takes a fill', (tester) async {
+      var open = {'docs'};
+      await tester.pumpWidget(
+        StatefulBuilder(
+          builder: (context, setState) => _tree(
+            nodes: const [
+              StratumTreeNode(
+                id: 'docs',
+                label: 'Documents',
+                children: [
+                  StratumTreeNode(id: 'invoices', label: 'Invoices'),
+                  StratumTreeNode(id: 'receipts', label: 'Receipts'),
+                ],
+              ),
+              StratumTreeNode(id: 'pics', label: 'Pictures'),
+              StratumTreeNode(id: 'music', label: 'Music'),
+              StratumTreeNode(id: 'video', label: 'Video'),
+            ],
+            expandedIds: open,
+            selectedId: 'pics',
+            onExpandChanged: (id, expanded) =>
+                setState(() => open = expanded ? {id} : {}),
+            theme: theme,
+          ),
+        ),
+      );
+      final selectedFill = paintedFill(tester, _rowOf('Pictures'));
+      expect(selectedFill?.a, greaterThan(0));
+
+      await tester.tap(_chevronOf('Documents'));
+      final picturesFills = <Color?>{};
+      final filled = <String>{};
+      for (var i = 0; i < framesPastSlide; i++) {
+        await tester.pump(frame);
+        picturesFills.add(paintedFill(tester, _rowOf('Pictures')));
+        for (final label in ['Music', 'Video']) {
+          final fill = paintedFill(tester, _rowOf(label));
+          if (fill != null && fill.a > 0) filled.add(label);
+        }
+      }
+
+      expect(find.text('Invoices'), findsNothing);
+      expect(picturesFills, {selectedFill});
+      expect(filled, isEmpty);
+    });
+
+    testWidgets('a close leaves the chevron of an open folder below still', (
+      tester,
+    ) async {
+      Widget folders(Set<String> expandedIds) => _tree(
+        nodes: const [
+          StratumTreeNode(
+            id: 'docs',
+            label: 'Documents',
+            children: [
+              StratumTreeNode(
+                id: 'sub',
+                label: 'Sub',
+                children: [StratumTreeNode(id: 'deep', label: 'Deep')],
+              ),
+            ],
+          ),
+          StratumTreeNode(
+            id: 'pics',
+            label: 'Pictures',
+            children: [StratumTreeNode(id: 'photo', label: 'Photo')],
+          ),
+        ],
+        expandedIds: expandedIds,
+        theme: theme,
+      );
+      await tester.pumpWidget(folders({'docs', 'pics'}));
+      final atRest = _chevronAngle(tester, _rowOf('Pictures'));
+
+      await tester.pumpWidget(folders({'pics'}));
+      final angles = <double>{};
+      for (var i = 0; i < framesPastSlide; i++) {
+        await tester.pump(frame);
+        angles.add(_chevronAngle(tester, _rowOf('Pictures')));
+      }
+
+      expect(find.text('Sub'), findsNothing);
+      expect(angles, {atRest});
+    });
   });
 
   group('chevron taps', () {
