@@ -51,10 +51,11 @@ class MessageActionRow extends StatelessWidget {
   /// The row for the slots that are passed; null when none is, so the widget
   /// draws no row and no gap for one.
   ///
-  /// [size] is the widget's resolved size: [WidgetSize.small] and below draw
-  /// the small step, every other size the medium one. A [MessageRowOrder.block]
-  /// row draws its buttons at that step, a [MessageRowOrder.inline] row small
-  /// ones.
+  /// [size] is the widget's resolved size: [WidgetSize.medium] and below draw
+  /// the medium step, every other size the large one. A
+  /// [MessageRowOrder.block] row draws small buttons at the medium step and
+  /// medium ones at the large step, a [MessageRowOrder.inline] row small ones;
+  /// the link is medium at both.
   ///
   /// [themeMode] is the link's mode; [primaryThemeMode] and
   /// [secondaryThemeMode] draw their button in another mode, and null keeps
@@ -75,9 +76,7 @@ class MessageActionRow extends StatelessWidget {
     VoidCallback? afterPress,
   }) {
     if (primary == null && secondary == null && link == null) return null;
-    final step = size <= WidgetSize.small
-        ? WidgetSize.small
-        : WidgetSize.medium;
+    final isMediumStep = size <= WidgetSize.medium;
     return MessageActionRow._(
       primary: primary,
       secondary: secondary,
@@ -85,12 +84,13 @@ class MessageActionRow extends StatelessWidget {
       primaryStyle: primaryStyle,
       secondaryStyle: secondaryStyle,
       buttonSize: switch (order) {
-        MessageRowOrder.block => step,
+        MessageRowOrder.block =>
+          isMediumStep ? WidgetSize.small : WidgetSize.medium,
         MessageRowOrder.inline => WidgetSize.small,
       },
-      linkSize: step,
+      linkSize: WidgetSize.medium,
       order: order,
-      gap: step == WidgetSize.small ? theme.space.xs2 : theme.space.sm,
+      gap: isMediumStep ? theme.space.xs2 : theme.space.sm,
       themeMode: themeMode,
       primaryThemeMode: primaryThemeMode ?? themeMode,
       secondaryThemeMode: secondaryThemeMode ?? themeMode,
