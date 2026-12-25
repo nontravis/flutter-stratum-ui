@@ -179,8 +179,8 @@ void main() {
       return [for (final rect in rects) rect.shift(-rects.first.topLeft)];
     }
 
-    /// Where the letters of each label start, from its tab's corner: the
-    /// start edge, or the center below an icon.
+    /// Where the letters of each label sit, from its tab's corner: the start
+    /// edge and the middle, or the top center below an icon.
     List<Offset> anchors(
       WidgetTester tester, {
       required bool centered,
@@ -192,8 +192,8 @@ void main() {
           final anchor = centered
               ? text.topCenter
               : textDirection == TextDirection.ltr
-              ? text.topLeft
-              : text.topRight;
+              ? text.centerLeft
+              : text.centerRight;
           return anchor - _paintedRect(tester, _parts.at(i)).topLeft;
         }(),
     ];
@@ -293,6 +293,17 @@ void main() {
             (width) => vertical(0, width),
             textScale: textScale,
           );
+          if (iconPosition == StratumTabIconPosition.start) {
+            final icon = find.descendant(
+              of: _parts.at(wrap.label),
+              matching: find.byType(Icon),
+            );
+            expect(
+              tester.getCenter(find.text(labels[wrap.label])).dy,
+              closeTo(tester.getCenter(icon).dy, 0.01),
+              reason: 'a resting label stays level with its icon',
+            );
+          }
 
           for (final width in [wrap.width, 240 * textScale]) {
             await expectSameBar(

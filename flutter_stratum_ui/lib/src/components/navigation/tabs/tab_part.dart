@@ -621,7 +621,7 @@ class TabPart extends StatelessWidget {
       child: IndexedStackLayout(
         alignment: above
             ? AlignmentDirectional.topCenter
-            : AlignmentDirectional.topStart,
+            : AlignmentDirectional.centerStart,
         children: [
           textOf(selected: selected),
           SelectionContainer.disabled(child: textOf(selected: true)),
