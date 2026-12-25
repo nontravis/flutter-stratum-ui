@@ -73,7 +73,8 @@ show one busy notice and end it with its outcome.
   waiting solid one out of the queue. Closing a busy notice (close button, swipe, Esc, dismiss action, a button, the
   link, or a 4th notice in its corner) does not lose its outcome: the first update with `isBusy` false shows it as a
   new notice, which the controller then holds. A Cancel button's callback calls `controller.close()` so that no
-  outcome shows. Once the notice ended (closed while not busy, `close()`, `dismissAllToasts`, or its host leaving),
+  outcome shows. A tap on a button or the link runs its callback, then closes the notice, so a result that
+  `update` sets inside that callback is not seen; call `showToast` for it. Once the notice ended (closed while not busy, `close()`, `dismissAllToasts`, or its host leaving),
   both calls do nothing.
 
   ```dart

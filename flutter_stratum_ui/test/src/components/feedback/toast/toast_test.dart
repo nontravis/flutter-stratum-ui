@@ -1572,7 +1572,7 @@ void main() {
   });
 
   testWidgets('mouse cursor: the action and close buttons show the cursor a '
-      'plain tap surface shows', (tester) async {
+      'plain tap surface shows, the link the click cursor', (tester) async {
     _view(tester);
     final plain = await plainInkWellCursor(tester, _app);
     await tester.pumpWidget(
@@ -1580,7 +1580,15 @@ void main() {
         _app(
           _button(
             'go',
-            (c) => c.showToast(message: 'Hover', primaryButton: undo),
+            (c) => c.showToast(
+              message: 'Hover',
+              primaryButton: undo,
+              link: const StratumLinkText(
+                text: 'Learn more',
+                onPressed: _noop,
+                isExternal: false,
+              ),
+            ),
           ),
         ),
       ),
@@ -1593,6 +1601,10 @@ void main() {
     ]) {
       expect(await cursorAt(tester, tester.getCenter(button)), plain);
     }
+    expect(
+      await cursorAt(tester, tester.getCenter(find.text('Learn more'))),
+      SystemMouseCursors.click,
+    );
   });
 
   testWidgets('theme look: the look follows the theme '

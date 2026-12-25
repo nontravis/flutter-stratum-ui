@@ -14,6 +14,8 @@ import 'package:flutter_stratum_ui/src/themes/icons/phosphor_icons.g.dart';
 import 'package:flutter_stratum_ui/src/themes/theme_application.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart' hide Badge;
+import 'package:stratum_ui_widgetbook/feedback/inline_toast.stories.dart'
+    as inline_toast;
 import 'package:stratum_ui_widgetbook/feedback/toast.stories.dart';
 import 'package:stratum_ui_widgetbook/feedback/toast_story_parts.dart'
     show toastExampleNotices, toastShowAgain;
@@ -303,18 +305,24 @@ void main() {
     await tester.pump(const Duration(milliseconds: 600));
   });
 
-  testWidgets('the busy knob shows a spinner in the notice', (tester) async {
-    await openStory<StratumToastHost>(
-      tester,
-      _playground,
-      knobs: {'isBusy': 'true'},
-      catalog: _catalog,
-    );
-    await _showToast(tester);
+  for (final (page, component) in [
+    ('Toast', StratumToastHostComponent),
+    ('Inline toast', inline_toast.StratumToastHostComponent),
+  ]) {
+    testWidgets('the busy knob of the $page page shows a spinner in the '
+        'notice', (tester) async {
+      await openStory<StratumToastHost>(
+        tester,
+        '${CatalogFolder.toast}/$page/Playground',
+        knobs: {'isBusy': 'true'},
+        catalog: [component],
+      );
+      await _showToast(tester);
 
-    expect(find.byType(StratumSpinnerIndeterminate), findsOneWidget);
-    await _closeStory(tester);
-  });
+      expect(find.byType(StratumSpinnerIndeterminate), findsOneWidget);
+      await _closeStory(tester);
+    });
+  }
 
   group('the Example notice', () {
     const scenario = 'Food delivery: rider is arriving';

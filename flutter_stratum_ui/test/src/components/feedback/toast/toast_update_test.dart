@@ -1417,6 +1417,55 @@ void _changeTests() {
     expect(tester.takeException(), isNull);
   });
 
+  for (final layout in StratumToastLayout.values) {
+    testWidgets('text scale: a busy notice and its outcome at twice the text '
+        'size cut nothing: ${layout.name}', (tester) async {
+      const busy = 'Uploading the yearly report to the shared folder';
+      const outcome = 'The yearly report is in the shared folder now';
+      final controller = await _onScreen(
+        tester,
+        (c) => c.showToast(
+          message: busy,
+          layout: layout,
+          primaryButton: _action('Cancel'),
+          isBusy: true,
+        ),
+        media: ValueNotifier(
+          (data) => data.copyWith(textScaler: const TextScaler.linear(2)),
+        ),
+      );
+      void expectWhole(String message, String action) {
+        final card = tester.getRect(find.byType(StratumToastPlainLook));
+        for (final text in [message, action]) {
+          final rect = tester.getRect(find.text(text));
+          expect(card.expandToInclude(rect), card, reason: text);
+        }
+        expect(
+          tester
+              .renderObject<RenderParagraph>(
+                find.descendant(
+                  of: find.text(message),
+                  matching: find.byType(RichText),
+                ),
+              )
+              .didExceedMaxLines,
+          isFalse,
+        );
+        expect(tester.takeException(), isNull);
+      }
+
+      expectWhole(busy, 'Cancel');
+      controller.update(
+        message: outcome,
+        kind: FeedbackState.positive,
+        primaryButton: _action('Open'),
+      );
+      await _runMotion(tester);
+
+      expectWhole(outcome, 'Open');
+    });
+  }
+
   for (final placement in const [null, _solid]) {
     final where = placement == null ? 'float' : 'solid';
 
