@@ -104,16 +104,18 @@ class OverlayRegistry {
   static bool _isHeld(OverlayParticipant overlay) =>
       overlay.staysOpenUnderRoute && !overlay.isOnCurrentRoute;
 
-  /// Whether [opening] sits above the route that covers [held], on the
-  /// navigator that pushed it.
+  /// Whether [opening] sits above a route that covers [held], on the navigator
+  /// that pushed it.
   static bool _opensAboveCover(
     OverlayParticipant opening,
     OverlayParticipant held,
-  ) {
-    final covered = held.routes.firstWhere((route) => !route.isCurrent);
-    return opening.isOnCurrentRoute &&
-        opening.routes.any((route) => route.navigator == covered.navigator);
-  }
+  ) =>
+      opening.isOnCurrentRoute &&
+      held.routes.any(
+        (covered) =>
+            !covered.isCurrent &&
+            opening.routes.any((route) => route.navigator == covered.navigator),
+      );
 
   /// Whether [inner]'s host is built inside [outer]'s overlay content.
   static bool _sitsInside(OverlayParticipant inner, OverlayParticipant outer) {

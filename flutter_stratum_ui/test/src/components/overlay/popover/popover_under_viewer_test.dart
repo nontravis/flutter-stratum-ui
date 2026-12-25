@@ -264,6 +264,34 @@ void main() {
     },
   );
 
+  testWidgets("the viewer's More menu over a pushed page leaves the popover of "
+      'the page below open', (tester) async {
+    await _pumpHost(tester, controller, nested: true);
+    await _openPopover(tester);
+    final picture = ReadyPicture(await pictureOf(tester));
+    Navigator.of(tester.element(find.byKey(_triggerKey))).push(
+      _route<void>(
+        const RouteSettings(),
+        (_) => Center(child: _actionSlot(MediaViewerItem.image(picture))),
+      ),
+    );
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(_slotKey).last);
+    await tester.pumpAndSettle();
+    expect(find.byType(MediaViewer), findsOneWidget);
+
+    await tester.tap(
+      find.byWidgetPredicate(
+        (widget) =>
+            widget is StratumIconButton && widget.semanticLabel == 'More',
+      ),
+    );
+    await tester.pumpAndSettle();
+
+    expect(find.text(_actionLabels.last), findsOneWidget);
+    expect(controller.isOpen, isTrue);
+  });
+
   testWidgets('an outside press closes the popover once the viewer is gone', (
     tester,
   ) async {
