@@ -583,22 +583,26 @@ void _changeTests() {
     final mid = await _pixels(tester);
     await tester.pump(_change * 0.5);
     final after = await _pixels(tester);
+    final theme = tester.element(find.byType(StratumToastPlainLook)).theme;
     final fill = toastFillOf(
-      tester.element(find.byType(StratumToastPlainLook)).theme,
+      theme,
       FeedbackState.negative,
       StratumFeedbackAccent.strong,
     );
+    final ring = theme.color.border.control.solidOnColor;
 
     _expectBetween(
       _colorAt(mid, inside),
       _colorAt(before, inside),
       _colorAt(after, inside),
     );
-    // The ring of the light accent is still there half way, and gone at the
-    // end.
+    // The ring of the light accent turns into the strong accent's.
     expect(_colorAt(before, edge), isNot(_colorAt(before, inside)));
     expect(_colorAt(mid, edge), isNot(_colorAt(mid, inside)));
-    expect(_colorAt(after, edge), _colorAt(after, inside));
+    expect(
+      _colorAt(after, edge),
+      isSameColorAs(Color.alphaBlend(ring, fill), threshold: 0.01),
+    );
     expect(_colorAt(after, inside), isSameColorAs(fill));
   });
 

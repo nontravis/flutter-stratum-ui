@@ -49,6 +49,14 @@ Duration? toastCloseTime({
 const double _mediumCardIconGap = 16;
 const double _smallCardIconGap = 8;
 
+/// The least width the text of a card keeps beside its icon before the icon
+/// moves above it, which Figma binds to no token.
+const double _mediumCardTextLeastWidth = 200;
+const double _smallCardTextLeastWidth = 180;
+
+/// The width of the strong accent's ring.
+const double _strongRingWidth = 1;
+
 /// The least width the text of an inline row keeps beside its buttons before
 /// they move under it, which Figma binds to no token.
 const double _inlineTextLeastWidth = 120;
@@ -158,7 +166,7 @@ class StratumToastPlainLook extends StatelessWidget {
   ) =>
       WidgetStyle(
             backgroundColor: colors.fill,
-            border: _border(colors, metrics),
+            border: _border(theme, colors, metrics),
             borderRadius:
                 corners ??
                 (notice.placement is StratumToastSolid
@@ -185,22 +193,36 @@ class StratumToastPlainLook extends StatelessWidget {
           .merge(notice.customStyle)
           .resolvedIn(context);
 
-  /// The light accent's thin ring, and on the strong accent the ring of a
-  /// medium card with no kind alone; the medium accent's bar is
+  /// The light accent's thin ring, or the strong accent's ring, which a
+  /// small card with no kind alone goes without; the medium accent's bar is
   /// [_accentBand].
-  Border? _border(_ToastColors colors, StratumToastMetrics metrics) {
-    final ring = Border.all(color: colors.ring, width: metrics.ringWidth);
-    return switch ((notice.accent, notice.layout)) {
-      (StratumFeedbackAccent.light, _) => ring,
-      (StratumFeedbackAccent.medium, _) => null,
-      (StratumFeedbackAccent.strong, StratumToastLayout.card) =>
-        notice.kind == null && !_isSmall ? ring : null,
-      (StratumFeedbackAccent.strong, StratumToastLayout.inline) => null,
+  Border? _border(
+    StratumTheme theme,
+    _ToastColors colors,
+    StratumToastMetrics metrics,
+  ) {
+    final isBare =
+        notice.layout == StratumToastLayout.card &&
+        notice.kind == null &&
+        _isSmall;
+    return switch (notice.accent) {
+      StratumFeedbackAccent.light => Border.all(
+        color: colors.ring,
+        width: metrics.ringWidth,
+      ),
+      StratumFeedbackAccent.medium => null,
+      StratumFeedbackAccent.strong =>
+        isBare
+            ? null
+            : Border.all(
+                color: theme.color.border.control.solidOnColor,
+                width: _strongRingWidth,
+              ),
     };
   }
 
   /// The medium accent's bar in the kind's icon color, on top of a card and
-  /// at the start of an inline row, clipped by the surface's corners as
+  /// at the start of an inline row, curved with the surface's corners as
   /// Figma's inside stroke on one side draws it; null for any other accent.
   _AccentBand? _accentBand(
     BuildContext context,
@@ -303,6 +325,9 @@ class StratumToastPlainLook extends StatelessWidget {
         iconGap: _isSmall ? _smallCardIconGap : _mediumCardIconGap,
         contentGap: _isSmall ? space.sm : space.md,
         textGap: metrics.textGap,
+        textLeastWidth: _isSmall
+            ? _smallCardTextLeastWidth
+            : _mediumCardTextLeastWidth,
       ),
       StratumToastLayout.inline => ToastInlineLook(
         icon: icon,
@@ -554,18 +579,7 @@ class _ToastColors {
       );
     }
     return switch (kind) {
-      null => _ToastColors(
-        fill: toastFillOf(theme, kind, accent),
-        text: c.text.defaults.primaryInverse,
-        icon: c.icon.defaults.primaryInverse,
-        ring: c.border.defaults.normal,
-        link: c.text.defaults.primaryInverse,
-        textShadows: const [],
-        close: c.icon.defaults.primaryInverse,
-        contentMode: null,
-        primaryMode: null,
-        secondaryMode: ThemeMode.dark,
-      ),
+      null => _inverse(theme, toastFillOf(theme, kind, accent)),
       FeedbackState.warning => _lightOn(
         context,
         toastFillOf(theme, kind, accent),
@@ -580,6 +594,27 @@ class _ToastColors {
         toastFillOf(theme, kind, accent),
       ),
     };
+  }
+
+  /// The strong accent with no kind: [fill] is the inverse of the app's
+  /// surface. The secondary button draws in the mode of [fill], and on a
+  /// light [fill] the other controls do too.
+  static _ToastColors _inverse(StratumTheme theme, Color fill) {
+    final c = theme.color;
+    final isLight =
+        ThemeData.estimateBrightnessForColor(fill) == Brightness.light;
+    return _ToastColors(
+      fill: fill,
+      text: c.text.defaults.primaryInverse,
+      icon: c.icon.defaults.primaryInverse,
+      ring: c.border.defaults.normal,
+      link: c.text.defaults.primaryInverse,
+      textShadows: const [],
+      close: c.icon.defaults.primaryInverse,
+      contentMode: isLight ? ThemeMode.light : null,
+      primaryMode: null,
+      secondaryMode: isLight ? ThemeMode.light : ThemeMode.dark,
+    );
   }
 
   /// A strong fill of a kind with the on-color text, icon, and link.
@@ -679,8 +714,9 @@ class _AccentBarState extends State<_AccentBar> {
   );
 }
 
-/// One side's accent bar inside the surface, clipped by its rounded corners:
-/// its outer edge on the corner curves, its inner edge straight.
+/// One side's accent bar inside the surface: what lies between the surface's
+/// rounded rect and the same rect inset by [width] on that side, so both of
+/// the bar's edges curve with the corners.
 class _AccentBand extends CustomPainter {
   const new({
     required this.color,
@@ -720,32 +756,17 @@ class _AccentBand extends CustomPainter {
   @override
   void paint(Canvas canvas, Size size) {
     final card = margin.deflateRect(Offset.zero & size);
-    final band = switch (side) {
-      AxisDirection.up => Rect.fromLTWH(card.left, card.top, card.width, width),
-      AxisDirection.down => Rect.fromLTWH(
-        card.left,
-        card.bottom - width,
-        card.width,
-        width,
-      ),
-      AxisDirection.left => Rect.fromLTWH(
-        card.left,
-        card.top,
-        width,
-        card.height,
-      ),
-      AxisDirection.right => Rect.fromLTWH(
-        card.right - width,
-        card.top,
-        width,
-        card.height,
-      ),
+    final inset = switch (side) {
+      AxisDirection.up => EdgeInsets.only(top: width),
+      AxisDirection.down => EdgeInsets.only(bottom: width),
+      AxisDirection.left => EdgeInsets.only(left: width),
+      AxisDirection.right => EdgeInsets.only(right: width),
     };
-    canvas
-      ..save()
-      ..clipRRect(corners.toRRect(card))
-      ..drawRect(band, Paint()..color = color)
-      ..restore();
+    canvas.drawDRRect(
+      corners.toRRect(card),
+      corners.toRRect(inset.deflateRect(card)),
+      Paint()..color = color,
+    );
   }
 
   @override

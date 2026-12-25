@@ -2,6 +2,10 @@
 
 ## Unreleased
 
+- A toast card too narrow for its icon and a readable text column (200 px at medium, 180 px at small) now draws the
+  icon above the text.
+- Toasts match the Figma look more closely: the strong accent draws its 1 px ring, the medium accent's bar curves with
+  the corners, and a strong notice with no kind draws readable buttons in the dark theme.
 - `context.showToast` and `StratumToastNotice` gain `isBusy`, for work that still runs: the notice draws a spinner in
   its icon's place, a screen reader reads the loading label, and no close timer runs. Its close button and swipe work
   even with `showCloseable: false`.

@@ -422,20 +422,20 @@ Border? _figmaCardBorder(
   StratumTheme theme,
   FeedbackState? kind,
   StratumFeedbackAccent accent,
-) {
-  final ring = BorderSide(
+) => switch (accent) {
+  StratumFeedbackAccent.light => Border.all(
     color: theme.color.border.defaults.normal,
     width: 0.5,
-  );
-  return switch (accent) {
-    StratumFeedbackAccent.light => Border.fromBorderSide(ring),
-    StratumFeedbackAccent.medium => Border(
-      top: BorderSide(color: _figmaColors(theme, kind, accent).icon, width: 4),
-    ),
-    StratumFeedbackAccent.strong =>
-      kind == null ? Border.fromBorderSide(ring) : null,
-  };
-}
+  ),
+  StratumFeedbackAccent.medium => Border(
+    top: BorderSide(color: _figmaColors(theme, kind, accent).icon, width: 4),
+  ),
+  StratumFeedbackAccent.strong => _strongRing(theme),
+};
+
+/// The ring inside the edge of a strong accent notice.
+Border _strongRing(StratumTheme theme) =>
+    Border.all(color: theme.color.border.control.solidOnColor, width: 1);
 
 /// The color and the bounds of the ring the [control] paints, the last
 /// `drawDRRect` under its focus border.
@@ -886,6 +886,16 @@ void main() {
     });
   }
 
+  /// The accent band painter of the plain look, if it draws one.
+  Finder band() => find.descendant(
+    of: find.byType(StratumToastPlainLook),
+    matching: find.byWidgetPredicate(
+      (widget) =>
+          widget is CustomPaint &&
+          widget.foregroundPainter.runtimeType.toString() == '_AccentBand',
+    ),
+  );
+
   for (final layout in StratumToastLayout.values) {
     for (final kind in [null, ...FeedbackState.values]) {
       for (final accent in StratumFeedbackAccent.values) {
@@ -912,36 +922,19 @@ void main() {
               // The bar is a band clipped by the corners, not a border.
               expect(border, isNull);
               final bar = cardBorder!.top;
-              final band = tester.renderObject(
-                find
-                    .descendant(
-                      of: find.byType(StratumToastPlainLook),
-                      matching: find.byWidgetPredicate(
-                        (widget) =>
-                            widget is CustomPaint &&
-                            widget.foregroundPainter != null,
-                      ),
-                    )
-                    .first,
-              );
               final box = tester.getSize(find.byType(StratumToastPlainLook));
-              expect(
-                band,
-                paints
-                  ..clipRRect()
-                  ..rect(
-                    rect: layout == StratumToastLayout.card
-                        ? Rect.fromLTWH(0, 0, box.width, bar.width)
-                        : Rect.fromLTWH(0, 0, bar.width, box.height),
-                    color: bar.color,
-                  ),
-              );
-            case (StratumToastLayout.card, _):
+              final card = Offset.zero & box;
+              final corners = surface.borderRadius!.resolve(TextDirection.ltr);
+              final inset = layout == StratumToastLayout.card
+                  ? EdgeInsets.only(top: bar.width)
+                  : EdgeInsets.only(left: bar.width);
+              // The foreground paints last, over every ring under it.
+              final drawn = paintCalls(tester, band(), #drawDRRect).last;
+              expect(drawn[0], corners.toRRect(card));
+              expect(drawn[1], corners.toRRect(inset.deflateRect(card)));
+              expect((drawn[2]! as Paint).color, isSameColorAs(bar.color));
+            case _:
               expect(border, cardBorder);
-            case (StratumToastLayout.inline, StratumFeedbackAccent.light):
-              expect(border, cardBorder);
-            case (StratumToastLayout.inline, StratumFeedbackAccent.strong):
-              expect(border, isNull);
           }
         });
       }
@@ -1180,7 +1173,7 @@ void main() {
 
   for (final layout in StratumToastLayout.values) {
     testWidgets('a medium ${layout.name} accent bar is clipped by the card '
-        'corners: its inner edge straight, nothing running into the next '
+        'corners: its inner edge curves with them, and it keeps to its own '
         'edge', (tester) async {
       tester.view.physicalSize = const Size(800, 400);
       tester.view.devicePixelRatio = 1;
@@ -1209,37 +1202,24 @@ void main() {
       Color at(int along, int across) => isInline
           ? _pixelAt(pixels, across, along)
           : _pixelAt(pixels, along, across);
-      final accent = at(pixels.height ~/ 2, 1);
+      final accent = at((isInline ? pixels.height : pixels.width) ~/ 2, 1);
       bool isAccent(Color color) =>
           (color.r - accent.r).abs() < 0.2 &&
           (color.g - accent.g).abs() < 0.2 &&
           (color.b - accent.b).abs() < 0.2 &&
           color.a > 0.5;
-      // Just past the bar's inner edge, near the corner: the card, never
-      // the accent.
-      for (var along = 0; along < 4; along++) {
-        for (final across in [bar + 1, bar + 2]) {
-          expect(
-            isAccent(at(along, across)),
-            isFalse,
-            reason: 'accent at ($along, $across) past the inner edge',
-          );
-        }
-      }
-      // Inside the curve, the bar fills its band.
-      expect(isAccent(at(8, 3)), isTrue, reason: 'the bar fills the curve');
+      // Near the corner the inner edge bends past the bar's width.
+      expect(
+        isInline ? isAccent(at(3, bar)) : isAccent(at(6, bar + 1)),
+        isTrue,
+        reason: 'the inner edge curves',
+      );
+      // Past the corner it runs the bar's width from the edge.
+      final middle = (isInline ? pixels.height : pixels.width) ~/ 2;
+      expect(isAccent(at(middle, bar - 1)), isTrue);
+      expect(isAccent(at(middle, bar + 1)), isFalse);
     });
   }
-
-  /// The accent band painter of the plain look, if it draws one.
-  Finder band() => find.descendant(
-    of: find.byType(StratumToastPlainLook),
-    matching: find.byWidgetPredicate(
-      (widget) =>
-          widget is CustomPaint &&
-          widget.foregroundPainter.runtimeType.toString() == '_AccentBand',
-    ),
-  );
 
   testWidgets('a custom style border replaces the medium accent bar', (
     tester,
@@ -1270,11 +1250,11 @@ void main() {
     );
     final size = tester.getSize(find.byType(StratumToastPlainLook));
     const width = 4.0;
+    final card = Offset.zero & size;
+    final inner = paintCalls(tester, band(), #drawDRRect).last[1]! as RRect;
     expect(
-      tester.renderObject(band().first),
-      paints
-        ..clipRRect()
-        ..rect(rect: Rect.fromLTWH(size.width - width, 0, width, size.height)),
+      inner.outerRect,
+      const EdgeInsets.only(right: width).deflateRect(card),
     );
   });
 
@@ -1670,6 +1650,190 @@ void main() {
       });
     }
   }
+
+  Finder kindGlyph() => find.byIcon(PhosphorIconsFill.warningCircle);
+
+  for (final (size, stacks) in [
+    (WidgetSize.medium, true),
+    (WidgetSize.small, false),
+  ]) {
+    testWidgets('a ${size.name} card 320 wide puts its icon '
+        '${stacks ? 'above' : 'beside'} the text', (tester) async {
+      await _pumpLook(tester, _notice(size: size, title: _title), width: 320);
+
+      final icon = tester.getRect(kindGlyph());
+      final title = tester.getRect(find.text(_title));
+      if (stacks) {
+        expect(title.top, icon.bottom + 16);
+        expect(title.left, icon.left);
+      } else {
+        expect(title.left, icon.right + 8);
+        expect(title.top, lessThan(icon.bottom));
+      }
+    });
+  }
+
+  for (final (size, least, gap) in const [
+    (WidgetSize.medium, 200.0, 16.0),
+    (WidgetSize.small, 180.0, 8.0),
+  ]) {
+    testWidgets('a ${size.name} card keeps its icon beside a text column of '
+        '${least.toInt()} and no narrower', (tester) async {
+      final notice = _notice(size: size, title: _title, showCloseable: false);
+      await _pumpLook(tester, notice);
+      final space = _themeOf(tester).space;
+      final padding = size == WidgetSize.medium ? space.lg : space.sm;
+      final iconSize = tester.getSize(kindGlyph()).width;
+      final width = 2 * padding + iconSize + gap + least;
+
+      await _pumpLook(tester, notice, width: width);
+      expect(
+        tester.getTopLeft(find.text(_title)).dx,
+        tester.getRect(kindGlyph()).right + gap,
+      );
+
+      await _pumpLook(tester, notice, width: width - 1);
+      expect(
+        tester.getTopLeft(find.text(_title)).dy,
+        tester.getRect(kindGlyph()).bottom + gap,
+      );
+    });
+  }
+
+  testWidgets('a narrow card with no icon starts its text at the top start of '
+      'the content', (tester) async {
+    await _pumpLook(
+      tester,
+      _notice(title: _title, showIcon: false),
+      width: 320,
+    );
+
+    expect(tester.getTopLeft(find.text(_title)), _contentRect(tester).topLeft);
+  });
+
+  testWidgets('a narrow card puts its icon at the start above the text in '
+      'RTL', (tester) async {
+    await _pumpLook(
+      tester,
+      _notice(title: _title),
+      width: 320,
+      direction: TextDirection.rtl,
+    );
+
+    final icon = tester.getRect(kindGlyph());
+    expect(icon.right, _contentRect(tester).right);
+    expect(tester.getRect(find.text(_title)).top, icon.bottom + 16);
+  });
+
+  testWidgets('keyboard and focus: a focused button keeps its focus and state '
+      'while the icon moves above the text and back', (tester) async {
+    await _pumpLook(tester, _fullNotice(), width: 400);
+    Focus.of(tester.element(find.text(_primary))).requestFocus();
+    await tester.pump();
+    final focused = tester.binding.focusManager.primaryFocus;
+    final button = tester.element(find.widgetWithText(StratumButton, _primary));
+
+    for (final width in [320.0, 400.0]) {
+      await _pumpLook(tester, _fullNotice(), width: width);
+
+      expect(tester.binding.focusManager.primaryFocus, same(focused));
+      expect(
+        tester.element(find.widgetWithText(StratumButton, _primary)),
+        same(button),
+      );
+    }
+  });
+
+  for (final (layout, size, kind, ringed) in [
+    (StratumToastLayout.card, WidgetSize.small, null, false),
+    (StratumToastLayout.card, WidgetSize.small, FeedbackState.info, true),
+    (StratumToastLayout.card, WidgetSize.medium, null, true),
+    (StratumToastLayout.inline, WidgetSize.small, null, true),
+  ]) {
+    testWidgets('a strong ${size.name} ${layout.name} notice of '
+        '${kind?.name ?? 'no kind'} ${ringed ? 'draws' : 'draws no'} ring', (
+      tester,
+    ) async {
+      await _pumpLook(
+        tester,
+        _notice(
+          kind: kind,
+          accent: StratumFeedbackAccent.strong,
+          layout: layout,
+          size: size,
+        ),
+      );
+
+      expect(
+        _surface(tester).border,
+        ringed ? _strongRing(_themeOf(tester)) : null,
+      );
+    });
+  }
+
+  testWidgets('contrast: the buttons, link, and close button of a strong '
+      'notice with no kind read on its light surface in the dark theme', (
+    tester,
+  ) async {
+    await tester.pumpWidget(
+      _framed(
+        StratumToastPlainLook(
+          notice: _notice(
+            kind: null,
+            accent: StratumFeedbackAccent.strong,
+            primaryButton: const StratumButton(
+              label: _primary,
+              onPressed: _noop,
+            ),
+            secondaryButton: const StratumButton(
+              label: _secondary,
+              onPressed: _noop,
+            ),
+            link: const StratumLinkText(
+              text: _link,
+              onPressed: _noop,
+              isExternal: false,
+            ),
+          ),
+        ),
+        themes: defaultThemeSet,
+        themeMode: ThemeMode.dark,
+      ),
+    );
+    await tester.pumpAndSettle();
+
+    final page = darkTheme.color.background.defaults.normal;
+    final surface = _surface(tester).backgroundColor!;
+    final primary = _drawnBy(tester, _primary);
+    for (final label in [_secondary, _link]) {
+      expect(
+        _contrastOn(page, surface, _textColorOf(tester, label)),
+        greaterThanOrEqualTo(4.5),
+        reason: label,
+      );
+    }
+    final close = tester.widget<StratumModalCloseButton>(
+      find.byType(StratumModalCloseButton),
+    );
+    expect(
+      _contrastOn(page, surface, close.customStyle!.foreground!),
+      greaterThanOrEqualTo(3),
+    );
+    // Its hover, press, and focus layers must be the light surface's too.
+    expect(close.themeMode, ThemeMode.light);
+    final reference = await _aloneDrawn(
+      tester,
+      const StratumButton(
+        label: _primary,
+        style: StratumButtonStyle.filledBrand,
+        size: WidgetSize.medium,
+        themeMode: ThemeMode.light,
+        onPressed: _noop,
+      ),
+      themes: defaultThemeSet,
+    );
+    expect(primary, _sameLookAs(reference));
+  });
 
   testWidgets('drawn alone in an unbounded width, it reports a layout error, '
       'as its doc says', (tester) async {
