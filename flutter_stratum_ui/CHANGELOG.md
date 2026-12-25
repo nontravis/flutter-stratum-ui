@@ -16,6 +16,12 @@
 - New `MediaCaptionTrack` and `MediaCaptionCue`, the captions an app gives a video.
 - New `MediaPlayerLabels`, one value that replaces words of the media players; each word it leaves out stays the
   built-in one.
+- New `StratumInlineAudioPlayerMetrics` and `StratumInlineAudioPlayerCustomStyle`, the inline audio player's lengths
+  per size and its own look.
+- New `StratumFloatedAudioPlayerPlatform`, `StratumFloatedAudioPlayerMetrics`, and
+  `StratumFloatedAudioPlayerCustomStyle`, the floated audio player's two layouts, their lengths, and its own look.
+- New `StratumVideoPlayerStyle`, `StratumVideoPlayerMetrics`, and `StratumVideoPlayerCustomStyle`, the video
+  player's three control styles, its lengths per size, and its own look.
 - New `StratumTrackHorizontal` and `StratumTrackVertical`, bare slider tracks for one value or, with `.range`, two, to
   place inside a control of your own, and `StratumHorizontalSlider` and `StratumVerticalSlider`, whole sliders with
   boundary labels, ticks, and, on the horizontal one, a label and helper text. All four take `metrics`, a

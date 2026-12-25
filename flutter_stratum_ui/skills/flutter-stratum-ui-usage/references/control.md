@@ -3122,6 +3122,21 @@ controller here is a base class to extend over the engine the app picks. An app 
   locale. `seekReading` is a `String Function(Duration position, Duration duration)`: it returns what a screen reader
   reads as the scrubber's value, in place of the built-in reading such as "25 seconds of 51 seconds". An empty word
   fails a debug assertion that names its field; a release build shows it as given.
+- **`StratumInlineAudioPlayerMetrics`** — the inline audio player's lengths and time style at one size:
+  `StratumInlineAudioPlayerMetrics.of(size)`. It draws small, medium, and large; another size takes the nearest.
+- **`StratumInlineAudioPlayerCustomStyle`** — one inline audio player's own `background`, `foreground`, `border`,
+  `borderRadius`, `track` (a `StratumTrackCustomStyle`), and `button` (a `StratumIconButtonCustomStyle`). A field left
+  null keeps the themed value.
+- **`StratumFloatedAudioPlayerPlatform`** — the floated audio player's two layouts: `desktop` and `mobile`.
+- **`StratumFloatedAudioPlayerMetrics`** — the lengths of one layout: `StratumFloatedAudioPlayerMetrics.of(platform)`.
+- **`StratumFloatedAudioPlayerCustomStyle`** — one floated audio player's own `background`, `foreground`, `border`,
+  `borderRadius`, `track`, `button`, `backIcon`, and `nextIcon`. A field left null keeps the themed value.
+- **`StratumVideoPlayerStyle`** — how a video player draws its controls: `noControl`, `faded`, or `float`.
+- **`StratumVideoPlayerMetrics`** — the video player's lengths and time style at one size:
+  `StratumVideoPlayerMetrics.of(size)`. It draws small and large; another size takes the nearest, the smaller on a tie,
+  so medium draws small. `fadedTrackSize` and `floatTrackSize` size the scrubber's track, `trackThickness` its rail.
+- **`StratumVideoPlayerCustomStyle`** — one video player's own `controlsBackground`, `foreground`, `border`,
+  `borderRadius`, `track`, `button`, `captionBackground`, and `captionStyle`. A field left null keeps the themed value.
 
 **Short example:** `const MediaPlayerLabels(play: 'Watch', retry: 'Try again')`
 
