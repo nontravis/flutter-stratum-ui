@@ -952,8 +952,7 @@ class _CardPlace extends ParentDataWidget<_CardParentData> {
         data.peek == peek) {
       return;
     }
-    // The next layout then places it as a card that has just joined.
-    if (data.entries != entries) data.from = null;
+    if (data.entries != entries) data.isEntering = true;
     data
       ..depth = depth
       ..expanded = expanded
@@ -977,6 +976,9 @@ class _CardParentData extends ContainerBoxParentData<RenderBox> {
   bool outermost = false;
   int entries = 0;
   double peek = 0;
+
+  /// Whether the card entered again since the latest layout.
+  bool isEntering = false;
 
   /// The card's own height, from the latest layout at it.
   double natural = 0;
@@ -1210,7 +1212,11 @@ class _RenderCorner extends RenderBox
       for (final card in cards) {
         final data = _dataOf(card);
         final rest = rests[card]!;
+        // A card that entered again joins anew only as the front one; pushed
+        // back in the same frame, it eases from where it sits.
+        if (data.isEntering && identical(card, _front)) data.from = null;
         data
+          ..isEntering = false
           ..from ??= _entryOf(card, rest)
           ..rest = rest;
       }

@@ -1476,6 +1476,23 @@ void _frontTests() {
 
     expect(_radiusOf(tester, 'still working'), curved);
   });
+
+  testWidgets('a card closed from behind keeps its corners as it leaves', (
+    tester,
+  ) async {
+    final [first, _] = await _shownStack(tester, ['a', 'b'], screenRadius: 55);
+    first.update(message: 'still working', isBusy: true);
+    await _runMotion(tester);
+    final flat = _radiusOf(tester, 'still working');
+    expect(flat, isNot(_radiusOf(tester, 'b')), reason: 'rebuilt while behind');
+
+    first.close();
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 50));
+
+    expect(_radiusOf(tester, 'still working'), flat);
+    await _runMotion(tester);
+  });
 }
 
 void main() {

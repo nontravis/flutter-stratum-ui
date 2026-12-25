@@ -726,6 +726,27 @@ void main() {
     });
   }
 
+  testWidgets('a notice pushed back in the frame it comes forward eases to its '
+      'place', (tester) async {
+    _view(tester);
+    final controller = await _showWorkingStack(tester);
+    final context = tester.element(find.text('go'));
+
+    controller.update(message: 'done');
+    context.showToast(message: 'd', placement: _bottomEnd);
+    await tester.pump();
+    await tester.pump(stackDuration(tester) * 0.25);
+
+    _expectScaleBetween(
+      tester,
+      'done',
+      from: 1 - scalePerDepth * 2,
+      to: 1 - scalePerDepth,
+    );
+    await _runBusyMotion(tester);
+    await _drain(tester);
+  });
+
   testWidgets('the notice that comes to the front keeps its State', (
     tester,
   ) async {
