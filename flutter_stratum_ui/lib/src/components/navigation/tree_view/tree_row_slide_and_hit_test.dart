@@ -91,6 +91,7 @@ class _RenderTreeRowSlideAndHitTest extends RenderProxySliver {
         if (node.children.isEmpty) continue;
         final key = keyOfFolder[node] ?? newKeyAt[at];
         // A closing folder is no longer open, but its rows stay till it ends.
+        // Its first tick records it before any layout.
         if (key == null && !node.isExpanded) continue;
         final below = measure(node.children);
         if (key == null) {
@@ -163,7 +164,8 @@ class _FolderSlide {
 
   final TreeSliverNode<String> folder;
 
-  /// The height the sliver slides this folder by.
+  /// The height of the rows below the folder when its slide was first seen;
+  /// the sliver slides by no more than this.
   final double distance;
 
   /// How far out the folder is, as the sliver last wrote it.
