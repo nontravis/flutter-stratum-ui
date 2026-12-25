@@ -4,6 +4,8 @@ import 'package:flutter/semantics.dart' show SemanticsRole;
 import 'package:flutter/services.dart';
 import 'package:flutter/widgets.dart';
 import 'package:flutter_stratum_ui/src/components/common/layout/focus_group.dart';
+import 'package:flutter_stratum_ui/src/components/common/layout/scroll_frame.dart'
+    show placeOriginFirst;
 import 'package:flutter_stratum_ui/src/components/common/model/overlay/stratum_overlay_side.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/overlay/stratum_touch_trigger.dart';
 import 'package:flutter_stratum_ui/src/components/common/overlay/anchored_overlay.dart';
@@ -243,10 +245,7 @@ class _PopoverTriggerState extends State<PopoverTrigger> {
       if (!mounted || !_controller.isOpen || _popoverNode.context == null) {
         return;
       }
-      final stops = focusStopsInReadingOrder(
-        _popoverNode,
-        Directionality.of(context),
-      );
+      final stops = _stops;
       final stop =
           stops.where((stop) => !OpeningFocusSkip.isAbove(stop)).firstOrNull ??
           stops.firstOrNull;
@@ -323,24 +322,32 @@ class _PopoverTriggerState extends State<PopoverTrigger> {
         keyboard.isMetaPressed) {
       return KeyEventResult.ignored;
     }
-    final stops = focusStopsInReadingOrder(
-      _popoverNode,
-      Directionality.of(context),
-    );
     final isBackward = keyboard.isShiftPressed;
-    if (!_isInPopover(primary)) {
-      if (isBackward) {
-        _leave(primary, isForward: false);
-      } else if (stops.isEmpty) {
-        _returnFocus = primary;
-        _popoverNode.requestFocus();
-      } else {
-        _returnFocus = primary;
-        _focusStop(stops.first);
-      }
-      return KeyEventResult.handled;
+    if (_isInPopover(primary)) {
+      placeOriginFirst(primary, () {
+        _moveFrom(primary, isBackward: isBackward);
+        return true;
+      }, forward: !isBackward);
+    } else if (isBackward) {
+      _leave(primary, isForward: false);
+    } else {
+      _returnFocus = primary;
+      final first = _stops.firstOrNull;
+      first == null ? _popoverNode.requestFocus() : _focusStop(first);
     }
-    final index = stops.indexOf(primary);
+    return KeyEventResult.handled;
+  }
+
+  /// The popover's Tab stops in reading order.
+  List<FocusNode> get _stops =>
+      focusStopsInReadingOrder(_popoverNode, Directionality.of(context));
+
+  /// Moves focus from [node], inside the popover, to the control beside it, or
+  /// out of the popover past either end.
+  void _moveFrom(FocusNode node, {required bool isBackward}) {
+    if (!mounted || !_controller.isOpen) return;
+    final stops = _stops;
+    final index = stops.indexOf(node);
     if (isBackward) {
       index > 0 ? _focusStop(stops[index - 1]) : _focusTarget?.requestFocus();
     } else if (index < 0 && stops.isNotEmpty) {
@@ -352,7 +359,6 @@ class _PopoverTriggerState extends State<PopoverTrigger> {
       target?.requestFocus();
       _leave(target, isForward: true);
     }
-    return KeyEventResult.handled;
   }
 
   /// Moves focus onto [stop] and reveals it inside a scrolling popover.

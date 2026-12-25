@@ -31,7 +31,8 @@
   a `PageStorageKey` it opened where it was left; now it opens at its top there too.
 - Tab and Shift+Tab in an open popover or rich tooltip visit each control once, in reading order, wherever its scroll
   views stand. With a link far down the content of a `StratumPopover`, Tab went to the pinned buttons first, and the
-  order changed as focus scrolled the content.
+  order changed as focus scrolled the content. From a control that a lazy list keeps alive off screen, they now scroll
+  back to it and go on from there, as elsewhere.
 - The scroll of a `StratumPopover` has a primary scroll controller of its own. On Android and iOS it used the page's, so
   a page that read its own offset there raised an error while a popover was open. Page Up, Page Down, and an arrow that
   scrolls now scroll the popover from a pinned button or from the popover itself, also where its trigger sits inside a

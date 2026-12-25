@@ -108,6 +108,49 @@ Widget _scrollOf(List<Widget> children, {ScrollController? controller}) =>
       ),
     );
 
+/// A lazy list of 60 rows, whose row 3 stays alive off screen with two controls
+/// side by side.
+Widget _keptList({required ScrollController controller}) => SizedBox(
+  width: 100,
+  height: 160,
+  child: ListView.builder(
+    controller: controller,
+    itemExtent: 40,
+    itemCount: 60,
+    itemBuilder: (_, index) => index == 3
+        ? _KeptAlive(
+            child: Stack(
+              children: [
+                PositionedDirectional(start: 40, child: _stop('kept end')),
+                PositionedDirectional(start: 0, child: _stop('kept start')),
+              ],
+            ),
+          )
+        : _stop('row $index'),
+  ),
+);
+
+class _KeptAlive extends StatefulWidget {
+  const new({required this.child});
+
+  final Widget child;
+
+  @override
+  State<_KeptAlive> createState() => _KeptAliveState();
+}
+
+class _KeptAliveState extends State<_KeptAlive>
+    with AutomaticKeepAliveClientMixin {
+  @override
+  bool get wantKeepAlive => true;
+
+  @override
+  Widget build(BuildContext context) {
+    super.build(context);
+    return widget.child;
+  }
+}
+
 /// The names of the stops of [child] in the order Tab visits them.
 Future<List<String?> Function()> _orderOf(
   WidgetTester tester,
@@ -253,6 +296,114 @@ void main() {
         }
       });
     }
+
+    testWidgets('a control in a header that pins or floats keeps its place '
+        'wherever the scroll view stands', (tester) async {
+      final scroll = ScrollController();
+      addTearDown(scroll.dispose);
+      Widget rows(String name) => SliverToBoxAdapter(
+        child: Column(
+          children: [
+            for (var i = 0; i < 3; i++)
+              SizedBox(height: 100, child: _stop('$name $i')),
+          ],
+        ),
+      );
+      final order = await _orderOf(
+        tester,
+        SizedBox(
+          width: 100,
+          height: 150,
+          child: CustomScrollView(
+            controller: scroll,
+            slivers: [
+              PinnedHeaderSliver(child: _stop('pinned')),
+              rows('a'),
+              SliverPadding(
+                padding: const EdgeInsets.only(top: 10),
+                sliver: SliverMainAxisGroup(
+                  slivers: [
+                    PinnedHeaderSliver(child: _stop('group')),
+                    rows('b'),
+                  ],
+                ),
+              ),
+              SliverFloatingHeader(child: _stop('floating')),
+              rows('c'),
+            ],
+          ),
+        ),
+      );
+
+      // Back up last, which floats the header in.
+      final end = scroll.position.maxScrollExtent;
+      for (final offset in [0.0, 150.0, 450.0, end, end - 60]) {
+        scroll.jumpTo(offset);
+        await tester.pump();
+        expect(order(), [
+          'pinned',
+          for (var i = 0; i < 3; i++) 'a $i',
+          'group',
+          for (var i = 0; i < 3; i++) 'b $i',
+          'floating',
+          for (var i = 0; i < 3; i++) 'c $i',
+        ], reason: 'at $offset');
+      }
+    });
+
+    for (final direction in TextDirection.values) {
+      testWidgets('a control a lazy list keeps alive off screen comes before '
+          'the rows below it in ${direction.name}', (tester) async {
+        final scroll = ScrollController();
+        addTearDown(scroll.dispose);
+        final order = await _orderOf(
+          tester,
+          direction: direction,
+          _keptList(controller: scroll),
+        );
+        scroll.jumpTo(1200);
+        await tester.pump();
+
+        final rows = order();
+        expect(rows.first, 'kept start');
+        expect(rows[1], 'kept end');
+        final indexes = [
+          for (final name in rows.skip(2)) int.parse(name!.split(' ').last),
+        ];
+        expect(indexes, isNotEmpty);
+        expect(indexes, orderedEquals([...indexes]..sort()));
+      });
+    }
+
+    testWidgets('the rows of a reversed list go from the top of the screen, '
+        'and each row of a reversed grid from its start', (tester) async {
+      final list = await _orderOf(
+        tester,
+        SizedBox(
+          width: 100,
+          height: 100,
+          child: ListView(
+            reverse: true,
+            children: [_stop('0'), _stop('1'), _stop('2')],
+          ),
+        ),
+      );
+      expect(list(), ['2', '1', '0']);
+
+      final grid = await _orderOf(
+        tester,
+        SizedBox(
+          width: 100,
+          height: 100,
+          child: GridView.count(
+            reverse: true,
+            crossAxisCount: 2,
+            children: [for (var i = 0; i < 4; i++) _stop('$i')],
+          ),
+        ),
+      );
+      expect(grid(), ['2', '3', '0', '1']);
+    });
 
     testWidgets('controls whose tops lie within a px of the next one have one '
         'order, whatever order they are built in', (tester) async {
@@ -1198,6 +1349,60 @@ void main() {
       await tester.pump();
       expect(second.hasPrimaryFocus, isTrue);
     });
+
+    for (final isBackward in [false, true]) {
+      testWidgets(
+        '${isBackward ? 'Shift+Tab' : 'Tab'} from a control a lazy list keeps '
+        'alive off screen brings it back and goes on from there',
+        (tester) async {
+          final scroll = ScrollController();
+          final triggerNode = FocusNode();
+          addTearDown(scroll.dispose);
+          addTearDown(triggerNode.dispose);
+          await tester.pumpWidget(
+            _app(
+              _trigger(
+                controller: controller,
+                interactive: true,
+                builder: (context, side, arrowOffset) => Column(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    _keptList(controller: scroll),
+                    _stop('below'),
+                  ],
+                ),
+                child: _target('trigger', node: triggerNode),
+              ),
+            ),
+          );
+          triggerNode.requestFocus();
+          await tester.pumpAndSettle();
+          final edge = isBackward ? 'kept start' : 'kept end';
+          final kept = FocusManager.instance.rootScope.descendants.firstWhere(
+            (node) => node.debugLabel == edge,
+          )..requestFocus();
+          await tester.pumpAndSettle();
+          scroll.jumpTo(1200);
+          await tester.pumpAndSettle();
+          expect(kept.rect.isFinite, isFalse);
+
+          if (isBackward) {
+            await tester.sendKeyDownEvent(LogicalKeyboardKey.shiftLeft);
+          }
+          await tester.sendKeyEvent(LogicalKeyboardKey.tab);
+          if (isBackward) {
+            await tester.sendKeyUpEvent(LogicalKeyboardKey.shiftLeft);
+          }
+          await tester.pumpAndSettle();
+
+          expect(
+            FocusManager.instance.primaryFocus?.debugLabel,
+            isBackward ? 'row 2' : 'row 4',
+          );
+          expect(scroll.offset, lessThan(200));
+        },
+      );
+    }
 
     testWidgets('the scope a bubble reads closes it', (tester) async {
       late BuildContext inside;

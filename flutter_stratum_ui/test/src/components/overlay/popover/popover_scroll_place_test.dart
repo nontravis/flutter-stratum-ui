@@ -2,6 +2,7 @@ import 'package:flutter/foundation.dart'
     show TargetPlatform, ValueListenable, defaultTargetPlatform, kIsWeb;
 import 'package:flutter/services.dart' show LogicalKeyboardKey;
 import 'package:flutter_stratum_ui/src/components/common/layout/container_layout.dart';
+import 'package:flutter_stratum_ui/src/components/common/layout/list_view_layout.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/scroll.dart';
 import 'package:flutter_stratum_ui/src/components/common/overlay/overlay_controller.dart';
 import 'package:flutter_stratum_ui/src/components/control/button/button.dart';
@@ -1387,6 +1388,91 @@ void main() {
       },
       variant: _platforms,
     );
+
+    /// Opens a popover with two pinned buttons under [content], 160 px high.
+    Future<void> openWith(WidgetTester tester, Widget content) => openAt(
+      tester,
+      _tall,
+      _popoverWith(buttons: 2, content: SizedBox(height: 160, child: content)),
+    );
+
+    Widget control(String name) =>
+        Focus(debugLabel: name, child: const SizedBox(width: 60, height: 60));
+
+    testWidgets(
+      'keyboard and focus: Shift+Tab visits a control in a pinned header once, '
+      'after the rows below it',
+      (tester) async {
+        await openWith(
+          tester,
+          CustomScrollView(
+            slivers: [
+              PinnedHeaderSliver(child: control('header')),
+              SliverToBoxAdapter(
+                child: Column(
+                  children: [for (var i = 0; i < 6; i++) control('row $i')],
+                ),
+              ),
+            ],
+          ),
+        );
+        await focusButton(tester, 'Two');
+
+        final visited = <String?>[];
+        for (var i = 0; i < 7; i++) {
+          await tab(tester, isBackward: true);
+          visited.add(_focused?.debugLabel);
+        }
+
+        expect(visited, [for (var i = 5; i >= 0; i--) 'row $i', 'header']);
+      },
+      variant: _platforms,
+    );
+
+    for (final (name, build) in [
+      ('a list', ListView.builder),
+      ('a layout list', ListViewLayout.builder),
+    ]) {
+      testWidgets(
+        'keyboard and focus: Tab from a field $name keeps alive off screen '
+        'brings the field back and goes to the row after it',
+        (tester) async {
+          final list = ScrollController();
+          final field = FocusNode();
+          final text = TextEditingController();
+          addTearDown(list.dispose);
+          addTearDown(field.dispose);
+          addTearDown(text.dispose);
+          await openWith(
+            tester,
+            build(
+              controller: list,
+              itemCount: 60,
+              itemBuilder: (_, index) => index == 3
+                  ? EditableText(
+                      controller: text,
+                      focusNode: field,
+                      style: const TextStyle(fontSize: 8),
+                      cursorColor: const Color(0xFF000000),
+                      backgroundCursorColor: const Color(0xFF000000),
+                    )
+                  : control('row $index'),
+            ),
+          );
+          field.requestFocus();
+          await tester.pumpAndSettle();
+          list.jumpTo(1200);
+          await tester.pumpAndSettle();
+          expect(field.rect.isFinite, isFalse);
+
+          await tab(tester);
+
+          expect(_focused?.debugLabel, 'row 4');
+          expect(controller.isOpen, isTrue);
+        },
+        variant: _platforms,
+      );
+    }
 
     testWidgets(
       'keyboard and focus: Shift+Tab visits the pinned buttons, then a link '
