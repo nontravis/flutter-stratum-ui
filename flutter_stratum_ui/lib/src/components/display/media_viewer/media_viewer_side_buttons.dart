@@ -11,7 +11,6 @@ import 'package:flutter_stratum_ui/src/components/common/model/scrollbar/stratum
 import 'package:flutter_stratum_ui/src/components/common/utility/scrollbar.dart'
     show scrollbarLookOf;
 import 'package:flutter_stratum_ui/src/components/control/icon_button/icon_button.dart';
-import 'package:flutter_stratum_ui/src/components/display/media_viewer/media_viewer_band.dart';
 import 'package:flutter_stratum_ui/src/themes/icons/phosphor_icons.g.dart';
 import 'package:flutter_stratum_ui/src/themes/theme.dart';
 import 'package:material_ui/material_ui.dart' hide Badge;
@@ -19,10 +18,11 @@ import 'package:material_ui/material_ui.dart' hide Badge;
 /// The previous and next buttons at the viewer's start and end sides, each
 /// absent where the item has no neighbor that way.
 ///
-/// A button that lies on a text or PDF page takes the dark round ground of the
-/// counter, so it reads over a white page and over words. Both buttons keep one
-/// inset on every item, clear of a scrollbar. Focus on a button that goes moves
-/// to the other one, never to nothing.
+/// A button that lies on a text or PDF page takes a dark round ground, so it
+/// reads over a white page and over words. The ground is lighter than the
+/// chrome's bands, which hold text. Both buttons keep one inset on every item,
+/// clear of a scrollbar. Focus on a button that goes moves to the other one,
+/// never to nothing.
 class MediaViewerSideButtons extends StatefulWidget {
   const new({
     super.key,
@@ -205,7 +205,7 @@ class _MediaViewerSideButtonsState extends State<MediaViewerSideButtons> {
           onPressed: onPressed,
           customStyle: hasGround
               ? StratumIconButtonCustomStyle(
-                  background: mediaViewerBandColor(theme),
+                  background: theme.transparent.black.p50,
                   borderRadius: BorderRadius.circular(theme.radius.full),
                 )
               : null,

@@ -21,7 +21,6 @@ import 'package:flutter_stratum_ui/src/components/common/model/scrollbar/stratum
 import 'package:flutter_stratum_ui/src/components/common/utility/scrollbar.dart';
 import 'package:flutter_stratum_ui/src/components/control/icon_button/icon_button.dart';
 import 'package:flutter_stratum_ui/src/components/display/media_viewer/media_viewer.dart';
-import 'package:flutter_stratum_ui/src/components/display/media_viewer/media_viewer_band.dart';
 import 'package:flutter_stratum_ui/src/components/display/media_viewer/media_viewer_cannot_preview.dart';
 import 'package:flutter_stratum_ui/src/components/display/media_viewer/media_viewer_caption.dart';
 import 'package:flutter_stratum_ui/src/components/display/media_viewer/media_viewer_chrome_visibility.dart';
@@ -1297,14 +1296,29 @@ void main() {
     done();
   });
 
-  testWidgets('a side button over the text stands on the dark ground of the '
-      'counter, and on none over a picture', (tester) async {
+  testWidgets('contrast and labels: a side button over the text stands on a '
+      'lighter ground than the chrome that its icon still reads on, and on '
+      'none over a picture', (tester) async {
     await open(tester, utf8.encode(_lines(400)), window: const Size(800, 900));
-    final band = mediaViewerBandColor(
-      StratumTheme.of(tester.element(page), themeMode: ThemeMode.dark),
+    final theme = StratumTheme.of(
+      tester.element(page),
+      themeMode: ThemeMode.dark,
     );
-    expect(groundOf(tester, 'Previous'), band);
-    expect(groundOf(tester, 'Next'), band);
+    final ground = theme.transparent.black.p50;
+    expect(groundOf(tester, 'Previous'), ground);
+    expect(groundOf(tester, 'Next'), ground);
+    final overWhite = Color.alphaBlend(ground, const Color(0xFFFFFFFF));
+    final icon = find.descendant(
+      of: sideButton('Next'),
+      matching: find.byType(Icon),
+    );
+    final color =
+        tester.widget<Icon>(icon).color ??
+        IconTheme.of(tester.element(icon)).color!;
+    expect(
+      (color.computeLuminance() + 0.05) / (overWhite.computeLuminance() + 0.05),
+      greaterThanOrEqualTo(3),
+    );
 
     viewer(tester).showItem(0);
     await tester.pumpAndSettle();
