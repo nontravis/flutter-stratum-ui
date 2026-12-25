@@ -6,10 +6,8 @@ import 'package:flutter/foundation.dart'
 import 'package:flutter/gestures.dart' show PointerDeviceKind;
 import 'package:flutter/rendering.dart' show RenderAbstractViewport;
 import 'package:flutter_stratum_ui/src/components/common/l10n/built_in_labels.dart';
-import 'package:flutter_stratum_ui/src/components/common/layout/container_layout.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/media_viewer/media_viewer_file.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/media_viewer/media_viewer_previewer.dart';
-import 'package:flutter_stratum_ui/src/components/common/model/widget_style.dart';
 import 'package:flutter_stratum_ui/src/components/display/media_viewer/media_viewer.dart';
 import 'package:flutter_stratum_ui/src/components/display/media_viewer/media_viewer_chrome_extents.dart';
 import 'package:flutter_stratum_ui/src/components/display/media_viewer/media_viewer_held_image.dart';
@@ -258,7 +256,7 @@ const double _maxAspectRatio = 20;
 /// How far a page's top may sit from the scroll's place and still be there.
 const double _placeTolerance = 1;
 
-/// Pages in one vertical scroll on the dark theme's ground, laid out only near
+/// Pages in one vertical scroll on the viewer's own black, laid out only near
 /// the screen, each named by [pageLabel].
 class _PageList extends StatefulWidget {
   const new({
@@ -359,16 +357,11 @@ class _PageListState extends State<_PageList> with MediaViewerScrollGestures {
   @override
   Widget build(BuildContext context) {
     final theme = StratumTheme.of(context, themeMode: ThemeMode.dark);
-    return ContainerLayout(
-      style: WidgetStyle(
-        backgroundColor: theme.color.background.defaults.normal,
-      ),
-      child: pointers(
-        child: touches(
-          context,
-          onTap: () => widget.viewer?.tapItem(),
-          child: _pages(context, theme),
-        ),
+    return pointers(
+      child: touches(
+        context,
+        onTap: () => widget.viewer?.tapItem(),
+        child: _pages(context, theme),
       ),
     );
   }

@@ -478,7 +478,10 @@ class TabPart extends StatelessWidget {
     final badge = takesParts ? this.badge : null;
     final closable = takesParts && this.closable;
     final icon = this.icon;
-    final inset = tabsStyle == StratumTabsStyle.underline
+    // Only a tab whose icon position is `start` takes an inset round its label.
+    final inset =
+        tabsStyle == StratumTabsStyle.underline ||
+            iconPosition == StratumTabIconPosition.top
         ? null
         : theme.space.xs4;
     final vertical = direction == StratumTabsDirection.vertical;

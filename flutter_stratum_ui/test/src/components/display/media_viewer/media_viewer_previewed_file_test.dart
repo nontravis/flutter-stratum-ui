@@ -5,6 +5,7 @@ import 'package:flutter/foundation.dart'
     show FlutterError, FlutterErrorDetails, debugDefaultTargetPlatformOverride;
 import 'package:flutter/gestures.dart' show PointerDeviceKind;
 import 'package:flutter/services.dart' show LogicalKeyboardKey;
+import 'package:flutter_stratum_ui/src/components/common/layout/container_layout.dart';
 import 'package:flutter_stratum_ui/src/components/common/loading/spinner.dart';
 import 'package:flutter_stratum_ui/src/components/common/loading/spinner_indeterminate.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/media_viewer/media_viewer_file.dart';
@@ -160,6 +161,18 @@ void main() {
     await tester.sendKeyEvent(key);
     await tester.pumpAndSettle();
   }
+
+  testWidgets("the pages sit on the viewer's own black", (tester) async {
+    await open(tester, _PagesPreviewer(2, (_) => 1));
+
+    final grounds = tester
+        .widgetList<ContainerLayout>(
+          find.ancestor(of: page(0), matching: find.byType(ContainerLayout)),
+        )
+        .map((layout) => layout.style?.backgroundColor)
+        .nonNulls;
+    expect(grounds, [const Color(0xFF000000)]);
+  });
 
   testWidgets('PageDown and PageUp step pages of unlike heights, each to its '
       'own top', (tester) async {
