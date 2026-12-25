@@ -1710,7 +1710,14 @@ void main() {
     );
     expect(
       tester.getSemantics(find.bySemanticsLabel('Dismiss')),
-      isSemantics(label: 'Dismiss', isButton: true, hasTapAction: true),
+      isSemantics(
+        label: 'Dismiss',
+        isButton: true,
+        hasEnabledState: true,
+        isEnabled: true,
+        isFocusable: true,
+        hasTapAction: true,
+      ),
     );
     handle.dispose();
   }, variant: _announcing);

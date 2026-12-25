@@ -531,19 +531,28 @@ void main() {
       }
     });
 
-    testWidgets(
-      'screen reader: reading order is icon, title, message, buttons and link, '
-      'then the close button: ${layout.name}',
-      (tester) async {
+    for (final width in [600.0, if (layout == .card) 300.0]) {
+      testWidgets('screen reader: reading order is icon, title, message, '
+          'buttons and link, then the close button: ${layout.name} at $width', (
+        tester,
+      ) async {
         final handle = tester.ensureSemantics();
         await tester.pumpWidget(
           keyboardHost(
             SizedBox(
-              width: 600,
+              width: width,
               child: StratumToastPlainLook(notice: _fullNotice(layout: layout)),
             ),
           ),
         );
+        if (layout == .card) {
+          final isAbove =
+              tester
+                  .getRect(find.byIcon(PhosphorIconsFill.warningCircle))
+                  .bottom <=
+              tester.getRect(find.text(_title)).top;
+          expect(isAbove, width == 300, reason: 'the icon above the text');
+        }
 
         final labels = _readingOrderLabels(tester);
         final positions = [
@@ -568,8 +577,8 @@ void main() {
         );
         expect(await tabStops(tester, 4), [..._drawnActions(layout), 'close']);
         handle.dispose();
-      },
-    );
+      });
+    }
 
     testWidgets(
       'text scale: text at twice its size wraps with nothing cut off: '
