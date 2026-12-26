@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- Breaking: the package needs Flutter 3.50.3 or later, because on 3.50.0 to 3.50.2 with Impeller on Vulkan
+  `Image.toByteData` can read a snapshot before the GPU has drawn it.
 - The theme schema moves to `stratum-theme/v2.11.0`: each `opacity` set takes `media-plate`, the fill at rest of the
   strong look on a picture, 0.6 in light and dark and 0.8 in both high-contrast sets in the package default. An earlier
   file that sets it is `unknown_key`, and a file without it takes the default's values. A
