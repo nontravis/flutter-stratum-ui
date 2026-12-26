@@ -256,3 +256,5 @@
 - A disabled accordion or accordion group fades as one, with no per-part disabled look.
 - Breaking: `StratumLinkTextStyle.disabledColor` is removed; to fade a link without the gray, disable it through a
   wrapping `StratumDisabled(grayscale: false)` instead of its own `disabled`.
+- A slot row of a menu no longer cuts the corners off its content: the content is clipped at its own 6 px corner,
+  4 px at small, in place of the row's larger one.

@@ -44,7 +44,8 @@ class _Step {
 
   final WidgetSize size;
 
-  /// The corners of the heading, divider, and text field rows.
+  /// The corners of the heading, divider, and text field rows, and of the
+  /// content of a slot row.
   final double Function(StratumTheme theme) radius;
   final double Function(StratumTheme theme) slotRadius;
   final double firstLine;
@@ -532,7 +533,8 @@ void main() {
         });
       }
 
-      testWidgets('clips its child to the radius of the step', (tester) async {
+      testWidgets('clips its child at the corner the design gives the content, '
+          'so a child that has it draws whole', (tester) async {
         await tester.pumpWidget(_host(_slotItem, size: step.size));
         final clip = tester.widget<ClipRRect>(
           find
@@ -545,7 +547,7 @@ void main() {
 
         expect(
           clip.borderRadius,
-          BorderRadius.circular(step.slotRadius(_theme(tester))),
+          BorderRadius.circular(step.radius(_theme(tester))),
         );
         expect(
           _face(tester).style?.borderRadius,
