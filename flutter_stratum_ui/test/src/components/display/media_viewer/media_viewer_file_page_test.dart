@@ -6,7 +6,7 @@ import 'dart:ui' as ui;
 
 import 'package:flutter/foundation.dart'
     show ValueChanged, debugDefaultTargetPlatformOverride;
-import 'package:flutter/rendering.dart' show RenderParagraph;
+import 'package:flutter/rendering.dart' show RenderImage, RenderParagraph;
 import 'package:flutter/semantics.dart' show SemanticsNode;
 import 'package:flutter/services.dart'
     show LogicalKeyboardKey, SystemMouseCursors;
@@ -1912,10 +1912,15 @@ void main() {
   group('a page that loads shows its preview', () {
     late ReadyPicture preview;
 
-    Future<void> makePreview(WidgetTester tester) async =>
-        preview = ReadyPicture(
-          (await tester.runAsync(() => createTestImage(width: 8, height: 6)))!,
-        );
+    Future<void> makePreview(
+      WidgetTester tester, {
+      int width = 8,
+      int height = 6,
+    }) async => preview = ReadyPicture(
+      (await tester.runAsync(
+        () => createTestImage(width: width, height: height),
+      ))!,
+    );
 
     Finder shown() => find.descendant(
       of: find.byType(MediaViewerFilePage),
@@ -2194,6 +2199,43 @@ void main() {
         expect(place.topLeft, page.topLeft);
         expect(place.width, page.width);
         expect(place.height, closeTo(page.width * 6 / 8, 1));
+        drawn.complete();
+        await tester.pumpAndSettle();
+        await tester.pumpWidget(const SizedBox());
+      }
+    });
+
+    testWidgets('a preview taller than the room below the bar shows its top '
+        'over the top of the first page, in full width', (tester) async {
+      // The shape of an A4 sheet.
+      await makePreview(tester, width: 595, height: 842);
+      for (final window in [const Size(1600, 900), const Size(844, 390)]) {
+        final drawn = Completer<void>();
+        await openOn(
+          tester,
+          withPreview(MediaViewerFile.bytes(Uint8List(8), name: 'a.pdf')),
+          previewers: [_OnePagePreviewer(ready: drawn.future)],
+          window: window,
+        );
+        final place = tester.getRect(shown());
+        final page = tester.getRect(find.byKey(const ValueKey('page 0')));
+        final picture = tester.renderObject<RenderImage>(
+          find.descendant(of: shown(), matching: find.byType(RawImage)),
+        );
+        final full = Size(
+          picture.image!.width.toDouble(),
+          picture.image!.height.toDouble(),
+        );
+        final drawnPart = (picture.alignment as Alignment).inscribe(
+          applyBoxFit(picture.fit!, full, picture.size).source,
+          Offset.zero & full,
+        );
+
+        expect(place.topLeft, page.topLeft);
+        expect(place.width, page.width);
+        expect(drawnPart.height, lessThan(full.height));
+        expect(drawnPart.topLeft, Offset.zero);
+        expect(drawnPart.width, full.width);
         drawn.complete();
         await tester.pumpAndSettle();
         await tester.pumpWidget(const SizedBox());

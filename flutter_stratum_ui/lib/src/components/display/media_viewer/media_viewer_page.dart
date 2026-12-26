@@ -365,12 +365,16 @@ class MediaViewerPage extends StatelessWidget {
   }
 
   /// The item's preview, by default where its picture will show; null for none.
+  /// One as wide as its place and too tall for it shows its top.
   Widget? _preview(BuildContext context, {BoxFit fit = BoxFit.contain}) {
     final preview = item.preview;
     if (preview == null) return null;
     return Image(
       image: _windowSized(context, mediaViewerGuardedImage(context, preview)),
       fit: fit,
+      alignment: fit == BoxFit.fitWidth
+          ? Alignment.topCenter
+          : Alignment.center,
       excludeFromSemantics: true,
       errorBuilder: (_, _, _) => const SizedBox.shrink(),
     );
