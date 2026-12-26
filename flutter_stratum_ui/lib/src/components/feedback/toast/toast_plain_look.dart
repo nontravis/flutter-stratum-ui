@@ -109,16 +109,7 @@ class StratumToastPlainLook extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final drawn = drawnToastLayout(
-      layout: notice.layout,
-      placement: notice.placement,
-      hasParts: toastHasParts(
-        title: notice.title,
-        primaryButton: notice.primaryButton,
-        secondaryButton: notice.secondaryButton,
-        link: notice.link,
-      ),
-    );
+    final drawn = notice.drawnLayout;
     final isPill = drawn == StratumToastLayout.compact;
     return _ToastFace(
       notice: notice.copyWith(
@@ -155,7 +146,7 @@ class _ToastFace extends StatelessWidget {
       style = style.copyWith(
         animationStyle: AnimationStyle(
           duration: change.duration,
-          curve: Curves.easeInOutSine,
+          curve: change.curve,
         ),
       );
     }

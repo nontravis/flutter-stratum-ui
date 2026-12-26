@@ -13,6 +13,7 @@ import 'package:flutter_stratum_ui/src/components/control/button/button.dart';
 import 'package:flutter_stratum_ui/src/components/control/link/link_text.dart';
 import 'package:flutter_stratum_ui/src/components/feedback/message/message_body.dart';
 import 'package:flutter_stratum_ui/src/components/feedback/toast/toast_host.dart';
+import 'package:flutter_stratum_ui/src/components/feedback/toast/toast_notice.dart';
 import 'package:flutter_stratum_ui/src/extensions/context_extension.dart';
 import 'package:flutter_stratum_ui/src/themes/component_defaults.dart';
 import 'package:flutter_stratum_ui/src/themes/constant/widget_size.dart';
@@ -20,28 +21,39 @@ import 'package:flutter_stratum_ui/src/themes/theme.dart';
 import 'package:material_ui/material_ui.dart' hide Badge;
 
 /// The layout a notice draws in the Figma look: a compact one with any part
-/// beside its message, or along a screen edge, draws as the inline row.
+/// beside its message, inert or not, or along a screen edge, draws as the
+/// inline row.
 StratumToastLayout drawnToastLayout({
   required StratumToastLayout layout,
   required StratumToastPlacement placement,
-  required bool hasParts,
-}) =>
-    layout == StratumToastLayout.compact &&
-        (hasParts || placement is StratumToastSolid)
-    ? StratumToastLayout.inline
-    : layout;
-
-/// Whether a notice carries any part beside its message, inert or not.
-bool toastHasParts({
   required String? title,
   required StratumButton? primaryButton,
   required StratumButton? secondaryButton,
   required StratumLinkText? link,
-}) =>
-    title != null ||
-    primaryButton != null ||
-    secondaryButton != null ||
-    link != null;
+}) {
+  final hasParts =
+      title != null ||
+      primaryButton != null ||
+      secondaryButton != null ||
+      link != null;
+  return layout == StratumToastLayout.compact &&
+          (hasParts || placement is StratumToastSolid)
+      ? StratumToastLayout.inline
+      : layout;
+}
+
+/// How a notice handed to a look draws.
+extension ToastNoticeShape on StratumToastNotice {
+  /// The layout the Figma look draws this notice in.
+  StratumToastLayout get drawnLayout => drawnToastLayout(
+    layout: layout,
+    placement: placement,
+    title: title,
+    primaryButton: primaryButton,
+    secondaryButton: secondaryButton,
+    link: link,
+  );
+}
 
 /// The radius a float notice rests at, before any screen corner: a pill's is
 /// half the height of its one-line form, so a wrapped one keeps it. A pill's

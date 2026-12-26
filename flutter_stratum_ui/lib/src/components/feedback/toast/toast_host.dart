@@ -863,6 +863,7 @@ class StratumToastHostState extends State<StratumToastHost> {
         key: GlobalObjectKey(corner),
         stack: stack,
         atTop: alignment.y < 0,
+        side: alignment.x,
         duration: cornerContext.reducesMotion
             ? Duration.zero
             : _normalDuration(cornerContext),
@@ -1531,6 +1532,21 @@ final class _OpenNotice {
 
   WidgetSize get size => held.size;
 
+  /// The layout the Figma look draws [shown] in.
+  StratumToastLayout get drawnLayout {
+    final request = shown.value;
+    return drawnToastLayout(
+      layout: request.layout,
+      placement: placement,
+      title: request.title,
+      primaryButton: request.primaryButton,
+      secondaryButton: request.secondaryButton,
+      link: request.link,
+    );
+  }
+
+  bool get isPill => drawnLayout == StratumToastLayout.compact;
+
   /// Whether a timer still closes this notice once its host left: only the
   /// item's own, while it has a close time. A pause held then still lifts,
   /// since the view outlives the host.
@@ -1605,6 +1621,16 @@ class _ToastViewState extends State<_ToastView> with TickerProviderStateMixin {
   /// true while no screen corner makes that matter.
   bool _drawnNearest = true;
 
+  /// The front notice's radius the look last drew, null for its own corners.
+  double? _drawnFrontRadius;
+
+  /// The surface's ease to the last new [_drawnFrontRadius], null at rest.
+  _RadiusEase? _radiusEase;
+
+  /// Ends [_radiusEase]: a front notice of a new radius but the same size
+  /// moves no card, so the corner's own end would not tell.
+  Timer? _radiusRest;
+
   /// The dissolve of the old content into the new, resting at 1.
   late final AnimationController _dissolve = AnimationController(
     vsync: this,
@@ -1657,14 +1683,58 @@ class _ToastViewState extends State<_ToastView> with TickerProviderStateMixin {
     _stack = widget.host._stackAt(_item.alignment)..addListener(_stackChanged);
   }
 
-  /// Draws the screen-corner curve once the notice becomes the one nearest
-  /// its edge; one pushed back keeps the corners it has, and one that left
-  /// keeps them as it leaves.
+  bool get _isOpen => identical(widget.host._open[_item], widget.notice);
+
+  /// Eases to the front notice's radius, or back from it, as the stack asks,
+  /// again when the corner starts its motion over, so both land together;
+  /// else draws the screen-corner curve once the notice becomes the one
+  /// nearest its edge. One pushed back otherwise keeps the corners it has, and
+  /// one that left keeps them as it leaves.
   void _stackChanged() {
-    if (_drawnNearest || !identical(widget.host._open[_item], widget.notice)) {
+    if (!_isOpen) return;
+    if (_frontRadius(context) != _drawnFrontRadius ||
+        (_radiusEase != null && ToastFloatCorner.startsOverIn(context))) {
+      _easeFrontRadius();
+    } else if (!_drawnNearest && widget.host._nearestItsEdge(_item)) {
+      setState(() {});
+    }
+  }
+
+  void _easeFrontRadius() {
+    _radiusRest?.cancel();
+    if (context.reducesMotion) {
+      setState(() => _radiusEase = null);
       return;
     }
-    if (widget.host._nearestItsEdge(_item)) setState(() {});
+    final time = ToastFloatCorner.timeToRestOf(context);
+    setState(() => _radiusEase = _RadiusEase(time));
+    // Rebuilds the look at rest once the change has landed.
+    _radiusRest = Timer(time, () => setState(() => _radiusEase = null));
+  }
+
+  /// The resting radius of the notice in front while this one is an older one
+  /// of a collapsed stack and either draws the pill, so nothing square shows
+  /// past a round end; else null.
+  double? _frontRadius(BuildContext context) {
+    final stack = _stack;
+    if (stack == null || widget.host.widget.builder != null) return null;
+    if (stack.expanded || (stack.depthOf(_item) ?? 0) == 0) return null;
+    final front = widget.host._open[stack.notices.last];
+    if (front == null || !(front.isPill || _isPill)) return null;
+    return _radiusOf(context, front);
+  }
+
+  /// The radius [notice] rests at, before any screen corner.
+  double _radiusOf(BuildContext context, _OpenNotice notice) {
+    final request = notice.shown.value;
+    return toastRadiusOf(
+      context,
+      drawn: notice.drawnLayout,
+      size: notice.size,
+      isBusy: request.isBusy,
+      pageSnack: StratumToastHostState._currentAreasOf(context)?.snack,
+      customStyle: request.customStyle,
+    );
   }
 
   @override
@@ -1689,6 +1759,7 @@ class _ToastViewState extends State<_ToastView> with TickerProviderStateMixin {
     widget.notice.shown.removeListener(_contentChanged);
     _stack?.removeListener(_stackChanged);
     _sinceUpdate?.cancel();
+    _radiusRest?.cancel();
     _dissolveProgress.dispose();
     _dissolve.dispose();
     _dissolveStarts.dispose();
@@ -1757,19 +1828,7 @@ class _ToastViewState extends State<_ToastView> with TickerProviderStateMixin {
     if (_swipe != _swipeAtRest) setState(() {});
   }
 
-  /// The layout the Figma look draws this notice's content in.
-  StratumToastLayout get _drawnLayout => drawnToastLayout(
-    layout: _request.layout,
-    placement: _placement,
-    hasParts: toastHasParts(
-      title: _request.title,
-      primaryButton: _request.primaryButton,
-      secondaryButton: _request.secondaryButton,
-      link: _request.link,
-    ),
-  );
-
-  bool get _isPill => _drawnLayout == StratumToastLayout.compact;
+  bool get _isPill => widget.notice.isPill;
 
   bool get _drawsPill => widget.host.widget.builder == null && _isPill;
 
@@ -1834,8 +1893,13 @@ class _ToastViewState extends State<_ToastView> with TickerProviderStateMixin {
       return ToastChangeScope(
         progress: _dissolveProgress,
         starts: _dissolveStarts,
-        isChanging: _sinceUpdate != null && !context.reducesMotion,
-        duration: StratumToastHostState._normalDuration(context),
+        isChanging:
+            (_sinceUpdate != null || _radiusEase != null) &&
+            !context.reducesMotion,
+        duration:
+            _radiusEase?.duration ??
+            StratumToastHostState._normalDuration(context),
+        curve: _radiusEase ?? Curves.easeInOutSine,
         child: StratumToastPlainLook(
           notice: notice,
           corners: _corners(context),
@@ -1851,18 +1915,15 @@ class _ToastViewState extends State<_ToastView> with TickerProviderStateMixin {
   }
 
   /// The plain look's corners: a float notice's corners follow its screen
-  /// corner, floored at the Figma radius of its layout and size; null for a
-  /// solid one, which the look draws square.
+  /// corner, floored at the Figma radius of its layout and size, unless it
+  /// takes the front notice's; null for a solid one, which the look draws
+  /// square.
   BorderRadius? _corners(BuildContext context) {
     if (_placement is! StratumToastFloat) return null;
-    final token = toastRadiusOf(
-      context,
-      drawn: _drawnLayout,
-      size: _size,
-      isBusy: _request.isBusy,
-      pageSnack: StratumToastHostState._currentAreasOf(context)?.snack,
-      customStyle: _request.customStyle,
-    );
+    if (_isOpen) _drawnFrontRadius = _frontRadius(context);
+    final front = _drawnFrontRadius;
+    if (front != null) return BorderRadius.circular(front);
+    final token = _radiusOf(context, widget.notice);
     // A pill keeps its round ends beside any screen corner.
     if (_drawsPill) return BorderRadius.circular(token);
     final screen = context.deviceWindow.radius;
@@ -1940,10 +2001,11 @@ class _ToastViewState extends State<_ToastView> with TickerProviderStateMixin {
                 host: widget.host,
                 item: _item,
                 onFocusInside: _focusInside,
-                // `toastification`'s list loosens the width it gives a
-                // notice; every look fills the slot the margin builder sized.
+                // The slot loosens the width it gives a notice: a pill hugs
+                // its content in it, and every other look fills it. One widget
+                // for both, so an update between them keeps the look mounted.
                 child: SizedBox(
-                  width: double.infinity,
+                  width: _drawsPill ? null : double.infinity,
                   // A float notice's card enters opaque: the stack fades in its
                   // content alone.
                   child: _placement is StratumToastFloat
@@ -1965,6 +2027,19 @@ class _ToastViewState extends State<_ToastView> with TickerProviderStateMixin {
       ),
     );
   }
+}
+
+/// `Curves.easeInOutSine` for one run of [duration].
+///
+/// Each run is a curve unequal to every other, so a surface that gets a new
+/// one eases again even toward the radius it was already easing to.
+class _RadiusEase extends Curve {
+  const new(this.duration);
+
+  final Duration duration;
+
+  @override
+  double transformInternal(double t) => Curves.easeInOutSine.transform(t);
 }
 
 /// Why a notice's close timer is paused.

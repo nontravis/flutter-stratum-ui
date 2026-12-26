@@ -141,13 +141,31 @@ double _cornerWidth(WidgetTester tester, String message) => tester
     )
     .width;
 
-/// Whether the notice holding [message] shows whole: its card at full width
-/// and its own height, its content opaque.
+/// The width of the notice holding [message] while it shows whole: a pill's
+/// own, any other's the corner's.
+double _wholeWidth(WidgetTester tester, String message) {
+  final look = find.ancestor(
+    of: find.text(message),
+    matching: find.byType(StratumToastPlainLook),
+  );
+  final isPill =
+      look.evaluate().isNotEmpty &&
+      tester.widget<StratumToastPlainLook>(look).notice.layout ==
+          StratumToastLayout.compact;
+  return isPill
+      ? tester
+            .renderObject<RenderBox>(look)
+            .getMaxIntrinsicWidth(double.infinity)
+      : _cornerWidth(tester, message);
+}
+
+/// Whether the notice holding [message] shows whole: its card at its whole
+/// width and its own height, its content opaque.
 void _expectWhole(WidgetTester tester, String message) {
   final card = _slotRect(tester, message);
   expect(
     card.width,
-    closeTo(_cornerWidth(tester, message), 0.01),
+    closeTo(_wholeWidth(tester, message), 0.01),
     reason: '$message shows whole',
   );
   expect(
@@ -163,7 +181,7 @@ void _expectWhole(WidgetTester tester, String message) {
 void _expectBack(WidgetTester tester, String message) {
   expect(
     _slotRect(tester, message).width,
-    lessThan(_cornerWidth(tester, message) - 1),
+    lessThan(_wholeWidth(tester, message) - 1),
     reason: '$message is scaled down',
   );
   expect(_opacityOf(tester, find.text(message)), 0, reason: message);
@@ -216,9 +234,9 @@ double _opacityOf(WidgetTester tester, Finder finder) {
       .fold(1.0, (product, opacity) => product * opacity);
 }
 
-/// The scale a card of [message] draws at against its corner's width.
+/// The scale a card of [message] draws at against its whole width.
 double _scaleOf(WidgetTester tester, String message) =>
-    _slotRect(tester, message).width / _cornerWidth(tester, message);
+    _slotRect(tester, message).width / _wholeWidth(tester, message);
 
 /// Expects the card of [message] at a scale strictly between [from] and
 /// [to], neither one yet.

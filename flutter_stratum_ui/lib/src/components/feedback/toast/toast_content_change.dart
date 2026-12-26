@@ -18,6 +18,7 @@ class ToastChangeScope extends InheritedWidget {
     required this.starts,
     required this.isChanging,
     required this.duration,
+    this.curve = Curves.easeInOutSine,
     required super.child,
   });
 
@@ -27,12 +28,15 @@ class ToastChangeScope extends InheritedWidget {
   /// Notifies as a dissolve begins, while the old content is still on screen.
   final Listenable starts;
 
-  /// Whether the last update came less than [duration] ago, so a new fill,
-  /// border, or bar eases.
+  /// Whether the last change came less than [duration] ago, so a new fill,
+  /// border, radius, or bar eases.
   final bool isChanging;
 
   /// The time of one change.
   final Duration duration;
+
+  /// The curve of the surface's ease; another one starts the ease again.
+  final Curve curve;
 
   static ToastChangeScope? maybeOf(BuildContext context) =>
       context.dependOnInheritedWidgetOfExactType<ToastChangeScope>();
@@ -42,7 +46,8 @@ class ToastChangeScope extends InheritedWidget {
       progress != oldWidget.progress ||
       starts != oldWidget.starts ||
       isChanging != oldWidget.isChanging ||
-      duration != oldWidget.duration;
+      duration != oldWidget.duration ||
+      curve != oldWidget.curve;
 }
 
 /// Fades [child] in over a picture of what it painted before.

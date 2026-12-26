@@ -18,9 +18,12 @@ import 'package:flutter/rendering.dart'
         RenderShiftedBox,
         TransformLayer;
 import 'package:flutter/scheduler.dart' show SchedulerBinding;
+import 'package:flutter_stratum_ui/src/components/common/model/toast/stratum_toast_layout.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/toast/stratum_toast_metrics.dart';
 import 'package:flutter_stratum_ui/src/components/feedback/toast/toast_content_change.dart';
 import 'package:flutter_stratum_ui/src/components/feedback/toast/toast_moving_ease.dart';
+import 'package:flutter_stratum_ui/src/components/feedback/toast/toast_plain_look.dart';
+import 'package:flutter_stratum_ui/src/components/feedback/toast/toast_shape.dart';
 import 'package:flutter_stratum_ui/src/extensions/context_extension.dart';
 import 'package:flutter_stratum_ui/src/themes/constant/widget_size.dart';
 import 'package:material_ui/material_ui.dart' hide Badge;
@@ -89,7 +92,7 @@ final class ToastFloatStack extends ChangeNotifier {
   bool isTouched(ToastificationItem notice) => identical(notice, _touched);
 
   /// Has its corner measure every card again once [notice]'s content changed,
-  /// and ease them only when a height did.
+  /// and ease them only when a size did.
   void touch(ToastificationItem notice) {
     if (_disposed || !_notices.contains(notice)) return;
     _touched = notice;
@@ -236,8 +239,11 @@ final class ToastFloatStack extends ChangeNotifier {
 /// One float corner's notices, laid out by this one widget on one timeline:
 /// each change of [stack]'s order or shape eases every notice from where it is
 /// to its new place together, on `Curves.easeInOutSine` over [duration]. A new
-/// height of a notice moves those places while the timeline runs, and starts
+/// size of a notice moves those places while the timeline runs, and starts
 /// it again only at its end, so updates that keep coming hold no card back.
+///
+/// Each whole notice has its own width, at the corner's [side]; an older one
+/// of a collapsed corner takes the newest one's size.
 ///
 /// - A new notice slides in from the screen edge in front of the older
 ///   ones, its card opaque from the first frame while only its content
@@ -256,6 +262,7 @@ class ToastFloatCorner extends StatefulWidget {
     super.key,
     required this.stack,
     required this.atTop,
+    required this.side,
     required this.duration,
     required this.viewOf,
     required this.onEmptied,
@@ -266,6 +273,10 @@ class ToastFloatCorner extends StatefulWidget {
   /// Whether the corner anchors to the top screen edge.
   final bool atTop;
 
+  /// Where a notice narrower than the corner sits across it: -1 left,
+  /// 0 center, 1 right.
+  final double side;
+
   /// The time of each change, zero under reduced motion.
   final Duration duration;
 
@@ -275,6 +286,19 @@ class ToastFloatCorner extends StatefulWidget {
 
   /// Runs after the frame in which the corner's last notice has left.
   final VoidCallback onEmptied;
+
+  /// How long the corner above [context] still moves its cards, read while
+  /// its stack notifies of a change.
+  static Duration timeToRestOf(BuildContext context) =>
+      _stateOf(context)._timeToRest;
+
+  /// Whether the change its stack notifies of has the corner above [context]
+  /// start its motion over.
+  static bool startsOverIn(BuildContext context) =>
+      _stateOf(context)._startsOver;
+
+  static _ToastFloatCornerState _stateOf(BuildContext context) =>
+      context.findAncestorStateOfType<_ToastFloatCornerState>()!;
 
   @override
   State<ToastFloatCorner> createState() => _ToastFloatCornerState();
@@ -293,7 +317,7 @@ class _ToastFloatCornerState extends State<ToastFloatCorner>
   );
 
   /// Fades the content of the cards, apart from [_motion] so that a new
-  /// height never holds a fade back.
+  /// size never holds a fade back.
   late final AnimationController _fade = AnimationController(
     vsync: this,
     value: 1,
@@ -322,7 +346,7 @@ class _ToastFloatCornerState extends State<ToastFloatCorner>
   int _generation = 0;
 
   /// Counts the content changes, after each of which a card may have a new
-  /// height.
+  /// size.
   int _contentChanges = 0;
 
   /// Whether [initState] has run, after which a change may rebuild.
@@ -369,11 +393,12 @@ class _ToastFloatCornerState extends State<ToastFloatCorner>
     policy: OrderedTraversalPolicy(),
     child: _CornerLayout(
       atTop: widget.atTop,
+      side: widget.side,
       gap: context.theme.space.xs2,
       progress: _curve,
       generation: _generation,
       contentChanges: _contentChanges,
-      onHeightChanged: () => _restart(_motion),
+      onSizeChanged: () => _restart(_motion),
       children: [
         for (final (index, entry) in _entries.indexed)
           _SlotPose(
@@ -405,6 +430,19 @@ class _ToastFloatCornerState extends State<ToastFloatCorner>
   void _restart(AnimationController controller) => controller
     ..duration = widget.duration
     ..forward(from: 0);
+
+  /// Whether [_motion] has just started, or is too near its end to take the
+  /// new size of the content change being notified of, for which the layout
+  /// starts it again.
+  bool get _startsOver =>
+      _motion.isAnimating &&
+      (_motion.value == 0 ||
+          (widget.stack._touched != null &&
+              !ToastMovingEase.takesNewTarget(_curve.value)));
+
+  Duration get _timeToRest => _motion.isAnimating && !_startsOver
+      ? widget.duration * (1 - _motion.value)
+      : widget.duration;
 
   /// Reads [ToastFloatCorner.stack] and, when that gives a notice a new
   /// place, eases every notice from where it is to where its place puts it.
@@ -736,11 +774,26 @@ class ToastStackSlot extends StatelessWidget {
 /// A corner's resting stack of [looks], oldest first, drawn still as a
 /// collapsed bottom corner draws it: the catalog's stacked look.
 class ToastStackPreview extends StatelessWidget {
-  const new({super.key, required this.looks, required this.size});
+  const new({
+    super.key,
+    required this.looks,
+    required this.size,
+    this.side = 0,
+  });
 
   /// The size of every notice, which sets how far each older card peeks.
   final WidgetSize size;
+
+  /// Where a stack narrower than its box sits across it: -1 left, 0 center,
+  /// 1 right.
+  final double side;
   final List<Widget> looks;
+
+  /// Whether [look] is as wide as its content; any other fills the stack.
+  static bool _hugs(Widget look) {
+    if (look is! StratumToastPlainLook) return false;
+    return look.notice.drawnLayout == StratumToastLayout.compact;
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -748,6 +801,7 @@ class ToastStackPreview extends StatelessWidget {
     final newest = looks.length - 1;
     return _CornerLayout(
       atTop: false,
+      side: side,
       gap: context.theme.space.xs2,
       progress: kAlwaysCompleteAnimation,
       generation: 0,
@@ -766,7 +820,10 @@ class ToastStackPreview extends StatelessWidget {
               opacity: index == newest
                   ? kAlwaysCompleteAnimation
                   : kAlwaysDismissedAnimation,
-              child: look,
+              child: SizedBox(
+                width: _hugs(look) ? null : double.infinity,
+                child: look,
+              ),
             ),
           ),
       ],
@@ -815,7 +872,7 @@ class ToastContentOpacity extends InheritedWidget {
       !identical(fade, oldWidget.fade);
 }
 
-/// A look's content: fit to the card's height, dissolved into its new self
+/// A look's content: fit to the card's size, dissolved into its new self
 /// under a [ToastChangeScope], and faded by the [ToastContentOpacity] above
 /// it; with neither above, [child] as is.
 class ToastCardContent extends StatelessWidget {
@@ -831,7 +888,7 @@ class ToastCardContent extends StatelessWidget {
     // The fit goes inside, so the dissolve reads the card's height from its own
     // size and cuts the old content there.
     Widget content = ToastCardFit(
-      // An eased height repaints the fit on every frame; the content's own
+      // An eased size repaints the fit on every frame; the content's own
       // layer spares its text and buttons.
       child: RepaintBoundary(child: child),
     );
@@ -894,9 +951,9 @@ class _StillWhileHiddenState extends State<_StillWhileHidden> {
       TickerMode(enabled: !_isHidden, child: widget.child);
 }
 
-/// Lays [child] out at its own height and takes the height it is given, so
-/// a pushed-back card takes the newest card's height with no overflow; a
-/// child taller than the card is cut at the card's edge.
+/// Lays [child] out at its own size and takes the size it is given, so a
+/// pushed-back card takes the newest card's size with no overflow and no new
+/// line break; a child larger than the card is cut at the card's edges.
 class ToastCardFit extends SingleChildRenderObjectWidget {
   const new({super.key, this.atTop = false, required Widget super.child});
 
@@ -906,15 +963,20 @@ class ToastCardFit extends SingleChildRenderObjectWidget {
 
   @override
   RenderObject createRenderObject(BuildContext context) =>
-      _RenderCardFit(atTop: atTop);
+      _RenderCardFit(atTop: atTop, textDirection: Directionality.of(context));
 
   @override
   void updateRenderObject(BuildContext context, RenderObject renderObject) =>
-      (renderObject as _RenderCardFit).atTop = atTop;
+      (renderObject as _RenderCardFit)
+        ..atTop = atTop
+        ..textDirection = Directionality.of(context);
 }
 
 class _RenderCardFit extends RenderShiftedBox {
-  new({required bool atTop}) : _atTop = atTop, super(null);
+  new({required bool atTop, required TextDirection textDirection})
+    : _atTop = atTop,
+      _textDirection = textDirection,
+      super(null);
 
   bool _atTop;
   set atTop(bool value) {
@@ -923,13 +985,30 @@ class _RenderCardFit extends RenderShiftedBox {
     markNeedsLayout();
   }
 
+  TextDirection _textDirection;
+  set textDirection(TextDirection value) {
+    if (value == _textDirection) return;
+    _textDirection = value;
+    markNeedsLayout();
+  }
+
   final LayerHandle<ClipRectLayer> _clip = LayerHandle<ClipRectLayer>();
 
-  /// Whether the child runs past the height the card takes.
+  /// The width the child took the last time the card left it a choice of
+  /// size; null before that.
+  double? _ownWidth;
+
+  /// Whether the child runs past the size the card takes.
   bool _overflows = false;
 
-  BoxConstraints _childConstraints(BoxConstraints constraints) =>
-      constraints.copyWith(minHeight: 0, maxHeight: double.infinity);
+  /// A tight size is a card on its way to another one's, or at it: the child
+  /// keeps its own width there.
+  BoxConstraints _childConstraints(BoxConstraints constraints) {
+    final ownWidth = _ownWidth;
+    return constraints.isTight && ownWidth != null
+        ? BoxConstraints.tightFor(width: ownWidth)
+        : constraints.copyWith(minHeight: 0, maxHeight: double.infinity);
+  }
 
   @override
   Size computeDryLayout(BoxConstraints constraints) {
@@ -948,10 +1027,12 @@ class _RenderCardFit extends RenderShiftedBox {
       return;
     }
     child.layout(_childConstraints(constraints), parentUsesSize: true);
+    if (!constraints.isTight) _ownWidth = child.size.width;
     size = constraints.constrain(child.size);
-    _overflows = child.size.height > size.height;
+    _overflows =
+        child.size.height > size.height || child.size.width > size.width;
     (child.parentData! as BoxParentData).offset = Offset(
-      0,
+      _textDirection == TextDirection.rtl ? size.width - child.size.width : 0,
       _atTop ? size.height - child.size.height : 0,
     );
   }
@@ -980,24 +1061,40 @@ class _RenderCardFit extends RenderShiftedBox {
 }
 
 /// Where a card sits on its corner's timeline, measured from the screen
-/// edge: its far edge, its scale, and its height before the scale.
+/// edge: its far edge, its scale, and its size before the scale.
 final class _Pose {
-  const new({required this.far, required this.scale, required this.extent});
+  const new({required this.far, required this.scale, required this.size});
 
   final double far;
   final double scale;
-  final double extent;
+  final Size size;
 
   /// Its edge toward the screen edge.
-  double get near => far - scale * extent;
+  double get near => far - scale * size.height;
+
+  /// This pose as a corner that was [before] wide and now is [after] shows
+  /// it: a card as wide as the corner stays so, and none is wider.
+  _Pose inCorner({required double before, required double after}) => _Pose(
+    far: far,
+    scale: scale,
+    size: Size(
+      size.width >= before ? after : math.min(size.width, after),
+      size.height,
+    ),
+  );
 
   bool isAt(_Pose other) =>
-      far == other.far && scale == other.scale && extent == other.extent;
+      far == other.far && scale == other.scale && size == other.size;
 
   _Pose lerpTo(_Pose end, double t) => _Pose(
     far: lerpDouble(far, end.far, t)!,
     scale: lerpDouble(scale, end.scale, t)!,
-    extent: lerpDouble(extent, end.extent, t)!,
+    // `Size.lerp` rounds even between equal sizes, which would lay a card
+    // that keeps its size out again.
+    size: Size(
+      lerpDouble(size.width, end.size.width, t)!,
+      lerpDouble(size.height, end.size.height, t)!,
+    ),
   );
 }
 
@@ -1068,8 +1165,8 @@ class _CardParentData extends ContainerBoxParentData<RenderBox> {
   /// Whether the card entered again since the latest layout.
   bool isEntering = false;
 
-  /// The card's own height, from the latest layout at it.
-  double natural = 0;
+  /// The card's own size, from the latest layout at it.
+  Size natural = Size.zero;
 
   /// Where the current ease starts; null until the card's first layout.
   _Pose? from;
@@ -1078,7 +1175,7 @@ class _CardParentData extends ContainerBoxParentData<RenderBox> {
   _Pose? rest;
 
   /// Where the card sits as last painted.
-  _Pose now = const _Pose(far: 0, scale: 1, extent: 0);
+  _Pose now = const _Pose(far: 0, scale: 1, size: Size.zero);
 
   /// Scales and places the card in its corner, as last painted.
   Matrix4 transform = Matrix4.identity();
@@ -1095,16 +1192,21 @@ class _CardParentData extends ContainerBoxParentData<RenderBox> {
 class _CornerLayout extends MultiChildRenderObjectWidget {
   const new({
     required this.atTop,
+    required this.side,
     required this.gap,
     required this.progress,
     required this.generation,
     required this.contentChanges,
-    this.onHeightChanged,
+    this.onSizeChanged,
     super.children,
   });
 
   /// Whether the corner anchors to the top screen edge.
   final bool atTop;
+
+  /// Where a card narrower than the corner sits across it: -1 left,
+  /// 0 center, 1 right.
+  final double side;
 
   /// The gap between two whole cards of an expanded corner, in logical px.
   final double gap;
@@ -1120,17 +1222,18 @@ class _CornerLayout extends MultiChildRenderObjectWidget {
   final int contentChanges;
 
   /// Restarts [progress] from 0; runs in the layout that finds a content
-  /// change gave a card a new height with no run left to take it.
-  final VoidCallback? onHeightChanged;
+  /// change gave a card a new size with no run left to take it.
+  final VoidCallback? onSizeChanged;
 
   @override
   _RenderCorner createRenderObject(BuildContext context) => _RenderCorner(
     atTop: atTop,
+    side: side,
     gap: gap,
     progress: progress,
     generation: generation,
     contentChanges: contentChanges,
-    onHeightChanged: onHeightChanged,
+    onSizeChanged: onSizeChanged,
   );
 
   @override
@@ -1138,34 +1241,38 @@ class _CornerLayout extends MultiChildRenderObjectWidget {
     renderObject
       ..generation = generation
       ..contentChanges = contentChanges
-      ..onHeightChanged = onHeightChanged
+      ..onSizeChanged = onSizeChanged
       ..progress = progress
       ..atTop = atTop
+      ..side = side
       ..gap = gap;
   }
 }
 
 /// Places each card by one scale and move on the corner's timeline.
 ///
-/// The newest sits whole at the screen edge. Collapsed, each older card is
-/// scaled down per depth about the corner's center line, at the newest
-/// card's height, and shows its own peek past the card in front of it; the
-/// overflow shows no peek. Expanded, every card sits whole, one gap apart.
+/// The newest sits whole at the screen edge, on the corner's side. Collapsed,
+/// each older card is scaled down per depth about the newest one's center
+/// line, at the newest card's size, and shows its own peek past the card in
+/// front of it; the overflow shows no peek. Expanded, every card sits whole at
+/// its own size, one gap apart.
 ///
 /// A timeline tick only repaints: the scale and move are paint transforms,
 /// and the box holds the space of every card's start and rest. A card lays
-/// out again only when the cards change, or while its height eases between
-/// its own and the newest card's.
+/// out again only when the cards change, or while its size eases between its
+/// own and the newest card's.
 class _RenderCorner extends RenderBox
     with ContainerRenderObjectMixin<RenderBox, _CardParentData> {
   new({
     required bool atTop,
+    required double side,
     required double gap,
     required Animation<double> progress,
     required int generation,
     required int contentChanges,
-    required this.onHeightChanged,
+    required this.onSizeChanged,
   }) : _atTop = atTop,
+       _side = side,
        _gap = gap,
        _progress = progress,
        _generation = generation,
@@ -1183,6 +1290,13 @@ class _RenderCorner extends RenderBox
   set atTop(bool value) {
     if (value == _atTop) return;
     _atTop = value;
+    markNeedsLayout();
+  }
+
+  double _side;
+  set side(double value) {
+    if (value == _side) return;
+    _side = value;
     markNeedsLayout();
   }
 
@@ -1220,17 +1334,17 @@ class _RenderCorner extends RenderBox
   set contentChanges(int value) {
     if (value == _contentChanges) return;
     _contentChanges = value;
-    _easesHeights = true;
+    _easesSizes = true;
     _needsMeasure = true;
     markNeedsLayout();
   }
 
-  VoidCallback? onHeightChanged;
+  VoidCallback? onSizeChanged;
 
   final ToastMovingEase _ease = ToastMovingEase();
 
-  /// Whether a content change waits for the layout that finds its height.
-  bool _easesHeights = false;
+  /// Whether a content change waits for the layout that finds its size.
+  bool _easesSizes = false;
 
   /// Whether this layout restarts the timeline, whose first tick then asks
   /// for no other one.
@@ -1243,13 +1357,13 @@ class _RenderCorner extends RenderBox
     }
   }
 
-  /// Whether the next layout measures every card's own height first.
+  /// Whether the next layout measures every card's own size first.
   bool _needsMeasure = true;
 
-  /// The width the cards were last measured at.
+  /// The corner's width the cards were last measured in.
   double? _measuredWidth;
 
-  /// Whether a card's height eases this timeline, so each tick lays it out.
+  /// Whether a card's size eases this timeline, so each tick lays it out.
   bool _extentMoves = false;
 
   /// The timeline's progress the transforms were last set for.
@@ -1315,7 +1429,7 @@ class _RenderCorner extends RenderBox
     super.move(child, after: after);
   }
 
-  /// Follows the timeline: a repaint, or a layout while a card's height
+  /// Follows the timeline: a repaint, or a layout while a card's size
   /// eases and once the timeline lands, when the box takes its rest size.
   void _tick() {
     if (_isRestarting) return;
@@ -1333,10 +1447,12 @@ class _RenderCorner extends RenderBox
   void performLayout() {
     final width = constraints.maxWidth;
     final cards = _cards;
-    if (_needsMeasure || width != _measuredWidth) _measure(cards, width);
-    if (_easesHeights) _easeNewHeights(cards);
+    final before = _measuredWidth;
+    if (before != null && before != width) _fitPoses(cards, before, width);
+    if (_needsMeasure || width != before) _measure(cards, width);
+    if (_easesSizes) _easeNewSizes(cards);
     final t = _ease.advance(_progress.value);
-    // A card laid out at its own height may come out at a new one, which
+    // A card laid out at its own size may come out at a new one, which
     // moves every rest; one more pass takes it in.
     for (var pass = 0; pass < 2; pass++) {
       final rests = _restsOf(cards);
@@ -1358,7 +1474,7 @@ class _RenderCorner extends RenderBox
         t < 1 &&
         cards.any((card) {
           final data = _dataOf(card);
-          return data.from!.extent != data.rest!.extent;
+          return data.from!.size != data.rest!.size;
         });
     size = constraints.constrain(Size(width, _heightOf(cards, t)));
     _backToFront = _orderBackToFront(cards);
@@ -1368,8 +1484,8 @@ class _RenderCorner extends RenderBox
   /// Eases each card on from where it is when the content that changed moves
   /// where a card rests; a timeline that starts in this frame anyway takes the
   /// new rests.
-  void _easeNewHeights(List<RenderBox> cards) {
-    _easesHeights = false;
+  void _easeNewSizes(List<RenderBox> cards) {
+    _easesSizes = false;
     if (_progress.value == 0) return;
     final rests = _restsOf(cards);
     final moves = cards.any((card) {
@@ -1380,34 +1496,47 @@ class _RenderCorner extends RenderBox
     _easeFromNow();
     if (_ease.retarget(_progress.value)) return;
     _isRestarting = true;
-    onHeightChanged?.call();
+    onSizeChanged?.call();
     _isRestarting = false;
   }
 
-  /// Lays every card out at its own height and keeps that height.
+  /// Brings the poses the running ease reads to the corner's new width at
+  /// once, so no card on its way passes the corner.
+  static void _fitPoses(List<RenderBox> cards, double before, double after) {
+    for (final card in cards) {
+      final data = _dataOf(card);
+      data
+        ..from = data.from?.inCorner(before: before, after: after)
+        ..rest = data.rest?.inCorner(before: before, after: after)
+        ..now = data.now.inCorner(before: before, after: after);
+    }
+  }
+
+  /// Lays every card out at its own size, within the corner's [width], and
+  /// keeps that size.
   void _measure(List<RenderBox> cards, double width) {
     _needsMeasure = false;
     _measuredWidth = width;
     for (final card in cards) {
-      card.layout(BoxConstraints.tightFor(width: width), parentUsesSize: true);
-      _dataOf(card).natural = card.size.height;
+      card.layout(BoxConstraints(maxWidth: width), parentUsesSize: true);
+      _dataOf(card).natural = card.size;
     }
   }
 
-  /// Lays each card out at its height for [t] and returns whether a card
-  /// laid out at its own height came out at a new one.
+  /// Lays each card out at its size for [t] and returns whether a card laid
+  /// out at its own size came out at a new one.
   bool _layOut(List<RenderBox> cards, double width, double t) {
     var changed = false;
     for (final card in cards) {
       final data = _dataOf(card);
-      final extent = lerpDouble(data.from!.extent, data.rest!.extent, t)!;
-      if (extent != data.natural) {
-        card.layout(BoxConstraints.tightFor(width: width, height: extent));
+      final eased = data.from!.lerpTo(data.rest!, t).size;
+      if (eased != data.natural) {
+        card.layout(BoxConstraints.tight(eased));
         continue;
       }
-      card.layout(BoxConstraints.tightFor(width: width), parentUsesSize: true);
-      if (card.size.height == data.natural) continue;
-      data.natural = card.size.height;
+      card.layout(BoxConstraints(maxWidth: width), parentUsesSize: true);
+      if (card.size == data.natural) continue;
+      data.natural = card.size;
       changed = true;
     }
     return changed;
@@ -1444,11 +1573,15 @@ class _RenderCorner extends RenderBox
     ]..sort(_byDepth);
     final front = stacked.firstOrNull;
     _front = front;
-    final frontHeight = front == null ? 0.0 : _dataOf(front).natural;
+    final frontSize = front == null ? Size.zero : _dataOf(front).natural;
+    final staysAsDrawn = _leavesNarrow(cards);
     final rests = <RenderBox, _Pose>{};
     var far = 0.0;
     for (final (index, card) in stacked.indexed) {
-      final rest = _restAt(index, _dataOf(card), frontHeight, far);
+      final data = _dataOf(card);
+      final rest = staysAsDrawn
+          ? data.from ?? data.now
+          : _restAt(index, data, frontSize, far);
       rests[card] = rest;
       far = rest.far;
     }
@@ -1456,6 +1589,19 @@ class _RenderCorner extends RenderBox
       rests[card] ??= _exitOf(_dataOf(card));
     }
     return rests;
+  }
+
+  /// Whether every card leaves a corner that has drawn one narrower than
+  /// itself: with no card left in front to take a size from, one that leaves
+  /// from behind would otherwise spread to its own.
+  bool _leavesNarrow(List<RenderBox> cards) {
+    final width = _measuredWidth!;
+    return cards.every((card) => _dataOf(card).leaving) &&
+        cards.any((card) {
+          final data = _dataOf(card);
+          final drawn = data.from ?? data.now;
+          return data.natural.width < width || drawn.size.width < width;
+        });
   }
 
   /// Moves each whole card of an expanded corner by the space a card that
@@ -1471,23 +1617,24 @@ class _RenderCorner extends RenderBox
       data.from = _Pose(
         far: from.far + rests[card]!.far - last.far,
         scale: from.scale,
-        extent: from.extent,
+        size: from.size,
       );
     }
   }
 
-  /// The rest of the card [index] steps from the newest, whose far edge
-  /// lies [far] from the screen edge.
-  _Pose _restAt(int index, _CardParentData data, double front, double far) {
-    final natural = data.natural;
-    if (index == 0) return _Pose(far: natural, scale: 1, extent: natural);
+  /// The rest of the card [index] steps from the newest, whose own size is
+  /// [front]; the far edge of the card before it lies [far] from the screen
+  /// edge.
+  _Pose _restAt(int index, _CardParentData data, Size front, double far) {
+    final own = data.natural;
+    if (index == 0) return _Pose(far: own.height, scale: 1, size: own);
     if (data.expanded) {
-      return _Pose(far: far + _gap + natural, scale: 1, extent: natural);
+      return _Pose(far: far + _gap + own.height, scale: 1, size: own);
     }
     return _Pose(
       far: far + (data.evicting ? 0 : data.peek),
       scale: 1 - _scalePerDepth * data.depth,
-      extent: front,
+      size: front,
     );
   }
 
@@ -1496,13 +1643,13 @@ class _RenderCorner extends RenderBox
   _Pose _exitOf(_CardParentData data) {
     final start = data.from ?? data.now;
     if (data.depth > 0 || data.expanded) return start;
-    return _Pose(far: 0, scale: start.scale, extent: start.extent);
+    return _Pose(far: 0, scale: start.scale, size: start.size);
   }
 
   /// Where a card that has just joined starts: the front one past the
   /// screen edge, to slide in, any other at its rest.
   _Pose _entryOf(RenderBox card, _Pose rest) => identical(card, _front)
-      ? _Pose(far: 0, scale: rest.scale, extent: rest.extent)
+      ? _Pose(far: 0, scale: rest.scale, size: rest.size)
       : rest;
 
   /// The corner's height: the farthest card edge of every start and rest
@@ -1530,11 +1677,12 @@ class _RenderCorner extends RenderBox
   /// band.
   void _settle(double t) {
     _settledAt = _progress.value;
-    final width = size.width;
     for (final card in _cards) {
       final data = _dataOf(card);
       final pose = data.now = data.from!.lerpTo(data.rest!, t);
-      final left = width * (1 - pose.scale) / 2;
+      final width = pose.size.width;
+      final left =
+          (size.width - width) * (_side + 1) / 2 + width * (1 - pose.scale) / 2;
       final top = _atTop ? pose.near : size.height - pose.far;
       data.transform = Matrix4.diagonal3Values(pose.scale, pose.scale, 1)
         ..setTranslationRaw(left, top, 0);
