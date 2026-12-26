@@ -22,6 +22,8 @@
   targets: the control sets the value as before, and the text runs `onContentPressed` and closes the menu. With null, the
   default, the row stays one target. Keys that reach a split row land on its control, and the Left and Right Arrow keys
   move focus between the control and the text.
+- Resting the pointer on a menu row that starts loading or turns disabled before the rest ends no longer moves focus to
+  the row once it is usable again, and a key that later reaches the row draws its focus border.
 - A menu's divider row is tighter at large: 12 px above and below the line in place of 16 px, 25 px high in all in
   place of 33 px. Medium and small do not change.
 - The more button on a menu row or group heading draws three vertical dots, not horizontal ones, in the

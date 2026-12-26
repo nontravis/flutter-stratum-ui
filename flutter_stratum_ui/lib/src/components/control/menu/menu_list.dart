@@ -1136,8 +1136,8 @@ class _MenuListState extends State<MenuList> {
         ? _onFieldKeyEvent
         : null;
     // A submenu row always sits in the Focus, so its open submenu stays when
-    // the row gains or loses its more button. So does a selection row, whose
-    // element then stays when the row becomes split or whole.
+    // the row gains or loses its more button. So does a selection row, split or
+    // whole.
     if (onKeyEvent == null && submenu == null) return row;
     return Focus(
       canRequestFocus: false,
@@ -1166,6 +1166,9 @@ class _MenuListState extends State<MenuList> {
     final isSplit = MenuItemRow.isSplit(item);
     final contentNode = isSplit && takesFocus ? _contentNodeOf(rowNode) : null;
     return _PointerEntry(
+      // A row that becomes split or whole draws new surfaces, and the old ones
+      // report no exit, so what the entry knew of the pointer goes with them.
+      key: ValueKey(isSplit),
       onHover: takesFocus ? (hovered) => _onRowHover(rowNode, hovered) : null,
       builder: (onHover) => _PointerEntry(
         onHover: contentNode == null
@@ -1300,8 +1303,9 @@ class _MenuListState extends State<MenuList> {
       if (!mounted) return;
       final rowNode = _rowHolding(node);
       if (rowNode == null || _isPopoverOpen(rowNode)) return;
-      // A node whose surface has gone would take focus once it is built again.
-      if (!(node.context?.mounted ?? false)) return;
+      // A row that was blocked, or a side that left, dropped its node, which
+      // would keep the request and take focus once it is used again.
+      if (node.parent == null) return;
       node.requestFocus();
       setState(() => _hoverFocused = node);
     });
@@ -1435,7 +1439,7 @@ class _LeaveListAction extends Action<Intent> {
 /// take focus from where a key or the closed page put it; the hover counts from
 /// the pointer's next move.
 class _PointerEntry extends StatefulWidget {
-  const new({required this.onHover, required this.builder});
+  const new({super.key, required this.onHover, required this.builder});
 
   /// Null for a row that takes no focus, which reports no hover.
   final ValueChanged<bool>? onHover;

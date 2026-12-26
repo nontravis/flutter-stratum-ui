@@ -641,6 +641,64 @@ void main() {
     expect(_hasFocusIn(_row(_above)), isTrue);
   });
 
+  for (final (name, disabled) in [('disabled', true), ('loading', false)]) {
+    testWidgets('a pointer rest on a row that turns $name before it ends moves '
+        'no focus once the row is usable again, and a key still draws its '
+        'ring', (tester) async {
+      final mouse = await _mouse(tester);
+      for (final isSplit in [false, true]) {
+        final usable = between(selection(_Kind.checkbox, isSplit: isSplit));
+        await mouse.moveTo(Offset.zero);
+        await open(tester, usable);
+        await mouse.moveTo(tester.getCenter(_sideOf(_Side.text)));
+        await tester.pump(menuHoverRest ~/ 2);
+
+        rows.value = between(
+          selection(
+            _Kind.checkbox,
+            isSplit: isSplit,
+            disabled: disabled,
+            loading: !disabled,
+          ),
+        );
+        await tester.pump();
+        await tester.pump(menuHoverRest);
+        rows.value = usable;
+        await tester.pumpAndSettle();
+
+        final reason = 'split $isSplit';
+        expect(_hasFocusIn(_row(_above)), isTrue, reason: reason);
+        await _key(tester, _down);
+        _expectFocusOn(_Side.control, reason: reason);
+        expect(_hasRing(tester, _Side.control), isTrue, reason: reason);
+      }
+    });
+  }
+
+  testWidgets('a pointer that was still while the row became split moves focus '
+      'to the side it then moves on', (tester) async {
+    final mouse = await _mouse(tester);
+    for (final side in _Side.values) {
+      await mouse.moveTo(Offset.zero);
+      await open(tester, between(selection(_Kind.checkbox)));
+      final place = tester.getCenter(_sideOf(side));
+      controller.close();
+      await tester.pumpAndSettle();
+      await mouse.moveTo(place);
+
+      await open(tester, between(selection(_Kind.checkbox, isSplit: false)));
+      rows.value = between(selection(_Kind.checkbox));
+      await tester.pumpAndSettle();
+      expect(_hasFocusIn(_row(_above)), isTrue, reason: side.name);
+
+      await mouse.moveBy(const Offset(1, 0));
+      await tester.pump(menuHoverRest);
+      await tester.pumpAndSettle();
+
+      _expectFocusOn(side, reason: side.name);
+    }
+  });
+
   testWidgets('Down Arrow reaches a split row a lazy list has not built yet', (
     tester,
   ) async {
