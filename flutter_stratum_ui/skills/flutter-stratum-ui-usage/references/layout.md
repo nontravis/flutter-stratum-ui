@@ -120,7 +120,8 @@ beside `style`, which draws the box.
 
 - **Sideways scrollbar** — on web and desktop, a sideways layout scroll view or scrolling box shows the scrollbar at
   its bottom edge while its content overflows, as a vertical one does. A mouse reaches the rest by the bar. A plain
-  Flutter scroll view inside one shows none: use a layout view, or wrap it in `StratumScrollbar`. With no setting, a
+  Flutter scroll view shows none inside a layout view whose bar is on or `false`: use a layout view, or wrap it in
+  `StratumScrollbar`. Inside a `PageViewLayout` with no `showScrollbar`, a plain sideways view draws one. With no setting, a
   page view and the outer view of a `NestedScrollViewLayout` show none. Pass `showScrollbar: false` (on a box,
   `Scroll(showScrollbar: false)`) to turn the bar off; do so on a view your app already wraps in `StratumScrollbar`,
   else it draws two. The bar lies over the content: on a low row of controls, add bottom padding of the bar's

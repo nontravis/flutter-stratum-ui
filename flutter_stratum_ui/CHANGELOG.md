@@ -30,8 +30,9 @@
 - New `StratumAlertModal`, an alert that asks the user to confirm one decision or acknowledge one outcome, and
   `showAlertModal`, which opens it in the look the window and the screen corners pick.
 - On web and desktop, a layout scroll view or scrolling box that scrolls sideways now shows the scrollbar while its
-  content overflows, so a mouse with no sideways wheel reaches the rest. A plain Flutter scroll view inside one shows
-  none: use a layout view there, or wrap it in `StratumScrollbar`. Pass `showScrollbar: false` to turn the bar off.
+  content overflows, so a mouse with no sideways wheel reaches the rest. A plain Flutter scroll view shows none inside a
+  layout view whose bar is on or `false`: use a layout view there, or wrap it in `StratumScrollbar`. Inside a
+  `PageViewLayout` with no `showScrollbar`, a plain sideways view draws one. Pass `showScrollbar: false` to turn the bar off.
   The tab bar, the breadcrumb, the media viewer's thumbnails, and a page view show none, nor does the outer view of a
   `NestedScrollViewLayout`. An app's own `scrollBehavior` decides for itself.
 - The sideways bar lies over the content, as a vertical one does. On a low row of controls, add bottom padding of the
