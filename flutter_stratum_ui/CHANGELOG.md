@@ -4,8 +4,9 @@
 
 - Breaking: `StratumAlert`, `StratumInlineAlert`, `StratumCallout`, `StratumInlineCallout`, and the Toast draw two new
   size steps. `WidgetSize.medium`, the usual default, and every smaller size draw Figma's medium look: a 20 px icon, a
-  14 px title, `radius.md` corners, and in the cards the icon centered on the first line. The old medium look is now
-  `size: WidgetSize.large`. `StratumToastMetrics.isSmallStep` is renamed `isMediumStep`.
+  14 px title, `radius.md` corners, and in the cards the icon centered on the first line, buttons 32 px high, not 40,
+  and tighter padding. The old medium look is now `size: WidgetSize.large`. `StratumToastMetrics.isSmallStep` is
+  renamed `isMediumStep`.
 - A notice icon takes the text shadow where the look gives its text one, on the strong info, negative, and positive
   looks.
 - Breaking: `StratumMenuItem` rows change three parts. `badgeCount` is renamed `badge`, on group headings too, and takes
@@ -30,8 +31,7 @@
 - Toasts match the Figma look more closely: the strong accent draws its 1 px ring, the medium accent's bar curves with
   the corners, and a strong notice with no kind draws readable buttons in the dark theme.
 - A large `StratumInlineAlert` pads its start side by `space.sm`, not `space.md`, the same as its end side.
-- A medium inline toast is at least 40 px high, not 32 px, and pads its start side by `space.sm`, not `space.xs2`, or
-  by `space.md`, not `space.xs`, with the medium accent's bar.
+- At the default size an inline toast is at least 40 px high, not 48 px.
 - `context.showToast` and `StratumToastNotice` gain `isBusy`, for work that still runs: the notice draws a spinner in
   its icon's place, a screen reader reads the loading label, and no close timer runs. Its close button and swipe work
   even with `showCloseable: false`.
