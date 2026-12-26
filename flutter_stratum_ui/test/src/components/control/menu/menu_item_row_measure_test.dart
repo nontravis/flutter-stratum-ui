@@ -22,6 +22,8 @@ const _long =
 
 void _change(bool value) {}
 
+void _press() {}
+
 /// The default theme with spacing around the toggle wider than a text line.
 final StratumThemeData _widerSpacing = fakeTheme.copyWith(
   space: {
@@ -220,15 +222,45 @@ void main() {
           badge: StratumMenuItemBadge.count(3),
         ),
         const StratumMenuItem.groupHeading('Heading'),
+        const StratumMenuItem.checkbox(
+          label: 'Split',
+          value: false,
+          onChanged: _change,
+          onContentPressed: _press,
+        ),
       ]) {
-        expect(
-          MenuItemRow(
-            item: item,
-            size: WidgetSize.medium,
-          ).measureHeight(inside, _width),
-          isNull,
-        );
+        final row = MenuItemRow(item: item, size: WidgetSize.medium);
+
+        expect(row.measureHeight(inside, _width), isNull, reason: '$item');
+        expect(row.measureWidth(inside), isNull, reason: '$item');
       }
+    });
+
+    testWidgets('a row that starts or stops being split changes its measure '
+        'key', (tester) async {
+      late BuildContext inside;
+      await tester.pumpWidget(
+        themedHost(
+          Builder(
+            builder: (context) {
+              inside = context;
+              return const SizedBox();
+            },
+          ),
+        ),
+      );
+      Object keyOf(VoidCallback? onContentPressed) => MenuItemRow(
+        item: StratumMenuItem.toggle(
+          label: 'Toggle',
+          value: false,
+          onChanged: _change,
+          onContentPressed: onContentPressed,
+        ),
+        size: WidgetSize.medium,
+      ).measureKey(inside);
+
+      expect(keyOf(_press), isNot(keyOf(null)));
+      expect(keyOf(_press), keyOf(() {}));
     });
   });
 

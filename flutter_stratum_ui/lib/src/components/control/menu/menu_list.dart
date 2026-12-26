@@ -226,7 +226,8 @@ class MenuList extends StatefulWidget {
 
   /// Whether a press of [item] closes the menu: an action row does, unless it
   /// opens a submenu, and so does a radio row. A checkbox or toggle row keeps
-  /// it open to be flipped again.
+  /// it open to be flipped again. For a split row this is a press of its
+  /// control; a press of its text always closes.
   static bool _closesOnPress(StratumMenuItem item) => switch (item) {
     StratumMenuItemAction(:final submenu) => submenu == null,
     StratumMenuItemRadio() => true,
@@ -1060,6 +1061,7 @@ class _MenuListState extends State<MenuList> {
               item: item,
               size: step,
               onPressed: MenuList._closesOnPress(item) ? _closeMenu : null,
+              onContentPressed: MenuItemRow.isSplit(item) ? _closeMenu : null,
               focusNode: takesFocus ? rowNode : null,
               drawsFocusRing: !identical(rowNode, _hoverFocused),
               onHover: onHover,

@@ -2961,7 +2961,12 @@ acts on the shown bar.
   runs no `onPressed`, and a `morePopover` needs a not empty `moreButtonLabel`; a debug build asserts on each.
 - **Choice rows** — `StratumMenuItem.checkbox`, `.radio`, and `.toggle(label:, value:, onChanged:)`. A checkbox or
   toggle row flips `value` and keeps the menu open; a radio row sends a pick (`true`), never a clear, and closes it.
-  They take no submenu or more button.
+  They take no submenu or more button. With a null `onContentPressed` (the default) the whole row is one target. Set
+  `onContentPressed` to split the row for a setting that also has a page of its own: a line then stands between the control
+  and the text, and each side is its own target with its own hover and press tint. The control side does what the whole
+  row does without it. The text side, which holds the lead, label, badge, shortcut keys, and description, runs
+  `onContentPressed`, sends no value, and closes the menu. A null `onChanged` silences the control side alone; `disabled`
+  and `loading` block both sides. The row's `shortcut` never runs `onContentPressed`.
 - **Other rows** — `StratumMenuItem.textField(semanticLabel:, controller:, placeholder:, onChanged:)` is a search field
   named by its required `semanticLabel`; `StratumMenuItem.groupHeading('Favorites', badge: StratumMenuItemBadge.count(4))` is a title that takes
   no focus and no tap unless it has a `submenu`; `StratumMenuItem.divider()` is a line that takes no focus; `StratumMenuItem.slot(child:,
@@ -3000,8 +3005,8 @@ acts on the shown bar.
 StratumIconStyle.subtle, onPressed: <run it>)`
 
 **Key props:** `label`, `description`, `lead`, `leadStyle`, `badge`, `shortcut`, `right`, `submenu`, `morePopover`,
-`moreButtonLabel`, `isDestructive`, `disabled`, `loading`, `value`, `onChanged`, `semanticLabel`, `placeholder`,
-`controller`, `child`, and `onPressed`, each described above. The row's lengths come from
+`moreButtonLabel`, `isDestructive`, `disabled`, `loading`, `value`, `onChanged`, `onContentPressed`, `semanticLabel`,
+`placeholder`, `controller`, `child`, and `onPressed`, each described above. The row's lengths come from
 `StratumMenuItemMetrics.of(size)`, and a menu row takes no `metrics:`, unlike other components.
 
 **Variants:** action, destructive action, checkbox, radio, toggle, text field, group heading, divider, and slot, each
@@ -3012,7 +3017,9 @@ normal, disabled, or loading where it takes them.
 **Responsive props:** —
 
 **Accessibility:** A row reads as a menu item, menu item checkbox, or menu item radio by its kind, with its checked
-state; a toggle reads its on or off state. A group heading with no `submenu` reads as a heading, and it and a divider take no
+state; a toggle reads its on or off state. A split row reads as two items by one name: the control side with that state and
+the key names, and the text side as a menu item with no state, which reads the badge. Both read the description. A group
+heading with no `submenu` reads as a heading, and it and a divider take no
 focus. A heading with a `submenu` takes focus as a row and reads as a menu item, expanded or collapsed, not as a heading.
 A heading with a more button reads first, then the button, named by `moreButtonLabel`.
 A row or heading reads its badge once, as the value, and a loading row reads none. The lead is not read, so the label
