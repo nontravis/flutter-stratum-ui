@@ -112,8 +112,14 @@ void main() {
       TextDirection.ltr,
       const BorderRadius.only(bottomLeft: Radius.circular(16)),
     ),
+    (
+      'inline with one arc past the middle',
+      StratumToastLayout.inline,
+      TextDirection.ltr,
+      const BorderRadius.only(bottomLeft: Radius.circular(200)),
+    ),
   ]) {
-    testWidgets('a medium accent bar colors nothing past its own side: '
+    testWidgets('a medium accent bar is whole and colors nothing else: '
         '$name', (tester) async {
       // Both put every edge of the card between two device pixels.
       const ratio = 1.25;
@@ -152,46 +158,65 @@ void main() {
       final radii = toastSurfaceStyle(tester).borderRadius!.resolve(direction);
       final card = tester.getSize(find.byType(StratumToastPlainLook));
       final plain = await paint(hasBar: false);
+      const bar = 4.0;
       final isCard = layout == StratumToastLayout.card;
       final isRtl = direction == TextDirection.rtl;
-      const bar = 4.0;
+      final outer = radii.toRRect(Offset.zero & card).scaleRadii();
+      final inner = radii.toRRect(
+        switch ((isCard, isRtl)) {
+          (true, _) => const EdgeInsets.only(top: bar),
+          (false, false) => const EdgeInsets.only(left: bar),
+          (false, true) => const EdgeInsets.only(right: bar),
+        }.deflateRect(Offset.zero & card),
+      );
 
-      // How far the bar reaches from its side at (x, y) of the card.
-      double reach(double x, double y) {
-        final isStartHalf = isCard ? x < card.width / 2 : y < card.height / 2;
-        final radius = switch ((isCard, isRtl, isStartHalf)) {
-          (true, _, true) => radii.topLeft.y,
-          (true, _, false) => radii.topRight.y,
-          (false, false, true) => radii.topLeft.x,
-          (false, false, false) => radii.bottomLeft.x,
-          (false, true, true) => radii.topRight.x,
-          (false, true, false) => radii.bottomRight.x,
-        };
-        return bar + radius;
-      }
+      // The bar-side corners as (radius along the side, radius into the
+      // card), the one at the side's start first.
+      final (first, last) = switch ((isCard, isRtl)) {
+        (true, _) => (
+          (outer.tlRadiusX, outer.tlRadiusY),
+          (outer.trRadiusX, outer.trRadiusY),
+        ),
+        (false, false) => (
+          (outer.tlRadiusY, outer.tlRadiusX),
+          (outer.blRadiusY, outer.blRadiusX),
+        ),
+        (false, true) => (
+          (outer.trRadiusY, outer.trRadiusX),
+          (outer.brRadiusY, outer.brRadiusX),
+        ),
+      };
+      final length = isCard ? card.width : card.height;
+
+      // How far the bar reaches from its side, [along] it.
+      double reach(double along) => [
+        bar,
+        if (along <= first.$1 + 1) bar + first.$2,
+        if (along >= length - last.$1 - 1) bar + last.$2,
+      ].reduce((a, b) => a > b ? a : b);
 
       expect(withBar.width, plain.width);
       final leaks = <(int, int)>[];
+      final gaps = <(int, int)>[];
       for (var py = 0; py < withBar.height; py++) {
         for (var px = 0; px < withBar.width; px++) {
           final x = px / ratio - offset;
           final y = py / ratio - offset;
           final depth = isCard ? y : (isRtl ? card.width - x : x);
-          // One logical px of slack for the arc's own soft edge.
-          if (depth <= reach(x, y) + 1) continue;
           if (_pixelAt(withBar, px, py) != _pixelAt(plain, px, py)) {
-            leaks.add((px, py));
+            // One logical px of slack for the arc's own soft edge.
+            if (depth > reach(isCard ? x : y) + 1) leaks.add((px, py));
+          } else if ([
+            // One logical px around the pixel, clear of the soft edges.
+            for (final dx in const [-1.0, 0.0, 1.0])
+              for (final dy in const [-1.0, 0.0, 1.0]) Offset(x + dx, y + dy),
+          ].every((at) => outer.contains(at) && !inner.contains(at))) {
+            gaps.add((px, py));
           }
         }
       }
-      expect(leaks, isEmpty);
-
-      // The bar itself is there, halfway along its side.
-      final along = ((isCard ? card.width : card.height) / 2 * ratio).round();
-      final across = ((bar / 2 + offset) * ratio).round();
-      final px = isCard ? along : (isRtl ? withBar.width - 1 - across : across);
-      final py = isCard ? across : along;
-      expect(_pixelAt(withBar, px, py), isNot(_pixelAt(plain, px, py)));
+      expect(leaks, isEmpty, reason: 'color past the bar');
+      expect(gaps, isEmpty, reason: 'holes in the bar');
     });
   }
 }

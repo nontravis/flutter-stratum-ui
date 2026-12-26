@@ -780,75 +780,62 @@ class _AccentBand extends CustomPainter {
       ..restore();
   }
 
-  /// Where the band has area: from the bar's side, the bar's width plus a
-  /// corner's radius, on that corner's half of [card]. Past it the band's two
-  /// edges coincide, and antialiasing each apart would leave a hairline.
+  static Radius _swapped(Radius radius) =>
+      Radius.elliptical(radius.y, radius.x);
+
+  /// Where the band has area: the bar's width along its side, plus a box at
+  /// each of that side's corners, as long as the corner's radius and as deep
+  /// as the radius and the width. Past them the band's two edges coincide,
+  /// and antialiasing each apart would leave a hairline.
   Path _barStrip(Rect card) {
     final outer = corners.toRRect(card).scaleRadii();
+    // Whether the bar's side runs top to bottom.
+    final isUpright = axisDirectionToAxis(side) == Axis.horizontal;
     // Past the card's own edges, so the clip softens none of the band's.
     final bounds = card.inflate(1);
-    final Offset(dx: midX, dy: midY) = card.center;
-    final (start, end) = switch (side) {
-      AxisDirection.up => (
-        Rect.fromLTRB(
-          bounds.left,
-          bounds.top,
-          midX,
-          card.top + width + outer.tlRadiusY,
-        ),
-        Rect.fromLTRB(
-          midX,
-          bounds.top,
-          bounds.right,
-          card.top + width + outer.trRadiusY,
-        ),
+    // The box from the bar's side inwards over [depth], [from] to [to] along.
+    Rect box(double from, double to, double depth) => switch (side) {
+      AxisDirection.up => Rect.fromLTRB(from, bounds.top, to, card.top + depth),
+      AxisDirection.down => Rect.fromLTRB(
+        from,
+        card.bottom - depth,
+        to,
+        bounds.bottom,
       ),
-      AxisDirection.down => (
-        Rect.fromLTRB(
-          bounds.left,
-          card.bottom - width - outer.blRadiusY,
-          midX,
-          bounds.bottom,
-        ),
-        Rect.fromLTRB(
-          midX,
-          card.bottom - width - outer.brRadiusY,
-          bounds.right,
-          bounds.bottom,
-        ),
+      AxisDirection.left => Rect.fromLTRB(
+        bounds.left,
+        from,
+        card.left + depth,
+        to,
       ),
-      AxisDirection.left => (
-        Rect.fromLTRB(
-          bounds.left,
-          bounds.top,
-          card.left + width + outer.tlRadiusX,
-          midY,
-        ),
-        Rect.fromLTRB(
-          bounds.left,
-          midY,
-          card.left + width + outer.blRadiusX,
-          bounds.bottom,
-        ),
-      ),
-      AxisDirection.right => (
-        Rect.fromLTRB(
-          card.right - width - outer.trRadiusX,
-          bounds.top,
-          bounds.right,
-          midY,
-        ),
-        Rect.fromLTRB(
-          card.right - width - outer.brRadiusX,
-          midY,
-          bounds.right,
-          bounds.bottom,
-        ),
+      AxisDirection.right => Rect.fromLTRB(
+        card.right - depth,
+        from,
+        bounds.right,
+        to,
       ),
     };
+    // The side's two corners, each as its radius along the side and inwards.
+    final (first, last) = switch (side) {
+      AxisDirection.up => (outer.tlRadius, outer.trRadius),
+      AxisDirection.down => (outer.blRadius, outer.brRadius),
+      AxisDirection.left => (
+        _swapped(outer.tlRadius),
+        _swapped(outer.blRadius),
+      ),
+      AxisDirection.right => (
+        _swapped(outer.trRadius),
+        _swapped(outer.brRadius),
+      ),
+    };
+    final start = isUpright ? bounds.top : bounds.left;
+    final end = isUpright ? bounds.bottom : bounds.right;
+    final cardStart = isUpright ? card.top : card.left;
+    final cardEnd = isUpright ? card.bottom : card.right;
     return Path()
-      ..addRect(start)
-      ..addRect(end);
+      ..addRect(box(start, end, width))
+      ..addRect(box(start, cardStart + first.x, width + first.y))
+      ..addRect(box(cardEnd - last.x, end, width + last.y));
   }
 
   @override
