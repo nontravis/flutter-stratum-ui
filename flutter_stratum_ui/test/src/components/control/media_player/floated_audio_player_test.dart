@@ -1035,4 +1035,222 @@ void main() {
       'Playback position',
     ]);
   });
+
+  testWidgets('Retry keeps its place between back and next in the Tab order of '
+      'a desktop layout on two lines', (tester) async {
+    final controller = readyController()
+      ..value = const MediaPlaybackValue(
+        phase: MediaPlaybackPhase.failed,
+        failure: MediaPlaybackFailure(canRetry: true),
+      );
+    await tester.pumpWidget(
+      playerHost(
+        width: 288,
+        FocusScope(
+          autofocus: true,
+          child: floated(controller, platform: desktop, onClose: noop),
+        ),
+      ),
+    );
+
+    // The message stands under the buttons: the bar is on two lines.
+    expect(
+      tester.getTopLeft(find.text('Audio unavailable')).dy,
+      greaterThanOrEqualTo(tester.getRect(button('Close')).bottom),
+    );
+    expect(await _tabOrder(tester, 4), ['Previous', 'Retry', 'Next', 'Close']);
+  });
+
+  testWidgets('at 840 px the title gives up width before the times drop under '
+      'the scrubber', (tester) async {
+    await wideScreen(tester);
+    final picture = ReadyPicture(await pictureOf(tester));
+    await tester.pumpWidget(
+      playerHost(
+        width: 840,
+        floated(readyController(), cover: picture, track: longTitle),
+      ),
+    );
+
+    final scrubber = tester.getRect(tracks.first);
+    for (final time in ['00:00', '01:40']) {
+      expect(
+        tester.getCenter(find.text(time)).dy,
+        moreOrLessEquals(scrubber.center.dy, epsilon: 1),
+        reason: time,
+      );
+    }
+    expect(tester.getSize(find.text(longTitle)).width, lessThan(180));
+  });
+
+  testWidgets('with the times under the scrubber a screen reader reads the '
+      'title before the scrubber', (tester) async {
+    await wideScreen(tester);
+    final semantics = tester.ensureSemantics();
+    final controller = readyController(duration: const Duration(hours: 2));
+    for (final (platform, width) in [
+      for (var width = 300.0; width <= 860; width += 20) (desktop, width),
+      (mobile, 288.0),
+    ]) {
+      await tester.pumpWidget(
+        playerHost(
+          width: width,
+          floated(controller, platform: platform, onClose: noop),
+        ),
+      );
+      await tester.pumpAndSettle();
+      final labels = [
+        for (final node in tester.semantics.simulatedAccessibilityTraversal(
+          startNode: find.semantics.byLabel('Podcast player'),
+        ))
+          node.getSemanticsData().label,
+      ];
+      final title = labels.indexOf('The story behind Inter\nChangelog');
+      expect(title, isNonNegative, reason: '$platform $width: $labels');
+      expect(
+        title,
+        lessThan(labels.indexOf('Playback position')),
+        reason: '$platform $width: $labels',
+      );
+    }
+    semantics.dispose();
+  }, variant: TargetPlatformVariant.all());
+
+  testWidgets('a title with no room to draw is still read whole', (
+    tester,
+  ) async {
+    await wideScreen(tester);
+    final semantics = tester.ensureSemantics();
+    await tester.pumpWidget(
+      playerHost(
+        width: 288,
+        floated(
+          readyController(),
+          platform: desktop,
+          track: longTitle,
+          onClose: noop,
+        ),
+      ),
+    );
+
+    expect(find.text(longTitle), findsNothing);
+    expect(find.bySemanticsLabel('$longTitle\nChangelog'), findsOneWidget);
+    semantics.dispose();
+  });
+
+  testWidgets('a screen reader takes the parts of the player in the order '
+      'Tab does', (tester) async {
+    await wideScreen(tester);
+    final semantics = tester.ensureSemantics();
+    final controller = readyController(duration: const Duration(hours: 2));
+    for (final platform in [desktop, mobile]) {
+      for (var width = 288.0; width <= 900; width += 12) {
+        for (final artist in ['Changelog', null]) {
+          await tester.pumpWidget(
+            playerHost(
+              width: width,
+              floated(
+                controller,
+                platform: platform,
+                artist: artist,
+                onClose: noop,
+              ),
+            ),
+          );
+          await tester.pumpAndSettle();
+          final labels = [
+            for (final node in tester.semantics.simulatedAccessibilityTraversal(
+              startNode: find.semantics.byLabel('Podcast player'),
+            ))
+              if (node.getSemanticsData().label case final label
+                  when label.isNotEmpty)
+                label,
+          ];
+          final names = [
+            ['The story behind Inter', ?artist].join('\n'),
+            'Previous',
+            if (platform == desktop) ...[
+              'Play',
+              'Next',
+              'Playback position',
+              'Mute',
+              'Volume',
+              'Close',
+            ] else ...[
+              'Next',
+              'Play',
+              'Close',
+              'Playback position',
+            ],
+          ];
+          // A narrow desktop bar drops the volume, and then puts the scrubber
+          // under close.
+          final drawn = [
+            for (final name in names)
+              // Only the volume goes where the bar is narrow.
+              if ((name != 'Mute' && name != 'Volume') || labels.contains(name))
+                name,
+          ];
+          if (platform == desktop &&
+              tester.getRect(tracks.first).top >=
+                  tester.getRect(button('Close')).bottom) {
+            drawn
+              ..remove('Playback position')
+              ..add('Playback position');
+          }
+          expect(
+            labels.where(names.contains),
+            drawn,
+            reason: '$platform $width $artist',
+          );
+        }
+      }
+    }
+    semantics.dispose();
+  }, variant: TargetPlatformVariant.only(TargetPlatform.iOS));
+
+  testWidgets('after a failure a screen reader reads Retry where Tab takes '
+      'it', (tester) async {
+    await wideScreen(tester);
+    final semantics = tester.ensureSemantics();
+    final controller = readyController()
+      ..value = const MediaPlaybackValue(
+        phase: MediaPlaybackPhase.failed,
+        failure: MediaPlaybackFailure(canRetry: true),
+      );
+    for (final platform in [desktop, mobile]) {
+      for (var width = 288.0; width <= 900; width += 12) {
+        await tester.pumpWidget(
+          playerHost(
+            width: width,
+            floated(controller, platform: platform, onClose: noop),
+          ),
+        );
+        await tester.pumpAndSettle();
+        final names = [
+          'Previous',
+          if (platform == desktop) ...[
+            'Retry',
+            'Next',
+          ] else ...[
+            'Next',
+            'Retry',
+          ],
+          'Close',
+        ];
+
+        expect(
+          [
+            for (final node in tester.semantics.simulatedAccessibilityTraversal(
+              startNode: find.semantics.byLabel('Podcast player'),
+            ))
+              node.getSemanticsData().label,
+          ].where(names.contains),
+          names,
+          reason: '$platform $width',
+        );
+      }
+    }
+    semantics.dispose();
+  }, variant: TargetPlatformVariant.only(TargetPlatform.iOS));
 }

@@ -34,6 +34,7 @@ import 'package:stratum_ui_widgetbook/control/emoji_button.stories.dart' as _str
 import 'package:stratum_ui_widgetbook/control/emoji_rating.stories.dart' as _stratum_ui_widgetbook_control_emoji_rating_stories;
 import 'package:stratum_ui_widgetbook/control/file_attachment.stories.dart' as _stratum_ui_widgetbook_control_file_attachment_stories;
 import 'package:stratum_ui_widgetbook/control/filter_button.stories.dart' as _stratum_ui_widgetbook_control_filter_button_stories;
+import 'package:stratum_ui_widgetbook/control/floated_audio_player.stories.dart' as _stratum_ui_widgetbook_control_floated_audio_player_stories;
 import 'package:stratum_ui_widgetbook/control/horizontal_slider.stories.dart' as _stratum_ui_widgetbook_control_horizontal_slider_stories;
 import 'package:stratum_ui_widgetbook/control/icon_button.stories.dart' as _stratum_ui_widgetbook_control_icon_button_stories;
 import 'package:stratum_ui_widgetbook/control/inline_audio_player.stories.dart' as _stratum_ui_widgetbook_control_inline_audio_player_stories;
@@ -205,6 +206,7 @@ final components = <_widgetbook.Component>[
   _stratum_ui_widgetbook_control_emoji_rating_stories.StratumEmojiRatingComponent,
   _stratum_ui_widgetbook_control_file_attachment_stories.StratumFileAttachmentComponent,
   _stratum_ui_widgetbook_control_filter_button_stories.StratumFilterButtonComponent,
+  _stratum_ui_widgetbook_control_floated_audio_player_stories.StratumFloatedAudioPlayerComponent,
   _stratum_ui_widgetbook_control_horizontal_slider_stories.StratumHorizontalSliderComponent,
   _stratum_ui_widgetbook_control_icon_button_stories.StratumIconButtonComponent,
   _stratum_ui_widgetbook_control_inline_audio_player_stories.StratumInlineAudioPlayerComponent,

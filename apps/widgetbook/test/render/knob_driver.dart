@@ -157,9 +157,7 @@ final _squarePagePaths = {
 
 /// The pages whose one `customSize` knob sets the side of an inner mark, so it
 /// reaches the component's height alone and the row keeps the parent's width.
-final _markSidePagePaths = {
-  '${CatalogSection.display.label}/Steps',
-};
+final _markSidePagePaths = {'${CatalogSection.display.label}/Steps'};
 
 /// The labeled selection rows, cards, and groups: the `size` knob alone sizes
 /// the row and its control, since each fills its parent's width and takes no
@@ -205,11 +203,12 @@ final _heightOnlyPagePaths = {
 };
 
 /// The pages whose component takes a `customWidth` knob and no height: a
-/// field or a floating panel that grows to its content.
+/// field, a floating panel, or a player bar that grows to its content.
 final _widthOnlyPagePaths = {
   '${CatalogFolder.popover}/Popover',
   '${CatalogFolder.popover}/Base popover',
   '${CatalogFolder.tooltip}/Rich tooltip',
+  '${CatalogFolder.mediaPlayer}/Floated audio player',
 };
 
 /// Every page path the custom size tables name.

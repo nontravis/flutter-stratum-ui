@@ -1,3 +1,4 @@
+import 'package:flutter/rendering.dart' show OrdinalSortKey;
 import 'package:flutter/widgets.dart';
 import 'package:flutter_stratum_ui/src/components/common/layout/column_layout.dart';
 import 'package:flutter_stratum_ui/src/components/common/layout/container_layout.dart';
@@ -110,7 +111,11 @@ class FloatedAudioPlayerDesktop extends StatelessWidget {
                 ContainerLayout(
                   style: WidgetStyle(
                     width: titleWidth + titleInset,
-                    padding: EdgeInsetsDirectional.only(start: titleInset),
+                    // A title that is not drawn leaves the space before it
+                    // to the box a screen reader finds it in.
+                    padding: EdgeInsetsDirectional.only(
+                      start: titleWidth > 0 ? titleInset : 0,
+                    ),
                   ),
                   child: title,
                 ),
@@ -230,6 +235,14 @@ class FloatedAudioPlayerDesktop extends StatelessWidget {
 
   // MARK: - Private Methods
 
-  static Widget _ordered(double order, Widget child) =>
-      FocusTraversalOrder(order: NumericFocusOrder(order), child: child);
+  /// Tab and a screen reader take the parts in this order, also where a part
+  /// stands higher than one before it.
+  static Widget _ordered(double order, Widget child) => FocusTraversalOrder(
+    order: NumericFocusOrder(order),
+    child: Semantics(
+      container: true,
+      sortKey: OrdinalSortKey(order),
+      child: child,
+    ),
+  );
 }

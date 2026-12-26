@@ -19,6 +19,10 @@ const double _kDesktopWidth = 840;
 /// fit beside the scrubber.
 const double _kLeastTitleWidth = 96;
 
+/// The least width of a title that is drawn; a row too narrow for it gives up
+/// its next part, and then draws no title.
+const double _kDrawnTitleWidth = 48;
+
 /// What a desktop row too narrow for every part still draws, and how it
 /// shares its width between the title and the scrubber or the failure line.
 @internal
@@ -34,6 +38,7 @@ final class FloatedDesktopFit {
     required this.isStacked,
   });
 
+  /// The width of the title; 0 where it is not drawn.
   final double titleWidth;
 
   /// The width of the scrubber with its times, or of the failure line.
@@ -213,13 +218,16 @@ final class FloatedAudioLengths implements MediaHeights {
 
   /// Keeps every part where the row has room. A narrower one gives up, in
   /// this order, the volume track, the title's least width, the cover, and the
-  /// volume button; under that the scrubber takes a line of its own.
+  /// volume button; under that the scrubber takes a line of its own. A title
+  /// gets 48 px or more, or all it takes where that is less; a row of two
+  /// lines with less room draws none.
   FloatedDesktopFit desktopFit(double width) {
     final failure = this.failure;
     final natural = hasTitle
         ? math.min(titleWidth.ceilToDouble(), desktop.titleMaxWidth)
         : 0.0;
     final least = math.min(natural, _kLeastTitleWidth);
+    final floor = math.min(natural, _kDrawnTitleWidth);
     final middleLeast =
         failure?.leastWidth(desktop) ?? desktopTimeline.stackedWidth;
     final middleWhole =
@@ -228,9 +236,9 @@ final class FloatedAudioLengths implements MediaHeights {
     for (final (cover, button, track, titleLeast) in [
       (hasCover, hasButton, hasButton && canSetVolume, least),
       (hasCover, hasButton, false, least),
-      (hasCover, hasButton, false, 0.0),
-      (false, hasButton, false, 0.0),
-      (false, false, false, 0.0),
+      (hasCover, hasButton, false, floor),
+      (false, hasButton, false, floor),
+      (false, false, false, floor),
     ]) {
       final room =
           width - _fixedWidth(cover: cover, button: button, track: track);
@@ -256,7 +264,7 @@ final class FloatedAudioLengths implements MediaHeights {
         (failure == null ? controlsGap : 0);
     final middle = math.max(0.0, width - 2 * controlsGap);
     return FloatedDesktopFit(
-      titleWidth: math.max(0, math.min(natural, rowRoom)),
+      titleWidth: rowRoom < floor ? 0 : math.min(natural, rowRoom),
       middleWidth: middle,
       isInline: middle >= middleWhole,
       showsCover: false,
@@ -314,7 +322,7 @@ final class FloatedAudioLengths implements MediaHeights {
       if (fit.showsCover) desktop.coverSide,
       if (hasClose || hasSkips) desktopSide,
       if (failure == null) desktopPlay,
-      titleHeight,
+      if (fit.titleWidth > 0) titleHeight,
     ].fold<double>(0, math.max);
     return math.max(
       desktop.minHeight ?? 0,

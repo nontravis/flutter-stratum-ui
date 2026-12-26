@@ -3,11 +3,15 @@ import 'package:flutter_stratum_ui/src/components/common/media_playback/media_pl
 import 'package:flutter_stratum_ui/src/components/common/model/field/stratum_field_style.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/media_player/media_playback_phase.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/media_player/media_playback_value.dart';
+import 'package:flutter_stratum_ui/src/components/common/model/media_player/stratum_floated_audio_player_platform.dart';
+import 'package:flutter_stratum_ui/src/components/control/media_player/floated_audio_player.dart';
+import 'package:flutter_stratum_ui/src/components/control/slider_range/track_horizontal.dart';
 import 'package:flutter_stratum_ui/src/components/control/media_player/inline_audio_player.dart';
 import 'package:flutter_stratum_ui/src/themes/constant/widget_size.dart';
 import 'package:flutter_stratum_ui_media/flutter_stratum_ui_media.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart' hide Badge;
+import 'package:stratum_ui_widgetbook/control/floated_audio_player.stories.dart';
 import 'package:stratum_ui_widgetbook/control/inline_audio_player.stories.dart';
 import 'package:stratum_ui_widgetbook/control/media_player_presets.dart';
 import 'package:stratum_ui_widgetbook/kit/example_gallery.dart';
@@ -29,6 +33,22 @@ Future<StratumInlineAudioPlayer> _playground(
   );
   expect(tester.takeException(), isNull, reason: '$knobs');
   return tester.widget(find.byType(StratumInlineAudioPlayer));
+}
+
+final _floatedPage = StratumFloatedAudioPlayerComponent;
+
+Future<StratumFloatedAudioPlayer> _floatedPlayground(
+  WidgetTester tester,
+  Map<String, String> knobs,
+) async {
+  await openStory<StratumFloatedAudioPlayer>(
+    tester,
+    '${_floatedPage.fullPath}/${StoryNames.playground}',
+    knobs: knobs,
+    catalog: [_floatedPage],
+  );
+  expect(tester.takeException(), isNull, reason: '$knobs');
+  return tester.widget(find.byType(StratumFloatedAudioPlayer));
 }
 
 List<StratumInlineAudioPlayer> _players(WidgetTester tester) => tester
@@ -177,6 +197,23 @@ void main() {
     }
   });
 
+  test('a sample play gives a clip that is not ready its length, and leaves '
+      "a ready clip's own", () async {
+    for (final (value, duration) in const [
+      (MediaPlaybackValue(), sampleLength),
+      (MediaPlaybackValue(phase: MediaPlaybackPhase.failed), sampleLength),
+      (MediaPlaybackValue(phase: MediaPlaybackPhase.ready), null),
+      (sampleReady, sampleLength),
+    ]) {
+      final controller = SamplePlaybackController(value);
+      addTearDown(controller.dispose);
+
+      await controller.play();
+
+      expect(controller.value.duration, duration, reason: '$value');
+    }
+  });
+
   testWidgets("a story's controller goes with the story", (tester) async {
     final player = await _playground(tester, {'controller': 'Playing'});
     final controller = player.controller;
@@ -230,5 +267,187 @@ void main() {
 
     expect(first.value.isPlaying, isFalse);
     expect(second.value.isPlaying, isTrue);
+  });
+
+  testWidgets("the floated player's Playground takes each knob", (
+    tester,
+  ) async {
+    final player = await _floatedPlayground(tester, {
+      'controller': 'Paused',
+      'semanticLabel': 'Talk player',
+      'track': 'Long title',
+      'artist': 'None',
+      'cover': 'Ocean picture',
+      'thumbHash': 'Sample hash',
+      'showVolume': 'false',
+      'platform': 'mobile',
+      'labels': 'Custom words',
+      'customWidth': '480',
+      'disabled': 'true',
+      'themeMode': 'dark',
+      'customStyle': 'Brand colors',
+      'metrics': 'Small play button',
+    });
+
+    expect(player.controller.value.phase, MediaPlaybackPhase.ready);
+    expect(player.semanticLabel, 'Talk player');
+    expect(player.track, contains('Inter'));
+    expect(player.artist, isNull);
+    expect(player.cover, isNotNull);
+    expect(player.thumbHash, isNotNull);
+    expect(player.showVolume, isFalse);
+    expect(player.platform, StratumFloatedAudioPlayerPlatform.mobile);
+    expect(player.labels?.play, isNotNull);
+    expect(player.customWidth, 480);
+    expect(player.disabled, isTrue);
+    expect(player.themeMode, ThemeMode.dark);
+    expect(player.customStyle, isNotNull);
+    expect(player.metrics?.playButtonSize, WidgetSize.medium);
+  });
+
+  testWidgets('the back, next, and close knobs add and drop their buttons', (
+    tester,
+  ) async {
+    for (final (back, next, close) in const [
+      (true, true, false),
+      (false, true, true),
+      (false, false, true),
+    ]) {
+      final player = await _floatedPlayground(tester, {
+        'controller': 'Paused',
+        'hasBack': '$back',
+        'hasNext': '$next',
+        'closable': '$close',
+      });
+      final reason = '$back $next $close';
+
+      expect(player.onBack != null, back, reason: reason);
+      expect(player.onNext != null, next, reason: reason);
+      expect(player.onClose != null, close, reason: reason);
+      expect(
+        find.bySemanticsLabel('Previous'),
+        back || next ? findsOneWidget : findsNothing,
+        reason: reason,
+      );
+      expect(
+        find.bySemanticsLabel('Close'),
+        close ? findsOneWidget : findsNothing,
+        reason: reason,
+      );
+    }
+  });
+
+  testWidgets("the floated player's Playground reports its buttons", (
+    tester,
+  ) async {
+    await _floatedPlayground(tester, {
+      'controller': 'Paused',
+      'closable': 'true',
+    });
+
+    for (final (name, callback) in const [
+      ('Previous', 'onBack'),
+      ('Next', 'onNext'),
+      ('Close', 'onClose'),
+    ]) {
+      await tester.tap(find.bySemanticsLabel(name));
+      await tester.pump();
+      expect(find.text('$callback called'), findsOneWidget, reason: name);
+    }
+  });
+
+  testWidgets("the floated player's Variants draw each layout, the desktop one "
+      'at its frame width', (tester) async {
+    await openStory<StratumFloatedAudioPlayer>(
+      tester,
+      '${_floatedPage.fullPath}/${StoryNames.variants}',
+      catalog: [_floatedPage],
+    );
+
+    for (final (name, node, platform, width, tracks) in const [
+      ('DESKTOP', '55848:88647', 'desktop', 1366.0, 2),
+      ('MOBILE', '55848:88646', 'mobile', 320.0, 1),
+    ]) {
+      final caption = find.text('🖥️ platform=$name · $node');
+      expect(caption, findsOneWidget);
+      final cell = find
+          .ancestor(of: caption, matching: find.byType(ColumnLayout))
+          .first;
+      final player = find.descendant(
+        of: cell,
+        matching: find.byType(StratumFloatedAudioPlayer),
+      );
+      expect(
+        tester.widget<StratumFloatedAudioPlayer>(player).platform?.name,
+        platform,
+      );
+      expect(tester.getSize(player).width, width, reason: name);
+      expect(
+        find.descendant(
+          of: player,
+          matching: find.byType(StratumTrackHorizontal),
+        ),
+        findsNWidgets(tracks),
+        reason: name,
+      );
+    }
+    expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('an Example names an artist only where the design does', (
+    tester,
+  ) async {
+    await openScenario<StratumFloatedAudioPlayer>(
+      tester,
+      '${_floatedPage.fullPath}/${StoryNames.example}',
+      figmaExamplesScenarioName,
+      catalog: [_floatedPage],
+    );
+
+    expect(
+      [
+        for (final player in tester.widgetList<StratumFloatedAudioPlayer>(
+          find.byType(StratumFloatedAudioPlayer),
+        ))
+          (player.semanticLabel, player.artist),
+      ],
+      [
+        ('Podcast player', 'Changelog'),
+        ('Talk player', null),
+        ('Player', null),
+      ],
+    );
+  });
+
+  testWidgets('no floated scene but the Playground makes a file controller, '
+      'and each scene opens', (tester) async {
+    final paths = [
+      for (final story in _floatedPage.stories)
+        if (story.name != StoryNames.playground) ...[
+          if (story.scenarios.isEmpty) '${_floatedPage.fullPath}/${story.name}',
+          for (final scenario in story.scenarios)
+            '${_floatedPage.fullPath}/${story.name}/${scenario.name}',
+        ],
+      _floatedPage.docsPath,
+    ];
+    for (final path in paths) {
+      await openStory<StratumFloatedAudioPlayer>(
+        tester,
+        path,
+        catalog: [_floatedPage],
+      );
+      expect(tester.takeException(), isNull, reason: path);
+
+      final controllers = tester
+          .widgetList<StratumFloatedAudioPlayer>(
+            find.byType(StratumFloatedAudioPlayer),
+          )
+          .map((player) => player.controller);
+      expect(
+        controllers.whereType<AudioFileController>(),
+        isEmpty,
+        reason: path,
+      );
+    }
   });
 }

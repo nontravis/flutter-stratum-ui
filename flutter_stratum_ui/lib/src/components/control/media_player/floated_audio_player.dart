@@ -1,5 +1,6 @@
 import 'dart:math' as math;
 
+import 'package:flutter/rendering.dart' show OrdinalSortKey;
 import 'package:flutter_stratum_ui/src/components/common/base/stateless_widget.dart';
 import 'package:flutter_stratum_ui/src/components/common/button_bar_scope.dart';
 import 'package:flutter_stratum_ui/src/components/common/ink_well.dart'
@@ -53,7 +54,8 @@ import 'package:material_ui/material_ui.dart' hide Badge;
 /// the mobile layout, which draws neither; [platform] forces one. A desktop
 /// layout in a narrow box gives up the volume track, the title's least width,
 /// the cover, and the volume button, in that order, and then puts the scrubber
-/// on a line of its own; the keys still work the volume. The app
+/// on a line of its own; a title with less than 48 px there is not drawn. The
+/// keys still work the volume. The app
 /// makes [controller] and disposes of it; the player does neither, and starts
 /// playback only on a press. It fills the width its parent bounds, else takes
 /// the width of its metrics (320 px, or 1366 px where [platform] forces the
@@ -79,7 +81,8 @@ import 'package:material_ui/material_ui.dart' hide Badge;
 ///
 /// - The player is one group named [semanticLabel]; the load and a failure are
 ///   each announced once, as is a new [track], not the first one
-/// - A long title stays on one line, and a screen reader reads it whole
+/// - A long title stays on one line, and a screen reader reads it whole, also
+///   where a narrow desktop layout has no room to draw it
 /// - With the focus inside, Space or K plays and pauses, M mutes, Left and
 ///   Right seek 5 s, and Up and Down change the volume by 5%
 /// - Tab follows the drawn order, and Retry takes the place of play
@@ -251,6 +254,7 @@ class _TitleAnnouncerState extends State<_TitleAnnouncer> {
       builder: (context, {required liveRegion}) => liveRegion
           ? Semantics(
               container: true,
+              sortKey: const OrdinalSortKey(9),
               liveRegion: true,
               label: told,
               child: const SizedBox.expand(),
@@ -283,6 +287,10 @@ final class _BarValue {
   @override
   int get hashCode => Object.hash(forms, failure, canSetVolume);
 }
+
+/// The side of the box that a screen reader finds a title in, where the bar
+/// has no room to draw it.
+const double _kUndrawnTitleSide = 20;
 
 /// The parts of the player, laid out by the layout its width picks.
 class _Bar extends StatefulWidget {
@@ -428,6 +436,7 @@ class _BarState extends State<_Bar> {
         : Semantics(
             key: _titleKey,
             container: true,
+            sortKey: const OrdinalSortKey(0),
             child: ColumnLayout(
               mainAxisSize: MainAxisSize.min,
               crossAxisAlignment: CrossAxisAlignment.start,
@@ -510,6 +519,7 @@ class _BarState extends State<_Bar> {
       );
     }
     final fit = lengths.desktopFit(width);
+    final isTitleDrawn = fit.titleWidth > 0;
     final corners = widget.radius.resolve(Directionality.of(context));
     final isLtr = Directionality.of(context) == TextDirection.ltr;
     final startTop = isLtr ? corners.topLeft : corners.topRight;
@@ -544,7 +554,15 @@ class _BarState extends State<_Bar> {
         ),
         null => null,
       },
-      title: title,
+      title: title == null || isTitleDrawn
+          ? title
+          : Semantics(
+              key: _titleKey,
+              container: true,
+              sortKey: const OrdinalSortKey(0),
+              label: [?_player.track, ?_player.artist].join('\n'),
+              child: const SizedBox.square(dimension: _kUndrawnTitleSide),
+            ),
       back: back,
       play: play,
       next: next,

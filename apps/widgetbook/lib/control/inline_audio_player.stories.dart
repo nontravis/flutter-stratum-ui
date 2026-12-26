@@ -1,8 +1,6 @@
 import 'package:flutter_stratum_ui/src/components/common/layout/column_layout.dart';
 import 'package:flutter_stratum_ui/src/components/common/layout/container_layout.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/field/stratum_field_style.dart';
-import 'package:flutter_stratum_ui/src/components/common/model/media_player/media_playback_failure.dart';
-import 'package:flutter_stratum_ui/src/components/common/model/media_player/media_playback_phase.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/media_player/media_playback_value.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/media_player/media_player_labels.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/media_player/stratum_inline_audio_player_custom_style.dart';
@@ -99,19 +97,6 @@ final _names = <RequiredPreset<String>>[
   RequiredPreset(_voiceName.en, _voiceName.of),
 ];
 
-final _labelPresets = <Preset<MediaPlayerLabels>>[
-  const Preset.none(),
-  Preset(
-    'Custom words',
-    (context) => MediaPlayerLabels(
-      play: const SampleText(
-        th: 'ฟังบทความ',
-        en: 'Listen to the article',
-      ).of(context),
-    ),
-  ),
-];
-
 final _widthPresets = customSizePresets(const [200.0, 280.0, 480.0]);
 final _heightPresets = customSizePresets(const [80.0, 120.0]);
 
@@ -141,7 +126,7 @@ final _metricsPresets = <Preset<StratumInlineAudioPlayerMetrics>>[
 InlineAudioPlayerKnobsArgs _knobs() => InlineAudioPlayerKnobsArgs(
   controller: presetKnob('controller', playbackStatePresets),
   semanticLabel: requiredPresetKnob('semanticLabel', _names),
-  labels: presetKnob('labels', _labelPresets),
+  labels: presetKnob('labels', mediaLabelPresets),
   size: NullableEnumArg<WidgetSize>(
     null,
     name: 'size',
@@ -157,7 +142,7 @@ InlineAudioPlayerKnobsArgs _knobs() => InlineAudioPlayerKnobsArgs(
 InlineAudioPlayerKnobsArgs _fixedKnobs() => InlineAudioPlayerKnobsArgs.fixed(
   controller: playbackStatePresets.first,
   semanticLabel: _names.first,
-  labels: _labelPresets.first,
+  labels: mediaLabelPresets.first,
   customWidth: _widthPresets.first,
   customHeight: _heightPresets.first,
   customStyle: _customStylePresets.first,
@@ -263,86 +248,15 @@ final $Variants = _Story(
 
 Widget _interactive(BuildContext context) => _player(sampleReady, _articleName);
 
-/// The looks the High contrast scenario names, with the cue that carries each
-/// beside the color.
-final _contrastStates = [
-  AccessibilityState(
-    name: const SampleText(th: 'กำลังโหลด', en: 'Loading'),
-    cue: const SampleText(
-      th: 'วงหมุนแทนไอคอนเล่น',
-      en: 'A spinner in place of the play icon',
-    ),
-    build: (context) => _player(
-      const MediaPlaybackValue(
-        phase: MediaPlaybackPhase.loading,
-        isPlaying: true,
-      ),
-      _articleName,
-    ),
-  ),
-  AccessibilityState(
-    name: const SampleText(th: 'เล่นไม่ได้', en: 'Failed'),
-    cue: const SampleText(
-      th: 'ข้อความ และปุ่มลองอีกครั้ง',
-      en: 'A message and a Retry button',
-    ),
-    build: (context) => _player(
-      const MediaPlaybackValue(
-        phase: MediaPlaybackPhase.failed,
-        failure: MediaPlaybackFailure(canRetry: true),
-      ),
-      _articleName,
-    ),
-  ),
-  AccessibilityState(
-    name: const SampleText(th: 'เล่นจบ', en: 'Ended'),
-    cue: const SampleText(th: 'ไอคอนเล่นซ้ำ', en: 'A replay icon'),
-    build: (context) => _player(
-      sampleReady.copyWith(isEnded: true, position: sampleLength),
-      _articleName,
-    ),
-  ),
-  AccessibilityState(
-    name: const SampleText(th: 'ปิดใช้งาน', en: 'Disabled'),
-    cue: const SampleText(
-      th: 'ความโปร่งใสครึ่งหนึ่ง และไม่มีจุดหยุดของ Tab',
-      en: 'Half opacity and no Tab stop',
-    ),
-    build: (context) => _player(sampleReady, _articleName, disabled: true),
-  ),
-];
-
-final _positionTrigger = MotionTrigger(
-  label: const SampleText(th: 'ข้ามไปที่ 40 วินาที', en: 'Jump to 40 seconds'),
-  build: (context, triggered) => _player(
-    sampleReady.copyWith(
-      position: triggered ? const Duration(seconds: 40) : samplePosition,
-    ),
-    _articleName,
-  ),
-);
+Widget _state(MediaPlaybackValue value, {bool disabled = false}) =>
+    _player(value, _articleName, disabled: disabled);
 
 final $Accessibility = _Story(
   scenarios: accessibilityScenarios(
     build: _interactive,
-    motionTrigger: _positionTrigger,
-    states: _contrastStates,
-    gestureAlternatives: const [
-      GestureAlternative(
-        gesture: SampleText(th: 'ลากแถบเวลา', en: 'Drag the track'),
-        alternative: SampleText(
-          th: 'แตะราง หรือกดปุ่มลูกศร',
-          en: 'Tap the track, or press an arrow key',
-        ),
-      ),
-      GestureAlternative(
-        gesture: SampleText(th: 'ลากแถบเสียง', en: 'Drag the volume'),
-        alternative: SampleText(
-          th: 'แตะราง หรือกดปุ่มขึ้นและลง',
-          en: 'Tap the track, or press Up or Down',
-        ),
-      ),
-    ],
+    motionTrigger: mediaPositionTrigger(_state),
+    states: mediaPlaybackStates(_state),
+    gestureAlternatives: mediaGestureAlternatives,
   ),
   args: _fixedKnobs(),
   builder: _frameChild,

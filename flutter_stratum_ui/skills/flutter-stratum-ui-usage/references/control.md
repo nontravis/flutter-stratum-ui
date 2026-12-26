@@ -3098,7 +3098,8 @@ words needs no `MediaPlayerLabels`.
     It fills the width its parent bounds, else it takes 320 px (1366 px where `platform` forces the desktop layout). The
     narrow layout goes down to 288 px.
     A desktop layout in a narrow box gives up the volume track, the title's 96 px, the cover, and the volume button,
-    in that order, then puts the track on a line of its own; the keys still work the volume.
+    in that order, then puts the track on a line of its own; the keys still work the volume. A drawn title gets 48 px
+    or more; a two-line bar with less room draws none, and a screen reader still reads it.
   - **Cover:** an `ImageProvider`, drawn by the desktop layout alone; with `thumbHash` its blur shows while it loads.
   - **Back and next:** with one callback the other button is disabled; with neither both are gone. Close shows only
     with `onClose`.
@@ -3251,7 +3252,7 @@ reads it. `seekReading` is only read, never shown.
 
 **Related:** `StratumLabels` holds the built-in words.
 
-**Catalog path:** Control / Media player / Inline audio player
+**Catalog path:** Control / Media player / Inline audio player and Floated audio player
 
 ## Planned
 
