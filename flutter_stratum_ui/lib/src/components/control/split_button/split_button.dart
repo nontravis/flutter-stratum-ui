@@ -13,6 +13,7 @@ import 'package:flutter_stratum_ui/src/components/common/layout/row_layout.dart'
 import 'package:flutter_stratum_ui/src/components/common/layout/target_split_layout.dart';
 import 'package:flutter_stratum_ui/src/components/common/loading/loading_fraction.dart';
 import 'package:flutter_stratum_ui/src/components/common/loading/spinner_indeterminate.dart';
+import 'package:flutter_stratum_ui/src/components/common/media_ground/media_ring_scope.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/badge/stratum_badge_color.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/badge/stratum_badge_variant.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/button/stratum_button_style.dart';
@@ -354,7 +355,7 @@ class _StratumSplitButtonState extends State<StratumSplitButton> {
       shadows: _labelShadowsOf(theme),
       isContentLight: media == null
           ? null
-          : (content ?? media.content).computeLuminance() > 0.5,
+          : media.content.computeLuminance() > 0.5,
     );
     Widget caret(Color color) => SizedBox.square(
       dimension: metrics.caretSide,
@@ -502,48 +503,50 @@ class _StratumSplitButtonState extends State<StratumSplitButton> {
     final background = fillOf(look);
     // The blur follows the style's own fill, so a ground adds none.
     final styleFill = fillOf(styleLook);
-    return ContainerLayout(
-      style: WidgetStyle(
-        minHeight: minHeight,
-        padding: padding,
-        border: border,
-        borderRadius: radius,
-        backgroundColor: background,
-        backgroundBlur:
-            widget.style == StratumButtonStyle.ghost &&
-                ghostBlursBehind(styleFill)
-            ? ghostBlur(theme.blur)
-            : null,
-        dropShadow: hovered ? look.hoverBevel : const [],
-        animationStyle: context.reducesMotion
-            ? AnimationStyle.noAnimation
-            : tokens.animation.fast.copyWith(
-                curve: Curves.easeInOutSine,
-                reverseCurve: Curves.easeInOutSine,
-              ),
-      ),
-      interaction: Interaction(
-        onTap: loading && callback != null ? _ignoreTap : callback,
-        disabled: widget.disabled,
-        statesController: input.controller,
-        themeMode: widget.themeMode,
-        // A style that paints its own hover and press fill needs no overlay,
-        // which would darken it twice, and a busy part shows neither.
-        disabledPressAnimation: ownFill || loading,
-        enableFeedback: !loading,
-        tapTargetSize: TapTargetSize.shrinkWrap,
-        mouseCursor: loading ? SystemMouseCursors.basic : null,
-        onHover: (hovered) => _track(input, hovered: hovered),
-        onHighlightChanged: (pressed) => _track(input, pressed: pressed),
-        onFocusChange: (focused) => _track(input, focused: focused),
-        shortcuts: shortcuts,
-      ),
-      semantics: SemanticsProperties(label: semanticLabel),
-      child: Align(
-        widthFactor: 1,
-        heightFactor: 1,
-        child: ExcludeSemantics(
-          child: Opacity(opacity: loading ? 0 : 1, child: content),
+    return MediaRingScope(
+      child: ContainerLayout(
+        style: WidgetStyle(
+          minHeight: minHeight,
+          padding: padding,
+          border: border,
+          borderRadius: radius,
+          backgroundColor: background,
+          backgroundBlur:
+              widget.style == StratumButtonStyle.ghost &&
+                  ghostBlursBehind(styleFill)
+              ? ghostBlur(theme.blur)
+              : null,
+          dropShadow: hovered ? look.hoverBevel : const [],
+          animationStyle: context.reducesMotion
+              ? AnimationStyle.noAnimation
+              : tokens.animation.fast.copyWith(
+                  curve: Curves.easeInOutSine,
+                  reverseCurve: Curves.easeInOutSine,
+                ),
+        ),
+        interaction: Interaction(
+          onTap: loading && callback != null ? _ignoreTap : callback,
+          disabled: widget.disabled,
+          statesController: input.controller,
+          themeMode: widget.themeMode,
+          // A style that paints its own hover and press fill needs no overlay,
+          // which would darken it twice, and a busy part shows neither.
+          disabledPressAnimation: ownFill || loading,
+          enableFeedback: !loading,
+          tapTargetSize: TapTargetSize.shrinkWrap,
+          mouseCursor: loading ? SystemMouseCursors.basic : null,
+          onHover: (hovered) => _track(input, hovered: hovered),
+          onHighlightChanged: (pressed) => _track(input, pressed: pressed),
+          onFocusChange: (focused) => _track(input, focused: focused),
+          shortcuts: shortcuts,
+        ),
+        semantics: SemanticsProperties(label: semanticLabel),
+        child: Align(
+          widthFactor: 1,
+          heightFactor: 1,
+          child: ExcludeSemantics(
+            child: Opacity(opacity: loading ? 0 : 1, child: content),
+          ),
         ),
       ),
     );

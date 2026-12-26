@@ -13,6 +13,7 @@ import 'package:flutter_stratum_ui/src/components/common/l10n/built_in_labels.da
 import 'package:flutter_stratum_ui/src/components/common/layout/container_layout.dart';
 import 'package:flutter_stratum_ui/src/components/common/loading/loading_fraction.dart';
 import 'package:flutter_stratum_ui/src/components/common/loading/spinner_indeterminate.dart';
+import 'package:flutter_stratum_ui/src/components/common/media_ground/media_ring_scope.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/icon_button/stratum_icon_button_custom_style.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/icon_button/stratum_icon_button_metrics.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/interaction.dart';
@@ -394,7 +395,7 @@ class _IconButtonFrameState extends State<IconButtonFrame>
       triggerLabel: widget.semanticLabel,
       text: widget.tooltip ?? widget.semanticLabel,
       themeMode: host.themeMode,
-      child: _withBlockedNode(surface),
+      child: MediaRingScope(child: _withBlockedNode(surface)),
     );
   }
 

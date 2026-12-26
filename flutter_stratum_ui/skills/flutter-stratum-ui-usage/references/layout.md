@@ -360,6 +360,10 @@ beside `style`, which draws the box.
   ring and glow included, and never changes the child's layout size. Its default colors stay below 3:1 in the light
   and dark themes (WCAG 1.4.11), and both high-contrast themes give the outside ring 3:1 or more; set a focus style
   color, from the theme's `focus` group up to one ring, where an app needs that ratio in light or dark.
+  A focused button on a `MediaGround`, an opaque one included, draws a white ring and a black second ring in place of
+  the theme's, `componentPartDefaults`' and tap-surface colors, so one of the two stands out on any picture; width,
+  gap, and placement still come from those levels, and a focus color on that one button still wins. A tappable card
+  there, and what lies past `MediaGroundEnd`, keep their ring.
 - **`StratumInkWell`** — the tap surface every `interaction` builds on. Its own hover and press overlay fades over
   the theme's `fast` level and snaps straight to its target color under reduced motion, same as the ring above it.
   `tapTargetSize` (default `TapTargetSize.platform`) grows its layout and hit area to the platform minimum

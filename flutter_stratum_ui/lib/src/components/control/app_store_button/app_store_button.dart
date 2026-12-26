@@ -8,6 +8,7 @@ import 'package:flutter_stratum_ui/src/components/common/l10n/built_in_labels.da
 import 'package:flutter_stratum_ui/src/components/common/l10n/stratum_labels.dart';
 import 'package:flutter_stratum_ui/src/components/common/layout/container_layout.dart';
 import 'package:flutter_stratum_ui/src/components/common/layout/stack_layout.dart';
+import 'package:flutter_stratum_ui/src/components/common/media_ground/media_ring_scope.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/app_store_button/stratum_app_store_button_metrics.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/brand_button/stratum_app_store.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/icon_logo/stratum_artwork.dart';
@@ -102,42 +103,45 @@ class StratumAppStoreButton extends StratumStatelessWidget {
     return Align(
       widthFactor: 1,
       heightFactor: 1,
-      child: StratumInkWell(
-        onTap: disabled ? null : onPressed,
-        disabled: disabled,
-        borderRadius: radius,
-        disabledPressAnimation: true,
-        mouseCursor: SystemMouseCursors.click,
-        themeMode: themeMode,
-        semantics: SemanticsProperties(
-          link: true,
-          label: semanticLabel ?? _badgeLabel(builtInLabelsOf(context), store),
-          // The surface reports the enabled state only with a callback set.
-          enabled: disabled ? false : null,
-        ),
-        child: StackLayout(
-          style: WidgetStyle(width: width, height: height),
-          clipBehavior: Clip.none,
-          children: [
-            BrandArtwork(
-              layers: _layersOf(store, style, tokens),
-              width: width,
-              height: height,
-            ),
-            Positioned.fill(
-              child: ContainerLayout(
-                style: WidgetStyle(
-                  borderRadius: radius,
-                  border: Border.all(
-                    color: brand
-                        ? tokens.color.border.defaults.inverse
-                        : tokens.color.icon.defaults.primary,
-                    width: tokens.border.md,
+      child: MediaRingScope(
+        child: StratumInkWell(
+          onTap: disabled ? null : onPressed,
+          disabled: disabled,
+          borderRadius: radius,
+          disabledPressAnimation: true,
+          mouseCursor: SystemMouseCursors.click,
+          themeMode: themeMode,
+          semantics: SemanticsProperties(
+            link: true,
+            label:
+                semanticLabel ?? _badgeLabel(builtInLabelsOf(context), store),
+            // The surface reports the enabled state only with a callback set.
+            enabled: disabled ? false : null,
+          ),
+          child: StackLayout(
+            style: WidgetStyle(width: width, height: height),
+            clipBehavior: Clip.none,
+            children: [
+              BrandArtwork(
+                layers: _layersOf(store, style, tokens),
+                width: width,
+                height: height,
+              ),
+              Positioned.fill(
+                child: ContainerLayout(
+                  style: WidgetStyle(
+                    borderRadius: radius,
+                    border: Border.all(
+                      color: brand
+                          ? tokens.color.border.defaults.inverse
+                          : tokens.color.icon.defaults.primary,
+                      width: tokens.border.md,
+                    ),
                   ),
                 ),
               ),
-            ),
-          ],
+            ],
+          ),
         ),
       ),
     );

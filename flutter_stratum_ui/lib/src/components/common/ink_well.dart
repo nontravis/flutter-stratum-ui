@@ -17,6 +17,7 @@ import 'package:flutter_stratum_ui/src/components/common/base/disabled.dart'
 import 'package:flutter_stratum_ui/src/components/common/keyboard_shortcuts/shown_shortcuts.dart';
 import 'package:flutter_stratum_ui/src/components/common/l10n/built_in_labels.dart';
 import 'package:flutter_stratum_ui/src/components/common/layout/modal_corner_bend.dart';
+import 'package:flutter_stratum_ui/src/components/common/media_ground/media_ring_scope.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/ink_well/stratum_ink_well_style.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/interaction.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/interaction_state.dart';
@@ -190,7 +191,8 @@ enum TapTargetSize {
 /// * a flat overlay over [child]: the theme's `state.hover` color while
 ///   hovered and `state.press` while pressed;
 /// * a [StratumFocusBorder] ring in its outside placement, shown per
-///   [focusType] and styled by [customStyle]'s `focus`;
+///   [focusType] and styled by [customStyle]'s `focus`, white and black for
+///   a button on a media ground;
 /// * a semantics node with a button role and a disabled flag;
 /// * the context-menu key and Shift+F10 for [onSecondaryTap], and a custom
 ///   semantics action for it, so keyboard and screen-reader users reach
@@ -1155,10 +1157,13 @@ class _StratumInkWellState extends State<StratumInkWell>
         state: ringVisible ? FullWidgetState.focused : FullWidgetState.normal,
         borderRadius: widget.borderRadius,
         customStyle: focusStyleOver(
-          StratumComponentDefaults.partsOf<StratumInkWellStyle>(
-            context,
-            StratumInkWell,
-          )?.focus,
+          focusStyleOver(
+            StratumComponentDefaults.partsOf<StratumInkWellStyle>(
+              context,
+              StratumInkWell,
+            )?.focus,
+            MediaRingScope.isOn(context) ? mediaRingStyle : null,
+          ),
           widget.customStyle?.focus,
         ),
         child: result,

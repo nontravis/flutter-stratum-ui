@@ -15,6 +15,7 @@ import 'package:flutter_stratum_ui/src/components/common/layout/container_layout
 import 'package:flutter_stratum_ui/src/components/common/layout/stack_layout.dart';
 import 'package:flutter_stratum_ui/src/components/common/loading/loading_fraction.dart';
 import 'package:flutter_stratum_ui/src/components/common/loading/spinner_indeterminate.dart';
+import 'package:flutter_stratum_ui/src/components/common/media_ground/media_ring_scope.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/button/stratum_button_style.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/interaction.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/progress_bar/stratum_progress_bar_metrics.dart';
@@ -242,93 +243,95 @@ class _StratumVerticalButtonState extends State<StratumVerticalButton>
       labelColor: labelColor,
       iconColor: iconColor,
     );
-    return ContainerLayout(
-      style: WidgetStyle(
-        width: fit.width,
-        minHeight: custom?.height ?? fit.height ?? metrics.height,
-        padding:
-            custom?.padding ??
-            EdgeInsets.fromLTRB(
-              horizontal,
-              belowSmallestStep
-                  ? 0
-                  : metrics.topPadding ?? _topSpaceOf(tokens, step),
-              horizontal,
-              belowSmallestStep
-                  ? 0
-                  : metrics.bottomPadding ?? _bottomSpaceOf(tokens, step),
-            ),
-        borderRadius:
-            custom?.borderRadius ??
-            BorderRadius.circular(_radiusOf(tokens, step)),
-        backgroundColor: background,
-        backgroundBlur:
-            widget.style == StratumButtonStyle.ghost &&
-                ghostBlursBehind(styleFill)
-            ? ghostBlur(theme.blur)
-            : null,
-        dropShadow: hovered ? look.hoverBevel : const [],
-        border: borderColor == null
-            ? null
-            : Border.all(color: borderColor, width: theme.border.md),
-        animationStyle: context.reducesMotion
-            ? AnimationStyle.noAnimation
-            : tokens.animation.fast.copyWith(
-                curve: Curves.easeInOutSine,
-                reverseCurve: Curves.easeInOutSine,
+    return MediaRingScope(
+      child: ContainerLayout(
+        style: WidgetStyle(
+          width: fit.width,
+          minHeight: custom?.height ?? fit.height ?? metrics.height,
+          padding:
+              custom?.padding ??
+              EdgeInsets.fromLTRB(
+                horizontal,
+                belowSmallestStep
+                    ? 0
+                    : metrics.topPadding ?? _topSpaceOf(tokens, step),
+                horizontal,
+                belowSmallestStep
+                    ? 0
+                    : metrics.bottomPadding ?? _bottomSpaceOf(tokens, step),
               ),
-      ),
-      interaction: Interaction(
-        onTap: loading && widget.onPressed != null
-            ? _ignoreTap
-            : widget.onPressed,
-        disabled: widget.disabled,
-        statesController: states,
-        themeMode: widget.themeMode,
-        // A style that paints its own hover and press fill needs no overlay,
-        // which would darken it twice, and a busy button shows neither.
-        disabledPressAnimation: ownFill || loading,
-        enableFeedback: !loading,
-        mouseCursor: loading ? SystemMouseCursors.basic : null,
-        onHover: (hovered) => trackPointer(hovered: hovered),
-        onHighlightChanged: (pressed) => trackPointer(pressed: pressed),
-      ),
-      semantics: SemanticsProperties(
-        label: widget.semanticLabel ?? widget.label,
-      ),
-      child: Align(
-        widthFactor: 1,
-        heightFactor: 1,
-        child: StackLayout(
-          alignment: Alignment.topCenter,
-          clipBehavior: Clip.none,
-          children: [
-            ExcludeSemantics(
-              child: media == null
-                  ? parts(
-                      foreground ??
-                          (loading
-                              ? _busyLabelColorOf(tokens)
-                              : _labelColorOf(tokens)),
-                      foreground ?? look.foreground,
-                    )
-                  : MediaInkFade(
-                      color: foreground ?? media.content,
-                      builder: (context, color) => parts(color, color),
-                    ),
-            ),
-            if (loading)
-              Positioned(
-                left: 0,
-                right: 0,
-                top: 0,
-                height: iconSide,
-                child: fadedOnMedia(
-                  media == null ? null : foreground ?? media.content,
-                  (context, color) => _busy(context, iconSide, color),
+          borderRadius:
+              custom?.borderRadius ??
+              BorderRadius.circular(_radiusOf(tokens, step)),
+          backgroundColor: background,
+          backgroundBlur:
+              widget.style == StratumButtonStyle.ghost &&
+                  ghostBlursBehind(styleFill)
+              ? ghostBlur(theme.blur)
+              : null,
+          dropShadow: hovered ? look.hoverBevel : const [],
+          border: borderColor == null
+              ? null
+              : Border.all(color: borderColor, width: theme.border.md),
+          animationStyle: context.reducesMotion
+              ? AnimationStyle.noAnimation
+              : tokens.animation.fast.copyWith(
+                  curve: Curves.easeInOutSine,
+                  reverseCurve: Curves.easeInOutSine,
                 ),
+        ),
+        interaction: Interaction(
+          onTap: loading && widget.onPressed != null
+              ? _ignoreTap
+              : widget.onPressed,
+          disabled: widget.disabled,
+          statesController: states,
+          themeMode: widget.themeMode,
+          // A style that paints its own hover and press fill needs no overlay,
+          // which would darken it twice, and a busy button shows neither.
+          disabledPressAnimation: ownFill || loading,
+          enableFeedback: !loading,
+          mouseCursor: loading ? SystemMouseCursors.basic : null,
+          onHover: (hovered) => trackPointer(hovered: hovered),
+          onHighlightChanged: (pressed) => trackPointer(pressed: pressed),
+        ),
+        semantics: SemanticsProperties(
+          label: widget.semanticLabel ?? widget.label,
+        ),
+        child: Align(
+          widthFactor: 1,
+          heightFactor: 1,
+          child: StackLayout(
+            alignment: Alignment.topCenter,
+            clipBehavior: Clip.none,
+            children: [
+              ExcludeSemantics(
+                child: media == null
+                    ? parts(
+                        foreground ??
+                            (loading
+                                ? _busyLabelColorOf(tokens)
+                                : _labelColorOf(tokens)),
+                        foreground ?? look.foreground,
+                      )
+                    : MediaInkFade(
+                        color: foreground ?? media.content,
+                        builder: (context, color) => parts(color, color),
+                      ),
               ),
-          ],
+              if (loading)
+                Positioned(
+                  left: 0,
+                  right: 0,
+                  top: 0,
+                  height: iconSide,
+                  child: fadedOnMedia(
+                    media == null ? null : foreground ?? media.content,
+                    (context, color) => _busy(context, iconSide, color),
+                  ),
+                ),
+            ],
+          ),
         ),
       ),
     );

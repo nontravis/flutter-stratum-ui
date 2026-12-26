@@ -21,6 +21,7 @@ import 'package:flutter_stratum_ui/src/components/common/model/icon_button/strat
 import 'package:flutter_stratum_ui/src/components/common/model/keyboard_shortcuts/stratum_keyboard_shortcut.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/keyboard_shortcuts/stratum_shortcut_hint_visibility.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/shortcut/stratum_key.dart';
+import 'package:flutter_stratum_ui/src/components/common/model/split_button/stratum_split_button_custom_style.dart';
 import 'package:flutter_stratum_ui/src/components/common/utility/caret.dart';
 import 'package:flutter_stratum_ui/src/components/control/button/button.dart';
 import 'package:flutter_stratum_ui/src/components/control/checkbox/checkbox.dart';
@@ -843,6 +844,63 @@ void main() {
     );
     await settleMediaGround(tester);
   });
+
+  testWidgets(
+    "a mid-tone foreground of the button's own style leaves the badge "
+    'and the caps readable on the strong look',
+    (tester) async {
+      final save = StratumKeyboardShortcut(
+        id: 'save',
+        keys: const [StratumKey.character('K')],
+        onInvoked: () {},
+      );
+      for (final button in [
+        StratumButton(
+          label: 'Save',
+          badgeText: 'New',
+          style: StratumButtonStyle.ghost,
+          customStyle: const StratumButtonCustomStyle(foreground: _red),
+          shortcut: save,
+          onPressed: () {},
+        ),
+        StratumSplitButton(
+          label: 'Save',
+          menuLabel: 'More',
+          badgeText: 'New',
+          style: StratumButtonStyle.ghost,
+          customStyle: const StratumSplitButtonCustomStyle(foreground: _red),
+          onPressed: () {},
+          onMenuPressed: () {},
+        ),
+      ]) {
+        await _show(
+          tester,
+          ShortcutSetup(
+            hintVisibility: StratumShortcutHintVisibility.always,
+            overrides: const {},
+            child: StratumShortcutScope(shortcuts: [save], child: button),
+          ),
+          picture: solidPicture(_black),
+        );
+
+        expect(
+          await _textContrast(tester, find.byType(StratumBadge), 'New'),
+          greaterThanOrEqualTo(4.5),
+          reason: 'badge of ${button.runtimeType}',
+        );
+        if (button is StratumButton) {
+          expect(
+            await _textContrast(tester, find.byType(StratumShortcutGroup), 'K'),
+            greaterThanOrEqualTo(4.5),
+            reason: 'shortcut',
+          );
+        }
+        await tester.pumpWidget(const SizedBox());
+      }
+      // Shortcut caps show on a desktop platform.
+    },
+    variant: TargetPlatformVariant.only(TargetPlatform.macOS),
+  );
 
   testWidgets("a badge's app-wide text color stays on a button on a ground", (
     tester,

@@ -2,6 +2,9 @@
 
 ## Unreleased
 
+- A focused button on a `MediaGround`, an opaque one included, shows a white and a black line in place of the theme's
+  and the app-wide ring colors. The ring keeps its width, gap, and placement, and a focus color on that one button
+  still wins.
 - On a `MediaGround`, a button with no opaque fill, and every `shaded` button, takes the look of the picture under it
   and fades between looks. Its badge, shortcut caps, busy mark, and divider follow the content color. Its border and
   hover bevel stay, and a `customStyle` color still wins.

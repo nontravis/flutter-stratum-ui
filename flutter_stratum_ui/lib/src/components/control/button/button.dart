@@ -20,6 +20,7 @@ import 'package:flutter_stratum_ui/src/components/common/layout/row_layout.dart'
 import 'package:flutter_stratum_ui/src/components/common/layout/stack_layout.dart';
 import 'package:flutter_stratum_ui/src/components/common/loading/loading_fraction.dart';
 import 'package:flutter_stratum_ui/src/components/common/loading/spinner_indeterminate.dart';
+import 'package:flutter_stratum_ui/src/components/common/media_ground/media_ring_scope.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/badge/stratum_badge_color.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/badge/stratum_badge_variant.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/button/stratum_button_custom_style.dart';
@@ -302,11 +303,11 @@ class _StratumButtonState extends State<StratumButton>
     final tap = resolved.withAfterPress(
       widget.disabled ? hint.action : hint.tap,
     );
-    // Which of black and white the content is, so the badge and the caps
-    // follow it; null off a ground.
+    // Which of black and white the look's content is, as the fill under the
+    // badge and the caps asks; null off a ground.
     final isContentLight = media == null
         ? null
-        : (foreground ?? media.content).computeLuminance() > 0.5;
+        : media.content.computeLuminance() > 0.5;
     Widget parts(Color labelColor, Color iconColor) => _parts(
       context,
       resolved,
@@ -426,7 +427,9 @@ class _StratumButtonState extends State<StratumButton>
     return ShownShortcutReporter(
       id: hint.shownId,
       keyPhrase: hint.keyPhrase,
-      child: dimsInert ? StratumDisabled(disabled: true, child: box) : box,
+      child: MediaRingScope(
+        child: dimsInert ? StratumDisabled(disabled: true, child: box) : box,
+      ),
     );
   }
 
