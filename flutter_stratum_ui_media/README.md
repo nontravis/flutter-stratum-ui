@@ -47,6 +47,24 @@ It opens no engine and fetches nothing until the first `load()` or `play()`.
   all of iOS have not been tried.
 - On macOS and iOS a broken file can load and then end at once, with no error. On Android it fails to load.
 
+## Read caption files
+
+`readCaptionTrack` turns the text of an SRT or a WebVTT file into the `MediaCaptionTrack` that a video controller takes.
+Read the file in your app, as UTF-8 or whatever it is written in, and pass its text:
+
+```dart
+final captions = readCaptionTrack(text, label: 'English', language: const Locale('en'));
+```
+
+- A text whose first line says `WEBVTT` is read as WebVTT, any other as SRT.
+- A cue that cannot be read, has no text, or does not end after its start is left out, and the rest is kept.
+- In WebVTT a line holding `-->` ends a cue, as the standard says. In SRT only a `time --> time` line does.
+- The text is read at once, on the thread that calls it. A real film's captions are quick to read; for a file you do
+  not trust, cap its size or read it in another isolate, since megabytes of hostile text can hold the app for seconds.
+- Text tags, styles, regions, comments, and cue positions are dropped: the player sets the look.
+- A number reference such as `&#39;` becomes its character, and so do the names caption files use, such as `&amp;`
+  and `&hellip;`. Any other name stays as written.
+
 ## Install
 
 The package lives in the same repository as `flutter_stratum_ui`, so add it as a git dependency with its own path:

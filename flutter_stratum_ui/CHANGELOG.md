@@ -17,6 +17,8 @@
 - New `MediaSource`, what a controller plays: `.network`, `.file`, `.asset`, or `.bytes`. A `switch` reads it by its
   cases `MediaNetworkSource`, `MediaFileSource`, `MediaAssetSource`, and `MediaBytesSource`.
 - New `MediaCaptionTrack` and `MediaCaptionCue`, the captions an app gives a video.
+- New `readCaptionTrack` in `flutter_stratum_ui_media`: it reads the text of an SRT or a WebVTT file into a
+  `MediaCaptionTrack`.
 - New `StratumInlineAudioPlayer`, one row that plays the audio of an article: a play button, a seek track, and the
   time, with loading, stall, failed, ended, and disabled looks. It takes `controller` and `semanticLabel`, and `labels`,
   `style`, `size`, `customStyle`, and `metrics`. A volume button mutes and, on a desktop or the web, opens a volume

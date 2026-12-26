@@ -3145,6 +3145,12 @@ words needs no `MediaPlayerLabels`.
 - **`MediaCaptionTrack`** — one language of captions: `label`, `language` (a `Locale`), and `cues`, each a
   `MediaCaptionCue` with `start`, `end`, and `text`. A cue shows from its start until just before its end; where cues
   overlap, the one that starts later shows.
+- **`readCaptionTrack(text, label: ..., language: ...)`** — from `package:flutter_stratum_ui_media`, reads the text of
+  an SRT or a WebVTT file into a `MediaCaptionTrack`; a text whose first line says `WEBVTT` is WebVTT, any other SRT.
+  The app reads the file and decodes it. Cues come out sorted by start. A broken or empty cue is left out, and text
+  tags, styles, regions, comments, and cue positions are dropped, so a text with no readable cue gives no cue and no
+  error. The whole text is read at once on the calling thread, so cap the size of a file you do not trust.
+  Number references and the names caption files use, such as `&hellip;`, are decoded; any other name stays as written.
 - **`MediaPlayerLabels`** — one value holding every word of the media players: `play`, `pause`, `replay`, `mute`,
   `unmute`, `volume`, `playbackPosition`, `seekReading`, `settings`, `speed`, `normalSpeed`, `captions`, `captionsOff`,
   `fullScreen`, `exitFullScreen`, `loading`, `retry`, `close`, `previous`, `next`, `videoUnavailable`, and

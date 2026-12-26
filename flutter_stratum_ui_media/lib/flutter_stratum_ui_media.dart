@@ -2,3 +2,4 @@
 library;
 
 export 'src/audio_file_controller.dart' show AudioFileController;
+export 'src/caption_file_reader.dart' show readCaptionTrack;
