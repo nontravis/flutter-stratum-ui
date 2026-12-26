@@ -1,4 +1,3 @@
-import 'package:flutter/gestures.dart' show kPrecisePointerHitSlop;
 import 'package:flutter/rendering.dart'
     show
         ClipRectLayer,
@@ -1226,7 +1225,7 @@ void main() {
     });
   }
 
-  for (final drift in const [0.0, kPrecisePointerHitSlop]) {
+  for (final drift in const [0.0, 1.0, 3.0, 8.0]) {
     testWidgets('a mouse click in the gap of an open stack closes it until the '
         'mouse moves: a drift of $drift px', (tester) async {
       _view(tester);
@@ -1250,7 +1249,7 @@ void main() {
       _expectBack(tester, 'a');
       expect(_slotRect(tester, 'a').contains(gap), isTrue);
 
-      await mouse.moveTo(gap + const Offset(kPrecisePointerHitSlop + 1, 0));
+      await mouse.moveTo(gap + Offset(drift + 1, 0));
       await tester.pumpAndSettle();
       _expectWhole(tester, 'a');
       await mouse.moveTo(Offset.zero);
@@ -1308,6 +1307,34 @@ void main() {
       }
     });
   }
+
+  testWidgets('a second mouse opens a stack that the click of a still one '
+      'closed', (tester) async {
+    _view(tester);
+    await _showFrom(tester, _app(_go(['a', 'b'], size: WidgetSize.medium)));
+    final first = await tester.createGesture(kind: PointerDeviceKind.mouse);
+    await first.addPointer(location: _peekPoint(tester, 'a'));
+    addTearDown(first.removePointer);
+    await tester.pumpAndSettle();
+    final gap =
+        _slotRect(tester, 'b').topCenter - const Offset(0, expandedGap / 2);
+    await first.moveTo(gap);
+    await first.down(gap);
+    await first.up();
+    await tester.pumpAndSettle();
+    _expectBack(tester, 'a');
+
+    final second = TestPointer(2, PointerDeviceKind.mouse, 7);
+    await tester.sendEventToBinding(second.addPointer(location: Offset.zero));
+    await tester.sendEventToBinding(second.hover(tester.getCenter(_fill('b'))));
+    await tester.pumpAndSettle();
+    _expectWhole(tester, 'a');
+
+    await tester.sendEventToBinding(second.hover(const Offset(2, 2)));
+    await tester.pumpAndSettle();
+    _expectBack(tester, 'a');
+    await _drain(tester);
+  });
 
   testWidgets('a tap in the gap of an open stack collapses it', (tester) async {
     _view(tester);

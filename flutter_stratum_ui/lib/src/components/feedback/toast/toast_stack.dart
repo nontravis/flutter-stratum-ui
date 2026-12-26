@@ -2,7 +2,7 @@ import 'dart:async' show scheduleMicrotask;
 import 'dart:math' as math;
 import 'dart:ui' show lerpDouble;
 
-import 'package:flutter/gestures.dart' show kPrecisePointerHitSlop;
+import 'package:flutter/gestures.dart' show PointerHoverEvent;
 import 'package:flutter/rendering.dart'
     show
         BoxHitTestEntry,
@@ -69,10 +69,10 @@ final class ToastFloatStack extends ChangeNotifier {
   /// anywhere in the area of an open stack.
   final Set<int> _areaHovered = {};
 
-  /// Where the click that collapsed the stack fell, until the pointer hovers
-  /// farther from it than a click may drift: a card that comes to rest under
-  /// the still mouse does not open the stack again.
-  Offset? _collapsedAt;
+  /// The device whose click collapsed the stack, until it moves over a card
+  /// with no button down: a card that comes to rest under it does not open the
+  /// stack again.
+  int? _collapsedBy;
 
   /// The notices of the close being notified that run no exit motion.
   final Set<ToastificationItem> _closedAtOnce = {};
@@ -168,21 +168,23 @@ final class ToastFloatStack extends ChangeNotifier {
       _pinned = false;
       _areaHovered.clear();
       _hoverLeft.clear();
+      _collapsedBy = null;
     }
     if (atOnce) _closedAtOnce.add(notice);
     _update();
     _closedAtOnce.remove(notice);
   }
 
-  /// Records whether the pointer of [device], now [at] a point of the screen,
-  /// rests on [notice].
+  /// Records whether the pointer of [device] rests on [notice]; [hasMoved]
+  /// tells a move of the pointer from a card that came under it.
   void hover(
     ToastificationItem notice, {
     required int device,
     required bool inside,
-    required Offset at,
+    required bool hasMoved,
   }) {
-    if (inside && _isStillAfterCollapse(at)) return;
+    if (hasMoved && device == _collapsedBy) _collapsedBy = null;
+    if (inside && device == _collapsedBy) return;
     if (_disposed || !_notices.contains(notice)) return;
     final isHovered = identical(_hovered[device], notice);
     if (inside == isHovered) return;
@@ -196,26 +198,11 @@ final class ToastFloatStack extends ChangeNotifier {
     _update();
   }
 
-  /// Whether the pointer, now [at] a point of the screen, has not left the
-  /// click that collapsed the stack.
-  bool _isStillAfterCollapse(Offset at) {
-    final collapsedAt = _collapsedAt;
-    if (collapsedAt == null) return false;
-    if ((at - collapsedAt).distance <= kPrecisePointerHitSlop) return true;
-    _collapsedAt = null;
-    return false;
-  }
-
-  /// Records whether the pointer of [device], now [at] a point of the screen,
-  /// rests on the corner, the gaps between the cards of an open stack included,
-  /// so a card that moves off a still pointer as the stack opens does not close
-  /// it.
-  void hoverArea({
-    required int device,
-    required bool inside,
-    required Offset at,
-  }) {
-    if (_disposed || (inside && _isStillAfterCollapse(at))) return;
+  /// Records whether the pointer of [device] rests on the corner, the gaps
+  /// between the cards of an open stack included, so a card that moves off a
+  /// still pointer as the stack opens does not close it.
+  void hoverArea({required int device, required bool inside}) {
+    if (_disposed || (inside && device == _collapsedBy)) return;
     if (inside && _notices.isNotEmpty) {
       _areaHovered.add(device);
     } else {
@@ -243,10 +230,10 @@ final class ToastFloatStack extends ChangeNotifier {
   }
 
   /// Collapses the stack and forgets every reason it was expanded, for a tap
-  /// or click [at] a point of the screen.
-  void collapse({required Offset at}) {
+  /// or click of [device].
+  void collapse({required int device}) {
     if (_disposed) return;
-    _collapsedAt = at;
+    _collapsedBy = device;
     _pinned = false;
     _hovered.clear();
     _areaHovered.clear();
@@ -820,8 +807,8 @@ class ToastStackSlot extends StatelessWidget {
   final WidgetSize size;
 
   /// Runs on a tap outside every notice of [stack] while it is expanded, with
-  /// the tap's point on the screen.
-  final ValueChanged<Offset> onTapOutside;
+  /// the tap's device.
+  final ValueChanged<int> onTapOutside;
 
   /// The notice's view.
   final Widget child;
@@ -830,7 +817,7 @@ class ToastStackSlot extends StatelessWidget {
     item,
     device: event.device,
     inside: inside,
-    at: event.position,
+    hasMoved: event is PointerHoverEvent && event.delta != Offset.zero,
   );
 
   @override
@@ -861,7 +848,7 @@ class ToastStackSlot extends StatelessWidget {
           child: TapRegion(
             groupId: stack,
             enabled: pose.expanded,
-            onTapOutside: (event) => onTapOutside(event.position),
+            onTapOutside: (event) => onTapOutside(event.device),
             child: GestureDetector(
               behavior: HitTestBehavior.deferToChild,
               excludeFromSemantics: true,
@@ -1389,11 +1376,7 @@ class _CardParentData extends ContainerBoxParentData<RenderBox> {
 }
 
 /// Hears the pointer of a device come onto a corner or leave it.
-typedef _AreaHover = void Function({
-  required int device,
-  required bool inside,
-  required Offset at,
-});
+typedef _AreaHover = void Function({required int device, required bool inside});
 
 /// Lays one corner's cards out from the screen edge, oldest first in
 /// [children], the newest nearest the edge and painted last.
@@ -1561,16 +1544,11 @@ class _RenderCorner extends RenderBox
 
   @override
   PointerEnterEventListener get onEnter =>
-      (event) =>
-          onHover?.call(device: event.device, inside: true, at: event.position);
+      (event) => onHover?.call(device: event.device, inside: true);
 
   @override
   PointerExitEventListener get onExit =>
-      (event) => onHover?.call(
-        device: event.device,
-        inside: false,
-        at: event.position,
-      );
+      (event) => onHover?.call(device: event.device, inside: false);
 
   @override
   MouseCursor get cursor => MouseCursor.defer;
