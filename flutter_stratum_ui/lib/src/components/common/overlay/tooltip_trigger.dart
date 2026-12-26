@@ -9,6 +9,8 @@ import 'package:flutter_stratum_ui/src/components/common/base/disabled.dart'
     show PassesDisabledBlock;
 import 'package:flutter_stratum_ui/src/components/common/keyboard_shortcuts/shown_shortcuts.dart';
 import 'package:flutter_stratum_ui/src/components/common/layout/focus_group.dart';
+import 'package:flutter_stratum_ui/src/components/common/layout/scroll_frame.dart'
+    show placeOriginFirst;
 import 'package:flutter_stratum_ui/src/components/common/model/overlay/stratum_overlay_side.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/overlay/stratum_touch_trigger.dart';
 import 'package:flutter_stratum_ui/src/components/common/overlay/anchored_overlay.dart';
@@ -423,25 +425,182 @@ class RenderTriggerSemantics extends RenderProxyBox {
 /// The Tab stops below [root] in reading order.
 ///
 /// A stop is a focusable node with no focusable node below it, so a scroll
-/// box around the controls is never one.
+/// box around the controls is never one. The stops of a scroll view come
+/// together, where the view itself stands, and inside it slivers and lazy
+/// rows keep the order of the content, so scrolling changes no order.
 @internal
 List<FocusNode> focusStopsInReadingOrder(
   FocusNode root,
   TextDirection direction,
-) {
-  final stops = [
-    for (final node in root.traversalDescendants)
-      if (node.traversalDescendants.isEmpty) node,
+) => _inReadingOrder([
+  for (final node in root.traversalDescendants)
+    if (node.traversalDescendants.isEmpty)
+      _Stop(node, _holdersOf(node, root: root)),
+], direction);
+
+/// How far apart the tops of two parts of one row may lie, in px.
+const double _rowTolerance = 1;
+
+/// Sorts [stops], all inside the first [depth] of their holders, the last of
+/// which is [holder].
+List<FocusNode> _inReadingOrder(
+  List<_Stop> stops,
+  TextDirection direction, {
+  int depth = 0,
+  RenderObject? holder,
+}) {
+  final loose = <_ReadingPart>[];
+  final held = <RenderObject, List<_Stop>>{};
+  for (final stop in stops) {
+    if (stop.holders.length == depth) {
+      loose.add(_ReadingPart(stop.box, [stop.node], holder: holder));
+    } else {
+      (held[stop.holders[depth]] ??= []).add(stop);
+    }
+  }
+  final parts = [
+    ...loose,
+    for (final MapEntry(key: inner, value: stops) in held.entries)
+      _ReadingPart(
+        inner,
+        _inReadingOrder(stops, direction, depth: depth + 1, holder: inner),
+        holder: holder,
+      ),
   ];
-  int byReadingOrder(FocusNode a, FocusNode b) {
-    final rowGap = a.rect.top - b.rect.top;
-    if (rowGap.abs() > 1) return rowGap.sign.toInt();
-    return direction == TextDirection.rtl
-        ? b.rect.right.compareTo(a.rect.right)
-        : a.rect.left.compareTo(b.rect.left);
+  final isInContentOrder = parts.every((part) => _placeOf(part.object) != null);
+  return [
+    if (isInContentOrder)
+      for (final part in parts..sort(_byPlace(direction))) ...part.stops
+    else
+      for (final row in _rowsOf(parts))
+        for (final part in row..sort(_byStart(direction))) ...part.stops,
+  ];
+}
+
+/// What places [stop] below [root], from the outermost: each scroll view, each
+/// sliver beside others, each lazy sliver, and the child of one.
+List<RenderObject> _holdersOf(FocusNode stop, {required FocusNode root}) {
+  final box = stop.context?.findRenderObject();
+  final holders = [if (box != null && _placeOf(box) != null) box];
+  stop.context?.visitAncestorElements((element) {
+    if (element is RenderObjectElement) {
+      final object = element.renderObject;
+      final isHolder =
+          object is RenderAbstractViewport ||
+          object is RenderSliverMultiBoxAdaptor ||
+          _placeOf(object) != null;
+      if (isHolder) holders.add(object);
+    }
+    return element != root.context;
+  });
+  return holders.reversed.toList();
+}
+
+/// The place of [object] in the content of the sliver or scroll view above it,
+/// which no scrolling changes; null where only its rect tells.
+int? _placeOf(RenderObject object) => switch (object.parentData) {
+  SliverMultiBoxAdaptorParentData(:final index) => index,
+  ContainerParentDataMixin<RenderSliver>(previousSibling: null) => 0,
+  ContainerParentDataMixin<RenderSliver>(:final previousSibling?) =>
+    _placeOf(previousSibling)! + 1,
+  _ => null,
+};
+
+Comparator<_ReadingPart> _byPlace(TextDirection direction) => (a, b) {
+  final byPlace = _placeOf(a.object)!.compareTo(_placeOf(b.object)!);
+  final isBackward =
+      _runsBackward(a.object, direction) && !_shareGridRow(a.object, b.object);
+  return isBackward ? -byPlace : byPlace;
+};
+
+/// Whether the content around [object] runs against the reading direction, as
+/// in a reversed list.
+bool _runsBackward(RenderObject object, TextDirection direction) {
+  final axisDirection = switch (object.parent) {
+    // Side by side it always starts at the left, in a sideways view at the top.
+    RenderSliverCrossAxisGroup(:final constraints) =>
+      constraints.axis == Axis.vertical
+          ? AxisDirection.right
+          : AxisDirection.down,
+    RenderViewportBase(:final axisDirection) => axisDirection,
+    RenderSliver(:final constraints) => applyGrowthDirectionToAxisDirection(
+      constraints.axisDirection,
+      constraints.growthDirection,
+    ),
+    _ => null,
+  };
+  return switch (axisDirection) {
+    null || AxisDirection.down => false,
+    AxisDirection.up => true,
+    _ => axisDirection != textDirectionToAxisDirection(direction),
+  };
+}
+
+bool _shareGridRow(RenderObject a, RenderObject b) =>
+    switch ((a.parentData, b.parentData)) {
+      (
+        SliverGridParentData(layoutOffset: final rowOfA),
+        SliverGridParentData(layoutOffset: final rowOfB),
+      ) =>
+        rowOfA == rowOfB,
+      _ => false,
+    };
+
+/// Splits [parts] into rows from the top. A part joins a row by the row's
+/// topmost part alone: a comparison of neighbors would chain rows together and
+/// give no consistent order.
+List<List<_ReadingPart>> _rowsOf(List<_ReadingPart> parts) {
+  final rows = <List<_ReadingPart>>[];
+  for (final part in parts..sort((a, b) => a.rect.top.compareTo(b.rect.top))) {
+    final row = rows.lastOrNull;
+    if (row == null || part.rect.top - row.first.rect.top > _rowTolerance) {
+      rows.add([part]);
+    } else {
+      row.add(part);
+    }
+  }
+  return rows;
+}
+
+Comparator<_ReadingPart> _byStart(TextDirection direction) =>
+    switch (direction) {
+      TextDirection.ltr => (a, b) => a.rect.left.compareTo(b.rect.left),
+      TextDirection.rtl => (a, b) => b.rect.right.compareTo(a.rect.right),
+    };
+
+/// A Tab stop and what places it, from the outermost.
+class _Stop {
+  const new(this.node, this.holders);
+
+  final FocusNode node;
+  final List<RenderObject> holders;
+
+  RenderObject get box => node.context!.findRenderObject()!;
+}
+
+/// A stop, or what holds several, with its [stops] in reading order.
+class _ReadingPart {
+  new(this.object, this.stops, {required this.holder});
+
+  final RenderObject object;
+  final List<FocusNode> stops;
+
+  /// What this part lies in; null for none.
+  final RenderObject? holder;
+
+  /// Where the part stands on screen, or inside [holder] while a lazy sliver
+  /// keeps that one alive off screen, where it has no place on screen.
+  late final Rect rect = _measure();
+
+  Rect _measure() {
+    final onScreen = _rectIn(null);
+    return onScreen.isFinite || holder == null ? onScreen : _rectIn(holder);
   }
 
-  return stops..sort(byReadingOrder);
+  Rect _rectIn(RenderObject? ancestor) => MatrixUtils.transformRect(
+    object.getTransformTo(ancestor),
+    object.semanticBounds,
+  );
 }
 
 /// Opens a tooltip beside [child] on a pointer rest, keyboard focus, or a
@@ -879,9 +1038,8 @@ class _TooltipTriggerState extends State<TooltipTrigger> {
     }
     final keyboard = HardwareKeyboard.instance;
     final primary = FocusManager.instance.primaryFocus;
-    final stops = _bubbleStops();
     if (primary == null ||
-        stops.isEmpty ||
+        _bubbleStops().isEmpty ||
         keyboard.isControlPressed ||
         keyboard.isAltPressed ||
         keyboard.isMetaPressed) {
@@ -893,11 +1051,23 @@ class _TooltipTriggerState extends State<TooltipTrigger> {
         _leave(primary, isForward: false);
       } else {
         _returnFocus = primary;
-        _focusStop(stops.first);
+        _focusStop(_bubbleStops().first);
       }
       return KeyEventResult.handled;
     }
-    final index = stops.indexOf(primary);
+    placeOriginFirst(primary, () {
+      _moveFrom(primary, isBackward: isBackward);
+      return true;
+    }, forward: !isBackward);
+    return KeyEventResult.handled;
+  }
+
+  /// Moves focus from [node], inside the bubble, to the control beside it, or
+  /// out of the bubble past either end.
+  void _moveFrom(FocusNode node, {required bool isBackward}) {
+    if (!mounted || !_isInteractiveOpen) return;
+    final stops = _bubbleStops();
+    final index = stops.indexOf(node);
     if (isBackward) {
       if (index > 0) {
         _focusStop(stops[index - 1]);
@@ -911,7 +1081,6 @@ class _TooltipTriggerState extends State<TooltipTrigger> {
       trigger?.requestFocus();
       _leave(trigger, isForward: true);
     }
-    return KeyEventResult.handled;
   }
 
   /// The node focus returns to: the one Tab left, else the trigger's first
