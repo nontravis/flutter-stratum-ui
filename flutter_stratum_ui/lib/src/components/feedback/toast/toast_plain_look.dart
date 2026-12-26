@@ -121,6 +121,7 @@ class StratumToastPlainLook extends StatelessWidget {
         // A busy pill still draws its close button.
         showCloseable: !isPill && notice.showCloseable,
       ),
+      isCompact: notice.layout == StratumToastLayout.compact,
       corners: corners,
     );
   }
@@ -129,9 +130,16 @@ class StratumToastPlainLook extends StatelessWidget {
 /// The look of one notice as drawn: its layout, accent, and show closeable
 /// already hold what [StratumToastPlainLook] draws.
 class _ToastFace extends StatelessWidget {
-  const new({required this.notice, required this.corners});
+  const new({
+    required this.notice,
+    required this.isCompact,
+    required this.corners,
+  });
 
   final StratumToastNotice notice;
+
+  /// Whether the call asked for the compact layout, whichever one it draws.
+  final bool isCompact;
   final BorderRadius? corners;
 
   @override
@@ -153,12 +161,30 @@ class _ToastFace extends StatelessWidget {
     final hasBar =
         notice.accent == StratumFeedbackAccent.medium && style.border == null;
     final isPill = notice.layout == StratumToastLayout.compact;
+    // The corner eases the width an update gives a compact notice, so its
+    // padding and least size take their new values at once: easing them too
+    // would give the corner a new size to ease to on every frame. Drawn alone,
+    // nothing eases.
+    final cornerEases = isCompact && change != null;
+    final padding = cornerEases ? style.padding : null;
+    final leastSize = BoxConstraints(
+      // A row fills the width it gets, up to its own greatest one.
+      minWidth: isPill
+          ? style.minWidth ?? 0
+          : style.maxWidth ?? double.infinity,
+      minHeight: style.minHeight ?? 0,
+    );
+    if (cornerEases) {
+      style = style.copyWith(padding: null, minWidth: null, minHeight: null);
+    }
     // The surface paints through AnimatedStyledBox itself, the box under every
     // box layout, for its box builder: the bar takes the corners of the frame
     // the box draws. One wrapper for every accent, so a change to or from the
     // medium one keeps the content mounted.
     final surface = AnimatedStyledBox(
-      style: isPill ? style : style.copyWith(width: double.infinity),
+      style: isPill || cornerEases
+          ? style
+          : style.copyWith(width: double.infinity),
       boxBuilder: (frame, box) => _AccentBar(
         color: hasBar ? colors.icon : null,
         width: metrics.barWidth,
@@ -167,15 +193,20 @@ class _ToastFace extends StatelessWidget {
             frame.borderRadius?.resolve(Directionality.of(context)) ??
             BorderRadius.zero,
         duration: change != null && change.isChanging ? change.duration : null,
-        child: box,
+        child: cornerEases
+            ? ConstrainedBox(constraints: leastSize, child: box)
+            : box,
       ),
       // A pressed ghost button blurs its backdrop; near the edge the blur
       // would read the page past the notice. Inside the box, so the drop
       // shadow stays out of the layer.
       child: BackdropRoot(
         child: Padding(
-          padding: notice.insets,
-          child: ToastCardContent(child: _content(context, colors, metrics)),
+          padding: padding == null ? notice.insets : padding.add(notice.insets),
+          child: ToastCardContent(
+            cutsToWidth: cornerEases,
+            child: _content(context, colors, metrics),
+          ),
         ),
       ),
     );

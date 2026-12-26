@@ -53,6 +53,7 @@ final class ToastFloatStack extends ChangeNotifier {
   final ValueChanged<bool> onExpandedChanged;
 
   final List<ToastificationItem> _notices = [];
+  final Set<ToastificationItem> _compact = {};
   final Set<ToastificationItem> _hovered = {};
   final Set<ToastificationItem> _focused = {};
 
@@ -130,10 +131,15 @@ final class ToastFloatStack extends ChangeNotifier {
     return index < 0 ? null : _notices.length - 1 - index;
   }
 
+  /// Whether [notice] was called in the compact layout, so an update may
+  /// change its width.
+  bool isCompact(ToastificationItem notice) => _compact.contains(notice);
+
   /// Adds [notice] as the newest; a second notice expands the stack when
   /// the pointer or focus already sits inside the first.
-  void add(ToastificationItem notice) {
+  void add(ToastificationItem notice, {bool isCompact = false}) {
     _notices.add(notice);
+    if (isCompact) _compact.add(notice);
     _update();
   }
 
@@ -143,6 +149,7 @@ final class ToastFloatStack extends ChangeNotifier {
   /// [atOnce] closes it with no exit motion.
   void remove(ToastificationItem notice, {bool atOnce = false}) {
     if (_disposed || !_notices.remove(notice)) return;
+    _compact.remove(notice);
     if (_hovered.remove(notice)) {
       _hoverLeft.add(notice);
       if (atOnce) _holdHoverPastFrame(notice);
@@ -308,13 +315,14 @@ class ToastFloatCorner extends StatefulWidget {
   /// Runs after the frame in which the corner's last notice has left.
   final VoidCallback onEmptied;
 
-  /// How long the corner above [context] still moves its cards, read while
-  /// its stack notifies of a change.
+  /// How long the corner above [context] still moves its cards, read in the
+  /// build of a view in it: the whole time of a change at rest, since a new
+  /// size then starts the motion in that frame's layout.
   static Duration timeToRestOf(BuildContext context) =>
       _stateOf(context)._timeToRest;
 
-  /// Whether the change its stack notifies of has the corner above [context]
-  /// start its motion over.
+  /// Whether the corner above [context] starts its motion in this frame, read
+  /// in the build of a view in it.
   static bool startsOverIn(BuildContext context) =>
       _stateOf(context)._startsOver;
 
@@ -370,6 +378,13 @@ class _ToastFloatCornerState extends State<ToastFloatCorner>
   /// size.
   int _contentChanges = 0;
 
+  /// Whether a content change waits for the frame that shows it.
+  bool _isContentDue = false;
+
+  /// Whether a compact notice takes part in the motion that runs, or in the
+  /// next one: the surfaces of its corner then ease beside the cards.
+  bool _movesCompact = false;
+
   /// Whether [initState] has run, after which a change may rebuild.
   bool _ready = false;
 
@@ -410,39 +425,58 @@ class _ToastFloatCornerState extends State<ToastFloatCorner>
   // Tab reaches the notices top to bottom, as they sit on screen: a scaled
   // card's controls sit apart from where reading order would put them.
   @override
-  Widget build(BuildContext context) => FocusTraversalGroup(
-    policy: OrderedTraversalPolicy(),
-    child: _CornerLayout(
-      atTop: widget.atTop,
-      side: widget.side,
-      gap: context.theme.space.xs2,
-      progress: _curve,
-      generation: _generation,
-      contentChanges: _contentChanges,
-      onSizeChanged: () => _restart(_motion),
-      onHover: ({required inside}) => widget.stack.hoverArea(inside: inside),
-      children: [
-        for (final (index, entry) in _entries.indexed)
-          _SlotPose(
-            key: ObjectKey(entry.item),
-            whole: entry.whole,
-            opacity: entry.opacity,
-            depth: entry.depth,
-            expanded: entry.expanded,
-            outermost: entry.outermost,
-            leaving: entry.leaving,
-            evicting: entry.evicting,
-            entries: entry.entries,
-            child: FocusTraversalOrder(
-              order: NumericFocusOrder(
-                (widget.atTop ? _entries.length - 1 - index : index).toDouble(),
+  Widget build(BuildContext context) {
+    _restartForLateContent();
+    return FocusTraversalGroup(
+      policy: OrderedTraversalPolicy(),
+      child: _CornerLayout(
+        atTop: widget.atTop,
+        side: widget.side,
+        gap: context.theme.space.xs2,
+        progress: _curve,
+        generation: _generation,
+        contentChanges: _contentChanges,
+        onSizeChanged: () => _restart(_motion),
+        onHover: ({required inside}) => widget.stack.hoverArea(inside: inside),
+        children: [
+          for (final (index, entry) in _entries.indexed)
+            _SlotPose(
+              key: ObjectKey(entry.item),
+              whole: entry.whole,
+              opacity: entry.opacity,
+              depth: entry.depth,
+              expanded: entry.expanded,
+              outermost: entry.outermost,
+              leaving: entry.leaving,
+              evicting: entry.evicting,
+              entries: entry.entries,
+              child: FocusTraversalOrder(
+                order: NumericFocusOrder(
+                  (widget.atTop ? _entries.length - 1 - index : index)
+                      .toDouble(),
+                ),
+                child: entry.view,
               ),
-              child: entry.view,
             ),
-          ),
-      ],
-    ),
-  );
+        ],
+      ),
+    );
+  }
+
+  /// Starts [_motion] over for a content change too near its end to share the
+  /// time left. It runs before the views build, so a surface that eases beside
+  /// the cards reads the same time as they take, whether a size changed or
+  /// not.
+  void _restartForLateContent() {
+    final isDue = _isContentDue;
+    _isContentDue = false;
+    if (!isDue || !_movesCompact || !_motion.isAnimating) return;
+    if (_motion.value == 0 || ToastMovingEase.takesNewTarget(_curve.value)) {
+      return;
+    }
+    _generation++;
+    _restart(_motion);
+  }
 
   void _follow() {
     _resync();
@@ -453,16 +487,9 @@ class _ToastFloatCornerState extends State<ToastFloatCorner>
     ..duration = widget.duration
     ..forward(from: 0);
 
-  /// Whether [_motion] has just started, or is too near its end to take the
-  /// new size of the content change being notified of, for which the layout
-  /// starts it again.
-  bool get _startsOver =>
-      _motion.isAnimating &&
-      (_motion.value == 0 ||
-          (widget.stack._touched != null &&
-              !ToastMovingEase.takesNewTarget(_curve.value)));
+  bool get _startsOver => _motion.isAnimating && _motion.value == 0;
 
-  Duration get _timeToRest => _motion.isAnimating && !_startsOver
+  Duration get _timeToRest => _motion.isAnimating
       ? widget.duration * (1 - _motion.value)
       : widget.duration;
 
@@ -471,6 +498,7 @@ class _ToastFloatCornerState extends State<ToastFloatCorner>
   void _resync() {
     final stack = widget.stack;
     final live = stack.notices;
+    final heldCompact = _holdsCompact;
     final left = <_CornerEntry>{};
     for (final entry in _entries) {
       if (entry.leaving || live.contains(entry.item)) continue;
@@ -489,7 +517,13 @@ class _ToastFloatCornerState extends State<ToastFloatCorner>
     final restartsExit = left.any((entry) => !entry.gone);
     for (final item in live) {
       if (_entries.any((entry) => identical(entry.item, item))) continue;
-      _entries.add(_CornerEntry(item, widget.viewOf(item)));
+      _entries.add(
+        _CornerEntry(
+          item,
+          widget.viewOf(item),
+          isCompact: stack.isCompact(item),
+        ),
+      );
     }
     // The newest draws last, so one brought to the front moves to the end.
     final forward = _entries.indexWhere(
@@ -499,7 +533,10 @@ class _ToastFloatCornerState extends State<ToastFloatCorner>
     for (final entry in _entries) {
       if (!entry.leaving) entry.place(stack);
     }
-    if (_entries.any((entry) => stack.isTouched(entry.item))) _contentChanges++;
+    if (_entries.any((entry) => stack.isTouched(entry.item))) {
+      _contentChanges++;
+      _isContentDue = true;
+    }
     if (_entries.any((entry) => entry.hasNewAim)) {
       for (final entry in _entries) {
         entry.aim(_fadeCurve, _exitCurve, restartsExit: restartsExit);
@@ -508,9 +545,13 @@ class _ToastFloatCornerState extends State<ToastFloatCorner>
       _restart(_motion);
       _restart(_fade);
     }
+    _movesCompact =
+        heldCompact || _holdsCompact || (_movesCompact && _motion.isAnimating);
     if (restartsExit) _restart(_exit);
     if (_entries.isEmpty) _reportEmpty();
   }
+
+  bool get _holdsCompact => _entries.any((entry) => entry.isCompact);
 
   /// Drops the notices that have left once their exit ends.
   void _exited(AnimationStatus status) {
@@ -536,7 +577,7 @@ class _ToastFloatCornerState extends State<ToastFloatCorner>
 /// fades, each easing from where the last change left it; the corner's layout
 /// eases its geometry.
 final class _CornerEntry {
-  new(this.item, this.view);
+  new(this.item, this.view, {required this.isCompact});
 
   /// The deepest depth that shows behind the newest; a notice pushed past
   /// it is over the corner's cap.
@@ -544,6 +585,9 @@ final class _CornerEntry {
 
   final ToastificationItem item;
   final Widget view;
+
+  /// Whether the notice was called in the compact layout.
+  final bool isCompact;
 
   int depth = 0;
   bool expanded = false;
@@ -898,8 +942,11 @@ class ToastContentOpacity extends InheritedWidget {
 /// under a [ToastChangeScope], and faded by the [ToastContentOpacity] above
 /// it; with neither above, [child] as is.
 class ToastCardContent extends StatelessWidget {
-  const new({super.key, required this.child});
+  const new({super.key, this.cutsToWidth = false, required this.child});
 
+  /// Whether the old content of a change is cut at the card's width too, for a
+  /// card whose width eases.
+  final bool cutsToWidth;
   final Widget child;
 
   @override
@@ -914,7 +961,9 @@ class ToastCardContent extends StatelessWidget {
       // layer spares its text and buttons.
       child: RepaintBoundary(child: child),
     );
-    if (changes) content = ToastContentDissolve(child: content);
+    if (changes) {
+      content = ToastContentDissolve(cutsToWidth: cutsToWidth, child: content);
+    }
     if (opacity == null) return content;
     return ToastFade(
       opacity: opacity,
@@ -1079,6 +1128,71 @@ class _RenderCardFit extends RenderShiftedBox {
   void dispose() {
     _clip.layer = null;
     super.dispose();
+  }
+}
+
+/// Lays a swipe [child] out as wide as its corner around a card that may be
+/// narrower, and takes the card's own size, so a narrow card follows the
+/// finger, closes, and slides off as far as one that fills the corner.
+///
+/// The card is the [ToastSwipeCard] inside [child]; between the two go only
+/// widgets that hand on the constraints and take the size they get back.
+class ToastSwipeRoom extends SingleChildRenderObjectWidget {
+  const new({super.key, required Widget super.child});
+
+  @override
+  RenderObject createRenderObject(BuildContext context) => _RenderSwipeRoom();
+}
+
+class _RenderSwipeRoom extends RenderProxyBox {
+  /// The corner's width, from the last layout that left the card a choice.
+  double _width = 0;
+
+  /// The width [_RenderSwipeCard] gave its card in this layout.
+  double _cardWidth = 0;
+
+  @override
+  void performLayout() {
+    if (!constraints.hasTightWidth) _width = constraints.maxWidth;
+    final child = this.child!
+      ..layout(
+        constraints.copyWith(maxWidth: math.max(_width, constraints.maxWidth)),
+        parentUsesSize: true,
+      );
+    size = constraints.constrain(Size(_cardWidth, child.size.height));
+  }
+}
+
+/// The card inside a [ToastSwipeRoom], at the start of the room's box.
+class ToastSwipeCard extends SingleChildRenderObjectWidget {
+  const new({super.key, required Widget super.child});
+
+  @override
+  RenderObject createRenderObject(BuildContext context) => _RenderSwipeCard();
+}
+
+class _RenderSwipeCard extends RenderProxyBox {
+  _RenderSwipeRoom get _room {
+    var ancestor = parent;
+    while (ancestor is! _RenderSwipeRoom) {
+      ancestor = ancestor!.parent;
+    }
+    return ancestor;
+  }
+
+  @override
+  void performLayout() {
+    // The room widens only the greatest width, so a tight height tells a card
+    // held at one size, whose width is the least one.
+    final child = this.child!
+      ..layout(
+        constraints.hasTightHeight
+            ? constraints.copyWith(maxWidth: constraints.minWidth)
+            : constraints,
+        parentUsesSize: true,
+      );
+    _room._cardWidth = child.size.width;
+    size = Size(constraints.maxWidth, child.size.height);
   }
 }
 

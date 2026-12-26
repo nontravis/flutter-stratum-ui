@@ -1,5 +1,7 @@
+import 'dart:math' as math;
 import 'dart:ui' show Tristate;
 
+import 'package:flutter/foundation.dart';
 import 'package:flutter/gestures.dart';
 import 'package:flutter/rendering.dart';
 import 'package:flutter/services.dart';
@@ -7,8 +9,11 @@ import 'package:flutter_stratum_ui/src/components/common/model/feedback_accent/s
 import 'package:flutter_stratum_ui/src/components/common/model/toast/stratum_toast_layout.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/toast/stratum_toast_placement.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/widget_style.dart';
+import 'package:flutter_stratum_ui/src/components/common/style/style_decoration.dart';
+import 'package:flutter_stratum_ui/src/components/control/button/button.dart';
 import 'package:flutter_stratum_ui/src/components/control/modal_close_button/modal_close_button.dart';
 import 'package:flutter_stratum_ui/src/components/feedback/toast/show_toast.dart';
+import 'package:flutter_stratum_ui/src/components/feedback/toast/toast_content_change.dart';
 import 'package:flutter_stratum_ui/src/components/feedback/toast/toast_controller.dart';
 import 'package:flutter_stratum_ui/src/components/feedback/toast/toast_host.dart';
 import 'package:flutter_stratum_ui/src/components/feedback/toast/toast_notice.dart';
@@ -23,6 +28,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart' hide Badge;
 
 import '../../common/fakes/fake_stratum_theme.dart';
+import '../../common/fakes/rendered_pixels.dart';
 import '../../common/fakes/toast_surface.dart';
 
 // How the host closes, announces, and focuses a compact notice. A busy one
@@ -44,7 +50,9 @@ Widget _app(
   StratumToastBuilder? builder,
   double? screenRadius,
   TextDirection direction = TextDirection.ltr,
+  ValueListenable<bool>? reducesMotion,
 }) => MaterialApp(
+  debugShowCheckedModeBanner: false,
   builder: (context, child) {
     final app = StratumThemeApplication(
       themes: StratumThemeSet(light: fakeTheme),
@@ -54,6 +62,15 @@ Widget _app(
         child: StratumToastHost(builder: builder, child: child!),
       ),
     );
+    if (reducesMotion != null) {
+      return ValueListenableBuilder(
+        valueListenable: reducesMotion,
+        builder: (context, reduces, _) => MediaQuery(
+          data: MediaQuery.of(context).copyWith(disableAnimations: reduces),
+          child: app,
+        ),
+      );
+    }
     if (screenRadius == null) return app;
     final data = MediaQuery.of(context);
     return MediaQuery(
@@ -204,18 +221,24 @@ Future<BuildContext> _pumpHost(
   WidgetTester tester, {
   StratumToastBuilder? builder,
   TextDirection direction = TextDirection.ltr,
+  ValueListenable<bool>? reducesMotion,
+  Widget page = const SizedBox(),
 }) async {
   late BuildContext context;
   await tester.pumpWidget(
-    _app(
-      Builder(
-        builder: (c) {
-          context = c;
-          return const SizedBox();
-        },
+    RepaintBoundary(
+      key: _screen,
+      child: _app(
+        Builder(
+          builder: (c) {
+            context = c;
+            return page;
+          },
+        ),
+        builder: builder,
+        direction: direction,
+        reducesMotion: reducesMotion,
       ),
-      builder: builder,
-      direction: direction,
     ),
   );
   return context;
@@ -331,6 +354,130 @@ void _expectRect(Rect actual, Rect expected, String reason) {
   ]) {
     expect(a, closeTo(e, 0.01), reason: '$reason $side of $actual');
   }
+}
+
+/// Turns a notice into its next content.
+typedef _Change = void Function(StratumToastController controller);
+
+void _noop() {}
+
+void _toRow(StratumToastController controller) => controller.update(
+  message: 'Copy failed',
+  title: 'Photo',
+  kind: FeedbackState.negative,
+  primaryButton: const StratumButton(label: 'Retry', onPressed: _noop),
+);
+
+void _toPill(StratumToastController controller) =>
+    controller.update(message: _message, kind: FeedbackState.positive);
+
+void _toBusyPill(StratumToastController controller) => controller.update(
+  message: 'Copying',
+  kind: FeedbackState.info,
+  isBusy: true,
+);
+
+void _toLongPill(StratumToastController controller) =>
+    controller.update(message: _longMessage, kind: FeedbackState.negative);
+
+/// The changes of width, each from a content to the next.
+const _widthChanges = <(String, _Change, _Change)>[
+  ('a busy pill to a row', _toBusyPill, _toRow),
+  ('a row to a pill', _toRow, _toPill),
+  ('a short message to a long one', _toPill, _toLongPill),
+  ('a long message to a short one', _toLongPill, _toPill),
+];
+
+/// Shows a compact notice with the content of [change], with no frame pumped.
+StratumToastController _showing(BuildContext context, _Change change) {
+  final controller = context.showToast(
+    message: 'start',
+    layout: _pill,
+    accent: StratumFeedbackAccent.strong,
+    placement: const StratumToastPlacement.float(
+      StratumToastCorner.bottomCenter,
+    ),
+    // Its shadow would count as paint outside the card.
+    customStyle: const WidgetStyle(dropShadow: []),
+  );
+  change(controller);
+  return controller;
+}
+
+/// Shows a compact notice that rests at the content of [change].
+Future<StratumToastController> _restingAt(
+  WidgetTester tester,
+  BuildContext context,
+  _Change change,
+) async {
+  final controller = _showing(context, change);
+  await _runMotion(tester);
+  return controller;
+}
+
+/// The card of the one notice on screen, or of the newest.
+final Finder _newest = find.byType(ToastStackSlot).last;
+
+Rect _newestRect(WidgetTester tester) => tester.getRect(_newest);
+
+/// The fill the newest notice's surface draws in this frame.
+Color _drawnFill(WidgetTester tester) => tester
+    .widgetList<DecoratedBox>(
+      find.descendant(of: _newest, matching: find.byType(DecoratedBox)),
+    )
+    .map((box) => box.decoration)
+    .whereType<StyleDecoration>()
+    .first
+    .color!;
+
+const Duration _frame = Duration(milliseconds: 16);
+
+/// The slope of `Curves.easeInOutSine` at its middle, the steepest it gets.
+const double _steepest = 1.72;
+
+/// The farthest one frame moves an ease over [distance] in [time], with a
+/// pixel to spare.
+double _largestStep(double distance, Duration time) =>
+    distance.abs() * _steepest * (_frame.inMicroseconds / time.inMicroseconds) +
+    1;
+
+final GlobalKey _screen = GlobalKey(debugLabel: 'screen');
+
+/// Holds that no pixel outside the newest card differs from [page] until a
+/// change that starts now has ended.
+Future<void> _expectNothingOutside(
+  WidgetTester tester,
+  RenderedPixels page,
+  Duration time,
+) async {
+  for (var step = 0; step < 10; step++) {
+    final card = _newestRect(tester).inflate(1);
+    final pixels = await pixelsOf(tester, find.byKey(_screen));
+    var outside = 0;
+    for (var y = 0; y < pixels.height; y++) {
+      for (var x = 0; x < pixels.width; x++) {
+        if (card.contains(Offset(x + 0.5, y + 0.5))) continue;
+        final i = (y * pixels.width + x) * 4;
+        for (var channel = i; channel < i + 4; channel++) {
+          if (pixels.rgba[channel] == page.rgba[channel]) continue;
+          outside++;
+          break;
+        }
+      }
+    }
+    expect(outside, 0, reason: 'step $step, card $card');
+    await tester.pump(time * 0.125);
+  }
+}
+
+/// Moves focus to the close button through its semantics action, since a tap
+/// closes the notice.
+void _focusClose(WidgetTester tester) {
+  final id = tester.getSemantics(find.bySemanticsLabel('Close')).id;
+  tester.binding.renderViews.single.owner!.semanticsOwner!.performAction(
+    id,
+    SemanticsAction.focus,
+  );
 }
 
 void main() {
@@ -1352,4 +1499,519 @@ void main() {
       expect(back.center.dx, closeTo(front.center.dx, 0.01));
     });
   }
+
+  for (final (name, before, after) in _widthChanges) {
+    testWidgets('the width of a compact notice moves with its height, fill, '
+        'and content: $name', (tester) async {
+      _view(tester);
+      final context = await _pumpHost(tester);
+      final time = _changeTime(context);
+      await _restingAt(tester, context, after);
+      final to = _newestRect(tester);
+      final toFill = _drawnFill(tester);
+      await _clear(tester, context);
+      final controller = await _restingAt(tester, context, before);
+      final from = _newestRect(tester);
+      final fromFill = _drawnFill(tester);
+      expect((to.width - from.width).abs(), greaterThan(100));
+      expect(toFill, isNot(fromFill));
+
+      after(controller);
+      await tester.pump();
+      for (final fraction in const [0.25, 0.5]) {
+        await tester.pump(time * 0.25);
+        final share = Curves.easeInOutSine.transform(fraction);
+        _expectRect(
+          _newestRect(tester),
+          Rect.lerp(from, to, share)!,
+          'at $fraction',
+        );
+        final fill = _drawnFill(tester);
+        final eased = Color.lerp(fromFill, toFill, share)!;
+        expect(fill.r, closeTo(eased.r, 0.01));
+        expect(fill.g, closeTo(eased.g, 0.01));
+        expect(fill.b, closeTo(eased.b, 0.01));
+        final dissolve = tester.widget<ToastChangeScope>(
+          find.byType(ToastChangeScope),
+        );
+        expect(dissolve.progress.value, closeTo(share, 0.01));
+      }
+      await _runMotion(tester);
+      _expectRect(_newestRect(tester), to, 'at rest');
+      await _clear(tester, context);
+    });
+
+    testWidgets('the first measured width is the last one: $name', (
+      tester,
+    ) async {
+      _view(tester);
+      final context = await _pumpHost(tester);
+      final time = _changeTime(context);
+      final controller = await _restingAt(tester, context, before);
+      final widths = [_newestRect(tester).width];
+
+      after(controller);
+      await tester.pump();
+      for (var at = Duration.zero; at < time + _frame * 3; at += _frame) {
+        widths.add(_newestRect(tester).width);
+        await tester.pump(_frame);
+      }
+      await _runMotion(tester);
+      final rest = _newestRect(tester).width;
+
+      final step = _largestStep(rest - widths.first, time);
+      for (var i = 1; i < widths.length; i++) {
+        final left = (rest - widths[i]).abs();
+        expect(
+          left,
+          lessThanOrEqualTo((rest - widths[i - 1]).abs() + 0.01),
+          reason: 'frame $i of $widths moves toward $rest',
+        );
+        expect(
+          (widths[i] - widths[i - 1]).abs(),
+          lessThanOrEqualTo(step),
+          reason: 'frame $i of $widths',
+        );
+        expect((rest - widths[i]).sign, isNot((widths.first - rest).sign));
+      }
+      expect(widths.last, closeTo(rest, 0.01));
+      await _clear(tester, context);
+    });
+  }
+
+  testWidgets('the older notices follow the changing width', (tester) async {
+    _view(tester);
+    final context = await _pumpHost(tester);
+    final time = _changeTime(context);
+    _float(context, 'older', _card);
+    final controller = await _restingAt(tester, context, _toBusyPill);
+    final from = _newestRect(tester).width;
+
+    _toRow(controller);
+    await tester.pump();
+    for (final fraction in const [0.25, 0.5]) {
+      await tester.pump(time * 0.25);
+      final front = _newestRect(tester).width;
+      expect(front, greaterThan(from + 10), reason: 'at $fraction');
+      expect(front, lessThan(_cornerRect(tester).width - 10));
+      expect(
+        _drawn(tester, 'older').width,
+        closeTo(front * _backScale, 0.01),
+        reason: 'at $fraction',
+      );
+    }
+    await _clear(tester, context);
+  });
+
+  for (final (name, next) in const <(String, _Change)>[
+    ('back to a pill', _toPill),
+    ('on to a long message', _toLongPill),
+  ]) {
+    testWidgets('an update that comes mid-way eases on from the drawn width: '
+        '$name', (tester) async {
+      _view(tester);
+      final context = await _pumpHost(tester);
+      final time = _changeTime(context);
+      final controller = await _restingAt(tester, context, _toBusyPill);
+      final start = _newestRect(tester).width;
+      _toRow(controller);
+      await tester.pump();
+      await tester.pump(time * 0.5);
+      final drawn = _newestRect(tester).width;
+      expect(drawn, greaterThan(start + 10));
+      expect(drawn, lessThan(_cornerRect(tester).width - 10));
+
+      next(controller);
+      await tester.pump();
+      expect(_newestRect(tester).width, closeTo(drawn, 0.01));
+      await tester.pump(_frame);
+
+      // The rest of the way is left to half of the time.
+      expect(
+        (_newestRect(tester).width - drawn).abs(),
+        lessThanOrEqualTo(
+          _largestStep(_cornerRect(tester).width - start, time * 0.5),
+        ),
+      );
+      await _clear(tester, context);
+    });
+  }
+
+  for (final every in const [16, 33, 50]) {
+    testWidgets('updates that turn a pill to a row and back land on the last '
+        'one: every $every ms', (tester) async {
+      _view(tester);
+      final context = await _pumpHost(tester);
+      final time = _changeTime(context);
+      final controller = await _restingAt(tester, context, _toPill);
+      final pill = _newestRect(tester);
+
+      var updates = 0;
+      for (var at = 0; at < time.inMilliseconds * 2; at += every) {
+        (updates++).isEven ? _toRow(controller) : _toPill(controller);
+        await tester.pump(Duration(milliseconds: every));
+        final width = _newestRect(tester).width;
+        expect(width, greaterThanOrEqualTo(pill.width - 0.01));
+        expect(width, lessThanOrEqualTo(_cornerRect(tester).width + 0.01));
+      }
+      _toRow(controller);
+      await tester.pump(Duration(milliseconds: every));
+      _toPill(controller);
+      await _runMotion(tester);
+
+      _expectRect(_newestRect(tester), pill, 'at rest');
+      await _clear(tester, context);
+    });
+  }
+
+  for (final direction in TextDirection.values) {
+    for (final (name, before, midway, after)
+        in const <(String, _Change, _Change?, _Change)>[
+          ('a growth', _toPill, null, _toLongPill),
+          ('a shrink', _toLongPill, null, _toPill),
+          ('a shrink in a growth', _toPill, _toLongPill, _toPill),
+        ]) {
+      testWidgets('an update of a compact notice paints nothing outside the '
+          'card: $name, ${direction.name}', (tester) async {
+        _view(tester);
+        final context = await _pumpHost(tester, direction: direction);
+        final time = _changeTime(context);
+        await tester.pump();
+        final page = await pixelsOf(tester, find.byKey(_screen));
+        final controller = await _restingAt(tester, context, before);
+        if (midway != null) {
+          midway(controller);
+          await tester.pump();
+          await tester.pump(time * 0.5);
+        }
+
+        after(controller);
+        await tester.pump();
+        await _expectNothingOutside(tester, page, time);
+        await _clear(tester, context);
+      });
+    }
+  }
+
+  testWidgets('keyboard and focus: the close button keeps focus as a busy '
+      'pill becomes a row', (tester) async {
+    _view(tester);
+    final handle = tester.ensureSemantics();
+    final field = FocusNode(debugLabel: 'field');
+    addTearDown(field.dispose);
+    final context = await _pumpHost(tester, page: TextField(focusNode: field));
+    final controller = await _restingAt(tester, context, _toBusyPill);
+    field.requestFocus();
+    await tester.pump();
+    _focusClose(tester);
+    await tester.pump();
+    final close = tester.element(find.byType(StratumModalCloseButton));
+    final focused = FocusManager.instance.primaryFocus;
+    expect(focused, isNot(field));
+
+    _toRow(controller);
+    await _runMotion(tester);
+    expect(tester.element(find.byType(StratumModalCloseButton)), same(close));
+    expect(FocusManager.instance.primaryFocus, same(focused));
+
+    _toPill(controller);
+    await _runMotion(tester);
+    expect(find.byType(StratumModalCloseButton), findsNothing);
+    expect(FocusManager.instance.primaryFocus, same(field));
+    await _clear(tester, context);
+    handle.dispose();
+  });
+
+  testWidgets('a busy pill swiped away leaves the older notices still', (
+    tester,
+  ) async {
+    _view(tester);
+    final context = await _pumpHost(tester);
+    const older = ['old', 'the older one'];
+    for (final message in older) {
+      _float(context, message, _pill);
+    }
+    await _restingAt(tester, context, _toBusyPill);
+    final starts = {
+      for (final message in older) message: _drawn(tester, message).width,
+    };
+
+    await tester.fling(find.text('Copying'), const Offset(-300, 0), 1000);
+    while (find.text('Copying').evaluate().isNotEmpty) {
+      await tester.pump(_frame);
+      for (final message in older) {
+        expect(_drawn(tester, message).width, closeTo(starts[message]!, 0.01));
+      }
+    }
+    final widths = {for (final message in older) message: <double>[]};
+    for (var frame = 0; frame < 60; frame++) {
+      for (final message in older) {
+        widths[message]!.add(_drawn(tester, message).width);
+      }
+      await tester.pump(_frame);
+    }
+
+    for (final message in older) {
+      final widest = math.max(starts[message]!, _drawn(tester, message).width);
+      for (final width in widths[message]!) {
+        expect(width, lessThanOrEqualTo(widest + 0.01), reason: message);
+      }
+    }
+    await _clear(tester, context);
+  });
+
+  for (final direction in TextDirection.values) {
+    for (final way in const [-1.0, 1.0]) {
+      testWidgets('a swiped busy pill leaves the screen before it goes: '
+          '${way < 0 ? 'left' : 'right'}, ${direction.name}', (tester) async {
+        _view(tester);
+        final context = await _pumpHost(tester, direction: direction);
+        await _restingAt(tester, context, _toBusyPill);
+        final text = find.text('Copying');
+
+        await tester.fling(text, Offset(way * 100, 0), 1000);
+        var last = tester.getRect(find.byType(StratumToastPlainLook));
+        while (text.evaluate().isNotEmpty) {
+          last = tester.getRect(find.byType(StratumToastPlainLook));
+          await tester.pump(const Duration(milliseconds: 4));
+        }
+
+        expect(last.overlaps(const Rect.fromLTWH(0, 0, 390, 844)), isFalse);
+        await _runMotion(tester);
+      });
+    }
+  }
+
+  testWidgets('a busy pill follows a finger past its own width, and comes '
+      'back from where a card does', (tester) async {
+    _view(tester);
+    final context = await _pumpHost(tester);
+    await _restingAt(
+      tester,
+      context,
+      (controller) =>
+          controller.update(message: 'Go', showIcon: false, isBusy: true),
+    );
+    final look = find.byType(StratumToastPlainLook);
+    final rest = tester.getRect(look);
+    // Short of the 0.4 of the corner's width that closes a card.
+    final distance = _cornerRect(tester).width * 0.35;
+    expect(distance, greaterThan(rest.width));
+
+    final finger = await tester.startGesture(tester.getCenter(find.text('Go')));
+    await finger.moveBy(const Offset(kTouchSlop + 1, 0));
+    await tester.pump();
+    final start = tester.getRect(look).left;
+    await finger.moveBy(Offset(distance, 0));
+    await tester.pump();
+    expect(tester.getRect(look).left - start, closeTo(distance, 0.01));
+    // A still finger lets go with no fling.
+    await tester.pump(const Duration(seconds: 1));
+    await finger.moveBy(Offset.zero, timeStamp: const Duration(seconds: 1));
+    await finger.up(timeStamp: const Duration(seconds: 1));
+    await _runMotion(tester);
+
+    expect(tester.getRect(look), rest);
+    await _clear(tester, context);
+  });
+
+  for (final setting in const ["the app's setting", "the platform's setting"]) {
+    testWidgets('reduced motion: an update of a compact notice shows at once: '
+        '$setting', (tester) async {
+      _view(tester);
+      final isApp = setting == "the app's setting";
+      if (!isApp) {
+        tester.platformDispatcher.accessibilityFeaturesTestValue =
+            const FakeAccessibilityFeatures(reduceMotion: true);
+        addTearDown(
+          tester.platformDispatcher.clearAccessibilityFeaturesTestValue,
+        );
+      }
+      final reducesMotion = ValueNotifier(true);
+      addTearDown(reducesMotion.dispose);
+      final context = await _pumpHost(
+        tester,
+        reducesMotion: isApp ? reducesMotion : null,
+      );
+      final controller = await _restingAt(tester, context, _toBusyPill);
+      final before = _newestRect(tester);
+
+      _toRow(controller);
+      await tester.pump();
+      final rect = _newestRect(tester);
+      final fill = _drawnFill(tester);
+      final pixels = await pixelsOf(tester, find.byKey(_screen));
+      await _runMotion(tester);
+
+      expect(rect.width, greaterThan(before.width + 100));
+      expect(rect, _newestRect(tester));
+      expect(fill, _drawnFill(tester));
+      final settled = await pixelsOf(tester, find.byKey(_screen));
+      expect(listEquals(pixels.rgba, settled.rgba), isTrue);
+      await _clear(tester, context);
+    });
+  }
+
+  testWidgets('reduced motion: turned on in the middle of an update of a '
+      'compact notice, it lands', (tester) async {
+    _view(tester);
+    final reducesMotion = ValueNotifier(false);
+    addTearDown(reducesMotion.dispose);
+    final context = await _pumpHost(tester, reducesMotion: reducesMotion);
+    final time = _changeTime(context);
+    final controller = await _restingAt(tester, context, _toBusyPill);
+    _toRow(controller);
+    await tester.pump();
+    await tester.pump(time * 0.5);
+    final midway = _newestRect(tester);
+
+    reducesMotion.value = true;
+    await tester.pump();
+    final rect = _newestRect(tester);
+    final fill = _drawnFill(tester);
+    await _runMotion(tester);
+
+    expect(rect.width, greaterThan(midway.width + 10));
+    expect(rect, _newestRect(tester));
+    expect(fill, _drawnFill(tester));
+    await _clear(tester, context);
+  });
+
+  testWidgets('an outcome shows as a pill after its busy pill was closed', (
+    tester,
+  ) async {
+    _view(tester);
+    final context = await _pumpHost(tester);
+    final controller = await _restingAt(tester, context, _toBusyPill);
+    await tester.tap(find.byType(StratumModalCloseButton));
+    await _runMotion(tester);
+    expect(find.byType(StratumToastPlainLook), findsNothing);
+
+    _toPill(controller);
+    await _runMotion(tester);
+
+    _expectNarrow(tester, _message);
+    _expectHalfCircleEnds(tester);
+    await _clear(tester, context);
+  });
+
+  /// Pumps to the end of a change, and expects the rect, fill, radius, and
+  /// cross-fade of the newest notice to reach their last value in the same
+  /// frame.
+  Future<void> expectPartsLandTogether(WidgetTester tester) async {
+    final parts = <String, List<Object>>{};
+    for (var frame = 0; frame < 80; frame++) {
+      await tester.pump(_frame);
+      final message = tester
+          .widget<StratumToastPlainLook>(find.byType(StratumToastPlainLook))
+          .notice
+          .message;
+      final change = tester.widget<ToastChangeScope>(
+        find.byType(ToastChangeScope),
+      );
+      for (final (part, value) in <(String, Object)>[
+        ('rect', _newestRect(tester)),
+        ('fill', _drawnFill(tester)),
+        ('radius', _drawnRadius(tester, message)),
+        ('cross-fade', change.progress.value),
+      ]) {
+        parts.putIfAbsent(part, () => []).add(value);
+      }
+    }
+    final landings = {
+      for (final MapEntry(key: part, value: values) in parts.entries)
+        // A second update shows its words at once.
+        if (part != 'cross-fade' || values.first != 1.0)
+          part: values.indexOf(values.last),
+    };
+    expect(landings.values, everyElement(greaterThan(0)));
+    expect(landings.values.toSet(), hasLength(1), reason: '$landings');
+  }
+
+  for (final (name, first, second) in const <(String, _Change, _Change)>[
+    ('a pill to a row', _toPill, _toRow),
+    ('a row to a pill', _toRow, _toPill),
+  ]) {
+    for (final share in const [0.25, 0.5, 0.69, 0.9]) {
+      testWidgets('a second update at $share of a change lands every part in '
+          'the same frame: $name', (tester) async {
+        _view(tester);
+        final context = await _pumpHost(tester);
+        final controller = await _restingAt(tester, context, second);
+        first(controller);
+        await tester.pump();
+        await tester.pump(_changeTime(context) * share);
+
+        second(controller);
+        await expectPartsLandTogether(tester);
+        await _clear(tester, context);
+      });
+
+      testWidgets('an update at $share of the entry lands every part in the '
+          'same frame: $name', (tester) async {
+        _view(tester);
+        final context = await _pumpHost(tester);
+        final controller = _showing(context, first);
+        // The overlay takes some frames to mount the corner.
+        for (var frame = 0; frame < 4; frame++) {
+          await tester.pump();
+        }
+        await tester.pump(_changeTime(context) * share);
+
+        second(controller);
+        await expectPartsLandTogether(tester);
+        await _clear(tester, context);
+      });
+    }
+  }
+
+  testWidgets('a late update that moves no card lands the radius of an older '
+      'notice with its width', (tester) async {
+    _view(tester);
+    final context = await _pumpHost(tester);
+    final row = context.showToast(message: 'aaa', layout: _row, isBusy: true);
+    await _runMotion(tester);
+    _float(context, _message, _pill, corner: StratumToastCorner.bottomCenter);
+    await tester.pump();
+    await tester.pump(_changeTime(context) * 0.9);
+    row.update(message: 'bbb', isBusy: true);
+    await tester.pump(_frame);
+
+    await expectLandsTogether(tester, 'bbb');
+    await _clear(tester, context);
+  });
+
+  testWidgets('an update of a pill held aside by a finger shows once the pill '
+      'is back, and eases its width', (tester) async {
+    _view(tester);
+    final context = await _pumpHost(tester);
+    final time = _changeTime(context);
+    final controller = await _restingAt(tester, context, _toBusyPill);
+    final rest = _newestRect(tester);
+    final finger = await tester.startGesture(rest.center);
+    await finger.moveBy(const Offset(kTouchSlop + 1, 0));
+    await finger.moveBy(const Offset(60, 0));
+    await tester.pump();
+
+    _toRow(controller);
+    await tester.pump(time);
+    expect(find.text('Copying'), findsOneWidget);
+    expect(_newestRect(tester), rest);
+    await tester.pump(const Duration(seconds: 1));
+    await finger.moveBy(Offset.zero, timeStamp: const Duration(seconds: 2));
+    await finger.up(timeStamp: const Duration(seconds: 2));
+    final widths = [rest.width];
+    for (var frame = 0; frame < 80; frame++) {
+      await tester.pump(_frame);
+      widths.add(_newestRect(tester).width);
+    }
+
+    expect(find.text('Copy failed'), findsOneWidget);
+    expect(widths.last, closeTo(_cornerRect(tester).width, 0.01));
+    final step = _largestStep(widths.last - widths.first, time);
+    for (var i = 1; i < widths.length; i++) {
+      expect(widths[i] - widths[i - 1], inInclusiveRange(-0.01, step));
+    }
+    await _clear(tester, context);
+  });
 }
