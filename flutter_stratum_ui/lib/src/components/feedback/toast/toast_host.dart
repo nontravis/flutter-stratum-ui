@@ -1671,6 +1671,9 @@ class _ToastViewState extends State<_ToastView> with TickerProviderStateMixin {
   /// The pointers down on the notice.
   final Set<int> _fingers = {};
 
+  /// The devices of the pointers that rest on the notice.
+  final Set<int> _mice = {};
+
   /// The swipe's direction, held while a finger is down or a swipe holds the
   /// card aside, which a trackpad does with no pointer down, so a drag ends as
   /// it began when an update turns the close button on or off.
@@ -1817,6 +1820,16 @@ class _ToastViewState extends State<_ToastView> with TickerProviderStateMixin {
   void _pause(_PauseReason reason) => widget.host._pause(_item, reason);
 
   void _resume(_PauseReason reason) => widget.host._resume(_item, reason);
+
+  void _mouseEntered(PointerEnterEvent event) {
+    _mice.add(event.device);
+    _pause(_PauseReason.hover);
+  }
+
+  void _mouseLeft(PointerExitEvent event) {
+    _mice.remove(event.device);
+    if (_mice.isEmpty) _resume(_PauseReason.hover);
+  }
 
   void _fingerDown(PointerDownEvent event) {
     _fingers.add(event.pointer);
@@ -2005,8 +2018,8 @@ class _ToastViewState extends State<_ToastView> with TickerProviderStateMixin {
         return KeyEventResult.ignored;
       },
       child: MouseRegion(
-        onEnter: (_) => _pause(_PauseReason.hover),
-        onExit: (_) => _resume(_PauseReason.hover),
+        onEnter: _mouseEntered,
+        onExit: _mouseLeft,
         child: Listener(
           onPointerDown: _fingerDown,
           onPointerUp: _fingerUp,

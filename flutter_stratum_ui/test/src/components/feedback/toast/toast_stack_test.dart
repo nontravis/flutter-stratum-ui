@@ -1258,6 +1258,57 @@ void main() {
     });
   }
 
+  for (final (rest, messages) in const [
+    ('the newest notice', ['a', 'b']),
+    ('the gap of an open stack', ['a', 'b']),
+    ('a lone notice', ['b']),
+  ]) {
+    testWidgets('a second mouse that leaves does not let the timers run while '
+        'the first rests on $rest', (tester) async {
+      _view(tester);
+      await _showFrom(tester, _app(_go(messages, size: WidgetSize.medium)));
+      final first = await tester.createGesture(kind: PointerDeviceKind.mouse);
+      await first.addPointer(location: tester.getCenter(_fill('b')));
+      addTearDown(first.removePointer);
+      await tester.pumpAndSettle();
+      if (rest == 'the gap of an open stack') {
+        final newest = _slotRect(tester, 'b');
+        await first.moveTo(newest.topCenter - const Offset(0, expandedGap / 2));
+        await tester.pumpAndSettle();
+      }
+
+      final stack = tester.widget<ToastStackSlot>(_slot('b')).stack;
+      final wasExpanded = stack.expanded;
+      final changes = <bool>[];
+      void record() {
+        if (stack.expanded != wasExpanded) changes.add(stack.expanded);
+      }
+
+      stack.addListener(record);
+      final second = TestPointer(2, PointerDeviceKind.mouse, 7);
+      await tester.sendEventToBinding(second.addPointer(location: Offset.zero));
+      await tester.sendEventToBinding(
+        second.hover(tester.getCenter(_fill('b'))),
+      );
+      await tester.pumpAndSettle();
+      await tester.sendEventToBinding(second.hover(const Offset(2, 2)));
+      await tester.pumpAndSettle();
+      await tester.pump(const Duration(seconds: 10));
+      await tester.pumpAndSettle();
+      for (final message in messages) {
+        expect(find.text(message), findsOneWidget);
+      }
+      expect(changes, isEmpty, reason: 'the stack stays as it was');
+      stack.removeListener(record);
+
+      await first.moveTo(Offset.zero);
+      await _drain(tester);
+      for (final message in messages) {
+        expect(find.text(message), findsNothing);
+      }
+    });
+  }
+
   testWidgets('a tap in the gap of an open stack collapses it', (tester) async {
     _view(tester);
     await _showFrom(tester, _app(_go(['a', 'b'], size: WidgetSize.medium)));

@@ -38,7 +38,7 @@ import 'package:toastification/toastification.dart' show ToastificationItem;
 /// One float corner's peek stack: its open notices in show order, and why
 /// it shows every notice whole.
 ///
-/// A stack of two or more notices expands while the pointer rests on a
+/// A stack of two or more notices expands while any pointer rests on a
 /// notice of it, or anywhere in its area once open, while focus sits inside
 /// one, or after a tap on an older card pins it; a pinned stack stays
 /// expanded until [collapse], and a lone notice never shows expanded.
@@ -55,7 +55,9 @@ final class ToastFloatStack extends ChangeNotifier {
 
   final List<ToastificationItem> _notices = [];
   final Set<ToastificationItem> _compact = {};
-  final Set<ToastificationItem> _hovered = {};
+
+  /// The notice each pointer rests on, by the pointer's device.
+  final Map<int, ToastificationItem> _hovered = {};
   final Set<ToastificationItem> _focused = {};
 
   /// Notices that left while the pointer rested on them: each holds the
@@ -63,9 +65,9 @@ final class ToastFloatStack extends ChangeNotifier {
   /// mouse close never collapses a stack the pointer still rests on.
   final Set<ToastificationItem> _hoverLeft = {};
 
-  /// Whether the pointer rests on the corner: on a card, or anywhere in the
-  /// area of an open stack.
-  bool _areaHovered = false;
+  /// The devices of the pointers that rest on the corner: on a card, or
+  /// anywhere in the area of an open stack.
+  final Set<int> _areaHovered = {};
 
   /// Where the click that collapsed the stack fell, until the pointer hovers
   /// farther from it than a click may drift: a card that comes to rest under
@@ -156,14 +158,15 @@ final class ToastFloatStack extends ChangeNotifier {
   void remove(ToastificationItem notice, {bool atOnce = false}) {
     if (_disposed || !_notices.remove(notice)) return;
     _compact.remove(notice);
-    if (_hovered.remove(notice)) {
+    if (_hovered.containsValue(notice)) {
+      _hovered.removeWhere((_, hovered) => identical(hovered, notice));
       _hoverLeft.add(notice);
       if (atOnce) _holdHoverPastFrame(notice);
     }
     _focused.remove(notice);
     if (_notices.isEmpty) {
       _pinned = false;
-      _areaHovered = false;
+      _areaHovered.clear();
       _hoverLeft.clear();
     }
     if (atOnce) _closedAtOnce.add(notice);
@@ -171,18 +174,26 @@ final class ToastFloatStack extends ChangeNotifier {
     _closedAtOnce.remove(notice);
   }
 
-  /// Records whether the pointer, now [at] a point of the screen, rests on
-  /// [notice].
+  /// Records whether the pointer of [device], now [at] a point of the screen,
+  /// rests on [notice].
   void hover(
     ToastificationItem notice, {
+    required int device,
     required bool inside,
     required Offset at,
   }) {
     if (inside && _isStillAfterCollapse(at)) return;
-    if (inside && _hovered.contains(notice)) return;
-    // The corner heard of a mouse that was still, and hears of it no more.
-    if (inside) _areaHovered = _notices.contains(notice);
-    _mark(_hovered, notice, inside: inside);
+    if (_disposed || !_notices.contains(notice)) return;
+    final isHovered = identical(_hovered[device], notice);
+    if (inside == isHovered) return;
+    if (inside) {
+      _hovered[device] = notice;
+      // The corner heard of a mouse that was still, and hears of it no more.
+      _areaHovered.add(device);
+    } else {
+      _hovered.remove(device);
+    }
+    _update();
   }
 
   /// Whether the pointer, now [at] a point of the screen, has not left the
@@ -195,18 +206,34 @@ final class ToastFloatStack extends ChangeNotifier {
     return false;
   }
 
-  /// Records whether the pointer, now [at] a point of the screen, rests on the
-  /// corner, the gaps between the cards of an open stack included, so a card
-  /// that moves off a still pointer as the stack opens does not close it.
-  void hoverArea({required bool inside, required Offset at}) {
+  /// Records whether the pointer of [device], now [at] a point of the screen,
+  /// rests on the corner, the gaps between the cards of an open stack included,
+  /// so a card that moves off a still pointer as the stack opens does not close
+  /// it.
+  void hoverArea({
+    required int device,
+    required bool inside,
+    required Offset at,
+  }) {
     if (_disposed || (inside && _isStillAfterCollapse(at))) return;
-    _areaHovered = inside && _notices.isNotEmpty;
+    if (inside && _notices.isNotEmpty) {
+      _areaHovered.add(device);
+    } else {
+      _areaHovered.remove(device);
+    }
     _update();
   }
 
   /// Records whether focus sits inside [notice].
-  void focus(ToastificationItem notice, {required bool inside}) =>
-      _mark(_focused, notice, inside: inside);
+  void focus(ToastificationItem notice, {required bool inside}) {
+    if (_disposed || !_notices.contains(notice)) return;
+    if (inside) {
+      _focused.add(notice);
+    } else {
+      _focused.remove(notice);
+    }
+    _update();
+  }
 
   /// Expands the stack until [collapse], whatever the pointer and focus do.
   void pin() {
@@ -222,7 +249,7 @@ final class ToastFloatStack extends ChangeNotifier {
     _collapsedAt = at;
     _pinned = false;
     _hovered.clear();
-    _areaHovered = false;
+    _areaHovered.clear();
     _focused.clear();
     _hoverLeft.clear();
     _update();
@@ -261,27 +288,13 @@ final class ToastFloatStack extends ChangeNotifier {
       ..ensureVisualUpdate();
   }
 
-  void _mark(
-    Set<ToastificationItem> reasons,
-    ToastificationItem notice, {
-    required bool inside,
-  }) {
-    if (_disposed || !_notices.contains(notice)) return;
-    if (inside) {
-      reasons.add(notice);
-    } else {
-      reasons.remove(notice);
-    }
-    _update();
-  }
-
   void _update() {
     // A lone notice has no stack to fan out, so it never expands.
     final expanded =
         _notices.length >= 2 &&
         (_pinned ||
             _hovered.isNotEmpty ||
-            _areaHovered ||
+            _areaHovered.isNotEmpty ||
             _focused.isNotEmpty ||
             _hoverLeft.isNotEmpty);
     if (expanded != _expanded) {
@@ -813,6 +826,13 @@ class ToastStackSlot extends StatelessWidget {
   /// The notice's view.
   final Widget child;
 
+  void _hover(PointerEvent event, {required bool inside}) => stack.hover(
+    item,
+    device: event.device,
+    inside: inside,
+    at: event.position,
+  );
+
   @override
   Widget build(BuildContext context) {
     final pose = _SlotPose.of(context);
@@ -834,13 +854,10 @@ class ToastStackSlot extends StatelessWidget {
                 )
               : MouseCursor.defer,
           hitTestBehavior: HitTestBehavior.deferToChild,
-          onEnter: (event) =>
-              stack.hover(item, inside: true, at: event.position),
+          onEnter: (event) => _hover(event, inside: true),
           // A mouse that was still when the card came under it enters no more.
-          onHover: (event) =>
-              stack.hover(item, inside: true, at: event.position),
-          onExit: (event) =>
-              stack.hover(item, inside: false, at: event.position),
+          onHover: (event) => _hover(event, inside: true),
+          onExit: (event) => _hover(event, inside: false),
           child: TapRegion(
             groupId: stack,
             enabled: pose.expanded,
@@ -1371,6 +1388,13 @@ class _CardParentData extends ContainerBoxParentData<RenderBox> {
   bool get isStacked => !leaving || evicting;
 }
 
+/// Hears the pointer of a device come onto a corner or leave it.
+typedef _AreaHover = void Function({
+  required int device,
+  required bool inside,
+  required Offset at,
+});
+
 /// Lays one corner's cards out from the screen edge, oldest first in
 /// [children], the newest nearest the edge and painted last.
 class _CornerLayout extends MultiChildRenderObjectWidget {
@@ -1411,7 +1435,7 @@ class _CornerLayout extends MultiChildRenderObjectWidget {
   final VoidCallback? onSizeChanged;
 
   /// Runs as the pointer comes onto the corner's hover area and leaves it.
-  final void Function({required bool inside, required Offset at})? onHover;
+  final _AreaHover? onHover;
 
   @override
   _RenderCorner createRenderObject(BuildContext context) => _RenderCorner(
@@ -1533,15 +1557,20 @@ class _RenderCorner extends RenderBox
 
   VoidCallback? onSizeChanged;
 
-  void Function({required bool inside, required Offset at})? onHover;
+  _AreaHover? onHover;
 
   @override
   PointerEnterEventListener get onEnter =>
-      (event) => onHover?.call(inside: true, at: event.position);
+      (event) =>
+          onHover?.call(device: event.device, inside: true, at: event.position);
 
   @override
   PointerExitEventListener get onExit =>
-      (event) => onHover?.call(inside: false, at: event.position);
+      (event) => onHover?.call(
+        device: event.device,
+        inside: false,
+        at: event.position,
+      );
 
   @override
   MouseCursor get cursor => MouseCursor.defer;
