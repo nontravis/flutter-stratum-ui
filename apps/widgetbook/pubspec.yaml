@@ -15,6 +15,8 @@ dependencies:
 
   flutter_stratum_ui:
     path: ../../flutter_stratum_ui
+  flutter_stratum_ui_media:
+    path: ../../flutter_stratum_ui_media
   flutter_stratum_ui_media_actions:
     path: ../../flutter_stratum_ui_media_actions
   widgetbook: 4.0.0-beta.15
@@ -54,6 +56,15 @@ flutter:
   uses-material-design: true
 
   assets:
+    # 51 s of soft tones, mono, made for this catalog with ffmpeg:
+    # ffmpeg -f lavfi -i "aevalsrc='0.2*sin(2*PI*t*(261.63*eq(mod(floor(t),8),0)
+    #   +329.63*eq(mod(floor(t),8),1)+392*eq(mod(floor(t),8),2)
+    #   +440*eq(mod(floor(t),8),3)+392*eq(mod(floor(t),8),4)
+    #   +329.63*eq(mod(floor(t),8),5)+293.66*eq(mod(floor(t),8),6)
+    #   +261.63*eq(mod(floor(t),8),7)))*min(1,mod(t,1)*20)*(1-mod(t,1))'
+    #   :s=44100:d=51" -ac 1 -b:a 48k -map_metadata -1 assets/sample_audio.mp3
+    # Join the lines of the expression before running it.
+    - assets/sample_audio.mp3
     - assets/sample_image.png
     - assets/sample_sunset.png
     - assets/sample_ocean.png

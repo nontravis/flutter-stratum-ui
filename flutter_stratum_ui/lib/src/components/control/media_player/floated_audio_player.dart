@@ -32,6 +32,7 @@ import 'package:flutter_stratum_ui/src/components/control/media_player/media_pla
 import 'package:flutter_stratum_ui/src/components/control/media_player/media_player_keys.dart';
 import 'package:flutter_stratum_ui/src/components/control/media_player/media_player_sizing.dart';
 import 'package:flutter_stratum_ui/src/components/control/media_player/media_scrubber.dart';
+import 'package:flutter_stratum_ui/src/components/control/media_player/media_time_text.dart';
 import 'package:flutter_stratum_ui/src/components/control/media_player/media_timeline.dart';
 import 'package:flutter_stratum_ui/src/components/control/media_player/media_value_part.dart';
 import 'package:flutter_stratum_ui/src/components/control/media_player/media_volume_button.dart';
@@ -352,10 +353,7 @@ class _BarState extends State<_Bar> {
         .copyWith(color: foreground);
     final timeStyle = StratumTextStyle.table.s14.regular
         .build(context)
-        .copyWith(
-          color: foreground,
-          fontFeatures: const [FontFeature.tabularFigures()],
-        );
+        .copyWith(color: foreground, fontFeatures: mediaTimeFeatures);
     final lengths = _lengthsOf(
       context,
       state,

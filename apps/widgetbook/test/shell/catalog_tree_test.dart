@@ -132,6 +132,18 @@ void main() {
     );
   });
 
+  test('the Media player folder lists Inline audio player', () {
+    final ordered = orderBySection(components);
+
+    expect(
+      [
+        for (final component in ordered)
+          if (component.path == CatalogFolder.mediaPlayer) component.name,
+      ],
+      ['Inline audio player'],
+    );
+  });
+
   test('the Menu folder lists Menu item, then Popup menu', () {
     final ordered = orderBySection(components);
 

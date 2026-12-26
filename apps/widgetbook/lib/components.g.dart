@@ -36,6 +36,7 @@ import 'package:stratum_ui_widgetbook/control/file_attachment.stories.dart' as _
 import 'package:stratum_ui_widgetbook/control/filter_button.stories.dart' as _stratum_ui_widgetbook_control_filter_button_stories;
 import 'package:stratum_ui_widgetbook/control/horizontal_slider.stories.dart' as _stratum_ui_widgetbook_control_horizontal_slider_stories;
 import 'package:stratum_ui_widgetbook/control/icon_button.stories.dart' as _stratum_ui_widgetbook_control_icon_button_stories;
+import 'package:stratum_ui_widgetbook/control/inline_audio_player.stories.dart' as _stratum_ui_widgetbook_control_inline_audio_player_stories;
 import 'package:stratum_ui_widgetbook/control/left_checkbox.stories.dart' as _stratum_ui_widgetbook_control_left_checkbox_stories;
 import 'package:stratum_ui_widgetbook/control/left_radio.stories.dart' as _stratum_ui_widgetbook_control_left_radio_stories;
 import 'package:stratum_ui_widgetbook/control/left_toggle.stories.dart' as _stratum_ui_widgetbook_control_left_toggle_stories;
@@ -206,6 +207,7 @@ final components = <_widgetbook.Component>[
   _stratum_ui_widgetbook_control_filter_button_stories.StratumFilterButtonComponent,
   _stratum_ui_widgetbook_control_horizontal_slider_stories.StratumHorizontalSliderComponent,
   _stratum_ui_widgetbook_control_icon_button_stories.StratumIconButtonComponent,
+  _stratum_ui_widgetbook_control_inline_audio_player_stories.StratumInlineAudioPlayerComponent,
   _stratum_ui_widgetbook_control_left_checkbox_stories.StratumLeftCheckboxComponent,
   _stratum_ui_widgetbook_control_left_radio_stories.StratumLeftRadioComponent,
   _stratum_ui_widgetbook_control_left_toggle_stories.StratumLeftToggleComponent,

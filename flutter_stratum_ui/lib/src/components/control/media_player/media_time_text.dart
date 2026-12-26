@@ -17,6 +17,16 @@ String mediaTimeText(Duration time, {required Duration? duration}) {
       : '${two(shown.inMinutes)}:$seconds';
 }
 
+/// The figures of a media player's time: the design's lining digits, each as
+/// wide as the next.
+///
+/// Internal: no barrel exports this file.
+@internal
+const List<FontFeature> mediaTimeFeatures = [
+  FontFeature.liningFigures(),
+  FontFeature.tabularFigures(),
+];
+
 /// One time of a media player, in tabular digits so it keeps its width while
 /// it counts.
 ///
@@ -48,10 +58,7 @@ class MediaTimeText extends StatelessWidget {
     softWrap: false,
     textDirection: TextDirection.ltr,
     style: style.copyWith(
-      fontFeatures: [
-        ...?style.fontFeatures,
-        const FontFeature.tabularFigures(),
-      ],
+      fontFeatures: [...?style.fontFeatures, ...mediaTimeFeatures],
     ),
   );
 }

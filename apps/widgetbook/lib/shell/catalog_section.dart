@@ -17,6 +17,11 @@ abstract final class CatalogFolder {
   /// Figma file groups them on its Link page.
   static const link = '$_controlLabel/Link';
 
+  /// The Control folder holding the Video player, Inline audio player, and
+  /// Floated audio player pages, as the Figma file groups them on its Media
+  /// player page.
+  static const mediaPlayer = '$_controlLabel/Media player';
+
   /// The Control folder holding the Menu item and Popup menu pages, as the
   /// Figma file groups them on its Menu page.
   static const menu = '$_controlLabel/Menu';

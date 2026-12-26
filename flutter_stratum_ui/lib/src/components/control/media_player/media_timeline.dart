@@ -83,9 +83,7 @@ final class MediaTimelineLengths {
     required double lineHeight,
     required WidgetSize trackSize,
   }) {
-    final drawn = style.copyWith(
-      fontFeatures: const [FontFeature.tabularFigures()],
-    );
+    final drawn = style.copyWith(fontFeatures: mediaTimeFeatures);
     Size measure(String time) => measureMediaText(context, time, drawn);
     final duration = forms.duration;
     return MediaTimelineLengths(

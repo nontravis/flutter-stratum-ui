@@ -1,6 +1,7 @@
 import 'package:flutter/gestures.dart';
 import 'package:flutter/rendering.dart';
 import 'package:flutter/services.dart';
+import 'package:flutter_stratum_ui/src/components/common/layout/container_layout.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/media_player/media_playback_failure.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/media_player/media_playback_phase.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/media_player/media_playback_value.dart';
@@ -18,6 +19,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart' hide Badge;
 
 import '../../common/fakes/announce_recorder.dart';
+import '../../common/fakes/fake_stratum_theme.dart';
 import '../../common/media_playback/fake_playback_controller.dart';
 import '../../display/media/fake_picture.dart';
 import 'floated_audio_player_host.dart';
@@ -53,6 +55,39 @@ Future<List<String?>> _tabOrder(WidgetTester tester, int stops) async {
 }
 
 void main() {
+  testWidgets("both tracks of the floated player take the bare slider's "
+      'colors', (tester) async {
+    await wideScreen(tester);
+    for (final theme in [defaultThemeSet.light, defaultThemeSet.dark!]) {
+      await tester.pumpWidget(
+        playerHost(
+          theme: theme,
+          width: null,
+          floated(readyController(), platform: desktop, customWidth: 1366),
+        ),
+      );
+      await tester.pumpAndSettle();
+      expect(tracks, findsNWidgets(2));
+
+      for (var track = 0; track < 2; track++) {
+        Color? layer(Key key) => tester
+            .widget<ContainerLayout>(
+              find.descendant(of: tracks.at(track), matching: find.byKey(key)),
+            )
+            .style
+            ?.backgroundColor;
+        expect(
+          (layer(railKey), layer(fillKey)),
+          (
+            theme.color.background.defaults.surfaceStrong,
+            theme.color.button.filled.normal,
+          ),
+          reason: 'track $track',
+        );
+      }
+    }
+  });
+
   testWidgets('the player takes the box its parent gives and makes no '
       'overlay', (tester) async {
     await tester.pumpWidget(

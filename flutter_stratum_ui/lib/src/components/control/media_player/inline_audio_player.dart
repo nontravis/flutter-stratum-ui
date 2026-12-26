@@ -12,6 +12,7 @@ import 'package:flutter_stratum_ui/src/components/common/model/media_player/medi
 import 'package:flutter_stratum_ui/src/components/common/model/media_player/media_player_labels.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/media_player/stratum_inline_audio_player_custom_style.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/media_player/stratum_inline_audio_player_metrics.dart';
+import 'package:flutter_stratum_ui/src/components/common/model/slider_range/stratum_track_custom_style.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/widget_style.dart';
 import 'package:flutter_stratum_ui/src/components/control/button/button_focus_node.dart';
 import 'package:flutter_stratum_ui/src/components/control/icon_button/icon_button_frame.dart';
@@ -293,6 +294,8 @@ class _ControlsState extends State<_Controls> {
   }) {
     final metrics = widget.metrics;
     final gap = metrics.timelineGap;
+    final colors = StratumTheme.of(context, themeMode: widget.themeMode).color;
+    final track = widget.customStyle?.track ?? const StratumTrackCustomStyle();
     final button = MediaPlayButton(
       key: _buttonKey,
       controller: widget.controller,
@@ -314,7 +317,11 @@ class _ControlsState extends State<_Controls> {
       controller: widget.controller,
       words: widget.words,
       size: metrics.trackSize,
-      customStyle: widget.customStyle?.track,
+      // The design's audio player draws its own rail and fill.
+      customStyle: track.copyWith(
+        rail: track.rail ?? colors.background.control.progress,
+        fill: track.fill ?? colors.background.defaults.normalInverse,
+      ),
     );
     final timeline = MediaTimeline(
       controller: widget.controller,
