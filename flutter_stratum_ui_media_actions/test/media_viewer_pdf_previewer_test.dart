@@ -42,12 +42,14 @@ class _Draw {
   int get pixels => (part.width * part.height).toInt();
 }
 
-/// A file of [pageCount] pages that draws at once, or once [gate] completes.
+/// A file of [pageCount] pages that draws at once, or once [gate] completes;
+/// with [gatesFirst] false the first page never waits.
 class _FakePdf implements MediaViewerPdfSource, MediaViewerPdfDocument {
   new({
     this.pageCount = 5,
     this.ratio = _a4,
     this.gate,
+    this.gatesFirst = true,
     this.openGate,
     this.error,
   });
@@ -56,6 +58,7 @@ class _FakePdf implements MediaViewerPdfSource, MediaViewerPdfDocument {
   final int pageCount;
   final double ratio;
   Completer<void>? gate;
+  final bool gatesFirst;
 
   /// Holds each open until it completes; null opens at once.
   final Completer<void>? openGate;
@@ -99,7 +102,7 @@ class _FakePdf implements MediaViewerPdfSource, MediaViewerPdfDocument {
     final draw = _Draw(index, full, part, held());
     draws.add(draw);
     Future<ui.Image?> image() async {
-      await gate?.future;
+      if (index > 0 || gatesFirst) await gate?.future;
       if (draw.isCancelled || !canDraw) return null;
       final recorder = ui.PictureRecorder();
       Canvas(recorder).drawPaint(Paint()..color = const Color(0xFF00FF00));
@@ -186,6 +189,7 @@ void main() {
     bool reducesMotion = false,
     bool hasNeighbor = false,
     int after = 0,
+    bool settles = true,
     String Function(int page, int count)? pdfPageLabelBuilder,
     TargetPlatform platform = TargetPlatform.android,
   }) async {
@@ -230,10 +234,13 @@ void main() {
         pdfPageLabelBuilder: pdfPageLabelBuilder,
       ),
     );
-    if (pdf is! _FakePdf || pdf.openGate == null) {
+    final isHeld =
+        pdf is _FakePdf &&
+        (pdf.openGate != null || (pdf.gate != null && pdf.gatesFirst));
+    if (settles && !isHeld) {
       await tester.pumpAndSettle();
     } else {
-      // The spinner of a file that opens never settles.
+      // The spinner of a file that opens or draws its first page never settles.
       for (var i = 0; i < 10; i++) {
         await tester.pump(const Duration(milliseconds: 100));
       }
@@ -291,14 +298,43 @@ void main() {
     final handle = tester.ensureSemantics();
     await open(
       tester,
-      _FakePdf(gate: Completer()),
+      _FakePdf(gate: Completer(), gatesFirst: false),
       pdfPageLabelBuilder: (page, count) => 'Sheet $page/$count',
     );
 
     // A page that has not drawn yet shows its phrase on the paper.
-    expect(find.text('Sheet 1/5'), findsOneWidget);
+    expect(find.text('Sheet 2/5'), findsOneWidget);
     expect(find.semantics.byLabel('Sheet 1/5'), findsOne);
     expect(find.semantics.byLabel(RegExp('Page 1')), findsNothing);
+    handle.dispose();
+  });
+
+  testWidgets('screen reader: one spinner turns and speaks from the open of a '
+      'PDF until its first page has drawn, whose phrase nobody sees or hears '
+      'before', (tester) async {
+    final handle = tester.ensureSemantics();
+    final opened = Completer<void>();
+    final drawn = Completer<void>();
+    final pdf = _FakePdf(openGate: opened, gate: drawn);
+    await open(tester, pdf);
+    final spinner = find.byType(StratumSpinner);
+    final opening = tester.state(spinner);
+
+    opened.complete();
+    for (var i = 0; i < 20; i++) {
+      await tester.pump(const Duration(milliseconds: 100));
+    }
+    expect(pdf.draws, isNotEmpty);
+    expect(tester.state(spinner), same(opening));
+    expect(find.semantics.byLabel(RegExp('Loading')), findsOne);
+    expect(find.semantics.byLabel('Page 1 of 5'), findsNothing);
+    expect(find.text('Page 1 of 5').hitTestable(), findsNothing);
+
+    drawn.complete();
+    await tester.pumpAndSettle();
+    expect(spinner, findsNothing);
+    expect(find.text('Page 1 of 5'), findsNothing);
+    expect(find.semantics.byLabel('Page 1 of 5'), findsOne);
     handle.dispose();
   });
 
@@ -426,9 +462,13 @@ void main() {
   testWidgets(
     'text scale: the page phrase at twice the size fits a flat page',
     (tester) async {
-      await open(tester, _FakePdf(gate: Completer(), ratio: 40), textScale: 2);
+      await open(
+        tester,
+        _FakePdf(gate: Completer(), gatesFirst: false, ratio: 40),
+        textScale: 2,
+      );
 
-      expect(find.text('Page 1 of 5'), findsOneWidget);
+      expect(find.text('Page 2 of 5'), findsOneWidget);
       expect(tester.takeException(), isNull);
     },
   );
@@ -436,7 +476,7 @@ void main() {
   testWidgets('contrast and labels: the page phrase passes the text contrast '
       'guideline', (tester) async {
     final handle = tester.ensureSemantics();
-    await open(tester, _FakePdf(gate: Completer()));
+    await open(tester, _FakePdf(gate: Completer(), gatesFirst: false));
 
     await expectLater(tester, meetsGuideline(textContrastGuideline));
     handle.dispose();
@@ -488,13 +528,14 @@ void main() {
       pixels = MediaViewerPdfPixels(400000);
       final taken = pixels.take(400000, atLeast: 1)!;
       final pdf = _FakePdf();
-      await open(tester, pdf);
+      await open(tester, pdf, settles: false);
       expect(pdf.draws, isEmpty);
-      expect(find.text('Page 1 of 5'), findsOneWidget);
+      expect(find.byType(StratumSpinner), findsOneWidget);
 
       pixels.giveBack(taken);
       await tester.pumpAndSettle();
 
+      expect(find.byType(StratumSpinner), findsNothing);
       expect(find.text('Page 1 of 5'), findsNothing);
       expect(pixels.held, lessThanOrEqualTo(pixels.total));
     });
@@ -618,16 +659,16 @@ void main() {
     });
 
     testWidgets('a page scrolled away stops its draw', (tester) async {
-      final pdf = _FakePdf(pageCount: 50, gate: Completer());
+      final pdf = _FakePdf(pageCount: 50, gate: Completer(), gatesFirst: false);
       await open(tester, pdf);
-      final first = pdf.draws.firstWhere((draw) => draw.index == 0);
+      final second = pdf.draws.firstWhere((draw) => draw.index == 1);
 
       for (var i = 0; i < 6; i++) {
         await tester.sendKeyEvent(LogicalKeyboardKey.pageDown);
         await tester.pumpAndSettle();
       }
 
-      expect(first.isCancelled, isTrue);
+      expect(second.isCancelled, isTrue);
       pdf.gate!.complete();
       await tester.pumpAndSettle();
     });
@@ -756,6 +797,7 @@ void main() {
                             required count,
                             required aspectRatioOf,
                             required pageBuilder,
+                            ready,
                           }) => Builder(
                             builder: (context) => pageBuilder(context, 0),
                           ),
@@ -802,6 +844,7 @@ void main() {
                     required count,
                     required aspectRatioOf,
                     required pageBuilder,
+                    ready,
                   }) => const SizedBox(),
                   loading: SizedBox.new,
                   cannotPreview: (_) => const SizedBox(),

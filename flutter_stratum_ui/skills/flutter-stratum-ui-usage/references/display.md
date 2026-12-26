@@ -1370,7 +1370,8 @@ when it closes.
   first whose `canPreview(kind)` is true shows the file. For a PDF, list `MediaViewerPdfPreviewer()` from the opt-in
   package `flutter_stratum_ui_media_actions`: `previewers: const [MediaViewerPdfPreviewer()]`. It shows the pages in one
   vertical scroll and runs no script, form action, or link of the file. A page reads "Page 2 of 9"
-  (`pdfPageLabelBuilder`), and shows that phrase until it has drawn. A locked, broken, or empty PDF shows the card with
+  (`pdfPageLabelBuilder`), and a later page shows that phrase until it has drawn; until the first has, the item's `preview`
+  and the spinner stay. A locked, broken, or empty PDF shows the card with
   its failure line and no Retry. A file built to stall the PDF engine shows the card after 15 seconds, and then no PDF
   opens until the engine finishes or the app restarts. Its memory can grow meanwhile until a phone's system ends the
   app, so check a stranger's PDF on a server first. PDFium reads the file inside the app with no sandbox, so keep
@@ -1381,9 +1382,10 @@ when it closes.
   either throws, the viewer shows the card and reports the error through `FlutterError.reportError`. The
   `MediaViewerPreviewRequest` holds `bytes`, `file`, `isInView`, `view` (notifies as the pages move or zoom),
   `pageLabel(page, count)`, `loading()`, and `cannotPreview(error)`, which shows the
-  card and reports the error once, marked `silent`, so report it nowhere else. Its `pages(count:, aspectRatioOf:, pageBuilder:)`,
+  card and reports the error once, marked `silent`, so report it nowhere else. Its `pages(count:, aspectRatioOf:, pageBuilder:, ready:)`,
   a `MediaViewerPageScroll`, builds the viewer's own page scroll with its zoom, keys, scrollbar, and drag to close;
-  `aspectRatioOf(index)` is width over height, and your `pageBuilder` only fills each page's box. Optionally call
+  `aspectRatioOf(index)` is width over height, and your `pageBuilder` only fills each page's box. Pass `ready`, a `Future<void>` that ends when the first page has drawn
+  or cannot, to keep the item's `preview` and the spinner up until then; without it the pages show at once. Optionally call
   `offerThumbnail((box) async => image)` once the file is open to give the strip a small `ui.Image` that covers `box`
   device pixels: the viewer runs the draw while the page is mounted, keeps the picture until it closes, and disposes it.
   Return a picture of its own on each call, or null for none.

@@ -4,14 +4,20 @@ import 'package:flutter_stratum_ui/src/components/common/loading/loading_fractio
 import 'package:flutter_stratum_ui/src/themes/theme.dart';
 import 'package:material_ui/material_ui.dart' hide Badge;
 
-/// Fades [child] in from its first frame over what lies under it, by the
-/// motion a picture arrives with, and shows it at once under reduced motion.
+/// Fades [child] in over what lies under it once [isReady], by the motion a
+/// picture arrives with, and shows it at once under reduced motion.
 ///
 /// While it fades it stands on the viewer's own ground, so at the end nothing
 /// under it shows through. [onEnd] runs once, after a frame at full strength.
 class MediaViewerArrival extends StatefulWidget {
-  const new({super.key, required this.onEnd, required this.child});
+  const new({
+    super.key,
+    this.isReady = true,
+    required this.onEnd,
+    required this.child,
+  });
 
+  final bool isReady;
   final VoidCallback onEnd;
   final Widget child;
 
@@ -33,7 +39,17 @@ class _MediaViewerArrivalState extends State<MediaViewerArrival>
   @override
   void didChangeDependencies() {
     super.didChangeDependencies();
-    if (_fade.duration != null) return;
+    _start();
+  }
+
+  @override
+  void didUpdateWidget(MediaViewerArrival oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    _start();
+  }
+
+  void _start() {
+    if (!widget.isReady || _fade.duration != null) return;
     _fade
       ..duration = loadingFillDuration(
         context,

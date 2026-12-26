@@ -30,10 +30,15 @@ abstract class MediaViewerPreviewer {
 ///
 /// Only the pages near the screen build. [aspectRatioOf] gives a page's width
 /// over its height, held between 1:5 and 20:1; [pageBuilder] fills that box.
+///
+/// [ready] ends when the first page has drawn, or cannot. Until then the pages
+/// are laid out unseen under the item's `preview` and the loading look; null
+/// shows them at once. An error in it shows them too, reported once as silent.
 typedef MediaViewerPageScroll = Widget Function({
   required int count,
   required double Function(int index) aspectRatioOf,
   required IndexedWidgetBuilder pageBuilder,
+  Future<void>? ready,
 });
 
 /// Draws a small picture of a file for its thumbnail, large enough to cover

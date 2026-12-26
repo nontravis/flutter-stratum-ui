@@ -53,8 +53,9 @@ const Duration _stillTime = Duration(milliseconds: 300);
 ///
 /// When a tagged item has no cover, its mark flies as a shared element. It
 /// lands on the card's own mark when the kind has no preview, else at the
-/// page's center, where it stays while the file loads and fades into the
-/// content, or into the card when there is none to draw.
+/// page's center. There it fades into the preview once the route has opened,
+/// else it stays while the file loads and fades into the content, or into the
+/// card when there is none to draw.
 ///
 /// While the page is in view, a screen reader hears each wait for its file
 /// start once and end: in [name] when the content shows, else in the card's own
@@ -158,7 +159,7 @@ class _MediaViewerFilePageState extends State<MediaViewerFilePage> {
   final GlobalKey _markKey = GlobalKey();
 
   /// The bytes whose content shows after a wait of its own: a text once checked
-  /// and the viewer rests, or a previewed file once it has pages.
+  /// and the viewer rests, or a previewed file once its pages show.
   MediaViewerHeldBytes? _checked;
 
   /// The bytes whose content covers the preview, which then goes.
@@ -631,17 +632,26 @@ class _MediaViewerFilePageState extends State<MediaViewerFilePage> {
 
   /// Fades the first show of [content], the file in [held], in over the
   /// preview.
-  Widget _arrivingOver(MediaViewerHeldBytes held, Widget content) {
+  Widget _arrivingOver(
+    MediaViewerHeldBytes held,
+    Widget content, {
+    bool isReady = true,
+  }) {
     if (widget.preview == null) return content;
     _arriving = held;
     return MediaViewerArrival(
+      isReady: isReady,
       onEnd: () => setState(() => _covering = held),
       child: content,
     );
   }
 
-  Widget _zoomed(Widget child, {ScrollController? scroller}) => MediaViewerZoom(
-    controller: widget.zoom,
+  Widget _zoomed(
+    Widget child, {
+    ScrollController? scroller,
+    bool isReady = true,
+  }) => MediaViewerZoom(
+    controller: isReady ? widget.zoom : null,
     scroller: scroller,
     handOff: widget.handOff,
     onDoubleTap: widget.onDoubleTap,
@@ -680,8 +690,11 @@ class _MediaViewerFilePageState extends State<MediaViewerFilePage> {
         file: file,
         held: held,
         fixedBuilder: _fixed,
-        zoomedBuilder: (child, scroll) =>
-            _zoomed(_arrivingOver(held, child), scroller: scroll),
+        zoomedBuilder: (child, scroll, {required isReady}) => _zoomed(
+          _arrivingOver(held, child, isReady: isReady),
+          scroller: scroll,
+          isReady: isReady,
+        ),
         loadingBuilder: ({required isSpoken}) =>
             _spinner(null, isSpoken: isSpoken),
         onShown: () => _onShown(held),

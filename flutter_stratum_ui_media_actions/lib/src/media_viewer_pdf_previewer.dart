@@ -93,6 +93,9 @@ class _PdfPreviewState extends State<_PdfPreview> {
   Object? _error;
   MediaViewerPdfDraw? _thumbnail;
 
+  /// Ends once the first page has drawn, or cannot.
+  final _firstDrawn = Completer<void>();
+
   /// The runs of [_measureRun] pages asked for.
   final _measured = <int>{};
 
@@ -154,6 +157,10 @@ class _PdfPreviewState extends State<_PdfPreview> {
     return draw.image;
   }
 
+  void _endFirst() {
+    if (!_firstDrawn.isCompleted) _firstDrawn.complete();
+  }
+
   void _fail(Object error) {
     if (mounted) setState(() => _error = error);
   }
@@ -202,14 +209,19 @@ class _PdfPreviewState extends State<_PdfPreview> {
           // Drawn first, the thumbnail would take the time limit that sends a
           // page the engine cannot finish to the card.
           onDrawn: () {
-            if (index == 0) request.offerThumbnail(_drawThumbnail);
+            if (index != 0) return;
+            _endFirst();
+            request.offerThumbnail(_drawThumbnail);
           },
           // A file whose first page does not draw has nothing to show.
           onFailed: () {
-            if (index == 0) _fail(StateError('The first page does not draw.'));
+            if (index != 0) return;
+            _endFirst();
+            _fail(StateError('The first page does not draw.'));
           },
         );
       },
+      ready: _firstDrawn.future,
     );
   }
 }
