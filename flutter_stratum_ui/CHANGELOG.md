@@ -206,6 +206,8 @@
   and the current one keeps the height and widens to its picture, at least 1.25 and at most 2 times the others' width.
   With no picture to take a shape from (a file mark, a failed picture, or one still loading) it is 8 to 7, 64 by 56 px
   in the default theme, and eases to its picture's shape when that arrives.
+  A thumbnail whose picture still loads, with no `preview` or one that cannot be decoded, shows an icon on a gray ground
+  (a picture, a film strip for a video, a music note for a sound), and the picture fades in over it.
   Dragging the strip by finger, stylus, or the mouse's primary button, flinging it, or wheeling it makes the thumbnail
   under the middle the item in view at once, the pager jumping with no move animation and every thumbnail drawn at one
   width until the strip rests; on release, or when a wheel burst ends, it settles on the nearest thumbnail. A page the

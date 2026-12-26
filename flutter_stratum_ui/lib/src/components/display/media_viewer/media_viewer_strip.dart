@@ -1,4 +1,4 @@
-import 'dart:async' show Timer, scheduleMicrotask;
+import 'dart:async' show Timer, scheduleMicrotask, unawaited;
 import 'dart:math' as math;
 import 'dart:ui' show lerpDouble;
 
@@ -15,12 +15,16 @@ import 'package:flutter_stratum_ui/src/animations/screen_transition.dart'
     show curveOf, durationOf;
 import 'package:flutter_stratum_ui/src/components/common/ink_well.dart';
 import 'package:flutter_stratum_ui/src/components/common/l10n/built_in_labels.dart';
+import 'package:flutter_stratum_ui/src/components/common/layout/container_layout.dart';
 import 'package:flutter_stratum_ui/src/components/common/layout/scroll_frame.dart'
     show ScrollViewBox;
 import 'package:flutter_stratum_ui/src/components/common/loading/loading_fraction.dart';
+import 'package:flutter_stratum_ui/src/components/common/model/file/stratum_file_kind.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/media_viewer/media_viewer_item.dart';
+import 'package:flutter_stratum_ui/src/components/common/model/widget_style.dart';
 import 'package:flutter_stratum_ui/src/components/common/tap_target_padding.dart';
 import 'package:flutter_stratum_ui/src/components/display/media/media_placeholder.dart';
+import 'package:flutter_stratum_ui/src/components/display/media_viewer/media_viewer_file_mark.dart';
 import 'package:flutter_stratum_ui/src/components/display/media_viewer/media_viewer_pager.dart';
 import 'package:flutter_stratum_ui/src/components/display/media_viewer/media_viewer_route.dart';
 import 'package:flutter_stratum_ui/src/components/display/media_viewer/media_viewer_strip_file.dart';
@@ -30,9 +34,13 @@ import 'package:flutter_stratum_ui/src/components/display/media_viewer/media_vie
 import 'package:flutter_stratum_ui/src/components/display/media_viewer/media_viewer_zoom.dart';
 import 'package:flutter_stratum_ui/src/extensions/context_extension.dart';
 import 'package:flutter_stratum_ui/src/themes/cover_picture.dart';
+import 'package:flutter_stratum_ui/src/themes/cover_resize_image.dart';
 import 'package:flutter_stratum_ui/src/themes/icons/phosphor_icons.g.dart';
 import 'package:flutter_stratum_ui/src/themes/theme.dart';
 import 'package:material_ui/material_ui.dart' hide Badge;
+
+/// The size of the icon in a thumbnail whose picture loads, in logical px.
+const double _loadingIconSize = 20;
 
 /// Draws the bottom row of thumbnails with the current one at the middle,
 /// where a tap picks an item, a drag or fling scrubs through the items, and
@@ -757,6 +765,10 @@ class _StripThumbnail extends StatefulWidget {
 class _StripThumbnailState extends State<_StripThumbnail> {
   late bool _isCurrent = _isCurrentNow;
 
+  /// The preview that could not be decoded, whose place the loading look takes
+  /// with no second try.
+  ImageProvider? _failedPreview;
+
   bool get _isCurrentNow => widget.current.value == widget.index;
 
   @override
@@ -810,13 +822,6 @@ class _StripThumbnailState extends State<_StripThumbnail> {
           (_, true) => labels.mediaVideoPhrase(position, widget.count),
           _ => labels.mediaImagePhrase(position, widget.count),
         };
-    final previewPicture = preview == null
-        ? null
-        : Image(
-            image: _previewOf(preview),
-            fit: BoxFit.cover,
-            errorBuilder: (_, _, _) => const SizedBox.shrink(),
-          );
     // The picture loads once the route has opened, so the open's frames
     // fetch and decode nothing beyond the page in view.
     final crop = ClipRRect(
@@ -834,8 +839,9 @@ class _StripThumbnailState extends State<_StripThumbnail> {
             )
           : ValueListenableBuilder<bool>(
               valueListenable: MediaViewerRoute.isOpenedOf(context),
-              builder: (context, isOpened, _) => !isOpened
-                  ? previewPicture ?? const SizedBox.shrink()
+              builder: (context, isOpened, _) =>
+                  !isOpened && !_isDecoded(picture)
+                  ? _standIn()
                   : CoverPicture(
                       image: mediaViewerGuardedImage(context, picture),
                       decodeBox: _widestSize,
@@ -845,9 +851,7 @@ class _StripThumbnailState extends State<_StripThumbnail> {
                         theme.animation,
                       ),
                       fadeCurve: curveOf(theme.animation.normal),
-                      placeholderBuilder: previewPicture == null
-                          ? null
-                          : (_) => previewPicture,
+                      placeholderBuilder: (_) => _standIn(),
                       pictureBuilder: (_, loaded) => _AspectProbe(
                         onAspect: widget.onAspect,
                         child: loaded,
@@ -881,12 +885,74 @@ class _StripThumbnailState extends State<_StripThumbnail> {
     );
   }
 
+  /// Whether the thumbnail's decode of [picture] is still in the image cache,
+  /// as when the viewer opens again, so it shows with no load.
+  bool _isDecoded(ImageProvider picture) {
+    var isDecoded = false;
+    final decode = CoverResizeImage(
+      mediaViewerGuardedImage(context, picture),
+      box: _widestSize,
+      devicePixelRatio: MediaQuery.devicePixelRatioOf(context),
+    );
+    final cache = PaintingBinding.instance.imageCache;
+    unawaited(
+      decode
+          .obtainKey(createLocalImageConfiguration(context))
+          .then(
+            (key) => isDecoded = cache.statusForKey(key).keepAlive,
+            // The load after the open reports a key that cannot be made.
+            onError: (Object _) => false,
+          ),
+    );
+    return isDecoded;
+  }
+
+  /// What shows until the picture does: the item's preview, or the loading
+  /// look with none or one that cannot be decoded.
+  Widget _standIn() {
+    final preview = widget.item.preview;
+    if (preview == null || preview == _failedPreview) return _loadingLook();
+    return Image(
+      image: _previewOf(preview),
+      fit: BoxFit.cover,
+      errorBuilder: (_, _, _) {
+        _failedPreview = preview;
+        return _loadingLook();
+      },
+    );
+  }
+
+  Widget _loadingLook() {
+    final color = StratumTheme.of(context).color;
+    return ContainerLayout(
+      style: WidgetStyle(backgroundColor: color.background.muted.gray),
+      child: Center(
+        child: Icon(
+          _loadingIconOf(widget.item),
+          size: _loadingIconSize,
+          color: color.icon.defaults.secondary,
+        ),
+      ),
+    );
+  }
+
   Widget _failedLook() => MediaPlaceholder(
     icon: widget.item.isVideo
         ? PhosphorIconsFill.filmStrip
         : PhosphorIconsFill.image,
     showIcon: true,
   );
+}
+
+/// The icon of the kind of picture [item] waits for.
+IconData _loadingIconOf(MediaViewerItem item) {
+  if (item.isVideo) return PhosphorIconsFill.filmStrip;
+  final file = item.isFile ? item.file : null;
+  return switch (file == null ? null : mediaViewerMarkKindOf(file)) {
+    StratumFileKind.video => PhosphorIconsFill.filmStrip,
+    StratumFileKind.music => PhosphorIconsFill.musicNote,
+    _ => PhosphorIconsFill.image,
+  };
 }
 
 /// Reports the aspect of the picture drawn below it each time its decoded
