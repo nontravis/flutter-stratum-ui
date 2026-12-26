@@ -129,6 +129,46 @@ void main() {
     await tester.pumpWidget(const SizedBox());
   });
 
+  testWidgets('the Popup menu Playground offers Split settings, whose rows are '
+      'split, and reports a press of the text', (tester) async {
+    await openStory<StratumPopupMenu>(
+      tester,
+      '${_page.fullPath}/${StoryNames.playground}',
+      toolbar: const {
+        'locale': {'name': 'en'},
+      },
+      catalog: _catalog,
+    );
+    await pickKnob(tester, 'items', 'Split settings');
+
+    await tester.tap(find.byType(StratumPopupMenu));
+    await _settle(tester);
+
+    final items = [
+      for (final row in tester.widgetList<MenuItemRow>(
+        find.byType(MenuItemRow),
+      ))
+        row.item,
+    ];
+    expect(
+      [for (final item in items) (item.runtimeType, MenuItemRow.isSplit(item))],
+      [
+        (StratumMenuItemToggle, true),
+        (StratumMenuItemCheckbox, true),
+        (StratumMenuItemRadio, true),
+        (StratumMenuItemAction, false),
+      ],
+    );
+
+    await tester.tap(find.text('Dark mode'));
+    await _settle(tester);
+
+    expect(find.text('onContentPressed called'), findsOneWidget);
+    expect(find.text('onChanged called'), findsNothing);
+    expect(find.byType(MenuItemRow), findsNothing);
+    await tester.pumpWidget(const SizedBox());
+  });
+
   testWidgets('a menu with a submenu row opens in a sheet on a phone, its '
       'submenu as a page of that sheet', (tester) async {
     await openStory<StratumPopupMenu>(
