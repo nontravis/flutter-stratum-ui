@@ -27,7 +27,7 @@ import 'package:flutter_stratum_ui/src/themes/theme.dart';
 /// open when its id is in [expandedIds] and selected when its id is
 /// [selectedId], so fresh node objects with the same ids keep both. A change
 /// of [expandedIds] opens and closes rows with a slide on the theme's
-/// `normal` level, a jump under reduced motion. [onSelected] reports
+/// `fast` level, a jump under reduced motion. [onSelected] reports
 /// the id of a tapped row; a tap on the body of an expandable row also opens
 /// or closes it, while a tap on its chevron only does that.
 ///
@@ -708,13 +708,13 @@ class _StratumTreeViewState extends State<StratumTreeView>
     return math.max(position.pixels, last);
   }
 
-  /// The slide of an open or close: the theme's `normal` level, a jump
+  /// The slide of an open or close: the theme's `fast` level, a jump
   /// under reduced motion.
   AnimationStyle _slideStyleOf(BuildContext context) {
     if (context.reducesMotion) return AnimationStyle.noAnimation;
     return AnimationStyle(
       duration: _slideDurationOf(context),
-      curve: context.theme.animation.normal.curve ?? Curves.easeInOutSine,
+      curve: context.theme.animation.fast.curve ?? Curves.easeInOutSine,
     );
   }
 
@@ -722,7 +722,7 @@ class _StratumTreeViewState extends State<StratumTreeView>
   /// no duration.
   Duration _slideDurationOf(BuildContext context) => context.reducesMotion
       ? Duration.zero
-      : context.theme.animation.normal.duration ??
+      : context.theme.animation.fast.duration ??
             TreeSliver.defaultAnimationDuration;
 
   String _levelText(StratumLabels labels, int level) {

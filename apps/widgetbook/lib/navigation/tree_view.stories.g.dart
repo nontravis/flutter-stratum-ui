@@ -28,7 +28,7 @@ scroll view; only rows on screen build. The tree is controlled: a row is
 open when its id is in [expandedIds] and selected when its id is
 [selectedId], so fresh node objects with the same ids keep both. A change
 of [expandedIds] opens and closes rows with a slide on the theme's
-`normal` level, a jump under reduced motion. [onSelected] reports
+`fast` level, a jump under reduced motion. [onSelected] reports
 the id of a tapped row; a tap on the body of an expandable row also opens
 or closes it, while a tap on its chevron only does that.
 

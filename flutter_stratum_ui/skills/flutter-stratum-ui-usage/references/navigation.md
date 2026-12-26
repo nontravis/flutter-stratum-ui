@@ -162,7 +162,7 @@ SizedBox(
 
 - The tree is controlled: a row is open when its id is in `expandedIds` and selected when its id is `selectedId`, so
   fresh node objects with the same ids keep both. A change of `expandedIds` opens and closes rows with a slide on
-  the theme's `normal` level, a jump under reduced motion.
+  the theme's `fast` level, a jump under reduced motion.
 - A tap on an expandable row's body selects it, through `onSelected`, and then asks `onExpandChanged` to toggle it;
   a tap on its chevron only toggles. Enter acts on the tracked row as a tap on its body does.
 - **`StratumTreeNode`** — `id` (required, unique in the tree, not empty), `label` (required, not empty),

@@ -1505,24 +1505,41 @@ void main() {
       expect(find.text('Level 1'), findsNothing);
     });
 
-    testWidgets('the slide of an open or close lasts the theme normal '
-        'duration', (tester) async {
-      final theme = motionTheme(normal: const Duration(milliseconds: 400));
-      await tester.pumpWidget(
-        _tree(nodes: fresh(), expandedIds: {'docs'}, theme: theme),
-      );
+    for (final fast in const [
+      Duration(milliseconds: 100),
+      Duration(milliseconds: 400),
+    ]) {
+      testWidgets('an open and a close last the theme fast duration of '
+          '${fast.inMilliseconds} ms', (tester) async {
+        Widget host(Set<String> expandedIds) => _tree(
+          nodes: fresh(),
+          expandedIds: expandedIds,
+          theme: motionTheme(fast: fast, normal: fast * 3),
+        );
+        const tick = Duration(milliseconds: 10);
+        await tester.pumpWidget(host({'docs'}));
+        final openTop = _picturesTop(tester);
+        await tester.pumpWidget(host({}));
+        await tester.pumpAndSettle();
+        final closedTop = _picturesTop(tester);
 
-      await tester.pumpWidget(
-        _tree(nodes: fresh(), expandedIds: {}, theme: theme),
-      );
-      await tester.pump();
-      await tester.pump(const Duration(milliseconds: 300));
-      expect(find.text('Invoices'), findsOneWidget);
+        await tester.pumpWidget(host({'docs'}));
+        await tester.pump();
+        await tester.pump(fast - tick);
+        expect(_picturesTop(tester), lessThan(openTop));
+        await tester.pump(tick);
+        expect(_picturesTop(tester), closeTo(openTop, 0.01));
+        await tester.pumpAndSettle();
 
-      await tester.pump(const Duration(milliseconds: 150));
-      await tester.pump();
-      expect(find.text('Invoices'), findsNothing);
-    });
+        await tester.pumpWidget(host({}));
+        await tester.pump();
+        await tester.pump(fast - tick);
+        expect(_picturesTop(tester), greaterThan(closedTop));
+        await tester.pump(tick);
+        expect(_picturesTop(tester), closeTo(closedTop, 0.01));
+        await tester.pumpAndSettle();
+      });
+    }
 
     group('under reduced motion', () {
       Widget reduced(Widget tree) => MediaQuery(
@@ -1660,9 +1677,8 @@ void main() {
   });
 
   group('tree open and close motion', () {
-    const normal = Duration(milliseconds: 400);
-    const fast = Duration(milliseconds: 200);
-    final theme = motionTheme(normal: normal, fast: fast);
+    const fast = Duration(milliseconds: 400);
+    final theme = motionTheme(normal: fast * 2, fast: fast);
 
     // The caret paints an end-pointing glyph at three quarters of a turn and
     // a down-pointing one a quarter turn later.
@@ -1685,7 +1701,7 @@ void main() {
     Widget host(Set<String> expandedIds) =>
         _tree(nodes: fresh(), expandedIds: expandedIds, theme: theme);
 
-    testWidgets('the children slide in over the normal duration, on the '
+    testWidgets('the children slide in over the fast duration, on the '
         'easeInOutSine curve: a sine fraction of the way out at a quarter '
         'of it, half way at half of it, and settled at its end', (
       tester,
@@ -1701,7 +1717,7 @@ void main() {
 
       await tester.pumpWidget(host({'docs'}));
       await tester.pump();
-      await tester.pump(normal ~/ 4);
+      await tester.pump(fast ~/ 4);
       expect(
         _picturesTop(tester),
         closeTo(
@@ -1710,16 +1726,16 @@ void main() {
         ),
         reason: 'a linear slide would be a quarter of the way out',
       );
-      await tester.pump(normal ~/ 4);
+      await tester.pump(fast ~/ 4);
       expect(_picturesTop(tester), closeTo(closedTop + distance / 2, 0.5));
-      await tester.pump(normal ~/ 2);
+      await tester.pump(fast ~/ 2);
       await tester.pump();
       expect(_picturesTop(tester), closeTo(openTop, 0.01));
       await tester.pumpAndSettle();
       expect(_picturesTop(tester), openTop);
     });
 
-    testWidgets('the children slide out over the normal duration, on the '
+    testWidgets('the children slide out over the fast duration, on the '
         'easeInOutSine curve: a sine fraction of the way in at a quarter of '
         'it, half way at half of it, and gone at its end', (tester) async {
       await tester.pumpWidget(host({}));
@@ -1731,16 +1747,16 @@ void main() {
 
       await tester.pumpWidget(host({}));
       await tester.pump();
-      await tester.pump(normal ~/ 4);
+      await tester.pump(fast ~/ 4);
       expect(
         _picturesTop(tester),
         closeTo(openTop - Curves.easeInOutSine.transform(0.25) * distance, 0.5),
         reason: 'a linear slide would be a quarter of the way in',
       );
       expect(find.text('Invoices'), findsOneWidget);
-      await tester.pump(normal ~/ 4);
+      await tester.pump(fast ~/ 4);
       expect(_picturesTop(tester), closeTo(openTop - distance / 2, 0.5));
-      await tester.pump(normal ~/ 2);
+      await tester.pump(fast ~/ 2);
       // The rows leave on the first frame past the duration.
       await tester.pump(const Duration(milliseconds: 1));
       expect(find.text('Invoices'), findsNothing);
@@ -1847,7 +1863,7 @@ void main() {
 
     // The children slide under their folder, where the paint clips them.
     const frame = Duration(milliseconds: 16);
-    final frames = normal.inMilliseconds ~/ frame.inMilliseconds + 2;
+    final frames = fast.inMilliseconds ~/ frame.inMilliseconds + 2;
 
     for (final (motion, from, to) in [
       ('open', <String>{}, {'docs'}),
@@ -1907,7 +1923,7 @@ void main() {
       await tester.pumpWidget(selecting({}));
       await tester.pumpWidget(selecting({'docs'}));
       await tester.pump();
-      await tester.pump(normal ~/ 2);
+      await tester.pump(fast ~/ 2);
       expect(
         tester.getRect(_rowOf('Receipts')).top,
         greaterThanOrEqualTo(tester.getRect(_rowOf('Documents')).bottom),
@@ -1924,7 +1940,7 @@ void main() {
 
     // The slide, then the fill of a row easing after it.
     final framesPastSlide =
-        (normal + fast).inMilliseconds ~/ frame.inMilliseconds + 2;
+        (fast * 2).inMilliseconds ~/ frame.inMilliseconds + 2;
 
     testWidgets('a close by the chevron keeps the selected fill on the '
         'selected row, and no row below it takes a fill', (tester) async {
@@ -2014,10 +2030,10 @@ void main() {
   });
 
   group('a folder that holds open folders', () {
-    const normal = Duration(milliseconds: 400);
+    const slide = Duration(milliseconds: 400);
     const frame = Duration(milliseconds: 16);
-    final framesPastSlide = normal.inMilliseconds ~/ frame.inMilliseconds + 4;
-    final theme = motionTheme(normal: normal, fast: normal ~/ 2);
+    final framesPastSlide = slide.inMilliseconds ~/ frame.inMilliseconds + 4;
+    final theme = motionTheme(normal: slide * 2, fast: slide);
 
     List<StratumTreeNode> library({bool captions = false, int tracks = 7}) => [
       StratumTreeNode(
@@ -2071,7 +2087,7 @@ void main() {
     }
 
     double curveStep(double distance) =>
-        _curveStep(distance, slide: normal, frame: frame);
+        _curveStep(distance, slide: slide, frame: frame);
 
     /// Asserts that [seen] runs from [start] to [end] one way, in steps no
     /// longer than [maxStep], and lands on [end].
@@ -2282,10 +2298,10 @@ void main() {
   });
 
   group('a folder far outside the view', () {
-    const normal = Duration(milliseconds: 400);
+    const slide = Duration(milliseconds: 400);
     const frame = Duration(milliseconds: 16);
-    final framesPastSlide = normal.inMilliseconds ~/ frame.inMilliseconds + 4;
-    final theme = motionTheme(normal: normal, fast: normal ~/ 2);
+    final framesPastSlide = slide.inMilliseconds ~/ frame.inMilliseconds + 4;
+    final theme = motionTheme(normal: slide * 2, fast: slide);
     // Rows of 48 px that a 300 px view holds whole or in part.
     const rowsThatFill = 6;
 
@@ -2343,7 +2359,7 @@ void main() {
         position(tester).jumpTo(1000);
         await tester.pumpAndSettle();
         // 7 rows of 48 px.
-        final maxStep = _curveStep(7 * 48, slide: normal, frame: frame);
+        final maxStep = _curveStep(7 * 48, slide: slide, frame: frame);
 
         await tester.pumpWidget(host(nodes, to));
         var last = topsInView(tester);
@@ -2482,7 +2498,7 @@ void main() {
 
       // The first of the 10 frames starts the slide.
       final out = Curves.easeInOutSine.transform(
-        1 - 9 * frame.inMilliseconds / normal.inMilliseconds,
+        1 - 9 * frame.inMilliseconds / slide.inMilliseconds,
       );
       expect(firstLeaf(), closeTo(open - 3 * 48 * (1 - out), 0.01));
       await tester.pumpAndSettle();
@@ -2598,7 +2614,7 @@ void main() {
       }
       await tester.pumpWidget(covered({'d'}, ticks: false));
       await tester.pumpWidget(covered({'c', 'd'}, ticks: false));
-      await tester.pump(normal);
+      await tester.pump(slide);
 
       await tester.pumpWidget(covered({'c', 'd'}));
 
@@ -5054,7 +5070,7 @@ void main() {
 
     testWidgets('a shape change in the middle of a slide lays the rows out '
         'as a fresh tree does', (tester) async {
-      final theme = motionTheme(normal: const Duration(milliseconds: 400));
+      final theme = motionTheme(fast: const Duration(milliseconds: 400));
       final grown = [
         ..._nodes,
         const StratumTreeNode(id: 'extra', label: 'Extra'),
@@ -5856,7 +5872,7 @@ void _slideReveal() {
         _FolderTree(page: page, leaves: 10, children: 12, open: true),
         theme: fakeTheme.copyWith(
           animation: fakeTheme.animation.copyWith(
-            normal: const AnimationStyle(curve: Curves.easeInOutSine),
+            fast: const AnimationStyle(curve: Curves.easeInOutSine),
           ),
         ),
       ),
