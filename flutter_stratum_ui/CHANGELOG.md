@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- New `MediaGroundLook`, the colors a component takes from the picture it lies on: `fill`, `hoverFill`, `pressFill`,
+  and `content`.
 - Breaking: the package needs Flutter 3.50.3 or later, because on 3.50.0 to 3.50.2 with Impeller on Vulkan
   `Image.toByteData` can read a snapshot before the GPU has drawn it.
 - The theme schema moves to `stratum-theme/v2.11.0`: each `opacity` set takes `media-plate`, the fill at rest of the
