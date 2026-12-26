@@ -189,7 +189,7 @@ void main() {
       final opacity = StratumOpacityTokens.fromMap(const {
         'disabled': 0.3,
         'scrim': 0.5,
-        'media-plate': 0.6,
+        'media-plate': 0.9,
       });
       const transparent = StratumTransparentTokens.builtIn;
       // Wrapped so the generated getter's `_space is EqualUnmodifiableMapView`
@@ -265,6 +265,7 @@ void main() {
       expect(copy.typography, same(typography));
       expect(copy.animation, same(animation));
       expect(copy.opacity, same(opacity));
+      expect(copy.opacity.mediaPlate, 0.9);
       expect(
         copy.defaultWidgetSize,
         const StratumByWindowSize.all(WidgetSize.huge),

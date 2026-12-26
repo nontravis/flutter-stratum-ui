@@ -451,16 +451,17 @@ void main() {
     expect(builtIn.black.p0, const Color(0x00000000));
   });
 
-  test('StratumOpacityTokens reads opacity.disabled and '
-      'scrim', () {
+  test('StratumOpacityTokens reads opacity.disabled, scrim, and '
+      'media-plate', () {
     final tokens = StratumOpacityTokens.fromMap(const {
       'disabled': 0.3,
       'scrim': 0.4,
-      'media-plate': 0.6,
+      'media-plate': 0.7,
     });
 
     expect(tokens.disabled, 0.3);
     expect(tokens.scrim, 0.4);
+    expect(tokens.mediaPlate, 0.7);
     expect(
       () => StratumOpacityTokens.fromMap(const {'scrim': 0.4}),
       throwsA(
@@ -499,6 +500,21 @@ void main() {
     for (final set in ['light', 'dark', 'highContrastLight']) {
       expect(generated, isNot(contains("_opacity(opacity, '$set')")));
     }
+  });
+
+  test('a dashed opacity key becomes a camel case getter', () {
+    final generated = generateThemeTokens(
+      _yaml('  md: 1').replaceFirst(
+        'light: { disabled: 0.5 }',
+        'light: { disabled: 0.5, media-plate: 0.6 }',
+      ),
+    );
+
+    expect(
+      generated,
+      contains("mediaPlate = _opacity(opacity, 'media-plate');"),
+    );
+    expect(generated, contains('  final double mediaPlate;'));
   });
 
   test('the border, shadow, and blur classes take their keys '

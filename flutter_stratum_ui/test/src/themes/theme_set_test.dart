@@ -222,6 +222,49 @@ void main() {
       expect(set.highContrastLight!.opacity.scrim, 0.7);
     });
 
+    test('each data reads the plate opacity of its own mode', () {
+      final set = defaultThemeSet;
+
+      expect(
+        [
+          set.light.opacity.mediaPlate,
+          set.dark!.opacity.mediaPlate,
+          set.highContrastLight!.opacity.mediaPlate,
+          set.highContrastDark!.opacity.mediaPlate,
+        ],
+        [0.6, 0.6, 0.8, 0.8],
+      );
+    });
+
+    test("an app theme's plate opacity reaches its base set and leaves the "
+        'high-contrast one', () {
+      final set = StratumThemeSet.fromConfig(
+        StratumThemeConfig.parse(
+          base: const StratumThemeSource(
+            id: 'stratum-default',
+            folder: 'packages/flutter_stratum_ui/assets/themes/default',
+            yaml: defaultThemeSource,
+          ),
+          layers: [
+            StratumThemeSource(
+              id: 'plate',
+              folder: 'themes/plate',
+              yaml: layerV211(
+                'opacity:\n'
+                '  light: { media-plate: 0.7 }\n'
+                '  dark: { media-plate: 0.9 }',
+              ),
+            ),
+          ],
+        ),
+      );
+
+      expect(set.light.opacity.mediaPlate, 0.7);
+      expect(set.dark!.opacity.mediaPlate, 0.9);
+      expect(set.highContrastLight!.opacity.mediaPlate, 0.8);
+      expect(set.highContrastDark!.opacity.mediaPlate, 0.8);
+    });
+
     test('app colors per set, app ramps shared, extensions, assets', () {
       final set = _oceanSet();
 
