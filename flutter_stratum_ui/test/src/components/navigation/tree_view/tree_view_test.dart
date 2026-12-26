@@ -14,7 +14,9 @@ import 'package:flutter_stratum_ui/src/components/common/ink_well.dart';
 import 'package:flutter_stratum_ui/src/components/common/layout/container_layout.dart';
 import 'package:flutter_stratum_ui/src/components/common/loading/spinner_indeterminate.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/text_style/stratum_text_style.dart';
+import 'package:flutter_stratum_ui/src/components/common/model/tree_view/stratum_tree_expand_button_mode.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/tree_view/stratum_tree_node.dart';
+import 'package:flutter_stratum_ui/src/components/common/model/tree_view/stratum_tree_row_tap_action.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/tree_view/stratum_tree_view_metrics.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/widget_style.dart';
 import 'package:flutter_stratum_ui/src/components/common/overlay/tooltip_trigger.dart'
@@ -230,6 +232,7 @@ Widget _tree({
   String Function(int position, int count)? positionLabel,
   String? expandedLabel,
   String? collapsedLabel,
+  StratumTreeRowTapAction rowTapAction = StratumTreeRowTapAction.select,
   Locale locale = const Locale('en'),
   TextDirection textDirection = TextDirection.ltr,
   double width = 300,
@@ -262,6 +265,7 @@ Widget _tree({
               positionLabel: positionLabel,
               expandedLabel: expandedLabel,
               collapsedLabel: collapsedLabel,
+              rowTapAction: rowTapAction,
             ),
           ),
         ),
@@ -288,6 +292,8 @@ Widget _row({
     SizedBox(
       width: 300,
       child: TreeViewRow(
+        showExpandButton: StratumTreeExpandButtonMode.always,
+        treeHasIcon: false,
         label: 'Name',
         depth: depth,
         step: step,
@@ -435,6 +441,8 @@ void main() {
     part: SizedBox(
       width: 300,
       child: TreeViewRow(
+        showExpandButton: StratumTreeExpandButtonMode.always,
+        treeHasIcon: false,
         label: 'Name',
         depth: 0,
         step: WidgetSize.medium,
@@ -1158,6 +1166,8 @@ void main() {
       await tester.pumpWidget(
         themedHost(
           TreeViewRow(
+            showExpandButton: StratumTreeExpandButtonMode.always,
+            treeHasIcon: false,
             label: 'Lazy',
             depth: 0,
             step: WidgetSize.medium,
@@ -1309,40 +1319,45 @@ void main() {
       expect(tapped, ['pics', 'invoices']);
     });
 
-    testWidgets('a chevron tap calls onExpandChanged with the id and the '
-        'opposite of its open state, and not onSelected', (tester) async {
-      final selected = <String>[];
-      final changes = <(String, bool)>[];
-      await tester.pumpWidget(
-        _tree(
-          expandedIds: const {'docs'},
-          onSelected: selected.add,
-          onExpandChanged: (id, expanded) => changes.add((id, expanded)),
-        ),
-      );
+    for (final action in StratumTreeRowTapAction.values) {
+      testWidgets('under a ${action.name} row tap, a chevron tap calls '
+          'onExpandChanged with the id and the '
+          'opposite of its open state, and not onSelected', (tester) async {
+        final selected = <String>[];
+        final changes = <(String, bool)>[];
+        await tester.pumpWidget(
+          _tree(
+            rowTapAction: action,
+            expandedIds: const {'docs'},
+            onSelected: selected.add,
+            onExpandChanged: (id, expanded) => changes.add((id, expanded)),
+          ),
+        );
 
-      await tester.tap(find.byType(TreeExpandButton).first);
-      await tester.pump();
+        await tester.tap(find.byType(TreeExpandButton).first);
+        await tester.pump();
 
-      expect(changes, [('docs', false)]);
-      expect(selected, isEmpty);
+        expect(changes, [('docs', false)]);
+        expect(selected, isEmpty);
 
-      await tester.pumpWidget(
-        _tree(
-          expandedIds: const {},
-          onSelected: selected.add,
-          onExpandChanged: (id, expanded) => changes.add((id, expanded)),
-        ),
-      );
-      await tester.tap(find.byType(TreeExpandButton).first);
-      await tester.pump();
+        await tester.pumpWidget(
+          _tree(
+            rowTapAction: action,
+            expandedIds: const {},
+            onSelected: selected.add,
+            onExpandChanged: (id, expanded) => changes.add((id, expanded)),
+          ),
+        );
+        await tester.tap(find.byType(TreeExpandButton).first);
+        await tester.pump();
 
-      expect(changes.last, ('docs', true));
-      expect(selected, isEmpty);
-    });
+        expect(changes.last, ('docs', true));
+        expect(selected, isEmpty);
+      });
+    }
 
-    testWidgets('a label tap on an expandable row calls onSelected and opens '
-        'or closes the row', (tester) async {
+    testWidgets('a label tap on an expandable row calls onSelected and '
+        'leaves it open or closed', (tester) async {
       final selected = <String>[];
       final changes = <(String, bool)>[];
       await tester.pumpWidget(
@@ -1356,52 +1371,86 @@ void main() {
       await tester.pump();
 
       expect(selected, ['docs']);
-      expect(changes, [('docs', false)]);
-
-      await tester.pumpWidget(
-        _tree(
-          expandedIds: const {},
-          onSelected: selected.add,
-          onExpandChanged: (id, expanded) => changes.add((id, expanded)),
-        ),
-      );
-      await tester.tap(find.text('Documents'));
-      await tester.pump();
-
-      expect(selected, ['docs', 'docs']);
-      expect(changes.last, ('docs', true));
-    });
-
-    testWidgets('a label tap on a leaf row calls onSelected and not '
-        'onExpandChanged', (tester) async {
-      final selected = <String>[];
-      final changes = <(String, bool)>[];
-      await tester.pumpWidget(
-        _tree(
-          onSelected: selected.add,
-          onExpandChanged: (id, expanded) => changes.add((id, expanded)),
-        ),
-      );
-
-      await tester.tap(find.text('Pictures'));
-      await tester.pump();
-
-      expect(selected, ['pics']);
       expect(changes, isEmpty);
     });
 
-    testWidgets('a label tap on an expandable row with no onSelected still '
-        'opens or closes it', (tester) async {
+    testWidgets('with a toggling row tap, a label tap on an expandable row '
+        'opens or closes it and does not call onSelected', (tester) async {
+      final selected = <String>[];
       final changes = <(String, bool)>[];
-      await tester.pumpWidget(
-        _tree(onExpandChanged: (id, expanded) => changes.add((id, expanded))),
+      Widget tree(Set<String> expandedIds) => _tree(
+        expandedIds: expandedIds,
+        rowTapAction: StratumTreeRowTapAction.toggle,
+        onSelected: selected.add,
+        onExpandChanged: (id, expanded) => changes.add((id, expanded)),
       );
+      await tester.pumpWidget(tree(const {'docs'}));
 
       await tester.tap(find.text('Documents'));
       await tester.pump();
-
       expect(changes, [('docs', false)]);
+
+      await tester.pumpWidget(tree(const {}));
+      await tester.tap(find.text('Documents'));
+      await tester.pump();
+
+      expect(changes.last, ('docs', true));
+      expect(selected, isEmpty);
     });
+
+    testWidgets('with a toggling row tap and no onExpandChanged, a tap on a '
+        'row with children calls nothing', (tester) async {
+      final selected = <String>[];
+      await tester.pumpWidget(
+        _tree(
+          rowTapAction: StratumTreeRowTapAction.toggle,
+          onSelected: selected.add,
+        ),
+      );
+
+      await tester.tap(find.text('Documents'), warnIfMissed: false);
+
+      expect(selected, isEmpty);
+    });
+
+    for (final action in StratumTreeRowTapAction.values) {
+      testWidgets('under a ${action.name} row tap, a label tap on a leaf row '
+          'calls onSelected and not onExpandChanged', (tester) async {
+        final selected = <String>[];
+        final changes = <(String, bool)>[];
+        await tester.pumpWidget(
+          _tree(
+            rowTapAction: action,
+            onSelected: selected.add,
+            onExpandChanged: (id, expanded) => changes.add((id, expanded)),
+          ),
+        );
+
+        await tester.tap(find.text('Pictures'));
+        await tester.pump();
+
+        expect(selected, ['pics']);
+        expect(changes, isEmpty);
+      });
+
+      testWidgets('under a ${action.name} row tap, a label tap on an '
+          'expandable row with no onSelected still opens or closes it', (
+        tester,
+      ) async {
+        final changes = <(String, bool)>[];
+        await tester.pumpWidget(
+          _tree(
+            rowTapAction: action,
+            onExpandChanged: (id, expanded) => changes.add((id, expanded)),
+          ),
+        );
+
+        await tester.tap(find.text('Documents'));
+        await tester.pump();
+
+        expect(changes, [('docs', false)]);
+      });
+    }
 
     testWidgets('the empty chevron slot of a leaf row taps as the row', (
       tester,
@@ -3103,7 +3152,7 @@ void main() {
       );
       await tester.pump();
       expect(selected, ['on']);
-      expect(changes, [('on', true), ('on', true)]);
+      expect(changes, [('on', true)]);
     });
 
     testWidgets('a disabled row draws dim and an enabled row draws at full '
@@ -3984,6 +4033,7 @@ void main() {
       ValueChanged<String>? onSelected,
       void Function(String id, bool expanded)? onExpandChanged,
       TextDirection textDirection = TextDirection.ltr,
+      StratumTreeRowTapAction rowTapAction = StratumTreeRowTapAction.select,
     }) => Shortcuts(
       shortcuts: WidgetsApp.defaultShortcuts,
       child: Actions(
@@ -4000,6 +4050,7 @@ void main() {
                 onSelected: onSelected,
                 onExpandChanged: onExpandChanged,
                 textDirection: textDirection,
+                rowTapAction: rowTapAction,
               ),
               Positioned(
                 left: 0,
@@ -4136,6 +4187,7 @@ void main() {
             builder: (context, setState) {
               rebuild = setState;
               return keyed(
+                rowTapAction: StratumTreeRowTapAction.toggle,
                 expandedIds: open,
                 onSelected: (_) {},
                 onExpandChanged: (id, expanded) => rebuild(
@@ -4365,29 +4417,34 @@ void main() {
       expect(selected, ['receipts']);
     });
 
-    testWidgets('keyboard and focus: Enter on an expandable row selects it '
-        'and opens or closes it, and on a leaf row only selects', (
-      tester,
-    ) async {
-      final selected = <String>[];
-      final calls = <(String, bool)>[];
-      await tester.pumpWidget(
-        keyed(
-          onSelected: selected.add,
-          onExpandChanged: (id, expanded) => calls.add((id, expanded)),
-        ),
-      );
-      await press(tester, LogicalKeyboardKey.tab);
+    for (final action in StratumTreeRowTapAction.values) {
+      testWidgets('keyboard and focus: under a ${action.name} row tap, Enter '
+          'on an expandable row does what a tap does, and on a leaf row '
+          'selects', (tester) async {
+        final selected = <String>[];
+        final calls = <(String, bool)>[];
+        await tester.pumpWidget(
+          keyed(
+            rowTapAction: action,
+            onSelected: selected.add,
+            onExpandChanged: (id, expanded) => calls.add((id, expanded)),
+          ),
+        );
+        await press(tester, LogicalKeyboardKey.tab);
+        final selects = action == StratumTreeRowTapAction.select;
+        final onDocs = [if (selects) 'docs'];
+        final asked = [if (!selects) ('docs', false)];
 
-      await press(tester, LogicalKeyboardKey.enter);
-      expect(selected, ['docs']);
-      expect(calls, [('docs', false)]);
+        await press(tester, LogicalKeyboardKey.enter);
+        expect(selected, onDocs);
+        expect(calls, asked);
 
-      await press(tester, LogicalKeyboardKey.arrowDown);
-      await press(tester, LogicalKeyboardKey.enter);
-      expect(selected, ['docs', 'invoices']);
-      expect(calls, [('docs', false)]);
-    });
+        await press(tester, LogicalKeyboardKey.arrowDown);
+        await press(tester, LogicalKeyboardKey.enter);
+        expect(selected, [...onDocs, 'invoices']);
+        expect(calls, asked);
+      });
+    }
 
     testWidgets('keyboard and focus: Tab enters on a selected row far below '
         'the viewport and scrolls it into view', (tester) async {
@@ -4537,8 +4594,9 @@ void main() {
       await tester.sendKeyRepeatEvent(LogicalKeyboardKey.enter);
       await tester.sendKeyUpEvent(LogicalKeyboardKey.enter);
 
-      // One ask from the arrow and one from Enter, however long each is held.
-      expect(calls, [('docs', true), ('docs', true)]);
+      // One ask from the arrow and one select from Enter, however long each
+      // is held.
+      expect(calls, [('docs', true)]);
       expect(selected, ['docs']);
 
       await tester.pumpWidget(keyed());
@@ -5205,7 +5263,9 @@ void main() {
       bool showGuideLines = false,
       List<StratumTreeNode> nodes = _nodes,
       double height = 640,
+      StratumTreeRowTapAction rowTapAction = StratumTreeRowTapAction.select,
     }) => _tree(
+      rowTapAction: rowTapAction,
       size: size,
       nodes: nodes,
       onSelected: onSelected ?? (_) {},
@@ -5308,7 +5368,7 @@ void main() {
     );
 
     testWidgets('a tap beside the hit area of a chevron selects the row and '
-        'opens or closes it', (tester) async {
+        'does not open or close it', (tester) async {
       final selected = <String>[];
       final toggled = <String>[];
       await tester.pumpWidget(
@@ -5323,7 +5383,7 @@ void main() {
       await tester.tapAt(glyph.center + Offset(minimum.width / 2 + 6, 0));
 
       expect(selected, ['docs']);
-      expect(toggled, ['docs']);
+      expect(toggled, isEmpty);
     });
 
     testWidgets('a tap in the padding of a row, away from the chevron, '

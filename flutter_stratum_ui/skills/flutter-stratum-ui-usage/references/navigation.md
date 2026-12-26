@@ -156,15 +156,19 @@ SizedBox(
 )
 ```
 
-**Key props:** `nodes` (required), `expandedIds`, `selectedId`, `showGuideLines`, `size`, `customWidth`,
-`customHeight`, `metrics`, `onSelected`, `onExpandChanged`, `loadingLabel`, `levelLabel`, `positionLabel`,
-`expandedLabel`, and `collapsedLabel`.
+**Key props:** `nodes` (required), `expandedIds`, `selectedId`, `showGuideLines`, `showExpandButton`,
+`rowTapAction`, `size`, `customWidth`, `customHeight`, `metrics`, `onSelected`, `onExpandChanged`, `loadingLabel`,
+`levelLabel`, `positionLabel`, `expandedLabel`, and `collapsedLabel`.
 
 - The tree is controlled: a row is open when its id is in `expandedIds` and selected when its id is `selectedId`, so
   fresh node objects with the same ids keep both. A change of `expandedIds` opens and closes rows with a slide on
   the theme's `fast` level, a jump under reduced motion.
-- A tap on an expandable row's body selects it, through `onSelected`, and then asks `onExpandChanged` to toggle it;
-  a tap on its chevron only toggles. Enter acts on the tracked row as a tap on its body does.
+- A tap on an expandable row's body does one thing, by `rowTapAction`: it selects the row through `onSelected`, or
+  asks `onExpandChanged` to toggle it. A tap on its chevron only toggles, and a tap on a row with no children selects
+  it. With no `onSelected`, a tap on an expandable row toggles it under both values. Enter acts on the tracked row as
+  a tap on its body does.
+- Give every row of a tree an `icon`, or none, so the rows read alike. At rest the icon is what shows whether a folder
+  is open, so pass a different icon for an open folder.
 - **`StratumTreeNode`** — `id` (required, unique in the tree, not empty), `label` (required, not empty),
   `trailingCaption`, `bottomCaption`, `icon`, `disabled`, `expandable`, `loading`, and `children`. An `expandable`
   node shows its chevron before it has `children`, so you can fetch them when the user opens it; a `loading` node
@@ -178,7 +182,16 @@ SizedBox(
   enabled row, the right arrow opens a closed row or enters an open one, and the left arrow closes an open row or
   returns to its parent; both swap under right-to-left.
 
-**Variants:** With or without guide lines, and the drawn size steps.
+**Variants:** The place of the expand button, what a row tap does, guide lines, and the drawn size steps.
+
+- **`StratumTreeExpandButtonMode`** (`showExpandButton`) — `onHover`, the default: a row with an icon draws the icon
+  at rest, and its chevron takes the icon's place while the row is hovered, pressed, or carries the keyboard focus
+  ring. A row with no icon always shows its chevron, and a disabled row with an icon never does. `always`: the chevron
+  and the icon stand side by side. On iOS and Android, in a browser too, the tree draws as `always` whatever you pass,
+  since a touch pointer never hovers.
+- **`StratumTreeRowTapAction`** (`rowTapAction`) — `select`, the default: a tap on an expandable row selects it and
+  leaves it open or closed. `toggle`: the tap opens or closes it and does not call `onSelected`; use it where a folder
+  holds no content of its own.
 
 - `showGuideLines` paints a guide line in each level of the indent.
 - `customHeight` sets the height of every row in px, and the text, captions, icon, chevron, level space, padding,

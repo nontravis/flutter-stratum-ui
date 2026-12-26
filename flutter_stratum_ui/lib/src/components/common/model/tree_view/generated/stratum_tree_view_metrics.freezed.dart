@@ -18,11 +18,14 @@ mixin _$StratumTreeViewMetrics {
 /// The height of a row at the text scale of 1.
  double get rowHeight;/// The width of the level space of a top-level row.
  double get levelSpaceBase;/// The width each level of depth adds to the level space.
- double get levelSpaceStep;/// The side of the box of a row's icon.
+ double get levelSpaceStep;/// The side of the box of a row's icon. A tree that shows its expand
+/// button on hover draws the icon in the button's slot, which is then at
+/// least this wide.
  double get icon;/// The side of the expand button's caret.
- double get chevron;/// The box of the slot that centers the expand button, whose fill may reach
-/// past it; its height is the content line every other slot of the row
-/// shares.
+ double get chevron;/// The box of the slot at the start of a row, which centers the expand
+/// button, whose fill may reach past it; its height is the content line
+/// every other slot of the row shares. A tree with icons that shows the
+/// button on hover widens it to [icon].
  Size get chevronSlotSize;/// The side of the box of a loading row's spinner, centered in a slot as
 /// tall as the chevron slot.
  double get spinner;
@@ -108,13 +111,16 @@ class _StratumTreeViewMetrics extends StratumTreeViewMetrics {
 @override final  double levelSpaceBase;
 /// The width each level of depth adds to the level space.
 @override final  double levelSpaceStep;
-/// The side of the box of a row's icon.
+/// The side of the box of a row's icon. A tree that shows its expand
+/// button on hover draws the icon in the button's slot, which is then at
+/// least this wide.
 @override final  double icon;
 /// The side of the expand button's caret.
 @override final  double chevron;
-/// The box of the slot that centers the expand button, whose fill may reach
-/// past it; its height is the content line every other slot of the row
-/// shares.
+/// The box of the slot at the start of a row, which centers the expand
+/// button, whose fill may reach past it; its height is the content line
+/// every other slot of the row shares. A tree with icons that shows the
+/// button on hover widens it to [icon].
 @override final  Size chevronSlotSize;
 /// The side of the box of a loading row's spinner, centered in a slot as
 /// tall as the chevron slot.

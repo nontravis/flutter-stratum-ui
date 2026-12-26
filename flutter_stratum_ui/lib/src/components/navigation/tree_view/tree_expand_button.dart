@@ -11,9 +11,19 @@ import 'package:flutter_stratum_ui/src/components/navigation/item_tap_surface.da
 import 'package:flutter_stratum_ui/src/themes/theme.dart';
 import 'package:material_ui/material_ui.dart' hide Badge;
 
+/// How a [TreeExpandButton] draws its box.
+enum TreeExpandButtonStyle {
+  /// A fill and a border at rest, for a button that takes an icon's place.
+  shaded,
+
+  /// A caret alone until the pointer is on it.
+  ghost,
+}
+
 /// The chevron of a tree row: a caret that points to the end while the row
-/// is closed and down while it is open, on the fill of its [state]. It takes
-/// the secondary icon color, or the primary one in a disabled row.
+/// is closed and down while it is open, on the box of its [style], which the
+/// pointer on the button fills. It takes the secondary icon color, or the
+/// primary one in a disabled row.
 ///
 /// It takes `metrics.chevron` square in its row and fills [boxSideOf] square
 /// around the caret, past its slot where that is smaller. Its hit area is the
@@ -25,7 +35,8 @@ class TreeExpandButton extends StatelessWidget {
     super.key,
     required this.expanded,
     this.spillShift = 0,
-    this.state = FullWidgetState.normal,
+    required this.style,
+    this.disabled = false,
     this.onTap,
     required this.metrics,
   });
@@ -47,12 +58,29 @@ class TreeExpandButton extends StatelessWidget {
   /// surface of its own.
   final VoidCallback? onTap;
 
-  /// The state whose fill the button shows.
-  final FullWidgetState state;
+  /// How the box is drawn.
+  final TreeExpandButtonStyle style;
+
+  /// Whether the row is disabled.
+  final bool disabled;
 
   /// How far down in px the hit area moves from the caret's center, so it stays
   /// inside the row, whose edge refuses a tap past it.
   final double spillShift;
+
+  /// The box's fill in [state]: the hover or press layer over the rest fill.
+  Color? _fillOf(StratumTheme theme, FullWidgetState state) {
+    final rest = style == TreeExpandButtonStyle.shaded
+        ? theme.color.button.shaded.normal
+        : null;
+    final layer = switch (state) {
+      FullWidgetState.hovered => theme.color.state.hover,
+      FullWidgetState.pressed => theme.color.state.pressLight,
+      _ => null,
+    };
+    if (layer == null) return rest;
+    return rest == null ? layer : Color.alphaBlend(layer, rest);
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -60,6 +88,7 @@ class TreeExpandButton extends StatelessWidget {
     final minimum = TapTargetSize.currentMinimum;
     final box = boxSideOf(metrics);
     final animation = itemFillAnimationOf(context);
+    final forced = disabled ? FullWidgetState.disabled : FullWidgetState.normal;
     return CloseTargetBox(
       glyphOffset: Offset(0, spillShift),
       footprint: Size.square(metrics.chevron),
@@ -68,38 +97,40 @@ class TreeExpandButton extends StatelessWidget {
         style: const WidgetStyle(alignment: Alignment.center),
         // The row's own node carries the semantics; the chevron adds none.
         interaction: itemInteractionOf(
-          state,
+          forced,
           onTap: onTap,
           canRequestFocus: false,
           tapTargetSize: TapTargetSize.shrinkWrap,
         ).copyWith(excludeFromSemantics: true),
-        // The shift moves the hit area alone; the box stays on its slot.
-        child: Transform.translate(
-          offset: Offset(0, -spillShift),
-          child: ContainerLayout(
-            style: WidgetStyle(
-              width: box,
-              height: box,
-              alignment: Alignment.center,
-              borderRadius: BorderRadius.circular(theme.radius.sm),
-              backgroundColor: switch (state) {
-                FullWidgetState.hovered => theme.color.state.hoverLight,
-                FullWidgetState.pressed => theme.color.state.pressLight,
-                _ => null,
-              },
-              animationStyle: animation,
+        builder: (context, surface) {
+          final state = itemFillStateOf(forced, surface);
+          // The shift moves the hit area alone; the box stays on its slot.
+          return Transform.translate(
+            offset: Offset(0, -spillShift),
+            child: ContainerLayout(
+              style: WidgetStyle(
+                width: box,
+                height: box,
+                alignment: Alignment.center,
+                borderRadius: BorderRadius.circular(theme.radius.sm),
+                backgroundColor: _fillOf(theme, state),
+                border: style == TreeExpandButtonStyle.shaded
+                    ? Border.all(color: theme.color.border.control.shaded)
+                    : null,
+                animationStyle: animation,
+              ),
+              child: StratumCaret(
+                customSize: metrics.chevron,
+                customColor: disabled
+                    ? theme.color.icon.defaults.primary
+                    : theme.color.icon.defaults.secondary,
+                direction: expanded
+                    ? StratumCaretDirection.down
+                    : StratumCaretDirection.end,
+              ),
             ),
-            child: StratumCaret(
-              customSize: metrics.chevron,
-              customColor: state == FullWidgetState.disabled
-                  ? theme.color.icon.defaults.primary
-                  : theme.color.icon.defaults.secondary,
-              direction: expanded
-                  ? StratumCaretDirection.down
-                  : StratumCaretDirection.end,
-            ),
-          ),
-        ),
+          );
+        },
       ),
     );
   }

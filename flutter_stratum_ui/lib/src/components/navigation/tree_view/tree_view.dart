@@ -9,7 +9,9 @@ import 'package:flutter_stratum_ui/src/components/common/l10n/built_in_labels.da
 import 'package:flutter_stratum_ui/src/components/common/l10n/stratum_labels.dart';
 import 'package:flutter_stratum_ui/src/components/common/layout/custom_scroll_view_layout.dart';
 import 'package:flutter_stratum_ui/src/components/common/layout/scroll_frame.dart';
+import 'package:flutter_stratum_ui/src/components/common/model/tree_view/stratum_tree_expand_button_mode.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/tree_view/stratum_tree_node.dart';
+import 'package:flutter_stratum_ui/src/components/common/model/tree_view/stratum_tree_row_tap_action.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/tree_view/stratum_tree_view_metrics.dart';
 import 'package:flutter_stratum_ui/src/components/common/utility/focus_visibility.dart';
 import 'package:flutter_stratum_ui/src/components/navigation/tree_view/tree_row_slide.dart';
@@ -27,9 +29,15 @@ import 'package:flutter_stratum_ui/src/themes/theme.dart';
 /// open when its id is in [expandedIds] and selected when its id is
 /// [selectedId], so fresh node objects with the same ids keep both. A change
 /// of [expandedIds] opens and closes rows with a slide on the theme's
-/// `fast` level, a jump under reduced motion. [onSelected] reports
-/// the id of a tapped row; a tap on the body of an expandable row also opens
-/// or closes it, while a tap on its chevron only does that.
+/// `fast` level, a jump under reduced motion. [onSelected] reports the id of a
+/// tapped row, and [rowTapAction] says whether a tap on the body of an
+/// expandable row selects it or opens or closes it. A tap on its chevron only
+/// opens or closes it.
+///
+/// With [showExpandButton] at `onHover`, a row with an icon draws the icon at
+/// rest and its chevron in the icon's place while the row is hovered, pressed,
+/// or carries the focus ring. A row with no icon always shows its chevron, and
+/// iOS and Android show both side by side.
 ///
 /// The tree is one Tab stop that tracks one row: the up and down arrows move
 /// to the previous and next enabled row, the right arrow opens a closed row
@@ -74,6 +82,8 @@ class StratumTreeView extends StratumStatefulWidget {
     this.expandedIds = const <String>{},
     this.selectedId,
     this.showGuideLines = false,
+    this.showExpandButton = StratumTreeExpandButtonMode.onHover,
+    this.rowTapAction = StratumTreeRowTapAction.select,
     this.loadingLabel,
     this.levelLabel,
     this.positionLabel,
@@ -110,16 +120,24 @@ class StratumTreeView extends StratumStatefulWidget {
   /// The `id` of the selected node, or null for none.
   final String? selectedId;
 
-  /// Called with the `id` of the row the user taps, or Enter acts on.
+  /// Called with the `id` of the row the user taps, or Enter acts on, unless
+  /// [rowTapAction] makes that tap open or close the row.
   final ValueChanged<String>? onSelected;
 
-  /// Called with the `id` of a row and whether the user asks it to be open;
-  /// a tap on the row body or Enter on an expandable row asks too, after
-  /// [onSelected].
+  /// Called with the `id` of a row and whether the user asks it to be open. A
+  /// tap on the body of an expandable row, or Enter on it, asks too when
+  /// [rowTapAction] is `toggle` or [onSelected] is null.
   final void Function(String id, bool expanded)? onExpandChanged;
 
   /// Whether a guide line paints in each level of the indent.
   final bool showGuideLines;
+
+  /// When a row with an icon and sub items shows its expand button; iOS and
+  /// Android show it at all times, whatever this says.
+  final StratumTreeExpandButtonMode showExpandButton;
+
+  /// What a tap on the body of a row with sub items, or Enter on it, does.
+  final StratumTreeRowTapAction rowTapAction;
 
   /// Replaces the lengths of the size step for this tree.
   final StratumTreeViewMetrics? metrics;
@@ -358,6 +376,12 @@ class _StratumTreeViewState extends State<StratumTreeView>
     final rows = _visibleRows();
     _focusedId = _hasFocus ? _effectiveTrackedId(rows) : null;
     _ringShows = FocusVisibility.instance.value;
+    // A touch pointer never hovers, so it needs the button in sight.
+    final showExpandButton = switch (defaultTargetPlatform) {
+      TargetPlatform.iOS ||
+      TargetPlatform.android => StratumTreeExpandButtonMode.always,
+      _ => widget.showExpandButton,
+    };
     _plainPitch = _pitchOf(plainExtent);
     _captionedPitch = _pitchOf(captionedExtent);
     final empty = widget.nodes.isEmpty;
@@ -380,7 +404,14 @@ class _StratumTreeViewState extends State<StratumTreeView>
               metrics,
               plainExtent,
               captionedExtent,
-              _levelCapOf(context, fit.step, metrics, constraints.maxWidth),
+              _levelCapOf(
+                context,
+                fit.step,
+                metrics,
+                constraints.maxWidth,
+                showExpandButton,
+              ),
+              showExpandButton,
             );
           },
         ),
@@ -389,13 +420,14 @@ class _StratumTreeViewState extends State<StratumTreeView>
   }
 
   /// The one level cap of every row, measured again only when the captions,
-  /// the icons, the size step, the lengths, the text scale, the theme, or the
-  /// width change.
+  /// the icons, the size step, the lengths, the text scale, the theme, the
+  /// width, or the place of the expand button change.
   double _levelCapOf(
     BuildContext context,
     WidgetSize step,
     StratumTreeViewMetrics metrics,
     double rowWidth,
+    StratumTreeExpandButtonMode showExpandButton,
   ) {
     final key = _LevelCapKey(
       step: step,
@@ -405,6 +437,7 @@ class _StratumTreeViewState extends State<StratumTreeView>
       theme: StratumTheme.of(context),
       hasIcon: _hasIcon,
       captions: _captions,
+      showExpandButton: showExpandButton,
     );
     if (key != _capKey) {
       _cap = TreeViewRow.levelCapOf(
@@ -413,6 +446,7 @@ class _StratumTreeViewState extends State<StratumTreeView>
         metrics: metrics,
         rowWidth: rowWidth,
         hasIcon: _hasIcon,
+        showExpandButton: showExpandButton,
         trailingCaptions: _captions,
       );
       _capKey = key;
@@ -427,6 +461,7 @@ class _StratumTreeViewState extends State<StratumTreeView>
     double plainExtent,
     double captionedExtent,
     double levelCap,
+    StratumTreeExpandButtonMode showExpandButton,
   ) {
     return CustomScrollViewLayout(
       controller: _scroll,
@@ -462,6 +497,7 @@ class _StratumTreeViewState extends State<StratumTreeView>
                   plainExtent: plainExtent,
                   captionedExtent: captionedExtent,
                   levelCap: levelCap,
+                  showExpandButton: showExpandButton,
                 ),
               ),
             ),
@@ -643,19 +679,24 @@ class _StratumTreeViewState extends State<StratumTreeView>
     return model.expandable || model.children.isNotEmpty;
   }
 
-  /// Whether a tap or Enter on the row [id] does anything: it selects when
-  /// [StratumTreeView.onSelected] is set, and opens or closes an expandable
-  /// row when [StratumTreeView.onExpandChanged] is set.
-  bool _canActivate(String id) =>
-      widget.onSelected != null ||
-      (widget.onExpandChanged != null && _isExpandable(id));
+  /// Whether a tap or Enter on the row [id] is a select; otherwise it opens
+  /// or closes the row.
+  bool _selectsOnActivate(String id) =>
+      !_isExpandable(id) ||
+      (widget.rowTapAction == StratumTreeRowTapAction.select &&
+          widget.onSelected != null);
 
-  /// What a tap on the row body or Enter does: selects the row and, when it is
-  /// expandable, opens or closes it as its chevron would.
+  /// Whether a tap or Enter on the row [id] has a callback to call.
+  bool _canActivate(String id) => _selectsOnActivate(id)
+      ? widget.onSelected != null
+      : widget.onExpandChanged != null;
+
+  /// What a tap on the row body or Enter does.
   void _activate(String id) {
     setState(() => _trackedId = id);
-    widget.onSelected?.call(id);
-    if (_isExpandable(id)) {
+    if (_selectsOnActivate(id)) {
+      widget.onSelected?.call(id);
+    } else {
       widget.onExpandChanged?.call(id, !widget.expandedIds.contains(id));
     }
   }
@@ -751,6 +792,7 @@ class _StratumTreeViewState extends State<StratumTreeView>
     required double plainExtent,
     required double captionedExtent,
     required double levelCap,
+    required StratumTreeExpandButtonMode showExpandButton,
   }) {
     final id = node.content! as String;
     final model = _byId[id]!;
@@ -768,6 +810,8 @@ class _StratumTreeViewState extends State<StratumTreeView>
       height: model.bottomCaption == null ? plainExtent : captionedExtent,
       levelCap: levelCap,
       showGuideLines: widget.showGuideLines,
+      showExpandButton: showExpandButton,
+      treeHasIcon: _hasIcon,
       expandable: expandable,
       expanded: expanded,
       selected: id == widget.selectedId,
@@ -824,6 +868,7 @@ class _LevelCapKey {
     required this.theme,
     required this.hasIcon,
     required this.captions,
+    required this.showExpandButton,
   });
 
   final WidgetSize step;
@@ -833,6 +878,7 @@ class _LevelCapKey {
   final StratumTheme theme;
   final bool hasIcon;
   final Set<String> captions;
+  final StratumTreeExpandButtonMode showExpandButton;
 
   @override
   bool operator ==(Object other) =>
@@ -843,11 +889,19 @@ class _LevelCapKey {
       other.textScaler == textScaler &&
       other.theme == theme &&
       other.hasIcon == hasIcon &&
+      other.showExpandButton == showExpandButton &&
       setEquals(other.captions, captions);
 
   @override
-  int get hashCode =>
-      Object.hash(step, metrics, rowWidth, textScaler, theme, hasIcon);
+  int get hashCode => Object.hash(
+    step,
+    metrics,
+    rowWidth,
+    textScaler,
+    theme,
+    hasIcon,
+    showExpandButton,
+  );
 }
 
 /// Whether any of [nodes], at any depth, has an icon.
