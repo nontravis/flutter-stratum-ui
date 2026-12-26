@@ -84,6 +84,9 @@ abstract class MediaPlaybackController extends ChangeNotifier
 
   /// Moves to [position]; after the end, the clip stays paused there.
   ///
+  /// Set the value to the new position at once, and ignore the older positions
+  /// the engine still reports.
+  ///
   /// Keep a seek, a volume, a mute, or a speed sent before the load, and
   /// apply it once the engine opens and before it plays.
   Future<void> seek(Duration position);

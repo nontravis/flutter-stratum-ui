@@ -14,6 +14,9 @@
 - New `MediaSource`, what a controller plays: `.network`, `.file`, `.asset`, or `.bytes`. A `switch` reads it by its
   cases `MediaNetworkSource`, `MediaFileSource`, `MediaAssetSource`, and `MediaBytesSource`.
 - New `MediaCaptionTrack` and `MediaCaptionCue`, the captions an app gives a video.
+- New `StratumInlineAudioPlayer`, one row that plays the audio of an article: a play button, a seek track, and the
+  time, with loading, stall, failed, ended, and disabled looks. It takes `controller` and `semanticLabel`, and `labels`,
+  `style`, `size`, `customStyle`, and `metrics`.
 - New `MediaPlayerLabels`, one value that replaces words of the media players; each word it leaves out stays the
   built-in one.
 - New `StratumInlineAudioPlayerMetrics` and `StratumInlineAudioPlayerCustomStyle`, the inline audio player's lengths

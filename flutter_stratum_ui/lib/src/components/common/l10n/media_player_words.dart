@@ -55,6 +55,9 @@ final class MediaPlayerWords {
   String get audioUnavailable =>
       _labels.audioUnavailable ?? _builtIn.audioUnavailableLabel;
 
+  /// [time] in words, for a clip with no known length.
+  String timeReading(Duration time) => mediaDurationWords(_builtIn, time);
+
   /// The value of the scrubber at [position] of a clip of [duration].
   String seekReading(Duration position, Duration duration) {
     final reading = _labels.seekReading?.call(position, duration);

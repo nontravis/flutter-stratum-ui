@@ -1,0 +1,139 @@
+import 'dart:async';
+
+import 'package:flutter/widgets.dart';
+import 'package:flutter_stratum_ui/src/components/common/base/disabled.dart';
+import 'package:flutter_stratum_ui/src/components/common/l10n/media_player_words.dart';
+import 'package:flutter_stratum_ui/src/components/common/media_playback/media_playback_controller.dart';
+import 'package:flutter_stratum_ui/src/components/common/model/media_player/media_playback_phase.dart';
+import 'package:flutter_stratum_ui/src/components/common/model/media_player/media_playback_value.dart';
+import 'package:flutter_stratum_ui/src/components/common/model/slider_range/stratum_track_custom_style.dart';
+import 'package:flutter_stratum_ui/src/components/control/media_player/media_time_text.dart';
+import 'package:flutter_stratum_ui/src/components/control/media_player/media_value_part.dart';
+import 'package:flutter_stratum_ui/src/components/control/slider_range/track_horizontal.dart';
+import 'package:flutter_stratum_ui/src/themes/constant/widget_size.dart';
+import 'package:meta/meta.dart';
+
+/// The move of one arrow key or screen reader action, in milliseconds.
+const double _kKeyStepMillis = 5000;
+
+/// What the scrubber draws from a playback value.
+@immutable
+final class _SeekState {
+  new(MediaPlaybackValue value)
+    : position = value.position,
+      duration = value.duration,
+      isFailed = value.phase == MediaPlaybackPhase.failed;
+
+  final Duration position;
+  final Duration? duration;
+  final bool isFailed;
+
+  @override
+  bool operator ==(Object other) =>
+      other is _SeekState &&
+      other.position == position &&
+      other.duration == duration &&
+      other.isFailed == isFailed;
+
+  @override
+  int get hashCode => Object.hash(position, duration, isFailed);
+}
+
+/// The seek track of a media player. A drag shows its time and seeks once, at
+/// the lift. It takes no input after a failure, with no length, or once the
+/// controller is disposed of, and each of these drops a drag, as a swapped
+/// controller does.
+///
+/// Internal: no barrel exports this file.
+@internal
+class MediaScrubber extends StatefulWidget {
+  const new({
+    super.key,
+    required this.controller,
+    required this.words,
+    required this.size,
+    this.customStyle,
+  });
+
+  // MARK: - Properties
+
+  final MediaPlaybackController controller;
+  final MediaPlayerWords words;
+  final WidgetSize size;
+  final StratumTrackCustomStyle? customStyle;
+
+  @override
+  State<MediaScrubber> createState() => _MediaScrubberState();
+}
+
+class _MediaScrubberState extends State<MediaScrubber> {
+  // MARK: - Properties
+
+  /// Where the drag in progress is, in milliseconds; the controller does not
+  /// move before the lift.
+  double? _dragged;
+
+  // MARK: - Lifecycle
+
+  @override
+  void didUpdateWidget(MediaScrubber oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (oldWidget.controller != widget.controller) _dragged = null;
+  }
+
+  // MARK: - Build
+
+  /// Lays the track left to right in every language, as media controls read.
+  @override
+  Widget build(BuildContext context) => Directionality(
+    textDirection: TextDirection.ltr,
+    child: MediaValuePart<_SeekState>(
+      controller: widget.controller,
+      select: _SeekState.new,
+      builder: _buildTrack,
+    ),
+  );
+
+  Widget _buildTrack(BuildContext context, _SeekState state) {
+    final duration = state.duration;
+    final length = duration?.inMilliseconds ?? 0;
+    // A disabled track drops a drag with no end call, so the value goes here.
+    final takes =
+        !StratumDisabledScope.of(context) &&
+        !widget.controller.isDisposed &&
+        !state.isFailed &&
+        length > 0;
+    if (!takes) _dragged = null;
+    Duration at(double millis) => Duration(milliseconds: millis.round());
+
+    return StratumTrackHorizontal(
+      // A new controller takes a new track, so an old drag never reports.
+      key: ObjectKey(widget.controller),
+      value:
+          _dragged ??
+          (length > 0 ? state.position.inMilliseconds.toDouble() : 0),
+      // A scale needs room, which a clip with no length does not give.
+      maximum: length > 0 ? length.toDouble() : 1,
+      keyStep: _kKeyStepMillis,
+      colored: false,
+      showTooltip: true,
+      showHandleOnlyInUse: true,
+      size: widget.size,
+      customStyle: widget.customStyle,
+      semanticLabel: widget.words.playbackPosition,
+      valueText: duration == null
+          ? (_) => mediaTimeText(state.position, duration: null)
+          : (millis) => mediaTimeText(at(millis), duration: duration),
+      semanticValueText: duration == null
+          ? (_) => widget.words.timeReading(state.position)
+          : (millis) => widget.words.seekReading(at(millis), duration),
+      onChanged: takes ? (millis) => setState(() => _dragged = millis) : null,
+      onChangeEnd: takes
+          ? (millis) {
+              unawaited(widget.controller.seek(at(millis)));
+              setState(() => _dragged = null);
+            }
+          : null,
+    );
+  }
+}

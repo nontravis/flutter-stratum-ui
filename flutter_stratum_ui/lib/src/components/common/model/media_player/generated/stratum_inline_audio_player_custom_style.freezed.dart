@@ -20,7 +20,7 @@ mixin _$StratumInlineAudioPlayerCustomStyle {
  Color? get foreground;/// The color of the box's border.
  Color? get border;/// The corner radius of the box.
  BorderRadiusGeometry? get borderRadius;/// The look of the scrubber's track.
- StratumTrackCustomStyle? get track;/// The look of the play and volume buttons.
+ StratumTrackCustomStyle? get track;/// The look of the play and volume buttons; the Retry button keeps its own.
  StratumIconButtonCustomStyle? get button;
 /// Create a copy of StratumInlineAudioPlayerCustomStyle
 /// with the given fields replaced by the non-null parameter values.
@@ -131,7 +131,7 @@ class _StratumInlineAudioPlayerCustomStyle implements StratumInlineAudioPlayerCu
 @override final  BorderRadiusGeometry? borderRadius;
 /// The look of the scrubber's track.
 @override final  StratumTrackCustomStyle? track;
-/// The look of the play and volume buttons.
+/// The look of the play and volume buttons; the Retry button keeps its own.
 @override final  StratumIconButtonCustomStyle? button;
 
 /// Create a copy of StratumInlineAudioPlayerCustomStyle

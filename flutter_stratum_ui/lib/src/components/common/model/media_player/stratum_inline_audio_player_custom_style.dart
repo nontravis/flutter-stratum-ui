@@ -27,7 +27,7 @@ abstract class StratumInlineAudioPlayerCustomStyle
     /// The look of the scrubber's track.
     StratumTrackCustomStyle? track,
 
-    /// The look of the play and volume buttons.
+    /// The look of the play and volume buttons; the Retry button keeps its own.
     StratumIconButtonCustomStyle? button,
   }) = _StratumInlineAudioPlayerCustomStyle;
 }

@@ -66,7 +66,18 @@ mixin _FakePlayback on MediaPlaybackController {
   /// Whether the platform refuses each play, as a browser does.
   bool refusesPlay = false;
 
+  /// Holds the engine's answer to each seek until it completes; null lets a
+  /// seek end at once.
+  Completer<void>? seekGate;
+
   Future<void>? _loading;
+  int _pendingSeeks = 0;
+
+  /// A position the engine reports, which the controller drops while a seek
+  /// waits, as it may be an older one.
+  void reportPosition(Duration position) {
+    if (_pendingSeeks == 0) value = value.copyWith(position: position);
+  }
 
   @override
   set value(MediaPlaybackValue next) => super.value = next;
@@ -103,6 +114,11 @@ mixin _FakePlayback on MediaPlaybackController {
   Future<void> seek(Duration position) async {
     commands.add('seek $position');
     value = value.copyWith(position: position, isEnded: false);
+    if (seekGate case final gate?) {
+      _pendingSeeks++;
+      await gate.future;
+      _pendingSeeks--;
+    }
   }
 
   @override

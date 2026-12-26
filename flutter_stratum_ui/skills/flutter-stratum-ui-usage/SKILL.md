@@ -68,7 +68,6 @@ Open only the reference your task needs.
 | Class                        | Figma name          | Status  |
 |------------------------------|---------------------|---------|
 | `StratumAppStoreButton`      | AppStoreButton      | built   |
-| `StratumAudioPlayer`         | Audio player        | planned |
 | `StratumBackButton`          | BackButton          | built   |
 | `StratumBackForwardButton`   | BackForwardButton   | built   |
 | `StratumBottomActions`       | BottomActions       | built   |
@@ -80,6 +79,7 @@ Open only the reference your task needs.
 | `StratumEmojiButton`         | EmojiButton         | built   |
 | `StratumFilterButton`        | FilterButton        | built   |
 | `StratumIconButton`          | IconButton          | built   |
+| `StratumInlineAudioPlayer`   | InlineAudioPlayer   | planned |
 | `StratumModalCloseButton`    | ModalCloseButton    | built   |
 | `StratumSocialButton`        | SocialButton        | built   |
 | `StratumSortButton`          | SortButton          | built   |

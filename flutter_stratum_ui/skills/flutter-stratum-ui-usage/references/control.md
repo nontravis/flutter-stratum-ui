@@ -3060,10 +3060,22 @@ to the trigger when it closes.
 
 ## Media player
 
-**When to use and not:** Drive audio or video from the app through a playback controller, and replace words that media
-players show and read, such as to name the play button in the app's own wording. The package holds no media engine: a
-controller here is a base class to extend over the engine the app picks. An app that keeps the built-in words needs no
-`MediaPlayerLabels`.
+**When to use and not:** Play audio inside an article, drive audio or video from the app through a playback controller,
+and replace words that media players show and read, such as to name the play button in the app's own wording. The
+package holds no media engine: a controller here is a base class to extend over the engine the app picks. An app that
+keeps the built-in words needs no `MediaPlayerLabels`.
+
+- **`StratumInlineAudioPlayer`** — one row that plays the audio of an article or post: a play button, a seek track, and
+  the time. Do not use it where playback must go on across pages.
+  - **Inputs:** `controller` and `semanticLabel` (the player's name, such as "Article audio") are required; `labels`,
+    `style` (`StratumFieldStyle.outline` or `.shaded`), `size` (small, medium, large), `customWidth`, `customHeight`
+    (the least height of the box), `disabled`, `themeMode`, `customStyle`, and `metrics` are optional.
+  - **Width:** it fills the width its parent bounds, else it takes 280 px.
+  - **States:** a spinner while the clip loads or stalls for over 300 ms, Replay at the end, and "Audio unavailable"
+    after a failure, with a Retry button under or beside it where the failure allows one. A press on the spinner after a press on play cancels the start.
+  - **Seek:** a drag seeks once, at the lift; arrows on the track seek 5 s. With no length it takes no input. The track
+    stays left to right under right-to-left text.
+  - **Needs:** a `StratumApplication`, or a `HitOnlyRegion`, above it, as the bare track does.
 
 - **`MediaPlaybackController`** — the abstract controller of one clip, a `ValueListenable<MediaPlaybackValue>`.
   - **Make and dispose:** the app makes it with a `MediaSource` and disposes of it; a player does neither. It starts
@@ -3088,6 +3100,8 @@ controller here is a base class to extend over the engine the app picks. An app 
       engine may never answer.
     - In `pause()` set `isPlaying` to false at once, also during a load, so the clip does not start when the load ends.
       Ignore what the engine still reports of playing.
+    - In `seek()` set the value to the new position at once, and ignore the older positions the engine still reports;
+      else the scrubber jumps back after a drag, and a second quick arrow key is lost.
     - Keep a seek, a volume, a mute, and a speed sent before the load, and apply them before the engine plays; else a
       clip muted before its first `play()` starts with sound.
     - `play()` after the end starts from the beginning. A seek after the end stays paused. Both set `isEnded` to false.
@@ -3125,7 +3139,8 @@ controller here is a base class to extend over the engine the app picks. An app 
 - **`StratumInlineAudioPlayerMetrics`** — the inline audio player's lengths and time style at one size:
   `StratumInlineAudioPlayerMetrics.of(size)`. It draws small, medium, and large; another size takes the nearest.
 - **`StratumInlineAudioPlayerCustomStyle`** — one inline audio player's own `background`, `foreground`, `border`,
-  `borderRadius`, `track` (a `StratumTrackCustomStyle`), and `button` (a `StratumIconButtonCustomStyle`). A field left
+  `borderRadius`, `track` (a `StratumTrackCustomStyle`), and `button` (a `StratumIconButtonCustomStyle`, which the
+  Retry button does not take). A field left
   null keeps the themed value.
 - **`StratumFloatedAudioPlayerPlatform`** — the floated audio player's two layouts: `desktop` and `mobile`.
 - **`StratumFloatedAudioPlayerMetrics`** — the lengths of one layout: `StratumFloatedAudioPlayerMetrics.of(platform)`.
@@ -3176,7 +3191,7 @@ reads it. `seekReading` is only read, never shown.
 
 Not built yet. To use one now, follow Planned or missing components in [SKILL.md](../SKILL.md).
 
-- `StratumAudioPlayer` (Audio player): planned
+- `StratumInlineAudioPlayer` (InlineAudioPlayer): planned
 - `StratumSearchButton` (SearchButton): planned
 - `StratumInfoButton` (InfoButton): planned
 - `StratumMoreButton` (MoreButton): planned
