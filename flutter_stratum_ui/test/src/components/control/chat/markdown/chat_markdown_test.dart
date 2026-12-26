@@ -1,5 +1,7 @@
+import 'package:flutter/foundation.dart' show defaultTargetPlatform;
 import 'package:flutter/rendering.dart';
 import 'package:flutter_stratum_ui/src/components/common/l10n/built_in_labels.dart';
+import 'package:flutter_stratum_ui/src/components/common/utility/scrollbar.dart';
 import 'package:flutter_stratum_ui/src/components/control/chat/markdown/chat_markdown.dart';
 import 'package:flutter_stratum_ui/src/components/control/icon_button/icon_button.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -278,4 +280,18 @@ void main() {
       expect(gptTheme(), isNot(same(first)));
     });
   });
+
+  testWidgets('a code block wider than its bubble draws one scrollbar on '
+      'desktop', (tester) async {
+    tallView(tester);
+    await tester.pumpWidget(
+      markdownHost(
+        ambient: ThemeData(platform: defaultTargetPlatform),
+        ChatMarkdown(text: '```dart\nfinal line = "${'x' * 200}";\n```'),
+      ),
+    );
+    await tester.pumpAndSettle();
+
+    expect(find.byType(StratumScrollbar), findsOneWidget);
+  }, variant: TargetPlatformVariant.desktop());
 }

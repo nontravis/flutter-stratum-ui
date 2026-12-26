@@ -10,6 +10,7 @@ import 'package:flutter_stratum_ui/src/components/common/ink_well.dart';
 import 'package:flutter_stratum_ui/src/components/common/layout/custom_scroll_view_layout.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/media_viewer/media_viewer_item.dart';
 import 'package:flutter_stratum_ui/src/components/common/utility/focus_border.dart';
+import 'package:flutter_stratum_ui/src/components/common/utility/scrollbar.dart';
 import 'package:flutter_stratum_ui/src/components/control/icon_button/icon_button.dart';
 import 'package:flutter_stratum_ui/src/components/display/media/media_placeholder.dart';
 import 'package:flutter_stratum_ui/src/components/display/media_viewer/media_viewer.dart';
@@ -4760,6 +4761,28 @@ void main() {
       expect(tester.takeException(), isNull);
     });
   });
+
+  testWidgets('the thumbnail strip draws no scrollbar on desktop', (
+    tester,
+  ) async {
+    await pumpViewer(tester, items: twenty);
+
+    final strip = find.descendant(
+      of: find.byType(MediaViewerStrip),
+      matching: find.byType(Scrollable),
+    );
+    expect(
+      tester.state<ScrollableState>(strip).position.maxScrollExtent,
+      greaterThan(0),
+    );
+    expect(
+      find.descendant(
+        of: find.byType(MediaViewerStrip),
+        matching: find.byType(StratumScrollbar),
+      ),
+      findsNothing,
+    );
+  }, variant: TargetPlatformVariant.only(TargetPlatform.macOS));
 }
 
 /// A ready picture that reports its [index] to [onLoad] on each load.

@@ -29,6 +29,10 @@
   as `unknown_alias`.
 - New `StratumAlertModal`, an alert that asks the user to confirm one decision or acknowledge one outcome, and
   `showAlertModal`, which opens it in the look the window and the screen corners pick.
+- On web and desktop, a layout scroll view or scrolling box that scrolls sideways now shows the scrollbar while its
+  content overflows, so a mouse with no sideways wheel reaches the rest. A plain Flutter scroll view inside one does
+  too. Pass `showScrollbar: false` to turn it off. The tab bar, the breadcrumb, the media viewer's thumbnails, and a
+  page view show none. An app's own `scrollBehavior` decides for itself.
 - A scroll view no longer jumps to its start or drops its items' State when `focusable` changes. A view that holds
   focus as it stops taking focus keeps it until the next move and handles no key meanwhile.
 - On web and desktop, a key that a scrolling area cannot use goes on to the area around it, else to the platform
