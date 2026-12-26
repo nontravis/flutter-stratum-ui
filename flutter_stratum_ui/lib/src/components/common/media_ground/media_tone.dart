@@ -3,8 +3,6 @@ import 'dart:typed_data';
 import 'dart:ui';
 
 import 'package:flutter_stratum_ui/src/components/common/model/media_ground/media_ground_look.dart';
-import 'package:flutter_stratum_ui/src/themes/system/system_bars.dart'
-    show contrastRatio;
 
 const _black = Color(0xFF000000);
 const _white = Color(0xFFFFFFFF);
@@ -17,6 +15,9 @@ const _strongHoverStep = 0.1;
 const _strongPressStep = 0.2;
 
 const _minContrast = 4.5;
+
+/// What WCAG adds to both luminances of a contrast ratio; black's own is 0.
+const _contrastFlare = 0.05;
 
 /// How many cells the longer side of a picture splits into.
 const _cellsPerLongerSide = 64;
@@ -57,13 +58,17 @@ MediaGroundLook mediaLookOf(MediaTone tone, {required double plateOpacity}) =>
 ///
 /// Internal: not exported.
 class MediaPixelGrid {
-  const new({required this.width, required this.height, required this.rgba});
+  new({required this.width, required this.height, required this.rgba});
 
   final int width;
   final int height;
 
-  /// Four bytes a pixel, row by row.
+  /// Four bytes a pixel, row by row; read once, at the first [toneUnder].
   final Uint8List rgba;
+
+  /// How many pixels above and left of each corner black cannot be read on,
+  /// [width] + 1 corners a row, so any box is counted by four look-ups.
+  late final Int32List _darkCounts = _countDark();
 
   /// The tone for [box], both it and [picture] in the picture's own logical
   /// pixels.
@@ -81,26 +86,70 @@ class MediaPixelGrid {
     // A backdrop blur pulls in what lies beside the box.
     final reach = box.inflate(picture.longestSide / _cellsPerLongerSide);
     final scale = math.max(width, height) / picture.longestSide;
-    final right = math.min((reach.right * scale).ceil(), width);
-    final bottom = math.min((reach.bottom * scale).ceil(), height);
-    for (var y = math.max((reach.top * scale).floor(), 0); y < bottom; y++) {
-      for (var x = math.max((reach.left * scale).floor(), 0); x < right; x++) {
-        if (!_readsBlack((y * width + x) * 4)) return MediaTone.strong;
+    final isDark = _hasDark(
+      left: (reach.left * scale).floor().clamp(0, width),
+      top: (reach.top * scale).floor().clamp(0, height),
+      right: (reach.right * scale).ceil().clamp(0, width),
+      bottom: (reach.bottom * scale).ceil().clamp(0, height),
+    );
+    return isDark ? MediaTone.strong : MediaTone.faint;
+  }
+
+  bool _hasDark({
+    required int left,
+    required int top,
+    required int right,
+    required int bottom,
+  }) {
+    final corners = width + 1;
+    final count =
+        _darkCounts[bottom * corners + right] -
+        _darkCounts[top * corners + right] -
+        _darkCounts[bottom * corners + left] +
+        _darkCounts[top * corners + left];
+    return count > 0;
+  }
+
+  Int32List _countDark() {
+    final corners = width + 1;
+    final counts = Int32List(corners * (height + 1));
+    for (var y = 0; y < height; y++) {
+      var inRow = 0;
+      for (var x = 0; x < width; x++) {
+        if (!_readsBlack((y * width + x) * 4)) inRow++;
+        counts[(y + 1) * corners + x + 1] = counts[y * corners + x + 1] + inRow;
       }
     }
-    return MediaTone.faint;
+    return counts;
   }
 
   /// Whether black holds its contrast over the pixel at [offset] under the
   /// faint press fill. A premultiplied transparent pixel is black already.
   bool _readsBlack(int offset) {
-    const shade = (1 - _faintPressOpacity) / 255;
-    final pressed = Color.from(
-      alpha: 1,
-      red: rgba[offset] * shade,
-      green: rgba[offset + 1] * shade,
-      blue: rgba[offset + 2] * shade,
-    );
-    return contrastRatio(_black, pressed) >= _minContrast;
+    final luminance =
+        _redLuminance[rgba[offset]] +
+        _greenLuminance[rgba[offset + 1]] +
+        _blueLuminance[rgba[offset + 2]];
+    return (luminance + _contrastFlare) / _contrastFlare >= _minContrast;
   }
+}
+
+/// What each value of one channel adds to the luminance of a pixel under the
+/// faint press fill. Worked out once, since the sRGB curve is slow.
+final Float64List _redLuminance = _luminanceOf(
+  (value) => Color.from(alpha: 1, red: value, green: 0, blue: 0),
+);
+final Float64List _greenLuminance = _luminanceOf(
+  (value) => Color.from(alpha: 1, red: 0, green: value, blue: 0),
+);
+final Float64List _blueLuminance = _luminanceOf(
+  (value) => Color.from(alpha: 1, red: 0, green: 0, blue: value),
+);
+
+Float64List _luminanceOf(Color Function(double value) colorOf) {
+  const shade = (1 - _faintPressOpacity) / 255;
+  return Float64List.fromList([
+    for (var value = 0; value < 256; value++)
+      colorOf(value * shade).computeLuminance(),
+  ]);
 }

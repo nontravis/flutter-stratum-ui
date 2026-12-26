@@ -2,6 +2,8 @@ import 'dart:typed_data';
 import 'dart:ui';
 
 import 'package:flutter_stratum_ui/src/components/common/media_ground/media_tone.dart';
+import 'package:flutter_stratum_ui/src/themes/system/system_bars.dart'
+    show contrastRatio;
 import 'package:flutter_test/flutter_test.dart';
 
 /// A cell is 1/64 of the picture's longer side and two pixels cover it each
@@ -40,6 +42,38 @@ void main() {
     expect(toneOf(_grid(gray: 126), _cells(10, 10)), MediaTone.strong);
   });
 
+  test('every gray and hue is judged by its contrast with black at press', () {
+    const press = 1 - 0.08;
+    const pixel = Size(1, 1);
+    for (final hue in [
+      for (var bits = 1; bits < 8; bits++) [bits & 1, bits >> 1 & 1, bits >> 2],
+    ]) {
+      for (var level = 0; level < 256; level++) {
+        final rgb = [for (final channel in hue) channel * level];
+        final contrast = contrastRatio(
+          const Color(0xFF000000),
+          Color.from(
+            alpha: 1,
+            red: rgb[0] * press / 255,
+            green: rgb[1] * press / 255,
+            blue: rgb[2] * press / 255,
+          ),
+        );
+        final grid = MediaPixelGrid(
+          width: 1,
+          height: 1,
+          rgba: Uint8List.fromList([...rgb, 255]),
+        );
+
+        expect(
+          grid.toneUnder(Offset.zero & pixel, picture: pixel),
+          contrast >= 4.5 ? MediaTone.faint : MediaTone.strong,
+          reason: '$rgb',
+        );
+      }
+    }
+  });
+
   test('the darkest cell under the box decides', () {
     final box = _cells(10, 10);
 
@@ -54,6 +88,39 @@ void main() {
     expect(toneOf(_blackCell(14, 11), box), MediaTone.strong);
     expect(toneOf(_blackCell(11, 9), box), MediaTone.strong);
     expect(toneOf(_blackCell(11, 14), box), MediaTone.strong);
+  });
+
+  test('a dark cell two cells beside the box does not count', () {
+    final box = _cells(10, 10);
+
+    for (final (column, row) in [(8, 11), (15, 11), (11, 8), (11, 15)]) {
+      expect(
+        toneOf(_blackCell(column, row), box),
+        MediaTone.faint,
+        reason: 'column $column, row $row',
+      );
+    }
+  });
+
+  test('a wide picture is read where the box lies', () {
+    const size = Size(640, 320);
+    final rgba = Uint8List(_side * _side ~/ 2 * 4)
+      ..fillRange(0, _side * _side ~/ 2 * 4, 255);
+    // Black in the four pixels of the cell at column 40, row 20.
+    for (final y in [40, 41]) {
+      final start = (y * _side + 80) * 4;
+      rgba.fillRange(start, start + 8, 0);
+    }
+    final grid = MediaPixelGrid(width: _side, height: _side ~/ 2, rgba: rgba);
+
+    expect(grid.toneUnder(_cells(39, 19), picture: size), MediaTone.strong);
+    for (final elsewhere in [_cells(19, 19), _cells(39, 10), _cells(10, 27)]) {
+      expect(
+        grid.toneUnder(elsewhere, picture: size),
+        MediaTone.faint,
+        reason: '$elsewhere',
+      );
+    }
   });
 
   test('two boxes on one picture take their own look', () {

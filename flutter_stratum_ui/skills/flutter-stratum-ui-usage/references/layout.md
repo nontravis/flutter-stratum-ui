@@ -6,7 +6,7 @@ Spacing; `Space`; `SpaceDirectional`; Focus ring; `StratumFocusBorder`; `Stratum
 Ids and screen-reader actions on a tap surface; Show and hide; `Show`; Swap; `Swap`; Modal layout; `showAutoModal`; `showSheetModal`; `showFloatModal`; `showCenterModal`; `ModalLayout`;
 List body; Type and size; Corners; Close and handle; Insets; Style; Split layout; `SplitLayout`; Resize; Divider look;
 Keep widths; Page layout; `PageLayout`; Rebuild scope; Keyboard; Loading; Drawers; Side panes; Controller;
-File drop; `FileDropTarget`; `FileDropScope`; Media ground; `MediaGroundLook`; Hover and focus observers; `HoverBuilder`; `FocusBuilder`; Both
+File drop; `FileDropTarget`; `FileDropScope`; Media ground; `MediaGround`; `MediaGroundLook`; Hover and focus observers; `HoverBuilder`; `FocusBuilder`; Both
 
 ## Box layouts
 
@@ -811,6 +811,48 @@ FileDropScope(
 **Catalog path:** Form / File uploader / Drop zone
 
 ## Media ground
+
+- **`MediaGround`** — `MediaGround(media: picture, child: content)` lays `child` over a picture and gives each spot on
+  it a readable look, read from the pixels under it: black on a faint fill where the picture is bright, white on a
+  strong fill anywhere else. Wrap a picture when a control or text of your own lies on it. It takes no tone and no
+  color; `media` sizes it, and `child` fills it.
+- **`MediaGround.maybeOf`** — `MediaGround.maybeOf(context)` gives your own widget its `MediaGroundLook`, or null
+  outside a ground, where the widget keeps its own colors. The box read is the one of the widget that owns `context`,
+  so call it in a widget as large as what it draws, never in the page's `build`. That widget rebuilds when its look
+  changes, and no other does.
+- **When it reads** — once the picture has held still for 200 ms, with no list around it scrolling and nothing on the
+  page animating. Until then, and again as soon as the picture changes, the look is the strong one.
+- **Always strong** — a video, a web view, an animated picture, a picture that failed to load, and one the browser will
+  not hand over, such as a picture from another origin. So is a widget that hangs over the picture's edge or lies on a
+  transparent part: a button flush in the rounded corner of a picture takes the strong look, so inset it to clear the
+  corner. An animation that never ends anywhere on the page, such as a spinner, keeps every ground on it strong too.
+
+  ```dart
+  class PhotoCloseButton extends StatelessWidget {
+    const PhotoCloseButton({super.key, required this.onPressed});
+
+    final VoidCallback onPressed;
+
+    @override
+    Widget build(BuildContext context) {
+      final look = MediaGround.maybeOf(context);
+      return ContainerLayout(
+        interaction: Interaction(onTap: onPressed),
+        semantics: const SemanticsProperties(label: 'ปิด'),
+        style: WidgetStyle(width: 48, height: 48, backgroundColor: look?.fill),
+        child: Icon(Icons.close, color: look?.content),
+      );
+    }
+  }
+
+  MediaGround(
+    media: Image.network(photoUrl, fit: BoxFit.cover),
+    child: Align(
+      alignment: AlignmentDirectional.topEnd,
+      child: PhotoCloseButton(onPressed: close),
+    ),
+  )
+  ```
 
 - **`MediaGroundLook`** — the colors a component takes from the picture it lies on: `fill` at rest, `hoverFill`,
   `pressFill`, and `content` for the glyph and text. A widget reads it and never builds it.

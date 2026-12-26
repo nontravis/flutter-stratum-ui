@@ -1,0 +1,313 @@
+import 'dart:async';
+
+import 'package:flutter/foundation.dart';
+import 'package:flutter/scheduler.dart';
+import 'package:flutter/widgets.dart';
+import 'package:flutter_stratum_ui/src/components/common/media_ground/media_ground_picture.dart';
+import 'package:flutter_stratum_ui/src/components/common/media_ground/media_tone.dart';
+
+/// How long a picture must hold still before it is read, so a fade-in is read
+/// once, at its end.
+const _quiet = Duration(milliseconds: 200);
+
+/// Returns the tone of the spot of the picture under [context]'s own box, and
+/// rebuilds [context] when it changes. Null outside a ground.
+///
+/// Internal: not exported.
+MediaTone? mediaToneOf(BuildContext context) {
+  final ground = context
+      .dependOnInheritedWidgetOfExactType<MediaReach>()
+      ?.ground;
+  if (ground == null) return null;
+  context.dependOnInheritedElement(ground);
+  return (ground as _MediaTonesElement).toneOf(context as Element);
+}
+
+/// What a context can reach: the nearest one decides.
+///
+/// Internal: not exported.
+class MediaReach extends InheritedWidget {
+  const new({super.key, required this.ground, required super.child});
+
+  /// Null means no ground, one further up included.
+  final InheritedElement? ground;
+
+  @override
+  bool updateShouldNotify(MediaReach oldWidget) =>
+      !identical(ground, oldWidget.ground);
+}
+
+/// Gives each component in [child] its look on [picture].
+///
+/// A frame that clips and stacks its own picture places this and a
+/// [MediaGroundPicture] itself. Changing [picture] or [isOn] keeps the
+/// child's state.
+///
+/// Internal: not exported.
+class MediaGroundScope extends StatefulWidget {
+  const new({
+    super.key,
+    required this.picture,
+    this.isOn = true,
+    required this.child,
+  });
+
+  /// Null reads nothing and gives the strong look.
+  final MediaGroundPictureLink? picture;
+
+  /// False gives no look at all, a ground further up included.
+  final bool isOn;
+  final Widget child;
+
+  @override
+  State<MediaGroundScope> createState() => _MediaGroundScopeState();
+}
+
+class _MediaGroundScopeState extends State<MediaGroundScope> {
+  late _MediaTonesElement _tones;
+  List<Object?>? _signature;
+  MediaPixelGrid? _grid;
+  Timer? _quietTimer;
+
+  /// The list whose scroll a due read waits for.
+  ValueListenable<bool>? _scrolling;
+
+  /// Counts the changes of the picture, so a reading older than the last one
+  /// is thrown away.
+  int _changeCount = 0;
+  bool _isFrameWatched = false;
+
+  bool get _reads => widget.isOn && widget.picture != null;
+
+  // MARK: - Lifecycle
+
+  @override
+  void initState() {
+    super.initState();
+    _watchNextFrame();
+  }
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    // The list was replaced, and the old one never tells that it stopped.
+    if (_scrolling != null) _requestRead();
+  }
+
+  @override
+  void didUpdateWidget(MediaGroundScope oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (widget.isOn == oldWidget.isOn &&
+        identical(widget.picture, oldWidget.picture)) {
+      return;
+    }
+    _forget();
+    _tones.workOut(null, null);
+    _watchNextFrame();
+  }
+
+  @override
+  void dispose() {
+    _forget();
+    super.dispose();
+  }
+
+  // MARK: - Build
+
+  @override
+  Widget build(BuildContext context) => _MediaTones(
+    child: Builder(
+      builder: (context) {
+        _tones =
+            context.getElementForInheritedWidgetOfExactType<_MediaTones>()!
+                as _MediaTonesElement;
+        return MediaReach(
+          ground: widget.isOn ? _tones : null,
+          child: widget.child,
+        );
+      },
+    ),
+  );
+
+  // MARK: - Watching
+
+  /// Looks at the picture after the next frame the app draws, and asks for
+  /// none.
+  void _watchNextFrame() {
+    if (_isFrameWatched || !_reads) return;
+    _isFrameWatched = true;
+    SchedulerBinding.instance.addPostFrameCallback((_) {
+      _isFrameWatched = false;
+      if (!mounted || !_reads) return;
+      _look();
+      _watchNextFrame();
+    });
+  }
+
+  void _look() {
+    final picture = widget.picture!.picture;
+    final signature = picture?.paintSignature();
+    if (!listEquals(signature, _signature)) {
+      _forget();
+      _signature = signature;
+      if (signature != null) _quietTimer = Timer(_quiet, _requestRead);
+    }
+    _tones.workOut(_grid, picture);
+  }
+
+  /// Drops the reading and whatever would bring one.
+  void _forget() {
+    _changeCount++;
+    _signature = null;
+    _grid = null;
+    _quietTimer?.cancel();
+    _stopWaiting();
+  }
+
+  // MARK: - Reading
+
+  void _requestRead() {
+    _stopWaiting();
+    if (!_waitsForScroll()) MediaReadQueue.add(_startRead);
+  }
+
+  void _startRead() {
+    if (!_waitsForScroll()) unawaited(_read());
+  }
+
+  Future<void> _read() async {
+    final change = _changeCount;
+    final grid = await widget.picture!.read();
+    if (!mounted || change != _changeCount) return;
+    _grid = grid;
+    _tones.workOut(grid, widget.picture!.picture);
+  }
+
+  /// Whether the list around the ground scrolls; the read is then asked for
+  /// again once it stops.
+  bool _waitsForScroll() {
+    final scrolling = Scrollable.maybeOf(context)?.position.isScrollingNotifier;
+    if (scrolling == null || !scrolling.value) return false;
+    _scrolling = scrolling..addListener(_requestRead);
+    return true;
+  }
+
+  void _stopWaiting() {
+    _scrolling?.removeListener(_requestRead);
+    _scrolling = null;
+    MediaReadQueue.remove(_startRead);
+  }
+}
+
+/// Holds the tone of each component below a scope.
+class _MediaTones extends InheritedWidget {
+  const new({required super.child});
+
+  @override
+  InheritedElement createElement() => _MediaTonesElement(this);
+
+  // The element tells the components whose tone changed, and no other.
+  @override
+  bool updateShouldNotify(_MediaTones oldWidget) => false;
+}
+
+class _MediaTonesElement extends InheritedElement {
+  new(_MediaTones super.widget);
+
+  final _spots = <Element, _Spot>{};
+
+  /// The components to tell in the next build, the one phase that allows it.
+  final _changed = <Element>{};
+
+  /// Returns the tone of [dependent] as last worked out; strong before its
+  /// first layout.
+  MediaTone toneOf(Element dependent) => _spots[dependent]!.tone;
+
+  @override
+  void updateDependencies(Element dependent, Object? aspect) {
+    super.updateDependencies(dependent, aspect);
+    _spots.putIfAbsent(dependent, _Spot.new);
+  }
+
+  @override
+  void removeDependent(Element dependent) {
+    super.removeDependent(dependent);
+    _spots.remove(dependent);
+    _changed.remove(dependent);
+  }
+
+  @override
+  Widget build() {
+    for (final dependent in _changed) {
+      dependent.didChangeDependencies();
+    }
+    _changed.clear();
+    return super.build();
+  }
+
+  /// Works out the tone of each component on [picture], as [grid] read it, and
+  /// rebuilds the ones whose tone changed.
+  void workOut(MediaPixelGrid? grid, RenderBox? picture) {
+    for (final MapEntry(key: dependent, value: spot) in _spots.entries) {
+      final box = grid == null || picture == null
+          ? null
+          : _boxOn(picture, dependent);
+      if (spot.moveTo(box, grid, picture?.size)) _changed.add(dependent);
+    }
+    if (_changed.isNotEmpty) markNeedsBuild();
+  }
+
+  /// Where [dependent] lies on [picture]; null with no box there.
+  Rect? _boxOn(RenderBox picture, Element dependent) {
+    final render = dependent.findRenderObject();
+    if (render is! RenderBox || !render.hasSize) return null;
+    // Up to the shared ancestor alone: a list further up that scrolls would
+    // add rounding noise to the box.
+    final ancestor = _sharedAncestor(render, picture);
+    if (ancestor == null) return null;
+    // Not `render.getTransformTo(picture)`, which multiplies the two parts in
+    // the order that is right for plain moves alone.
+    final toPicture = Matrix4.tryInvert(picture.getTransformTo(ancestor));
+    if (toPicture == null) return null;
+    final box = MatrixUtils.transformRect(
+      toPicture..multiply(render.getTransformTo(ancestor)),
+      Offset.zero & render.size,
+    );
+    // A box squeezed to nothing has no place on the picture.
+    return box.isFinite ? box : null;
+  }
+
+  /// Null when the two lie in different trees.
+  RenderObject? _sharedAncestor(RenderObject a, RenderObject b) {
+    RenderObject? first = a;
+    RenderObject? second = b;
+    while (first != null && second != null && !identical(first, second)) {
+      if (first.depth >= second.depth) {
+        first = first.parent;
+      } else {
+        second = second.parent;
+      }
+    }
+    return second == null ? null : first;
+  }
+}
+
+/// The place of one component on the picture, and the tone found there.
+class _Spot {
+  MediaTone tone = MediaTone.strong;
+  Rect? _box;
+  MediaPixelGrid? _grid;
+
+  /// Works the tone out again when the place or the reading is a new one, and
+  /// returns whether it changed.
+  bool moveTo(Rect? box, MediaPixelGrid? grid, Size? picture) {
+    if (box == _box && identical(grid, _grid)) return false;
+    _box = box;
+    _grid = grid;
+    final last = tone;
+    tone = box == null || grid == null || picture == null
+        ? MediaTone.strong
+        : grid.toneUnder(box, picture: picture);
+    return tone != last;
+  }
+}

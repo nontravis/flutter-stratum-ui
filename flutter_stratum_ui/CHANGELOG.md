@@ -2,6 +2,9 @@
 
 ## Unreleased
 
+- New `MediaGround`, which lays content over a picture and reads the pixels under each spot, and
+  `MediaGround.maybeOf(context)`, which gives a widget the `MediaGroundLook` for its own box: faint with black content
+  on a bright part, strong with white content on any other part and while the picture is not read.
 - New `MediaGroundLook`, the colors a component takes from the picture it lies on: `fill`, `hoverFill`, `pressFill`,
   and `content`.
 - Breaking: the package needs Flutter 3.50.3 or later, because on 3.50.0 to 3.50.2 with Impeller on Vulkan
