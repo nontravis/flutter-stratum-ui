@@ -2922,9 +2922,9 @@ itemCount: 40, itemBuilder: <build one row>))`
 **Accessibility:** The bar takes no focus and adds no screen reader node; the scroll view reports its own position, and
 the arrow keys, Page Up, Page Down, Home, and End scroll the focused scroll view. Pressing the track scrolls one
 viewport and a Windows arrow button scrolls one step and repeats while held, so dragging is never required. On a page
-view it turns one page and does not repeat. The 4 px custom thumb is under the 24 px target size and its color at rest is under 3:1 contrast on white, so the keys and the
-track press are the equivalent paths and the thumb grows stronger under the pointer, darker in light mode and lighter in
-dark mode. Under reduced motion an on-scroll bar
+view it turns one page and does not repeat. The 4 px custom thumb is under the 24 px target size and its color at rest is
+under 3:1 contrast on white, so the keys and the track press are the equivalent paths and the thumb grows stronger under
+the pointer, darker in light mode and lighter in dark mode. Under reduced motion an on-scroll bar
 keeps the same fades and 1200 ms wait; only the hover and drag change in thickness jumps. In `onScroll` mode the clipped
 edge is the cue that content overflows at rest. A hidden `onScroll` bar lets touch and pen through to the content
 beneath (no track press, thumb drag, or arrow press acts); a mouse reveals it by hovering its strip, and the press then
