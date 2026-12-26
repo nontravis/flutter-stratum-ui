@@ -11,13 +11,16 @@ import 'package:flutter_stratum_ui/src/components/common/model/media_viewer/medi
 import 'package:flutter_stratum_ui/src/components/common/model/media_viewer/media_viewer_file.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/media_viewer/media_viewer_item.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/media_viewer/media_viewer_ready_action.dart';
+import 'package:flutter_stratum_ui/src/components/common/model/toast/stratum_toast_layout.dart';
 import 'package:flutter_stratum_ui/src/components/control/button/button.dart';
 import 'package:flutter_stratum_ui/src/components/control/icon_button/icon_button.dart';
 import 'package:flutter_stratum_ui/src/components/control/menu/menu_list.dart';
+import 'package:flutter_stratum_ui/src/components/control/modal_close_button/modal_close_button.dart';
 import 'package:flutter_stratum_ui/src/components/display/media_viewer/media_viewer.dart';
 import 'package:flutter_stratum_ui/src/components/display/media_viewer/media_viewer_action_runner.dart';
 import 'package:flutter_stratum_ui/src/components/display/media_viewer/show_media_viewer.dart';
 import 'package:flutter_stratum_ui/src/components/feedback/toast/toast_host.dart';
+import 'package:flutter_stratum_ui/src/components/feedback/toast/toast_plain_look.dart';
 import 'package:flutter_stratum_ui/src/themes/config/by_window_size.dart';
 import 'package:flutter_stratum_ui/src/themes/constant/widget_size.dart';
 import 'package:flutter_stratum_ui/src/themes/icons/phosphor_icons.g.dart';
@@ -459,6 +462,114 @@ void main() {
   });
 
   group('outcome Toast', () {
+    StratumToastLayout layoutShown(WidgetTester tester) => tester
+        .widget<StratumToastPlainLook>(find.byType(StratumToastPlainLook))
+        .notice
+        .layout;
+
+    for (final (name, success, message) in const [
+      ("the role's text", null, 'Copied'),
+      ("the action's own success text", 'Link copied', 'Link copied'),
+    ]) {
+      testWidgets('a copy that succeeds shows a compact notice with $name', (
+        tester,
+      ) async {
+        final copy = ending(
+          [const MediaViewerActionOutcome.done()],
+          label: 'Copy',
+          role: MediaViewerReadyRole.copy,
+          success: success,
+        );
+        await open(tester, actions: [MediaViewerAction.ready(copy)]);
+
+        await press(tester, 'Copy');
+
+        expect(find.text(message), findsOneWidget);
+        expect(layoutShown(tester), StratumToastLayout.compact);
+        expect(_checkIcon, findsOneWidget);
+        expect(
+          find.descendant(
+            of: find.byType(StratumToastPlainLook),
+            matching: find.byType(StratumModalCloseButton),
+          ),
+          findsNothing,
+        );
+        await finish(tester);
+      });
+    }
+
+    for (final (name, outcome, role, success) in const [
+      (
+        'a download that succeeds',
+        MediaViewerActionOutcome.done(),
+        MediaViewerReadyRole.download,
+        null,
+      ),
+      (
+        'a share with its own success text',
+        MediaViewerActionOutcome.done(),
+        MediaViewerReadyRole.share,
+        'Sent',
+      ),
+      (
+        'a failed copy',
+        MediaViewerActionOutcome.failed('denied'),
+        MediaViewerReadyRole.copy,
+        null,
+      ),
+      (
+        'a copy that does not fit the file',
+        MediaViewerActionOutcome.unsupported(),
+        MediaViewerReadyRole.copy,
+        null,
+      ),
+      (
+        'a copy with no app',
+        MediaViewerActionOutcome.noApp(),
+        MediaViewerReadyRole.copy,
+        null,
+      ),
+    ]) {
+      testWidgets('$name keeps the card', (tester) async {
+        final action = ending(
+          [outcome],
+          label: 'Copy',
+          role: role,
+          success: success,
+        );
+        await open(tester, actions: [MediaViewerAction.ready(action)]);
+
+        await press(tester, 'Copy');
+
+        expect(layoutShown(tester), StratumToastLayout.card);
+        await finish(tester);
+      });
+    }
+
+    testWidgets('Retry of a failed copy that then succeeds shows the compact '
+        'notice', (tester) async {
+      final copy = ending(
+        [
+          const MediaViewerActionOutcome.failed('denied'),
+          const MediaViewerActionOutcome.done(),
+        ],
+        label: 'Copy',
+        role: MediaViewerReadyRole.copy,
+      );
+      await open(tester, actions: [MediaViewerAction.ready(copy)]);
+      await press(tester, 'Copy');
+      await tester.pumpAndSettle();
+
+      await tester.tap(find.widgetWithText(StratumButton, 'Retry'));
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 400));
+      await tester.pumpAndSettle();
+
+      expect(find.text('Copied'), findsOneWidget);
+      expect(layoutShown(tester), StratumToastLayout.compact);
+      await finish(tester);
+    });
+
     testWidgets("a success shows the action's success Toast with a check "
         'icon', (tester) async {
       final copy = ending(

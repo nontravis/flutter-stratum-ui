@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- When a copy action in the media viewer succeeds, "Copied", or the action's own success text, shows as the compact
+  notice. Every other outcome still shows as a card.
 - New `StratumToastLayout.compact`: a short notice drawn as a pill as wide as its icon and message. With a title, a
   button, a link, or a solid placement it draws as the inline row. A compact notice that is not busy draws no close
   button and takes no swipe.
