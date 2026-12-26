@@ -171,7 +171,7 @@ SizedBox(
   is open, so pass a different icon for an open folder.
 - **`StratumTreeNode`** — `id` (required, unique in the tree, not empty), `label` (required, not empty),
   `trailingCaption`, `bottomCaption`, `icon`, `disabled`, `expandable`, `loading`, and `children`. An `expandable`
-  node shows its chevron before it has `children`, so you can fetch them when the user opens it; a `loading` node
+  node can be opened before it has `children`, so you can fetch them when the user opens it; a `loading` node
   draws a spinner at the end of its row.
 - A label or `bottomCaption` cut short shows its full text in a tooltip on a pointer rest or a long press; on the
   row's keyboard focus the label's opens when the label is cut, else the cut caption's. A `trailingCaption` opens
@@ -186,7 +186,7 @@ SizedBox(
 
 - **`StratumTreeExpandButtonMode`** (`showExpandButton`) — `onHover`, the default: a row with an icon draws the icon
   at rest, and its chevron takes the icon's place while the row is hovered, pressed, or carries the keyboard focus
-  ring. A row with no icon always shows its chevron, and a disabled row with an icon never does. `always`: the chevron
+  ring. A row with sub items and no icon always shows its chevron, and a disabled row with an icon never does. `always`: the chevron
   and the icon stand side by side. On iOS and Android, in a browser too, the tree draws as `always` whatever you pass,
   since a touch pointer never hovers.
 - **`StratumTreeRowTapAction`** (`rowTapAction`) — `select`, the default: a tap on an expandable row selects it and

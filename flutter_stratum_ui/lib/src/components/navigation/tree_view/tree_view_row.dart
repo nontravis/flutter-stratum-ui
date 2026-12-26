@@ -54,13 +54,13 @@ class TreeViewRow extends StatelessWidget {
     this.icon,
     this.trailingCaption,
     this.bottomCaption,
+    required this.showExpandButton,
+    required this.treeHasIcon,
     this.state = FullWidgetState.normal,
     this.loading = false,
     this.onTap,
     this.onExpandTap,
     required this.metrics,
-    required this.showExpandButton,
-    required this.treeHasIcon,
   });
 
   /// The text of the row.
@@ -526,16 +526,18 @@ class TreeViewRow extends StatelessWidget {
   );
 
   Widget _expandButton(
-    BuildContext context,
     StratumTheme theme,
     TreeExpandButtonStyle style,
-  ) => TreeExpandButton(
+    double spillShift, [
+    ValueChanged<bool>? onPressChanged,
+  ]) => TreeExpandButton(
     expanded: expanded,
     metrics: metrics,
     style: style,
     disabled: state == FullWidgetState.disabled,
     onTap: onExpandTap,
-    spillShift: _spillShiftOf(context, theme),
+    onPressChanged: onPressChanged,
+    spillShift: spillShift,
   );
 
   /// What the start slot holds. A disabled row with an icon never trades it for
@@ -545,52 +547,37 @@ class TreeViewRow extends StatelessWidget {
     StratumTheme theme,
     FullWidgetState fillState,
   ) {
-    final ghost = expandable
-        ? _expandButton(context, theme, TreeExpandButtonStyle.ghost)
-        : null;
-    if (showExpandButton == StratumTreeExpandButtonMode.always) return ghost;
     final icon = this.icon;
-    if (icon == null) return ghost;
-    final box = _iconBox(theme, icon);
-    if (!expandable || state == FullWidgetState.disabled) return box;
-    final showsButton =
-        fillState == FullWidgetState.hovered ||
-        fillState == FullWidgetState.pressed ||
-        (focused && showsRing);
-    return _swap(
-      context,
-      showsButton: showsButton,
-      icon: box,
-      button: _expandButton(context, theme, TreeExpandButtonStyle.shaded),
-    );
-  }
-
-  /// The icon and the button on one center, cross-faded. Both stay mounted and
-  /// the faded button still takes a tap, so a touch pointer, which never
-  /// hovers, opens the row on its first press.
-  Widget _swap(
-    BuildContext context, {
-    required bool showsButton,
-    required Widget icon,
-    required Widget button,
-  }) {
-    final fill = itemFillAnimationOf(context);
-    final duration = context.reducesMotion
-        ? Duration.zero
-        : fill.duration ?? Duration.zero;
-    Widget fade(Widget child, {required bool isShown}) => AnimatedOpacity(
-      opacity: isShown ? 1 : 0,
-      duration: duration,
-      curve: fill.curve!,
-      child: child,
-    );
-    return StackLayout(
-      clipBehavior: Clip.none,
-      alignment: Alignment.center,
-      children: [
-        fade(icon, isShown: !showsButton),
-        fade(button, isShown: showsButton),
-      ],
+    if (showExpandButton == StratumTreeExpandButtonMode.always ||
+        icon == null) {
+      if (!expandable) return null;
+      return _expandButton(
+        theme,
+        TreeExpandButtonStyle.ghost,
+        _spillShiftOf(context, theme),
+      );
+    }
+    Widget Function(ValueChanged<bool> onPressChanged)? button;
+    if (expandable && state != FullWidgetState.disabled) {
+      final spillShift = _spillShiftOf(context, theme);
+      button = (onPressChanged) => _expandButton(
+        theme,
+        TreeExpandButtonStyle.shaded,
+        spillShift,
+        onPressChanged,
+      );
+    }
+    return _IconSlot(
+      icon: TreeRowSlot(
+        width: metrics.icon,
+        height: metrics.chevronSlotSize.height,
+        child: _iconBox(theme, icon),
+      ),
+      isRowActive:
+          fillState == FullWidgetState.hovered ||
+          fillState == FullWidgetState.pressed ||
+          (focused && showsRing),
+      button: button,
     );
   }
 
@@ -731,6 +718,71 @@ class TreeViewRow extends StatelessWidget {
             ),
           ),
         ),
+      ],
+    );
+  }
+}
+
+/// The start slot of a row with an icon: the icon and, on a row that can
+/// open, its button on one center, cross-faded.
+///
+/// Both stay mounted and the faded button still takes a tap, so a touch
+/// pointer, which never hovers, opens the row on its first press.
+class _IconSlot extends StatefulWidget {
+  const new({
+    required this.icon,
+    required this.isRowActive,
+    required this.button,
+  });
+
+  final Widget icon;
+
+  /// Whether the row is hovered, pressed, or shows its focus ring.
+  final bool isRowActive;
+
+  /// Builds the button, or null for a row that has none. A press on the button
+  /// never presses the row, so the button reports its own.
+  final Widget Function(ValueChanged<bool> onPressChanged)? button;
+
+  @override
+  State<_IconSlot> createState() => _IconSlotState();
+}
+
+class _IconSlotState extends State<_IconSlot> {
+  bool _isButtonPressed = false;
+
+  @override
+  void didUpdateWidget(_IconSlot oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    // A button removed under a finger never reports the release.
+    if (widget.button == null) _isButtonPressed = false;
+  }
+
+  void _onPressChanged(bool isPressed) {
+    if (mounted) setState(() => _isButtonPressed = isPressed);
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final button = widget.button;
+    final showsButton =
+        button != null && (widget.isRowActive || _isButtonPressed);
+    final fill = itemFillAnimationOf(context);
+    final duration = context.reducesMotion
+        ? Duration.zero
+        : fill.duration ?? Duration.zero;
+    Widget fade(Widget child, {required bool isShown}) => AnimatedOpacity(
+      opacity: isShown ? 1 : 0,
+      duration: duration,
+      curve: fill.curve!,
+      child: child,
+    );
+    return StackLayout(
+      clipBehavior: Clip.none,
+      alignment: Alignment.center,
+      children: [
+        fade(widget.icon, isShown: !showsButton),
+        if (button != null) fade(button(_onPressChanged), isShown: showsButton),
       ],
     );
   }

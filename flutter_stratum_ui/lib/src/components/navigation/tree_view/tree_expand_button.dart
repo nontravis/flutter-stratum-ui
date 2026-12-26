@@ -38,6 +38,7 @@ class TreeExpandButton extends StatelessWidget {
     required this.style,
     this.disabled = false,
     this.onTap,
+    this.onPressChanged,
     required this.metrics,
   });
 
@@ -57,6 +58,9 @@ class TreeExpandButton extends StatelessWidget {
   /// Called when the user taps the chevron; null leaves it with no tap
   /// surface of its own.
   final VoidCallback? onTap;
+
+  /// Called as a pointer goes down on the button and as it lets go.
+  final ValueChanged<bool>? onPressChanged;
 
   /// How the box is drawn.
   final TreeExpandButtonStyle style;
@@ -96,12 +100,16 @@ class TreeExpandButton extends StatelessWidget {
       child: ContainerLayout(
         style: const WidgetStyle(alignment: Alignment.center),
         // The row's own node carries the semantics; the chevron adds none.
-        interaction: itemInteractionOf(
-          forced,
-          onTap: onTap,
-          canRequestFocus: false,
-          tapTargetSize: TapTargetSize.shrinkWrap,
-        ).copyWith(excludeFromSemantics: true),
+        interaction:
+            itemInteractionOf(
+              forced,
+              onTap: onTap,
+              canRequestFocus: false,
+              tapTargetSize: TapTargetSize.shrinkWrap,
+            ).copyWith(
+              excludeFromSemantics: true,
+              onHighlightChanged: onPressChanged,
+            ),
         builder: (context, surface) {
           final state = itemFillStateOf(forced, surface);
           // The shift moves the hit area alone; the box stays on its slot.

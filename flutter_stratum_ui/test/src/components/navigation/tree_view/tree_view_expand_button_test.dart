@@ -68,6 +68,7 @@ Widget _tree({
   StratumTreeExpandButtonMode showExpandButton =
       StratumTreeExpandButtonMode.onHover,
   String? selectedId,
+  Set<String> expandedIds = const {'pics'},
   WidgetSize? size,
   StratumTreeViewMetrics? metrics,
   StratumThemeData? theme,
@@ -95,7 +96,7 @@ Widget _tree({
                   height: 500,
                   child: StratumTreeView(
                     nodes: nodes ?? _nodes(),
-                    expandedIds: const {'pics'},
+                    expandedIds: expandedIds,
                     selectedId: selectedId,
                     showExpandButton: showExpandButton,
                     size: size,
@@ -184,6 +185,32 @@ void _expectSideBySide(WidgetTester tester) {
     greaterThanOrEqualTo(tester.getRect(_slotOf('Docs')).right),
   );
   expect(_buttonOf('Docs'), findsOneWidget);
+}
+
+void _expectGuideThroughIcon(WidgetTester tester, String reason) {
+  final space = find.descendant(
+    of: _rowOf('Photo'),
+    matching: find.byType(TreeLevelSpace),
+  );
+  final level = tester.widget<TreeLevelSpace>(space);
+  expect(
+    tester.getRect(space).left + level.base + level.guideOffset,
+    moreOrLessEquals(tester.getCenter(find.byKey(_picsIcon)).dx, epsilon: 0.01),
+    reason: reason,
+  );
+}
+
+/// An icon that keeps a state of its own, as an animated one does.
+class _StatefulIcon extends StatefulWidget {
+  const new();
+
+  @override
+  State<_StatefulIcon> createState() => _StatefulIconState();
+}
+
+class _StatefulIconState extends State<_StatefulIcon> {
+  @override
+  Widget build(BuildContext context) => const SizedBox.expand();
 }
 
 void main() {
@@ -447,26 +474,13 @@ void main() {
     ]) {
       await tester.pumpWidget(_tree(size: size));
       await tester.pumpAndSettle();
-      final space = find.descendant(
-        of: _rowOf('Photo'),
-        matching: find.byType(TreeLevelSpace),
-      );
-      final level = tester.widget<TreeLevelSpace>(space);
 
-      expect(
-        tester.getRect(space).left + level.base + level.guideOffset,
-        moreOrLessEquals(
-          tester.getCenter(find.byKey(_picsIcon)).dx,
-          epsilon: 0.01,
-        ),
-        reason: '$size',
-      );
+      _expectGuideThroughIcon(tester, '$size');
     }
   }, variant: _desktop);
 
-  testWidgets('an icon wider than the slot widens the slot of every row', (
-    tester,
-  ) async {
+  testWidgets('an icon wider than the slot widens the slot of every row, and '
+      'the guide lines move with its center', (tester) async {
     await tester.pumpWidget(
       _tree(
         size: WidgetSize.large,
@@ -483,6 +497,7 @@ void main() {
       tester.getRect(find.byKey(_docsIcon)).right,
       lessThanOrEqualTo(tester.getRect(find.text('Docs')).left),
     );
+    _expectGuideThroughIcon(tester, 'icon 32');
   }, variant: _desktop);
 
   testWidgets('a tree with no icon keeps the slot at its own width', (
@@ -614,13 +629,202 @@ void main() {
       );
 
       for (final row in rows) {
-        final back = Color.alphaBlend(theme.color.button.shaded.normal, row);
-        expect(
-          contrast(caret.customColor!, back),
-          greaterThanOrEqualTo(3),
-          reason: 'theme $index on $back',
-        );
+        final rest = theme.color.button.shaded.normal;
+        // The pointer on the button lays its own hover or press over the fill.
+        for (final fill in [
+          rest,
+          Color.alphaBlend(state.hover, rest),
+          Color.alphaBlend(state.pressLight, rest),
+        ]) {
+          final back = Color.alphaBlend(fill, row);
+          expect(
+            contrast(caret.customColor!, back),
+            greaterThanOrEqualTo(3),
+            reason: 'theme $index on $back',
+          );
+        }
       }
     }
+  }, variant: _desktop);
+
+  testWidgets('an icon that ignores the icon theme keeps the icon size in both '
+      'modes at each size', (tester) async {
+    final image = (await tester.runAsync(
+      () => createTestImage(width: 64, height: 64),
+    ))!;
+    addTearDown(image.dispose);
+    final nodes = [
+      StratumTreeNode(
+        id: 'folder',
+        label: 'Folder',
+        icon: RawImage(key: const ValueKey('folder image'), image: image),
+        children: const [StratumTreeNode(id: 'kid', label: 'Kid')],
+      ),
+      StratumTreeNode(
+        id: 'leaf',
+        label: 'Leaf',
+        icon: RawImage(key: const ValueKey('leaf image'), image: image),
+      ),
+    ];
+
+    for (final size in [
+      WidgetSize.large,
+      WidgetSize.medium,
+      WidgetSize.small,
+    ]) {
+      final step = StratumTreeViewMetrics.of(size);
+      for (final side in [step.icon, 12.0]) {
+        for (final mode in StratumTreeExpandButtonMode.values) {
+          await tester.pumpWidget(
+            _tree(
+              nodes: nodes,
+              size: size,
+              showExpandButton: mode,
+              metrics: step.copyWith(icon: side),
+            ),
+          );
+          await tester.pumpAndSettle();
+
+          for (final key in ['folder image', 'leaf image']) {
+            expect(
+              tester.getSize(find.byKey(ValueKey(key))),
+              Size.square(side),
+              reason: '$key, $size, $mode',
+            );
+          }
+        }
+      }
+    }
+  }, variant: _desktop);
+
+  testWidgets('a finger held on the slot at rest shows the pressed button', (
+    tester,
+  ) async {
+    await tester.pumpWidget(_tree());
+
+    final gesture = await tester.startGesture(
+      tester.getCenter(_slotOf('Docs')),
+    );
+    await tester.pump(kPressTimeout);
+    await tester.pumpAndSettle();
+
+    _expectButtonShows(tester, 'Docs', _docsIcon);
+
+    await gesture.up();
+    await tester.pumpAndSettle();
+
+    _expectIconShows(tester, 'Docs', _docsIcon);
+  }, variant: _desktop);
+
+  testWidgets('a folder disabled under a held finger shows its icon once it '
+      'is enabled again', (tester) async {
+    await tester.pumpWidget(_tree());
+    final gesture = await tester.startGesture(
+      tester.getCenter(_slotOf('Docs')),
+    );
+    await tester.pump(kPressTimeout);
+    await tester.pumpAndSettle();
+
+    await tester.pumpWidget(_tree(nodes: _nodes(docsDisabled: true)));
+    await gesture.up();
+    await tester.pumpWidget(_tree());
+    // Outlasts the press the released surface still holds.
+    await tester.pump(const Duration(seconds: 1));
+    await tester.pumpAndSettle();
+
+    _expectIconShows(tester, 'Docs', _docsIcon);
+  }, variant: _desktop);
+
+  testWidgets('a row that becomes expandable or disabled keeps the state of '
+      'its icon', (tester) async {
+    Widget tree({bool isExpandable = false, bool disabled = false}) => _tree(
+      nodes: [
+        StratumTreeNode(
+          id: 'lazy',
+          label: 'Lazy',
+          icon: const _StatefulIcon(),
+          disabled: disabled,
+          expandable: isExpandable,
+        ),
+      ],
+    );
+    State<_StatefulIcon> state() =>
+        tester.state<State<_StatefulIcon>>(find.byType(_StatefulIcon));
+    await tester.pumpWidget(tree());
+    final first = state();
+
+    for (final (isExpandable, disabled) in [
+      (true, false),
+      (true, true),
+      (false, false),
+    ]) {
+      await tester.pumpWidget(
+        tree(isExpandable: isExpandable, disabled: disabled),
+      );
+      await tester.pumpAndSettle();
+
+      expect(state(), same(first), reason: '$isExpandable $disabled');
+    }
+  }, variant: _desktop);
+
+  testWidgets('a capped row on a desktop takes one level more once its button '
+      'leaves the icon column, in the same tree', (tester) async {
+    StratumTreeNode folder(int level) => StratumTreeNode(
+      id: 'n$level',
+      label: 'Level $level',
+      icon: const SizedBox.expand(),
+      trailingCaption: '12',
+      children: level == 9 ? const [] : [folder(level + 1)],
+    );
+    Widget tree(StratumTreeExpandButtonMode mode) => _tree(
+      nodes: [folder(0)],
+      expandedIds: {for (var level = 0; level < 9; level++) 'n$level'},
+      size: WidgetSize.large,
+      showExpandButton: mode,
+    );
+    double indent() => tester
+        .getSize(
+          find.descendant(
+            of: _rowOf('Level 9'),
+            matching: find.byType(TreeLevelSpace),
+          ),
+        )
+        .width;
+    await tester.pumpWidget(tree(StratumTreeExpandButtonMode.always));
+    final beside = indent();
+
+    await tester.pumpWidget(tree(StratumTreeExpandButtonMode.onHover));
+    await tester.pumpAndSettle();
+
+    expect(indent(), beside + 32);
+  }, variant: _desktop);
+
+  testWidgets('a long trailing caption takes the width of the icon column '
+      'once the button leaves it', (tester) async {
+    final caption = 'm' * 80;
+    final widths = <double>[];
+    for (final mode in [
+      StratumTreeExpandButtonMode.always,
+      StratumTreeExpandButtonMode.onHover,
+    ]) {
+      await tester.pumpWidget(
+        _tree(
+          nodes: [
+            StratumTreeNode(
+              id: 'long',
+              label: 'Long',
+              icon: const SizedBox.expand(),
+              trailingCaption: caption,
+            ),
+          ],
+          size: WidgetSize.large,
+          showExpandButton: mode,
+        ),
+      );
+      await tester.pumpAndSettle();
+      widths.add(tester.getSize(find.text(caption)).width);
+    }
+
+    expect(widths[1] - widths[0], 32);
   }, variant: _desktop);
 }
