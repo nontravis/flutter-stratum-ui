@@ -67,9 +67,10 @@ Finder cardMark() => find.descendant(
 /// Shows one page in the viewer's own scroll, held back until [ready] when it
 /// is given.
 class _OnePagePreviewer extends MediaViewerPreviewer {
-  const new({this.ready});
+  const new({this.ready, this.page = const SizedBox()});
 
   final Future<void>? ready;
+  final Widget page;
 
   @override
   bool canPreview(MediaViewerPreviewKind kind) =>
@@ -80,8 +81,28 @@ class _OnePagePreviewer extends MediaViewerPreviewer {
       request.pages(
         count: 1,
         aspectRatioOf: (_) => 1,
-        pageBuilder: (_, index) => SizedBox(key: ValueKey('page $index')),
+        pageBuilder: (_, index) =>
+            SizedBox(key: ValueKey('page $index'), child: page),
         ready: ready,
+      );
+}
+
+/// Shows one page that waits for the future in [ready], which may change.
+class _ReloadingPreviewer extends MediaViewerPreviewer {
+  new(Future<void> first) : ready = ValueNotifier(first);
+
+  final ValueNotifier<Future<void>> ready;
+
+  @override
+  bool canPreview(MediaViewerPreviewKind kind) =>
+      kind == MediaViewerPreviewKind.pdf;
+
+  @override
+  Widget build(BuildContext context, MediaViewerPreviewRequest request) =>
+      ValueListenableBuilder(
+        valueListenable: ready,
+        builder: (context, ready, _) =>
+            _OnePagePreviewer(ready: ready).build(context, request),
       );
 }
 
@@ -2132,6 +2153,97 @@ void main() {
         },
       );
     }
+
+    for (final (name, end) in [
+      ('ends', (Completer<void> first) => first.complete()),
+      (
+        'fails',
+        (Completer<void> first) => first.completeError(StateError('undrawn')),
+      ),
+    ]) {
+      testWidgets('a wait that another one replaced shows no page when it '
+          '$name', (tester) async {
+        final first = Completer<void>();
+        final second = Completer<void>();
+        final previewer = _ReloadingPreviewer(first.future);
+        await openOn(
+          tester,
+          MediaViewerItem.file(
+            MediaViewerFile.bytes(Uint8List(8), name: 'a.pdf'),
+          ),
+          previewers: [previewer],
+        );
+        previewer.ready.value = second.future;
+        await tester.pump();
+
+        end(first);
+        await tester.pump();
+        await tester.pump();
+        final content = find.byKey(const ValueKey('page 0'));
+        expect(tester.takeException(), isNull);
+        expect(strengthOf(tester, content), 0);
+        expect(find.byType(StratumSpinner), findsOneWidget);
+
+        second.complete();
+        await tester.pumpAndSettle();
+        expect(strengthOf(tester, content), 1);
+      });
+    }
+
+    testWidgets('keyboard and focus: Tab reaches a control in a page only once '
+        'the page shows', (tester) async {
+      final drawn = Completer<void>();
+      final control = FocusNode();
+      addTearDown(control.dispose);
+      await openOn(
+        tester,
+        MediaViewerItem.file(
+          MediaViewerFile.bytes(Uint8List(8), name: 'a.pdf'),
+        ),
+        previewers: [
+          _OnePagePreviewer(
+            ready: drawn.future,
+            page: Focus(focusNode: control, child: const SizedBox.expand()),
+          ),
+        ],
+      );
+      Future<bool> tabReachesIt() async {
+        for (var i = 0; i < 12; i++) {
+          await tester.sendKeyEvent(LogicalKeyboardKey.tab);
+          await tester.pump();
+          if (control.hasFocus) return true;
+        }
+        return false;
+      }
+
+      expect(await tabReachesIt(), isFalse);
+      drawn.complete();
+      await tester.pumpAndSettle();
+      expect(await tabReachesIt(), isTrue);
+    });
+
+    testWidgets('an exception that ends the wait is reported with its stack', (
+      tester,
+    ) async {
+      final drawn = Completer<void>();
+      await openOn(
+        tester,
+        MediaViewerItem.file(
+          MediaViewerFile.bytes(Uint8List(8), name: 'a.pdf'),
+        ),
+        previewers: [_OnePagePreviewer(ready: drawn.future)],
+      );
+      final stack = StackTrace.fromString('from the previewer');
+      final reports = <FlutterErrorDetails>[];
+      final onError = FlutterError.onError;
+      FlutterError.onError = reports.add;
+      drawn.completeError(Exception('undrawn'), stack);
+      await tester.pump();
+      FlutterError.onError = onError;
+
+      expect(reports.single.stack, same(stack));
+      await tester.pumpAndSettle();
+    });
 
     testWidgets('pages left before their first has drawn end quietly', (
       tester,

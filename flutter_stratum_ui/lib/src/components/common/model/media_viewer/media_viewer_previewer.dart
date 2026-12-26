@@ -32,8 +32,9 @@ abstract class MediaViewerPreviewer {
 /// over its height, held between 1:5 and 20:1; [pageBuilder] fills that box.
 ///
 /// [ready] ends when the first page has drawn, or cannot. Until then the pages
-/// are laid out unseen under the item's `preview` and the loading look; null
-/// shows them at once. An error in it shows them too, reported once as silent.
+/// are laid out but never painted, under the item's `preview` and the loading
+/// look, so do not end it from a painter. Null shows them at once, and so does
+/// an error in it, reported once as silent.
 typedef MediaViewerPageScroll = Widget Function({
   required int count,
   required double Function(int index) aspectRatioOf,

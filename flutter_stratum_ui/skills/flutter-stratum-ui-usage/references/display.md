@@ -1385,7 +1385,8 @@ when it closes.
   card and reports the error once, marked `silent`, so report it nowhere else. Its `pages(count:, aspectRatioOf:, pageBuilder:, ready:)`,
   a `MediaViewerPageScroll`, builds the viewer's own page scroll with its zoom, keys, scrollbar, and drag to close;
   `aspectRatioOf(index)` is width over height, and your `pageBuilder` only fills each page's box. Pass `ready`, a `Future<void>` that ends when the first page has drawn
-  or cannot, to keep the item's `preview` and the spinner up until then; without it the pages show at once. Optionally call
+  or cannot, to keep the item's `preview` and the spinner up until then (the pages are laid out but not painted, so do not end it
+  from a painter); without it the pages show at once. Optionally call
   `offerThumbnail((box) async => image)` once the file is open to give the strip a small `ui.Image` that covers `box`
   device pixels: the viewer runs the draw while the page is mounted, keeps the picture until it closes, and disposes it.
   Return a picture of its own on each call, or null for none.

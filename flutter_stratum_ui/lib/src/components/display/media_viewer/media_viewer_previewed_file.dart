@@ -135,7 +135,8 @@ class _MediaViewerPreviewedFileState extends State<MediaViewerPreviewedFile> {
     widget.onShown();
   }
 
-  /// Holds the pages back until [ready] ends. Pages that have shown stay.
+  /// Holds the pages back until [ready] ends, or the one that replaces it.
+  /// Pages that have shown stay.
   void _waitFor(Future<void>? ready) {
     if (identical(ready, _ready) && _hasPages) return;
     final hasShownPages = _hasPages && _isReady;
@@ -151,17 +152,18 @@ class _MediaViewerPreviewedFileState extends State<MediaViewerPreviewedFile> {
       // Its own future, so one that has already ended calls back after this
       // build.
       Future<void>.value(ready).then(
-        (_) => _endHold(),
-        onError: (Object error) {
-          if (mounted) _reportFailure(error);
-          _endHold();
-        },
+        (_) => _endHold(ready),
+        onError: (Object error, StackTrace stack) =>
+            _endHold(ready, () => _reportFailure(error, stack)),
       ),
     );
   }
 
-  void _endHold() {
-    if (mounted && !_isReady) setState(() => _isReady = true);
+  /// Shows the pages and runs [report], unless [ended] no longer holds them.
+  void _endHold(Future<void> ended, [VoidCallback? report]) {
+    if (!mounted || !identical(ended, _ready)) return;
+    report?.call();
+    setState(() => _isReady = true);
   }
 
   @override
@@ -257,7 +259,10 @@ class _MediaViewerPreviewedFileState extends State<MediaViewerPreviewedFile> {
     children: [
       IgnorePointer(
         ignoring: !_isReady,
-        child: Opacity(opacity: _isReady ? 1 : 0, child: pages),
+        child: ExcludeFocus(
+          excluding: !_isReady,
+          child: Opacity(opacity: _isReady ? 1 : 0, child: pages),
+        ),
       ),
       if (!_isReady) _loadingLook(),
     ],
@@ -271,14 +276,14 @@ class _MediaViewerPreviewedFileState extends State<MediaViewerPreviewedFile> {
   });
 
   /// Reports the [error] the previewer gave for the file, once however often it
-  /// builds.
-  void _reportFailure(Object error) {
+  /// builds; [stack] is where it was thrown, when known.
+  void _reportFailure(Object error, [StackTrace? stack]) {
     if (_hasReported) return;
     _hasReported = true;
     FlutterError.reportError(
       FlutterErrorDetails(
         exception: error,
-        stack: error is Error ? error.stackTrace : null,
+        stack: stack ?? (error is Error ? error.stackTrace : null),
         library: 'flutter_stratum_ui',
         context: ErrorDescription('while previewing a media viewer file'),
         // The file is at fault, so a crash reporter may skip it.
