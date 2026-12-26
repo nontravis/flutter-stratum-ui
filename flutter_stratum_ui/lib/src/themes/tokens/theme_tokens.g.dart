@@ -2568,7 +2568,7 @@ final class StratumAssetTokens {
   final StratumThemeAsset? logo;
 }
 
-/// The `opacity` tokens, each from 0 to 1.
+/// The `opacity` tokens, each from 0 to 1, `media-plate` from 0.54.
 final class StratumOpacityTokens {
   StratumOpacityTokens.fromMap(Map<String, double> opacity)
     : disabled = _opacity(opacity, 'disabled'),

@@ -2031,6 +2031,67 @@ typography:
         expect(problems(errors), ['layer1 opacity.$key: $tail']);
       });
     }
+
+    /// Stages 1 to 5 for one `v2.11` layer of [body] over a base that holds
+    /// `media-plate`.
+    (StratumThemeConfig, ThemeErrors) readMediaPlate(String body) =>
+        _read([layerV211(body)], base: mediaPlateBaseYaml);
+
+    test('media-plate reads 0.54 and 1, the ends of its range', () {
+      final (config, errors) = readMediaPlate(
+        'opacity:\n'
+        '  light: { media-plate: 0.54 }\n'
+        '  dark: { media-plate: 1 }',
+      );
+
+      expect(problems(errors), isEmpty);
+      expect(config.opacity['light']!['media-plate'], 0.54);
+      expect(config.opacity['dark']!['media-plate'], 1.0);
+    });
+
+    test('media-plate outside its range, or no number, is expected_opacity '
+        'at its path', () {
+      for (final (value, shown) in [
+        ('0.53', '0.53'),
+        ('1.01', '1.01'),
+        ('.nan', 'NaN'),
+        ('"0.6"', '"0.6"'),
+      ]) {
+        final (_, errors) = readMediaPlate(
+          'opacity:\n  light:\n    media-plate: $value',
+        );
+
+        final expected =
+            'layer1 opacity.light.media-plate: expected a number from 0.54 to '
+            '1, got $shown [expected_opacity]';
+
+        expect(problems(errors), [expected], reason: value);
+      }
+    });
+
+    test('a bad media-plate in a high-contrast overlay reports once, at the '
+        'overlay path', () {
+      const expected =
+          'layer1 opacity.highContrastLight.media-plate: expected a number '
+          'from 0.54 to 1, got 0.5 [expected_opacity]';
+      final (_, errors) = readMediaPlate(
+        'opacity:\n  highContrastLight:\n    media-plate: 0.5',
+      );
+
+      expect(problems(errors), [expected]);
+    });
+
+    test('a bad media-plate in the light set reports once, not again for the '
+        'high-contrast set that takes it', () {
+      const expected =
+          'layer1 opacity.light.media-plate: expected a number from 0.54 to 1, '
+          'got 0.5 [expected_opacity]';
+      final (_, errors) = readMediaPlate(
+        'opacity:\n  light:\n    media-plate: 0.5',
+      );
+
+      expect(problems(errors), [expected]);
+    });
   });
 
   group('readThemeValues border, shadow, and blur', () {

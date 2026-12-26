@@ -1214,7 +1214,7 @@ opacity:
   light:
     disabled: 0.5            # a disabled component's opacity, from 0 to 1
     scrim: 0.5               # a modal layout's background scrim, from 0 to 1
-    media-plate: 0.6         # the fill at rest of the strong look on a picture
+    media-plate: 0.6         # the fill at rest of the strong look on a picture, from 0.54 to 1
   dark:
     disabled: 0.5
     scrim: 0.5

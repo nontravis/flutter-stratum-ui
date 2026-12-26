@@ -236,8 +236,9 @@ Border, shadow, and blur tokens; System bar look; Focus ring look; Widget sizes;
   to 0.8 over the app's light and dark sets, so an app that sets `scrim` above 0.7 or `media-plate` above 0.8 also
   sets that key in `highContrastLight` and `highContrastDark`, as for a colour the high-contrast overlays set; an app
   theme may leave the group out. Each theme data reads the set of its own mode: read them as
-  `StratumThemeApplication.of(context).opacity.disabled`, `.opacity.scrim`, and `.opacity.mediaPlate`. A value outside
-  0 to 1 throws `StratumThemeFormatException` with `expected_opacity` at its path, a key other than `disabled`,
+  `StratumThemeApplication.of(context).opacity.disabled`, `.opacity.scrim`, and `.opacity.mediaPlate`. A `disabled` or
+  `scrim` outside 0 to 1, or a `media-plate` outside 0.54 to 1, throws `StratumThemeFormatException` with
+  `expected_opacity` at its path, a key other than `disabled`,
   `scrim`, and `media-plate` in a set is `unknown_key`, and so is a flat `opacity.disabled`, `opacity.scrim`, or
   `opacity.media-plate` in a file at `v2.9` or later. A file below `v2.9` keeps the flat `disabled` and `scrim`, which
   read as the value of both the `light` and the `dark` set, and a set map in such a file is `unknown_key`. The package

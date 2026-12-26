@@ -4,8 +4,8 @@
 
 - The theme schema moves to `stratum-theme/v2.11.0`: each `opacity` set takes `media-plate`, the fill at rest of the
   strong look on a picture, 0.6 in light and dark and 0.8 in both high-contrast sets in the package default. An earlier
-  file that sets it is `unknown_key`, and a file without it takes the default's values. New getter
-  `StratumOpacityTokens.mediaPlate`.
+  file that sets it is `unknown_key`, and a file without it takes the default's values. A
+  `media-plate` outside 0.54 to 1 is `expected_opacity`. New getter `StratumOpacityTokens.mediaPlate`.
 - Breaking: `StratumOpacityTokens.fromMap`, and a `StratumThemeConfig` built in code whose `opacity` sets lack
   `media-plate`, throw an `ArgumentError`.
 - New `StratumTrackHorizontal` and `StratumTrackVertical`, bare slider tracks for one value or, with `.range`, two, to

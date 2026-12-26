@@ -23,11 +23,11 @@ mixin _$StratumThemeConfig {
  StratumAnimationConfig get animation;/// The merged `opacity` group: `light`, `dark`, `highContrastLight`, and
 /// `highContrastDark`, each with `disabled`, the opacity of a disabled
 /// component, `scrim`, a modal layout's background scrim, and
-/// `media-plate`, the fill at rest of the strong look on a picture, from
-/// 0 to 1; a high-contrast set laid over its base set. The package
-/// default sets 0.5 for `disabled` and `scrim` and 0.6 for `media-plate`
-/// in light and dark, and 0.7 and 0.8 for `scrim` and `media-plate` in
-/// high contrast.
+/// `media-plate`, the fill at rest of the strong look on a picture;
+/// `disabled` and `scrim` from 0 to 1, `media-plate` from 0.54 to 1, and
+/// a high-contrast set laid over its base set. The package default sets
+/// 0.5 for `disabled` and `scrim` and 0.6 for `media-plate` in light and
+/// dark, and 0.7 and 0.8 for `scrim` and `media-plate` in high contrast.
  Map<String, Map<String, double>> get opacity;/// The merged `border` group: `sm`, `md`, `lg`, each a width in logical
 /// pixels of 0 or more; 0.5, 1, 1.5 in the
 /// package default.
@@ -237,20 +237,20 @@ class _StratumThemeConfig implements StratumThemeConfig {
 /// The merged `opacity` group: `light`, `dark`, `highContrastLight`, and
 /// `highContrastDark`, each with `disabled`, the opacity of a disabled
 /// component, `scrim`, a modal layout's background scrim, and
-/// `media-plate`, the fill at rest of the strong look on a picture, from
-/// 0 to 1; a high-contrast set laid over its base set. The package
-/// default sets 0.5 for `disabled` and `scrim` and 0.6 for `media-plate`
-/// in light and dark, and 0.7 and 0.8 for `scrim` and `media-plate` in
-/// high contrast.
+/// `media-plate`, the fill at rest of the strong look on a picture;
+/// `disabled` and `scrim` from 0 to 1, `media-plate` from 0.54 to 1, and
+/// a high-contrast set laid over its base set. The package default sets
+/// 0.5 for `disabled` and `scrim` and 0.6 for `media-plate` in light and
+/// dark, and 0.7 and 0.8 for `scrim` and `media-plate` in high contrast.
  final  Map<String, Map<String, double>> _opacity;
 /// The merged `opacity` group: `light`, `dark`, `highContrastLight`, and
 /// `highContrastDark`, each with `disabled`, the opacity of a disabled
 /// component, `scrim`, a modal layout's background scrim, and
-/// `media-plate`, the fill at rest of the strong look on a picture, from
-/// 0 to 1; a high-contrast set laid over its base set. The package
-/// default sets 0.5 for `disabled` and `scrim` and 0.6 for `media-plate`
-/// in light and dark, and 0.7 and 0.8 for `scrim` and `media-plate` in
-/// high contrast.
+/// `media-plate`, the fill at rest of the strong look on a picture;
+/// `disabled` and `scrim` from 0 to 1, `media-plate` from 0.54 to 1, and
+/// a high-contrast set laid over its base set. The package default sets
+/// 0.5 for `disabled` and `scrim` and 0.6 for `media-plate` in light and
+/// dark, and 0.7 and 0.8 for `scrim` and `media-plate` in high contrast.
 @override Map<String, Map<String, double>> get opacity {
   if (_opacity is EqualUnmodifiableMapView) return _opacity;
   // ignore: implicit_dynamic_type
