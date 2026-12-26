@@ -915,6 +915,31 @@ void main() {
       handle.dispose();
     });
 
+    testWidgets(
+      'screen reader: reads each side as enabled, or both as disabled '
+      'on a disabled row',
+      (tester) async {
+        final handle = tester.ensureSemantics();
+        for (final kind in _Kind.values) {
+          for (final disabled in [false, true]) {
+            await tester.pumpWidget(_host(recording(kind, disabled: disabled)));
+
+            for (final (side, node) in [
+              ('control', _controlNode(tester, kind)),
+              ('text', _textNode(tester)),
+            ]) {
+              expect(
+                node.getSemanticsData().flagsCollection.isEnabled,
+                disabled ? Tristate.isFalse : Tristate.isTrue,
+                reason: '${kind.name} $side, disabled $disabled',
+              );
+            }
+          }
+        }
+        handle.dispose();
+      },
+    );
+
     testWidgets('screen reader: reads the badge on the text, the description '
         'on both, and the keys on the control', (tester) async {
       final handle = tester.ensureSemantics();

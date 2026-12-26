@@ -2,7 +2,6 @@ import 'package:flutter/foundation.dart'
     show TargetPlatform, debugDefaultTargetPlatformOverride;
 import 'package:flutter/gestures.dart' show PointerDeviceKind;
 import 'package:flutter/services.dart' show LogicalKeyboardKey;
-import 'package:flutter_falmodel/flutter_falmodel.dart' show FullWidgetState;
 import 'package:flutter_stratum_ui/src/components/common/ink_well.dart';
 import 'package:flutter_stratum_ui/src/components/common/layout/container_layout.dart';
 import 'package:flutter_stratum_ui/src/components/common/layout/modal_layout.dart';
@@ -24,6 +23,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart' hide Badge;
 
 import '../../common/fakes/fake_stratum_theme.dart';
+import '../../common/fakes/focus_ring_probe.dart';
 
 enum _Kind { checkbox, radio, toggle }
 
@@ -91,16 +91,16 @@ void _expectFocusOn(_Side side, {String label = _split, String? reason}) {
   expect(_hasFocusIn(_sideOf(side, label)), isTrue, reason: reason);
 }
 
-/// Whether the [side] of the split row draws its focus ring; a side whose ring
+/// Whether the [side] of the split row paints its focus ring; a side whose ring
 /// is held back builds no border.
-bool _hasRing(WidgetTester tester, _Side side) => tester
-    .widgetList<StratumFocusBorder>(
-      find.descendant(
-        of: _sideOf(side),
-        matching: find.byType(StratumFocusBorder),
-      ),
-    )
-    .any((border) => border.state == FullWidgetState.focused);
+bool _hasRing(WidgetTester tester, _Side side) {
+  final border = find.descendant(
+    of: _sideOf(side),
+    matching: find.byType(StratumFocusBorder),
+  );
+  return border.evaluate().isNotEmpty &&
+      focusRingAlpha(tester, _sideOf(side)) > 0;
+}
 
 Finder get _handle => find.byWidgetPredicate(
   (widget) => widget is ContainerLayout && widget.semantics?.label == 'Dismiss',
