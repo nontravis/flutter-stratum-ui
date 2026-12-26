@@ -67,10 +67,10 @@ class MediaVolumeButton extends StratumStatefulWidget {
     required this.controller,
     required this.labels,
     this.opensSlider = true,
-    required super.size,
     this.icon,
-    this.customStyle,
+    required super.size,
     super.themeMode,
+    this.customStyle,
   });
 
   // MARK: - Properties

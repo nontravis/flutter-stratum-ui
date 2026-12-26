@@ -33,8 +33,8 @@ class MediaVolumeSlider extends StatefulWidget {
     this.axis = Axis.vertical,
     this.length,
     this.size,
-    this.customStyle,
     this.themeMode,
+    this.customStyle,
   });
 
   // MARK: - Properties

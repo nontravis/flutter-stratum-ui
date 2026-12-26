@@ -8,7 +8,6 @@ import 'package:flutter_stratum_ui/src/components/common/media_playback/media_pl
 import 'package:flutter_stratum_ui/src/components/common/model/field/stratum_field_style.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/icon_button/stratum_icon_button_custom_style.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/media_player/media_playback_failure.dart';
-import 'package:flutter_stratum_ui/src/components/common/model/media_player/media_playback_phase.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/media_player/media_player_labels.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/media_player/stratum_inline_audio_player_custom_style.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/media_player/stratum_inline_audio_player_metrics.dart';
@@ -158,9 +157,7 @@ class StratumInlineAudioPlayer extends StratumStatelessWidget {
       child: MediaPlayFocus(
         builder: (context, playNode) => MediaValuePart<MediaPlaybackFailure?>(
           controller: controller,
-          select: (value) => value.phase == MediaPlaybackPhase.failed
-              ? value.failure ?? const MediaPlaybackFailure(canRetry: false)
-              : null,
+          select: mediaFailureOf,
           builder: (context, failure) => failure == null
               ? _Controls(
                   controller: controller,
@@ -203,12 +200,7 @@ class StratumInlineAudioPlayer extends StratumStatelessWidget {
       child: MediaPlayerKeys(
         controller: controller,
         isEnabled: !disabled,
-        child: width != null
-            ? SizedBox(width: width, child: box)
-            : LimitedBox(
-                maxWidth: drawn.width,
-                child: SizedBox(width: double.infinity, child: box),
-              ),
+        child: MediaPlayerWidth(width: width, drawn: drawn.width, child: box),
       ),
     );
   }

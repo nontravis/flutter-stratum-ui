@@ -30,6 +30,7 @@ export 'icon_button/icon_button.dart';
 export 'link/link.dart';
 export 'media_player/floated_audio_player.dart';
 export 'media_player/inline_audio_player.dart';
+export 'media_player/video_player.dart';
 export 'menu/point_menu_controller.dart';
 export 'menu/popup_menu.dart';
 export 'modal_close_button/modal_close_button.dart';

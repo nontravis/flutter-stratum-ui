@@ -1,0 +1,378 @@
+import 'dart:ui' show PointerDeviceKind;
+
+import 'package:flutter/semantics.dart';
+import 'package:flutter_stratum_ui/src/components/common/base/disabled.dart';
+import 'package:flutter_stratum_ui/src/components/common/base/stateless_widget.dart';
+import 'package:flutter_stratum_ui/src/components/common/ink_well.dart'
+    show TapTargetSize;
+import 'package:flutter_stratum_ui/src/components/common/l10n/media_player_words.dart';
+import 'package:flutter_stratum_ui/src/components/common/layout/container_layout.dart';
+import 'package:flutter_stratum_ui/src/components/common/layout/stack_layout.dart';
+import 'package:flutter_stratum_ui/src/components/common/media_playback/video_playback_controller.dart';
+import 'package:flutter_stratum_ui/src/components/common/model/interaction.dart';
+import 'package:flutter_stratum_ui/src/components/common/model/media/stratum_media_ratio.dart';
+import 'package:flutter_stratum_ui/src/components/common/model/media_player/media_playback_failure.dart';
+import 'package:flutter_stratum_ui/src/components/common/model/media_player/media_playback_value.dart';
+import 'package:flutter_stratum_ui/src/components/common/model/media_player/media_player_labels.dart';
+import 'package:flutter_stratum_ui/src/components/common/model/media_player/stratum_video_player_custom_style.dart';
+import 'package:flutter_stratum_ui/src/components/common/model/media_player/stratum_video_player_metrics.dart';
+import 'package:flutter_stratum_ui/src/components/common/model/media_player/stratum_video_player_style.dart';
+import 'package:flutter_stratum_ui/src/components/common/model/widget_style.dart';
+import 'package:flutter_stratum_ui/src/components/common/style/backdrop_root.dart';
+import 'package:flutter_stratum_ui/src/components/common/utility/thumb_hash_image.dart';
+import 'package:flutter_stratum_ui/src/components/control/media_player/media_failure_line.dart';
+import 'package:flutter_stratum_ui/src/components/control/media_player/media_play_focus.dart';
+import 'package:flutter_stratum_ui/src/components/control/media_player/media_play_glyph.dart';
+import 'package:flutter_stratum_ui/src/components/control/media_player/media_player_group.dart';
+import 'package:flutter_stratum_ui/src/components/control/media_player/media_player_keys.dart';
+import 'package:flutter_stratum_ui/src/components/control/media_player/media_player_sizing.dart';
+import 'package:flutter_stratum_ui/src/components/control/media_player/media_value_part.dart';
+import 'package:flutter_stratum_ui/src/components/control/media_player/video_play_badge.dart';
+import 'package:flutter_stratum_ui/src/components/control/media_player/video_player_controls.dart';
+import 'package:flutter_stratum_ui/src/components/control/media_player/video_player_picture.dart';
+import 'package:flutter_stratum_ui/src/themes/theme.dart';
+import 'package:material_ui/material_ui.dart' hide Badge;
+
+/// Plays a video inside a box of its own: the picture whole on black, with the
+/// faded bar, the floating bar, or no controls.
+///
+/// The app makes [controller] and disposes of it; the player does neither, and
+/// starts playback only on a press. It fills the width its parent bounds, else
+/// takes the width of its metrics, and its height follows [ratio].
+/// [customWidth] sets the width, and [customHeight] the height of the box in
+/// place of the ratio's. The faded style keeps its scrubber in the box from a
+/// height of 46 px at the small size and 66 px at the large one, at the
+/// default text size.
+///
+/// A tap by finger shows or hides the controls, and a click by mouse plays or
+/// pauses. With no controls, both play or pause.
+///
+/// The app needs a `StratumApplication`, or a `HitOnlyRegion` of its own,
+/// above the player: a debug build stops on an assertion without one, and a
+/// release build gets no grown touch area.
+///
+/// ## Use when
+///
+/// - A tutorial, demo, or featured clip is the main content
+///
+/// ## Don't use when
+///
+/// - The clip has no picture
+/// - The picture area never plays; use `StratumVideo`
+///
+/// ## Accessibility
+///
+/// - The player is one group named [semanticLabel]; the load and a failure are
+///   each announced once
+/// - With no controls, the picture is one button named by what the next press
+///   does, then the player's name
+/// - The play button reads what the next press does: Play, Pause, or Replay,
+///   and the volume button Mute or Unmute
+/// - With the focus inside, Space or K plays and pauses, M mutes, Left and
+///   Right seek 5 s, and Up and Down change the volume by 5%
+/// - Tab goes to the play button, the track, then the volume button; the
+///   narrowest player drops the volume button first, then the duration
+/// - A failure shows as a message, with a Retry button where a retry can help
+class StratumVideoPlayer extends StratumStatelessWidget {
+  const new({
+    super.key,
+    required this.controller,
+    required this.semanticLabel,
+    this.poster,
+    this.thumbHash,
+    this.ratio = StratumMediaRatio.r4x3,
+    this.portrait = false,
+    this.labels,
+    this.style = StratumVideoPlayerStyle.faded,
+    super.size,
+    super.customWidth,
+    super.customHeight,
+    super.disabled,
+    super.themeMode,
+    this.customStyle,
+    this.metrics,
+  }) : assert(
+         semanticLabel != '',
+         'StratumVideoPlayer.semanticLabel must not be empty.',
+       );
+
+  // MARK: - Properties
+
+  /// Plays and reports the video; the app disposes of it.
+  final VideoPlaybackController controller;
+
+  /// The name of this player, such as "Lesson 1", which tells the players of
+  /// one page apart.
+  final String semanticLabel;
+
+  /// The picture that shows before the clip plays.
+  final ImageProvider? poster;
+
+  /// The base64 ThumbHash of the poster; its blurred preview shows while the
+  /// poster loads.
+  final String? thumbHash;
+
+  /// The ratio of the box.
+  final StratumMediaRatio ratio;
+
+  /// True swaps the ratio's width and height.
+  final bool portrait;
+
+  /// Words in place of the built-in ones.
+  final MediaPlayerLabels? labels;
+
+  final StratumVideoPlayerStyle style;
+
+  /// This player's own look, over the theme's.
+  final StratumVideoPlayerCustomStyle? customStyle;
+
+  /// The lengths this player draws in place of its step's.
+  final StratumVideoPlayerMetrics? metrics;
+
+  // MARK: - Build
+
+  @override
+  Widget build(BuildContext context) {
+    final fit = resolveBoxSize(
+      context,
+      // The box of a step at the default ratio.
+      boxOf: (step) => StratumVideoPlayerMetrics.of(step).width * 3 / 4,
+      steps: StratumVideoPlayerMetrics.steps,
+    );
+    final drawn = metrics ?? StratumVideoPlayerMetrics.of(fit.step);
+    final aspect = ratio.aspectOf(portrait: portrait);
+    final height = fit.height;
+    final box = BackdropRoot(
+      child: StackLayout(
+        ratio: height == null ? aspect : null,
+        style: height == null ? null : WidgetStyle(height: height),
+        fit: StackFit.expand,
+        // The focus ring of the picture shows outside the box.
+        clipBehavior: Clip.none,
+        children: [
+          MediaPlayFocus(
+            builder: (context, playNode) =>
+                MediaValuePart<MediaPlaybackFailure?>(
+                  controller: controller,
+                  select: mediaFailureOf,
+                  builder: (context, failure) => _Player(
+                    player: this,
+                    metrics: drawn,
+                    failure: failure,
+                    playNode: playNode,
+                  ),
+                ),
+          ),
+        ],
+      ),
+    );
+
+    final width = fit.width;
+    return MediaPlayerGroup(
+      controller: controller,
+      semanticLabel: semanticLabel,
+      labels: labels,
+      child: MediaPlayerKeys(
+        controller: controller,
+        isEnabled: !disabled,
+        child: MediaSizedForParent(
+          width: width ?? drawn.width,
+          child: MediaPlayerWidth(width: width, drawn: drawn.width, child: box),
+        ),
+      ),
+    );
+  }
+}
+
+/// The picture with what lies over it: the bar, or the badge.
+class _Player extends StatefulWidget {
+  const new({
+    required this.player,
+    required this.metrics,
+    required this.failure,
+    required this.playNode,
+  });
+
+  final StratumVideoPlayer player;
+  final StratumVideoPlayerMetrics metrics;
+  final MediaPlaybackFailure? failure;
+  final FocusNode playNode;
+
+  @override
+  State<_Player> createState() => _PlayerState();
+}
+
+class _PlayerState extends State<_Player> {
+  // MARK: - Properties
+
+  /// Whether a tap by finger has hidden the controls.
+  bool _isHidden = false;
+
+  /// The kind of the pointer of the last press on the picture.
+  PointerDeviceKind _pointer = PointerDeviceKind.touch;
+
+  StratumVideoPlayer get _player => widget.player;
+
+  bool get _isBare => _player.style == StratumVideoPlayerStyle.noControl;
+
+  // MARK: - Build
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = StratumTheme.of(context, themeMode: _player.themeMode);
+    final custom = _player.customStyle;
+    final radius =
+        custom?.borderRadius?.resolve(Directionality.of(context)) ??
+        BorderRadius.circular(theme.radius.md);
+    final picture = VideoPlayerPicture(
+      controller: _player.controller,
+      poster: _player.poster,
+      posterPreview: ThumbHashImage.tryParse(_player.thumbHash),
+      showsPlaceholder: !_isBare,
+      themeMode: _player.themeMode,
+    );
+
+    return StackLayout(
+      fit: StackFit.expand,
+      clipBehavior: Clip.none,
+      children: [
+        Listener(
+          onPointerDown: (event) => _pointer = event.kind,
+          child: _buildSurface(
+            context,
+            radius,
+            ClipRRect(borderRadius: radius, child: picture),
+          ),
+        ),
+        ClipRRect(borderRadius: radius, child: _buildOverlay(context)),
+        IgnorePointer(
+          child: ContainerLayout(
+            style: WidgetStyle(
+              borderRadius: radius,
+              border: Border.all(
+                color: custom?.border ?? theme.color.border.defaults.normal,
+                width: theme.border.sm,
+              ),
+            ),
+          ),
+        ),
+      ],
+    );
+  }
+
+  /// The tap surface of the picture: with no controls, a button that a key and
+  /// a screen reader reach.
+  Widget _buildSurface(
+    BuildContext context,
+    BorderRadius radius,
+    Widget picture,
+  ) {
+    final isButton = _isBare && widget.failure == null;
+    final words = MediaPlayerWords.of(context, _player.labels);
+    return MediaValuePart<String>(
+      controller: _player.controller,
+      select: (value) => _nameOf(value, words),
+      builder: (context, name) => ContainerLayout(
+        style: WidgetStyle(borderRadius: radius),
+        interaction: Interaction(
+          onTap: _press,
+          excludeFromSemantics: !isButton,
+          canRequestFocus: isButton,
+          focusNode: isButton ? widget.playNode : null,
+          // The picture takes no hover or press overlay.
+          disabledPressAnimation: true,
+          tapTargetSize: TapTargetSize.shrinkWrap,
+          themeMode: _player.themeMode,
+        ),
+        semantics: isButton
+            ? SemanticsProperties(label: '$name, ${_player.semanticLabel}')
+            : null,
+        child: picture,
+      ),
+    );
+  }
+
+  Widget _buildOverlay(BuildContext context) {
+    final failure = widget.failure;
+    if (_isBare) {
+      return failure == null
+          ? VideoPlayBadge(
+              controller: _player.controller,
+              metrics: widget.metrics,
+              foreground: _player.customStyle?.foreground,
+            )
+          : Center(child: _buildBareFailure(context, failure));
+    }
+    // A failure keeps the bar on screen, or its Retry would be lost.
+    final isHidden = _isHidden && failure == null;
+    return StackLayout(
+      children: [
+        Positioned(
+          left: 0,
+          right: 0,
+          bottom: 0,
+          child: IgnorePointer(
+            ignoring: isHidden,
+            child: Opacity(
+              opacity: isHidden ? 0 : 1,
+              alwaysIncludeSemantics: true,
+              child: VideoPlayerControls(
+                controller: _player.controller,
+                labels: _player.labels,
+                style: _player.style,
+                metrics: widget.metrics,
+                playNode: widget.playNode,
+                customStyle: _player.customStyle,
+              ),
+            ),
+          ),
+        ),
+      ],
+    );
+  }
+
+  /// The failure on a panel of its own, on the dark theme as the bars are.
+  Widget _buildBareFailure(BuildContext context, MediaPlaybackFailure failure) {
+    final theme = StratumTheme.of(context, themeMode: ThemeMode.dark);
+    final custom = _player.customStyle;
+    return ContainerLayout(
+      style: WidgetStyle(
+        padding: EdgeInsets.all(theme.space.xs2),
+        backgroundColor:
+            custom?.controlsBackground ?? theme.transparent.black.p80,
+        borderRadius: BorderRadius.circular(theme.radius.md),
+      ),
+      child: VideoBareFailure(
+        controller: _player.controller,
+        labels: _player.labels,
+        foreground: _player.customStyle?.foreground,
+        metrics: widget.metrics,
+        failure: failure,
+        playNode: widget.playNode,
+      ),
+    );
+  }
+
+  // MARK: - Private Methods
+
+  static String _nameOf(MediaPlaybackValue value, MediaPlayerWords words) =>
+      value.isEnded
+      ? words.replay
+      : value.isPlaying
+      ? words.pause
+      : words.play;
+
+  void _press() {
+    // A failure keeps the bar, so a tap has nothing to hide or play.
+    if (widget.failure != null) return;
+    final isFinger =
+        _pointer == PointerDeviceKind.touch ||
+        _pointer == PointerDeviceKind.stylus;
+    if (!_isBare && isFinger) {
+      setState(() => _isHidden = !_isHidden);
+      return;
+    }
+    if (StratumDisabledScope.of(context)) return;
+    toggleMediaPlayback(_player.controller);
+  }
+}

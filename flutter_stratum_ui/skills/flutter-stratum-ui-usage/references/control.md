@@ -3110,6 +3110,25 @@ words needs no `MediaPlayerLabels`.
     back, next, and close stay.
   - **Needs:** a `StratumApplication`, or a `HitOnlyRegion`, above it.
 
+- **`StratumVideoPlayer`** — a video in a box of its own, with Stratum's controls. Do not use it for a clip with no
+  picture (use an audio player), or for a picture area that never plays (use `StratumVideo`).
+  - **Inputs:** `controller` (a `VideoPlaybackController`) and `semanticLabel` are required; `poster`, `thumbHash` (the
+    base64 ThumbHash of the poster, whose blur shows while it loads), `ratio` (`StratumMediaRatio.r4x3` by default),
+    `portrait`, `labels`, `style` (`StratumVideoPlayerStyle.faded` by default), `size`, `customWidth`, `customHeight`,
+    `disabled`, `themeMode`, `customStyle`, and `metrics` are optional.
+  - **Box:** it fills the width its parent bounds, else takes the width of its size (280 or 480), and its height
+    follows `ratio`; the picture and the poster sit whole inside it on black. `customHeight` sets the height in place
+    of the ratio's, and `customWidth` alone keeps the ratio. The faded style keeps its scrubber in the box from 46 px high at small and 66 px
+    at large. With no controls, 30% black lies over the picture while the badge shows.
+  - **Press:** a tap by finger shows or hides the controls, and a click by mouse plays or pauses. With no controls both
+    play or pause, and the picture is one button named by what the press does, then `semanticLabel`.
+  - **Bars:** the faded style has the scrubber above play and the times; the floating one has one blurred row. Both
+    read the dark theme. A narrow player drops the volume button first, then the duration.
+  - **Keys and reading:** as `StratumInlineAudioPlayer`; Tab goes to play, the scrubber, then the volume button.
+  - **States:** a spinner in the play button, or in the badge, while the clip loads or stalls for over 300 ms, Replay
+    at the end, and "Video unavailable" after a failure, with a Retry button where the failure allows one.
+  - **Needs:** a `StratumApplication`, or a `HitOnlyRegion`, above it, as the bare track does.
+
 - **`MediaPlaybackController`** — the abstract controller of one clip, a `ValueListenable<MediaPlaybackValue>`.
   - **Make and dispose:** the app makes it with a `MediaSource` and disposes of it; a player does neither. It starts
     idle, and must open no engine and fetch nothing until the first `load()` or `play()`, so one per list row costs
@@ -3243,4 +3262,3 @@ Not built yet. To use one now, follow Planned or missing components in [SKILL.md
 - `StratumMoreButton` (MoreButton): planned
 - `StratumColorPicker` (Color picker): planned
 - `StratumMenu` (Menu): planned
-- `StratumVideoPlayer` (Video player): planned

@@ -6,6 +6,7 @@ import 'package:flutter_stratum_ui/src/components/common/l10n/media_player_words
 import 'package:flutter_stratum_ui/src/components/common/media_playback/media_playback_controller.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/media_player/media_playback_phase.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/media_player/media_playback_value.dart';
+import 'package:flutter_stratum_ui/src/components/common/model/slider_range/stratum_slider_metrics.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/slider_range/stratum_track_custom_style.dart';
 import 'package:flutter_stratum_ui/src/components/control/media_player/media_time_text.dart';
 import 'package:flutter_stratum_ui/src/components/control/media_player/media_value_part.dart';
@@ -51,8 +52,9 @@ class MediaScrubber extends StatefulWidget {
     super.key,
     required this.controller,
     required this.words,
-    required this.size,
     this.showsHandleAtRest = false,
+    this.thickness,
+    required this.size,
     this.customStyle,
   });
 
@@ -64,6 +66,10 @@ class MediaScrubber extends StatefulWidget {
 
   /// Whether the handle shows also at rest; false shows it only in use.
   final bool showsHandleAtRest;
+
+  /// The thickness of the rail in place of the one of [size]; the handle
+  /// keeps the length of [size].
+  final double? thickness;
 
   final StratumTrackCustomStyle? customStyle;
 
@@ -124,6 +130,10 @@ class _MediaScrubberState extends State<MediaScrubber> {
       showTooltip: true,
       showHandleOnlyInUse: !widget.showsHandleAtRest,
       size: widget.size,
+      metrics: widget.thickness == null
+          ? null
+          : StratumSliderMetrics.of(widget.size)
+                .copyWith(thickness: widget.thickness!),
       customStyle: widget.customStyle,
       semanticLabel: widget.words.playbackPosition,
       valueText: duration == null

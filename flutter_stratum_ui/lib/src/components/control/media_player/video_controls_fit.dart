@@ -1,0 +1,106 @@
+/// Which controls a video player of one width draws.
+library;
+
+import 'package:flutter_stratum_ui/src/components/common/model/media_player/stratum_video_player_metrics.dart';
+import 'package:flutter_stratum_ui/src/components/common/model/media_player/stratum_video_player_style.dart';
+import 'package:flutter_stratum_ui/src/components/control/icon_button/icon_button_frame.dart';
+import 'package:flutter_stratum_ui/src/themes/constant/widget_size.dart';
+import 'package:meta/meta.dart';
+
+/// The least width of the floating style's scrubber, which sits between the
+/// times in the row of the buttons.
+const double _kLeastFloatScrubberWidth = 24;
+
+/// A control of a video player's bar.
+///
+/// Internal: no barrel exports this file.
+@internal
+enum VideoControl { play, scrubber, volume, settings, duration, fullScreen }
+
+/// The controls that leave, in this order, as the width shrinks.
+const List<VideoControl> _dropped = [
+  VideoControl.volume,
+  VideoControl.settings,
+  VideoControl.duration,
+];
+
+/// [wanted] without the controls a player [width] wide has no room for. The
+/// volume button leaves first, then the settings button, then the duration;
+/// the others always stay.
+///
+/// [durationWidth] is the width one time draws, which the past time takes too,
+/// and [separatorWidth] that of the mark between the two in the faded style.
+/// [metrics] are the player's own; null takes those of [step]. [borderWidth]
+/// is that of the floating bar's border.
+@internal
+Set<VideoControl> fittingControls({
+  required double width,
+  required WidgetSize step,
+  required Set<VideoControl> wanted,
+  required double durationWidth,
+  double separatorWidth = 0,
+  StratumVideoPlayerStyle style = StratumVideoPlayerStyle.faded,
+  StratumVideoPlayerMetrics? metrics,
+  double borderWidth = 0,
+}) {
+  final kept = {...wanted};
+  for (final control in _dropped) {
+    final needed = videoControlsWidth(
+      step: step,
+      controls: kept,
+      durationWidth: durationWidth,
+      separatorWidth: separatorWidth,
+      style: style,
+      metrics: metrics,
+      borderWidth: borderWidth,
+    );
+    if (needed <= width) break;
+    kept.remove(control);
+  }
+  return kept;
+}
+
+/// The width a player needs to draw [controls] and the past time.
+@internal
+double videoControlsWidth({
+  required WidgetSize step,
+  required Set<VideoControl> controls,
+  required double durationWidth,
+  double separatorWidth = 0,
+  StratumVideoPlayerStyle style = StratumVideoPlayerStyle.faded,
+  StratumVideoPlayerMetrics? metrics,
+  double borderWidth = 0,
+}) {
+  final drawn = metrics ?? StratumVideoPlayerMetrics.of(step);
+  final side = IconButtonFrame.threeStepMetricsOf(drawn.buttonSize).side;
+  final count = [
+    VideoControl.volume,
+    VideoControl.settings,
+    VideoControl.fullScreen,
+  ].where(controls.contains).length;
+  final right = count == 0
+      ? 0.0
+      : count * side + (count - 1) * drawn.rightControlsGap;
+  final hasDuration = controls.contains(VideoControl.duration);
+  if (style == StratumVideoPlayerStyle.float) {
+    final timeline =
+        2 * drawn.floatTimelineInset +
+        durationWidth +
+        drawn.timelineGap +
+        _kLeastFloatScrubberWidth +
+        (hasDuration ? drawn.timelineGap + durationWidth : 0);
+    return 2 * (drawn.floatBarMargin + drawn.floatBarPadding + borderWidth) +
+        side +
+        drawn.floatRowGap +
+        timeline +
+        (count == 0 ? 0 : drawn.floatRowGap + right);
+  }
+  final time =
+      durationWidth +
+      (hasDuration ? 2 * drawn.timeGap + separatorWidth + durationWidth : 0);
+  return drawn.fadedBarPadding.horizontal +
+      side +
+      drawn.leftControlsGap +
+      time +
+      (count == 0 ? 0 : drawn.fadedRowGap + right);
+}

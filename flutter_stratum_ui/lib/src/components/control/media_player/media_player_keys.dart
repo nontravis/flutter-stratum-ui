@@ -6,6 +6,7 @@ import 'package:flutter_stratum_ui/src/components/common/base/disabled.dart';
 import 'package:flutter_stratum_ui/src/components/common/media_playback/media_playback_controller.dart';
 import 'package:flutter_stratum_ui/src/components/common/media_playback/media_volume.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/media_player/media_playback_phase.dart';
+import 'package:flutter_stratum_ui/src/components/control/media_player/media_play_glyph.dart';
 import 'package:flutter_stratum_ui/src/components/control/media_player/media_volume_slider.dart';
 import 'package:meta/meta.dart';
 
@@ -44,10 +45,10 @@ class MediaPlayerKeys extends StatelessWidget {
     super.key,
     required this.controller,
     this.seeksOnArrows = true,
-    this.onFullScreen,
-    this.onCaptions,
     this.isEnabled = true,
     required this.child,
+    this.onFullScreen,
+    this.onCaptions,
   });
 
   // MARK: - Properties
@@ -132,11 +133,7 @@ class _MediaKeyAction extends Action<_MediaKeyIntent> {
   void invoke(_MediaKeyIntent intent) {
     switch (intent.key) {
       case _MediaKey.space || _MediaKey.playPause:
-        unawaited(
-          _controller.value.isPlaying
-              ? _controller.pause()
-              : _controller.play(),
-        );
+        toggleMediaPlayback(_controller);
       case _MediaKey.mute:
         unawaited(MediaVolume.toggleMute(_controller));
       case _MediaKey.back:

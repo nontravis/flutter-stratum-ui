@@ -51,8 +51,8 @@ class AnchoredOverlay extends StatefulWidget {
     this.matchTriggerWidth = false,
     this.anchorPoint,
     @internal this.isShownElsewhere,
-    this.onEscape,
     @internal this.keepsTriggerTooltip = false,
+    this.onEscape,
   });
 
   /// Whether a tooltip of [child] stays open as this overlay opens.

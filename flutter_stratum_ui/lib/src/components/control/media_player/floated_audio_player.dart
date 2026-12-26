@@ -12,7 +12,6 @@ import 'package:flutter_stratum_ui/src/components/common/model/button/stratum_bu
 import 'package:flutter_stratum_ui/src/components/common/model/icon_button/stratum_icon_button_custom_style.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/media/stratum_media_style.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/media_player/media_playback_failure.dart';
-import 'package:flutter_stratum_ui/src/components/common/model/media_player/media_playback_phase.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/media_player/media_player_labels.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/media_player/stratum_floated_audio_player_custom_style.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/media_player/stratum_floated_audio_player_metrics.dart';
@@ -202,13 +201,7 @@ class StratumFloatedAudioPlayer extends StratumStatelessWidget {
           children: [
             // Under the player, so a touch reader still reaches its controls.
             Positioned.fill(child: _TitleAnnouncer(title: track)),
-            if (width != null)
-              SizedBox(width: width, child: box)
-            else
-              LimitedBox(
-                maxWidth: drawnWidth,
-                child: SizedBox(width: double.infinity, child: box),
-              ),
+            MediaPlayerWidth(width: width, drawn: drawnWidth, child: box),
           ],
         ),
       ),
@@ -273,10 +266,7 @@ class _TitleAnnouncerState extends State<_TitleAnnouncer> {
 final class _BarValue {
   new(MediaPlaybackController controller)
     : forms = MediaTimeForms(controller.value),
-      failure = controller.value.phase == MediaPlaybackPhase.failed
-          ? controller.value.failure ??
-                const MediaPlaybackFailure(canRetry: false)
-          : null,
+      failure = mediaFailureOf(controller.value),
       canSetVolume = controller.canSetVolume;
 
   final MediaTimeForms forms;

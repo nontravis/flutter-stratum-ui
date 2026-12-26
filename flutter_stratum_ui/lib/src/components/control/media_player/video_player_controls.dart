@@ -1,0 +1,411 @@
+import 'package:flutter_stratum_ui/src/components/common/base/stateful_widget.dart';
+import 'package:flutter_stratum_ui/src/components/common/base/stateless_widget.dart';
+import 'package:flutter_stratum_ui/src/components/common/l10n/media_player_words.dart';
+import 'package:flutter_stratum_ui/src/components/common/media_playback/media_playback_controller.dart';
+import 'package:flutter_stratum_ui/src/components/common/model/icon_button/stratum_icon_button_custom_style.dart';
+import 'package:flutter_stratum_ui/src/components/common/model/media_player/media_playback_failure.dart';
+import 'package:flutter_stratum_ui/src/components/common/model/media_player/media_player_labels.dart';
+import 'package:flutter_stratum_ui/src/components/common/model/media_player/stratum_video_player_custom_style.dart';
+import 'package:flutter_stratum_ui/src/components/common/model/media_player/stratum_video_player_metrics.dart';
+import 'package:flutter_stratum_ui/src/components/common/model/media_player/stratum_video_player_style.dart';
+import 'package:flutter_stratum_ui/src/components/common/model/slider_range/stratum_track_custom_style.dart';
+import 'package:flutter_stratum_ui/src/components/control/button/button_focus_node.dart';
+import 'package:flutter_stratum_ui/src/components/control/media_player/media_failure_line.dart';
+import 'package:flutter_stratum_ui/src/components/control/media_player/media_play_button.dart';
+import 'package:flutter_stratum_ui/src/components/control/media_player/media_player_sizing.dart';
+import 'package:flutter_stratum_ui/src/components/control/media_player/media_scrubber.dart';
+import 'package:flutter_stratum_ui/src/components/control/media_player/media_time_text.dart';
+import 'package:flutter_stratum_ui/src/components/control/media_player/media_timeline.dart';
+import 'package:flutter_stratum_ui/src/components/control/media_player/media_value_part.dart';
+import 'package:flutter_stratum_ui/src/components/control/media_player/media_volume_button.dart';
+import 'package:flutter_stratum_ui/src/components/control/media_player/video_controls_fit.dart';
+import 'package:flutter_stratum_ui/src/components/control/media_player/video_player_faded_bar.dart';
+import 'package:flutter_stratum_ui/src/components/control/media_player/video_player_float_bar.dart';
+import 'package:flutter_stratum_ui/src/themes/theme.dart';
+import 'package:material_ui/material_ui.dart' hide Badge;
+import 'package:meta/meta.dart';
+
+/// The bar of a video player in the faded or the floating style, always on the
+/// dark theme: the controls a player of its width has room for, or what a
+/// failure shows in their place. It knows nothing of the picture.
+///
+/// Internal: no barrel exports this file.
+@internal
+class VideoPlayerControls extends StratumStatefulWidget {
+  const new({
+    super.key,
+    required this.controller,
+    required this.labels,
+    required this.playNode,
+    required this.style,
+    this.customStyle,
+    required this.metrics,
+  }) : super(themeMode: ThemeMode.dark);
+
+  // MARK: - Properties
+
+  final MediaPlaybackController controller;
+  final MediaPlayerLabels? labels;
+
+  /// The faded or the floating style.
+  final StratumVideoPlayerStyle style;
+
+  final StratumVideoPlayerMetrics metrics;
+
+  /// The node of the control in play's place.
+  final FocusNode playNode;
+
+  final StratumVideoPlayerCustomStyle? customStyle;
+
+  @override
+  State<VideoPlayerControls> createState() => _VideoPlayerControlsState();
+}
+
+class _VideoPlayerControlsState extends State<VideoPlayerControls> {
+  // MARK: - Properties
+
+  /// Keep the focus, the stall timer, and a drag as parts come and go.
+  final GlobalKey _buttonKey = GlobalKey();
+  final GlobalKey _scrubberKey = GlobalKey();
+  final GlobalKey _volumeKey = GlobalKey();
+
+  bool get _isFloat => widget.style == StratumVideoPlayerStyle.float;
+
+  // MARK: - Build
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = StratumTheme.of(context, themeMode: widget.themeMode);
+    final custom = widget.customStyle;
+    final foreground =
+        custom?.foreground ?? theme.color.text.defaults.primaryOnColor;
+    final textStyle = widget.metrics.timeStyle
+        .build(context)
+        .copyWith(color: foreground);
+    return MediaValuePart<MediaPlaybackFailure?>(
+      controller: widget.controller,
+      select: mediaFailureOf,
+      builder: (context, failure) => failure == null
+          ? _buildControls(textStyle)
+          : _buildBar(
+              theme,
+              VideoFailure(
+                controller: widget.controller,
+                labels: widget.labels,
+                failure: failure,
+                metrics: widget.metrics,
+                textStyle: textStyle,
+                playNode: widget.playNode,
+              ),
+            ),
+    );
+  }
+
+  Widget _buildBar(StratumTheme theme, Widget child) {
+    final custom = widget.customStyle;
+    final color = custom?.controlsBackground ?? theme.transparent.black.p80;
+    if (!_isFloat) {
+      return VideoFadedBar(metrics: widget.metrics, color: color, child: child);
+    }
+    return VideoFloatBar(
+      metrics: widget.metrics,
+      color: color,
+      borderColor: theme.transparent.white.p25,
+      borderWidth: theme.border.sm,
+      borderRadius: BorderRadius.circular(theme.radius.md),
+      child: child,
+    );
+  }
+
+  Widget _buildControls(TextStyle textStyle) => MediaValuePart<MediaTimeForms>(
+    controller: widget.controller,
+    select: MediaTimeForms.new,
+    builder: (context, forms) => _buildBar(
+      StratumTheme.of(context, themeMode: widget.themeMode),
+      LayoutBuilder(
+        builder: (context, constraints) => _buildParts(
+          context,
+          forms,
+          textStyle,
+          // The width of the whole bar, which its padding and margin narrow.
+          constraints.maxWidth + _outside,
+        ),
+      ),
+    ),
+  );
+
+  Widget _buildParts(
+    BuildContext context,
+    MediaTimeForms forms,
+    TextStyle textStyle,
+    double width,
+  ) {
+    final metrics = widget.metrics;
+    final duration = forms.duration;
+    final drawn = textStyle.copyWith(fontFeatures: mediaTimeFeatures);
+    double measure(String text) => measureMediaText(context, text, drawn).width;
+    final timeWidth = measure(
+      duration == null
+          ? forms.past
+          : mediaTimeText(duration, duration: duration),
+    );
+    final separatorWidth = _isFloat ? 0.0 : measure('/');
+    final borderWidth = StratumTheme.of(
+      context,
+      themeMode: widget.themeMode,
+    ).border.sm;
+    final kept = fittingControls(
+      width: width,
+      step: metrics.step,
+      wanted: {
+        VideoControl.play,
+        VideoControl.scrubber,
+        VideoControl.volume,
+        if (duration != null) VideoControl.duration,
+      },
+      durationWidth: timeWidth,
+      separatorWidth: separatorWidth,
+      style: widget.style,
+      metrics: metrics,
+      borderWidth: borderWidth,
+    );
+    // Narrower than the controls that always stay, the past time goes too.
+    final showsPast =
+        videoControlsWidth(
+          step: metrics.step,
+          controls: kept,
+          durationWidth: timeWidth,
+          separatorWidth: separatorWidth,
+          style: widget.style,
+          metrics: metrics,
+          borderWidth: borderWidth,
+        ) <=
+        width;
+    return FocusTraversalGroup(
+      policy: OrderedTraversalPolicy(),
+      child: _buildArrangement(
+        textStyle,
+        duration: duration,
+        kept: kept,
+        showsPast: showsPast,
+      ),
+    );
+  }
+
+  Widget _buildArrangement(
+    TextStyle textStyle, {
+    required Duration? duration,
+    required Set<VideoControl> kept,
+    required bool showsPast,
+  }) {
+    final metrics = widget.metrics;
+    final custom = widget.customStyle;
+    final theme = StratumTheme.of(context, themeMode: widget.themeMode);
+    final button = custom?.foreground == null
+        ? custom?.button
+        : (custom?.button ?? const StratumIconButtonCustomStyle()).copyWith(
+            foreground: custom?.button?.foreground ?? custom?.foreground,
+          );
+    final color = textStyle.color!;
+    // The length reads lighter than the past time.
+    final totalStyle = textStyle.copyWith(
+      color: color.withValues(alpha: color.a * 0.6),
+    );
+    final track = custom?.track;
+    final play = _ordered(
+      1,
+      MediaPlayButton(
+        key: _buttonKey,
+        controller: widget.controller,
+        words: MediaPlayerWords.of(context, widget.labels),
+        size: metrics.buttonSize,
+        customStyle: button,
+        focusNode: widget.playNode,
+        themeMode: widget.themeMode,
+      ),
+    );
+    final scrubber = _ordered(
+      2,
+      MediaScrubber(
+        key: _scrubberKey,
+        controller: widget.controller,
+        words: MediaPlayerWords.of(context, widget.labels),
+        size: _isFloat ? metrics.floatTrackSize : metrics.fadedTrackSize,
+        thickness: metrics.trackThickness,
+        customStyle: StratumTrackCustomStyle(
+          rail: track?.rail ?? theme.transparent.white.p40,
+          fill: track?.fill,
+          handle: track?.handle,
+          handleRing: track?.handleRing,
+        ),
+      ),
+    );
+    final volume = kept.contains(VideoControl.volume)
+        ? _ordered(
+            3,
+            MediaVolumeButton(
+              key: _volumeKey,
+              controller: widget.controller,
+              labels: widget.labels,
+              size: metrics.buttonSize,
+              customStyle: button,
+              themeMode: widget.themeMode,
+            ),
+          )
+        : null;
+    final hasTotal = kept.contains(VideoControl.duration);
+    if (_isFloat) {
+      return VideoFloatControls(
+        metrics: metrics,
+        play: play,
+        timeline: showsPast
+            ? MediaTimeline(
+                controller: widget.controller,
+                duration: duration,
+                style: textStyle,
+                totalStyle: totalStyle,
+                showsTotal: hasTotal,
+                scrubber: scrubber,
+                gap: metrics.timelineGap,
+                lineHeight: 0,
+                isInline: true,
+              )
+            : scrubber,
+        volume: volume,
+      );
+    }
+    return VideoFadedControls(
+      metrics: metrics,
+      play: play,
+      scrubber: scrubber,
+      past: showsPast
+          ? MediaPastTime(
+              controller: widget.controller,
+              duration: duration,
+              style: textStyle,
+            )
+          : null,
+      separator: hasTotal
+          ? ExcludeSemantics(child: Text('/', style: totalStyle))
+          : null,
+      total: hasTotal && duration != null
+          ? ExcludeSemantics(
+              child: MediaTimeText(
+                time: duration,
+                duration: duration,
+                style: totalStyle,
+              ),
+            )
+          : null,
+      volume: volume,
+    );
+  }
+
+  // MARK: - Private Methods
+
+  /// The width of the bar beside the room its controls lay out in.
+  double get _outside {
+    final metrics = widget.metrics;
+    if (!_isFloat) return metrics.fadedBarPadding.horizontal;
+    final theme = StratumTheme.of(context, themeMode: widget.themeMode);
+    return 2 *
+        (metrics.floatBarMargin + metrics.floatBarPadding + theme.border.sm);
+  }
+
+  /// Tab goes to play, the scrubber, then the volume button, whatever row each
+  /// sits on.
+  Widget _ordered(double order, Widget child) =>
+      FocusTraversalOrder(order: NumericFocusOrder(order), child: child);
+}
+
+/// What a failed video player shows: the message, and Retry where a new try
+/// can help, which takes the node of the control in play's place.
+///
+/// Internal: no barrel exports this file.
+@internal
+class VideoFailure extends StatelessWidget {
+  const new({
+    super.key,
+    required this.controller,
+    required this.labels,
+    required this.failure,
+    required this.textStyle,
+    required this.playNode,
+    required this.metrics,
+  });
+
+  // MARK: - Properties
+
+  final MediaPlaybackController controller;
+  final MediaPlayerLabels? labels;
+  final MediaPlaybackFailure failure;
+  final StratumVideoPlayerMetrics metrics;
+  final TextStyle textStyle;
+  final FocusNode playNode;
+
+  // MARK: - Build
+
+  @override
+  Widget build(BuildContext context) {
+    final words = MediaPlayerWords.of(context, labels);
+    return ButtonFocusNode(
+      focusNode: playNode,
+      child: MediaFailureLine(
+        message: words.videoUnavailable,
+        messageStyle: textStyle,
+        retryLabel: words.retry,
+        onRetry: failure.canRetry ? controller.load : null,
+        size: metrics.buttonSize,
+        gap: metrics.leftControlsGap,
+      ),
+    );
+  }
+}
+
+/// The failure of a player with no controls, on the dark theme.
+///
+/// Internal: no barrel exports this file.
+@internal
+class VideoBareFailure extends StratumStatelessWidget {
+  const new({
+    super.key,
+    required this.controller,
+    required this.labels,
+    required this.failure,
+    required this.playNode,
+    this.foreground,
+    required this.metrics,
+  }) : super(themeMode: ThemeMode.dark);
+
+  // MARK: - Properties
+
+  final MediaPlaybackController controller;
+  final MediaPlayerLabels? labels;
+  final MediaPlaybackFailure failure;
+  final StratumVideoPlayerMetrics metrics;
+  final FocusNode playNode;
+
+  /// The color of the message in place of the theme's.
+  final Color? foreground;
+
+  // MARK: - Build
+
+  @override
+  Widget build(BuildContext context) => VideoFailure(
+    controller: controller,
+    labels: labels,
+    failure: failure,
+    metrics: metrics,
+    textStyle: metrics.timeStyle
+        .build(context)
+        .copyWith(
+          color:
+              foreground ??
+              StratumTheme.of(
+                context,
+                themeMode: themeMode,
+              ).color.text.defaults.primaryOnColor,
+        ),
+    playNode: playNode,
+  );
+}

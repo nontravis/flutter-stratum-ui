@@ -131,3 +131,27 @@ class _RenderSizedForParent extends RenderProxyBox {
     return constraints.constrain(Size(width, heights.heightFor(width)));
   }
 }
+
+/// [child] at [width] when one is set; else at the width its parent bounds,
+/// and at [drawn] under a parent that bounds none.
+@internal
+class MediaPlayerWidth extends StatelessWidget {
+  const new({
+    super.key,
+    required this.width,
+    required this.drawn,
+    required this.child,
+  });
+
+  final double? width;
+  final double drawn;
+  final Widget child;
+
+  @override
+  Widget build(BuildContext context) => width != null
+      ? SizedBox(width: width, child: child)
+      : LimitedBox(
+          maxWidth: drawn,
+          child: SizedBox(width: double.infinity, child: child),
+        );
+}

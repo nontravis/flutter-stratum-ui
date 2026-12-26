@@ -1,5 +1,5 @@
-/// The times and the seek track that the audio players hold, and what they
-/// measure.
+/// The times and the seek track that the media players hold, and what the
+/// audio players measure of them.
 library;
 
 import 'dart:math' as math;
@@ -152,13 +152,15 @@ class MediaTimeline extends StatelessWidget {
     super.key,
     required this.controller,
     required this.duration,
-    required this.style,
     required this.scrubber,
     required this.gap,
     required this.lineHeight,
     required this.isInline,
+    this.totalStyle,
+    this.showsTotal = true,
     this.around,
     this.extra = const [],
+    required this.style,
   });
 
   // MARK: - Properties
@@ -166,6 +168,14 @@ class MediaTimeline extends StatelessWidget {
   final MediaPlaybackController controller;
   final Duration? duration;
   final TextStyle style;
+
+  /// The style of the length; null draws it as [style].
+  final TextStyle? totalStyle;
+
+  /// Whether the length shows; the past time keeps the form [duration] gives
+  /// it either way.
+  final bool showsTotal;
+
   final Widget scrubber;
 
   /// The space between the track and a time, and between wrapped parts.
@@ -187,22 +197,20 @@ class MediaTimeline extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final past = MediaValuePart<int>(
+    final past = MediaPastTime(
       controller: controller,
-      select: (value) => mediaPastOf(value).inSeconds,
-      builder: (context, seconds) => ExcludeSemantics(
-        child: MediaTimeText(
-          time: Duration(seconds: seconds),
-          duration: duration,
-          style: style,
-        ),
-      ),
+      duration: duration,
+      style: style,
     );
     final length = duration;
-    final total = length == null
+    final total = length == null || !showsTotal
         ? null
         : ExcludeSemantics(
-            child: MediaTimeText(time: length, duration: length, style: style),
+            child: MediaTimeText(
+              time: length,
+              duration: length,
+              style: totalStyle ?? style,
+            ),
           );
     // A min column centers without taking all of a bounded height.
     final line = ColumnLayout(
@@ -236,4 +244,41 @@ class MediaTimeline extends StatelessWidget {
       ],
     );
   }
+}
+
+/// The past time of a media player, which alone follows the position.
+///
+/// Internal: no barrel exports this file.
+@internal
+class MediaPastTime extends StatelessWidget {
+  const new({
+    super.key,
+    required this.controller,
+    required this.duration,
+    required this.style,
+  });
+
+  // MARK: - Properties
+
+  final MediaPlaybackController controller;
+
+  /// The length of the clip, which picks the form; null while not known.
+  final Duration? duration;
+
+  final TextStyle style;
+
+  // MARK: - Build
+
+  @override
+  Widget build(BuildContext context) => MediaValuePart<int>(
+    controller: controller,
+    select: (value) => mediaPastOf(value).inSeconds,
+    builder: (context, seconds) => ExcludeSemantics(
+      child: MediaTimeText(
+        time: Duration(seconds: seconds),
+        duration: duration,
+        style: style,
+      ),
+    ),
+  );
 }

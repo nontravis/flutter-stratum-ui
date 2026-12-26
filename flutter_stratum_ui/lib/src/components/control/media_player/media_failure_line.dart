@@ -11,6 +11,9 @@ import 'package:flutter_stratum_ui/src/components/common/layout/row_layout.dart'
 import 'package:flutter_stratum_ui/src/components/common/layout/wrap_layout.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/button/stratum_button_metrics.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/icon_button/stratum_icon_button_metrics.dart';
+import 'package:flutter_stratum_ui/src/components/common/model/media_player/media_playback_failure.dart';
+import 'package:flutter_stratum_ui/src/components/common/model/media_player/media_playback_phase.dart';
+import 'package:flutter_stratum_ui/src/components/common/model/media_player/media_playback_value.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/text_style/stratum_text_style.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/widget_style.dart';
 import 'package:flutter_stratum_ui/src/components/control/button/button.dart';
@@ -20,6 +23,14 @@ import 'package:flutter_stratum_ui/src/themes/icons/phosphor_icons.g.dart';
 import 'package:flutter_stratum_ui/src/themes/theme.dart';
 import 'package:flutter_stratum_ui/src/themes/tokens/theme_tokens.g.dart';
 import 'package:meta/meta.dart';
+
+/// The failure a player shows for [value]; null while the clip has not failed.
+/// A failed value that names none can not be tried again.
+@internal
+MediaPlaybackFailure? mediaFailureOf(MediaPlaybackValue value) =>
+    value.phase == MediaPlaybackPhase.failed
+    ? value.failure ?? const MediaPlaybackFailure(canRetry: false)
+    : null;
 
 /// The least width of a message beside the warning mark.
 const double _kLeastMessageWidth = 48;
@@ -37,9 +48,9 @@ class MediaFailureLine extends StatelessWidget {
     required this.message,
     required this.messageStyle,
     required this.retryLabel,
-    required this.onRetry,
-    required this.size,
     required this.gap,
+    required this.size,
+    required this.onRetry,
   });
 
   // MARK: - Properties

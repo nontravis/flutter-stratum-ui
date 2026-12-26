@@ -1,0 +1,142 @@
+import 'dart:math' as math;
+
+import 'package:flutter/widgets.dart';
+import 'package:flutter_stratum_ui/src/components/common/layout/column_layout.dart';
+import 'package:flutter_stratum_ui/src/components/common/layout/container_layout.dart';
+import 'package:flutter_stratum_ui/src/components/common/layout/row_layout.dart';
+import 'package:flutter_stratum_ui/src/components/common/layout/stack_layout.dart';
+import 'package:flutter_stratum_ui/src/components/common/model/media_player/stratum_video_player_metrics.dart';
+import 'package:flutter_stratum_ui/src/components/common/model/widget_style.dart';
+import 'package:meta/meta.dart';
+
+/// The controls of the faded style: the scrubber above the buttons, on a
+/// gradient that is [color] from the scrubber's row down and fades out above
+/// it. A press above the parts goes through to the picture.
+///
+/// Internal: no barrel exports this file.
+@internal
+class VideoFadedBar extends StatelessWidget {
+  const new({
+    super.key,
+    required this.child,
+    required this.color,
+    required this.metrics,
+  });
+
+  // MARK: - Properties
+
+  final StratumVideoPlayerMetrics metrics;
+
+  /// The color at the foot of the gradient.
+  final Color color;
+
+  /// The controls, or what stands in for them.
+  final Widget child;
+
+  // MARK: - Build
+
+  @override
+  Widget build(BuildContext context) => StackLayout(
+    fit: StackFit.passthrough,
+    children: [
+      Positioned.fill(
+        child: IgnorePointer(
+          // One box, so no edge shows where the fade ends.
+          child: LayoutBuilder(
+            builder: (context, constraints) => ContainerLayout(
+              style: WidgetStyle(
+                backgroundGradient: LinearGradient(
+                  begin: Alignment.topCenter,
+                  end: Alignment.bottomCenter,
+                  colors: [color.withValues(alpha: 0), color, color],
+                  stops: [
+                    0,
+                    math.min(
+                      1,
+                      metrics.fadedBarPadding.top / constraints.maxHeight,
+                    ),
+                    1,
+                  ],
+                ),
+              ),
+            ),
+          ),
+        ),
+      ),
+      ContainerLayout(
+        style: WidgetStyle(padding: metrics.fadedBarPadding),
+        child: child,
+      ),
+    ],
+  );
+}
+
+/// The parts of the faded style: the [scrubber] on a row of its own, and under
+/// it [play] with the times at the start and [volume] at the end.
+///
+/// Internal: no barrel exports this file.
+@internal
+class VideoFadedControls extends StatelessWidget {
+  const new({
+    super.key,
+    required this.play,
+    required this.scrubber,
+    required this.past,
+    required this.separator,
+    required this.total,
+    required this.volume,
+    required this.metrics,
+  });
+
+  // MARK: - Properties
+
+  final StratumVideoPlayerMetrics metrics;
+  final Widget play;
+  final Widget scrubber;
+
+  /// The past time; null where there is no room for it.
+  final Widget? past;
+
+  /// The mark before [total], and the length; null where no length shows.
+  final Widget? separator;
+  final Widget? total;
+
+  /// The volume button; null where there is no room for it.
+  final Widget? volume;
+
+  // MARK: - Build
+
+  @override
+  Widget build(BuildContext context) => ColumnLayout(
+    mainAxisSize: MainAxisSize.min,
+    crossAxisAlignment: CrossAxisAlignment.stretch,
+    gap: metrics.controlsGap,
+    children: [
+      ContainerLayout(
+        style: WidgetStyle(
+          padding: EdgeInsets.symmetric(horizontal: metrics.fadedTimelineInset),
+        ),
+        child: scrubber,
+      ),
+      RowLayout(
+        mainAxisAlignment: MainAxisAlignment.spaceBetween,
+        children: [
+          RowLayout(
+            mainAxisSize: MainAxisSize.min,
+            gap: metrics.leftControlsGap,
+            children: [
+              play,
+              if (past case final past?)
+                RowLayout(
+                  mainAxisSize: MainAxisSize.min,
+                  gap: metrics.timeGap,
+                  children: [past, ?separator, ?total],
+                ),
+            ],
+          ),
+          ?volume,
+        ],
+      ),
+    ],
+  );
+}
