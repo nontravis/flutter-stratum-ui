@@ -40,6 +40,10 @@ const double _plainOpacity = 0.5;
 /// glyph, else the plain file glyph, drawn in [style]; with [glyphOnly], the
 /// kind's glyph alone, with no tile.
 ///
+/// The outline and accent tiles draw in the light theme's colors in either
+/// theme, like a sheet of paper; the shaded tile and a bare glyph follow the
+/// theme.
+///
 /// Not exported: the file widgets draw it. The tile keeps one width: a label
 /// wider than it, such as at a large text scale, paints past its edges and
 /// moves nothing beside it.
@@ -87,7 +91,11 @@ class FileMark extends StratumStatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final theme = StratumTheme.of(context);
+    final isOnPaper = !glyphOnly && style != StratumFileStyle.shaded;
+    final theme = StratumTheme.of(
+      context,
+      themeMode: isOnPaper ? ThemeMode.light : null,
+    );
     final format = this.format;
     if (glyphOnly) {
       final shown = format?.kind ?? kind;

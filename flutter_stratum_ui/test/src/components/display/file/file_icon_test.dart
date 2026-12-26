@@ -4,8 +4,8 @@ import 'package:flutter_stratum_ui/src/components/common/model/widget_style.dart
 import 'package:flutter_stratum_ui/src/components/common/style/style_decoration.dart';
 import 'package:flutter_stratum_ui/src/components/display/file/file_icon.dart';
 import 'package:flutter_stratum_ui/src/components/feedback/square_skeleton/square_skeleton.dart';
+import 'package:flutter_stratum_ui/src/themes/theme.dart';
 import 'package:flutter_stratum_ui/src/themes/theme_application.dart';
-import 'package:flutter_stratum_ui/src/themes/theme_data.dart';
 import 'package:flutter_stratum_ui/src/themes/theme_set.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart' hide Badge;
@@ -46,13 +46,40 @@ Widget _icon(
   customStyle: customStyle,
 );
 
-/// [child] on the page background of [theme], else [fakeTheme], so contrast
-/// reads real colors.
-Widget _pageHost(Widget child, {StratumThemeData? theme}) {
-  final data = theme ?? fakeTheme;
+/// [child] on the page background of [fakeTheme], so contrast reads real
+/// colors.
+Widget _pageHost(Widget child) => themedHost(
+  ColoredBox(color: fakeTheme.color.background.defaults.normal, child: child),
+);
+
+/// The modes of the package's default themes.
+enum _Mode {
+  light(ThemeMode.light, StratumHighContrastMode.off),
+  dark(ThemeMode.dark, StratumHighContrastMode.off),
+  highContrastLight(ThemeMode.light, StratumHighContrastMode.on),
+  highContrastDark(ThemeMode.dark, StratumHighContrastMode.on);
+
+  const new(this.themeMode, this.highContrast);
+
+  final ThemeMode themeMode;
+  final StratumHighContrastMode highContrast;
+}
+
+/// [child] on the page background of an app that holds every default theme
+/// and runs in [mode].
+Widget _modeHost(Widget child, _Mode mode) {
   return themedHost(
-    ColoredBox(color: data.color.background.defaults.normal, child: child),
-    theme: data,
+    StratumThemeApplication(
+      themes: defaultThemeSet,
+      themeMode: mode.themeMode,
+      highContrast: mode.highContrast,
+      child: Builder(
+        builder: (context) => ColoredBox(
+          color: StratumTheme.of(context).color.background.defaults.normal,
+          child: child,
+        ),
+      ),
+    ),
   );
 }
 
@@ -342,16 +369,10 @@ void main() {
       handle.dispose();
     });
 
-    final themes = <String, StratumThemeData>{
-      'light': defaultThemeSet.light,
-      'dark': defaultThemeSet.dark!,
-      'high contrast light': defaultThemeSet.highContrastLight!,
-      'high contrast dark': defaultThemeSet.highContrastDark!,
-    };
-    for (final MapEntry(:key, :value) in themes.entries) {
+    for (final mode in _Mode.values) {
       for (final style in [StratumFileStyle.outline, StratumFileStyle.shaded]) {
         testWidgets('contrast in every theme: the ${style.name} label text '
-            'contrast passes in the $key theme', (tester) async {
+            'contrast passes in the ${mode.name} theme', (tester) async {
           final handle = tester.ensureSemantics();
           for (final file in [
             'a.pdf',
@@ -363,9 +384,9 @@ void main() {
             'a.html',
           ]) {
             await tester.pumpWidget(
-              _pageHost(
+              _modeHost(
                 _icon(file, style: style, semanticsLabel: _label),
-                theme: value,
+                mode,
               ),
             );
             await expectLater(tester, meetsGuideline(textContrastGuideline));
@@ -430,20 +451,20 @@ void main() {
       expect(find.byType(Icon), findsNothing);
     });
 
-    testWidgets('theme look: the tile fill follows the theme', (tester) async {
+    testWidgets('theme look: the outlined paper stays light in a dark app, and '
+        'the shaded tile follows the theme', (tester) async {
       Color? fillIn() => _tileFill(tester, find.text('PDF'));
-      await tester.pumpWidget(
-        themedHost(_icon('pdf'), theme: defaultThemeSet.light),
-      );
-      final light = fillIn();
-      await tester.pumpWidget(
-        themedHost(_icon('pdf'), theme: defaultThemeSet.dark),
-      );
-      final dark = fillIn();
+      final light = defaultThemeSet.light.color.background;
+      final dark = defaultThemeSet.dark!.color.background;
 
-      expect(light, defaultThemeSet.light.color.background.defaults.normal);
-      expect(dark, defaultThemeSet.dark!.color.background.defaults.normal);
-      expect(light, isNot(dark));
+      for (final (mode, shaded) in [(_Mode.light, light), (_Mode.dark, dark)]) {
+        await tester.pumpWidget(_modeHost(_icon('pdf'), mode));
+        expect(fillIn(), light.defaults.normal, reason: mode.name);
+        await tester.pumpWidget(
+          _modeHost(_icon('pdf', style: StratumFileStyle.shaded), mode),
+        );
+        expect(fillIn(), shaded.muted.negative, reason: mode.name);
+      }
     });
 
     testWidgets('custom style: a passed field shows and the rest keep the '

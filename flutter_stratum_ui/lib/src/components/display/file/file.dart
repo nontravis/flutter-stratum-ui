@@ -120,7 +120,8 @@ class StratumFile extends StratumStatefulWidget {
   /// formats any size or date.
   final String? details;
 
-  /// How the mark is drawn: an outlined, a tinted, or a filled tile.
+  /// How the mark is drawn: an outlined, a tinted, or a filled tile. The
+  /// outlined and the filled one keep the light theme's colors in a dark app.
   final StratumFileStyle style;
 
   /// The lengths of the mark; null takes [StratumFileMetrics.of] the
