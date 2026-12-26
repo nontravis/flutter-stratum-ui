@@ -80,6 +80,7 @@ final _loopingScenarios = <String, _Looping>{
           'its loading state spins',
       '${CatalogFolder.toast}/Toast': 'its busy notice spins',
       '${CatalogFolder.toast}/Inline toast': 'its busy notice spins',
+      '${CatalogFolder.toast}/Compact toast': 'its busy notice spins',
       '${CatalogFolder.toggle}/Toggle': 'its loading state spins',
       '${CatalogFolder.toggle}/Left toggle': 'its loading state spins',
       '${CatalogFolder.toggle}/Right toggle': 'its loading state spins',

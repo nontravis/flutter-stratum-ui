@@ -126,24 +126,23 @@ the app's own.
   A page nested in another's body places it above the highest of its own and the outer pages' `footer` and `bottom`.
   While a route of a modal show function covers the page, a notice sits against the screen edges, not the page's areas; a
   route opened with `useRootNavigator: false` covers only the pages inside its navigator.
-- The Figma look draws every value from theme tokens, each kind with its own icon as well as color, and a notice draws
-  its icon and its close button unless the call sets `showIcon` or `showCloseable` false; a float notice's corner next
-  to a rounded screen corner follows the screen's curve. Pass `StratumToastHost(builder: (context, notice) => ...)` for
-  your own look instead; placement, timing, and the announcement stay the host's. A solid notice's Figma-look fill
-  declares itself under the status bar or home indicator, as a page layout's fills do, so the bar icons stay readable
-  over it; your own look declares its own fill. `customStyle` on the call wins over the theme and the app-wide notice
-  style, field by field.
+- The Figma look draws every value from theme tokens, each kind with its own icon as well as color; a float notice's
+  corner next to a rounded screen corner follows the screen's curve. Pass
+  `StratumToastHost(builder: (context, notice) => ...)` for your own look instead; placement, timing, and the
+  announcement stay the host's. A solid notice's Figma-look fill declares itself under the status bar or home
+  indicator, as a page layout's fills do, so the bar icons stay readable over it; your own look declares its own fill.
+  `customStyle` on the call wins over the theme and the app-wide notice style, field by field.
 - **`StratumToastPlainLook(notice:, corners:)`** — the Figma look is public and draws every layout, by `notice.layout`.
-  A compact notice hugs its content under a loose width and fills a tight one, so wrap it in an `Align` to get the
-  pill.
-  Wrap it inside your `builder` look (`builder: (context, notice) => Padding(padding: ..., child:
-  StratumToastPlainLook(notice: notice))`) to keep the Figma look at the host's placement, timing, and announcement. Or
-  draw one notice alone, outside any host, from a `StratumToastNotice` you build yourself (a catalog page does): it
-  shows the icon, the title, the message, the buttons and the link, and the close button, with the kind's name
-  and the close label from the notice and the platform tap target, but it starts no timer, adds no motion beyond a busy
-  notice's spinner, and makes no announcement, so only the notice's `close` (run by the close button and after a button's or the link's callback)
-  removes it. A null `corners` takes the Figma radius of the notice's layout and size. Give it a bounded width: every notice but a pill
-  fills the width it gets, and an unbounded one (a `Row` child, a horizontal list) throws a layout error.
+  Wrap it inside your `builder` look
+  (`builder: (context, notice) => Padding(padding: ..., child: StratumToastPlainLook(notice: notice))`) to keep the
+  Figma look at the host's placement, timing, and announcement. Or draw one notice alone, outside any host, from a
+  `StratumToastNotice` you build yourself (a catalog page does): it shows the icon, the title, the message, the buttons
+  and the link, and a card's, row's, or busy pill's close button, with the kind's name and the close label from the
+  notice and the platform tap target, but it starts no timer, adds no motion beyond a busy notice's spinner, and makes
+  no announcement, so only the notice's `close` (run by the close button and after a button's or the link's callback)
+  removes it. A null `corners` takes the Figma radius of the notice's layout and size. Give it a bounded width: a card
+  or a row fills it, and throws a layout error under an unbounded one (a `Row` child, a horizontal list). A compact
+  notice hugs its content under a loose width and fills a tight one, so wrap it in an `Align` to get the pill.
 - **`StratumToastMetrics`** — `StratumToastMetrics.of(layout, size)` holds the lengths Figma leaves unbound (least width
   and height, icon side, gaps, border widths), and `StratumToastMetrics.radiusOf(theme, layout, size)` the token-bound
   corner radius; `WidgetSize.medium` and below take the medium step, with a 20 px icon, every larger size the
@@ -166,8 +165,7 @@ the app's own.
 **Responsive props:** An omitted `placement` follows the window size, and the notice width is capped by the window (see
 Variants and Slots).
 
-**Accessibility:** A notice closes by swipe, button, or Esc, and pauses while hovered, focused, or touched; a swipe
-closes it only while the close button shows.
+**Accessibility:** The host times, closes, announces, and focuses every notice.
 
 - A notice closes after 4 s, or 8 s with any button or link that has a callback and is not disabled
   (`primaryButton: StratumButton(label: 'Undo', onPressed: undo)`); hover, focus, and touch pause it, and a notice with
@@ -182,11 +180,11 @@ closes it only while the close button shows.
   from `kindLabels` keeps its built-in name. An empty `closeButtonLabel` or an empty name in `kindLabels` asserts in
   debug builds.
 - **`StratumToastHost(focusShortcuts:, focusShortcutHint:)`** — a host shortcut moves focus into the newest notice on
-  screen from any page or dialog, to its first button or link, else its close button; it does nothing while no notice
-  shows. Platform-ordered by default: Option+T then F8 on macOS and iOS, since F8 is a media key there, and F8 then
-  Alt+T elsewhere. Pass your own `focusShortcuts` to replace the keys, `const []` to turn the shortcut off, and
-  `focusShortcutHint` to replace the announcement's hint, which otherwise names the first key; the hint speaks on
-  desktop and web only. An empty `focusShortcutHint` asserts in debug builds.
+  screen that holds a control, from any page or dialog, to its first button or link, else its close button; it does
+  nothing while none does. Platform-ordered by default: Option+T then F8 on macOS and iOS, since F8 is a media key
+  there, and F8 then Alt+T elsewhere. Pass your own `focusShortcuts` to replace the keys, `const []` to turn the
+  shortcut off, and `focusShortcutHint` to replace the announcement's hint, which otherwise names the first key; the
+  hint speaks on desktop and web only. An empty `focusShortcutHint` asserts in debug builds.
 - A notice's button or link is never the only way to do what it does: offer it in your own page too, as Gmail offers
   undo on its `z` key beside the notice's Undo, since a notice can close, or sit under a pushed route, before the end
   user reaches it.
@@ -194,7 +192,7 @@ closes it only while the close button shows.
 **Related:** App assembly in [setup.md](setup.md) passes `noticeHost:`. The Figma page Toast (Notification, Snackbar)
 holds the designed look; the index in [SKILL.md](../SKILL.md) gives its status.
 
-**Catalog path:** Feedback / Toast
+**Catalog path:** Feedback / Toast / Toast, Feedback / Toast / Inline toast, Feedback / Toast / Compact toast
 
 ## Placeholder page
 
