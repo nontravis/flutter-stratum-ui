@@ -1,5 +1,6 @@
 import 'dart:async';
 
+import 'package:flutter/foundation.dart' show defaultTargetPlatform, kIsWeb;
 import 'package:flutter/widgets.dart';
 import 'package:flutter_stratum_ui/src/components/common/button_bar_scope.dart';
 import 'package:flutter_stratum_ui/src/components/common/ink_well.dart'
@@ -55,7 +56,11 @@ class MediaFailureLine extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final retry = onRetry;
-    final text = Text(message, style: messageStyle);
+    // Android reads the failure from the live region of the player.
+    final text = ExcludeSemantics(
+      excluding: !kIsWeb && defaultTargetPlatform == TargetPlatform.android,
+      child: Text(message, style: messageStyle),
+    );
     if (retry == null) {
       final metrics = StratumIconButtonMetrics.of(size);
       return RowLayout(

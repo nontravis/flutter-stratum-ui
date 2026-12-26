@@ -52,7 +52,11 @@ class AnchoredOverlay extends StatefulWidget {
     this.anchorPoint,
     @internal this.isShownElsewhere,
     this.onEscape,
+    @internal this.keepsTriggerTooltip = false,
   });
+
+  /// Whether a tooltip of [child] stays open as this overlay opens.
+  final bool keepsTriggerTooltip;
 
   /// The control the overlay points at.
   final Widget child;
@@ -106,6 +110,9 @@ class _AnchoredOverlayState extends State<AnchoredOverlay>
 
   @override
   OverlayKind get kind => widget.kind;
+
+  @override
+  bool get keepsTriggerTooltip => widget.keepsTriggerTooltip;
 
   @override
   StratumOverlayController get controller => widget.controller;

@@ -64,6 +64,7 @@ class MediaPlayButton extends StratumStatefulWidget {
     required this.words,
     required super.size,
     this.customStyle,
+    this.focusNode,
   });
 
   // MARK: - Properties
@@ -71,6 +72,9 @@ class MediaPlayButton extends StratumStatefulWidget {
   final MediaPlaybackController controller;
   final MediaPlayerWords words;
   final StratumIconButtonCustomStyle? customStyle;
+
+  /// The node the button takes, which the player shares with Retry.
+  final FocusNode? focusNode;
 
   @override
   State<MediaPlayButton> createState() => _MediaPlayButtonState();
@@ -121,6 +125,7 @@ class _MediaPlayButtonState extends State<MediaPlayButton> {
             )
           : Icon(_glyphOf(state), size: glyphSide, color: foreground),
       customStyle: widget.customStyle,
+      focusNode: widget.focusNode,
       onPressed: _toggle,
     );
   }

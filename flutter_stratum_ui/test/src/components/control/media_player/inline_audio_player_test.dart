@@ -372,8 +372,8 @@ void main() {
     // The test font draws each character as wide as its size, so at this scale
     // a time of five characters is under 45 px.
     for (final (size, width, height) in [
-      (WidgetSize.large, 238.0, 64.0),
-      (WidgetSize.medium, 246.0, 56.0),
+      (WidgetSize.large, 290.0, 64.0),
+      (WidgetSize.medium, 294.0, 56.0),
       (WidgetSize.small, 280.0, 40.0),
     ]) {
       await tester.pumpWidget(
@@ -480,7 +480,7 @@ void main() {
         StratumInlineAudioPlayer(
           controller: readyController(),
           semanticLabel: 'Article audio',
-          customWidth: 300,
+          customWidth: 360,
           customHeight: 62,
         ),
       ),
@@ -488,7 +488,7 @@ void main() {
 
     expect(
       tester.getSize(find.byType(StratumInlineAudioPlayer)),
-      const Size(300, 62),
+      const Size(360, 62),
     );
     expect(tester.getSize(button('Play')), const Size(40, 40));
     expect(tester.takeException(), isNull);

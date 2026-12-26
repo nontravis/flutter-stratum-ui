@@ -29,6 +29,10 @@ abstract interface class OverlayParticipant {
   /// inside this one's content sits below it.
   BuildContext get context;
 
+  /// Whether a tooltip hosted inside this overlay's host stays open as this
+  /// overlay opens, such as the name of a button that opens a panel on hover.
+  bool get keepsTriggerTooltip;
+
   /// Whether the overlay sits on the route the user is looking at.
   bool get isOnCurrentRoute;
 
@@ -83,7 +87,8 @@ class OverlayRegistry {
 
   static bool _replaces(OverlayParticipant opening, OverlayParticipant other) =>
       switch (other.kind) {
-        OverlayKind.tooltip => true,
+        OverlayKind.tooltip =>
+          !(opening.keepsTriggerTooltip && _sitsInside(other, opening)),
         OverlayKind.popover || OverlayKind.menu =>
           opening.kind != OverlayKind.tooltip && !_sitsInside(opening, other),
       };
@@ -147,6 +152,16 @@ class OverlayRegistry {
     return null;
   }
 
+  /// The open overlay whose own trigger [tooltip] names; null with none.
+  OverlayParticipant? _panelNamedBy(OverlayParticipant tooltip) {
+    for (final overlay in _open) {
+      if (overlay.keepsTriggerTooltip && _sitsInside(tooltip, overlay)) {
+        return overlay;
+      }
+    }
+    return null;
+  }
+
   KeyEventResult _onKeyEvent(KeyEvent event) {
     if (event.logicalKey != LogicalKeyboardKey.escape) {
       return KeyEventResult.ignored;
@@ -156,7 +171,12 @@ class OverlayRegistry {
         final topmost = _topmostOnCurrentRoute();
         if (topmost == null) return KeyEventResult.ignored;
         _isEscapeHeld = true;
+        // The name of a button and the panel it opened close together.
+        final panel = topmost.kind == OverlayKind.tooltip
+            ? _panelNamedBy(topmost)
+            : null;
         topmost.dismissByEscape();
+        panel?.dismissByEscape();
         return KeyEventResult.handled;
       case KeyRepeatEvent() when _isEscapeHeld:
         return KeyEventResult.handled;

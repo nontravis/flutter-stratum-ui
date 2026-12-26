@@ -20,6 +20,9 @@
 - **Connect wallet labels** — `StratumConnectWalletButton` reads the built-in connect phrase "Connect {name}"
   ("เชื่อมต่อ {name}" in Thai), filled with the wallet record's `name`, as its screen reader name, whatever its
   visible label shows. Its `semanticLabel` replaces the phrase; an empty one asserts in debug builds.
+- **Media player labels** — the media players read built-in words such as "Play", "Mute", "Volume", and "Loading" in
+  English or Thai. `MediaPlayerLabels` replaces any of them, and an empty word asserts in debug builds. The
+  `semanticLabel` of a player is the app's own and is required.
 
 ## Reduced motion
 

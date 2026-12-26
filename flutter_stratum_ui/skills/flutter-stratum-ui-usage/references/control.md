@@ -3066,12 +3066,21 @@ package holds no media engine: a controller here is a base class to extend over 
 audio, the app adds `flutter_stratum_ui_media` and takes its `AudioFileController`. An app that keeps the built-in
 words needs no `MediaPlayerLabels`.
 
-- **`StratumInlineAudioPlayer`** — one row that plays the audio of an article or post: a play button, a seek track, and
-  the time. Do not use it where playback must go on across pages.
+- **`StratumInlineAudioPlayer`** — one row that plays the audio of an article or post: a play button, a seek track with
+  the time, and a volume button. Do not use it where playback must go on across pages.
   - **Inputs:** `controller` and `semanticLabel` (the player's name, such as "Article audio") are required; `labels`,
     `style` (`StratumFieldStyle.outline` or `.shaded`), `size` (small, medium, large), `customWidth`, `customHeight`
     (the least height of the box), `disabled`, `themeMode`, `customStyle`, and `metrics` are optional.
-  - **Width:** it fills the width its parent bounds, else it takes 280 px.
+  - **Width:** it fills the width its parent bounds, else it takes 280 px. Where the times leave the track no room,
+    they drop to a line of their own; in a narrower box still, the volume button joins that line.
+  - **Volume:** a press on the button mutes, and the next brings the last volume back. A drag or a held key
+    that ends at 0 keeps the volume from before it. On a desktop or the web, a hover
+    or the keyboard's focus also opens an upright slider above it, which Escape closes. On Android and iOS, and where
+    `canSetVolume` is false, the button only mutes.
+  - **Keys:** with the focus inside, Space or K plays and pauses, M mutes, Left and Right seek 5 s, and Up and Down
+    change the volume by 5%. A focused button keeps its Space, a focused slider its arrows, and a key with a modifier
+    held does nothing. Tab goes to play (Retry after a failure), the track, the volume button, then its open slider.
+  - **Screen reader:** one group named `semanticLabel`; the load and a failure are each announced once.
   - **States:** a spinner while the clip loads or stalls for over 300 ms, Replay at the end, and "Audio unavailable"
     after a failure, with a Retry button under or beside it where the failure allows one. A press on the spinner after a press on play cancels the start.
   - **Seek:** a drag seeks once, at the lift; arrows on the track seek 5 s. With no length it takes no input. The track

@@ -1,0 +1,378 @@
+import 'dart:async';
+
+import 'package:flutter/foundation.dart' show defaultTargetPlatform, kIsWeb;
+import 'package:flutter/widgets.dart';
+import 'package:flutter_stratum_ui/src/components/common/base/disabled.dart';
+import 'package:flutter_stratum_ui/src/components/common/base/stateful_widget.dart';
+import 'package:flutter_stratum_ui/src/components/common/hit_only_region.dart';
+import 'package:flutter_stratum_ui/src/components/common/ink_well.dart'
+    show TapTargetSize;
+import 'package:flutter_stratum_ui/src/components/common/l10n/media_player_words.dart';
+import 'package:flutter_stratum_ui/src/components/common/layout/container_layout.dart';
+import 'package:flutter_stratum_ui/src/components/common/media_playback/media_playback_controller.dart';
+import 'package:flutter_stratum_ui/src/components/common/media_playback/media_volume.dart';
+import 'package:flutter_stratum_ui/src/components/common/model/button/stratum_button_style.dart';
+import 'package:flutter_stratum_ui/src/components/common/model/icon_button/stratum_icon_button_custom_style.dart';
+import 'package:flutter_stratum_ui/src/components/common/model/media_player/media_playback_phase.dart';
+import 'package:flutter_stratum_ui/src/components/common/model/media_player/media_player_labels.dart';
+import 'package:flutter_stratum_ui/src/components/common/model/overlay/stratum_overlay_side.dart';
+import 'package:flutter_stratum_ui/src/components/common/model/widget_style.dart';
+import 'package:flutter_stratum_ui/src/components/common/overlay/anchored_overlay.dart';
+import 'package:flutter_stratum_ui/src/components/common/overlay/overlay_controller.dart';
+import 'package:flutter_stratum_ui/src/components/common/overlay/overlay_registry.dart';
+import 'package:flutter_stratum_ui/src/components/common/overlay/tooltip_trigger.dart'
+    show tooltipLeaveDelay;
+import 'package:flutter_stratum_ui/src/components/common/utility/focus_visibility.dart';
+import 'package:flutter_stratum_ui/src/components/control/button_look.dart';
+import 'package:flutter_stratum_ui/src/components/control/icon_button/icon_button_frame.dart';
+import 'package:flutter_stratum_ui/src/components/control/media_player/media_value_part.dart';
+import 'package:flutter_stratum_ui/src/components/control/media_player/media_volume_slider.dart';
+import 'package:flutter_stratum_ui/src/themes/constant/focus_type.dart';
+import 'package:flutter_stratum_ui/src/themes/icons/phosphor_icons.g.dart';
+import 'package:flutter_stratum_ui/src/themes/theme.dart';
+import 'package:meta/meta.dart';
+
+/// What the volume button draws from a playback value. The phase is part of
+/// it since a controller says whether it can set the volume by the time it
+/// reports the clip ready.
+@immutable
+final class _VolumeState {
+  new(MediaPlaybackController controller)
+    : isSilent = MediaVolume.audible(controller) == 0,
+      phase = controller.value.phase;
+
+  final bool isSilent;
+  final MediaPlaybackPhase phase;
+
+  @override
+  bool operator ==(Object other) =>
+      other is _VolumeState &&
+      other.isSilent == isSilent &&
+      other.phase == phase;
+
+  @override
+  int get hashCode => Object.hash(isSilent, phase);
+}
+
+/// The volume button of a media player: a press mutes, or brings the last
+/// volume back. On a desktop or the web, where the volume can be set, a hover
+/// or the keyboard's focus also opens an upright volume slider above it, which
+/// comes right after the button in the Tab order, and Escape closes it.
+///
+/// Internal: no barrel exports this file.
+@internal
+class MediaVolumeButton extends StratumStatefulWidget {
+  const new({
+    super.key,
+    required this.controller,
+    required this.labels,
+    this.opensSlider = true,
+    required super.size,
+    this.icon,
+    this.customStyle,
+    super.themeMode,
+  });
+
+  // MARK: - Properties
+
+  final MediaPlaybackController controller;
+  final MediaPlayerLabels? labels;
+
+  /// Whether a hover or the focus may open the slider; false for a player
+  /// that draws a volume track of its own.
+  final bool opensSlider;
+
+  /// The glyph of a clip that sounds, in place of the speaker.
+  final IconData? icon;
+
+  final StratumIconButtonCustomStyle? customStyle;
+
+  @override
+  State<MediaVolumeButton> createState() => _MediaVolumeButtonState();
+}
+
+class _MediaVolumeButtonState extends State<MediaVolumeButton> {
+  // MARK: - Properties
+
+  final StratumOverlayController _overlay = StratumOverlayController();
+  final FocusNode _buttonNode = FocusNode(debugLabel: 'MediaVolumeButton');
+
+  /// Holds the focus of the button and of the slider it opens.
+  final FocusNode _partNode = FocusNode(
+    debugLabel: 'MediaVolumeButton.part',
+    canRequestFocus: false,
+    skipTraversal: true,
+  );
+
+  Timer? _leave;
+  bool _isOverButton = false;
+  bool _isOverSlider = false;
+  bool _isPressed = false;
+  bool _isFocused = false;
+
+  /// Set by a swapped controller, and by every close this button did not ask
+  /// for, such as Escape or an opening menu; the slider stays shut until the
+  /// mouse or the focus comes again.
+  bool _isDismissed = false;
+
+  bool _isClosing = false;
+
+  /// The side the slider took, which the name of the button stays off.
+  StratumOverlaySide _sliderSide = StratumOverlaySide.top;
+
+  bool get _isHovered => _isOverButton || _isOverSlider || _isPressed;
+
+  // MARK: - Lifecycle
+
+  @override
+  void initState() {
+    super.initState();
+    FocusVisibility.instance.addListener(_sync);
+    _overlay.addListener(_handleOverlay);
+    _listenTo(widget.controller);
+  }
+
+  @override
+  void didUpdateWidget(MediaVolumeButton oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (oldWidget.controller == widget.controller) return;
+    oldWidget.controller.removeListener(_sync);
+    _listenTo(widget.controller);
+    _isDismissed = true;
+    _syncAfterFrame();
+  }
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    // A player that turns disabled shuts its slider.
+    StratumDisabledScope.of(context);
+    _syncAfterFrame();
+  }
+
+  @override
+  void dispose() {
+    _leave?.cancel();
+    FocusVisibility.instance.removeListener(_sync);
+    widget.controller.removeListener(_sync);
+    _overlay.dispose();
+    _buttonNode.dispose();
+    _partNode.dispose();
+    super.dispose();
+  }
+
+  // MARK: - Build
+
+  @override
+  Widget build(BuildContext context) => FocusTraversalGroup(
+    // The button, then its slider, which sits above it on screen.
+    policy: OrderedTraversalPolicy(),
+    child: Focus(
+      focusNode: _partNode,
+      includeSemantics: false,
+      onFocusChange: _handleFocus,
+      // A node for each overlay, the slider's and the tooltip's, or a screen
+      // reader loses the slider from the player.
+      child: Semantics(
+        container: true,
+        child: AnchoredOverlay(
+          controller: _overlay,
+          kind: OverlayKind.popover,
+          side: StratumOverlaySide.top,
+          onEscape: _handleEscape,
+          keepsTriggerTooltip: true,
+          overlayBuilder: _buildSlider,
+          child: Semantics(
+            container: true,
+            child: MouseRegion(
+              onEnter: (_) => _hoverButton(isOver: true),
+              onExit: (_) => _hoverButton(isOver: false),
+              child: FocusTraversalOrder(
+                order: const NumericFocusOrder(1),
+                child: MediaValuePart<_VolumeState>(
+                  controller: widget.controller,
+                  select: (_) => _VolumeState(widget.controller),
+                  builder: _buildButton,
+                ),
+              ),
+            ),
+          ),
+        ),
+      ),
+    ),
+  );
+
+  Widget _buildButton(BuildContext context, _VolumeState state) {
+    final words = MediaPlayerWords.of(context, widget.labels);
+    return IconButtonFrame(
+      host: widget,
+      steps: IconButtonFrame.threeSteps,
+      metricsOf: IconButtonFrame.threeStepMetricsOf,
+      semanticLabel: state.isSilent ? words.unmute : words.mute,
+      // The box keeps its drawn height, and the hit area still grows.
+      tapTargetSize: TapTargetSize.hitOnly,
+      // The name stays off the slider: under the button while the slider is
+      // above it, and beside it where the slider flipped below, since a window
+      // with no room for the slider above may have none for the name either.
+      tooltipSide: !_canOpen
+          ? StratumOverlaySide.top
+          : _sliderSide == StratumOverlaySide.top
+          ? StratumOverlaySide.bottom
+          : StratumOverlaySide.start,
+      look: buttonLookOf(
+        StratumButtonStyle.ghost,
+        StratumTheme.of(context, themeMode: widget.themeMode),
+      ),
+      content: (context, foreground, glyphSide) => Icon(
+        state.isSilent
+            ? PhosphorIconsFill.speakerSimpleSlash
+            : widget.icon ?? PhosphorIconsFill.speakerSimpleHigh,
+        size: glyphSide,
+        color: foreground,
+      ),
+      customStyle: widget.customStyle,
+      focusNode: _buttonNode,
+      onPressed: () => unawaited(MediaVolume.toggleMute(widget.controller)),
+    );
+  }
+
+  Widget _buildSlider(
+    BuildContext context,
+    StratumOverlaySide side,
+    double arrowOffset,
+  ) {
+    final theme = StratumTheme.of(context, themeMode: widget.themeMode);
+    final gap = theme.space.xs2;
+    _followSide(side);
+    return FocusTraversalOrder(
+      order: const NumericFocusOrder(2),
+      // The gap to the button is part of the region, so the mouse crosses it.
+      child: MouseRegion(
+        onEnter: (_) => _hoverSlider(isOver: true),
+        onExit: (_) => _hoverSlider(isOver: false),
+        child: Listener(
+          onPointerDown: (_) => _press(isDown: true),
+          onPointerUp: (_) => _press(isDown: false),
+          onPointerCancel: (_) => _press(isDown: false),
+          child: ContainerLayout(
+            style: WidgetStyle(
+              padding: side == StratumOverlaySide.bottom
+                  ? EdgeInsets.only(top: gap)
+                  : EdgeInsets.only(bottom: gap),
+            ),
+            child: ContainerLayout(
+              style: WidgetStyle(
+                padding: EdgeInsets.all(theme.space.xs),
+                backgroundColor: theme.color.background.control.input,
+                borderRadius: BorderRadius.circular(theme.radius.md),
+                border: Border.all(
+                  color: theme.color.border.defaults.normal,
+                  width: theme.border.md,
+                ),
+              ),
+              // The overlay may sit outside the app's own region.
+              child: HitOnlyRegion(
+                child: MediaVolumeSlider(
+                  controller: widget.controller,
+                  words: MediaPlayerWords.of(context, widget.labels),
+                  themeMode: widget.themeMode,
+                ),
+              ),
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+
+  // MARK: - Private Methods
+
+  /// On Android and iOS the device's own keys set the volume.
+  bool get _canOpen {
+    final isPhone =
+        !kIsWeb &&
+        (defaultTargetPlatform == TargetPlatform.android ||
+            defaultTargetPlatform == TargetPlatform.iOS);
+    return widget.opensSlider &&
+        !isPhone &&
+        widget.controller.canSetVolume &&
+        !widget.controller.isDisposed &&
+        !StratumDisabledScope.of(context);
+  }
+
+  /// Layout gives the side, so the button builds again after the frame.
+  void _followSide(StratumOverlaySide side) {
+    if (side == _sliderSide) return;
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (mounted && side != _sliderSide) setState(() => _sliderSide = side);
+    });
+  }
+
+  void _listenTo(MediaPlaybackController controller) {
+    if (!controller.isDisposed) controller.addListener(_sync);
+  }
+
+  void _handleFocus(bool isFocused) {
+    if (isFocused && !_isFocused) _isDismissed = false;
+    _isFocused = isFocused;
+    _sync();
+  }
+
+  void _hoverButton({required bool isOver}) {
+    if (isOver && !_isHovered) _isDismissed = false;
+    _isOverButton = isOver;
+    _sync();
+  }
+
+  void _hoverSlider({required bool isOver}) {
+    _isOverSlider = isOver;
+    _sync();
+  }
+
+  void _press({required bool isDown}) {
+    _isPressed = isDown;
+    _sync();
+  }
+
+  void _handleOverlay() {
+    if (_overlay.isOpen || _isClosing) return;
+    _isDismissed = true;
+    // A slider that left the screen reports no exit of the mouse.
+    _isOverSlider = false;
+    _isPressed = false;
+    _leave?.cancel();
+  }
+
+  void _close() {
+    _isClosing = true;
+    _overlay.close();
+    _isClosing = false;
+  }
+
+  void _handleEscape() {
+    // The focus on a slider that goes would fall to the page.
+    if (_partNode.hasFocus) _buttonNode.requestFocus();
+  }
+
+  void _syncAfterFrame() => WidgetsBinding.instance.addPostFrameCallback((_) {
+    if (mounted) _sync();
+  });
+
+  /// Opens or closes the slider. A mouse that leaves gets a moment to come
+  /// back before it closes; a change of the clip leaves that moment running.
+  void _sync() {
+    if (!mounted) return;
+    final hasKeyboardFocus =
+        _isFocused &&
+        FocusVisibility.instance.showsRing(FocusType.focusedVisible);
+    final mayShow = _canOpen && !_isDismissed;
+    if (mayShow && !_isHovered && !hasKeyboardFocus) {
+      if (_overlay.isOpen && !(_leave?.isActive ?? false)) {
+        _leave = Timer(tooltipLeaveDelay, _close);
+      }
+      return;
+    }
+    _leave?.cancel();
+    mayShow ? _overlay.open() : _close();
+  }
+}

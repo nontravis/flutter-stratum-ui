@@ -1,0 +1,564 @@
+import 'package:flutter/gestures.dart';
+import 'package:flutter/services.dart';
+import 'package:flutter_stratum_ui/src/components/common/hit_only_region.dart';
+import 'package:flutter_stratum_ui/src/components/common/model/overlay/stratum_overlay_side.dart';
+import 'package:flutter_stratum_ui/src/components/common/overlay/anchored_overlay.dart';
+import 'package:flutter_stratum_ui/src/components/common/overlay/overlay_controller.dart';
+import 'package:flutter_stratum_ui/src/components/common/overlay/overlay_registry.dart';
+import 'package:flutter_stratum_ui/src/components/control/media_player/inline_audio_player.dart';
+import 'package:flutter_stratum_ui/src/components/control/slider_range/track_vertical.dart';
+import 'package:flutter_stratum_ui/src/components/overlay/tooltip/simple_tooltip.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:material_ui/material_ui.dart' hide Badge;
+
+import '../../common/fakes/fake_stratum_theme.dart';
+import '../../common/media_playback/fake_playback_controller.dart';
+import 'media_player_host.dart';
+
+final Finder _slider = find.byType(StratumTrackVertical);
+
+final Finder _name = find.byType(StratumSimpleTooltip);
+
+const TargetPlatform _desktop = TargetPlatform.macOS;
+
+Future<TestGesture> _mouse(WidgetTester tester) async {
+  final mouse = await tester.createGesture(kind: PointerDeviceKind.mouse);
+  await mouse.addPointer(location: Offset.zero);
+  addTearDown(mouse.removePointer);
+  return mouse;
+}
+
+/// Moves the focus to the volume button: play, the track, the volume.
+Future<void> _tabToVolume(WidgetTester tester) async {
+  for (var stop = 0; stop < 3; stop++) {
+    await tester.sendKeyEvent(LogicalKeyboardKey.tab);
+    await tester.pumpAndSettle();
+  }
+}
+
+Future<void> _press(WidgetTester tester, String label) async {
+  await tester.tap(button(label));
+  await tester.pumpAndSettle();
+}
+
+void main() {
+  testWidgets('a press mutes, and the next brings the last volume back', (
+    tester,
+  ) async {
+    final controller = readyController();
+    await controller.setVolume(0.6);
+    await tester.pumpWidget(playerHost(player(controller)));
+
+    await _press(tester, 'Mute');
+    expect(controller.value.isMuted, isTrue);
+    await _press(tester, 'Unmute');
+    expect(controller.value.isMuted, isFalse);
+    expect(controller.value.volume, 0.6);
+
+    await tester.sendKeyEvent(LogicalKeyboardKey.tab);
+    await tester.sendKeyEvent(LogicalKeyboardKey.arrowDown);
+    await tester.pumpAndSettle();
+    await _press(tester, 'Mute');
+    await _press(tester, 'Unmute');
+    expect(controller.value.volume, 0.55);
+
+    await controller.setVolume(0);
+    await tester.pumpAndSettle();
+    await _press(tester, 'Unmute');
+    expect(controller.value.isMuted, isFalse);
+    expect(controller.value.volume, 0.55);
+  });
+
+  testWidgets(
+    "hover and the keyboard's focus each open the slider above the button",
+    (tester) async {
+      final controller = readyController();
+      await tester.pumpWidget(playerHost(player(controller)));
+      final mouse = await _mouse(tester);
+
+      await mouse.moveTo(tester.getCenter(button('Mute')));
+      await tester.pumpAndSettle();
+      expect(
+        tester.getRect(_slider).bottom,
+        lessThanOrEqualTo(tester.getRect(button('Mute')).top),
+      );
+      await mouse.moveTo(Offset.zero);
+      await tester.pumpAndSettle();
+      expect(_slider, findsNothing);
+
+      await _tabToVolume(tester);
+      expect(
+        tester.getRect(_slider).bottom,
+        lessThanOrEqualTo(tester.getRect(button('Mute')).top),
+      );
+    },
+    variant: TargetPlatformVariant.only(_desktop),
+  );
+
+  testWidgets('the mouse can cross to the slider without closing it', (
+    tester,
+  ) async {
+    final controller = readyController();
+    await tester.pumpWidget(playerHost(player(controller)));
+    final mouse = await _mouse(tester);
+    final from = tester.getCenter(button('Mute'));
+    await mouse.moveTo(from);
+    await tester.pumpAndSettle();
+    final to = tester.getCenter(_slider);
+
+    for (var step = 1; step <= 20; step++) {
+      await mouse.moveTo(Offset.lerp(from, to, step / 20)!);
+      await tester.pump(const Duration(milliseconds: 50));
+    }
+    expect(_slider, findsOneWidget);
+
+    await mouse.down(to);
+    await mouse.moveTo(Offset(to.dx + 200, to.dy + 30));
+    await tester.pump(const Duration(seconds: 1));
+    expect(_slider, findsOneWidget, reason: 'a drag holds it open');
+    await mouse.up();
+    await tester.pumpAndSettle();
+    expect(_slider, findsNothing);
+    expect(controller.value.volume, lessThan(1));
+  }, variant: TargetPlatformVariant.only(_desktop));
+
+  testWidgets(
+    'the slider closes after the mouse leaves while the clip plays on',
+    (tester) async {
+      final controller = readyController();
+      await controller.play();
+      await tester.pumpWidget(playerHost(player(controller)));
+      final mouse = await _mouse(tester);
+      await mouse.moveTo(tester.getCenter(button('Mute')));
+      await tester.pumpAndSettle();
+      await mouse.moveTo(Offset.zero);
+
+      for (var tick = 1; tick <= 20; tick++) {
+        controller.value = controller.value.copyWith(
+          position: Duration(milliseconds: 50 * tick),
+        );
+        await tester.pump(const Duration(milliseconds: 50));
+      }
+
+      expect(_slider, findsNothing);
+    },
+    variant: TargetPlatformVariant.only(_desktop),
+  );
+
+  testWidgets(
+    'Escape with the mouse on the slider lets a later hover open it again',
+    (tester) async {
+      final controller = readyController();
+      await tester.pumpWidget(playerHost(player(controller)));
+      final mouse = await _mouse(tester);
+      await mouse.moveTo(tester.getCenter(button('Mute')));
+      await tester.pumpAndSettle();
+      await mouse.moveTo(tester.getCenter(_slider));
+      await tester.pumpAndSettle();
+
+      await tester.sendKeyEvent(LogicalKeyboardKey.escape);
+      await tester.pumpAndSettle();
+      expect(_slider, findsNothing);
+
+      await mouse.moveTo(Offset.zero);
+      await tester.pumpAndSettle();
+      await mouse.moveTo(tester.getCenter(button('Mute')));
+      await tester.pumpAndSettle();
+      expect(_slider, findsOneWidget);
+      await mouse.moveTo(Offset.zero);
+      await tester.pumpAndSettle();
+      expect(_slider, findsNothing);
+    },
+    variant: TargetPlatformVariant.only(_desktop),
+  );
+
+  testWidgets(
+    'pointer and drag: a tap on the volume track sets the volume with no drag',
+    (tester) async {
+      final controller = readyController();
+      await tester.pumpWidget(playerHost(player(controller)));
+      final mouse = await _mouse(tester);
+      await mouse.moveTo(tester.getCenter(button('Mute')));
+      await tester.pumpAndSettle();
+
+      await tester.tapAt(tester.getCenter(_slider));
+      await tester.pumpAndSettle();
+
+      expect(controller.value.volume, closeTo(0.5, 0.05));
+    },
+    variant: TargetPlatformVariant.only(_desktop),
+  );
+
+  testWidgets(
+    'after a drag down to 0, Unmute brings back the volume from before it',
+    (tester) async {
+      final controller = readyController();
+      await controller.setVolume(0.8);
+      await tester.pumpWidget(playerHost(player(controller)));
+      final mouse = await _mouse(tester);
+      await mouse.moveTo(tester.getCenter(button('Mute')));
+      await tester.pumpAndSettle();
+      final track = tester.getRect(_slider);
+      final from = Offset(track.center.dx, track.top + track.height * 0.2);
+
+      await mouse.moveTo(from);
+      await mouse.down(from);
+      for (var step = 0; step < 100; step++) {
+        await mouse.moveBy(const Offset(0, 1));
+        await tester.pump(const Duration(milliseconds: 8));
+      }
+      await mouse.up();
+      await tester.pumpAndSettle();
+      expect(controller.value.volume, 0);
+      await _press(tester, 'Unmute');
+
+      expect(controller.value.volume, 0.8);
+    },
+    variant: TargetPlatformVariant.only(_desktop),
+  );
+
+  testWidgets(
+    'after a held Down to 0, Unmute brings back the volume from before it',
+    (tester) async {
+      // In the player, and on the slider, which is the fourth stop.
+      for (final stops in [1, 4]) {
+        final controller = readyController();
+        await controller.setVolume(0.8);
+        await tester.pumpWidget(const SizedBox());
+        await tester.pumpWidget(playerHost(player(controller)));
+        for (var stop = 0; stop < stops; stop++) {
+          await tester.sendKeyEvent(LogicalKeyboardKey.tab);
+          await tester.pumpAndSettle();
+        }
+
+        await tester.sendKeyDownEvent(LogicalKeyboardKey.arrowDown);
+        for (var repeat = 0; repeat < 20; repeat++) {
+          await tester.sendKeyRepeatEvent(LogicalKeyboardKey.arrowDown);
+          await tester.pump();
+        }
+        await tester.sendKeyUpEvent(LogicalKeyboardKey.arrowDown);
+        await tester.pumpAndSettle();
+        expect(controller.value.volume, 0, reason: '$stops');
+        await tester.sendKeyEvent(LogicalKeyboardKey.keyM);
+        await tester.pumpAndSettle();
+
+        expect(controller.value.volume, 0.8, reason: '$stops');
+      }
+    },
+    variant: TargetPlatformVariant.only(_desktop),
+  );
+
+  testWidgets('a clip that never sounded louder than 0 unmutes at full', (
+    tester,
+  ) async {
+    final controller = FakePlaybackController();
+    addTearDown(controller.dispose);
+    await controller.setVolume(0);
+    await tester.pumpWidget(playerHost(player(controller)));
+
+    await _press(tester, 'Unmute');
+
+    expect(controller.value.volume, 1);
+  });
+
+  testWidgets(
+    'a slider that an opening menu closed stays closed until the mouse comes '
+    'again',
+    (tester) async {
+      final controller = readyController();
+      await controller.play();
+      final menu = StratumOverlayController();
+      addTearDown(menu.dispose);
+      await tester.pumpWidget(
+        playerHost(
+          Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              player(controller),
+              AnchoredOverlay(
+                controller: menu,
+                kind: OverlayKind.menu,
+                side: StratumOverlaySide.bottom,
+                overlayBuilder: (_, _, _) =>
+                    const SizedBox.square(dimension: 50),
+                child: const Text('trigger'),
+              ),
+            ],
+          ),
+        ),
+      );
+      final mouse = await _mouse(tester);
+      await mouse.moveTo(tester.getCenter(button('Mute')));
+      await tester.pumpAndSettle();
+
+      menu.open();
+      await tester.pumpAndSettle();
+      controller.value = controller.value.copyWith(
+        position: const Duration(seconds: 3),
+      );
+      await tester.pumpAndSettle();
+      expect(menu.isOpen, isTrue);
+      expect(_slider, findsNothing);
+
+      await mouse.moveTo(Offset.zero);
+      await tester.pumpAndSettle();
+      await mouse.moveTo(tester.getCenter(button('Mute')));
+      await tester.pumpAndSettle();
+      expect(_slider, findsOneWidget);
+    },
+    variant: TargetPlatformVariant.only(_desktop),
+  );
+
+  testWidgets('the slider of a second player is the one open while both play', (
+    tester,
+  ) async {
+    final first = FakePlaybackController(pausesOthers: false);
+    final second = FakePlaybackController(pausesOthers: false);
+    addTearDown(first.dispose);
+    addTearDown(second.dispose);
+    await first.play();
+    await second.play();
+    await tester.pumpWidget(
+      playerHost(
+        Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            player(first),
+            const SizedBox(height: 150),
+            player(second),
+          ],
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+    await _tabToVolume(tester);
+    final mouse = await _mouse(tester);
+    await mouse.moveTo(tester.getCenter(button('Mute').last));
+    await tester.pumpAndSettle();
+    final open = tester.getCenter(_slider);
+
+    for (var tick = 1; tick < 4; tick++) {
+      for (final controller in [first, second]) {
+        controller.value = controller.value.copyWith(
+          position: Duration(seconds: tick),
+        );
+        await tester.pumpAndSettle();
+        expect(tester.getCenter(_slider), open, reason: '$tick');
+      }
+    }
+  }, variant: TargetPlatformVariant.only(_desktop));
+
+  testWidgets(
+    'one Escape closes the slider under a rested mouse and by keyboard focus',
+    (tester) async {
+      for (final byKey in [false, true]) {
+        final controller = readyController();
+        await tester.pumpWidget(const SizedBox());
+        await tester.pumpWidget(playerHost(player(controller)));
+        if (byKey) {
+          await _tabToVolume(tester);
+        } else {
+          final mouse = await _mouse(tester);
+          await mouse.moveTo(tester.getCenter(button('Mute')));
+          await tester.pump(const Duration(seconds: 1));
+          await tester.pumpAndSettle();
+        }
+        expect(_slider, findsOneWidget);
+        expect(_name, findsOneWidget);
+
+        await tester.sendKeyEvent(LogicalKeyboardKey.escape);
+        await tester.pumpAndSettle();
+
+        expect(_slider, findsNothing, reason: 'by key: $byKey');
+      }
+    },
+    variant: TargetPlatformVariant.only(_desktop),
+  );
+
+  testWidgets(
+    'near the top of the window the name of the button stays off the slider',
+    (tester) async {
+      for (final top in [10.0, 60.0]) {
+        await tester.pumpWidget(const SizedBox());
+        await tester.pumpWidget(
+          playerHost(
+            SizedBox(
+              height: 600 - 2 * top,
+              child: Align(
+                alignment: Alignment.topCenter,
+                child: player(readyController()),
+              ),
+            ),
+          ),
+        );
+        final mouse = await _mouse(tester);
+        await mouse.moveTo(tester.getCenter(button('Mute')));
+        await tester.pump(const Duration(seconds: 1));
+        await tester.pumpAndSettle();
+
+        expect(
+          tester.getRect(_slider).top,
+          greaterThan(tester.getRect(button('Mute')).bottom),
+          reason: 'the slider flipped below at $top',
+        );
+        expect(
+          tester.getRect(_name).overlaps(tester.getRect(_slider)),
+          isFalse,
+          reason: '$top',
+        );
+        await mouse.removePointer();
+      }
+    },
+    variant: TargetPlatformVariant.only(_desktop),
+  );
+
+  testWidgets(
+    'on a phone the button only mutes',
+    (tester) async {
+      final controller = readyController();
+      await tester.pumpWidget(playerHost(player(controller)));
+      final mouse = await _mouse(tester);
+      await mouse.moveTo(tester.getCenter(button('Mute')));
+      await tester.pumpAndSettle();
+      expect(_slider, findsNothing);
+      await mouse.moveTo(Offset.zero);
+
+      await _tabToVolume(tester);
+      expect(_slider, findsNothing);
+      await _press(tester, 'Mute');
+      expect(controller.value.isMuted, isTrue);
+    },
+    variant: const TargetPlatformVariant({
+      TargetPlatform.android,
+      TargetPlatform.iOS,
+    }),
+  );
+
+  testWidgets('where the volume cannot be set, the button only mutes', (
+    tester,
+  ) async {
+    final controller = FakePlaybackController(canSetVolume: false);
+    addTearDown(controller.dispose);
+    await tester.pumpWidget(playerHost(player(controller)));
+    final mouse = await _mouse(tester);
+    await mouse.moveTo(tester.getCenter(button('Mute')));
+    await tester.pumpAndSettle();
+    await _tabToVolume(tester);
+
+    expect(_slider, findsNothing);
+    await _press(tester, 'Mute');
+    expect(controller.value.isMuted, isTrue);
+  }, variant: TargetPlatformVariant.only(_desktop));
+
+  testWidgets('Escape closes the slider first', (tester) async {
+    final controller = readyController();
+    await tester.pumpWidget(playerHost(const SizedBox()));
+    final navigator = tester.state<NavigatorState>(find.byType(Navigator));
+    showDialog<void>(
+      context: navigator.context,
+      builder: (context) =>
+          Dialog(child: themedHost(HitOnlyRegion(child: player(controller)))),
+    );
+    await tester.pumpAndSettle();
+    final mouse = await _mouse(tester);
+    // At rest, so the name of the button is open over the slider.
+    await mouse.moveTo(tester.getCenter(button('Mute')));
+    await tester.pump(const Duration(seconds: 1));
+    await tester.pumpAndSettle();
+    expect(_slider, findsOneWidget);
+    expect(_name, findsOneWidget);
+
+    await tester.sendKeyEvent(LogicalKeyboardKey.escape);
+    await tester.pumpAndSettle();
+
+    expect(_slider, findsNothing);
+    expect(find.byType(StratumInlineAudioPlayer), findsOneWidget);
+
+    await tester.sendKeyEvent(LogicalKeyboardKey.escape);
+    await tester.pumpAndSettle();
+    expect(find.byType(StratumInlineAudioPlayer), findsNothing);
+  }, variant: TargetPlatformVariant.only(_desktop));
+
+  testWidgets('Escape on the slider puts the focus back on its button', (
+    tester,
+  ) async {
+    final controller = readyController();
+    await tester.pumpWidget(playerHost(player(controller)));
+    await _tabToVolume(tester);
+    await tester.sendKeyEvent(LogicalKeyboardKey.tab);
+    await tester.sendKeyEvent(LogicalKeyboardKey.arrowDown);
+    await tester.pumpAndSettle();
+    expect(controller.value.volume, 0.95);
+
+    await tester.sendKeyEvent(LogicalKeyboardKey.escape);
+    await tester.pumpAndSettle();
+
+    expect(_slider, findsNothing);
+    await tester.sendKeyEvent(LogicalKeyboardKey.enter);
+    await tester.pumpAndSettle();
+    expect(controller.value.isMuted, isTrue);
+  }, variant: TargetPlatformVariant.only(_desktop));
+
+  testWidgets(
+    'the slider closes when the controller is swapped or disposed of',
+    (tester) async {
+      final first = readyController();
+      await tester.pumpWidget(playerHost(player(first)));
+      final mouse = await _mouse(tester);
+      await mouse.moveTo(tester.getCenter(button('Mute')));
+      await tester.pumpAndSettle();
+      expect(_slider, findsOneWidget);
+
+      final second = readyController();
+      await tester.pumpWidget(playerHost(player(second)));
+      await tester.pumpAndSettle();
+      expect(_slider, findsNothing);
+
+      await mouse.moveTo(Offset.zero);
+      await tester.pumpAndSettle();
+      await mouse.moveTo(tester.getCenter(button('Mute')));
+      await tester.pumpAndSettle();
+      expect(_slider, findsOneWidget);
+      second.dispose();
+      await tester.pumpAndSettle();
+      expect(_slider, findsNothing);
+      expect(tester.takeException(), isNull);
+    },
+    variant: TargetPlatformVariant.only(_desktop),
+  );
+
+  testWidgets('the slider reads as the volume and follows the mute', (
+    tester,
+  ) async {
+    final semantics = tester.ensureSemantics();
+    final controller = readyController();
+    await controller.setVolume(0.4);
+    await tester.pumpWidget(playerHost(player(controller)));
+    await _tabToVolume(tester);
+
+    expect(
+      tester.getSemantics(find.bySemanticsLabel('Volume')),
+      isSemantics(
+        value: '40%',
+        increasedValue: '45%',
+        decreasedValue: '35%',
+        isSlider: true,
+      ),
+    );
+
+    await controller.setMuted(true);
+    await tester.pumpAndSettle();
+    expect(
+      tester.getSemantics(find.bySemanticsLabel('Volume')),
+      isSemantics(value: '0%'),
+    );
+    final read = [
+      for (final node in tester.semantics.simulatedAccessibilityTraversal(
+        startNode: find.semantics.byLabel('Article audio'),
+      ))
+        node.label,
+    ];
+    expect(read, containsAll(['Unmute', 'Volume']));
+    semantics.dispose();
+  }, variant: TargetPlatformVariant.only(_desktop));
+}

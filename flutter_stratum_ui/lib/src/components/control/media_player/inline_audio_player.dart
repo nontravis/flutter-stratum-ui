@@ -18,12 +18,17 @@ import 'package:flutter_stratum_ui/src/components/common/model/media_player/stra
 import 'package:flutter_stratum_ui/src/components/common/model/media_player/stratum_inline_audio_player_metrics.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/slider_range/stratum_slider_metrics.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/widget_style.dart';
+import 'package:flutter_stratum_ui/src/components/control/button/button_focus_node.dart';
 import 'package:flutter_stratum_ui/src/components/control/icon_button/icon_button_frame.dart';
 import 'package:flutter_stratum_ui/src/components/control/media_player/media_failure_line.dart';
 import 'package:flutter_stratum_ui/src/components/control/media_player/media_play_button.dart';
+import 'package:flutter_stratum_ui/src/components/control/media_player/media_play_focus.dart';
+import 'package:flutter_stratum_ui/src/components/control/media_player/media_player_group.dart';
+import 'package:flutter_stratum_ui/src/components/control/media_player/media_player_keys.dart';
 import 'package:flutter_stratum_ui/src/components/control/media_player/media_scrubber.dart';
 import 'package:flutter_stratum_ui/src/components/control/media_player/media_time_text.dart';
 import 'package:flutter_stratum_ui/src/components/control/media_player/media_value_part.dart';
+import 'package:flutter_stratum_ui/src/components/control/media_player/media_volume_button.dart';
 import 'package:flutter_stratum_ui/src/themes/constant/widget_size.dart';
 import 'package:flutter_stratum_ui/src/themes/theme.dart';
 import 'package:material_ui/material_ui.dart' hide Badge;
@@ -33,7 +38,7 @@ import 'package:material_ui/material_ui.dart' hide Badge;
 const double _kLeastScrubberWidth = 48;
 
 /// Plays one piece of audio inside the content that holds it: a play button, a
-/// seek track, and the time, in one row.
+/// seek track with the time, and a volume button, in one row.
 ///
 /// The app makes [controller] and disposes of it; the player does neither, and
 /// starts playback only on a press. It fills the width its parent bounds, else
@@ -55,7 +60,14 @@ const double _kLeastScrubberWidth = 48;
 ///
 /// ## Accessibility
 ///
-/// - The play button reads what the next press does: Play, Pause, or Replay
+/// - The player is one group named [semanticLabel]; the load and a failure are
+///   each announced once
+/// - The play button reads what the next press does: Play, Pause, or Replay,
+///   and the volume button Mute or Unmute
+/// - With the focus inside, Space or K plays and pauses, M mutes, Left and
+///   Right seek 5 s, and Up and Down change the volume by 5%
+/// - Tab goes to the play button, the track, the volume button, and the volume
+///   slider that opens on a desktop or the web
 /// - The track is one slider named "Playback position", whose arrows seek 5 s;
 ///   it stays left to right under right-to-left text, while the row mirrors
 /// - A failure shows as a message, with a Retry button where a retry can help
@@ -150,68 +162,94 @@ class StratumInlineAudioPlayer extends StratumStatelessWidget {
           width: theme.border.md,
         ),
       ),
-      child: MediaValuePart<MediaPlaybackFailure?>(
-        controller: controller,
-        select: (value) => value.phase == MediaPlaybackPhase.failed
-            ? value.failure ?? const MediaPlaybackFailure(canRetry: false)
-            : null,
-        builder: (context, failure) => failure == null
-            ? _Controls(
-                controller: controller,
-                words: words,
-                metrics: drawn,
-                gap: gap,
-                width: drawn.width - padding * 2,
-                textStyle: textStyle,
-                customStyle: custom,
-                buttonStyle: button,
-              )
-            : _SizedForParent(
-                width: drawn.width - padding * 2,
-                child: MediaFailureLine(
-                  message: words.audioUnavailable,
-                  messageStyle: textStyle,
-                  retryLabel: words.retry,
-                  onRetry: failure.canRetry ? controller.load : null,
-                  size: drawn.buttonSize,
+      child: MediaPlayFocus(
+        builder: (context, playNode) => MediaValuePart<MediaPlaybackFailure?>(
+          controller: controller,
+          select: (value) => value.phase == MediaPlaybackPhase.failed
+              ? value.failure ?? const MediaPlaybackFailure(canRetry: false)
+              : null,
+          builder: (context, failure) => failure == null
+              ? _Controls(
+                  controller: controller,
+                  words: words,
+                  labels: labels,
+                  metrics: drawn,
                   gap: gap,
+                  width: drawn.width - padding * 2,
+                  textStyle: textStyle,
+                  customStyle: custom,
+                  buttonStyle: button,
+                  playNode: playNode,
+                  themeMode: themeMode,
+                )
+              : _SizedForParent(
+                  width: drawn.width - padding * 2,
+                  // Retry takes the play button's node, so the focus stays in
+                  // its place.
+                  child: ButtonFocusNode(
+                    focusNode: playNode,
+                    child: MediaFailureLine(
+                      message: words.audioUnavailable,
+                      messageStyle: textStyle,
+                      retryLabel: words.retry,
+                      onRetry: failure.canRetry ? controller.load : null,
+                      size: drawn.buttonSize,
+                      gap: gap,
+                    ),
+                  ),
                 ),
-              ),
+        ),
       ),
     );
 
     final width = fit.width;
-    return width != null
-        ? SizedBox(width: width, child: box)
-        : LimitedBox(
-            maxWidth: drawn.width,
-            child: SizedBox(width: double.infinity, child: box),
-          );
+    return MediaPlayerGroup(
+      controller: controller,
+      semanticLabel: semanticLabel,
+      labels: labels,
+      child: MediaPlayerKeys(
+        controller: controller,
+        isEnabled: !disabled,
+        child: width != null
+            ? SizedBox(width: width, child: box)
+            : LimitedBox(
+                maxWidth: drawn.width,
+                child: SizedBox(width: double.infinity, child: box),
+              ),
+      ),
+    );
   }
 }
 
-/// The play button, the past time, the scrubber, and the length: in one row,
-/// or with the times on a line of their own, under the whole row, where
-/// enlarged text leaves the scrubber no room.
+/// The play button, the past time, the scrubber, the length, and the volume
+/// button: in one row; or with the times on a line of their own, under the
+/// whole row, where enlarged text leaves the scrubber no room; where the two
+/// buttons alone leave it none, the volume button joins that line.
 class _Controls extends StatefulWidget {
   const new({
     required this.controller,
     required this.words,
+    required this.labels,
     required this.metrics,
     required this.gap,
     required this.width,
     required this.textStyle,
     required this.customStyle,
     required this.buttonStyle,
+    required this.playNode,
+    required this.themeMode,
   });
 
   // MARK: - Properties
 
   final MediaPlaybackController controller;
   final MediaPlayerWords words;
+  final MediaPlayerLabels? labels;
+  final FocusNode playNode;
+  final ThemeMode? themeMode;
   final StratumInlineAudioPlayerMetrics metrics;
 
-  /// The space after the play button.
+  /// The space between a button and the line of the scrubber.
   final double gap;
 
   /// The width inside the box that a parent asking for an intrinsic width
@@ -232,6 +270,7 @@ class _ControlsState extends State<_Controls> {
   /// Keep the focus, the stall timer, and a drag as the layout changes.
   final GlobalKey _buttonKey = GlobalKey();
   final GlobalKey _scrubberKey = GlobalKey();
+  final GlobalKey _volumeKey = GlobalKey();
 
   // MARK: - Build
 
@@ -248,13 +287,18 @@ class _ControlsState extends State<_Controls> {
           builder: (context, constraints) => _buildControls(
             forms.duration,
             inLine: lengths.fitsInLine(constraints.maxWidth),
+            volumeInRow: lengths.fitsVolume(constraints.maxWidth),
           ),
         ),
       );
     },
   );
 
-  Widget _buildControls(Duration? duration, {required bool inLine}) {
+  Widget _buildControls(
+    Duration? duration, {
+    required bool inLine,
+    required bool volumeInRow,
+  }) {
     final metrics = widget.metrics;
     final gap = metrics.timelineGap;
     final button = MediaPlayButton(
@@ -263,22 +307,35 @@ class _ControlsState extends State<_Controls> {
       words: widget.words,
       size: metrics.buttonSize,
       customStyle: widget.buttonStyle,
+      focusNode: widget.playNode,
+    );
+    final volume = MediaVolumeButton(
+      key: _volumeKey,
+      controller: widget.controller,
+      labels: widget.labels,
+      size: metrics.buttonSize,
+      customStyle: widget.buttonStyle,
+      themeMode: widget.themeMode,
     );
     final past = MediaValuePart<int>(
       controller: widget.controller,
       select: (value) => _pastOf(value).inSeconds,
-      builder: (context, seconds) => MediaTimeText(
-        time: Duration(seconds: seconds),
-        duration: duration,
-        style: widget.textStyle,
+      builder: (context, seconds) => ExcludeSemantics(
+        child: MediaTimeText(
+          time: Duration(seconds: seconds),
+          duration: duration,
+          style: widget.textStyle,
+        ),
       ),
     );
     final total = duration == null
         ? null
-        : MediaTimeText(
-            time: duration,
-            duration: duration,
-            style: widget.textStyle,
+        : ExcludeSemantics(
+            child: MediaTimeText(
+              time: duration,
+              duration: duration,
+              style: widget.textStyle,
+            ),
           );
     final scrubber = MediaScrubber(
       key: _scrubberKey,
@@ -307,6 +364,7 @@ class _ControlsState extends State<_Controls> {
               ),
             ),
           ),
+          volume,
         ],
       );
     }
@@ -324,12 +382,14 @@ class _ControlsState extends State<_Controls> {
                 child: scrubber,
               ),
             ),
+            if (volumeInRow) volume,
           ],
         ),
         WrapLayout(
           alignment: WrapAlignment.spaceBetween,
+          crossAxisAlignment: WrapCrossAlignment.center,
           gap: gap,
-          children: [past, ?total],
+          children: [past, ?total, if (!volumeInRow) volume],
         ),
       ],
     );
@@ -427,7 +487,7 @@ final class _Lengths {
     required this.scrubberLine,
   });
 
-  /// The side of the play button.
+  /// The side of the play button and of the volume button.
   final double button;
   final double buttonGap;
 
@@ -442,23 +502,44 @@ final class _Lengths {
   /// The least height of the line that holds the scrubber.
   final double scrubberLine;
 
-  /// Whether the button and the times leave the scrubber its least width.
+  /// Whether the buttons and the times leave the scrubber its least width.
   bool fitsInLine(double width) {
-    var taken = button + buttonGap + past.width + timeGap;
+    var taken = 2 * (button + buttonGap) + past.width + timeGap;
     if (total case final total?) taken += total.width + timeGap;
     return width - taken >= _kLeastScrubberWidth;
   }
+
+  /// Whether both buttons leave the scrubber its least width beside them.
+  bool fitsVolume(double width) =>
+      width - 2 * (button + buttonGap) >= _kLeastScrubberWidth;
 
   double heightFor(double width) {
     if (fitsInLine(width)) {
       return math.max(button, math.max(scrubberLine, past.height));
     }
-    var times = past.height;
-    if (total case final total?
-        when past.width + timeGap + total.width > width) {
-      times += timeGap + total.height;
+    return math.max(button, scrubberLine) +
+        _wrappedHeight(width, [
+          past,
+          ?total,
+          if (!fitsVolume(width)) Size.square(button),
+        ]);
+  }
+
+  /// The height of [parts] wrapped in [width], [timeGap] apart along a line.
+  double _wrappedHeight(double width, List<Size> parts) {
+    var height = 0.0;
+    var lineWidth = 0.0;
+    var lineHeight = 0.0;
+    for (final part in parts) {
+      if (lineWidth > 0 && lineWidth + timeGap + part.width > width) {
+        height += lineHeight + timeGap;
+        lineWidth = 0;
+        lineHeight = 0;
+      }
+      lineWidth += (lineWidth > 0 ? timeGap : 0) + part.width;
+      lineHeight = math.max(lineHeight, part.height);
     }
-    return math.max(button, scrubberLine) + times;
+    return height + lineHeight;
   }
 
   @override

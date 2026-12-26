@@ -1,6 +1,7 @@
 import 'package:flutter/foundation.dart';
 import 'package:flutter/scheduler.dart';
 import 'package:flutter_stratum_ui/src/components/common/media_playback/media_playback_turn.dart';
+import 'package:flutter_stratum_ui/src/components/common/media_playback/media_volume.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/media_player/media_caption_track.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/media_player/media_playback_phase.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/media_player/media_playback_value.dart';
@@ -142,6 +143,7 @@ abstract class MediaPlaybackController extends ChangeNotifier
   void _change(MediaPlaybackValue next) {
     if (next == _value) return;
     _value = next;
+    MediaVolume.note(this);
     MediaPlaybackTurn.update(this);
     // A listener of the controller this one paused may have disposed it.
     if (_isDisposed) return;

@@ -19,7 +19,9 @@
 - New `MediaCaptionTrack` and `MediaCaptionCue`, the captions an app gives a video.
 - New `StratumInlineAudioPlayer`, one row that plays the audio of an article: a play button, a seek track, and the
   time, with loading, stall, failed, ended, and disabled looks. It takes `controller` and `semanticLabel`, and `labels`,
-  `style`, `size`, `customStyle`, and `metrics`.
+  `style`, `size`, `customStyle`, and `metrics`. A volume button mutes and, on a desktop or the web, opens a volume
+  slider on hover or keyboard focus. With the focus inside, Space, K, M, and the arrows drive playback, and a screen
+  reader reads the player as one group and hears the load and a failure once.
 - New `MediaPlayerLabels`, one value that replaces words of the media players; each word it leaves out stays the
   built-in one.
 - New `StratumInlineAudioPlayerMetrics` and `StratumInlineAudioPlayerCustomStyle`, the inline audio player's lengths
