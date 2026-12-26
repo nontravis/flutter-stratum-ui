@@ -145,11 +145,20 @@ StratumToastNotice _fullNotice({
   close: close,
 );
 
-/// The drawn order of the buttons and the link in [layout].
+/// A notice with every part [layout] draws: a pill has room for a message and,
+/// while busy, a close button.
+StratumToastNotice _everyPart(
+  StratumToastLayout layout, {
+  String message = _message,
+}) => layout == StratumToastLayout.compact
+    ? _notice(layout: layout, message: message, isBusy: true)
+    : _fullNotice(layout: layout, message: message);
+
+/// The drawn order of the buttons and the link of [_everyPart] in [layout].
 List<String> _drawnActions(StratumToastLayout layout) => switch (layout) {
   StratumToastLayout.card => [_primary, _secondary, _link],
-  StratumToastLayout.inline ||
-  StratumToastLayout.compact => [_link, _secondary, _primary],
+  StratumToastLayout.inline => [_link, _secondary, _primary],
+  StratumToastLayout.compact => const [],
 };
 
 /// The kind and accent pairs whose spinner arc Figma draws under the 3:1
@@ -468,7 +477,7 @@ void main() {
       'text passes contrast and every tap target has a label',
       (tester) async {
         final handle = tester.ensureSemantics();
-        await _pumpLook(tester, _fullNotice(layout: layout));
+        await _pumpLook(tester, _everyPart(layout));
 
         await expectLater(tester, meetsGuideline(textContrastGuideline));
         await expectLater(tester, meetsGuideline(labeledTapTargetGuideline));
@@ -481,18 +490,23 @@ void main() {
       'close label',
       (tester) async {
         final handle = tester.ensureSemantics();
-        await _pumpLook(tester, _fullNotice(layout: layout));
+        await _pumpLook(tester, _everyPart(layout));
 
-        expect(find.bySemanticsLabel(_kindLabel), findsOneWidget);
+        final iconLabel = layout == .compact
+            ? '$_kindLabel, Loading'
+            : _kindLabel;
+        expect(find.bySemanticsLabel(iconLabel), findsOneWidget);
         expect(find.bySemanticsLabel(_closeLabel), findsOneWidget);
         handle.dispose();
       },
     );
 
     testWidgets('target size: in the ${layout.name} layout each button, the '
-        'link, and the close button meet the platform sizes', (tester) async {
+        'link, and the close button it draws meet the platform sizes', (
+      tester,
+    ) async {
       final handle = tester.ensureSemantics();
-      await _pumpLook(tester, _fullNotice(layout: layout));
+      await _pumpLook(tester, _everyPart(layout));
 
       await expectLater(tester, meetsGuideline(androidTapTargetGuideline));
       await expectLater(tester, meetsGuideline(iOSTapTargetGuideline));
@@ -500,21 +514,21 @@ void main() {
     });
 
     testWidgets('keyboard and focus: in the ${layout.name} layout Tab shows '
-        'the focus ring on each button, the link, and the close button', (
-      tester,
-    ) async {
+        'the focus ring on each button, the link, and the close button it '
+        'draws', (tester) async {
       await tester.pumpWidget(
         keyboardHost(
           SizedBox(
             width: 600,
-            child: StratumToastPlainLook(notice: _fullNotice(layout: layout)),
+            child: StratumToastPlainLook(notice: _everyPart(layout)),
           ),
         ),
       );
       for (final part in [..._drawnActions(layout), 'close']) {
         final idle = _ringColor(tester, _controlOf(part));
         await tabUntil(tester, part);
-        await tester.pumpAndSettle();
+        // A pill's spinner never settles.
+        await tester.pump(const Duration(seconds: 1));
         expect(
           _ringColor(tester, _controlOf(part)),
           isNot(isSameColorAs(idle)),
@@ -533,7 +547,7 @@ void main() {
           keyboardHost(
             SizedBox(
               width: width,
-              child: StratumToastPlainLook(notice: _fullNotice(layout: layout)),
+              child: StratumToastPlainLook(notice: _everyPart(layout)),
             ),
           ),
         );
@@ -550,7 +564,7 @@ void main() {
         final positions = [
           for (final part in [
             _kindLabel,
-            _title,
+            if (layout != .compact) _title,
             _message,
             ..._drawnActions(layout),
             _closeLabel,
@@ -567,7 +581,8 @@ void main() {
           orderedEquals([...positions]..sort()),
           reason: '$labels',
         );
-        expect(await tabStops(tester, 4), [..._drawnActions(layout), 'close']);
+        final stops = [..._drawnActions(layout), 'close'];
+        expect(await tabStops(tester, stops.length), stops);
         handle.dispose();
       });
     }
@@ -578,15 +593,12 @@ void main() {
       (tester) async {
         await _pumpLook(
           tester,
-          _fullNotice(
-            layout: layout,
-            message: 'Could not save ${'more ' * 12}',
-          ),
+          _everyPart(layout, message: 'Could not save ${'more ' * 12}'),
           scale: 2,
         );
 
         expect(tester.takeException(), isNull);
-        for (final text in [_title, 'Could not save']) {
+        for (final text in [if (layout != .compact) _title, 'Could not save']) {
           final widget = tester.widget<Text>(find.textContaining(text));
           expect(widget.maxLines, isNull, reason: text);
           expect(widget.overflow, isNot(TextOverflow.ellipsis), reason: text);
