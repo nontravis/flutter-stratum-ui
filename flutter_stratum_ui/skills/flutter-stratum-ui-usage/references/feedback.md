@@ -1238,7 +1238,8 @@ belongs on `StratumAlert` or `StratumAlertModal`.
 - **`StratumMarketingModal(title:, description:)`** — a card with a graphic, the title, and the description. Both
   texts must not be empty; a debug build asserts. `content:` draws below the description.
 - **Slots** — pass at most one of `icon:` (drawn in the brand circle in place of the lightbulb), `illustration:`, and
-  `media:` (an image or a video); a debug build asserts. A screen reader skips the icon and the illustration.
+  `media:` (an image or a video; a `StratumMediaPreview` for one that opens in the media viewer); a debug build
+  asserts. A screen reader skips the icon and the illustration.
 - **Position** — `position:` (`StratumMarketingModalPosition`): `start` (default), `end`, or `top`; start and end
   follow the text direction.
 - **Width** — the card fills its parent up to 560 for the icon, 600 for the illustration, and 880 for media at the

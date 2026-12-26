@@ -7,7 +7,7 @@ import 'package:material_ui/material_ui.dart' hide Badge;
 
 import '../kit/preset.dart';
 import '../kit/sample_text.dart';
-import 'rich_tooltip_knobs.dart' show RichTooltipTexts;
+import 'rich_tooltip_knobs.dart' show RichTooltipTexts, sampleRichTooltipImage;
 
 /// One field per `StratumRichTooltipContainer` constructor param that takes a
 /// knob, the `argsType` of its stories.
@@ -70,8 +70,8 @@ final richTooltipContainerTriggerLabelPresets = <RequiredPreset<String>>[
   ),
 ];
 
-/// The bubble: a hint with a title and a body, a bubble with one action, then
-/// one with two.
+/// The bubble: a hint with a title and a body, a bubble with one action, one
+/// with two, then a picture that opens the viewer.
 final richTooltipContainerTooltipPresets = <RequiredPreset<StratumRichTooltip>>[
   RequiredPreset(
     'Hint',
@@ -98,6 +98,14 @@ final richTooltipContainerTooltipPresets = <RequiredPreset<StratumRichTooltip>>[
       secondaryActionLabel: RichTooltipTexts.secondaryAction.of(context),
       onPrimaryPressed: _noop,
       onSecondaryPressed: _noop,
+    ),
+  ),
+  RequiredPreset(
+    'Picture that opens',
+    (context) => StratumRichTooltip(
+      title: RichTooltipTexts.title.of(context),
+      description: RichTooltipTexts.description.of(context),
+      image: sampleRichTooltipImage(context),
     ),
   ),
 ];

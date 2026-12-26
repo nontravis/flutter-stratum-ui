@@ -73,7 +73,8 @@ StratumPopover(
 
 - **`title`, `description`, and the four labels** — a null or empty value draws nothing for that part.
 - **`image`** — any widget, which owns its size and semantics: a `StratumImage` you build with its own semantic label
-  fills the width as before, and another widget, such as a `StratumAvatarGroup`, keeps its own size at the start.
+  fills the width as before, and another widget, such as a `StratumAvatarGroup`, keeps its own size at the start. For a
+  picture or clip that opens in the media viewer, pass a `StratumMediaPreview`.
 - **`link`** — a `StratumLinkText` you build; it keeps its own tap and accessibility.
 - **`content`** — a slot of your own widget under the text. The full look gives it the whole width with no inset, so
   it brings its own side padding; the compact look draws it at 0 on every side. It finds no `PrimaryScrollController`,
@@ -165,7 +166,7 @@ StratumSimpleTooltipContainer(
 
 ## StratumRichTooltip
 
-**When to use and not:** Draw the bubble of a hint with a title, a body, an image, or actions; hand it to
+**When to use and not:** Draw the bubble of a hint with a title, a body, a media preview, or actions; hand it to
 `StratumRichTooltipContainer`, never place it on a page on its own.
 
 **Key props:** `title`, `description`, `image`, `shortcut`, `primaryActionLabel`, `secondaryActionLabel`,
@@ -174,6 +175,8 @@ text draws nothing for that part. A container draws the tail, so leave `tailSide
 `customWidth`, or the Figma 180 px without it, is the bubble's width; a start or end tail adds its 6 px outside it.
 `shortcut` is a `StratumKeyboardShortcut` a scope above declares; its keys draw in the bubble while the hint visibility
 shows them, and a tap on the bubble runs nothing.
+`image` takes a `StratumMediaPreview` (display.md) with no `fileName` and no `onRemove`; a debug build asserts on
+either, and a release build draws neither.
 
 **Catalog path:** Overlay / Rich tooltip
 
@@ -202,6 +205,11 @@ StratumRichTooltipContainer(
 
 - A tooltip with an action stays open while the pointer or focus is on the control or the bubble. An action closes the
   bubble, then runs its handler.
+- A tooltip whose `image` opens (`opensViewer` true) follows the same rules as one with an action: Tab reaches the
+  preview, a touch opens the tooltip with no timeout, and a press on the preview keeps it open.
+- While a route covers such a tooltip, such as the media viewer, nothing closes it, a tooltip or menu opened inside
+  that route included, so it is still open when the viewer closes. An `onPressed` that leaves the page closes the
+  tooltip by its `controller` first.
 - A tooltip that sets `tailSide` or `tailOffset` asserts in a debug build.
 - The tooltip's `shortcut` ends the trigger's description with its key names while the hint visibility shows hints,
   unless a control inside the container draws the same shortcut itself; a tooltip holding only a shortcut opens
@@ -262,6 +270,8 @@ named by it), and `popover` are required; `side` (`StratumOverlaySide.bottom`), 
 - A tap, a click, Enter, or Space opens it; Escape or an outside tap closes it. `disabled` set beside the control's own
   flag opens nothing. A press on a control inside `child` that takes the tap itself, such as a plain `GestureDetector`
   or a second Stratum tap surface, runs that control and leaves the popover as it was.
+- While a route covers the popover, such as the media viewer, no press there closes it, and it is still open when the
+  route closes.
 - A popover that sets `tailSide` or `tailOffset` asserts in a debug build.
 - **Open it from code:** give the container a `StratumOverlayController` you own and dispose, then call
   `controller.open()` (or `close()`); `controller.isOpen` reads the state. The popover stays tied to its trigger, which

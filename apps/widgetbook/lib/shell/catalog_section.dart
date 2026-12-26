@@ -107,6 +107,10 @@ abstract final class CatalogFolder {
   /// Figma file groups them on its Tooltip page.
   static const tooltip = '$_overlayLabel/Tooltip';
 
+  /// The Display folder holding the Media viewer and Media preview pages, as
+  /// the Figma file groups them on its Media viewer page.
+  static const mediaViewer = '$_displayLabel/Media viewer';
+
   /// The Feedback folder holding the Alert and Inline alert pages, as the
   /// Figma file groups them on its Alert page.
   static const alert = '$_feedbackLabel/Alert';

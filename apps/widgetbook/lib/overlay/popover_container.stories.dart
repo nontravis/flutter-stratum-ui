@@ -1,10 +1,12 @@
 import 'package:flutter_stratum_ui/src/components/common/layout/column_layout.dart';
 import 'package:flutter_stratum_ui/src/components/common/layout/row_layout.dart';
+import 'package:flutter_stratum_ui/src/components/common/model/media/stratum_media_ratio.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/overlay/stratum_overlay_side.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/overlay/stratum_touch_trigger.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/text_style/stratum_text_style.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/widget_style.dart';
 import 'package:flutter_stratum_ui/src/components/control/icon_button/icon_button.dart';
+import 'package:flutter_stratum_ui/src/components/display/media_viewer/media_preview.dart';
 import 'package:flutter_stratum_ui/src/components/control/link/link_text.dart';
 import 'package:flutter_stratum_ui/src/components/overlay/popover/popover.dart';
 import 'package:flutter_stratum_ui/src/components/overlay/popover/popover_container.dart';
@@ -13,6 +15,8 @@ import 'package:flutter_stratum_ui/src/themes/icons/phosphor_icons.g.dart';
 import 'package:material_ui/material_ui.dart' hide Badge;
 import 'package:widgetbook/widgetbook.dart' hide ThemeMode;
 
+import '../display/media_viewer_knobs.dart' show MediaSample, mediaImageSample;
+import '../display/open_in_stage.dart';
 import '../kit/accessibility_scenarios.dart';
 import '../kit/docs/catalog_docs.dart';
 import '../kit/docs/catalog_usage.dart';
@@ -131,7 +135,9 @@ StratumPopover _panel(
   SampleText? description = PopoverTexts.description,
   SampleText? primary = PopoverTexts.primary,
   SampleText? secondary,
+  Widget? image,
 }) => StratumPopover(
+  image: image,
   title: title?.of(context),
   description: description?.of(context),
   primaryLabel: primary?.of(context),
@@ -239,6 +245,7 @@ const _filterScenario = 'Shopping - a filter button opens a panel below it';
 const _menuScenario = 'Dashboard - a menu button near the right edge';
 const _helpScenario = 'Settings - a help icon opens a panel above it';
 const _closedScenario = 'Profile - a popover kept closed';
+const _tourScenario = 'Learning - a tour picture in a popover';
 const _fareScenario = 'Travel - long fare rules with more actions on request';
 
 const _shopTitle = SampleText(th: 'สินค้าทั้งหมด', en: 'All products');
@@ -256,6 +263,19 @@ const _helpBody = SampleText(
 );
 const _closedName = SampleText(th: 'ตัวเลือกขั้นสูง', en: 'Advanced options');
 const _closedTitle = SampleText(th: 'ตัวเลือกขั้นสูง', en: 'Advanced options');
+
+const _courseTitle = SampleText(th: 'คอร์สของฉัน', en: 'My course');
+const _tourName = SampleText(th: 'ทัวร์แนะนำ', en: 'Tour');
+const _tourTitle = SampleText(th: 'เริ่มทัวร์แนะนำ', en: 'Take the tour');
+const _tourBody = SampleText(
+  th: 'แตะภาพเพื่อดูบทเรียนแรกแบบเต็มจอ',
+  en: 'Tap the picture to see the first lesson in full.',
+);
+const _tourNext = SampleText(th: 'ถัดไป', en: 'Next');
+const _tourPictureLabel = SampleText(
+  th: 'ภาพบทเรียนแรก',
+  en: 'Picture of the first lesson',
+);
 
 const _fareName = SampleText(th: 'เงื่อนไขตั๋ว', en: 'Fare rules');
 const _fareAccept = SampleText(th: 'ยอมรับเงื่อนไข', en: 'Accept');
@@ -426,6 +446,42 @@ Widget _closedScene(BuildContext context) => _stage(context, [
   ),
 ]);
 
+/// The picture of the tour, in the words of its bubble.
+final _lessonSample = MediaSample(
+  id: 'first-lesson',
+  name: _tourPictureLabel,
+  picture: mediaImageSample.picture,
+  title: const SampleText(th: 'บทเรียนแรก', en: 'The first lesson'),
+  caption: const SampleText(
+    th: 'ภาพเต็มของบทเรียนแรกในทัวร์แนะนำ',
+    en: 'The first lesson of the tour, in full',
+  ),
+  isLabelled: true,
+);
+
+Widget _tourScene(BuildContext context) {
+  final item = _lessonSample.toItem(context, context);
+  return _stage(context, [
+    Text(_courseTitle.of(context)),
+    _container(
+      context,
+      icon: PhosphorIconsRegular.graduationCap,
+      name: _tourName,
+      popover: _panel(
+        context,
+        title: _tourTitle,
+        description: _tourBody,
+        primary: _tourNext,
+        image: StratumMediaPreview(
+          item: item,
+          ratio: StratumMediaRatio.r16x10,
+          onPressed: openInStage(context, item),
+        ),
+      ),
+    ),
+  ]);
+}
+
 Widget _fareScene(BuildContext context) =>
     _stage(context, const [_FareRules()]);
 
@@ -501,6 +557,7 @@ final $Example = _Story(
     ExampleScenario(name: _menuScenario, scene: _menuScene),
     ExampleScenario(name: _helpScenario, scene: _helpScene),
     ExampleScenario(name: _closedScenario, scene: _closedScene),
+    ExampleScenario(name: _tourScenario, scene: _tourScene),
     ExampleScenario(name: _fareScenario, scene: _fareScene),
   ],
   args: _fixedKnobs(),

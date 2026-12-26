@@ -9,6 +9,19 @@
   renamed `isMediumStep`.
 - A notice icon takes the text shadow where the look gives its text one, on the strong info, negative, and positive
   looks.
+- Fixed: the blur over the picture of a busy `StratumImage` or `StratumVideo` could fade it into the surface at its
+  edges.
+- Breaking: `StratumRichTooltip.image` changes type from `StratumImage?` to `StratumMediaPreview?`. A preview there
+  takes no `fileName` and no `onRemove`. One that opens makes the tooltip behave as one with an action, a press on it
+  leaves the tooltip open, and nothing closes the tooltip while a route such as the media viewer covers it.
+- New `StratumMediaPreview`, a small preview of a picture, clip, or file that draws the same `MediaViewerItem` the
+  media viewer takes, with an optional file name. A press opens the viewer on that one item, which enlarges from the
+  preview; `onPressed` runs in its place, and `opensViewer: false` draws the picture alone. `loading` and `progress`
+  show a bar over the file, a picture that cannot be shown says "Cannot preview", or draws a glyph in a box too small
+  for the words, and `onRemove` adds a remove button.
+- While a route covers an open `StratumPopoverContainer` popover, such as the media viewer, no press there closes it,
+  and it is still open when the route closes. A press in the viewer closed a popover in a nested navigator, and opening
+  its More menu closed any popover.
 - Breaking: `StratumMenuItem` rows change three parts. `badgeCount` is renamed `badge`, on group headings too, and takes
   a `StratumMenuItemBadge`: pass `StratumMenuItemBadge.count(3)` for `badgeCount: 3`. `StratumMenuItemLead` is removed,
   and `lead` takes a `StratumIconContent`: `StratumMenuItemLead.icon(icon)` becomes `StratumIconContent.icon(icon)`,
