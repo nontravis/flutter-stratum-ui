@@ -7,7 +7,7 @@ import 'package:flutter/foundation.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter/widgets.dart';
 import 'package:flutter_stratum_ui/src/components/common/l10n/built_in_labels.dart';
-import 'package:flutter_stratum_ui/src/components/common/layout/modal_layout.dart';
+import 'package:flutter_stratum_ui/src/components/common/layout/modal_pages.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/button/stratum_button_style.dart';
 import 'package:flutter_stratum_ui/src/components/common/overlay/overlay_registry.dart';
 import 'package:flutter_stratum_ui/src/components/control/button/button.dart';
@@ -30,8 +30,15 @@ import 'package:flutter_stratum_ui/src/themes/constant/feedback_state.dart';
 /// history entry closes it and asks nothing. Nor does it ask while something
 /// else on the page refuses the pop, such as an open popover, a
 /// [NavigatorPopHandler] with an inner page to leave, or a `PopScope` of
-/// yours. A Leave from the first page of a nested navigator passes the guards
-/// of the pages around it.
+/// yours. A way out that closes a page asks for the changes in every navigator
+/// inside it too, once, and one Leave covers them all.
+///
+/// In a modal layout of several pages it asks only for a way out that closes
+/// the page it is in: Esc and back leave a page over it with no alert, while
+/// the close button, a drag, and a tap outside ask, and Leave closes the whole
+/// modal. Of guards on several closing pages, one on the topmost page asks. Put
+/// one guard on each page: a guard around the whole layout counts as on its
+/// first page, so leaving a later page drops what was typed there unasked.
 ///
 /// The app's own `Navigator.pop` closes the page with no alert. While changes
 /// are unsaved, an iOS swipe from the screen edge moves nothing and asks
@@ -101,88 +108,139 @@ class UnsavedChangesGuard extends StatefulWidget {
 }
 
 class _UnsavedChangesGuardState extends State<UnsavedChangesGuard>
-    implements PopEntry<Object?> {
-  /// The frames a [NavigatorPopHandler] around needs to learn that a route
-  /// inside now passes: the route's `NavigationNotification` is sent after one
-  /// frame, and the handler rebuilds in the next.
-  static const int _framesToHearAnInnerRoute = 2;
+    implements ModalPageGuard {
+  /// Every route around, innermost first: closing any of them closes this too.
+  List<_GuardedRoute> _routes = const [];
 
-  /// The guards on each route, which answer a way out together.
-  static final Expando<_GuardedRoute> _routes = Expando<_GuardedRoute>();
+  /// The page stack of every modal layout around.
+  Set<ModalPagesController> _stacks = const {};
 
-  ModalRoute<Object?>? _route;
+  bool _isLetThrough = false;
 
-  _GuardedRoute? _shared;
+  /// Marks whether a Leave that covers this guard is going on.
+  void letThrough({required bool isGoingOn}) {
+    _isLetThrough = isGoingOn;
+    _tellRoutes();
+  }
 
   @override
-  late final _CanPop canPopNotifier = _CanPop(this);
+  bool get holdsPage => widget.controller.hasUnsavedChanges && !_isLetThrough;
+
+  @override
+  int get depth => (context as Element).depth;
 
   @override
   void initState() {
     super.initState();
-    widget.controller.addListener(canPopNotifier.changed);
+    widget.controller.addListener(_tellRoutes);
   }
 
   @override
   void didChangeDependencies() {
     super.didChangeDependencies();
-    final route = ModalRoute.of(context);
-    if (_shared != null && route == _route) return;
-    _leaveRoute();
-    _route = route;
-    final shared = route == null
-        ? _GuardedRoute()
-        : _routes[route] ??= _GuardedRoute();
-    _shared = shared..guards.add(this);
-    shared.isOpen.addListener(canPopNotifier.changed);
-    if (route == null) return;
-    route.registerPopEntry(this);
-    _hearBeforeOverlays(route);
+    final scopes = _pageScopesAround();
+    final routes = _routesAround(scopes);
+    _joinStacks({
+      // A guard around a whole modal layout closes with its first page.
+      for (final PagedModalRoute(:pages)
+          in routes.map((it) => it.route).whereType<PagedModalRoute>())
+        pages: null,
+      // The nearest scope of a stack is the last to set its page.
+      for (final scope in scopes.reversed) scope.page.pages: scope.page.entry,
+    });
+    final left = _routes.where((route) => !routes.contains(route)).toList();
+    final joined = routes.where((route) => !_routes.contains(route)).toList();
+    _routes = routes;
+    for (final route in left) {
+      route.remove(this);
+    }
+    for (final route in joined) {
+      route.add(this);
+    }
   }
 
   @override
   void didUpdateWidget(UnsavedChangesGuard oldWidget) {
     super.didUpdateWidget(oldWidget);
     if (oldWidget.controller == widget.controller) return;
-    oldWidget.controller.removeListener(canPopNotifier.changed);
-    widget.controller.addListener(canPopNotifier.changed);
-    canPopNotifier.changed();
+    oldWidget.controller.removeListener(_tellRoutes);
+    widget.controller.addListener(_tellRoutes);
+    _tellRoutes();
   }
 
   @override
   void dispose() {
-    widget.controller.removeListener(canPopNotifier.changed);
-    _leaveRoute();
-    canPopNotifier.dispose();
+    widget.controller.removeListener(_tellRoutes);
+    _joinStacks(const {});
+    for (final route in _routes) {
+      route.remove(this);
+    }
     super.dispose();
   }
 
   @override
   Widget build(BuildContext context) => widget.child;
 
-  @override
-  void onPopInvoked(bool didPop) {}
-
-  @override
-  void onPopInvokedWithResult(bool didPop, Object? result) {
-    if (!didPop) _shared!.attempt(this, result);
+  void _tellRoutes() {
+    if (!mounted) return;
+    for (final route in _routes) {
+      route.canPopNotifier.changed();
+    }
   }
 
-  void _leaveRoute() {
-    _shared?.guards.remove(this);
-    _shared?.isOpen.removeListener(canPopNotifier.changed);
-    _route?.unregisterPopEntry(this);
+  /// The modal pages around, innermost first.
+  List<InheritedElement> _pageScopesAround() {
+    final scopes = <InheritedElement>[];
+    context.visitAncestorElements((element) {
+      if (element is InheritedElement &&
+          element.widget is ModalPageEntryScope) {
+        context.dependOnInheritedElement(element);
+        scopes.add(element);
+      }
+      return true;
+    });
+    return scopes;
   }
 
-  /// Puts the back entry of the route's overlays after this one. Theirs closes
-  /// an overlay as soon as it hears a refused pop, and this guard has to see
-  /// that entry still refusing.
-  void _hearBeforeOverlays(ModalRoute<Object?> route) {
-    final back = OverlayRegistry.instance.holdBack(route);
-    route
-      ..unregisterPopEntry(back)
-      ..registerPopEntry(back);
-    OverlayRegistry.instance.releaseBack(route);
+  /// The routes around, each told which of [scopes] its navigator is in.
+  List<_GuardedRoute> _routesAround(List<InheritedElement> scopes) {
+    // With no route around, a modal layout drawn here still asks.
+    final routes = _GuardedRoute.of(ModalRoute.of(context)).outward.toList();
+    for (final shared in routes) {
+      final navigator = shared.route?.navigator?.context as Element?;
+      shared.pagesAround = [
+        for (final scope in scopes)
+          if (navigator != null && scope.depth < navigator.depth) scope.page,
+      ];
+    }
+    return routes;
+  }
+
+  void _joinStacks(Map<ModalPagesController, ModalPageEntry?> pages) {
+    for (final stack in _stacks.where((it) => !pages.containsKey(it))) {
+      stack
+        ..removeListener(_tellRoutes)
+        ..removeGuard(this);
+    }
+    pages.forEach((stack, page) {
+      if (!_stacks.contains(stack)) stack.addListener(_tellRoutes);
+      stack.addGuard(this, page: page);
+    });
+    _stacks = pages.keys.toSet();
+  }
+
+  @override
+  void askToLeave(VoidCallback goOn) => unawaited(askThen(() async => goOn()));
+
+  /// Runs [goOn] when the answer is to leave. The outermost route holds the
+  /// question, so a second way out tried meanwhile, from any navigator in it,
+  /// gets the same answer.
+  Future<void> askThen(Future<void> Function() goOn) async {
+    final outermost = _routes.last;
+    final leave = await (outermost.question ??= _ask().whenComplete(
+      () => outermost.question = null,
+    ));
+    if (leave) await goOn();
   }
 
   Future<bool> _ask() async {
@@ -217,152 +275,196 @@ class _UnsavedChangesGuardState extends State<UnsavedChangesGuard>
       Navigator.of(alert).pop(leave);
     }
   }
+}
 
-  /// Whether the modal layout around shows a page past its first, which makes
-  /// its route refuse a pop on its own.
-  bool get _isOnLaterModalPage =>
-      context
-          .getInheritedWidgetOfExactType<ModalLayoutScope>()
-          ?.pages
-          ?.canPop ??
-      false;
+/// The frames a [NavigatorPopHandler] around needs to learn that a route
+/// inside now passes: the route's `NavigationNotification` is sent after one
+/// frame, and the handler rebuilds in the next.
+const int _framesToHearAnInnerRoute = 2;
 
-  /// Goes on the way out the EndUser asked for, past every guard on it.
-  Future<void> _goOn(Object? result) async {
-    // A covered or removed page stays: a pop now would close another one.
-    if (!mounted || _shared!.isOpen.value) return;
-    if (!(_route?.isCurrent ?? false)) return;
-    final opened = <_GuardedRoute>[];
-    await _popOutward(result, opened);
-    // A page something else kept asks again on the next way out.
-    await WidgetsBinding.instance.endOfFrame;
-    for (final shared in opened) {
-      shared.isOpen.value = false;
+/// The pop entry of one route for every guard inside it, however many
+/// navigators deeper.
+///
+/// A route that shows a modal layout has no such entry: it asks through its
+/// pages instead.
+class _GuardedRoute implements PopEntry<Object?> {
+  new(this.route);
+
+  /// The one entry of [route]; a new one for null.
+  factory of(ModalRoute<Object?>? route) => route == null
+      ? _GuardedRoute(null)
+      : _entries[route] ??= _GuardedRoute(route);
+
+  static final Expando<_GuardedRoute> _entries = Expando<_GuardedRoute>();
+
+  final ModalRoute<Object?>? route;
+
+  final Set<_UnsavedChangesGuardState> guards = {};
+
+  /// The modal pages the route's navigator is in.
+  List<ModalPageEntryScope> pagesAround = const [];
+
+  /// The alert's pending answer, true for leave; null while none shows.
+  Future<bool>? question;
+
+  bool _isProbing = false;
+  bool _isLeaving = false;
+
+  @override
+  late final _CanPop canPopNotifier = _CanPop(this);
+
+  /// Whether the route passes. No way out reaches one on a covered page of a
+  /// modal's route, but one that closes the whole modal.
+  bool get _canPop =>
+      _isProbing ||
+      pagesAround.any((page) => page.pages.isCovered(page.entry)) ||
+      !guards.any((guard) => guard.holdsPage);
+
+  /// This route, then each one around it, read as the walk gets there.
+  Iterable<_GuardedRoute> get outward sync* {
+    yield this;
+    final navigator = route?.navigator;
+    final around = navigator == null ? null : ModalRoute.of(navigator.context);
+    if (around != null) yield* _GuardedRoute.of(around).outward;
+  }
+
+  void add(_UnsavedChangesGuardState guard) {
+    final route = this.route;
+    if (guards.isEmpty && route != null && route is! PagedModalRoute) {
+      route.registerPopEntry(this);
+      _hearBeforeOverlays(route);
+    }
+    guards.add(guard);
+    canPopNotifier.changed();
+  }
+
+  void remove(_UnsavedChangesGuardState guard) {
+    guards.remove(guard);
+    if (guards.isEmpty) route?.unregisterPopEntry(this);
+    canPopNotifier.changed();
+  }
+
+  /// Puts the back entry of the route's overlays after this one. Theirs closes
+  /// an overlay as soon as it hears a refused pop, and this entry has to see
+  /// that one still refusing.
+  void _hearBeforeOverlays(ModalRoute<Object?> route) {
+    final back = OverlayRegistry.instance.holdBack(route);
+    route
+      ..unregisterPopEntry(back)
+      ..registerPopEntry(back);
+    OverlayRegistry.instance.releaseBack(route);
+  }
+
+  @override
+  void onPopInvoked(bool didPop) {}
+
+  @override
+  void onPopInvokedWithResult(bool didPop, Object? result) {
+    if (didPop || _isRefusedByOthers) return;
+    _UnsavedChangesGuardState? asked;
+    for (final guard in guards.where((guard) => guard.holdsPage)) {
+      if (asked == null || guard.depth > asked.depth) asked = guard;
+    }
+    if (asked == null) return;
+    final route = this.route!;
+    // An open drawer or other local history entry closes before the page.
+    if (route.willHandlePopInternally) return route.navigator?.pop();
+    final closing = outward
+        .map((shared) => shared.route)
+        .whereType<PagedModalRoute>()
+        .where((modal) => modal.pages.isClosingWhole)
+        .firstOrNull;
+    unawaited(asked.askThen(() => _leave(result, closing: closing)));
+  }
+
+  /// Goes on the way out of this route that the EndUser asked for, past every
+  /// guard it closes; a [closing] modal around closes with all its pages.
+  Future<void> _leave(
+    Object? result, {
+    required PagedModalRoute? closing,
+  }) async {
+    if (_isLeaving) return;
+    _isLeaving = true;
+    final letThrough = <_UnsavedChangesGuardState>{};
+    try {
+      await _popOutward(result, letThrough, closing: closing);
+    } finally {
+      // A page something else kept, or whose app threw, asks again next time.
+      await WidgetsBinding.instance.endOfFrame;
+      _isLeaving = false;
+      for (final guard in letThrough) {
+        guard.letThrough(isGoingOn: false);
+      }
     }
   }
 
-  /// Pops this page, else, from the first page of a navigator, the one around
-  /// it, else asks the platform to leave the app. Adds to [opened] each route
-  /// whose guards it lets the pop through.
-  Future<void> _popOutward(Object? result, List<_GuardedRoute> opened) async {
-    var route = _route;
-    while (route != null) {
+  /// Pops this route, else, from the first page of a navigator, the one around
+  /// it, else asks the platform to leave the app. Lets through, and adds to
+  /// [letThrough], every guard inside each route it pops.
+  Future<void> _popOutward(
+    Object? result,
+    Set<_UnsavedChangesGuardState> letThrough, {
+    required PagedModalRoute? closing,
+  }) async {
+    for (final shared in outward) {
+      final route = shared.route!;
       final navigator = route.navigator;
+      // A covered or removed page stays: a pop now would close another one.
       if (!route.isCurrent || navigator == null) return;
-      final shared = _routes[route];
-      if (shared != null) {
-        shared.isOpen.value = true;
-        opened.add(shared);
+      for (final guard in shared.guards) {
+        guard.letThrough(isGoingOn: true);
+        letThrough.add(guard);
       }
       await _untilReady(route);
-      if (!mounted || !route.isCurrent) return;
+      // The app took down all that this Leave would lose, so it moved on.
+      final isMoot =
+          letThrough.isNotEmpty && !letThrough.any((guard) => guard.mounted);
+      if (isMoot || !route.isCurrent) return;
+      if (closing != null && identical(route, closing)) {
+        return closing.closeWhole();
+      }
       if (await navigator.maybePop(result) || !navigator.mounted) return;
-      route = ModalRoute.of(navigator.context);
     }
     await SystemNavigator.pop();
   }
 
   /// Waits one frame, then more while [route] still refuses, up to
   /// [_framesToHearAnInnerRoute]; past them something else refuses.
-  Future<void> _untilReady(ModalRoute<Object?> route) async {
+  static Future<void> _untilReady(ModalRoute<Object?> route) async {
     var frames = 0;
     do {
       await WidgetsBinding.instance.endOfFrame;
       frames++;
-    } while (mounted &&
+    } while (route.isCurrent &&
         frames < _framesToHearAnInnerRoute &&
         route.popDisposition == RoutePopDisposition.doNotPop);
-  }
-}
-
-/// What the guards on one route share: one question, and one way out.
-class _GuardedRoute {
-  final Set<_UnsavedChangesGuardState> guards = {};
-
-  /// Whether a Leave is going on, which every guard here lets through.
-  final ValueNotifier<bool> isOpen = ValueNotifier(false);
-
-  /// The alert's pending answer, true for leave; null while none shows.
-  Future<bool>? _question;
-
-  bool _isAttempted = false;
-
-  /// Whether every guard here reads as passing, so that the route tells of its
-  /// other entries alone.
-  bool isProbing = false;
-
-  /// Takes a refused pop, which every guard of the route hears, once. [heard]
-  /// is the first to hear it.
-  void attempt(_UnsavedChangesGuardState heard, Object? result) {
-    if (isOpen.value || _isAttempted) return;
-    _isAttempted = true;
-    // Read now: an entry that hears later may stop refusing as it acts.
-    final isRefusedByOthers = _isRefusedByOthers(heard);
-    scheduleMicrotask(() {
-      _isAttempted = false;
-      if (!isRefusedByOthers) _handle(result);
-    });
   }
 
   /// Whether the page would stay without these guards, as when a
   /// [NavigatorPopHandler] sends the back to an inner page or an overlay
   /// closes.
-  bool _isRefusedByOthers(_UnsavedChangesGuardState heard) {
-    final route = heard._route;
-    if (route == null || heard._isOnLaterModalPage) return false;
-    isProbing = true;
-    final disposition = route.popDisposition;
-    isProbing = false;
-    return disposition == RoutePopDisposition.doNotPop;
-  }
-
-  void _handle(Object? result) {
-    _UnsavedChangesGuardState? guard;
-    for (final other in guards) {
-      if (other.widget.controller.hasUnsavedChanges &&
-          (guard == null || _depth(other) > _depth(guard))) {
-        guard = other;
-      }
-    }
-    if (guard == null) return;
-    final route = guard._route;
-    // An open drawer or other local history entry closes before the page.
-    if (route != null && route.willHandlePopInternally) {
-      if (route.isCurrent) route.navigator?.pop();
-    } else {
-      final asked = guard;
-      unawaited(_askThen(asked, () => asked._goOn(result)));
+  bool get _isRefusedByOthers {
+    _isProbing = true;
+    try {
+      return route!.popDisposition == RoutePopDisposition.doNotPop;
+    } finally {
+      _isProbing = false;
     }
   }
-
-  Future<void> _askThen(
-    _UnsavedChangesGuardState guard,
-    Future<void> Function() goOn,
-  ) async {
-    // A second way out tried while the alert shows gets the same answer.
-    final leave = await (_question ??= guard._ask().whenComplete(
-      () => _question = null,
-    ));
-    if (leave) await goOn();
-  }
-
-  int _depth(_UnsavedChangesGuardState guard) =>
-      (guard.context as Element).depth;
 }
 
-/// Whether a guard lets its route pop, read live, so a change holds at once.
-class _CanPop extends ChangeNotifier implements ValueListenable<bool> {
-  new(this._guard);
+extension on InheritedElement {
+  ModalPageEntryScope get page => widget as ModalPageEntryScope;
+}
 
-  final _UnsavedChangesGuardState _guard;
+/// Whether a route's guards let it pop, read live, so a change holds at once.
+class _CanPop extends ChangeNotifier implements ValueListenable<bool> {
+  new(this._shared);
+
+  final _GuardedRoute _shared;
 
   @override
-  bool get value {
-    final shared = _guard._shared!;
-    return shared.isProbing ||
-        shared.isOpen.value ||
-        !_guard.widget.controller.hasUnsavedChanges;
-  }
+  bool get value => _shared._canPop;
 
   /// Tells the route, which reports it to the system in the next frame.
   void changed() {

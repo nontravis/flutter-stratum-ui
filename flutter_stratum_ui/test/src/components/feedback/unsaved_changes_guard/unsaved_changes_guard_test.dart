@@ -150,6 +150,27 @@ List<MethodCall> _platformPops(WidgetTester tester) {
 Widget _nested(GlobalKey<NavigatorState> key, Widget first) =>
     Navigator(key: key, onGenerateRoute: (_) => _page(first));
 
+/// Runs [body] and gives the errors it and its later work leave uncaught.
+List<Object> _errorsOf(Future<void> Function() body) {
+  final errors = <Object>[];
+  runZonedGuarded(() => unawaited(body()), (error, _) => errors.add(error));
+  return errors;
+}
+
+/// A page route of an app that throws once, on a read of its pop disposition.
+class _ThrowingRoute extends MaterialPageRoute<String> {
+  new(Widget body) : super(builder: (_) => Scaffold(body: body));
+
+  /// Counts down on each read, and the read that ends it throws; 0 is off.
+  int readsUntilThrow = 0;
+
+  @override
+  RoutePopDisposition get popDisposition {
+    if (readsUntilThrow > 0 && --readsUntilThrow == 0) throw StateError('app');
+    return super.popDisposition;
+  }
+}
+
 void main() {
   test('the controller tells its listeners only of a change', () {
     final controller = _controller(unsaved: false);
@@ -560,6 +581,60 @@ void main() {
     expect(find.byType(StratumAlertModal), findsNothing);
     blocked.value = false;
     await tester.pump();
+
+    await _back(tester);
+
+    _expectAsked();
+  });
+
+  testWidgets('an app callback that throws during Leave: the app gets the '
+      'error, and the next back asks again', (tester) async {
+    final blocked = ValueNotifier(false);
+    addTearDown(blocked.dispose);
+    final controller = _controller();
+    await _pumpApp(tester);
+    await _pushGuarded(
+      tester,
+      controller,
+      route: _page(
+        ValueListenableBuilder(
+          valueListenable: blocked,
+          builder: (_, isBlocked, child) => PopScope<Object?>(
+            canPop: !isBlocked,
+            onPopInvokedWithResult: (_, _) =>
+                isBlocked ? throw StateError('app') : null,
+            child: child!,
+          ),
+          child: _guarded(controller),
+        ),
+      ),
+    );
+    final errors = _errorsOf(_navigator.currentState!.maybePop);
+    await tester.pumpAndSettle();
+    blocked.value = true;
+    await tester.pump();
+    await _choose(tester, 'Leave');
+    expect(errors, [isStateError]);
+    blocked.value = false;
+    await tester.pumpAndSettle();
+
+    await _back(tester);
+
+    _expectAsked();
+  });
+
+  testWidgets('a route that throws as the guard reads it: the app gets the '
+      'error, and the next back asks', (tester) async {
+    final route = _ThrowingRoute(_guarded(_controller()));
+    await _pumpApp(tester);
+    await _pushGuarded(tester, _controller(), route: route);
+
+    // The navigator reads the route first, then the guard does.
+    route.readsUntilThrow = 2;
+    final errors = _errorsOf(_navigator.currentState!.maybePop);
+    await tester.pumpAndSettle();
+    expect(errors, [isStateError]);
+    expect(find.byType(StratumAlertModal), findsNothing);
 
     await _back(tester);
 

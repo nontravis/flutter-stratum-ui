@@ -116,6 +116,49 @@ class ModalPageEntry {
   final Completer<Object?> result = Completer<Object?>();
 }
 
+/// Something in a page of a modal layout that asks before the page closes.
+@internal
+abstract interface class ModalPageGuard {
+  /// Whether the page holds unsaved changes now.
+  bool get holdsPage;
+
+  /// The depth in the tree; of the guards on one page, the deepest asks.
+  int get depth;
+
+  /// Asks the EndUser, and runs [goOn] once when the answer is to leave.
+  void askToLeave(VoidCallback goOn);
+}
+
+/// Implemented by the routes that show a modal layout.
+@internal
+abstract interface class PagedModalRoute {
+  ModalPagesController get pages;
+
+  /// Closes the route whatever page shows, unless something in it refuses.
+  Future<void> closeWhole();
+}
+
+/// Marks one page of the stack for the widgets in it.
+@internal
+class ModalPageEntryScope extends InheritedWidget {
+  const new({
+    super.key,
+    required this.pages,
+    required this.entry,
+    required super.child,
+  });
+
+  /// The stack that holds the page.
+  final ModalPagesController pages;
+
+  /// The page; null is the first page.
+  final ModalPageEntry? entry;
+
+  @override
+  bool updateShouldNotify(ModalPageEntryScope oldWidget) =>
+      pages != oldWidget.pages || entry != oldWidget.entry;
+}
+
 /// The pushed pages of one [ModalLayout], oldest first.
 ///
 /// Internal: `layout.dart` hides it.
@@ -134,6 +177,56 @@ class ModalPagesController extends ChangeNotifier {
   bool _disposed = false;
 
   bool get canPop => _entries.isNotEmpty;
+
+  /// The guards in the pages, each with its page; null is the first page.
+  final Map<ModalPageGuard, ModalPageEntry?> _guards = {};
+
+  /// Whether a refused close of the whole route is being handed to what
+  /// refused it, so a guard that hears of it goes on to close the whole route.
+  bool isClosingWhole = false;
+
+  /// Adds [guard] for [page], or moves it there; a null [page] is the first.
+  void addGuard(ModalPageGuard guard, {required ModalPageEntry? page}) =>
+      _guards[guard] = page;
+
+  void removeGuard(ModalPageGuard guard) => _guards.remove(guard);
+
+  /// Whether a route shows [page] under another one, so no way out but one
+  /// that closes the whole route reaches it.
+  bool isCovered(ModalPageEntry? page) =>
+      focus != null && page != _entries.lastOrNull;
+
+  /// Whether leaving the shown page would lose unsaved changes.
+  bool get holdsShownPage => _guardHolding([_entries.lastOrNull]) != null;
+
+  /// Asks before the shown page closes; false when nothing there holds it, and
+  /// then [goOn] never runs.
+  bool askToLeaveShown(VoidCallback goOn) => _ask([_entries.lastOrNull], goOn);
+
+  /// Asks before every page closes, as [askToLeaveShown] does for one.
+  bool askToCloseAll(VoidCallback goOn) => _ask([null, ..._entries], goOn);
+
+  bool _ask(List<ModalPageEntry?> closing, VoidCallback goOn) {
+    final guard = _guardHolding(closing);
+    guard?.askToLeave(goOn);
+    return guard != null;
+  }
+
+  /// The deepest guard that holds the topmost held page of [closing].
+  ModalPageGuard? _guardHolding(List<ModalPageEntry?> closing) {
+    for (final page in closing.reversed) {
+      ModalPageGuard? deepest;
+      for (final MapEntry(key: guard, value: its) in _guards.entries) {
+        if (its == page &&
+            guard.holdsPage &&
+            (deepest == null || guard.depth > deepest.depth)) {
+          deepest = guard;
+        }
+      }
+      if (deepest != null) return deepest;
+    }
+    return null;
+  }
 
   @override
   void dispose() {

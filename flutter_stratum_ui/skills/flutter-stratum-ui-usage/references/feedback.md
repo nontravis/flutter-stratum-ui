@@ -282,7 +282,17 @@ the controller.
 - Guards on one page ask once, with the text of the deepest one that has unsaved changes. A back that would only close
   a drawer or another local history entry closes it and asks nothing, and so does a back that something else on the
   page takes: an open popover, a `NavigatorPopHandler` with an inner page to leave, or a `PopScope` of yours that
-  refuses. A Leave from the first page of a nested navigator passes the guards of the pages around it.
+  refuses.
+- A way out that closes a page asks for the changes in every navigator inside it too, in a page under another one or in
+  a hidden tab as well: once, and one Leave covers them all. Leaving an inner page asks only for what that page holds.
+  A Leave from the first page of a nested navigator closes the page around it, with no second alert.
+- In a modal layout of several pages (`ModalPages.push`) the guard asks only for a way out that closes its own page.
+  Esc, back, and the Back button leave the shown page: they ask when that page holds the changes, and Leave leaves that
+  page alone; a page below with changes stays as it was, with no alert. The close button, a drag, and a tap outside
+  close every page: they ask when any page holds changes, once, with the text of the topmost such page, and Leave
+  closes the whole modal. Put one guard on each page: a guard around the whole `ModalLayout` counts as on its
+  first page, so leaving a later page drops what was typed there with no alert. Your own `ModalPages.pop`
+  leaves a page with no alert.
 - **`UnsavedChangesController`** — set `hasUnsavedChanges = true` as the user edits and `hasUnsavedChanges = false`
   once your app saved. A new value takes effect at once, so you may save and pop in the same turn. With nothing
   unsaved every way out works as without the guard.
