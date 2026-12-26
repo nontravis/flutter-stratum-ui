@@ -84,9 +84,9 @@ class FileMark extends StratumStatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final theme = StratumTheme.of(context);
     final format = this.format;
     if (glyphOnly) {
+      final theme = StratumTheme.of(context);
       final shown = format?.kind ?? kind;
       return ExcludeSemantics(
         child: Icon(
@@ -98,6 +98,12 @@ class FileMark extends StratumStatelessWidget {
     }
     final hue = format?.hue ?? _hueOf(kind);
     final isOutline = style == StratumFileStyle.outline;
+    // The outline page is white in every theme, so its inks and its edge are
+    // the light theme's, which read on white.
+    final theme = StratumTheme.of(
+      context,
+      themeMode: isOutline ? ThemeMode.light : null,
+    );
     final hasPill = format != null && style == StratumFileStyle.shaded;
     final border = theme.color.border.defaults.normal;
     final radius = theme.radius.xs2;
@@ -225,12 +231,12 @@ class FileMark extends StratumStatelessWidget {
     );
   }
 
-  /// The tile's fill: the page color for outline, else the soft or strong
+  /// The tile's fill: white in every theme for outline, else the soft or strong
   /// shade of [hue].
   Color _tileColor(StratumTheme theme, ColorEnum hue) {
     final background = theme.color.background;
     return switch (style) {
-      StratumFileStyle.outline => background.defaults.normal,
+      StratumFileStyle.outline => theme.transparent.white.p100,
       StratumFileStyle.shaded => _mutedOf(theme, hue),
       StratumFileStyle.accent =>
         background.color[hue] ?? background.defaults.normal,
@@ -254,7 +260,8 @@ class FileMark extends StratumStatelessWidget {
   Color _labelColor(StratumTheme theme, ColorEnum hue) {
     final text = theme.color.text.defaults;
     return switch (style) {
-      StratumFileStyle.outline when hue == ColorEnum.gray => text.primary,
+      StratumFileStyle.outline when hue == ColorEnum.gray =>
+        theme.transparent.black.p80,
       StratumFileStyle.outline => _hueText(theme, hue),
       StratumFileStyle.shaded => text.primaryInverse,
       StratumFileStyle.accent when hue == ColorEnum.amber =>
