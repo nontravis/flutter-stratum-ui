@@ -419,7 +419,8 @@ class MenuItemRow extends StratumStatelessWidget {
                     2 * padding -
                     lead -
                     leadingControlWidth -
-                    _contentStartOf(theme),
+                    _contentStartOf(theme) -
+                    _trailingToggleWidthOf(theme, row.selection),
               );
     return 2 * padding +
         math.max(
@@ -464,18 +465,12 @@ class MenuItemRow extends StratumStatelessWidget {
     if (row == null) return null;
     final theme = StratumTheme.of(context);
     final lead = row.lead == null ? 0.0 : _slotSide + theme.space.xs4;
-    final toggleWidth = row.selection == _SelectionKind.toggle
-        ? StratumToggleMetrics.of(_drawn).width +
-              _togglePaddingOf(theme).horizontal
-        : 0.0;
-    final firstLine =
-        _textWidth(context, _labelType.build(context), row.label) +
-        (toggleWidth == 0 ? 0.0 : theme.space.xs2 + toggleWidth);
+    final label = _textWidth(context, _labelType.build(context), row.label);
     final description = row.description;
     final text = description == null
-        ? firstLine
+        ? label
         : math.max(
-            firstLine,
+            label,
             _textWidth(
               context,
               StratumTextStyle.body.s12.colorSecondary.build(context),
@@ -486,7 +481,8 @@ class MenuItemRow extends StratumStatelessWidget {
         lead +
         _leadingControlWidthOf(theme, row.selection) +
         _contentStartOf(theme) +
-        text;
+        text +
+        _trailingToggleWidthOf(theme, row.selection);
   }
 
   /// The width a checkbox or radio takes beside the text column, its gap to
@@ -503,6 +499,15 @@ class MenuItemRow extends StratumStatelessWidget {
               theme.space.xs4,
         _ => 0.0,
       };
+
+  /// The width a toggle takes after the text column, the column's end padding
+  /// and the gap to the toggle included; zero for any other [kind].
+  double _trailingToggleWidthOf(StratumTheme theme, _SelectionKind? kind) =>
+      kind == _SelectionKind.toggle
+      ? StratumToggleMetrics.of(_drawn).width +
+            _togglePaddingOf(theme).horizontal +
+            2 * theme.space.xs4
+      : 0.0;
 
   /// The height of the one line a label draws: a label never wraps, so it is
   /// the same for every label of this row's size at the text scale above
@@ -1124,9 +1129,8 @@ class MenuItemRow extends StratumStatelessWidget {
           ExcludeSemantics(child: _controlSlot(theme, row, selection)),
         if (lead != null) ExcludeSemantics(child: _leadSlot(theme, row, lead)),
         Expanded(child: _text(context, theme, row, hint)),
-        // The design keeps both bars of a loading row clear of the toggle. Its
-        // box is as high as the first line, so it stays put once loaded.
-        if (row.loading && row.selection == _SelectionKind.toggle)
+        // Its box is as high as the first line, so it stays put once loaded.
+        if (row.selection == _SelectionKind.toggle)
           ExcludeSemantics(
             child: ContainerLayout(
               style: WidgetStyle(
@@ -1180,7 +1184,10 @@ class MenuItemRow extends StratumStatelessWidget {
     final description = row.description;
     return ContainerLayout(
       style: WidgetStyle(
-        padding: EdgeInsetsDirectional.only(start: _contentStartOf(theme)),
+        padding: EdgeInsetsDirectional.only(
+          start: _contentStartOf(theme),
+          end: row.selection == _SelectionKind.toggle ? theme.space.xs4 : 0,
+        ),
       ),
       child: ColumnLayout(
         mainAxisSize: MainAxisSize.min,
@@ -1206,7 +1213,6 @@ class MenuItemRow extends StratumStatelessWidget {
     final badge = row.badge;
     final caps = hint.capsKeys;
     final showsExtras = !row.loading;
-    final selection = row.selection;
     return ContainerLayout(
       style: WidgetStyle(minHeight: _slotSide),
       child: RowLayout(
@@ -1239,8 +1245,6 @@ class MenuItemRow extends StratumStatelessWidget {
                 StratumShortcutGroup(keys: caps, size: WidgetSize.small),
               ),
             ),
-          if (showsExtras && selection != null && !_isLeadingControl(selection))
-            ExcludeSemantics(child: _controlSlot(theme, row, selection)),
         ],
       ),
     );

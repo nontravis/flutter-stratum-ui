@@ -1,3 +1,4 @@
+import 'package:flutter/rendering.dart' show RenderParagraph;
 import 'package:flutter/widgets.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/icon/stratum_icon_content.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/menu/stratum_menu_item.dart';
@@ -149,5 +150,50 @@ void main() {
         );
       }
     });
+  });
+
+  group('MenuItemRow.measureWidth', () {
+    for (final size in [
+      WidgetSize.small,
+      WidgetSize.medium,
+      WidgetSize.large,
+    ]) {
+      testWidgets('the width of a ${size.name} toggle row keeps its '
+          'description on one line beside the toggle', (tester) async {
+        const description = 'Longer than the label it describes';
+        const item = StratumMenuItem.toggle(
+          label: 'Wrap',
+          description: description,
+          value: false,
+          onChanged: _change,
+        );
+        late BuildContext inside;
+        Widget host(double? width) => themedHost(
+          Builder(
+            builder: (context) {
+              inside = context;
+              return SizedBox(
+                width: width,
+                child: width == null
+                    ? null
+                    : MenuItemRow(item: item, size: size),
+              );
+            },
+          ),
+        );
+        await tester.pumpWidget(host(null));
+        final width = MenuItemRow(item: item, size: size).measureWidth(inside)!;
+
+        await tester.pumpWidget(host(width));
+
+        final paragraph = tester.renderObject<RenderParagraph>(
+          find.text(description),
+        );
+        expect(
+          paragraph.size.height,
+          paragraph.getMaxIntrinsicHeight(double.infinity),
+        );
+      });
+    }
   });
 }

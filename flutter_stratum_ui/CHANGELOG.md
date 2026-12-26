@@ -17,6 +17,7 @@
 - A checkbox or radio row of a menu draws its control first, then its `lead`, then its text, in place of the lead
   first. The option lists of `StratumDropdown`, `StratumTextDropdown`, `StratumIconDropdown`, and `StratumTagDropdown`
   draw the same rows, so an option's `icon` now stands after the radio or checkbox.
+- The description of a toggle row in a menu now ends before the toggle, in place of running under it.
 - A menu's divider row is tighter at large: 12 px above and below the line in place of 16 px, 25 px high in all in
   place of 33 px. Medium and small do not change.
 - The more button on a menu row or group heading draws three vertical dots, not horizontal ones, in the

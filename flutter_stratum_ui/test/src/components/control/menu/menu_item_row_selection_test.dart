@@ -134,7 +134,11 @@ final List<_Step> _steps = [
   ),
 ];
 
-const _description = 'Copies the selection';
+const _description = 'Copies the text';
+
+/// A description that wraps onto a second line in the rows under test.
+const _longDescription =
+    'Copies the selection to the clipboard and keeps the menu open after';
 
 /// The "copy" shortcut the rows under test show.
 StratumKeyboardShortcut _copyShortcut([List<int>? runs]) =>
@@ -492,6 +496,33 @@ void main() {
           }
         });
 
+        testWidgets('end the description of a toggle row before the toggle', (
+          tester,
+        ) async {
+          if (kind != _Kind.toggle) return;
+          for (final direction in TextDirection.values) {
+            await tester.pumpWidget(
+              _host(
+                _item(kind, description: _longDescription, onChanged: (_) {}),
+                size: step.size,
+                textDirection: direction,
+              ),
+            );
+            final theme = _theme(tester);
+            final control = tester.getRect(_controlOf(kind));
+            final slotStart = step.togglePadding(theme).start;
+            final description = tester.getRect(find.text(_longDescription));
+
+            expect(
+              direction == TextDirection.ltr
+                  ? control.left - slotStart - description.right
+                  : description.left - control.right - slotStart,
+              theme.space.xs4 * 2,
+              reason: '$direction',
+            );
+          }
+        });
+
         testWidgets('draws a skeleton in place of the control while loading', (
           tester,
         ) async {
@@ -696,7 +727,7 @@ void main() {
               direction == TextDirection.ltr
                   ? toggle.left - bar.right
                   : bar.left - toggle.right,
-              theme.space.xs4,
+              theme.space.xs4 * 2,
               reason: 'bar $i, ${step.size.name}, ${direction.name}',
             );
           }
