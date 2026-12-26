@@ -44,7 +44,10 @@ class PendingPicture extends ImageProvider<PendingPicture> {
   ImageStreamCompleter loadImage(
     PendingPicture key,
     ImageDecoderCallback decode,
-  ) => OneFrameImageStreamCompleter(_completer.future);
+  ) => OneFrameImageStreamCompleter(
+    // Each load disposes the picture it was given.
+    _completer.future.then((info) => info.clone()),
+  );
 }
 
 /// A picture whose load fails.
@@ -109,6 +112,22 @@ class BrokenKeyPicture extends ImageProvider<BrokenKeyPicture> {
   @override
   ImageStreamCompleter loadImage(
     BrokenKeyPicture key,
+    ImageDecoderCallback decode,
+  ) => throw StateError('unreachable');
+}
+
+/// A picture whose provider throws when asked for its key, before it gives a
+/// future.
+class ThrowingKeyPicture extends ImageProvider<ThrowingKeyPicture> {
+  const new();
+
+  @override
+  Future<ThrowingKeyPicture> obtainKey(ImageConfiguration configuration) =>
+      throw StateError('no key');
+
+  @override
+  ImageStreamCompleter loadImage(
+    ThrowingKeyPicture key,
     ImageDecoderCallback decode,
   ) => throw StateError('unreachable');
 }

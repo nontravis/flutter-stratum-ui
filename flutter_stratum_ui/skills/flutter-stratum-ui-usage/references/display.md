@@ -1393,7 +1393,7 @@ when it closes.
   device pixels: the viewer runs the draw while the page is mounted, keeps the picture until it closes, and disposes it.
   Return a picture of its own on each call, or null for none.
 - **Thumbnails that load** — until its image, poster, or `cover` loads, a thumbnail shows the item's `preview`, or, with
-  none or one that cannot be decoded, a picture, film strip, or music note icon on a gray ground. Build nothing for it.
+  none or until that loads, a picture, film strip, or music note icon on a gray ground. Build nothing for it.
 - **Thumbnails of file items** — a file item with a `cover` shows it in the strip. With none, the strip shows the file's
   own small picture once there is one, else the item's `preview` (a ThumbHash), else the file mark. An `image` file in
   memory or at a path gives its picture once the viewer has opened; one behind a loader gives it once its page or an

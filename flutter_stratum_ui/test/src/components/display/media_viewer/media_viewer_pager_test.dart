@@ -3480,6 +3480,13 @@ void main() {
         final size = cropSize(tester, thumbnail(0));
         expect(size.width, closeTo(64, 0.01));
         expect(size.height, 56);
+        expect(
+          find.descendant(
+            of: thumbnail(0),
+            matching: find.byType(MediaPlaceholder),
+          ),
+          name == 'of a failed picture' ? findsOneWidget : findsNothing,
+        );
 
         await tester.pumpWidget(const SizedBox());
         await pumpViewer(
