@@ -271,15 +271,8 @@ class _RenderSplitLayout extends RenderBox
 
   @override
   Rect? hitOnlyReachOf(RenderTapTargetPadding surface) {
-    if (!hasSize || !_isInControl(surface)) return null;
+    if (!hasSize || !isAncestorOrSelf(_control, surface)) return null;
     return MatrixUtils.transformRect(getTransformTo(surface), _reach);
-  }
-
-  bool _isInControl(RenderObject node) {
-    for (RenderObject? up = node; up != null; up = up.parent) {
-      if (identical(up, _control)) return true;
-    }
-    return false;
   }
 
   @override

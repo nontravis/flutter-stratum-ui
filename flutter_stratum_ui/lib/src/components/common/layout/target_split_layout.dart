@@ -492,20 +492,13 @@ class _RenderTargetSplit extends RenderBox
   Rect? hitOnlyReachOf(RenderTapTargetPadding surface) {
     if (!_hitOnly || !hasSize) return null;
     for (final part in [_main, _menu]) {
-      if (!_isAncestorOrSelf(part, surface)) continue;
+      if (!isAncestorOrSelf(part, surface)) continue;
       return MatrixUtils.transformRect(
         getTransformTo(surface),
         _dataOf(part).target,
       );
     }
     return null;
-  }
-
-  bool _isAncestorOrSelf(RenderObject ancestor, RenderObject node) {
-    for (RenderObject? up = node; up != null; up = up.parent) {
-      if (identical(up, ancestor)) return true;
-    }
-    return false;
   }
 
   /// Puts [part] at [offset] and grows its target to the minimum, to the left
