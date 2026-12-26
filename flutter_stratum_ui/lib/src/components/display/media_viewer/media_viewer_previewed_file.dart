@@ -230,6 +230,7 @@ class _MediaViewerPreviewedFileState extends State<MediaViewerPreviewedFile> {
                       zoom: zoom,
                       handOff: widget.handOff,
                       viewer: viewer,
+                      isInView: widget.zoom != null,
                       isReady: _isReady,
                       onShown: widget.onShown,
                     ),
@@ -377,6 +378,7 @@ class _PageList extends StatefulWidget {
     required this.zoom,
     required this.handOff,
     required this.viewer,
+    required this.isInView,
     required this.isReady,
     required this.onShown,
   });
@@ -392,6 +394,10 @@ class _PageList extends StatefulWidget {
 
   /// The viewer whose chrome a tap toggles and whose keys step the pages.
   final MediaViewerState? viewer;
+
+  /// Whether the item is the one in view, also while its pages wait with no
+  /// zoom.
+  final bool isInView;
 
   /// Whether the pages show; [onShown] runs once they do.
   final bool isReady;
@@ -414,6 +420,9 @@ class _PageListState extends State<_PageList> with MediaViewerScrollGestures {
 
   @override
   MediaViewerZoomController? get zoom => widget.zoom;
+
+  @override
+  bool get isInView => widget.isInView;
 
   @override
   MediaViewerHandOff? get handOff => widget.handOff;
@@ -489,32 +498,22 @@ class _PageListState extends State<_PageList> with MediaViewerScrollGestures {
       itemCount: widget.count,
       itemBuilder: (context, index, room) {
         _topRoom = room.top + _gap;
-        return Padding(
-          padding: EdgeInsets.only(
-            left: sides.left,
-            right: sides.right,
-            top: index == 0 ? _topRoom : 0,
-            bottom: index == last
-                ? math.max(room.bottom, sides.bottom) + _gap
-                : _gap,
-          ),
-          child: Align(
-            alignment: Alignment.topCenter,
-            child: ConstrainedBox(
-              constraints: BoxConstraints(maxWidth: theme.layouts.maxWidthRead),
-              child: _BuiltPage(
-                index: index,
-                built: _built,
-                child: Semantics(
-                  container: true,
-                  image: true,
-                  label: widget.pageLabel(index + 1, widget.count),
-                  child: ExcludeSemantics(
-                    child: AspectRatio(
-                      aspectRatio: _ratioOf(index),
-                      child: widget.pageBuilder(context, index),
-                    ),
-                  ),
+        return _PageColumn(
+          top: index == 0 ? _topRoom : 0,
+          bottom: index == last
+              ? math.max(room.bottom, sides.bottom) + _gap
+              : _gap,
+          child: _BuiltPage(
+            index: index,
+            built: _built,
+            child: Semantics(
+              container: true,
+              image: true,
+              label: widget.pageLabel(index + 1, widget.count),
+              child: ExcludeSemantics(
+                child: AspectRatio(
+                  aspectRatio: _ratioOf(index),
+                  child: widget.pageBuilder(context, index),
                 ),
               ),
             ),
@@ -579,6 +578,61 @@ class _PageListState extends State<_PageList> with MediaViewerScrollGestures {
     if ((target - position.pixels).abs() > _placeTolerance / 2) {
       position.jumpTo(target);
     }
+  }
+}
+
+/// The column a page sits in: the reading width, centered, clear of the
+/// window's sides.
+class _PageColumn extends StatelessWidget {
+  const new({required this.top, this.bottom = 0, required this.child});
+
+  final double top;
+  final double bottom;
+  final Widget child;
+
+  @override
+  Widget build(BuildContext context) {
+    final sides = MediaQuery.viewPaddingOf(context);
+    return Padding(
+      padding: EdgeInsets.only(
+        left: sides.left,
+        right: sides.right,
+        top: top,
+        bottom: bottom,
+      ),
+      child: Align(
+        alignment: Alignment.topCenter,
+        child: ConstrainedBox(
+          constraints: BoxConstraints(
+            maxWidth: StratumTheme.of(context).layouts.maxWidthRead,
+          ),
+          child: child,
+        ),
+      ),
+    );
+  }
+}
+
+/// [child] where the first page of a previewed file rests, below the chrome of
+/// the viewer around it.
+class MediaViewerFirstPagePlace extends StatelessWidget {
+  const new({super.key, required this.child});
+
+  final Widget child;
+
+  @override
+  Widget build(BuildContext context) {
+    final gap = StratumTheme.of(context).space.md;
+    final chrome = context
+        .findAncestorStateOfType<MediaViewerState>()
+        ?.chromeExtents;
+    if (chrome == null) return _PageColumn(top: gap, child: child);
+    return ValueListenableBuilder(
+      valueListenable: chrome,
+      builder: (context, insets, child) =>
+          _PageColumn(top: insets.top + gap, child: child!),
+      child: child,
+    );
   }
 }
 

@@ -1935,10 +1935,12 @@ void main() {
       bool disableAnimations = false,
       List<MediaViewerPreviewer> previewers = const [],
       TargetPlatform platform = TargetPlatform.macOS,
+      Size window = _phone,
     }) async {
       await open(
         tester,
         const [],
+        window: window,
         first: item,
         rest: rest,
         disableAnimations: disableAnimations,
@@ -2173,6 +2175,29 @@ void main() {
       );
       expect(told.message, 'My file');
       expect(before, isNot(contains(told.key)));
+    });
+
+    testWidgets('a previewed file holds it where the first page will be, as '
+        'wide as the page and in its own shape', (tester) async {
+      await makePreview(tester);
+      for (final window in [_phone, const Size(1600, 900)]) {
+        final drawn = Completer<void>();
+        await openOn(
+          tester,
+          withPreview(MediaViewerFile.bytes(Uint8List(8), name: 'a.pdf')),
+          previewers: [_OnePagePreviewer(ready: drawn.future)],
+          window: window,
+        );
+        final place = tester.getRect(shown());
+        final page = tester.getRect(find.byKey(const ValueKey('page 0')));
+
+        expect(place.topLeft, page.topLeft);
+        expect(place.width, page.width);
+        expect(place.height, closeTo(page.width * 6 / 8, 1));
+        drawn.complete();
+        await tester.pumpAndSettle();
+        await tester.pumpWidget(const SizedBox());
+      }
     });
 
     testWidgets('a previewer keeps it under its own loading look, and what it '

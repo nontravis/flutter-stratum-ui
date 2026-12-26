@@ -1370,8 +1370,8 @@ when it closes.
   first whose `canPreview(kind)` is true shows the file. For a PDF, list `MediaViewerPdfPreviewer()` from the opt-in
   package `flutter_stratum_ui_media_actions`: `previewers: const [MediaViewerPdfPreviewer()]`. It shows the pages in one
   vertical scroll and runs no script, form action, or link of the file. A page reads "Page 2 of 9"
-  (`pdfPageLabelBuilder`), and a later page shows that phrase until it has drawn; until the first has, the item's `preview`
-  and the spinner stay. A locked, broken, or empty PDF shows the card with
+  (`pdfPageLabelBuilder`), and a later page shows that phrase until it has drawn; until the first has, the item's `preview`,
+  as wide as that page and at its top, and the spinner stay. A locked, broken, or empty PDF shows the card with
   its failure line and no Retry. A file built to stall the PDF engine shows the card after 15 seconds, and then no PDF
   opens until the engine finishes or the app restarts. Its memory can grow meanwhile until a phone's system ends the
   app, so check a stranger's PDF on a server first. PDFium reads the file inside the app with no sandbox, so keep

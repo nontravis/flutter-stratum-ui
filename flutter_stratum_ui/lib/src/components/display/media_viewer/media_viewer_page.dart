@@ -216,7 +216,10 @@ class MediaViewerPage extends StatelessWidget {
                       onFailed: onFailed,
                     ),
             standInBuilder: _thumbnail,
-            preview: item.picture == null ? _preview(context) : null,
+            previewBuilder: item.picture == null && item.preview != null
+                ? (context, fit) =>
+                      _preview(context, fit: fit) ?? const SizedBox.shrink()
+                : null,
             cannotPreviewLabel: cannotPreviewLabel,
             retryLabel: retryLabel,
             fileFailedLabel: fileFailedLabel,
@@ -306,6 +309,8 @@ class MediaViewerPage extends StatelessWidget {
         tag != null &&
         !context.reducesMotion &&
         MediaViewerRoute.isCarriedOf(context, tag);
+    // A file's page has shown its preview since before the bytes came.
+    final heldPreview = source == null ? null : previewImage;
     final windowPicture = isScrubbing
         ? previewImage ?? _thumbnail(context)
         : CoverPicture(
@@ -318,7 +323,7 @@ class MediaViewerPage extends StatelessWidget {
                 : (_) => previewImage ?? _thumbnail(context),
             // The flight's crossfade into the picture is the only fade at the
             // hand-off, so a carried picture shows at once.
-            skipsFirstFade: (_) => isCarried,
+            skipsFirstFade: (_) => isCarried && heldPreview == null,
             pictureBuilder: (_, picture) {
               onDrawn?.call();
               return SharedElementLoadReport(
@@ -344,8 +349,9 @@ class MediaViewerPage extends StatelessWidget {
     final shown = isCarried
         ? ValueListenableBuilder<bool>(
             valueListenable: MediaViewerRoute.isOpenedOf(context),
-            builder: (_, isOpened, _) =>
-                isOpened ? windowPicture : const SizedBox.shrink(),
+            builder: (_, isOpened, _) => isOpened
+                ? windowPicture
+                : heldPreview ?? const SizedBox.shrink(),
           )
         : windowPicture;
     return SharedElementLook(
@@ -358,13 +364,13 @@ class MediaViewerPage extends StatelessWidget {
     );
   }
 
-  /// The item's preview where its picture will show; null for none.
-  Widget? _preview(BuildContext context) {
+  /// The item's preview, by default where its picture will show; null for none.
+  Widget? _preview(BuildContext context, {BoxFit fit = BoxFit.contain}) {
     final preview = item.preview;
     if (preview == null) return null;
     return Image(
       image: _windowSized(context, mediaViewerGuardedImage(context, preview)),
-      fit: BoxFit.contain,
+      fit: fit,
       excludeFromSemantics: true,
       errorBuilder: (_, _, _) => const SizedBox.shrink(),
     );

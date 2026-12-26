@@ -19,6 +19,7 @@ import 'package:flutter_stratum_ui/src/components/display/media_viewer/media_vie
 import 'package:flutter_stratum_ui/src/components/display/media_viewer/media_viewer_cannot_preview.dart';
 import 'package:flutter_stratum_ui/src/components/display/media_viewer/media_viewer_caption.dart';
 import 'package:flutter_stratum_ui/src/components/display/media_viewer/media_viewer_delete_action.dart';
+import 'package:flutter_stratum_ui/src/components/display/media_viewer/media_viewer_held_image.dart';
 import 'package:flutter_stratum_ui/src/components/display/media_viewer/media_viewer_pager.dart';
 import 'package:flutter_stratum_ui/src/components/display/media_viewer/media_viewer_route.dart';
 import 'package:flutter_stratum_ui/src/components/display/media_viewer/media_viewer_strip.dart';
@@ -2122,6 +2123,61 @@ void main() {
       expect(flownMark(), findsOneWidget);
       await tester.pumpAndSettle();
       expect(run.closed, isTrue);
+    });
+
+    testWidgets('an image file that is ready before the route has opened keeps '
+        'its preview until the picture has faded in over it', (tester) async {
+      late Uint8List png;
+      await pumpApp(
+        tester,
+        before: () async => png = (await tester.runAsync(() async {
+          final data = await pictures[0].image.toByteData(
+            format: ui.ImageByteFormat.png,
+          );
+          return data!.buffer.asUint8List();
+        }))!,
+        home: () => _PictureHome(
+          borderRadius: BorderRadius.zero,
+          fit: BoxFit.cover,
+          picture: RawImage(image: pictures[0].image, fit: BoxFit.cover),
+        ),
+      );
+      await show(tester, [
+        MediaViewerItem.file(
+          MediaViewerFile.bytes(png, name: 'photo.png'),
+          preview: pictures[2],
+          tag: 'a',
+        ),
+      ]);
+      Finder drawn(bool Function(ImageProvider source) isWanted) =>
+          find.descendant(
+            of: find.descendant(
+              of: find.byType(MediaViewerPager),
+              matching: find.byWidgetPredicate(
+                (widget) => widget is Image && isWanted(sourceOf(widget.image)),
+              ),
+            ),
+            matching: find.byWidgetPredicate(
+              (widget) => widget is RawImage && widget.image != null,
+            ),
+          );
+      final preview = drawn((source) => source == pictures[2]);
+      final picture = drawn((source) => source is MediaViewerHeldImage);
+
+      await tester.pump();
+      var both = 0;
+      for (var i = 0; i < 30; i++) {
+        final hasPreview = preview.evaluate().isNotEmpty;
+        final hasPicture = picture.evaluate().isNotEmpty;
+        expect(hasPreview || hasPicture, isTrue, reason: 'frame $i');
+        if (hasPreview && hasPicture) both++;
+        await tester.runAsync(
+          () => Future<void>.delayed(const Duration(milliseconds: 10)),
+        );
+        await tester.pump(const Duration(milliseconds: 50));
+      }
+      expect(both, greaterThan(1));
+      expect(preview, findsNothing);
     });
 
     testWidgets('an untagged file item with no cover fades in and out', (

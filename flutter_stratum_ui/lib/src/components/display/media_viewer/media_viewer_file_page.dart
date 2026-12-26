@@ -68,7 +68,7 @@ class MediaViewerFilePage extends StatefulWidget {
     required this.files,
     required this.imageBuilder,
     required this.standInBuilder,
-    this.preview,
+    this.previewBuilder,
     this.isScrubbing = false,
     this.zoom,
     this.handOff,
@@ -107,9 +107,10 @@ class MediaViewerFilePage extends StatefulWidget {
   /// Draws the item's cover, else its mark, for a page the strip scrubs past.
   final WidgetBuilder standInBuilder;
 
-  /// Shows in place of the file until its content has faded in over it; null
-  /// for none, as for an item with a cover.
-  final Widget? preview;
+  /// Draws what shows in place of the file until its content has faded in over
+  /// it, by the fit its place asks for; null for none, as for an item with a
+  /// cover.
+  final Widget Function(BuildContext context, BoxFit fit)? previewBuilder;
 
   /// Zooms and pans a ready picture; null holds it at 1x.
   final MediaViewerZoomController? zoom;
@@ -440,7 +441,7 @@ class _MediaViewerFilePageState extends State<MediaViewerFilePage> {
     final content = switch (state) {
       // The landing mark already stands in for the content.
       MediaViewerFileIdle() when widget.isScrubbing => _fixed(
-        _isLanding || widget.preview != null
+        _isLanding || _hasPreview
             ? const SizedBox.shrink()
             : widget.standInBuilder(context),
       ),
@@ -456,14 +457,13 @@ class _MediaViewerFilePageState extends State<MediaViewerFilePage> {
       ),
     };
     final tag = _markTag;
-    final preview = widget.preview;
-    if (tag == null && preview == null) return content;
+    if (tag == null && !_hasPreview) return content;
     return StackLayout(
       fit: StackFit.expand,
       children: [
         // An empty box keeps the content's place when the preview goes.
-        if (preview != null && !isCard && _showsPreview(file, state))
-          preview
+        if (_hasPreview && !isCard && _showsPreview(file, state))
+          _placedPreview(file)
         else
           const SizedBox.shrink(),
         content,
@@ -471,9 +471,25 @@ class _MediaViewerFilePageState extends State<MediaViewerFilePage> {
           _landingMark(
             file,
             tag,
-            isArrived: isCard || preview != null || _isArrived(file, state),
+            isArrived: isCard || _hasPreview || _isArrived(file, state),
           ),
       ],
+    );
+  }
+
+  bool get _hasPreview => widget.previewBuilder != null;
+
+  /// The preview where the content will show: a previewed file's first page is
+  /// as wide as the reading column and starts below the bar, and anything else
+  /// is contained in the window.
+  Widget _placedPreview(MediaViewerFile file) {
+    final build = widget.previewBuilder!;
+    if (_previewerOf(file) == null) return build(context, BoxFit.contain);
+    return MediaViewerFirstPagePlace(
+      child: SizedBox(
+        width: double.infinity,
+        child: build(context, BoxFit.fitWidth),
+      ),
     );
   }
 
@@ -514,7 +530,7 @@ class _MediaViewerFilePageState extends State<MediaViewerFilePage> {
   Widget _spinner(double? progress, {bool isSpoken = true}) {
     _isWaiting = true;
     final theme = StratumTheme.of(context);
-    final isOverPicture = widget.item.picture != null || widget.preview != null;
+    final isOverPicture = widget.item.picture != null || _hasPreview;
     final style = isOverPicture
         ? WidgetStyle(
             foregroundColor: StratumTheme.of(
@@ -528,7 +544,7 @@ class _MediaViewerFilePageState extends State<MediaViewerFilePage> {
         // The mark goes once it has landed on a page with a preview.
         offset: Offset(
           0,
-          _isLanding && widget.preview == null ? mediaViewerPageMarkSize : 0,
+          _isLanding && !_hasPreview ? mediaViewerPageMarkSize : 0,
         ),
         child: ContainerLayout(
           style: WidgetStyle(
@@ -637,7 +653,7 @@ class _MediaViewerFilePageState extends State<MediaViewerFilePage> {
     Widget content, {
     bool isReady = true,
   }) {
-    if (widget.preview == null) return content;
+    if (!_hasPreview) return content;
     _arriving = held;
     return MediaViewerArrival(
       isReady: isReady,
@@ -668,7 +684,7 @@ class _MediaViewerFilePageState extends State<MediaViewerFilePage> {
         hasFailed: previewer != null,
         isInZoom: true,
       );
-      if (widget.preview == null) return card;
+      if (!_hasPreview) return card;
       // The preview under it goes in the next frame.
       return ColoredBox(color: mediaViewerGroundOf(context), child: card);
     }
