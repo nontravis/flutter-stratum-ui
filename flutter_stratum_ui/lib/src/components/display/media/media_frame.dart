@@ -12,6 +12,7 @@ import 'package:flutter_stratum_ui/src/components/common/model/media/stratum_med
 import 'package:flutter_stratum_ui/src/components/common/model/spinner/stratum_spinner_metrics.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/widget_style.dart';
 import 'package:flutter_stratum_ui/src/components/common/utility/thumb_hash_image.dart';
+import 'package:flutter_stratum_ui/src/components/display/media/edge_mirrored_blur.dart';
 import 'package:flutter_stratum_ui/src/components/feedback/skeleton/skeleton_shape.dart';
 import 'package:flutter_stratum_ui/src/themes/constant/widget_size.dart';
 import 'package:flutter_stratum_ui/src/themes/cover_picture.dart';
@@ -255,18 +256,11 @@ class MediaFrame extends StatelessWidget {
       // A flight's crossfade into the picture is the only fade at the
       // hand-off, so the picture a flight carries shows at once.
       skipsFirstFade: SharedElementLook.isCarriedAt,
-      // An unset tile mode is the engine's to pick, and a decal edge would
-      // fade the picture into the surface: clamp keeps it solid to the edge.
       pictureBuilder: (_, picture) => SharedElementLoadReport(
         load: SharedElementLoad.loaded,
         child: ExcludeSemantics(
           child: loading
-              ? ImageFiltered(
-                  imageFilter: theme.blur.level4
-                      .copyWith(tileMode: TileMode.clamp)
-                      .blur,
-                  child: picture,
-                )
+              ? EdgeMirroredBlur(filter: theme.blur.level4, child: picture)
               : picture,
         ),
       ),

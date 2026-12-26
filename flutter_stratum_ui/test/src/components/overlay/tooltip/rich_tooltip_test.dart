@@ -10,13 +10,15 @@ import 'package:flutter_stratum_ui/src/components/common/keyboard_shortcuts/shor
 import 'package:flutter_stratum_ui/src/components/common/model/button/stratum_button_style.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/keyboard_shortcuts/stratum_keyboard_shortcut.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/keyboard_shortcuts/stratum_shortcut_hint_visibility.dart';
+import 'package:flutter_stratum_ui/src/components/common/model/media/stratum_media_ratio.dart';
+import 'package:flutter_stratum_ui/src/components/common/model/media_viewer/media_viewer_item.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/overlay/stratum_overlay_side.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/shortcut/stratum_key.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/text_style/stratum_text_style.dart';
 import 'package:flutter_stratum_ui/src/components/common/overlay/tooltip_trigger.dart';
 import 'package:flutter_stratum_ui/src/components/common/utility/focus_border.dart';
 import 'package:flutter_stratum_ui/src/components/control/button/button.dart';
-import 'package:flutter_stratum_ui/src/components/display/image/image.dart';
+import 'package:flutter_stratum_ui/src/components/display/media_viewer/media_preview.dart';
 import 'package:flutter_stratum_ui/src/components/display/shortcut/shortcut_group.dart';
 import 'package:flutter_stratum_ui/src/components/overlay/overlay_bubble_border.dart';
 import 'package:flutter_stratum_ui/src/components/overlay/tooltip/rich_tooltip.dart';
@@ -29,6 +31,7 @@ import 'package:material_ui/material_ui.dart' hide Badge;
 import '../../common/fakes/cursor_probe.dart'
     show enabledTapCursor, sentinelCursor, withCursorSentinel;
 import '../../common/fakes/fake_stratum_theme.dart';
+import '../../display/media/fake_picture.dart';
 
 const _title = 'Share a view';
 const _description = 'Send a read-only link.';
@@ -67,7 +70,7 @@ Finder get _descriptionText =>
     find.descendant(of: _subject, matching: find.text(_description));
 
 Finder get _image =>
-    find.descendant(of: _subject, matching: find.byType(StratumImage));
+    find.descendant(of: _subject, matching: find.byType(StratumMediaPreview));
 
 Finder get _shortcut =>
     find.descendant(of: _subject, matching: find.byType(StratumShortcutGroup));
@@ -80,6 +83,9 @@ Finder _button(String label) => find.ancestor(
 Finder get _primaryButton => _button(_primary);
 
 Finder get _secondaryButton => _button(_secondary);
+
+/// The picture of the preview fixture, decoded once.
+late final ImageProvider _picture;
 
 Widget _widget({
   String? title = _title,
@@ -99,7 +105,12 @@ Widget _widget({
   title: title,
   description: description,
   image: image
-      ? const StratumImage(image: null, semanticLabel: 'A shared view')
+      ? StratumMediaPreview(
+          item: MediaViewerItem.image(_picture),
+          semanticLabel: 'A shared view',
+          opensViewer: false,
+          ratio: StratumMediaRatio.r16x10,
+        )
       : null,
   shortcut: noShortcut ? null : (shortcut ?? _share()),
   primaryActionLabel: primaryActionLabel,
@@ -204,6 +215,12 @@ Color _ringColor(WidgetTester tester, Finder button) {
 }
 
 void main() {
+  setUpAll(() async {
+    _picture = ReadyPicture(
+      await createTestImage(width: 4, height: 4, cache: false),
+    );
+  });
+
   group('StratumRichTooltip', () {
     for (final mode in [ThemeMode.light, ThemeMode.dark]) {
       testWidgets('draws the bubble fill, stroke, radius, padding, gap, '

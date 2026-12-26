@@ -2,7 +2,7 @@ import 'dart:math' as math;
 import 'dart:ui' show Tristate;
 
 import 'package:flutter/foundation.dart'
-    show debugDefaultTargetPlatformOverride;
+    show debugDefaultTargetPlatformOverride, defaultTargetPlatform;
 import 'package:flutter/gestures.dart' show PointerDeviceKind;
 import 'package:flutter/services.dart';
 import 'package:flutter_stratum_ui/src/components/common/l10n/built_in_labels.dart';
@@ -11,12 +11,18 @@ import 'package:flutter_stratum_ui/src/components/common/loading/spinner_indeter
 import 'package:flutter_stratum_ui/src/components/common/model/chat/stratum_chat_upload.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/chat_message_input/stratum_chat_message_input_custom_style.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/chat_tools/stratum_chat_tools_custom_style.dart';
+import 'package:flutter_stratum_ui/src/components/common/model/scrollbar/stratum_scrollbar_look.dart';
+import 'package:flutter_stratum_ui/src/components/common/model/scrollbar/stratum_scrollbar_metrics.dart';
+import 'package:flutter_stratum_ui/src/components/common/model/scrollbar/stratum_scrollbar_style.dart';
+import 'package:flutter_stratum_ui/src/components/common/model/scrollbar/stratum_scrollbar_visibility.dart';
 import 'package:flutter_stratum_ui/src/components/common/style/style_decoration.dart';
+import 'package:flutter_stratum_ui/src/components/common/utility/scrollbar.dart';
 import 'package:flutter_stratum_ui/src/components/control/chat/chat_message_input.dart';
 import 'package:flutter_stratum_ui/src/components/control/chat/chat_tools.dart';
 import 'package:flutter_stratum_ui/src/components/control/icon_button/icon_button.dart';
 import 'package:flutter_stratum_ui/src/components/display/image/image.dart';
 import 'package:flutter_stratum_ui/src/components/form/text_area/text_area_editor.dart';
+import 'package:flutter_stratum_ui/src/themes/component_defaults.dart';
 import 'package:flutter_stratum_ui/src/themes/icons/phosphor_icons.g.dart';
 import 'package:flutter_stratum_ui/src/themes/theme.dart';
 import 'package:flutter_stratum_ui/src/themes/theme_application.dart';
@@ -1721,4 +1727,70 @@ void main() {
       expect(placeholder(), isNot(isSameColorAs(light)));
     });
   });
+
+  testWidgets('the row of chips draws a scrollbar on desktop once it is wider '
+      'than the composer', (tester) async {
+    await tester.pumpWidget(
+      Theme(
+        data: ThemeData(platform: defaultTargetPlatform),
+        child: _host(
+          _input(
+            uploads: [
+              for (var i = 0; i < 20; i++)
+                StratumChatUpload(id: '$i', name: 'photo$i.png'),
+            ],
+          ),
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+
+    expect(
+      find.ancestor(of: _chips.first, matching: find.byType(StratumScrollbar)),
+      findsOneWidget,
+    );
+  }, variant: TargetPlatformVariant.desktop());
+
+  for (final look in StratumScrollbarLook.values) {
+    testWidgets('the shown ${look.name} scrollbar lies below the chips', (
+      tester,
+    ) async {
+      await tester.pumpWidget(
+        Theme(
+          data: ThemeData(platform: defaultTargetPlatform),
+          child: _host(
+            StratumComponentDefaults(
+              styles: const {},
+              parts: {
+                StratumScrollbar: StratumScrollbarStyle(
+                  look: look,
+                  visibility: StratumScrollbarVisibility.always,
+                ),
+              },
+              child: _input(
+                uploads: [
+                  for (var i = 0; i < 20; i++)
+                    StratumChatUpload(id: '$i', name: 'photo$i.png'),
+                ],
+              ),
+            ),
+          ),
+        ),
+      );
+      await tester.pumpAndSettle();
+
+      final bar = tester.getRect(
+        find.ancestor(
+          of: _chips.first,
+          matching: find.byType(StratumScrollbar),
+        ),
+      );
+      expect(
+        tester.getRect(_chips.first).bottom,
+        lessThanOrEqualTo(
+          bar.bottom - StratumScrollbarMetrics.of(look).barThickness,
+        ),
+      );
+    }, variant: TargetPlatformVariant.desktop());
+  }
 }
