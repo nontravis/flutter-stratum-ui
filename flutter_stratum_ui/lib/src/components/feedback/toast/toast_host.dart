@@ -1838,9 +1838,10 @@ class _ToastViewState extends State<_ToastView> with TickerProviderStateMixin {
 
   void _fingerUp(PointerEvent event) {
     _fingers.remove(event.pointer);
+    if (_fingers.isNotEmpty) return;
     // The drag ends before the rebuild that may change its direction. The
     // notice may have closed under the finger.
-    if (_fingers.isEmpty && mounted) setState(() {});
+    if (mounted) setState(() {});
     _resume(_PauseReason.touch);
   }
 

@@ -2606,6 +2606,25 @@ void main() {
     handle.dispose();
   });
 
+  testWidgets('a notice held by two fingers stays open until both lift', (
+    tester,
+  ) async {
+    _view(tester);
+    await _shown(tester, (c) => c.showToast(message: 'Done'));
+    final at = tester.getCenter(find.text('Done'));
+    final first = await tester.startGesture(at, pointer: 21);
+    final second = await tester.startGesture(at, pointer: 22);
+    await first.up();
+    await tester.pump(const Duration(seconds: 10));
+    await _runMotion(tester);
+    expect(find.text('Done'), findsOneWidget);
+
+    await second.up();
+    await tester.pump(const Duration(seconds: 10));
+    await _runMotion(tester);
+    expect(find.text('Done'), findsNothing);
+  });
+
   testWidgets('a pause held at the update holds the new time: a finger down', (
     tester,
   ) async {
