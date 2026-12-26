@@ -2113,16 +2113,43 @@ void main() {
             .first,
       );
       expect(opacity.opacity, 0);
-      expect(
-        tester.getCenter(find.byType(StratumSpinner)),
-        tester.getCenter(find.byType(MediaViewer)),
-      );
 
       await closeByEsc(tester);
       await tester.pump(_midFlight);
       expect(flownMark(), findsOneWidget);
       await tester.pumpAndSettle();
       expect(run.closed, isTrue);
+    });
+
+    testWidgets('a mark on a page whose preview does not decode stays while '
+        'the file loads, over the spinner', (tester) async {
+      await pumpApp(tester);
+      await show(tester, [
+        MediaViewerItem.file(
+          MediaViewerFile.load(
+            (_) => Completer<Uint8List>().future,
+            name: 'photo.png',
+          ),
+          preview: const BrokenPicture(),
+          tag: 'a',
+        ),
+      ]);
+      for (var i = 0; i < 10; i++) {
+        await tester.pump(const Duration(milliseconds: 200));
+      }
+
+      final mark = find.descendant(
+        of: find.byType(MediaViewerPager),
+        matching: find.byType(FileMark),
+      );
+      final opacity = tester.widget<AnimatedOpacity>(
+        find.ancestor(of: mark, matching: find.byType(AnimatedOpacity)).first,
+      );
+      expect(opacity.opacity, 1);
+      expect(
+        tester.getRect(find.byType(StratumSpinner)).top,
+        greaterThanOrEqualTo(tester.getRect(mark).bottom),
+      );
     });
 
     testWidgets('an image file that is ready before the route has opened keeps '

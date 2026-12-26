@@ -56,7 +56,7 @@ class MediaViewerPreviewedFile extends StatefulWidget {
   })
   zoomedBuilder;
 
-  /// Draws the spinner shown until the previewer has pages; `isSpoken` for the
+  /// Draws the loading look until the previewer has pages; `isSpoken` for the
   /// one a screen reader hears, of which only one is mounted at a time.
   final Widget Function({required bool isSpoken}) loadingBuilder;
 
@@ -118,16 +118,16 @@ class _MediaViewerPreviewedFileState extends State<MediaViewerPreviewedFile> {
   @override
   void initState() {
     super.initState();
-    _checkOwnContent();
+    WidgetsBinding.instance.addPostFrameCallback((_) => _checkOwnContent());
   }
 
-  /// Tells that the previewer shows content of its own, once a frame has
-  /// neither its loading look nor pages nor the card.
-  void _checkOwnContent() => WidgetsBinding.instance.addPostFrameCallback((_) {
+  /// Tells that the previewer shows content of its own, when the frame just
+  /// drawn has neither its loading look nor pages nor the card.
+  void _checkOwnContent() {
     final isWaiting = _looks.isNotEmpty || _hasPages;
     if (!mounted || isWaiting || _hasReported || _hasThrown) return;
     _onShown();
-  });
+  }
 
   void _onShown() {
     if (_hasShown) return;

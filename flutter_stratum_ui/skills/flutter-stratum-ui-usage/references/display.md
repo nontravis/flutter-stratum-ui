@@ -1359,8 +1359,9 @@ when it closes.
   that are not UTF-8 show the cannot-preview card. A `video` or `audio` file shows its file mark and plays nothing; with
   a `cover` it shows the cover. A `pdf` file shows its pages when `previewers` lists a PDF previewer. Every other file, and a `pdf` with no previewer, shows the cannot-preview card: the file mark, the
   name, the size when known, and "Cannot preview" (`cannotPreviewLabel`). Only an image, a text file, or a file a
-  previewer takes loads for its page, once the pager rests or stands still. A spinner shows from the page's first frame, over
-  the item's `cover` when it has one, else over its `preview`, and draws the loader's progress when it reports one; the card shows at once and calls no loader. The zoom
+  previewer takes loads for its page, once the pager rests or stands still. The page shows the item's `preview` alone from its
+  first frame; with none, or one that does not decode, it shows a spinner, over the item's `cover` when it has one, which draws the loader's progress when
+  it reports one. A screen reader hears once that the file loads either way; the card shows at once and calls no loader. The zoom
   commands are off on the card, on a file mark, and while a file loads. A load that fails shows the card with "Couldn't load
   the file. Try again." and a Retry button. Each
   failed load is also reported once through `FlutterError.reportError`, marked `silent`; none of the thrown text
@@ -1370,8 +1371,8 @@ when it closes.
   first whose `canPreview(kind)` is true shows the file. For a PDF, list `MediaViewerPdfPreviewer()` from the opt-in
   package `flutter_stratum_ui_media_actions`: `previewers: const [MediaViewerPdfPreviewer()]`. It shows the pages in one
   vertical scroll and runs no script, form action, or link of the file. A page reads "Page 2 of 9"
-  (`pdfPageLabelBuilder`), and a later page shows that phrase until it has drawn; until the first has, the item's `preview`,
-  as wide as that page and at its top, and the spinner stay. A locked, broken, or empty PDF shows the card with
+  (`pdfPageLabelBuilder`), and a later page shows that phrase until it has drawn; until the first has, the item's `preview`
+  stays, as wide as that page and at its top, or the spinner with no `preview`. A locked, broken, or empty PDF shows the card with
   its failure line and no Retry. A file built to stall the PDF engine shows the card after 15 seconds, and then no PDF
   opens until the engine finishes or the app restarts. Its memory can grow meanwhile until a phone's system ends the
   app, so check a stranger's PDF on a server first. PDFium reads the file inside the app with no sandbox, so keep
@@ -1385,7 +1386,7 @@ when it closes.
   card and reports the error once, marked `silent`, so report it nowhere else. Its `pages(count:, aspectRatioOf:, pageBuilder:, ready:)`,
   a `MediaViewerPageScroll`, builds the viewer's own page scroll with its zoom, keys, scrollbar, and drag to close;
   `aspectRatioOf(index)` is width over height, and your `pageBuilder` only fills each page's box. Pass `ready`, a `Future<void>` that ends when the first page has drawn
-  or cannot, to keep the item's `preview` and the spinner up until then (the pages are laid out but not painted, so do not end it
+  or cannot, to keep the item's `preview`, or the spinner with none, up until then (the pages are laid out but not painted, so do not end it
   from a painter); without it the pages show at once. Optionally call
   `offerThumbnail((box) async => image)` once the file is open to give the strip a small `ui.Image` that covers `box`
   device pixels: the viewer runs the draw while the page is mounted, keeps the picture until it closes, and disposes it.

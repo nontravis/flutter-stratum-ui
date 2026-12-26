@@ -217,8 +217,9 @@ class MediaViewerPage extends StatelessWidget {
                     ),
             standInBuilder: _thumbnail,
             previewBuilder: item.picture == null && item.preview != null
-                ? (context, fit) =>
-                      _preview(context, fit: fit) ?? const SizedBox.shrink()
+                ? (context, fit, {required onFailed}) =>
+                      _preview(context, fit: fit, onFailed: onFailed) ??
+                      const SizedBox.shrink()
                 : null,
             cannotPreviewLabel: cannotPreviewLabel,
             retryLabel: retryLabel,
@@ -366,7 +367,11 @@ class MediaViewerPage extends StatelessWidget {
 
   /// The item's preview, by default where its picture will show; null for none.
   /// One as wide as its place and too tall for it shows its top.
-  Widget? _preview(BuildContext context, {BoxFit fit = BoxFit.contain}) {
+  Widget? _preview(
+    BuildContext context, {
+    BoxFit fit = BoxFit.contain,
+    VoidCallback? onFailed,
+  }) {
     final preview = item.preview;
     if (preview == null) return null;
     return Image(
@@ -376,7 +381,10 @@ class MediaViewerPage extends StatelessWidget {
           ? Alignment.topCenter
           : Alignment.center,
       excludeFromSemantics: true,
-      errorBuilder: (_, _, _) => const SizedBox.shrink(),
+      errorBuilder: (_, _, _) {
+        onFailed?.call();
+        return const SizedBox.shrink();
+      },
     );
   }
 

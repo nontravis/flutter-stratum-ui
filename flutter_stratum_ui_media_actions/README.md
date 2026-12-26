@@ -288,7 +288,7 @@ and its Retry shares the file already loaded. Share never turns into a download.
 ## PDF preview
 
 `MediaViewerPdfPreviewer()` shows a PDF file's pages in one vertical scroll, with the viewer's own zoom, keys, scrollbar,
-and drag to close. The item's `preview` and the spinner stay until the first page has drawn. Without the previewer, a PDF
+and drag to close. The item's `preview`, or the spinner with no `preview`, stays until the first page has drawn. Without the previewer, a PDF
 shows the cannot-preview card.
 
 It draws with PDFium through `pdfrx`. A script, a form action, or a link in the file does nothing, and nothing in the
