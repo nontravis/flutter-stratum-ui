@@ -1082,8 +1082,12 @@ class _WindowsArrowButtonState extends State<_WindowsArrowButton> {
     final position = controller.position;
     if (!position.physics.shouldAcceptUserOffset(position)) return;
     final sign = widget.arrow == position.axisDirection ? 1 : -1;
+    final step = position is PageMetrics
+        ? position.viewportDimension *
+              (position as PageMetrics).viewportFraction
+        : widget.metrics.arrowStep;
     position.jumpTo(
-      (position.pixels + sign * widget.metrics.arrowStep).clamp(
+      (position.pixels + sign * step).clamp(
         position.minScrollExtent,
         position.maxScrollExtent,
       ),
