@@ -5,8 +5,7 @@ import 'dart:ui' show Tristate;
 
 import 'package:flutter/foundation.dart' hide IterableFilter;
 import 'package:flutter/gestures.dart' show PointerDeviceKind;
-import 'package:flutter/rendering.dart'
-    show RenderParagraph, TreeSliverIndentationType;
+import 'package:flutter/rendering.dart' show RenderParagraph;
 import 'package:flutter/scheduler.dart' show SchedulerBinding;
 import 'package:flutter/semantics.dart';
 import 'package:flutter/services.dart';
@@ -25,7 +24,7 @@ import 'package:flutter_stratum_ui/src/components/common/utility/focus_border.da
 import 'package:flutter_stratum_ui/src/components/common/utility/hit_target.dart';
 import 'package:flutter_stratum_ui/src/components/navigation/tree_view/tree_expand_button.dart';
 import 'package:flutter_stratum_ui/src/components/navigation/tree_view/tree_level_space.dart';
-import 'package:flutter_stratum_ui/src/components/navigation/tree_view/tree_row_slide_and_hit_test.dart';
+import 'package:flutter_stratum_ui/src/components/navigation/tree_view/tree_row_slide.dart';
 import 'package:flutter_stratum_ui/src/components/navigation/tree_view/tree_view.dart';
 import 'package:flutter_stratum_ui/src/components/navigation/tree_view/tree_view_refocus.dart'
     show debugTreeViewRefocusOverride;
@@ -318,6 +317,24 @@ Finder get _rows => find.byType(TreeViewRow);
 /// slide.
 double _picturesTop(WidgetTester tester) =>
     tester.getTopLeft(_rowOf('Pictures')).dy;
+
+/// The farthest a row moves in one [frame] of one eased [slide] of [distance].
+double _curveStep(
+  double distance, {
+  required Duration slide,
+  required Duration frame,
+}) {
+  final span = frame.inMilliseconds / slide.inMilliseconds;
+  var steepest = 0.0;
+  for (var t = 0.0; t + span <= 1; t += 0.001) {
+    steepest = math.max(
+      steepest,
+      Curves.easeInOutSine.transform(t + span) -
+          Curves.easeInOutSine.transform(t),
+    );
+  }
+  return distance.abs() * steepest;
+}
 
 /// The turn the chevron of [row] paints at.
 double _chevronAngle(WidgetTester tester, Finder row) =>
@@ -1724,7 +1741,8 @@ void main() {
       await tester.pump(normal ~/ 4);
       expect(_picturesTop(tester), closeTo(openTop - distance / 2, 0.5));
       await tester.pump(normal ~/ 2);
-      await tester.pump();
+      // The rows leave on the first frame past the duration.
+      await tester.pump(const Duration(milliseconds: 1));
       expect(find.text('Invoices'), findsNothing);
       expect(_picturesTop(tester), closeTo(closedTop, 0.01));
     });
@@ -2052,19 +2070,8 @@ void main() {
       return seen;
     }
 
-    /// The farthest a row moves in one frame of one eased slide of [distance].
-    double curveStep(double distance) {
-      final span = frame.inMilliseconds / normal.inMilliseconds;
-      var steepest = 0.0;
-      for (var t = 0.0; t + span <= 1; t += 0.001) {
-        steepest = math.max(
-          steepest,
-          Curves.easeInOutSine.transform(t + span) -
-              Curves.easeInOutSine.transform(t),
-        );
-      }
-      return distance.abs() * steepest;
-    }
+    double curveStep(double distance) =>
+        _curveStep(distance, slide: normal, frame: frame);
 
     /// Asserts that [seen] runs from [start] to [end] one way, in steps no
     /// longer than [maxStep], and lands on [end].
@@ -2306,32 +2313,79 @@ void main() {
     ScrollPosition position(WidgetTester tester) =>
         tester.state<ScrollableState>(find.byType(Scrollable)).position;
 
-    int rowsInView(WidgetTester tester) {
+    /// Where each row in view starts, by its label.
+    Map<String, double> topsInView(WidgetTester tester) {
       final view = tester.getRect(find.byType(StratumTreeView));
-      return [
-        for (var i = 0; i < _rows.evaluate().length; i++)
-          tester.getRect(_rows.at(i)),
-      ].where((row) => row.overlaps(view)).length;
+      return {
+        for (final row in _rows.evaluate())
+          if (tester.getRect(find.byWidget(row.widget)) case final rect
+              when rect.overlaps(view))
+            (row.widget as TreeViewRow).label: rect.top,
+      };
     }
 
     Future<void> expectRowsEveryFrame(WidgetTester tester) async {
       for (var i = 0; i < framesPastSlide; i++) {
         await tester.pump(frame);
         expect(tester.takeException(), isNull);
-        expect(rowsInView(tester), greaterThanOrEqualTo(rowsThatFill));
+        expect(topsInView(tester).length, greaterThanOrEqualTo(rowsThatFill));
       }
     }
 
-    testWidgets('scrolled away above, it closes by expandedIds with no error '
-        'and no blank frame', (tester) async {
-      final nodes = [folder('top'), ...leaves('leaf', 40)];
-      await tester.pumpWidget(host(nodes, {'top'}));
-      position(tester).jumpTo(900);
+    for (final (motion, from, to) in [
+      ('closes', {'top'}, <String>{}),
+      ('opens', <String>{}, {'top'}),
+    ]) {
+      testWidgets('scrolled away above, it $motion by expandedIds and moves '
+          'the rows in view along its slide', (tester) async {
+        final nodes = [folder('top'), ...leaves('leaf', 60)];
+        await tester.pumpWidget(host(nodes, from));
+        position(tester).jumpTo(1000);
+        await tester.pumpAndSettle();
+        // 7 rows of 48 px.
+        final maxStep = _curveStep(7 * 48, slide: normal, frame: frame);
+
+        await tester.pumpWidget(host(nodes, to));
+        var last = topsInView(tester);
+        for (var i = 0; i < framesPastSlide; i++) {
+          await tester.pump(frame);
+          final now = topsInView(tester);
+          expect(tester.takeException(), isNull);
+          expect(now.length, greaterThanOrEqualTo(rowsThatFill));
+          for (final MapEntry(key: row, value: top) in now.entries) {
+            expect(
+              (top - (last[row] ?? top)).abs(),
+              lessThan(maxStep + 0.5),
+              reason: 'frame $i, $row',
+            );
+          }
+          last = now;
+        }
+      });
+    }
+
+    testWidgets('scrolled to its end, the tree closes every folder with its '
+        'last row at the end of the view', (tester) async {
+      final nodes = [
+        for (final name in ['a', 'b', 'c']) folder(name),
+        ...leaves('leaf', 6),
+      ];
+      await tester.pumpWidget(host(nodes, {'a', 'b', 'c'}));
+      position(tester).jumpTo(position(tester).maxScrollExtent);
       await tester.pumpAndSettle();
+      final end = tester.getRect(find.byType(StratumTreeView)).bottom;
+      expect(tester.getRect(_rowOf('leaf 5')).bottom, closeTo(end, 0.01));
 
       await tester.pumpWidget(host(nodes, {}));
 
-      await expectRowsEveryFrame(tester);
+      for (var i = 0; i < framesPastSlide; i++) {
+        await tester.pump(frame);
+        expect(
+          tester.getRect(_rowOf('leaf 5')).bottom,
+          closeTo(end, 0.01),
+          reason: 'frame $i',
+        );
+      }
     });
 
     testWidgets('two folders below, opened at once, draw with no error and no '
@@ -2405,8 +2459,8 @@ void main() {
       await expectRowsEveryFrame(tester);
     });
 
-    testWidgets('scrolled away above and back while it closes, it stays '
-        'whole until its slide ends', (tester) async {
+    testWidgets('scrolled away above and back while it closes, it is as far in '
+        'as its slide', (tester) async {
       final nodes = [
         StratumTreeNode(id: 'top', label: 'top', children: leaves('in ', 3)),
         ...leaves('leaf', 40),
@@ -2426,13 +2480,17 @@ void main() {
       position(tester).jumpTo(0);
       await tester.pump(frame);
 
-      expect(firstLeaf(), closeTo(open, 0.01));
+      // The first of the 10 frames starts the slide.
+      final out = Curves.easeInOutSine.transform(
+        1 - 9 * frame.inMilliseconds / normal.inMilliseconds,
+      );
+      expect(firstLeaf(), closeTo(open - 3 * 48 * (1 - out), 0.01));
       await tester.pumpAndSettle();
       expect(firstLeaf(), closeTo(open - 3 * 48, 0.01));
     });
 
-    // Under 10 rows and then 13, the nested folder starts past the window's
-    // end while they are open and before it while they are closed.
+    // Under 10 rows and then 13, the nested folder is past the window's end
+    // while they are open and before it while they are closed.
     final library = [
       StratumTreeNode(id: 'u', label: 'u', children: leaves('u child ', 10)),
       StratumTreeNode(
@@ -2447,19 +2505,18 @@ void main() {
     ];
     const all = {'u', 'o', 'i'};
 
-    for (final (motion, from, to, after) in [
-      // The nested folder moves at once, so its rows close with its parent.
-      ('closing', all, <String>{}, (double out) => 96 + 1632 * out),
-      // It slides, so its own rows come out too.
-      (
-        'opening',
-        <String>{},
-        all,
-        (double out) => 96 + 1152 * out + 480 * out * out,
-      ),
+    double topOf(WidgetTester tester, String label) =>
+        tester.getTopLeft(_rowOf(label)).dy -
+        tester.getTopLeft(find.byType(StratumTreeView)).dy;
+
+    for (final (motion, from, to, turnedAt) in [
+      ('closing', all, <String>{}, null),
+      ('opening', <String>{}, all, null),
+      ('closing and opening again', all, <String>{}, 19),
+      ('opening and closing again', <String>{}, all, 10),
     ]) {
       testWidgets('$motion every folder, a nested one crossing the window end '
-          'moves no row a second time', (tester) async {
+          'moves the row after it by its slide and no more', (tester) async {
         Widget tall(Set<String> expandedIds) => _tree(
           nodes: library,
           expandedIds: expandedIds,
@@ -2467,26 +2524,91 @@ void main() {
           height: 600,
         );
         await tester.pumpWidget(tall(from));
-        double topOf(String label) =>
-            tester.getTopLeft(_rowOf(label)).dy -
-            tester.getTopLeft(find.byType(StratumTreeView)).dy;
 
         await tester.pumpWidget(tall(to));
         var checked = 0;
-        for (var i = 0; i < framesPastSlide; i++) {
+        for (var i = 0; i < framesPastSlide + (turnedAt ?? 0); i++) {
+          if (i == turnedAt) await tester.pumpWidget(tall(from));
           await tester.pump(frame);
           if (_rowOf('After').evaluate().isEmpty) continue;
           // How far out the first folder is, read from the row under it.
-          final out = (topOf('o') - 48) / 480;
+          final out = (topOf(tester, 'o') - 48) / 480;
           if (out <= 0 || out >= 1) continue;
           checked++;
-          expect(topOf('After'), closeTo(after(out), 0.5), reason: 'out $out');
+          expect(
+            topOf(tester, 'After'),
+            closeTo(96 + 1152 * out + 480 * out * out, 0.5),
+            reason: 'out $out',
+          );
         }
 
         expect(checked, greaterThan(3));
         expect(tester.takeException(), isNull);
       });
     }
+
+    testWidgets('closing every folder, one that starts below the window comes '
+        'into view as far in as the folder above it', (tester) async {
+      Widget tall(Set<String> expandedIds) => _tree(
+        nodes: [
+          StratumTreeNode(id: 'u', label: 'u', children: leaves('u row ', 20)),
+          StratumTreeNode(id: 'g', label: 'g', children: leaves('g row ', 10)),
+          const StratumTreeNode(id: 'after', label: 'After'),
+        ],
+        expandedIds: expandedIds,
+        theme: theme,
+        height: 600,
+      );
+      await tester.pumpWidget(tall({'u', 'g'}));
+
+      await tester.pumpWidget(tall({}));
+      var checked = 0;
+      for (var i = 0; i < framesPastSlide; i++) {
+        await tester.pump(frame);
+        if (_rowOf('After').evaluate().isEmpty) continue;
+        checked++;
+        final out = (topOf(tester, 'g') - 48) / (20 * 48);
+        expect(
+          topOf(tester, 'After'),
+          closeTo(96 + 30 * 48 * out, 0.5),
+          reason: 'out $out',
+        );
+      }
+
+      expect(checked, greaterThan(3));
+      expect(topOf(tester, 'After'), closeTo(96, 0.01));
+    });
+
+    testWidgets('turned back while its tickers rest, it slides itself and no '
+        'other folder', (tester) async {
+      final nodes = [
+        StratumTreeNode(id: 'a', label: 'a', children: leaves('a row ', 3)),
+        StratumTreeNode(id: 'c', label: 'c', children: leaves('c row ', 2)),
+        StratumTreeNode(id: 'd', label: 'd', children: leaves('d row ', 2)),
+      ];
+      Widget covered(Set<String> expandedIds, {bool ticks = true}) =>
+          TickerMode(enabled: ticks, child: host(nodes, expandedIds));
+      await tester.pumpWidget(covered({'a', 'c', 'd'}));
+      await tester.pumpWidget(covered({'a', 'd'}));
+      await tester.pump(frame);
+      await tester.pump(frame);
+      await tester.pumpWidget(covered({'d'}));
+      for (var i = 0; i < 6; i++) {
+        await tester.pump(frame);
+      }
+      await tester.pumpWidget(covered({'d'}, ticks: false));
+      await tester.pumpWidget(covered({'c', 'd'}, ticks: false));
+      await tester.pump(normal);
+
+      await tester.pumpWidget(covered({'c', 'd'}));
+
+      for (var i = 0; i < framesPastSlide; i++) {
+        await tester.pump(frame);
+        expect(topOf(tester, 'd row  0') - topOf(tester, 'd'), 48);
+      }
+      expect(tester.takeException(), isNull);
+      expect(topOf(tester, 'd'), 48 * 4);
+    });
   });
 
   testWidgets('a sliding folder of rows with no height draws with no error', (
@@ -2500,16 +2622,14 @@ void main() {
       themedHost(
         CustomScrollView(
           slivers: [
-            TreeRowSlideAndHitTest(
+            TreeRowSlide(
               tree: tree,
               controller: controller,
-              child: TreeSliver<String>(
-                tree: tree,
-                controller: controller,
-                indentation: TreeSliverIndentationType.none,
-                treeRowExtentBuilder: (_, _) => 0,
-                treeNodeBuilder: (_, _, _) => const SizedBox.shrink(),
+              animationStyle: const AnimationStyle(
+                duration: Duration(milliseconds: 400),
               ),
+              extentOf: (_) => 0,
+              rowBuilder: (_, _, _) => const SizedBox.shrink(),
             ),
           ],
         ),

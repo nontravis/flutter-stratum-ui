@@ -1,7 +1,6 @@
 import 'dart:math' as math;
 
 import 'package:flutter/foundation.dart' hide IterableFilter;
-import 'package:flutter/rendering.dart' show TreeSliverIndentationType;
 import 'package:flutter/scheduler.dart' show SchedulerBinding;
 import 'package:flutter_falconx/flutter_falconx.dart' hide ImageDecoderCallback;
 import 'package:flutter_stratum_ui/src/components/common/base/stateful_widget.dart';
@@ -13,7 +12,7 @@ import 'package:flutter_stratum_ui/src/components/common/layout/scroll_frame.dar
 import 'package:flutter_stratum_ui/src/components/common/model/tree_view/stratum_tree_node.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/tree_view/stratum_tree_view_metrics.dart';
 import 'package:flutter_stratum_ui/src/components/common/utility/focus_visibility.dart';
-import 'package:flutter_stratum_ui/src/components/navigation/tree_view/tree_row_slide_and_hit_test.dart';
+import 'package:flutter_stratum_ui/src/components/navigation/tree_view/tree_row_slide.dart';
 import 'package:flutter_stratum_ui/src/components/navigation/tree_view/tree_view_keys.dart';
 import 'package:flutter_stratum_ui/src/components/navigation/tree_view/tree_view_refocus.dart';
 import 'package:flutter_stratum_ui/src/components/navigation/tree_view/tree_view_row.dart';
@@ -28,8 +27,7 @@ import 'package:flutter_stratum_ui/src/themes/theme.dart';
 /// open when its id is in [expandedIds] and selected when its id is
 /// [selectedId], so fresh node objects with the same ids keep both. A change
 /// of [expandedIds] opens and closes rows with a slide on the theme's
-/// `normal` level, a jump under reduced motion or for a row far outside the
-/// view. [onSelected] reports
+/// `normal` level, a jump under reduced motion. [onSelected] reports
 /// the id of a tapped row; a tap on the body of an expandable row also opens
 /// or closes it, while a tap on its chevron only does that.
 ///
@@ -433,6 +431,9 @@ class _StratumTreeViewState extends State<StratumTreeView>
     return CustomScrollViewLayout(
       controller: _scroll,
       focusable: false,
+      // Holds the end of the rows in view as they close, on any physics of the
+      // theme, which would let the view run past it and spring back.
+      physics: const RangeMaintainingScrollPhysics(),
       slivers: [
         // Pads by the media padding above and below, as the layout scroll
         // views do along their axis, so the last row clears a floating bar.
@@ -445,29 +446,22 @@ class _StratumTreeViewState extends State<StratumTreeView>
             child: SliverSemantics(
               role: SemanticsRole.list,
               container: true,
-              sliver: TreeRowSlideAndHitTest(
+              sliver: TreeRowSlide(
+                key: ObjectKey(_controller),
                 tree: _tree,
                 controller: _controller,
-                child: TreeSliver<String>(
-                  key: ObjectKey(_controller),
-                  tree: _tree,
-                  controller: _controller,
-                  addSemanticIndexes: false,
-                  toggleAnimationStyle: _slideStyleOf(context),
-                  indentation: TreeSliverIndentationType.none,
-                  treeRowExtentBuilder: (node, dimensions) =>
-                      _byId[node.content]?.bottomCaption == null
-                      ? _plainPitch
-                      : _captionedPitch,
-                  treeNodeBuilder: (context, node, animationStyle) => _buildRow(
-                    context,
-                    node,
-                    step: step,
-                    metrics: metrics,
-                    plainExtent: plainExtent,
-                    captionedExtent: captionedExtent,
-                    levelCap: levelCap,
-                  ),
+                animationStyle: _slideStyleOf(context),
+                extentOf: (node) => _byId[node.content]?.bottomCaption == null
+                    ? _plainPitch
+                    : _captionedPitch,
+                rowBuilder: (context, node, animationStyle) => _buildRow(
+                  context,
+                  node,
+                  step: step,
+                  metrics: metrics,
+                  plainExtent: plainExtent,
+                  captionedExtent: captionedExtent,
+                  levelCap: levelCap,
                 ),
               ),
             ),
