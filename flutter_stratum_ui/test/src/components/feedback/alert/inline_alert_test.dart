@@ -581,7 +581,7 @@ void main() {
 
     testWidgets(
       'keyboard and focus: holding Space on the focused ghost button in the '
-      'small row paints its whole focus ring',
+      'medium row paints its whole focus ring',
       (tester) async {
         tester.view.physicalSize = const Size(1000, 200);
         tester.view.devicePixelRatio = 1;

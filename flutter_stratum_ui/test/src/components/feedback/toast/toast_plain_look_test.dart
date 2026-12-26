@@ -1303,7 +1303,7 @@ void main() {
   });
 
   testWidgets(
-    'paints the pressed ghost button of a small inline notice flat, with no '
+    'paints the pressed ghost button of a medium inline notice flat, with no '
     'page color pulled in past its edge',
     (tester) async {
       tester.view.physicalSize = const Size(800, 200);

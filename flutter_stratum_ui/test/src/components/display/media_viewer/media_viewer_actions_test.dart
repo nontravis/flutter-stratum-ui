@@ -11,8 +11,6 @@ import 'package:flutter_stratum_ui/src/components/common/model/media_viewer/medi
 import 'package:flutter_stratum_ui/src/components/common/model/media_viewer/media_viewer_file.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/media_viewer/media_viewer_item.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/media_viewer/media_viewer_ready_action.dart';
-import 'package:flutter_stratum_ui/src/components/common/model/toast/stratum_toast_layout.dart';
-import 'package:flutter_stratum_ui/src/components/common/model/toast/stratum_toast_metrics.dart';
 import 'package:flutter_stratum_ui/src/components/control/button/button.dart';
 import 'package:flutter_stratum_ui/src/components/control/icon_button/icon_button.dart';
 import 'package:flutter_stratum_ui/src/components/control/menu/menu_list.dart';
@@ -20,6 +18,7 @@ import 'package:flutter_stratum_ui/src/components/display/media_viewer/media_vie
 import 'package:flutter_stratum_ui/src/components/display/media_viewer/media_viewer_action_runner.dart';
 import 'package:flutter_stratum_ui/src/components/display/media_viewer/show_media_viewer.dart';
 import 'package:flutter_stratum_ui/src/components/feedback/toast/toast_host.dart';
+import 'package:flutter_stratum_ui/src/themes/config/by_window_size.dart';
 import 'package:flutter_stratum_ui/src/themes/constant/widget_size.dart';
 import 'package:flutter_stratum_ui/src/themes/icons/phosphor_icons.g.dart';
 import 'package:flutter_stratum_ui/src/themes/theme_application.dart';
@@ -91,6 +90,7 @@ void main() {
     String Function(String action)? actionFailedLabelBuilder,
     String Function(String action)? actionUnsupportedLabelBuilder,
     String? retryLabel,
+    StratumThemeSet? themes,
   }) async {
     tester.view.physicalSize = window;
     tester.view.devicePixelRatio = 1;
@@ -107,7 +107,7 @@ void main() {
           data: MediaQuery.of(context)
               .copyWith(textScaler: TextScaler.linear(textScale)),
           child: StratumThemeApplication(
-            themes: defaultThemeSet,
+            themes: themes ?? defaultThemeSet,
             themeMode: mode,
             highContrast: highContrast,
             child: hasHost ? StratumToastHost(child: child!) : child!,
@@ -488,13 +488,12 @@ void main() {
       await finish(tester);
     });
 
-    for (final (name, window, size) in const [
-      ('a phone', Size(390, 844), WidgetSize.small),
-      ('a tablet', _tablet, WidgetSize.medium),
+    for (final (name, window, look, iconSize) in const [
+      ('a phone', Size(390, 844), WidgetSize.medium, 20.0),
+      ('a tablet', _tablet, WidgetSize.large, 24.0),
     ]) {
-      testWidgets('the Toast takes the ${size.name} size on $name', (
-        tester,
-      ) async {
+      testWidgets('under a theme whose default size is large the Toast takes '
+          'the ${look.name} look on $name', (tester) async {
         final copy = ending(
           [const MediaViewerActionOutcome.done()],
           label: 'Copy',
@@ -504,14 +503,18 @@ void main() {
           tester,
           actions: [MediaViewerAction.ready(copy)],
           window: window,
+          themes: StratumThemeSet(
+            light: defaultThemeSet.light.copyWith(
+              defaultWidgetSize: const StratumByWindowSize.all(
+                WidgetSize.large,
+              ),
+            ),
+          ),
         );
 
         await press(tester, 'Copy');
 
-        expect(
-          tester.widget<Icon>(_checkIcon).size,
-          StratumToastMetrics.of(StratumToastLayout.card, size).iconSize,
-        );
+        expect(tester.widget<Icon>(_checkIcon).size, iconSize);
         await finish(tester);
       });
     }

@@ -705,7 +705,7 @@ class MediaViewerState extends State<MediaViewer>
         layout: StratumToastLayout.card,
         // A phone shows the medium step whatever the theme's default is.
         size: switch (host.context.windowSize) {
-          WindowSize.watch || WindowSize.mobile => WidgetSize.small,
+          WindowSize.watch || WindowSize.mobile => WidgetSize.medium,
           _ => null,
         },
         primaryButton: retryButton,
