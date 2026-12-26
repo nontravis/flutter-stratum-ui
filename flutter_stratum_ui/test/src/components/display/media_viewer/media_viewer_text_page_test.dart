@@ -1501,16 +1501,14 @@ void main() {
     done();
   });
 
-  testWidgets('a big file shows the spinner while its check runs, then its '
-      'text', (tester) async {
+  testWidgets('a big file shows no text while its check runs, nor a spinner '
+      'when the check is short', (tester) async {
     final bytes = utf8.encode(_sized(kMediaViewerTextSliceBytes * 3));
     await open(tester, bytes, settles: false);
 
-    final spinner = find.descendant(
-      of: find.byType(MediaViewerTextFile),
-      matching: find.byType(StratumSpinner),
-    );
-    expect(spinner, findsOneWidget);
+    final spinner = find.byType(StratumSpinner);
+    expect(find.byType(MediaViewerTextFile), findsOneWidget);
+    expect(spinner, findsNothing);
     expect(page, findsNothing);
 
     await tester.pumpAndSettle();

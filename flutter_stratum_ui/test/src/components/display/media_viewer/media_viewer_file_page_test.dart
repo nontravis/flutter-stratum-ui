@@ -106,6 +106,23 @@ class _ReloadingPreviewer extends MediaViewerPreviewer {
       );
 }
 
+/// Shows one page whose own box still waits, under the viewer's loading look.
+class _PageLoadingPreviewer extends MediaViewerPreviewer {
+  const new();
+
+  @override
+  bool canPreview(MediaViewerPreviewKind kind) =>
+      kind == MediaViewerPreviewKind.pdf;
+
+  @override
+  Widget build(BuildContext context, MediaViewerPreviewRequest request) =>
+      request.pages(
+        count: 1,
+        aspectRatioOf: (_) => 1,
+        pageBuilder: (_, _) => request.loading(),
+      );
+}
+
 /// Shows an empty box of its own, then the loading look, then one page.
 class _LatePagesPreviewer extends MediaViewerPreviewer {
   final step = ValueNotifier<int>(0);
@@ -422,8 +439,8 @@ void main() {
     });
 
     for (final hasCover in [true, false]) {
-      testWidgets('a page swiped into view shows the loading look before it '
-          'loads, ${hasCover ? 'over its cover' : 'alone with no cover'}', (
+      testWidgets('a page swiped into view shows the loading look '
+          '${hasCover ? 'over its cover' : 'alone with no cover'}', (
         tester,
       ) async {
         final calls = <int>[];
@@ -442,7 +459,10 @@ void main() {
           of: find.byType(MediaViewerFilePage),
           matching: find.byType(type),
         );
-        void expectLook() {
+        Future<void> expectLook() async {
+          // The load may have begun in the frame before.
+          await tester.pump(const Duration(milliseconds: 300));
+          await tester.pump();
           expect(onPage(StratumSpinnerIndeterminate), findsOneWidget);
           expect(onPage(Image), hasCover ? findsOneWidget : findsNothing);
         }
@@ -453,14 +473,14 @@ void main() {
           await tester.pump(const Duration(milliseconds: 16));
         }
         expect(calls, isEmpty);
-        expectLook();
+        await expectLook();
         await finger.up();
         await tester.pump(const Duration(milliseconds: 16));
-        expectLook();
+        await expectLook();
         await tester.pump(const Duration(seconds: 1));
         await tester.pump();
         expect(calls, hasLength(1));
-        expectLook();
+        await expectLook();
 
         completer.complete(_notText(1));
         await tester.pumpAndSettle();
@@ -2045,6 +2065,8 @@ void main() {
           reports.single(0.4);
           await tester.pump();
           expect(spinnerStrength(tester), 0);
+          // A screen reader still reads how far the load is.
+          expect(tester.widget<StratumSpinner>(spinner).value, 0.4);
           expect(shown(), findsOneWidget);
 
           completer.complete(png);
@@ -2056,10 +2078,8 @@ void main() {
           final both = await overlaps(
             tester,
             find.descendant(
-              of: picture,
-              matching: find.byWidgetPredicate(
-                (widget) => widget is RawImage && widget.image != null,
-              ),
+              of: find.byType(MediaViewerFilePage),
+              matching: drawnFrom((source) => source is MediaViewerHeldImage),
             ),
           );
 
@@ -2289,6 +2309,7 @@ void main() {
 
       previewer.step.value = 1;
       await tester.pump();
+      await tester.pump(const Duration(milliseconds: 400));
       previewer.step.value = 2;
       await tester.pumpAndSettle();
 
@@ -2369,12 +2390,38 @@ void main() {
         previewers: [previewer],
       );
       expect(spinnerStrength(tester), 0);
+      expect(find.byType(StratumSpinner), findsOneWidget);
       expect(shown(), findsOneWidget);
 
       previewer.isLoading.value = false;
       await tester.pumpAndSettle();
       expect(find.text('own look'), findsOneWidget);
       expect(shown(), findsNothing);
+
+      // Nothing stands under a second wait.
+      previewer.isLoading.value = true;
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 400));
+      expect(shown(), findsNothing);
+      expect(spinnerStrength(tester), 1);
+
+      previewer.isLoading.value = false;
+      await tester.pumpAndSettle();
+      expect(spinnerStrength(tester), 0);
+    });
+
+    testWidgets('a page of a previewer that still waits shows the spinner once '
+        'the preview has gone', (tester) async {
+      await makePreview(tester);
+      await openOn(
+        tester,
+        withPreview(MediaViewerFile.bytes(Uint8List(8), name: 'a.pdf')),
+        previewers: const [_PageLoadingPreviewer()],
+      );
+      await tester.pump(const Duration(seconds: 1));
+
+      expect(shown(), findsNothing);
+      expect(spinnerStrength(tester), 1);
     });
 
     testFailedLoads('a load that fails drops it for the card, and Retry shows '
@@ -2397,8 +2444,11 @@ void main() {
       await tester.tap(retryButton());
       await tester.pump();
       await tester.pump();
+      await tester.pump(const Duration(milliseconds: 300));
+      await tester.pump();
       expect(shown(), findsOneWidget);
       expect(spinnerStrength(tester), 0);
+      expect(find.byType(StratumSpinner), findsOneWidget);
       second.complete(_notText(1));
       await overlaps(tester, find.byType(MediaViewerCannotPreview));
       expect(shown(), findsNothing);
@@ -2479,18 +2529,15 @@ void main() {
     });
 
     for (final decodes in [true, false]) {
-      testWidgets('a preview that ${decodes ? 'decodes' : 'fails'} late shows '
-          'no spinner before${decodes ? ' or after' : ', then the spinner'}, '
-          'and the load is told once', (tester) async {
+      testWidgets('the spinner under a preview that is late '
+          '${decodes ? 'goes once it decodes' : 'stays when it fails'}, and '
+          'the load is told once', (tester) async {
         final handle = tester.ensureSemantics();
         await makePreview(tester);
         final late = PendingPicture();
         final (file, completer, _) = pending(name: 'a.png');
         await openOn(tester, MediaViewerItem.file(file, preview: late));
-        for (var i = 0; i < 5; i++) {
-          expect(spinnerStrength(tester), 0);
-          await tester.pump(const Duration(milliseconds: 50));
-        }
+        expect(spinnerStrength(tester), 1);
 
         if (decodes) {
           late.arrive(preview.image);
@@ -2499,7 +2546,6 @@ void main() {
         }
         for (var i = 0; i < 5; i++) {
           await tester.pump();
-          if (decodes) expect(spinnerStrength(tester), 0);
         }
         expect(spinnerStrength(tester), decodes ? 0 : 1);
         expect(find.semantics.byLabel(RegExp('Loading')), findsOne);

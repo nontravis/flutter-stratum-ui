@@ -501,13 +501,17 @@ void main() {
       expect(heard(tester), [_loadFailed]);
 
       await tester.tap(retry);
-      await tester.pump(const Duration(milliseconds: 500));
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 400));
+      await tester.pump();
       loads.last.completeError(StateError('offline'));
       await settle(tester);
       expect(heard(tester), ['Loading', _loadFailed]);
 
       await tester.tap(retry);
-      await tester.pump(const Duration(milliseconds: 500));
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 400));
+      await tester.pump();
       loads.last.complete(utf8.encode('hello'));
       await settle(tester);
       expect(find.text('hello'), findsOneWidget);

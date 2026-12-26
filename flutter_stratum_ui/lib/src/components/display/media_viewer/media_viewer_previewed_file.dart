@@ -37,6 +37,7 @@ class MediaViewerPreviewedFile extends StatefulWidget {
     this.zoom,
     this.handOff,
     required this.onShown,
+    required this.onLooksGone,
     required this.item,
   });
 
@@ -63,6 +64,9 @@ class MediaViewerPreviewedFile extends StatefulWidget {
   /// Runs when the previewer's pages show, and when anything else first does
   /// that is neither its loading look nor the card.
   final VoidCallback onShown;
+
+  /// Runs when the last of the previewer's loading looks has gone.
+  final VoidCallback onLooksGone;
 
   /// The item whose thumbnail takes the small picture the previewer offers.
   final MediaViewerItem item;
@@ -271,7 +275,9 @@ class _MediaViewerPreviewedFileState extends State<MediaViewerPreviewedFile> {
   /// Gives the voice to the oldest look left, after the frame that took the
   /// speaking one away, unless a look mounted in its place has it.
   void _passVoice() => WidgetsBinding.instance.addPostFrameCallback((_) {
+    if (!mounted) return;
     if (_spokenLook == null) _looks.firstOrNull?._takeVoice();
+    if (_looks.isEmpty) widget.onLooksGone();
     _checkOwnContent();
   });
 

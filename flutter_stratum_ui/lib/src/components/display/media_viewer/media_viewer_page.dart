@@ -17,7 +17,7 @@ import 'package:flutter_stratum_ui/src/components/display/media_viewer/media_vie
 import 'package:flutter_stratum_ui/src/components/display/media_viewer/media_viewer_file_mark.dart';
 import 'package:flutter_stratum_ui/src/components/display/media_viewer/media_viewer_file_page.dart';
 import 'package:flutter_stratum_ui/src/components/display/media_viewer/media_viewer_held_image.dart';
-import 'package:flutter_stratum_ui/src/components/display/media_viewer/media_viewer_picture_wait.dart';
+import 'package:flutter_stratum_ui/src/components/display/media_viewer/media_viewer_load_wait.dart';
 import 'package:flutter_stratum_ui/src/components/display/media_viewer/media_viewer_route.dart';
 import 'package:flutter_stratum_ui/src/components/display/media_viewer/media_viewer_spinner.dart';
 import 'package:flutter_stratum_ui/src/components/display/media_viewer/media_viewer_strip_geometry.dart'
@@ -38,9 +38,10 @@ import 'package:material_ui/material_ui.dart' hide Badge;
 /// audio file with a cover draws it as a picture instead, with no badge. With
 /// no [files] a file item draws its cover, else its file mark.
 ///
-/// The picture shows the preview alone until it arrives, or the spinner when
-/// there is none or it does not decode, then fades in on the theme's normal
-/// motion. A picture flown from the opener stays up instead.
+/// The picture shows the preview alone until it arrives, or the spinner once
+/// nothing has stood on the page for [kMediaViewerLoadingDelay], then fades in
+/// on the theme's normal motion. A picture flown from the opener stays up
+/// instead.
 ///
 /// The page reads as one image node named by the item's label, else
 /// [positionLabelBuilder]'s text, else the built-in position phrase. Flies
@@ -164,8 +165,6 @@ class MediaViewerPage extends StatelessWidget {
         opacity: MediaViewerRoute.itemFadeOf(context),
         child: MediaViewerPictureWait(
           picture: item.picture,
-          hasPreview: item.preview != null,
-          isScrubbing: isScrubbing,
           builder: (context, wait) {
             final picture = _picture(
               context,
@@ -173,6 +172,7 @@ class MediaViewerPage extends StatelessWidget {
               labels,
               isVideo,
               wait: wait,
+              load: wait.load,
             );
             return StackLayout(
               fit: StackFit.expand,
@@ -193,7 +193,7 @@ class MediaViewerPage extends StatelessWidget {
                   ),
                 ),
                 IgnorePointer(
-                  child: _overPicture(theme, labels, isVideo, wait),
+                  child: _overPicture(theme, labels, isVideo, wait.load),
                 ),
               ],
             );
@@ -209,13 +209,10 @@ class MediaViewerPage extends StatelessWidget {
     StratumTheme theme,
     StratumLabels labels,
     bool isVideo,
-    MediaViewerPictureWaitState wait,
+    MediaViewerLoadWait wait,
   ) {
-    final spinner = wait.isLoading
-        ? MediaViewerSpinner(
-            isPreviewed: wait.isPreviewed,
-            isSpoken: zoom != null,
-          )
+    final spinner = wait.isLate
+        ? MediaViewerSpinner(wait: wait, isSpoken: zoom != null)
         : null;
     if (!isVideo) return Center(child: spinner);
     return ColumnLayout(
@@ -255,7 +252,7 @@ class MediaViewerPage extends StatelessWidget {
             onDoubleTap: onDoubleTap,
             onWheelStep: onWheelStep,
             imageBuilder:
-                (context, held, {required onDrawn, required onFailed}) =>
+                (context, held, wait, {required onDrawn, required onFailed}) =>
                     _picture(
                       context,
                       StratumTheme.of(context),
@@ -264,11 +261,12 @@ class MediaViewerPage extends StatelessWidget {
                       source: MediaViewerHeldImage(held),
                       onDrawn: onDrawn,
                       onFailed: onFailed,
+                      load: wait,
                     ),
             standInBuilder: _thumbnail,
             previewBuilder: item.picture == null && item.preview != null
-                ? (context, fit, {required onFailed}) =>
-                      _preview(context, fit: fit, onFailed: onFailed) ??
+                ? (context, fit, wait) =>
+                      _preview(context, fit: fit, load: wait) ??
                       const SizedBox.shrink()
                 : null,
             cannotPreviewLabel: cannotPreviewLabel,
@@ -336,7 +334,7 @@ class MediaViewerPage extends StatelessWidget {
   /// [onDrawn] each time it builds with a frame to show, and shows [onFailed]
   /// when they do not decode; the strip's thumbnail is the
   /// item's own cover, never a decode of [source]. [wait] hears how the load of
-  /// a picture with no [source] goes.
+  /// a picture with no [source] goes, and [load] how its stand-in does.
   Widget _picture(
     BuildContext context,
     StratumTheme theme,
@@ -346,13 +344,14 @@ class MediaViewerPage extends StatelessWidget {
     VoidCallback? onDrawn,
     WidgetBuilder? onFailed,
     MediaViewerPictureWaitState? wait,
+    required MediaViewerLoadWait load,
   }) {
     final unguarded = source ?? item.picture;
     // Only a file item with no cover has no picture.
     if (unguarded == null) return _mark();
     // Every decode of the picture below sits over this one guard.
     final picture = mediaViewerGuardedImage(context, unguarded);
-    final previewImage = _preview(context, onFailed: wait?.onPreviewFailed);
+    final previewImage = _preview(context, load: load);
     final tag = item.tag;
     // The flight draws the opener's decode, so the page loads its own once
     // the route has opened; with no decode to fly, or motion reduced, it
@@ -364,8 +363,6 @@ class MediaViewerPage extends StatelessWidget {
         MediaViewerRoute.isCarriedOf(context, tag);
     // A file's page has shown its preview since before the bytes came.
     final heldPreview = source == null ? null : previewImage;
-    // The flown picture stays up until the page's own has arrived.
-    final loading = isCarried ? null : wait;
     final windowPicture = isScrubbing
         ? previewImage ?? _thumbnail(context)
         : CoverPicture(
@@ -374,21 +371,19 @@ class MediaViewerPage extends StatelessWidget {
             fadeDuration: loadingFillDuration(context, theme.animation),
             fadeCurve: curveOf(theme.animation.normal),
             placeholderBuilder:
-                previewImage == null && !wasScrubbed && loading == null
+                previewImage == null && !wasScrubbed && wait == null
                 ? null
-                : (_) {
-                    loading?.onLoading();
+                : (context) {
+                    wait?.onLoading(isHeld: () => _isFlown(context));
                     if (previewImage != null) return previewImage;
                     return wasScrubbed
-                        ? _thumbnail(
-                            context,
-                            onDrawn: loading?.onThumbnailDrawn,
-                          )
+                        ? _thumbnail(context, onDrawn: load.onStandInDrawn)
                         : const SizedBox.shrink();
                   },
             // The flight's crossfade into the picture is the only fade at the
             // hand-off, so a carried picture shows at once.
-            skipsFirstFade: (_) => isCarried && heldPreview == null,
+            skipsFirstFade: (context) =>
+                isCarried && heldPreview == null && _isFlown(context),
             pictureBuilder: (_, picture) {
               onDrawn?.call();
               wait?.onEnded();
@@ -432,12 +427,21 @@ class MediaViewerPage extends StatelessWidget {
     );
   }
 
+  /// Whether the page around [context] shows the picture a flight brought from
+  /// the opener, which stays up until the page's own has arrived.
+  static bool _isFlown(BuildContext context) =>
+      context.mounted &&
+      (context
+              .findAncestorStateOfType<SharedElementState>()
+              ?.isCarryingPicture ??
+          false);
+
   /// The item's preview, by default where its picture will show; null for none.
   /// One as wide as its place and too tall for it shows its top.
   Widget? _preview(
     BuildContext context, {
     BoxFit fit = BoxFit.contain,
-    VoidCallback? onFailed,
+    required MediaViewerLoadWait load,
   }) {
     final preview = item.preview;
     if (preview == null) return null;
@@ -448,8 +452,12 @@ class MediaViewerPage extends StatelessWidget {
           ? Alignment.topCenter
           : Alignment.center,
       excludeFromSemantics: true,
+      frameBuilder: (_, child, frame, _) {
+        if (frame != null) load.onStandInDrawn();
+        return child;
+      },
       errorBuilder: (_, _, _) {
-        onFailed?.call();
+        load.onStandInFailed();
         return const SizedBox.shrink();
       },
     );

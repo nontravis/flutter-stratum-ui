@@ -2162,6 +2162,26 @@ void main() {
       );
     });
 
+    testWidgets('a page swiped to whose picture was not flown shows the '
+        "spinner, though the opener's screen draws its picture too", (
+      tester,
+    ) async {
+      await pumpApp(tester);
+      await show(tester, [
+        MediaViewerItem.image(PendingPicture(), tag: 'a'),
+        MediaViewerItem.image(PendingPicture(), tag: 'b'),
+      ]);
+      await tester.pump(const Duration(seconds: 1));
+      await tester.pump(const Duration(seconds: 1));
+      expect(find.byType(StratumSpinner), findsNothing);
+
+      tester.state<MediaViewerState>(find.byType(MediaViewer)).showItem(1);
+      await tester.pump();
+      await tester.pump(const Duration(seconds: 1));
+      await tester.pump(const Duration(seconds: 1));
+      expect(find.byType(StratumSpinner), findsOneWidget);
+    });
+
     testWidgets('a page opened from its tagged picture shows no spinner while '
         'its own picture loads', (tester) async {
       await pumpApp(
@@ -2205,15 +2225,8 @@ void main() {
       ]);
       Finder drawn(bool Function(ImageProvider source) isWanted) =>
           find.descendant(
-            of: find.descendant(
-              of: find.byType(MediaViewerPager),
-              matching: find.byWidgetPredicate(
-                (widget) => widget is Image && isWanted(sourceOf(widget.image)),
-              ),
-            ),
-            matching: find.byWidgetPredicate(
-              (widget) => widget is RawImage && widget.image != null,
-            ),
+            of: find.byType(MediaViewerPager),
+            matching: drawnFrom(isWanted),
           );
       final preview = drawn((source) => source == pictures[2]);
       final picture = drawn((source) => source is MediaViewerHeldImage);
@@ -2583,9 +2596,15 @@ void main() {
 
         expect(flownMark(), findsOneWidget);
         // The picture decodes off the test's clock.
-        await tester.runAsync(
-          () => Future<void>.delayed(const Duration(milliseconds: 100)),
-        );
+        final spinner = find.byType(StratumSpinner);
+        for (var i = 0; i < 50; i++) {
+          // Past the delay, a load still on its way shows the spinner.
+          if (i > 5 && spinner.evaluate().isEmpty) break;
+          await tester.runAsync(
+            () => Future<void>.delayed(const Duration(milliseconds: 20)),
+          );
+          await tester.pump(const Duration(milliseconds: 100));
+        }
         await tester.pumpAndSettle();
         expect(markOnPage(), findsOneWidget);
         expect(opacityOfPageMark(), 0);

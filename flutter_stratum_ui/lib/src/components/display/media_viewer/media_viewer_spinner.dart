@@ -4,21 +4,21 @@ import 'package:flutter_stratum_ui/src/components/common/loading/spinner_indeter
 import 'package:flutter_stratum_ui/src/components/common/model/spinner/stratum_spinner_type.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/widget_style.dart';
 import 'package:flutter_stratum_ui/src/components/display/media_viewer/media_viewer_band.dart';
+import 'package:flutter_stratum_ui/src/components/display/media_viewer/media_viewer_load_wait.dart';
 import 'package:flutter_stratum_ui/src/extensions/context_extension.dart';
 import 'package:flutter_stratum_ui/src/themes/theme.dart';
 import 'package:material_ui/material_ui.dart' hide Badge;
 
-/// The viewer's look of an item on its way: a spinner, or nothing over a
-/// preview that stands in for the item.
+/// The viewer's look of an item on its way: nothing until [wait] is late, then
+/// a spinner, which stays unseen while something stands in for the item.
 ///
-/// A screen reader hears once that the item loads either way, also when the
-/// preview turns out not to decode and the spinner comes into sight.
+/// A screen reader hears once that the item loads either way.
 class MediaViewerSpinner extends StatelessWidget {
   const new({
     super.key,
     this.spokenKey,
     this.progress,
-    required this.isPreviewed,
+    required this.wait,
     required this.isSpoken,
     this.isOverCover = false,
   });
@@ -29,8 +29,8 @@ class MediaViewerSpinner extends StatelessWidget {
   /// The loaded share from 0 to 1; null when it is not known.
   final double? progress;
 
-  /// Whether a preview stands in for the item, or may still decode to.
-  final bool isPreviewed;
+  /// The page's wait, which this look starts when none runs.
+  final MediaViewerLoadWait wait;
 
   /// Whether a screen reader hears this one, as the one on the page in view.
   final bool isSpoken;
@@ -40,20 +40,27 @@ class MediaViewerSpinner extends StatelessWidget {
   final bool isOverCover;
 
   @override
-  Widget build(BuildContext context) {
-    if (isPreviewed && !isSpoken) return const SizedBox.shrink();
+  Widget build(BuildContext context) => ListenableBuilder(
+    listenable: wait,
+    builder: (context, _) => _look(context),
+  );
+
+  Widget _look(BuildContext context) {
+    wait.start();
+    final isUnseen = wait.isStoodInFor;
+    if (!wait.isLate || (isUnseen && !isSpoken)) return const SizedBox.shrink();
     final theme = StratumTheme.of(context, themeMode: ThemeMode.dark);
     final style = isOverCover
         ? WidgetStyle(foregroundColor: theme.color.icon.defaults.primary)
         : null;
     return Opacity(
-      opacity: isPreviewed ? 0 : 1,
+      opacity: isUnseen ? 0 : 1,
       alwaysIncludeSemantics: true,
       child: MediaQuery(
         // Unseen, it stands still and asks for no frames. Its ticker stays on,
         // since a spinner with none says nothing.
         data: MediaQuery.of(context)
-            .copyWith(disableAnimations: isPreviewed || context.reducesMotion),
+            .copyWith(disableAnimations: isUnseen || context.reducesMotion),
         child: ContainerLayout(
           style: WidgetStyle(
             padding: EdgeInsets.all(theme.space.xs2),

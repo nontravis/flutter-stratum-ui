@@ -73,6 +73,7 @@ void main() {
     List<MediaViewerAction> otherActions = const [],
     String Function(int position, int count, MediaViewerItem item)?
     positionLabelBuilder,
+    bool settles = true,
     List<MediaViewerItem>? items,
   }) async {
     tester.view.physicalSize = window;
@@ -144,7 +145,13 @@ void main() {
               positionLabelBuilder: positionLabelBuilder,
             ),
     );
-    await tester.pumpAndSettle();
+    if (settles) {
+      await tester.pumpAndSettle();
+    } else {
+      // The spinner of a picture on its way never settles.
+      await tester.pump();
+      await tester.pump(const Duration(seconds: 1));
+    }
     return tester.state<MediaViewerState>(find.byType(MediaViewer));
   }
 
@@ -1023,6 +1030,7 @@ void main() {
         tester,
         initialIndex: 0,
         confirm: false,
+        settles: false,
         items: [
           item,
           MediaViewerItem.file(

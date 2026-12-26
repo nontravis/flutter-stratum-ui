@@ -1,6 +1,8 @@
+import 'dart:async';
 import 'dart:typed_data' show ByteData, Uint8List;
 import 'dart:ui' as ui;
 
+import 'package:flutter/foundation.dart' show SynchronousFuture;
 import 'package:flutter_stratum_ui/src/components/common/ink_well.dart';
 import 'package:flutter_stratum_ui/src/components/common/loading/spinner.dart';
 import 'package:flutter_stratum_ui/src/components/common/loading/spinner_indeterminate.dart';
@@ -43,6 +45,32 @@ class _LoadCountingImage extends MemoryImage {
 }
 
 const Duration _fade = Duration(milliseconds: 200);
+
+/// How long black stands on a page before it shows and tells that it loads.
+const Duration _delay = Duration(milliseconds: 300);
+
+/// Draws [image] for its second load alone, as the strip's thumbnail of a
+/// picture whose window size is still on its way.
+class _ThumbnailFirst extends ImageProvider<_ThumbnailFirst> {
+  new(this.image);
+
+  final ui.Image image;
+  int _loads = 0;
+
+  @override
+  Future<_ThumbnailFirst> obtainKey(ImageConfiguration configuration) =>
+      SynchronousFuture<_ThumbnailFirst>(this);
+
+  @override
+  ImageStreamCompleter loadImage(
+    _ThumbnailFirst key,
+    ImageDecoderCallback decode,
+  ) => OneFrameImageStreamCompleter(
+    ++_loads == 2
+        ? SynchronousFuture(ImageInfo(image: image.clone()))
+        : Completer<ImageInfo>().future,
+  );
+}
 
 /// Lets the real async work of every image load finish.
 Future<void> _letLoadsFinish(WidgetTester tester) async {
@@ -114,6 +142,13 @@ void main() {
       ),
     );
   }
+
+  Future<Uint8List> pngOf(WidgetTester tester, int width) async =>
+      (await tester.runAsync(() async {
+        final image = await createTestImage(width: width, height: 30);
+        final data = await image.toByteData(format: ui.ImageByteFormat.png);
+        return Uint8List.sublistView(data ?? ByteData(0));
+      }))!;
 
   Finder shownAs(ImageProvider provider) => find.byWidgetPredicate(
     (widget) => widget is Image && sourceOf(widget.image) == provider,
@@ -272,7 +307,7 @@ void main() {
             zoom: zoomOf(tester),
             files: cache,
           );
-          await tester.pump();
+          await tester.pump(_delay);
 
           final spinner = tester.widget<StratumSpinner>(spinners());
           expect(spinner.type, StratumSpinnerType.indeterminate);
@@ -309,8 +344,7 @@ void main() {
         });
       }
 
-      testWidgets('$name with a preview shows it alone, and the spinner once '
-          'the preview does not decode', (tester) async {
+      testWidgets('$name with a preview shows it alone', (tester) async {
         final cache = MediaViewerFileCache();
         addTearDown(cache.dispose);
         final preview = PendingPicture();
@@ -320,16 +354,200 @@ void main() {
           zoom: zoomOf(tester),
           files: cache,
         );
+        preview.arrive(await pictureOf(tester));
         await tester.pump();
+        await tester.pump(_delay * 3);
         expect(spinners(), findsNothing);
-
-        preview.fail();
-        await tester.pump();
-        await tester.pump();
-        await tester.pump();
-        expect(spinners(), findsOneWidget);
       });
     }
+
+    List<String> told(WidgetTester tester) => [
+      for (final told in tester.takeAnnouncements())
+        if (told.message.startsWith('Loading')) told.message,
+    ];
+
+    MediaViewerItem file(
+      Future<Uint8List> bytes, {
+      String name = 'a.txt',
+      ImageProvider? preview,
+    }) => MediaViewerItem.file(
+      MediaViewerFile.load((_) => bytes, name: name),
+      preview: preview,
+    );
+    Future<Uint8List> never() => Completer<Uint8List>().future;
+
+    for (final (name, itemOf) in [
+      ('a picture with no preview', () => image(PendingPicture())),
+      (
+        'a picture whose preview is on its way',
+        () => image(PendingPicture(), preview: PendingPicture()),
+      ),
+      (
+        'a picture whose preview does not decode',
+        () => image(PendingPicture(), preview: const BrokenPicture()),
+      ),
+      ('a file with no preview', () => file(never())),
+      (
+        'a file whose preview is on its way',
+        () => file(never(), preview: PendingPicture()),
+      ),
+      (
+        'a file whose preview does not decode',
+        () => file(never(), preview: const BrokenPicture()),
+      ),
+    ]) {
+      testWidgets('$name shows the spinner and tells the load once black has '
+          'stood for 300 ms', (tester) async {
+        final handle = tester.ensureSemantics();
+        final cache = MediaViewerFileCache();
+        addTearDown(cache.dispose);
+        await pumpPage(tester, itemOf(), zoom: zoomOf(tester), files: cache);
+        for (var i = 0; i < 14; i++) {
+          await tester.pump(const Duration(milliseconds: 20));
+          expect(spinners(), findsNothing);
+        }
+        expect(told(tester), isEmpty);
+
+        await tester.pump(const Duration(milliseconds: 20));
+        await tester.pump();
+        expect(spinners(), findsOneWidget);
+        expect(told(tester), hasLength(1));
+        handle.dispose();
+      });
+    }
+
+    for (final (name, hasPreview) in [
+      ('no preview', false),
+      ('a preview that does not decode', true),
+    ]) {
+      testWidgets(
+        'an image file with $name shows the spinner between its bytes '
+        'and its picture, 300 ms after its load began',
+        (tester) async {
+          final bytes = Completer<Uint8List>();
+          final cache = MediaViewerFileCache();
+          addTearDown(cache.dispose);
+          await pumpPage(
+            tester,
+            file(
+              bytes.future,
+              name: 'a.png',
+              preview: hasPreview ? const BrokenPicture() : null,
+            ),
+            zoom: zoomOf(tester),
+            files: cache,
+          );
+          await tester.pump(const Duration(milliseconds: 200));
+          // Decodes only in real time, which stands still here.
+          bytes.complete(await pngOf(tester, 8));
+          await tester.pump();
+          await tester.pump(const Duration(milliseconds: 80));
+          expect(spinners(), findsNothing);
+          expect(drawnPictures(tester), 0);
+
+          await tester.pump(const Duration(milliseconds: 20));
+          await tester.pump();
+          expect(drawnPictures(tester), 0);
+          expect(spinners(), findsOneWidget);
+
+          await _letLoadsFinish(tester);
+          await tester.pumpAndSettle();
+          expect(drawnPictures(tester), 1);
+          expect(spinners(), findsNothing);
+        },
+      );
+    }
+
+    testWidgets(
+      'an image file whose picture is decoded already never shows the '
+      'spinner',
+      (tester) async {
+        final cache = MediaViewerFileCache();
+        addTearDown(cache.dispose);
+        final zoom = zoomOf(tester);
+        final item = MediaViewerItem.file(
+          MediaViewerFile.bytes(await pngOf(tester, 8), name: 'a.png'),
+        );
+        await pumpPage(tester, item, zoom: zoom, files: cache);
+        await _letLoadsFinish(tester);
+        expect(drawnPictures(tester), 1);
+
+        await tester.pumpWidget(const SizedBox());
+        await pumpPage(tester, item, zoom: zoom, files: cache);
+        expect(drawnPictures(tester), 1);
+        for (var i = 0; i < 10; i++) {
+          await tester.pump(const Duration(milliseconds: 100));
+          expect(spinners(), findsNothing);
+        }
+      },
+    );
+
+    testWidgets('screen reader: a load behind a preview is told after 300 ms, '
+        'unseen', (tester) async {
+      final handle = tester.ensureSemantics();
+      final preview = ReadyPicture(await pictureOf(tester));
+      final cache = MediaViewerFileCache();
+      addTearDown(cache.dispose);
+      final zoom = zoomOf(tester);
+      for (final item in [
+        image(PendingPicture(), preview: preview),
+        file(never(), preview: preview),
+      ]) {
+        await pumpPage(tester, item, zoom: zoom, files: cache);
+        await tester.pump(const Duration(milliseconds: 280));
+        expect(told(tester), isEmpty);
+        await tester.pump(const Duration(milliseconds: 20));
+        await tester.pump();
+        expect(told(tester), hasLength(1));
+        expect(spinners(), findsNothing);
+        await tester.pumpWidget(const SizedBox());
+      }
+      handle.dispose();
+    });
+
+    testWidgets('a load that ends sooner, and one left sooner, show and tell '
+        'nothing', (tester) async {
+      final handle = tester.ensureSemantics();
+      final cache = MediaViewerFileCache();
+      addTearDown(cache.dispose);
+      final zoom = zoomOf(tester);
+      final picture = PendingPicture();
+      final bytes = Completer<Uint8List>();
+      final drawn = await pictureOf(tester);
+      for (final (item, end) in <(MediaViewerItem, Future<void> Function())>[
+        (image(picture), () async => picture.arrive(drawn)),
+        (file(bytes.future), () async => bytes.complete(Uint8List(4))),
+        (image(PendingPicture()), () => tester.pumpWidget(const SizedBox())),
+        (file(never()), () => tester.pumpWidget(const SizedBox())),
+      ]) {
+        await pumpPage(tester, item, zoom: zoom, files: cache);
+        await tester.pump(const Duration(milliseconds: 280));
+        await end();
+        await tester.pump(const Duration(milliseconds: 10));
+        for (var i = 0; i < 20; i++) {
+          await tester.pump(const Duration(milliseconds: 50));
+          expect(spinners(), findsNothing);
+        }
+        expect(tester.takeAnnouncements(), isEmpty);
+      }
+      handle.dispose();
+    });
+
+    testWidgets("the strip's thumbnail stands in for a picture on its way, "
+        'with no spinner', (tester) async {
+      final picture = _ThumbnailFirst(await pictureOf(tester));
+      await pumpPage(
+        tester,
+        image(picture),
+        zoom: zoomOf(tester),
+        wasScrubbed: true,
+      );
+      await tester.pump();
+      await tester.pump(_delay * 3);
+
+      expect(drawnPictures(tester), 1);
+      expect(spinners(), findsNothing);
+    });
 
     testWidgets('a decoded picture, and one the strip scrubs past, show no '
         'spinner', (tester) async {
@@ -340,7 +558,7 @@ void main() {
         (image(PendingPicture()), true),
       ]) {
         await pumpPage(tester, item, zoom: zoom, isScrubbing: isScrubbing);
-        for (var i = 0; i < 4; i++) {
+        for (var i = 0; i < 10; i++) {
           expect(spinners(), findsNothing);
           await tester.pump(const Duration(milliseconds: 50));
         }
@@ -353,11 +571,11 @@ void main() {
       final picture = PendingPicture();
       final zoom = zoomOf(tester);
       await pumpPage(tester, image(picture), zoom: zoom, isScrubbing: true);
-      await tester.pump();
+      await tester.pump(_delay * 2);
       expect(spinners(), findsNothing);
 
       await pumpPage(tester, image(picture), zoom: zoom, wasScrubbed: true);
-      await tester.pump();
+      await tester.pump(_delay);
       expect(spinners(), findsOneWidget);
     });
 
@@ -366,7 +584,7 @@ void main() {
     ) async {
       final zoom = zoomOf(tester);
       await pumpPage(tester, image(PendingPicture()), zoom: zoom);
-      await tester.pump();
+      await tester.pump(_delay);
       final before = tester.getRect(spinners());
 
       zoom.zoomIn();
@@ -385,7 +603,7 @@ void main() {
           zoom: zoomOf(tester),
           textScale: textScale,
         );
-        await tester.pump();
+        await tester.pump(_delay);
 
         final badge = tester.getRect(find.byType(StratumBadge));
         expect(badge.center.dy, closeTo(_window.height / 2, 0.5));
@@ -532,13 +750,6 @@ void main() {
   });
 
   group('resize the window', () {
-    Future<Uint8List> pngOf(WidgetTester tester, int width) async =>
-        (await tester.runAsync(() async {
-          final image = await createTestImage(width: width, height: 30);
-          final data = await image.toByteData(format: ui.ImageByteFormat.png);
-          return Uint8List.sublistView(data ?? ByteData(0));
-        }))!;
-
     /// Starts inside one ladder step of the decode sizes (1600 by 3400
     /// pixels), then drags the window 30 steps of one pixel each.
     Future<void> dragWindow(

@@ -1327,8 +1327,8 @@ when it closes.
   it in the nearest one. An empty list stops a debug build and opens nothing in a release build; an index outside the list stops a debug build and falls to the nearest valid one in a
   release build. While a viewer on the same navigator opens or closes, the call opens nothing and completes at once.
 - **`MediaViewerItem`** — `MediaViewerItem.image(picture, ...)` or `MediaViewerItem.video(poster, ...)`, each with an
-  optional `preview` (a ThumbHash or a small `ImageProvider` shown alone until the picture arrives; with none, or one
-  that does not decode, the page shows a spinner, but not when the picture is flown from the opener), `caption`, `title` and
+  optional `preview` (a ThumbHash or a small `ImageProvider` shown alone until the picture arrives; with none drawn
+  for 300 ms, the page shows a spinner, but not while it holds a picture flown from the opener), `caption`, `title` and
   `subtitle` (plain strings, such as a sender and a send time), `semanticLabel`, `tag`, and `pictureSize`. Items take any
   `ImageProvider`; for a picture from a web address, pass `StratumNetworkImage(url)`, which keeps its own copy.
   `MediaViewerItem.file(file, cover: ...)` is a file item with the same optional parts; with no `cover` it has no
@@ -1360,9 +1360,9 @@ when it closes.
   that are not UTF-8 show the cannot-preview card. A `video` or `audio` file shows its file mark and plays nothing; with
   a `cover` it shows the cover. A `pdf` file shows its pages when `previewers` lists a PDF previewer. Every other file, and a `pdf` with no previewer, shows the cannot-preview card: the file mark, the
   name, the size when known, and "Cannot preview" (`cannotPreviewLabel`). Only an image, a text file, or a file a
-  previewer takes loads for its page, once the pager rests or stands still. The page shows the item's `preview` alone from its
-  first frame; with none, or one that does not decode, it shows a spinner, over the item's `cover` when it has one, which draws the loader's progress when
-  it reports one. A screen reader hears once that the file loads either way; the card shows at once and calls no loader. The zoom
+  previewer takes loads for its page, once the pager rests or stands still. The page shows the item's `cover`, else its `preview`,
+  from its first frame. Once a load has run for 300 ms, a spinner shows over the `cover`, or on black when neither has drawn, never over a `preview`; it
+  draws the loader's progress when it reports one, and a screen reader hears once that the file loads. A load that ends sooner shows and tells nothing; the card shows at once and calls no loader. The zoom
   commands are off on the card, on a file mark, and while a file loads. A load that fails shows the card with "Couldn't load
   the file. Try again." and a Retry button. Each
   failed load is also reported once through `FlutterError.reportError`, marked `silent`; none of the thrown text
