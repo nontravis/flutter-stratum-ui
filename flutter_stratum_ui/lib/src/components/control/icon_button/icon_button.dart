@@ -206,6 +206,7 @@ class _StratumIconButtonState extends State<StratumIconButton> {
       semanticLabel: widget.semanticLabel,
       tooltip: widget.tooltip,
       look: look,
+      isShaded: widget.style == StratumButtonStyle.shaded,
       content: (context, foreground, glyphSide) =>
           Icon(widget.icon, size: glyphSide, color: foreground),
       onPressed: widget.onPressed,

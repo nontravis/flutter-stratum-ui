@@ -37,6 +37,7 @@ import 'package:flutter_stratum_ui/src/components/control/button/button_focus_no
 import 'package:flutter_stratum_ui/src/components/control/button/button_glyph_colors.dart';
 import 'package:flutter_stratum_ui/src/components/control/button_look.dart';
 import 'package:flutter_stratum_ui/src/components/control/button_pointer_states.dart';
+import 'package:flutter_stratum_ui/src/components/control/media_button_look.dart';
 import 'package:flutter_stratum_ui/src/components/display/badge_tag/badge.dart';
 import 'package:flutter_stratum_ui/src/components/display/shortcut/shortcut_group.dart';
 import 'package:flutter_stratum_ui/src/components/feedback/progress_bar/bar_frame.dart';
@@ -255,7 +256,14 @@ class _StratumButtonState extends State<StratumButton>
     final stepMetrics = StratumButtonMetrics.of(step);
     final metrics = widget.metrics ?? stepMetrics;
     final custom = widget.customStyle;
-    final look = _lookOf(style, tokens);
+    final styleLook = _lookOf(style, tokens);
+    final media = mediaButtonLookOf(
+      context,
+      styleLook,
+      theme,
+      isShaded: style == StratumButtonStyle.shaded,
+    );
+    final look = onMedia(styleLook, media);
     final borderColor = custom?.borderColor ?? look.border;
     final foreground = custom?.foreground;
     final loading = widget.loading;
@@ -274,21 +282,41 @@ class _StratumButtonState extends State<StratumButton>
         !pressed &&
         (this.hovered || widget.state == FullWidgetState.hovered);
     final ownFill = look.hoverFill != null && custom?.background == null;
-    final idleFill = loading ? look.busyFill : look.fill;
-    final tierFill = pressed
-        ? look.pressFill
-        : (hovered ? look.hoverFill : null);
     final iconSide = custom?.iconSide ?? metrics.iconSide;
     final belowSmallestStep =
         (fit.height ?? double.infinity) < stepMetrics.height;
-    final background =
-        custom?.background ?? (ownFill ? tierFill : null) ?? idleFill;
+    Color? fillOf(StratumButtonLook drawn) => buttonFillOf(
+      drawn,
+      custom: custom?.background,
+      loading: loading,
+      hovered: hovered,
+      pressed: pressed,
+    );
+    final background = fillOf(look);
+    // The blur follows the style's own fill, so a ground adds none.
+    final styleFill = fillOf(styleLook);
     final hasAction = widget.onPressed != null || hint.tap != null;
     // A tap surface shows the forbidden cursor only while it holds an action,
     // so a disabled button hands it the one it would run and the surface
     // refuses it.
     final tap = resolved.withAfterPress(
       widget.disabled ? hint.action : hint.tap,
+    );
+    // Which of black and white the content is, so the badge and the caps
+    // follow it; null off a ground.
+    final isContentLight = media == null
+        ? null
+        : (foreground ?? media.content).computeLuminance() > 0.5;
+    Widget parts(Color labelColor, Color iconColor) => _parts(
+      context,
+      resolved,
+      hint,
+      metrics: metrics,
+      iconSide: iconSide,
+      labelColor: labelColor,
+      iconColor: iconColor,
+      shadows: _labelShadowsOf(style, theme),
+      isContentLight: isContentLight,
     );
     final box = ContainerLayout(
       key: _boxKey,
@@ -317,7 +345,7 @@ class _StratumButtonState extends State<StratumButton>
         backgroundBlur:
             style == StratumButtonStyle.ghost &&
                 !(hovered && ownFill) &&
-                ghostBlursBehind(background) &&
+                ghostBlursBehind(styleFill) &&
                 ButtonBarScope.ghostBlursOf(context)
             ? ghostBlur(theme.blur)
             : null,
@@ -360,29 +388,36 @@ class _StratumButtonState extends State<StratumButton>
             ExcludeSemantics(
               child: Opacity(
                 opacity: loading ? 0 : 1,
-                child: _parts(
-                  context,
-                  resolved,
-                  hint,
-                  metrics: metrics,
-                  iconSide: iconSide,
-                  labelColor: foreground ?? _labelColorOf(style, tokens),
-                  iconColor:
-                      foreground ??
-                      _iconColorOf(
-                        context,
-                        style,
-                        tokens,
-                        look,
-                        highlighted: hovered || pressed,
+                child: media == null
+                    ? parts(
+                        foreground ?? _labelColorOf(style, tokens),
+                        foreground ??
+                            _iconColorOf(
+                              context,
+                              style,
+                              tokens,
+                              look,
+                              highlighted: hovered || pressed,
+                            ),
+                      )
+                    : MediaInkFade(
+                        color: foreground ?? media.content,
+                        builder: (context, color) => parts(color, color),
                       ),
-                  shadows: _labelShadowsOf(style, theme),
-                ),
               ),
             ),
             if (loading)
               Positioned.fill(
-                child: _busy(context, resolved, metrics.spinnerSide, metrics),
+                child: fadedOnMedia(
+                  media == null ? null : foreground ?? media.content,
+                  (context, color) => _busy(
+                    context,
+                    resolved,
+                    metrics.spinnerSide,
+                    metrics,
+                    color,
+                  ),
+                ),
               ),
           ],
         ),
@@ -514,7 +549,12 @@ class _StratumButtonState extends State<StratumButton>
     required Color labelColor,
     required Color iconColor,
     required List<Shadow>? shadows,
+    required bool? isContentLight,
   }) {
+    // The light theme draws black content, also in a dark theme.
+    final extrasMode = isContentLight == false
+        ? ThemeMode.light
+        : resolved.mode;
     final spacing = EdgeInsetsDirectional.symmetric(
       horizontal: metrics.labelPadding,
     );
@@ -543,14 +583,20 @@ class _StratumButtonState extends State<StratumButton>
             Padding(
               padding: tail,
               child: _inMode(
-                resolved.mode,
+                extrasMode,
                 StratumBadge(
                   label: widget.badgeText!,
                   icon: widget.badgeIcon == null
                       ? null
                       : Icon(widget.badgeIcon),
-                  variant: _badgeVariantOf(resolved.style),
-                  color: _badgeColorOf(resolved.style),
+                  variant: isContentLight == null
+                      ? _badgeVariantOf(resolved.style)
+                      : StratumBadgeVariant.subtle,
+                  color: switch (isContentLight) {
+                    null => _badgeColorOf(resolved.style),
+                    true => StratumBadgeColor.white,
+                    false => StratumBadgeColor.black,
+                  },
                   size: WidgetSize.small,
                 ),
               ),
@@ -559,14 +605,15 @@ class _StratumButtonState extends State<StratumButton>
             Padding(
               padding: tail,
               child: _inMode(
-                resolved.mode,
+                extrasMode,
                 StratumDisabled(
                   disabled: hint.capsDimmed,
                   child: StratumShortcutGroup(
                     keys: caps,
                     style: StratumShortcutStyle.subtle,
                     size: WidgetSize.small,
-                    onColor: _shortcutOnColorOf(resolved.style),
+                    onColor:
+                        isContentLight ?? _shortcutOnColorOf(resolved.style),
                   ),
                 ),
               ),
@@ -616,6 +663,7 @@ class _StratumButtonState extends State<StratumButton>
     _Resolved resolved,
     double spinnerSide,
     StratumButtonMetrics metrics,
+    Color? mediaColor,
   ) {
     final fraction = _drawnProgress;
     return Semantics(
@@ -627,12 +675,12 @@ class _StratumButtonState extends State<StratumButton>
       value: loadingPercent(fraction),
       child: Center(
         child: fraction == null
-            ? _spinner(resolved, spinnerSide)
+            ? _spinner(resolved, spinnerSide, mediaColor)
             : Padding(
                 padding: EdgeInsetsDirectional.symmetric(
                   horizontal: metrics.labelPadding,
                 ),
-                child: _bar(context, resolved, fraction),
+                child: _bar(context, resolved, fraction, mediaColor),
               ),
       ),
     );
@@ -643,14 +691,17 @@ class _StratumButtonState extends State<StratumButton>
   /// the Figma Button draws it, so the arc is 8 px in the 16 px box of the
   /// small step, where a standalone arc insets 2 px. The
   /// destructive style draws its arc in the on-color red at half opacity.
-  Widget _spinner(_Resolved resolved, double side) => side > 0
+  Widget _spinner(_Resolved resolved, double side, Color? mediaColor) =>
+      side > 0
       ? StratumSpinnerIndeterminate(
           customSize: side,
           metrics:
               widget.spinnerMetrics ??
               StratumSpinnerMetrics.of(WidgetSize.tiny)
                   .copyWith(inset: _spinnerInset),
-          customStyle: resolved.style == StratumButtonStyle.destructive
+          customStyle: mediaColor != null
+              ? WidgetStyle(foregroundColor: mediaColor)
+              : resolved.style == StratumButtonStyle.destructive
               ? WidgetStyle(
                   foregroundColor: StratumTheme.of(
                     context,
@@ -665,7 +716,12 @@ class _StratumButtonState extends State<StratumButton>
   /// The bar at [fraction], the small bar step high unless
   /// [StratumButton.progressBarMetrics] names another, on the default border
   /// track; the destructive style fills it half-opaque in its on-color red.
-  Widget _bar(BuildContext context, _Resolved resolved, double fraction) {
+  Widget _bar(
+    BuildContext context,
+    _Resolved resolved,
+    double fraction,
+    Color? mediaColor,
+  ) {
     final theme = StratumTheme.of(context, themeMode: resolved.mode);
     final destructive = resolved.style == StratumButtonStyle.destructive;
     return linearBarFill(
@@ -673,10 +729,14 @@ class _StratumButtonState extends State<StratumButton>
       theme: theme,
       size: WidgetSize.small,
       metrics: widget.progressBarMetrics,
-      color: destructive
-          ? theme.color.icon.color.negativeOnColor.withValues(alpha: 0.5)
-          : barFillColor(theme, null, colored: false),
-      trackColor: theme.color.border.defaults.normal,
+      color:
+          mediaColor ??
+          (destructive
+              ? theme.color.icon.color.negativeOnColor.withValues(alpha: 0.5)
+              : barFillColor(theme, null, colored: false)),
+      trackColor: mediaColor == null
+          ? theme.color.border.defaults.normal
+          : mediaLineColorOf(mediaColor, theme.data),
       value: fraction,
     );
   }

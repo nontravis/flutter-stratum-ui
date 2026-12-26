@@ -26,10 +26,12 @@ import 'package:flutter_stratum_ui/src/components/common/model/widget_style.dart
 import 'package:flutter_stratum_ui/src/components/common/utility/caret.dart';
 import 'package:flutter_stratum_ui/src/components/control/button/button_content.dart';
 import 'package:flutter_stratum_ui/src/components/control/button_look.dart';
+import 'package:flutter_stratum_ui/src/components/control/media_button_look.dart';
 import 'package:flutter_stratum_ui/src/components/display/badge_tag/badge.dart';
 import 'package:flutter_stratum_ui/src/components/feedback/progress_bar/bar_frame.dart';
 import 'package:flutter_stratum_ui/src/extensions/context_extension.dart';
 import 'package:flutter_stratum_ui/src/themes/constant/widget_size.dart';
+import 'package:flutter_stratum_ui/src/themes/given_theme_mode.dart';
 import 'package:flutter_stratum_ui/src/themes/theme.dart';
 import 'package:flutter_stratum_ui/src/themes/theme_data.dart';
 import 'package:material_ui/material_ui.dart' hide Badge;
@@ -309,14 +311,23 @@ class _StratumSplitButtonState extends State<StratumSplitButton> {
         stepMetrics.caretPadding ??
         _caretSpaceOf(tokens, step);
     final custom = widget.customStyle;
-    final look = buttonLookOf(widget.style, tokens);
+    final styleLook = buttonLookOf(widget.style, tokens);
+    // Once for the whole button, so its halves never take two looks.
+    final media = mediaButtonLookOf(
+      context,
+      styleLook,
+      theme,
+      isShaded: widget.style == StratumButtonStyle.shaded,
+    );
+    final look = onMedia(styleLook, media);
     final borderColor = custom?.borderColor ?? look.border;
     final radius =
         (custom?.borderRadius ?? BorderRadius.circular(_radiusOf(tokens, step)))
             .resolve(Directionality.of(context));
     final loading = widget.loading;
     final foreground = custom?.foreground;
-    final iconColor = foreground ?? _iconColorOf(tokens, look);
+    final content = foreground ?? media?.content;
+    final iconColor = content ?? _iconColorOf(tokens, look);
     final direction = Directionality.of(context);
     final border = borderColor == null
         ? null
@@ -334,6 +345,25 @@ class _StratumSplitButtonState extends State<StratumSplitButton> {
           endPadding,
           verticalPadding,
         );
+    Widget mainContent(Color labelColor, Color iconColor) => _mainContent(
+      context,
+      metrics: metrics,
+      iconSide: custom?.iconSide ?? metrics.iconSide,
+      labelColor: labelColor,
+      iconColor: iconColor,
+      shadows: _labelShadowsOf(theme),
+      isContentLight: media == null
+          ? null
+          : (content ?? media.content).computeLuminance() > 0.5,
+    );
+    Widget caret(Color color) => SizedBox.square(
+      dimension: metrics.caretSide,
+      child: StratumCaret(
+        customSize: metrics.caretSide,
+        customColor: color,
+        themeMode: widget.themeMode,
+      ),
+    );
     final mainPart = _part(
       context,
       input: _main,
@@ -345,17 +375,16 @@ class _StratumSplitButtonState extends State<StratumSplitButton> {
       minHeight: drawnHeight,
       border: border,
       look: look,
+      styleLook: styleLook,
       theme: theme,
       tokens: tokens,
       semanticLabel: _nameOf(widget),
-      content: _mainContent(
-        context,
-        metrics: metrics,
-        iconSide: custom?.iconSide ?? metrics.iconSide,
-        labelColor: foreground ?? _labelColorOf(tokens),
-        iconColor: iconColor,
-        shadows: _labelShadowsOf(theme),
-      ),
+      content: media == null
+          ? mainContent(foreground ?? _labelColorOf(tokens), iconColor)
+          : MediaInkFade(
+              color: iconColor,
+              builder: (context, color) => mainContent(color, color),
+            ),
     );
     final menuPart = _part(
       context,
@@ -372,17 +401,16 @@ class _StratumSplitButtonState extends State<StratumSplitButton> {
       padding: EdgeInsets.symmetric(horizontal: caretPadding),
       border: border,
       look: look,
+      styleLook: styleLook,
       theme: theme,
       tokens: tokens,
       semanticLabel: widget.menuLabel,
-      content: SizedBox.square(
-        dimension: metrics.caretSide,
-        child: StratumCaret(
-          customSize: metrics.caretSide,
-          customColor: foreground ?? _caretColorOf(tokens, look),
-          themeMode: widget.themeMode,
-        ),
-      ),
+      content: media == null
+          ? caret(foreground ?? _caretColorOf(tokens, look))
+          : MediaInkFade(
+              color: iconColor,
+              builder: (context, color) => caret(color),
+            ),
     );
     // Each part draws at its own size and the layout grows only its target to
     // the platform minimum, so the border and the fills hug what is drawn.
@@ -391,13 +419,25 @@ class _StratumSplitButtonState extends State<StratumSplitButton> {
       menu: menuPart,
       divider: loading
           ? null
-          : _divider(
-              context,
-              height: metrics.dividerHeight,
-              color: _dividerColorOf(tokens),
-              shown: _dividerShown,
+          : fadedOnMedia(
+              content == null || media == null
+                  ? null
+                  : mediaLineColorOf(content, theme),
+              (context, color) => _divider(
+                context,
+                height: metrics.dividerHeight,
+                color: color ?? _dividerColorOf(tokens),
+                shown: _dividerShown,
+              ),
             ),
-      overlay: loading ? IgnorePointer(child: _busy(context, metrics)) : null,
+      overlay: loading
+          ? IgnorePointer(
+              child: fadedOnMedia(
+                media == null ? null : content,
+                (context, color) => _busy(context, metrics, color),
+              ),
+            )
+          : null,
       menuWidth: menuWidth,
       seam: seam,
       minimumTarget: TapTargetSize.currentMinimum,
@@ -438,6 +478,7 @@ class _StratumSplitButtonState extends State<StratumSplitButton> {
     required EdgeInsetsGeometry padding,
     required Border? border,
     required StratumButtonLook look,
+    required StratumButtonLook styleLook,
     required StratumThemeData theme,
     required StratumTheme tokens,
     required String semanticLabel,
@@ -451,12 +492,16 @@ class _StratumSplitButtonState extends State<StratumSplitButton> {
     final pressed = active && (input.pressed || forcedPressed);
     final hovered = active && !pressed && (input.hovered || forcedHovered);
     final ownFill = look.hoverFill != null && custom?.background == null;
-    final idleFill = loading ? look.busyFill : look.fill;
-    final tierFill = pressed
-        ? look.pressFill
-        : (hovered ? look.hoverFill : null);
-    final background =
-        custom?.background ?? (ownFill ? tierFill : null) ?? idleFill;
+    Color? fillOf(StratumButtonLook drawn) => buttonFillOf(
+      drawn,
+      custom: custom?.background,
+      loading: loading,
+      hovered: hovered,
+      pressed: pressed,
+    );
+    final background = fillOf(look);
+    // The blur follows the style's own fill, so a ground adds none.
+    final styleFill = fillOf(styleLook);
     return ContainerLayout(
       style: WidgetStyle(
         minHeight: minHeight,
@@ -466,7 +511,7 @@ class _StratumSplitButtonState extends State<StratumSplitButton> {
         backgroundColor: background,
         backgroundBlur:
             widget.style == StratumButtonStyle.ghost &&
-                ghostBlursBehind(background)
+                ghostBlursBehind(styleFill)
             ? ghostBlur(theme.blur)
             : null,
         dropShadow: hovered ? look.hoverBevel : const [],
@@ -658,6 +703,7 @@ class _StratumSplitButtonState extends State<StratumSplitButton> {
     required Color labelColor,
     required Color iconColor,
     required List<Shadow>? shadows,
+    required bool? isContentLight,
   }) {
     final spacing = EdgeInsetsDirectional.symmetric(
       horizontal: metrics.labelPadding,
@@ -684,16 +730,7 @@ class _StratumSplitButtonState extends State<StratumSplitButton> {
           ?_icon(widget.leadingIcon, iconSide, iconColor),
           Flexible(child: label),
           if (widget.badgeText != null)
-            Padding(
-              padding: tail,
-              child: StratumBadge(
-                label: widget.badgeText!,
-                icon: widget.badgeIcon == null ? null : Icon(widget.badgeIcon),
-                variant: _badgeVariantOf(widget.style),
-                color: _badgeColorOf(widget.style),
-                size: WidgetSize.small,
-              ),
-            ),
+            Padding(padding: tail, child: _badge(isContentLight)),
           ?_icon(widget.trailingIcon, iconSide, iconColor),
         ],
       ),
@@ -726,6 +763,28 @@ class _StratumSplitButtonState extends State<StratumSplitButton> {
     );
   }
 
+  /// The badge, in the black or white look its content color asks for on a
+  /// ground.
+  Widget _badge(bool? isContentLight) {
+    final badge = StratumBadge(
+      label: widget.badgeText!,
+      icon: widget.badgeIcon == null ? null : Icon(widget.badgeIcon),
+      variant: isContentLight == null
+          ? _badgeVariantOf(widget.style)
+          : StratumBadgeVariant.subtle,
+      color: switch (isContentLight) {
+        null => _badgeColorOf(widget.style),
+        true => StratumBadgeColor.white,
+        false => StratumBadgeColor.black,
+      },
+      size: WidgetSize.small,
+    );
+    // The light theme draws black content, also in a dark theme.
+    return isContentLight == false
+        ? GivenThemeMode(mode: ThemeMode.light, child: badge)
+        : badge;
+  }
+
   Widget? _icon(IconData? icon, double side, Color color) =>
       icon == null ? null : Icon(icon, size: side, color: color);
 
@@ -754,7 +813,11 @@ class _StratumSplitButtonState extends State<StratumSplitButton> {
   /// [_drawnProgress], else the spinner, under one busy node that reads the
   /// percent, or [StratumSplitButton.loadingLabel] else the built-in loading
   /// label.
-  Widget _busy(BuildContext context, StratumSplitButtonMetrics metrics) {
+  Widget _busy(
+    BuildContext context,
+    StratumSplitButtonMetrics metrics,
+    Color? mediaColor,
+  ) {
     final fraction = _drawnProgress;
     return Semantics(
       container: true,
@@ -765,12 +828,12 @@ class _StratumSplitButtonState extends State<StratumSplitButton> {
       value: loadingPercent(fraction),
       child: Center(
         child: fraction == null
-            ? _spinner(metrics.spinnerSide)
+            ? _spinner(metrics.spinnerSide, mediaColor)
             : Padding(
                 padding: EdgeInsetsDirectional.symmetric(
                   horizontal: metrics.labelPadding,
                 ),
-                child: _bar(context, fraction),
+                child: _bar(context, fraction, mediaColor),
               ),
       ),
     );
@@ -781,14 +844,16 @@ class _StratumSplitButtonState extends State<StratumSplitButton> {
   /// the Figma SplitButton draws it, so the arc is 8 px in the 16 px box of
   /// the small step, where a standalone arc insets 2 px.
   /// The destructive style draws its arc in the on-color red at half opacity.
-  Widget _spinner(double side) => side > 0
+  Widget _spinner(double side, Color? mediaColor) => side > 0
       ? StratumSpinnerIndeterminate(
           customSize: side,
           metrics:
               widget.spinnerMetrics ??
               StratumSpinnerMetrics.of(WidgetSize.tiny)
                   .copyWith(inset: _spinnerInset),
-          customStyle: widget.style == StratumButtonStyle.destructive
+          customStyle: mediaColor != null
+              ? WidgetStyle(foregroundColor: mediaColor)
+              : widget.style == StratumButtonStyle.destructive
               ? WidgetStyle(
                   foregroundColor: StratumTheme.of(
                     context,
@@ -804,7 +869,7 @@ class _StratumSplitButtonState extends State<StratumSplitButton> {
   /// [StratumSplitButton.progressBarMetrics] names another, on the default
   /// border track; the destructive style fills it half-opaque in its on-color
   /// red.
-  Widget _bar(BuildContext context, double fraction) {
+  Widget _bar(BuildContext context, double fraction, Color? mediaColor) {
     final theme = StratumTheme.of(context, themeMode: widget.themeMode);
     final destructive = widget.style == StratumButtonStyle.destructive;
     return linearBarFill(
@@ -812,10 +877,14 @@ class _StratumSplitButtonState extends State<StratumSplitButton> {
       theme: theme,
       size: WidgetSize.small,
       metrics: widget.progressBarMetrics,
-      color: destructive
-          ? theme.color.icon.color.negativeOnColor.withValues(alpha: 0.5)
-          : barFillColor(theme, null, colored: false),
-      trackColor: theme.color.border.defaults.normal,
+      color:
+          mediaColor ??
+          (destructive
+              ? theme.color.icon.color.negativeOnColor.withValues(alpha: 0.5)
+              : barFillColor(theme, null, colored: false)),
+      trackColor: mediaColor == null
+          ? theme.color.border.defaults.normal
+          : mediaLineColorOf(mediaColor, theme.data),
       value: fraction,
     );
   }

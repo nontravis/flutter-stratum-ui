@@ -160,6 +160,7 @@ class _StratumModalCloseButtonState extends State<StratumModalCloseButton> {
       semanticLabel: widget.semanticLabel,
       tooltip: widget.tooltip,
       look: look,
+      isShaded: false,
       restForeground: icon.secondary,
       activeForeground: icon.primary,
       borderRadius: BorderRadius.circular(tokens.radius.md),

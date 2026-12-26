@@ -147,6 +147,7 @@ class _StratumDeleteButtonState extends State<StratumDeleteButton> {
         semanticLabel: widget.semanticLabel,
         tooltip: widget.tooltip,
         look: buttonLookOf(widget.style, tokens),
+        isShaded: widget.style == StratumButtonStyle.shaded,
         activeLook: buttonLookOf(StratumButtonStyle.destructive, tokens),
         restForeground: smallGlyphOf(widget.style, tokens).rest,
         activeForeground: smallGlyphOf(

@@ -2,6 +2,9 @@
 
 ## Unreleased
 
+- On a `MediaGround`, a button with no opaque fill, and every `shaded` button, takes the look of the picture under it
+  and fades between looks. Its badge, shortcut caps, busy mark, and divider follow the content color. Its border and
+  hover bevel stay, and a `customStyle` color still wins.
 - New `MediaGround`, which lays content over a picture and reads the pixels under each spot, and
   `MediaGround.maybeOf(context)`, which gives a widget the `MediaGroundLook` for its own box: faint with black content
   on a bright part, strong with white content on any other part and while the picture is not read.

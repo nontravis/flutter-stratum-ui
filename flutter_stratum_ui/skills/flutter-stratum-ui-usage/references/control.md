@@ -1,5 +1,16 @@
 # Control
 
+## Buttons on a media ground
+
+Inside a `MediaGround`, a button with no fill or a translucent fill, and every `shaded` button, takes the look of the
+picture under its own box: its fill at rest, on hover, on press, and while busy, and its glyph and label color. A change
+of look fades, and jumps under reduced motion. The badge, the shortcut caps, the busy mark, and a split button's
+divider follow the content color. The border and the hover bevel stay, and a ground adds no backdrop blur. A button with an opaque fill, a
+Badge's close button, and a control that is no button keep their own look. The look wins over the theme's colors and a
+bar's glyph color. To make one button darker, or give it a color of your own, set `customStyle.background` or
+`customStyle.foreground`: each wins over the look alone, and you answer for its contrast. To make every strong look
+darker, raise `opacity.<set>.media-plate` in the theme file.
+
 ## App store button
 
 **When to use and not:** Send people to the app's listing in a store, where the button draws the store's download

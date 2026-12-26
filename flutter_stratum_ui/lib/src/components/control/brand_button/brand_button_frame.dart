@@ -21,6 +21,7 @@ import 'package:flutter_stratum_ui/src/components/control/brand_button/brand_art
 import 'package:flutter_stratum_ui/src/components/control/brand_button/brand_button_look.dart';
 import 'package:flutter_stratum_ui/src/components/control/button/button_content.dart';
 import 'package:flutter_stratum_ui/src/components/control/button_pointer_states.dart';
+import 'package:flutter_stratum_ui/src/components/control/media_button_look.dart';
 import 'package:flutter_stratum_ui/src/extensions/context_extension.dart';
 import 'package:flutter_stratum_ui/src/themes/constant/font_size.dart';
 import 'package:flutter_stratum_ui/src/themes/constant/widget_size.dart';
@@ -149,13 +150,20 @@ class _BrandButtonFrameState extends State<BrandButtonFrame>
     final stepMetrics = StratumBrandButtonMetrics.of(step);
     final metrics = widget.metrics ?? stepMetrics;
     final custom = widget.customStyle;
-    final look = brandButtonLookOf(
+    final styleLook = brandButtonLookOf(
       widget.style,
       widget.filledBackground,
       widget.filledForeground,
       widget.filledHoverTone,
       tokens,
     );
+    final media = mediaButtonLookOf(
+      context,
+      styleLook,
+      theme,
+      isShaded: widget.style == StratumBrandButtonStyle.shaded,
+    );
+    final look = onMedia(styleLook, media);
     final loading = host.loading;
     final disabled = host.disabled || widget.onPressed == null;
     final active = !disabled && !loading;
@@ -177,6 +185,7 @@ class _BrandButtonFrameState extends State<BrandButtonFrame>
     final markSide = custom?.markSide ?? metrics.markSide;
     final labelColor =
         custom?.foreground ??
+        media?.content ??
         brandButtonLabelColorOf(widget.style, widget.filledForeground, tokens);
     final markColor = custom?.foreground ?? look.foreground;
     final titled = widget.showLabel;
@@ -192,6 +201,14 @@ class _BrandButtonFrameState extends State<BrandButtonFrame>
                 belowSmallestStep: belowSmallestStep,
               )
         : EdgeInsets.zero;
+    Widget parts(Color markColor, Color labelColor) => _parts(
+      context,
+      metrics: metrics,
+      markSide: markSide,
+      markColor: markColor,
+      labelColor: labelColor,
+      step: step,
+    );
     return ContainerLayout(
       style: WidgetStyle(
         width: titled ? null : height,
@@ -239,17 +256,21 @@ class _BrandButtonFrameState extends State<BrandButtonFrame>
             ExcludeSemantics(
               child: Opacity(
                 opacity: loading ? 0 : 1,
-                child: _parts(
-                  context,
-                  metrics: metrics,
-                  markSide: markSide,
-                  markColor: markColor,
-                  labelColor: labelColor,
-                  step: step,
-                ),
+                child: media == null
+                    ? parts(markColor, labelColor)
+                    : MediaInkFade(
+                        color: labelColor,
+                        builder: (context, color) => parts(color, color),
+                      ),
               ),
             ),
-            if (loading) Positioned.fill(child: _busy(context, markSide)),
+            if (loading)
+              Positioned.fill(
+                child: fadedOnMedia(
+                  media == null ? null : markColor,
+                  (context, color) => _busy(context, markSide, color),
+                ),
+              ),
           ],
         ),
       ),
@@ -320,7 +341,7 @@ class _BrandButtonFrameState extends State<BrandButtonFrame>
   /// The busy spinner, centered over the hidden idle content, under one busy
   /// node that reads [BrandButtonFrame.loadingLabel] else the built-in
   /// loading label.
-  Widget _busy(BuildContext context, double side) {
+  Widget _busy(BuildContext context, double side, Color? mediaColor) {
     return Semantics(
       container: true,
       role: SemanticsRole.loadingSpinner,
@@ -329,6 +350,9 @@ class _BrandButtonFrameState extends State<BrandButtonFrame>
         child: StratumSpinnerIndeterminate(
           customSize: side,
           metrics: widget.spinnerMetrics,
+          customStyle: mediaColor == null
+              ? null
+              : WidgetStyle(foregroundColor: mediaColor),
           themeMode: widget.host.themeMode,
         ),
       ),
