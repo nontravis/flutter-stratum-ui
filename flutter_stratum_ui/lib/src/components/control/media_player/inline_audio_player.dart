@@ -1,22 +1,17 @@
 import 'dart:math' as math;
 
-import 'package:flutter/rendering.dart';
 import 'package:flutter_stratum_ui/src/components/common/base/stateless_widget.dart';
 import 'package:flutter_stratum_ui/src/components/common/l10n/media_player_words.dart';
-import 'package:flutter_stratum_ui/src/components/common/layout/column_layout.dart';
 import 'package:flutter_stratum_ui/src/components/common/layout/container_layout.dart';
 import 'package:flutter_stratum_ui/src/components/common/layout/row_layout.dart';
-import 'package:flutter_stratum_ui/src/components/common/layout/wrap_layout.dart';
 import 'package:flutter_stratum_ui/src/components/common/media_playback/media_playback_controller.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/field/stratum_field_style.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/icon_button/stratum_icon_button_custom_style.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/media_player/media_playback_failure.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/media_player/media_playback_phase.dart';
-import 'package:flutter_stratum_ui/src/components/common/model/media_player/media_playback_value.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/media_player/media_player_labels.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/media_player/stratum_inline_audio_player_custom_style.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/media_player/stratum_inline_audio_player_metrics.dart';
-import 'package:flutter_stratum_ui/src/components/common/model/slider_range/stratum_slider_metrics.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/widget_style.dart';
 import 'package:flutter_stratum_ui/src/components/control/button/button_focus_node.dart';
 import 'package:flutter_stratum_ui/src/components/control/icon_button/icon_button_frame.dart';
@@ -25,17 +20,14 @@ import 'package:flutter_stratum_ui/src/components/control/media_player/media_pla
 import 'package:flutter_stratum_ui/src/components/control/media_player/media_play_focus.dart';
 import 'package:flutter_stratum_ui/src/components/control/media_player/media_player_group.dart';
 import 'package:flutter_stratum_ui/src/components/control/media_player/media_player_keys.dart';
+import 'package:flutter_stratum_ui/src/components/control/media_player/media_player_sizing.dart';
 import 'package:flutter_stratum_ui/src/components/control/media_player/media_scrubber.dart';
-import 'package:flutter_stratum_ui/src/components/control/media_player/media_time_text.dart';
+import 'package:flutter_stratum_ui/src/components/control/media_player/media_timeline.dart';
 import 'package:flutter_stratum_ui/src/components/control/media_player/media_value_part.dart';
 import 'package:flutter_stratum_ui/src/components/control/media_player/media_volume_button.dart';
 import 'package:flutter_stratum_ui/src/themes/constant/widget_size.dart';
 import 'package:flutter_stratum_ui/src/themes/theme.dart';
 import 'package:material_ui/material_ui.dart' hide Badge;
-
-/// The least width of a scrubber beside the times; a narrower one moves to its
-/// own line above them.
-const double _kLeastScrubberWidth = 48;
 
 /// Plays one piece of audio inside the content that holds it: a play button, a
 /// seek track with the time, and a volume button, in one row.
@@ -182,7 +174,7 @@ class StratumInlineAudioPlayer extends StratumStatelessWidget {
                   playNode: playNode,
                   themeMode: themeMode,
                 )
-              : _SizedForParent(
+              : MediaSizedForParent(
                   width: drawn.width - padding * 2,
                   // Retry takes the play button's node, so the focus stays in
                   // its place.
@@ -275,14 +267,14 @@ class _ControlsState extends State<_Controls> {
   // MARK: - Build
 
   @override
-  Widget build(BuildContext context) => MediaValuePart<_TimeForms>(
+  Widget build(BuildContext context) => MediaValuePart<MediaTimeForms>(
     controller: widget.controller,
-    select: _TimeForms.new,
+    select: MediaTimeForms.new,
     builder: (context, forms) {
       final lengths = _lengthsOf(context, forms);
-      return _SizedForParent(
+      return MediaSizedForParent(
         width: widget.width,
-        lengths: lengths,
+        heights: lengths,
         child: LayoutBuilder(
           builder: (context, constraints) => _buildControls(
             forms.duration,
@@ -317,26 +309,6 @@ class _ControlsState extends State<_Controls> {
       customStyle: widget.buttonStyle,
       themeMode: widget.themeMode,
     );
-    final past = MediaValuePart<int>(
-      controller: widget.controller,
-      select: (value) => _pastOf(value).inSeconds,
-      builder: (context, seconds) => ExcludeSemantics(
-        child: MediaTimeText(
-          time: Duration(seconds: seconds),
-          duration: duration,
-          style: widget.textStyle,
-        ),
-      ),
-    );
-    final total = duration == null
-        ? null
-        : ExcludeSemantics(
-            child: MediaTimeText(
-              time: duration,
-              duration: duration,
-              style: widget.textStyle,
-            ),
-          );
     final scrubber = MediaScrubber(
       key: _scrubberKey,
       controller: widget.controller,
@@ -344,202 +316,91 @@ class _ControlsState extends State<_Controls> {
       size: metrics.trackSize,
       customStyle: widget.customStyle?.track,
     );
-
-    final lineStyle = WidgetStyle(minHeight: metrics.timelineHeight);
-    if (inLine) {
-      return RowLayout(
+    final timeline = MediaTimeline(
+      controller: widget.controller,
+      duration: duration,
+      style: widget.textStyle,
+      scrubber: scrubber,
+      gap: gap,
+      lineHeight: metrics.timelineHeight,
+      isInline: inLine,
+      around: (line) => RowLayout(
         gap: widget.gap,
         children: [
           button,
-          Expanded(
-            child: ContainerLayout(
-              style: lineStyle,
-              child: RowLayout(
-                gap: gap,
-                children: [
-                  past,
-                  Expanded(child: scrubber),
-                  ?total,
-                ],
-              ),
-            ),
-          ),
-          volume,
+          Expanded(child: line),
+          if (volumeInRow) volume,
         ],
-      );
-    }
-    return ColumnLayout(
-      mainAxisSize: MainAxisSize.min,
-      crossAxisAlignment: CrossAxisAlignment.stretch,
+      ),
+      extra: [if (!volumeInRow) volume],
+    );
+    if (!inLine) return timeline;
+    return RowLayout(
+      gap: widget.gap,
       children: [
-        RowLayout(
-          gap: widget.gap,
-          children: [
-            button,
-            Expanded(
-              child: ContainerLayout(
-                style: lineStyle.copyWith(alignment: Alignment.center),
-                child: scrubber,
-              ),
-            ),
-            if (volumeInRow) volume,
-          ],
-        ),
-        WrapLayout(
-          alignment: WrapAlignment.spaceBetween,
-          crossAxisAlignment: WrapCrossAlignment.center,
-          gap: gap,
-          children: [past, ?total, if (!volumeInRow) volume],
-        ),
+        button,
+        Expanded(child: timeline),
+        volume,
       ],
     );
   }
 
   // MARK: - Private Methods
 
-  /// Measures the parts with the text settings their `Text`s draw with, each
-  /// time in its own form.
-  _Lengths _lengthsOf(BuildContext context, _TimeForms forms) {
-    var style = DefaultTextStyle.of(context).style.merge(widget.textStyle);
-    style = style.copyWith(
-      fontFeatures: const [FontFeature.tabularFigures()],
-      fontWeight: MediaQuery.boldTextOf(context) ? FontWeight.bold : null,
-    );
-    Size measure(String time) {
-      final painter = TextPainter(
-        text: TextSpan(text: time, style: style),
-        textDirection: TextDirection.ltr,
-        textScaler: MediaQuery.textScalerOf(context),
-        textHeightBehavior: DefaultTextHeightBehavior.maybeOf(context),
-        maxLines: 1,
-      )..layout();
-      final size = painter.size;
-      painter.dispose();
-      return size;
-    }
-
-    final duration = forms.duration;
+  /// Measures the parts as their `Text`s draw, each time in its own form.
+  _Lengths _lengthsOf(BuildContext context, MediaTimeForms forms) {
     final metrics = widget.metrics;
-    final side = IconButtonFrame.boxSide(
-      IconButtonFrame.threeStepMetricsOf(metrics.buttonSize),
-      widget.buttonStyle,
-      null,
-    );
     return _Lengths(
-      button: side,
+      button: IconButtonFrame.boxSide(
+        IconButtonFrame.threeStepMetricsOf(metrics.buttonSize),
+        widget.buttonStyle,
+        null,
+      ),
       buttonGap: widget.gap,
-      past: measure(forms.past),
-      total: duration == null
-          ? null
-          : measure(mediaTimeText(duration, duration: duration)),
-      timeGap: metrics.timelineGap,
-      scrubberLine: math.max(
-        metrics.timelineHeight,
-        StratumSliderMetrics.thicknessOf(metrics.trackSize),
+      timeline: MediaTimelineLengths.of(
+        context,
+        forms,
+        style: widget.textStyle,
+        gap: metrics.timelineGap,
+        lineHeight: metrics.timelineHeight,
+        trackSize: metrics.trackSize,
       ),
     );
   }
 }
 
-/// The past time of [value]; a position past the length reads as the length.
-Duration _pastOf(MediaPlaybackValue value) {
-  final duration = value.duration;
-  return duration != null && value.position > duration
-      ? duration
-      : value.position;
-}
-
-/// What decides the widths of the two times: the length, and the form of the
-/// past time, which grows at an hour and at ten.
-@immutable
-final class _TimeForms {
-  new(MediaPlaybackValue value)
-    : duration = value.duration,
-      // Tabular digits are one width, so a zero stands for each.
-      past = mediaTimeText(
-        _pastOf(value),
-        duration: value.duration,
-      ).replaceAll(RegExp(r'\d'), '0');
-
-  final Duration? duration;
-
-  /// The past time with each digit as a zero.
-  final String past;
-
-  @override
-  bool operator ==(Object other) =>
-      other is _TimeForms && other.duration == duration && other.past == past;
-
-  @override
-  int get hashCode => Object.hash(duration, past);
-}
-
 /// The measured parts of the controls, which decide between one line and two
 /// and give the height of each.
 @immutable
-final class _Lengths {
+final class _Lengths implements MediaHeights {
   const new({
     required this.button,
     required this.buttonGap,
-    required this.past,
-    required this.total,
-    required this.timeGap,
-    required this.scrubberLine,
+    required this.timeline,
   });
 
   /// The side of the play button and of the volume button.
   final double button;
   final double buttonGap;
 
-  /// The size of the past time.
-  final Size past;
-
-  /// The size of the length; null with no known length, which shows none.
-  final Size? total;
-
-  final double timeGap;
-
-  /// The least height of the line that holds the scrubber.
-  final double scrubberLine;
+  final MediaTimelineLengths timeline;
 
   /// Whether the buttons and the times leave the scrubber its least width.
-  bool fitsInLine(double width) {
-    var taken = 2 * (button + buttonGap) + past.width + timeGap;
-    if (total case final total?) taken += total.width + timeGap;
-    return width - taken >= _kLeastScrubberWidth;
-  }
+  bool fitsInLine(double width) =>
+      width - 2 * (button + buttonGap) >= timeline.inlineWidth;
 
   /// Whether both buttons leave the scrubber its least width beside them.
   bool fitsVolume(double width) =>
-      width - 2 * (button + buttonGap) >= _kLeastScrubberWidth;
+      width - 2 * (button + buttonGap) >= kMediaLeastScrubberWidth;
 
+  @override
   double heightFor(double width) {
-    if (fitsInLine(width)) {
-      return math.max(button, math.max(scrubberLine, past.height));
-    }
-    return math.max(button, scrubberLine) +
-        _wrappedHeight(width, [
-          past,
-          ?total,
-          if (!fitsVolume(width)) Size.square(button),
-        ]);
-  }
-
-  /// The height of [parts] wrapped in [width], [timeGap] apart along a line.
-  double _wrappedHeight(double width, List<Size> parts) {
-    var height = 0.0;
-    var lineWidth = 0.0;
-    var lineHeight = 0.0;
-    for (final part in parts) {
-      if (lineWidth > 0 && lineWidth + timeGap + part.width > width) {
-        height += lineHeight + timeGap;
-        lineWidth = 0;
-        lineHeight = 0;
-      }
-      lineWidth += (lineWidth > 0 ? timeGap : 0) + part.width;
-      lineHeight = math.max(lineHeight, part.height);
-    }
-    return height + lineHeight;
+    if (fitsInLine(width)) return math.max(button, timeline.inlineHeight);
+    return math.max(button, timeline.line) +
+        timeline.timesHeight(
+          width,
+          extra: [if (!fitsVolume(width)) Size.square(button)],
+        );
   }
 
   @override
@@ -547,79 +408,8 @@ final class _Lengths {
       other is _Lengths &&
       other.button == button &&
       other.buttonGap == buttonGap &&
-      other.past == past &&
-      other.total == total &&
-      other.timeGap == timeGap &&
-      other.scrubberLine == scrubberLine;
+      other.timeline == timeline;
 
   @override
-  int get hashCode =>
-      Object.hash(button, buttonGap, past, total, timeGap, scrubberLine);
-}
-
-/// Gives a parent that asks for an intrinsic width the step's width in every
-/// state. With [lengths] it also answers for the height and the dry size,
-/// which the `LayoutBuilder` below it can not.
-class _SizedForParent extends SingleChildRenderObjectWidget {
-  const new({required this.width, this.lengths, required super.child});
-
-  final double width;
-
-  /// The measured controls; null where the child answers for itself.
-  final _Lengths? lengths;
-
-  @override
-  _RenderSizedForParent createRenderObject(BuildContext context) =>
-      _RenderSizedForParent(width, lengths);
-
-  @override
-  void updateRenderObject(
-    BuildContext context,
-    _RenderSizedForParent renderObject,
-  ) => renderObject.update(width, lengths);
-}
-
-class _RenderSizedForParent extends RenderProxyBox {
-  new(this._width, this._lengths);
-
-  double _width;
-  _Lengths? _lengths;
-
-  void update(double width, _Lengths? lengths) {
-    if (width == _width && lengths == _lengths) return;
-    _width = width;
-    _lengths = lengths;
-    markNeedsLayout();
-  }
-
-  @override
-  double computeMinIntrinsicWidth(double height) => _width;
-
-  @override
-  double computeMaxIntrinsicWidth(double height) => _width;
-
-  @override
-  double computeMinIntrinsicHeight(double width) =>
-      _lengths?.heightFor(width.isFinite ? width : _width) ??
-      super.computeMinIntrinsicHeight(width);
-
-  @override
-  double computeMaxIntrinsicHeight(double width) => _lengths == null
-      ? super.computeMaxIntrinsicHeight(width)
-      : computeMinIntrinsicHeight(width);
-
-  @override
-  double? computeDryBaseline(
-    BoxConstraints constraints,
-    TextBaseline baseline,
-  ) =>
-      _lengths == null ? super.computeDryBaseline(constraints, baseline) : null;
-
-  @override
-  Size computeDryLayout(BoxConstraints constraints) {
-    final lengths = _lengths;
-    if (lengths == null) return super.computeDryLayout(constraints);
-    final width = constraints.hasBoundedWidth ? constraints.maxWidth : _width;
-    return constraints.constrain(Size(width, lengths.heightFor(width)));
-  }
+  int get hashCode => Object.hash(button, buttonGap, timeline);
 }

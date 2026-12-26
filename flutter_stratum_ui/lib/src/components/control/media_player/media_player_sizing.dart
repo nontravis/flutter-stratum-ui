@@ -1,0 +1,133 @@
+/// What the media players share to measure their text and to answer a parent
+/// that asks for their size, which a `LayoutBuilder` can not.
+library;
+
+import 'package:flutter/rendering.dart';
+import 'package:flutter/widgets.dart';
+import 'package:meta/meta.dart';
+
+/// The height of a player at a width, from its measured parts. Equal values
+/// draw the same heights.
+///
+/// Internal: no barrel exports this file.
+@internal
+abstract interface class MediaHeights {
+  double heightFor(double width);
+}
+
+/// The size a `Text` of [text] in [style] draws under [context]'s text
+/// settings, wrapped at [maxWidth] or on one line.
+@internal
+Size measureMediaText(
+  BuildContext context,
+  String text,
+  TextStyle style, {
+  double maxWidth = double.infinity,
+}) {
+  final painter = TextPainter(
+    text: TextSpan(
+      text: text,
+      style: DefaultTextStyle.of(context).style
+          .merge(style)
+          .copyWith(
+            fontWeight: MediaQuery.boldTextOf(context) ? FontWeight.bold : null,
+          ),
+    ),
+    textDirection: Directionality.of(context),
+    textScaler: MediaQuery.textScalerOf(context),
+    textHeightBehavior: DefaultTextHeightBehavior.maybeOf(context),
+    maxLines: maxWidth.isFinite ? null : 1,
+  )..layout(maxWidth: maxWidth < 0 ? 0 : maxWidth);
+  final size = painter.size;
+  painter.dispose();
+  return size;
+}
+
+/// The height of [parts] wrapped in [width], [gap] apart both ways.
+@internal
+double mediaWrappedHeight(double width, double gap, List<Size> parts) {
+  var height = 0.0;
+  var lineWidth = 0.0;
+  var lineHeight = 0.0;
+  for (final part in parts) {
+    if (lineWidth > 0 && lineWidth + gap + part.width > width) {
+      height += lineHeight + gap;
+      lineWidth = 0;
+      lineHeight = 0;
+    }
+    lineWidth += (lineWidth > 0 ? gap : 0) + part.width;
+    if (part.height > lineHeight) lineHeight = part.height;
+  }
+  return height + lineHeight;
+}
+
+/// Gives a parent that asks for an intrinsic width the player's drawn width.
+/// With [heights] it also answers for the height and the dry size, which a
+/// `LayoutBuilder` below it can not.
+@internal
+class MediaSizedForParent extends SingleChildRenderObjectWidget {
+  const new({
+    super.key,
+    required this.width,
+    this.heights,
+    required super.child,
+  });
+
+  final double width;
+
+  /// The measured parts; null where the child answers for itself.
+  final MediaHeights? heights;
+
+  @override
+  RenderObject createRenderObject(BuildContext context) =>
+      _RenderSizedForParent(width, heights);
+
+  @override
+  void updateRenderObject(BuildContext context, RenderObject renderObject) =>
+      (renderObject as _RenderSizedForParent).update(width, heights);
+}
+
+class _RenderSizedForParent extends RenderProxyBox {
+  new(this._width, this._heights);
+
+  double _width;
+  MediaHeights? _heights;
+
+  void update(double width, MediaHeights? heights) {
+    if (width == _width && heights == _heights) return;
+    _width = width;
+    _heights = heights;
+    markNeedsLayout();
+  }
+
+  @override
+  double computeMinIntrinsicWidth(double height) => _width;
+
+  @override
+  double computeMaxIntrinsicWidth(double height) => _width;
+
+  @override
+  double computeMinIntrinsicHeight(double width) =>
+      _heights?.heightFor(width.isFinite ? width : _width) ??
+      super.computeMinIntrinsicHeight(width);
+
+  @override
+  double computeMaxIntrinsicHeight(double width) => _heights == null
+      ? super.computeMaxIntrinsicHeight(width)
+      : computeMinIntrinsicHeight(width);
+
+  @override
+  double? computeDryBaseline(
+    BoxConstraints constraints,
+    TextBaseline baseline,
+  ) =>
+      _heights == null ? super.computeDryBaseline(constraints, baseline) : null;
+
+  @override
+  Size computeDryLayout(BoxConstraints constraints) {
+    final heights = _heights;
+    if (heights == null) return super.computeDryLayout(constraints);
+    final width = constraints.hasBoundedWidth ? constraints.maxWidth : _width;
+    return constraints.constrain(Size(width, heights.heightFor(width)));
+  }
+}

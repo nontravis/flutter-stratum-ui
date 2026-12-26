@@ -93,6 +93,9 @@ abstract class MediaPlaybackController extends ChangeNotifier
   Future<void> seek(Duration position);
 
   /// Sets the volume, from 0 to 1.
+  ///
+  /// Set the value to the new volume at once, as [seek] does; a volume the
+  /// engine reports later can become the one that unmuting brings back.
   Future<void> setVolume(double volume);
 
   Future<void> setMuted(bool isMuted);

@@ -171,7 +171,9 @@ class OverlayRegistry {
         final topmost = _topmostOnCurrentRoute();
         if (topmost == null) return KeyEventResult.ignored;
         _isEscapeHeld = true;
-        // The name of a button and the panel it opened close together.
+        // Escape on a button's name also closes the panel the button opened.
+        // Where the panel is the topmost, as after keyboard focus, it closes
+        // alone and the name stays.
         final panel = topmost.kind == OverlayKind.tooltip
             ? _panelNamedBy(topmost)
             : null;

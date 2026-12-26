@@ -52,6 +52,7 @@ class MediaScrubber extends StatefulWidget {
     required this.controller,
     required this.words,
     required this.size,
+    this.showsHandleAtRest = false,
     this.customStyle,
   });
 
@@ -60,6 +61,10 @@ class MediaScrubber extends StatefulWidget {
   final MediaPlaybackController controller;
   final MediaPlayerWords words;
   final WidgetSize size;
+
+  /// Whether the handle shows also at rest; false shows it only in use.
+  final bool showsHandleAtRest;
+
   final StratumTrackCustomStyle? customStyle;
 
   @override
@@ -117,7 +122,7 @@ class _MediaScrubberState extends State<MediaScrubber> {
       keyStep: _kKeyStepMillis,
       colored: false,
       showTooltip: true,
-      showHandleOnlyInUse: true,
+      showHandleOnlyInUse: !widget.showsHandleAtRest,
       size: widget.size,
       customStyle: widget.customStyle,
       semanticLabel: widget.words.playbackPosition,

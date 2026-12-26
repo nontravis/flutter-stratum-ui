@@ -79,7 +79,8 @@ Open only the reference your task needs.
 | `StratumEmojiButton`         | EmojiButton         | built   |
 | `StratumFilterButton`        | FilterButton        | built   |
 | `StratumIconButton`          | IconButton          | built   |
-| `StratumInlineAudioPlayer`   | InlineAudioPlayer   | planned |
+| `StratumInlineAudioPlayer`   | InlineAudioPlayer   | built   |
+| `StratumFloatedAudioPlayer`  | FloatedAudioPlayer  | built   |
 | `StratumModalCloseButton`    | ModalCloseButton    | built   |
 | `StratumSocialButton`        | SocialButton        | built   |
 | `StratumSortButton`          | SortButton          | built   |

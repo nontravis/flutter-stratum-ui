@@ -3087,6 +3087,29 @@ words needs no `MediaPlayerLabels`.
     stays left to right under right-to-left text.
   - **Needs:** a `StratumApplication`, or a `HitOnlyRegion`, above it, as the bare track does.
 
+- **`StratumFloatedAudioPlayer`** — a bar the app places over its pages that goes on playing a long track: title and
+  artist, back and next, play, a seek track with the time, the volume, and close. Do not use it for the audio of one
+  article (use `StratumInlineAudioPlayer`), or where a bar over the screen would hide what a phone user must reach.
+  - **Inputs:** `controller` and `semanticLabel` are required; `track`, `artist`, `cover`, `thumbHash`, `showVolume`
+    (true by default), `platform` (`StratumFloatedAudioPlayerPlatform.desktop` or `.mobile`), `labels`, `customWidth`,
+    `disabled`, `themeMode`, `onBack`, `onNext`, `onClose`, `customStyle`, and `metrics` are optional.
+  - **Place:** the player pins itself nowhere and opens no overlay; put it where the app wants it.
+  - **Layout:** at its own width of 840 px or more, one row with the cover and the volume; else two rows with neither.
+    It fills the width its parent bounds, else it takes 320 px (1366 px where `platform` forces the desktop layout). The
+    narrow layout goes down to 288 px.
+    A desktop layout in a narrow box gives up the volume track, the title's 96 px, the cover, and the volume button,
+    in that order, then puts the track on a line of its own; the keys still work the volume.
+  - **Cover:** an `ImageProvider`, drawn by the desktop layout alone; with `thumbHash` its blur shows while it loads.
+  - **Back and next:** with one callback the other button is disabled; with neither both are gone. Close shows only
+    with `onClose`.
+  - **Volume:** a press on the button mutes, and the track beside it drags the volume; no slider opens. Where
+    `canSetVolume` is false the track goes and the button stays. `showVolume: false` drops both.
+  - **Keys and reading:** as the inline player, and a new `track` is announced once. Tab follows the drawn order; Retry
+    takes the place of play. A long title stays on one line and is read whole.
+  - **States:** as the inline player; after a failure the message and Retry take the place of play and the track, and
+    back, next, and close stay.
+  - **Needs:** a `StratumApplication`, or a `HitOnlyRegion`, above it.
+
 - **`MediaPlaybackController`** — the abstract controller of one clip, a `ValueListenable<MediaPlaybackValue>`.
   - **Make and dispose:** the app makes it with a `MediaSource` and disposes of it; a player does neither. It starts
     idle, and must open no engine and fetch nothing until the first `load()` or `play()`, so one per list row costs
@@ -3112,6 +3135,8 @@ words needs no `MediaPlayerLabels`.
       Ignore what the engine still reports of playing.
     - In `seek()` set the value to the new position at once, and ignore the older positions the engine still reports;
       else the scrubber jumps back after a drag, and a second quick arrow key is lost.
+    - In `setVolume()` set the value to the new volume at once too; a volume the engine reports after a drag can
+      become the one that unmuting brings back.
     - Keep a seek, a volume, a mute, and a speed sent before the load, and apply them before the engine plays; else a
       clip muted before its first `play()` starts with sound.
     - `play()` after the end starts from the beginning. A seek after the end stays paused. Both set `isEnded` to false.
@@ -3213,7 +3238,6 @@ reads it. `seekReading` is only read, never shown.
 
 Not built yet. To use one now, follow Planned or missing components in [SKILL.md](../SKILL.md).
 
-- `StratumInlineAudioPlayer` (InlineAudioPlayer): planned
 - `StratumSearchButton` (SearchButton): planned
 - `StratumInfoButton` (InfoButton): planned
 - `StratumMoreButton` (MoreButton): planned

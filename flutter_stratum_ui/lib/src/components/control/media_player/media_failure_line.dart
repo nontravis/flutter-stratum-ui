@@ -1,4 +1,5 @@
 import 'dart:async';
+import 'dart:math' as math;
 
 import 'package:flutter/foundation.dart' show defaultTargetPlatform, kIsWeb;
 import 'package:flutter/widgets.dart';
@@ -8,13 +9,20 @@ import 'package:flutter_stratum_ui/src/components/common/ink_well.dart'
 import 'package:flutter_stratum_ui/src/components/common/layout/container_layout.dart';
 import 'package:flutter_stratum_ui/src/components/common/layout/row_layout.dart';
 import 'package:flutter_stratum_ui/src/components/common/layout/wrap_layout.dart';
+import 'package:flutter_stratum_ui/src/components/common/model/button/stratum_button_metrics.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/icon_button/stratum_icon_button_metrics.dart';
+import 'package:flutter_stratum_ui/src/components/common/model/text_style/stratum_text_style.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/widget_style.dart';
 import 'package:flutter_stratum_ui/src/components/control/button/button.dart';
+import 'package:flutter_stratum_ui/src/components/control/media_player/media_player_sizing.dart';
 import 'package:flutter_stratum_ui/src/themes/constant/widget_size.dart';
 import 'package:flutter_stratum_ui/src/themes/icons/phosphor_icons.g.dart';
 import 'package:flutter_stratum_ui/src/themes/theme.dart';
+import 'package:flutter_stratum_ui/src/themes/tokens/theme_tokens.g.dart';
 import 'package:meta/meta.dart';
+
+/// The least width of a message beside the warning mark.
+const double _kLeastMessageWidth = 48;
 
 /// What a failed media player shows in place of its controls: the message and,
 /// where a new try can help, a button with the Retry word, which goes under the
@@ -50,6 +58,91 @@ class MediaFailureLine extends StatelessWidget {
   final WidgetSize size;
 
   final double gap;
+
+  // MARK: - Public Methods
+
+  /// The height this line draws in [width], for a parent that asks before the
+  /// line is laid out.
+  static double heightFor(
+    BuildContext context, {
+    required double width,
+    required String message,
+    required TextStyle messageStyle,
+    required String? retryLabel,
+    required WidgetSize size,
+    required double gap,
+  }) {
+    double messageHeight(double maxWidth) => measureMediaText(
+      context,
+      message,
+      messageStyle,
+      maxWidth: maxWidth,
+    ).height;
+
+    if (retryLabel == null) {
+      final side = StratumIconButtonMetrics.of(size).side;
+      return math.max(side, messageHeight(width - side - gap));
+    }
+    final space = StratumTheme.of(context).space;
+    final button = StratumButtonMetrics.of(size);
+    final sides = 2 * (button.labelPadding + _sidePadding(space, size));
+    // The button wraps a label wider than the line.
+    final label = _labelSize(
+      context,
+      retryLabel,
+      size,
+      maxWidth: width - sides,
+    );
+    final buttonWidth = label.width + sides;
+    final buttonHeight = math.max(
+      button.height,
+      label.height + 2 * (size == WidgetSize.large ? space.sm : space.xs2),
+    );
+    final text = measureMediaText(context, message, messageStyle);
+    return space.xs2 + text.width + space.xs2 + buttonWidth <= width
+        ? math.max(text.height, buttonHeight)
+        : messageHeight(width - space.xs2) + space.xs2 + buttonHeight;
+  }
+
+  /// The width under which the line has no room beside other parts: that of
+  /// its button on one line, or of its mark and a short message.
+  static double leastWidthFor(
+    BuildContext context, {
+    required String? retryLabel,
+    required WidgetSize size,
+  }) {
+    if (retryLabel == null) {
+      return StratumIconButtonMetrics.of(size).side + _kLeastMessageWidth;
+    }
+    final space = StratumTheme.of(context).space;
+    return _labelSize(context, retryLabel, size).width +
+        2 *
+            (StratumButtonMetrics.of(size).labelPadding +
+                _sidePadding(space, size));
+  }
+
+  static Size _labelSize(
+    BuildContext context,
+    String label,
+    WidgetSize size, {
+    double maxWidth = double.infinity,
+  }) => measureMediaText(
+    context,
+    label,
+    StratumTextStyle.body
+        .size(StratumButtonMetrics.of(size).labelSize.value)
+        .semiBold
+        .build(context),
+    maxWidth: maxWidth,
+  );
+
+  /// The side padding the button takes at [size].
+  static double _sidePadding(StratumSpaceTokens space, WidgetSize size) =>
+      switch (size) {
+        WidgetSize.large => space.md,
+        WidgetSize.medium => space.sm,
+        _ => space.xs,
+      };
 
   // MARK: - Build
 

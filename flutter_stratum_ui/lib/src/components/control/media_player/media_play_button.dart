@@ -63,6 +63,7 @@ class MediaPlayButton extends StratumStatefulWidget {
     required this.controller,
     required this.words,
     required super.size,
+    this.style = StratumButtonStyle.ghost,
     this.customStyle,
     this.focusNode,
   });
@@ -71,6 +72,10 @@ class MediaPlayButton extends StratumStatefulWidget {
 
   final MediaPlaybackController controller;
   final MediaPlayerWords words;
+
+  /// The look of the fill and of the glyph on it.
+  final StratumButtonStyle style;
+
   final StratumIconButtonCustomStyle? customStyle;
 
   /// The node the button takes, which the player shares with Retry.
@@ -114,7 +119,7 @@ class _MediaPlayButtonState extends State<MediaPlayButton> {
       // The box keeps its drawn height, and the hit area still grows.
       tapTargetSize: TapTargetSize.hitOnly,
       look: buttonLookOf(
-        StratumButtonStyle.ghost,
+        widget.style,
         StratumTheme.of(context, themeMode: widget.themeMode),
       ),
       content: (context, foreground, glyphSide) => showsSpinner

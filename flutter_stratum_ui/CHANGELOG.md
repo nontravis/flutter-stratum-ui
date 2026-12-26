@@ -24,6 +24,11 @@
   `style`, `size`, `customStyle`, and `metrics`. A volume button mutes and, on a desktop or the web, opens a volume
   slider on hover or keyboard focus. With the focus inside, Space, K, M, and the arrows drive playback, and a screen
   reader reads the player as one group and hears the load and a failure once.
+- New `StratumFloatedAudioPlayer`, a bar the app places over its pages for a long track: title and artist, back and
+  next, play, a seek track with the time, and close. It takes `controller` and `semanticLabel`, and `track`, `artist`,
+  `cover`, `thumbHash`, `showVolume`, `platform`, `labels`, `customWidth`, `disabled`, `themeMode`, `onBack`, `onNext`,
+  `onClose`, `customStyle`, and `metrics`. At its own width of 840 px or more it draws one row with the cover and the
+  volume, else a narrow layout with neither. A new title is told to a screen reader once.
 - New `MediaPlayerLabels`, one value that replaces words of the media players; each word it leaves out stays the
   built-in one.
 - New `StratumInlineAudioPlayerMetrics` and `StratumInlineAudioPlayerCustomStyle`, the inline audio player's lengths
