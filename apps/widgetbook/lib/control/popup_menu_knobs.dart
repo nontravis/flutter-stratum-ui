@@ -1,5 +1,5 @@
+import 'package:flutter_stratum_ui/src/components/common/model/icon/stratum_icon_content.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/menu/stratum_menu_item.dart';
-import 'package:flutter_stratum_ui/src/components/common/model/menu/stratum_menu_item_lead.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/menu/stratum_menu_style.dart';
 import 'package:flutter_stratum_ui/src/components/common/keyboard_shortcuts/shortcut_scope.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/keyboard_shortcuts/stratum_keyboard_shortcut.dart';
@@ -48,15 +48,33 @@ abstract final class PopupMenuTexts {
   static const paste = SampleText(th: 'วาง', en: 'Paste');
   static const delete = SampleText(th: 'ลบตัวกรอง', en: 'Delete filters');
   static const sortBy = SampleText(th: 'เรียงตาม', en: 'Sort by');
+  static const sortByMore = SampleText(
+    th: 'เพิ่มเติมเกี่ยวกับการเรียง',
+    en: 'More about sorting',
+  );
+  static const sortByDetail = SampleText(
+    th: 'ลำดับนี้ใช้กับทุกรายการ',
+    en: 'The order applies to every item.',
+  );
   static const newest = SampleText(th: 'ใหม่สุดก่อน', en: 'Newest first');
   static const oldest = SampleText(th: 'เก่าสุดก่อน', en: 'Oldest first');
   static const shared = SampleText(th: 'แชร์ให้ฉัน', en: 'Shared with me');
   static const darkMode = SampleText(th: 'โหมดมืด', en: 'Dark mode');
   static const recent = SampleText(th: 'ล่าสุด', en: 'Recent');
+  static const recentMore = SampleText(
+    th: 'เพิ่มเติมเกี่ยวกับรายการล่าสุด',
+    en: 'More about recent items',
+  );
+  static const recentDetail = SampleText(
+    th: 'แสดงเอกสารที่เปิดในสัปดาห์นี้',
+    en: 'Shows the documents opened this week.',
+  );
+  static const favorites = SampleText(th: 'รายการโปรด', en: 'Favorites');
   static const report = SampleText(
     th: 'รายงานประจำเดือน',
     en: 'Monthly report',
   );
+  static const budget = SampleText(th: 'แผนงบประมาณ', en: 'Budget plan');
 }
 
 /// The shortcut of the copy row.
@@ -97,7 +115,7 @@ List<StratumMenuItem> editCommands(BuildContext context) {
     const StratumMenuItem.divider(),
     StratumMenuItem.action(
       label: PopupMenuTexts.delete.of(context),
-      lead: StratumMenuItemLead.icon(PhosphorIconsRegular.trash),
+      lead: const StratumIconContent.icon(PhosphorIconsRegular.trash),
       isDestructive: true,
       onPressed: pressed,
     ),
@@ -108,7 +126,11 @@ List<StratumMenuItem> editCommands(BuildContext context) {
 List<StratumMenuItem> sortAndFilter(BuildContext context) {
   final changed = reportValue<bool>(context, 'onChanged');
   return [
-    StratumMenuItem.groupHeading(PopupMenuTexts.sortBy.of(context)),
+    StratumMenuItem.groupHeading(
+      PopupMenuTexts.sortBy.of(context),
+      morePopover: Text(PopupMenuTexts.sortByDetail.of(context)),
+      moreButtonLabel: PopupMenuTexts.sortByMore.of(context),
+    ),
     StratumMenuItem.radio(
       label: PopupMenuTexts.newest.of(context),
       value: true,
@@ -133,7 +155,8 @@ List<StratumMenuItem> sortAndFilter(BuildContext context) {
   ];
 }
 
-/// A row that opens a submenu, then a row that waits for data.
+/// A row that opens a submenu and has a more button, a group heading that opens
+/// a submenu, then a row that waits for data.
 List<StratumMenuItem> submenuAndLoading(BuildContext context) => [
   StratumMenuItem.action(
     label: PopupMenuTexts.recent.of(context),
@@ -143,20 +166,35 @@ List<StratumMenuItem> submenuAndLoading(BuildContext context) => [
         onPressed: reportCallback(context, 'onPressed'),
       ),
     ],
+    morePopover: Text(PopupMenuTexts.recentDetail.of(context)),
+    moreButtonLabel: PopupMenuTexts.recentMore.of(context),
+  ),
+  StratumMenuItem.groupHeading(
+    PopupMenuTexts.favorites.of(context),
+    submenu: [
+      for (final document in const [
+        PopupMenuTexts.report,
+        PopupMenuTexts.budget,
+      ])
+        StratumMenuItem.action(
+          label: document.of(context),
+          onPressed: reportCallback(context, 'onPressed'),
+        ),
+    ],
   ),
   const StratumMenuItem.action(label: 'Loading', loading: true),
 ];
 
-/// The rows of the menu: edit commands, a sort and filter list, then a
-/// submenu with a loading row.
+/// The rows of the menu: edit commands, a sort and filter list, then two
+/// submenus with a loading row.
 final popupMenuItemsPresets = <RequiredPreset<List<StratumMenuItem>>>[
   const RequiredPreset('Edit commands', editCommands),
   const RequiredPreset('Sort and filter', sortAndFilter),
   const RequiredPreset('Submenu and loading row', submenuAndLoading),
 ];
 
-/// The `customWidth` presets: `None`, which hugs the rows from 280 px, then
-/// 320 and 400 px.
+/// The `customWidth` presets: `None`, which hugs the rows from the least width of
+/// the size, then 320 and 400 px.
 final popupMenuCustomWidthPresets = customSizePresets(const [320.0, 400.0]);
 
 /// The `customHeight` presets: `None`, which grows with the rows, then 120 and

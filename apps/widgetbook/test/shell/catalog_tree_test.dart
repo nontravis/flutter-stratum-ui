@@ -233,6 +233,11 @@ void main() {
     ('Toast', CatalogFolder.toast, ['Toast', 'Inline toast']),
     ('File', CatalogFolder.file, ['File', 'File Icon']),
     (
+      'Media viewer',
+      CatalogFolder.mediaViewer,
+      ['Media viewer', 'Media preview'],
+    ),
+    (
       'Chart & Graphs',
       CatalogFolder.chartAndGraphs,
       [

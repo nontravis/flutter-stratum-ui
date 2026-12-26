@@ -102,6 +102,8 @@ class StratumTabs extends StratumStatefulWidget {
   final int selectedIndex;
 
   /// How the bar draws its tabs and marks the selected one.
+  ///
+  /// The mark slides to a new selection, except an outline mark, which jumps.
   final StratumTabsStyle style;
 
   /// The axis the tabs lie along; a vertical bar stacks them in a column.
@@ -175,6 +177,10 @@ class _StratumTabsState extends State<StratumTabs>
     if (resized || _selectedIndexOf(oldWidget) != _selectedIndexOf(widget)) {
       _moveIndicator(jump: resized);
       _scheduleReveal();
+    } else if (widget.style == StratumTabsStyle.outline &&
+        oldWidget.style != widget.style) {
+      // Ends a slide in flight: an outline mark never lies between two tabs.
+      _moveIndicator(jump: true);
     }
   }
 
@@ -201,7 +207,8 @@ class _StratumTabsState extends State<StratumTabs>
     final target = _selectedIndexOf(widget).toDouble();
     final motion = _motionOf(context);
     final duration = motion.duration ?? Duration.zero;
-    if (jump || duration == Duration.zero) {
+    final isOutline = widget.style == StratumTabsStyle.outline;
+    if (jump || isOutline || duration == Duration.zero) {
       _slide.value = target;
       return;
     }

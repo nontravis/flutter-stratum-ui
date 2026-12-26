@@ -279,6 +279,11 @@ enum ScrollFocusMode {
 /// While it is no stop, a screen reader reads its label and finds it
 /// focusable only while it holds focus.
 ///
+/// A change of [focusable] keeps [child]'s State, the scroll offset, and
+/// focus. A viewport that holds focus as [focusable] turns off keeps it,
+/// with the ring and no keys, until the next move, even if [ownsFocus]
+/// turns off with it.
+///
 /// Sits outside the box's clip, so the ring, which paints outside the box,
 /// stays visible: around the box of a scroll view, and in `boxBuilder` for
 /// a box layout with `scroll`. When the ring around the box would not lie
@@ -384,9 +389,10 @@ class ScrollFocus extends StatefulWidget {
        );
 
   /// Whether the viewport takes focus and handles keys: true makes it a Tab
-  /// stop whether or not its content fits, false adds no stop, ring, or
-  /// keys, and null, the platform default ([defaultScrollFocusable]), makes
-  /// it a stop only while it can scroll.
+  /// stop whether or not its content fits, false adds no stop and no keys,
+  /// and null, the platform default ([defaultScrollFocusable]), makes it a
+  /// stop only while it can scroll. A change keeps [child]'s State, the
+  /// scroll offset, and focus.
   final bool? focusable;
 
   /// The scroll axis the arrows act along.
@@ -401,8 +407,9 @@ class ScrollFocus extends StatefulWidget {
   /// which makes End do nothing.
   final int? pageCount;
 
-  /// Names the viewport for a screen reader, whether or not it takes focus;
-  /// unused without [ownsFocus]. An empty text asserts in debug builds.
+  /// Names the viewport for a screen reader, whether or not it takes focus.
+  /// Without [ownsFocus] it is read only while the viewport keeps focus after
+  /// [focusable] turned off. An empty text asserts in debug builds.
   final String? semanticsLabel;
 
   /// Shape of the focus ring.
@@ -470,13 +477,22 @@ class _ScrollFocusState extends State<ScrollFocus> with WidgetsBindingObserver {
   /// inherited lookup: traversal may ask outside a build.
   ScrollController? _builtController;
 
-  /// What [_canScroll] read in the last build.
-  var _builtCanScroll = true;
+  /// What [_canScroll] read after the last frame, for [build] to read: a
+  /// parent may lay the view out more than once in a frame, and a build in
+  /// between would see the range of a layout that does not stay.
+  var _settledCanScroll = true;
 
   /// False between [deactivate] and [activate].
   var _isActive = true;
 
-  var _isWatchingOuterRange = false;
+  var _isSettlePending = false;
+
+  /// Whether [_handleFocusMove] hears each focus move of the app.
+  var _isWatchingFocus = false;
+
+  /// Moves [ScrollFocus.child], State and all, between the two trees of
+  /// [build].
+  final GlobalKey _childKey = GlobalKey();
 
   // Created on first use and kept until dispose, as StratumInkWell keeps
   // its node.
@@ -511,7 +527,18 @@ class _ScrollFocusState extends State<ScrollFocus> with WidgetsBindingObserver {
       defaultScrollFocusable(isWeb: kIsWeb, platform: defaultTargetPlatform);
 
   bool _isTabStop() =>
-      _isActive && ((widget.focusable ?? false) || _canScroll());
+      _isActive && _focusable && ((widget.focusable ?? false) || _canScroll());
+
+  /// Whether the own node keeps the focus of an area that is no longer
+  /// focusable, until another node of its focus scope is asked. Primary focus
+  /// is too narrow a test: an inactive window or a dialog takes it for a
+  /// while, and it comes back.
+  bool get _keepsFocus {
+    final node = _node;
+    return !_focusable &&
+        node != null &&
+        node.enclosingScope?.focusedChild == node;
+  }
 
   /// Whether the view below can move at all, the header's extent of a
   /// nested scroll view included; true until the view is laid out.
@@ -532,32 +559,38 @@ class _ScrollFocusState extends State<ScrollFocus> with WidgetsBindingObserver {
   }
 
   /// Rebuilds the semantics when the range became empty or stopped being
-  /// empty; the node reads the range by itself. The semantics of an area
-  /// that is not focusable do not follow the range.
-  void _followRange() {
+  /// empty; the node reads the range by itself. Call it only after layout.
+  /// The semantics of an area that is not focusable do not follow the range.
+  void _settleRange() {
     if (!_isActive || !_focusable) return;
-    if (_canScroll() != _builtCanScroll) setState(() {});
+    final canScroll = _canScroll();
+    if (canScroll == _settledCanScroll) return;
+    setState(() => _settledCanScroll = canScroll);
   }
 
+  // Flutter reports metrics after the frame that changed them.
   bool _handleMetrics(ScrollMetricsNotification notification) {
-    if (notification.depth == 0) _followRange();
+    if (notification.depth == 0) _settleRange();
     return false;
   }
 
-  /// Follows the header of a nested scroll view after each frame: its
-  /// position sits above this widget, so no metrics report reaches here. It
-  /// stops once the area is no longer focusable or no longer scrolls with
-  /// one; a later build starts it again.
-  void _watchOuterRange() {
-    if (_isWatchingOuterRange) return;
-    _isWatchingOuterRange = true;
+  /// Settles the range once this frame is done, for a build that changed
+  /// which range counts, which no metrics report tells.
+  ///
+  /// Under a nested scroll view it goes on after each later frame: the
+  /// header's position sits above this widget, so no report of it reaches
+  /// here. It asks for no frame of its own.
+  void _settleRangeAfterFrame() {
+    if (_isSettlePending) return;
+    _isSettlePending = true;
     WidgetsBinding.instance.addPostFrameCallback((_) {
-      _isWatchingOuterRange = false;
+      _isSettlePending = false;
+      if (!mounted || !_focusable) return;
+      _settleRange();
       final controller = _builtController;
-      if (!mounted || !_focusable || controller == null) return;
-      if (_nestedScrollView(controller) == null) return;
-      _followRange();
-      _watchOuterRange();
+      if (controller != null && _nestedScrollView(controller) != null) {
+        _settleRangeAfterFrame();
+      }
     });
   }
 
@@ -596,7 +629,6 @@ class _ScrollFocusState extends State<ScrollFocus> with WidgetsBindingObserver {
   }
 
   bool get _ringVisible =>
-      widget.ownsFocus &&
       _focusNode.hasPrimaryFocus &&
       FocusVisibility.instance.showsRing(FocusType.focusedVisible);
 
@@ -615,13 +647,12 @@ class _ScrollFocusState extends State<ScrollFocus> with WidgetsBindingObserver {
         (_node?.hasPrimaryFocus ?? false)) {
       _placeRingAfterLayout();
     }
-    final owned = oldWidget.ownsFocus;
+    _watchKeptFocus();
+    // An area that was not focusable can only have kept focus on its own node.
+    final owned =
+        oldWidget.ownsFocus || !_resolveFocusable(oldWidget.focusable);
     final owns = widget.ownsFocus;
-    if (!_resolveFocusable(oldWidget.focusable) ||
-        !_focusable ||
-        owned == owns) {
-      return;
-    }
+    if (!_focusable || owned == owns) return;
     // The Focus below still holds the old node here, so this reads the Tab
     // stop as it was before the flip.
     final handler = owned ? _node : _surfaceKeys;
@@ -645,6 +676,9 @@ class _ScrollFocusState extends State<ScrollFocus> with WidgetsBindingObserver {
   void dispose() {
     WidgetsBinding.instance.removeObserver(this);
     FocusVisibility.instance.removeListener(_handleVisibilityChange);
+    if (_isWatchingFocus) {
+      FocusManager.instance.removeListener(_handleFocusMove);
+    }
     _node?.dispose();
     _surfaceKeys?.dispose();
     _internalController?.dispose();
@@ -667,7 +701,27 @@ class _ScrollFocusState extends State<ScrollFocus> with WidgetsBindingObserver {
 
   void _handleFocusChange() {
     if (_focusNode.hasPrimaryFocus) _placeRingAfterLayout();
+    _watchKeptFocus();
     setState(() {});
+  }
+
+  /// Hears each focus move of the app while the own node keeps the focus of an
+  /// area no longer focusable without primary focus, and only then: a move
+  /// between other nodes, which ends that, tells this node nothing.
+  void _watchKeptFocus() {
+    final watches = _keepsFocus && !(_node?.hasPrimaryFocus ?? false);
+    if (watches == _isWatchingFocus) return;
+    _isWatchingFocus = watches;
+    if (watches) {
+      FocusManager.instance.addListener(_handleFocusMove);
+    } else {
+      FocusManager.instance.removeListener(_handleFocusMove);
+    }
+  }
+
+  void _handleFocusMove() {
+    _watchKeptFocus();
+    if (!_isWatchingFocus) setState(() {});
   }
 
   void _handleVisibilityChange() {
@@ -759,7 +813,8 @@ class _ScrollFocusState extends State<ScrollFocus> with WidgetsBindingObserver {
   }
 
   KeyEventResult _handleKey(FocusNode handler, KeyEvent event) {
-    if (event is KeyUpEvent) return KeyEventResult.ignored;
+    // Not a null onKeyEvent: Focus would keep the node's earlier handler.
+    if (!_focusable || event is KeyUpEvent) return KeyEventResult.ignored;
     final key = event.logicalKey;
     final paging = _isPageKey(key);
     // A new press, whoever takes it, ends a hold whose release went unseen.
@@ -893,9 +948,7 @@ class _ScrollFocusState extends State<ScrollFocus> with WidgetsBindingObserver {
       return KeyEventResult.ignored;
     }
     // A zero duration makes moveTo jump.
-    final line = context.reducesMotion
-        ? AnimationStyle.noAnimation
-        : _motion.fast;
+    final line = scrollKeyMotionOf(context);
     if (outer != null) {
       _moveNested(outer, position, delta, line);
     } else {
@@ -1170,22 +1223,21 @@ class _ScrollFocusState extends State<ScrollFocus> with WidgetsBindingObserver {
     Widget result = _ScrollFocusScope(
       controller: _viewController,
       pages: _pages ? this : null,
-      child: widget.child,
+      child: KeyedSubtree(key: _childKey, child: widget.child),
     );
-    if (!_focusable) {
+    final keepsFocus = _keepsFocus;
+    if (!_focusable && !keepsFocus) {
       // Built with no label too, where it adds no node, so a label set or
       // cleared later keeps the child's State.
       final label = widget.ownsFocus ? widget.semanticsLabel : null;
       return Semantics(container: label != null, label: label, child: result);
     }
-    final controller = _builtController = _keyController;
-    _builtCanScroll = _canScroll();
-    if (controller != null && _nestedScrollView(controller) != null) {
-      _watchOuterRange();
-    }
+    _builtController = _keyController;
+    _settleRangeAfterFrame();
     // One structure for both modes, so a flip of ownsFocus never remounts
-    // the child. Without ownership the Focus holds the surface keys node.
-    final owns = widget.ownsFocus;
+    // the child. Without ownership the Focus holds the surface keys node,
+    // unless the own node still keeps focus.
+    final owns = widget.ownsFocus || keepsFocus;
     result = Focus(
       focusNode: owns ? _focusNode : _surfaceKeysNode,
       canRequestFocus: owns,
@@ -1204,7 +1256,9 @@ class _ScrollFocusState extends State<ScrollFocus> with WidgetsBindingObserver {
     // ring.
     if (StratumThemeApplication.maybeOf(context) != null) {
       result = StratumFocusBorder(
-        state: _ringVisible ? FullWidgetState.focused : FullWidgetState.normal,
+        state: owns && _ringVisible
+            ? FullWidgetState.focused
+            : FullWidgetState.normal,
         insideEdge: _ringInside,
         borderRadius: widget.borderRadius,
         customStyle: _ringStyle(context),
@@ -1213,7 +1267,8 @@ class _ScrollFocusState extends State<ScrollFocus> with WidgetsBindingObserver {
     }
     // What Focus's semantics report for the own node; without ownership
     // nothing, so the surface's node speaks alone.
-    final isStop = (widget.focusable ?? false) || _builtCanScroll;
+    final isStop =
+        _focusable && ((widget.focusable ?? false) || _settledCanScroll);
     final focusable =
         owns &&
         _focusNode.canRequestFocus &&

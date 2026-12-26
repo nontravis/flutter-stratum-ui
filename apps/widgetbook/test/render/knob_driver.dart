@@ -107,7 +107,8 @@ const _customSizeKnobs = ['customSize', 'customWidth', 'customHeight'];
 
 /// The pages that take no `size` knob but size their free-size component by a
 /// custom width and height: the two large shortcut pages, whose cap it sizes,
-/// the scrollbar, the text area, and the inline editable text.
+/// the scrollbar, the text area, the inline editable text, and the media
+/// preview.
 final _stepLessPagePaths = {
   '${CatalogFolder.shortcut}/Large shortcut',
   '${CatalogFolder.shortcut}/Large shortcut group',
@@ -115,6 +116,7 @@ final _stepLessPagePaths = {
   '${CatalogSection.form.label}/Text area',
   '${CatalogSection.form.label}/Inline editable text',
   '${CatalogFolder.qrCodeAndBarcode}/Barcode',
+  '${CatalogFolder.mediaViewer}/Media preview',
 };
 
 /// The pages whose one `customSize` knob is the component's own param, which
@@ -157,9 +159,7 @@ final _squarePagePaths = {
 
 /// The pages whose one `customSize` knob sets the side of an inner mark, so it
 /// reaches the component's height alone and the row keeps the parent's width.
-final _markSidePagePaths = {
-  '${CatalogSection.display.label}/Steps',
-};
+final _markSidePagePaths = {'${CatalogSection.display.label}/Steps'};
 
 /// The labeled selection rows, cards, and groups: the `size` knob alone sizes
 /// the row and its control, since each fills its parent's width and takes no

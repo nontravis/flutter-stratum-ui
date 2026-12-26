@@ -67,6 +67,7 @@ const _folderPageOrder = <String, List<String>>{
   CatalogFolder.textInput: ['Text input', 'Tag input', 'Pin input'],
   CatalogFolder.fileUploader: ['Drop zone'],
   CatalogFolder.file: ['File', 'File Icon'],
+  CatalogFolder.mediaViewer: ['Media viewer', 'Media preview'],
   CatalogFolder.rating: ['Rating', 'Emoji rating'],
   CatalogFolder.sliderAndRange: [
     'Horizontal slider',

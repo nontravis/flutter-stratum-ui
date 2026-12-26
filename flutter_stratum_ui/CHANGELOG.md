@@ -10,6 +10,36 @@
   `media-plate` outside 0.54 to 1 is `expected_opacity`. New getter `StratumOpacityTokens.mediaPlate`.
 - Breaking: `StratumOpacityTokens.fromMap`, and a `StratumThemeConfig` built in code whose `opacity` sets lack
   `media-plate`, throw an `ArgumentError`.
+- Fixed: the blur over the picture of a busy `StratumImage` or `StratumVideo` could fade it into the surface at its
+  edges.
+- Breaking: `StratumRichTooltip.image` changes type from `StratumImage?` to `StratumMediaPreview?`. A preview there
+  takes no `fileName` and no `onRemove`. One that opens makes the tooltip behave as one with an action, a press on it
+  leaves the tooltip open, and nothing closes the tooltip while a route such as the media viewer covers it.
+- New `StratumMediaPreview`, a small preview of a picture, clip, or file that draws the same `MediaViewerItem` the
+  media viewer takes, with an optional file name. A press opens the viewer on that one item, which enlarges from the
+  preview; `onPressed` runs in its place, and `opensViewer: false` draws the picture alone. `loading` and `progress`
+  show a bar over the file, a picture that cannot be shown says "Cannot preview", or draws a glyph in a box too small
+  for the words, and `onRemove` adds a remove button.
+- While a route covers an open `StratumPopoverContainer` popover, such as the media viewer, no press there closes it,
+  and it is still open when the route closes. A press in the viewer closed a popover in a nested navigator, and opening
+  its More menu closed any popover.
+- Breaking: `StratumMenuItem` rows change three parts. `badgeCount` is renamed `badge`, on group headings too, and takes
+  a `StratumMenuItemBadge`: pass `StratumMenuItemBadge.count(3)` for `badgeCount: 3`. `StratumMenuItemLead` is removed,
+  and `lead` takes a `StratumIconContent`: `StratumMenuItemLead.icon(icon)` becomes `StratumIconContent.icon(icon)`,
+  and `StratumMenuItemLead.avatar(name:, image:)` becomes `StratumIconContent.circleAvatar(initials:, image:)`, which
+  takes the initials, not the name. `StratumMenuItem.action` drops `right`; only a group heading takes one now.
+- A menu row's or group heading's `badge` can also show a short word, with `StratumMenuItemBadge.text('New')`, and its
+  `lead` an emoji or a squared avatar, styled by the new `leadStyle`. `StratumMenuItem.groupHeading` gains `lead`,
+  `leadStyle`, `right`, `submenu`, and `morePopover` with its `moreButtonLabel`, and an action row or a heading can hold
+  a `submenu` and a `morePopover` together.
+- In a menu row, a disabled checkbox, radio, or toggle no longer fades twice: it draws at 70 %, or at 20 % when checked.
+  The submenu caret draws a lighter line, and the checkbox, radio, or toggle keeps its colors while the row is hovered,
+  pressed, or highlighted, in the dropdown and `StratumCombobox` lists too.
+- The more button on a menu row or group heading draws three vertical dots, not horizontal ones, in the
+  secondary icon color, not the primary one, and rounds its corners by `radius.sm`, not `radius.xs`.
+- An anchored menu with no `customWidth` is at least 200 px wide at large, 180 px at medium, and 160 px at small, not
+  200 px at every size; the `StratumCombobox`, `StratumTextDropdown`, and `StratumIconDropdown` lists follow. On iOS
+  and Android the rows draw large, so it stays 200 px at every size.
 - New `StratumTrackHorizontal` and `StratumTrackVertical`, bare slider tracks for one value or, with `.range`, two, to
   place inside a control of your own, and `StratumHorizontalSlider` and `StratumVerticalSlider`, whole sliders with
   boundary labels, ticks, and, on the horizontal one, a label and helper text. All four take `metrics`, a
@@ -20,18 +50,47 @@
   as `unknown_alias`.
 - New `StratumAlertModal`, an alert that asks the user to confirm one decision or acknowledge one outcome, and
   `showAlertModal`, which opens it in the look the window and the screen corners pick.
+- A scroll view no longer jumps to its start or drops its items' State when `focusable` changes. A view that holds
+  focus as it stops taking focus keeps it until the next move and handles no key meanwhile.
 - On web and desktop, a key that a scrolling area cannot use goes on to the area around it, else to the platform
   default: Page Up, Page Down, Home, and End while its content fits, and Page Up or Page Down once it rests at that end,
   so an inner list no longer traps them. The arrows on an area that fits keep their platform default. A held page key
   stops at the end of the area that took the press. On Android and iOS this holds only between areas that are all set
-  `focusable: true`. A page view that takes keys and has no page count keeps End and moves nothing. On every platform,
-  inside an open menu, drawer, sheet, modal, popover, tooltip, media viewer, or update dialog, Page Up, Page Down, Home,
-  and End no longer scroll the page behind it.
+  `focusable: true`. A page view that takes keys and has no page count keeps End and moves nothing.
+- On every platform, a scroll key pressed inside an open menu, drawer, sheet, modal, popover, tooltip, media viewer, or
+  update dialog no longer scrolls the page behind it: Page Up, Page Down, Home, End, and an arrow that scrolls. That is
+  a plain arrow on web, and elsewhere one with Ctrl, or with Cmd on macOS and iOS. Page Up, Page Down, and the arrow
+  scroll the layer's primary scroll view, also from a control outside that view, such as a pinned button of a
+  `StratumPopover` or a control above the body of a modal, and jump it under reduced motion. When the key would scroll
+  the page and the layer has no such view, an app's own action for `ScrollIntent` is not run either.
 - On web and desktop a scrolling area, a scrolling box included, is a Tab stop only while it can scroll, so Tab passes
   over content that fits. Pass `focusable: true` to keep the stop. `ScrollFocus.focusable` widens from `bool` to
   `bool?`, where null is the platform default.
 - On web and desktop, when an open `StratumPopover` changes so that its content fits, focus moves from its scroll to its
   first control. It stayed on a scroll that could no longer move, or left the popover when its buttons were removed.
+- On web and desktop, a `StratumPopover` that opens above its trigger no longer keeps drawing frames while nothing
+  changes, nor does another scroll view that its parent lays out more than once in a frame.
+- An open `StratumPopover` keeps its reading place when its buttons change or the window is resized, where it jumped to
+  the top. It scrolls to a control only when the change hides the one that shows keyboard focus.
+- A tall `StratumPopover` now opens at its top each time, where it scrolled down to a first control below the fold, or
+  stood where it was left in a page under a `PageStorageKey`. With its first control out of view, focus starts on the
+  popover itself on Android and iOS, and on its scroll on web and desktop. A first control that shows still takes focus,
+  unless the buttons scroll with the content on web and desktop.
+- Tab and Shift+Tab in an open popover or rich tooltip visit each control once, in reading order, wherever its scroll
+  views stand. With a link far down the content of a `StratumPopover`, Tab went to the pinned buttons first, and the
+  order changed as focus scrolled the content. From a control that a lazy list keeps alive off screen, they now scroll
+  back to it and go on from there, as elsewhere.
+- The scroll of a `StratumPopover` has a primary scroll controller of its own. On Android and iOS it used the page's, so
+  a page that read its own offset there raised an error while a popover was open. On iOS a tap on the status bar no
+  longer takes an open popover back to its top; it still does so for the page. In a popover you place without a
+  container, a scroll key on a button no longer scrolls the page behind it on web and desktop, unless the popover itself
+  sits inside the page's scrolling area.
+- Breaking: `PrimaryScrollController.of` in the content of a `StratumPopover` throws on web and desktop too, where it
+  gave the page's controller. Give a scrolling area in the content a controller of its own.
+- When an open `StratumPopover` loses its last control, focus moves to the popover itself. When the button that has
+  focus goes or turns disabled, focus moves to the popover's scroll on web and desktop while that can move, else to the
+  popover itself, and never to another control, so a second Enter presses nothing. Focus left the popover before. If a
+  dialog or another window has focus at that moment, focus moves once it comes back.
 - A screen reader now also reads a scroll view's `semanticsLabel` when the view takes no focus: with `focusable: false`,
   and with `focusable` left null on Android and iOS. The label was dropped there before.
 - Breaking: `StratumScrollbar.look` changes from `StratumScrollbarLook`, default `StratumScrollbarLook.custom`, to

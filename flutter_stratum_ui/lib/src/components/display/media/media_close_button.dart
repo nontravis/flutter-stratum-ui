@@ -1,3 +1,4 @@
+import 'package:flutter_stratum_ui/src/components/common/ink_well.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/button/stratum_button_style.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/icon_button/stratum_icon_button_custom_style.dart';
 import 'package:flutter_stratum_ui/src/components/control/icon_button/icon_button.dart';
@@ -20,6 +21,7 @@ class MediaCloseButton extends StatelessWidget {
   const new({
     super.key,
     required this.label,
+    this.tapTargetSize,
     this.themeMode,
     required this.onRemove,
     this.customStyle,
@@ -33,6 +35,10 @@ class MediaCloseButton extends StatelessWidget {
 
   /// The button's name, read by a screen reader.
   final String label;
+
+  /// How the button grows its tap target; null grows it to the platform
+  /// minimum.
+  final TapTargetSize? tapTargetSize;
 
   /// The button's own look, laid over the default one; each null field keeps
   /// the default.
@@ -51,6 +57,7 @@ class MediaCloseButton extends StatelessWidget {
       style: StratumButtonStyle.shaded,
       size: WidgetSize.small,
       themeMode: themeMode,
+      tapTargetSize: tapTargetSize,
       onPressed: onRemove,
       customStyle: StratumIconButtonCustomStyle(
         side: own?.side ?? side,

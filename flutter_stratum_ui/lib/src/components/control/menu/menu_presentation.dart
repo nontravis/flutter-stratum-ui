@@ -157,59 +157,84 @@ Future<void> showMenuSheet(
       child: givenSubtree(
         windowSize: null,
         themeMode: givenMode,
-        child: Builder(
-          builder: (context) {
-            final type =
-                ModalLayoutScope.maybeOf(context)?.type ??
-                resolveModalLayoutType(
-                  null,
-                  context.deviceWindow.windowSize,
-                  screen: context.deviceWindow.radius,
-                );
-            final padding = menuSheetBodyPadding(
-              StratumTheme.of(context),
-              type,
-              ringReach: focusBorderOutsideReach(context),
-            );
-            final shownTitle = title == null || title.isEmpty ? null : title;
-            return MenuSheetScope(
-              onClose: () => _closeSheetOf(sheetContext),
-              bodyPadding: padding,
-              child: ModalLayout(
-                scrollBody: false,
-                top: shownTitle == null
-                    ? null
-                    : Semantics(
-                        container: true,
-                        header: true,
-                        child: StratumText(
-                          shownTitle,
-                          style: StratumTextStyle.header.s20.colorPrimary.build(
-                            context,
-                          ),
-                        ),
-                      ),
-                customStyle: ModalLayoutStyle(
-                  surface: WidgetStyle(
-                    backgroundColor: StratumTheme.of(context)
-                        .color
-                        .background
-                        .control
-                        .popover,
-                  ),
-                  top: shownTitle == null
-                      ? null
-                      : _titleRowStyle(StratumTheme.of(context)),
-                  pageTop: _pageHeaderStyle(StratumTheme.of(context)),
-                ),
-                body: builder(context, padding),
-              ),
-            );
-          },
+        child: MenuSheet(
+          title: title,
+          builder: builder,
+          onClose: () => _closeSheetOf(sheetContext),
         ),
       ),
     ),
   );
+}
+
+/// The surface of a menu sheet: a sheet layout of the type the route above
+/// shows, with the title row and the rows [builder] builds.
+///
+/// Internal: no barrel exports this file.
+class MenuSheet extends StatelessWidget {
+  const new({
+    super.key,
+    this.title,
+    required this.builder,
+    required this.onClose,
+  });
+
+  /// The heading above the rows; null or empty draws none.
+  final String? title;
+
+  /// Builds the rows, which hold `listPadding` inside their own scroll view.
+  final Widget Function(BuildContext context, EdgeInsets listPadding) builder;
+
+  /// Closes the whole sheet, as a pick in any of its lists does.
+  final VoidCallback onClose;
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = StratumTheme.of(context);
+    final type =
+        ModalLayoutScope.maybeOf(context)?.type ??
+        resolveModalLayoutType(
+          null,
+          context.deviceWindow.windowSize,
+          screen: context.deviceWindow.radius,
+        );
+    final padding = menuSheetBodyPadding(
+      theme,
+      type,
+      ringReach: focusBorderOutsideReach(context),
+    );
+    final shownTitle = switch (title) {
+      final title? when title.isNotEmpty => title,
+      _ => null,
+    };
+    return MenuSheetScope(
+      onClose: onClose,
+      bodyPadding: padding,
+      child: ModalLayout(
+        scrollBody: false,
+        top: shownTitle == null
+            ? null
+            : Semantics(
+                container: true,
+                header: true,
+                child: StratumText(
+                  shownTitle,
+                  style: StratumTextStyle.header.s20.colorPrimary.build(
+                    context,
+                  ),
+                ),
+              ),
+        customStyle: ModalLayoutStyle(
+          surface: WidgetStyle(
+            backgroundColor: theme.color.background.control.popover,
+          ),
+          top: shownTitle == null ? null : _titleRowStyle(theme),
+          pageTop: _pageHeaderStyle(theme),
+        ),
+        body: builder(context, padding),
+      ),
+    );
+  }
 }
 
 /// Pops the sheet route [sheetContext] sits in, or removes it when a route

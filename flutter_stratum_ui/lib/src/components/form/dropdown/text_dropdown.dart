@@ -42,10 +42,10 @@ import 'package:material_ui/material_ui.dart' hide Badge;
 /// The trigger hugs its text and caret and stands 48, 40, or 32 px high by
 /// `size`. It carries no label, helper text, or status message; a form field
 /// takes `StratumDropdown`. A tap, Enter, Space, or Down Arrow opens the
-/// options as a list of radio rows at least 200 px wide, and the trigger
-/// takes its expanded fill while the list is open, with the caret still. A
-/// small trigger takes a tap area of 24, 44, or 48 px by platform around its
-/// drawn size.
+/// options as a list of radio rows at least 200, 180, or 160 px wide by
+/// `size`, 200 px on iOS and Android, and the trigger takes its expanded fill
+/// while the list is open, with the caret still. A small trigger takes a tap
+/// area of 24, 44, or 48 px by platform around its drawn size.
 ///
 /// ## Use when
 ///
