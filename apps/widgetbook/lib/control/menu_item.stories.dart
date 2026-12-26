@@ -100,6 +100,8 @@ final _docs = CatalogDocs(
         'drawn only, unless the row is split: then the control and the text '
         'are two targets, each read by the label, and the Left and Right '
         'Arrow keys move focus between them.',
+    'In a split row, the control sets the value, and the text runs '
+        'onContentPressed and closes the menu.',
     'A group heading with no submenu reads as a heading and takes no focus; '
         'a divider row takes no focus.',
     'A group heading with a submenu is one tap target and reads as a menu '
