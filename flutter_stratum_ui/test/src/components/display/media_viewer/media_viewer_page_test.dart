@@ -579,6 +579,53 @@ void main() {
       expect(spinners(), findsOneWidget);
     });
 
+    for (final (name, preview, marks, seen) in [
+      ('its mark stands in with no spinner', null, 1, 0),
+      ('the spinner shows with a broken preview', const BrokenPicture(), 0, 1),
+    ]) {
+      testWidgets('an image file in memory waits only once the strip rests on '
+          'it: $name', (tester) async {
+        final handle = tester.ensureSemantics();
+        final cache = MediaViewerFileCache();
+        addTearDown(cache.dispose);
+        final zoom = zoomOf(tester);
+        final item = MediaViewerItem.file(
+          MediaViewerFile.bytes(await pngOf(tester, 8), name: 'a.png'),
+          preview: preview,
+        );
+        await pumpPage(
+          tester,
+          item,
+          zoom: zoom,
+          files: cache,
+          isScrubbing: true,
+        );
+        await tester.pump(_delay * 2);
+        await tester.pump();
+        expect(spinners(), findsNothing);
+        expect(told(tester), isEmpty);
+
+        await pumpPage(
+          tester,
+          item,
+          zoom: zoom,
+          files: cache,
+          wasScrubbed: true,
+        );
+        await tester.pump(const Duration(milliseconds: 280));
+        expect(spinners(), findsNothing);
+        expect(told(tester), isEmpty);
+
+        await tester.pump(const Duration(milliseconds: 20));
+        await tester.pump();
+        expect(drawnPictures(tester), 0);
+        expect(told(tester), hasLength(1));
+        expect(find.byType(FileMark), findsNWidgets(marks));
+        expect(spinners(), findsNWidgets(seen));
+        handle.dispose();
+      });
+    }
+
     testWidgets('a zoom leaves the spinner at its place and size', (
       tester,
     ) async {

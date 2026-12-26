@@ -466,7 +466,9 @@ class _MediaViewerFilePageState extends State<MediaViewerFilePage> {
       MediaViewerFileReady(:final held) => identical(held, _undrawn),
       _ => false,
     };
-    _wait.holdsStandIn = _hasPreview && !isCard && !isArrived;
+    // With no preview, only a ready picture holds a stand-in, its mark.
+    _wait.holdsStandIn =
+        !isCard && !isArrived && (_hasPreview || state is MediaViewerFileReady);
     final content = switch (state) {
       // The landing mark already stands in for the content.
       MediaViewerFileIdle() when widget.isScrubbing => _fixed(
@@ -697,7 +699,9 @@ class _MediaViewerFilePageState extends State<MediaViewerFilePage> {
               onFailed: (_) => undrawn(),
             ),
           ),
-          if (!identical(held, _checked)) IgnorePointer(child: _spinner(null)),
+          // A picture the strip scrubs past decodes nothing.
+          if (!widget.isScrubbing && !identical(held, _checked))
+            IgnorePointer(child: _spinner(null)),
         ],
       );
     }

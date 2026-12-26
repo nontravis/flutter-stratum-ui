@@ -377,7 +377,13 @@ class MediaViewerPage extends StatelessWidget {
                     wait?.onLoading(isHeld: () => _isFlown(context));
                     if (previewImage != null) return previewImage;
                     return wasScrubbed
-                        ? _thumbnail(context, onDrawn: load.onStandInDrawn)
+                        ? _thumbnail(
+                            context,
+                            // A file's spinner stands over its cover.
+                            onDrawn: source != null && item.picture != null
+                                ? null
+                                : load.onStandInDrawn,
+                          )
                         : const SizedBox.shrink();
                   },
             // The flight's crossfade into the picture is the only fade at the
@@ -476,7 +482,10 @@ class MediaViewerPage extends StatelessWidget {
   /// shows its mark, since its bytes never decode as a thumbnail.
   Widget _thumbnail(BuildContext context, {VoidCallback? onDrawn}) {
     final picture = item.picture;
-    if (picture == null) return _mark();
+    if (picture == null) {
+      onDrawn?.call();
+      return _mark();
+    }
     return Image(
       image: CoverResizeImage(
         mediaViewerGuardedImage(context, picture),
