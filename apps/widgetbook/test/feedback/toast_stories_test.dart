@@ -18,7 +18,7 @@ import 'package:stratum_ui_widgetbook/feedback/inline_toast.stories.dart'
     as inline_toast;
 import 'package:stratum_ui_widgetbook/feedback/toast.stories.dart';
 import 'package:stratum_ui_widgetbook/feedback/toast_story_parts.dart'
-    show toastExampleNotices, toastShowAgain;
+    show toastExampleNotices, toastShowAgain, toastVariantNodeIds;
 import 'package:stratum_ui_widgetbook/kit/preset.dart';
 import 'package:stratum_ui_widgetbook/kit/story_set.dart';
 import 'package:stratum_ui_widgetbook/shell/catalog_section.dart';
@@ -75,6 +75,15 @@ Future<void> _closeStory(WidgetTester tester) async {
 }
 
 const _uploadScenario = 'File storage: upload, then its outcome';
+
+/// Figma's value of each color, by the name in a node id key.
+const _figmaColors = {
+  'NORMAL': '⚫️ NORMAL',
+  'INFO': '🔵 INFO',
+  'NEGATIVE': '🔴 NEGATIVE',
+  'WARNING': '🟡 WARNING',
+  'POSITIVE': '🟢 POSITIVE',
+};
 
 /// What an Example scenario draws besides its notice, in Thai.
 class _SceneTexts {
@@ -410,7 +419,7 @@ void main() {
       final looks = tester.widgetList<StratumToastPlainLook>(
         find.byType(StratumToastPlainLook),
       );
-      expect(looks, hasLength(33));
+      expect(looks, hasLength(39));
       expect(looks.map((look) => look.notice.layout).toSet(), {
         StratumToastLayout.card,
       });
@@ -418,9 +427,7 @@ void main() {
         for (final look in looks)
           (look.notice.kind, look.notice.accent, look.notice.size),
       }, hasLength(30));
-      expect(find.text('normal'), findsNWidgets(3));
       for (final MapEntry(:key, :value) in labels.entries) {
-        expect(find.text(key.name), findsNWidgets(3), reason: key.name);
         // Three accents at each of two sizes, and the stacked cell's three
         // info notices.
         final named = key == FeedbackState.info ? 9 : 6;
@@ -433,26 +440,37 @@ void main() {
       for (final accent in StratumFeedbackAccent.values) {
         expect(find.text('accent ${accent.name}'), findsOneWidget);
       }
-      expect(find.text('Short descriptive message'), findsNWidgets(33));
-      expect(find.text('normal medium'), findsNWidgets(3));
-      expect(find.text('info medium'), findsNWidgets(3));
+      expect(find.text('Short descriptive message'), findsNWidgets(39));
       for (final accent in StratumFeedbackAccent.values) {
         expect(find.text('accent ${accent.name} medium'), findsOneWidget);
       }
-      expect(find.text('stacked'), findsNWidgets(2));
+      expect(find.text('stacked'), findsOneWidget);
+      expect(find.text('stacked · no Figma variant'), findsOneWidget);
+      expect(find.text('busy'), findsOneWidget);
+      for (final accent in StratumFeedbackAccent.values) {
+        for (final kind in ['normal', 'info']) {
+          expect(
+            find.text('${accent.name} $kind busy · no Figma variant'),
+            findsOneWidget,
+          );
+        }
+      }
+      expect(looks.where((look) => look.notice.isBusy), hasLength(6));
+      expect(find.byType(StratumSpinnerIndeterminate), findsNWidgets(6));
       expect(find.byType(ToastStackPreview), findsOneWidget);
       expect(
-        // The medium cells and the three stacked notices, which are medium.
+        // The medium cells, the busy cells, and the three stacked notices,
+        // which are medium.
         looks.where((look) => look.notice.size == WidgetSize.medium),
-        hasLength(18),
+        hasLength(24),
       );
-      expect(find.text(_cardMessage), findsNWidgets(33));
+      expect(find.text(_cardMessage), findsNWidgets(39));
       // Both buttons of every card carry the same label.
-      expect(find.text('Button'), findsNWidgets(66));
+      expect(find.text('Button'), findsNWidgets(78));
 
       await tester.pump(_noticeCloseTime);
 
-      expect(find.byType(StratumToastPlainLook), findsNWidgets(33));
+      expect(find.byType(StratumToastPlainLook), findsNWidgets(39));
     } finally {
       semantics.dispose();
     }
@@ -466,9 +484,44 @@ void main() {
       catalog: [inline_toast.StratumToastHostComponent],
     );
 
-    expect(find.text('Message'), findsNWidgets(33));
-    expect(find.text('Button'), findsNWidgets(33));
+    expect(find.text('Message'), findsNWidgets(39));
+    expect(find.text('Button'), findsNWidgets(39));
+    expect(find.byType(StratumSpinnerIndeterminate), findsNWidgets(6));
   });
+
+  for (final (page, component, layout) in [
+    ('Toast', StratumToastHostComponent, StratumToastLayout.card),
+    (
+      'Inline toast',
+      inline_toast.StratumToastHostComponent,
+      StratumToastLayout.inline,
+    ),
+  ]) {
+    testWidgets('the $page Variants name each Figma variant and its node '
+        'id', (tester) async {
+      await openStory<StratumToastPlainLook>(
+        tester,
+        '${CatalogFolder.toast}/$page/Variants',
+        catalog: [component],
+      );
+
+      final ids = toastVariantNodeIds[layout]!;
+      expect(ids, hasLength(30));
+      expect(ids.values.toSet(), hasLength(30));
+      for (final MapEntry(:key, :value) in ids.entries) {
+        final [color, accent, size] = key.split(' ');
+        expect(
+          find.text(
+            '🌈 color=${_figmaColors[color]}, 💡 accent=$accent, '
+            '📐 size=$size · $value',
+          ),
+          findsOneWidget,
+          reason: key,
+        );
+      }
+      expect(find.textContaining('· null'), findsNothing);
+    });
+  }
 
   testWidgets('the Variants close button reports close '
       'called', (tester) async {
@@ -560,20 +613,24 @@ void main() {
     await _closeStory(tester);
   });
 
-  testWidgets('the Toast High contrast scenario shows the four kinds, each '
-      'with its cue', (tester) async {
+  testWidgets('the Toast High contrast scenario shows the four kinds and a '
+      'busy notice, each with its cue', (tester) async {
     await openAccessibilityScenario<StratumToastPlainLook>(
       tester,
       StratumToastHostComponent,
       StoryNames.highContrast,
     );
 
-    expect(find.byType(StratumToastPlainLook), findsNWidgets(4));
+    expect(find.byType(StratumToastPlainLook), findsNWidgets(5));
+    expect(find.byType(StratumSpinnerIndeterminate), findsOneWidget);
+    expect(find.text('Uploading the file'), findsOneWidget);
     for (final label in [
       'Info · A letter i in a circle',
       'Error · An exclamation mark in a circle',
       'Warning · An exclamation mark in a triangle',
       'Success · A check mark in a circle',
+      'Busy · A spinner in place of the icon, and the loading label a screen '
+          'reader reads',
     ]) {
       expect(find.text(label), findsOneWidget, reason: label);
     }
