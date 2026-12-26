@@ -2443,6 +2443,37 @@ void main() {
       });
     }
 
+    for (final (motion, from, to) in [
+      ('closes', {'top'}, <String>{}),
+      ('opens', <String>{}, {'top'}),
+    ]) {
+      testWidgets('as it $motion, the scroll extent is the sum of the heights '
+          'its rows show, up to the end of the slide and after it', (
+        tester,
+      ) async {
+        final nodes = [
+          StratumTreeNode(id: 'top', label: 'top', children: leaves('in ', 3)),
+          ...leaves('leaf', 60),
+        ];
+        await tester.pumpWidget(host(nodes, from));
+
+        await tester.pumpWidget(host(nodes, to));
+
+        for (var i = 0; i < framesPastSlide; i++) {
+          await tester.pump(frame);
+          final aboveLeaves =
+              tester.getTopLeft(_rowOf('leaf 0')).dy -
+              tester.getTopLeft(find.byType(StratumTreeView)).dy;
+          expect(
+            position(tester).maxScrollExtent,
+            closeTo(aboveLeaves + 60 * 48 - 300, 0.01),
+            reason: 'frame $i',
+          );
+        }
+        expect(tester.takeException(), isNull);
+      });
+    }
+
     testWidgets('scrolled to its end, the tree closes every folder with its '
         'last row at the end of the view', (tester) async {
       final nodes = [

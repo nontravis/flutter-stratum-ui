@@ -134,6 +134,13 @@ class _RenderHeightsLayout extends RenderProxySliver {
     // the sliver's own, so a change marks nothing dirty.
     (child! as RenderTreeSliver).activeAnimations.clear();
     super.performLayout();
+    final laidOut = child!.geometry!;
+    if (heights.slidingExtent case final extent?
+        when laidOut.scrollOffsetCorrection == null) {
+      // The sliver guesses the end from the average row it laid out, which the
+      // hidden rows pull down.
+      geometry = laidOut.copyWith(scrollExtent: extent, maxPaintExtent: extent);
+    }
   }
 }
 
@@ -148,11 +155,18 @@ class _ShownHeights {
   /// The rows a sliding folder can cut, empty while none slides.
   final _heights = <TreeSliverNode<Object?>, double>{};
 
+  /// The height in px of all rows together, null while no folder slides.
+  double? slidingExtent;
+
   double of(TreeSliverNode<Object?> node) => _heights[node] ?? extentOf(node);
 
   void measure() {
     _heights.clear();
-    if (slides.isNotEmpty) _measureRows(tree, []);
+    slidingExtent = null;
+    if (slides.isEmpty) return;
+    final rows = <TreeSliverNode<Object?>>[];
+    _measureRows(tree, rows);
+    slidingExtent = _heightOf(rows);
   }
 
   double _heightOf(List<TreeSliverNode<Object?>> rows) =>
