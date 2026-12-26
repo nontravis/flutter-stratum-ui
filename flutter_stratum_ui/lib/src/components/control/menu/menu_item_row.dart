@@ -953,10 +953,7 @@ class MenuItemRow extends StratumStatelessWidget {
   Widget _divider(StratumTheme theme) {
     final space = theme.space;
     final padding = switch (_drawn) {
-      WidgetSize.large => EdgeInsetsDirectional.symmetric(
-        horizontal: space.sm,
-        vertical: space.md,
-      ),
+      WidgetSize.large => EdgeInsetsDirectional.all(space.sm),
       WidgetSize.medium => EdgeInsetsDirectional.symmetric(
         horizontal: space.xs2,
         vertical: space.sm,

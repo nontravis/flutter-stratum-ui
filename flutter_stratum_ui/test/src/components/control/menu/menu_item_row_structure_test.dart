@@ -70,9 +70,9 @@ final List<_Step> _steps = [
     headingHeight: 46,
     heading: (t) =>
         EdgeInsets.fromLTRB(t.space.md, t.space.md, t.space.md, t.space.xs3),
-    dividerHeight: 33,
+    dividerHeight: 25,
     divider: (t) =>
-        EdgeInsets.symmetric(horizontal: t.space.sm, vertical: t.space.md),
+        EdgeInsets.symmetric(horizontal: t.space.sm, vertical: t.space.sm),
     textFieldHeight: 80,
     textField: (t) =>
         EdgeInsets.symmetric(horizontal: t.space.sm, vertical: t.space.md),
