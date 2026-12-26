@@ -6,7 +6,8 @@
   notice. Every other outcome still shows as a card.
 - New `StratumToastLayout.compact`: a short notice drawn as a pill as wide as its icon and message. With a title, a
   button, a link, or a solid placement it draws as the inline row. A compact notice that is not busy draws no close
-  button and takes no swipe.
+  button and takes no swipe. Your own `StratumToastHost.builder` look now gets `compact` too, from the media viewer's
+  copy among others, so an exhaustive `switch` on `notice.layout` needs the new case.
 - Breaking: `StratumAlert`, `StratumInlineAlert`, `StratumCallout`, `StratumInlineCallout`, and the Toast draw two new
   size steps. `WidgetSize.medium`, the usual default, and every smaller size draw Figma's medium look: a 20 px icon, a
   14 px title, `radius.md` corners, and in the cards the icon centered on the first line, buttons 32 px high, not 40,

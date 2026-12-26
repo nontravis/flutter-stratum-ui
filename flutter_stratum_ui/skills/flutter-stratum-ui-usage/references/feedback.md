@@ -160,7 +160,9 @@ the app's own.
   `notice.close()` from your own close button and any other control of yours, so the queue, the focus return, and the
   timers stay right, and label the close button with `notice.closeLabel` and the kind's icon with `notice.kindLabel`,
   the same names the announcement speaks. Merge `notice.pageSnack` then `notice.customStyle` over your own style to
-  keep the style order. A compact notice that is not busy takes no swipe under a `builder` either.
+  keep the style order. A compact notice that is not busy takes no swipe under a `builder` either. Your look gets
+  `notice.layout` as `compact` even when the app never asks for it, from the media viewer's copy among others, so an
+  exhaustive `switch` on the layout needs that case.
 
 **Responsive props:** An omitted `placement` follows the window size, and the notice width is capped by the window (see
 Variants and Slots).
