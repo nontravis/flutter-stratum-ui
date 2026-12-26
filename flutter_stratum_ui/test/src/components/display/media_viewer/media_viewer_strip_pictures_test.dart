@@ -583,7 +583,7 @@ void main() {
     );
     final middle = tile().center.dx;
     var last = tile().width;
-    expect(last, closeTo(_height * 0.9375, 0.01));
+    expect(last, closeTo(_height * 8 / 7, 0.01));
     for (var i = 0; i < 60; i++) {
       await work(tester, frame: const Duration(milliseconds: 16), times: 1);
       expect(tile().center.dx, closeTo(middle, 0.5));

@@ -156,7 +156,7 @@ class _MediaViewerStripState extends State<MediaViewerStrip>
     final progress = _curve.transform(_growth.value);
     return MediaViewerStripGeometry(
       count: _count,
-      aspectOf: (index) => _aspects[index]?.at(progress) ?? stripMinAspect,
+      aspectOf: (index) => _aspects[index]?.at(progress) ?? stripUnknownAspect,
       height: _height,
       minCell: _minCell,
       spread: _curve.transform(_spread.value),
@@ -447,7 +447,7 @@ class _MediaViewerStripState extends State<MediaViewerStrip>
           );
         }
         isEasing = true;
-        _aspects[index] = _AspectEase(stripMinAspect, aspect);
+        _aspects[index] = _AspectEase(stripUnknownAspect, aspect);
       } else {
         _aspects[index] = _AspectEase(aspect, aspect);
       }
