@@ -1545,6 +1545,10 @@ void main() {
       await showItem(tester, 1);
       await settleLoad(tester);
       final held = heldOf(decodesOf(tester).single);
+      // The strip opens a codec of its own until its thumbnail is made.
+      for (var i = 0; i < 50 && held.liveCodecs != 1; i++) {
+        await settleLoad(tester);
+      }
       expect(held.liveCodecs, 1);
 
       Navigator.of(tester.element(find.byType(MediaViewer))).pop();
@@ -1619,6 +1623,7 @@ void main() {
         arrive();
         await settleLoad(tester);
         await settleLoad(tester);
+        await tester.pumpAndSettle();
         return [
           for (final announcement in tester.takeAnnouncements())
             announcement.message,
