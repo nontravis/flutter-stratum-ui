@@ -220,6 +220,8 @@ MediaViewerFile _pictureFile(String path, String name) =>
 
 final _sunsetFile = _pictureFile(_sunsetPath, 'sunset.png');
 
+final _oceanFile = _pictureFile(_oceanPath, 'ocean.png');
+
 final _sunset = MediaSample(
   id: 'sunset',
   name: const SampleText(th: 'พระอาทิตย์ตกที่อ่าว', en: 'Sunset over the bay'),
@@ -236,7 +238,7 @@ final _ocean = MediaSample(
   id: 'ocean',
   name: const SampleText(th: 'ทะเลยามเช้า', en: 'Ocean at dawn'),
   picture: const AssetImage(_oceanPath),
-  file: _pictureFile(_oceanPath, 'ocean.png'),
+  file: _oceanFile,
   caption: const SampleText(th: 'คลื่นเล็กยามเช้า', en: 'Small waves at dawn'),
   title: const SampleText(th: 'มาลี', en: 'Mali'),
   subtitle: const SampleText(th: 'วันนี้ 06:12', en: 'Today, 06:12'),
@@ -636,8 +638,8 @@ final mediaFileSamples = <MediaSample>[
 MediaSample _fileSample(String id, MediaViewerFile file, SampleText name) =>
     MediaSample(id: id, name: name, file: file, caption: name);
 
-/// One file item per page of the files example, each built afresh so a slow
-/// or failing load runs again on the next open.
+/// One item per page of the files example, each a file but the slow picture,
+/// built afresh so a slow or failing load runs again on the next open.
 List<MediaViewerItem> mediaFileItems(BuildContext context) {
   MediaViewerItem item(
     MediaViewerFile file,
@@ -662,6 +664,15 @@ List<MediaViewerItem> mediaFileItems(BuildContext context) {
         en: 'A slow image file, blurred in the strip until it loads',
       ),
       preview: ThumbHashImage.tryParse(_sunsetHash),
+    ),
+    MediaViewerItem.image(
+      LoadingPicture(const AssetImage(_oceanPath), SampleLoad.slow),
+      file: _oceanFile,
+      title: _oceanFile.name,
+      caption: const SampleText(
+        th: 'รูปที่โหลดช้าและไม่มีพรีวิว แสดงตัวหมุนจนกว่าภาพจะมา',
+        en: 'A slow picture with no preview, so a spinner shows until it loads',
+      ).of(context),
     ),
     item(
       MediaViewerFile.bytes(utf8.encode(_svg), name: 'logo.svg'),

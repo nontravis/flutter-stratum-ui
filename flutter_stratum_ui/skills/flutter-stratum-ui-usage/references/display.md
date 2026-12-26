@@ -1327,7 +1327,8 @@ when it closes.
   it in the nearest one. An empty list stops a debug build and opens nothing in a release build; an index outside the list stops a debug build and falls to the nearest valid one in a
   release build. While a viewer on the same navigator opens or closes, the call opens nothing and completes at once.
 - **`MediaViewerItem`** — `MediaViewerItem.image(picture, ...)` or `MediaViewerItem.video(poster, ...)`, each with an
-  optional `preview` (a ThumbHash or a small `ImageProvider` shown before the picture), `caption`, `title` and
+  optional `preview` (a ThumbHash or a small `ImageProvider` shown alone until the picture arrives; with none, or one
+  that does not decode, the page shows a spinner, but not when the picture is flown from the opener), `caption`, `title` and
   `subtitle` (plain strings, such as a sender and a send time), `semanticLabel`, `tag`, and `pictureSize`. Items take any
   `ImageProvider`; for a picture from a web address, pass `StratumNetworkImage(url)`, which keeps its own copy.
   `MediaViewerItem.file(file, cover: ...)` is a file item with the same optional parts; with no `cover` it has no

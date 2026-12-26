@@ -1191,7 +1191,7 @@ void main() {
         tester.getRect(page()),
         rectMoreOrLessEquals(Offset.zero & _window, epsilon: 1),
       );
-      await tester.pumpAndSettle();
+      await tester.pump(const Duration(seconds: 1));
     });
 
     testWidgets('with the opener thumbnail still loading the flight draws the '
@@ -1608,6 +1608,16 @@ void main() {
           List<MediaViewerItem> list() => [
             MediaViewerItem.image(picture, tag: 'a'),
           ];
+          // The spinner of a picture on its way never settles.
+          Future<void> land() async {
+            if (thumb != _Thumb.none) {
+              await tester.pumpAndSettle();
+              return;
+            }
+            await tester.pump();
+            await tester.pump(const Duration(seconds: 1));
+          }
+
           MediaViewerRoute viewerRoute() =>
               ModalRoute.of(
                     tester.element(
@@ -1619,7 +1629,7 @@ void main() {
           late MediaViewerRoute route;
           if (sequence.isOpen) {
             await show(tester, list());
-            await tester.pumpAndSettle();
+            await land();
             route = viewerRoute();
           }
           final frames = [look(tester)];
@@ -1719,7 +1729,7 @@ void main() {
           expect(run.closed, isTrue);
 
           await show(tester, list());
-          await tester.pumpAndSettle();
+          await land();
           expect(find.byType(MediaViewer), findsOneWidget);
           expect(viewerRoute().animation!.status, AnimationStatus.completed);
         });
@@ -2150,6 +2160,23 @@ void main() {
         tester.getRect(find.byType(StratumSpinner)).top,
         greaterThanOrEqualTo(tester.getRect(mark).bottom),
       );
+    });
+
+    testWidgets('a page opened from its tagged picture shows no spinner while '
+        'its own picture loads', (tester) async {
+      await pumpApp(
+        tester,
+        home: () => _PictureHome(
+          borderRadius: BorderRadius.zero,
+          fit: BoxFit.cover,
+          picture: RawImage(image: pictures[0].image, fit: BoxFit.cover),
+        ),
+      );
+      await show(tester, [MediaViewerItem.image(PendingPicture(), tag: 'a')]);
+      for (var i = 0; i < 20; i++) {
+        await tester.pump(const Duration(milliseconds: 100));
+        expect(find.byType(StratumSpinner), findsNothing);
+      }
     });
 
     testWidgets('an image file that is ready before the route has opened keeps '

@@ -3,9 +3,11 @@ import 'dart:ui' as ui;
 
 import 'package:flutter_stratum_ui/src/components/common/ink_well.dart';
 import 'package:flutter_stratum_ui/src/components/common/loading/spinner.dart';
+import 'package:flutter_stratum_ui/src/components/common/loading/spinner_indeterminate.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/file/stratum_file_kind.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/media_viewer/media_viewer_file.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/media_viewer/media_viewer_item.dart';
+import 'package:flutter_stratum_ui/src/components/common/model/spinner/stratum_spinner_type.dart';
 import 'package:flutter_stratum_ui/src/components/control/back_button/back_button.dart';
 import 'package:flutter_stratum_ui/src/components/control/icon_button/icon_button.dart';
 import 'package:flutter_stratum_ui/src/components/display/badge_tag/badge.dart';
@@ -15,6 +17,7 @@ import 'package:flutter_stratum_ui/src/components/display/media_viewer/media_vie
 import 'package:flutter_stratum_ui/src/components/display/media_viewer/media_viewer_file_cache.dart';
 import 'package:flutter_stratum_ui/src/components/display/media_viewer/media_viewer_page.dart';
 import 'package:flutter_stratum_ui/src/components/display/media_viewer/media_viewer_strip.dart';
+import 'package:flutter_stratum_ui/src/components/display/media_viewer/media_viewer_zoom.dart';
 import 'package:flutter_stratum_ui/src/components/display/media_viewer/show_media_viewer.dart';
 import 'package:flutter_stratum_ui/src/themes/theme_application.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -66,7 +69,9 @@ void main() {
     Size? pageSize,
     MediaViewerFileCache? files,
     bool isScrubbing = false,
+    bool wasScrubbed = false,
     double textScale = 1,
+    MediaViewerZoomController? zoom,
   }) async {
     tester.view.physicalSize = _window * devicePixelRatio;
     tester.view.devicePixelRatio = devicePixelRatio;
@@ -97,6 +102,8 @@ void main() {
               count: count,
               isDetailed: isDetailed,
               isScrubbing: isScrubbing,
+              wasScrubbed: wasScrubbed,
+              zoom: zoom,
               files: files,
               videoBadgeLabel: videoBadgeLabel,
               onTap: onTap,
@@ -192,16 +199,6 @@ void main() {
       expect(decoded.allowUpscaling, isFalse);
     });
 
-    testWidgets('with no preview, nothing shows on the black until the '
-        'picture arrives', (tester) async {
-      final picture = PendingPicture();
-      await pumpPage(tester, MediaViewerItem.image(picture));
-      await tester.pump();
-
-      expect(drawnPictures(tester), 0);
-      expect(find.byType(MediaPlaceholder), findsNothing);
-    });
-
     testWidgets('reduced motion: the picture replaces the preview at once', (
       tester,
     ) async {
@@ -220,6 +217,182 @@ void main() {
       expect(shownAs(picture), findsOneWidget);
       expect(shownAs(preview), findsNothing);
     });
+  });
+
+  group('show that a picture loads', () {
+    /// The spinners of either kind that paint.
+    Finder spinners() => find.byElementPredicate((element) {
+      if (element.widget is! StratumSpinner &&
+          element.widget is! StratumSpinnerIndeterminate) {
+        return false;
+      }
+      var isPainted = true;
+      element.visitAncestorElements((ancestor) {
+        final widget = ancestor.widget;
+        // The spinner a screen reader hears draws the other kind.
+        if (widget is StratumSpinner) isPainted = false;
+        if (widget is Opacity && widget.opacity == 0) isPainted = false;
+        return isPainted;
+      });
+      return isPainted;
+    });
+
+    MediaViewerZoomController zoomOf(WidgetTester tester) {
+      final zoom = MediaViewerZoomController(vsync: tester);
+      addTearDown(zoom.dispose);
+      return zoom;
+    }
+
+    MediaViewerItem clip(ImageProvider cover, {ImageProvider? preview}) =>
+        MediaViewerItem.file(
+          MediaViewerFile.bytes(Uint8List(8), name: 'a.mp4'),
+          cover: cover,
+          preview: preview,
+        );
+    MediaViewerItem image(ImageProvider picture, {ImageProvider? preview}) =>
+        MediaViewerItem.image(picture, preview: preview);
+    MediaViewerItem video(ImageProvider poster, {ImageProvider? preview}) =>
+        MediaViewerItem.video(poster, preview: preview);
+
+    for (final (name, itemOf) in [
+      ('an image', image),
+      ("a clip's cover", clip),
+      ("a video's poster", video),
+    ]) {
+      for (final arrives in [true, false]) {
+        testWidgets('$name with no preview shows the spinner until it '
+            '${arrives ? 'arrives' : 'fails'}, told once', (tester) async {
+          final handle = tester.ensureSemantics();
+          final cache = MediaViewerFileCache();
+          addTearDown(cache.dispose);
+          final picture = PendingPicture();
+          await pumpPage(
+            tester,
+            itemOf(picture),
+            zoom: zoomOf(tester),
+            files: cache,
+          );
+          await tester.pump();
+
+          final spinner = tester.widget<StratumSpinner>(spinners());
+          expect(spinner.type, StratumSpinnerType.indeterminate);
+          expect(spinner.size, isNull);
+          expect(spinner.themeMode, ThemeMode.dark);
+          final place = tester.getRect(spinners());
+          expect(place.center.dx, _window.width / 2);
+          if (find.byType(StratumBadge).evaluate().isEmpty) {
+            expect(place.center.dy, _window.height / 2);
+          }
+          expect(find.semantics.byLabel(RegExp('Loading')), findsOne);
+
+          if (arrives) {
+            picture.arrive(await pictureOf(tester));
+          } else {
+            picture.fail();
+          }
+          await tester.pump();
+          await tester.pump();
+          await tester.pump();
+          expect(spinners(), findsNothing);
+          await tester.pumpAndSettle();
+          expect(drawnPictures(tester), arrives ? 1 : 0);
+          expect(
+            find.byType(MediaPlaceholder),
+            arrives ? findsNothing : findsOneWidget,
+          );
+          expect(find.semantics.byLabel(RegExp('Loading')), findsNothing);
+          expect([
+            for (final told in tester.takeAnnouncements())
+              if (told.message.startsWith('Loading')) told.message,
+          ], hasLength(1));
+          handle.dispose();
+        });
+      }
+
+      testWidgets('$name with a preview shows it alone, and the spinner once '
+          'the preview does not decode', (tester) async {
+        final cache = MediaViewerFileCache();
+        addTearDown(cache.dispose);
+        final preview = PendingPicture();
+        await pumpPage(
+          tester,
+          itemOf(PendingPicture(), preview: preview),
+          zoom: zoomOf(tester),
+          files: cache,
+        );
+        await tester.pump();
+        expect(spinners(), findsNothing);
+
+        preview.fail();
+        await tester.pump();
+        await tester.pump();
+        await tester.pump();
+        expect(spinners(), findsOneWidget);
+      });
+    }
+
+    testWidgets('a decoded picture, and one the strip scrubs past, show no '
+        'spinner', (tester) async {
+      final ready = ReadyPicture(await pictureOf(tester));
+      final zoom = zoomOf(tester);
+      for (final (item, isScrubbing) in [
+        (image(ready), false),
+        (image(PendingPicture()), true),
+      ]) {
+        await pumpPage(tester, item, zoom: zoom, isScrubbing: isScrubbing);
+        for (var i = 0; i < 4; i++) {
+          expect(spinners(), findsNothing);
+          await tester.pump(const Duration(milliseconds: 50));
+        }
+        await tester.pumpWidget(const SizedBox());
+      }
+    });
+
+    testWidgets('a picture still on its way once the strip rests shows the '
+        'spinner', (tester) async {
+      final picture = PendingPicture();
+      final zoom = zoomOf(tester);
+      await pumpPage(tester, image(picture), zoom: zoom, isScrubbing: true);
+      await tester.pump();
+      expect(spinners(), findsNothing);
+
+      await pumpPage(tester, image(picture), zoom: zoom, wasScrubbed: true);
+      await tester.pump();
+      expect(spinners(), findsOneWidget);
+    });
+
+    testWidgets('a zoom leaves the spinner at its place and size', (
+      tester,
+    ) async {
+      final zoom = zoomOf(tester);
+      await pumpPage(tester, image(PendingPicture()), zoom: zoom);
+      await tester.pump();
+      final before = tester.getRect(spinners());
+
+      zoom.zoomIn();
+      await tester.pump();
+      await tester.pump(const Duration(seconds: 1));
+      expect(zoom.isZoomed, isTrue);
+      expect(tester.getRect(spinners()), before);
+    });
+
+    for (final textScale in [1.0, 2.0]) {
+      testWidgets('the spinner stands below the video badge at a text scale of '
+          '$textScale, and the badge stays centered', (tester) async {
+        await pumpPage(
+          tester,
+          video(PendingPicture()),
+          zoom: zoomOf(tester),
+          textScale: textScale,
+        );
+        await tester.pump();
+
+        final badge = tester.getRect(find.byType(StratumBadge));
+        expect(badge.center.dy, closeTo(_window.height / 2, 0.5));
+        expect(badge.center.dx, closeTo(_window.width / 2, 0.5));
+        expect(tester.getRect(spinners()).top, greaterThan(badge.bottom));
+      });
+    }
   });
 
   group('show the failed picture', () {
@@ -436,7 +609,9 @@ void main() {
         ),
       );
       await tester.tap(find.text('Open'));
-      await tester.pumpAndSettle();
+      // The spinner turns until the real decodes land.
+      await tester.pump();
+      await tester.pump(const Duration(seconds: 1));
       await _letLoadsFinish(tester);
 
       await dragWindow(tester, loads: () => loads);

@@ -128,6 +128,7 @@ void main() {
     ValueListenable<double>? pixelRatio,
     Size window = _window,
     double scale = 1,
+    bool settles = true,
   }) async {
     tester.view.physicalSize = window;
     tester.view.devicePixelRatio = 1;
@@ -167,7 +168,13 @@ void main() {
         ),
       ),
     );
-    await tester.pumpAndSettle();
+    if (settles) {
+      await tester.pumpAndSettle();
+    } else {
+      // The spinner of a picture on its way never settles.
+      await tester.pump();
+      await tester.pump(const Duration(seconds: 1));
+    }
     return tester.state<MediaViewerState>(find.byType(MediaViewer));
   }
 
@@ -3337,7 +3344,7 @@ void main() {
       tester,
     ) async {
       final items = await slowFirst(tester, withPreview: false);
-      await pumpViewer(tester, items: items);
+      await pumpViewer(tester, items: items, settles: false);
       await tester.pump();
 
       expect(drawnWidths(tester, thumbnail(0)), isEmpty);
@@ -3987,7 +3994,11 @@ void main() {
         ..clear()
         ..clearLiveImages();
       final picture = PendingPicture();
-      await pumpViewer(tester, items: () => [MediaViewerItem.image(picture)]);
+      await pumpViewer(
+        tester,
+        items: () => [MediaViewerItem.image(picture)],
+        settles: false,
+      );
 
       expect(await _isFullyDecoded(picture), isTrue);
       expect(await _isThumbnailDecoded(picture), isFalse);
@@ -4324,6 +4335,7 @@ void main() {
         items: () => [
           for (var i = 0; i < 4; i++) MediaViewerItem.image(MemoryImage(bytes)),
         ],
+        settles: false,
       );
       await tester.runAsync(
         () => Future<void>.delayed(const Duration(milliseconds: 200)),
