@@ -1,5 +1,7 @@
 import 'package:flutter/widgets.dart';
 import 'package:flutter_stratum_ui/src/components/common/layout/modal_corner_bend.dart';
+import 'package:flutter_stratum_ui/src/components/common/media_ground/media_ground_end.dart';
+import 'package:flutter_stratum_ui/src/components/common/media_ground/media_ground_scope.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/widget_style.dart';
 import 'package:flutter_stratum_ui/src/components/common/responsive/window_size_scope.dart';
 import 'package:flutter_stratum_ui/src/components/common/style/backdrop_root.dart';
@@ -35,6 +37,9 @@ typedef StyledScrollBuilder = Widget Function(Widget content);
 /// shadows, blur, and opacity still fade over the full duration. The fade
 /// keeps its duration on every platform, because the controller uses
 /// [AnimationBehavior.preserve].
+///
+/// A box whose target style has an opaque fill ends the media ground around
+/// it for its [child].
 ///
 /// Inside a modal layout, a box with no [transform] bends the corners of
 /// its fill, border, shadows, blur clip, and own clip near a modal corner
@@ -242,6 +247,7 @@ class _AnimatedStyledBoxState extends State<AnimatedStyledBox>
       key: _childKey,
       child: child ?? const SizedBox.shrink(),
     );
+    if (_endsGround()) current = MediaGroundEnd(child: current);
 
     final ratio = widget.ratio;
     final scrollBuilder = widget.scrollBuilder;
@@ -366,6 +372,12 @@ class _AnimatedStyledBoxState extends State<AnimatedStyledBox>
     }
     return current;
   }
+
+  /// Asked of the target style, never of a frame between two styles.
+  bool _endsGround() =>
+      context.dependOnInheritedWidgetOfExactType<MediaReach>()?.ground !=
+          null &&
+      endsMediaGround(_style.end!);
 
   static bool _hasBackground(WidgetStyle style) =>
       style.backgroundColor != null ||

@@ -14,6 +14,7 @@ import 'package:flutter_stratum_ui/src/components/common/layout/list_view_layout
 import 'package:flutter_stratum_ui/src/components/common/layout/row_layout.dart';
 import 'package:flutter_stratum_ui/src/components/common/layout/stack_layout.dart';
 import 'package:flutter_stratum_ui/src/components/common/loading/spinner_indeterminate.dart';
+import 'package:flutter_stratum_ui/src/components/common/media_ground/media_ground_end.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/combobox/stratum_combobox_metrics.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/field/stratum_field_frame_state.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/field/stratum_field_style.dart';
@@ -1065,11 +1066,13 @@ class _StratumComboboxState<T extends Object> extends State<StratumCombobox<T>>
           onKeyEvent: _onPageKey,
           child: OverlayPortal.overlayChildLayoutBuilder(
             controller: _popup,
-            overlayChildBuilder: (context, info) => OverlayWindowSizeScope(
-              child: OverlaySafeArea(
-                overlaySize: info.overlaySize,
-                builder: (context, safeArea) =>
-                    _buildPopup(context, info, safeArea, metrics, step),
+            overlayChildBuilder: (context, info) => MediaGroundEnd(
+              child: OverlayWindowSizeScope(
+                child: OverlaySafeArea(
+                  overlaySize: info.overlaySize,
+                  builder: (context, safeArea) =>
+                      _buildPopup(context, info, safeArea, metrics, step),
+                ),
               ),
             ),
             child: ComboboxBoxMark(

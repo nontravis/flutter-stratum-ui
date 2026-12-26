@@ -1030,6 +1030,38 @@ void main() {
       });
     }
 
+    testWidgets('a picture part whose transform cannot be inverted gives the '
+        'strong look', (tester) async {
+      final link = MediaGroundPictureLink();
+      final picture = MediaGroundPicture(
+        link: link,
+        child: solidPicture(_white),
+      );
+      final component = MediaGroundScope(picture: link, child: _placed(probe));
+      Widget scene(double scale) => SizedBox.square(
+        dimension: _side,
+        child: Stack(
+          children: [
+            Positioned.fill(
+              child: Transform.scale(scale: scale, child: picture),
+            ),
+            Positioned.fill(child: component),
+          ],
+        ),
+      );
+      // Read first: a picture never painted is strong before the transform is
+      // asked for.
+      await _pump(tester, scene(1));
+      await settleMediaGround(tester);
+      expect(looks.last, _faint);
+
+      await _pump(tester, scene(0));
+      await tester.pump(_frame);
+
+      expect(looks.last, _strong);
+      expect(tester.takeException(), isNull);
+    });
+
     testWidgets('a scope whose picture is taken away turns strong', (
       tester,
     ) async {

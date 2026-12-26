@@ -825,7 +825,8 @@ FileDropScope(
 - **Always strong** — a video, a web view, an animated picture, a picture that failed to load, and one the browser will
   not hand over, such as a picture from another origin. So is a widget that hangs over the picture's edge or lies on a
   transparent part: a button flush in the rounded corner of a picture takes the strong look, so inset it to clear the
-  corner. An animation that never ends anywhere on the page, such as a spinner, keeps every ground on it strong too.
+  corner. While an animation that never ends, such as a spinner, runs
+  anywhere on the page, a ground not read yet, or whose picture changes, stays strong.
 
   ```dart
   class PhotoCloseButton extends StatelessWidget {
@@ -851,6 +852,20 @@ FileDropScope(
       alignment: AlignmentDirectional.topEnd,
       child: PhotoCloseButton(onPressed: close),
     ),
+  )
+  ```
+
+- **Where the ground ends** — at an opened surface and at an opaque one, where `maybeOf` returns null and a button
+  keeps its own colors. A dialog, a sheet, a menu, a popover, and a combobox list take no look from the ground. A
+  Stratum box, your own `*Layout` included, ends it on its own when every color of its `backgroundGradient`, or with no
+  gradient its `backgroundColor`, is opaque and it has no `opacity` under 1. A translucent fill ends nothing, and
+  neither does a blur, a border, a shadow, or a background picture.
+- **`MediaGroundEnd`** — `MediaGroundEnd(child: surface)` ends the ground around an opaque surface you draw yourself
+  with a `DecoratedBox`, a `ColoredBox`, or a `Material`. Do not add it around a Stratum box with an opaque fill.
+
+  ```dart
+  MediaGroundEnd(
+    child: ColoredBox(color: Colors.white, child: PhotoActions()),
   )
   ```
 
