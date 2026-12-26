@@ -1,3 +1,4 @@
+import 'package:flutter/gestures.dart' show kPrecisePointerHitSlop;
 import 'package:flutter/rendering.dart'
     show
         ClipRectLayer,
@@ -1225,34 +1226,37 @@ void main() {
     });
   }
 
-  testWidgets('a mouse click in the gap of an open stack closes it until the '
-      'mouse moves', (tester) async {
-    _view(tester);
-    await _showFrom(tester, _app(_go(['a', 'b'], size: WidgetSize.medium)));
-    final mouse = await tester.createGesture(kind: PointerDeviceKind.mouse);
-    await mouse.addPointer(location: _peekPoint(tester, 'a'));
-    addTearDown(mouse.removePointer);
-    await tester.pumpAndSettle();
-    final gap = Offset(
-      _slotRect(tester, 'b').center.dx,
-      (_slotRect(tester, 'a').bottom + _slotRect(tester, 'b').top) / 2,
-    );
-    await mouse.moveTo(gap);
-    await tester.pumpAndSettle();
-    _expectWhole(tester, 'a');
+  for (final drift in const [0.0, kPrecisePointerHitSlop]) {
+    testWidgets('a mouse click in the gap of an open stack closes it until the '
+        'mouse moves: a drift of $drift px', (tester) async {
+      _view(tester);
+      await _showFrom(tester, _app(_go(['a', 'b'], size: WidgetSize.medium)));
+      final mouse = await tester.createGesture(kind: PointerDeviceKind.mouse);
+      await mouse.addPointer(location: _peekPoint(tester, 'a'));
+      addTearDown(mouse.removePointer);
+      await tester.pumpAndSettle();
+      final gap = Offset(
+        _slotRect(tester, 'b').center.dx,
+        (_slotRect(tester, 'a').bottom + _slotRect(tester, 'b').top) / 2,
+      );
+      await mouse.moveTo(gap);
+      await tester.pumpAndSettle();
+      _expectWhole(tester, 'a');
 
-    await mouse.down(gap);
-    await mouse.up();
-    await tester.pumpAndSettle();
-    _expectBack(tester, 'a');
-    expect(_slotRect(tester, 'a').contains(gap), isTrue);
+      await mouse.down(gap);
+      await mouse.moveTo(gap + Offset(drift, 0));
+      await mouse.up();
+      await tester.pumpAndSettle();
+      _expectBack(tester, 'a');
+      expect(_slotRect(tester, 'a').contains(gap), isTrue);
 
-    await mouse.moveTo(gap + const Offset(1, 0));
-    await tester.pumpAndSettle();
-    _expectWhole(tester, 'a');
-    await mouse.moveTo(Offset.zero);
-    await _drain(tester);
-  });
+      await mouse.moveTo(gap + const Offset(kPrecisePointerHitSlop + 1, 0));
+      await tester.pumpAndSettle();
+      _expectWhole(tester, 'a');
+      await mouse.moveTo(Offset.zero);
+      await _drain(tester);
+    });
+  }
 
   testWidgets('a tap in the gap of an open stack collapses it', (tester) async {
     _view(tester);

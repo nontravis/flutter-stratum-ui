@@ -2,6 +2,7 @@ import 'dart:async' show scheduleMicrotask;
 import 'dart:math' as math;
 import 'dart:ui' show lerpDouble;
 
+import 'package:flutter/gestures.dart' show kPrecisePointerHitSlop;
 import 'package:flutter/rendering.dart'
     show
         BoxHitTestEntry,
@@ -67,8 +68,8 @@ final class ToastFloatStack extends ChangeNotifier {
   bool _areaHovered = false;
 
   /// Where the click that collapsed the stack fell, until the pointer hovers
-  /// from another point: a card that comes to rest under the still
-  /// mouse does not open the stack again.
+  /// farther from it than a click may drift: a card that comes to rest under
+  /// the still mouse does not open the stack again.
   Offset? _collapsedAt;
 
   /// The notices of the close being notified that run no exit motion.
@@ -184,11 +185,14 @@ final class ToastFloatStack extends ChangeNotifier {
     _mark(_hovered, notice, inside: inside);
   }
 
-  /// Whether the pointer, now [at] a point of the screen, has not moved since
-  /// its click collapsed the stack.
+  /// Whether the pointer, now [at] a point of the screen, has not left the
+  /// click that collapsed the stack.
   bool _isStillAfterCollapse(Offset at) {
-    if (at != _collapsedAt) _collapsedAt = null;
-    return _collapsedAt != null;
+    final collapsedAt = _collapsedAt;
+    if (collapsedAt == null) return false;
+    if ((at - collapsedAt).distance <= kPrecisePointerHitSlop) return true;
+    _collapsedAt = null;
+    return false;
   }
 
   /// Records whether the pointer, now [at] a point of the screen, rests on the
@@ -1102,13 +1106,24 @@ class _RenderCardFit extends RenderShiftedBox {
   /// Whether the child runs past the size the card takes.
   bool _overflows = false;
 
-  /// A tight size is a card on its way to another one's, or at it: the child
-  /// keeps its own width there.
+  /// The child keeps its own width in a card on its way to another one's, or
+  /// at it; else it follows the card's, whose padding may ease.
   BoxConstraints _childConstraints(BoxConstraints constraints) {
     final ownWidth = _ownWidth;
-    return constraints.isTight && ownWidth != null
+    return constraints.isTight && ownWidth != null && _isCardOffItsWidth
         ? BoxConstraints.tightFor(width: ownWidth)
         : constraints.copyWith(minHeight: 0, maxHeight: double.infinity);
+  }
+
+  /// Whether the corner lays the card around this content out at another width
+  /// than the card's own; false outside a corner.
+  bool get _isCardOffItsWidth {
+    for (RenderObject? node = this; node != null; node = node.parent) {
+      if (node.parentData case final _CardParentData data) {
+        return data.isOffItsWidth;
+      }
+    }
+    return false;
   }
 
   @override
@@ -1333,6 +1348,9 @@ class _CardParentData extends ContainerBoxParentData<RenderBox> {
 
   /// The card's own size, from the latest layout at it.
   Size natural = Size.zero;
+
+  /// Whether the card is laid out at another width than its own.
+  bool isOffItsWidth = false;
 
   /// Where the current ease starts; null until the card's first layout.
   _Pose? from;
@@ -1720,6 +1738,7 @@ class _RenderCorner extends RenderBox
     for (final card in cards) {
       final data = _dataOf(card);
       final eased = data.from!.lerpTo(data.rest!, t).size;
+      data.isOffItsWidth = eased.width != data.natural.width;
       if (eased != data.natural) {
         card.layout(BoxConstraints.tight(eased));
         continue;
@@ -1789,8 +1808,10 @@ class _RenderCorner extends RenderBox
     return cards.every((card) => _dataOf(card).leaving) &&
         cards.any((card) {
           final data = _dataOf(card);
-          final drawn = data.from ?? data.now;
-          return data.natural.width < width || drawn.size.width < width;
+          final drawn = (data.from ?? data.now).size;
+          // A card that joined and left in one frame has drawn nothing.
+          return drawn != Size.zero &&
+              (data.natural.width < width || drawn.width < width);
         });
   }
 

@@ -57,8 +57,8 @@ extension ToastNoticeShape on StratumToastNotice {
 
 /// The radius a float notice rests at, before any screen corner: a pill's is
 /// half the height of its one-line form, so a wrapped one keeps it. A pill's
-/// height follows the padding and least height of the app-wide notice style,
-/// [pageSnack], and [customStyle].
+/// height follows the padding, height, and least height of the app-wide notice
+/// style, [pageSnack], and [customStyle].
 double toastRadiusOf(
   BuildContext context, {
   required StratumToastLayout drawn,
@@ -107,7 +107,8 @@ double toastRadiusOf(
           .resolvedIn(context);
   final height = math.max(
     style.minHeight ?? 0,
-    content + (style.padding?.resolve(TextDirection.ltr).vertical ?? 0),
+    style.height ??
+        content + (style.padding?.resolve(TextDirection.ltr).vertical ?? 0),
   );
   return math.min(theme.radius.full, height / 2);
 }

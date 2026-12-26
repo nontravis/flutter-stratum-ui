@@ -2269,6 +2269,23 @@ void main() {
     }
   }
 
+  for (final (height, drawn) in const [(80.0, 80.0), (20.0, 40.0)]) {
+    testWidgets('the ends of a compact notice with its own height of $height '
+        'are half circles', (tester) async {
+      await pumpHugged(
+        tester,
+        _notice(
+          layout: StratumToastLayout.compact,
+          size: WidgetSize.medium,
+          customStyle: WidgetStyle(height: height),
+        ),
+      );
+
+      expect(tester.getSize(look()).height, drawn);
+      expect(cornerOf(tester), drawn / 2);
+    });
+  }
+
   testWidgets('the ends of a compact notice drawn alone follow the padding of '
       'its style, and an explicit radius wins', (tester) async {
     const padding = EdgeInsets.all(16);

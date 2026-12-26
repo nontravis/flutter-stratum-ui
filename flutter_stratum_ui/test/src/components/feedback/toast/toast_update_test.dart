@@ -969,6 +969,46 @@ void _changeTests() {
     expect(_fadeLayers(tester), isEmpty);
   });
 
+  for (final (from, to, message, next) in const [
+    (
+      StratumFeedbackAccent.light,
+      StratumFeedbackAccent.medium,
+      'a',
+      _fourLines,
+    ),
+    (
+      StratumFeedbackAccent.medium,
+      StratumFeedbackAccent.light,
+      _fourLines,
+      'a',
+    ),
+  ]) {
+    testWidgets('the close button of an inline row stands still while an '
+        'update turns its accent from ${from.name} to ${to.name} and changes '
+        'its height', (tester) async {
+      final controller = await _onScreen(
+        tester,
+        (c) => c.showToast(
+          message: message,
+          layout: StratumToastLayout.inline,
+          accent: from,
+          placement: _corner,
+        ),
+      );
+      Rect close() => tester.getRect(find.byType(StratumModalCloseButton));
+      final rest = close();
+      final height = _cardHeight(tester);
+
+      controller.update(message: next, accent: to);
+      await tester.pump();
+      for (var step = 0; step <= 20; step++) {
+        expect(close(), rectMoreOrLessEquals(rest), reason: 'step $step');
+        await tester.pump(_change * 0.0625);
+      }
+      expect(_cardHeight(tester), isNot(closeTo(height, 20)));
+    });
+  }
+
   testWidgets('the fill and the border move with an update', (tester) async {
     final controller = await _onScreen(
       tester,

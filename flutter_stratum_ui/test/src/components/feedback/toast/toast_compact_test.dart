@@ -1160,6 +1160,26 @@ void main() {
     await _runMotion(tester);
   });
 
+  testWidgets('a notice shown and closed in one call changes nothing of how '
+      'the open ones leave a corner with no pill', (tester) async {
+    _view(tester);
+    final context = await _pumpHost(tester);
+    final time = _changeTime(context);
+    _float(context, 'a', _card);
+    _float(context, 'b', _card);
+    await _runMotion(tester);
+
+    _float(context, 'c', _card);
+    context.dismissAllToasts();
+    await tester.pump();
+    await tester.pump(time * 0.99);
+
+    // The older one scales back one more step, as one closed from behind does.
+    expect(_drawn(tester, 'a').width, closeTo(245, 1));
+    expect(_drawn(tester, 'b').width, 350);
+    await _runMotion(tester);
+  });
+
   /// Pumps to the end of a change, and expects the card and the radius of
   /// [message] to reach their last value in the same frame.
   Future<void> expectLandsTogether(WidgetTester tester, String message) async {
