@@ -1123,10 +1123,10 @@ class StratumToastHostState extends State<StratumToastHost> {
   /// Collapses [stack] on a tap outside it, first sending focus out when it
   /// holds focus, so no notice keeps its timer paused by focus; a control
   /// that takes focus on that tap then takes it from there.
-  void _collapseOnTapOutside(ToastFloatStack stack) {
+  void _collapseOnTapOutside(ToastFloatStack stack, Offset at) {
     if (!stack.expanded) return;
     if (stack.holdsFocus) _returnFocus();
-    stack.collapse();
+    stack.collapse(at: at);
   }
 
   /// Pauses [item]'s close timer for [reason] while it is open.
@@ -1980,7 +1980,7 @@ class _ToastViewState extends State<_ToastView> with TickerProviderStateMixin {
       item: _item,
       size: _size,
       contentFade: _opacity,
-      onTapOutside: () => widget.host._collapseOnTapOutside(stack),
+      onTapOutside: (at) => widget.host._collapseOnTapOutside(stack, at),
       child: view,
     );
   }
