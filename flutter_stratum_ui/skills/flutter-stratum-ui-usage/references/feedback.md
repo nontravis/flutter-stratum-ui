@@ -49,8 +49,11 @@ show one busy notice and end it with its outcome.
   reader reads the built-in loading label after the kind name, and no close timer runs), and `placement`. A style, size, or theme mode a button leaves unset takes the notice's default for its
   slot: shaded on the light and medium accents, filled brand on a strong notice with no kind, filled on a strong kind,
   and ghost for the secondary; a card draws small buttons at `medium` and medium ones at `large`, an inline row small ones
-  at both, the link is medium everywhere, and on a strong accent the buttons draw in dark mode and the link in the app's mode, bar a warning, whose secondary and link draw in light mode, and a notice with no kind, whose secondary follows its surface (dark mode on a dark one, light mode on a light one) while its primary and link keep the app's mode, or take light mode on a light surface; a value you
-  set wins. In the Figma look a link that leaves `isExternal` unset shows the outside mark; a `builder` that draws
+  at both, the link is medium everywhere, and a value you set wins. On a strong kind but warning the buttons draw in dark mode and
+  the link in the app's mode. On a strong warning the primary draws in dark mode, the secondary and link in light mode.
+  On a strong notice with no kind the secondary draws in the mode of its surface, dark or light; the
+  primary and link keep the app's mode, or take light mode on a light surface.
+  In the Figma look a link that leaves `isExternal` unset shows the outside mark; a `builder` that draws
   the link sets its own mark. A tap on a slot runs its `onPressed`, then closes the notice; a button or link with no
   `onPressed`, or set `disabled`, counts as no action for the close time. A call with no host above throws a `FlutterError` naming `StratumToastHost`.
   An empty `message` or `title` asserts in debug builds.
