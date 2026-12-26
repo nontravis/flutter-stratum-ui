@@ -560,7 +560,7 @@ void _sizeTests() {
       StratumFileKind.spreadsheet: icon.color.positive,
       StratumFileKind.music: icon.color.violet,
       StratumFileKind.code: icon.color.teal,
-      StratumFileKind.other: _faded(icon.defaults.secondary, 0.5),
+      StratumFileKind.other: icon.defaults.secondary,
     };
     for (final entry in inks.entries) {
       await _pump(
@@ -578,10 +578,7 @@ void _sizeTests() {
       tester,
       const StratumFile(name: 'data', size: WidgetSize.small),
     );
-    expect(
-      tester.widget<Icon>(_anyIcon).color,
-      _faded(icon.defaults.secondary, 0.5),
-    );
+    expect(tester.widget<Icon>(_anyIcon).color, icon.defaults.secondary);
   });
 }
 
@@ -601,9 +598,6 @@ typedef _Looks = Map<StratumFileStyle, _Look> Function(
   _Colors c,
   StratumThemeData t,
 );
-
-Color _faded(Color color, double opacity) =>
-    color.withValues(alpha: color.a * opacity);
 
 /// One row per hue a format can take, with the file name that shows it.
 final _looks = <String, _Looks>{
@@ -774,7 +768,7 @@ final _glyphInks = <StratumFileKind, _Looks>{
     c,
     muted: c.background.muted.gray,
     solid: c.background.color.gray,
-    ink: _faded(c.icon.defaults.secondary, 0.5),
+    ink: c.icon.defaults.secondary,
   ),
 };
 

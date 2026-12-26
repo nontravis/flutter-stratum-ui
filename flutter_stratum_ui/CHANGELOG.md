@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- Fixed: the plain glyph of a file whose kind is unknown was drawn at half its color's opacity.
 - Fixed: the blur over the picture of a busy `StratumImage` or `StratumVideo` could fade it into the surface at its
   edges.
 - Breaking: `StratumRichTooltip.image` changes type from `StratumImage?` to `StratumMediaPreview?`. A preview there
