@@ -496,32 +496,33 @@ void main() {
           }
         });
 
-        testWidgets('end the description of a toggle row before the toggle', (
-          tester,
-        ) async {
-          if (kind != _Kind.toggle) return;
-          for (final direction in TextDirection.values) {
-            await tester.pumpWidget(
-              _host(
-                _item(kind, description: _longDescription, onChanged: (_) {}),
-                size: step.size,
-                textDirection: direction,
-              ),
-            );
-            final theme = _theme(tester);
-            final control = tester.getRect(_controlOf(kind));
-            final slotStart = step.togglePadding(theme).start;
-            final description = tester.getRect(find.text(_longDescription));
+        if (kind == _Kind.toggle) {
+          testWidgets('end the description of a toggle row before the toggle', (
+            tester,
+          ) async {
+            for (final direction in TextDirection.values) {
+              await tester.pumpWidget(
+                _host(
+                  _item(kind, description: _longDescription, onChanged: (_) {}),
+                  size: step.size,
+                  textDirection: direction,
+                ),
+              );
+              final theme = _theme(tester);
+              final control = tester.getRect(_controlOf(kind));
+              final slotStart = step.togglePadding(theme).start;
+              final description = tester.getRect(find.text(_longDescription));
 
-            expect(
-              direction == TextDirection.ltr
-                  ? control.left - slotStart - description.right
-                  : description.left - control.right - slotStart,
-              theme.space.xs4 * 2,
-              reason: '$direction',
-            );
-          }
-        });
+              expect(
+                direction == TextDirection.ltr
+                    ? control.left - slotStart - description.right
+                    : description.left - control.right - slotStart,
+                theme.space.xs4 * 2,
+                reason: '$direction',
+              );
+            }
+          });
+        }
 
         testWidgets('draws a skeleton in place of the control while loading', (
           tester,

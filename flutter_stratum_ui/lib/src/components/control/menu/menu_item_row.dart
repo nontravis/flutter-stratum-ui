@@ -402,7 +402,7 @@ class MenuItemRow extends StratumStatelessWidget {
               _togglePaddingOf(theme).vertical
         : 0.0;
     final firstLine = math.max(
-      math.max(_slotSide, toggle),
+      _slotSide,
       labelHeight ?? labelLineHeight(context),
     );
     final description = row.description;
@@ -425,7 +425,7 @@ class MenuItemRow extends StratumStatelessWidget {
     return 2 * padding +
         math.max(
           math.max(row.lead == null ? 0 : _slotSide, leadingControl),
-          text,
+          math.max(toggle, text),
         );
   }
 
@@ -1129,15 +1129,19 @@ class MenuItemRow extends StratumStatelessWidget {
           ExcludeSemantics(child: _controlSlot(theme, row, selection)),
         if (lead != null) ExcludeSemantics(child: _leadSlot(theme, row, lead)),
         Expanded(child: _text(context, theme, row, hint)),
-        // Its box is as high as the first line, so it stays put once loaded.
+        // Its box is at least as high as the first line, so it stays put once
+        // loaded, and grows with a toggle slot the theme makes taller.
         if (row.selection == _SelectionKind.toggle)
           ExcludeSemantics(
             child: ContainerLayout(
               style: WidgetStyle(
-                height: math.max(_slotSide, labelLineHeight(context)),
-                alignment: Alignment.center,
+                minHeight: math.max(_slotSide, labelLineHeight(context)),
               ),
-              child: _controlSlot(theme, row, _SelectionKind.toggle),
+              child: ColumnLayout(
+                mainAxisSize: MainAxisSize.min,
+                mainAxisAlignment: MainAxisAlignment.center,
+                children: [_controlSlot(theme, row, _SelectionKind.toggle)],
+              ),
             ),
           ),
         if (moreButton != null)
