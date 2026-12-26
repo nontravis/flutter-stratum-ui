@@ -1943,8 +1943,8 @@ void main() {
 
     testWidgets(
       'text scale: four stacked buttons at twice the text scale in a short '
-      'landscape view show no overflow, scroll with the content, and open '
-      'with the focused button in view',
+      'landscape view show no overflow, scroll with the content, and open at '
+      'the top',
       (tester) async {
         _view(tester, const Size(640, 320));
         await tester.pumpWidget(
@@ -1974,11 +1974,13 @@ void main() {
 
         expect(tester.takeException(), isNull);
         final popover = tester.getRect(_popover);
-        expect(_hasFocusIn(_button(_tertiary)), isTrue);
         expect(
-          popover.contains(tester.getRect(_button(_tertiary)).center),
-          isTrue,
+          FocusManager.instance.primaryFocus?.debugLabel,
+          'PopoverTrigger popover',
         );
+        final title = tester.getRect(find.text(_title));
+        expect(title.top, greaterThanOrEqualTo(popover.top));
+        expect(title.bottom, lessThanOrEqualTo(popover.bottom));
         for (final label in [_primary, _secondary, _tertiary, _negative]) {
           await tester.ensureVisible(_button(label));
           await tester.pumpAndSettle();
@@ -2088,8 +2090,8 @@ void main() {
     );
 
     testWidgets(
-      'keyboard and focus: on desktop focus on the outer scroll moves to the '
-      "content's scroll when a taller view pins the buttons again",
+      'keyboard and focus: on desktop focus on the scroll stays on it when a '
+      'taller view pins the buttons again',
       (tester) async {
         debugDefaultTargetPlatformOverride = TargetPlatform.macOS;
         addTearDown(() => debugDefaultTargetPlatformOverride = null);
@@ -2118,15 +2120,15 @@ void main() {
         );
         controller.open();
         await tester.pumpAndSettle();
-        final outer = FocusManager.instance.primaryFocus;
-        expect(outer?.debugLabel, 'ScrollFocus');
+        final scroll = FocusManager.instance.primaryFocus;
+        expect(scroll?.debugLabel, 'ScrollFocus');
 
         _view(tester, const Size(640, 1400));
         await tester.pumpAndSettle();
 
         final focused = FocusManager.instance.primaryFocus;
         expect(focused?.debugLabel, 'ScrollFocus');
-        expect(focused, isNot(same(outer)));
+        expect(focused, same(scroll));
         expect(_hasFocusIn(_popover), isTrue);
       },
     );
@@ -2189,7 +2191,7 @@ void main() {
       (tester) async {
         debugDefaultTargetPlatformOverride = TargetPlatform.iOS;
         addTearDown(() => debugDefaultTargetPlatformOverride = null);
-        _view(tester, const Size(640, 320));
+        _view(tester, const Size(640, 640));
         await tester.pumpWidget(
           _app(
             _container(
@@ -2280,7 +2282,7 @@ void main() {
       },
     );
 
-    Future<void> flipPinnedFromOuterStop(
+    Future<void> flipPinnedFromScroll(
       WidgetTester tester,
       StratumPopover popover, {
       double height = 320,
@@ -2319,11 +2321,11 @@ void main() {
     }
 
     testWidgets(
-      'keyboard and focus: on desktop focus on the outer scroll of a popover '
+      'keyboard and focus: on desktop focus on the scroll of a popover '
       'with only buttons moves to the first button but the negative when a '
       'taller view pins them again',
       (tester) async {
-        await flipPinnedFromOuterStop(
+        await flipPinnedFromScroll(
           tester,
           StratumPopover(
             primaryLabel: _primary,
@@ -2342,11 +2344,11 @@ void main() {
     );
 
     testWidgets(
-      'keyboard and focus: on desktop focus on the outer scroll of a reversed '
+      'keyboard and focus: on desktop focus on the scroll of a reversed '
       'popover with only buttons moves to its primary button when a taller '
       'view pins them again',
       (tester) async {
-        await flipPinnedFromOuterStop(
+        await flipPinnedFromScroll(
           tester,
           StratumPopover(
             primaryLabel: _primary,
@@ -2366,11 +2368,11 @@ void main() {
     );
 
     testWidgets(
-      'keyboard and focus: on desktop focus on the outer scroll of a popover '
+      'keyboard and focus: on desktop focus on the scroll of a popover '
       'whose only control is its negative button moves to it when a taller '
       'view pins it again',
       (tester) async {
-        await flipPinnedFromOuterStop(
+        await flipPinnedFromScroll(
           tester,
           StratumPopover(negativeLabel: _negative, onNegativePressed: () {}),
           height: 120,
@@ -2384,7 +2386,7 @@ void main() {
       'keyboard and focus: a popover whose pinned body fits hands focus to '
       'its first button',
       (tester) async {
-        await flipPinnedFromOuterStop(
+        await flipPinnedFromScroll(
           tester,
           _fourButtons(content: const SizedBox(height: 50)),
           focusedBefore: _primary,
@@ -2604,21 +2606,21 @@ void main() {
       }
 
       testWidgets(
-        'keyboard and focus: on desktop focus on the body scroll of a popover '
-        'whose buttons join moves to the outer scroll',
+        'keyboard and focus: on desktop focus on the scroll of a popover whose '
+        'buttons join stays on it',
         (tester) async {
           await openAt(
             tester,
             _fourButtons(content: const SizedBox(height: 600)),
             height: 640,
           );
-          final body = await focusScroll(tester);
+          final scroll = await focusScroll(tester);
 
           _view(tester, const Size(640, 320));
           await tester.pumpAndSettle();
 
           expectOnMovableScroll();
-          expect(FocusManager.instance.primaryFocus, isNot(same(body)));
+          expect(FocusManager.instance.primaryFocus, same(scroll));
         },
         variant: TargetPlatformVariant.only(TargetPlatform.macOS),
       );
@@ -2731,8 +2733,8 @@ void main() {
       );
 
       testWidgets(
-        'keyboard and focus: on desktop buttons added to an open popover move '
-        'focus from its body scroll to the body scroll that replaces it',
+        'keyboard and focus: on desktop buttons added to an open popover keep '
+        'focus on its scroll',
         (tester) async {
           const content = SizedBox(height: 900);
           await openAt(
@@ -2752,8 +2754,8 @@ void main() {
 
       testWidgets(
         'keyboard and focus: on desktop buttons added to an open popover that '
-        'join its scroll at once keep focus in the popover and move it to the '
-        'outer scroll, at its top, never to a button',
+        'join its scroll at once keep focus on the scroll, at its top, never '
+        'on a button',
         (tester) async {
           const content = SizedBox(height: 900);
           await openAt(
@@ -3084,9 +3086,8 @@ void main() {
       );
 
       testWidgets(
-        'keyboard and focus: on desktop buttons added to the popover move '
-        'focus to the scroll that can move after a nested navigator under its '
-        'page popped',
+        'keyboard and focus: on desktop buttons added to the popover keep '
+        'focus on its scroll after a nested navigator under its page popped',
         (tester) async {
           const content = SizedBox(height: 900);
           final popover = ValueNotifier(const StratumPopover(content: content));
@@ -3102,8 +3103,8 @@ void main() {
       );
 
       testWidgets(
-        'keyboard and focus: on desktop a popover with no container moves '
-        'focus from its body scroll to the outer scroll when its buttons join',
+        'keyboard and focus: on desktop a popover with no container keeps '
+        'focus on its scroll when its buttons join',
         (tester) async {
           final outside = FocusNode(debugLabel: 'outside');
           addTearDown(outside.dispose);
@@ -3126,24 +3127,21 @@ void main() {
             ),
           );
           await tester.pumpAndSettle();
-          final body = await focusScroll(tester);
+          final scroll = await focusScroll(tester);
 
           _view(tester, const Size(640, 320));
           await tester.pumpAndSettle();
 
           expectOnMovableScroll();
-          expect(FocusManager.instance.primaryFocus, isNot(same(body)));
+          expect(FocusManager.instance.primaryFocus, same(scroll));
         },
         variant: TargetPlatformVariant.only(TargetPlatform.macOS),
       );
 
-      for (final (name, height) in [
-        ('outer scroll', 320.0),
-        ('body scroll', 640.0),
-      ]) {
+      for (final (name, height) in [('joined', 320.0), ('pinned', 640.0)]) {
         testWidgets(
-          'keyboard and focus: on desktop removing every button moves focus '
-          'from the $name to the scroll that remains',
+          'keyboard and focus: on desktop removing every button keeps focus on '
+          'the scroll, from a row that was $name',
           (tester) async {
             const content = SizedBox(height: 900);
             await openAt(
@@ -3231,7 +3229,7 @@ void main() {
             _fourButtons(content: const SizedBox(height: 20)),
             height: 320,
           );
-          await _shiftTab(tester);
+          await _tab(tester);
           expect(_hasFocusIn(_button(_negative)), isTrue);
           final focused = FocusManager.instance.primaryFocus;
 

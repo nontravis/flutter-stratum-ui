@@ -4,6 +4,8 @@ import 'package:flutter/semantics.dart' show SemanticsRole;
 import 'package:flutter/services.dart';
 import 'package:flutter/widgets.dart';
 import 'package:flutter_stratum_ui/src/components/common/layout/focus_group.dart';
+import 'package:flutter_stratum_ui/src/components/common/layout/scroll_frame.dart'
+    show placeOriginFirst;
 import 'package:flutter_stratum_ui/src/components/common/model/overlay/stratum_overlay_side.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/overlay/stratum_touch_trigger.dart';
 import 'package:flutter_stratum_ui/src/components/common/overlay/anchored_overlay.dart';
@@ -34,8 +36,22 @@ class OpeningFocusSkip extends StatelessWidget {
   Widget build(BuildContext context) => child;
 }
 
+/// The primary scroll controller of a popover, which stores no offset, so each
+/// opening starts at the top.
+///
+/// The type tells it from the controller of the page the popover sits on.
+@internal
+class PopoverScrollController extends ScrollController {
+  new() : super(keepScrollOffset: false);
+
+  /// Called at each opening of the popover, once its first control was asked to
+  /// take focus; set by the content that may move that focus.
+  VoidCallback? onOpened;
+}
+
 /// Opens a popover beside [child] on a tap, a click, or Enter or Space, and
-/// moves focus into it.
+/// moves focus into it: to its first control, unless its content moves the
+/// opening focus, as a tall popover does to open at its top.
 ///
 /// A pointer resting on [child] opens nothing. On touch, [touchTrigger] picks
 /// the tap or the long-press; a click, Enter, and Space always open it. A
@@ -53,6 +69,9 @@ class OpeningFocusSkip extends StatelessWidget {
 /// last control closes it and moves on to the element after the trigger, and
 /// Shift+Tab before the first control returns to the trigger, the popover
 /// staying open.
+///
+/// The popover has a primary scroll controller of its own, so a page key
+/// pressed in it moves its scroll and never the page's.
 @internal
 class PopoverTrigger extends StatefulWidget {
   const new({
@@ -115,6 +134,7 @@ class _PopoverTriggerState extends State<PopoverTrigger> {
     debugLabel: 'PopoverTrigger popover',
     skipTraversal: true,
   );
+  final PopoverScrollController _scrollController = PopoverScrollController();
   final Object _tapGroup = Object();
   FocusNode? _returnFocus;
   late final OverlayBackGuard _backGuard = OverlayBackGuard(
@@ -177,6 +197,7 @@ class _PopoverTriggerState extends State<PopoverTrigger> {
     _claim.dispose();
     _triggerNode.dispose();
     _popoverNode.dispose();
+    _scrollController.dispose();
     super.dispose();
   }
 
@@ -187,6 +208,8 @@ class _PopoverTriggerState extends State<PopoverTrigger> {
     _wasOpen = isOpen;
     if (isOpen) {
       _returnFocus = _focusedInTrigger();
+      // A popover opened again while it fades out is still built.
+      if (_scrollController.hasClients) _scrollController.jumpTo(0);
       _moveFocusIn();
     } else {
       _restoreFocus();
@@ -224,21 +247,20 @@ class _PopoverTriggerState extends State<PopoverTrigger> {
 
   /// Moves focus to the popover's first control outside an [OpeningFocusSkip],
   /// else to its first control, else to the popover itself, once the popover
-  /// has been laid out. A control below a scrolling popover's fold scrolls
-  /// into view, as on Tab.
+  /// has been laid out. Nothing scrolls: a tall popover opens at its top and,
+  /// later in the same frame, asks for another node when that control does not
+  /// show there.
   void _moveFocusIn() {
     WidgetsBinding.instance.addPostFrameCallback((_) {
       if (!mounted || !_controller.isOpen || _popoverNode.context == null) {
         return;
       }
-      final stops = focusStopsInReadingOrder(
-        _popoverNode,
-        Directionality.of(context),
-      );
+      final stops = _stops;
       final stop =
           stops.where((stop) => !OpeningFocusSkip.isAbove(stop)).firstOrNull ??
           stops.firstOrNull;
-      stop == null ? _popoverNode.requestFocus() : _focusStop(stop);
+      (stop ?? _popoverNode).requestFocus();
+      _scrollController.onOpened?.call();
     });
   }
 
@@ -311,24 +333,32 @@ class _PopoverTriggerState extends State<PopoverTrigger> {
         keyboard.isMetaPressed) {
       return KeyEventResult.ignored;
     }
-    final stops = focusStopsInReadingOrder(
-      _popoverNode,
-      Directionality.of(context),
-    );
     final isBackward = keyboard.isShiftPressed;
-    if (!_isInPopover(primary)) {
-      if (isBackward) {
-        _leave(primary, isForward: false);
-      } else if (stops.isEmpty) {
-        _returnFocus = primary;
-        _popoverNode.requestFocus();
-      } else {
-        _returnFocus = primary;
-        _focusStop(stops.first);
-      }
-      return KeyEventResult.handled;
+    if (_isInPopover(primary)) {
+      placeOriginFirst(primary, () {
+        _moveFrom(primary, isBackward: isBackward);
+        return true;
+      }, forward: !isBackward);
+    } else if (isBackward) {
+      _leave(primary, isForward: false);
+    } else {
+      _returnFocus = primary;
+      final first = _stops.firstOrNull;
+      first == null ? _popoverNode.requestFocus() : _focusStop(first);
     }
-    final index = stops.indexOf(primary);
+    return KeyEventResult.handled;
+  }
+
+  /// The popover's Tab stops in reading order.
+  List<FocusNode> get _stops =>
+      focusStopsInReadingOrder(_popoverNode, Directionality.of(context));
+
+  /// Moves focus from [node], inside the popover, to the control beside it, or
+  /// out of the popover past either end.
+  void _moveFrom(FocusNode node, {required bool isBackward}) {
+    if (!mounted || !_controller.isOpen) return;
+    final stops = _stops;
+    final index = stops.indexOf(node);
     if (isBackward) {
       index > 0 ? _focusStop(stops[index - 1]) : _focusTarget?.requestFocus();
     } else if (index < 0 && stops.isNotEmpty) {
@@ -340,7 +370,6 @@ class _PopoverTriggerState extends State<PopoverTrigger> {
       target?.requestFocus();
       _leave(target, isForward: true);
     }
-    return KeyEventResult.handled;
   }
 
   /// Moves focus onto [stop] and reveals it inside a scrolling popover.
@@ -432,13 +461,16 @@ class _PopoverTriggerState extends State<PopoverTrigger> {
         explicitChildNodes: true,
         role: SemanticsRole.region,
         label: name,
-        child: Focus(
-          focusNode: _popoverNode,
-          child: ListenableBuilder(
-            listenable: _controller,
-            child: popover,
-            builder: (context, child) =>
-                ExcludeFocus(excluding: !_controller.isOpen, child: child!),
+        child: PrimaryScrollController(
+          controller: _scrollController,
+          child: Focus(
+            focusNode: _popoverNode,
+            child: ListenableBuilder(
+              listenable: _controller,
+              child: popover,
+              builder: (context, child) =>
+                  ExcludeFocus(excluding: !_controller.isOpen, child: child!),
+            ),
           ),
         ),
       ),

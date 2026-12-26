@@ -77,12 +77,16 @@ StratumPopover(
   picture or clip that opens in the media viewer, pass a `StratumMediaPreview`.
 - **`link`** — a `StratumLinkText` you build; it keeps its own tap and accessibility.
 - **`content`** — a slot of your own widget under the text. The full look gives it the whole width with no inset, so
-  it brings its own side padding; the compact look draws it at 0 on every side.
+  it brings its own side padding; the compact look draws it at 0 on every side. It finds no `PrimaryScrollController`,
+  which the popover's own scroll takes, so give a list in it a controller when you need its offset.
 - **`negativeLabel`, `onNegativePressed`** — a fourth button for an action that deletes or discards, drawn in the
   destructive style; it can show beside the primary button and, like the others, stays disabled with no callback.
   An opening popover puts focus on its first other control, or on this button when it is the only one; Tab still
   reaches it in the drawn order. On web and desktop, a popover whose buttons scroll after the content opens with
-  focus on that scroll instead.
+  focus on that scroll instead. A popover always opens at its top: when its first control is out of view there, focus
+  starts on the popover itself on Android and iOS, and on its scroll on web and desktop. When a rebuild removes or
+  disables the focused button of an open popover, focus moves to its scroll on web and desktop while that can move, else
+  to the popover itself, and never to another control, so a second Enter presses nothing.
 - **`primaryClosesPopover`, `secondaryClosesPopover`, `tertiaryClosesPopover`, `negativeClosesPopover`** — each
   defaults to `true`: a pressed button closes the popover, then runs its callback. Set one to `false` to run the
   callback and keep the popover open.
