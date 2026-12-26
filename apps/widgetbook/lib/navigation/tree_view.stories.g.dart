@@ -28,9 +28,15 @@ scroll view; only rows on screen build. The tree is controlled: a row is
 open when its id is in [expandedIds] and selected when its id is
 [selectedId], so fresh node objects with the same ids keep both. A change
 of [expandedIds] opens and closes rows with a slide on the theme's
-`fast` level, a jump under reduced motion. [onSelected] reports
-the id of a tapped row; a tap on the body of an expandable row also opens
-or closes it, while a tap on its chevron only does that.
+`fast` level, a jump under reduced motion. [onSelected] reports the id of a
+tapped row, and [rowTapAction] says whether a tap on the body of an
+expandable row selects it or opens or closes it. A tap on its chevron only
+opens or closes it.
+
+With [showExpandButton] at `onHover`, a row with an icon draws the icon at
+rest and its chevron in the icon's place while the row is hovered, pressed,
+or carries the focus ring. A row with no icon always shows its chevron, and
+iOS and Android show both side by side.
 
 The tree is one Tab stop that tracks one row: the up and down arrows move
 to the previous and next enabled row, the right arrow opens a closed row
@@ -96,6 +102,8 @@ class TreeViewKnobsArgs extends StoryArgs<StratumTreeView> {
     required Arg<RequiredPreset<Set<String>>> expandedIds,
     required Arg<Preset<String>> selectedId,
     Arg<bool>? showGuideLines,
+    Arg<StratumTreeExpandButtonMode>? showExpandButton,
+    Arg<StratumTreeRowTapAction>? rowTapAction,
     Arg<String?>? loadingLabel,
     required Arg<Preset<String Function(int)>> levelLabel,
     required Arg<Preset<String Function(int, int)>> positionLabel,
@@ -116,6 +124,22 @@ class TreeViewKnobsArgs extends StoryArgs<StratumTreeView> {
          'showGuideLines',
          showGuideLines,
          BoolArg(false),
+       )!,
+       this.showExpandButtonArg = $initArg(
+         'showExpandButton',
+         showExpandButton,
+         EnumArg<StratumTreeExpandButtonMode>(
+           StratumTreeExpandButtonMode.onHover,
+           values: StratumTreeExpandButtonMode.values,
+         ),
+       )!,
+       this.rowTapActionArg = $initArg(
+         'rowTapAction',
+         rowTapAction,
+         EnumArg<StratumTreeRowTapAction>(
+           StratumTreeRowTapAction.select,
+           values: StratumTreeRowTapAction.values,
+         ),
        )!,
        this.loadingLabelArg = $initArg(
          'loadingLabel',
@@ -156,6 +180,9 @@ class TreeViewKnobsArgs extends StoryArgs<StratumTreeView> {
     required RequiredPreset<Set<String>> expandedIds,
     required Preset<String> selectedId,
     bool showGuideLines = false,
+    StratumTreeExpandButtonMode showExpandButton =
+        StratumTreeExpandButtonMode.onHover,
+    StratumTreeRowTapAction rowTapAction = StratumTreeRowTapAction.select,
     String? loadingLabel = null,
     required Preset<String Function(int)> levelLabel,
     required Preset<String Function(int, int)> positionLabel,
@@ -183,6 +210,16 @@ class TreeViewKnobsArgs extends StoryArgs<StratumTreeView> {
        this.showGuideLinesArg = $initArg(
          'showGuideLines',
          Arg.fixed(showGuideLines),
+         null,
+       )!,
+       this.showExpandButtonArg = $initArg(
+         'showExpandButton',
+         Arg.fixed(showExpandButton),
+         null,
+       )!,
+       this.rowTapActionArg = $initArg(
+         'rowTapAction',
+         Arg.fixed(rowTapAction),
          null,
        )!,
        this.loadingLabelArg = $initArg(
@@ -247,6 +284,10 @@ class TreeViewKnobsArgs extends StoryArgs<StratumTreeView> {
 
   final Arg<bool> showGuideLinesArg;
 
+  final Arg<StratumTreeExpandButtonMode> showExpandButtonArg;
+
+  final Arg<StratumTreeRowTapAction> rowTapActionArg;
+
   final Arg<String?>? loadingLabelArg;
 
   final Arg<Preset<String Function(int)>> levelLabelArg;
@@ -281,6 +322,10 @@ class TreeViewKnobsArgs extends StoryArgs<StratumTreeView> {
 
   bool get showGuideLines => showGuideLinesArg.value;
 
+  StratumTreeExpandButtonMode get showExpandButton => showExpandButtonArg.value;
+
+  StratumTreeRowTapAction get rowTapAction => rowTapActionArg.value;
+
   String? get loadingLabel => loadingLabelArg?.value;
 
   Preset<String Function(int)> get levelLabel => levelLabelArg.value;
@@ -313,6 +358,8 @@ class TreeViewKnobsArgs extends StoryArgs<StratumTreeView> {
     expandedIdsArg,
     selectedIdArg,
     showGuideLinesArg,
+    showExpandButtonArg,
+    rowTapActionArg,
     loadingLabelArg,
     levelLabelArg,
     positionLabelArg,

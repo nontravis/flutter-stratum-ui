@@ -1,5 +1,7 @@
 import 'package:flutter/foundation.dart';
+import 'package:flutter_stratum_ui/src/components/common/model/tree_view/stratum_tree_expand_button_mode.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/tree_view/stratum_tree_node.dart';
+import 'package:flutter_stratum_ui/src/components/common/model/tree_view/stratum_tree_row_tap_action.dart';
 import 'package:flutter_stratum_ui/src/components/navigation/tree_view/tree_expand_button.dart';
 import 'package:flutter_stratum_ui/src/components/navigation/tree_view/tree_view.dart';
 import 'package:flutter_stratum_ui/src/components/navigation/tree_view/tree_view_row.dart';
@@ -216,8 +218,10 @@ void main() {
     expect(_iconOf(tester, 0, 'interactions'), PhosphorIconsLight.folderOpen);
   });
 
-  testWidgets('a folder that is still loading stays closed', (tester) async {
+  testWidgets('a folder that is still loading stays closed, and a tap on its '
+      'row leaves the picked row', (tester) async {
     await _open(tester);
+    await _tapLabel(tester, 0, 'styles.css');
 
     await _tapChevron(tester, 0, 'utils');
 
@@ -226,7 +230,7 @@ void main() {
     await _tapLabel(tester, 0, 'utils');
 
     expect(_view(tester, 0).expandedIds, isNot(contains('utils')));
-    expect(_view(tester, 0).selectedId, 'utils');
+    expect(_view(tester, 0).selectedId, 'styles.css');
     expect(_iconOf(tester, 0, 'utils'), PhosphorIconsLight.folder);
   });
 
@@ -285,6 +289,18 @@ void main() {
       true,
       false,
       false,
+    ]);
+    expect(views.map((view) => view.showExpandButton), [
+      StratumTreeExpandButtonMode.always,
+      StratumTreeExpandButtonMode.onHover,
+      StratumTreeExpandButtonMode.onHover,
+      StratumTreeExpandButtonMode.onHover,
+    ]);
+    expect(views.map((view) => view.rowTapAction), [
+      StratumTreeRowTapAction.toggle,
+      StratumTreeRowTapAction.select,
+      StratumTreeRowTapAction.select,
+      StratumTreeRowTapAction.select,
     ]);
   });
 
