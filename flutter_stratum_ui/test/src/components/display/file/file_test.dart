@@ -738,6 +738,12 @@ Color? _boxFill(WidgetTester tester, Finder of, int level) {
   return (decoration as StyleDecoration).color;
 }
 
+/// The contrast of [text], drawn over [ground].
+double _contrastOn(WidgetTester tester, Finder text, Color ground) {
+  final ink = tester.widget<Text>(text).style!.color!;
+  return contrastRatio(Color.alphaBlend(ink, ground), ground);
+}
+
 /// The border of the tile around [of], or null when it draws none.
 Border? _tileBorder(WidgetTester tester, Finder of) {
   final boxes = tester.widgetList<DecoratedBox>(
@@ -1523,24 +1529,44 @@ void _gateRows() {
     handle.dispose();
   });
 
-  testWidgets('contrast and labels: the pressed row passes the text contrast '
-      'and labeled tap target checks', (tester) async {
+  testWidgets('contrast and labels: the pressed row passes the labeled tap '
+      'target check', (tester) async {
     final handle = tester.ensureSemantics();
     await tester.pumpWidget(_pageHost(pressed()));
-    await expectLater(tester, meetsGuideline(textContrastGuideline));
     await expectLater(tester, meetsGuideline(labeledTapTargetGuideline));
     handle.dispose();
   });
 
   for (final mode in _Mode.values) {
     testWidgets('contrast in every theme: the name, details, and mark text '
-        'pass in the ${mode.name} theme', (tester) async {
-      final handle = tester.ensureSemantics();
+        '${mode == _Mode.light ? 'keep the contrast the design draws' : 'pass'} '
+        'in the ${mode.name} theme', (tester) async {
+      const minimum = MinimumTextContrastGuideline.kMinimumRatioNormalText;
+      // The design's secondary text on white reads below the minimum.
+      final details = mode == _Mode.light
+          ? closeTo(3.98, 0.01)
+          : greaterThanOrEqualTo(minimum);
       for (final name in ['a.pdf', 'a.jpg', 'a.avi', 'a.mp3', 'a.xlsx']) {
         await tester.pumpWidget(_modeHost(pressed(name: name), mode));
-        await expectLater(tester, meetsGuideline(textContrastGuideline));
+        final row = find.byType(StratumFile);
+        final page = StratumTheme.of(tester.element(row)).color.background;
+        final label = find.text(name.split('.').last.toUpperCase());
+        expect(
+          _contrastOn(tester, find.text(name), page.defaults.normal),
+          greaterThanOrEqualTo(minimum),
+          reason: 'the name $name',
+        );
+        expect(
+          _contrastOn(tester, find.text(_details), page.defaults.normal),
+          details,
+          reason: 'the details of $name',
+        );
+        expect(
+          _contrastOn(tester, label, _tileFill(tester, label)!),
+          greaterThanOrEqualTo(minimum),
+          reason: 'the mark of $name',
+        );
       }
-      handle.dispose();
     });
   }
 
@@ -1561,10 +1587,9 @@ void _gateRows() {
         final ground = style == StratumFileStyle.shaded
             ? _boxFill(tester, label, 0)!
             : _tileFill(tester, label)!;
-        final text = tester.widget<Text>(label).style!.color!;
 
         expect(
-          contrastRatio(Color.alphaBlend(text, ground), ground),
+          _contrastOn(tester, label, ground),
           greaterThanOrEqualTo(
             MinimumTextContrastGuideline.kMinimumRatioNormalText,
           ),

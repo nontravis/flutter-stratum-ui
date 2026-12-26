@@ -4,6 +4,8 @@ import 'package:flutter_stratum_ui/src/components/common/model/widget_style.dart
 import 'package:flutter_stratum_ui/src/components/common/style/style_decoration.dart';
 import 'package:flutter_stratum_ui/src/components/display/file/file_icon.dart';
 import 'package:flutter_stratum_ui/src/components/feedback/square_skeleton/square_skeleton.dart';
+import 'package:flutter_stratum_ui/src/themes/system/system_bars.dart'
+    show contrastRatio;
 import 'package:flutter_stratum_ui/src/themes/theme.dart';
 import 'package:flutter_stratum_ui/src/themes/theme_application.dart';
 import 'package:flutter_stratum_ui/src/themes/theme_set.dart';
@@ -129,6 +131,14 @@ Color? _tileFill(WidgetTester tester, Finder label) {
       .map((box) => box.decoration)
       .whereType<StyleDecoration>();
   return decorations.first.color;
+}
+
+/// The fill of the chip behind [label], the nearest box around it.
+Color _chipFill(WidgetTester tester, Finder label) {
+  final chip = tester.widget<DecoratedBox>(
+    find.ancestor(of: label, matching: find.byType(DecoratedBox)).first,
+  );
+  return (chip.decoration as StyleDecoration).color!;
 }
 
 /// Whether [label] paints over the page instead of under its clip.
@@ -373,7 +383,6 @@ void main() {
       for (final style in [StratumFileStyle.outline, StratumFileStyle.shaded]) {
         testWidgets('contrast in every theme: the ${style.name} label text '
             'contrast passes in the ${mode.name} theme', (tester) async {
-          final handle = tester.ensureSemantics();
           for (final file in [
             'a.pdf',
             'a.jpg',
@@ -389,9 +398,19 @@ void main() {
                 mode,
               ),
             );
-            await expectLater(tester, meetsGuideline(textContrastGuideline));
+            final label = find.text(file.split('.').last.toUpperCase());
+            final ground = style == StratumFileStyle.shaded
+                ? _chipFill(tester, label)
+                : _tileFill(tester, label)!;
+            final ink = tester.widget<Text>(label).style!.color!;
+            expect(
+              contrastRatio(Color.alphaBlend(ink, ground), ground),
+              greaterThanOrEqualTo(
+                MinimumTextContrastGuideline.kMinimumRatioNormalText,
+              ),
+              reason: file,
+            );
           }
-          handle.dispose();
         });
       }
     }
