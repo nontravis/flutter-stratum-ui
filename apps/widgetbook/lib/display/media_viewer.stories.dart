@@ -120,7 +120,7 @@ const meta = Meta(MediaViewer.new, argsType: MediaViewerKnobs.new);
 
 final componentMeta = ComponentMeta(
   name: 'Media viewer',
-  path: CatalogSection.display.label,
+  path: CatalogFolder.mediaViewer,
   docsBuilder: stratumDocs(
     _docs,
     args: [for (final arg in $Playground.args.list) ?arg],

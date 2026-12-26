@@ -29,6 +29,7 @@ import 'package:material_ui/material_ui.dart' hide Badge;
 import '../../common/fakes/assertion_matchers.dart';
 import '../../common/fakes/cursor_probe.dart';
 import '../../common/fakes/fake_stratum_theme.dart';
+import '../media/blurred_picture.dart';
 import '../media/fake_picture.dart';
 
 const _clip = 'Product tour';
@@ -186,13 +187,7 @@ void main() {
     );
     await tester.pumpAndSettle();
 
-    expect(
-      find.descendant(
-        of: find.byType(ImageFiltered),
-        matching: find.byType(RawImage),
-      ),
-      findsOneWidget,
-    );
+    expectBlurredAlone(tester, _subject);
     expect(_spinner, findsNothing);
   });
 

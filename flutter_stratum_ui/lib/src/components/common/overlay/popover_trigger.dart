@@ -9,6 +9,7 @@ import 'package:flutter_stratum_ui/src/components/common/layout/scroll_frame.dar
 import 'package:flutter_stratum_ui/src/components/common/model/overlay/stratum_overlay_side.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/overlay/stratum_touch_trigger.dart';
 import 'package:flutter_stratum_ui/src/components/common/overlay/anchored_overlay.dart';
+import 'package:flutter_stratum_ui/src/components/common/overlay/enclosing_routes.dart';
 import 'package:flutter_stratum_ui/src/components/common/overlay/overlay_back_guard.dart';
 import 'package:flutter_stratum_ui/src/components/common/overlay/overlay_controller.dart';
 import 'package:flutter_stratum_ui/src/components/common/overlay/overlay_focus.dart';
@@ -60,7 +61,8 @@ class PopoverScrollController extends ScrollController {
 ///
 /// Opening it closes the open tooltips and every popover it does not sit
 /// inside; a popover opened from a control inside another one leaves that one
-/// open.
+/// open. While a route covers it, no press there and no overlay opened above
+/// that route closes it.
 ///
 /// An outside tap, Escape, or [StratumPopoverScope.close] closes it, and focus
 /// that sat inside returns to the trigger. Focus is never trapped: Tab past the
@@ -141,6 +143,7 @@ class _PopoverTriggerState extends State<PopoverTrigger> {
   );
   bool _wasOpen = false;
   bool _isListeningForKeys = false;
+  List<ModalRoute<Object?>> _routes = const [];
 
   /// The activation key pressed while focus sat in the trigger, whose release
   /// toggles the popover; null while none is down.
@@ -161,6 +164,7 @@ class _PopoverTriggerState extends State<PopoverTrigger> {
   void didChangeDependencies() {
     super.didChangeDependencies();
     _backGuard.attach(context);
+    _routes = enclosingRoutesOf(context);
   }
 
   @override
@@ -383,7 +387,11 @@ class _PopoverTriggerState extends State<PopoverTrigger> {
 
   void _close() => _controller.close();
 
-  void _onTapOutside(PointerDownEvent event) => _controller.close();
+  void _onTapOutside(PointerDownEvent event) {
+    // A nested route stays current below a route on an outer navigator, so
+    // the tap region still reports presses made on that route.
+    if (areAllCurrent(_routes)) _controller.close();
+  }
 
   /// Toggles on a tap the trigger wins in the gesture arena: a click, or a
   /// touch while a tap is the touch trigger.
@@ -503,6 +511,7 @@ class _PopoverTriggerState extends State<PopoverTrigger> {
       child: AnchoredOverlay(
         controller: _controller,
         kind: OverlayKind.popover,
+        staysOpenUnderRoute: true,
         side: widget.side,
         gap: widget.gap,
         overlayBuilder: _buildPopover,

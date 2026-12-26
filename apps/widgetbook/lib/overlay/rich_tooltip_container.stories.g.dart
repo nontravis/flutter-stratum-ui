@@ -35,6 +35,11 @@ focus, or a touch, and names [child] for a screen reader.
 
 - [triggerLabel] is the trigger's screen-reader name, read once; with no
   action, the tooltip's title and description read as its description
+- A preview that opens counts as an action in every line here, except that
+  a press on it leaves the tooltip open
+- While a route covers a tooltip with such a preview, such as the media
+  viewer, nothing closes it; a callback that leaves the page closes it by
+  [controller] first
 - With an action, the tooltip stays open while the pointer or focus is on
   the trigger or the bubble, and a touch opens it with no timeout: an
   outside tap, an action, or back closes it
