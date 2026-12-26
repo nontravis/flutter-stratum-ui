@@ -2474,6 +2474,84 @@ void main() {
       });
     }
 
+    // Rows with a bottom caption, which are taller, above 40 plain ones.
+    Widget mixed(
+      Set<String> expandedIds, {
+      StratumThemeData? look,
+      WidgetSize size = WidgetSize.large,
+    }) => _tree(
+      nodes: [
+        StratumTreeNode(
+          id: 'top',
+          label: 'top',
+          bottomCaption: 'caption',
+          children: leaves('in ', 2),
+        ),
+        for (final leaf in leaves('tall', 5))
+          leaf.copyWith(bottomCaption: 'caption'),
+        ...leaves('leaf', 40),
+      ],
+      expandedIds: expandedIds,
+      theme: look ?? theme,
+      size: size,
+      height: 600,
+    );
+
+    void expectExactExtent(WidgetTester tester, String when) {
+      final aboveLeaves =
+          tester.getTopLeft(_rowOf('leaf 0')).dy -
+          tester.getTopLeft(find.byType(StratumTreeView)).dy;
+      expect(
+        position(tester).maxScrollExtent,
+        closeTo(aboveLeaves + 40 * 48 - 600, 0.01),
+        reason: when,
+      );
+    }
+
+    testWidgets('with rows of two heights, the scroll extent is their sum at '
+        'rest, on each frame of a slide, and after it', (tester) async {
+      await tester.pumpWidget(mixed({}));
+      expectExactExtent(tester, 'at rest');
+
+      for (final to in [
+        {'top'},
+        <String>{},
+      ]) {
+        await tester.pumpWidget(mixed(to));
+        for (var i = 0; i < framesPastSlide; i++) {
+          await tester.pump(frame);
+          expectExactExtent(tester, 'to $to, frame $i');
+        }
+      }
+    });
+
+    testWidgets('with rows of two heights, the scroll extent is their sum '
+        'after a folder opens and closes at once', (tester) async {
+      final still = motionTheme(fast: Duration.zero);
+      await tester.pumpWidget(mixed({}, look: still));
+
+      for (final to in [
+        {'top'},
+        <String>{},
+      ]) {
+        await tester.pumpWidget(mixed(to, look: still));
+        await tester.pump();
+        expect(_rowOf('in  0').evaluate(), hasLength(to.length));
+        expectExactExtent(tester, 'to $to');
+      }
+    });
+
+    testWidgets('with rows of two heights, the scroll extent follows a new row '
+        'height', (tester) async {
+      await tester.pumpWidget(mixed({}));
+      final large = position(tester).maxScrollExtent;
+
+      await tester.pumpWidget(mixed({}, size: WidgetSize.medium));
+
+      expect(position(tester).maxScrollExtent, lessThan(large));
+      expectExactExtent(tester, 'at medium');
+    });
+
     testWidgets('scrolled to its end, the tree closes every folder with its '
         'last row at the end of the view', (tester) async {
       final nodes = [
@@ -2829,6 +2907,38 @@ void main() {
       }
       expect(tester.takeException(), isNull);
     });
+  });
+
+  testWidgets('a scroll measures no row out of view again', (tester) async {
+    final tree = [for (var i = 0; i < 100; i++) TreeSliverNode<String>('$i')];
+    final scroll = ScrollController();
+    addTearDown(scroll.dispose);
+    var lastRowMeasured = 0;
+    await tester.pumpWidget(
+      themedHost(
+        CustomScrollView(
+          controller: scroll,
+          slivers: [
+            TreeRowSlide(
+              tree: tree,
+              controller: TreeSliverController(),
+              animationStyle: AnimationStyle.noAnimation,
+              extentOf: (node) {
+                if (node == tree.last) lastRowMeasured++;
+                return 48;
+              },
+              rowBuilder: (_, _, _) => const SizedBox.shrink(),
+            ),
+          ],
+        ),
+      ),
+    );
+    expect(lastRowMeasured, 1);
+
+    scroll.jumpTo(100);
+    await tester.pump();
+
+    expect(lastRowMeasured, 1);
   });
 
   testWidgets('a sliding folder of rows with no height draws with no error', (

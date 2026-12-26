@@ -56,7 +56,8 @@ class _TreeRowSlideState extends State<TreeRowSlide>
   Widget build(BuildContext context) {
     _heights
       ..tree = widget.tree
-      ..extentOf = widget.extentOf;
+      ..extentOf = widget.extentOf
+      ..forget();
     return _HeightsLayout(
       heights: _heights,
       child: TreeSliver<String>(
@@ -64,9 +65,7 @@ class _TreeRowSlideState extends State<TreeRowSlide>
         controller: widget.controller,
         addSemanticIndexes: false,
         toggleAnimationStyle: widget.animationStyle,
-        onNodeToggle: widget.animationStyle.duration == Duration.zero
-            ? null
-            : _startSlide,
+        onNodeToggle: _onToggle,
         indentation: TreeSliverIndentationType.none,
         treeRowExtentBuilder: (node, _) => _heights.of(node),
         treeNodeBuilder: (context, node, style) => ConstraintsTransformBox(
@@ -80,6 +79,11 @@ class _TreeRowSlideState extends State<TreeRowSlide>
         ),
       ),
     );
+  }
+
+  void _onToggle(TreeSliverNode<Object?> node) {
+    _heights.forget();
+    if (widget.animationStyle.duration != Duration.zero) _startSlide(node);
   }
 
   /// Slides [node] to its new state, from where it stands.
@@ -135,12 +139,13 @@ class _RenderHeightsLayout extends RenderProxySliver {
     (child! as RenderTreeSliver).activeAnimations.clear();
     super.performLayout();
     final laidOut = child!.geometry!;
-    if (heights.slidingExtent case final extent?
-        when laidOut.scrollOffsetCorrection == null) {
-      // The sliver guesses the end from the average row it laid out, which the
-      // hidden rows pull down.
-      geometry = laidOut.copyWith(scrollExtent: extent, maxPaintExtent: extent);
-    }
+    if (laidOut.scrollOffsetCorrection != null) return;
+    // The sliver guesses the end from the average row it laid out, which is
+    // wrong for rows of more than one height, hidden ones among them.
+    geometry = laidOut.copyWith(
+      scrollExtent: heights.extent,
+      maxPaintExtent: heights.extent,
+    );
   }
 }
 
@@ -152,21 +157,27 @@ class _ShownHeights {
   /// The slide of each folder that opens or closes.
   final slides = <TreeSliverNode<Object?>, _Slide>{};
 
-  /// The rows a sliding folder can cut, empty while none slides.
   final _heights = <TreeSliverNode<Object?>, double>{};
 
-  /// The height in px of all rows together, null while no folder slides.
-  double? slidingExtent;
+  /// The height in px of all rows together.
+  double extent = 0;
+
+  /// Whether the heights hold until [forget], so a scroll measures nothing.
+  bool _isKept = false;
 
   double of(TreeSliverNode<Object?> node) => _heights[node] ?? extentOf(node);
 
+  /// Measures again at the next layout, for a change of the rows or of their
+  /// heights.
+  void forget() => _isKept = false;
+
   void measure() {
+    if (_isKept) return;
     _heights.clear();
-    slidingExtent = null;
-    if (slides.isEmpty) return;
     final rows = <TreeSliverNode<Object?>>[];
     _measureRows(tree, rows);
-    slidingExtent = _heightOf(rows);
+    extent = _heightOf(rows);
+    _isKept = slides.isEmpty;
   }
 
   double _heightOf(List<TreeSliverNode<Object?>> rows) =>
