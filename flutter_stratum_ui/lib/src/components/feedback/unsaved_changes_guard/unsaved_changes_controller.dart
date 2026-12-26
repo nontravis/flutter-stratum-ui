@@ -31,4 +31,16 @@ class UnsavedChangesController extends ChangeNotifier {
     _hasUnsavedChanges = value;
     notifyListeners();
   }
+
+  /// Asks through the mounted guards of this controller; null with none.
+  @internal
+  Future<bool> Function()? askGuards;
+
+  /// Asks the EndUser as the guard does, for a router's own leave check, such
+  /// as `onExit` of `go_router`: true to leave, false to stay.
+  ///
+  /// True at once with nothing unsaved, or with no [UnsavedChangesGuard] on
+  /// screen. Else a call while the alert shows gets the same answer.
+  Future<bool> confirmLeave() =>
+      askGuards?.call() ?? SynchronousFuture<bool>(true);
 }

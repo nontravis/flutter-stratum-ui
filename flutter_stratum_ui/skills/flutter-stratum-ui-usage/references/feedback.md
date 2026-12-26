@@ -321,12 +321,28 @@ the controller.
   );
   ```
 
+- **`confirmLeave()`** — the controller's answer for a router's own leave check: true to leave, false to stay. True at
+  once with nothing unsaved or no guard on screen; else the guard's alert, one for the guard and the router together.
+  With `go_router`, wire it on the guarded route:
+
+  ```dart
+  GoRoute(
+    path: '/profile',
+    onExit: (context, state) => _changes.confirmLeave(),
+    builder: (context, state) => ProfilePage(changes: _changes),
+  )
+  ```
+
+  Set `hasUnsavedChanges = false` before you pop or move on: a router's check runs on your own pop too. In a web app
+  with `go_router`, this check is what catches the browser's back button; with no router the guard asks by itself.
+  `auto_route` has no leave check, so nothing asks when a page is left by another address or the browser's back.
+
 **Key props:** `controller` and `child`, both required; `title`, `description`, `leaveLabel`, and `stayLabel`, each
 null for the built-in English or Thai text. An empty text fails an assertion in a debug build.
 
 **Limits:**
 
-- Your own `Navigator.pop` closes the page with no alert, saved or not.
+- Your own `Navigator.pop` closes the page with no alert, saved or not, unless a router's leave check asks.
 - While changes are unsaved, an iOS swipe from the screen edge moves nothing and opens no alert; the page's back
   button asks.
 

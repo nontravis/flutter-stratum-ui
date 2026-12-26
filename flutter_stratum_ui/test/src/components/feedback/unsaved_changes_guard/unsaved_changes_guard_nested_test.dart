@@ -346,6 +346,32 @@ void main() {
     expect(find.text('inner home'), findsOneWidget);
   });
 
+  testWidgets('changes in a page and in a pushed inner page: a second back '
+      'right after Leave on the inner one asks for the page', (tester) async {
+    final inner = _keys(1).single;
+    await _pumpApp(tester);
+    await _pushOn(
+      tester,
+      _root.currentState!,
+      Column(
+        children: [
+          _form('outer form'),
+          _nested(inner, const Text('inner home')),
+        ],
+      ),
+    );
+    await _pushOn(tester, inner.currentState!, _form('inner form'));
+    await _back(tester, inner.currentState!);
+    await tester.tap(find.text('Leave'));
+    await tester.idle();
+
+    await _systemBack(tester);
+    await _answerOnce(tester, 'Stay');
+
+    expect(find.text('outer form'), findsOneWidget);
+    expect(find.text('inner home'), findsOneWidget);
+  });
+
   testWidgets('a navigator with changes removed from its page: back closes '
       'the page with no alert', (tester) async {
     final inner = _keys(1).single;

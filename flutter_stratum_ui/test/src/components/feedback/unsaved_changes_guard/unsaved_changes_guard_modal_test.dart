@@ -313,6 +313,52 @@ void main() {
     _expectOnFirst();
   });
 
+  testWidgets('with changes on both pages, a second back right after Leave '
+      'asks for the first page', (tester) async {
+    await _open(tester, first: _guarded(_first), second: _guarded(_second));
+    await _try(tester, _pageExits['system back']!);
+    await tester.tap(find.text('Leave'));
+    await tester.idle();
+
+    await _try(tester, _pageExits['system back']!);
+
+    _expectAsked('first');
+  });
+
+  for (final MapEntry(key: name, value: attempt) in {
+    'back': _pageExits['system back']!,
+    'the close button': _tapClose,
+  }.entries) {
+    testWidgets('after $name and Leave, app code that asks for a page as it '
+        'closes gets leave with no second alert', (tester) async {
+      final outer = _controller();
+      await _open(tester);
+      bool? leave;
+      unawaited(
+        _pages(tester)
+            .push<void>(
+              ModalPage(
+                title: 'Second page',
+                body: UnsavedChangesGuard(
+                  controller: outer,
+                  child: _guarded(_second),
+                ),
+              ),
+            )
+            .then((_) => outer.confirmLeave())
+            .then((answer) => leave = answer),
+      );
+      await tester.pumpAndSettle();
+
+      await _try(tester, attempt);
+      _expectAsked();
+      await _choose(tester, 'Leave');
+
+      expect(find.byType(StratumAlertModal), findsNothing);
+      expect(leave, isTrue);
+    });
+  }
+
   testWidgets('the page left by the app while the alert shows: Leave leaves '
       'no other page', (tester) async {
     await _open(tester, second: _guarded(_second));
