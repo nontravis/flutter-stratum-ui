@@ -1043,6 +1043,10 @@ void main() {
           .widget<MediaViewerFilePage>(find.byType(MediaViewerFilePage))
           .files;
       final held = (files.stateOf(item).value as MediaViewerFileReady).held;
+      // The strip opens a codec of its own until its thumbnail is made.
+      for (var i = 0; i < 50 && held.liveCodecs != 1; i++) {
+        await settle();
+      }
       expect(held.liveCodecs, 1);
       await tester.tap(barDelete());
       await tester.pump();
