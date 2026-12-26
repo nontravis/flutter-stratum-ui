@@ -1529,9 +1529,9 @@ class MenuItemRow extends StratumStatelessWidget {
   }
 
   /// The control of a selection row, drawn only: it takes no press, focus, or
-  /// reading of its own, so the row stays one tap target. It keeps its normal
-  /// look while the row is hovered or pressed, and fades itself in a disabled
-  /// row.
+  /// reading of its own, so the row, or the side of a split row, that holds it
+  /// takes the press. It keeps its normal look while the row is hovered or
+  /// pressed, and fades itself in a disabled row.
   Widget _controlSlot(
     StratumTheme theme,
     _RowParts row,

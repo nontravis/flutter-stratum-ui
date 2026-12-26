@@ -336,8 +336,9 @@ void main() {
             baselineType: TextBaseline.alphabetic,
             child: split(
               controlHeight: 60,
-              content: const Padding(
-                padding: EdgeInsets.only(top: 7),
+              // Centered, so its baseline moves with the height it is given.
+              content: const Center(
+                heightFactor: 1,
                 child: Text('a', style: TextStyle(fontSize: 20, height: 1)),
               ),
             ),

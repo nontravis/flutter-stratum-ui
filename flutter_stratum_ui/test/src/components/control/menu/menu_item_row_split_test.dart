@@ -602,8 +602,8 @@ void main() {
       }
     });
 
-    testWidgets('ends the line short of the content with and without a '
-        'description', (tester) async {
+    testWidgets('ends the line short of the content and keeps the control at '
+        'its height, with and without a description', (tester) async {
       for (final size in [
         WidgetSize.large,
         WidgetSize.medium,
@@ -611,14 +611,25 @@ void main() {
       ]) {
         for (final kind in _Kind.values) {
           for (final description in [null, _wrappingDescription]) {
-            await tester.pumpWidget(
-              _host(recording(kind, description: description), size: size),
-            );
-            await tester.pumpAndSettle();
+            Future<double> controlTop({required bool isSplit}) async {
+              await tester.pumpWidget(
+                _host(
+                  recording(kind, description: description, isSplit: isSplit),
+                  size: size,
+                ),
+              );
+              await tester.pumpAndSettle();
+              return tester.getRect(_controlOf(kind)).top -
+                  tester.getRect(_row).top;
+            }
+
+            final wholeTop = await controlTop(isSplit: false);
+            final splitTop = await controlTop(isSplit: true);
             final row = tester.getRect(_row);
             final line = tester.getRect(_line);
 
             final reason = '${size.name} ${kind.name}, $description';
+            expect(splitTop, wholeTop, reason: reason);
             expect(line.top - row.top, _lineInset(size), reason: reason);
             expect(row.bottom - line.bottom, _lineInset(size), reason: reason);
             if (size == WidgetSize.large) {
@@ -829,7 +840,7 @@ void main() {
         expect(_line, findsOneWidget, reason: kind.name);
 
         await tester.tapAt(tester.getCenter(_controlOf(kind)));
-        await tester.tap(find.text(_label));
+        await tester.tapAt(tester.getCenter(find.text(_label)));
         await tester.pumpAndSettle();
 
         expect(changes, isEmpty, reason: kind.name);
@@ -1168,7 +1179,7 @@ void main() {
       await open(tester, [recording(_Kind.radio, disabled: true)]);
 
       await tester.tapAt(tester.getCenter(_controlOf(_Kind.radio)));
-      await tester.tap(find.text(_label));
+      await tester.tapAt(tester.getCenter(find.text(_label)));
       await settle(tester);
 
       expect(controller.isOpen, isTrue);
