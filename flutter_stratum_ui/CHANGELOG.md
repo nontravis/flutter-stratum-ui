@@ -258,3 +258,5 @@
   wrapping `StratumDisabled(grayscale: false)` instead of its own `disabled`.
 - A slot row of a menu no longer cuts the corners off its content: the content is clipped at its own 6 px corner,
   4 px at small, in place of the row's larger one.
+- At a larger text size, the checkbox, radio, and lead of a menu row now stay centered on the label's first line, as the
+  toggle does, in place of standing above it.

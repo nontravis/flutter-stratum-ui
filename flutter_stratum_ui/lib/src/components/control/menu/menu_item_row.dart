@@ -112,11 +112,6 @@ WidgetSize _menuBadgeSize(WidgetSize drawn, {required bool isHeading}) =>
       _ => WidgetSize.small,
     };
 
-/// Whether a [kind] control sits beside the whole text column rather than
-/// inside its first line.
-bool _isLeadingControl(_SelectionKind? kind) =>
-    kind == _SelectionKind.checkbox || kind == _SelectionKind.radio;
-
 void _ignoreChange(Object? _) {}
 
 void _ignorePress() {}
@@ -952,7 +947,7 @@ class MenuItemRow extends StratumStatelessWidget {
           crossAxisAlignment: CrossAxisAlignment.start,
           gap: theme.space.xs4,
           children: [
-            ?_lead(theme, row),
+            ?_lead(context, theme, row),
             Expanded(child: _text(context, theme, row, hint)),
           ],
         ),
@@ -1354,7 +1349,7 @@ class MenuItemRow extends StratumStatelessWidget {
       gap: theme.space.xs4,
       children: [
         if (!isToggle) ?control,
-        ?_lead(theme, row),
+        ?_lead(context, theme, row),
         Expanded(child: _text(context, theme, row, hint)),
         if (isToggle) ?control,
         if (moreButton != null)
@@ -1367,34 +1362,33 @@ class MenuItemRow extends StratumStatelessWidget {
 
   /// The control of [row] in its slot, unread since the row reads its state;
   /// null for an action.
-  ///
-  /// A toggle's box is at least as high as the first line, so it stays put once
-  /// loaded, and grows with a toggle slot the theme makes taller.
   Widget? _control(BuildContext context, StratumTheme theme, _RowParts row) {
     final selection = row.selection;
     if (selection == null) return null;
     final slot = _controlSlot(theme, row, selection);
-    if (_isLeadingControl(selection)) return ExcludeSemantics(child: slot);
-    return ExcludeSemantics(
-      child: ContainerLayout(
-        style: WidgetStyle(
-          minHeight: math.max(_slotSide, labelLineHeight(context)),
-        ),
-        child: ColumnLayout(
-          mainAxisSize: MainAxisSize.min,
-          mainAxisAlignment: MainAxisAlignment.center,
-          children: [slot],
-        ),
-      ),
-    );
+    return ExcludeSemantics(child: _onFirstLine(context, slot));
   }
 
   /// The lead of [row], unread; null when it has none.
-  Widget? _lead(StratumTheme theme, _RowParts row) {
+  Widget? _lead(BuildContext context, StratumTheme theme, _RowParts row) {
     final lead = row.lead;
     if (lead == null) return null;
-    return ExcludeSemantics(child: _leadSlot(theme, row, lead));
+    final slot = _leadSlot(theme, row, lead);
+    return ExcludeSemantics(child: _onFirstLine(context, slot));
   }
+
+  /// [part] centered on the first line, in a box at least as high as that line:
+  /// it stays put once loaded, and grows with a part the theme makes taller.
+  Widget _onFirstLine(BuildContext context, Widget part) => ContainerLayout(
+    style: WidgetStyle(
+      minHeight: math.max(_slotSide, labelLineHeight(context)),
+    ),
+    child: ColumnLayout(
+      mainAxisSize: MainAxisSize.min,
+      mainAxisAlignment: MainAxisAlignment.center,
+      children: [part],
+    ),
+  );
 
   Widget _leadSlot(StratumTheme theme, _RowParts row, StratumIconContent lead) {
     final side = _slotSide;

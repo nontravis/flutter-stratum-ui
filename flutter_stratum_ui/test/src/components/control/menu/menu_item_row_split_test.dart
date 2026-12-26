@@ -644,6 +644,50 @@ void main() {
       }
     });
 
+    testWidgets('text scale: centres the control and the lead on the first '
+        'line at each size, whole and split', (tester) async {
+      for (final size in [
+        WidgetSize.large,
+        WidgetSize.medium,
+        WidgetSize.small,
+      ]) {
+        for (final kind in _Kind.values) {
+          for (final description in [null, _wrappingDescription]) {
+            for (final isSplit in [false, true]) {
+              await tester.pumpWidget(
+                _host(
+                  _item(
+                    kind,
+                    lead: _lead,
+                    description: description,
+                    onChanged: _ignoreChange,
+                    onContentPressed: isSplit ? _ignorePress : null,
+                  ),
+                  size: size,
+                  textScale: 2,
+                ),
+              );
+              await tester.pumpAndSettle();
+              final label = tester.getRect(find.text(_label)).center.dy;
+              final reason =
+                  '${size.name} ${kind.name}, $description, split: $isSplit';
+
+              expect(
+                tester.getRect(_controlOf(kind)).center.dy,
+                closeTo(label, 0.5),
+                reason: reason,
+              );
+              expect(
+                tester.getRect(find.byType(StratumIcon)).center.dy,
+                closeTo(label, 0.5),
+                reason: reason,
+              );
+            }
+          }
+        }
+      }
+    });
+
     testWidgets('draws the lead of a checkbox and a radio after the line', (
       tester,
     ) async {
