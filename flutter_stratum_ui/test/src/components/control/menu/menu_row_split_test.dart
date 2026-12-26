@@ -1,4 +1,5 @@
-import 'package:flutter/semantics.dart' show SemanticsProperties;
+import 'package:flutter/semantics.dart'
+    show DebugSemanticsDumpOrder, SemanticsProperties;
 import 'package:flutter_stratum_ui/src/components/common/ink_well.dart';
 import 'package:flutter_stratum_ui/src/components/common/layout/container_layout.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/interaction.dart';
@@ -297,4 +298,66 @@ void main() {
       expect(tester.getSize(find.byKey(_rowKey)).height, 40);
     },
   );
+
+  testWidgets(
+    'gives a screen reader the control where its tap area overlaps the content',
+    (tester) async {
+      final semantics = tester.ensureSemantics();
+      await pumpSplit(tester);
+      final control = tester.getSemantics(find.bySemanticsLabel('control'));
+      final content = tester.getSemantics(find.bySemanticsLabel('content'));
+      expect(
+        semanticRect(
+          tester,
+          'control',
+        ).overlaps(semanticRect(tester, 'content')),
+        isTrue,
+      );
+
+      // The last of the siblings is the first one a touch finds.
+      final siblings = control.parent!.debugListChildrenInOrder(
+        DebugSemanticsDumpOrder.inverseHitTest,
+      );
+      expect(siblings, [content, control]);
+      semantics.dispose();
+    },
+  );
+
+  testWidgets('answers the baseline of the content, laid out or dry', (
+    tester,
+  ) async {
+    const baselinePlace = 100.0;
+    await tester.pumpWidget(
+      themedHost(
+        SizedBox(
+          width: _rowWidth,
+          child: Baseline(
+            baseline: baselinePlace,
+            baselineType: TextBaseline.alphabetic,
+            child: split(
+              controlHeight: 60,
+              content: const Padding(
+                padding: EdgeInsets.only(top: 7),
+                child: Text('a', style: TextStyle(fontSize: 20, height: 1)),
+              ),
+            ),
+          ),
+        ),
+      ),
+    );
+    final row = tester.renderObject<RenderBox>(find.byKey(_rowKey));
+    final text = tester.renderObject<RenderBox>(find.byType(RichText));
+    final fromRowTop =
+        text.localToGlobal(Offset.zero, ancestor: row).dy +
+        text.getDryBaseline(text.constraints, TextBaseline.alphabetic)!;
+
+    final rowTop =
+        tester.getTopLeft(find.byKey(_rowKey)).dy -
+        tester.getTopLeft(find.byType(Baseline)).dy;
+    expect(rowTop + fromRowTop, baselinePlace);
+    expect(
+      row.getDryBaseline(row.constraints, TextBaseline.alphabetic),
+      fromRowTop,
+    );
+  });
 }

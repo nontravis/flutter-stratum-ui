@@ -106,12 +106,14 @@ class _SplitFit {
   const new({
     required this.controlWidth,
     required this.lineWidth,
+    required this.contentConstraints,
     required this.contentWidth,
     required this.size,
   });
 
   final double controlWidth;
   final double lineWidth;
+  final BoxConstraints contentConstraints;
   final double contentWidth;
 
   /// The size of the whole row.
@@ -166,20 +168,19 @@ class _RenderSplitLayout extends RenderBox
     final lineWidth = _lineWidth;
     final taken = control.width + lineWidth;
     final contentWidth = math.max(0.0, constraints.maxWidth - taken);
-    final content = layoutChild(
-      _content,
-      BoxConstraints(
-        minWidth: contentWidth.isFinite
-            ? contentWidth
-            : math.max(0, constraints.minWidth - taken),
-        maxWidth: contentWidth,
-        minHeight: math.max(constraints.minHeight, control.height),
-        maxHeight: constraints.maxHeight,
-      ),
+    final contentConstraints = BoxConstraints(
+      minWidth: contentWidth.isFinite
+          ? contentWidth
+          : math.max(0, constraints.minWidth - taken),
+      maxWidth: contentWidth,
+      minHeight: math.max(constraints.minHeight, control.height),
+      maxHeight: constraints.maxHeight,
     );
+    final content = layoutChild(_content, contentConstraints);
     return _SplitFit(
       controlWidth: control.width,
       lineWidth: lineWidth,
+      contentConstraints: contentConstraints,
       contentWidth: content.width,
       size: constraints.constrain(Size(taken + content.width, content.height)),
     );
@@ -228,6 +229,19 @@ class _RenderSplitLayout extends RenderBox
   @override
   Size computeDryLayout(covariant BoxConstraints constraints) =>
       _fit(constraints, ChildLayoutHelper.dryLayoutChild).size;
+
+  @override
+  double? computeDistanceToActualBaseline(TextBaseline baseline) =>
+      _content.getDistanceToActualBaseline(baseline);
+
+  @override
+  double? computeDryBaseline(
+    covariant BoxConstraints constraints,
+    TextBaseline baseline,
+  ) => _content.getDryBaseline(
+    _fit(constraints, ChildLayoutHelper.dryLayoutChild).contentConstraints,
+    baseline,
+  );
 
   /// The width the control and the line take, whatever the row's width.
   double get _takenWidth =>
