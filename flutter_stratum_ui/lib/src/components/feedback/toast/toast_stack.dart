@@ -19,6 +19,8 @@ import 'package:flutter/rendering.dart'
         TransformLayer;
 import 'package:flutter/scheduler.dart' show SchedulerBinding;
 import 'package:flutter_stratum_ui/src/components/common/model/toast/stratum_toast_metrics.dart';
+import 'package:flutter_stratum_ui/src/components/feedback/toast/toast_content_change.dart';
+import 'package:flutter_stratum_ui/src/components/feedback/toast/toast_moving_ease.dart';
 import 'package:flutter_stratum_ui/src/extensions/context_extension.dart';
 import 'package:flutter_stratum_ui/src/themes/constant/widget_size.dart';
 import 'package:material_ui/material_ui.dart' hide Badge;
@@ -53,6 +55,14 @@ final class ToastFloatStack extends ChangeNotifier {
 
   /// The notices of the close being notified that run no exit motion.
   final Set<ToastificationItem> _closedAtOnce = {};
+
+  /// The notice whose content changed, set only while this stack notifies of
+  /// that change.
+  ToastificationItem? _touched;
+
+  /// The notice brought to the front, set only while this stack notifies of
+  /// that move.
+  ToastificationItem? _broughtForward;
   bool _pinned = false;
   bool _expanded = false;
   bool _disposed = false;
@@ -73,6 +83,33 @@ final class ToastFloatStack extends ChangeNotifier {
   /// stack notifies of that close.
   bool closesAtOnce(ToastificationItem notice) =>
       _closedAtOnce.contains(notice);
+
+  /// Whether [notice]'s content changed; true only while this stack
+  /// notifies of that change.
+  bool isTouched(ToastificationItem notice) => identical(notice, _touched);
+
+  /// Has its corner measure every card again once [notice]'s content changed,
+  /// and ease them only when a height did.
+  void touch(ToastificationItem notice) {
+    if (_disposed || !_notices.contains(notice)) return;
+    _touched = notice;
+    notifyListeners();
+    _touched = null;
+  }
+
+  /// Whether [notice] came to the front; true only while this stack
+  /// notifies of that move.
+  bool isBroughtForward(ToastificationItem notice) =>
+      identical(notice, _broughtForward);
+
+  /// Moves [notice] to the front as the newest; its card enters again.
+  void bringToFront(ToastificationItem notice) {
+    if (_disposed || !_notices.remove(notice)) return;
+    _notices.add(notice);
+    _broughtForward = notice;
+    _update();
+    _broughtForward = null;
+  }
 
   /// How far [notice] sits from the newest, 0 for the newest; null once it
   /// left the stack.
@@ -197,8 +234,10 @@ final class ToastFloatStack extends ChangeNotifier {
 }
 
 /// One float corner's notices, laid out by this one widget on one timeline:
-/// each change of [stack] eases every notice from where it is to its new
-/// place together, on `Curves.easeInOutSine` over [duration].
+/// each change of [stack]'s order or shape eases every notice from where it is
+/// to its new place together, on `Curves.easeInOutSine` over [duration]. A new
+/// height of a notice moves those places while the timeline runs, and starts
+/// it again only at its end, so updates that keep coming hold no card back.
 ///
 /// - A new notice slides in from the screen edge in front of the older
 ///   ones, its card opaque from the first frame while only its content
@@ -210,6 +249,8 @@ final class ToastFloatStack extends ChangeNotifier {
 ///   drops once the timeline settles; the cards behind it move forward.
 /// - A whole notice that leaves slides out to the screen edge as it fades;
 ///   a notice closed at once drops at once.
+/// - A notice brought to the front enters again as a new one does, its
+///   element and state kept.
 class ToastFloatCorner extends StatefulWidget {
   const new({
     super.key,
@@ -240,22 +281,49 @@ class ToastFloatCorner extends StatefulWidget {
 }
 
 class _ToastFloatCornerState extends State<ToastFloatCorner>
-    with SingleTickerProviderStateMixin {
+    with TickerProviderStateMixin {
+  /// Moves the cards to their places.
   late final AnimationController _motion = AnimationController(
     vsync: this,
     value: 1,
-  )..addStatusListener(_settled);
+  );
   late final CurvedAnimation _curve = CurvedAnimation(
     parent: _motion,
+    curve: Curves.easeInOutSine,
+  );
+
+  /// Fades the content of the cards, apart from [_motion] so that a new
+  /// height never holds a fade back.
+  late final AnimationController _fade = AnimationController(
+    vsync: this,
+    value: 1,
+  );
+  late final CurvedAnimation _fadeCurve = CurvedAnimation(
+    parent: _fade,
+    curve: Curves.easeInOutSine,
+  );
+
+  /// Fades the leaving cards out, restarted only as one more leaves, so
+  /// changes that keep restarting [_motion] never keep them on screen.
+  late final AnimationController _exit = AnimationController(
+    vsync: this,
+    value: 1,
+  )..addStatusListener(_exited);
+  late final CurvedAnimation _exitCurve = CurvedAnimation(
+    parent: _exit,
     curve: Curves.easeInOutSine,
   );
 
   /// Every notice the corner draws, oldest first, leaving ones included.
   final List<_CornerEntry> _entries = [];
 
-  /// Counts the timeline's starts: each card eases from where a start
-  /// finds it.
+  /// Counts the timeline's starts for a new order or shape: each card eases
+  /// from where a start finds it.
   int _generation = 0;
+
+  /// Counts the content changes, after each of which a card may have a new
+  /// height.
+  int _contentChanges = 0;
 
   /// Whether [initState] has run, after which a change may rebuild.
   bool _ready = false;
@@ -272,8 +340,10 @@ class _ToastFloatCornerState extends State<ToastFloatCorner>
   void didUpdateWidget(ToastFloatCorner oldWidget) {
     super.didUpdateWidget(oldWidget);
     // Reduced motion turned on mid-change lands the stack at once.
-    if (widget.duration == Duration.zero && _motion.isAnimating) {
-      _motion.value = 1;
+    if (widget.duration == Duration.zero) {
+      if (_motion.isAnimating) _motion.value = 1;
+      if (_fade.isAnimating) _fade.value = 1;
+      if (_exit.isAnimating) _exit.value = 1;
     }
     if (identical(oldWidget.stack, widget.stack)) return;
     oldWidget.stack.removeListener(_follow);
@@ -285,6 +355,10 @@ class _ToastFloatCornerState extends State<ToastFloatCorner>
     widget.stack.removeListener(_follow);
     _curve.dispose();
     _motion.dispose();
+    _fadeCurve.dispose();
+    _fade.dispose();
+    _exitCurve.dispose();
+    _exit.dispose();
     super.dispose();
   }
 
@@ -298,6 +372,8 @@ class _ToastFloatCornerState extends State<ToastFloatCorner>
       gap: context.theme.space.xs2,
       progress: _curve,
       generation: _generation,
+      contentChanges: _contentChanges,
+      onHeightChanged: () => _restart(_motion),
       children: [
         for (final (index, entry) in _entries.indexed)
           _SlotPose(
@@ -309,6 +385,7 @@ class _ToastFloatCornerState extends State<ToastFloatCorner>
             outermost: entry.outermost,
             leaving: entry.leaving,
             evicting: entry.evicting,
+            entries: entry.entries,
             child: FocusTraversalOrder(
               order: NumericFocusOrder(
                 (widget.atTop ? _entries.length - 1 - index : index).toDouble(),
@@ -325,13 +402,19 @@ class _ToastFloatCornerState extends State<ToastFloatCorner>
     setState(() {});
   }
 
-  /// Reads [ToastFloatCorner.stack] and eases every notice from where it
-  /// is to where its place puts it, restarting the one timeline.
+  void _restart(AnimationController controller) => controller
+    ..duration = widget.duration
+    ..forward(from: 0);
+
+  /// Reads [ToastFloatCorner.stack] and, when that gives a notice a new
+  /// place, eases every notice from where it is to where its place puts it.
   void _resync() {
     final stack = widget.stack;
     final live = stack.notices;
+    final left = <_CornerEntry>{};
     for (final entry in _entries) {
       if (entry.leaving || live.contains(entry.item)) continue;
+      left.add(entry);
       final atOnce = stack.closesAtOnce(entry.item);
       if (entry.isPastLastBack) {
         entry.evict();
@@ -342,26 +425,35 @@ class _ToastFloatCornerState extends State<ToastFloatCorner>
       }
     }
     _entries.removeWhere((entry) => entry.gone);
+    // A card that left at once runs no exit, so it restarts none.
+    final restartsExit = left.any((entry) => !entry.gone);
     for (final item in live) {
       if (_entries.any((entry) => identical(entry.item, item))) continue;
       _entries.add(_CornerEntry(item, widget.viewOf(item)));
     }
-    var moves = false;
+    // The newest draws last, so one brought to the front moves to the end.
+    final forward = _entries.indexWhere(
+      (entry) => stack.isBroughtForward(entry.item),
+    );
+    if (forward >= 0) _entries.add(_entries.removeAt(forward)..enterAgain());
     for (final entry in _entries) {
       if (!entry.leaving) entry.place(stack);
-      moves = entry.aim(_curve) || moves;
     }
-    if (moves) {
+    if (_entries.any((entry) => stack.isTouched(entry.item))) _contentChanges++;
+    if (_entries.any((entry) => entry.hasNewAim)) {
+      for (final entry in _entries) {
+        entry.aim(_fadeCurve, _exitCurve, restartsExit: restartsExit);
+      }
       _generation++;
-      _motion
-        ..duration = widget.duration
-        ..forward(from: 0);
+      _restart(_motion);
+      _restart(_fade);
     }
+    if (restartsExit) _restart(_exit);
     if (_entries.isEmpty) _reportEmpty();
   }
 
-  /// Drops the notices that have left once the timeline settles.
-  void _settled(AnimationStatus status) {
+  /// Drops the notices that have left once their exit ends.
+  void _exited(AnimationStatus status) {
     if (status != AnimationStatus.completed) return;
     widget.stack.exitsSettled();
     final before = _entries.length;
@@ -381,8 +473,8 @@ class _ToastFloatCornerState extends State<ToastFloatCorner>
 }
 
 /// One notice of a [ToastFloatCorner]: its place in the stack and its two
-/// fades, each easing on the corner's timeline from where the last change
-/// left it; the corner's layout eases its geometry.
+/// fades, each easing from where the last change left it; the corner's layout
+/// eases its geometry.
 final class _CornerEntry {
   new(this.item, this.view);
 
@@ -397,6 +489,10 @@ final class _CornerEntry {
   bool expanded = false;
   bool outermost = false;
 
+  /// How many times the card has entered again, as the one brought to the
+  /// front.
+  int entries = 0;
+
   /// Whether the notice has left its stack and runs its exit.
   bool leaving = false;
 
@@ -408,10 +504,10 @@ final class _CornerEntry {
   /// Whether the notice has left with no exit to run.
   bool gone = false;
 
-  /// The depth and expanded state the last [aim] eased toward, which move
-  /// the card even when neither fade changes.
+  /// The place the last [aim] eased toward, null before the first one.
   int? _aimedDepth;
   bool _aimedExpanded = false;
+  bool _aimedLeaving = false;
 
   /// How opaque its content paints: 0 pushed back, 1 whole. A new notice
   /// starts at 0, so only its content fades in.
@@ -436,6 +532,10 @@ final class _CornerEntry {
     outermost = depth > 0 && depth == stack.length - 1;
   }
 
+  /// Has the corner's next layout ease the card from the pose of a new one,
+  /// where it lands as the front card.
+  void enterAgain() => entries++;
+
   /// Marks the notice left: it runs its exit, or drops at once.
   void leave({required bool atOnce}) {
     leaving = true;
@@ -457,29 +557,40 @@ final class _CornerEntry {
     outermost = false;
   }
 
-  /// Eases both fades from their value now to their end, on [curve], and
-  /// returns whether the card moves at all.
-  bool aim(Animation<double> curve) {
-    final moves =
-        whole.value != _wholeEnd ||
-        opacity.value != _opacityEnd ||
-        evicting ||
-        depth != _aimedDepth ||
-        expanded != _aimedExpanded;
+  /// Whether its place is another than the last [aim] eased toward, however
+  /// far that ease has come.
+  bool get hasNewAim =>
+      depth != _aimedDepth ||
+      expanded != _aimedExpanded ||
+      leaving != _aimedLeaving;
+
+  /// Eases both fades from their value now to their end, on [curve] as it
+  /// starts again. A card that left fades on [exit], where only [restartsExit]
+  /// starts its fade again.
+  void aim(
+    Animation<double> curve,
+    Animation<double> exit, {
+    required bool restartsExit,
+  }) {
     _aimedDepth = depth;
     _aimedExpanded = expanded;
+    _aimedLeaving = leaving;
     whole = _ease(curve, whole.value, _wholeEnd);
-    opacity = _ease(curve, opacity.value, _opacityEnd);
-    return moves;
+    if (!leaving) {
+      opacity = _ease(curve, opacity.value, _opacityEnd);
+    } else if (restartsExit) {
+      opacity = _ease(exit, opacity.value, _opacityEnd);
+    }
   }
 
   static Animation<double> _ease(
     Animation<double> curve,
     double from,
     double to,
-  ) => from == to
-      ? AlwaysStoppedAnimation(to)
-      : curve.drive(Tween(begin: from, end: to));
+  ) {
+    if (from != to) return curve.drive(Tween(begin: from, end: to));
+    return to == 0 ? kAlwaysDismissedAnimation : kAlwaysCompleteAnimation;
+  }
 }
 
 /// Hands one notice's place and fades to its [ToastStackSlot].
@@ -493,6 +604,7 @@ class _SlotPose extends InheritedWidget {
     required this.outermost,
     required this.leaving,
     required this.evicting,
+    required this.entries,
     required super.child,
   });
 
@@ -510,6 +622,9 @@ class _SlotPose extends InheritedWidget {
   /// Whether the notice fades out behind the others as the overflow.
   final bool evicting;
 
+  /// How many times the card has entered again.
+  final int entries;
+
   bool get isBack => depth > 0 && !expanded;
 
   static _SlotPose of(BuildContext context) {
@@ -526,7 +641,8 @@ class _SlotPose extends InheritedWidget {
       expanded != oldWidget.expanded ||
       outermost != oldWidget.outermost ||
       leaving != oldWidget.leaving ||
-      evicting != oldWidget.evicting;
+      evicting != oldWidget.evicting ||
+      entries != oldWidget.entries;
 }
 
 /// One float notice in its corner's peek stack: whole when it is the
@@ -574,6 +690,7 @@ class ToastStackSlot extends StatelessWidget {
       leaving: pose.leaving,
       evicting: pose.evicting,
       outermost: pose.outermost,
+      entries: pose.entries,
       peek: _peekOf(context, size),
       child: IgnorePointer(
         ignoring: pose.leaving,
@@ -590,27 +707,21 @@ class ToastStackSlot extends StatelessWidget {
             groupId: stack,
             enabled: pose.expanded,
             onTapOutside: (_) => onTapOutside(),
-            child: Focus(
-              canRequestFocus: false,
-              skipTraversal: true,
-              includeSemantics: false,
-              onFocusChange: (inside) => stack.focus(item, inside: inside),
-              child: GestureDetector(
-                behavior: HitTestBehavior.deferToChild,
-                excludeFromSemantics: true,
-                onTap: isBack ? stack.pin : null,
-                // A pushed-back card takes a pointer on its whole card,
-                // never on its faded controls, which keep their semantics
-                // actions for a screen reader.
-                child: _SlotHit(
-                  backOnly: isBack,
-                  child: ToastFade(
-                    opacity: pose.opacity,
-                    child: ToastContentOpacity(
-                      opacity: pose.whole,
-                      fade: contentFade,
-                      child: child,
-                    ),
+            child: GestureDetector(
+              behavior: HitTestBehavior.deferToChild,
+              excludeFromSemantics: true,
+              onTap: isBack ? stack.pin : null,
+              // A pushed-back card takes a pointer on its whole card,
+              // never on its faded controls, which keep their semantics
+              // actions for a screen reader.
+              child: _SlotHit(
+                backOnly: isBack,
+                child: ToastFade(
+                  opacity: pose.opacity,
+                  child: ToastContentOpacity(
+                    opacity: pose.whole,
+                    fade: contentFade,
+                    child: child,
                   ),
                 ),
               ),
@@ -640,6 +751,7 @@ class ToastStackPreview extends StatelessWidget {
       gap: context.theme.space.xs2,
       progress: kAlwaysCompleteAnimation,
       generation: 0,
+      contentChanges: 0,
       children: [
         for (final (index, look) in looks.indexed)
           _CardPlace(
@@ -648,6 +760,7 @@ class ToastStackPreview extends StatelessWidget {
             leaving: false,
             evicting: false,
             outermost: false,
+            entries: 0,
             peek: peek,
             child: ToastContentOpacity(
               opacity: index == newest
@@ -664,7 +777,7 @@ class ToastStackPreview extends StatelessWidget {
 /// How far an older card of [size] shows past the card in front of it.
 double _peekOf(BuildContext context, WidgetSize size) {
   final space = context.theme.space;
-  return StratumToastMetrics.isSmallStep(size) ? space.xs2 : space.sm;
+  return StratumToastMetrics.isMediumStep(size) ? space.xs2 : space.sm;
 }
 
 /// Hands the opacity of a stacked card's content to the look inside it:
@@ -702,8 +815,9 @@ class ToastContentOpacity extends InheritedWidget {
       !identical(fade, oldWidget.fade);
 }
 
-/// A look's content, faded by the [ToastContentOpacity] above it and fit to
-/// the card's height; outside a stack, [child] as is.
+/// A look's content: fit to the card's height, dissolved into its new self
+/// under a [ToastChangeScope], and faded by the [ToastContentOpacity] above
+/// it; with neither above, [child] as is.
 class ToastCardContent extends StatelessWidget {
   const new({super.key, required this.child});
 
@@ -711,12 +825,73 @@ class ToastCardContent extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final changes = ToastChangeScope.maybeOf(context) != null;
     final opacity = ToastContentOpacity.maybeOf(context);
-    if (opacity == null) return child;
-    return ToastCardFit(
-      child: ToastFade(opacity: opacity, child: child),
+    if (!changes && opacity == null) return child;
+    // The fit goes inside, so the dissolve reads the card's height from its own
+    // size and cuts the old content there.
+    Widget content = ToastCardFit(
+      // An eased height repaints the fit on every frame; the content's own
+      // layer spares its text and buttons.
+      child: RepaintBoundary(child: child),
+    );
+    if (changes) content = ToastContentDissolve(child: content);
+    if (opacity == null) return content;
+    return ToastFade(
+      opacity: opacity,
+      child: _StillWhileHidden(opacity: opacity, child: content),
     );
   }
+}
+
+/// Stops the tickers of [child] while [opacity] rests at 0, so a spinner
+/// nobody sees asks for no frame; a fade from 0 frees them as it starts, in
+/// the build that hands it over.
+class _StillWhileHidden extends StatefulWidget {
+  const new({required this.opacity, required this.child});
+
+  final Animation<double> opacity;
+  final Widget child;
+
+  @override
+  State<_StillWhileHidden> createState() => _StillWhileHiddenState();
+}
+
+class _StillWhileHiddenState extends State<_StillWhileHidden> {
+  late bool _isHidden = _restsAtZero;
+
+  bool get _restsAtZero =>
+      widget.opacity.value == 0 && !widget.opacity.isAnimating;
+
+  @override
+  void initState() {
+    super.initState();
+    widget.opacity.addStatusListener(_follow);
+  }
+
+  @override
+  void didUpdateWidget(_StillWhileHidden oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (identical(oldWidget.opacity, widget.opacity)) return;
+    oldWidget.opacity.removeStatusListener(_follow);
+    widget.opacity.addStatusListener(_follow);
+    _isHidden = _restsAtZero;
+  }
+
+  @override
+  void dispose() {
+    widget.opacity.removeStatusListener(_follow);
+    super.dispose();
+  }
+
+  void _follow(AnimationStatus _) {
+    final isHidden = _restsAtZero;
+    if (isHidden != _isHidden) setState(() => _isHidden = isHidden);
+  }
+
+  @override
+  Widget build(BuildContext context) =>
+      TickerMode(enabled: !_isHidden, child: widget.child);
 }
 
 /// Lays [child] out at its own height and takes the height it is given, so
@@ -816,6 +991,9 @@ final class _Pose {
   /// Its edge toward the screen edge.
   double get near => far - scale * extent;
 
+  bool isAt(_Pose other) =>
+      far == other.far && scale == other.scale && extent == other.extent;
+
   _Pose lerpTo(_Pose end, double t) => _Pose(
     far: lerpDouble(far, end.far, t)!,
     scale: lerpDouble(scale, end.scale, t)!,
@@ -831,6 +1009,7 @@ class _CardPlace extends ParentDataWidget<_CardParentData> {
     required this.leaving,
     required this.evicting,
     required this.outermost,
+    required this.entries,
     required this.peek,
     required super.child,
   });
@@ -840,6 +1019,10 @@ class _CardPlace extends ParentDataWidget<_CardParentData> {
   final bool leaving;
   final bool evicting;
   final bool outermost;
+
+  /// How many times the card has entered again; one more starts it from the
+  /// pose of a card that joins.
+  final int entries;
 
   /// How far the card shows past the card in front of it once pushed back,
   /// in logical px.
@@ -853,15 +1036,18 @@ class _CardPlace extends ParentDataWidget<_CardParentData> {
         data.leaving == leaving &&
         data.evicting == evicting &&
         data.outermost == outermost &&
+        data.entries == entries &&
         data.peek == peek) {
       return;
     }
+    if (data.entries != entries) data.isEntering = true;
     data
       ..depth = depth
       ..expanded = expanded
       ..leaving = leaving
       ..evicting = evicting
       ..outermost = outermost
+      ..entries = entries
       ..peek = peek;
     renderObject.parent?.markNeedsLayout();
   }
@@ -876,7 +1062,11 @@ class _CardParentData extends ContainerBoxParentData<RenderBox> {
   bool leaving = false;
   bool evicting = false;
   bool outermost = false;
+  int entries = 0;
   double peek = 0;
+
+  /// Whether the card entered again since the latest layout.
+  bool isEntering = false;
 
   /// The card's own height, from the latest layout at it.
   double natural = 0;
@@ -908,6 +1098,8 @@ class _CornerLayout extends MultiChildRenderObjectWidget {
     required this.gap,
     required this.progress,
     required this.generation,
+    required this.contentChanges,
+    this.onHeightChanged,
     super.children,
   });
 
@@ -920,8 +1112,16 @@ class _CornerLayout extends MultiChildRenderObjectWidget {
   /// The corner's timeline, 0 at a start and 1 at rest.
   final Animation<double> progress;
 
-  /// Counts the timeline's starts: each card eases from where one finds it.
+  /// Counts the timeline's starts for a new order or shape: each card eases
+  /// from where one finds it.
   final int generation;
+
+  /// Counts the content changes: the layout after one measures every card.
+  final int contentChanges;
+
+  /// Restarts [progress] from 0; runs in the layout that finds a content
+  /// change gave a card a new height with no run left to take it.
+  final VoidCallback? onHeightChanged;
 
   @override
   _RenderCorner createRenderObject(BuildContext context) => _RenderCorner(
@@ -929,12 +1129,16 @@ class _CornerLayout extends MultiChildRenderObjectWidget {
     gap: gap,
     progress: progress,
     generation: generation,
+    contentChanges: contentChanges,
+    onHeightChanged: onHeightChanged,
   );
 
   @override
   void updateRenderObject(BuildContext context, _RenderCorner renderObject) {
     renderObject
       ..generation = generation
+      ..contentChanges = contentChanges
+      ..onHeightChanged = onHeightChanged
       ..progress = progress
       ..atTop = atTop
       ..gap = gap;
@@ -959,10 +1163,13 @@ class _RenderCorner extends RenderBox
     required double gap,
     required Animation<double> progress,
     required int generation,
+    required int contentChanges,
+    required this.onHeightChanged,
   }) : _atTop = atTop,
        _gap = gap,
        _progress = progress,
-       _generation = generation;
+       _generation = generation,
+       _contentChanges = contentChanges;
 
   /// How much smaller each older card is than the one in front of it.
   static const double _scalePerDepth = 0.1;
@@ -1003,12 +1210,37 @@ class _RenderCorner extends RenderBox
   set generation(int value) {
     if (value == _generation) return;
     _generation = value;
+    _ease.restart();
+    _easeFromNow();
+    _needsMeasure = true;
+    markNeedsLayout();
+  }
+
+  int _contentChanges;
+  set contentChanges(int value) {
+    if (value == _contentChanges) return;
+    _contentChanges = value;
+    _easesHeights = true;
+    _needsMeasure = true;
+    markNeedsLayout();
+  }
+
+  VoidCallback? onHeightChanged;
+
+  final ToastMovingEase _ease = ToastMovingEase();
+
+  /// Whether a content change waits for the layout that finds its height.
+  bool _easesHeights = false;
+
+  /// Whether this layout restarts the timeline, whose first tick then asks
+  /// for no other one.
+  bool _isRestarting = false;
+
+  void _easeFromNow() {
     for (final child in _cards) {
       final data = _dataOf(child);
       if (data.from != null) data.from = data.now;
     }
-    _needsMeasure = true;
-    markNeedsLayout();
   }
 
   /// Whether the next layout measures every card's own height first.
@@ -1020,7 +1252,7 @@ class _RenderCorner extends RenderBox
   /// Whether a card's height eases this timeline, so each tick lays it out.
   bool _extentMoves = false;
 
-  /// The timeline value the transforms were last set for.
+  /// The timeline's progress the transforms were last set for.
   double? _settledAt;
 
   /// Whether a card left with no exit since the latest layout.
@@ -1086,6 +1318,7 @@ class _RenderCorner extends RenderBox
   /// Follows the timeline: a repaint, or a layout while a card's height
   /// eases and once the timeline lands, when the box takes its rest size.
   void _tick() {
+    if (_isRestarting) return;
     if (_extentMoves || _progress.value >= 1) {
       markNeedsLayout();
       markNeedsSemanticsUpdate();
@@ -1101,7 +1334,8 @@ class _RenderCorner extends RenderBox
     final width = constraints.maxWidth;
     final cards = _cards;
     if (_needsMeasure || width != _measuredWidth) _measure(cards, width);
-    final t = _progress.value;
+    if (_easesHeights) _easeNewHeights(cards);
+    final t = _ease.advance(_progress.value);
     // A card laid out at its own height may come out at a new one, which
     // moves every rest; one more pass takes it in.
     for (var pass = 0; pass < 2; pass++) {
@@ -1110,7 +1344,11 @@ class _RenderCorner extends RenderBox
       for (final card in cards) {
         final data = _dataOf(card);
         final rest = rests[card]!;
+        // A card that entered again joins anew only as the front one; pushed
+        // back in the same frame, it eases from where it sits.
+        if (data.isEntering && identical(card, _front)) data.from = null;
         data
+          ..isEntering = false
           ..from ??= _entryOf(card, rest)
           ..rest = rest;
       }
@@ -1125,6 +1363,25 @@ class _RenderCorner extends RenderBox
     size = constraints.constrain(Size(width, _heightOf(cards, t)));
     _backToFront = _orderBackToFront(cards);
     _settle(t);
+  }
+
+  /// Eases each card on from where it is when the content that changed moves
+  /// where a card rests; a timeline that starts in this frame anyway takes the
+  /// new rests.
+  void _easeNewHeights(List<RenderBox> cards) {
+    _easesHeights = false;
+    if (_progress.value == 0) return;
+    final rests = _restsOf(cards);
+    final moves = cards.any((card) {
+      final last = _dataOf(card).rest;
+      return last != null && !last.isAt(rests[card]!);
+    });
+    if (!moves) return;
+    _easeFromNow();
+    if (_ease.retarget(_progress.value)) return;
+    _isRestarting = true;
+    onHeightChanged?.call();
+    _isRestarting = false;
   }
 
   /// Lays every card out at its own height and keeps that height.
@@ -1269,9 +1526,10 @@ class _RenderCorner extends RenderBox
     return height;
   }
 
-  /// Sets every card's pose and transform for [t], and the tap band.
+  /// Sets every card's pose and transform for [t] of the ease, and the tap
+  /// band.
   void _settle(double t) {
-    _settledAt = t;
+    _settledAt = _progress.value;
     final width = size.width;
     for (final card in _cards) {
       final data = _dataOf(card);
@@ -1291,8 +1549,8 @@ class _RenderCorner extends RenderBox
 
   @override
   void paint(PaintingContext context, Offset offset) {
-    final t = _progress.value;
-    if (t != _settledAt) _settle(t);
+    final progress = _progress.value;
+    if (progress != _settledAt) _settle(_ease.advance(progress));
     for (final card in _backToFront) {
       final data = _dataOf(card);
       data.layer.layer = context.pushTransform(

@@ -2,6 +2,13 @@
 
 ## Unreleased
 
+- Breaking: `StratumAlert`, `StratumInlineAlert`, `StratumCallout`, `StratumInlineCallout`, and the Toast draw two new
+  size steps. `WidgetSize.medium`, the usual default, and every smaller size draw Figma's medium look: a 20 px icon, a
+  14 px title, `radius.md` corners, and in the cards the icon centered on the first line, buttons 32 px high, not 40,
+  and tighter padding. The old medium look is now `size: WidgetSize.large`. `StratumToastMetrics.isSmallStep` is
+  renamed `isMediumStep`.
+- A notice icon takes the text shadow where the look gives its text one, on the strong info, negative, and positive
+  looks.
 - Fixed: the blur over the picture of a busy `StratumImage` or `StratumVideo` could fade it into the surface at its
   edges.
 - Breaking: `StratumRichTooltip.image` changes type from `StratumImage?` to `StratumMediaPreview?`. A preview there
@@ -32,6 +39,22 @@
 - An anchored menu with no `customWidth` is at least 200 px wide at large, 180 px at medium, and 160 px at small, not
   200 px at every size; the `StratumCombobox`, `StratumTextDropdown`, and `StratumIconDropdown` lists follow. On iOS
   and Android the rows draw large, so it stays 200 px at every size.
+- A toast card too narrow for its icon and a readable text column (200 px at large, 180 px at medium) now draws the
+  icon above the text.
+- Toasts match the Figma look more closely: the strong accent draws its 1 px ring, the medium accent's bar curves with
+  the corners, and a strong notice with no kind draws readable buttons in the dark theme.
+- A large `StratumInlineAlert` pads its start side by `space.sm`, not `space.md`, the same as its end side.
+- At the default size an inline toast is at least 40 px high, not 48 px.
+- `context.showToast` and `StratumToastNotice` gain `isBusy`, for work that still runs: the notice draws a spinner in
+  its icon's place, a screen reader reads the loading label, and no close timer runs. Its close button and swipe work
+  even with `showCloseable: false`.
+- `context.showToast` and `StratumToastHostState.show` now return a `StratumToastController`. `update` replaces the
+  notice's content in place and starts its close time again; `close` closes it, or takes it out of the solid queue.
+  An outcome of a float notice behind others in a collapsed corner brings it to the front of its stack.
+- A busy notice the user closed, or a 4th notice in its corner pushed out, shows its outcome as a new notice: the
+  first `update` that is not busy.
+- On Android a screen reader now reads each notice from a live region, as it does an alert, since Android deprecates the
+  announcement the host sent before.
 - New `StratumTrackHorizontal` and `StratumTrackVertical`, bare slider tracks for one value or, with `.range`, two, to
   place inside a control of your own, and `StratumHorizontalSlider` and `StratumVerticalSlider`, whole sliders with
   boundary labels, ticks, and, on the horizontal one, a label and helper text. All four take `metrics`, a

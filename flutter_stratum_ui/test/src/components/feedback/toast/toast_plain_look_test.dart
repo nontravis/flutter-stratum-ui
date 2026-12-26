@@ -1,9 +1,11 @@
+import 'dart:math' as math;
+
 import 'package:flutter/foundation.dart' show listEquals;
 import 'package:flutter/semantics.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_stratum_ui/src/components/common/feedback_slot_scope.dart';
-import 'package:flutter_stratum_ui/src/components/common/layout/container_layout.dart';
 import 'package:flutter_stratum_ui/src/components/common/layout/row_layout.dart';
+import 'package:flutter_stratum_ui/src/components/common/loading/spinner_indeterminate.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/button/stratum_button_style.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/feedback_accent/stratum_feedback_accent.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/text_style/stratum_text_style.dart';
@@ -33,6 +35,7 @@ import 'package:material_ui/material_ui.dart' hide Badge;
 
 import '../../common/fakes/fake_stratum_theme.dart';
 import '../../common/fakes/rendered_pixels.dart';
+import '../../common/fakes/toast_surface.dart';
 import '../message_look_helpers.dart';
 
 const _message = 'Could not save';
@@ -81,7 +84,7 @@ StratumToastNotice _notice({
   FeedbackState? kind = FeedbackState.negative,
   StratumFeedbackAccent accent = StratumFeedbackAccent.light,
   StratumToastLayout layout = StratumToastLayout.card,
-  WidgetSize size = WidgetSize.medium,
+  WidgetSize size = WidgetSize.large,
   String message = _message,
   String? title,
   StratumButton? primaryButton,
@@ -90,6 +93,7 @@ StratumToastNotice _notice({
   Widget? icon,
   bool showIcon = true,
   bool showCloseable = true,
+  bool isBusy = false,
   StratumToastPlacement placement = _float,
   WidgetStyle? customStyle,
   VoidCallback? close,
@@ -113,6 +117,7 @@ StratumToastNotice _notice({
   icon: icon,
   showIcon: showIcon,
   showCloseable: showCloseable,
+  isBusy: isBusy,
 );
 
 /// A notice with the title, both buttons, and the link.
@@ -146,6 +151,31 @@ List<String> _drawnActions(StratumToastLayout layout) => switch (layout) {
   StratumToastLayout.inline => [_link, _secondary, _primary],
 };
 
+/// The kind and accent pairs whose spinner arc Figma draws under the 3:1
+/// non-text bar in each bundled theme, by the theme's name: kept as drawn.
+const Map<String, Set<(FeedbackState?, StratumFeedbackAccent)>>
+_spinnerFigmaContrastGaps = {
+  'light': {(FeedbackState.positive, StratumFeedbackAccent.strong)},
+  'highContrastLight': {(FeedbackState.positive, StratumFeedbackAccent.strong)},
+};
+
+/// The WCAG contrast ratio of [foreground] over [background], each
+/// composited on [page] first.
+double _contrastOn(Color page, Color background, Color foreground) {
+  final under = Color.alphaBlend(background, page);
+  final a = Color.alphaBlend(foreground, under).computeLuminance();
+  final b = under.computeLuminance();
+  return (math.max(a, b) + 0.05) / (math.min(a, b) + 0.05);
+}
+
+CircularProgressIndicator _arc(WidgetTester tester) =>
+    tester.widget<CircularProgressIndicator>(
+      find.descendant(
+        of: find.byType(StratumSpinnerIndeterminate),
+        matching: find.byType(CircularProgressIndicator),
+      ),
+    );
+
 /// Records every `announce` message of [SystemChannels.accessibility].
 List<String> _announceRecorder(WidgetTester tester) {
   final announced = <String>[];
@@ -173,7 +203,11 @@ Widget _app(
   Widget Function(BuildContext context) home, {
   StratumThemeSet? themes,
   ThemeMode themeMode = ThemeMode.light,
+  Locale locale = const Locale('en'),
 }) => MaterialApp(
+  locale: locale,
+  supportedLocales: const [Locale('en'), Locale('th')],
+  localizationsDelegates: GlobalMaterialLocalizations.delegates,
   builder: (context, child) => StratumThemeApplication(
     themes: themes ?? StratumThemeSet(light: fakeTheme),
     themeMode: themeMode,
@@ -192,6 +226,7 @@ Widget _framed(
   bool disableAnimations = false,
   StratumThemeSet? themes,
   ThemeMode themeMode = ThemeMode.light,
+  Locale locale = const Locale('en'),
 }) => _app(
   (context) => MediaQuery(
     data: MediaQuery.of(context).copyWith(
@@ -208,6 +243,7 @@ Widget _framed(
   ),
   themes: themes,
   themeMode: themeMode,
+  locale: locale,
 );
 
 Future<void> _pumpLook(
@@ -218,6 +254,8 @@ Future<void> _pumpLook(
   TextDirection direction = TextDirection.ltr,
   BorderRadius? corners,
   StratumThemeSet? themes,
+  bool disableAnimations = false,
+  Locale locale = const Locale('en'),
 }) async {
   tester.view.physicalSize = const Size(800, 1200);
   tester.view.devicePixelRatio = 1;
@@ -229,22 +267,15 @@ Future<void> _pumpLook(
       scale: scale,
       direction: direction,
       themes: themes,
+      disableAnimations: disableAnimations,
+      locale: locale,
     ),
   );
   await tester.pump();
 }
 
 /// The style the look's surface box draws.
-WidgetStyle _surface(WidgetTester tester) => tester
-    .widget<ContainerLayout>(
-      find
-          .descendant(
-            of: find.byType(StratumToastPlainLook),
-            matching: find.byType(ContainerLayout),
-          )
-          .first,
-    )
-    .style!;
+WidgetStyle _surface(WidgetTester tester) => toastSurfaceStyle(tester);
 
 /// The box the look's parts sit in, inside the surface's padding.
 Rect _contentRect(WidgetTester tester) =>
@@ -375,27 +406,27 @@ List<String> _readingOrderLabels(WidgetTester tester) {
   };
 }
 
-/// The Figma border of a medium card of [kind] on [accent]: the light
+/// The Figma border of a large card of [kind] on [accent]: the light
 /// accent's thin ring, the medium accent's bar on top in the kind's icon
 /// color, and on the strong accent a thin ring on the no-kind notice alone.
 Border? _figmaCardBorder(
   StratumTheme theme,
   FeedbackState? kind,
   StratumFeedbackAccent accent,
-) {
-  final ring = BorderSide(
+) => switch (accent) {
+  StratumFeedbackAccent.light => Border.all(
     color: theme.color.border.defaults.normal,
     width: 0.5,
-  );
-  return switch (accent) {
-    StratumFeedbackAccent.light => Border.fromBorderSide(ring),
-    StratumFeedbackAccent.medium => Border(
-      top: BorderSide(color: _figmaColors(theme, kind, accent).icon, width: 4),
-    ),
-    StratumFeedbackAccent.strong =>
-      kind == null ? Border.fromBorderSide(ring) : null,
-  };
-}
+  ),
+  StratumFeedbackAccent.medium => Border(
+    top: BorderSide(color: _figmaColors(theme, kind, accent).icon, width: 4),
+  ),
+  StratumFeedbackAccent.strong => _strongRing(theme),
+};
+
+/// The ring inside the edge of a strong accent notice.
+Border _strongRing(StratumTheme theme) =>
+    Border.all(color: theme.color.border.control.solidOnColor, width: 1);
 
 /// The color and the bounds of the ring the [control] paints, the last
 /// `drawDRRect` under its focus border.
@@ -491,19 +522,28 @@ void main() {
       }
     });
 
-    testWidgets(
-      'screen reader: reading order is icon, title, message, buttons and link, '
-      'then the close button: ${layout.name}',
-      (tester) async {
+    for (final width in [600.0, if (layout == .card) 300.0]) {
+      testWidgets('screen reader: reading order is icon, title, message, '
+          'buttons and link, then the close button: ${layout.name} at $width', (
+        tester,
+      ) async {
         final handle = tester.ensureSemantics();
         await tester.pumpWidget(
           keyboardHost(
             SizedBox(
-              width: 600,
+              width: width,
               child: StratumToastPlainLook(notice: _fullNotice(layout: layout)),
             ),
           ),
         );
+        if (layout == .card) {
+          final isAbove =
+              tester
+                  .getRect(find.byIcon(PhosphorIconsFill.warningCircle))
+                  .bottom <=
+              tester.getRect(find.text(_title)).top;
+          expect(isAbove, width == 300, reason: 'the icon above the text');
+        }
 
         final labels = _readingOrderLabels(tester);
         final positions = [
@@ -528,8 +568,8 @@ void main() {
         );
         expect(await tabStops(tester, 4), [..._drawnActions(layout), 'close']);
         handle.dispose();
-      },
-    );
+      });
+    }
 
     testWidgets(
       'text scale: text at twice its size wraps with nothing cut off: '
@@ -556,7 +596,7 @@ void main() {
       },
     );
 
-    for (final size in const [WidgetSize.medium, WidgetSize.small]) {
+    for (final size in const [WidgetSize.large, WidgetSize.medium]) {
       testWidgets('a developer icon replaces the kind icon at the icon size: '
           '${layout.name} ${size.name}', (tester) async {
         final handle = tester.ensureSemantics();
@@ -711,10 +751,10 @@ void main() {
   });
 
   for (final (layout, size, radius) in [
-    (StratumToastLayout.card, WidgetSize.medium, 'radius.card-small'),
-    (StratumToastLayout.card, WidgetSize.small, 'radius.md'),
+    (StratumToastLayout.card, WidgetSize.large, 'radius.card-small'),
+    (StratumToastLayout.card, WidgetSize.medium, 'radius.md'),
+    (StratumToastLayout.inline, WidgetSize.large, 'radius.md'),
     (StratumToastLayout.inline, WidgetSize.medium, 'radius.md'),
-    (StratumToastLayout.inline, WidgetSize.small, 'radius.sm'),
   ]) {
     testWidgets('a null corners takes the Figma radius of the ${layout.name} '
         'layout at the ${size.name} size', (tester) async {
@@ -723,8 +763,7 @@ void main() {
       final tokens = _themeOf(tester).radius;
       final expected = switch (radius) {
         'radius.card-small' => tokens.cardSmall,
-        'radius.md' => tokens.md,
-        _ => tokens.sm,
+        _ => tokens.md,
       };
       expect(_surface(tester).borderRadius, BorderRadius.circular(expected));
     });
@@ -737,12 +776,7 @@ void main() {
         .evaluate()
         .map((element) => (element.widget as ToastFade).opacity.value)
         .fold(1.0, (product, opacity) => product * opacity);
-    final surface = find
-        .descendant(
-          of: find.byType(StratumToastPlainLook),
-          matching: find.byType(ContainerLayout),
-        )
-        .first;
+    final surface = toastSurface();
 
     await _pumpLook(tester, _fullNotice());
     expect(contentOpacity(), 1, reason: 'no scope draws it whole');
@@ -803,6 +837,55 @@ void main() {
     expect(buttons.top, greaterThanOrEqualTo(message.bottom));
   });
 
+  for (final direction in TextDirection.values) {
+    for (final (accent, start) in [
+      (StratumFeedbackAccent.light, 12.0),
+      (StratumFeedbackAccent.medium, 16.0),
+      (StratumFeedbackAccent.strong, 12.0),
+    ]) {
+      testWidgets('a medium inline notice with no button is at least 40 high '
+          'and its icon starts ${start.round()} from the edge: '
+          '${accent.name}, ${direction.name}', (tester) async {
+        await _pumpLook(
+          tester,
+          _notice(
+            layout: StratumToastLayout.inline,
+            size: WidgetSize.medium,
+            accent: accent,
+          ),
+          direction: direction,
+        );
+
+        final look = tester.getRect(find.byType(StratumToastPlainLook));
+        final icon = tester.getRect(
+          find.byIcon(PhosphorIconsFill.warningCircle),
+        );
+        expect(look.height, greaterThanOrEqualTo(40));
+        expect(
+          direction == TextDirection.ltr
+              ? icon.left - look.left
+              : look.right - icon.right,
+          closeTo(start, 1),
+        );
+      });
+    }
+  }
+
+  testWidgets('a medium inline notice stays 40 high with its padding taken '
+      'away', (tester) async {
+    await _pumpLook(
+      tester,
+      _notice(
+        layout: StratumToastLayout.inline,
+        size: WidgetSize.medium,
+        showCloseable: false,
+        customStyle: const WidgetStyle(padding: EdgeInsets.zero),
+      ),
+    );
+
+    expect(tester.getSize(find.byType(StratumToastPlainLook)).height, 40);
+  });
+
   testWidgets('inline layout draws the title before the message on one row', (
     tester,
   ) async {
@@ -846,6 +929,16 @@ void main() {
     });
   }
 
+  /// The accent band painter of the plain look, if it draws one.
+  Finder band() => find.descendant(
+    of: find.byType(StratumToastPlainLook),
+    matching: find.byWidgetPredicate(
+      (widget) =>
+          widget is CustomPaint &&
+          widget.foregroundPainter.runtimeType.toString() == '_AccentBand',
+    ),
+  );
+
   for (final layout in StratumToastLayout.values) {
     for (final kind in [null, ...FeedbackState.values]) {
       for (final accent in StratumFeedbackAccent.values) {
@@ -872,36 +965,19 @@ void main() {
               // The bar is a band clipped by the corners, not a border.
               expect(border, isNull);
               final bar = cardBorder!.top;
-              final band = tester.renderObject(
-                find
-                    .descendant(
-                      of: find.byType(StratumToastPlainLook),
-                      matching: find.byWidgetPredicate(
-                        (widget) =>
-                            widget is CustomPaint &&
-                            widget.foregroundPainter != null,
-                      ),
-                    )
-                    .first,
-              );
               final box = tester.getSize(find.byType(StratumToastPlainLook));
-              expect(
-                band,
-                paints
-                  ..clipRRect()
-                  ..rect(
-                    rect: layout == StratumToastLayout.card
-                        ? Rect.fromLTWH(0, 0, box.width, bar.width)
-                        : Rect.fromLTWH(0, 0, bar.width, box.height),
-                    color: bar.color,
-                  ),
-              );
-            case (StratumToastLayout.card, _):
+              final card = Offset.zero & box;
+              final corners = surface.borderRadius!.resolve(TextDirection.ltr);
+              final inset = layout == StratumToastLayout.card
+                  ? EdgeInsets.only(top: bar.width)
+                  : EdgeInsets.only(left: bar.width);
+              // The foreground paints last, over every ring under it.
+              final drawn = paintCalls(tester, band(), #drawDRRect).last;
+              expect(drawn[0], corners.toRRect(card));
+              expect(drawn[1], corners.toRRect(inset.deflateRect(card)));
+              expect((drawn[2]! as Paint).color, isSameColorAs(bar.color));
+            case _:
               expect(border, cardBorder);
-            case (StratumToastLayout.inline, StratumFeedbackAccent.light):
-              expect(border, cardBorder);
-            case (StratumToastLayout.inline, StratumFeedbackAccent.strong):
-              expect(border, isNull);
           }
         });
       }
@@ -912,19 +988,19 @@ void main() {
   // mode follow the same table as the card, so one kind and accent per size
   // pins them.
   for (final (layout, size, kind, accent) in [
-    for (final size in const [WidgetSize.medium, WidgetSize.small])
+    for (final size in const [WidgetSize.large, WidgetSize.medium])
       for (final kind in [null, ...FeedbackState.values])
         for (final accent in StratumFeedbackAccent.values)
           (StratumToastLayout.card, size, kind, accent),
     (
       StratumToastLayout.inline,
-      WidgetSize.medium,
+      WidgetSize.large,
       FeedbackState.negative,
       StratumFeedbackAccent.strong,
     ),
     (
       StratumToastLayout.inline,
-      WidgetSize.small,
+      WidgetSize.medium,
       FeedbackState.warning,
       StratumFeedbackAccent.strong,
     ),
@@ -947,7 +1023,8 @@ void main() {
       _ => (null, null),
     };
     final buttonSize = switch (layout) {
-      StratumToastLayout.card => size,
+      StratumToastLayout.card =>
+        size == WidgetSize.large ? WidgetSize.medium : WidgetSize.small,
       StratumToastLayout.inline => WidgetSize.small,
     };
     testWidgets('slot defaults: an unset primary and secondary button take the '
@@ -1106,10 +1183,10 @@ void main() {
   }
 
   for (final (layout, size, button) in [
-    (StratumToastLayout.card, WidgetSize.medium, WidgetSize.medium),
-    (StratumToastLayout.card, WidgetSize.small, WidgetSize.small),
+    (StratumToastLayout.card, WidgetSize.large, WidgetSize.medium),
+    (StratumToastLayout.card, WidgetSize.medium, WidgetSize.small),
+    (StratumToastLayout.inline, WidgetSize.large, WidgetSize.small),
     (StratumToastLayout.inline, WidgetSize.medium, WidgetSize.small),
-    (StratumToastLayout.inline, WidgetSize.small, WidgetSize.small),
   ]) {
     testWidgets('a ${size.name} ${layout.name} notice draws ${button.name} '
         'buttons', (tester) async {
@@ -1140,7 +1217,7 @@ void main() {
 
   for (final layout in StratumToastLayout.values) {
     testWidgets('a medium ${layout.name} accent bar is clipped by the card '
-        'corners: its inner edge straight, nothing running into the next '
+        'corners: its inner edge curves with them, and it keeps to its own '
         'edge', (tester) async {
       tester.view.physicalSize = const Size(800, 400);
       tester.view.devicePixelRatio = 1;
@@ -1169,37 +1246,24 @@ void main() {
       Color at(int along, int across) => isInline
           ? _pixelAt(pixels, across, along)
           : _pixelAt(pixels, along, across);
-      final accent = at(pixels.height ~/ 2, 1);
+      final accent = at((isInline ? pixels.height : pixels.width) ~/ 2, 1);
       bool isAccent(Color color) =>
           (color.r - accent.r).abs() < 0.2 &&
           (color.g - accent.g).abs() < 0.2 &&
           (color.b - accent.b).abs() < 0.2 &&
           color.a > 0.5;
-      // Just past the bar's inner edge, near the corner: the card, never
-      // the accent.
-      for (var along = 0; along < 4; along++) {
-        for (final across in [bar + 1, bar + 2]) {
-          expect(
-            isAccent(at(along, across)),
-            isFalse,
-            reason: 'accent at ($along, $across) past the inner edge',
-          );
-        }
-      }
-      // Inside the curve, the bar fills its band.
-      expect(isAccent(at(8, 3)), isTrue, reason: 'the bar fills the curve');
+      // Near the corner the inner edge bends past the bar's width.
+      expect(
+        isInline ? isAccent(at(3, bar)) : isAccent(at(6, bar + 1)),
+        isTrue,
+        reason: 'the inner edge curves',
+      );
+      // Past the corner it runs the bar's width from the edge.
+      final middle = (isInline ? pixels.height : pixels.width) ~/ 2;
+      expect(isAccent(at(middle, bar - 1)), isTrue);
+      expect(isAccent(at(middle, bar + 1)), isFalse);
     });
   }
-
-  /// The accent band painter of the plain look, if it draws one.
-  Finder band() => find.descendant(
-    of: find.byType(StratumToastPlainLook),
-    matching: find.byWidgetPredicate(
-      (widget) =>
-          widget is CustomPaint &&
-          widget.foregroundPainter.runtimeType.toString() == '_AccentBand',
-    ),
-  );
 
   testWidgets('a custom style border replaces the medium accent bar', (
     tester,
@@ -1230,16 +1294,16 @@ void main() {
     );
     final size = tester.getSize(find.byType(StratumToastPlainLook));
     const width = 4.0;
+    final card = Offset.zero & size;
+    final inner = paintCalls(tester, band(), #drawDRRect).last[1]! as RRect;
     expect(
-      tester.renderObject(band().first),
-      paints
-        ..clipRRect()
-        ..rect(rect: Rect.fromLTWH(size.width - width, 0, width, size.height)),
+      inner.outerRect,
+      const EdgeInsets.only(right: width).deflateRect(card),
     );
   });
 
   testWidgets(
-    'paints the pressed ghost button of a small inline notice flat, with no '
+    'paints the pressed ghost button of a medium inline notice flat, with no '
     'page color pulled in past its edge',
     (tester) async {
       tester.view.physicalSize = const Size(800, 200);
@@ -1255,7 +1319,7 @@ void main() {
                 kind: FeedbackState.info,
                 accent: StratumFeedbackAccent.strong,
                 layout: StratumToastLayout.inline,
-                size: WidgetSize.small,
+                size: WidgetSize.medium,
                 primaryButton: const StratumButton(
                   label: _primary,
                   onPressed: _noop,
@@ -1326,12 +1390,12 @@ void main() {
   });
 
   for (final layout in StratumToastLayout.values) {
-    testWidgets('a small notice takes the small metrics: ${layout.name}', (
+    testWidgets('a medium notice takes the medium metrics: ${layout.name}', (
       tester,
     ) async {
       await _pumpLook(
         tester,
-        _notice(layout: layout, size: WidgetSize.small, title: _title),
+        _notice(layout: layout, size: WidgetSize.medium, title: _title),
       );
 
       final theme = _themeOf(tester);
@@ -1342,20 +1406,27 @@ void main() {
           theme.radius.md,
         ),
         StratumToastLayout.inline => (
-          EdgeInsets.fromLTRB(space.xs2, space.xs4, space.xs2, space.xs4),
-          theme.radius.sm,
+          EdgeInsets.fromLTRB(space.sm, space.xs4, space.xs2, space.xs4),
+          theme.radius.md,
         ),
       };
       final surface = _surface(tester);
       expect(surface.padding?.resolve(TextDirection.ltr), padding);
       expect(surface.borderRadius, BorderRadius.circular(radius));
       expect(surface.minWidth, 220);
-      expect(_kindIcon(tester).size, 16);
-      final small = StratumTextStyle.body.s12.regular
-          .build(tester.element(find.text(_message)))
-          .fontSize;
-      expect(tester.widget<Text>(find.text(_message)).style!.fontSize, small);
-      expect(tester.widget<Text>(find.text(_title)).style!.fontSize, small);
+      expect(_kindIcon(tester).size, 20);
+      final message = tester.element(find.text(_message));
+      final body = switch (layout) {
+        StratumToastLayout.card => StratumTextStyle.paragraph.s14.regular,
+        StratumToastLayout.inline => StratumTextStyle.body.s14.regular,
+      }.build(message);
+      final drawn = tester.widget<Text>(find.text(_message)).style!;
+      expect(drawn.fontSize, body.fontSize);
+      expect(drawn.height, body.height);
+      expect(
+        tester.widget<Text>(find.text(_title)).style!.fontSize,
+        StratumTextStyle.body.s14.semiBold.build(message).fontSize,
+      );
     });
   }
 
@@ -1631,6 +1702,190 @@ void main() {
     }
   }
 
+  Finder kindGlyph() => find.byIcon(PhosphorIconsFill.warningCircle);
+
+  for (final (size, stacks) in [
+    (WidgetSize.large, true),
+    (WidgetSize.medium, false),
+  ]) {
+    testWidgets('a ${size.name} card 320 wide puts its icon '
+        '${stacks ? 'above' : 'beside'} the text', (tester) async {
+      await _pumpLook(tester, _notice(size: size, title: _title), width: 320);
+
+      final icon = tester.getRect(kindGlyph());
+      final title = tester.getRect(find.text(_title));
+      if (stacks) {
+        expect(title.top, icon.bottom + 16);
+        expect(title.left, icon.left);
+      } else {
+        expect(title.left, icon.right + 8);
+        expect(title.top, lessThan(icon.bottom));
+      }
+    });
+  }
+
+  for (final (size, least, gap) in const [
+    (WidgetSize.large, 200.0, 16.0),
+    (WidgetSize.medium, 180.0, 8.0),
+  ]) {
+    testWidgets('a ${size.name} card keeps its icon beside a text column of '
+        '${least.toInt()} and no narrower', (tester) async {
+      final notice = _notice(size: size, title: _title, showCloseable: false);
+      await _pumpLook(tester, notice);
+      final space = _themeOf(tester).space;
+      final padding = size == WidgetSize.large ? space.lg : space.sm;
+      final iconSize = tester.getSize(kindGlyph()).width;
+      final width = 2 * padding + iconSize + gap + least;
+
+      await _pumpLook(tester, notice, width: width);
+      expect(
+        tester.getTopLeft(find.text(_title)).dx,
+        tester.getRect(kindGlyph()).right + gap,
+      );
+
+      await _pumpLook(tester, notice, width: width - 1);
+      expect(
+        tester.getTopLeft(find.text(_title)).dy,
+        tester.getRect(kindGlyph()).bottom + gap,
+      );
+    });
+  }
+
+  testWidgets('a narrow card with no icon starts its text at the top start of '
+      'the content', (tester) async {
+    await _pumpLook(
+      tester,
+      _notice(title: _title, showIcon: false),
+      width: 320,
+    );
+
+    expect(tester.getTopLeft(find.text(_title)), _contentRect(tester).topLeft);
+  });
+
+  testWidgets('a narrow card puts its icon at the start above the text in '
+      'RTL', (tester) async {
+    await _pumpLook(
+      tester,
+      _notice(title: _title),
+      width: 320,
+      direction: TextDirection.rtl,
+    );
+
+    final icon = tester.getRect(kindGlyph());
+    expect(icon.right, _contentRect(tester).right);
+    expect(tester.getRect(find.text(_title)).top, icon.bottom + 16);
+  });
+
+  testWidgets('keyboard and focus: a focused button keeps its focus and state '
+      'while the icon moves above the text and back', (tester) async {
+    await _pumpLook(tester, _fullNotice(), width: 400);
+    Focus.of(tester.element(find.text(_primary))).requestFocus();
+    await tester.pump();
+    final focused = tester.binding.focusManager.primaryFocus;
+    final button = tester.element(find.widgetWithText(StratumButton, _primary));
+
+    for (final width in [320.0, 400.0]) {
+      await _pumpLook(tester, _fullNotice(), width: width);
+
+      expect(tester.binding.focusManager.primaryFocus, same(focused));
+      expect(
+        tester.element(find.widgetWithText(StratumButton, _primary)),
+        same(button),
+      );
+    }
+  });
+
+  for (final (layout, size, kind, ringed) in [
+    (StratumToastLayout.card, WidgetSize.medium, null, false),
+    (StratumToastLayout.card, WidgetSize.medium, FeedbackState.info, true),
+    (StratumToastLayout.card, WidgetSize.large, null, true),
+    (StratumToastLayout.inline, WidgetSize.medium, null, true),
+  ]) {
+    testWidgets('a strong ${size.name} ${layout.name} notice of '
+        '${kind?.name ?? 'no kind'} ${ringed ? 'draws' : 'draws no'} ring', (
+      tester,
+    ) async {
+      await _pumpLook(
+        tester,
+        _notice(
+          kind: kind,
+          accent: StratumFeedbackAccent.strong,
+          layout: layout,
+          size: size,
+        ),
+      );
+
+      expect(
+        _surface(tester).border,
+        ringed ? _strongRing(_themeOf(tester)) : null,
+      );
+    });
+  }
+
+  testWidgets('contrast: the buttons, link, and close button of a strong '
+      'notice with no kind read on its light surface in the dark theme', (
+    tester,
+  ) async {
+    await tester.pumpWidget(
+      _framed(
+        StratumToastPlainLook(
+          notice: _notice(
+            kind: null,
+            accent: StratumFeedbackAccent.strong,
+            primaryButton: const StratumButton(
+              label: _primary,
+              onPressed: _noop,
+            ),
+            secondaryButton: const StratumButton(
+              label: _secondary,
+              onPressed: _noop,
+            ),
+            link: const StratumLinkText(
+              text: _link,
+              onPressed: _noop,
+              isExternal: false,
+            ),
+          ),
+        ),
+        themes: defaultThemeSet,
+        themeMode: ThemeMode.dark,
+      ),
+    );
+    await tester.pumpAndSettle();
+
+    final page = darkTheme.color.background.defaults.normal;
+    final surface = _surface(tester).backgroundColor!;
+    final primary = _drawnBy(tester, _primary);
+    for (final label in [_secondary, _link]) {
+      expect(
+        _contrastOn(page, surface, _textColorOf(tester, label)),
+        greaterThanOrEqualTo(4.5),
+        reason: label,
+      );
+    }
+    final close = tester.widget<StratumModalCloseButton>(
+      find.byType(StratumModalCloseButton),
+    );
+    expect(
+      _contrastOn(page, surface, close.customStyle!.foreground!),
+      greaterThanOrEqualTo(3),
+    );
+    // Its hover, press, and focus layers must be the light surface's too.
+    expect(close.themeMode, ThemeMode.light);
+    final reference = await _aloneDrawn(
+      tester,
+      const StratumButton(
+        label: _primary,
+        style: StratumButtonStyle.filledBrand,
+        size: WidgetSize.medium,
+        themeMode: ThemeMode.light,
+        onPressed: _noop,
+      ),
+      themes: defaultThemeSet,
+    );
+    expect(primary, _sameLookAs(reference));
+  });
+
   testWidgets('drawn alone in an unbounded width, it reports a layout error, '
       'as its doc says', (tester) async {
     // One bad constraint cascades into later layout errors; the first one
@@ -1648,4 +1903,238 @@ void main() {
     expect(reported, isNotEmpty);
     expect(reported.first, contains('BoxConstraints forces an infinite'));
   });
+
+  for (final layout in StratumToastLayout.values) {
+    for (final size in const [WidgetSize.large, WidgetSize.medium]) {
+      testWidgets('a busy notice draws a spinner at the icon size in the icon '
+          'color: ${layout.name} ${size.name}', (tester) async {
+        for (final kind in [null, ...FeedbackState.values]) {
+          for (final accent in StratumFeedbackAccent.values) {
+            final reason = '${kind?.name ?? 'no kind'} ${accent.name}';
+            await _pumpLook(
+              tester,
+              _notice(kind: kind, accent: accent, layout: layout, size: size),
+            );
+            final glyph = _kindIcon(tester);
+            final glyphSize = tester.getSize(find.byIcon(glyph.icon!));
+
+            await _pumpLook(
+              tester,
+              _notice(
+                kind: kind,
+                accent: accent,
+                layout: layout,
+                size: size,
+                isBusy: true,
+              ),
+            );
+
+            final spinner = find.byType(StratumSpinnerIndeterminate);
+            expect(spinner, findsOneWidget, reason: reason);
+            expect(tester.getSize(spinner), glyphSize, reason: reason);
+            expect(
+              _arc(tester).valueColor!.value,
+              isSameColorAs(glyph.color!),
+              reason: reason,
+            );
+            expect(find.byIcon(glyph.icon!), findsNothing, reason: reason);
+          }
+        }
+      });
+    }
+
+    testWidgets('a busy notice draws the spinner in place of the developer '
+        'icon: ${layout.name}', (tester) async {
+      await _pumpLook(
+        tester,
+        _notice(layout: layout, icon: const Icon(_heart), isBusy: true),
+      );
+
+      expect(find.byType(StratumSpinnerIndeterminate), findsOneWidget);
+      expect(find.byIcon(_heart), findsNothing);
+    });
+
+    testWidgets('a busy notice with show icon off draws no spinner: '
+        '${layout.name}', (tester) async {
+      await _pumpLook(
+        tester,
+        _notice(layout: layout, showIcon: false, isBusy: true),
+      );
+
+      expect(find.byType(StratumSpinnerIndeterminate), findsNothing);
+    });
+
+    testWidgets('screen reader: a busy notice reads the loading label after '
+        'the kind name: ${layout.name}', (tester) async {
+      final handle = tester.ensureSemantics();
+      for (final (kind, locale, label) in const [
+        (FeedbackState.negative, Locale('en'), '$_kindLabel, Loading'),
+        (null, Locale('en'), 'Loading'),
+        (FeedbackState.negative, Locale('th'), '$_kindLabel, กำลังโหลด'),
+        (null, Locale('th'), 'กำลังโหลด'),
+      ]) {
+        await _pumpLook(
+          tester,
+          _notice(kind: kind, layout: layout, isBusy: true),
+          locale: locale,
+        );
+
+        expect(
+          tester.getSemantics(find.byType(StratumSpinnerIndeterminate)).label,
+          label,
+        );
+      }
+      handle.dispose();
+    });
+
+    testWidgets('screen reader: a busy notice with show icon off still reads '
+        'the loading label: ${layout.name}', (tester) async {
+      final handle = tester.ensureSemantics();
+      for (final kind in [FeedbackState.negative, null]) {
+        for (final title in [_title, null]) {
+          await _pumpLook(
+            tester,
+            _notice(
+              kind: kind,
+              layout: layout,
+              title: title,
+              showIcon: false,
+              isBusy: true,
+            ),
+          );
+
+          final labels = _readingOrderLabels(tester);
+          final spoken = kind == null ? 'Loading' : '$_kindLabel, Loading';
+          expect(labels.first, startsWith(spoken));
+          expect(labels.first, contains(title ?? _message));
+          expect('Loading'.allMatches(labels.join(' ')), hasLength(1));
+        }
+      }
+      handle.dispose();
+    });
+
+    testWidgets('a busy notice draws its close button with show closeable '
+        'off: ${layout.name}', (tester) async {
+      await _pumpLook(
+        tester,
+        _notice(layout: layout, showCloseable: false, isBusy: true),
+      );
+      expect(find.byType(StratumModalCloseButton), findsOneWidget);
+
+      await _pumpLook(tester, _notice(layout: layout, showCloseable: false));
+      expect(find.byType(StratumModalCloseButton), findsNothing);
+    });
+  }
+
+  for (final layout in StratumToastLayout.values) {
+    testWidgets('contrast in every theme: the spinner holds 3:1 on the notice '
+        'fill: ${layout.name}', (tester) async {
+      var checkedGaps = 0;
+      for (final (name, mode, highContrast) in const [
+        ('light', ThemeMode.light, StratumHighContrastMode.system),
+        ('dark', ThemeMode.dark, StratumHighContrastMode.system),
+        ('highContrastLight', ThemeMode.light, StratumHighContrastMode.on),
+        ('highContrastDark', ThemeMode.dark, StratumHighContrastMode.on),
+      ]) {
+        for (final kind in [null, ...FeedbackState.values]) {
+          for (final accent in StratumFeedbackAccent.values) {
+            // The whole theme set, so a look that reads the light theme's
+            // colors under a dark one gets them.
+            await tester.pumpWidget(
+              StratumThemeApplication(
+                themes: defaultThemeSet,
+                themeMode: mode,
+                highContrast: highContrast,
+                child: Directionality(
+                  textDirection: TextDirection.ltr,
+                  child: Align(
+                    child: SizedBox(
+                      width: 360,
+                      child: StratumToastPlainLook(
+                        notice: _notice(
+                          layout: layout,
+                          kind: kind,
+                          accent: accent,
+                          isBusy: true,
+                        ),
+                      ),
+                    ),
+                  ),
+                ),
+              ),
+            );
+            await tester.pump(const Duration(seconds: 1));
+            final ratio = _contrastOn(
+              _themeOf(tester).color.background.defaults.normal,
+              _surface(tester).backgroundColor!,
+              _arc(tester).valueColor!.value!,
+            );
+
+            final isGap =
+                _spinnerFigmaContrastGaps[name]?.contains((kind, accent)) ??
+                false;
+            if (isGap) checkedGaps++;
+            expect(
+              ratio,
+              isGap ? lessThan(3) : greaterThanOrEqualTo(3),
+              reason: '$name: ${kind?.name ?? 'no kind'} ${accent.name}',
+            );
+          }
+        }
+      }
+      expect(
+        checkedGaps,
+        _spinnerFigmaContrastGaps.values.expand((pairs) => pairs).length,
+        reason: 'every listed gap names a bundled theme and a pair',
+      );
+    });
+  }
+
+  for (final layout in StratumToastLayout.values) {
+    for (final byPlatform in const [false, true]) {
+      final source = byPlatform ? 'platform' : 'app';
+
+      testWidgets('reduced motion: a busy notice holds a still arc and its '
+          'message under the $source setting: ${layout.name}', (tester) async {
+        if (byPlatform) {
+          tester.platformDispatcher.accessibilityFeaturesTestValue =
+              const FakeAccessibilityFeatures(reduceMotion: true);
+          addTearDown(
+            tester.platformDispatcher.clearAccessibilityFeaturesTestValue,
+          );
+        }
+        await _pumpLook(
+          tester,
+          _notice(layout: layout, isBusy: true),
+          disableAnimations: !byPlatform,
+        );
+
+        expect(_arc(tester).value, isNotNull);
+        expect(find.text(_message), findsOneWidget);
+        expect(tester.binding.hasScheduledFrame, isFalse);
+      });
+    }
+
+    testWidgets('color-only meaning: a busy notice draws an arc, not its kind '
+        'glyph, under high contrast: ${layout.name}', (tester) async {
+      for (final (kind, glyph) in const [
+        (FeedbackState.positive, PhosphorIconsFill.checkCircle),
+        (null, PhosphorIconsFill.info),
+      ]) {
+        await tester.pumpWidget(
+          highContrastHost(
+            SizedBox(
+              width: 360,
+              child: StratumToastPlainLook(
+                notice: _notice(kind: kind, layout: layout, isBusy: true),
+              ),
+            ),
+          ),
+        );
+
+        expect(find.byType(StratumSpinnerIndeterminate), findsOneWidget);
+        expect(find.byIcon(glyph), findsNothing);
+      }
+    });
+  }
 }

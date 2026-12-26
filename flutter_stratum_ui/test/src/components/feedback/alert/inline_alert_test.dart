@@ -242,8 +242,8 @@ void main() {
     }
 
     for (final (size, step) in [
+      (WidgetSize.large, _large),
       (WidgetSize.medium, _medium),
-      (WidgetSize.small, _small),
       (null, _medium),
     ]) {
       testWidgets('draws each size step: ${size?.name ?? 'default'}', (
@@ -394,7 +394,7 @@ void main() {
       order: MessageRowOrder.inline,
       cases: [
         for (final accent in StratumFeedbackAccent.values)
-          for (final size in [WidgetSize.medium, WidgetSize.small])
+          for (final size in [WidgetSize.large, WidgetSize.medium])
             MessageActionCase(
               name: '${accent.name} ${size.name}',
               build: ({primaryButton, secondaryButton, link, themeMode}) =>
@@ -411,8 +411,8 @@ void main() {
               primaryStyle: StratumButtonStyle.shaded,
               secondaryStyle: StratumButtonStyle.ghost,
               buttonSize: WidgetSize.small,
-              linkSize: size,
-              gap: size == WidgetSize.medium ? 12 : 8,
+              linkSize: WidgetSize.medium,
+              gap: size == WidgetSize.large ? 12 : 8,
               linkColor: accent == StratumFeedbackAccent.strong
                   ? expectedAlertColors(FeedbackState.info, accent).text
                   : null,
@@ -421,8 +421,8 @@ void main() {
     );
 
     for (final (size, step) in [
+      (WidgetSize.large, _large),
       (WidgetSize.medium, _medium),
-      (WidgetSize.small, _small),
     ]) {
       testWidgets(
         'shows no action row and no gap for one when no action is passed: '
@@ -445,8 +445,8 @@ void main() {
     }
 
     for (final (size, rowHeight) in [
-      (WidgetSize.medium, 48.0),
-      (WidgetSize.small, 40.0),
+      (WidgetSize.large, 48.0),
+      (WidgetSize.medium, 40.0),
     ]) {
       testWidgets(
         'paints the ghost button flat at the minimum row height: ${size.name}',
@@ -581,7 +581,7 @@ void main() {
 
     testWidgets(
       'keyboard and focus: holding Space on the focused ghost button in the '
-      'small row paints its whole focus ring',
+      'medium row paints its whole focus ring',
       (tester) async {
         tester.view.physicalSize = const Size(1000, 200);
         tester.view.devicePixelRatio = 1;
@@ -592,7 +592,7 @@ void main() {
           RepaintBoundary(
             key: boundary,
             child: MaterialApp(
-              home: _onWhitePage(_strongWithGhost(WidgetSize.small)),
+              home: _onWhitePage(_strongWithGhost(WidgetSize.medium)),
             ),
           ),
         );
@@ -664,8 +664,8 @@ void main() {
     );
 
     for (final (size, step) in [
+      (WidgetSize.large, _large),
       (WidgetSize.medium, _medium),
-      (WidgetSize.small, _small),
     ]) {
       testWidgets(
         'places the close button after the actions, centered on the end '
@@ -698,8 +698,8 @@ void main() {
 
   group('two rows', () {
     for (final (size, height) in [
-      (WidgetSize.medium, 84.0),
-      (WidgetSize.small, 72.0),
+      (WidgetSize.large, 84.0),
+      (WidgetSize.medium, 72.0),
     ]) {
       testWidgets(
         'grows to the two-row height of one text line and one action row at '
@@ -721,10 +721,10 @@ void main() {
     testWidgets(
       'holds the icon and the close button at the top of the first row',
       (tester) async {
-        await tester.pumpWidget(themedHost(_twoRows(size: WidgetSize.medium)));
+        await tester.pumpWidget(themedHost(_twoRows(size: WidgetSize.large)));
 
         final firstRowCenter =
-            tester.getRect(_subject).top + _medium.paddingTop + _lineHeight / 2;
+            tester.getRect(_subject).top + _large.paddingTop + _lineHeight / 2;
         expect(tester.getCenter(find.byType(Icon).first).dy, firstRowCenter);
         expect(
           tester.getCenter(find.byType(StratumModalCloseButton)).dy,
@@ -748,6 +748,7 @@ void main() {
             child: StratumInlineAlert(
               title: _title,
               description: word,
+              size: WidgetSize.large,
               primaryButton: const StratumButton(
                 label: _retry,
                 onPressed: _noop,
@@ -762,7 +763,7 @@ void main() {
         ),
       );
 
-      final top = tester.getRect(_subject).top + _medium.paddingTop;
+      final top = tester.getRect(_subject).top + _large.paddingTop;
       final text = tester.getRect(find.byType(MessageTextRow));
       final actions = tester.getRect(find.byType(MessageActionRow));
       expect(tester.getTopLeft(find.text(_title)).dy, top + 4);
@@ -899,7 +900,7 @@ const _lineHeight = 32.0;
 /// A 320 px wide alert of [size] whose buttons do not fit beside its text
 /// and fit on one row under it.
 Widget _twoRows({
-  WidgetSize size = WidgetSize.medium,
+  WidgetSize size = WidgetSize.large,
   String description = _short,
 }) => SizedBox(
   width: 320,
@@ -944,11 +945,11 @@ class _Step {
   final StratumTextStyle description;
 }
 
-final _medium = _Step(
+final _large = _Step(
   radius: 10,
   height: 48,
   paddingTop: 8,
-  paddingStart: 16,
+  paddingStart: 12,
   paddingEnd: 12,
   icon: 24,
   iconGap: 12,
@@ -958,16 +959,16 @@ final _medium = _Step(
   description: StratumTextStyle.body.s14.regular,
 );
 
-final _small = _Step(
-  radius: 8,
+final _medium = _Step(
+  radius: 10,
   height: 40,
   paddingTop: 4,
   paddingStart: 12,
   paddingEnd: 12,
-  icon: 16,
+  icon: 20,
   iconGap: 8,
-  textPadding: 8,
+  textPadding: 4,
   textGap: 8,
-  title: StratumTextStyle.body.s12.semiBold,
-  description: StratumTextStyle.body.s12.regular,
+  title: StratumTextStyle.body.s14.semiBold,
+  description: StratumTextStyle.body.s14.regular,
 );

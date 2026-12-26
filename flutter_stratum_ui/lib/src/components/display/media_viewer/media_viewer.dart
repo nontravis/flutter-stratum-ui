@@ -703,9 +703,9 @@ class MediaViewerState extends State<MediaViewer>
         kind: kind,
         accent: StratumFeedbackAccent.light,
         layout: StratumToastLayout.card,
-        // A phone shows the small step; elsewhere the theme's default holds.
+        // A phone shows the medium step whatever the theme's default is.
         size: switch (host.context.windowSize) {
-          WindowSize.watch || WindowSize.mobile => WidgetSize.small,
+          WindowSize.watch || WindowSize.mobile => WidgetSize.medium,
           _ => null,
         },
         primaryButton: retryButton,

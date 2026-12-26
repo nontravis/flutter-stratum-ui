@@ -144,8 +144,8 @@ void main() {
     }
 
     for (final (size, step) in [
+      (WidgetSize.large, _large),
       (WidgetSize.medium, _medium),
-      (WidgetSize.small, _small),
       (null, _medium),
     ]) {
       testWidgets('draws each size step: ${size?.name ?? 'default'}', (
@@ -171,7 +171,8 @@ void main() {
 
         expect(fill.tlRadius.x, step.radius);
         expect(icon.left - box.left, step.padding.left);
-        expect(icon.top - box.top, step.padding.top);
+        // The icon centers on the 24 px first line.
+        expect(icon.top - box.top, step.padding.top + (24 - step.icon) / 2);
         expect(box.right - text.right, step.padding.right);
         expect(box.bottom - description.bottom, step.padding.bottom);
         expect(icon.size, Size.square(step.icon));
@@ -194,8 +195,8 @@ void main() {
 
   group('icon slot', () {
     for (final (size, step) in [
+      (WidgetSize.large, _large),
       (WidgetSize.medium, _medium),
-      (WidgetSize.small, _small),
     ]) {
       testWidgets(
         "icon slot: the call's icon replaces the info icon at the icon size, "
@@ -320,7 +321,7 @@ void main() {
       order: MessageRowOrder.block,
       cases: [
         for (final accent in StratumFeedbackAccent.values)
-          for (final size in [WidgetSize.medium, WidgetSize.small])
+          for (final size in [WidgetSize.large, WidgetSize.medium])
             MessageActionCase(
               name: '${accent.name} ${size.name}',
               build: ({primaryButton, secondaryButton, link, themeMode}) =>
@@ -338,9 +339,11 @@ void main() {
               secondaryStyle: accent == StratumFeedbackAccent.strong
                   ? StratumButtonStyle.filled
                   : StratumButtonStyle.outline,
-              buttonSize: size,
-              linkSize: size,
-              gap: size == WidgetSize.medium ? 12 : 8,
+              buttonSize: size == WidgetSize.large
+                  ? WidgetSize.medium
+                  : WidgetSize.small,
+              linkSize: WidgetSize.medium,
+              gap: size == WidgetSize.large ? 12 : 8,
               linkColor: accent == StratumFeedbackAccent.strong
                   ? _expected(accent).text
                   : null,
@@ -349,8 +352,8 @@ void main() {
     );
 
     for (final (size, step) in [
+      (WidgetSize.large, _large),
       (WidgetSize.medium, _medium),
-      (WidgetSize.small, _small),
     ]) {
       testWidgets(
         'shows no action row and no gap for one when no action is passed: '
@@ -438,8 +441,8 @@ void main() {
     );
 
     for (final (size, step) in [
+      (WidgetSize.large, _large),
       (WidgetSize.medium, _medium),
-      (WidgetSize.small, _small),
     ]) {
       testWidgets(
         'places the close button at the end of the first row: ${size.name}',
@@ -463,7 +466,7 @@ void main() {
       );
     }
 
-    for (final size in [WidgetSize.medium, WidgetSize.small]) {
+    for (final size in [WidgetSize.large, WidgetSize.medium]) {
       testWidgets(
         'spaces the close button from the text by the outer gap: ${size.name}',
         (tester) async {
@@ -599,7 +602,7 @@ class _Step {
   final StratumTextStyle description;
 }
 
-final _medium = _Step(
+final _large = _Step(
   radius: 10,
   padding: const EdgeInsets.fromLTRB(20, 20, 20, 24),
   icon: 24,
@@ -609,12 +612,12 @@ final _medium = _Step(
   description: StratumTextStyle.paragraph.s14.regular,
 );
 
-final _small = _Step(
-  radius: 8,
+final _medium = _Step(
+  radius: 10,
   padding: const EdgeInsets.fromLTRB(12, 12, 12, 16),
-  icon: 16,
+  icon: 20,
   gap: 8,
   textGap: 4,
-  title: StratumTextStyle.body.s12.semiBold,
-  description: StratumTextStyle.body.s12.regular,
+  title: StratumTextStyle.body.s14.semiBold,
+  description: StratumTextStyle.paragraph.s14.regular,
 );

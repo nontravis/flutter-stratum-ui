@@ -23,8 +23,8 @@ typedef _Build = Widget Function({
 typedef _Case = ({
   _Build build,
   Finder subject,
+  double largeLeast,
   double mediumLeast,
-  double smallLeast,
 });
 
 Widget _alert({
@@ -87,26 +87,26 @@ final Map<String, _Case> _widgets = {
   'alert': (
     build: _alert,
     subject: find.byType(StratumAlert),
-    mediumLeast: 280,
-    smallLeast: 180,
+    largeLeast: 280,
+    mediumLeast: 180,
   ),
   'callout': (
     build: _callout,
     subject: find.byType(StratumCallout),
-    mediumLeast: 280,
-    smallLeast: 180,
+    largeLeast: 280,
+    mediumLeast: 180,
   ),
   'inline alert': (
     build: _inlineAlert,
     subject: find.byType(StratumInlineAlert),
-    mediumLeast: 280,
-    smallLeast: 220,
+    largeLeast: 280,
+    mediumLeast: 220,
   ),
   'inline callout': (
     build: _inlineCallout,
     subject: find.byType(StratumInlineCallout),
-    mediumLeast: 280,
-    smallLeast: 220,
+    largeLeast: 280,
+    mediumLeast: 220,
   ),
 };
 
@@ -123,7 +123,7 @@ Widget _inParent(Widget child, {double scale = 1}) => MediaQuery(
 void main() {
   for (final MapEntry(
         key: name,
-        value: (:build, :subject, :mediumLeast, :smallLeast),
+        value: (:build, :subject, :largeLeast, :mediumLeast),
       )
       in _widgets.entries) {
     group(name, () {
@@ -159,8 +159,8 @@ void main() {
       });
 
       for (final (size, least) in [
+        (WidgetSize.large, largeLeast),
         (WidgetSize.medium, mediumLeast),
-        (WidgetSize.small, smallLeast),
       ]) {
         testWidgets(
           'draws the least width of each size when customWidth is below it: '
@@ -203,7 +203,7 @@ void main() {
         });
       }
 
-      for (final size in [WidgetSize.medium, WidgetSize.small]) {
+      for (final size in [WidgetSize.large, WidgetSize.medium]) {
         testWidgets(
           'a custom height is a minimum: it raises the widget above its '
           'content, and longer text grows it past the height: ${size.name}',
