@@ -1612,6 +1612,9 @@ void main() {
       await open(tester, [good, bad]);
       Future<List<String>> heardOf(int index, void Function() arrive) async {
         await showItem(tester, index);
+        // A load is told, and so is its end, once it has run for 300 ms.
+        await tester.pump(const Duration(milliseconds: 300));
+        await tester.pump();
         tester.takeAnnouncements();
         arrive();
         await settleLoad(tester);
