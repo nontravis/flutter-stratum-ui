@@ -242,8 +242,8 @@ class ToastHeightEase extends SingleChildRenderObjectWidget {
     super.key,
     required this.progress,
     required this.changes,
-    required this.onHeightChanged,
     required Widget super.child,
+    required this.onHeightChanged,
   });
 
   /// 0 as an ease starts, 1 at rest, already curved.
