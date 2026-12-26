@@ -31,8 +31,9 @@ abstract class StratumTreeViewMetrics with _$StratumTreeViewMetrics {
     /// The side of the expand button's caret.
     required double chevron,
 
-    /// The box of the slot that holds the expand button and centers it; its
-    /// height is the content line every other slot of the row shares.
+    /// The box of the slot that centers the expand button, whose fill may reach
+    /// past it; its height is the content line every other slot of the row
+    /// shares.
     required Size chevronSlotSize,
 
     /// The side of the box of a loading row's spinner, centered in a slot as
@@ -59,7 +60,7 @@ abstract class StratumTreeViewMetrics with _$StratumTreeViewMetrics {
     levelSpaceStep: 22,
     icon: 16,
     chevron: 16,
-    chevronSlotSize: Size(16, 16),
+    chevronSlotSize: Size(20, 16),
     spinner: 16,
   );
 

@@ -20,8 +20,9 @@ mixin _$StratumTreeViewMetrics {
  double get levelSpaceBase;/// The width each level of depth adds to the level space.
  double get levelSpaceStep;/// The side of the box of a row's icon.
  double get icon;/// The side of the expand button's caret.
- double get chevron;/// The box of the slot that holds the expand button and centers it; its
-/// height is the content line every other slot of the row shares.
+ double get chevron;/// The box of the slot that centers the expand button, whose fill may reach
+/// past it; its height is the content line every other slot of the row
+/// shares.
  Size get chevronSlotSize;/// The side of the box of a loading row's spinner, centered in a slot as
 /// tall as the chevron slot.
  double get spinner;
@@ -111,8 +112,9 @@ class _StratumTreeViewMetrics extends StratumTreeViewMetrics {
 @override final  double icon;
 /// The side of the expand button's caret.
 @override final  double chevron;
-/// The box of the slot that holds the expand button and centers it; its
-/// height is the content line every other slot of the row shares.
+/// The box of the slot that centers the expand button, whose fill may reach
+/// past it; its height is the content line every other slot of the row
+/// shares.
 @override final  Size chevronSlotSize;
 /// The side of the box of a loading row's spinner, centered in a slot as
 /// tall as the chevron slot.

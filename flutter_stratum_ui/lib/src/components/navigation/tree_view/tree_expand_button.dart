@@ -12,12 +12,13 @@ import 'package:flutter_stratum_ui/src/themes/theme.dart';
 import 'package:material_ui/material_ui.dart' hide Badge;
 
 /// The chevron of a tree row: a caret that points to the end while the row
-/// is closed and down while it is open, on the fill of its [state]. It takes the
-/// secondary icon color, or the primary one in a disabled row.
+/// is closed and down while it is open, on the fill of its [state]. It takes
+/// the secondary icon color, or the primary one in a disabled row.
 ///
-/// It takes `metrics.chevron` square in its row and paints at that size,
-/// while its hit area is the platform's tap size centered on the caret; the
-/// row's `CloseHitRedirect` sends a tap there to the button.
+/// It takes `metrics.chevron` square in its row and fills [boxSideOf] square
+/// around the caret, past its slot where that is smaller. Its hit area is the
+/// larger of that box and the platform's tap size; the row's `CloseHitRedirect`
+/// sends a tap there to the button.
 /// Library-internal: the barrel never exports it; tests read it.
 class TreeExpandButton extends StatelessWidget {
   const new({
@@ -28,6 +29,13 @@ class TreeExpandButton extends StatelessWidget {
     this.onTap,
     required this.metrics,
   });
+
+  /// The side of the box the button fills on hover and press, at every step.
+  static const _boxSide = 24.0;
+
+  /// The side of the button's box: a caret made larger than it grows it.
+  static double boxSideOf(StratumTreeViewMetrics metrics) =>
+      math.max(_boxSide, metrics.chevron);
 
   /// Whether the row is open.
   final bool expanded;
@@ -50,14 +58,12 @@ class TreeExpandButton extends StatelessWidget {
   Widget build(BuildContext context) {
     final theme = StratumTheme.of(context);
     final minimum = TapTargetSize.currentMinimum;
+    final box = boxSideOf(metrics);
     final animation = itemFillAnimationOf(context);
     return CloseTargetBox(
       glyphOffset: Offset(0, spillShift),
       footprint: Size.square(metrics.chevron),
-      target: Size(
-        math.max(metrics.chevron, minimum.width),
-        math.max(metrics.chevron, minimum.height),
-      ),
+      target: Size(math.max(box, minimum.width), math.max(box, minimum.height)),
       child: ContainerLayout(
         style: const WidgetStyle(alignment: Alignment.center),
         // The row's own node carries the semantics; the chevron adds none.
@@ -67,27 +73,31 @@ class TreeExpandButton extends StatelessWidget {
           canRequestFocus: false,
           tapTargetSize: TapTargetSize.shrinkWrap,
         ).copyWith(excludeFromSemantics: true),
-        child: ContainerLayout(
-          style: WidgetStyle(
-            width: metrics.chevron,
-            height: metrics.chevron,
-            alignment: Alignment.center,
-            borderRadius: BorderRadius.circular(theme.radius.sm),
-            backgroundColor: switch (state) {
-              FullWidgetState.hovered => theme.color.state.hoverLight,
-              FullWidgetState.pressed => theme.color.state.pressLight,
-              _ => null,
-            },
-            animationStyle: animation,
-          ),
-          child: StratumCaret(
-            customSize: metrics.chevron,
-            customColor: state == FullWidgetState.disabled
-                ? theme.color.icon.defaults.primary
-                : theme.color.icon.defaults.secondary,
-            direction: expanded
-                ? StratumCaretDirection.down
-                : StratumCaretDirection.end,
+        // The shift moves the hit area alone; the box stays on its slot.
+        child: Transform.translate(
+          offset: Offset(0, -spillShift),
+          child: ContainerLayout(
+            style: WidgetStyle(
+              width: box,
+              height: box,
+              alignment: Alignment.center,
+              borderRadius: BorderRadius.circular(theme.radius.sm),
+              backgroundColor: switch (state) {
+                FullWidgetState.hovered => theme.color.state.hoverLight,
+                FullWidgetState.pressed => theme.color.state.pressLight,
+                _ => null,
+              },
+              animationStyle: animation,
+            ),
+            child: StratumCaret(
+              customSize: metrics.chevron,
+              customColor: state == FullWidgetState.disabled
+                  ? theme.color.icon.defaults.primary
+                  : theme.color.icon.defaults.secondary,
+              direction: expanded
+                  ? StratumCaretDirection.down
+                  : StratumCaretDirection.end,
+            ),
           ),
         ),
       ),

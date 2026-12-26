@@ -358,6 +358,14 @@ CaretPainter _caretPainter(WidgetTester tester, Finder row) =>
 Finder _rowOf(String label) =>
     find.ancestor(of: find.text(label), matching: find.byType(TreeViewRow));
 
+/// The box the expand button of [row] fills on hover and press.
+Finder _buttonBoxOf(Finder row) => find
+    .descendant(
+      of: find.descendant(of: row, matching: find.byType(TreeExpandButton)),
+      matching: find.byType(ContainerLayout),
+    )
+    .at(1);
+
 Finder _slots(Finder row) =>
     find.descendant(of: row, matching: find.byType(TreeRowSlot));
 
@@ -417,7 +425,7 @@ _type(WidgetSize step) => switch (step) {
     gap: theme.space.xs2,
     slot: const Size(20, 24),
   ),
-  _ => (padding: theme.space.xs2, gap: 6, slot: const Size(16, 16)),
+  _ => (padding: theme.space.xs2, gap: 6, slot: const Size(20, 16)),
 };
 
 void main() {
@@ -551,6 +559,23 @@ void main() {
         );
       });
 
+      testWidgets('a ${step.name} row draws its expand button at 24 px and '
+          'the caret at 16, both centered on the slot', (tester) async {
+        for (final caption in [null, '2.4 MB']) {
+          await tester.pumpWidget(_row(step: step, bottomCaption: caption));
+
+          final slot = tester.getCenter(_slots(find.byType(TreeViewRow)).first);
+          final button = tester.getRect(_buttonBoxOf(_rows));
+          final caret = tester.getRect(find.byType(StratumCaret));
+          expect(button.size, const Size.square(24));
+          expect(caret.size, const Size.square(16));
+          expect(button.center, offsetMoreOrLessEquals(slot, epsilon: 0.01));
+          expect(caret.center, offsetMoreOrLessEquals(slot, epsilon: 0.01));
+          final icon = tester.getRect(_slots(find.byType(TreeViewRow)).at(1));
+          expect(button.overlaps(icon), isFalse);
+        }
+      });
+
       testWidgets('a ${step.name} row sizes its chevron slot, top padding, '
           'and slot gap by the step', (tester) async {
         await tester.pumpWidget(_row(step: step));
@@ -594,6 +619,42 @@ void main() {
               tester.getTopLeft(captioned).dy,
           math.max(entry.captionedHeight, TapTargetSize.currentMinimum.height),
         );
+      });
+    }
+
+    for (final direction in TextDirection.values) {
+      testWidgets('in a small ${direction.name} row the expand button stands '
+          '2 px from the start edge and 4 px from the icon', (tester) async {
+        await tester.pumpWidget(
+          _tree(
+            nodes: const [
+              StratumTreeNode(
+                id: 'docs',
+                label: 'Documents',
+                icon: Icon(PhosphorIconsRegular.x),
+                expandable: true,
+              ),
+            ],
+            size: WidgetSize.small,
+            textDirection: direction,
+          ),
+        );
+
+        final row = tester.getRect(_rows);
+        final button = tester.getRect(_buttonBoxOf(_rows));
+        final icon = tester.getRect(_slots(_rows).at(1));
+        final (toEdge, toIcon) = switch (direction) {
+          TextDirection.ltr => (
+            button.left - row.left,
+            icon.left - button.right,
+          ),
+          TextDirection.rtl => (
+            row.right - button.right,
+            button.left - icon.right,
+          ),
+        };
+        expect(toEdge, 2);
+        expect(toIcon, 4);
       });
     }
 
@@ -4928,7 +4989,6 @@ void main() {
         for (final entry in _steps) {
           await tester.pumpWidget(tree(size: entry.size));
           await tester.pumpAndSettle();
-          final metrics = StratumTreeViewMetrics.of(entry.size);
 
           await expectLater(
             tester,
@@ -4947,11 +5007,10 @@ void main() {
             expect(_paintedSize(tester, row).height, painted);
             expect(tester.getCenter(_faceOf(row)).dy, tester.getCenter(row).dy);
           }
-          final chevron = find.byType(TreeExpandButton).first;
-          final fill = find
-              .descendant(of: chevron, matching: find.byType(ContainerLayout))
-              .last;
-          expect(tester.getSize(fill), Size.square(metrics.chevron));
+          expect(
+            tester.getSize(_buttonBoxOf(_rows.first)),
+            const Size.square(24),
+          );
           final target = tester.renderObject<RenderCloseTarget>(
             find.descendant(
               of: _rows.first,

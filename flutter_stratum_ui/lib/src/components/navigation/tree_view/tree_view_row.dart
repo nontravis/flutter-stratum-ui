@@ -474,7 +474,7 @@ class TreeViewRow extends StatelessWidget {
         (height - content) / 2 +
         _contentPaddingOf(theme, step) +
         slot / 2;
-    final reach = math.max(metrics.chevron, minimum) / 2;
+    final reach = math.max(TreeExpandButton.boxSideOf(metrics), minimum) / 2;
     if (center - reach < 0) return reach - center;
     if (center + reach > footprint) return footprint - center - reach;
     return 0;
