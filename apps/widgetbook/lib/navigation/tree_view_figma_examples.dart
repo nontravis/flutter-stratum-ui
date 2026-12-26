@@ -33,6 +33,7 @@ final List<GalleryExample> treeViewExamples = [
       'section-3/column',
     },
     height: 576,
+    showGuideLines: true,
   ),
   _tree(
     'A music library with file sizes',
@@ -233,10 +234,8 @@ List<StratumTreeNode> _pageOutline(BuildContext context, Set<String> open) {
       _node(id, PhosphorIconsRegular.cursorClick, label: _button.of(context));
   return [
     section('section-1', [
-      column('section-1/column', [
-        text('section-1/column/welcome', _welcome),
-        button('section-1/column/button'),
-      ]),
+      column('section-1/column', [text('section-1/column/welcome', _welcome)]),
+      button('section-1/button'),
     ]),
     section('section-2', [
       text('section-2/drive-people', _drivePeople),

@@ -282,10 +282,33 @@ void main() {
     expect(views.map((view) => view.selectedId), ['utils', null, null, 'sent']);
     expect(views.map((view) => view.showGuideLines), [
       true,
-      false,
+      true,
       false,
       false,
     ]);
+  });
+
+  testWidgets('the page builder tree puts the button after the welcome text '
+      'beside the column of that text', (tester) async {
+    await _open(
+      tester,
+      toolbar: {
+        'locale': {'name': 'en'},
+      },
+    );
+
+    double startOf(String label) => tester
+        .getTopLeft(
+          find.descendant(of: _tree(1), matching: find.text(label)).first,
+        )
+        .dx;
+    double topOf(String label) => tester
+        .getTopLeft(
+          find.descendant(of: _tree(1), matching: find.text(label)).first,
+        )
+        .dy;
+    expect(topOf('Button'), greaterThan(topOf('Welcome')));
+    expect(startOf('Button'), startOf('Column'));
   });
 
   testWidgets('the Variants story draws the tree at each size and its row in '
