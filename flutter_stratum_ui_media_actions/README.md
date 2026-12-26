@@ -271,11 +271,6 @@ Kotlin 2.2, Android Gradle Plugin 8.12.1, and Gradle 8.13, or later.
 The plugin shares a second copy, in the `share_plus` folder of your app's cache folder, and removes it only at the next
 share. `removeOpenedCopies()` removes that folder too, with whatever your app last shared through `share_plus` itself.
 
-### Windows
-
-An app that also shares text or links through `share_plus` may see that text go out with the next file shared here, since
-the plugin keeps what an earlier share held.
-
 ### iOS
 
 The sheet offers "Save Image" for a picture, which needs the `NSPhotoLibraryAddUsageDescription` key that Download needs
