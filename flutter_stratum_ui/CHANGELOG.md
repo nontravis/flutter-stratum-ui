@@ -43,7 +43,8 @@
 - On web and desktop, a chat code block keeps the bar below its code and the focus ring inside the block, which grows
   by 1 px, 8 px under the macOS look, or 9 px under Windows, also when the code fits. The composer's chip row grows by
   5 or 6 px under the macOS or Windows look, also when the chips fit.
-- With the Windows look, a scrollbar end arrow turns a page view by one page.
+- With the Windows look, a scrollbar end arrow turns a page view by one page, and holding
+  it does not repeat.
 - A scroll view no longer jumps to its start or drops its items' State when `focusable` changes. A view that holds
   focus as it stops taking focus keeps it until the next move and handles no key meanwhile.
 - On web and desktop, a key that a scrolling area cannot use goes on to the area around it, else to the platform

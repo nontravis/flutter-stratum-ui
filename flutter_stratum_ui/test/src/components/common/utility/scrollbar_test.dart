@@ -2573,4 +2573,38 @@ void main() {
       expect(controller.page, 0);
     });
   }
+
+  testWidgets('a Windows arrow held on a page view turns one page', (
+    tester,
+  ) async {
+    final controller = PageController();
+    addTearDown(controller.dispose);
+    await tester.pumpWidget(
+      _ltrHost(
+        SizedBox(
+          width: _viewport,
+          height: _viewport,
+          child: StratumScrollbar(
+            controller: controller,
+            look: StratumScrollbarLook.windows,
+            customStyle: _always,
+            child: PageView(
+              controller: controller,
+              scrollDirection: Axis.horizontal,
+              children: const [SizedBox(), SizedBox(), SizedBox(), SizedBox()],
+            ),
+          ),
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+    final [_, forward] = _arrowRects(tester);
+
+    final press = await tester.startGesture(forward.center);
+    await tester.pump(const Duration(seconds: 1));
+    await press.up();
+    await tester.pump();
+
+    expect(controller.page, 1);
+  });
 }

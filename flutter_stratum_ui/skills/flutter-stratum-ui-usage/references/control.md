@@ -2874,7 +2874,8 @@ whole, or a list that draws its own handle, takes none; a value the user sets on
   lighter in dark mode, on the theme's `fast` level with `Curves.easeInOutSine`; the `custom` and `macOs` thumbs also
   thicken, while the `windows` thumb already fills its bar and changes color only. Under reduced motion the thickness
   jumps and the color still fades. Pressing the track scrolls one viewport toward the press. The `windows` look adds an
-  arrow button at each end: one press scrolls one step toward the arrow, holding repeats it, and the arrows keep their
+  arrow button at each end: one press scrolls one step toward the arrow and holding repeats it (on a page view a press
+  turns one page and holding does not repeat), and the arrows keep their
   physical direction in a right-to-left app; a track shorter than 54 px, with no room for a thumb, is split between the
   two arrows. `customWidth` (logical px, finite and above 0) sets the bar's thickness, which the thumb follows;
   `customHeight` sets the bar's length along the scroll axis, shorter than the viewport; `customStyle` sets this bar's
