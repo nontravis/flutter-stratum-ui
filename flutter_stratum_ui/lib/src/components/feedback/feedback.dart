@@ -19,6 +19,8 @@ export 'state/empty_state_section.dart';
 export 'state/state_section.dart';
 export 'text_skeleton/text_skeleton.dart';
 export 'toast/toast.dart';
+export 'unsaved_changes_guard/unsaved_changes_controller.dart';
+export 'unsaved_changes_guard/unsaved_changes_guard.dart';
 export 'update_gate/update_checker.dart';
 export 'update_gate/update_gate.dart';
 export 'update_gate/update_gate_state.dart';

@@ -266,6 +266,69 @@ Android back button closes it, and Esc calls `dismiss`.
 
 **Catalog path:** Feedback / Update gate
 
+## Unsaved changes guard
+
+**When to use and not:** Ask before a form or editor page with unsaved changes closes. A page that saves as the user
+types needs none, and a confirm for an action on the page takes `StratumAlertModal`.
+
+**Short example:** Own an `UnsavedChangesController` in the page's `State`, wrap the page in the guard, and dispose of
+the controller.
+
+- **`UnsavedChangesGuard`** — a back button, the system back, Esc, and the close button, a drag, or a tap outside of a
+  modal around it keep the page and open one warning alert with a destructive Leave button and a Stay button; focus
+  starts on Stay. Leave goes on the way the user asked and hands on the pop result: from the first page of a nested
+  navigator it pops the navigator around it, and from the first page of the app it calls `SystemNavigator.pop`. Stay,
+  Esc, back, and the alert's close button keep the page.
+- Guards on one page ask once, with the text of the deepest one that has unsaved changes. A back that would only close
+  a drawer or another local history entry closes it and asks nothing, and so does a back that something else on the
+  page takes: an open popover, a `NavigatorPopHandler` with an inner page to leave, or a `PopScope` of yours that
+  refuses. A Leave from the first page of a nested navigator passes the guards of the pages around it.
+- **`UnsavedChangesController`** — set `hasUnsavedChanges = true` as the user edits and `hasUnsavedChanges = false`
+  once your app saved. A new value takes effect at once, so you may save and pop in the same turn. With nothing
+  unsaved every way out works as without the guard.
+
+  ```dart
+  final _changes = UnsavedChangesController();
+
+  Future<void> _save() async {
+    await saveProfile();
+    _changes.hasUnsavedChanges = false;
+  }
+
+  @override
+  void dispose() {
+    _changes.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) => UnsavedChangesGuard(
+    controller: _changes,
+    child: ProfileForm(
+      onChanged: () => _changes.hasUnsavedChanges = true,
+      onSave: _save,
+    ),
+  );
+  ```
+
+**Key props:** `controller` and `child`, both required; `title`, `description`, `leaveLabel`, and `stayLabel`, each
+null for the built-in English or Thai text. An empty text fails an assertion in a debug build.
+
+**Limits:**
+
+- Your own `Navigator.pop` closes the page with no alert, saved or not.
+- While changes are unsaved, an iOS swipe from the screen edge moves nothing and opens no alert; the page's back
+  button asks.
+
+**Slots:** `child` alone; the guard paints nothing.
+
+**Responsive props:** —
+
+**Accessibility:** The child reads as without the guard. The alert is an alert modal: a screen reader reads it as an
+alert dialog, and focus returns to where it was after Stay.
+
+**Related:** [Alert modal](#alert-modal).
+
 ## Spinner
 
 **When to use and not:** Show that one piece of work runs beside the element it belongs to, such as an upload or a

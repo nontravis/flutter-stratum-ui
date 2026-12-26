@@ -2,6 +2,9 @@
 
 ## Unreleased
 
+- New `UnsavedChangesGuard`, which asks before a page with unsaved changes closes by a back button, the system back,
+  Esc, or a closing control of a modal around it, and `UnsavedChangesController`, which your app sets as the user edits
+  and back to `hasUnsavedChanges = false` once it saved.
 - Breaking: `StratumMenuItem` rows change three parts. `badgeCount` is renamed `badge`, on group headings too, and takes
   a `StratumMenuItemBadge`: pass `StratumMenuItemBadge.count(3)` for `badgeCount: 3`. `StratumMenuItemLead` is removed,
   and `lead` takes a `StratumIconContent`: `StratumMenuItemLead.icon(icon)` becomes `StratumIconContent.icon(icon)`,

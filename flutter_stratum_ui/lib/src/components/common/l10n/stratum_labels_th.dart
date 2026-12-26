@@ -892,4 +892,16 @@ class StratumLabelsTh extends StratumLabels {
   String pinReferenceLabel(String reference) {
     return 'อ้างอิง: $reference';
   }
+
+  @override
+  String get unsavedChangesTitle => 'ออกโดยไม่บันทึกไหม';
+
+  @override
+  String get unsavedChangesDescription => 'ข้อมูลที่แก้ไว้จะหายไป';
+
+  @override
+  String get unsavedChangesLeaveLabel => 'ออก';
+
+  @override
+  String get unsavedChangesStayLabel => 'อยู่ต่อ';
 }
