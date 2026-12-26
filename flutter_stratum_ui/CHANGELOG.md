@@ -65,6 +65,23 @@
   as `unknown_alias`.
 - New `StratumAlertModal`, an alert that asks the user to confirm one decision or acknowledge one outcome, and
   `showAlertModal`, which opens it in the look the window and the screen corners pick.
+- On web and desktop, a layout scroll view or scrolling box that scrolls sideways now shows the scrollbar while its
+  content overflows, so a mouse with no sideways wheel reaches the rest. A plain Flutter scroll view shows none inside a
+  layout view whose bar is on or `false`: use a layout view there, or wrap it in `StratumScrollbar`. Inside a
+  `PageViewLayout` with no `showScrollbar`, a plain sideways view draws one. Pass `showScrollbar: false` to turn the bar off.
+  The tab bar, the breadcrumb, the media viewer's thumbnails, and a page view show none, nor does the outer view of a
+  `NestedScrollViewLayout`. An app's own `scrollBehavior` decides for itself.
+- The sideways bar lies over the content, as a vertical one does. On a low row of controls, add bottom padding of the
+  bar's thickness (8 px, 15 px under the macOS look, 16 px under Windows), or pass `showScrollbar: false`.
+- A sideways layout view that your app wraps in `StratumScrollbar` now draws two bars: drop the wrapper, or pass
+  `showScrollbar: false`.
+- An app that passes `StratumScrollBehavior` to `MaterialApp` gets a Material scrollbar on each plain sideways scroll
+  view on web and desktop, a scrollable Material `TabBar` included.
+- On web and desktop, a chat code block keeps the bar below its code and the focus ring inside the block, which grows
+  by 1 px, 8 px under the macOS look, or 9 px under Windows, also when the code fits. The composer's chip row grows by
+  5 or 6 px under the macOS or Windows look, also when the chips fit.
+- With the Windows look, a scrollbar end arrow turns a page view by one page, and holding
+  it does not repeat.
 - A scroll view no longer jumps to its start or drops its items' State when `focusable` changes. A view that holds
   focus as it stops taking focus keeps it until the next move and handles no key meanwhile.
 - On web and desktop, a key that a scrolling area cannot use goes on to the area around it, else to the platform

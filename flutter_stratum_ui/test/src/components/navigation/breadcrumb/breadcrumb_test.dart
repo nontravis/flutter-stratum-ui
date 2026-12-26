@@ -17,6 +17,7 @@ import 'package:flutter_stratum_ui/src/components/common/overlay/tooltip_host_fo
 import 'package:flutter_stratum_ui/src/components/common/overlay/tooltip_trigger.dart';
 import 'package:flutter_stratum_ui/src/components/common/utility/caret.dart';
 import 'package:flutter_stratum_ui/src/components/common/utility/focus_border.dart';
+import 'package:flutter_stratum_ui/src/components/common/utility/scrollbar.dart';
 import 'package:flutter_stratum_ui/src/components/navigation/breadcrumb/breadcrumb.dart';
 import 'package:flutter_stratum_ui/src/components/navigation/breadcrumb/breadcrumb_fit.dart';
 import 'package:flutter_stratum_ui/src/components/navigation/breadcrumb/breadcrumb_section.dart';
@@ -2939,6 +2940,32 @@ void main() {
       );
     });
   });
+
+  testWidgets('a breadcrumb that scrolls sideways draws no scrollbar on '
+      'desktop', (tester) async {
+    await tester.pumpWidget(
+      Theme(
+        data: ThemeData(platform: defaultTargetPlatform),
+        child: themedHost(
+          SizedBox(
+            width: 80,
+            child: StratumBreadcrumb(
+              items: [
+                for (var i = 0; i < 8; i++)
+                  StratumBreadcrumbItem(label: 'Section $i', onPressed: () {}),
+              ],
+            ),
+          ),
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+
+    final view = tester.state<ScrollableState>(find.byType(Scrollable).first);
+    expect(view.position.maxScrollExtent, greaterThan(0));
+    expect(find.byType(StratumScrollbar), findsNothing);
+    expect(find.byType(Scrollbar), findsNothing);
+  }, variant: TargetPlatformVariant.desktop());
 }
 
 /// A family the SDK's Roboto Regular and Black register under: unlike the

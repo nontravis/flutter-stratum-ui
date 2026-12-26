@@ -1,11 +1,21 @@
+import 'package:flutter/foundation.dart' show defaultTargetPlatform;
 import 'package:flutter/rendering.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_stratum_ui/src/components/common/l10n/built_in_labels.dart';
+import 'package:flutter_stratum_ui/src/components/common/layout/page_view_layout.dart';
+import 'package:flutter_stratum_ui/src/components/common/model/scrollbar/stratum_scrollbar_look.dart';
+import 'package:flutter_stratum_ui/src/components/common/model/scrollbar/stratum_scrollbar_metrics.dart';
+import 'package:flutter_stratum_ui/src/components/common/model/scrollbar/stratum_scrollbar_style.dart';
+import 'package:flutter_stratum_ui/src/components/common/model/scrollbar/stratum_scrollbar_visibility.dart';
+import 'package:flutter_stratum_ui/src/components/common/utility/scrollbar.dart';
 import 'package:flutter_stratum_ui/src/components/control/chat/markdown/chat_markdown.dart';
 import 'package:flutter_stratum_ui/src/components/control/icon_button/icon_button.dart';
+import 'package:flutter_stratum_ui/src/themes/component_defaults.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:gpt_markdown/gpt_markdown.dart';
 import 'package:material_ui/material_ui.dart' hide Badge;
 
+import '../../../common/fakes/fake_stratum_theme.dart';
 import 'chat_markdown_host.dart';
 
 const String _document =
@@ -278,4 +288,160 @@ void main() {
       expect(gptTheme(), isNot(same(first)));
     });
   });
+
+  testWidgets('a code block wider than its bubble draws one scrollbar on '
+      'desktop', (tester) async {
+    tallView(tester);
+    await tester.pumpWidget(
+      markdownHost(
+        ambient: ThemeData(platform: defaultTargetPlatform),
+        ChatMarkdown(text: '```dart\nfinal line = "${'x' * 200}";\n```'),
+      ),
+    );
+    await tester.pumpAndSettle();
+
+    expect(find.byType(StratumScrollbar), findsOneWidget);
+  }, variant: TargetPlatformVariant.desktop());
+
+  for (final look in StratumScrollbarLook.values) {
+    testWidgets(
+      'the shown ${look.name} scrollbar lies below the last code line',
+      (tester) async {
+        tallView(tester);
+        await tester.pumpWidget(
+          markdownHost(
+            ambient: ThemeData(platform: defaultTargetPlatform),
+            StratumComponentDefaults(
+              styles: const {},
+              parts: {
+                StratumScrollbar: StratumScrollbarStyle(
+                  look: look,
+                  visibility: StratumScrollbarVisibility.always,
+                ),
+              },
+              child: ChatMarkdown(
+                text: '```dart\nfirst();\nfinal line = "${'x' * 200}";\n```',
+              ),
+            ),
+          ),
+        );
+        await tester.pumpAndSettle();
+
+        final bar = tester.getRect(find.byType(StratumScrollbar));
+        final barTop =
+            bar.bottom - StratumScrollbarMetrics.of(look).barThickness;
+        expect(
+          tester.getRect(find.textContaining('final line')).bottom,
+          lessThanOrEqualTo(barTop),
+        );
+      },
+      variant: TargetPlatformVariant.desktop(),
+    );
+  }
+
+  for (final look in StratumScrollbarLook.values) {
+    testWidgets('a focused code block paints its ring below the code under the '
+        '${look.name} scrollbar look', (tester) async {
+      tallView(tester);
+      const shot = Key('shot');
+      await tester.pumpWidget(
+        RepaintBoundary(
+          key: shot,
+          child: markdownHost(
+            ambient: ThemeData(platform: defaultTargetPlatform),
+            StratumComponentDefaults(
+              styles: const {},
+              parts: {StratumScrollbar: StratumScrollbarStyle(look: look)},
+              // Tab needs a focused node to start from.
+              child: Focus(
+                autofocus: true,
+                skipTraversal: true,
+                child: ChatMarkdown(text: '```dart\n${'x' * 200}\n```'),
+              ),
+            ),
+          ),
+        ),
+      );
+      await tester.pumpAndSettle();
+      await tester.sendKeyEvent(LogicalKeyboardKey.tab);
+      await tester.pumpAndSettle();
+
+      final view = tester.getRect(
+        find.descendant(
+          of: find.byType(ChatMarkdown),
+          matching: find.byType(SingleChildScrollView),
+        ),
+      );
+      final focus = fakeTheme.focus;
+      final boundary = tester.renderObject<RenderRepaintBoundary>(
+        find.byKey(shot),
+      );
+      final painted = await tester.runAsync(() async {
+        final image = await boundary.toImage();
+        final bytes = (await image.toByteData())!;
+        final at =
+            Offset(view.center.dx, view.bottom + focus.outsideGap) +
+            Offset(0, focus.outsideWidth / 2);
+        final offset = (at.dy.floor() * image.width + at.dx.floor()) * 4;
+        image.dispose();
+        return Color.fromARGB(
+          bytes.getUint8(offset + 3),
+          bytes.getUint8(offset),
+          bytes.getUint8(offset + 1),
+          bytes.getUint8(offset + 2),
+        );
+      });
+
+      expect(painted, isSameColorAs(focus.outsideColor, threshold: 0.01));
+    }, variant: TargetPlatformVariant.only(TargetPlatform.macOS));
+  }
+
+  testWidgets('a wide table paints one scrollbar thumb inside a page view', (
+    tester,
+  ) async {
+    tallView(tester);
+    final head = List.generate(8, (i) => ' column$i ').join('|');
+    final rule = List.filled(8, '---').join('|');
+    await tester.pumpWidget(
+      markdownHost(
+        ambient: ThemeData(platform: defaultTargetPlatform),
+        StratumComponentDefaults(
+          styles: const {},
+          parts: const {
+            StratumScrollbar: StratumScrollbarStyle(
+              visibility: StratumScrollbarVisibility.always,
+            ),
+          },
+          child: SizedBox(
+            height: 600,
+            child: PageViewLayout(
+              children: [ChatMarkdown(text: '|$head|\n|$rule|\n|$head|\n')],
+            ),
+          ),
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+
+    final thumbs = find.byElementPredicate((element) {
+      final widget = element.widget;
+      if (widget is! CustomPaint ||
+          widget.foregroundPainter is! ScrollbarPainter) {
+        return false;
+      }
+      final pattern = paints
+        ..something(
+          (method, arguments) => method == #drawRRect || method == #drawRect,
+        );
+      return (pattern as Matcher).matches(element.renderObject, {});
+    });
+    expect(
+      find.descendant(
+        of: find.byType(ChatMarkdown),
+        matching: thumbs,
+        matchRoot: true,
+      ),
+      findsOneWidget,
+    );
+  }, variant: TargetPlatformVariant.only(TargetPlatform.macOS));
 }

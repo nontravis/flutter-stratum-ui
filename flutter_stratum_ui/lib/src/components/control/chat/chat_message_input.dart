@@ -7,6 +7,8 @@ import 'package:flutter_stratum_ui/src/components/common/l10n/stratum_labels.dar
 import 'package:flutter_stratum_ui/src/components/common/layout/column_layout.dart';
 import 'package:flutter_stratum_ui/src/components/common/layout/container_layout.dart';
 import 'package:flutter_stratum_ui/src/components/common/layout/row_layout.dart';
+import 'package:flutter_stratum_ui/src/components/common/layout/scroll_frame.dart'
+    show resolveScrollBehavior;
 import 'package:flutter_stratum_ui/src/components/common/model/chat/stratum_chat_upload.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/chat_message_input/stratum_chat_message_input_custom_style.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/field/stratum_field_frame_state.dart';
@@ -16,6 +18,7 @@ import 'package:flutter_stratum_ui/src/components/common/model/text_style/stratu
 import 'package:flutter_stratum_ui/src/components/common/model/widget_style.dart';
 import 'package:flutter_stratum_ui/src/components/common/style/conversation_motion.dart';
 import 'package:flutter_stratum_ui/src/components/common/utility/focus_border.dart';
+import 'package:flutter_stratum_ui/src/components/common/utility/scrollbar.dart';
 import 'package:flutter_stratum_ui/src/components/control/chat/chat_size_change.dart';
 import 'package:flutter_stratum_ui/src/components/control/chat/chat_tools.dart';
 import 'package:flutter_stratum_ui/src/components/display/image/image.dart';
@@ -473,11 +476,16 @@ class _StratumChatMessageInputState extends State<StratumChatMessageInput> {
         scroll: const Scroll(direction: Axis.horizontal),
         gap: theme.space.xs2,
         style: WidgetStyle(
-          padding: EdgeInsetsDirectional.fromSTEB(
-            theme.space.sm,
-            theme.space.xs2,
-            theme.space.sm,
-            theme.space.xs,
+          padding: clearOfBuiltScrollbar(
+            context,
+            EdgeInsetsDirectional.fromSTEB(
+              theme.space.sm,
+              theme.space.xs2,
+              theme.space.sm,
+              theme.space.xs,
+            ),
+            resolveScrollBehavior(context),
+            axis: Axis.horizontal,
           ),
         ),
         children: [
