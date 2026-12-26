@@ -20,7 +20,6 @@ import 'package:flutter_stratum_ui/src/components/navigation/tree_view/tree_view
 import 'package:flutter_stratum_ui/src/components/navigation/tree_view/tree_view_row.dart';
 import 'package:flutter_stratum_ui/src/extensions/context_extension.dart';
 import 'package:flutter_stratum_ui/src/themes/constant/widget_size.dart';
-import 'package:flutter_stratum_ui/src/themes/theme.dart';
 
 /// Shows a hierarchy of nodes as indented rows the user can open and close.
 ///
@@ -193,7 +192,9 @@ class _StratumTreeViewState extends State<StratumTreeView>
   final _focusNode = FocusNode(debugLabel: 'StratumTreeView');
   late bool _hasIcon = _anyIcon(widget.nodes);
   late Set<String> _captions = _trailingCaptionsOf(widget.nodes);
-  _LevelCapKey? _capKey;
+
+  /// What [_cap] was measured from; null measures it again.
+  TreeLevelCapInputs? _capInputs;
   double _cap = 0;
   Timer? _windowTimer;
   bool _focusWindowOpen = false;
@@ -222,11 +223,13 @@ class _StratumTreeViewState extends State<StratumTreeView>
     super.initState();
     _keySlide = AnimationController(vsync: this);
     FocusVisibility.instance.addListener(_onFocusVisibility);
+    PaintingBinding.instance.systemFonts.addListener(_onSystemFonts);
   }
 
   @override
   void dispose() {
     FocusVisibility.instance.removeListener(_onFocusVisibility);
+    PaintingBinding.instance.systemFonts.removeListener(_onSystemFonts);
     _windowTimer?.cancel();
     _keySlide.dispose();
     _scroll.dispose();
@@ -420,9 +423,8 @@ class _StratumTreeViewState extends State<StratumTreeView>
     );
   }
 
-  /// The one level cap of every row, measured again only when the captions,
-  /// the icons, the size step, the lengths, the text scale, the theme, the
-  /// width, or the place of the expand button change.
+  /// The one level cap of every row, measured again only when a value it
+  /// reads changes, or a font finishes loading.
   double _levelCapOf(
     BuildContext context,
     WidgetSize step,
@@ -430,30 +432,24 @@ class _StratumTreeViewState extends State<StratumTreeView>
     double rowWidth,
     StratumTreeExpandButtonMode showExpandButton,
   ) {
-    final key = _LevelCapKey(
+    final inputs = TreeViewRow.levelCapInputsOf(
+      context,
       step: step,
       metrics: metrics,
       rowWidth: rowWidth,
-      textScaler: MediaQuery.textScalerOf(context),
-      theme: StratumTheme.of(context),
       hasIcon: _hasIcon,
-      captions: _captions,
       showExpandButton: showExpandButton,
+      trailingCaptions: _captions,
     );
-    if (key != _capKey) {
-      _cap = TreeViewRow.levelCapOf(
-        context,
-        step: step,
-        metrics: metrics,
-        rowWidth: rowWidth,
-        hasIcon: _hasIcon,
-        showExpandButton: showExpandButton,
-        trailingCaptions: _captions,
-      );
-      _capKey = key;
+    if (inputs != _capInputs) {
+      _cap = TreeViewRow.levelCapOf(inputs);
+      _capInputs = inputs;
     }
     return _cap;
   }
+
+  /// A font that finishes loading changes text widths under equal styles.
+  void _onSystemFonts() => setState(() => _capInputs = null);
 
   Widget _scrollView(
     BuildContext context,
@@ -857,53 +853,6 @@ Set<String> _trailingCaptionsOf(List<StratumTreeNode> nodes) => {
     ..._trailingCaptionsOf(node.children),
   ],
 };
-
-/// What the level cap of a tree depends on; two equal keys give one cap.
-@immutable
-class _LevelCapKey {
-  const new({
-    required this.step,
-    required this.metrics,
-    required this.rowWidth,
-    required this.textScaler,
-    required this.theme,
-    required this.hasIcon,
-    required this.captions,
-    required this.showExpandButton,
-  });
-
-  final WidgetSize step;
-  final StratumTreeViewMetrics metrics;
-  final double rowWidth;
-  final TextScaler textScaler;
-  final StratumTheme theme;
-  final bool hasIcon;
-  final Set<String> captions;
-  final StratumTreeExpandButtonMode showExpandButton;
-
-  @override
-  bool operator ==(Object other) =>
-      other is _LevelCapKey &&
-      other.step == step &&
-      other.metrics == metrics &&
-      other.rowWidth == rowWidth &&
-      other.textScaler == textScaler &&
-      other.theme == theme &&
-      other.hasIcon == hasIcon &&
-      other.showExpandButton == showExpandButton &&
-      setEquals(other.captions, captions);
-
-  @override
-  int get hashCode => Object.hash(
-    step,
-    metrics,
-    rowWidth,
-    textScaler,
-    theme,
-    hasIcon,
-    showExpandButton,
-  );
-}
 
 /// Whether any of [nodes], at any depth, has an icon.
 bool _anyIcon(List<StratumTreeNode> nodes) =>

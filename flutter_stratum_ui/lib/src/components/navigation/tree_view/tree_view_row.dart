@@ -1,5 +1,6 @@
 import 'dart:math' as math;
 
+import 'package:flutter/foundation.dart' show setEquals;
 import 'package:flutter/semantics.dart';
 import 'package:flutter_falmodel/flutter_falmodel.dart';
 import 'package:flutter_stratum_ui/src/components/common/ink_well.dart';
@@ -323,13 +324,9 @@ class TreeViewRow extends StatelessWidget {
       ? math.max(metrics.chevronSlotSize.width, metrics.icon)
       : metrics.chevronSlotSize.width;
 
-  /// The widest a row's level space may grow in a tree [rowWidth] wide, one for
-  /// every row: what is left once the start slot, the icon column when
-  /// [hasIcon] and the button always shows, the spinner, the widest of
-  /// [trailingCaptions] measured in the caption style, the gaps, the end inset,
-  /// and three reference characters are taken out, snapped down to a level
-  /// boundary, never below the base. Unbounded when [rowWidth] is.
-  static double levelCapOf(
+  /// Resolves under [context] all that [levelCapOf] reads, for a tree
+  /// [rowWidth] wide.
+  static TreeLevelCapInputs levelCapInputsOf(
     BuildContext context, {
     required WidgetSize step,
     required StratumTreeViewMetrics metrics,
@@ -338,14 +335,43 @@ class TreeViewRow extends StatelessWidget {
     required StratumTreeExpandButtonMode showExpandButton,
     Set<String> trailingCaptions = const {},
   }) {
-    if (!rowWidth.isFinite) return double.infinity;
     final theme = StratumTheme.of(context);
-    final gap = _gapOf(theme, step);
-    double widthOf(String text, StratumTextStyle type) {
+    return TreeLevelCapInputs(
+      metrics: metrics,
+      rowWidth: rowWidth,
+      gap: _gapOf(theme, step),
+      endInset: _endInsetOf(theme, step),
+      labelStyle: _labelOf(step).build(context),
+      captionStyle: _trailingOf(step).build(context),
+      textScaler: MediaQuery.textScalerOf(context),
+      textDirection: Directionality.of(context),
+      hasIcon: hasIcon,
+      showExpandButton: showExpandButton,
+      trailingCaptions: trailingCaptions,
+    );
+  }
+
+  /// The widest a row's level space may grow, one for every row of a tree:
+  /// what is left of the row width once the start slot, the icon column when
+  /// there are icons and the button always shows, the spinner, the widest
+  /// trailing caption measured in the caption style, the gaps, the end inset,
+  /// and three reference characters are taken out, snapped down to a level
+  /// boundary, never below the base. Unbounded when the row width is.
+  static double levelCapOf(TreeLevelCapInputs inputs) {
+    final TreeLevelCapInputs(
+      :metrics,
+      :rowWidth,
+      :gap,
+      :hasIcon,
+      :showExpandButton,
+      :trailingCaptions,
+    ) = inputs;
+    if (!rowWidth.isFinite) return double.infinity;
+    double widthOf(String text, TextStyle style) {
       final painter = TextPainter(
-        text: TextSpan(text: text, style: type.build(context)),
-        textDirection: Directionality.of(context),
-        textScaler: MediaQuery.textScalerOf(context),
+        text: TextSpan(text: text, style: style),
+        textDirection: inputs.textDirection,
+        textScaler: inputs.textScaler,
         maxLines: 1,
       )..layout();
       final width = painter.width;
@@ -353,9 +379,8 @@ class TreeViewRow extends StatelessWidget {
       return width;
     }
 
-    final captionType = _trailingOf(step);
     final widest = trailingCaptions
-        .map((caption) => widthOf(caption, captionType))
+        .map((caption) => widthOf(caption, inputs.captionStyle))
         .fold(0.0, math.max);
     final trailingPart = trailingCaptions.isEmpty ? 0.0 : gap + widest;
     final hasIconColumn =
@@ -368,11 +393,11 @@ class TreeViewRow extends StatelessWidget {
         ) +
         (hasIconColumn ? gap + metrics.icon : 0) +
         gap +
-        widthOf(_levelCapReference, _labelOf(step)) +
+        widthOf(_levelCapReference, inputs.labelStyle) +
         gap +
         metrics.spinner +
         trailingPart +
-        _endInsetOf(theme, step);
+        inputs.endInset;
     final levels =
         ((rowWidth - parts - metrics.levelSpaceBase) / metrics.levelSpaceStep)
             .floor();
@@ -823,5 +848,65 @@ class TreeRowSlot extends StatelessWidget {
       alignment: grows ? null : Alignment.center,
     ),
     child: grows ? Align(heightFactor: 1, widthFactor: 1, child: child) : child,
+  );
+}
+
+/// All the level cap of a tree depends on, resolved; two equal inputs give
+/// one cap.
+@immutable
+class TreeLevelCapInputs {
+  const new({
+    required this.metrics,
+    required this.rowWidth,
+    required this.gap,
+    required this.endInset,
+    required this.labelStyle,
+    required this.captionStyle,
+    required this.textScaler,
+    required this.textDirection,
+    required this.hasIcon,
+    required this.showExpandButton,
+    required this.trailingCaptions,
+  });
+
+  final StratumTreeViewMetrics metrics;
+  final double rowWidth;
+  final double gap;
+  final double endInset;
+  final TextStyle labelStyle;
+  final TextStyle captionStyle;
+  final TextScaler textScaler;
+  final TextDirection textDirection;
+  final bool hasIcon;
+  final StratumTreeExpandButtonMode showExpandButton;
+  final Set<String> trailingCaptions;
+
+  @override
+  bool operator ==(Object other) =>
+      other is TreeLevelCapInputs &&
+      other.metrics == metrics &&
+      other.rowWidth == rowWidth &&
+      other.gap == gap &&
+      other.endInset == endInset &&
+      other.labelStyle == labelStyle &&
+      other.captionStyle == captionStyle &&
+      other.textScaler == textScaler &&
+      other.textDirection == textDirection &&
+      other.hasIcon == hasIcon &&
+      other.showExpandButton == showExpandButton &&
+      setEquals(other.trailingCaptions, trailingCaptions);
+
+  @override
+  int get hashCode => Object.hash(
+    metrics,
+    rowWidth,
+    gap,
+    endInset,
+    labelStyle,
+    captionStyle,
+    textScaler,
+    textDirection,
+    hasIcon,
+    showExpandButton,
   );
 }
