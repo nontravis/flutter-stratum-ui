@@ -39,6 +39,12 @@ const schemaLineV27 = r'$schema: stratum-theme/v2.7.0';
 /// A layer file like [layer], with the `v2.7` `$schema` line.
 String layerV27(String body) => '$schemaLineV27\n$body';
 
+/// The `$schema` line of a file that takes the `v2.11` keys.
+const schemaLineV211 = r'$schema: stratum-theme/v2.11.0';
+
+/// A layer file like [layer], with the `v2.11` `$schema` line.
+String layerV211(String body) => '$schemaLineV211\n$body';
+
 /// The small package default most config tests parse over. Line 2 is
 /// `name: base`.
 const baseYaml = r'''
@@ -222,6 +228,17 @@ final String componentTimingBaseYaml = componentBaseYaml.replaceFirst(
       '    cycle: 400\n'
       'extensions: {}',
 );
+
+/// [baseYaml] with `media-plate` in the light and the dark `opacity` set.
+final String mediaPlateBaseYaml = baseYaml
+    .replaceFirst(
+      'light: { disabled: 0.5, scrim: 0.5 }',
+      'light: { disabled: 0.5, scrim: 0.5, media-plate: 0.6 }',
+    )
+    .replaceFirst(
+      'dark: { disabled: 0.5, scrim: 0.5 }',
+      'dark: { disabled: 0.5, scrim: 0.5, media-plate: 0.6 }',
+    );
 
 /// The folder of the package default in [sources].
 const baseFolder = 'packages/flutter_stratum_ui/assets/themes/default';

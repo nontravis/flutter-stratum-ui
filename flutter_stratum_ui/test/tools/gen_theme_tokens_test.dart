@@ -456,6 +456,7 @@ void main() {
     final tokens = StratumOpacityTokens.fromMap(const {
       'disabled': 0.3,
       'scrim': 0.4,
+      'media-plate': 0.6,
     });
 
     expect(tokens.disabled, 0.3);

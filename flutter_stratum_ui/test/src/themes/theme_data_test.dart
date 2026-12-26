@@ -189,6 +189,7 @@ void main() {
       final opacity = StratumOpacityTokens.fromMap(const {
         'disabled': 0.3,
         'scrim': 0.5,
+        'media-plate': 0.6,
       });
       const transparent = StratumTransparentTokens.builtIn;
       // Wrapped so the generated getter's `_space is EqualUnmodifiableMapView`

@@ -3289,4 +3289,27 @@ shadow:
       },
     );
   });
+
+  group('readThemeValues the media-plate opacity', () {
+    test('a v2.11 layer sets media-plate per set, and a file without it keeps '
+        'the base value', () {
+      final (config, errors) = _read([
+        layerV211(
+          'opacity:\n'
+          '  light: { media-plate: 0.7 }\n'
+          '  highContrastDark: { media-plate: 0.9 }',
+        ),
+      ], base: mediaPlateBaseYaml);
+      final (defaults, _) = _read([], base: mediaPlateBaseYaml);
+
+      expect(problems(errors), isEmpty);
+      expect(config.opacity['light']!['media-plate'], 0.7);
+      expect(config.opacity['dark']!['media-plate'], 0.6);
+      expect(config.opacity['highContrastLight']!['media-plate'], 0.7);
+      expect(config.opacity['highContrastDark']!['media-plate'], 0.9);
+      for (final set in defaults.opacity.values) {
+        expect(set['media-plate'], 0.6);
+      }
+    });
+  });
 }

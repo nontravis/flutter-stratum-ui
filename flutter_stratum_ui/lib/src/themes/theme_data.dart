@@ -60,8 +60,9 @@ abstract class StratumThemeData with _$StratumThemeData {
     required StratumAnimation animation,
 
     /// `opacity`: `disabled`, the opacity of a disabled component, which the
-    /// component base's disabled wrapper paints, and `scrim`, from the set of
-    /// this data's own mode.
+    /// component base's disabled wrapper paints, `scrim`, and `media-plate`,
+    /// the fill at rest of the strong look on a picture, from the set of this
+    /// data's own mode.
     required StratumOpacityTokens opacity,
 
     /// `border`: `sm`, `md`, `lg`, each a width in logical pixels from the
