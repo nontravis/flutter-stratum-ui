@@ -3,10 +3,6 @@ import 'dart:math' as math;
 import 'package:flutter/rendering.dart';
 import 'package:flutter/widgets.dart';
 
-// A record then reads its slide's clock, never drawn as it is.
-// ignore: stratum_lint/stratum_curve
-const Curve _clockCurve = Curves.linear;
-
 /// Draws the rows of [tree] in a [TreeSliver] and slides them out from under
 /// their folder as it opens, and back under it as it closes.
 ///
@@ -44,27 +40,33 @@ class TreeRowSlide extends StatefulWidget {
   State<TreeRowSlide> createState() => _TreeRowSlideState();
 }
 
-class _TreeRowSlideState extends State<TreeRowSlide> {
+class _TreeRowSlideState extends State<TreeRowSlide>
+    with TickerProviderStateMixin {
   final _heights = _ShownHeights();
+
+  @override
+  void dispose() {
+    for (final slide in _heights.slides.values) {
+      slide.clock.dispose();
+    }
+    super.dispose();
+  }
 
   @override
   Widget build(BuildContext context) {
     _heights
       ..tree = widget.tree
-      ..extentOf = widget.extentOf
-      ..curve = widget.animationStyle.curve ?? TreeSliver.defaultAnimationCurve;
+      ..extentOf = widget.extentOf;
     return _HeightsLayout(
       heights: _heights,
       child: TreeSliver<String>(
         tree: widget.tree,
         controller: widget.controller,
         addSemanticIndexes: false,
-        toggleAnimationStyle: widget.animationStyle.copyWith(
-          curve: _clockCurve,
-        ),
+        toggleAnimationStyle: widget.animationStyle,
         onNodeToggle: widget.animationStyle.duration == Duration.zero
             ? null
-            : _heights.startSlide,
+            : _startSlide,
         indentation: TreeSliverIndentationType.none,
         treeRowExtentBuilder: (node, _) => _heights.of(node),
         treeNodeBuilder: (context, node, style) => ConstraintsTransformBox(
@@ -78,6 +80,34 @@ class _TreeRowSlideState extends State<TreeRowSlide> {
         ),
       ),
     );
+  }
+
+  /// Slides [node] to its new state, from where it stands.
+  ///
+  /// Runs a clock in step with the sliver's own, which names no folder: both
+  /// take the same calls at the same toggles, so they tick and end together.
+  void _startSlide(TreeSliverNode<Object?> node) {
+    final slide = (_heights.slides[node] ??= _Slide(_newClock(node)))
+      ..curve = widget.animationStyle.curve ?? TreeSliver.defaultAnimationCurve;
+    if (node.isExpanded) {
+      slide.clock.forward();
+    } else {
+      slide.clock.reverse();
+    }
+  }
+
+  AnimationController _newClock(TreeSliverNode<Object?> node) {
+    final clock = AnimationController(
+      vsync: this,
+      value: node.isExpanded ? 0 : 1,
+      duration:
+          widget.animationStyle.duration ?? TreeSliver.defaultAnimationDuration,
+    );
+    return clock..addStatusListener((status) {
+      if (status.isAnimating) return;
+      _heights.slides.remove(node);
+      clock.dispose();
+    });
   }
 }
 
@@ -99,14 +129,11 @@ class _RenderHeightsLayout extends RenderProxySliver {
 
   @override
   void performLayout() {
-    final records = (child! as RenderTreeSliver).activeAnimations;
-    heights.measure(records);
-    // Hidden while the sliver lays out, which would move the rows by them once
-    // more. The map is the sliver's own, so a change marks nothing dirty.
-    final kept = {...records};
-    records.clear();
+    heights.measure();
+    // The sliver would move the rows by its own slides once more. The map is
+    // the sliver's own, so a change marks nothing dirty.
+    (child! as RenderTreeSliver).activeAnimations.clear();
     super.performLayout();
-    records.addAll(kept);
   }
 }
 
@@ -115,59 +142,21 @@ class _ShownHeights {
   late List<TreeSliverNode<String>> tree;
   late double Function(TreeSliverNode<Object?> node) extentOf;
 
-  /// The curve a slide takes as it starts or turns back.
-  late Curve curve;
-
-  /// The sliding folders, in the order the sliver keeps its records: a folder
-  /// turned back in the middle keeps its place.
-  final _slides = <TreeSliverNode<Object?>, _Slide>{};
+  /// The slide of each folder that opens or closes.
+  final slides = <TreeSliverNode<Object?>, _Slide>{};
 
   /// The rows a sliding folder can cut, empty while none slides.
   final _heights = <TreeSliverNode<Object?>, double>{};
 
   double of(TreeSliverNode<Object?> node) => _heights[node] ?? extentOf(node);
 
-  /// Slides [node] to its new state, or ends its slide when that already stands
-  /// there: the sliver gives no record to such a turn.
-  void startSlide(TreeSliverNode<Object?> node) {
-    final target = node.isExpanded ? 1.0 : 0.0;
-    final slide = _slides[node] ??= _Slide(clock: 1 - target);
-    if (slide.clock == target) {
-      _slides.remove(node);
-      return;
-    }
-    slide
-      ..curve = curve
-      ..awaitsKey = true;
-  }
-
-  void measure(Map<UniqueKey, TreeSliverNodesAnimation> records) {
-    _matchSlides(records);
+  void measure() {
     _heights.clear();
-    if (_slides.isNotEmpty) _measureRows(tree, [], records);
+    if (slides.isNotEmpty) _measureRows(tree, []);
   }
 
-  /// Gives each started slide its record, drops each ended one, and reads the
-  /// clocks of the rest.
-  ///
-  /// A record names its folder by an index that is behind by the rows another
-  /// folder's end took out in the same frame, so the order tells instead.
-  void _matchSlides(Map<UniqueKey, TreeSliverNodesAnimation> records) {
-    final known = {for (final slide in _slides.values) slide.key};
-    final newKeys = records.keys.where((key) => !known.contains(key)).iterator;
-    for (final slide in _slides.values) {
-      if (!slide.awaitsKey || !newKeys.moveNext()) continue;
-      slide
-        ..key = newKeys.current
-        ..awaitsKey = false;
-    }
-    _slides.removeWhere(
-      (_, slide) => !slide.awaitsKey && !records.containsKey(slide.key),
-    );
-    for (final slide in _slides.values) {
-      slide.clock = records[slide.key]?.value ?? slide.clock;
-    }
-  }
+  double _heightOf(List<TreeSliverNode<Object?>> rows) =>
+      rows.fold(0, (total, row) => total + of(row));
 
   /// Adds the rows of [level], and of each open or sliding folder in it, to
   /// [rows]. A folder part way out hides the rest of its height from the first
@@ -175,19 +164,17 @@ class _ShownHeights {
   void _measureRows(
     List<TreeSliverNode<Object?>> level,
     List<TreeSliverNode<Object?>> rows,
-    Map<UniqueKey, TreeSliverNodesAnimation> records,
   ) {
     for (final node in level) {
       rows.add(node);
       _heights[node] = extentOf(node);
-      final slide = _slides[node];
+      final slide = slides[node];
       if (slide == null && !node.isExpanded) continue;
       final first = rows.length;
-      _measureRows(node.children, rows, records);
-      if (slide == null || !records.containsKey(slide.key)) continue;
+      _measureRows(node.children, rows);
+      if (slide == null) continue;
       final below = rows.sublist(first);
-      var hidden =
-          (1 - slide.shown) * below.fold(0.0, (total, row) => total + of(row));
+      var hidden = (1 - slide.shown) * _heightOf(below);
       for (final row in below) {
         if (hidden <= 0) break;
         final cut = math.min(hidden, of(row));
@@ -200,21 +187,13 @@ class _ShownHeights {
 
 /// One folder's slide.
 class _Slide {
-  new({required this.clock});
+  new(this.clock);
 
-  /// How far the slide's clock is from shut, 0, to open, 1. It moves at an even
-  /// pace, so only a slide that stands at an end reads that end.
-  double clock;
+  /// Runs from shut, 0, to open, 1.
+  final AnimationController clock;
   late Curve curve;
-
-  /// The sliver's key for the record of this slide, null until its first tick.
-  UniqueKey? key;
-
-  /// Whether the folder was toggled since [key] was read, which gives the slide
-  /// a new key at its next tick.
-  bool awaitsKey = true;
 
   /// The part of the folder's rows that shows; past 0 or 1 on a curve that
   /// overshoots.
-  double get shown => curve.transform(clock);
+  double get shown => curve.transform(clock.value);
 }

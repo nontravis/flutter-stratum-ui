@@ -2752,43 +2752,52 @@ void main() {
       });
     }
 
-    testWidgets(
-      'turned back while a curve with a flat start holds it still, it '
-      'stays as it is while the next folder closes along its own slide',
-      (tester) async {
-        const curve = Interval(0, 0.5);
-        final flat = theme.copyWith(
-          animation: theme.animation.copyWith(
-            fast: const AnimationStyle(duration: slide, curve: curve),
-          ),
-        );
-        Widget tree(Set<String> expandedIds) => _tree(
-          nodes: siblings,
+    testWidgets('turned back in the middle of its slide as another turns back '
+        'at rest, it and a third folder each keep their own slide', (
+      tester,
+    ) async {
+      final nodes = [
+        StratumTreeNode(id: 'x', label: 'x', children: leaves('x row ', 1)),
+        StratumTreeNode(id: 'y', label: 'y', children: leaves('y row ', 2)),
+        StratumTreeNode(id: 'z', label: 'z', children: leaves('z row ', 3)),
+        const StratumTreeNode(id: 'after', label: 'After'),
+      ];
+      Widget tree(Set<String> expandedIds, {bool ticks = true}) => TickerMode(
+        enabled: ticks,
+        child: _tree(
+          nodes: nodes,
           expandedIds: expandedIds,
-          theme: flat,
-          height: 400,
+          theme: theme,
+          height: 600,
+        ),
+      );
+      await tester.pumpWidget(tree({'x', 'y', 'z'}));
+      await tester.pumpWidget(tree({'x', 'y'}));
+      // The first frame starts the slide, so `z` is 4 frames in.
+      for (var i = 0; i < 5; i++) {
+        await tester.pump(frame);
+      }
+      await tester.pumpWidget(tree({}, ticks: false));
+      await tester.pump(frame);
+      await tester.pumpWidget(tree({'x', 'z'}, ticks: false));
+      await tester.pump(frame);
+
+      await tester.pumpWidget(tree({'x', 'z'}));
+
+      for (var i = 0; i < framesPastSlide; i++) {
+        await tester.pump(frame);
+        final z = 48 * 3 + 48 * 2 * easedAt(1 - i * share);
+        final after = z + 48 + 48 * 3 * easedAt(1 - (4 - i) * share);
+        expect(topOf(tester, 'y'), closeTo(48 * 2, 0.01));
+        expect(topOf(tester, 'z'), closeTo(z, 0.01), reason: 'frame $i');
+        expect(
+          topOf(tester, 'After'),
+          closeTo(after, 0.01),
+          reason: 'frame $i',
         );
-        await tester.pumpWidget(tree({'a', 'b'}));
-        await tester.pumpWidget(tree({'b'}));
-        for (var i = 0; i < 8; i++) {
-          await tester.pump(frame);
-        }
-        await tester.pumpWidget(tree({'a', 'b'}));
-
-        await tester.pumpWidget(tree({'a'}));
-
-        for (var i = 0; i < framesPastSlide; i++) {
-          await tester.pump(frame);
-          final out = curve.transform(math.max(0, 1 - i * share));
-          expect(topOf(tester, 'b'), closeTo(48 * 4, 0.01), reason: 'frame $i');
-          expect(
-            topOf(tester, 'After'),
-            closeTo(48 * 5 + 48 * 2 * out, 0.01),
-            reason: 'frame $i',
-          );
-        }
-      },
-    );
+      }
+      expect(tester.takeException(), isNull);
+    });
   });
 
   testWidgets('a sliding folder of rows with no height draws with no error', (
