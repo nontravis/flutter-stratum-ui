@@ -2966,7 +2966,11 @@ acts on the shown bar.
   and the text, and each side is its own target with its own hover and press tint. The control side does what the whole
   row does without it. The text side, which holds the lead, label, badge, shortcut keys, and description, runs
   `onContentPressed`, sends no value, and closes the menu. A null `onChanged` silences the control side alone; `disabled`
-  and `loading` block both sides. The row's `shortcut` never runs `onContentPressed`.
+  and `loading` block both sides. The row's `shortcut` never runs `onContentPressed`. Every key that reaches a split row
+  lands on its control. The arrow key that points at the other side on the screen moves focus there and back: in
+  left-to-right text, Right Arrow goes from a checkbox or radio to its text, and Left Arrow from a toggle to its text; in
+  right-to-left text the two swap. Up and Down Arrow leave the row from either side, and Enter or Space presses the side
+  that holds focus. The text side is no Tab stop of its own, and a pointer that rests on a side moves focus to it.
 - **Other rows** — `StratumMenuItem.textField(semanticLabel:, controller:, placeholder:, onChanged:)` is a search field
   named by its required `semanticLabel`; `StratumMenuItem.groupHeading('Favorites', badge: StratumMenuItemBadge.count(4))` is a title that takes
   no focus and no tap unless it has a `submenu`; `StratumMenuItem.divider()` is a line that takes no focus; `StratumMenuItem.slot(child:,
@@ -3047,8 +3051,8 @@ dropdown.
   with no change and moves focus to the next stop after the trigger, and Shift+Tab closes it and returns focus to the
   trigger. In a sheet Tab and Shift+Tab never close it: the rows are one Tab stop, so Tab moves focus on to the sheet's
   next stop (its drag handle) and Shift+Tab to the previous one, wrapping at either end, and a Tab back into the rows
-  lands on the row that last held focus; on a submenu page the page's Back button is the first stop, before the rows, and
-  a sheet whose rows all take no focus opens with focus on its text field, else on its first group heading's more button,
+  lands on the row that last held focus, on its control when the row is split; on a submenu page the page's Back button is
+  the first stop, before the rows, and a sheet whose rows all take no focus opens with focus on its text field, else on its first group heading's more button,
   else on its drag handle. A route pushed over the menu closes it too.
   A press on a control inside `child` that takes the tap itself, such as a plain `GestureDetector` or a second Stratum
   tap surface, runs that control and leaves the menu as it was; only the first Stratum tap surface in `child`, the one
@@ -3062,6 +3066,7 @@ dropdown.
   submenu or more-button row shows in a sheet like any menu. In a sheet a submenu row opens its submenu as a page of the same sheet,
   titled with the row's label (a hover opens nothing there), and a page inside it can open a further page. Back, Esc, Android back, or the
   arrow key toward the start of the text leaves a page with focus back on the row; a pick on any page closes the whole sheet.
+  On a split row in a submenu or on a page, that arrow key moves to the side it points at first, when there is one.
   A group heading's `submenu` opens the same way, as a page titled with the heading's label.
   In a sheet a row's more button opens its `morePopover` content as a page titled with the row's label, in place of the popover;
   the popover's own close (`StratumPopoverScope.maybeOf(context)?.close()`, as the Popover's buttons call it) leaves that one
