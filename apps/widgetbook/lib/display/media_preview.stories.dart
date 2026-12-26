@@ -204,6 +204,7 @@ Widget _box(
   double side = _boxSide,
   String? semanticLabel,
   String? fileName,
+  FullWidgetState state = FullWidgetState.normal,
   bool loading = false,
   double? progress,
   VoidCallback? onRemove,
@@ -214,6 +215,7 @@ Widget _box(
     item: item,
     semanticLabel: semanticLabel,
     fileName: fileName,
+    state: state,
     loading: loading,
     progress: progress,
     onPressed: openInStage(context, item),
@@ -223,7 +225,13 @@ Widget _box(
 
 /// One kind of a Variants section: how to build its item, and its name.
 class _Kind {
-  const _Kind(this.type, this.fileName, this.item, {this.failingItem});
+  const _Kind(
+    this.type,
+    this.fileName,
+    this.item, {
+    required this.nodes,
+    this.failingItem,
+  });
 
   /// The Figma `type` value.
   final String type;
@@ -232,6 +240,9 @@ class _Kind {
 
   /// The item whose picture fails; null for a kind with no picture.
   final MediaViewerItem Function(BuildContext context, Object tag)? failingItem;
+
+  /// The Figma node of each `state` value the kind can reach.
+  final Map<String, String> nodes;
 }
 
 /// The kinds of the Variants story, in Figma order.
@@ -241,8 +252,25 @@ final _kinds = [
     'beach.jpg',
     mediaImageSample.toItem,
     failingItem: mediaFailedSample.toItem,
+    nodes: const {
+      'NORMAL': '40002652:81832',
+      'HOVERED': '40002652:92128',
+      'PRESSED': '40002652:92224',
+      'LOADING': '40002652:81834',
+      'ERROR': '40002652:91786',
+    },
   ),
-  _Kind('FILE', 'report.pdf', mediaPdfSample.toItem),
+  _Kind(
+    'FILE',
+    'report.pdf',
+    mediaPdfSample.toItem,
+    nodes: const {
+      'NORMAL': '40002652:81836',
+      'HOVERED': '40002652:92132',
+      'PRESSED': '40002652:92228',
+      'LOADING': '40002652:91839',
+    },
+  ),
   _Kind(
     'VIDEO',
     'clip.mp4',
@@ -256,23 +284,48 @@ final _kinds = [
       semanticLabel: mediaVideoSample.name.of(context),
       tag: tag,
     ),
+    nodes: const {
+      'NORMAL': '40002652:91941',
+      'HOVERED': '40002652:92130',
+      'PRESSED': '40002652:92226',
+      'LOADING': '40002652:91943',
+      'ERROR': '40002652:91945',
+    },
   ),
   _Kind(
     'AUDIO',
     'voice-memo.m4a',
     (context, tag) => mediaAudioItem.copyWith(tag: tag),
+    nodes: const {
+      'NORMAL': '40002652:92886',
+      'HOVERED': '40002652:92888',
+      'PRESSED': '40002652:92890',
+      'LOADING': '40002652:92892',
+    },
   ),
-  _Kind('TXT', 'trip-notes.txt', mediaNotesItem),
+  _Kind(
+    'TXT',
+    'trip-notes.txt',
+    mediaNotesItem,
+    nodes: const {
+      'NORMAL': '40002652:93625',
+      'HOVERED': '40002652:93629',
+      'PRESSED': '40002652:93633',
+      'LOADING': '40002652:93637',
+    },
+  ),
 ];
 
-/// The cells of one [kind]: normal, with a name and a remove button, loading
-/// with and without a share done, and failed where the kind can fail.
+/// The cells of one [kind]: each Figma variant with its name and remove button,
+/// then the looks Figma draws no variant for. A kind with no picture has no
+/// ERROR cell, since nothing in it can fail.
 List<VariantCell> _cells(BuildContext context, _Kind kind) {
   VariantCell cell(
     String caption, {
     MediaViewerItem Function(BuildContext context, Object tag)? item,
+    FullWidgetState state = FullWidgetState.normal,
     bool named = false,
-    bool removable = false,
+    bool removable = true,
     bool loading = false,
     double? progress,
   }) => VariantCell(
@@ -281,18 +334,24 @@ List<VariantCell> _cells(BuildContext context, _Kind kind) {
       context,
       (item ?? kind.item)(context, '${kind.type} $caption'),
       fileName: named ? kind.fileName : null,
+      state: state,
       loading: loading,
       progress: progress,
-      onRemove: named || removable ? () {} : null,
+      onRemove: removable ? () {} : null,
     ),
   );
+  String drawn(String state) =>
+      '$state (type=${kind.type}, state=$state, node ${kind.nodes[state]})';
   final failingItem = kind.failingItem;
   return [
-    cell('NORMAL'),
-    cell('Name, remove', named: true),
-    cell('LOADING 0.4', loading: true, progress: 0.4, removable: true),
-    cell('LOADING', loading: true, removable: true),
-    if (failingItem != null) cell('ERROR', item: failingItem, named: true),
+    cell(drawn('NORMAL'), named: true),
+    cell(drawn('HOVERED'), named: true, state: FullWidgetState.hovered),
+    cell(drawn('PRESSED'), named: true, state: FullWidgetState.pressed),
+    cell(drawn('LOADING'), loading: true),
+    if (failingItem != null)
+      cell(drawn('ERROR'), item: failingItem, named: true),
+    cell('No name, no remove button', removable: false),
+    cell('LOADING, 40% done', loading: true, progress: 0.4),
   ];
 }
 
@@ -302,7 +361,10 @@ final $Variants = _Story(
   setup: (context, _, _) => VariantsGrid(
     sections: [
       for (final kind in _kinds)
-        VariantSection(title: kind.type, cells: _cells(context, kind)),
+        VariantSection(
+          title: 'type: ${kind.type}',
+          cells: _cells(context, kind),
+        ),
     ],
   ),
 );
