@@ -65,7 +65,7 @@ void main() {
     await openScenario<StratumRichTooltipContainer>(
       tester,
       '${_tooltipPage.fullPath}/${StoryNames.example}',
-      'Editor - a picture in a feature hint',
+      'Photos - a picture in a feature hint',
       toolbar: _english,
       catalog: [_tooltipPage],
     );

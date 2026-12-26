@@ -270,7 +270,7 @@ const _toolbarScenario = 'Editor - a feature hint under a toolbar button';
 const _sidebarScenario = 'Workspace - a hint beside a sidebar item';
 const _cardScenario = 'Board - a hint above a card action';
 const _offScenario = 'Notes - a hint kept off for a moment';
-const _pictureScenario = 'Editor - a picture in a feature hint';
+const _pictureScenario = 'Photos - a picture in a feature hint';
 
 const _toolbarTitle = SampleText(th: 'เอกสารฉบับร่าง', en: 'Draft document');
 const _sidebarInfo = SampleText(th: 'ข้อมูล', en: 'Info');

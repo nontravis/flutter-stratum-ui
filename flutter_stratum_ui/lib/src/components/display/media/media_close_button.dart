@@ -21,10 +21,10 @@ class MediaCloseButton extends StatelessWidget {
   const new({
     super.key,
     required this.label,
+    this.tapTargetSize,
     this.themeMode,
     required this.onRemove,
     this.customStyle,
-    this.tapTargetSize,
   });
 
   /// The drawn width and height in logical px.
@@ -36,16 +36,16 @@ class MediaCloseButton extends StatelessWidget {
   /// The button's name, read by a screen reader.
   final String label;
 
+  /// How the button grows its tap target; null grows it to the platform
+  /// minimum.
+  final TapTargetSize? tapTargetSize;
+
   /// The button's own look, laid over the default one; each null field keeps
   /// the default.
   final StratumIconButtonCustomStyle? customStyle;
 
   /// The theme mode of the button; null follows the app's.
   final ThemeMode? themeMode;
-
-  /// How the button grows its tap target; null grows it to the platform
-  /// minimum.
-  final TapTargetSize? tapTargetSize;
 
   @override
   Widget build(BuildContext context) {
