@@ -19,8 +19,10 @@ import 'package:flutter_stratum_ui/src/components/control/media_player/media_tim
 import 'package:flutter_stratum_ui/src/components/control/media_player/media_value_part.dart';
 import 'package:flutter_stratum_ui/src/components/control/media_player/media_volume_button.dart';
 import 'package:flutter_stratum_ui/src/components/control/media_player/video_controls_fit.dart';
+import 'package:flutter_stratum_ui/src/components/control/media_player/video_controls_visibility.dart';
 import 'package:flutter_stratum_ui/src/components/control/media_player/video_player_faded_bar.dart';
 import 'package:flutter_stratum_ui/src/components/control/media_player/video_player_float_bar.dart';
+import 'package:flutter_stratum_ui/src/components/control/media_player/video_scrubber_reach.dart';
 import 'package:flutter_stratum_ui/src/themes/theme.dart';
 import 'package:material_ui/material_ui.dart' hide Badge;
 import 'package:meta/meta.dart';
@@ -40,6 +42,7 @@ class VideoPlayerControls extends StratumStatefulWidget {
     required this.style,
     this.customStyle,
     required this.metrics,
+    this.visibility,
   }) : super(themeMode: ThemeMode.dark);
 
   // MARK: - Properties
@@ -56,6 +59,9 @@ class VideoPlayerControls extends StratumStatefulWidget {
   final FocusNode playNode;
 
   final StratumVideoPlayerCustomStyle? customStyle;
+
+  /// What the open volume slider holds shown.
+  final VideoControlsVisibility? visibility;
 
   @override
   State<VideoPlayerControls> createState() => _VideoPlayerControlsState();
@@ -226,17 +232,20 @@ class _VideoPlayerControlsState extends State<VideoPlayerControls> {
     );
     final scrubber = _ordered(
       2,
-      MediaScrubber(
+      VideoScrubberMark(
         key: _scrubberKey,
         controller: widget.controller,
-        words: MediaPlayerWords.of(context, widget.labels),
-        size: _isFloat ? metrics.floatTrackSize : metrics.fadedTrackSize,
-        thickness: metrics.trackThickness,
-        customStyle: StratumTrackCustomStyle(
-          rail: track?.rail ?? theme.transparent.white.p40,
-          fill: track?.fill,
-          handle: track?.handle,
-          handleRing: track?.handleRing,
+        child: MediaScrubber(
+          controller: widget.controller,
+          words: MediaPlayerWords.of(context, widget.labels),
+          size: _isFloat ? metrics.floatTrackSize : metrics.fadedTrackSize,
+          thickness: metrics.trackThickness,
+          customStyle: StratumTrackCustomStyle(
+            rail: track?.rail ?? theme.transparent.white.p40,
+            fill: track?.fill,
+            handle: track?.handle,
+            handleRing: track?.handleRing,
+          ),
         ),
       ),
     );
@@ -250,6 +259,8 @@ class _VideoPlayerControlsState extends State<VideoPlayerControls> {
               size: metrics.buttonSize,
               customStyle: button,
               themeMode: widget.themeMode,
+              onSliderChanged: (isOpen) =>
+                  widget.visibility?.hold(_volumeKey, isOn: isOpen),
             ),
           )
         : null;

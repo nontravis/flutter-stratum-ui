@@ -52,16 +52,23 @@ Finder _badgeIcon(IconData icon) => find.descendant(
 
 bool _areControlsShown(WidgetTester tester) =>
     tester
-        .widget<Opacity>(
+        .widget<AnimatedOpacity>(
           find
               .ancestor(
                 of: find.byType(VideoPlayerControls),
-                matching: find.byType(Opacity),
+                matching: find.byType(AnimatedOpacity),
               )
               .first,
         )
         .opacity ==
     1;
+
+/// A clip that plays, whose controls a finger tap can hide.
+FakeVideoPlaybackController _playing() {
+  final controller = readyVideo();
+  controller.value = controller.value.copyWith(isPlaying: true);
+  return controller;
+}
 
 Offset _centre(WidgetTester tester) => tester.getCenter(
   find.byWidgetPredicate(
@@ -180,7 +187,7 @@ void main() {
   testWidgets('touch turns the controls, a mouse turns playback', (
     tester,
   ) async {
-    final controller = readyVideo();
+    final controller = _playing();
     await tester.pumpWidget(_large(controller));
     expect(_areControlsShown(tester), isTrue);
 
@@ -193,16 +200,16 @@ void main() {
 
     await _tapPicture(tester, PointerDeviceKind.mouse);
     await _tapPicture(tester, PointerDeviceKind.mouse);
-    expect(controller.commands, ['play', 'pause']);
+    expect(controller.commands, ['pause', 'play']);
     expect(_areControlsShown(tester), isTrue);
   });
 
   testWidgets('hidden controls take no press: the press goes to the picture', (
     tester,
   ) async {
-    final controller = readyVideo();
+    final controller = _playing();
     await tester.pumpWidget(_large(controller));
-    final play = tester.getCenter(button('Play'));
+    final play = tester.getCenter(button('Pause'));
     await _tapPicture(tester, PointerDeviceKind.touch);
 
     await tester.tapAt(play);
@@ -213,7 +220,7 @@ void main() {
   });
 
   testWidgets('a failure shows the controls again', (tester) async {
-    final controller = readyVideo();
+    final controller = _playing();
     await tester.pumpWidget(_large(controller));
     await _tapPicture(tester, PointerDeviceKind.touch);
 
@@ -259,7 +266,7 @@ void main() {
   });
 
   testWidgets('a stylus tap acts as a finger tap', (tester) async {
-    final controller = readyVideo();
+    final controller = _playing();
     await tester.pumpWidget(_large(controller));
 
     await _tapPicture(tester, PointerDeviceKind.stylus);
@@ -398,6 +405,7 @@ void main() {
   testWidgets('the floating scrubber keeps 24 px while a time shows beside '
       'it', (tester) async {
     final controller = readyVideo();
+    var hasShownPast = false;
     for (var width = 150.0; width <= 480; width++) {
       await tester.pumpWidget(
         playerHost(
@@ -409,7 +417,11 @@ void main() {
           width: width,
         ),
       );
-      if (find.text('00:00').evaluate().isEmpty) continue;
+      final showsPast = find.text('00:00').evaluate().isNotEmpty;
+      // A wider player never loses the time a narrower one shows.
+      expect(showsPast || !hasShownPast, isTrue, reason: '$width px');
+      hasShownPast = showsPast;
+      if (!showsPast) continue;
       expect(
         tester.getSize(find.byType(MediaScrubber)).width,
         greaterThanOrEqualTo(24),

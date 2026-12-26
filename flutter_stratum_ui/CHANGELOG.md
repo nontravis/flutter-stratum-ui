@@ -38,8 +38,11 @@
 - New `StratumVideoPlayer`, a video in a box of its own, whole on black, with the faded bar, the floating bar, or no
   controls. It takes `controller` and `semanticLabel`, and `poster`, `thumbHash`, `ratio`, `portrait`, `labels`,
   `style`, `size`, `customWidth`, `customHeight`, `disabled`, `themeMode`, `customStyle`, and `metrics`. A tap by
-  finger shows or hides the controls and a click by mouse plays or pauses; with no controls both play or pause. A
-  narrow player drops the volume button first, then the duration.
+  finger shows or hides the controls and a click by mouse plays or pauses; with no controls both play or pause. While
+  the clip plays, the controls hide after 3 s with no pointer move, tap, or key, and stay while it does not play, while
+  the volume slider is open, while the keyboard's focus is on one, and while a screen reader runs. The scrubber takes
+  the platform's minimum target above and below its rail. A narrow player drops the volume button first, then the
+  duration.
 - New `StratumVideoPlayerStyle`, `StratumVideoPlayerMetrics`, and `StratumVideoPlayerCustomStyle`, the video
   player's three control styles, its lengths per size, and its own look.
 - New `StratumTrackHorizontal` and `StratumTrackVertical`, bare slider tracks for one value or, with `.range`, two, to

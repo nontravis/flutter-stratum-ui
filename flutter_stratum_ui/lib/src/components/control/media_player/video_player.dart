@@ -1,5 +1,5 @@
-import 'dart:ui' show PointerDeviceKind;
-
+import 'package:flutter/gestures.dart'
+    show PointerDeviceKind, PointerMoveEvent, kTouchSlop;
 import 'package:flutter/semantics.dart';
 import 'package:flutter_stratum_ui/src/components/common/base/disabled.dart';
 import 'package:flutter_stratum_ui/src/components/common/base/stateless_widget.dart';
@@ -27,6 +27,8 @@ import 'package:flutter_stratum_ui/src/components/control/media_player/media_pla
 import 'package:flutter_stratum_ui/src/components/control/media_player/media_player_keys.dart';
 import 'package:flutter_stratum_ui/src/components/control/media_player/media_player_sizing.dart';
 import 'package:flutter_stratum_ui/src/components/control/media_player/media_value_part.dart';
+import 'package:flutter_stratum_ui/src/components/control/media_player/video_controls_overlay.dart';
+import 'package:flutter_stratum_ui/src/components/control/media_player/video_controls_visibility.dart';
 import 'package:flutter_stratum_ui/src/components/control/media_player/video_play_badge.dart';
 import 'package:flutter_stratum_ui/src/components/control/media_player/video_player_controls.dart';
 import 'package:flutter_stratum_ui/src/components/control/media_player/video_player_picture.dart';
@@ -46,6 +48,13 @@ import 'package:material_ui/material_ui.dart' hide Badge;
 ///
 /// A tap by finger shows or hides the controls, and a click by mouse plays or
 /// pauses. With no controls, both play or pause.
+///
+/// While the clip plays, the controls hide after 3 s with no pointer move,
+/// tap, or key, and a move, a tap, or a key brings them back. They stay while
+/// the clip does not play, while the volume slider is open or the keyboard's
+/// focus is on one of them, while a screen reader runs, and on a disabled
+/// player. The scrubber takes the platform's minimum target above and below
+/// its rail.
 ///
 /// The app needs a `StratumApplication`, or a `HitOnlyRegion` of its own,
 /// above the player: a debug build stops on an assertion without one, and a
@@ -68,6 +77,9 @@ import 'package:material_ui/material_ui.dart' hide Badge;
 ///   does, then the player's name
 /// - The play button reads what the next press does: Play, Pause, or Replay,
 ///   and the volume button Mute or Unmute
+/// - The keyboard's focus and a screen reader keep the controls shown, and
+///   hidden controls keep their place and their actions for both; reduced
+///   motion shows and hides them at once
 /// - With the focus inside, Space or K plays and pauses, M mutes, Left and
 ///   Right seek 5 s, and Up and Down change the volume by 5%
 /// - Tab goes to the play button, the track, then the volume button; the
@@ -205,15 +217,38 @@ class _Player extends StatefulWidget {
 class _PlayerState extends State<_Player> {
   // MARK: - Properties
 
-  /// Whether a tap by finger has hidden the controls.
-  bool _isHidden = false;
+  /// What shows and hides the bar; null in the style with no bar.
+  VideoControlsVisibility? _visibility;
 
   /// The kind of the pointer of the last press on the picture.
   PointerDeviceKind _pointer = PointerDeviceKind.touch;
 
+  /// Where the last press on the picture began.
+  Offset _pressedAt = Offset.zero;
+
   StratumVideoPlayer get _player => widget.player;
 
   bool get _isBare => _player.style == StratumVideoPlayerStyle.noControl;
+
+  // MARK: - Lifecycle
+
+  @override
+  void initState() {
+    super.initState();
+    _followStyle();
+  }
+
+  @override
+  void didUpdateWidget(_Player oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    _followStyle();
+  }
+
+  @override
+  void dispose() {
+    _visibility?.dispose();
+    super.dispose();
+  }
 
   // MARK: - Build
 
@@ -232,12 +267,16 @@ class _PlayerState extends State<_Player> {
       themeMode: _player.themeMode,
     );
 
-    return StackLayout(
+    final parts = StackLayout(
       fit: StackFit.expand,
       clipBehavior: Clip.none,
       children: [
         Listener(
-          onPointerDown: (event) => _pointer = event.kind,
+          onPointerDown: (event) {
+            _pointer = event.kind;
+            _pressedAt = event.position;
+          },
+          onPointerMove: _handleMove,
           child: _buildSurface(
             context,
             radius,
@@ -257,6 +296,14 @@ class _PlayerState extends State<_Player> {
           ),
         ),
       ],
+    );
+    // A mouse that moves over the player brings the controls back; a pen that
+    // hovers does not, as its tap would then hide them.
+    return MouseRegion(
+      onHover: (event) {
+        if (event.kind == PointerDeviceKind.mouse) _visibility?.noteUse();
+      },
+      child: parts,
     );
   }
 
@@ -303,31 +350,18 @@ class _PlayerState extends State<_Player> {
             )
           : Center(child: _buildBareFailure(context, failure));
     }
-    // A failure keeps the bar on screen, or its Retry would be lost.
-    final isHidden = _isHidden && failure == null;
-    return StackLayout(
-      children: [
-        Positioned(
-          left: 0,
-          right: 0,
-          bottom: 0,
-          child: IgnorePointer(
-            ignoring: isHidden,
-            child: Opacity(
-              opacity: isHidden ? 0 : 1,
-              alwaysIncludeSemantics: true,
-              child: VideoPlayerControls(
-                controller: _player.controller,
-                labels: _player.labels,
-                style: _player.style,
-                metrics: widget.metrics,
-                playNode: widget.playNode,
-                customStyle: _player.customStyle,
-              ),
-            ),
-          ),
-        ),
-      ],
+    return VideoControlsOverlay(
+      controller: _player.controller,
+      visibility: _visibility!,
+      child: VideoPlayerControls(
+        controller: _player.controller,
+        labels: _player.labels,
+        style: _player.style,
+        metrics: widget.metrics,
+        playNode: widget.playNode,
+        customStyle: _player.customStyle,
+        visibility: _visibility,
+      ),
     );
   }
 
@@ -355,6 +389,27 @@ class _PlayerState extends State<_Player> {
 
   // MARK: - Private Methods
 
+  /// Only a bar hides, so a bar that comes back starts shown, with a rest of
+  /// its own.
+  void _followStyle() {
+    if (_isBare) {
+      _visibility?.dispose();
+      _visibility = null;
+    } else {
+      _visibility ??= VideoControlsVisibility();
+    }
+  }
+
+  /// A pointer that moves while pressed is a use. A finger or a pen within the
+  /// slop of a tap is not: its lift turns the controls, which a use would have
+  /// shown first.
+  void _handleMove(PointerMoveEvent event) {
+    if (event.kind == PointerDeviceKind.mouse ||
+        (event.position - _pressedAt).distance > kTouchSlop) {
+      _visibility?.noteUse();
+    }
+  }
+
   static String _nameOf(MediaPlaybackValue value, MediaPlayerWords words) =>
       value.isEnded
       ? words.replay
@@ -368,10 +423,7 @@ class _PlayerState extends State<_Player> {
     final isFinger =
         _pointer == PointerDeviceKind.touch ||
         _pointer == PointerDeviceKind.stylus;
-    if (!_isBare && isFinger) {
-      setState(() => _isHidden = !_isHidden);
-      return;
-    }
+    if (!_isBare && isFinger) return _visibility!.toggle();
     if (StratumDisabledScope.of(context)) return;
     toggleMediaPlayback(_player.controller);
   }

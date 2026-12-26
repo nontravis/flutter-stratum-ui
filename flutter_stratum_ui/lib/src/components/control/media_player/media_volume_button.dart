@@ -71,6 +71,7 @@ class MediaVolumeButton extends StratumStatefulWidget {
     required super.size,
     super.themeMode,
     this.customStyle,
+    this.onSliderChanged,
   });
 
   // MARK: - Properties
@@ -86,6 +87,9 @@ class MediaVolumeButton extends StratumStatefulWidget {
   final IconData? icon;
 
   final StratumIconButtonCustomStyle? customStyle;
+
+  /// Told whether the slider is open, also as the button leaves the tree.
+  final ValueChanged<bool>? onSliderChanged;
 
   @override
   State<MediaVolumeButton> createState() => _MediaVolumeButtonState();
@@ -155,6 +159,7 @@ class _MediaVolumeButtonState extends State<MediaVolumeButton> {
     _leave?.cancel();
     FocusVisibility.instance.removeListener(_sync);
     widget.controller.removeListener(_sync);
+    widget.onSliderChanged?.call(false);
     _overlay.dispose();
     _buttonNode.dispose();
     _partNode.dispose();
@@ -335,6 +340,7 @@ class _MediaVolumeButtonState extends State<MediaVolumeButton> {
   }
 
   void _handleOverlay() {
+    widget.onSliderChanged?.call(_overlay.isOpen);
     if (_overlay.isOpen || _isClosing) return;
     _isDismissed = true;
     // A slider that left the screen reports no exit of the mouse.
