@@ -1250,12 +1250,33 @@ void main() {
     ].join().codeUnits,
   );
 
-  /// Lets the real async work of an image or SVG load finish.
-  Future<void> settleLoad(WidgetTester tester) async {
-    await tester.runAsync(
-      () => Future<void>.delayed(const Duration(milliseconds: 200)),
+  /// Whether a file page shows its card, or every picture it draws has
+  /// decoded.
+  bool hasLanded(WidgetTester tester) {
+    final page = find.byType(MediaViewerFilePage);
+    final card = find.byType(MediaViewerCannotPreview);
+    if (find.descendant(of: page, matching: card).evaluate().isNotEmpty) {
+      return true;
+    }
+    final pictures = tester.widgetList<RawImage>(
+      find.descendant(of: page, matching: find.byType(RawImage)),
     );
-    await tester.pump();
+    return pictures.isNotEmpty && pictures.every((raw) => raw.image != null);
+  }
+
+  /// Lets the real async work of an image or SVG load finish, until [isDone],
+  /// else until the file page has landed on its look.
+  Future<void> settleLoad(
+    WidgetTester tester, {
+    bool Function()? isDone,
+  }) async {
+    final isSettled = isDone ?? () => hasLanded(tester);
+    for (var i = 0; i < 10 || (i < 500 && !isSettled()); i++) {
+      await tester.runAsync(
+        () => Future<void>.delayed(const Duration(milliseconds: 20)),
+      );
+      await tester.pump();
+    }
     await tester.pump(const Duration(seconds: 1));
   }
 
@@ -1385,7 +1406,7 @@ void main() {
       expect(held.bytes, isNotNull);
       expect(held.liveCodecs, 1);
       await tester.pump();
-      await settleLoad(tester);
+      await settleLoad(tester, isDone: () => held.liveCodecs == 0);
       expect(tester.takeException(), isNull);
       expect(held.bytes, isNull);
       expect(held.liveCodecs, 0);
@@ -1533,7 +1554,7 @@ void main() {
 
       await showItem(tester, 2);
       await showItem(tester, 3);
-      await settleLoad(tester);
+      await settleLoad(tester, isDone: () => held.liveCodecs == 0);
 
       expect(tester.takeException(), isNull);
       expect(held.bytes, isNull);
@@ -1573,8 +1594,14 @@ void main() {
       addTearDown(first.dispose);
 
       await cache.bytesOf(MediaViewerItem.file(big()));
-      await settleLoad(tester);
-      await settleLoad(tester);
+      bool hasMovedOn() {
+        final frame = frameOf(tester);
+        final isSame = frame.isCloneOf(first);
+        frame.dispose();
+        return !isSame;
+      }
+
+      await settleLoad(tester, isDone: hasMovedOn);
 
       final later = frameOf(tester);
       addTearDown(later.dispose);
@@ -1719,7 +1746,8 @@ void main() {
       final item = MediaViewerItem.file(imageFile(png));
 
       await pumpPage(tester, item, cache, isScrubbing: true);
-      await settleLoad(tester);
+      // Nothing marks the end of a load that never starts.
+      await settleLoad(tester, isDone: () => true);
       expect(
         find.descendant(
           of: find.byType(MediaViewerFilePage),
@@ -1914,7 +1942,10 @@ void main() {
         expect(tester.widget<MediaViewerZoom>(pageZoom()).controller, isNull);
 
         await tester.tap(retryButton());
-        await settleLoad(tester);
+        await settleLoad(
+          tester,
+          isDone: () => decodesOf(tester).isNotEmpty && hasLanded(tester),
+        );
 
         expect(calls, 2);
         expect(find.text('Cannot preview'), findsNothing);
@@ -2029,7 +2060,8 @@ void main() {
       strengthOf(tester, find.byType(StratumSpinnerIndeterminate)),
     );
 
-    /// Runs real decodes for 24 frames of 50 ms, and tells in how many the
+    /// Runs real decodes for 24 frames of 50 ms, and on until the preview has
+    /// gone, and tells in how many the
     /// preview stood together with [other]. Each frame holds the preview or
     /// [other] at full strength.
     Future<int> overlaps(WidgetTester tester, Finder other) async {
@@ -2040,7 +2072,11 @@ void main() {
         ),
       );
       var both = 0;
-      for (var i = 0; i < 24; i++) {
+      for (
+        var i = 0;
+        i < 24 || (i < 500 && shown().evaluate().isNotEmpty);
+        i++
+      ) {
         await tester.runAsync(
           () => Future<void>.delayed(const Duration(milliseconds: 10)),
         );
@@ -2483,7 +2519,11 @@ void main() {
             ),
           ),
         );
-        for (var i = 0; i < 24; i++) {
+        for (
+          var i = 0;
+          i < 24 || (i < 500 && shown().evaluate().isNotEmpty);
+          i++
+        ) {
           await tester.runAsync(
             () => Future<void>.delayed(const Duration(milliseconds: 10)),
           );

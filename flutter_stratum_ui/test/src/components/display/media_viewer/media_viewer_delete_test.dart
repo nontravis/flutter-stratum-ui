@@ -1050,7 +1050,11 @@ void main() {
       final files = tester
           .widget<MediaViewerFilePage>(find.byType(MediaViewerFilePage))
           .files;
-      final held = (files.stateOf(item).value as MediaViewerFileReady).held;
+      final file = files.stateOf(item);
+      for (var i = 0; i < 50 && file.value is! MediaViewerFileReady; i++) {
+        await settle();
+      }
+      final held = (file.value as MediaViewerFileReady).held;
       // The strip opens a codec of its own until its thumbnail is made.
       for (var i = 0; i < 50 && held.liveCodecs != 1; i++) {
         await settle();

@@ -10,6 +10,7 @@ import 'package:flutter_stratum_ui_media_actions/src/media_viewer_local_files.da
 import 'package:flutter_stratum_ui_media_actions/src/media_viewer_platform.dart';
 import 'package:flutter_test/flutter_test.dart';
 
+import 'cost_ratio.dart';
 import 'own_temp_folder.dart';
 
 /// Records what the action asks of the plugin.
@@ -296,12 +297,23 @@ void main() {
     ]);
   });
 
-  test('a name of 100,000 dots is cleaned in a small fixed time', () async {
-    final watch = Stopwatch()..start();
-    await save(TargetPlatform.macOS, _item('${'.' * 100000}a'));
+  test('a name of 100,000 dots costs no cleaning past its end', () async {
+    Future<void> Function() saveNamed(int dots) {
+      final item = _item('${'.' * dots}a');
+      return () async {
+        for (var i = 0; i < 200; i++) {
+          await save(TargetPlatform.macOS, item);
+        }
+      };
+    }
 
-    expect(watch.elapsed, lessThan(const Duration(seconds: 1)));
-    expect(saver.calls, ['dialog file a application/octet-stream']);
+    expect(
+      // Finding the folder signs reads the whole name, about 5 times the cost;
+      // cleaning all of it costs about 40 times.
+      await costRatio(saveNamed(100000), baseline: saveNamed(2000)),
+      lessThan(15),
+    );
+    expect(saver.calls.toSet(), {'dialog file a application/octet-stream'});
   });
 
   /// The name and extension the save dialog gets for a file called [name].

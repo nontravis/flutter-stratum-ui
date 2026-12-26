@@ -72,12 +72,17 @@ class _ThumbnailFirst extends ImageProvider<_ThumbnailFirst> {
   );
 }
 
-/// Lets the real async work of every image load finish.
-Future<void> _letLoadsFinish(WidgetTester tester) async {
-  await tester.runAsync(
-    () => Future<void>.delayed(const Duration(milliseconds: 200)),
-  );
-  await tester.pump();
+/// Lets the real async work of every image load finish, until [isDone].
+Future<void> _letLoadsFinish(
+  WidgetTester tester, {
+  required bool Function() isDone,
+}) async {
+  for (var i = 0; i < 10 || (i < 500 && !isDone()); i++) {
+    await tester.runAsync(
+      () => Future<void>.delayed(const Duration(milliseconds: 20)),
+    );
+    await tester.pump();
+  }
   await tester.pump(const Duration(seconds: 1));
 }
 
@@ -450,7 +455,10 @@ void main() {
           expect(drawnPictures(tester), 0);
           expect(spinners(), findsOneWidget);
 
-          await _letLoadsFinish(tester);
+          await _letLoadsFinish(
+            tester,
+            isDone: () => drawnPictures(tester) == 1,
+          );
           await tester.pumpAndSettle();
           expect(drawnPictures(tester), 1);
           expect(spinners(), findsNothing);
@@ -469,7 +477,7 @@ void main() {
           MediaViewerFile.bytes(await pngOf(tester, 8), name: 'a.png'),
         );
         await pumpPage(tester, item, zoom: zoom, files: cache);
-        await _letLoadsFinish(tester);
+        await _letLoadsFinish(tester, isDone: () => drawnPictures(tester) == 1);
         expect(drawnPictures(tester), 1);
 
         await tester.pumpWidget(const SizedBox());
@@ -693,7 +701,10 @@ void main() {
         ),
         isDetailed: true,
       );
-      await _letLoadsFinish(tester);
+      await _letLoadsFinish(
+        tester,
+        isDone: () => find.text('Image unavailable').evaluate().isNotEmpty,
+      );
 
       expect(granted, 0);
       expect(find.byType(MediaPlaceholder), findsOneWidget);
@@ -714,7 +725,10 @@ void main() {
         ),
         isDetailed: true,
       );
-      await _letLoadsFinish(tester);
+      await _letLoadsFinish(
+        tester,
+        isDone: () => find.text('Image unavailable').evaluate().isNotEmpty,
+      );
 
       expect(granted, 0);
       expect(find.byType(MediaPlaceholder), findsOneWidget);
@@ -729,7 +743,15 @@ void main() {
         MediaViewerItem.image(MemoryImage(animatedGif(40, 30))),
         isDetailed: true,
       );
-      await _letLoadsFinish(tester);
+      await _letLoadsFinish(
+        tester,
+        isDone: () => find
+            .byWidgetPredicate(
+              (widget) => widget is RawImage && widget.image != null,
+            )
+            .evaluate()
+            .isNotEmpty,
+      );
 
       expect(find.byType(MediaPlaceholder), findsNothing);
       expect(
@@ -780,15 +802,18 @@ void main() {
         );
         await tester.tap(find.text('Open'));
         await tester.pumpAndSettle();
-        await _letLoadsFinish(tester);
-
-        expect(
-          find.descendant(
-            of: find.byType(MediaViewerStrip),
-            matching: find.byType(MediaPlaceholder),
-          ),
-          findsNWidgets(2),
+        final failedThumbnails = find.descendant(
+          of: find.byType(MediaViewerStrip),
+          matching: find.byType(MediaPlaceholder),
         );
+        await _letLoadsFinish(
+          tester,
+          isDone: () =>
+              failedThumbnails.evaluate().length == 2 &&
+              find.text('Image unavailable').evaluate().isNotEmpty,
+        );
+
+        expect(failedThumbnails, findsNWidgets(2));
         expect(find.text('Image unavailable'), findsWidgets);
         expect(granted, 0);
         expect(tester.takeException(), isNull);
@@ -797,6 +822,9 @@ void main() {
   });
 
   group('resize the window', () {
+    bool hasNoPendingLoad() =>
+        PaintingBinding.instance.imageCache.pendingImageCount == 0;
+
     /// Starts inside one ladder step of the decode sizes (1600 by 3400
     /// pixels), then drags the window 30 steps of one pixel each.
     Future<void> dragWindow(
@@ -805,14 +833,14 @@ void main() {
     }) async {
       tester.view.physicalSize = const Size(400, 850);
       await tester.pump();
-      await _letLoadsFinish(tester);
+      await _letLoadsFinish(tester, isDone: hasNoPendingLoad);
       final loadsAtStart = loads();
 
       for (var step = 1; step <= 30; step++) {
         tester.view.physicalSize = Size(400.0 + step, 850.0 + step);
         await tester.pump();
       }
-      await _letLoadsFinish(tester);
+      await _letLoadsFinish(tester, isDone: hasNoPendingLoad);
 
       expect(loadsAtStart, greaterThan(0));
       expect(loads(), loadsAtStart);
@@ -828,7 +856,7 @@ void main() {
         tester,
         MediaViewerItem.image(_LoadCountingImage(png, onLoad: () => loads++)),
       );
-      await _letLoadsFinish(tester);
+      await _letLoadsFinish(tester, isDone: hasNoPendingLoad);
 
       await dragWindow(tester, loads: () => loads);
     });
@@ -870,7 +898,7 @@ void main() {
       // The spinner turns until the real decodes land.
       await tester.pump();
       await tester.pump(const Duration(seconds: 1));
-      await _letLoadsFinish(tester);
+      await _letLoadsFinish(tester, isDone: hasNoPendingLoad);
 
       await dragWindow(tester, loads: () => loads);
     });

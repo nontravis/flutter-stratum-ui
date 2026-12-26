@@ -116,13 +116,16 @@ void main() {
     debugDefaultTargetPlatformOverride = null;
   }
 
-  /// Lets real reads and decodes run, with [frame] between their results.
+  /// Lets real reads and decodes run, with [frame] between their results, for
+  /// [times] rounds and on until [isDone].
   Future<void> work(
     WidgetTester tester, {
     Duration frame = const Duration(milliseconds: 50),
     int times = 20,
+    bool Function()? isDone,
   }) async {
-    for (var i = 0; i < times; i++) {
+    bool isWaiting() => isDone != null && !isDone();
+    for (var i = 0; i < times || (i < 500 && isWaiting()); i++) {
       await tester.runAsync(
         () => Future<void>.delayed(const Duration(milliseconds: 10)),
       );
@@ -134,9 +137,10 @@ void main() {
     WidgetTester tester,
     List<MediaViewerItem> items, {
     MediaViewerPreviewer? previewer,
+    bool Function()? isDone,
   }) async {
     await startOpen(tester, items, previewer: previewer);
-    await work(tester);
+    await work(tester, isDone: isDone);
   }
 
   MediaViewerState viewer(WidgetTester tester) =>
@@ -164,6 +168,23 @@ void main() {
   ui.Image pictureIn(WidgetTester tester, int index) =>
       tester.widget<RawImage>(inThumbnail(index, RawImage)).image!;
 
+  /// Whether each thumbnail of [indexes] draws its picture alone, with no
+  /// mark or preview under it.
+  bool Function() drawn(List<int> indexes) =>
+      () => indexes.every(
+        (index) =>
+            inThumbnail(index, RawImage).evaluate().length == 1 &&
+            inThumbnail(index, FileMark).evaluate().isEmpty,
+      );
+
+  double tileWidth(WidgetTester tester, int index) => tester
+      .getSize(
+        find
+            .descendant(of: thumbnail(index), matching: find.byType(ClipRRect))
+            .first,
+      )
+      .width;
+
   MediaViewerItem file(
     Uint8List bytes, {
     String name = 'a.png',
@@ -182,12 +203,13 @@ void main() {
     List<MediaViewerItem> items, {
     MediaViewerPreviewer? previewer,
     int rounds = 0,
+    bool Function()? isDone,
   }) async {
     final reported = <FlutterErrorDetails>[];
     final onError = FlutterError.onError;
     FlutterError.onError = reported.add;
     try {
-      await open(tester, items, previewer: previewer);
+      await open(tester, items, previewer: previewer, isDone: isDone);
       await work(tester, times: rounds);
     } finally {
       // A failed expectation reports here too.
@@ -205,7 +227,7 @@ void main() {
     expect(inThumbnail(1, RawImage), findsNothing);
     expect(inThumbnail(1, FileMark), findsOneWidget);
 
-    await work(tester);
+    await work(tester, isDone: drawn([1]));
 
     expect(inThumbnail(1, RawImage), findsOneWidget);
     expect(inThumbnail(1, FileMark), findsNothing);
@@ -236,7 +258,8 @@ void main() {
       expect(pictureIn(tester, 1).width, 6);
 
       var hasFaded = false;
-      for (var i = 0; i < 60; i++) {
+      bool hasPicture() => drawn([1])() && pictureIn(tester, 1).width == 60;
+      for (var i = 0; i < 60 || (i < 500 && !hasPicture()); i++) {
         await work(tester, frame: const Duration(milliseconds: 20), times: 1);
         hasFaded |= inThumbnail(1, RawImage).evaluate().length == 2;
       }
@@ -278,18 +301,18 @@ void main() {
     expect(inThumbnail(1, FileMark), findsOneWidget);
 
     viewer(tester).showItem(1);
-    await work(tester);
+    await work(tester, isDone: drawn([1]));
     expect(calls, [1]);
     expect(inThumbnail(1, RawImage), findsOneWidget);
 
     viewer(tester).showItem(4);
-    await work(tester);
+    await work(tester, isDone: drawn([1, 4]));
     expect(calls, [1, 4]);
     expect(inThumbnail(1, RawImage), findsOneWidget);
     expect(inThumbnail(4, RawImage), findsOneWidget);
 
     viewer(tester).showItem(1);
-    await work(tester);
+    await work(tester, isDone: () => calls.length == 3);
     expect(calls, [1, 4, 1], reason: 'the viewer had dropped the file');
   });
 
@@ -307,15 +330,20 @@ void main() {
       final bytes = await png(tester, 60, 40);
       final path = '${folder.path}/photo.png';
       File(path).writeAsBytesSync(bytes);
-      final reports = await reportsOf(tester, [
-        other,
-        other,
-        MediaViewerItem.file(MediaViewerFile.path(path, name: 'photo.png')),
-        MediaViewerItem.file(
-          MediaViewerFile.path('${folder.path}/gone.png', name: 'gone.png'),
-        ),
-        // Each step of a read lands in a round of its own.
-      ], rounds: 60);
+      final reports = await reportsOf(
+        tester,
+        [
+          other,
+          other,
+          MediaViewerItem.file(MediaViewerFile.path(path, name: 'photo.png')),
+          MediaViewerItem.file(
+            MediaViewerFile.path('${folder.path}/gone.png', name: 'gone.png'),
+          ),
+          // Each step of a read lands in a round of its own.
+        ],
+        rounds: 60,
+        isDone: drawn([2]),
+      );
 
       expect(inThumbnail(2, RawImage), findsOneWidget);
       expect(inThumbnail(3, FileMark), findsOneWidget);
@@ -335,7 +363,7 @@ void main() {
         other,
         file(bytes),
         file(good),
-      ]);
+      ], isDone: drawn([3]));
 
       expect(inThumbnail(2, FileMark), findsOneWidget);
       expect(inThumbnail(3, RawImage), findsOneWidget);
@@ -347,7 +375,7 @@ void main() {
     testWidgets('a $width by $height image takes no more pixels than the '
         'widest thumbnail draws', (tester) async {
       final bytes = await png(tester, width, height);
-      await open(tester, [other, file(bytes)]);
+      await open(tester, [other, file(bytes)], isDone: drawn([1]));
 
       final picture = pictureIn(tester, 1);
       expect(picture.width, lessThanOrEqualTo(_widestDecode + 4));
@@ -372,7 +400,7 @@ void main() {
       expect(previewer.boxes, isEmpty);
       expect(inThumbnail(0, FileMark), findsOneWidget);
 
-      await work(tester);
+      await work(tester, isDone: drawn([0]));
       expect(pictureIn(tester, 0).width, 30);
       viewer(tester).showItem(1);
       await work(tester);
@@ -408,10 +436,12 @@ void main() {
       final page = await tester.runAsync(
         () => createTestImage(width: 400, height: 300, cache: false),
       );
-      await open(tester, [
-        pdf(),
-        other,
-      ], previewer: _OfferingPreviewer((_) async => page!.clone()));
+      await open(
+        tester,
+        [pdf(), other],
+        previewer: _OfferingPreviewer((_) async => page!.clone()),
+        isDone: drawn([0]),
+      );
 
       expect(pictureIn(tester, 0).width, 84);
       expect(pictureIn(tester, 0).height, 63);
@@ -437,7 +467,7 @@ void main() {
             other,
           ], previewer: _OfferingPreviewer((_) async => shared));
           viewer(tester).showItem(1);
-          await work(tester);
+          await work(tester, isDone: isDisposed ? null : drawn([0]));
           pictures = inThumbnail(0, RawImage).evaluate().length;
           marks = inThumbnail(0, FileMark).evaluate().length;
           await tester.pumpWidget(const SizedBox());
@@ -465,7 +495,7 @@ void main() {
       expect(previewer.boxes, hasLength(1));
 
       viewer(tester).showItem(4);
-      await work(tester);
+      await work(tester, isDone: () => previewer.boxes.length == 2);
       expect(previewer.boxes, hasLength(2));
     });
 
@@ -516,7 +546,10 @@ void main() {
 
   testWidgets('an animated image keeps no more pixels than its thumbnail '
       'draws, though its decoder ignores the size asked for', (tester) async {
-    await open(tester, [other, file(animatedGif(3000, 3000), name: 'a.gif')]);
+    await open(tester, [
+      other,
+      file(animatedGif(3000, 3000), name: 'a.gif'),
+    ], isDone: drawn([1]));
 
     final picture = pictureIn(tester, 1);
     expect(picture.width, inInclusiveRange(1, _height * 1.5));
@@ -533,7 +566,7 @@ void main() {
     // Nothing decodes before the route has opened.
     await startOpen(tester, [first, ...rest]);
     delete(tester, first);
-    await work(tester);
+    await work(tester, isDone: drawn([0, 1]));
 
     expect(tester.widgetList(find.byType(MediaViewerStripFile)), hasLength(2));
     expect(pictureIn(tester, 0).width, 50);
@@ -543,10 +576,10 @@ void main() {
   testWidgets('an item listed twice keeps its picture when one of the two is '
       'deleted', (tester) async {
     final twice = file(await png(tester, 60, 40));
-    await open(tester, [twice, twice, other]);
+    await open(tester, [twice, twice, other], isDone: drawn([0, 1]));
 
     delete(tester, twice);
-    await work(tester);
+    await work(tester, isDone: drawn([0]));
 
     expect(pictureIn(tester, 0).width, 60);
   });
@@ -558,17 +591,22 @@ void main() {
       () => createTestImage(width: 400, height: 300, cache: false),
     );
     final previewer = _OfferingPreviewer((_) async => page!.clone());
-    await open(tester, [
-      file(Uint8List(8), name: 'a.pdf'),
-      file(await png(tester, 600, 400)),
-    ], previewer: previewer);
+    await open(
+      tester,
+      [file(Uint8List(8), name: 'a.pdf'), file(await png(tester, 600, 400))],
+      previewer: previewer,
+      isDone: drawn([0, 1]),
+    );
     expect(pictureIn(tester, 0).width, 84);
     expect(pictureIn(tester, 1).width, 84);
 
     tester.view
       ..devicePixelRatio = 2
       ..physicalSize = _tablet * 2;
-    await work(tester);
+    await work(
+      tester,
+      isDone: () => [0, 1].every((i) => pictureIn(tester, i).width == 168),
+    );
 
     expect(pictureIn(tester, 0).width, 168);
     expect(pictureIn(tester, 1).width, 168);
@@ -584,7 +622,8 @@ void main() {
     final middle = tile().center.dx;
     var last = tile().width;
     expect(last, closeTo(_height * 8 / 7, 0.01));
-    for (var i = 0; i < 60; i++) {
+    bool isWide() => (last - _height * 1.5).abs() < 0.01;
+    for (var i = 0; i < 60 || (i < 500 && !isWide()); i++) {
       await work(tester, frame: const Duration(milliseconds: 16), times: 1);
       expect(tile().center.dx, closeTo(middle, 0.5));
       expect((tile().width - last).abs(), lessThan(12));
@@ -597,15 +636,16 @@ void main() {
       'width', (tester) async {
     final wide = file(await png(tester, 60, 40));
     final square = file(await png(tester, 50, 50));
-    await open(tester, [wide, square, other]);
+    await open(tester, [wide, square, other], isDone: drawn([0, 1]));
 
     delete(tester, wide);
-    await work(tester);
+    await work(
+      tester,
+      isDone: () =>
+          drawn([0])() && (tileWidth(tester, 0) - _height).abs() < 0.01,
+    );
 
     expect(pictureIn(tester, 0).width, 50);
-    final tile = find
-        .descendant(of: thumbnail(0), matching: find.byType(ClipRRect))
-        .first;
-    expect(tester.getSize(tile).width, closeTo(_height, 0.01));
+    expect(tileWidth(tester, 0), closeTo(_height, 0.01));
   });
 }

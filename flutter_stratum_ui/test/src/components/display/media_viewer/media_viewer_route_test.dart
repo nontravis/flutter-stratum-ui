@@ -394,9 +394,7 @@ void main() {
       for (var i = 0; i < 30; i++) {
         await tester.pump(const Duration(milliseconds: 16));
       }
-      await tester.runAsync(
-        () => Future<void>.delayed(const Duration(milliseconds: 60)),
-      );
+      await tester.pump(const Duration(milliseconds: 60));
       await tester.pumpAndSettle();
 
       // One load for the page, one for its strip thumbnail.
@@ -436,9 +434,7 @@ void main() {
       expect(tester.getRect(flying).width, greaterThan(_thumbSize.width));
 
       await tester.pumpAndSettle();
-      await tester.runAsync(
-        () => Future<void>.delayed(const Duration(milliseconds: 60)),
-      );
+      await tester.pump(const Duration(milliseconds: 60));
       await tester.pumpAndSettle();
       expect(SlowPicture.loads, 2);
     });
@@ -469,9 +465,7 @@ void main() {
 
       expect(SlowPicture.loads, 0);
       await tester.pumpAndSettle();
-      await tester.runAsync(
-        () => Future<void>.delayed(const Duration(milliseconds: 60)),
-      );
+      await tester.pump(const Duration(milliseconds: 60));
       await tester.pumpAndSettle();
       expect(run.closed, isTrue);
       expect(SlowPicture.loads, 0);
@@ -2233,7 +2227,12 @@ void main() {
 
       await tester.pump();
       var both = 0;
-      for (var i = 0; i < 30; i++) {
+      // The picture decodes off the test's clock.
+      for (
+        var i = 0;
+        i < 30 || (i < 500 && preview.evaluate().isNotEmpty);
+        i++
+      ) {
         final hasPreview = preview.evaluate().isNotEmpty;
         final hasPicture = picture.evaluate().isNotEmpty;
         expect(hasPreview || hasPicture, isTrue, reason: 'frame $i');
@@ -2597,7 +2596,7 @@ void main() {
         expect(flownMark(), findsOneWidget);
         // The picture decodes off the test's clock.
         final spinner = find.byType(StratumSpinner);
-        for (var i = 0; i < 50; i++) {
+        for (var i = 0; i < 500; i++) {
           // Past the delay, a load still on its way shows the spinner.
           if (i > 5 && spinner.evaluate().isEmpty) break;
           await tester.runAsync(

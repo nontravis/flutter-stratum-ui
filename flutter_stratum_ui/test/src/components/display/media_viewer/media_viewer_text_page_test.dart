@@ -39,6 +39,7 @@ import '../../common/fakes/cursor_probe.dart' show cursorAt;
 import '../../common/fakes/fake_stratum_theme.dart';
 import '../../common/fakes/windows_arrow_finder.dart';
 import '../media/fake_picture.dart';
+import 'cost_ratio.dart';
 import 'fake_open_with_action.dart';
 
 const Size _phone = Size(390, 844);
@@ -1616,14 +1617,24 @@ void main() {
   }
 
   test('a text of one unbroken line splits in time that grows with its '
-      'length alone', () {
-    // Reading on to the end for every block takes several seconds here.
-    final text = 'x' * (4 * 1024 * 1024);
-    final watch = Stopwatch()..start();
+      'length alone', () async {
+    const pieces = 64;
+    final piece = 'x' * (64 * 1024);
+    final text = piece * pieces;
 
+    // Reading on to the end for every block costs many times the pieces.
+    expect(
+      await costRatio(
+        () => mediaViewerTextBlocks(text),
+        baseline: () {
+          for (var i = 0; i < pieces; i++) {
+            mediaViewerTextBlocks(piece);
+          }
+        },
+      ),
+      lessThan(4),
+    );
     final blocks = mediaViewerTextBlocks(text);
-
-    expect(watch.elapsed, lessThan(const Duration(seconds: 1)));
     expect(blocks.map((block) => block.text).join().length, text.length);
   });
 

@@ -3370,9 +3370,7 @@ void main() {
           return [for (final picture in slow) MediaViewerItem.image(picture)];
         },
       );
-      await tester.runAsync(
-        () => Future<void>.delayed(const Duration(milliseconds: 60)),
-      );
+      await tester.pump(const Duration(milliseconds: 60));
       await tester.pumpAndSettle();
       SlowPicture.loads = 0;
 
@@ -4450,10 +4448,14 @@ void main() {
         ],
         settles: false,
       );
-      await tester.runAsync(
-        () => Future<void>.delayed(const Duration(milliseconds: 200)),
-      );
-      await tester.pumpAndSettle();
+      // The decode ends off the test's clock.
+      double width() => cropSize(tester, thumbnail(0)).width;
+      for (var i = 0; i < 500 && (width() - 2 * 42).abs() > 1; i++) {
+        await tester.runAsync(
+          () => Future<void>.delayed(const Duration(milliseconds: 20)),
+        );
+        await tester.pump(_frame);
+      }
 
       expect(tester.takeException(), isNull);
       expect(
@@ -4464,7 +4466,7 @@ void main() {
         findsNothing,
       );
       expect(drawnWidths(tester, thumbnail(0)), isNotEmpty);
-      expect(cropSize(tester, thumbnail(0)).width, closeTo(2 * 42, 1));
+      expect(width(), closeTo(2 * 42, 1));
     });
 
     testWidgets('reduced motion: a thumbnail tap, a strip drag, and a '

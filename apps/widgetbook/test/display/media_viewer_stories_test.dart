@@ -322,12 +322,14 @@ void main() {
           .first,
       matching: find.byType(RawImage),
     );
-    int width() => tester.widget<RawImage>(thumbnail).image!.width;
+    // The picture fades in over the blur, last of the two.
+    int width() => tester.widget<RawImage>(thumbnail.last).image!.width;
     // A ThumbHash decodes to 32 px at most.
     expect(width(), lessThanOrEqualTo(32));
 
     await tester.pump(SampleLoad.slowDelay);
-    for (var i = 0; i < 20; i++) {
+    // The picture is read and decoded off the fake clock.
+    for (var i = 0; i < 500 && width() <= 32; i++) {
       await tester.runAsync(
         () => Future<void>.delayed(const Duration(milliseconds: 20)),
       );
@@ -343,42 +345,48 @@ void main() {
     final viewer = await _openFiles(tester);
     final state = tester.state<MediaViewerState>(find.byType(MediaViewer));
 
-    /// The page of the file named [name], once it shows and has loaded.
-    Future<Finder> show(String name) async {
+    Finder on(Finder page, Finder matching) =>
+        find.descendant(of: page, matching: matching);
+
+    /// The page of the file named [name], once it shows [look] alone.
+    Future<Finder> show(String name, Finder look) async {
       final index = viewer.items.indexWhere((item) => item.file!.name == name);
+      final page = find.byWidgetPredicate(
+        (widget) =>
+            widget is MediaViewerPage &&
+            identical(widget.item, viewer.items[index]),
+      );
       state.showItem(index);
-      // An asset loads and a long text is checked off the fake clock, and a
+      // An asset loads and a file is checked off the fake clock, and a
       // spinner never settles.
-      for (var i = 0; i < 10; i++) {
+      bool hasLanded() => on(page, look).evaluate().length == 1;
+      for (var i = 0; i < 10 || (i < 500 && !hasLanded()); i++) {
         await tester.runAsync(
           () => Future<void>.delayed(const Duration(milliseconds: 20)),
         );
         await tester.pump(_frame);
       }
-      return find.byWidgetPredicate(
-        (widget) =>
-            widget is MediaViewerPage &&
-            identical(widget.item, viewer.items[index]),
-      );
+      return page;
     }
 
-    Finder on(Finder page, Finder matching) =>
-        find.descendant(of: page, matching: matching);
     final card = find.byType(MediaViewerCannotPreview);
     final retry = find.widgetWithText(StratumButton, 'Retry');
 
-    var page = await show('sunset.png');
+    var page = await show('sunset.png', find.byType(RawImage));
     expect(on(page, find.byType(RawImage)), findsOneWidget);
     expect(on(page, card), findsNothing);
 
-    page = await show('trip-notes.txt');
+    page = await show(
+      'trip-notes.txt',
+      find.textContaining('Meet at the pier.'),
+    );
     expect(on(page, find.textContaining('Meet at the pier.')), findsOneWidget);
     expect(on(page, card), findsNothing);
 
-    page = await show('empty.txt');
+    page = await show('empty.txt', find.text('Empty file'));
     expect(on(page, find.text('Empty file')), findsOneWidget);
 
-    page = await show('long-log.log');
+    page = await show('long-log.log', find.byType(Scrollable));
     final tooLong = on(page, find.textContaining('This file is too long'));
     final position = tester
         .state<ScrollableState>(on(page, find.byType(Scrollable)).first)
@@ -391,35 +399,44 @@ void main() {
     expect(tooLong, findsOneWidget);
 
     for (final name in ['logo.svg', 'broken.txt', 'backup.zip']) {
-      page = await show(name);
+      page = await show(name, card);
       expect(on(page, card), findsOneWidget, reason: name);
       expect(on(page, retry), findsNothing, reason: name);
     }
 
     for (final name in ['voice-memo.mp3', 'boat-trip.mp4']) {
-      page = await show(name);
+      page = await show(name, find.byType(FileMark));
       expect(on(page, find.byType(FileMark)), findsOneWidget, reason: name);
       expect(on(page, card), findsNothing, reason: name);
     }
     expect(tester.takeException(), isNull);
 
     final reports = <FlutterErrorDetails>[];
-    final onError = FlutterError.onError;
-    FlutterError.onError = reports.add;
-    addTearDown(() => FlutterError.onError = onError);
 
-    page = await show('ticket.pdf');
-    expect(on(page, find.text("The file couldn't be opened.")), findsOneWidget);
+    /// The page of the file named [name] once it shows [look]; what it reports
+    /// goes to [reports] alone.
+    Future<Finder> showFailing(String name, Finder look) async {
+      reports.clear();
+      final onError = FlutterError.onError;
+      FlutterError.onError = reports.add;
+      try {
+        return await show(name, look);
+      } finally {
+        // An expectation that fails reports here too.
+        FlutterError.onError = onError;
+      }
+    }
+
+    final broken = find.text("The file couldn't be opened.");
+    page = await showFailing('ticket.pdf', broken);
+    expect(on(page, broken), findsOneWidget);
     expect(on(page, retry), findsNothing);
     expect('${reports.single.exception}', contains('PDF does not open'));
     expect(reports.single.silent, isTrue);
 
-    reports.clear();
-    page = await show('unreachable.txt');
-    expect(
-      on(page, find.text("Couldn't load the file. Try again.")),
-      findsOneWidget,
-    );
+    final failed = find.text("Couldn't load the file. Try again.");
+    page = await showFailing('unreachable.txt', failed);
+    expect(on(page, failed), findsOneWidget);
     expect(on(page, retry), findsOneWidget);
     expect(reports.single.exception, isStateError);
     expect(reports.single.silent, isTrue);
