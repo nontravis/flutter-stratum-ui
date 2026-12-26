@@ -1,0 +1,424 @@
+// The state of the membership form recipe: the answers, and when their draft
+// is saved, restored, and deleted. It is one ChangeNotifier with no state
+// library, so you can move it into the one your app uses.
+import 'dart:async';
+
+import 'package:flutter_stratum_ui/flutter_stratum_ui.dart';
+import 'package:stratum_ui_example/membership/membership_draft.dart';
+import 'package:stratum_ui_example/membership/membership_server_stand_in.dart';
+
+const _saveDelay = Duration(milliseconds: 500);
+
+const _noInterests = InterestAnswers(topics: {}, shirtSize: null);
+const _noPersonal = PersonalAnswers(
+  fullName: '',
+  nationalId: '',
+  address: '',
+  phone: '',
+);
+
+enum MembershipStep { interests, personal, contact, confirm }
+
+enum DraftSaveStatus { idle, saving, saved, failed }
+
+/// Holds the form's answers and keeps their draft.
+///
+/// Saves, restores, and deletes run one at a time, in the order they were
+/// asked for, so an older save never lands after a newer one or a delete. Only
+/// what a sign-out and a Start over remove from the device goes at once, so a
+/// slow server never keeps it there.
+class MembershipFlow extends ChangeNotifier {
+  MembershipFlow({
+    required this._device,
+    required this._server,
+    required this._now,
+  });
+
+  final DeviceDraftStore _device;
+  final MembershipServerStandIn _server;
+  final DateTime Function() _now;
+
+  /// Read it to ask before the EndUser leaves with answers not saved yet.
+  final UnsavedChangesController unsavedChanges = UnsavedChangesController();
+
+  String? _accountId;
+  String? _draftId;
+  InterestAnswers _interests = _noInterests;
+  PersonalAnswers _personal = _noPersonal;
+  DraftSaveStatus _saveStatus = DraftSaveStatus.idle;
+  bool _hasDraft = false;
+  bool _hasUndeletedServerDraft = false;
+  bool _isLoaded = false;
+  bool _isOnServer = false;
+
+  /// Discarded draft ids by account that the device could not store.
+  final Map<String, Set<String>> _unmarked = {};
+
+  int _edits = 0;
+  int _savedEdits = 0;
+
+  /// Counts the drops of the answers; a save asked for before one is void.
+  int _drops = 0;
+
+  /// Counts the ends of a sign-in; an open, a sign-in, or a send asked for
+  /// before one is void.
+  int _signOuts = 0;
+  Timer? _saveTimer;
+  Future<void> _last = Future.value();
+  bool _isDisposed = false;
+
+  // MARK: - Properties
+
+  String? get accountId => _accountId;
+
+  InterestAnswers get interests => _interests;
+
+  PersonalAnswers get personal => _personal;
+
+  DraftSaveStatus get saveStatus => _saveStatus;
+
+  bool get hasDraft => _hasDraft;
+
+  /// Whether both drafts were read, so the flow takes answers. False before
+  /// [open] or [signIn] read them, after a sign-out, and when the server could
+  /// not be reached to read its one; [open] tries again.
+  bool get isLoaded => _isLoaded;
+
+  /// Whether Start over could not delete the server's draft yet.
+  bool get hasUndeletedServerDraft => _hasUndeletedServerDraft;
+
+  MembershipStep get firstIncompleteStep {
+    if (checkTopics(_interests.topics) != null ||
+        checkShirtSize(_interests.shirtSize) != null) {
+      return MembershipStep.interests;
+    }
+    if (checkFullName(_personal.fullName) != null ||
+        checkNationalId(_personal.nationalId) != null) {
+      return MembershipStep.personal;
+    }
+    if (checkAddress(_personal.address) != null ||
+        checkPhone(_personal.phone) != null) {
+      return MembershipStep.contact;
+    }
+    return MembershipStep.confirm;
+  }
+
+  // MARK: - Public Methods
+
+  /// Restores the signed-in account and its drafts.
+  ///
+  /// Call it again when the page comes back into view: a loaded flow keeps its
+  /// answers, unless another tab changed the account.
+  Future<void> open() {
+    final signOuts = _signOuts;
+    return _inTurn(() async {
+      final accountId = await _device.readSignedInAccount();
+      if (signOuts != _signOuts) return;
+      if (_accountId != null && accountId != _accountId) _endSignIn();
+      if (_isLoaded || accountId == null) return;
+      await _restore(accountId, _signOuts);
+    });
+  }
+
+  /// Throws [StateError] while an account is signed in: sign out first. Throws
+  /// [ServerUnreachable], and changes nothing, when the server cannot be
+  /// reached.
+  Future<void> signIn(String accountId) async {
+    _checkSignedOut();
+    final signOuts = _signOuts;
+    await _inTurn(() async {
+      // A call before this one may have signed an account in.
+      _checkSignedOut();
+      await _server.readDraft(accountId: accountId);
+      if (signOuts != _signOuts) return;
+      await _device.saveSignedInAccount(accountId);
+      await _restore(accountId, signOuts);
+    });
+  }
+
+  /// Signs out on this device at once, online or not; the server keeps its
+  /// draft.
+  Future<void> signOut() {
+    _endSignIn();
+    return _device.saveSignedInAccount(null);
+  }
+
+  /// Does nothing unless [isLoaded].
+  void changeInterests(InterestAnswers answers) {
+    if (!_isLoaded) return;
+    _interests = answers;
+    _edited();
+  }
+
+  /// Does nothing unless [isLoaded].
+  void changePersonal(PersonalAnswers answers) {
+    if (!_isLoaded) return;
+    _personal = answers;
+    _edited();
+  }
+
+  /// Saves what is not saved yet, without waiting for the EndUser to stop.
+  ///
+  /// A failure shows in [saveStatus] and leaves the answers unsaved. When
+  /// another tab ended the sign-in, it sends nothing and clears the flow as
+  /// [signOut] does.
+  Future<void> saveNow() {
+    _saveTimer?.cancel();
+    final drops = _drops;
+    return _inTurn(() => _save(drops));
+  }
+
+  /// Clears the answers and deletes both drafts, the device's at once; does
+  /// nothing unless [isLoaded]. It never throws: a draft it cannot delete shows
+  /// in [hasUndeletedServerDraft].
+  Future<void> startOver() {
+    final accountId = _accountId;
+    if (!_isLoaded || accountId == null) return Future.value();
+    final draftId = _draftId;
+    _drop();
+    _changed();
+    final onDevice = _discardOnDevice(accountId, draftId);
+    // Even after a sign-out: the EndUser asked for it before.
+    return _inTurn(() async {
+      await onDevice;
+      await _tryDeleteDiscarded(accountId);
+    });
+  }
+
+  Future<void> retryServerDelete() => _inTurn(() async {
+    final accountId = _accountId;
+    if (accountId != null) await _tryDeleteDiscarded(accountId);
+  });
+
+  /// Sends the form, then deletes both drafts.
+  ///
+  /// Throws [StateError], and sends nothing, unless [isLoaded] and still signed
+  /// in at its turn. Throws [ServerUnreachable] and keeps the drafts and the
+  /// draft id, so sending again makes no second application.
+  ///
+  /// Never log or show an error of your own server client from here: it may
+  /// hold the request, password included.
+  Future<void> submit({required String password}) async {
+    final accountId = _accountId;
+    if (!_isLoaded || accountId == null) {
+      throw StateError('Load the flow before you send');
+    }
+    final draftId = _draftId ??= newDraftId();
+    // What the EndUser sent, even when a delete clears the form meanwhile.
+    final interests = _interests;
+    final personal = _personal;
+    final drops = _drops;
+    final signOuts = _signOuts;
+    await _inTurn(() async {
+      if (!await _isStillSignedIn(accountId, signOuts)) {
+        throw StateError('The sign-in ended before the form was sent');
+      }
+      await _server.submit(
+        accountId: accountId,
+        draftId: draftId,
+        interests: interests,
+        personal: personal,
+        password: password,
+      );
+      // A Start over or sign-out during the send deletes the drafts itself.
+      if (drops != _drops) return;
+      _drop();
+      _changed();
+      await _discardOnDevice(accountId, draftId);
+      await _tryDeleteDiscarded(accountId);
+    });
+  }
+
+  @override
+  void dispose() {
+    _isDisposed = true;
+    _saveTimer?.cancel();
+    unsavedChanges.dispose();
+    super.dispose();
+  }
+
+  // MARK: - Private Methods
+
+  void _edited() {
+    _edits++;
+    _saveTimer?.cancel();
+    _saveTimer = Timer(_saveDelay, saveNow);
+    _changed();
+  }
+
+  void _changed() {
+    if (_isDisposed) return;
+    unsavedChanges.hasUnsavedChanges = _savedEdits < _edits;
+    notifyListeners();
+  }
+
+  /// Forgets the draft and its answers, and voids the saves asked for so far.
+  void _drop() {
+    _saveTimer?.cancel();
+    _drops++;
+    _savedEdits = _edits;
+    _draftId = null;
+    _interests = _noInterests;
+    _personal = _noPersonal;
+    _saveStatus = DraftSaveStatus.idle;
+    _hasDraft = false;
+    _isOnServer = false;
+  }
+
+  void _checkSignedOut() {
+    if (_accountId != null) throw StateError('Sign out before you sign in');
+  }
+
+  /// Whether no sign-out came after [signOuts], here or in another tab; one in
+  /// another tab clears the flow.
+  Future<bool> _isStillSignedIn(String accountId, int signOuts) async {
+    final signedIn = await _device.readSignedInAccount();
+    if (signOuts == _signOuts && signedIn != accountId) _endSignIn();
+    return signOuts == _signOuts;
+  }
+
+  /// Clears the flow; what the device holds is for the caller to change.
+  void _endSignIn() {
+    _signOuts++;
+    _drop();
+    _isLoaded = false;
+    _accountId = null;
+    _hasUndeletedServerDraft = false;
+    _changed();
+  }
+
+  /// Loads the flow once both drafts are read; a server that cannot be reached
+  /// leaves it not loaded. Does nothing once a sign-out came after [signOuts].
+  Future<void> _restore(String accountId, int signOuts) async {
+    if (signOuts != _signOuts) return;
+    _accountId = accountId;
+    _changed();
+    try {
+      // Deletes the discarded drafts first, so none of them is read below.
+      await _deleteDiscarded(accountId);
+      final draft = await _device.read(accountId: accountId);
+      final sent =
+          (draft == null
+              ? null
+              : await _server.readDraft(
+                  accountId: accountId,
+                  draftId: draft.draftId,
+                )) ??
+          await _server.readDraft(accountId: accountId);
+      if (!await _isStillSignedIn(accountId, signOuts)) return;
+      // Never show an account the answers of another one.
+      if (sent != null && sent.accountId != accountId) return;
+      _draftId = sent?.draftId ?? draft?.draftId;
+      _interests = draft?.interests ?? _noInterests;
+      _personal = sent?.answers ?? _noPersonal;
+      _isOnServer = sent != null;
+      _hasDraft = draft != null || sent != null;
+      _isLoaded = true;
+    } on ServerUnreachable {
+      // [isLoaded] stays false until [open] is called again.
+    }
+    _changed();
+  }
+
+  /// Never throws: what it cannot do now, [_deleteDiscarded] does later.
+  Future<void> _discardOnDevice(String accountId, String? draftId) async {
+    try {
+      await _device.discard(accountId: accountId, draftId: draftId);
+    } on Exception {
+      if (draftId != null) (_unmarked[accountId] ??= {}).add(draftId);
+    }
+  }
+
+  Future<void> _tryDeleteDiscarded(String accountId) async {
+    try {
+      await _deleteDiscarded(accountId);
+    } on Exception {
+      // [hasUndeletedServerDraft] says that some are left.
+    }
+    _changed();
+  }
+
+  /// Deletes every discarded draft of [accountId] that is left.
+  Future<void> _deleteDiscarded(String accountId) async {
+    var isDone = false;
+    try {
+      final discarded = {
+        ...await _device.readDiscarded(accountId: accountId),
+        ...?_unmarked[accountId],
+      };
+      for (final draftId in discarded) {
+        await _server.deleteDraft(accountId: accountId, draftId: draftId);
+        await _device.clearDiscarded(accountId: accountId, draftId: draftId);
+        _unmarked[accountId]?.remove(draftId);
+      }
+      isDone = true;
+    } finally {
+      // Another account may be signed in by now.
+      if (accountId == _accountId) _hasUndeletedServerDraft = !isDone;
+    }
+  }
+
+  /// Writes the newest answers until none is unsaved or a drop voids it.
+  Future<void> _save(int drops) async {
+    if (drops != _drops || _savedEdits == _edits) return;
+    try {
+      while (drops == _drops && _savedEdits < _edits) {
+        _saveStatus = DraftSaveStatus.saving;
+        _changed();
+        final edit = _edits;
+        await _write(drops);
+        if (drops != _drops) return;
+        _savedEdits = edit;
+      }
+      _saveStatus = DraftSaveStatus.saved;
+    } on Exception {
+      // Never log it: its text may quote an answer or an id.
+      if (drops != _drops) return;
+      _saveStatus = DraftSaveStatus.failed;
+    }
+    _changed();
+  }
+
+  Future<void> _write(int drops) async {
+    final accountId = _accountId!;
+    final draftId = _draftId ??= newDraftId();
+    final personal = _personal;
+    final savedAt = _now();
+    final isStored = await _device.write(
+      DeviceDraft(
+        draftId: draftId,
+        accountId: accountId,
+        savedAt: savedAt,
+        interests: _interests,
+      ),
+    );
+    if (drops != _drops) return;
+    if (!isStored) return _endSignIn();
+    _hasDraft = true;
+    // Once on the server, cleared answers are sent too.
+    final hasPersonal = [
+      personal.fullName,
+      personal.nationalId,
+      personal.address,
+      personal.phone,
+    ].any((answer) => answer.isNotEmpty);
+    if (!hasPersonal && !_isOnServer) return;
+    await _server.saveDraft(
+      ServerDraft(
+        draftId: draftId,
+        accountId: accountId,
+        savedAt: savedAt,
+        answers: personal,
+      ),
+    );
+    if (drops == _drops) _isOnServer = true;
+  }
+
+  /// Runs [task] after the calls before it, so none overwrites another's work.
+  Future<T> _inTurn<T>(Future<T> Function() task) {
+    final result = _last.then((_) => task());
+    // The caller gets the failure from [result]; the next task still runs.
+    _last = result.then<void>((_) {}, onError: (_) {});
+    return result;
+  }
+}

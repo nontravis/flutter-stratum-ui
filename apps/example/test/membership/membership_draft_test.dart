@@ -1,4 +1,3 @@
-import 'dart:async';
 import 'dart:convert';
 
 import 'package:flutter_test/flutter_test.dart';
@@ -91,15 +90,37 @@ void main() {
     expect(await preferences.getString(_draftKey), isNull);
   });
 
-  test('a discarded draft id is kept for its own account, outside the draft, '
-      'until it is cleared', () async {
+  test('clearing a mark leaves a draft with another id', () async {
+    await store.discard(accountId: 'ann', draftId: 'd2');
     await store.write(_draft());
-    await (
-      store.markDiscarded(accountId: 'ann', draftId: 'd1'),
-      store.markDiscarded(accountId: 'ann', draftId: 'd2'),
-    ).wait;
-    await store.delete();
 
+    await store.clearDiscarded(accountId: 'ann', draftId: 'd2');
+
+    expect(await preferences.getString(_draftKey), isNotNull);
+  });
+
+  test('a draft written right after a discard began stays', () async {
+    await store.write(_draft());
+
+    final discarded = store.discard(accountId: 'ann');
+    await store.write(_draft());
+    await discarded;
+
+    expect(await preferences.getString(_draftKey), isNotNull);
+  });
+
+  test('a discard with no draft and no draft id marks nothing', () async {
+    await store.discard(accountId: 'ann');
+
+    expect(await preferences.getString(_discardedKey), isNull);
+  });
+
+  test('a discard deletes the draft and keeps its id and the one given, for '
+      'their own account, until each is cleared', () async {
+    await store.write(_draft());
+    await store.discard(accountId: 'ann', draftId: 'd2');
+
+    expect(await preferences.getString(_draftKey), isNull);
     expect(await store.readDiscarded(accountId: 'ann'), {'d1', 'd2'});
     expect(await store.readDiscarded(accountId: 'bob'), isEmpty);
 
@@ -113,9 +134,9 @@ void main() {
   });
 
   test('a discard mark 30 days old is dropped, for every account', () async {
-    await store.markDiscarded(accountId: 'bob', draftId: 'b1');
+    await store.discard(accountId: 'bob', draftId: 'b1');
     now = _savedAt.add(const Duration(days: 1));
-    await store.markDiscarded(accountId: 'ann', draftId: 'd1');
+    await store.discard(accountId: 'ann', draftId: 'd1');
 
     now = _savedAt.add(draftLifetime - const Duration(seconds: 1));
     expect(await store.readDiscarded(accountId: 'bob'), {'b1'});
@@ -164,10 +185,21 @@ void main() {
   });
 
   test('a draft written for an account that is not signed in is not '
-      'stored', () async {
-    await (store.saveSignedInAccount(null), store.write(_draft())).wait;
+      'stored, and the write says so', () async {
+    expect(await store.write(_draft()), isTrue);
+    final signedOut = store.saveSignedInAccount(null);
 
+    expect(await store.write(_draft()), isFalse);
+
+    await signedOut;
     expect(await preferences.getString(_draftKey), isNull);
+  });
+
+  test('the account read right after a sign-out began is none', () async {
+    final signedOut = store.saveSignedInAccount(null);
+
+    expect(await store.readSignedInAccount(), isNull);
+    await signedOut;
   });
 
   test('the signed-in account stays on the device until signed out', () async {

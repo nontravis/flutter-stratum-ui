@@ -16,7 +16,12 @@
 // - checks the password, limits the tries, and checks every answer again;
 // - sets the save time itself, and deletes old drafts on a schedule;
 // - refuses a save of a draft it already accepted;
+// - keeps one open draft per account; here, one made in another tab stays after
+//   a Start over or an accepted form, and is offered later;
 // - keeps answers and passwords out of logs, error text, and device backups.
+//
+// A real client sets a timeout on each call: one that never answers holds up
+// every later save, send, and sign-in.
 import 'dart:async';
 import 'dart:convert';
 

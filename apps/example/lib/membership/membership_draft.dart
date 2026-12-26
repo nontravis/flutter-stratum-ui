@@ -120,9 +120,10 @@ class DeviceDraftStore {
     return null;
   });
 
-  /// Stores nothing when the account of [draft] is not the one signed in.
-  Future<void> write(DeviceDraft draft) => _inTurn(() async {
-    if (draft.accountId != await readSignedInAccount()) return;
+  /// Returns false, and stores nothing, when the account of [draft] is not the
+  /// one signed in: another tab may have changed it.
+  Future<bool> write(DeviceDraft draft) => _inTurn(() async {
+    if (draft.accountId != await _readAccount()) return false;
     await _preferences.setString(
       _draftKey,
       jsonEncode({
@@ -134,36 +135,54 @@ class DeviceDraftStore {
         'shirtSize': draft.interests.shirtSize,
       }),
     );
+    return true;
   });
 
-  Future<void> delete() => _inTurn(() => _preferences.remove(_draftKey));
+  /// Deletes the draft of [accountId], and marks its id and [draftId] as
+  /// discarded; the two differ when the server's draft was made elsewhere.
+  Future<void> discard({required String accountId, String? draftId}) =>
+      _inTurn(() async {
+        final ownId = await _readDraftId(accountId);
+        final ids = {?draftId, ?ownId};
+        try {
+          if (ids.isNotEmpty) {
+            await _changeMarks(
+              accountId,
+              (marks) => marks.addAll({for (final id in ids) id: _now()}),
+            );
+          }
+        } finally {
+          if (ownId != null) await _preferences.remove(_draftKey);
+        }
+      });
 
-  /// Server drafts the EndUser started over from, not yet deleted there.
+  /// Discarded drafts that may still be on the server or on this device.
   ///
   /// A mark drops at [draftLifetime] old. A server draft saved after its mark
   /// stays until its own age ends it, and may be offered again till then.
   Future<Set<String>> readDiscarded({required String accountId}) =>
-      _changeDiscarded(accountId, (marks) => {...marks.keys});
+      _inTurn(() => _changeMarks(accountId, (marks) => {...marks.keys}));
 
-  Future<void> markDiscarded({
-    required String accountId,
-    required String draftId,
-  }) => _changeDiscarded(accountId, (marks) => marks[draftId] = _now());
-
+  /// Drops the mark, once the draft that [discard] could not delete is gone.
   Future<void> clearDiscarded({
     required String accountId,
     required String draftId,
-  }) => _changeDiscarded(accountId, (marks) => marks.remove(draftId));
+  }) => _inTurn(() async {
+    if (await _readDraftId(accountId) == draftId) {
+      await _preferences.remove(_draftKey);
+    }
+    await _changeMarks(accountId, (marks) => marks.remove(draftId));
+  });
 
   /// The sign-in stub's account; it is on the device, so it works offline.
   ///
   /// Replace it with your own sign-in. It proves nothing, and a session token
   /// never belongs in preferences.
-  Future<String?> readSignedInAccount() => _preferences.getString(_accountKey);
+  Future<String?> readSignedInAccount() => _inTurn(_readAccount);
 
   /// Deletes the draft when [accountId] is not the account signed in so far.
   Future<void> saveSignedInAccount(String? accountId) => _inTurn(() async {
-    if (accountId != await readSignedInAccount()) {
+    if (accountId != await _readAccount()) {
       await _preferences.remove(_draftKey);
     }
     if (accountId == null) {
@@ -174,6 +193,15 @@ class DeviceDraftStore {
   });
 
   // MARK: - Private Methods
+
+  Future<String?> _readAccount() => _preferences.getString(_accountKey);
+
+  /// Returns the id of the stored draft when it is one of [accountId].
+  Future<String?> _readDraftId(String accountId) async {
+    final stored = await _preferences.getString(_draftKey);
+    final draft = stored == null ? null : _decode(stored);
+    return draft?.accountId == accountId ? draft?.draftId : null;
+  }
 
   DeviceDraft? _decode(String stored) {
     try {
@@ -203,10 +231,10 @@ class DeviceDraftStore {
 
   /// Runs [change] on the marks of [accountId], each a draft id and the time
   /// it was marked, then stores what is left of every account's marks.
-  Future<T> _changeDiscarded<T>(
+  Future<T> _changeMarks<T>(
     String accountId,
     T Function(Map<String, DateTime> marks) change,
-  ) => _inTurn(() async {
+  ) async {
     final all = _decodeDiscarded(await _preferences.getString(_discardedKey));
     for (final marks in all.values) {
       marks.removeWhere((_, at) => _now().difference(at) >= draftLifetime);
@@ -228,7 +256,7 @@ class DeviceDraftStore {
       );
     }
     return answer;
-  });
+  }
 
   /// Returns no marks for a damaged value: its error text would quote ids.
   Map<String, Map<String, DateTime>> _decodeDiscarded(String? stored) {
