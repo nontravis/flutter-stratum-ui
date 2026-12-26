@@ -59,32 +59,36 @@ EdgeInsetsDirectional clearOfScrollbar(
   };
 }
 
-/// [clearOfScrollbar] for a vertical scroll view at [context] where [behavior]
-/// builds it a scrollbar, else [padding] as given.
+/// [clearOfScrollbar] for a scroll view along [axis] at [context] where
+/// [behavior] builds it a scrollbar, else [padding] as given.
 ///
 /// Internal: `utility.dart` hides it.
 EdgeInsetsDirectional clearOfBuiltScrollbar(
   BuildContext context,
   EdgeInsetsDirectional padding,
-  ScrollBehavior behavior,
-) {
-  final cleared = clearOfScrollbar(context, padding);
+  ScrollBehavior behavior, {
+  Axis axis = Axis.vertical,
+}) {
+  final cleared = clearOfScrollbar(context, padding, axis: axis);
   if (cleared == padding) return padding;
-  return buildsScrollbar(context, behavior) ? cleared : padding;
+  return buildsScrollbar(context, behavior, axis: axis) ? cleared : padding;
 }
 
-/// Whether [behavior] builds a scrollbar over a vertical scroll view at
+/// Whether [behavior] builds a scrollbar over a scroll view along [axis] at
 /// [context].
 ///
 /// Internal: `utility.dart` hides it.
-bool buildsScrollbar(BuildContext context, ScrollBehavior behavior) {
+bool buildsScrollbar(
+  BuildContext context,
+  ScrollBehavior behavior, {
+  Axis axis = Axis.vertical,
+}) {
   final controller = ScrollController();
   const probe = SizedBox.shrink();
-  final built = behavior.buildScrollbar(
-    context,
-    probe,
-    ScrollableDetails.vertical(controller: controller),
-  );
+  final built = behavior.buildScrollbar(context, probe, switch (axis) {
+    Axis.vertical => ScrollableDetails.vertical(controller: controller),
+    Axis.horizontal => ScrollableDetails.horizontal(controller: controller),
+  });
   controller.dispose();
   return !identical(built, probe);
 }

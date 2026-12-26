@@ -1,9 +1,14 @@
 import 'package:flutter/foundation.dart' show defaultTargetPlatform;
 import 'package:flutter/rendering.dart';
 import 'package:flutter_stratum_ui/src/components/common/l10n/built_in_labels.dart';
+import 'package:flutter_stratum_ui/src/components/common/model/scrollbar/stratum_scrollbar_look.dart';
+import 'package:flutter_stratum_ui/src/components/common/model/scrollbar/stratum_scrollbar_metrics.dart';
+import 'package:flutter_stratum_ui/src/components/common/model/scrollbar/stratum_scrollbar_style.dart';
+import 'package:flutter_stratum_ui/src/components/common/model/scrollbar/stratum_scrollbar_visibility.dart';
 import 'package:flutter_stratum_ui/src/components/common/utility/scrollbar.dart';
 import 'package:flutter_stratum_ui/src/components/control/chat/markdown/chat_markdown.dart';
 import 'package:flutter_stratum_ui/src/components/control/icon_button/icon_button.dart';
+import 'package:flutter_stratum_ui/src/themes/component_defaults.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:gpt_markdown/gpt_markdown.dart';
 import 'package:material_ui/material_ui.dart' hide Badge;
@@ -294,4 +299,40 @@ void main() {
 
     expect(find.byType(StratumScrollbar), findsOneWidget);
   }, variant: TargetPlatformVariant.desktop());
+
+  for (final look in StratumScrollbarLook.values) {
+    testWidgets(
+      'the shown ${look.name} scrollbar lies below the last code line',
+      (tester) async {
+        tallView(tester);
+        await tester.pumpWidget(
+          markdownHost(
+            ambient: ThemeData(platform: defaultTargetPlatform),
+            StratumComponentDefaults(
+              styles: const {},
+              parts: {
+                StratumScrollbar: StratumScrollbarStyle(
+                  look: look,
+                  visibility: StratumScrollbarVisibility.always,
+                ),
+              },
+              child: ChatMarkdown(
+                text: '```dart\nfirst();\nfinal line = "${'x' * 200}";\n```',
+              ),
+            ),
+          ),
+        );
+        await tester.pumpAndSettle();
+
+        final bar = tester.getRect(find.byType(StratumScrollbar));
+        final barTop =
+            bar.bottom - StratumScrollbarMetrics.of(look).barThickness;
+        expect(
+          tester.getRect(find.textContaining('final line')).bottom,
+          lessThanOrEqualTo(barTop),
+        );
+      },
+      variant: TargetPlatformVariant.desktop(),
+    );
+  }
 }

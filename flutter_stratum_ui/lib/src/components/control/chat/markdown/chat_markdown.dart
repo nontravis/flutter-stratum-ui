@@ -1,12 +1,15 @@
 import 'package:flutter_stratum_ui/src/components/common/l10n/built_in_labels.dart';
 import 'package:flutter_stratum_ui/src/components/common/layout/column_layout.dart';
 import 'package:flutter_stratum_ui/src/components/common/layout/container_layout.dart';
+import 'package:flutter_stratum_ui/src/components/common/layout/scroll_frame.dart'
+    show resolveScrollBehavior;
 import 'package:flutter_stratum_ui/src/components/common/layout/stack_layout.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/button/stratum_button_style.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/icon_button/stratum_icon_button_metrics.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/scroll.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/text_style/stratum_text_style.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/widget_style.dart';
+import 'package:flutter_stratum_ui/src/components/common/utility/scrollbar.dart';
 import 'package:flutter_stratum_ui/src/components/control/chat/markdown/chat_markdown_alt_text.dart';
 import 'package:flutter_stratum_ui/src/components/control/icon_button/icon_button.dart';
 import 'package:flutter_stratum_ui/src/components/control/link/link_surface.dart';
@@ -280,7 +283,13 @@ class _ChatMarkdownState extends State<ChatMarkdown> {
         backgroundColor: colors.background.defaults.surface,
         border: Border.all(color: colors.border.defaults.normal),
         borderRadius: BorderRadius.circular(theme.radius.md),
-        padding: EdgeInsets.all(theme.space.sm),
+        // The bottom padding scrolls with the code, so the bar lies in it.
+        padding: EdgeInsets.fromLTRB(
+          theme.space.sm,
+          theme.space.sm,
+          theme.space.sm,
+          0,
+        ),
         clipBehavior: Clip.antiAlias,
       ),
       child: StackLayout(
@@ -301,6 +310,14 @@ class _ChatMarkdownState extends State<ChatMarkdown> {
               ),
               ContainerLayout(
                 scroll: const Scroll(direction: Axis.horizontal),
+                style: WidgetStyle(
+                  padding: clearOfBuiltScrollbar(
+                    context,
+                    EdgeInsetsDirectional.only(bottom: theme.space.sm),
+                    resolveScrollBehavior(context),
+                    axis: Axis.horizontal,
+                  ),
+                ),
                 child: Text(
                   source,
                   style: StratumTextStyle.code.s14.regular.build(context),
