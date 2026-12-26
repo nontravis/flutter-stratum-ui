@@ -60,6 +60,10 @@ dependencies:
 
   material_ui: ^1.11.1
 
+  # The draft store and the server stand-in of the membership form recipe
+  # (lib/membership/).
+  shared_preferences: ^2.5.6
+
 dev_dependencies:
   flutter_test:
     sdk: flutter
