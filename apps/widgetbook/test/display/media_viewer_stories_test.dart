@@ -8,11 +8,14 @@ import 'package:flutter_stratum_ui/src/animations/shared_element/shared_element_
 import 'package:flutter_stratum_ui/src/components/common/ink_well.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/media_viewer/media_viewer_action.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/media_viewer/media_viewer_file.dart';
+import 'package:flutter_stratum_ui/src/components/common/model/media_viewer/media_viewer_item.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/media_viewer/media_viewer_preview_kind.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/media_viewer/media_viewer_ready_action.dart';
+import 'package:flutter_stratum_ui/src/components/common/model/menu/stratum_menu_item.dart';
 import 'package:flutter_stratum_ui/src/components/common/utility/thumb_hash_image.dart';
 import 'package:flutter_stratum_ui/src/components/control/button/button.dart';
 import 'package:flutter_stratum_ui/src/components/control/icon_button/icon_button.dart';
+import 'package:flutter_stratum_ui/src/components/control/menu/popup_menu.dart';
 import 'package:flutter_stratum_ui/src/components/control/toggle/right_toggle.dart';
 import 'package:flutter_stratum_ui/src/components/display/file/file_mark.dart';
 import 'package:flutter_stratum_ui/src/components/display/image/image.dart';
@@ -222,6 +225,7 @@ void main() {
       ],
       [mediaFailedSample],
     );
+    final actions = mediaReadyActions(context);
     final items = [
       for (final sample in samples)
         if (sample.file != null) sample.toItem(context, null),
@@ -231,7 +235,7 @@ void main() {
       showMediaViewer(
         context,
         items: items,
-        actions: mediaReadyActions(context),
+        actions: actions,
         useRootNavigator: false,
       ),
     );
@@ -247,7 +251,27 @@ void main() {
         .map((button) => button.semanticLabel)
         .where((label) => !label.startsWith('Zoom'));
 
+    /// The labels of the More rows, without the zoom rows of a small window.
+    Iterable<String> more() => tester
+        .widget<StratumPopupMenu>(
+          find.descendant(
+            of: find.byType(MediaViewerTopBar),
+            matching: find.byType(StratumPopupMenu),
+          ),
+        )
+        .items
+        .whereType<StratumMenuItemAction>()
+        .map((row) => row.label)
+        .where((label) => !label.startsWith('Zoom'));
+
+    bool canRun(MediaViewerReadyRole role, MediaViewerItem item) => actions
+        .whereType<MediaViewerReadyEntry>()
+        .map((entry) => entry.action)
+        .singleWhere((action) => action.role == role)
+        .canRun(item);
+
     final bars = <String, List<String>>{};
+    final menus = <List<String>>[];
     final reports = <FlutterErrorDetails>[];
     final onError = FlutterError.onError;
     FlutterError.onError = reports.add;
@@ -260,6 +284,7 @@ void main() {
           await tester.pump(_frame);
         }
         bars['$index ${item.file?.name}'] = bar().toList();
+        menus.add(more().toList());
       }
     } finally {
       FlutterError.onError = onError;
@@ -269,6 +294,15 @@ void main() {
       for (final name in bars.keys) name: ['Download', 'Share', 'More'],
     });
     expect(bars, hasLength(items.length));
+    expect(menus, [
+      for (final item in items)
+        [
+          if (canRun(MediaViewerReadyRole.copy, item)) 'Copy',
+          if (canRun(MediaViewerReadyRole.openWith, item)) 'Open with',
+          'Delete',
+        ],
+    ]);
+    expect(menus.first, ['Copy', 'Open with', 'Delete']);
     // The one file whose load fails on purpose.
     expect(
       reports.map((report) => report.exception),
