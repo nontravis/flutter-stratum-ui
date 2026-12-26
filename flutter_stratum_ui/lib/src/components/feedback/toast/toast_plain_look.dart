@@ -769,11 +769,86 @@ class _AccentBand extends CustomPainter {
       AxisDirection.left => EdgeInsets.only(left: width),
       AxisDirection.right => EdgeInsets.only(right: width),
     };
-    canvas.drawDRRect(
-      corners.toRRect(card),
-      corners.toRRect(inset.deflateRect(card)),
-      Paint()..color = color,
-    );
+    canvas
+      ..save()
+      ..clipPath(_barStrip(card))
+      ..drawDRRect(
+        corners.toRRect(card),
+        corners.toRRect(inset.deflateRect(card)),
+        Paint()..color = color,
+      )
+      ..restore();
+  }
+
+  /// Where the band has area: from the bar's side, the bar's width plus a
+  /// corner's radius, on that corner's half of [card]. Past it the band's two
+  /// edges coincide, and antialiasing each apart would leave a hairline.
+  Path _barStrip(Rect card) {
+    final outer = corners.toRRect(card).scaleRadii();
+    // Past the card's own edges, so the clip softens none of the band's.
+    final bounds = card.inflate(1);
+    final Offset(dx: midX, dy: midY) = card.center;
+    final (start, end) = switch (side) {
+      AxisDirection.up => (
+        Rect.fromLTRB(
+          bounds.left,
+          bounds.top,
+          midX,
+          card.top + width + outer.tlRadiusY,
+        ),
+        Rect.fromLTRB(
+          midX,
+          bounds.top,
+          bounds.right,
+          card.top + width + outer.trRadiusY,
+        ),
+      ),
+      AxisDirection.down => (
+        Rect.fromLTRB(
+          bounds.left,
+          card.bottom - width - outer.blRadiusY,
+          midX,
+          bounds.bottom,
+        ),
+        Rect.fromLTRB(
+          midX,
+          card.bottom - width - outer.brRadiusY,
+          bounds.right,
+          bounds.bottom,
+        ),
+      ),
+      AxisDirection.left => (
+        Rect.fromLTRB(
+          bounds.left,
+          bounds.top,
+          card.left + width + outer.tlRadiusX,
+          midY,
+        ),
+        Rect.fromLTRB(
+          bounds.left,
+          midY,
+          card.left + width + outer.blRadiusX,
+          bounds.bottom,
+        ),
+      ),
+      AxisDirection.right => (
+        Rect.fromLTRB(
+          card.right - width - outer.trRadiusX,
+          bounds.top,
+          bounds.right,
+          midY,
+        ),
+        Rect.fromLTRB(
+          card.right - width - outer.brRadiusX,
+          midY,
+          bounds.right,
+          bounds.bottom,
+        ),
+      ),
+    };
+    return Path()
+      ..addRect(start)
+      ..addRect(end);
   }
 
   @override
