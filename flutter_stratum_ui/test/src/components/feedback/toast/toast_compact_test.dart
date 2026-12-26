@@ -1215,6 +1215,36 @@ void main() {
     });
   }
 
+  testWidgets('a still mouse beside the pill an open stack uncovers keeps the '
+      'stack open', (tester) async {
+    _view(tester);
+    final context = await _pumpHost(tester);
+    _float(context, _message, _pill);
+    _float(context, 'card', _card);
+    await _runMotion(tester);
+    final stack = tester.widget<ToastStackSlot>(_slot('card')).stack;
+    var collapses = 0;
+    var wasExpanded = false;
+    void record() {
+      if (wasExpanded && !stack.expanded) collapses++;
+      wasExpanded = stack.expanded;
+    }
+
+    stack.addListener(record);
+    final mouse = await tester.createGesture(kind: PointerDeviceKind.mouse);
+    await mouse.addPointer(
+      location: _drawn(tester, _message).topLeft + const Offset(20, 2),
+    );
+    await _runMotion(tester);
+    await _runMotion(tester);
+
+    expect(stack.expanded, isTrue);
+    expect(collapses, 0);
+    stack.removeListener(record);
+    await mouse.removePointer();
+    await _clear(tester, context);
+  });
+
   testWidgets('a corner with no compact notice draws every card at the full '
       'width', (tester) async {
     _view(tester);

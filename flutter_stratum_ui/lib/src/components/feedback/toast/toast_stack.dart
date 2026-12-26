@@ -18,6 +18,11 @@ import 'package:flutter/rendering.dart'
         RenderShiftedBox,
         TransformLayer;
 import 'package:flutter/scheduler.dart' show SchedulerBinding;
+import 'package:flutter/services.dart'
+    show
+        MouseTrackerAnnotation,
+        PointerEnterEventListener,
+        PointerExitEventListener;
 import 'package:flutter_stratum_ui/src/components/common/model/toast/stratum_toast_layout.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/toast/stratum_toast_metrics.dart';
 import 'package:flutter_stratum_ui/src/components/feedback/toast/toast_content_change.dart';
@@ -33,9 +38,9 @@ import 'package:toastification/toastification.dart' show ToastificationItem;
 /// it shows every notice whole.
 ///
 /// A stack of two or more notices expands while the pointer rests on a
-/// notice of it, while focus sits inside one, or after a tap on an older
-/// card pins it; a pinned stack stays expanded until [collapse], and a lone
-/// notice never shows expanded.
+/// notice of it, or anywhere in its area once open, while focus sits inside
+/// one, or after a tap on an older card pins it; a pinned stack stays
+/// expanded until [collapse], and a lone notice never shows expanded.
 /// Public for the host, but no barrel exports it.
 final class ToastFloatStack extends ChangeNotifier {
   new({required this.onExpandedChanged});
@@ -55,6 +60,10 @@ final class ToastFloatStack extends ChangeNotifier {
   /// stack expanded until the pointer reaches the notice now under it, so a
   /// mouse close never collapses a stack the pointer still rests on.
   final Set<ToastificationItem> _hoverLeft = {};
+
+  /// Whether the pointer rests on the corner: on a card, or anywhere in the
+  /// area of an open stack.
+  bool _areaHovered = false;
 
   /// The notices of the close being notified that run no exit motion.
   final Set<ToastificationItem> _closedAtOnce = {};
@@ -141,6 +150,7 @@ final class ToastFloatStack extends ChangeNotifier {
     _focused.remove(notice);
     if (_notices.isEmpty) {
       _pinned = false;
+      _areaHovered = false;
       _hoverLeft.clear();
     }
     if (atOnce) _closedAtOnce.add(notice);
@@ -151,6 +161,15 @@ final class ToastFloatStack extends ChangeNotifier {
   /// Records whether the pointer rests on [notice].
   void hover(ToastificationItem notice, {required bool inside}) =>
       _mark(_hovered, notice, inside: inside);
+
+  /// Records whether the pointer rests on the corner, the gaps between the
+  /// cards of an open stack included, so a card that moves off a still pointer
+  /// as the stack opens does not close it.
+  void hoverArea({required bool inside}) {
+    if (_disposed) return;
+    _areaHovered = inside && _notices.isNotEmpty;
+    _update();
+  }
 
   /// Records whether focus sits inside [notice].
   void focus(ToastificationItem notice, {required bool inside}) =>
@@ -168,6 +187,7 @@ final class ToastFloatStack extends ChangeNotifier {
     if (_disposed) return;
     _pinned = false;
     _hovered.clear();
+    _areaHovered = false;
     _focused.clear();
     _hoverLeft.clear();
     _update();
@@ -226,6 +246,7 @@ final class ToastFloatStack extends ChangeNotifier {
         _notices.length >= 2 &&
         (_pinned ||
             _hovered.isNotEmpty ||
+            _areaHovered ||
             _focused.isNotEmpty ||
             _hoverLeft.isNotEmpty);
     if (expanded != _expanded) {
@@ -399,6 +420,7 @@ class _ToastFloatCornerState extends State<ToastFloatCorner>
       generation: _generation,
       contentChanges: _contentChanges,
       onSizeChanged: () => _restart(_motion),
+      onHover: ({required inside}) => widget.stack.hoverArea(inside: inside),
       children: [
         for (final (index, entry) in _entries.indexed)
           _SlotPose(
@@ -1198,6 +1220,7 @@ class _CornerLayout extends MultiChildRenderObjectWidget {
     required this.generation,
     required this.contentChanges,
     this.onSizeChanged,
+    this.onHover,
     super.children,
   });
 
@@ -1225,6 +1248,9 @@ class _CornerLayout extends MultiChildRenderObjectWidget {
   /// change gave a card a new size with no run left to take it.
   final VoidCallback? onSizeChanged;
 
+  /// Runs as the pointer comes onto the corner's hover area and leaves it.
+  final void Function({required bool inside})? onHover;
+
   @override
   _RenderCorner createRenderObject(BuildContext context) => _RenderCorner(
     atTop: atTop,
@@ -1234,6 +1260,7 @@ class _CornerLayout extends MultiChildRenderObjectWidget {
     generation: generation,
     contentChanges: contentChanges,
     onSizeChanged: onSizeChanged,
+    onHover: onHover,
   );
 
   @override
@@ -1242,6 +1269,7 @@ class _CornerLayout extends MultiChildRenderObjectWidget {
       ..generation = generation
       ..contentChanges = contentChanges
       ..onSizeChanged = onSizeChanged
+      ..onHover = onHover
       ..progress = progress
       ..atTop = atTop
       ..side = side
@@ -1262,7 +1290,8 @@ class _CornerLayout extends MultiChildRenderObjectWidget {
 /// out again only when the cards change, or while its size eases between its
 /// own and the newest card's.
 class _RenderCorner extends RenderBox
-    with ContainerRenderObjectMixin<RenderBox, _CardParentData> {
+    with ContainerRenderObjectMixin<RenderBox, _CardParentData>
+    implements MouseTrackerAnnotation {
   new({
     required bool atTop,
     required double side,
@@ -1271,6 +1300,7 @@ class _RenderCorner extends RenderBox
     required int generation,
     required int contentChanges,
     required this.onSizeChanged,
+    required this.onHover,
   }) : _atTop = atTop,
        _side = side,
        _gap = gap,
@@ -1340,6 +1370,22 @@ class _RenderCorner extends RenderBox
   }
 
   VoidCallback? onSizeChanged;
+
+  void Function({required bool inside})? onHover;
+
+  @override
+  PointerEnterEventListener get onEnter =>
+      (_) => onHover?.call(inside: true);
+
+  @override
+  PointerExitEventListener get onExit =>
+      (_) => onHover?.call(inside: false);
+
+  @override
+  MouseCursor get cursor => MouseCursor.defer;
+
+  @override
+  bool get validForMouseTracker => attached;
 
   final ToastMovingEase _ease = ToastMovingEase();
 
@@ -1714,6 +1760,32 @@ class _RenderCorner extends RenderBox
   @override
   void applyPaintTransform(RenderBox child, Matrix4 transform) =>
       transform.multiply(_dataOf(child).transform);
+
+  /// Takes the pointer's hover across an open stack's whole area, and a tap on
+  /// its cards alone: beside them it passes on.
+  @override
+  bool hitTest(BoxHitTestResult result, {required Offset position}) {
+    if (super.hitTest(result, position: position)) return true;
+    if (_openArea.contains(position)) {
+      result.add(BoxHitTestEntry(this, position));
+    }
+    return false;
+  }
+
+  /// The box around the drawn cards of an open stack; empty while collapsed.
+  Rect get _openArea {
+    Rect? area;
+    for (final card in _cards) {
+      final data = _dataOf(card);
+      if (data.leaving || !data.expanded) continue;
+      final drawn = MatrixUtils.transformRect(
+        data.transform,
+        Offset.zero & data.now.size,
+      );
+      area = area?.expandToInclude(drawn) ?? drawn;
+    }
+    return area ?? Rect.zero;
+  }
 
   @override
   bool hitTestChildren(BoxHitTestResult result, {required Offset position}) {

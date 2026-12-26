@@ -1194,6 +1194,54 @@ void main() {
     });
   }
 
+  for (final placement in _corners) {
+    final atTop = placement == _topEnd;
+    testWidgets('a still mouse on the sliver of a medium stack opens it once '
+        '(${atTop ? 'top' : 'bottom'} corner)', (tester) async {
+      _view(tester);
+      await _showFrom(
+        tester,
+        _app(_go(['a', 'b'], size: WidgetSize.medium, placement: placement)),
+      );
+      final stack = tester.widget<ToastStackSlot>(_slot('a')).stack;
+      final changes = <bool>[];
+      void record() {
+        if (changes.lastOrNull != stack.expanded) changes.add(stack.expanded);
+      }
+
+      stack.addListener(record);
+      final mouse = await tester.createGesture(kind: PointerDeviceKind.mouse);
+      await mouse.addPointer(location: _peekPoint(tester, 'a', atTop: atTop));
+      for (var frame = 0; frame < 120; frame++) {
+        await tester.pump(const Duration(milliseconds: 16));
+      }
+
+      expect(changes, [true]);
+      await mouse.moveTo(const Offset(10, 400));
+      await tester.pumpAndSettle();
+      expect(changes, [true, false]);
+      stack.removeListener(record);
+      await _drain(tester);
+    });
+  }
+
+  testWidgets('a tap in the gap of an open stack collapses it', (tester) async {
+    _view(tester);
+    await _showFrom(tester, _app(_go(['a', 'b'], size: WidgetSize.medium)));
+    await _tapBack(tester, 'a');
+    _expectWhole(tester, 'a');
+    final between = Offset(
+      _slotRect(tester, 'a').center.dx,
+      (_slotRect(tester, 'a').bottom + _slotRect(tester, 'b').top) / 2,
+    );
+
+    await tester.tapAt(between);
+    await tester.pumpAndSettle();
+
+    _expectBack(tester, 'a');
+    await _drain(tester);
+  });
+
   group('nested hosts at one corner', () {
     /// An outer host that shows `O1` and `O2`, over an inner host that shows
     /// `I1`, each from its own button.
