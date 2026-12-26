@@ -1468,6 +1468,9 @@ class MenuItemRow extends StratumStatelessWidget {
               child: MenuRowBadgeLine(
                 gap: theme.space.xs2,
                 capsBadge: badge is StratumMenuItemBadgeText,
+                // The control and the lead center on the label's line, so a
+                // count taller than it must not move that line.
+                badgeOverhangs: true,
                 label: _label(context, theme, row),
                 badge: showsExtras && badge != null
                     ? _dimmed(

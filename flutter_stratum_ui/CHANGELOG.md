@@ -260,3 +260,5 @@
   4 px at small, in place of the row's larger one.
 - At a larger text size, the checkbox, radio, and lead of a menu row now stay centered on the label's first line, as the
   toggle does, in place of standing above it.
+- At a larger text size, a count badge no longer makes a small menu row taller, or moves its label off the center of the
+  checkbox, radio, toggle, and lead.

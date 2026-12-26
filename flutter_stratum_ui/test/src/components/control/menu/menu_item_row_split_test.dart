@@ -688,6 +688,53 @@ void main() {
       }
     });
 
+    testWidgets('text scale: a count taller than the label moves neither the '
+        'control nor the lead off the first line, nor grows the row', (
+      tester,
+    ) async {
+      for (final size in [
+        WidgetSize.large,
+        WidgetSize.medium,
+        WidgetSize.small,
+      ]) {
+        for (final kind in _Kind.values) {
+          for (final isSplit in [false, true]) {
+            Future<double> pumpRow(StratumMenuItemBadge? badge) async {
+              await tester.pumpWidget(
+                _host(
+                  _item(
+                    kind,
+                    lead: _lead,
+                    badge: badge,
+                    onChanged: _ignoreChange,
+                    onContentPressed: isSplit ? _ignorePress : null,
+                  ),
+                  size: size,
+                  textScale: 2,
+                ),
+              );
+              await tester.pumpAndSettle();
+              return tester.getSize(_row).height;
+            }
+
+            final plainHeight = await pumpRow(null);
+            final height = await pumpRow(const StratumMenuItemBadge.count(3));
+            final label = tester.getRect(find.text(_label)).center.dy;
+            final reason = '${size.name} ${kind.name}, split: $isSplit';
+
+            expect(height, plainHeight, reason: reason);
+            for (final part in [_controlOf(kind), find.byType(StratumIcon)]) {
+              expect(
+                tester.getRect(part).center.dy,
+                closeTo(label, 0.5),
+                reason: reason,
+              );
+            }
+          }
+        }
+      }
+    });
+
     testWidgets('draws the lead of a checkbox and a radio after the line', (
       tester,
     ) async {

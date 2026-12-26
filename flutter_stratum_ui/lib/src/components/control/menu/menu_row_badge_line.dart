@@ -67,6 +67,7 @@ class MenuRowBadgeLine
     this.end,
     required this.capsBadge,
     required this.gap,
+    this.badgeOverhangs = false,
   });
 
   final Widget label;
@@ -79,6 +80,10 @@ class MenuRowBadgeLine
 
   /// The space between two parts of the line, in logical px.
   final double gap;
+
+  /// Whether a badge taller than the label paints past the line, centered on
+  /// it, in place of making the line taller.
+  final bool badgeOverhangs;
 
   @override
   Iterable<MenuRowLineSlot> get slots => MenuRowLineSlot.values;
@@ -95,6 +100,7 @@ class MenuRowBadgeLine
   createRenderObject(BuildContext context) => RenderMenuRowBadgeLine(
     capsBadge: capsBadge,
     gap: gap,
+    badgeOverhangs: badgeOverhangs,
     textDirection: Directionality.of(context),
   );
 
@@ -106,6 +112,7 @@ class MenuRowBadgeLine
     renderObject
       ..capsBadge = capsBadge
       ..gap = gap
+      ..badgeOverhangs = badgeOverhangs
       ..textDirection = Directionality.of(context);
   }
 }
@@ -145,8 +152,10 @@ class RenderMenuRowBadgeLine extends RenderBox
     required bool capsBadge,
     required double gap,
     required TextDirection textDirection,
+    required bool badgeOverhangs,
   }) : _capsBadge = capsBadge,
        _gap = gap,
+       _badgeOverhangs = badgeOverhangs,
        _textDirection = textDirection;
 
   bool _capsBadge;
@@ -160,6 +169,13 @@ class RenderMenuRowBadgeLine extends RenderBox
   set gap(double value) {
     if (_gap == value) return;
     _gap = value;
+    markNeedsLayout();
+  }
+
+  bool _badgeOverhangs;
+  set badgeOverhangs(bool value) {
+    if (_badgeOverhangs == value) return;
+    _badgeOverhangs = value;
     markNeedsLayout();
   }
 
@@ -299,7 +315,7 @@ class RenderMenuRowBadgeLine extends RenderBox
           lineWidth.isFinite ? lineWidth : natural,
           [
             labelSize.height,
-            badgeSize?.height ?? 0,
+            if (!_badgeOverhangs) badgeSize?.height ?? 0,
             _endHeight(endWidth, endSize?.height ?? 0),
           ].reduce(math.max),
         ),
@@ -426,7 +442,7 @@ class RenderMenuRowBadgeLine extends RenderBox
     return [
       endHeight,
       heightOf(_label, _roomBeside(textWidth, badgeWidth)),
-      heightOf(badge, badgeWidth),
+      if (!_badgeOverhangs) heightOf(badge, badgeWidth),
     ].reduce(math.max);
   }
 

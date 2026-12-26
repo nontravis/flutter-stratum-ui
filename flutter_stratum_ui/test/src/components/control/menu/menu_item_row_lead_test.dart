@@ -395,6 +395,28 @@ void main() {
     }
   });
 
+  testWidgets(
+    'text scale: centres the lead of an action row on the first line',
+    (tester) async {
+      for (final size in [
+        WidgetSize.large,
+        WidgetSize.medium,
+        WidgetSize.small,
+      ]) {
+        await tester.pumpWidget(
+          _host(_item(_Kind.action, lead: _glyph), size: size, textScale: 2),
+        );
+        await tester.pumpAndSettle();
+
+        expect(
+          tester.getRect(_icon).center.dy,
+          closeTo(tester.getRect(find.text('Copy')).center.dy, 0.5),
+          reason: size.name,
+        );
+      }
+    },
+  );
+
   testWidgets('theme look: the row follows the theme', (tester) async {
     final labels = <Color?>[];
     final glyphs = <Color?>[];
