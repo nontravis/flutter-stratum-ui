@@ -486,6 +486,13 @@ void main() {
 
         expect(find.text(message), findsOneWidget);
         expect(layoutShown(tester), StratumToastLayout.compact);
+        expect(
+          tester.getSize(find.byType(StratumToastPlainLook)).width,
+          lessThan(
+            tester.view.physicalSize.width / tester.view.devicePixelRatio / 2,
+          ),
+          reason: 'the pill hugs its message',
+        );
         expect(_checkIcon, findsOneWidget);
         expect(
           find.descendant(

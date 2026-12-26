@@ -571,18 +571,7 @@ void main() {
     expect(find.text('Button'), findsNothing);
     expect(find.byType(StratumSpinnerIndeterminate), findsNWidgets(4));
 
-    // The stacked cell is left out: it takes the corner's width.
-    final stacked = find.descendant(
-      of: find.byType(ToastStackPreview),
-      matching: find.byType(StratumToastPlainLook),
-    );
-    final single = find
-        .byType(StratumToastPlainLook)
-        .evaluate()
-        .toSet()
-        .difference(stacked.evaluate().toSet());
-    expect(single, hasLength(24));
-    for (final element in single) {
+    for (final element in find.byType(StratumToastPlainLook).evaluate()) {
       expect(element.size!.width, lessThan(_frameWidth));
     }
   });
