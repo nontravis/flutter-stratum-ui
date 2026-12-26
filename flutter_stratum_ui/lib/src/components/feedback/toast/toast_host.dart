@@ -10,7 +10,7 @@ import 'package:flutter_stratum_ui/src/components/common/l10n/built_in_labels.da
 import 'package:flutter_stratum_ui/src/components/common/layout/page_areas.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/page_layout/page_areas.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/responsive/responsive.dart';
-import 'package:flutter_stratum_ui/src/components/common/model/toast/stratum_toast_metrics.dart';
+import 'package:flutter_stratum_ui/src/components/common/model/toast/stratum_toast_layout.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/toast/stratum_toast_placement.dart';
 import 'package:flutter_stratum_ui/src/components/common/responsive/device_window.dart';
 import 'package:flutter_stratum_ui/src/components/feedback/toast/toast_close_timer.dart';
@@ -22,6 +22,7 @@ import 'package:flutter_stratum_ui/src/components/feedback/toast/toast_placement
     show defaultToastPlacement, toastManagerKey;
 import 'package:flutter_stratum_ui/src/components/feedback/toast/toast_plain_look.dart';
 import 'package:flutter_stratum_ui/src/components/feedback/toast/toast_request.dart';
+import 'package:flutter_stratum_ui/src/components/feedback/toast/toast_shape.dart';
 import 'package:flutter_stratum_ui/src/components/feedback/toast/toast_stack.dart';
 import 'package:flutter_stratum_ui/src/extensions/context_extension.dart';
 import 'package:flutter_stratum_ui/src/themes/constant/feedback_state.dart';
@@ -1756,11 +1757,30 @@ class _ToastViewState extends State<_ToastView> with TickerProviderStateMixin {
     if (_swipe != _swipeAtRest) setState(() {});
   }
 
+  /// The layout the Figma look draws this notice's content in.
+  StratumToastLayout get _drawnLayout => drawnToastLayout(
+    layout: _request.layout,
+    placement: _placement,
+    hasParts: toastHasParts(
+      title: _request.title,
+      primaryButton: _request.primaryButton,
+      secondaryButton: _request.secondaryButton,
+      link: _request.link,
+    ),
+  );
+
+  bool get _isPill => _drawnLayout == StratumToastLayout.compact;
+
+  bool get _drawsPill => widget.host.widget.builder == null && _isPill;
+
+  /// A pill that is not busy draws no close button, under an app look too.
+  bool get _isCloseable =>
+      _request.isCloseable && (_request.isBusy || !_isPill);
+
   /// The swipe needs the close button as its tap alternative, so it goes off
   /// with it.
-  DismissDirection get _swipeAtRest => _request.isCloseable
-      ? DismissDirection.horizontal
-      : DismissDirection.none;
+  DismissDirection get _swipeAtRest =>
+      _isCloseable ? DismissDirection.horizontal : DismissDirection.none;
 
   /// The notice as its look reads it, with [context] resolving the
   /// close button and kind labels, a passed prop winning over the built-in
@@ -1782,7 +1802,9 @@ class _ToastViewState extends State<_ToastView> with TickerProviderStateMixin {
     link: _request.link,
     icon: _request.icon,
     showIcon: _request.showIcon,
-    showCloseable: _request.isCloseable,
+    showCloseable: widget.host.widget.builder == null
+        ? _isCloseable
+        : _request.isCloseable,
     isBusy: _request.isBusy,
     closeLabel:
         widget.host.widget.closeButtonLabel ??
@@ -1833,11 +1855,16 @@ class _ToastViewState extends State<_ToastView> with TickerProviderStateMixin {
   /// solid one, which the look draws square.
   BorderRadius? _corners(BuildContext context) {
     if (_placement is! StratumToastFloat) return null;
-    final token = StratumToastMetrics.radiusOf(
-      context.theme,
-      _request.layout,
-      _size,
+    final token = toastRadiusOf(
+      context,
+      drawn: _drawnLayout,
+      size: _size,
+      isBusy: _request.isBusy,
+      pageSnack: StratumToastHostState._currentAreasOf(context)?.snack,
+      customStyle: _request.customStyle,
     );
+    // A pill keeps its round ends beside any screen corner.
+    if (_drawsPill) return BorderRadius.circular(token);
     final screen = context.deviceWindow.radius;
     if (screen == null) return BorderRadius.circular(token);
     final frame = _FloatFrame.of(

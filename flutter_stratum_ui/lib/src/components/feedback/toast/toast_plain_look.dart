@@ -22,6 +22,7 @@ import 'package:flutter_stratum_ui/src/components/feedback/toast/toast_content_c
 import 'package:flutter_stratum_ui/src/components/feedback/toast/toast_host.dart';
 import 'package:flutter_stratum_ui/src/components/feedback/toast/toast_inline_look.dart';
 import 'package:flutter_stratum_ui/src/components/feedback/toast/toast_notice.dart';
+import 'package:flutter_stratum_ui/src/components/feedback/toast/toast_shape.dart';
 import 'package:flutter_stratum_ui/src/components/feedback/toast/toast_stack.dart'
     show ToastCardContent;
 import 'package:flutter_stratum_ui/src/components/feedback/toast/toast_surface_colors.dart';
@@ -91,9 +92,11 @@ const Key _closeKey = ValueKey('close');
 /// notice's spinner: a tap on a button or the link runs its callback, then
 /// the notice's `close`, which the close button runs too and which is the
 /// one way it leaves.
+/// A compact notice with no title, button, or link hugs its content under a
+/// loose width and fills a tight one.
 /// Give it a bounded width, as a child of a `Column` or a box with a
-/// width: it fills the width it gets, so an unbounded width, as in a `Row`
-/// or a horizontal list, throws a layout error.
+/// width: every notice but a pill fills the width it gets, so an unbounded
+/// width, as in a `Row` or a horizontal list, throws a layout error.
 class StratumToastPlainLook extends StatelessWidget {
   const new({super.key, required this.notice, this.corners});
 
@@ -102,6 +105,42 @@ class StratumToastPlainLook extends StatelessWidget {
   /// The surface's corners at the theme-token layer, null keeping the Figma
   /// radius of the notice's layout and size, and square for a solid notice;
   /// the host passes a float notice's, curved next to a screen corner.
+  final BorderRadius? corners;
+
+  @override
+  Widget build(BuildContext context) {
+    final drawn = drawnToastLayout(
+      layout: notice.layout,
+      placement: notice.placement,
+      hasParts: toastHasParts(
+        title: notice.title,
+        primaryButton: notice.primaryButton,
+        secondaryButton: notice.secondaryButton,
+        link: notice.link,
+      ),
+    );
+    final isPill = drawn == StratumToastLayout.compact;
+    return _ToastFace(
+      notice: notice.copyWith(
+        layout: drawn,
+        // A pill's round ends would break a bar.
+        accent: isPill && notice.accent == StratumFeedbackAccent.medium
+            ? StratumFeedbackAccent.light
+            : notice.accent,
+        // A busy pill still draws its close button.
+        showCloseable: !isPill && notice.showCloseable,
+      ),
+      corners: corners,
+    );
+  }
+}
+
+/// The look of one notice as drawn: its layout, accent, and show closeable
+/// already hold what [StratumToastPlainLook] draws.
+class _ToastFace extends StatelessWidget {
+  const new({required this.notice, required this.corners});
+
+  final StratumToastNotice notice;
   final BorderRadius? corners;
 
   @override
@@ -122,12 +161,13 @@ class StratumToastPlainLook extends StatelessWidget {
     }
     final hasBar =
         notice.accent == StratumFeedbackAccent.medium && style.border == null;
+    final isPill = notice.layout == StratumToastLayout.compact;
     // The surface paints through AnimatedStyledBox itself, the box under every
     // box layout, for its box builder: the bar takes the corners of the frame
     // the box draws. One wrapper for every accent, so a change to or from the
     // medium one keeps the content mounted.
     final surface = AnimatedStyledBox(
-      style: style.copyWith(width: double.infinity),
+      style: isPill ? style : style.copyWith(width: double.infinity),
       boxBuilder: (frame, box) => _AccentBar(
         color: hasBar ? colors.icon : null,
         width: metrics.barWidth,
@@ -178,10 +218,13 @@ class StratumToastPlainLook extends StatelessWidget {
                 (notice.placement is StratumToastSolid
                     ? BorderRadius.zero
                     : BorderRadius.circular(
-                        StratumToastMetrics.radiusOf(
-                          theme,
-                          notice.layout,
-                          notice.size,
+                        toastRadiusOf(
+                          context,
+                          drawn: notice.layout,
+                          size: notice.size,
+                          isBusy: notice.isBusy,
+                          pageSnack: notice.pageSnack,
+                          customStyle: notice.customStyle,
                         ),
                       )),
             dropShadow: theme.shadow.level4,
@@ -231,7 +274,8 @@ class StratumToastPlainLook extends StatelessWidget {
   /// an inline row.
   AxisDirection _barSide(BuildContext context) => switch (notice.layout) {
     StratumToastLayout.card => AxisDirection.up,
-    StratumToastLayout.inline =>
+    // A pill draws no bar.
+    StratumToastLayout.inline || StratumToastLayout.compact =>
       Directionality.of(context) == TextDirection.rtl
           ? AxisDirection.right
           : AxisDirection.left,
@@ -243,6 +287,7 @@ class StratumToastPlainLook extends StatelessWidget {
     final space = theme.space;
     final hasBar = notice.accent == StratumFeedbackAccent.medium;
     return switch ((notice.layout, _isMedium)) {
+      (StratumToastLayout.compact, _) => toastPillPaddingOf(theme, notice.size),
       (StratumToastLayout.card, false) => SpaceDirectional.insetAll(space.lg),
       (StratumToastLayout.card, true) => SpaceDirectional.insetOnly(
         start: space.sm,
@@ -334,10 +379,27 @@ class StratumToastPlainLook extends StatelessWidget {
         iconSize: metrics.iconSize,
         gap: _isMedium ? space.xs2 : space.sm,
         textGap: metrics.textGap,
-        lineHeight: space.xl3,
-        textPadding: space.xs4,
+        lineHeight: toastLineBoxOf(theme, notice.layout),
+        textPadding: toastTextPaddingOf(theme, notice.layout),
         textLeastWidth: _inlineTextLeastWidth,
         runGap: _isMedium ? space.zero : space.xs4,
+        minHeight: _rowMinHeight(theme, metrics),
+      ),
+      StratumToastLayout.compact => ToastInlineLook(
+        hugsWidth: true,
+        icon: icon,
+        title: null,
+        message: message,
+        actions: null,
+        close: close,
+        iconSize: metrics.iconSize,
+        gap: space.xs4,
+        textGap: metrics.textGap,
+        textSidePadding: _isMedium ? space.xs4 : space.xs2,
+        lineHeight: toastLineBoxOf(theme, notice.layout),
+        textPadding: toastTextPaddingOf(theme, notice.layout),
+        textLeastWidth: _inlineTextLeastWidth,
+        runGap: space.zero,
         minHeight: _rowMinHeight(theme, metrics),
       ),
     };
@@ -391,7 +453,8 @@ class StratumToastPlainLook extends StatelessWidget {
 
   StratumTextStyle get _messageStyle => switch (notice.layout) {
     StratumToastLayout.card => StratumTextStyle.paragraph.s14.regular,
-    StratumToastLayout.inline => StratumTextStyle.body.s14.regular,
+    StratumToastLayout.inline ||
+    StratumToastLayout.compact => StratumTextStyle.body.s14.regular,
   };
 
   /// A spinner while busy, else the notice's icon, else the kind's, in a box
@@ -463,7 +526,8 @@ class StratumToastPlainLook extends StatelessWidget {
         secondaryStyle: StratumButtonStyle.ghost,
         order: switch (notice.layout) {
           StratumToastLayout.card => MessageRowOrder.block,
-          StratumToastLayout.inline => MessageRowOrder.inline,
+          StratumToastLayout.inline ||
+          StratumToastLayout.compact => MessageRowOrder.inline,
         },
         size: notice.size,
         theme: theme,

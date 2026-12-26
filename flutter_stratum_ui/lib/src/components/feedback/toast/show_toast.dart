@@ -32,6 +32,9 @@ extension StratumToastContextExtension on BuildContext {
   /// - [showIcon]: false draws no icon; the kind's name is still read.
   /// - [showCloseable]: false draws no close button and turns the swipe
   ///   off; a swipe closes a notice only while the close button shows.
+  /// - [layout]: `compact` draws a short pill, which takes no swipe or close
+  ///   button unless busy, and draws as the inline row with a title, button,
+  ///   link, or solid placement.
   /// - [isBusy]: true draws a spinner in the icon's place and runs no close
   ///   timer; [showCloseable] false takes effect only once not busy.
   ///

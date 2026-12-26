@@ -2374,7 +2374,11 @@ void main() {
     });
   }
 
-  for (final layout in StratumToastLayout.values) {
+  // A compact notice that is not busy draws no close button.
+  for (final layout in const [
+    StratumToastLayout.card,
+    StratumToastLayout.inline,
+  ]) {
     testWidgets('a lone ${layout.name} notice closed by a mouse slides back to '
         'the screen edge, as it has no stack to expand', (tester) async {
       _view(tester);

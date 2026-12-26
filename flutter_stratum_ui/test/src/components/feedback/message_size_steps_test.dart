@@ -14,6 +14,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart' hide Badge;
 
 import '../common/fakes/fake_stratum_theme.dart';
+import '../common/fakes/toast_surface.dart';
 
 const _title = 'Title';
 const _twoLines = 'One\nTwo';
@@ -241,6 +242,45 @@ void main() {
         });
       }
     }
+  }
+
+  for (final (size, height, icon) in const [
+    (WidgetSize.extraTiny, 40.0, 20.0),
+    (WidgetSize.tiny, 40.0, 20.0),
+    (WidgetSize.small, 40.0, 20.0),
+    (WidgetSize.medium, 40.0, 20.0),
+    (WidgetSize.large, 48.0, 24.0),
+    (WidgetSize.huge, 48.0, 24.0),
+    (WidgetSize.extraHuge, 48.0, 24.0),
+  ]) {
+    testWidgets(
+      'compact toast is ${height.toInt()} high with a ${icon.toInt()} px icon '
+      'and half circle ends at ${size.name}',
+      (tester) async {
+        await _pump(
+          tester,
+          StratumToastPlainLook(
+            notice: _notice(
+              layout: StratumToastLayout.compact,
+              size: size,
+              title: null,
+              message: 'One',
+            ),
+          ),
+        );
+
+        expect(
+          tester.getSize(find.byWidgetPredicate(_isSurface)).height,
+          height,
+        );
+        expect(tester.getSize(_glyph), Size.square(icon));
+        expect(
+          toastSurfaceStyle(tester).borderRadius,
+          BorderRadius.circular(height / 2),
+        );
+      },
+      variant: _desktop,
+    );
   }
 
   group('icon shadow', () {

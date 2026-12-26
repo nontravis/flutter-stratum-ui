@@ -3664,7 +3664,7 @@ void main() {
         'keeps: the close button, ${layout.name}', (tester) async {
       _view(tester);
       final handle = tester.ensureSemantics();
-      final (controller, _) = await _shownOverField(
+      final (controller, field) = await _shownOverField(
         tester,
         (c) => c.showToast(
           message: _message,
@@ -3679,7 +3679,11 @@ void main() {
         controller.update(message: _message, primaryButton: button);
         await _runMotion(tester);
 
-        expect(FocusManager.instance.primaryFocus, same(focused));
+        // A compact notice draws no close button once its button goes.
+        expect(
+          FocusManager.instance.primaryFocus,
+          same(layout == StratumToastLayout.compact ? field : focused),
+        );
       }
       handle.dispose();
     });
@@ -3782,13 +3786,20 @@ void main() {
     for (final (name, secondary, link, expected) in [
       ('the button left', _action('Skip'), null, 'Skip'),
       ('a link added', null, _why, 'Why'),
-      ('no button left', null, null, 'Close'),
+      // A compact notice with nothing left draws no close button, so focus
+      // returns to the page.
+      (
+        'no button left',
+        null,
+        null,
+        layout == StratumToastLayout.compact ? null : 'Close',
+      ),
     ]) {
       testWidgets('keyboard and focus: focus moves on when its control goes: '
           'to $name, ${layout.name}', (tester) async {
         _view(tester);
         final handle = tester.ensureSemantics();
-        final (controller, _) = await _shownOverField(
+        final (controller, field) = await _shownOverField(
           tester,
           (c) => c.showToast(
             message: _message,
@@ -3805,7 +3816,11 @@ void main() {
         );
         await _runMotion(tester);
 
-        _expectFocused(tester, expected);
+        if (expected == null) {
+          expect(FocusManager.instance.primaryFocus, same(field));
+        } else {
+          _expectFocused(tester, expected);
+        }
         handle.dispose();
       });
     }

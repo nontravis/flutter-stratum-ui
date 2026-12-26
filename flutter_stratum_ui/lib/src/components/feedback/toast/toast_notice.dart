@@ -105,7 +105,8 @@ class StratumToastNotice with _$StratumToastNotice {
   /// Whether an icon draws; the kind's name stays in the label either way.
   final bool showIcon;
 
-  /// Whether the close button draws; the host hands true while [isBusy].
+  /// Whether the close button draws; the host hands true while [isBusy], and
+  /// false to the Figma look for a compact pill that is not busy.
   final bool showCloseable;
 
   /// Whether the work the notice reports still runs, so a look draws its

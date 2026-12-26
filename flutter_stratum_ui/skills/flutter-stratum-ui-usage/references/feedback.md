@@ -39,7 +39,7 @@ show one busy notice and end it with its outcome.
   none), `kind` (`FeedbackState.info`, `.positive`, `.warning`, `.negative`, or null, the default: the neutral look with
   the info icon, and no kind name read), `accent` (a `StratumFeedbackAccent`, the enum Alert, InlineAlert, Callout,
   InlineCallout, and Toast share: `light` by default, `medium`, `strong`), `layout` (`StratumToastLayout.card` by
-  default, or `.inline`), `size` (two steps: `WidgetSize.medium`, which every smaller size takes, or `.large`, which every larger one
+  default, `.inline`, or `.compact`, a short pill), `size` (two steps: `WidgetSize.medium`, which every smaller size takes, or `.large`, which every larger one
   takes; null takes the theme's default size for the window),
   `primaryButton` and `secondaryButton` (each your own `StratumButton`), `link` (your own `StratumLinkText`), `icon`
   (a widget drawn in place of the kind's icon, at the icon's size), `showIcon` (default true; false draws no icon, and
@@ -100,13 +100,18 @@ show one busy notice and end it with its outcome.
   }
   ```
 
-**Variants:** Two layouts, two sizes, three accents, four kinds or none, float or solid placement, and the Figma look or
+**Variants:** Three layouts, two sizes, three accents, four kinds or none, float or solid placement, and the Figma look or
 the app's own.
 
 - **`StratumToastLayout`** — `card` (the Figma Toast: the icon beside the title above the message, the buttons and the
   link under the text, the close button at the top end) or `inline` (the Figma InlineToast: one row of the icon, the
   title before the message, the link and the buttons, then the close button). An inline row that does not fit wraps the
-  message and moves the buttons under the text, as the inline alert does; no text is cut.
+  message and moves the buttons under the text, as the inline alert does; no text is cut. `compact` (the Figma
+  CompactToast) is a pill as wide as its icon and message, for a two to four word confirmation such as "Copied". With
+  a title, a button, or a link, or along a solid edge, it draws as the inline row. A compact notice that is not busy
+  draws no close button and takes no swipe, whatever `showCloseable` says: it closes by its 4 s timer, the screen
+  reader's dismiss action, or `dismissAllToasts`. A busy one has a spinner and a close button. It draws a `medium`
+  accent as `light`, since a pill has no bar.
 - **`accent`** — `light` draws the popover fill with a thin border, `medium` adds a bar in the kind's icon color (on top
   of a card, at the start of an inline row), and `strong` fills the notice with the kind's color, or the inverse surface
   with no kind. A strong warning keeps the light theme's dark text on its yellow fill in every theme.
@@ -128,15 +133,17 @@ the app's own.
   declares itself under the status bar or home indicator, as a page layout's fills do, so the bar icons stay readable
   over it; your own look declares its own fill. `customStyle` on the call wins over the theme and the app-wide notice
   style, field by field.
-- **`StratumToastPlainLook(notice:, corners:)`** — the Figma look is public and draws both layouts, by `notice.layout`.
+- **`StratumToastPlainLook(notice:, corners:)`** — the Figma look is public and draws every layout, by `notice.layout`.
+  A compact notice hugs its content under a loose width and fills a tight one, so wrap it in an `Align` to get the
+  pill.
   Wrap it inside your `builder` look (`builder: (context, notice) => Padding(padding: ..., child:
   StratumToastPlainLook(notice: notice))`) to keep the Figma look at the host's placement, timing, and announcement. Or
   draw one notice alone, outside any host, from a `StratumToastNotice` you build yourself (a catalog page does): it
   shows the icon, the title, the message, the buttons and the link, and the close button, with the kind's name
   and the close label from the notice and the platform tap target, but it starts no timer, adds no motion beyond a busy
   notice's spinner, and makes no announcement, so only the notice's `close` (run by the close button and after a button's or the link's callback)
-  removes it. A null `corners` takes the Figma radius of the notice's layout and size. Give it a bounded width: it fills
-  the width it gets, and an unbounded one (a `Row` child, a horizontal list) throws a layout error.
+  removes it. A null `corners` takes the Figma radius of the notice's layout and size. Give it a bounded width: every notice but a pill
+  fills the width it gets, and an unbounded one (a `Row` child, a horizontal list) throws a layout error.
 - **`StratumToastMetrics`** — `StratumToastMetrics.of(layout, size)` holds the lengths Figma leaves unbound (least width
   and height, icon side, gaps, border widths), and `StratumToastMetrics.radiusOf(theme, layout, size)` the token-bound
   corner radius; `WidgetSize.medium` and below take the medium step, with a 20 px icon, every larger size the
@@ -154,7 +161,7 @@ the app's own.
   `notice.close()` from your own close button and any other control of yours, so the queue, the focus return, and the
   timers stay right, and label the close button with `notice.closeLabel` and the kind's icon with `notice.kindLabel`,
   the same names the announcement speaks. Merge `notice.pageSnack` then `notice.customStyle` over your own style to
-  keep the style order.
+  keep the style order. A compact notice that is not busy takes no swipe under a `builder` either.
 
 **Responsive props:** An omitted `placement` follows the window size, and the notice width is capped by the window (see
 Variants and Slots).

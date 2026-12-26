@@ -6,4 +6,7 @@ enum StratumToastLayout {
 
   /// One row: the title before the message, the buttons beside them.
   inline,
+
+  /// Draws a pill as wide as its icon and message.
+  compact,
 }
