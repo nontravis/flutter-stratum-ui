@@ -58,6 +58,62 @@ void main() {
     expect(find.text('onPressed called'), findsNothing);
   });
 
+  for (final pinned in const [false, true]) {
+    testWidgets('one tap that calls two callbacks shows both in call order, '
+        'and the next tap replaces them, ${pinned ? '' : 'not '}pinned', (
+      tester,
+    ) async {
+      await tester.pumpWidget(
+        probeApp(
+          child: SizedBox(
+            height: 300,
+            child: CallbackReport(
+              pinned: pinned,
+              child: Builder(
+                builder: (inner) {
+                  final pressed = reportCallback(inner, 'onPressed');
+                  final changed = reportValue<bool>(inner, 'onChanged');
+                  return Column(
+                    children: [
+                      TextButton(
+                        onPressed: () {
+                          changed(true);
+                          pressed();
+                          changed(false);
+                        },
+                        child: const Text('both'),
+                      ),
+                      TextButton(
+                        onPressed: reportCallback(inner, 'onClose'),
+                        child: const Text('close'),
+                      ),
+                    ],
+                  );
+                },
+              ),
+            ),
+          ),
+        ),
+      );
+
+      await tester.tap(find.text('both'));
+      await tester.pump();
+
+      expect(find.text('onChanged called'), findsOneWidget);
+      expect(find.text('onPressed called'), findsOneWidget);
+      expect(
+        tester.getTopLeft(find.text('onChanged called')).dy,
+        lessThan(tester.getTopLeft(find.text('onPressed called')).dy),
+      );
+
+      await tester.tap(find.text('close'));
+      await tester.pump();
+
+      expect(find.text('onClose called'), findsOneWidget);
+      expect(find.textContaining('called'), findsOneWidget);
+    });
+  }
+
   testWidgets("playgroundSetup still resets the story's state "
       'on a knob change', (tester) async {
     Widget app(_Args args) =>

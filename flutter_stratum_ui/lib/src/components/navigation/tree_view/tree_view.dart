@@ -13,6 +13,7 @@ import 'package:flutter_stratum_ui/src/components/common/layout/scroll_frame.dar
 import 'package:flutter_stratum_ui/src/components/common/model/tree_view/stratum_tree_node.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/tree_view/stratum_tree_view_metrics.dart';
 import 'package:flutter_stratum_ui/src/components/common/utility/focus_visibility.dart';
+import 'package:flutter_stratum_ui/src/components/navigation/tree_view/tree_row_hit_test.dart';
 import 'package:flutter_stratum_ui/src/components/navigation/tree_view/tree_view_keys.dart';
 import 'package:flutter_stratum_ui/src/components/navigation/tree_view/tree_view_refocus.dart';
 import 'package:flutter_stratum_ui/src/components/navigation/tree_view/tree_view_row.dart';
@@ -443,25 +444,27 @@ class _StratumTreeViewState extends State<StratumTreeView>
             child: SliverSemantics(
               role: SemanticsRole.list,
               container: true,
-              sliver: TreeSliver<String>(
-                key: ObjectKey(_controller),
-                tree: _tree,
-                controller: _controller,
-                addSemanticIndexes: false,
-                toggleAnimationStyle: _slideStyleOf(context),
-                indentation: TreeSliverIndentationType.none,
-                treeRowExtentBuilder: (node, dimensions) =>
-                    _byId[node.content]?.bottomCaption == null
-                    ? _plainPitch
-                    : _captionedPitch,
-                treeNodeBuilder: (context, node, animationStyle) => _buildRow(
-                  context,
-                  node,
-                  step: step,
-                  metrics: metrics,
-                  plainExtent: plainExtent,
-                  captionedExtent: captionedExtent,
-                  levelCap: levelCap,
+              sliver: TreeRowHitTest(
+                child: TreeSliver<String>(
+                  key: ObjectKey(_controller),
+                  tree: _tree,
+                  controller: _controller,
+                  addSemanticIndexes: false,
+                  toggleAnimationStyle: _slideStyleOf(context),
+                  indentation: TreeSliverIndentationType.none,
+                  treeRowExtentBuilder: (node, dimensions) =>
+                      _byId[node.content]?.bottomCaption == null
+                      ? _plainPitch
+                      : _captionedPitch,
+                  treeNodeBuilder: (context, node, animationStyle) => _buildRow(
+                    context,
+                    node,
+                    step: step,
+                    metrics: metrics,
+                    plainExtent: plainExtent,
+                    captionedExtent: captionedExtent,
+                    levelCap: levelCap,
+                  ),
                 ),
               ),
             ),
@@ -759,6 +762,8 @@ class _StratumTreeViewState extends State<StratumTreeView>
     final expanded = widget.expandedIds.contains(id);
     final labels = builtInLabelsOf(context);
     return TreeViewRow(
+      // Built by index: the key keeps a row's fill and turn off its successor.
+      key: ValueKey(id),
       label: model.label,
       depth: node.depth ?? 0,
       step: step,

@@ -1,3 +1,5 @@
+import 'package:flutter/gestures.dart'
+    show PointerDeviceKind, PointerScrollEvent;
 import 'package:flutter/semantics.dart'
     show SemanticsNode, SemanticsProperties, SemanticsRole;
 import 'package:flutter/services.dart' show LogicalKeyboardKey;
@@ -410,6 +412,98 @@ void main() {
       );
       expect(tester.takeException(), isNull);
       handle.dispose();
+    });
+  });
+
+  group('StratumPopupMenu.atPoint under a still pointer', () {
+    Future<TestGesture> mouseAt(WidgetTester tester, Offset at) async {
+      final mouse = await tester.createGesture(kind: PointerDeviceKind.mouse);
+      await mouse.addPointer(location: at);
+      addTearDown(mouse.removePointer);
+      return mouse;
+    }
+
+    Future<void> rest(WidgetTester tester) async {
+      await tester.pump(menuHoverRest);
+      await tester.pumpAndSettle();
+    }
+
+    testWidgets('keyboard and focus: a menu that opens under the pointer keeps '
+        'focus on its first row until the pointer moves, which then opens the '
+        'submenu it rests on', (tester) async {
+      _view(tester);
+      await tester.pumpWidget(
+        _app(
+          controller: controller,
+          pressed: pressed,
+          items: const [
+            StratumMenuItem.action(label: 'Copy'),
+            StratumMenuItem.action(
+              label: 'Share',
+              submenu: [StratumMenuItem.action(label: 'Email')],
+            ),
+          ],
+        ),
+      );
+      const point = Offset(300, 200);
+      await _openAt(tester, controller, point);
+      final share = tester.getCenter(_row('Share'));
+      controller.close();
+      await tester.pumpAndSettle();
+      final mouse = await mouseAt(tester, share);
+
+      await _openAt(tester, controller, point);
+      await rest(tester);
+
+      expect(_hasFocusIn(_row('Copy')), isTrue);
+      expect(_surface, findsOneWidget);
+
+      await mouse.moveBy(const Offset(1, 0));
+      await rest(tester);
+
+      expect(_hasFocusIn(_row('Share')), isTrue);
+      expect(_surface, findsNWidgets(2));
+      expect(_row('Email'), findsOneWidget);
+    });
+
+    testWidgets('keyboard and focus: a list that scrolls under the pointer '
+        'leaves focus on its row until the pointer moves', (tester) async {
+      _view(tester);
+      await tester.pumpWidget(
+        _app(
+          controller: controller,
+          pressed: pressed,
+          items: [
+            for (var i = 10; i < 50; i++)
+              StratumMenuItem.action(label: 'Row $i'),
+          ],
+        ),
+      );
+      await _openAt(tester, controller, const Offset(300, 20));
+      final mouse = await mouseAt(tester, Offset.zero);
+      final at = tester.getCenter(_row('Row 13'));
+      await mouse.moveTo(at);
+      await rest(tester);
+      expect(_hasFocusIn(_row('Row 13')), isTrue);
+      final rowHeight = tester.getSize(_row('Row 13')).height;
+
+      await tester.sendEventToBinding(
+        PointerScrollEvent(
+          position: at,
+          kind: PointerDeviceKind.mouse,
+          scrollDelta: Offset(0, 2 * rowHeight),
+        ),
+      );
+      await tester.pumpAndSettle();
+      await rest(tester);
+
+      expect(tester.getCenter(_row('Row 15')), at);
+      expect(_hasFocusIn(_row('Row 13')), isTrue);
+
+      await mouse.moveBy(const Offset(1, 0));
+      await rest(tester);
+
+      expect(_hasFocusIn(_row('Row 15')), isTrue);
     });
   });
 

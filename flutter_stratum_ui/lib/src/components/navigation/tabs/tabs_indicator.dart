@@ -38,7 +38,7 @@ class TabsIndicator extends StatelessWidget {
   final StratumTabsMetrics metrics;
 
   /// The place of the mark in tab indexes: a whole number sits it on that
-  /// tab, a fraction part of the way to the next, its corners between theirs.
+  /// tab, a fraction part of the way to the next.
   final double position;
 
   /// The number of tabs in the bar.
@@ -99,37 +99,19 @@ class TabsIndicator extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final theme = StratumTheme.of(context);
-    final from = position.floor();
-    final to = position.ceil();
-    final style = styleOf(
-      theme,
-      tabsStyle: tabsStyle,
-      step: step,
-      metrics: metrics,
-      index: from,
-      count: count,
-      direction: direction,
-    );
-    BorderRadiusGeometry cornersOf(int index) => TabPart.radiusOf(
-      theme,
-      tabsStyle: tabsStyle,
-      step: step,
-      index: index,
-      count: count,
-      direction: direction,
-    );
+    // Only outline corners differ by tab, and an outline mark jumps, so no
+    // corner ever lies between two tabs.
     return IgnorePointer(
       child: ContainerLayout(
-        style: tabsStyle == StratumTabsStyle.underline
-            ? style
-            : style.copyWith(
-                borderRadius: BorderRadiusGeometry.lerp(
-                  cornersOf(from),
-                  cornersOf(to),
-                  position - from,
-                ),
-              ),
+        style: styleOf(
+          StratumTheme.of(context),
+          tabsStyle: tabsStyle,
+          step: step,
+          metrics: metrics,
+          index: position.round(),
+          count: count,
+          direction: direction,
+        ),
       ),
     );
   }
