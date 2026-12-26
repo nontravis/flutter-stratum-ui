@@ -118,10 +118,14 @@ view's `scrollFocusStyle` one area's; the window check counts a second ring's wi
 Every scroll view but `NestedScrollViewLayout`, and `Scroll`, take `scrollFocusStyle: ScrollFocusStyle(focus: ...)`
 beside `style`, which draws the box.
 
-- **Sideways scrollbar** — on web and desktop, a sideways layout scroll view or scrolling box, and a plain Flutter
-  scroll view inside one, shows the scrollbar at its bottom edge while its content overflows, as a vertical one does.
-  A mouse reaches the rest by the bar. Pass `showScrollbar: false` (on a box, `Scroll(showScrollbar: false)`) to turn
-  it off. An app's own `scrollBehavior` decides for itself. Android and iOS show none.
+- **Sideways scrollbar** — on web and desktop, a sideways layout scroll view or scrolling box shows the scrollbar at
+  its bottom edge while its content overflows, as a vertical one does. A mouse reaches the rest by the bar. A plain
+  Flutter scroll view inside one shows none: use a layout view, or wrap it in `StratumScrollbar`. With no setting, a
+  page view and the outer view of a `NestedScrollViewLayout` show none. Pass `showScrollbar: false` (on a box,
+  `Scroll(showScrollbar: false)`) to turn the bar off; do so on a view your app already wraps in `StratumScrollbar`,
+  else it draws two. The bar lies over the content: on a low row of controls, add bottom padding of the bar's
+  thickness (`StratumScrollbarMetrics.of(look).barThickness`: 8, 15, or 16 px), or turn it off. An app's own
+  `scrollBehavior` decides for itself. Android and iOS show none.
 - **`ListViewLayout`**, **`GridViewLayout`**, **`CustomScrollViewLayout`** — lazy list, grid, and sliver view inside
   a `WidgetStyle` box; `style.padding` becomes the scroll padding, so it scrolls with the content. The media padding
   on both ends of the scroll axis (the home indicator, a page body's room under `bottom`) adds to it, as a `ListView`
