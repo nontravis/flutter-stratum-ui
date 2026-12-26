@@ -3328,6 +3328,22 @@ shadow:
       }
     });
 
+    test('component.disabled-grayscale refuses a map with '
+        'expected_boolean', () {
+      final (_, errors) = _read([
+        layerV26('component:\n  disabled-grayscale: { on: true }'),
+      ], base: componentBaseYaml);
+
+      expect(problems(errors), [
+        allOf(
+          startsWith(
+            'layer1 component.disabled-grayscale: expected true or false',
+          ),
+          endsWith('[expected_boolean]'),
+        ),
+      ]);
+    });
+
     test('a theme without a component group still loads', () {
       final (config, errors) = _read([]);
 
