@@ -11,6 +11,9 @@
   from. Extend one to bring an engine of your own; the package holds none. Both take a `source`; `pausesOthers`, by
   default true, so a start pauses the controller that plays; `captionTrack`; and `onCaptionChanged`. Their `value` is a
   `MediaPlaybackValue`, with a `MediaPlaybackPhase` and, after a failure, a `MediaPlaybackFailure`.
+- New `AudioFileController` in the opt-in package `flutter_stratum_ui_media`: it plays an audio `MediaSource` on all
+  six platforms, and on Android and iOS pauses for the background, a call, another app's sound, and disconnected
+  headphones. The package now also depends on `audio_session` and `web`.
 - New `MediaSource`, what a controller plays: `.network`, `.file`, `.asset`, or `.bytes`. A `switch` reads it by its
   cases `MediaNetworkSource`, `MediaFileSource`, `MediaAssetSource`, and `MediaBytesSource`.
 - New `MediaCaptionTrack` and `MediaCaptionCue`, the captions an app gives a video.

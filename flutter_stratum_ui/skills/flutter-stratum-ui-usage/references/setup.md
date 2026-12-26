@@ -24,6 +24,11 @@
         path: packages/cross_cache
   ```
 
+- To play files with no engine code of its own, add the opt-in package `flutter_stratum_ui_media` too, from the same
+  repository with `path: flutter_stratum_ui_media`. It carries the audio and video engines, so add it only for media.
+  Set up each platform as
+  [its README](https://github.com/nontravis/flutter-stratum-ui/blob/master/flutter_stratum_ui_media/README.md#set-up-each-platform)
+  says.
 - An app that carries `dependency_overrides: equatable: ^3.0.0` for flutter_stratum_ui alone drops those two lines: Stratum's
   `toastification ^3.2.2` accepts `equatable` 3. Keep them only when another package in the app graph still pins
   `equatable ^2.x` (`flutter pub deps --style=list` lists its dependents).

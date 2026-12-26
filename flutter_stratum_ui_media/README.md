@@ -6,13 +6,46 @@ does not depend on it carries none of these engines. An app that does gets all o
 | Engine              | Version | What the engine supports                  |
 |---------------------|---------|-------------------------------------------|
 | `audioplayers`      | 6.8.1   | Audio on all six platforms                |
+| `audio_session`     | ^0.2.4  | Telling of calls and headphones on phones |
 | `video_player`      | 2.14.1  | Video on Android, iOS, macOS, and the web |
 | `video_player_win`  | 3.3.2   | Video on Windows                          |
 | `wakelock_plus`     | 1.8.2   | Keeping the screen on during a video      |
 
-At these versions, the engines have been tried playing audio and video on macOS, in Chrome, and on an iOS simulator only.
+At these versions, the engines have been tried playing audio and video on macOS, in Chrome, on an iOS simulator, and on an
+Android 16 phone.
 
-The versions are exact. If your app asks for another version of an engine, its dependencies do not resolve.
+The engine versions are exact. If your app asks for another version of an engine, its dependencies do not resolve.
+`audio_session` takes any `0.2.x` from `0.2.4` on.
+
+## Play audio
+
+`AudioFileController` is a playback controller of `flutter_stratum_ui` for audio. Make one with its source, give it to a
+player or call `play()`, and dispose of it:
+
+```dart
+final controller = AudioFileController(MediaSource.network(Uri.parse('https://example.com/episode.mp3')));
+await controller.play();
+```
+
+It opens no engine and fetches nothing until the first `load()` or `play()`.
+
+- It takes no request headers, and on the web no file path. It then fails with no retry, and a debug build reports why.
+  Load the file in your app and pass `MediaSource.bytes`.
+- Once none of this package's players plays, at an end, a failure, or `dispose`, the audio goes back to the app that had
+  it. A paused player keeps it.
+- For a web address, the engine's own log lines are dropped, since they print the whole address with any signature in it.
+  There is no switch to turn them back on. A debug build reports why such an address failed, with the address cut to its
+  origin.
+- On iOS, macOS, and Linux each controller writes its `MediaSource.bytes` to a temporary file of its own, and deletes it
+  at `dispose`; an app that ends without disposing leaves it to the system.
+- On the web, a play on a page nobody pressed counts as refused after 3 seconds. On a pressed page it waits as long as
+  the clip takes, and `pause()` ends the wait.
+- A browser that refuses a play leaves the controller ready and paused. Call `play()` from a press.
+- On Android and iOS it pauses when the app goes to the background, for a call or another app's sound, and when
+  headphones disconnect. Nothing resumes by itself. On an Android phone, these engines set up this way paused when
+  another app took the audio. A call, a short sound that only asks others to lower theirs, disconnected headphones, and
+  all of iOS have not been tried.
+- On macOS and iOS a broken file can load and then end at once, with no error. On Android it fails to load.
 
 ## Install
 
@@ -28,8 +61,7 @@ dependencies:
 
 ## Set up each platform
 
-An Android build works, but playback there has not been tried. Windows and Linux have not been tried at all, so their
-steps below come from the engines' own notes.
+Windows and Linux have not been tried at all, so their steps below come from the engines' own notes.
 
 ### Android
 
@@ -54,14 +86,10 @@ iOS blocks plain `http`. Prefer `https`; for an `http` address, add the `NSAppTr
 [Apple's documentation](https://developer.apple.com/documentation/bundleresources/information_property_list/nsapptransportsecurity)).
 For a server on your own machine or local network, that is `NSAllowsLocalNetworking`.
 
-For audio to play on while the app is behind another one, add the `audio` background mode to `ios/Runner/Info.plist`:
+Audio needs no background mode: it pauses when the app goes to the background.
 
-```xml
-<key>UIBackgroundModes</key>
-<array>
-    <string>audio</string>
-</array>
-```
+`audio_session` needs no setting and no microphone key here: its microphone code is left out of a build unless you turn
+it on (see [its iOS setup](https://pub.dev/packages/audio_session#ios-setup)). This package asks for no microphone.
 
 ### macOS
 

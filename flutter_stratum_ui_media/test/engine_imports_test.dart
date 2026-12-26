@@ -85,6 +85,18 @@ void main() {
     );
   });
 
+  test('no public member of an exported class names an engine type', () {
+    final member = RegExp(
+      '^  (?:static |final |late )*(?:Future<)?Audio(?:Cache|Player|Context)'
+      r'>?\??\s+(?:get\s+)?(?!_)\w+',
+      multiLine: true,
+    );
+    final source = File('lib/src/audio_file_controller.dart')
+        .readAsStringSync();
+
+    expect([for (final match in member.allMatches(source)) match[0]], isEmpty);
+  });
+
   test('the package keeps each of these rules', () {
     final sources = {
       for (final entity in Directory('lib').listSync(recursive: true))

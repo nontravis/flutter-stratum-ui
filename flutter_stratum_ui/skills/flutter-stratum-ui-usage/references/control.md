@@ -3062,8 +3062,9 @@ to the trigger when it closes.
 
 **When to use and not:** Play audio inside an article, drive audio or video from the app through a playback controller,
 and replace words that media players show and read, such as to name the play button in the app's own wording. The
-package holds no media engine: a controller here is a base class to extend over the engine the app picks. An app that
-keeps the built-in words needs no `MediaPlayerLabels`.
+package holds no media engine: a controller here is a base class to extend over the engine the app picks, or, for
+audio, the app adds `flutter_stratum_ui_media` and takes its `AudioFileController`. An app that keeps the built-in
+words needs no `MediaPlayerLabels`.
 
 - **`StratumInlineAudioPlayer`** — one row that plays the audio of an article or post: a play button, a seek track, and
   the time. Do not use it where playback must go on across pages.
@@ -3113,6 +3114,12 @@ keeps the built-in words needs no `MediaPlayerLabels`.
       dropped, but an engine left open plays on. A command after `dispose` does nothing.
     - Set what `canSetVolume` and `pictureSize` return before the value that reports ready; neither tells a listener.
     - A value you set never changes the caption choice; only `setCaption` does.
+- **`AudioFileController`** — from `package:flutter_stratum_ui_media/flutter_stratum_ui_media.dart`, the ready
+  `MediaPlaybackController` for audio on all six platforms: `AudioFileController(source, pausesOthers: true)`. It takes
+  no request headers, and on the web no file path: it then fails with `canRetry` false, and a debug build reports why.
+  A refused play leaves it ready and paused. On Android and iOS it pauses when the app goes to the background, for a
+  call or another app's sound, and when headphones disconnect, and nothing resumes by itself. Once no player of the
+  package plays, at an end, a failure, or `dispose`, the audio goes back to the app that had it; a paused one keeps it.
 - **`VideoPlaybackController`** — a `MediaPlaybackController` with a picture: `pictureSize`, null until it is known, and
   `buildView(context)`, the moving picture.
 - **`MediaSource`** — what to play: `MediaSource.network(uri, headers: {...})`, `.file(path)`, `.asset(name, package:
