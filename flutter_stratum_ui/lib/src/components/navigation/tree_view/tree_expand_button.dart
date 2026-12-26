@@ -12,7 +12,8 @@ import 'package:flutter_stratum_ui/src/themes/theme.dart';
 import 'package:material_ui/material_ui.dart' hide Badge;
 
 /// The chevron of a tree row: a caret that points to the end while the row
-/// is closed and down while it is open, on the fill of its [state].
+/// is closed and down while it is open, on the fill of its [state]. It takes the
+/// secondary icon color, or the primary one in a disabled row.
 ///
 /// It takes `metrics.chevron` square in its row and paints at that size,
 /// while its hit area is the platform's tap size centered on the caret; the
@@ -81,6 +82,9 @@ class TreeExpandButton extends StatelessWidget {
           ),
           child: StratumCaret(
             customSize: metrics.chevron,
+            customColor: state == FullWidgetState.disabled
+                ? theme.color.icon.defaults.primary
+                : theme.color.icon.defaults.secondary,
             direction: expanded
                 ? StratumCaretDirection.down
                 : StratumCaretDirection.end,

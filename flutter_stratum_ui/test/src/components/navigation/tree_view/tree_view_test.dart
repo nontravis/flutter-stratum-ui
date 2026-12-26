@@ -338,20 +338,22 @@ double _curveStep(
 
 /// The turn the chevron of [row] paints at.
 double _chevronAngle(WidgetTester tester, Finder row) =>
-    (tester
-                .widget<CustomPaint>(
-                  find.descendant(
-                    of: row,
-                    matching: find.byWidgetPredicate(
-                      (widget) =>
-                          widget is CustomPaint &&
-                          widget.foregroundPainter is CaretPainter,
-                    ),
-                  ),
-                )
-                .foregroundPainter!
-            as CaretPainter)
-        .angle;
+    _caretPainter(tester, row).angle;
+
+CaretPainter _caretPainter(WidgetTester tester, Finder row) =>
+    tester
+            .widget<CustomPaint>(
+              find.descendant(
+                of: row,
+                matching: find.byWidgetPredicate(
+                  (widget) =>
+                      widget is CustomPaint &&
+                      widget.foregroundPainter is CaretPainter,
+                ),
+              ),
+            )
+            .foregroundPainter!
+        as CaretPainter;
 
 Finder _rowOf(String label) =>
     find.ancestor(of: find.text(label), matching: find.byType(TreeViewRow));
@@ -2660,6 +2662,65 @@ void main() {
     await tester.pumpAndSettle();
   });
 
+  for (final (look, theme) in [
+    ('light', defaultThemeSet.light),
+    ('dark', defaultThemeSet.dark!),
+  ]) {
+    testWidgets('in the $look theme the chevron takes the secondary icon color '
+        'and a disabled one the primary, beside an icon and a label in their '
+        'primary color', (tester) async {
+      const mark = Key('mark');
+      const child = [StratumTreeNode(id: 'child', label: 'Child')];
+      await tester.pumpWidget(
+        _tree(
+          nodes: [
+            const StratumTreeNode(id: 'shut', label: 'Shut', children: child),
+            StratumTreeNode(
+              id: 'open',
+              label: 'Open',
+              icon: const Icon(PhosphorIconsRegular.x, key: mark),
+              children: [for (final node in child) node.copyWith(id: 'inner')],
+            ),
+            const StratumTreeNode(
+              id: 'off',
+              label: 'Off',
+              expandable: true,
+              disabled: true,
+            ),
+          ],
+          expandedIds: {'open'},
+          selectedId: 'open',
+          onExpandChanged: (_, _) {},
+          theme: theme,
+        ),
+      );
+      final colors = _tokens(tester, _rows.first).color;
+      final secondary = isSameColorAs(colors.icon.defaults.secondary);
+      Color caret(String label) => _caretPainter(tester, _rowOf(label)).color;
+
+      expect(caret('Shut'), secondary);
+      expect(caret('Open'), secondary, reason: 'open and selected');
+      expect(caret('Off'), isSameColorAs(colors.icon.defaults.primary));
+      expect(
+        IconTheme.of(tester.element(find.byKey(mark))).color,
+        colors.icon.defaults.primary,
+      );
+      expect(
+        tester.widget<Text>(find.text('Open')).style!.color,
+        colors.text.defaults.primary,
+      );
+
+      await hoverOver(tester, _chevronOf('Shut'));
+      await tester.pumpAndSettle();
+      expect(caret('Shut'), secondary, reason: 'hovered');
+      final press = await tester.press(_chevronOf('Shut'));
+      await tester.pump(const Duration(milliseconds: 200));
+      expect(caret('Shut'), secondary, reason: 'pressed');
+      await press.up();
+      await tester.pumpAndSettle();
+    });
+  }
+
   group('chevron taps', () {
     testWidgets('a chevron tap with no onExpandChanged selects the row', (
       tester,
@@ -3339,6 +3400,37 @@ void main() {
         await expectLater(tester, meetsGuideline(textContrastGuideline));
       }
       handle.dispose();
+    });
+
+    testWidgets('contrast in every theme: the chevron stands at least 3 to 1 '
+        'on a plain row and on the selected one', (tester) async {
+      double contrast(Color ink, Color page) {
+        final shown = Color.alphaBlend(ink, page).computeLuminance();
+        final back = page.computeLuminance();
+        return (math.max(shown, back) + 0.05) / (math.min(shown, back) + 0.05);
+      }
+
+      final themes = [
+        defaultThemeSet.light,
+        defaultThemeSet.dark,
+        defaultThemeSet.highContrastLight,
+        defaultThemeSet.highContrastDark,
+      ].nonNulls;
+      for (final (index, theme) in themes.indexed) {
+        await tester.pumpWidget(_tree(theme: theme));
+        await tester.pumpAndSettle();
+        final page = theme.color.background.defaults.normal;
+        final selected = Color.alphaBlend(theme.color.state.pressLight, page);
+        final caret = _caretPainter(tester, _rowOf('Documents')).color;
+
+        for (final back in [page, selected]) {
+          expect(
+            contrast(caret, back),
+            greaterThanOrEqualTo(3),
+            reason: 'theme $index on $back',
+          );
+        }
+      }
     });
 
     testWidgets('theme look: the label color follows the theme', (
