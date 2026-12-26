@@ -1311,7 +1311,7 @@ enum _Mode {
   highContrastLight(ThemeMode.light, StratumHighContrastMode.on),
   highContrastDark(ThemeMode.dark, StratumHighContrastMode.on);
 
-  const new(this.themeMode, this.highContrast);
+  new(this.themeMode, this.highContrast);
 
   final ThemeMode themeMode;
   final StratumHighContrastMode highContrast;
