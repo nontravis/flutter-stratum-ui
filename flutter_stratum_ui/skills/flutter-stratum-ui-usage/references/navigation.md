@@ -184,11 +184,11 @@ SizedBox(
 
 **Variants:** The place of the expand button, what a row tap does, guide lines, and the drawn size steps.
 
-- **`StratumTreeExpandButtonMode`** (`showExpandButton`) — `onHover`, the default: a row with an icon draws the icon
-  at rest, and its chevron takes the icon's place while the row is hovered, pressed, or carries the keyboard focus
-  ring. A row with sub items and no icon always shows its chevron, and a disabled row with an icon never does. `always`: the chevron
-  and the icon stand side by side. On iOS and Android, in a browser too, the tree draws as `always` whatever you pass,
-  since a touch pointer never hovers.
+- **`StratumTreeExpandButtonMode`** (`showExpandButton`) — `onHover`, the default: a row with an icon and sub items
+  draws the icon at rest, and its chevron takes the icon's place while the row is hovered, pressed, or carries the
+  keyboard focus ring. A row with sub items and no icon always shows its chevron, and a disabled row with an icon
+  never does. `always`: the chevron and the icon stand side by side. On iOS and Android, in a browser too, the tree
+  draws as `always` whatever you pass, since a touch pointer never hovers.
 - **`StratumTreeRowTapAction`** (`rowTapAction`) — `select`, the default: a tap on an expandable row selects it and
   leaves it open or closed. `toggle`: the tap opens or closes it and does not call `onSelected`; use it where a folder
   holds no content of its own.

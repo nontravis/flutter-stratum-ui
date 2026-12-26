@@ -33,10 +33,11 @@ tapped row, and [rowTapAction] says whether a tap on the body of an
 expandable row selects it or opens or closes it. A tap on its chevron only
 opens or closes it.
 
-With [showExpandButton] at `onHover`, a row with an icon draws the icon at
-rest and its chevron in the icon's place while the row is hovered, pressed,
-or carries the focus ring. A row with no icon always shows its chevron, and
-iOS and Android show both side by side.
+With [showExpandButton] at `onHover`, a row with an icon and sub items draws
+the icon at rest and, unless it is disabled, its chevron in the icon's place
+while the row is hovered, pressed, or carries the focus ring. A row with
+sub items and no icon always shows its chevron, and iOS and Android show
+both side by side.
 
 The tree is one Tab stop that tracks one row: the up and down arrows move
 to the previous and next enabled row, the right arrow opens a closed row
@@ -53,7 +54,7 @@ icon, chevron, level space, padding, and gap take the largest size step
 that fits it. [metrics] replaces the lengths of the step for this tree,
 below a custom height.
 
-A node marked `expandable` shows its chevron before it has children, and a
+A node marked `expandable` can be opened before it has children, and a
 `loading` node draws a spinner at the end of its row and reads
 [loadingLabel] with its label.
 

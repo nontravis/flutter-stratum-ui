@@ -72,8 +72,8 @@ class TreeViewKnobs {
   /// Whether the first top-level node is disabled.
   final bool showDisabled;
 
-  /// Whether every node with no children is expandable, so it shows its
-  /// chevron before its children load.
+  /// Whether every node with no children is expandable, so it can be opened
+  /// before its children load.
   final bool expandable;
 
   /// Whether the second top-level node is loading: it draws a spinner at the

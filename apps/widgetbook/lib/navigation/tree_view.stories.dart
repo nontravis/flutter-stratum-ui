@@ -328,9 +328,23 @@ class _PlaygroundTreeState extends State<_PlaygroundTree> {
     widget.onExpandChanged?.call(id, expanded);
   }
 
+  /// [nodes] with the open folder icon on each open node that has an icon.
+  List<StratumTreeNode> _withOpenIcons(List<StratumTreeNode> nodes) => [
+    for (final node in nodes)
+      node.copyWith(
+        icon:
+            node.icon != null &&
+                _expandedIds.contains(node.id) &&
+                (node.expandable || node.children.isNotEmpty)
+            ? const Icon(PhosphorIconsRegular.folderOpen)
+            : node.icon,
+        children: _withOpenIcons(node.children),
+      ),
+  ];
+
   @override
   Widget build(BuildContext context) => StratumTreeView(
-    nodes: widget.nodes,
+    nodes: _withOpenIcons(widget.nodes),
     expandedIds: _expandedIds,
     selectedId: _selectedId,
     showGuideLines: widget.showGuideLines,

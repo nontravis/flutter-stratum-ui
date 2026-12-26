@@ -43,6 +43,8 @@ const _closedFolders = [
   <String>{},
 ];
 
+final _playground = '${_catalog.single.fullPath}/${StoryNames.playground}';
+
 final _variants = '${_catalog.single.fullPath}/${StoryNames.variants}';
 
 const _variantCaptions = [
@@ -400,5 +402,43 @@ void main() {
     } finally {
       debugDefaultTargetPlatformOverride = null;
     }
+  });
+
+  testWidgets('the Playground hands its expand button and row tap knobs to '
+      'the tree', (tester) async {
+    await openStory<StratumTreeView>(
+      tester,
+      _playground,
+      knobs: {'showExpandButton': 'always', 'rowTapAction': 'toggle'},
+      catalog: _catalog,
+    );
+
+    final view = _view(tester, 0);
+    expect(view.showExpandButton, StratumTreeExpandButtonMode.always);
+    expect(view.rowTapAction, StratumTreeRowTapAction.toggle);
+  });
+
+  testWidgets('the Playground draws the open folder icon on an open folder '
+      'only, until it closes', (tester) async {
+    await openStory<StratumTreeView>(
+      tester,
+      _playground,
+      knobs: {'expandedIds': 'Documents open'},
+      catalog: _catalog,
+    );
+    IconData? iconOf(String id) =>
+        (_allNodes(_view(tester, 0).nodes)
+                    .singleWhere((node) => node.id == id)
+                    .icon
+                as Icon?)
+            ?.icon;
+
+    expect(iconOf('documents'), PhosphorIconsRegular.folderOpen);
+    expect(iconOf('pictures'), PhosphorIconsRegular.folder);
+
+    final documents = _view(tester, 0).nodes.first.label;
+    await _tapChevron(tester, 0, documents);
+
+    expect(iconOf('documents'), PhosphorIconsRegular.folder);
   });
 }
