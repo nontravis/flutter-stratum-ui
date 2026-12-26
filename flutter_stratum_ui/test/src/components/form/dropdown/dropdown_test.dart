@@ -762,6 +762,35 @@ void main() {
         expect(log, isEmpty);
       });
 
+      testWidgets('an option in the open list draws its control, then its '
+          'icon, then its label', (tester) async {
+        await tester.pumpWidget(
+          _host(
+            const StratumDropdown<String>(
+              semanticLabel: _label,
+              options: [
+                StratumDropdownOption(
+                  value: 'de',
+                  label: 'Germany',
+                  icon: PhosphorIconsRegular.gear,
+                ),
+              ],
+            ),
+          ),
+        );
+        await tester.tap(_box);
+        await tester.pumpAndSettle();
+
+        Rect inRow(Finder part) => tester.getRect(
+          find.descendant(of: _row('Germany'), matching: part),
+        );
+        final control = inRow(find.byType(StratumRadio<bool>));
+        final icon = inRow(find.byType(StratumIcon));
+        final label = inRow(find.text('Germany'));
+        expect(control.right, lessThanOrEqualTo(icon.left));
+        expect(icon.right, lessThanOrEqualTo(label.left));
+      });
+
       testWidgets('500 options build fewer than 40 rows, with or without a '
           'pick', (tester) async {
         for (final value in [null, 450]) {

@@ -14,6 +14,9 @@
 - In a menu row, a disabled checkbox, radio, or toggle no longer fades twice: it draws at 70 %, or at 20 % when checked.
   The submenu caret draws a lighter line, and the checkbox, radio, or toggle keeps its colors while the row is hovered,
   pressed, or highlighted, in the dropdown and `StratumCombobox` lists too.
+- A checkbox or radio row of a menu draws its control first, then its `lead`, then its text, in place of the lead
+  first. The option lists of `StratumDropdown`, `StratumTextDropdown`, `StratumIconDropdown`, and `StratumTagDropdown`
+  draw the same rows, so an option's `icon` now stands after the radio or checkbox.
 - The more button on a menu row or group heading draws three vertical dots, not horizontal ones, in the
   secondary icon color, not the primary one, and rounds its corners by `radius.sm`, not `radius.xs`.
 - An anchored menu with no `customWidth` is at least 200 px wide at large, 180 px at medium, and 160 px at small, not

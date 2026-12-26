@@ -4,10 +4,17 @@ import 'package:flutter_stratum_ui/src/components/common/model/icon/stratum_icon
 import 'package:flutter_stratum_ui/src/components/common/model/icon/stratum_icon_style.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/menu/stratum_menu_item.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/menu/stratum_menu_item_badge.dart';
+import 'package:flutter_stratum_ui/src/components/common/model/menu/stratum_menu_item_metrics.dart';
+import 'package:flutter_stratum_ui/src/components/common/model/radio/stratum_radio_metrics.dart';
 import 'package:flutter_stratum_ui/src/components/common/utility/caret.dart';
+import 'package:flutter_stratum_ui/src/components/control/checkbox/checkbox.dart';
 import 'package:flutter_stratum_ui/src/components/control/menu/menu_item_row.dart';
+import 'package:flutter_stratum_ui/src/components/control/radio/radio.dart';
+import 'package:flutter_stratum_ui/src/components/control/toggle/toggle.dart';
 import 'package:flutter_stratum_ui/src/components/display/icon_logo/stratum_icon.dart';
 import 'package:flutter_stratum_ui/src/components/feedback/oval_skeleton/oval_skeleton.dart';
+import 'package:flutter_stratum_ui/src/components/feedback/square_skeleton/square_skeleton.dart';
+import 'package:flutter_stratum_ui/src/components/feedback/text_skeleton/text_skeleton.dart';
 import 'package:flutter_stratum_ui/src/themes/constant/widget_size.dart';
 import 'package:flutter_stratum_ui/src/themes/icons/phosphor_icons.g.dart';
 import 'package:flutter_stratum_ui/src/themes/theme.dart';
@@ -102,6 +109,29 @@ Widget _host(
 final Finder _icon = find.byType(StratumIcon);
 
 final Finder _row = find.byType(MenuItemRow);
+
+/// Expects [parts] to follow one another from the start edge of [direction].
+void _expectInOrder(
+  WidgetTester tester,
+  TextDirection direction,
+  List<Finder> parts, {
+  required String reason,
+}) {
+  final rects = [for (final part in parts) tester.getRect(part)];
+  for (var i = 1; i < rects.length; i++) {
+    final gap = direction == TextDirection.ltr
+        ? rects[i].left - rects[i - 1].right
+        : rects[i - 1].left - rects[i].right;
+    expect(gap, greaterThanOrEqualTo(0), reason: '$reason, part $i');
+  }
+}
+
+/// The oval skeleton of [side] px.
+Finder _ovalOfSide(double side) => find.byElementPredicate(
+  (element) =>
+      element.widget is StratumOvalSkeleton &&
+      element.size == Size.square(side),
+);
 
 /// The glyph, emoji, or initials text the lead paints.
 RichText _painted(WidgetTester tester) => tester.widget<RichText>(
@@ -282,6 +312,75 @@ void main() {
       greaterThan(tester.getRect(find.text('Copy')).right),
     );
   });
+
+  for (final size in [WidgetSize.large, WidgetSize.medium, WidgetSize.small]) {
+    for (final direction in TextDirection.values) {
+      final where = '(${size.name}, ${direction.name})';
+
+      testWidgets('draws the control, then the lead, then the label $where', (
+        tester,
+      ) async {
+        for (final (kind, control) in [
+          (_Kind.checkbox, find.byType(StratumCheckbox)),
+          (_Kind.radio, find.byType(StratumRadio<bool>)),
+        ]) {
+          await tester.pumpWidget(
+            _host(
+              _item(kind, lead: _glyph),
+              size: size,
+              textDirection: direction,
+            ),
+          );
+
+          _expectInOrder(tester, direction, [
+            control,
+            _icon,
+            find.text('Copy'),
+          ], reason: kind.name);
+        }
+      });
+
+      testWidgets('draws the skeletons of a loading row in the same order '
+          '$where', (tester) async {
+        final leadSide = StratumMenuItemMetrics.of(size).slotSide;
+        for (final (kind, control) in [
+          (_Kind.checkbox, find.byType(StratumSquareSkeleton)),
+          (_Kind.radio, _ovalOfSide(StratumRadioMetrics.of(size).side)),
+        ]) {
+          await tester.pumpWidget(
+            _host(
+              _item(kind, lead: _glyph, loading: true),
+              size: size,
+              textDirection: direction,
+            ),
+          );
+
+          _expectInOrder(tester, direction, [
+            control,
+            _ovalOfSide(leadSide),
+            find.byType(StratumTextSkeleton),
+          ], reason: kind.name);
+        }
+      });
+
+      testWidgets('keeps the lead of a toggle row first and the toggle last '
+          '$where', (tester) async {
+        await tester.pumpWidget(
+          _host(
+            _item(_Kind.toggle, lead: _glyph),
+            size: size,
+            textDirection: direction,
+          ),
+        );
+
+        _expectInOrder(tester, direction, [
+          _icon,
+          find.text('Copy'),
+          find.byType(StratumToggle),
+        ], reason: 'toggle');
+      });
+    }
+  }
 
   testWidgets('text scale: the lead keeps its side at twice the text size', (
     tester,

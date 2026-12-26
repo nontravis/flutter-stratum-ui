@@ -260,7 +260,8 @@ class _RowParts {
 ///
 /// Reads every nested part's size from [size], so no nested style is exposed.
 /// A selection row nests its control as a picture: the row's one tap surface
-/// takes the press and the focus, and the control takes neither. A group
+/// takes the press and the focus, and the control takes neither. A checkbox or
+/// radio row draws its control, then its lead, then its text. A group
 /// heading with no submenu and a divider build with no focus node, so arrow
 /// traversal passes over them. A heading with a submenu is one tap surface with
 /// the fills and ring of an action row, in the heading's own look.
@@ -1121,10 +1122,10 @@ class MenuItemRow extends StratumStatelessWidget {
       crossAxisAlignment: CrossAxisAlignment.start,
       gap: theme.space.xs4,
       children: [
-        if (lead != null) ExcludeSemantics(child: _leadSlot(theme, row, lead)),
         if (row.selection case final selection?
             when _isLeadingControl(selection))
           ExcludeSemantics(child: _controlSlot(theme, row, selection)),
+        if (lead != null) ExcludeSemantics(child: _leadSlot(theme, row, lead)),
         Expanded(child: _text(context, theme, row, hint)),
         // The design keeps both bars of a loading row clear of the toggle. Its
         // box is as high as the first line, so it stays put once loaded.

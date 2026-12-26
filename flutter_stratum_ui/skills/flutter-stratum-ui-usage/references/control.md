@@ -2990,7 +2990,8 @@ acts on the shown bar.
   A count is never cut: when the row has no room for it, the whole count scales down.
 - **`lead` and `leadStyle`** — the mark before a label, a `StratumIconContent`: `StratumIconContent.icon(Icons.copy)`,
   `.emoji('🎉')`, `.squareAvatar(initials: 'TH')`, or `.circleAvatar(initials: 'JC', image: <an ImageProvider>)`. An
-  avatar takes `initials`, not a name. `leadStyle` is a `StratumIconStyle`: `ghost` (default), `subtle`, or `filled`. The
+  avatar takes `initials`, not a name. A checkbox or radio row draws its control first, then the lead, then the text;
+  every other row draws the lead first. `leadStyle` is a `StratumIconStyle`: `ghost` (default), `subtle`, or `filled`. The
   row picks the lead's size, and a group heading draws it at 24 px at every size. A ghost glyph is red on a destructive
   row, and every other lead keeps its own colors. See
   [Icon](display.md#icon) for what each content and style draws.
