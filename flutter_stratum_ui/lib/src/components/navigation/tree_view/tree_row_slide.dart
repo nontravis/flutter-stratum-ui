@@ -3,6 +3,10 @@ import 'dart:math' as math;
 import 'package:flutter/rendering.dart';
 import 'package:flutter/widgets.dart';
 
+// A record then reads its slide's clock, never drawn as it is.
+// ignore: stratum_lint/stratum_curve
+const Curve _clockCurve = Curves.linear;
+
 /// Draws the rows of [tree] in a [TreeSliver] and slides them out from under
 /// their folder as it opens, and back under it as it closes.
 ///
@@ -47,14 +51,17 @@ class _TreeRowSlideState extends State<TreeRowSlide> {
   Widget build(BuildContext context) {
     _heights
       ..tree = widget.tree
-      ..extentOf = widget.extentOf;
+      ..extentOf = widget.extentOf
+      ..curve = widget.animationStyle.curve ?? TreeSliver.defaultAnimationCurve;
     return _HeightsLayout(
       heights: _heights,
       child: TreeSliver<String>(
         tree: widget.tree,
         controller: widget.controller,
         addSemanticIndexes: false,
-        toggleAnimationStyle: widget.animationStyle,
+        toggleAnimationStyle: widget.animationStyle.copyWith(
+          curve: _clockCurve,
+        ),
         onNodeToggle: widget.animationStyle.duration == Duration.zero
             ? null
             : _heights.startSlide,
@@ -108,6 +115,9 @@ class _ShownHeights {
   late List<TreeSliverNode<String>> tree;
   late double Function(TreeSliverNode<Object?> node) extentOf;
 
+  /// The curve a slide takes as it starts or turns back.
+  late Curve curve;
+
   /// The sliding folders, in the order the sliver keeps its records: a folder
   /// turned back in the middle keeps its place.
   final _slides = <TreeSliverNode<Object?>, _Slide>{};
@@ -117,8 +127,19 @@ class _ShownHeights {
 
   double of(TreeSliverNode<Object?> node) => _heights[node] ?? extentOf(node);
 
-  void startSlide(TreeSliverNode<Object?> node) =>
-      (_slides[node] ??= _Slide()).awaitsKey = true;
+  /// Slides [node] to its new state, or ends its slide when that already stands
+  /// there: the sliver gives no record to such a turn.
+  void startSlide(TreeSliverNode<Object?> node) {
+    final target = node.isExpanded ? 1.0 : 0.0;
+    final slide = _slides[node] ??= _Slide(clock: 1 - target);
+    if (slide.clock == target) {
+      _slides.remove(node);
+      return;
+    }
+    slide
+      ..curve = curve
+      ..awaitsKey = true;
+  }
 
   void measure(Map<UniqueKey, TreeSliverNodesAnimation> records) {
     _matchSlides(records);
@@ -126,7 +147,8 @@ class _ShownHeights {
     if (_slides.isNotEmpty) _measureRows(tree, [], records);
   }
 
-  /// Gives each started slide its record, and drops each ended one.
+  /// Gives each started slide its record, drops each ended one, and reads the
+  /// clocks of the rest.
   ///
   /// A record names its folder by an index that is behind by the rows another
   /// folder's end took out in the same frame, so the order tells instead.
@@ -142,6 +164,9 @@ class _ShownHeights {
     _slides.removeWhere(
       (_, slide) => !slide.awaitsKey && !records.containsKey(slide.key),
     );
+    for (final slide in _slides.values) {
+      slide.clock = records[slide.key]?.value ?? slide.clock;
+    }
   }
 
   /// Adds the rows of [level], and of each open or sliding folder in it, to
@@ -159,11 +184,10 @@ class _ShownHeights {
       if (slide == null && !node.isExpanded) continue;
       final first = rows.length;
       _measureRows(node.children, rows, records);
-      final record = records[slide?.key];
-      if (record == null) continue;
+      if (slide == null || !records.containsKey(slide.key)) continue;
       final below = rows.sublist(first);
       var hidden =
-          (1 - record.value) * below.fold(0.0, (total, row) => total + of(row));
+          (1 - slide.shown) * below.fold(0.0, (total, row) => total + of(row));
       for (final row in below) {
         if (hidden <= 0) break;
         final cut = math.min(hidden, of(row));
@@ -176,10 +200,21 @@ class _ShownHeights {
 
 /// One folder's slide.
 class _Slide {
+  new({required this.clock});
+
+  /// How far the slide's clock is from shut, 0, to open, 1. It moves at an even
+  /// pace, so only a slide that stands at an end reads that end.
+  double clock;
+  late Curve curve;
+
   /// The sliver's key for the record of this slide, null until its first tick.
   UniqueKey? key;
 
   /// Whether the folder was toggled since [key] was read, which gives the slide
   /// a new key at its next tick.
   bool awaitsKey = true;
+
+  /// The part of the folder's rows that shows; past 0 or 1 on a curve that
+  /// overshoots.
+  double get shown => curve.transform(clock);
 }

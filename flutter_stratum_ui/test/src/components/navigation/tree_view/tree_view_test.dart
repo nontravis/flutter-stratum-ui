@@ -2658,6 +2658,11 @@ void main() {
       expect(topOf(tester, 'After'), closeTo(96, 0.01));
     });
 
+    // The part of a slide one frame covers.
+    final share = frame.inMilliseconds / slide.inMilliseconds;
+    double easedAt(double clock) =>
+        Curves.easeInOutSine.transform(clock.clamp(0, 1));
+
     testWidgets('turned back while its tickers rest, it slides itself and no '
         'other folder', (tester) async {
       final nodes = [
@@ -2681,13 +2686,109 @@ void main() {
 
       await tester.pumpWidget(covered({'c', 'd'}));
 
+      // `c` was 7 frames in when it was turned back, and `a` is shut by now.
       for (var i = 0; i < framesPastSlide; i++) {
         await tester.pump(frame);
+        final out = easedAt(1 - (7 - i) * share);
+        expect(topOf(tester, 'd'), closeTo(48 * 2 + 48 * 2 * out, 0.01));
         expect(topOf(tester, 'd row  0') - topOf(tester, 'd'), 48);
       }
       expect(tester.takeException(), isNull);
       expect(topOf(tester, 'd'), 48 * 4);
     });
+
+    final siblings = [
+      StratumTreeNode(id: 'a', label: 'a', children: leaves('a row ', 3)),
+      StratumTreeNode(id: 'b', label: 'b', children: leaves('b row ', 2)),
+      const StratumTreeNode(id: 'after', label: 'After'),
+    ];
+
+    for (final (turn, start, turned, ticks) in [
+      ('closed and opened again in the next frame', {'a', 'b'}, {'b'}, true),
+      (
+        'closed and opened again while its tickers rest',
+        {'a', 'b'},
+        {'b'},
+        false,
+      ),
+      (
+        'opened and closed again while its tickers rest',
+        {'b'},
+        {'a', 'b'},
+        false,
+      ),
+    ]) {
+      testWidgets('$turn, it stays as it is while the next folder closes along '
+          'its own slide', (tester) async {
+        Widget tree(Set<String> expandedIds, {bool ticks = true}) => TickerMode(
+          enabled: ticks,
+          child: _tree(
+            nodes: siblings,
+            expandedIds: expandedIds,
+            theme: theme,
+            height: 400,
+          ),
+        );
+        await tester.pumpWidget(tree(start));
+        await tester.pumpWidget(tree(turned, ticks: ticks));
+        if (!ticks) await tester.pump(slide);
+        await tester.pumpWidget(tree(start, ticks: ticks));
+        if (!ticks) await tester.pump(slide);
+        final next = 48.0 * (start.contains('a') ? 4 : 1);
+
+        await tester.pumpWidget(tree(start.difference({'b'})));
+
+        for (var i = 0; i < framesPastSlide; i++) {
+          await tester.pump(frame);
+          final out = easedAt(1 - i * share);
+          expect(topOf(tester, 'b'), closeTo(next, 0.01), reason: 'frame $i');
+          expect(
+            topOf(tester, 'After'),
+            closeTo(next + 48 + 48 * 2 * out, 0.01),
+            reason: 'frame $i',
+          );
+        }
+        expect(tester.takeException(), isNull);
+      });
+    }
+
+    testWidgets(
+      'turned back while a curve with a flat start holds it still, it '
+      'stays as it is while the next folder closes along its own slide',
+      (tester) async {
+        const curve = Interval(0, 0.5);
+        final flat = theme.copyWith(
+          animation: theme.animation.copyWith(
+            fast: const AnimationStyle(duration: slide, curve: curve),
+          ),
+        );
+        Widget tree(Set<String> expandedIds) => _tree(
+          nodes: siblings,
+          expandedIds: expandedIds,
+          theme: flat,
+          height: 400,
+        );
+        await tester.pumpWidget(tree({'a', 'b'}));
+        await tester.pumpWidget(tree({'b'}));
+        for (var i = 0; i < 8; i++) {
+          await tester.pump(frame);
+        }
+        await tester.pumpWidget(tree({'a', 'b'}));
+
+        await tester.pumpWidget(tree({'a'}));
+
+        for (var i = 0; i < framesPastSlide; i++) {
+          await tester.pump(frame);
+          final out = curve.transform(math.max(0, 1 - i * share));
+          expect(topOf(tester, 'b'), closeTo(48 * 4, 0.01), reason: 'frame $i');
+          expect(
+            topOf(tester, 'After'),
+            closeTo(48 * 5 + 48 * 2 * out, 0.01),
+            reason: 'frame $i',
+          );
+        }
+      },
+    );
   });
 
   testWidgets('a sliding folder of rows with no height draws with no error', (
