@@ -1539,8 +1539,9 @@ void _gateRows() {
 
   for (final mode in _Mode.values) {
     testWidgets('contrast in every theme: the name, details, and mark text '
-        '${mode == _Mode.light ? 'keep the contrast the design draws' : 'pass'} '
-        'in the ${mode.name} theme', (tester) async {
+        'read as the design draws them in the ${mode.name} theme', (
+      tester,
+    ) async {
       const minimum = MinimumTextContrastGuideline.kMinimumRatioNormalText;
       // The design's secondary text on white reads below the minimum.
       final details = mode == _Mode.light
