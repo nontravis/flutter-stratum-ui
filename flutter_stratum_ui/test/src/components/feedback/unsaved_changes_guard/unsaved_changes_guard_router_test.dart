@@ -2,6 +2,8 @@ import 'dart:async';
 
 import 'package:flutter/foundation.dart';
 import 'package:flutter/services.dart';
+import 'package:flutter_stratum_ui/src/components/common/layout/modal_layout.dart';
+import 'package:flutter_stratum_ui/src/components/common/layout/show_modal_layout.dart';
 import 'package:flutter_stratum_ui/src/components/feedback/modal/alert_modal.dart';
 import 'package:flutter_stratum_ui/src/components/feedback/unsaved_changes_guard/unsaved_changes_controller.dart';
 import 'package:flutter_stratum_ui/src/components/feedback/unsaved_changes_guard/unsaved_changes_guard.dart';
@@ -123,6 +125,22 @@ Future<void> _platform(WidgetTester tester, MethodCall call) async {
     'flutter/navigation',
     const JSONMethodCodec().encodeMethodCall(call),
     (_) {},
+  );
+  await tester.pumpAndSettle();
+}
+
+/// Opens a modal guarded by [controller] on the root navigator, over the page.
+Future<void> _openGuardedModal(
+  WidgetTester tester,
+  UnsavedChangesController controller,
+) async {
+  unawaited(
+    showCenterModal<void>(
+      tester.element(find.text('form')),
+      builder: (_) => ModalLayout(
+        body: _guarded(controller, child: const Text('modal form')),
+      ),
+    ),
   );
   await tester.pumpAndSettle();
 }
@@ -478,6 +496,47 @@ void main() {
       expect(_location(router), '/');
     });
   }
+
+  testWidgets("a router's check of a page while the alert of a modal over it "
+      'shows opens no second alert, and Leave answers both', (tester) async {
+    final page = _controller();
+    final modal = _controller();
+    final router = await _pumpRouter(tester, page);
+    await _openGuardedModal(tester, modal);
+    await tester.sendKeyEvent(LogicalKeyboardKey.escape);
+    await tester.pumpAndSettle();
+    expect(_alert, findsOneWidget);
+
+    router.go('/');
+    await tester.pumpAndSettle();
+    expect(_alert, findsOneWidget);
+    await _tap(tester, 'Leave');
+
+    expect(tester.takeException(), isNull);
+    expect(_alert, findsNothing);
+    expect(find.byType(ModalLayout), findsNothing);
+    expect(_location(router), '/');
+  });
+
+  testWidgets("a router's check of a modal, then of the page under it, asks "
+      'once', (tester) async {
+    final page = _controller();
+    final modal = _controller();
+    final router = await _pumpRouter(
+      tester,
+      page,
+      onExit: (_, _) async =>
+          await modal.confirmLeave() && await page.confirmLeave(),
+    );
+    await _openGuardedModal(tester, modal);
+
+    router.go('/');
+    await tester.pumpAndSettle();
+    await _tap(tester, 'Leave');
+
+    expect(_alert, findsNothing);
+    expect(_location(router), '/');
+  });
 
   testWidgets("a router's check that joins the alert of an inner page's back "
       'asks no second time for the page around', (tester) async {

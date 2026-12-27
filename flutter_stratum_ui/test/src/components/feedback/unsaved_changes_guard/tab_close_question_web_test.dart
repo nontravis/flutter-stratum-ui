@@ -25,6 +25,8 @@ Widget _guarded(UnsavedChangesController controller, {Widget? child}) =>
       child: child ?? const SizedBox(),
     );
 
+Widget _app(Widget page) => MaterialApp(home: page);
+
 /// Whether the browser would show its own question if the tab closed now.
 bool _browserAsks() {
   final event = web.Event('beforeunload', web.EventInit(cancelable: true));
@@ -70,13 +72,13 @@ void main() {
   setUp(LeaveRequests.resetForTesting);
 
   testWidgets('unsaved changes make the browser ask', (tester) async {
-    await tester.pumpWidget(_guarded(_controller()));
+    await tester.pumpWidget(_app(_guarded(_controller())));
 
     expect(_browserAsks(), isTrue);
   });
 
   testWidgets('with nothing unsaved the browser does not ask', (tester) async {
-    await tester.pumpWidget(_guarded(_controller(unsaved: false)));
+    await tester.pumpWidget(_app(_guarded(_controller(unsaved: false))));
 
     expect(_browserAsks(), isFalse);
   });
@@ -85,7 +87,7 @@ void main() {
     tester,
   ) async {
     final changes = _controller();
-    await tester.pumpWidget(_guarded(changes));
+    await tester.pumpWidget(_app(_guarded(changes)));
 
     changes.hasUnsavedChanges = false;
     expect(_browserAsks(), isFalse);
@@ -101,7 +103,7 @@ void main() {
   ) async {
     final first = _controller();
     final second = _controller();
-    await tester.pumpWidget(_guarded(first, child: _guarded(second)));
+    await tester.pumpWidget(_app(_guarded(first, child: _guarded(second))));
 
     first.hasUnsavedChanges = false;
     expect(_browserAsks(), isTrue);
@@ -113,12 +115,12 @@ void main() {
   testWidgets('a new controller decides whether the browser asks', (
     tester,
   ) async {
-    await tester.pumpWidget(_guarded(_controller()));
+    await tester.pumpWidget(_app(_guarded(_controller())));
 
-    await tester.pumpWidget(_guarded(_controller(unsaved: false)));
+    await tester.pumpWidget(_app(_guarded(_controller(unsaved: false))));
     expect(_browserAsks(), isFalse);
 
-    await tester.pumpWidget(_guarded(_controller()));
+    await tester.pumpWidget(_app(_guarded(_controller())));
     expect(_browserAsks(), isTrue);
   });
 

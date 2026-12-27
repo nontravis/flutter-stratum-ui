@@ -2,6 +2,7 @@
 library;
 
 import 'package:flutter/foundation.dart';
+import 'package:flutter_stratum_ui/src/components/feedback/unsaved_changes_guard/leave_requests.dart';
 
 /// Holds whether a page has changes it has not saved, which an
 /// [UnsavedChangesGuard] reads before the page closes.
@@ -32,15 +33,16 @@ class UnsavedChangesController extends ChangeNotifier {
     notifyListeners();
   }
 
-  /// Asks through the mounted guards of this controller; null with none.
+  /// The mounted guards of this controller.
   @internal
-  Future<bool> Function()? askGuards;
+  final Set<LeaveAsker> guards = {};
 
   /// Asks the EndUser as the guard does, for a router's own leave check, such
   /// as `onExit` of `go_router`: true to leave, false to stay.
   ///
-  /// True at once with nothing unsaved, or with no [UnsavedChangesGuard] on
-  /// screen. Else a call while the alert shows gets the same answer.
+  /// True at once when nothing in the guard's page is unsaved, whichever guard
+  /// holds it, or with no [UnsavedChangesGuard] on screen. Else a call while an
+  /// alert of any guard shows gets the same answer.
   Future<bool> confirmLeave() =>
-      askGuards?.call() ?? SynchronousFuture<bool>(true);
+      guards.firstOrNull?.confirmLeave() ?? SynchronousFuture<bool>(true);
 }

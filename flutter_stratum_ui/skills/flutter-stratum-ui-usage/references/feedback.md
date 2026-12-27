@@ -313,9 +313,12 @@ the controller.
 
 - **`UnsavedChangesGuard`** — a back button, the system back, Esc, and the close button, a drag, or a tap outside of a
   modal around it keep the page and open one warning alert with a destructive Leave button and a Stay button; focus
-  starts on Stay. Leave goes on the way the user asked and hands on the pop result: from the first page of a nested
-  navigator it pops the navigator around it, and from the first page of the app it calls `SystemNavigator.pop`. Stay,
-  Esc, back, and the alert's close button keep the page.
+  starts on Stay. Leave goes on the way the user asked and hands the pop result to the page they left: from the first
+  page of a nested navigator it pops the page around that navigator, with no result, and from the first page of the app
+  it calls `SystemNavigator.pop`. Stay, Esc, back, and the alert's close button keep the page.
+- Put the guard inside a page, below the app's `Navigator`, not in `MaterialApp.builder`: with no navigator above it, it
+  fails an assertion in a debug build. Put it around a scroll view, never in an item of a lazy list such as
+  `ListView.builder`: an item scrolled away takes its guard with it.
 - Guards on one page ask once, with the text of the deepest one that has unsaved changes. A back that would only close
   a drawer or another local history entry closes it and asks nothing, and so does a back that something else on the
   page takes: an open popover, a `NavigatorPopHandler` with an inner page to leave, or a `PopScope` of yours that
@@ -359,7 +362,8 @@ the controller.
   ```
 
 - **`confirmLeave()`** — the controller's answer for a router's own leave check: true to leave, false to stay. True at
-  once with nothing unsaved or no guard on screen; else the guard's alert, one for the guard and the router together.
+  once when nothing in the guard's page is unsaved, or with no guard on screen; else the guard's alert, one for the
+  guard and the router together. An alert that already shows, of any guard, gives its answer.
   With `go_router`, wire it on the guarded route:
 
   ```dart
@@ -374,6 +378,14 @@ the controller.
   with `go_router`, this check is what catches the browser's back button; with no router the guard asks by itself.
   `auto_route` has no leave check, so nothing asks when a page is left by another address or the browser's back.
 
+  A modal over the page closes with it, and the page's controller knows nothing of the changes in the modal. When the
+  modal has a guard, check its controller too; one Leave answers both:
+
+  ```dart
+  onExit: (context, state) async =>
+      await _modalChanges.confirmLeave() && await _changes.confirmLeave(),
+  ```
+
 - **Browser tab** — on the web, while anything is unsaved, closing or reloading the tab, or going to another site,
   shows the browser's own question. Its text is the browser's and no app can change it, and `title` and the other texts
   do not reach it. With nothing unsaved the guard leaves no listener on the browser.
@@ -381,8 +393,9 @@ the controller.
   the app and opens the alert, one for all guards. Leave closes the app once the alert is gone, unless a
   `didRequestAppExit` of yours refuses; the next close then asks again. The red button of a macOS window asks only with
   the runner lines in [setup.md](setup.md#ask-before-the-macos-window-closes), and a Linux app needs
-  [its own lines](setup.md#close-a-linux-app-without-a-crash) to end cleanly. The alert on Windows and the macOS runner
-  lines have not been tried on a real window yet.
+  [its own lines](setup.md#close-a-linux-app-without-a-crash) to end cleanly. The macOS quit and the Linux close were
+  tried only in a test app of its own, not with this package's code; the alert on Windows and the macOS runner lines
+  have not been tried on a real window at all.
 - **A whole form** — copy the example app's multi-step form recipe, `apps/example/lib/membership/`: four steps on
   `go_router`, each with its own address, under one guard and one leave check, with a draft that is saved as the user
   goes, survives a reload, and is deleted on Start over or an accepted form; a sign-out deletes the device's part and
@@ -404,6 +417,10 @@ null for the built-in English or Thai text. An empty text fails an assertion in 
 - Your own `Navigator.pop` closes the page with no alert, saved or not, unless a router's leave check asks.
 - While changes are unsaved, an iOS swipe from the screen edge moves nothing and opens no alert; the page's back
   button asks.
+- A drag down on Flutter's `showCupertinoSheet` closes the sheet with no alert, since the sheet asks no guard: pass
+  `enableDrag: false`.
+- On Windows, Leave on the app's first page closes the alert and nothing else, since `SystemNavigator.pop` does nothing
+  there; closing the window works.
 - A minimized or hidden desktop window stays as it is, and the alert waits in it until the user opens it. On macOS the
   runner lines are there to bring the window to the front; that has not been tried on a real window yet.
 - Some browsers, mostly on phones, close the tab with no question, and so does a tab the user never clicked or typed in.

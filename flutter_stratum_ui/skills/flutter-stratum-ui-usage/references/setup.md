@@ -287,8 +287,8 @@ class MainFlutterWindow: NSWindow, NSWindowDelegate {
 A window your app orders out itself, as a tray app does, counts as closed, so a quit from the tray menu passes with no
 alert and loses unsaved changes: in that menu's action, show the window first, then quit.
 
-These lines, and the alert on Windows, have not been tried on a real window yet: try them in your app before you
-release it.
+These lines, and the alert on Windows, have not been tried on a real window yet. The macOS quit and the Linux close were
+tried only in a test app of its own, not with this package's code. Try each in your app before you release it.
 
 ## Close a Linux app without a crash
 

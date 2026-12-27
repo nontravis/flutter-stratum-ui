@@ -13,6 +13,11 @@ abstract interface class LeaveAsker {
   /// The alert's answer, true to leave; a call while the alert waits gets the
   /// same answer.
   Future<bool> ask();
+
+  /// The same for a router's leave check, asked for every guard that shares
+  /// this one's controller; true at once when no page of theirs has unsaved
+  /// changes.
+  Future<bool> confirmLeave();
 }
 
 /// An alert of a guard, from the moment it is asked for until it is gone from
@@ -27,6 +32,9 @@ final class LeaveAlert {
 
   /// True to leave, false to stay.
   final Future<bool> answer;
+
+  /// The [answer] as every router's leave check hears it; null until one asks.
+  Future<bool>? routerAnswer;
 
   /// Ends after the closing animation.
   final Future<Object?> gone;
@@ -50,8 +58,14 @@ final class LeaveRequests with WidgetsBindingObserver {
 
   final Set<LeaveAsker> _askers = {};
 
+  Iterable<LeaveAsker> get askers => _askers;
+
   /// The alerts asked for and not yet gone from the screen.
   final Set<LeaveAlert> _alerts = {};
+
+  /// The alert the EndUser has yet to answer; null with none.
+  LeaveAlert? get waitingAlert =>
+      _alerts.where((alert) => alert.isWaiting).lastOrNull;
 
   /// Whether a close of the app waits for its answer, or for the exit after it.
   bool _isAskingToExit = false;
@@ -111,7 +125,7 @@ final class LeaveRequests with WidgetsBindingObserver {
   /// Asks for a close just refused; with an alert already on screen, shares its
   /// answer, or opens nothing when it has one.
   void _heedClose() {
-    final waiting = _alerts.where((alert) => alert.isWaiting).lastOrNull;
+    final waiting = waitingAlert;
     final isAnswered = _isAskingToExit || _alerts.isNotEmpty;
     if (waiting == null && isAnswered) return;
     if (_isMacOS) unawaited(reportCloseQuestion());

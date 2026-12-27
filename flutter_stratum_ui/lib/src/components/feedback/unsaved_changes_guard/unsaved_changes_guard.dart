@@ -24,7 +24,12 @@ import 'package:flutter_stratum_ui/src/themes/constant/feedback_state.dart';
 /// outside of a modal around the guard keep the page and open one
 /// [StratumAlertModal]. Leave goes on the way the EndUser asked, with the pop
 /// result; Stay, Esc, back, and the alert's close button keep the page. With
-/// nothing unsaved every way out works as without the guard.
+/// nothing unsaved every way out works as without the guard. A drag down on
+/// Flutter's `showCupertinoSheet` closes it unasked, unless its `enableDrag` is
+/// false.
+///
+/// It sits inside a page, below the app's [Navigator]. Put it around a scroll
+/// view, never in an item of a lazy list: one scrolled away guards nothing.
 ///
 /// On the web, closing or reloading the tab, or going to another site, shows
 /// the browser's own question while there are unsaved changes; its text is
@@ -132,33 +137,19 @@ class _UnsavedChangesGuardState extends State<UnsavedChangesGuard>
   /// The ways out, chosen by a Leave and not yet ended, that cover this guard.
   int _leaves = 0;
 
-  /// The mounted guards of each controller.
-  static final Expando<Set<_UnsavedChangesGuardState>> _mounted = Expando();
+  static Iterable<_UnsavedChangesGuardState> _guardsOf(
+    UnsavedChangesController controller,
+  ) => controller.guards.cast();
 
-  void _attach(UnsavedChangesController controller) {
-    final guards = (_mounted[controller] ??= {})..add(this);
-    controller.askGuards = () => _confirmLeave(guards);
-  }
-
-  void _detach(UnsavedChangesController controller) {
-    final guards = _mounted[controller];
-    guards?.remove(this);
-    if (guards?.isEmpty ?? false) controller.askGuards = null;
-  }
-
-  /// Asks once for [guards], those of one controller, with the alert the back
-  /// of the page on top would open; true at once when no page of theirs has
-  /// changes to lose.
-  static Future<bool> _confirmLeave(Set<_UnsavedChangesGuardState> guards) {
+  /// Asks with the alert the back of the page on top would open.
+  @override
+  Future<bool> confirmLeave() {
     _UnsavedChangesGuardState? from;
-    for (final guard in guards.where((guard) => guard._pageHolder != null)) {
+    for (final guard in _guardsOf(widget.controller)) {
+      if (guard._pageHolder == null) continue;
       if (from == null || guard._isAskedBefore(from)) from = guard;
     }
-    if (from == null) return SynchronousFuture<bool>(true);
-    for (final guard in guards) {
-      if (guard._routes.last.question != null) return guard._answerRouter();
-    }
-    return from._pageHolder!._answerRouter();
+    return from?._pageHolder?._answerRouter() ?? SynchronousFuture<bool>(true);
   }
 
   /// The guard the back of this guard's page would ask; null when it asks none.
@@ -176,27 +167,25 @@ class _UnsavedChangesGuardState extends State<UnsavedChangesGuard>
   ) => {
     for (final guard in guards) ...[
       guard,
-      ...?_mounted[guard.widget.controller],
+      ..._guardsOf(guard.widget.controller),
     ],
   };
 
   /// The alert's answer for a router's leave check. A router does not say which
-  /// page it closes, so a Leave covers every guard inside the outermost route
-  /// around; one frame is enough, since it goes on as soon as it hears.
+  /// pages it closes, so a Leave covers every guard with changes; one frame is
+  /// enough, since it goes on as soon as it hears.
   Future<bool> _answerRouter() {
-    final outermost = _routes.last;
-    return outermost.routerAnswer ??= _question()
-        .then((leave) {
-          if (leave) _coverForOneFrame(outermost.guards);
-          return leave;
-        })
-        .whenComplete(() => outermost.routerAnswer = null);
+    final alert = _alert();
+    return alert.routerAnswer ??= alert.answer.then((leave) {
+      if (leave) _coverForOneFrame(LeaveRequests.instance.askers);
+      return leave;
+    });
   }
 
   /// Covers [closing], and every guard that shares a controller with one of
   /// them, until the frame ends.
-  static void _coverForOneFrame(Iterable<_UnsavedChangesGuardState> closing) {
-    final guards = _covered(closing);
+  static void _coverForOneFrame(Iterable<Object> closing) {
+    final guards = _covered(closing.whereType());
     for (final guard in guards) {
       guard.letThrough(isGoingOn: true);
     }
@@ -222,12 +211,18 @@ class _UnsavedChangesGuardState extends State<UnsavedChangesGuard>
   int get depth => (context as Element).depth;
 
   @override
-  Future<bool> ask() => _question();
+  Future<bool> ask() => _alert().answer;
 
   @override
   void initState() {
     super.initState();
-    _attach(widget.controller);
+    assert(
+      Navigator.maybeOf(context) != null,
+      'UnsavedChangesGuard found no Navigator above it, so it could never open '
+      'its alert. Put it inside a page, such as MaterialApp.home or a page of '
+      'your router, not in MaterialApp.builder.',
+    );
+    widget.controller.guards.add(this);
     widget.controller.addListener(_heedController);
     _tellLeaveRequests();
   }
@@ -261,8 +256,8 @@ class _UnsavedChangesGuardState extends State<UnsavedChangesGuard>
     super.didUpdateWidget(oldWidget);
     if (oldWidget.controller == widget.controller) return;
     oldWidget.controller.removeListener(_heedController);
-    _detach(oldWidget.controller);
-    _attach(widget.controller);
+    oldWidget.controller.guards.remove(this);
+    widget.controller.guards.add(this);
     widget.controller.addListener(_heedController);
     _heedController();
   }
@@ -271,14 +266,14 @@ class _UnsavedChangesGuardState extends State<UnsavedChangesGuard>
   // this one is disposed.
   @override
   void deactivate() {
-    _detach(widget.controller);
+    widget.controller.guards.remove(this);
     super.deactivate();
   }
 
   @override
   void activate() {
     super.activate();
-    _attach(widget.controller);
+    widget.controller.guards.add(this);
   }
 
   @override
@@ -360,53 +355,47 @@ class _UnsavedChangesGuardState extends State<UnsavedChangesGuard>
     required Iterable<ModalPageGuard> Function() closing,
   }) => unawaited(
     askThen(() async {
-      _coverForOneFrame(closing().whereType<_UnsavedChangesGuardState>());
+      _coverForOneFrame(closing());
       goOn();
     }),
   );
 
   /// Runs [goOn] when the answer is to leave.
   Future<void> askThen(Future<void> Function() goOn) async {
-    if (await _question()) await goOn();
+    if (await ask()) await goOn();
   }
 
-  /// The alert's answer. The outermost route holds the question, so a second
-  /// way out tried meanwhile, from any navigator in it, gets the same answer.
-  /// It covers no guard: each way out covers what it closes.
-  Future<bool> _question() {
-    final outermost = _routes.last;
-    return outermost.question ??= _ask().whenComplete(
-      () => outermost.question = null,
-    );
-  }
+  /// The alert that waits for its answer, whichever guard asked, so a second
+  /// way out tried meanwhile gets the same one; else a new one. It covers no
+  /// guard: each way out covers what it closes.
+  LeaveAlert _alert() => LeaveRequests.instance.waitingAlert ?? _ask();
 
-  Future<bool> _ask() {
-    final labels = builtInLabelsOf(context);
-    final title = widget.title ?? labels.unsavedChangesTitle;
-    final description = widget.description ?? labels.unsavedChangesDescription;
-    final leaveLabel = widget.leaveLabel ?? labels.unsavedChangesLeaveLabel;
-    final stayLabel = widget.stayLabel ?? labels.unsavedChangesStayLabel;
+  LeaveAlert _ask() {
+    final texts = widget;
     final navigator = Navigator.of(context, rootNavigator: true);
     final popped = showAlertModal<bool>(
       context,
-      builder: (alert) => StratumAlertModal(
-        title: title,
-        description: description,
-        feedbackState: FeedbackState.warning,
-        primaryButton: StratumButton(
-          label: leaveLabel,
-          style: StratumButtonStyle.destructive,
-          onPressed: () => _answer(alert, leave: true),
-        ),
-        secondaryButton: StratumButton(
-          label: stayLabel,
-          onPressed: () => _answer(alert, leave: false),
-        ),
-      ),
+      builder: (alert) {
+        final labels = builtInLabelsOf(alert);
+        return StratumAlertModal(
+          title: texts.title ?? labels.unsavedChangesTitle,
+          description: texts.description ?? labels.unsavedChangesDescription,
+          feedbackState: FeedbackState.warning,
+          primaryButton: StratumButton(
+            label: texts.leaveLabel ?? labels.unsavedChangesLeaveLabel,
+            style: StratumButtonStyle.destructive,
+            onPressed: () => _answer(alert, leave: true),
+          ),
+          secondaryButton: StratumButton(
+            label: texts.stayLabel ?? labels.unsavedChangesStayLabel,
+            onPressed: () => _answer(alert, leave: false),
+          ),
+        );
+      },
     );
     final alert = LeaveAlert(popped: popped, gone: _goneFromTop(navigator));
     LeaveRequests.instance.alertAsked(alert);
-    return alert.answer;
+    return alert;
   }
 
   /// Ends, with its pop result, once the route now on top of [navigator] left
@@ -429,11 +418,6 @@ class _UnsavedChangesGuardState extends State<UnsavedChangesGuard>
   }
 }
 
-/// The frames a [NavigatorPopHandler] around needs to learn that a route
-/// inside now passes: the route's `NavigationNotification` is sent after one
-/// frame, and the handler rebuilds in the next.
-const int _framesToHearAnInnerRoute = 2;
-
 /// The pop entry of one route for every guard inside it, however many
 /// navigators deeper.
 ///
@@ -455,13 +439,6 @@ class _GuardedRoute implements PopEntry<Object?> {
 
   /// The modal pages the route's navigator is in.
   List<ModalPageEntryScope> pagesAround = const [];
-
-  /// The alert's pending answer, true for leave; null while none shows.
-  Future<bool>? question;
-
-  /// The [question] as every router's leave check hears it; null while none
-  /// waits.
-  Future<bool>? routerAnswer;
 
   /// The deepest guard here with changes to lose.
   _UnsavedChangesGuardState? get deepestHolder {
@@ -579,30 +556,24 @@ class _GuardedRoute implements PopEntry<Object?> {
       for (final guard in _UnsavedChangesGuardState._covered(shared.guards)) {
         if (covered.add(guard)) guard.letThrough(isGoingOn: true);
       }
-      await _untilReady(route);
+      // Two frames: a NavigatorPopHandler here, around another navigator than
+      // the asked one, hears after the first that its route now passes, and
+      // rebuilds in the second.
+      await WidgetsBinding.instance.endOfFrame;
+      await WidgetsBinding.instance.endOfFrame;
       // The app took down all that this Leave would lose, so it moved on.
       final isMoot = inside.isNotEmpty && !inside.any((guard) => guard.mounted);
       if (isMoot || !route.isCurrent) return;
       if (closing != null && identical(route, closing)) {
         return closing.closeWhole();
       }
-      if (await navigator.maybePop(result) || !navigator.mounted) return;
+      // The result is the asked page's; a route around takes another type.
+      final handedOn = identical(shared, this) ? result : null;
+      if (await navigator.maybePop(handedOn) || !navigator.mounted) return;
     }
     LeaveRequests.instance.leaveGiven();
     // Not awaited: a browser that goes back out of the app never replies.
     unawaited(SystemNavigator.pop());
-  }
-
-  /// Waits one frame, then more while [route] still refuses, up to
-  /// [_framesToHearAnInnerRoute]; past them something else refuses.
-  static Future<void> _untilReady(ModalRoute<Object?> route) async {
-    var frames = 0;
-    do {
-      await WidgetsBinding.instance.endOfFrame;
-      frames++;
-    } while (route.isCurrent &&
-        frames < _framesToHearAnInnerRoute &&
-        route.popDisposition == RoutePopDisposition.doNotPop);
   }
 
   /// Whether the page would stay without these guards, as when a

@@ -284,6 +284,27 @@ void main() {
     _expectOnHome();
   });
 
+  testWidgets('a pop result of an inner first page is not handed to the page '
+      'around, and Leave closes that page', (tester) async {
+    final inner = _keys(1).single;
+    await _pumpApp(tester);
+    // Takes a number, so it would refuse the inner page's text.
+    final result = _root.currentState!.push(
+      MaterialPageRoute<int>(
+        builder: (_) => Scaffold(body: _nested(inner, _form('form'))),
+      ),
+    );
+    await tester.pumpAndSettle();
+
+    inner.currentState!.maybePop('draft');
+    await tester.pumpAndSettle();
+    await _answerOnce(tester, 'Leave');
+
+    expect(tester.takeException(), isNull);
+    _expectOnHome();
+    expect(await result, isNull);
+  });
+
   testWidgets('an inner page with changes under another inner page: outer back '
       'asks, and Leave closes the outer page', (tester) async {
     final inner = _keys(1).single;

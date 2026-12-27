@@ -393,6 +393,32 @@ void main() {
     });
   }
 
+  testWidgets('a language change while the alert shows changes its built-in '
+      'texts', (tester) async {
+    await _pumpApp(tester);
+    await _pushGuarded(tester, _controller());
+    await _back(tester);
+
+    await _pumpApp(tester, locale: const Locale('th'));
+    await tester.pumpAndSettle();
+
+    for (final text in ['ออกโดยไม่บันทึกไหม', 'ออก', 'อยู่ต่อ']) {
+      expect(find.text(text), findsOneWidget);
+    }
+  });
+
+  testWidgets('a guard with no navigator above it fails at once and says where '
+      'to put it', (tester) async {
+    await tester.pumpWidget(
+      MaterialApp(
+        builder: (_, child) => _guarded(_controller(), child: child),
+        home: const Text('home'),
+      ),
+    );
+
+    expect(tester.takeException(), isAssertionNaming('Put it inside a page'));
+  });
+
   for (final (prop, replaced) in [
     ('title', _title),
     ('description', _description),
