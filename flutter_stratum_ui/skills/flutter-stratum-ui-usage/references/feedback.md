@@ -1233,8 +1233,13 @@ belongs on `StratumAlert` or `StratumAlertModal`.
 - **Stacking** — buttons that do not fit one row stack at full width, the primary one on top.
 - **Close** — `onClose:` draws a close button at the top end; left out, none shows. A press moves focus to the next
   control outside the card, else the previous one, then calls `onClose`. The card never hides itself: the app removes
-  it. `closeLabel:` is the button's spoken name, else the built-in "Close"; it must not be empty. Over media at the end
-  or top, the button sits on a dark disc.
+  it. `closeLabel:` is the button's spoken name, else the built-in "Close"; it must not be empty.
+- **Close over media** — over media at the end or top, the button takes the look of what lies under it, with no
+  `MediaGround` from the app: a black X on a faint fill where the media is bright, a white X on a strong fill anywhere
+  else, and the strong one while a `StratumImage` or `StratumVideo` loads or has failed, or while the media has drawn
+  nothing. What an `Image`'s own loading or error builder draws is read as the media. Focused, it shows a white and a
+  black ring line. `closeButtonStyle:` (`StratumModalCloseButtonCustomStyle`) is the button's own style, off
+  media too; a color set there wins, and you answer for its contrast.
 - **Screen reader** — the title reads as a heading, then the description, `content:`, and the buttons; the close button
   reads last, as Tab reaches it. A `media:` widget reads as its own semantics say, so give one that shows the feature a
   label.

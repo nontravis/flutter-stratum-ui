@@ -1,4 +1,5 @@
 import 'dart:async';
+import 'dart:ui' show PictureRecorder;
 
 import 'package:flutter/rendering.dart';
 import 'package:flutter/services.dart';
@@ -7,20 +8,26 @@ import 'package:flutter_stratum_ui/src/components/common/hit_only_region.dart';
 import 'package:flutter_stratum_ui/src/components/common/ink_well.dart';
 import 'package:flutter_stratum_ui/src/components/common/layout/container_layout.dart';
 import 'package:flutter_stratum_ui/src/components/common/layout/show_modal_layout.dart';
+import 'package:flutter_stratum_ui/src/components/common/media_ground/media_ground_picture.dart';
+import 'package:flutter_stratum_ui/src/components/common/media_ground/media_ground_widget.dart';
+import 'package:flutter_stratum_ui/src/components/common/media_ground/media_tone.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/button/stratum_button_style.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/marketing_modal/stratum_marketing_modal_actions_position.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/marketing_modal/stratum_marketing_modal_position.dart';
+import 'package:flutter_stratum_ui/src/components/common/model/modal_close_button/stratum_modal_close_button_custom_style.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/text_style/stratum_text_style.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/widget_style.dart';
 import 'package:flutter_stratum_ui/src/components/common/utility/focus_border.dart';
 import 'package:flutter_stratum_ui/src/components/control/button/button.dart';
 import 'package:flutter_stratum_ui/src/components/control/modal_close_button/modal_close_button.dart';
 import 'package:flutter_stratum_ui/src/components/display/illustration/illustration_tint.dart';
+import 'package:flutter_stratum_ui/src/components/display/image/image.dart';
 import 'package:flutter_stratum_ui/src/components/feedback/marketing_modal/marketing_modal.dart';
 import 'package:flutter_stratum_ui/src/components/feedback/modal_parts/modal_action_row.dart';
 import 'package:flutter_stratum_ui/src/components/form/text_input/text_input.dart';
 import 'package:flutter_stratum_ui/src/themes/constant/widget_size.dart';
 import 'package:flutter_stratum_ui/src/themes/icons/phosphor_icons.g.dart';
+import 'package:flutter_stratum_ui/src/themes/system/system_bars.dart';
 import 'package:flutter_stratum_ui/src/themes/theme.dart';
 import 'package:flutter_stratum_ui/src/themes/theme_application.dart';
 import 'package:flutter_stratum_ui/src/themes/theme_data.dart';
@@ -30,6 +37,9 @@ import 'package:material_ui/material_ui.dart' hide Badge;
 import '../../common/fakes/announce_recorder.dart';
 import '../../common/fakes/cursor_probe.dart';
 import '../../common/fakes/fake_stratum_theme.dart';
+import '../../common/fakes/media_ground_pictures.dart';
+import '../../common/fakes/rendered_pixels.dart';
+import '../../display/media/fake_picture.dart';
 import '../message_look_helpers.dart';
 
 const _title = 'Try the new editor';
@@ -42,6 +52,10 @@ const _longText =
 const _iconKey = Key('icon');
 const _illustrationKey = Key('illustration');
 const _mediaKey = Key('media');
+const _white = Color(0xFFFFFFFF);
+const _black = Color(0xFF000000);
+const _red = Color(0xFFFF0000);
+const _shot = Key('shot');
 const _contentKey = Key('content');
 
 enum _Graphic { icon, illustration, media }
@@ -56,6 +70,8 @@ StratumMarketingModal _modal({
   WidgetStyle? customStyle,
   VoidCallback? onClose,
   String? closeLabel,
+  Widget? media,
+  StratumModalCloseButtonCustomStyle? closeButtonStyle,
 }) => StratumMarketingModal(
   title: _title,
   description: description,
@@ -64,7 +80,7 @@ StratumMarketingModal _modal({
       ? const SizedBox.expand(key: _illustrationKey)
       : null,
   media: graphic == _Graphic.media
-      ? const SizedBox.expand(key: _mediaKey)
+      ? media ?? const SizedBox.expand(key: _mediaKey)
       : null,
   content: content,
   customWidth: customWidth,
@@ -72,6 +88,7 @@ StratumMarketingModal _modal({
   customStyle: customStyle,
   onClose: onClose,
   closeLabel: closeLabel,
+  closeButtonStyle: closeButtonStyle,
 );
 
 const _actionsKey = Key('actions');
@@ -333,6 +350,121 @@ class _StatefulState extends State<_Stateful> {
   @override
   Widget build(BuildContext context) => const SizedBox(height: 48);
 }
+
+/// Lets the media be read and ends the fade of the close button's look.
+Future<void> _settleLook(WidgetTester tester) async {
+  await tester.pump();
+  await settleMediaGround(tester);
+  await tester.pump(const Duration(milliseconds: 300));
+}
+
+/// The fills the close button paints.
+List<List<Object?>> _closeFills(WidgetTester tester) => paintCalls(
+  tester,
+  _close,
+  #drawRRect,
+).where((call) => (call[1]! as Paint).color.a > 0).toList();
+
+/// The close button draws one fill with full corners, both it and the glyph
+/// in the look of [tone].
+void _expectCloseTone(
+  WidgetTester tester,
+  MediaTone tone, {
+  StratumThemeData? theme,
+  String? reason,
+}) {
+  final look = mediaLookOf(
+    tone,
+    plateOpacity: (theme ?? fakeTheme).opacity.mediaPlate,
+  );
+  final fill = _closeFills(tester).single;
+  final shape = fill[0]! as RRect;
+  expect((fill[1]! as Paint).color, isSameColorAs(look.fill), reason: reason);
+  expect(
+    shape.tlRadiusX,
+    greaterThanOrEqualTo(shape.width / 2),
+    reason: reason,
+  );
+  expect(
+    tester.widget<Icon>(_closeGlyph).color,
+    isSameColorAs(look.content),
+    reason: reason,
+  );
+}
+
+/// The close button draws no fill and the secondary glyph.
+void _expectCloseOffPicture(
+  WidgetTester tester, {
+  StratumThemeData? theme,
+  String? reason,
+}) {
+  expect(_closeFills(tester), isEmpty, reason: reason);
+  expect(
+    tester.widget<Icon>(_closeGlyph).color,
+    isSameColorAs((theme ?? fakeTheme).color.icon.defaults.secondary),
+    reason: reason,
+  );
+}
+
+/// The colors the secondary and the tertiary button paint and write in.
+List<List<Object?>> _exitLooks(WidgetTester tester) => [
+  for (final label in _buttonLabels.skip(1))
+    [
+      ...fillColors(tester, find.widgetWithText(StratumButton, label)),
+      tester.widget<Text>(find.text(label)).style?.color,
+    ],
+];
+
+/// A white picture that paints a new frame for as long as it is shown.
+class _Restless extends StatefulWidget {
+  const new();
+
+  @override
+  State<_Restless> createState() => _RestlessState();
+}
+
+class _RestlessState extends State<_Restless>
+    with SingleTickerProviderStateMixin {
+  late final AnimationController _frames;
+
+  @override
+  void initState() {
+    super.initState();
+    _frames = AnimationController(
+      vsync: this,
+      duration: const Duration(seconds: 1),
+    )..repeat();
+  }
+
+  @override
+  void dispose() {
+    _frames.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) => AnimatedBuilder(
+    animation: _frames,
+    builder: (_, _) => solidPicture(_white),
+  );
+}
+
+/// The color of the pixel of [page] at [spot], in its own logical pixels.
+Color _pixelAt(RenderedPixels page, Offset spot) {
+  final offset = (spot.dy.floor() * page.width + spot.dx.floor()) * 4;
+  return Color.fromARGB(
+    255,
+    page.rgba[offset],
+    page.rgba[offset + 1],
+    page.rgba[offset + 2],
+  );
+}
+
+/// [color] as a round line draws it, whose edge blends a little.
+Matcher _near(Color color) => isA<Color>()
+    .having((c) => c.r, 'red', closeTo(color.r, 0.1))
+    .having((c) => c.g, 'green', closeTo(color.g, 0.1))
+    .having((c) => c.b, 'blue', closeTo(color.b, 0.1));
 
 /// The labels a screen reader walks, in its own order.
 List<String> _readingOrder(WidgetTester tester) => [
@@ -1670,58 +1802,40 @@ void main() {
     expect(_close, findsOneWidget);
   });
 
-  testWidgets('draws the disc only where the button lies on the picture', (
-    tester,
-  ) async {
+  testWidgets('takes the look of the picture only where the button lies on '
+      'it', (tester) async {
     _useView(tester, const Size(1000, 2000));
-    final disc = fakeTheme.transparent.black.p10;
-    final icon = fakeTheme.color.icon.defaults;
 
-    Future<void> expectDisc(
+    Future<void> expectLook(
       StratumMarketingModalPosition position,
       _Graphic graphic, {
       required bool onPicture,
       double parentWidth = 1000,
     }) async {
+      await tester.pumpWidget(const SizedBox.shrink());
       await tester.pumpWidget(
         themedHost(
           ConstrainedBox(
             constraints: BoxConstraints(maxWidth: parentWidth),
-            child: _modal(position: position, graphic: graphic, onClose: () {}),
+            child: _modal(
+              position: position,
+              graphic: graphic,
+              media: solidPicture(_white),
+              onClose: () {},
+            ),
           ),
         ),
       );
-      await tester.pumpAndSettle();
+      await _settleLook(tester);
       final reason = '$position $graphic $parentWidth';
-      final fills = paintCalls(
-        tester,
-        _close,
-        #drawRRect,
-      ).where((call) => (call[1]! as Paint).color.a > 0).toList();
-
-      expect(
-        tester.widget<Icon>(_closeGlyph).color,
-        isSameColorAs(onPicture ? icon.primaryOnColor : icon.secondary),
-        reason: reason,
-      );
-      expect(fills, hasLength(onPicture ? 1 : 0), reason: reason);
-      if (!onPicture) return;
-      final shape = fills.single[0]! as RRect;
-      expect(
-        (fills.single[1]! as Paint).color,
-        isSameColorAs(disc),
-        reason: reason,
-      );
-      expect(
-        shape.tlRadiusX,
-        greaterThanOrEqualTo(shape.width / 2),
-        reason: reason,
-      );
+      onPicture
+          ? _expectCloseTone(tester, MediaTone.faint, reason: reason)
+          : _expectCloseOffPicture(tester, reason: reason);
     }
 
     for (final position in StratumMarketingModalPosition.values) {
       for (final graphic in _Graphic.values) {
-        await expectDisc(
+        await expectLook(
           position,
           graphic,
           onPicture:
@@ -1730,12 +1844,403 @@ void main() {
         );
       }
     }
-    await expectDisc(
+    await expectLook(
       StratumMarketingModalPosition.start,
       _Graphic.media,
       onPicture: true,
       parentWidth: 500,
     );
+  });
+
+  testWidgets('over dark media, and over media that never settles, the close '
+      'button is in the strong look', (tester) async {
+    _useView(tester, const Size(1000, 2000));
+    Widget card(Widget media) => themedHost(
+      _modal(
+        position: StratumMarketingModalPosition.top,
+        graphic: _Graphic.media,
+        media: media,
+        onClose: () {},
+      ),
+    );
+
+    await tester.pumpWidget(card(solidPicture(_black)));
+    await _settleLook(tester);
+    _expectCloseTone(tester, MediaTone.strong, reason: 'black');
+
+    await tester.pumpWidget(const SizedBox.shrink());
+    await tester.pumpWidget(card(const _Restless()));
+    for (var frame = 0; frame < 20; frame++) {
+      await tester.pump(const Duration(milliseconds: 100));
+    }
+    _expectCloseTone(tester, MediaTone.strong, reason: 'never settles');
+  });
+
+  testWidgets('while the media loads, and once it fails, the close button is '
+      'in the strong look', (tester) async {
+    _useView(tester, const Size(1000, 2000));
+    final theme = defaultThemeSet.light;
+    Widget none(BuildContext _, Object _, StackTrace? _) =>
+        const SizedBox.shrink();
+
+    for (final (reason, media) in [
+      (
+        'a loading StratumImage',
+        StratumImage(image: PendingPicture(), semanticLabel: 'Art'),
+      ),
+      (
+        'a failed StratumImage',
+        const StratumImage(image: BrokenPicture(), semanticLabel: 'Art'),
+      ),
+      ('a loading Image', Image(image: PendingPicture(), errorBuilder: none)),
+      (
+        'a failed Image',
+        Image(image: const BrokenPicture(), errorBuilder: none),
+      ),
+    ]) {
+      await tester.pumpWidget(const SizedBox.shrink());
+      await tester.pumpWidget(
+        themedHost(
+          _modal(
+            position: StratumMarketingModalPosition.top,
+            graphic: _Graphic.media,
+            media: media,
+            onClose: () {},
+          ),
+          theme: theme,
+        ),
+      );
+      await _settleLook(tester);
+
+      _expectCloseTone(tester, MediaTone.strong, theme: theme, reason: reason);
+    }
+  });
+
+  testWidgets(
+    'a white Image with rounded corners gives the faint look in a narrow card',
+    (tester) async {
+      _useView(tester, const Size(1000, 2000));
+      final recorder = PictureRecorder();
+      const area = Rect.fromLTWH(0, 0, 320, 200);
+      Canvas(recorder).drawRect(area, Paint()..color = _white);
+      final drawn = recorder.endRecording();
+      final picture = ReadyPicture(
+        (await tester.runAsync(() => drawn.toImage(320, 200)))!,
+      );
+      drawn.dispose();
+      final theme = defaultThemeSet.light;
+
+      await tester.pumpWidget(
+        themedHost(
+          SizedBox(
+            width: 360,
+            child: _modal(
+              graphic: _Graphic.media,
+              media: StratumImage(image: picture, semanticLabel: 'Art'),
+              onClose: () {},
+            ),
+          ),
+          theme: theme,
+        ),
+      );
+      await _settleLook(tester);
+
+      _expectCloseTone(tester, MediaTone.faint, theme: theme);
+    },
+    variant: const TargetPlatformVariant({
+      TargetPlatform.android,
+      TargetPlatform.iOS,
+    }),
+  );
+
+  testWidgets("the card's own action buttons keep their look beside media", (
+    tester,
+  ) async {
+    _useView(tester, const Size(1000, 2000));
+    final (primary, secondary, tertiary) = _buttons();
+    Widget card(Widget? media) => themedHost(
+      StratumMarketingModal(
+        title: _title,
+        description: _description,
+        media: media,
+        primaryButton: primary,
+        secondaryButton: secondary,
+        tertiaryButton: tertiary,
+        onClose: () {},
+      ),
+      theme: defaultThemeSet.light,
+    );
+    await tester.pumpWidget(card(null));
+    final plain = _exitLooks(tester);
+
+    for (final color in [_white, _black]) {
+      await tester.pumpWidget(const SizedBox.shrink());
+      await tester.pumpWidget(card(solidPicture(color)));
+      await _settleLook(tester);
+
+      expect(_exitLooks(tester), plain, reason: '$color');
+    }
+  });
+
+  testWidgets("a card on an app's ground keeps its own looks", (tester) async {
+    _useView(tester, const Size(1000, 2000));
+    final theme = defaultThemeSet.light;
+    final (primary, secondary, tertiary) = _buttons();
+    Widget card(Widget? media) => StratumMarketingModal(
+      title: _title,
+      description: _description,
+      position: StratumMarketingModalPosition.top,
+      media: media,
+      primaryButton: primary,
+      secondaryButton: secondary,
+      tertiaryButton: tertiary,
+      onClose: () {},
+    );
+    Widget onGround(Widget child) => themedHost(
+      SizedBox(
+        width: 700,
+        height: 900,
+        child: MediaGround(
+          media: solidPicture(_black),
+          child: Center(child: child),
+        ),
+      ),
+      theme: theme,
+    );
+    await tester.pumpWidget(themedHost(card(null), theme: theme));
+    final plain = _exitLooks(tester);
+
+    await tester.pumpWidget(onGround(card(null)));
+    await _settleLook(tester);
+
+    expect(_exitLooks(tester), plain);
+    _expectCloseOffPicture(tester, theme: theme);
+
+    await tester.pumpWidget(const SizedBox.shrink());
+    await tester.pumpWidget(onGround(card(solidPicture(_white))));
+    await _settleLook(tester);
+
+    expect(_exitLooks(tester), plain);
+    _expectCloseTone(tester, MediaTone.faint, theme: theme);
+  });
+
+  testWidgets('a closeButtonStyle color wins over the look, and applies with '
+      'no picture too', (tester) async {
+    _useView(tester, const Size(1000, 2000));
+    const style = StratumModalCloseButtonCustomStyle(background: _red);
+
+    for (final (graphic, glyph) in [
+      (_Graphic.media, _black),
+      (_Graphic.icon, fakeTheme.color.icon.defaults.secondary),
+    ]) {
+      await tester.pumpWidget(const SizedBox.shrink());
+      await tester.pumpWidget(
+        themedHost(
+          _modal(
+            position: StratumMarketingModalPosition.top,
+            graphic: graphic,
+            media: solidPicture(_white),
+            closeButtonStyle: style,
+            onClose: () {},
+          ),
+        ),
+      );
+      await _settleLook(tester);
+
+      expect(
+        (_closeFills(tester).single[1]! as Paint).color,
+        isSameColorAs(_red),
+        reason: '$graphic',
+      );
+      expect(
+        tester.widget<Icon>(_closeGlyph).color,
+        isSameColorAs(glyph),
+        reason: '$graphic',
+      );
+    }
+  });
+
+  testWidgets('contrast in every theme: over media the close glyph holds 4.5:1 '
+      'on a white, a black, and a half white, half black picture', (
+    tester,
+  ) async {
+    _useView(tester, const Size(1000, 2000));
+    final pictures = {
+      'white': solidPicture(_white),
+      'black': solidPicture(_black),
+      // The colors meet under the middle of the button, 26 px from the end.
+      'half white, half black': const Row(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          Expanded(flex: 534, child: ColoredBox(color: _white)),
+          Expanded(flex: 26, child: ColoredBox(color: _black)),
+        ],
+      ),
+    };
+    final themes = [
+      defaultThemeSet.light,
+      defaultThemeSet.dark,
+      defaultThemeSet.highContrastLight,
+      defaultThemeSet.highContrastDark,
+    ].nonNulls.toList();
+    expect(themes, hasLength(4));
+
+    for (final (index, theme) in themes.indexed) {
+      for (final MapEntry(key: name, value: media) in pictures.entries) {
+        final reason = '$name, theme $index';
+        await tester.pumpWidget(const SizedBox.shrink());
+        await tester.pumpWidget(
+          themedHost(
+            RepaintBoundary(
+              key: _shot,
+              child: _modal(
+                position: StratumMarketingModalPosition.top,
+                graphic: _Graphic.media,
+                media: media,
+                onClose: () {},
+              ),
+            ),
+            theme: theme,
+          ),
+        );
+        await _settleLook(tester);
+
+        final box = tester.getRect(
+          find.descendant(
+            of: _close,
+            matching: find.byType(StratumFocusBorder),
+          ),
+        );
+        // The glyph's soft edge spills a pixel past its box.
+        final glyphBox = tester.getRect(_closeGlyph).inflate(1);
+        final glyph = tester.widget<Icon>(_closeGlyph).color!;
+        final origin = tester.getTopLeft(find.byKey(_shot));
+        final page = await pixelsOf(tester, find.byKey(_shot));
+        final ratios = [
+          for (var y = box.top + 0.5; y < box.bottom; y++)
+            for (var x = box.left + 0.5; x < box.right; x++)
+              if (!glyphBox.contains(Offset(x, y)) &&
+                  (Offset(x, y) - box.center).distance < box.width / 2 - 2)
+                contrastRatio(glyph, _pixelAt(page, Offset(x, y) - origin)),
+        ];
+        expect(ratios, isNotEmpty, reason: reason);
+        expect(ratios, everyElement(greaterThanOrEqualTo(4.5)), reason: reason);
+      }
+    }
+  });
+
+  testWidgets('keyboard and focus: over media the focused close button shows '
+      'two ring lines', (tester) async {
+    _useView(tester, const Size(1000, 2000));
+    FocusManager.instance.highlightStrategy =
+        FocusHighlightStrategy.alwaysTraditional;
+    addTearDown(
+      () => FocusManager.instance.highlightStrategy =
+          FocusHighlightStrategy.automatic,
+    );
+
+    await tester.pumpWidget(
+      themedHost(
+        RepaintBoundary(
+          key: _shot,
+          child: Padding(
+            padding: const EdgeInsets.all(20),
+            child: _modal(
+              position: StratumMarketingModalPosition.top,
+              graphic: _Graphic.media,
+              media: solidPicture(_red),
+              onClose: () {},
+            ),
+          ),
+        ),
+        theme: defaultThemeSet.light,
+      ),
+    );
+    await _settleLook(tester);
+    final ring = find.descendant(
+      of: _close,
+      matching: find.byType(StratumFocusBorder),
+    );
+    Focus.of(tester.element(ring)).requestFocus();
+    await tester.pumpAndSettle();
+
+    // The default theme's outside ring: a gap of 2, then 3 px a line.
+    final box = tester.getRect(ring);
+    final origin = tester.getTopLeft(find.byKey(_shot));
+    final page = await pixelsOf(tester, find.byKey(_shot));
+    for (final (side, start, step) in [
+      ('left', box.centerLeft, const Offset(-1, 0)),
+      ('top', box.topCenter, const Offset(0, -1)),
+      ('right', box.centerRight, const Offset(1, 0)),
+      ('bottom', box.bottomCenter, const Offset(0, 1)),
+    ]) {
+      expect(
+        [
+          for (var i = 2; i < 8; i++)
+            _pixelAt(page, start + step * (i + 0.5) - origin),
+        ],
+        [
+          for (var i = 0; i < 3; i++) _near(_white),
+          for (var i = 0; i < 3; i++) _near(_black),
+        ],
+        reason: side,
+      );
+    }
+  });
+
+  testWidgets("a blinking caret in the card's field starts no new reading", (
+    tester,
+  ) async {
+    _useView(tester, const Size(1000, 2000));
+    final (primary, _, _) = _buttons();
+    await tester.pumpWidget(
+      themedHost(
+        StratumMarketingModal(
+          title: _title,
+          description: _description,
+          position: StratumMarketingModalPosition.top,
+          media: solidPicture(_white),
+          textInput: const StratumTextInput(label: 'Email'),
+          primaryButton: primary,
+          onClose: () {},
+        ),
+      ),
+    );
+    await _settleLook(tester);
+    int readCount() => tester
+        .widget<MediaGroundPicture>(find.byType(MediaGroundPicture))
+        .link
+        .readCount;
+    expect(readCount(), 1);
+
+    await tester.tap(find.byType(EditableText));
+    for (var frame = 0; frame < 20; frame++) {
+      await tester.pump(const Duration(milliseconds: 100));
+    }
+    await settleMediaGround(tester);
+
+    expect(readCount(), 1);
+  });
+
+  testWidgets('the media keeps its state when the card narrows to the top '
+      'look', (tester) async {
+    _useView(tester, const Size(1000, 2000));
+    Widget card(double width) => themedHost(
+      SizedBox(
+        width: width,
+        child: _modal(
+          graphic: _Graphic.media,
+          media: const _Stateful(key: _mediaKey),
+          onClose: () {},
+        ),
+      ),
+    );
+    await tester.pumpWidget(card(1000));
+    final state = tester.state(find.byKey(_mediaKey));
+
+    await tester.pumpWidget(card(500));
+
+    expect(tester.state(find.byKey(_mediaKey)), same(state));
   });
 
   testWidgets('sits at the top end in right-to-left text', (tester) async {
