@@ -1874,16 +1874,14 @@ void main() {
     }
   });
 
-  for (final (layout, size, kind, ringed) in [
-    (StratumToastLayout.card, WidgetSize.medium, null, false),
-    (StratumToastLayout.card, WidgetSize.medium, FeedbackState.info, true),
-    (StratumToastLayout.card, WidgetSize.large, null, true),
-    (StratumToastLayout.inline, WidgetSize.medium, null, true),
+  for (final (layout, size, kind) in [
+    (StratumToastLayout.card, WidgetSize.medium, null),
+    (StratumToastLayout.card, WidgetSize.medium, FeedbackState.info),
+    (StratumToastLayout.card, WidgetSize.large, null),
+    (StratumToastLayout.inline, WidgetSize.medium, null),
   ]) {
     testWidgets('a strong ${size.name} ${layout.name} notice of '
-        '${kind?.name ?? 'no kind'} ${ringed ? 'draws' : 'draws no'} ring', (
-      tester,
-    ) async {
+        '${kind?.name ?? 'no kind'} draws the ring', (tester) async {
       await _pumpLook(
         tester,
         _notice(
@@ -1894,10 +1892,7 @@ void main() {
         ),
       );
 
-      expect(
-        _surface(tester).border,
-        ringed ? _strongRing(_themeOf(tester)) : null,
-      );
+      expect(_surface(tester).border, _strongRing(_themeOf(tester)));
     });
   }
 
