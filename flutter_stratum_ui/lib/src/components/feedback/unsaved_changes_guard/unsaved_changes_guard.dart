@@ -30,6 +30,11 @@ import 'package:flutter_stratum_ui/src/themes/constant/feedback_state.dart';
 /// the browser's own question while there are unsaved changes; its text is
 /// fixed, and some phone browsers close with none.
 ///
+/// On a desktop, closing the last window of the app, or quitting it on macOS,
+/// keeps the app and opens the alert; Leave closes the app. The red button of a
+/// macOS window asks only with lines in the app's runner, which the setup guide
+/// of the package's usage skill gives.
+///
 /// Guards on one page ask once, with the text of the deepest one that has
 /// unsaved changes. A back that would only close a drawer or another local
 /// history entry closes it and asks nothing. Nor does it ask while something
@@ -217,9 +222,6 @@ class _UnsavedChangesGuardState extends State<UnsavedChangesGuard>
   int get depth => (context as Element).depth;
 
   @override
-  bool get isAsking => _routes.last.question != null;
-
-  @override
   Future<bool> ask() => _question();
 
   @override
@@ -350,21 +352,16 @@ class _UnsavedChangesGuardState extends State<UnsavedChangesGuard>
     _stacks = pages;
   }
 
-  /// Whether a route or a modal page around has closed, though this stays
-  /// mounted until the next build.
-  bool get _isClosed =>
-      _routes.any((shared) => !(shared.route?.isActive ?? true)) ||
-      _stacks.entries.any(
-        (it) => it.value != null && !it.key.entries.contains(it.value),
-      );
-
-  /// Covers what [goOn] closed, one page or the whole modal, since app code
-  /// that runs as it closes may ask before the guards in it are gone.
+  /// Covers what [goOn] closes before it runs, since app code that runs as it
+  /// closes may ask.
   @override
-  void askToLeave(VoidCallback goOn) => unawaited(
+  void askToLeave(
+    VoidCallback goOn, {
+    required Iterable<ModalPageGuard> Function() closing,
+  }) => unawaited(
     askThen(() async {
+      _coverForOneFrame(closing().whereType<_UnsavedChangesGuardState>());
       goOn();
-      _coverForOneFrame(_routes.last.guards.where((guard) => guard._isClosed));
     }),
   );
 
@@ -383,13 +380,14 @@ class _UnsavedChangesGuardState extends State<UnsavedChangesGuard>
     );
   }
 
-  Future<bool> _ask() async {
+  Future<bool> _ask() {
     final labels = builtInLabelsOf(context);
     final title = widget.title ?? labels.unsavedChangesTitle;
     final description = widget.description ?? labels.unsavedChangesDescription;
     final leaveLabel = widget.leaveLabel ?? labels.unsavedChangesLeaveLabel;
     final stayLabel = widget.stayLabel ?? labels.unsavedChangesStayLabel;
-    final leave = await showAlertModal<bool>(
+    final navigator = Navigator.of(context, rootNavigator: true);
+    final popped = showAlertModal<bool>(
       context,
       builder: (alert) => StratumAlertModal(
         title: title,
@@ -406,7 +404,21 @@ class _UnsavedChangesGuardState extends State<UnsavedChangesGuard>
         ),
       ),
     );
-    return leave ?? false;
+    final alert = LeaveAlert(popped: popped, gone: _goneFromTop(navigator));
+    LeaveRequests.instance.alertAsked(alert);
+    return alert.answer;
+  }
+
+  /// Ends, with its pop result, once the route now on top of [navigator] left
+  /// the screen, or [navigator] was taken down, even if it was never drawn.
+  static Future<Object?> _goneFromTop(NavigatorState navigator) {
+    late Route<Object?> top;
+    // Pops nothing: the only way to read a navigator's top route.
+    navigator.popUntil((route) {
+      top = route;
+      return true;
+    });
+    return (top as TransitionRoute<Object?>).completed;
   }
 
   /// Closes the alert once, however often its button is pressed.

@@ -10,6 +10,10 @@
   alert, once, and catches the browser's back button in a web app with `go_router`. `auto_route` has no leave check, so
   nothing asks there when a page is left by another address or the browser's back. On the web, closing or reloading
   the tab with unsaved changes shows the browser's own question, whose text is fixed; some phones close with none.
+  On a desktop, closing the last window of the app, or quitting it on macOS, asks with the same alert, and Leave closes
+  the app. The setup reference of the usage skill has two sets of runner lines to add: for macOS, so that the red close
+  button asks too and a minimized or hidden window comes to the front, and for Linux, so that an app that is drawing
+  does not crash as it closes. The alert on Windows and the macOS lines have not been tried on a real window yet.
 - Breaking: `StratumMenuItem` rows change three parts. `badgeCount` is renamed `badge`, on group headings too, and takes
   a `StratumMenuItemBadge`: pass `StratumMenuItemBadge.count(3)` for `badgeCount: 3`. `StratumMenuItemLead` is removed,
   and `lead` takes a `StratumIconContent`: `StratumMenuItemLead.icon(icon)` becomes `StratumIconContent.icon(icon)`,

@@ -359,6 +359,39 @@ void main() {
     });
   }
 
+  for (final MapEntry(key: name, value: attempt) in {
+    'back': _pageExits['system back']!,
+    'the close button': _tapClose,
+  }.entries) {
+    testWidgets('after $name and Leave, a pop callback of the app that asks '
+        'gets leave with no second alert', (tester) async {
+      final changes = _controller();
+      bool? leave;
+      await _open(
+        tester,
+        first: UnsavedChangesGuard(
+          controller: changes,
+          child: PopScope<Object?>(
+            onPopInvokedWithResult: (didPop, _) {
+              if (!didPop) return;
+              unawaited(
+                changes.confirmLeave().then((answer) => leave = answer),
+              );
+            },
+            child: _first,
+          ),
+        ),
+      );
+
+      await _try(tester, attempt);
+      _expectAsked('first');
+      await _choose(tester, 'Leave');
+
+      _expectClosed();
+      expect(leave, isTrue);
+    });
+  }
+
   testWidgets('the page left by the app while the alert shows: Leave leaves '
       'no other page', (tester) async {
     await _open(tester, second: _guarded(_second));

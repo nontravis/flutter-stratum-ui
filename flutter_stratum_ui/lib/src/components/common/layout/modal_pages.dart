@@ -125,8 +125,12 @@ abstract interface class ModalPageGuard {
   /// The depth in the tree; of the guards on one page, the deepest asks.
   int get depth;
 
-  /// Asks the EndUser, and runs [goOn] once when the answer is to leave.
-  void askToLeave(VoidCallback goOn);
+  /// Asks the EndUser, and runs [goOn] once when the answer is to leave;
+  /// [closing] then names every guard that [goOn] closes, before it runs.
+  void askToLeave(
+    VoidCallback goOn, {
+    required Iterable<ModalPageGuard> Function() closing,
+  });
 }
 
 /// Implemented by the routes that show a modal layout.
@@ -201,16 +205,27 @@ class ModalPagesController extends ChangeNotifier {
 
   /// Asks before the shown page closes; false when nothing there holds it, and
   /// then [goOn] never runs.
-  bool askToLeaveShown(VoidCallback goOn) => _ask([_entries.lastOrNull], goOn);
+  bool askToLeaveShown(VoidCallback goOn) {
+    final shown = _entries.lastOrNull;
+    // A page that is no longer the shown one by the answer stays.
+    return _ask(() => [if (_entries.lastOrNull == shown) shown], goOn);
+  }
 
   /// Asks before every page closes, as [askToLeaveShown] does for one.
-  bool askToCloseAll(VoidCallback goOn) => _ask([null, ..._entries], goOn);
+  bool askToCloseAll(VoidCallback goOn) =>
+      _ask(() => [null, ..._entries], goOn);
 
-  bool _ask(List<ModalPageEntry?> closing, VoidCallback goOn) {
-    final guard = _guardHolding(closing);
-    guard?.askToLeave(goOn);
+  /// Reads [closing], the pages that [goOn] closes, now and at the answer.
+  bool _ask(List<ModalPageEntry?> Function() closing, VoidCallback goOn) {
+    final guard = _guardHolding(closing());
+    guard?.askToLeave(goOn, closing: () => _guardsOn(closing()));
     return guard != null;
   }
+
+  List<ModalPageGuard> _guardsOn(List<ModalPageEntry?> pages) => [
+    for (final MapEntry(key: guard, value: page) in _guards.entries)
+      if (pages.contains(page)) guard,
+  ];
 
   /// The deepest guard that holds the topmost held page of [closing].
   ModalPageGuard? _guardHolding(List<ModalPageEntry?> closing) {

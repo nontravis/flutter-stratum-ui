@@ -242,3 +242,72 @@
   The shortcut's keys run it whether its caps show or not. With no
   `StratumApplication`, the outermost `StratumShortcutScope` follows `auto`. A simulator, an emulator, or a Device Hub
   can report a keyboard that is not there; check on a real device.
+
+## Ask before the macOS window closes
+
+An `UnsavedChangesGuard` hears a quit (Command-Q, or Quit in the menu) with no setup, but not the red close button: a
+standard Flutter window closes before Flutter is told. Add these lines to the main window's Swift file in
+`macos/Runner/`, and keep what your `awakeFromNib` already does:
+
+```swift
+class MainFlutterWindow: NSWindow, NSWindowDelegate {
+  override func awakeFromNib() {
+    // ... the lines already here ...
+
+    self.delegate = self
+    NotificationCenter.default.addObserver(
+      forName: Notification.Name("StratumCloseQuestionAsked"), object: nil, queue: .main
+    ) { [weak self] _ in self?.showForQuestion() }
+
+    super.awakeFromNib()
+  }
+
+  // Shows a minimized or hidden window, so the question is seen.
+  private func showForQuestion() {
+    NSApp.unhide(nil)
+    if isMiniaturized { deminiaturize(nil) }
+    makeKeyAndOrderFront(nil)
+    NSApp.activate(ignoringOtherApps: true)
+  }
+
+  // Asks Flutter before the window closes: a refused quit keeps the window.
+  func windowShouldClose(_ sender: NSWindow) -> Bool {
+    NSApp.terminate(nil)
+    return false
+  }
+}
+```
+
+- **The window-close function** turns a press of the red button into a quit of the app, which Flutter can refuse. So the
+  button always quits the app; leave this function out of an app that runs on with no window. Without it the red button
+  closes the window with no question, and the app quits and loses the unsaved changes.
+- **The show function** runs when the guard asks, and brings a minimized or hidden window to the front. Without it the
+  alert waits in that window until the user opens it. On Windows and Linux it always waits there: no such lines exist.
+
+A window your app orders out itself, as a tray app does, counts as closed, so a quit from the tray menu passes with no
+alert and loses unsaved changes: in that menu's action, show the window first, then quit.
+
+These lines, and the alert on Windows, have not been tried on a real window yet: try them in your app before you
+release it.
+
+## Close a Linux app without a crash
+
+A Linux app that is drawing at the moment it closes, such as one with a spinner on screen, may crash as it ends, with or
+without an `UnsavedChangesGuard`: the process ends while Flutter still draws. Replace `my_application_shutdown` in
+`linux/runner/my_application.cc`, and keep any lines of your own in it:
+
+```cpp
+// Implements GApplication::shutdown.
+static void my_application_shutdown(GApplication* application) {
+  // Destroy the windows, so the engine stops its threads before exit() runs.
+  GList* windows = gtk_window_list_toplevels();
+  g_list_foreach(windows, reinterpret_cast<GFunc>(g_object_ref), nullptr);
+  g_list_foreach(windows, reinterpret_cast<GFunc>(gtk_widget_destroy), nullptr);
+  g_list_free_full(windows, g_object_unref);
+
+  G_APPLICATION_CLASS(my_application_parent_class)->shutdown(application);
+}
+```
+
+It destroys every window of the app, which makes Flutter stop drawing before the process ends. Without it the user may
+see a crash report after the app closed.

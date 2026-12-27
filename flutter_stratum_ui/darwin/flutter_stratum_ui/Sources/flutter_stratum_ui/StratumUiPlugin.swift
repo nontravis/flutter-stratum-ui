@@ -21,8 +21,8 @@ import WebKit
 /// issues start over, so `reset` removes the handler from every web view it
 /// is still installed on before an id can be reused.
 ///
-/// The plugin also holds the screen radius probe and, on iOS, the hardware
-/// keyboard probe.
+/// The plugin also holds the screen radius probe, on iOS the hardware keyboard
+/// probe, and on macOS the window probe.
 public final class StratumUiPlugin: NSObject, FlutterPlugin {
   private static let channelName = "stratum_ui/web_view_bridge"
   private static let bridgeName = "StratumBridge"
@@ -35,6 +35,8 @@ public final class StratumUiPlugin: NSObject, FlutterPlugin {
   private var radiusProbe: StratumRadiusProbe?
   #if os(iOS)
     private var keyboardProbe: StratumKeyboardProbe?
+  #elseif os(macOS)
+    private var windowProbe: StratumWindowProbe?
   #endif
 
   init(channel: FlutterMethodChannel, registrar: FlutterPluginRegistrar) {
@@ -54,6 +56,8 @@ public final class StratumUiPlugin: NSObject, FlutterPlugin {
     instance.radiusProbe = StratumRadiusProbe.register(with: messenger, registrar: registrar)
     #if os(iOS)
       instance.keyboardProbe = StratumKeyboardProbe.register(with: messenger)
+    #elseif os(macOS)
+      instance.windowProbe = StratumWindowProbe.register(with: messenger, registrar: registrar)
     #endif
   }
 

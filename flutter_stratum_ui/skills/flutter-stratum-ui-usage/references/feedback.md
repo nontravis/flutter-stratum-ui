@@ -340,6 +340,12 @@ the controller.
 - **Browser tab** — on the web, while anything is unsaved, closing or reloading the tab, or going to another site,
   shows the browser's own question. Its text is the browser's and no app can change it, and `title` and the other texts
   do not reach it. With nothing unsaved the guard leaves no listener on the browser.
+- **Desktop app** — while anything is unsaved, closing the last window on Windows or Linux, or quitting on macOS, keeps
+  the app and opens the alert, one for all guards. Leave closes the app once the alert is gone, unless a
+  `didRequestAppExit` of yours refuses; the next close then asks again. The red button of a macOS window asks only with
+  the runner lines in [setup.md](setup.md#ask-before-the-macos-window-closes), and a Linux app needs
+  [its own lines](setup.md#close-a-linux-app-without-a-crash) to end cleanly. The alert on Windows and the macOS runner
+  lines have not been tried on a real window yet.
 
 **Key props:** `controller` and `child`, both required; `title`, `description`, `leaveLabel`, and `stayLabel`, each
 null for the built-in English or Thai text. An empty text fails an assertion in a debug build.
@@ -349,6 +355,8 @@ null for the built-in English or Thai text. An empty text fails an assertion in 
 - Your own `Navigator.pop` closes the page with no alert, saved or not, unless a router's leave check asks.
 - While changes are unsaved, an iOS swipe from the screen edge moves nothing and opens no alert; the page's back
   button asks.
+- A minimized or hidden desktop window stays as it is, and the alert waits in it until the user opens it. On macOS the
+  runner lines are there to bring the window to the front; that has not been tried on a real window yet.
 - Some browsers, mostly on phones, close the tab with no question, and so does a tab the user never clicked or typed in.
 
 **Slots:** `child` alone; the guard paints nothing.
