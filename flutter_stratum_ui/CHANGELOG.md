@@ -10,6 +10,9 @@
   fill where the picture is bright, a white X on a strong fill anywhere else, while the picture loads, once it failed, and
   over a Video's `child`. Focused, it shows a white and a black ring line. With no picture and no child it looks as before,
   and a color in `StratumMediaStyle.closeButton` still wins.
+- The remove button of `StratumMediaPreview` takes the look of the preview's own picture the same way, in an app's
+  `MediaGround` too: the strong look while the picture loads, while `loading` holds, and once it failed. An item with no
+  picture keeps the look it had.
 - A focused button on a `MediaGround`, an opaque one included, shows a white and a black line in place of the theme's
   and the app-wide ring colors. The ring keeps its width, gap, and placement, and a focus color on that one button
   still wins.

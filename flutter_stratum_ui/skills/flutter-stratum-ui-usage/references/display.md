@@ -1559,7 +1559,10 @@ StratumMediaPreview(
   `loading` wins over it.
 - **`onRemove`** — null shows no remove button; set, the button at the top end corner runs it and never opens the
   viewer, in every state. Give a preview with a remove button 48 px or more on its short side, so a press in the
-  middle still opens it.
+  middle still opens it. The button reads the item's picture by itself, so wrap no `MediaGround` around the preview for
+  it: a black X on a faint fill where the picture is bright, a white X on a strong fill anywhere else, while the picture
+  loads, while `loading` holds, and once it failed. Focused over a picture it shows a white and a black ring line. An
+  item with no picture, such as a file tile, keeps a theme-colored X on the shaded fill, on a `MediaGround` too.
 - **`removeLabel`** replaces the remove button's whole phrase. **`loadingLabel`** and **`cannotPreviewLabel`** replace
   their word only; the name and the percent stay, and `cannotPreviewLabel` also replaces the drawn text.
 
