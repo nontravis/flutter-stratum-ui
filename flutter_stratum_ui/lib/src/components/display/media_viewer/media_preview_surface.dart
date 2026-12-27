@@ -17,7 +17,6 @@ import 'package:flutter_stratum_ui/src/components/common/model/text_skeleton/str
 import 'package:flutter_stratum_ui/src/components/common/model/text_skeleton/stratum_text_skeleton_metrics.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/text_style/stratum_text_style.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/widget_style.dart';
-import 'package:flutter_stratum_ui/src/components/common/responsive/window_size_scope.dart';
 import 'package:flutter_stratum_ui/src/components/display/chart_graph/chart_text_height.dart';
 import 'package:flutter_stratum_ui/src/components/display/file/file_format.dart';
 import 'package:flutter_stratum_ui/src/components/display/file/file_mark.dart';
@@ -325,10 +324,7 @@ class MediaPreviewSurface extends StatelessWidget {
         file == null
             ? const SizedBox.shrink()
             : Center(
-                child: enlarging(
-                  _fileMark(theme, file),
-                  corners: BorderRadius.zero,
-                ),
+                child: enlarging(_fileMark(file), corners: BorderRadius.zero),
               ),
     };
   }
@@ -563,17 +559,10 @@ class MediaPreviewSurface extends StatelessWidget {
     child: Icon(icon, size: _glyphSize, color: color),
   );
 
-  /// The mark's tile is white in every theme, so it takes the light theme's
-  /// inks.
-  Widget _fileMark(StratumTheme theme, MediaViewerFile file) => givenSubtree(
-    windowSize: null,
-    themeMode: ThemeMode.light,
-    child: MediaQuery.withNoTextScaling(
-      child: FileMark(
-        format: fileFormatOf(file.name),
-        kind: mediaViewerMarkKindOf(file),
-        customStyle: WidgetStyle(backgroundColor: theme.transparent.white.p100),
-      ),
+  Widget _fileMark(MediaViewerFile file) => MediaQuery.withNoTextScaling(
+    child: FileMark(
+      format: fileFormatOf(file.name),
+      kind: mediaViewerMarkKindOf(file),
     ),
   );
 
