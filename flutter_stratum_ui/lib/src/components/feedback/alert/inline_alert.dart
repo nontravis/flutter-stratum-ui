@@ -2,6 +2,8 @@
 /// @docImport 'package:flutter_stratum_ui/src/components/feedback/callout/inline_callout.dart';
 library;
 
+import 'dart:math' as math;
+
 import 'package:flutter_stratum_ui/src/components/common/base/stateless_widget.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/alert/stratum_inline_alert_custom_style.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/alert/stratum_inline_alert_metrics.dart';
@@ -239,6 +241,7 @@ class StratumInlineAlert extends StratumStatelessWidget {
         textPadding: space.xs4,
         textLeastWidth: _textLeastWidth,
         actionsGap: space.zero,
+        stackedBottomSpace: math.max(0, space.sm - space.xs4),
       );
     }
     return MessageBodyStyle(
@@ -263,6 +266,7 @@ class StratumInlineAlert extends StratumStatelessWidget {
       textPadding: space.xs4,
       textLeastWidth: _textLeastWidth,
       actionsGap: space.xs4,
+      stackedBottomSpace: math.max(0, space.sm - space.xs2),
     );
   }
 }

@@ -866,4 +866,42 @@ void main() {
       }
     });
   }
+
+  group('keeps the side padding under actions that moved under the text', () {
+    for (final entry in _widgets.entries) {
+      for (final size in [WidgetSize.large, WidgetSize.medium]) {
+        for (final (rows, width, onlyPrimary) in [
+          (1, 240.0, true),
+          (2, 220.0, false),
+        ]) {
+          testWidgets(
+            '${entry.key}, ${size.name}, $rows action row(s)',
+            (tester) async {
+              await tester.pumpWidget(
+                _inParent(
+                  entry.value.build(
+                    description: _description,
+                    size: size,
+                    onlyPrimary: onlyPrimary,
+                    onClose: _noop,
+                  ),
+                  width: width,
+                ),
+              );
+
+              final surface = tester.getRect(entry.value.subject);
+              final text = tester.getRect(find.text(_description));
+              final actions = tester.getRect(find.byType(MessageActionRow));
+              final button = tester.getSize(_retryButton).height;
+              expect(actions.top, greaterThanOrEqualTo(text.bottom));
+              expect(actions.height, rows == 1 ? button : greaterThan(button));
+              expect(surface.bottom - actions.bottom, _endPadding);
+            },
+            // A desktop target keeps the buttons at their drawn height.
+            variant: TargetPlatformVariant.only(TargetPlatform.macOS),
+          );
+        }
+      }
+    }
+  });
 }
