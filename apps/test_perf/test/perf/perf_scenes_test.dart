@@ -1,4 +1,5 @@
 // ignore_for_file: implementation_imports
+import 'package:flutter_stratum_ui/src/components/common/media_ground/media_ground_picture.dart';
 import 'package:flutter_stratum_ui/src/src.dart';
 import 'package:flutter_test/flutter_test.dart';
 
@@ -56,6 +57,74 @@ class _RefusingKit implements PerfKit {
     overflowBuilder,
     required List<Widget> children,
   }) => throw StateError('extraCountWrap called');
+}
+
+const _frame = Duration(milliseconds: 16);
+
+/// The longest a test waits, on the real clock, for the reads under way.
+const _readBudget = Duration(seconds: 10);
+
+/// Frames that end inside one rest of the S14 drive, past the quiet wait, the
+/// reads, and the fades.
+const _restFrames = 40;
+
+/// Pumps [count] frames, letting each snapshot finish in real time before the
+/// next, so the reads take no more of a rest than the frames between them.
+///
+/// A frame has a length, since a fade holds back the next read until it ends.
+Future<void> _pumpFrames(WidgetTester tester, int count) async {
+  for (var frame = 0; frame < count; frame++) {
+    await tester.pump(_frame);
+    final clock = Stopwatch()..start();
+    while (_isReading(tester)) {
+      if (clock.elapsed > _readBudget) fail('a media ground is still reading');
+      await tester.runAsync(
+        () => Future<void>.delayed(const Duration(milliseconds: 1)),
+      );
+      await tester.pump();
+    }
+  }
+}
+
+bool _isReading(WidgetTester tester) => tester
+    .widgetList<MediaGroundPicture>(find.byType(MediaGroundPicture))
+    .any((picture) => picture.link.isReading);
+
+/// Pumps until [position] has scrolled and stopped.
+Future<void> _pumpToRest(WidgetTester tester, ScrollPosition position) async {
+  final start = position.pixels;
+  for (var left = 200; left > 0; left--) {
+    await tester.pump(_frame);
+    if (position.pixels != start && !position.isScrollingNotifier.value) return;
+  }
+  fail('the drive never rests');
+}
+
+/// How many snapshots the ground around [caption] started.
+int _readsOf(WidgetTester tester, Finder caption) {
+  final ground = find.ancestor(of: caption, matching: find.byType(MediaGround));
+  return tester
+      .widget<MediaGroundPicture>(
+        find.descendant(of: ground, matching: find.byType(MediaGroundPicture)),
+      )
+      .link
+      .readCount;
+}
+
+/// The color the like button's glyph draws with, on the card of [caption].
+Color? _glyphColor(WidgetTester tester, Finder caption) {
+  final ground = find.ancestor(of: caption, matching: find.byType(MediaGround));
+  final button = find.descendant(
+    of: ground,
+    matching: find.byType(StratumIconButton),
+  );
+  return tester
+      .widget<RichText>(
+        find.descendant(of: button, matching: find.byType(RichText)),
+      )
+      .text
+      .style
+      ?.color;
 }
 
 void main() {
@@ -171,31 +240,45 @@ void main() {
       });
     }
 
-    testWidgets('S14-media-ground scrolls its cards and raises nothing', (
-      tester,
-    ) async {
+    testWidgets('S14-media-ground rests between scrolls and reads the new '
+        'cards', (tester) async {
       final scene = perfScenesNamed('S14-media-ground').single;
       await tester.pumpWidget(perfHost(scene.build(const CurrentKit())));
       await tester.pump(settleTime);
-      expect(find.byType(MediaGround), findsWidgets);
-      double offset() => tester
+      await _pumpFrames(tester, _restFrames);
+      final position = tester
           .state<ScrollableState>(find.byType(Scrollable).first)
-          .position
-          .pixels;
+          .position;
+      // Neither card is built before the drive, so its read is the drive's.
+      final bright = find.text('Picture 6');
+      final dark = find.text('Picture 7');
+      expect(bright, findsNothing);
+      expect(dark, findsNothing);
 
       var done = false;
       final drive = scene.drive(tester).whenComplete(() => done = true);
-      // The first pump starts the scroll's ticker; the second moves it.
-      await tester.pump();
-      await tester.pump(traceWindow ~/ 4);
-      expect(offset(), greaterThan(0));
+      await _pumpToRest(tester, position);
+      await _pumpFrames(tester, _restFrames);
+      await _pumpToRest(tester, position);
+      final restOffset = position.pixels;
+      await _pumpFrames(tester, _restFrames);
+
+      expect(restOffset, greaterThan(0));
+      expect(position.pixels, restOffset);
+      expect(_readsOf(tester, bright), greaterThan(0));
+      expect(_readsOf(tester, dark), greaterThan(0));
+      expect(_glyphColor(tester, bright), const Color(0xFF000000));
+      expect(_glyphColor(tester, dark), const Color(0xFFFFFFFF));
+      // The drive draws nothing while it rests.
+      expect(tester.binding.hasScheduledFrame, isFalse);
 
       for (var left = 0; !done && left < 200; left++) {
-        await tester.pump(const Duration(milliseconds: 16));
+        await tester.pump(_frame);
       }
       expect(done, isTrue);
       await drive;
 
+      expect(position.pixels, 0);
       expect(tester.takeException(), isNull);
       // Unmounts the grounds, whose quiet-wait timers must not outlive the
       // test.
