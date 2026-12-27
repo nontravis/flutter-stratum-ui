@@ -601,6 +601,10 @@ class _StratumButtonState extends State<StratumButton>
                     false => StratumBadgeColor.black,
                   },
                   size: WidgetSize.small,
+                  customStyle: mediaBadgeStyleOf(
+                    context,
+                    isContentLight: isContentLight,
+                  ),
                 ),
               ),
             ),

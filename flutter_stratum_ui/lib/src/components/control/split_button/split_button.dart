@@ -781,6 +781,7 @@ class _StratumSplitButtonState extends State<StratumSplitButton> {
         false => StratumBadgeColor.black,
       },
       size: WidgetSize.small,
+      customStyle: mediaBadgeStyleOf(context, isContentLight: isContentLight),
     );
     // The light theme draws black content, also in a dark theme.
     return isContentLight == false

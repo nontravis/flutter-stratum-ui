@@ -1,9 +1,12 @@
 import 'package:flutter/widgets.dart';
 import 'package:flutter_stratum_ui/src/components/common/media_ground/media_ground_scope.dart';
 import 'package:flutter_stratum_ui/src/components/common/media_ground/media_tone.dart';
+import 'package:flutter_stratum_ui/src/components/common/model/chip_style/stratum_chip_style.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/media_ground/media_ground_look.dart';
 import 'package:flutter_stratum_ui/src/components/control/button_look.dart';
+import 'package:flutter_stratum_ui/src/components/display/badge_tag/badge.dart';
 import 'package:flutter_stratum_ui/src/extensions/context_extension.dart';
+import 'package:flutter_stratum_ui/src/themes/component_defaults.dart';
 import 'package:flutter_stratum_ui/src/themes/theme.dart';
 import 'package:flutter_stratum_ui/src/themes/theme_data.dart';
 
@@ -65,6 +68,28 @@ Color? buttonFillOf(
     custom ??
     (pressed ? look.pressFill : (hovered ? look.hoverFill : null)) ??
     (loading ? look.busyFill : look.fill);
+
+/// The style that gives a button's badge the look's content color on a ground.
+/// Null off a ground, and where the app set a label color or a fill on every
+/// badge.
+StratumChipStyle? mediaBadgeStyleOf(
+  BuildContext context, {
+  required bool? isContentLight,
+}) {
+  if (isContentLight == null) return null;
+  final appWide = StratumComponentDefaults.partsOf<StratumChipStyle>(
+    context,
+    StratumBadge,
+  );
+  if (appWide?.labelColor != null || appWide?.box?.backgroundColor != null) {
+    return null;
+  }
+  return StratumChipStyle(
+    labelColor: isContentLight
+        ? const Color(0xFFFFFFFF)
+        : const Color(0xFF000000),
+  );
+}
 
 /// The color of a line on the ground's fill, such as a divider or a bar's
 /// track: [content] at the alpha of the theme's on-color border.

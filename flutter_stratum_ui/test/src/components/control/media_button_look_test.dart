@@ -23,6 +23,7 @@ import 'package:flutter_stratum_ui/src/components/common/model/keyboard_shortcut
 import 'package:flutter_stratum_ui/src/components/common/model/keyboard_shortcuts/stratum_shortcut_hint_visibility.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/shortcut/stratum_key.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/split_button/stratum_split_button_custom_style.dart';
+import 'package:flutter_stratum_ui/src/components/common/model/widget_style.dart';
 import 'package:flutter_stratum_ui/src/components/common/utility/caret.dart';
 import 'package:flutter_stratum_ui/src/components/control/app_store_button/app_store_button.dart';
 import 'package:flutter_stratum_ui/src/components/control/button/button.dart';
@@ -383,6 +384,14 @@ Set<Color> _contentColors(WidgetTester tester, Finder button) => {
   ))
     caret.customColor!,
 };
+
+Widget _badged() => StratumButton(
+  label: 'Save',
+  badgeText: 'New',
+  style: StratumButtonStyle.outline,
+  customStyle: const StratumButtonCustomStyle(background: Color(0x00000000)),
+  onPressed: () {},
+);
 
 /// The package default with the light plate fill at 0.7.
 StratumThemeData _darkerPlate() => StratumThemeSet.fromConfig(
@@ -1301,29 +1310,76 @@ void main() {
   }
 
   for (final (themeName, mode, highContrast) in _appThemes) {
-    testWidgets('contrast in every theme: a badge in a button on a white and '
-        'a black picture, $themeName', (tester) async {
-      for (final kind in ['white', 'black']) {
-        await _show(
-          tester,
-          StratumButton(
-            label: 'Save',
-            badgeText: 'New',
-            style: StratumButtonStyle.ghost,
-            onPressed: () {},
-          ),
-          picture: pictures[kind]!(),
-          mode: mode,
-          highContrast: highContrast,
-        );
+    testWidgets('contrast in every theme: a badge in a button on a picture, '
+        '$themeName', (tester) async {
+      for (final button in [
+        StratumButton(
+          label: 'Save',
+          badgeText: 'New',
+          style: StratumButtonStyle.ghost,
+          onPressed: () {},
+        ),
+        StratumSplitButton(
+          label: 'Save',
+          menuLabel: 'More',
+          badgeText: 'New',
+          style: StratumButtonStyle.ghost,
+          onPressed: () {},
+          onMenuPressed: () {},
+        ),
+      ]) {
+        for (final kind in ['white', 'black', 'gray']) {
+          await _show(
+            tester,
+            button,
+            picture: pictures[kind]!(),
+            mode: mode,
+            highContrast: highContrast,
+          );
 
-        expect(
-          await _textContrast(tester, find.byType(StratumBadge), 'New'),
-          greaterThanOrEqualTo(4.5),
-          reason: kind,
-        );
-        await tester.pumpWidget(const SizedBox());
+          expect(
+            await _textContrast(tester, find.byType(StratumBadge), 'New'),
+            greaterThanOrEqualTo(4.5),
+            reason: '$kind, ${button.runtimeType}',
+          );
+          await tester.pumpWidget(const SizedBox());
+        }
       }
     });
   }
+
+  testWidgets("a badge's app-wide fill keeps the badge's label color on a "
+      'button on a picture', (tester) async {
+    final colors = <bool, Color>{};
+    for (final onGround in [false, true]) {
+      await tester.pumpWidget(
+        StratumThemeApplication(
+          themes: defaultThemeSet,
+          themeMode: ThemeMode.light,
+          componentPartDefaults: (_) => {
+            StratumBadge: const StratumChipStyle(
+              box: WidgetStyle(backgroundColor: _black),
+            ),
+          },
+          child: Directionality(
+            textDirection: TextDirection.ltr,
+            child: SizedBox.square(
+              dimension: _groundSide,
+              child: onGround
+                  ? MediaGround(
+                      media: solidPicture(_white),
+                      child: Center(child: _badged()),
+                    )
+                  : Center(child: _badged()),
+            ),
+          ),
+        ),
+      );
+      await _settle(tester);
+      colors[onGround] = _textColor(tester, 'New');
+      await tester.pumpWidget(const SizedBox());
+    }
+
+    expect(colors[true], colors[false]);
+  });
 }
