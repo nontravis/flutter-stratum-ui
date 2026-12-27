@@ -1,5 +1,6 @@
 import 'package:fl_chart/fl_chart.dart';
 import 'package:flutter/widgets.dart';
+import 'package:flutter_stratum_ui/src/components/display/chart_graph/engine/donut_plot.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 /// The rect each rod of the [BarChart] in the tree paints, in global
@@ -32,12 +33,19 @@ List<Rect> drawnRods(WidgetTester tester) {
 /// What the chart engine paints now, one line for each shape: the call, its
 /// bounds, and its color, in paint order.
 ///
-/// Reads the paint calls of the one engine plot in the tree, so a test can
-/// compare what is on screen with what a fresh chart would paint.
+/// Reads the paint calls of the one plot in the tree, an engine leaf or the
+/// donut's own canvas, so a test can compare what is on screen with what a
+/// fresh chart would paint.
 List<String> paintedShapes(WidgetTester tester) {
-  final leaf = find.byWidgetPredicate(
-    (widget) => widget.runtimeType.toString().endsWith('ChartLeaf'),
+  final donut = find.descendant(
+    of: find.byType(DonutPlot),
+    matching: find.byType(CustomPaint),
   );
+  final leaf = donut.evaluate().isNotEmpty
+      ? donut
+      : find.byWidgetPredicate(
+          (widget) => widget.runtimeType.toString().endsWith('ChartLeaf'),
+        );
   final box = tester.renderObject<RenderBox>(leaf.first);
   final canvas = TestRecordingCanvas();
   box.paint(TestRecordingPaintingContext(canvas), Offset.zero);

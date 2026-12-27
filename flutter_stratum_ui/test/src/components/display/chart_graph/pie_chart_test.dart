@@ -1,10 +1,10 @@
-import 'package:fl_chart/fl_chart.dart';
 import 'package:flutter_stratum_ui/src/components/common/l10n/built_in_labels.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/chart/stratum_pie_slice.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/widget_style.dart';
 import 'package:flutter_stratum_ui/src/components/common/style/style_decoration.dart';
 import 'package:flutter_stratum_ui/src/components/display/chart_graph/chart_color.dart';
 import 'package:flutter_stratum_ui/src/components/display/chart_graph/chart_legend.dart';
+import 'package:flutter_stratum_ui/src/components/display/chart_graph/engine/donut_plot.dart';
 import 'package:flutter_stratum_ui/src/components/display/chart_graph/pie_chart.dart';
 import 'package:flutter_stratum_ui/src/components/feedback/skeleton/skeleton_shape.dart';
 import 'package:flutter_stratum_ui/src/extensions/context_extension.dart';
@@ -49,12 +49,12 @@ Widget _chart(
   ),
 );
 
-Future<PieChartData> _data(
+Future<DonutPlot> _data(
   WidgetTester tester,
   List<StratumPieSlice> slices,
 ) async {
   await tester.pumpWidget(themedHost(_chart(slices)));
-  return tester.widget<PieChart>(find.byType(PieChart)).data;
+  return tester.widget<DonutPlot>(find.byType(DonutPlot));
 }
 
 /// [child] on the page background of [theme], else [fakeTheme], so contrast
@@ -82,20 +82,17 @@ void main() {
   group('StratumPieChart', () {
     testWidgets('slices share the ring in their colors', (tester) async {
       final data = await _data(tester, _slices);
-      final context = tester.element(find.byType(PieChart));
+      final context = tester.element(find.byType(DonutPlot));
 
-      expect([for (final s in data.sections) s.value], [28, 22, 50]);
-      expect(
-        [for (final s in data.sections) s.color],
-        [
-          chartColorOf(context, ColorEnum.red),
-          chartColorOf(context, ColorEnum.green),
-          chartColorOf(context, ColorEnum.blue),
-        ],
-      );
-      expect(data.sectionsSpace, greaterThan(0));
-      expect(data.sections.first.cornerRadius, greaterThan(0));
-      expect(data.centerSpaceRadius, closeTo(250 / 2 * 0.8, 0.001));
+      expect(data.values, [28, 22, 50]);
+      expect(data.colors, [
+        chartColorOf(context, ColorEnum.red),
+        chartColorOf(context, ColorEnum.green),
+        chartColorOf(context, ColorEnum.blue),
+      ]);
+      expect(data.gap, greaterThan(0));
+      expect(data.cornerRadius, greaterThan(0));
+      expect(data.centerRadius, closeTo(250 / 2 * 0.8, 0.001));
     });
 
     testWidgets('no positive slice draws the empty ring', (tester) async {
@@ -108,15 +105,12 @@ void main() {
         ],
       ]) {
         final data = await _data(tester, slices);
-        final theme = tester.element(find.byType(PieChart)).theme;
+        final theme = tester.element(find.byType(DonutPlot)).theme;
 
-        expect(data.sections, hasLength(1));
-        expect(
-          data.sections.single.color,
-          theme.color.background.control.progress,
-        );
-        expect(data.sections.single.value.isFinite, isTrue);
-        expect(data.sectionsSpace, 0);
+        expect(data.values, hasLength(1));
+        expect(data.colors.single, theme.color.background.control.progress);
+        expect(data.values.single.isFinite, isTrue);
+        expect(data.gap, 0);
         expect(tester.takeException(), isNull);
       }
     });
@@ -126,9 +120,9 @@ void main() {
         StratumPieSlice(label: 'a', value: 9, color: ColorEnum.red),
       ]);
 
-      expect(data.sections, hasLength(1));
-      expect(data.sectionsSpace, 0);
-      expect(data.sections.single.cornerRadius, 0);
+      expect(data.values, hasLength(1));
+      expect(data.gap, 0);
+      expect(data.cornerRadius, 0);
       expect(tester.takeException(), isNull);
     });
 
@@ -144,7 +138,7 @@ void main() {
         ),
       ]);
 
-      expect([for (final s in data.sections) s.value], [5, 5]);
+      expect(data.values, [5, 5]);
     });
 
     testWidgets('a tiny slice keeps a visible share of the ring', (
@@ -154,10 +148,10 @@ void main() {
         StratumPieSlice(label: 'a', value: 99.95, color: ColorEnum.red),
         StratumPieSlice(label: 'b', value: 0.05, color: ColorEnum.green),
       ]);
-      final sum = data.sections.fold<double>(0, (sum, s) => sum + s.value);
+      final sum = data.values.fold<double>(0, (sum, v) => sum + v);
 
-      expect(data.sections, hasLength(2));
-      expect(data.sections.last.value / sum, greaterThanOrEqualTo(0.02));
+      expect(data.values, hasLength(2));
+      expect(data.values.last / sum, greaterThanOrEqualTo(0.02));
     });
 
     testWidgets('values whose sum overflows draw the empty ring', (
@@ -168,8 +162,8 @@ void main() {
         StratumPieSlice(label: 'b', value: 1e308, color: ColorEnum.green),
       ]);
 
-      expect(data.sections, hasLength(1));
-      expect(data.sections.single.value, 1);
+      expect(data.values, hasLength(1));
+      expect(data.values.single, 1);
       expect(tester.takeException(), isNull);
     });
 
@@ -203,7 +197,7 @@ void main() {
       await tester.pumpWidget(themedHost(_chart(_slices, loading: true)));
       final context = tester.element(find.byType(StratumPieChart));
 
-      expect(find.byType(PieChart), findsNothing);
+      expect(find.byType(DonutPlot), findsNothing);
       expect(find.byType(SkeletonShape), findsOneWidget);
       expect(chartReadingLabel(tester), builtInLabelsOf(context).loadingLabel);
       handle.dispose();
@@ -253,7 +247,7 @@ void main() {
       );
 
       expect(
-        tester.widget<PieChart>(find.byType(PieChart)).duration,
+        tester.widget<DonutPlot>(find.byType(DonutPlot)).duration,
         Duration.zero,
       );
     });
@@ -654,12 +648,7 @@ void main() {
     ) async {
       Future<Color?> slice(StratumThemeData theme) async {
         await tester.pumpWidget(themedHost(_chart(_slices), theme: theme));
-        return tester
-            .widget<PieChart>(find.byType(PieChart))
-            .data
-            .sections
-            .first
-            .color;
+        return tester.widget<DonutPlot>(find.byType(DonutPlot)).colors.first;
       }
 
       final light = await slice(defaultThemeSet.light);
@@ -715,7 +704,7 @@ void main() {
       await tester.pumpWidget(host(_slices));
       await tester.pumpWidget(host(other));
 
-      final engine = tester.widget<PieChart>(find.byType(PieChart));
+      final engine = tester.widget<DonutPlot>(find.byType(DonutPlot));
       expect(engine.duration, const Duration(milliseconds: 400));
       expect(engine.curve, Curves.easeInOutSine);
       await tester.pump();
@@ -737,7 +726,7 @@ void main() {
       await tester.pumpWidget(host(other, reduced: true));
 
       expect(
-        tester.widget<PieChart>(find.byType(PieChart)).duration,
+        tester.widget<DonutPlot>(find.byType(DonutPlot)).duration,
         Duration.zero,
       );
       expect(tester.hasRunningAnimations, isFalse);
@@ -751,7 +740,7 @@ void main() {
       await tester.pumpWidget(themedHost(_chart(_slices), theme: themed));
 
       expect(
-        tester.widget<PieChart>(find.byType(PieChart)).curve,
+        tester.widget<DonutPlot>(find.byType(DonutPlot)).curve,
         Curves.easeOutCubic,
       );
     });

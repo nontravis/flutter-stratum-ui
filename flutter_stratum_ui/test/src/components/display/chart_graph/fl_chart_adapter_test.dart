@@ -1,7 +1,12 @@
 import 'dart:io';
+import 'dart:math' as math;
+import 'dart:typed_data';
+import 'dart:ui' as ui;
 
 import 'package:fl_chart/fl_chart.dart';
+import 'package:flutter/rendering.dart';
 import 'package:flutter/widgets.dart';
+import 'package:flutter_stratum_ui/src/components/display/chart_graph/engine/donut_plot.dart';
 import 'package:flutter_stratum_ui/src/components/display/chart_graph/engine/fl_chart_adapter.dart';
 import 'package:flutter_test/flutter_test.dart';
 
@@ -12,6 +17,113 @@ List<String> _exportLines(String path) =>
         .readAsLinesSync()
         .where((line) => line.startsWith('export '))
         .toList();
+
+const _red = Color(0xFFFF0000);
+const _green = Color(0xFF00FF00);
+const _blue = Color(0xFF0000FF);
+const _clear = Color(0x00000000);
+
+/// A donut 250 across, its ring from 100 to 125, with a 7.5 gap.
+const double _side = 250;
+const double _inner = 100;
+const double _outer = 125;
+const double _halfGap = 3.75;
+
+Widget _donut(
+  List<double> values,
+  List<Color> colors, {
+  Duration duration = Duration.zero,
+}) => Directionality(
+  textDirection: TextDirection.ltr,
+  child: Center(
+    child: RepaintBoundary(
+      child: SizedBox.square(
+        dimension: _side,
+        child: piePlot(
+          values: values,
+          colors: colors,
+          centerRadius: _inner,
+          ringWidth: _outer - _inner,
+          gap: _halfGap * 2,
+          cornerRadius: 6,
+          duration: duration,
+          curve: Curves.linear,
+        ),
+      ),
+    ),
+  ),
+);
+
+/// The painted pixels of the donut, read at logical points.
+class _Pixels {
+  const new(this.data, this.width);
+
+  static const double ratio = 4;
+
+  final ByteData data;
+  final int width;
+
+  Color at(Offset point) {
+    final x = (point.dx * ratio).floor();
+    final y = (point.dy * ratio).floor();
+    final rgba = data.getUint32((y * width + x) * 4);
+    return Color((rgba >>> 8) | ((rgba & 0xFF) << 24));
+  }
+
+  bool holds(Color color) {
+    for (var offset = 0; offset < data.lengthInBytes; offset += 4) {
+      if (data.getUint32(offset) >>> 8 == color.toARGB32() & 0xFFFFFF &&
+          data.getUint8(offset + 3) > 0) {
+        return true;
+      }
+    }
+    return false;
+  }
+}
+
+Future<_Pixels> _pixels(WidgetTester tester) async {
+  final boundary = tester.renderObject<RenderRepaintBoundary>(
+    find.byType(RepaintBoundary).last,
+  );
+  final pixels = await tester.runAsync(() async {
+    final image = await boundary.toImage(pixelRatio: _Pixels.ratio);
+    final data = await image.toByteData(
+      format: ui.ImageByteFormat.rawStraightRgba,
+    );
+    return _Pixels(data!, image.width);
+  });
+  return pixels!;
+}
+
+/// The point [along] the edge of a slice at [degrees] from three o'clock and
+/// [across] into the slice, to the side [turn] of the edge: 1 clockwise.
+Offset _fromEdge(
+  double degrees, {
+  required double along,
+  required double across,
+  required int turn,
+}) {
+  final angle = degrees * math.pi / 180;
+  final edge = Offset(math.cos(angle), math.sin(angle));
+  final normal = Offset(-edge.dy, edge.dx) * turn.toDouble();
+  return const Offset(_side / 2, _side / 2) + edge * along + normal * across;
+}
+
+/// The point at [degrees] clockwise from three o'clock, [radius] out.
+Offset _polar(double degrees, double radius) =>
+    _fromEdge(degrees, along: radius, across: 0, turn: 1);
+
+List<Path> _drawnPaths(WidgetTester tester) {
+  final paths = <Path>[];
+  expect(
+    find.byType(CustomPaint).last,
+    paints..everything((method, arguments) {
+      if (method == #drawPath) paths.add(arguments.first as Path);
+      return true;
+    }),
+  );
+  return paths;
+}
 
 void main() {
   test('chart barrel exports no engine file', () {
@@ -99,8 +211,8 @@ void main() {
         case BarChart(:final data):
           expect(data.barTouchData.enabled, isFalse);
           expect(data.barTouchData.handleBuiltInTouches, isFalse);
-        case PieChart(:final data):
-          expect(data.pieTouchData.enabled, isFalse);
+        case DonutPlot():
+          break;
         default:
           fail('unexpected plot');
       }
@@ -243,16 +355,99 @@ void main() {
     );
 
     expect(tester.takeException(), isNull);
-    expect(
-      tester.widget<PieChart>(find.byType(PieChart)).data.sections,
-      isEmpty,
-    );
+    expect(tester.widget<DonutPlot>(find.byType(DonutPlot)).values, isEmpty);
   });
 
-  test('slice color falls back to the last color', () {
-    const colors = [Color(0xFF111111), Color(0xFF222222)];
+  testWidgets('a donut slice rounds its four corners and keeps the gap', (
+    tester,
+  ) async {
+    await tester.pumpWidget(_donut([1, 1, 1], [_red, _green, _blue]));
+    final pixels = await _pixels(tester);
 
-    expect(sliceColor(colors, 0), colors[0]);
-    expect(sliceColor(colors, 5), colors[1]);
+    for (final (index, color) in [_red, _green, _blue].indexed) {
+      for (final (degrees, turn) in [
+        (index * 120.0, 1),
+        ((index + 1) * 120.0, -1),
+      ]) {
+        Color at(double along, double across) => pixels.at(
+          _fromEdge(degrees, along: along, across: across, turn: turn),
+        );
+        final edge = 'slice $index at $degrees';
+
+        expect(at(123.9, _halfGap + 1), _clear, reason: 'outer, $edge');
+        expect(at(100.9, _halfGap + 1), _clear, reason: 'inner, $edge');
+        expect(at(118.6, 9.75), color, reason: 'outer fillet, $edge');
+        expect(at(105.6, 9.75), color, reason: 'inner fillet, $edge');
+        expect(at(112, _halfGap + 1), color, reason: 'side, $edge');
+        expect(at(112, _halfGap - 1), _clear, reason: 'gap, $edge');
+      }
+    }
+  });
+
+  testWidgets('a donut slice too thin for its corners stays inside its gap', (
+    tester,
+  ) async {
+    for (final (values, degrees) in [
+      (<double>[2, 98], 7.2),
+      (<double>[1, 89], 4.0),
+    ]) {
+      await tester.pumpWidget(_donut(values, [_red, _clear]));
+      final pixels = await _pixels(tester);
+
+      expect(pixels.at(_polar(degrees / 2, 122.5)), _red);
+      expect(
+        pixels.at(_fromEdge(0, along: 122.5, across: _halfGap - 1, turn: 1)),
+        _clear,
+      );
+    }
+
+    await tester.pumpWidget(_donut([1, 199], [_red, _clear]));
+
+    expect((await _pixels(tester)).holds(_red), isFalse);
+    expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('a donut with one value above zero draws a whole ring', (
+    tester,
+  ) async {
+    await tester.pumpWidget(_donut([5, 0], [_red, _green]));
+    final pixels = await _pixels(tester);
+
+    for (final degrees in [0.0, 90.0, 180.0, 270.0]) {
+      expect(pixels.at(_polar(degrees, 112.5)), _red, reason: '$degrees');
+      expect(pixels.at(_polar(degrees, 99)), _clear, reason: '$degrees');
+    }
+    expect(pixels.holds(_green), isFalse);
+  });
+
+  testWidgets('a donut moves its slices to new values over its duration', (
+    tester,
+  ) async {
+    const duration = Duration(milliseconds: 400);
+    await tester.pumpWidget(_donut([1, 1], [_red, _green], duration: duration));
+    await tester.pumpWidget(_donut([3, 1], [_red, _green], duration: duration));
+
+    await tester.pump(const Duration(milliseconds: 200));
+    final midway = await _pixels(tester);
+    expect(midway.at(_polar(220, 112.5)), _red);
+    expect(midway.at(_polar(260, 112.5)), _green);
+
+    await tester.pumpAndSettle();
+    expect((await _pixels(tester)).at(_polar(260, 112.5)), _red);
+  });
+
+  testWidgets('a donut builds no path again on an unchanged frame', (
+    tester,
+  ) async {
+    await tester.pumpWidget(_donut([1, 2], [_red, _green]));
+    final first = _drawnPaths(tester);
+
+    await tester.pumpWidget(_donut([1, 2], [_red, _green]));
+    final second = _drawnPaths(tester);
+
+    expect(first, hasLength(2));
+    for (var index = 0; index < first.length; index++) {
+      expect(second[index], same(first[index]));
+    }
   });
 }

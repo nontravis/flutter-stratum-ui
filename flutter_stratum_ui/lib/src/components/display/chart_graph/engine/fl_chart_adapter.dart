@@ -1,5 +1,6 @@
 import 'package:fl_chart/fl_chart.dart';
 import 'package:flutter/widgets.dart';
+import 'package:flutter_stratum_ui/src/components/display/chart_graph/engine/donut_plot.dart';
 
 /// One line of a [linePlot]: its [points] from 0 to 1 on x, drawn in [color],
 /// with the area under it filled by a fading gradient when [showArea] is true.
@@ -154,7 +155,9 @@ Widget barPlot({
 ///
 /// The ring runs from [centerRadius] out by [ringWidth], starts at the three
 /// o'clock mark, and goes clockwise. Neighbors keep [gap] between them, and
-/// every slice rounds its corners by [cornerRadius]. Touch is off.
+/// every slice rounds its corners by [cornerRadius], less where the slice or
+/// the ring is too thin for it. One value above zero draws a whole ring.
+/// The package paints it itself. Touch is off.
 Widget piePlot({
   required List<double> values,
   required List<Color> colors,
@@ -166,30 +169,14 @@ Widget piePlot({
   required Curve curve,
 }) {
   assert(values.length == colors.length, 'piePlot needs one color per value');
-  return PieChart(
-    PieChartData(
-      pieTouchData: PieTouchData(enabled: false),
-      centerSpaceRadius: centerRadius,
-      sectionsSpace: gap,
-      sections: [
-        for (var index = 0; index < values.length; index++)
-          PieChartSectionData(
-            value: values[index],
-            color: sliceColor(colors, index),
-            radius: ringWidth,
-            cornerRadius: cornerRadius,
-            showTitle: false,
-          ),
-      ],
-    ),
+  return DonutPlot(
+    values: values,
+    colors: colors,
+    centerRadius: centerRadius,
+    ringWidth: ringWidth,
+    gap: gap,
+    cornerRadius: cornerRadius,
     duration: duration,
     curve: curve,
   );
-}
-
-/// Returns the color of slice [index], the last of [colors] when it runs out.
-@visibleForTesting
-Color sliceColor(List<Color> colors, int index) {
-  if (colors.isEmpty) return const Color(0x00000000);
-  return colors[index < colors.length ? index : colors.length - 1];
 }
