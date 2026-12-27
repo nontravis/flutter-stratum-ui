@@ -83,6 +83,11 @@ double _contentHeight(WidgetTester tester, Finder last) {
       2 * (theme.space.sm + theme.space.xs2);
 }
 
+/// The height the error look takes: the content in its box, then the box's
+/// inset from the code's area.
+double _errorHeight(WidgetTester tester) =>
+    tester.getSize(_stateContent).height + 2 * _errorBoxInset;
+
 /// The frame height of the plain code look, which the state looks keep.
 Future<double> _codeLookHeight(
   WidgetTester tester,
@@ -357,8 +362,9 @@ void main() {
         await tester.pumpWidget(place(const StratumBarcode()));
 
         expect(tester.takeException(), isNull);
+        final content = _errorHeight(tester);
         expect(tester.getSize(_stateContent).width, width - 2 * _errorBoxInset);
-        expect(tester.getSize(_frame), Size(width, code));
+        expect(tester.getSize(_frame), Size(width, math.max(code, content)));
       });
 
       testWidgets('the expired look blurs the bars and text by at least one '
@@ -516,7 +522,8 @@ void main() {
             _inParent(StratumBarcode(showText: showText), textScale: textScale),
           );
 
-          expect(tester.getSize(_frame).height, code);
+          final content = _errorHeight(tester);
+          expect(tester.getSize(_frame).height, math.max(code, content));
         },
       );
     }

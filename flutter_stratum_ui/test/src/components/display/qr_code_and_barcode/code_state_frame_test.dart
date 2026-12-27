@@ -265,7 +265,7 @@ void main() {
 
       expect(find.byIcon(PhosphorIconsRegular.warningCircle), findsOneWidget);
       final context = tester.element(find.text("Can't show code"));
-      final style = StratumTextStyle.body.s14.regular;
+      final style = StratumTextStyle.body.s14.regular.colorSecondary;
       final text = tester.widget<Text>(find.text("Can't show code"));
       expect(
         text.style?.color,
@@ -366,6 +366,10 @@ void main() {
         expect(card.borderRadius, BorderRadius.circular(light.radius.lg));
         expect(card.dropShadow, light.shadow.level3);
         expect(
+          tester.widget<Text>(text).style?.color,
+          isSameColorAs(light.color.text.defaults.secondary),
+        );
+        expect(
           tester.widget<Icon>(find.byType(Icon)).color,
           isSameColorAs(light.color.icon.color.warning),
         );
@@ -417,6 +421,36 @@ void main() {
       }
     }
 
+    testWidgets('a barcode in a parent with no width limit keeps its width in '
+        'the error look', (tester) async {
+      await tester.pumpWidget(
+        _host(
+          const Row(
+            mainAxisSize: MainAxisSize.min,
+            children: [StratumBarcode(data: '', loading: true)],
+          ),
+        ),
+      );
+      final loading = tester.getSize(find.byType(CodeStateFrame)).width;
+
+      await tester.pumpWidget(
+        _host(
+          const Row(
+            mainAxisSize: MainAxisSize.min,
+            children: [StratumBarcode(data: '')],
+          ),
+        ),
+      );
+      await tester.pumpAndSettle();
+
+      final area = tester.getRect(find.byType(CodeStateFrame));
+      final light = _lightThemeOf(tester, find.text("Can't show code"));
+      final box = tester.getRect(_errorFill(light));
+      expect(area.width, loading);
+      expect(box.left - area.left, 11);
+      expect(area.right - box.right, 11);
+    });
+
     for (final (name, code) in [
       ('QR code', const StratumQrCode(data: '', customSize: 120)),
       (
@@ -425,17 +459,27 @@ void main() {
       ),
     ]) {
       testWidgets('the $name error box grows with its content at twice the '
-          'text size and never clips', (tester) async {
+          'text size and keeps it clear of the stroke', (tester) async {
+        final text = find.text("Can't show code");
+        Rect box() => tester.getRect(_errorFill(_lightThemeOf(tester, text)));
+        await tester.pumpWidget(_host(code));
+        final unscaled = box();
+
         await tester.pumpWidget(_host(code, textScale: 2));
 
-        final text = find.text("Can't show code");
-        final box = tester.getRect(_errorFill(_lightThemeOf(tester, text)));
+        final scaled = box();
+        final gap = _lightThemeOf(tester, text).space.sm;
         final area = tester.getRect(find.byType(CodeStateFrame));
-        for (final part in [text, find.byType(Icon)]) {
-          final rect = tester.getRect(part);
-          expect(box.expandToInclude(rect), box);
-        }
-        expect(area.expandToInclude(box), area);
+        expect(scaled.height, greaterThan(unscaled.height));
+        expect(
+          tester.getRect(find.byType(Icon)).top - scaled.top,
+          greaterThanOrEqualTo(gap),
+        );
+        expect(
+          scaled.bottom - tester.getRect(text).bottom,
+          greaterThanOrEqualTo(gap),
+        );
+        expect(area.expandToInclude(scaled), area);
         expect(tester.takeException(), isNull);
       });
     }

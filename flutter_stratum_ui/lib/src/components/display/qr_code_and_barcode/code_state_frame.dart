@@ -239,7 +239,7 @@ class CodeStateFrame extends StatelessWidget {
 
   /// A state's content: [glyphSize]'s width, or the box's width with
   /// [fillWidth].
-  Widget _content(_StateContent content) => fillWidth
+  Widget _content(Widget content) => fillWidth
       ? LimitedBox(maxWidth: glyphSize.width, child: content)
       : SizedBox(width: glyphSize.width, child: content);
 
@@ -270,9 +270,13 @@ class CodeStateFrame extends StatelessWidget {
               child: ContainerLayout(style: style),
             ),
           ),
-          ContainerLayout(
-            style: const WidgetStyle(padding: EdgeInsets.all(_errorBoxInset)),
-            child: _content(content),
+          // The inset sits inside the width limit, so a parent with no width
+          // limit does not widen the frame by it.
+          _content(
+            ContainerLayout(
+              style: const WidgetStyle(padding: EdgeInsets.all(_errorBoxInset)),
+              child: content,
+            ),
           ),
         ] else
           FractionallySizedBox(
@@ -369,13 +373,7 @@ class _StateContent extends StatelessWidget {
     final onRefreshPressed = this.onRefreshPressed;
     final refreshLabel = this.refreshLabel;
     final card = this.card;
-    // The error box centers the content, and a vertical padding would push it
-    // past a short barcode's box.
-    final padding = WidgetStyle(
-      padding: card == null
-          ? SpaceDirectional.insetSymmetric(horizontal: space.sm)
-          : SpaceDirectional.insetAll(space.sm),
-    );
+    final padding = WidgetStyle(padding: SpaceDirectional.insetAll(space.sm));
     final column = ColumnLayout(
       mainAxisSize: MainAxisSize.min,
       crossAxisAlignment: CrossAxisAlignment.center,
@@ -388,7 +386,8 @@ class _StateContent extends StatelessWidget {
           child: Text(
             text,
             textAlign: TextAlign.center,
-            style: StratumTextStyle.body.s14.regular.lightTheme.build(context),
+            style: StratumTextStyle.body.s14.regular.colorSecondary.lightTheme
+                .build(context),
           ),
         ),
         if (onRefreshPressed != null && refreshLabel != null)
