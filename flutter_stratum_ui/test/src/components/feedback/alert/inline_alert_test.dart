@@ -698,8 +698,8 @@ void main() {
 
   group('two rows', () {
     for (final (size, height) in [
-      (WidgetSize.large, 84.0),
-      (WidgetSize.medium, 72.0),
+      (WidgetSize.large, 88.0),
+      (WidgetSize.medium, 80.0),
     ]) {
       testWidgets(
         'grows to the two-row height of one text line and one action row at '
