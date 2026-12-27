@@ -16,6 +16,9 @@
   does not crash as it closes. The macOS quit and the Linux close were tried only in a test app of its own, not with
   this package's code; the alert on Windows and the macOS lines have not been tried on a real window at all. Put the
   guard inside a page: with no `Navigator` above it, it fails an assertion in a debug build.
+- The `outline` mark of `StratumFile` and `StratumFileIcon` is a white page in every theme, with the light theme's
+  border, label, and glyph colors. A dark theme drew it on the page color. The media viewer's file mark follows.
+- Fixed: the plain glyph of a file whose kind is unknown was drawn at half its color's opacity.
 - When a copy action in the media viewer succeeds, "Copied", or the action's own success text, shows as the compact
   notice. Every other outcome still shows as a card.
 - New `StratumToastLayout.compact`: a short notice drawn as a pill as wide as its icon and message. With a title, a

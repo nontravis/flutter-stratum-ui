@@ -6,6 +6,7 @@ import 'package:flutter/semantics.dart';
 import 'package:flutter/services.dart' show LogicalKeyboardKey;
 import 'package:flutter_stratum_ui/src/animations/shared_element/shared_element_flight.dart';
 import 'package:flutter_stratum_ui/src/components/common/ink_well.dart';
+import 'package:flutter_stratum_ui/src/components/common/layout/container_layout.dart';
 import 'package:flutter_stratum_ui/src/components/common/layout/stack_layout.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/media_viewer/media_viewer_file.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/media_viewer/media_viewer_item.dart';
@@ -504,13 +505,14 @@ void main() {
   ) async {
     await _pumpBubble(tester, _filePreview(name: 'report.pdf'));
 
-    final element = tester.element(find.byType(FileMark));
+    final mark = find.byType(FileMark);
+    final tile = find.descendant(
+      of: mark,
+      matching: find.byType(ContainerLayout),
+    );
     expect(
-      tester
-          .widget<FileMark>(find.byType(FileMark))
-          .customStyle
-          ?.backgroundColor,
-      StratumTheme.of(element).transparent.white.p100,
+      tester.widget<ContainerLayout>(tile.first).style?.backgroundColor,
+      StratumTheme.of(tester.element(mark)).transparent.white.p100,
     );
   });
 
