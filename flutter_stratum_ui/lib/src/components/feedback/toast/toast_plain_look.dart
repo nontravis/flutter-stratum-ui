@@ -266,33 +266,23 @@ class _ToastFace extends StatelessWidget {
           .merge(notice.customStyle)
           .resolvedIn(context);
 
-  /// The light accent's thin ring, or the strong accent's ring, which a
-  /// medium card with no kind alone goes without; the medium accent's bar is
-  /// [_AccentBar].
+  /// The light accent's thin ring, or the strong accent's ring; the medium
+  /// accent's bar is [_AccentBar].
   Border? _border(
     StratumTheme theme,
     _ToastColors colors,
     StratumToastMetrics metrics,
-  ) {
-    final isBare =
-        notice.layout == StratumToastLayout.card &&
-        notice.kind == null &&
-        _isMedium;
-    return switch (notice.accent) {
-      StratumFeedbackAccent.light => Border.all(
-        color: colors.ring,
-        width: metrics.ringWidth,
-      ),
-      StratumFeedbackAccent.medium => null,
-      StratumFeedbackAccent.strong =>
-        isBare
-            ? null
-            : Border.all(
-                color: theme.color.border.control.solidOnColor,
-                width: _strongRingWidth,
-              ),
-    };
-  }
+  ) => switch (notice.accent) {
+    StratumFeedbackAccent.light => Border.all(
+      color: colors.ring,
+      width: metrics.ringWidth,
+    ),
+    StratumFeedbackAccent.medium => null,
+    StratumFeedbackAccent.strong => Border.all(
+      color: theme.color.border.control.solidOnColor,
+      width: _strongRingWidth,
+    ),
+  };
 
   /// The side of the medium accent's bar: on top of a card and at the start of
   /// an inline row.
