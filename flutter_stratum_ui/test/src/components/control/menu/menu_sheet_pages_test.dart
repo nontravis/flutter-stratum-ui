@@ -1037,7 +1037,401 @@ void main() {
       });
     }
   });
+
+  group('a row with a submenu and a more button in a sheet', () {
+    Future<_Menu> openBoth(WidgetTester tester, {bool isRtl = false}) =>
+        _open(tester, isRtl: isRtl, itemsOf: _bothItems);
+
+    bool isRowFocused() =>
+        _hasFocusIn(_row('Share')) && !_hasFocusIn(find.byType(MenuMoreButton));
+
+    for (final (name, press) in <(String, Future<void> Function(WidgetTester))>[
+      ('a tap', (tester) => tester.tap(find.text('Share'))),
+      ('Enter', (tester) => tester.sendKeyEvent(LogicalKeyboardKey.enter)),
+      ('Space', (tester) => tester.sendKeyEvent(LogicalKeyboardKey.space)),
+    ]) {
+      testWidgets('a row with both parts opens its submenu as a page titled '
+          'with its label, by $name', (tester) async {
+        final menu = await openBoth(tester);
+
+        await press(tester);
+        await tester.pumpAndSettle();
+
+        _expectSharePage(menu);
+      });
+    }
+
+    for (final isRtl in [false, true]) {
+      testWidgets('the arrow toward the end reaches the button, then opens the '
+          "submenu's page, and popping it returns focus to the row, "
+          '${isRtl ? 'rtl' : 'ltr'}', (tester) async {
+        final menu = await openBoth(tester, isRtl: isRtl);
+
+        await tester.sendKeyEvent(menu.towardEnd);
+        await tester.pumpAndSettle();
+        expect(_hasFocusIn(find.byType(MenuMoreButton)), isTrue);
+        expect(_row('Email'), findsNothing);
+
+        await tester.sendKeyEvent(menu.towardEnd);
+        await tester.pumpAndSettle();
+        _expectSharePage(menu);
+
+        await tester.sendKeyEvent(menu.towardStart);
+        await tester.pumpAndSettle();
+        _expectFirstPage(menu);
+        expect(isRowFocused(), isTrue);
+      });
+    }
+
+    testWidgets('the button of a row with both parts opens its content as a '
+        'page, and popping it returns focus to the button', (tester) async {
+      final menu = await openBoth(tester);
+
+      await tester.tap(_moreButton);
+      await tester.pumpAndSettle();
+
+      expect(_headerTitle('Share'), findsOneWidget);
+      expect(find.text(_closeLabel), findsOneWidget);
+      expect(find.byType(StratumPopover), findsNothing);
+      expect(menu.routes.open, hasLength(_routesWithSheet));
+
+      await tester.sendKeyEvent(LogicalKeyboardKey.escape);
+      await tester.pumpAndSettle();
+
+      expect(find.text(_closeLabel), findsNothing);
+      expect(_hasFocusIn(find.byType(MenuMoreButton)), isTrue);
+    });
+  });
+
+  group("a heading's more button in a sheet", () {
+    Future<_Menu> openHeading(WidgetTester tester, {bool isRtl = false}) =>
+        _open(tester, isRtl: isRtl, itemsOf: _headingItems);
+
+    for (final (name, press) in <(String, Future<void> Function(WidgetTester))>[
+      ('a tap', (tester) => tester.tap(_headingButton)),
+      (
+        'Enter',
+        (tester) async {
+          await tester.sendKeyEvent(LogicalKeyboardKey.arrowDown);
+          await tester.pump();
+          await tester.sendKeyEvent(LogicalKeyboardKey.enter);
+        },
+      ),
+      (
+        'Space',
+        (tester) async {
+          await tester.sendKeyEvent(LogicalKeyboardKey.arrowDown);
+          await tester.pump();
+          await tester.sendKeyEvent(LogicalKeyboardKey.space);
+        },
+      ),
+    ]) {
+      testWidgets("a heading's more button opens its content as a page titled "
+          "with the heading's label, by $name", (tester) async {
+        final menu = await openHeading(tester);
+
+        await press(tester);
+        await tester.pumpAndSettle();
+
+        expect(find.byType(ModalLayout), findsOneWidget);
+        expect(menu.routes.open, hasLength(_routesWithSheet));
+        expect(_headerTitle('Favorites'), findsOneWidget);
+        expect(find.text(_closeLabel), findsOneWidget);
+        expect(find.byType(StratumPopover), findsNothing);
+        expect(_overlayMenu, findsNothing);
+      });
+    }
+
+    for (final (name, leave) in <(String, Future<void> Function(WidgetTester))>[
+      ('Esc', (tester) => tester.sendKeyEvent(LogicalKeyboardKey.escape)),
+      ('the Back button', (tester) => tester.tap(_backButton)),
+    ]) {
+      testWidgets("popping that page returns focus to the heading's button, by "
+          '$name', (tester) async {
+        final menu = await openHeading(tester);
+        await tester.tap(_headingButton);
+        await tester.pumpAndSettle();
+        expect(_headerTitle('Favorites'), findsOneWidget);
+
+        await leave(tester);
+        await tester.pumpAndSettle();
+
+        expect(find.byType(ModalLayout), findsOneWidget);
+        expect(menu.routes.open, hasLength(_routesWithSheet));
+        expect(find.text(_closeLabel), findsNothing);
+        expect(_hasFocusIn(find.byType(MenuMoreButton)), isTrue);
+      });
+    }
+
+    for (final isRtl in [false, true]) {
+      testWidgets("the arrow toward the start on a heading's button pops the "
+          'page it sits on, ${isRtl ? 'rtl' : 'ltr'}', (tester) async {
+        final menu = await openHeading(tester, isRtl: isRtl);
+        await _openSharePage(tester);
+        await tester.sendKeyEvent(LogicalKeyboardKey.arrowDown);
+        await tester.pump();
+        expect(_hasFocusIn(find.byType(MenuMoreButton)), isTrue);
+
+        await tester.sendKeyEvent(menu.towardStart);
+        await tester.pumpAndSettle();
+
+        expect(_headerTitle('Share'), findsNothing);
+        expect(find.byType(ModalLayout), findsOneWidget);
+        expect(_hasFocusIn(_row('Share')), isTrue);
+      });
+    }
+
+    testWidgets('keyboard and focus: a page with only disabled rows and a '
+        "heading's button opens on that button", (tester) async {
+      await _open(
+        tester,
+        itemsOf: (menu) => [
+          StratumMenuItem.action(
+            label: 'Share',
+            submenu: [
+              const StratumMenuItem.action(label: 'Email', disabled: true),
+              _heading(menu),
+            ],
+          ),
+        ],
+      );
+
+      await _openSharePage(tester);
+
+      expect(_headerTitle('Share'), findsOneWidget);
+      expect(_hasFocusIn(find.byType(MenuMoreButton)), isTrue);
+    });
+  });
+
+  group('a heading with a submenu in a sheet', () {
+    void expectFavoritesPage(_Menu menu) {
+      expect(find.byType(ModalLayout), findsOneWidget);
+      expect(menu.routes.open, hasLength(_routesWithSheet));
+      expect(_headerTitle('Favorites'), findsOneWidget);
+      expect(_hasFocusIn(_row('Email')), isTrue);
+      expect(_overlayMenu, findsNothing);
+    }
+
+    void expectBackOnHeading() {
+      expect(_row('Email'), findsNothing);
+      expect(find.byType(ModalLayout), findsOneWidget);
+      expect(_hasFocusIn(_row('Favorites')), isTrue);
+      expect(
+        find.byType(MenuMoreButton).evaluate().isEmpty ||
+            !_hasFocusIn(find.byType(MenuMoreButton)),
+        isTrue,
+      );
+    }
+
+    for (final (name, isRtl, press)
+        in <(String, bool, Future<void> Function(WidgetTester, _Menu))>[
+          ('a tap', false, (tester, _) => tester.tap(find.text('Favorites'))),
+          (
+            'Enter',
+            false,
+            (tester, _) => tester.sendKeyEvent(LogicalKeyboardKey.enter),
+          ),
+          (
+            'Space',
+            false,
+            (tester, _) => tester.sendKeyEvent(LogicalKeyboardKey.space),
+          ),
+          for (final isRtl in [false, true])
+            (
+              'the arrow toward the end, ${isRtl ? 'rtl' : 'ltr'}',
+              isRtl,
+              (tester, menu) => tester.sendKeyEvent(menu.towardEnd),
+            ),
+        ]) {
+      testWidgets("a heading's submenu opens as a page titled with the "
+          "heading's label, and popping it returns focus to the heading, by "
+          '$name', (tester) async {
+        final menu = await _open(
+          tester,
+          isRtl: isRtl,
+          itemsOf: (_) => const [
+            StratumMenuItem.groupHeading(
+              'Favorites',
+              submenu: [StratumMenuItem.action(label: 'Email')],
+            ),
+            StratumMenuItem.action(label: 'Copy'),
+          ],
+        );
+
+        await press(tester, menu);
+        await tester.pumpAndSettle();
+        expectFavoritesPage(menu);
+        await tester.sendKeyEvent(menu.towardStart);
+        await tester.pumpAndSettle();
+
+        expectBackOnHeading();
+      });
+    }
+
+    testWidgets('a heading with both parts reaches its button, then opens the '
+        "submenu's page", (tester) async {
+      final menu = await _open(tester, itemsOf: _bothHeadingItems);
+
+      await tester.sendKeyEvent(menu.towardEnd);
+      await tester.pumpAndSettle();
+      expect(_hasFocusIn(find.byType(MenuMoreButton)), isTrue);
+      await tester.sendKeyEvent(menu.towardEnd);
+      await tester.pumpAndSettle();
+      expectFavoritesPage(menu);
+      await tester.sendKeyEvent(menu.towardStart);
+      await tester.pumpAndSettle();
+
+      expectBackOnHeading();
+    });
+
+    testWidgets('the button of a heading with both parts opens its own page', (
+      tester,
+    ) async {
+      await _open(tester, itemsOf: _bothHeadingItems);
+
+      await tester.tap(_headingButton);
+      await tester.pumpAndSettle();
+
+      expect(_headerTitle('Favorites'), findsOneWidget);
+      expect(find.text(_closeLabel), findsOneWidget);
+      expect(_row('Email'), findsNothing);
+      expect(find.byType(StratumPopover), findsNothing);
+    });
+  });
+
+  group('a mouse press on a more button in a sheet', () {
+    // Frame by frame, as a page covers its row before a rest on it ends.
+    Future<void> pumpFrames(WidgetTester tester) async {
+      for (var i = 0; i < 40; i++) {
+        await tester.pump(const Duration(milliseconds: 16));
+      }
+    }
+
+    /// Enters the row of [button] and presses the button before a rest.
+    Future<TestGesture> press(WidgetTester tester, Finder button) async {
+      final mouse = await tester.createGesture(kind: PointerDeviceKind.mouse);
+      await mouse.addPointer(location: Offset.zero);
+      addTearDown(mouse.removePointer);
+      final center = tester.getCenter(button);
+      await mouse.moveTo(center);
+      await tester.pump(menuHoverRest ~/ 4);
+      await mouse.down(center);
+      await mouse.up();
+      return mouse;
+    }
+
+    for (final (name, itemsOf, label, other) in [
+      ('a row with both parts', _bothItems, _moreLabel, 'Copy'),
+      ('a row with only a more button', _moreItems, _moreLabel, 'Share'),
+      ('a group heading', _headingItems, _headingMoreLabel, 'Share'),
+    ]) {
+      Finder button() => find.bySemanticsLabel(label);
+
+      void expectBackOnButton(_Menu menu) {
+        expect(find.text(_closeLabel), findsNothing);
+        expect(menu.controller.isOpen, isTrue);
+        expect(_hasFocusIn(button()), isTrue);
+      }
+
+      testWidgets('keyboard and focus: Esc returns focus to the button of '
+          '$name under a still pointer', (tester) async {
+        final menu = await _open(tester, itemsOf: itemsOf);
+        await press(tester, button());
+        await pumpFrames(tester);
+        expect(find.text(_closeLabel), findsOneWidget);
+
+        await tester.sendKeyEvent(LogicalKeyboardKey.escape);
+        await pumpFrames(tester);
+
+        expectBackOnButton(menu);
+      });
+
+      testWidgets('keyboard and focus: Esc returns focus to the button of '
+          '$name when another row comes back under the pointer', (
+        tester,
+      ) async {
+        final menu = await _open(tester, itemsOf: itemsOf);
+        final otherRow = tester.getCenter(_row(other));
+        final mouse = await press(tester, button());
+        await pumpFrames(tester);
+        await mouse.moveTo(otherRow);
+        await pumpFrames(tester);
+
+        await tester.sendKeyEvent(LogicalKeyboardKey.escape);
+        await pumpFrames(tester);
+
+        expectBackOnButton(menu);
+      });
+
+      testWidgets('keyboard and focus: the pointer on another row as the page '
+          'of $name slides in changes nothing under the page', (tester) async {
+        final menu = await _open(tester, itemsOf: itemsOf);
+        final mouse = await press(tester, button());
+        await tester.pump();
+        await mouse.moveTo(tester.getCenter(_row(other)));
+        await pumpFrames(tester);
+        expect(find.text(_closeLabel), findsOneWidget);
+
+        await tester.sendKeyEvent(LogicalKeyboardKey.escape);
+        await pumpFrames(tester);
+
+        expectBackOnButton(menu);
+      });
+    }
+
+    testWidgets('a rest moves focus again once the pointer moves after the '
+        'page closed, on the same row and on another', (tester) async {
+      await _open(tester, itemsOf: _bothItems);
+      final mouse = await press(tester, _moreButton);
+      await pumpFrames(tester);
+      await tester.sendKeyEvent(LogicalKeyboardKey.escape);
+      await pumpFrames(tester);
+      expect(_hasFocusIn(_moreButton), isTrue);
+
+      await mouse.moveBy(const Offset(-1, 0));
+      await tester.pump(menuHoverRest);
+      expect(_hasFocusIn(_moreButton), isFalse);
+      expect(_hasFocusIn(_row('Share')), isTrue);
+
+      await mouse.moveTo(tester.getCenter(_row('Copy')));
+      await tester.pump(menuHoverRest);
+      expect(_hasFocusIn(_row('Copy')), isTrue);
+    });
+  });
 }
+
+/// A heading whose more button shows the same content as a row's does.
+StratumMenuItem _heading(_Menu menu) => StratumMenuItem.groupHeading(
+  'Favorites',
+  morePopover: _MoreContent(menu: menu),
+  moreButtonLabel: _headingMoreLabel,
+);
+
+List<StratumMenuItem> _headingItems(_Menu menu) => [
+  StratumMenuItem.action(
+    label: 'Share',
+    submenu: [
+      const StratumMenuItem.action(label: 'Email'),
+      _heading(menu),
+    ],
+  ),
+  _heading(menu),
+];
+
+/// A heading with both a submenu and a more button, above a row.
+List<StratumMenuItem> _bothHeadingItems(_Menu menu) => [
+  StratumMenuItem.groupHeading(
+    'Favorites',
+    submenu: const [StratumMenuItem.action(label: 'Email')],
+    morePopover: _MoreContent(menu: menu),
+    moreButtonLabel: _headingMoreLabel,
+  ),
+  const StratumMenuItem.action(label: 'Copy'),
+];
+
+const _headingMoreLabel = 'More about Favorites';
+
+Finder get _headingButton => find.bySemanticsLabel(_headingMoreLabel);
 
 const _moreLabel = 'More about Item';
 const _closeLabel = 'Close actions';
@@ -1104,6 +1498,17 @@ List<StratumMenuItem> _moreItems(_Menu menu) => [
       ),
     ],
   ),
+];
+
+/// A row with both a submenu and a more button.
+List<StratumMenuItem> _bothItems(_Menu menu) => [
+  StratumMenuItem.action(
+    label: 'Share',
+    submenu: const [StratumMenuItem.action(label: 'Email')],
+    morePopover: _MoreContent(menu: menu),
+    moreButtonLabel: _moreLabel,
+  ),
+  const StratumMenuItem.action(label: 'Copy'),
 ];
 
 Finder get _moreButton => find.bySemanticsLabel(_moreLabel);

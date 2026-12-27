@@ -3,7 +3,7 @@ import 'dart:io' show File;
 import 'dart:typed_data' show Uint8List;
 
 import 'package:cross_file_io/cross_file_io.dart';
-import 'package:flutter/rendering.dart' show RenderParagraph;
+import 'package:flutter/rendering.dart' show RenderParagraph, SemanticsNode;
 import 'package:flutter_stratum_ui/src/components/common/l10n/stratum_labels.dart';
 import 'package:flutter_stratum_ui/src/components/common/loading/spinner_indeterminate.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/feedback_accent/stratum_feedback_accent.dart';
@@ -13,7 +13,6 @@ import 'package:flutter_stratum_ui/src/components/common/model/media_viewer/medi
 import 'package:flutter_stratum_ui/src/components/common/model/media_viewer/media_viewer_item.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/media_viewer/media_viewer_ready_action.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/toast/stratum_toast_layout.dart';
-import 'package:flutter_stratum_ui/src/components/common/model/toast/stratum_toast_metrics.dart';
 import 'package:flutter_stratum_ui/src/components/control/button/button.dart';
 import 'package:flutter_stratum_ui/src/components/control/icon_button/icon_button.dart';
 import 'package:flutter_stratum_ui/src/components/control/menu/menu_list.dart';
@@ -23,6 +22,7 @@ import 'package:flutter_stratum_ui/src/components/display/media_viewer/media_vie
 import 'package:flutter_stratum_ui/src/components/display/media_viewer/show_media_viewer.dart';
 import 'package:flutter_stratum_ui/src/components/feedback/toast/toast_host.dart';
 import 'package:flutter_stratum_ui/src/components/feedback/toast/toast_plain_look.dart';
+import 'package:flutter_stratum_ui/src/themes/config/by_window_size.dart';
 import 'package:flutter_stratum_ui/src/themes/constant/widget_size.dart';
 import 'package:flutter_stratum_ui/src/themes/icons/phosphor_icons.g.dart';
 import 'package:flutter_stratum_ui/src/themes/theme_application.dart';
@@ -47,6 +47,33 @@ final Matcher _namesTheHost = isA<AssertionError>().having(
   contains('StratumToastHost'),
 );
 
+/// The labels of every live region under [node], itself included.
+List<String> _liveLabels(SemanticsNode node) {
+  final data = node.getSemanticsData();
+  final labels = [if (data.flagsCollection.isLiveRegion) data.label];
+  node.visitChildren((child) {
+    labels.addAll(_liveLabels(child));
+    return true;
+  });
+  return labels;
+}
+
+/// Records the label of each live region as it enters the semantics tree.
+List<String> _heardRecorder(WidgetTester tester) {
+  final owner = tester.binding.renderViews.single.owner!.semanticsOwner!;
+  final heard = <String>[];
+  var live = <String>[];
+  void look() {
+    final now = _liveLabels(owner.rootSemanticsNode!);
+    heard.addAll(now.where((label) => !live.contains(label)));
+    live = now;
+  }
+
+  owner.addListener(look);
+  addTearDown(() => owner.removeListener(look));
+  return heard;
+}
+
 void main() {
   late List<MediaViewerActionRun> runs;
   late MediaViewerFile file;
@@ -68,6 +95,7 @@ void main() {
     String Function(String action)? actionUnsupportedLabelBuilder,
     String? retryLabel,
     Locale? locale,
+    StratumThemeSet? themes,
   }) async {
     tester.view.physicalSize = window;
     tester.view.devicePixelRatio = 1;
@@ -85,7 +113,7 @@ void main() {
           data: MediaQuery.of(context)
               .copyWith(textScaler: TextScaler.linear(textScale)),
           child: StratumThemeApplication(
-            themes: defaultThemeSet,
+            themes: themes ?? defaultThemeSet,
             themeMode: mode,
             highContrast: highContrast,
             child: hasHost ? StratumToastHost(child: child!) : child!,
@@ -469,13 +497,12 @@ void main() {
       await finish(tester);
     });
 
-    for (final (name, window, size) in const [
-      ('a phone', Size(390, 844), WidgetSize.small),
-      ('a tablet', _tablet, WidgetSize.medium),
+    for (final (name, window, look, iconSize) in const [
+      ('a phone', Size(390, 844), WidgetSize.medium, 20.0),
+      ('a tablet', _tablet, WidgetSize.large, 24.0),
     ]) {
-      testWidgets('the Toast takes the ${size.name} size on $name', (
-        tester,
-      ) async {
+      testWidgets('under a theme whose default size is large the Toast takes '
+          'the ${look.name} look on $name', (tester) async {
         final copy = ending(
           [const MediaViewerActionOutcome.done()],
           label: 'Copy',
@@ -485,14 +512,18 @@ void main() {
           tester,
           actions: [MediaViewerAction.ready(copy)],
           window: window,
+          themes: StratumThemeSet(
+            light: defaultThemeSet.light.copyWith(
+              defaultWidgetSize: const StratumByWindowSize.all(
+                WidgetSize.large,
+              ),
+            ),
+          ),
         );
 
         await press(tester, 'Copy');
 
-        expect(
-          tester.widget<Icon>(_checkIcon).size,
-          StratumToastMetrics.of(StratumToastLayout.inline, size).iconSize,
-        );
+        expect(tester.widget<Icon>(_checkIcon).size, iconSize);
         expect(shownToast(tester).notice.layout, StratumToastLayout.inline);
         expect(shownToast(tester).notice.accent, StratumFeedbackAccent.light);
         await finish(tester);
@@ -739,14 +770,18 @@ void main() {
       expect(_errorIcon, findsNothing);
     });
 
-    testWidgets('screen reader: the outcome of an action is announced', (
-      tester,
-    ) async {
+    Future<void> openFailingThenDone(WidgetTester tester) async {
       final action = ending([
         MediaViewerActionOutcome.failed(StateError('denied')),
         const MediaViewerActionOutcome.done(),
       ]);
       await open(tester, actions: [MediaViewerAction.ready(action)]);
+    }
+
+    testWidgets('screen reader: the outcome of an action is announced on iOS', (
+      tester,
+    ) async {
+      await openFailingThenDone(tester);
       tester.takeAnnouncements();
 
       await press(tester, 'Save');
@@ -757,7 +792,27 @@ void main() {
       expect(failure, contains('Save failed. Try again.'));
       expect(success, contains('Saved'));
       await finish(tester);
-    });
+    }, variant: TargetPlatformVariant.only(TargetPlatform.iOS));
+
+    testWidgets(
+      'screen reader: the outcome of an action is read from a live region on '
+      'Android',
+      (tester) async {
+        await openFailingThenDone(tester);
+        final heard = _heardRecorder(tester);
+        tester.takeAnnouncements();
+
+        await press(tester, 'Save');
+        expect(heard.single, contains('Save failed. Try again.'));
+        heard.clear();
+        await press(tester, 'Save');
+        expect(heard.single, contains('Saved'));
+
+        expect(tester.takeAnnouncements(), isEmpty);
+        await finish(tester);
+      },
+      variant: TargetPlatformVariant.only(TargetPlatform.android),
+    );
 
     testWidgets("an action's own success text wins over the text of its role", (
       tester,

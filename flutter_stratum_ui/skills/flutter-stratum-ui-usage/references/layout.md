@@ -92,8 +92,10 @@ All six share one keyboard model through the internal `ScrollViewBox`: with `foc
 and Linux a view is one Tab stop only while it can scroll, and its arrows (50 px), Page Up/Page Down (0.8 viewport),
 Home, and End scroll it, guarded so a text field inside keeps its own keys. `focusable: true` keeps the stop on content
 that fits, and `false` removes it. The stop comes and goes with the content and the window, and the content keeps its
-State and offset. A list that stops overflowing keeps focus it already holds until the next move. Any of them,
-focusable or not, brings a focused node it keeps alive off screen, such as a text field scrolled far away, back into view before a focus move from it: Tab,
+State and offset. A list that stops overflowing keeps focus it already holds until the next move. A change of
+`focusable` keeps the State, the offset, and focus too; a view that stops taking focus keeps the focus it holds until
+the next move. Any of them, focusable or not, brings a focused node it keeps alive off screen, such as a text field
+scrolled far away, back into view before a focus move from it: Tab,
 Shift+Tab, an arrow, or the app's own `nextFocus()`, `previousFocus()`, or `focusInDirection()`. The one limit: the
 app's own call on a node whose nearest traversal group is a `FocusTraversalGroup` the app adds with a policy of its own
 is the app's to reveal; a key from that node is still brought back first. Tab among the items of any of them follows
@@ -108,14 +110,23 @@ Down, Home, and End while its content fits, and Page Up or Page Down once it res
 view that can scroll, and the arrows on a view that fits keep the platform default, which moves focus on desktop. A held
 page key stays with the view that took the press and stops at its end; only a new press goes on. On Android and iOS
 these rules hold only between views that are all set `focusable: true`. On every platform, inside an open menu, drawer,
-sheet, modal, popover, tooltip, media viewer, or update dialog, Page Up, Page Down, Home, and End never scroll the page
-behind it.
+sheet, modal, popover, tooltip, media viewer, or update dialog, Page Up, Page Down, Home, End, and the arrows never
+scroll the page behind it.
 `ScrollFocus` is the scrolling area's focus host: `componentPartDefaults: (theme) => {ScrollFocus:
 ScrollFocusStyle(focus: StratumFocusBorderStyle(...))}` restyles every scrolling area's ring, and each scroll
 view's `scrollFocusStyle` one area's; the window check counts a second ring's width.
 Every scroll view but `NestedScrollViewLayout`, and `Scroll`, take `scrollFocusStyle: ScrollFocusStyle(focus: ...)`
 beside `style`, which draws the box.
 
+- **Sideways scrollbar** — on web and desktop, a sideways layout scroll view or scrolling box shows the scrollbar at
+  its bottom edge while its content overflows, as a vertical one does. A mouse reaches the rest by the bar. A plain
+  Flutter scroll view shows none inside a layout view whose bar is on or `false`: use a layout view, or wrap it in
+  `StratumScrollbar`. Inside a `PageViewLayout` with no `showScrollbar`, a plain sideways view draws one. With no setting, a
+  page view and the outer view of a `NestedScrollViewLayout` show none. Pass `showScrollbar: false` (on a box,
+  `Scroll(showScrollbar: false)`) to turn the bar off; do so on a view your app already wraps in `StratumScrollbar`,
+  else it draws two. The bar lies over the content: on a low row of controls, add bottom padding of the bar's
+  thickness (`StratumScrollbarMetrics.of(look).barThickness`: 8, 15, or 16 px), or turn it off. An app's own
+  `scrollBehavior` decides for itself. Android and iOS show none.
 - **`ListViewLayout`**, **`GridViewLayout`**, **`CustomScrollViewLayout`** — lazy list, grid, and sliver view inside
   a `WidgetStyle` box; `style.padding` becomes the scroll padding, so it scrolls with the content. The media padding
   on both ends of the scroll axis (the home indicator, a page body's room under `bottom`) adds to it, as a `ListView`

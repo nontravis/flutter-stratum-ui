@@ -140,8 +140,8 @@ class _Insets {
 }
 
 const Map<WidgetSize, _Insets> _insetsOf = {
-  WidgetSize.medium: _Insets(paddingTop: 8, textPadding: 4),
-  WidgetSize.small: _Insets(paddingTop: 4, textPadding: 8),
+  WidgetSize.large: _Insets(paddingTop: 8, textPadding: 4),
+  WidgetSize.medium: _Insets(paddingTop: 4, textPadding: 4),
 };
 
 Widget _inParent(
@@ -211,7 +211,7 @@ void main() {
   for (final MapEntry(key: name, value: widget) in _widgets.entries) {
     final (:build, :subject) = widget;
     group(name, () {
-      for (final size in [WidgetSize.medium, WidgetSize.small]) {
+      for (final size in [WidgetSize.large, WidgetSize.medium]) {
         testWidgets(
           'puts the actions under the message when the row does not fit: '
           '${size.name}',
@@ -355,7 +355,7 @@ void main() {
           },
         );
 
-        if (name == _inlineAlertName && size == WidgetSize.medium) {
+        if (name == _inlineAlertName && size == WidgetSize.large) {
           testWidgets(
             'stacks a title too wide to sit beside the description, which '
             'keeps its longest word, and wraps the title in the full width: '
@@ -564,6 +564,7 @@ void main() {
               _inParent(
                 build(
                   description: stacked ? _description : 'Hi',
+                  size: WidgetSize.large,
                   onlyPrimary: !stacked,
                   onClose: _noop,
                 ),
@@ -659,6 +660,7 @@ void main() {
               _inParent(
                 build(
                   description: 'Hi',
+                  size: WidgetSize.large,
                   title: _title,
                   withActions: false,
                   showIcon: showIcon,
@@ -669,7 +671,7 @@ void main() {
             );
 
             final surface = tester.getRect(subject);
-            final insets = _insetsOf[WidgetSize.medium]!;
+            final insets = _insetsOf[WidgetSize.large]!;
             expect(
               tester.getRect(find.text(_title)).top - surface.top,
               insets.paddingTop + insets.textPadding,
@@ -685,8 +687,8 @@ void main() {
       }
 
       for (final (size, leastWidth) in [
-        (WidgetSize.medium, 280.0),
-        (WidgetSize.small, 220.0),
+        (WidgetSize.large, 280.0),
+        (WidgetSize.medium, 220.0),
       ]) {
         testWidgets(
           'text scale: a long title and description at twice the text size '

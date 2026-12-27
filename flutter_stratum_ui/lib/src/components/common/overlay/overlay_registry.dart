@@ -29,8 +29,14 @@ abstract interface class OverlayParticipant {
   /// inside this one's content sits below it.
   BuildContext get context;
 
+  /// The routes the overlay sits under, nearest first.
+  List<ModalRoute<Object?>> get routes;
+
   /// Whether the overlay sits on the route the user is looking at.
   bool get isOnCurrentRoute;
+
+  /// Whether an overlay opened above a route covering this one leaves it open.
+  bool get staysOpenUnderRoute;
 
   /// Closes the overlay because another one took its place.
   void dismiss();
@@ -59,7 +65,8 @@ class OverlayRegistry {
   /// Whether the next tooltip may open at once: one is open, or one closed
   /// a moment ago.
   bool get isSkipWindowOpen =>
-      _skipHolds > 0 || _open.any((o) => o.kind == OverlayKind.tooltip);
+      _skipHolds > 0 ||
+      _open.any((o) => o.kind == OverlayKind.tooltip && !_isHeld(o));
 
   /// Opens the skip window for one holder; pair it with [releaseSkipWindow].
   void holdSkipWindow() => _skipHolds++;
@@ -71,7 +78,9 @@ class OverlayRegistry {
 
   /// Records [overlay] as the topmost open overlay and closes what it
   /// replaces: a tooltip closes the tooltips, and a popover or menu closes the
-  /// tooltips and every popover and menu it does not sit inside.
+  /// tooltips and every popover and menu it does not sit inside. While a route
+  /// covers an overlay that [OverlayParticipant.staysOpenUnderRoute], an
+  /// overlay opened above that route leaves it open.
   void opened(OverlayParticipant overlay) {
     _open.remove(overlay);
     for (final other in List.of(_open)) {
@@ -81,12 +90,32 @@ class OverlayRegistry {
     _listenForKeys();
   }
 
-  static bool _replaces(OverlayParticipant opening, OverlayParticipant other) =>
-      switch (other.kind) {
-        OverlayKind.tooltip => true,
-        OverlayKind.popover || OverlayKind.menu =>
-          opening.kind != OverlayKind.tooltip && !_sitsInside(opening, other),
-      };
+  static bool _replaces(OverlayParticipant opening, OverlayParticipant other) {
+    // An opening on the covered page itself, or beside it, still takes the
+    // other's place.
+    if (_isHeld(other) && _opensAboveCover(opening, other)) return false;
+    return switch (other.kind) {
+      OverlayKind.tooltip => true,
+      OverlayKind.popover || OverlayKind.menu =>
+        opening.kind != OverlayKind.tooltip && !_sitsInside(opening, other),
+    };
+  }
+
+  static bool _isHeld(OverlayParticipant overlay) =>
+      overlay.staysOpenUnderRoute && !overlay.isOnCurrentRoute;
+
+  /// Whether [opening] sits above a route that covers [held], on the navigator
+  /// that pushed it.
+  static bool _opensAboveCover(
+    OverlayParticipant opening,
+    OverlayParticipant held,
+  ) =>
+      opening.isOnCurrentRoute &&
+      held.routes.any(
+        (covered) =>
+            !covered.isCurrent &&
+            opening.routes.any((route) => route.navigator == covered.navigator),
+      );
 
   /// Whether [inner]'s host is built inside [outer]'s overlay content.
   static bool _sitsInside(OverlayParticipant inner, OverlayParticipant outer) {

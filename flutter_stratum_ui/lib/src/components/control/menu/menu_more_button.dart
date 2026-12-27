@@ -7,6 +7,7 @@ import 'package:flutter_stratum_ui/src/components/common/layout/container_layout
 import 'package:flutter_stratum_ui/src/components/common/layout/modal_pages.dart'
     show ModalPage, ModalPages;
 import 'package:flutter_stratum_ui/src/components/common/model/button/stratum_button_style.dart';
+import 'package:flutter_stratum_ui/src/components/common/model/icon_button/stratum_icon_button_custom_style.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/widget_style.dart';
 import 'package:flutter_stratum_ui/src/components/common/overlay/overlay_controller.dart';
 import 'package:flutter_stratum_ui/src/components/common/overlay/stratum_popover_scope.dart';
@@ -16,6 +17,7 @@ import 'package:flutter_stratum_ui/src/components/control/menu/menu_presentation
 import 'package:flutter_stratum_ui/src/components/overlay/popover/popover.dart';
 import 'package:flutter_stratum_ui/src/components/overlay/popover/popover_container.dart';
 import 'package:flutter_stratum_ui/src/themes/icons/phosphor_icons.g.dart';
+import 'package:flutter_stratum_ui/src/themes/theme.dart';
 
 /// The side of the drawn button.
 const double menuMoreButtonSide = 24;
@@ -43,8 +45,9 @@ Future<void> pushPopOnce(
 /// to the platform minimum through the icon button's tap surface. Enter, Space,
 /// and a tap open the popover and Esc closes it with focus back on the button.
 /// Outside a menu row Down Arrow opens it as well; with [inMenuRow] Down Arrow
-/// stays with the list around it, and the button takes no Tab stop, so Right
-/// Arrow on the row is its one key path.
+/// stays with the list around it, and the button takes no Tab stop: on an
+/// action row the arrow key toward the end of the text reaches it, and on a
+/// group heading Up and Down Arrow do.
 ///
 /// With [isInSheet] the button opens [popover] as a page of the menu sheet it
 /// sits in, titled [pageTitle], and the content's popover close pops that page.
@@ -68,12 +71,12 @@ class MenuMoreButton extends StatefulWidget {
   /// The button's screen-reader name; names the popover's region too.
   final String semanticLabel;
 
-  /// Whether the button sits on a menu row, whose list owns Down Arrow and
-  /// the Tab order.
+  /// Whether the button sits on a menu row or group heading, whose list owns
+  /// Down Arrow and the Tab order.
   final bool inMenuRow;
 
-  /// The title of the page [popover] opens as in a sheet, the row's label; null
-  /// takes [semanticLabel].
+  /// The title of the page [popover] opens as in a sheet, the label of the row
+  /// or group heading; null takes [semanticLabel].
   final String? pageTitle;
 
   /// Whether the button sits in a menu sheet, where [popover] opens as a page
@@ -150,13 +153,22 @@ class _MenuMoreButtonState extends State<MenuMoreButton> {
     WidgetsBinding.instance.addPostFrameCallback((_) => dispose());
   }
 
-  static void _noPress() {}
+  /// Focuses a button in a menu row as a press opens its popover, which gives
+  /// focus back to what held it: a press moves no focus by itself, and the
+  /// popover looks for its trigger among Tab stops, which this button is not.
+  void _focusOnPress() {
+    if (widget.inMenuRow) _takeFocus();
+  }
+
+  void _takeFocus() {
+    _node.requestFocus();
+    FocusManager.instance.applyFocusChangesIfNeeded();
+  }
 
   /// Pushes the popover content on [pages], with focus on the button first so
   /// a pop gives it back there.
   void _openPage(ModalPages pages) {
-    _node.requestFocus();
-    FocusManager.instance.applyFocusChangesIfNeeded();
+    _takeFocus();
     _pageContent.value = widget.popover;
     _isPageOpen = true;
     final padding = MenuSheetScope.maybeOf(context)?.bodyPadding;
@@ -196,14 +208,21 @@ class _MenuMoreButtonState extends State<MenuMoreButton> {
     return KeyEventResult.handled;
   }
 
-  Widget _button({required VoidCallback onPressed}) => StratumIconButton(
-    icon: PhosphorIconsRegular.dotsThree,
-    semanticLabel: widget.semanticLabel,
-    style: StratumButtonStyle.ghost,
-    customSize: menuMoreButtonSide,
-    focusNode: _node,
-    onPressed: onPressed,
-  );
+  Widget _button({required VoidCallback onPressed}) {
+    final theme = StratumTheme.of(context);
+    return StratumIconButton(
+      icon: PhosphorIconsRegular.dotsThreeVertical,
+      semanticLabel: widget.semanticLabel,
+      style: StratumButtonStyle.ghost,
+      customSize: menuMoreButtonSide,
+      customStyle: StratumIconButtonCustomStyle(
+        borderRadius: BorderRadius.circular(theme.radius.sm),
+        foreground: theme.color.icon.defaults.secondary,
+      ),
+      focusNode: _node,
+      onPressed: onPressed,
+    );
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -223,7 +242,7 @@ class _MenuMoreButtonState extends State<MenuMoreButton> {
         canRequestFocus: false,
         skipTraversal: true,
         onKeyEvent: _onKey,
-        child: _button(onPressed: _noPress),
+        child: _button(onPressed: _focusOnPress),
       ),
     );
   }

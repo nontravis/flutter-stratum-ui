@@ -1,5 +1,6 @@
 import 'package:flutter/semantics.dart';
-import 'package:flutter_stratum_ui/src/components/common/layout/container_layout.dart';
+import 'package:flutter_stratum_ui/src/components/common/l10n/built_in_labels.dart';
+import 'package:flutter_stratum_ui/src/components/common/loading/spinner_indeterminate.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/button/stratum_button_style.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/feedback_accent/stratum_feedback_accent.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/modal_close_button/stratum_modal_close_button_custom_style.dart';
@@ -10,11 +11,14 @@ import 'package:flutter_stratum_ui/src/components/common/model/toast/stratum_toa
 import 'package:flutter_stratum_ui/src/components/common/model/toast/stratum_toast_placement.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/widget_style.dart';
 import 'package:flutter_stratum_ui/src/components/common/responsive/window_size_scope.dart';
+import 'package:flutter_stratum_ui/src/components/common/style/animated_styled_box.dart';
 import 'package:flutter_stratum_ui/src/components/common/style/backdrop_root.dart';
 import 'package:flutter_stratum_ui/src/components/common/utility/space_directional.dart';
 import 'package:flutter_stratum_ui/src/components/control/modal_close_button/modal_close_button.dart';
 import 'package:flutter_stratum_ui/src/components/feedback/message/message_action_row.dart';
+import 'package:flutter_stratum_ui/src/components/feedback/message/message_body.dart';
 import 'package:flutter_stratum_ui/src/components/feedback/toast/toast_card_look.dart';
+import 'package:flutter_stratum_ui/src/components/feedback/toast/toast_content_change.dart';
 import 'package:flutter_stratum_ui/src/components/feedback/toast/toast_host.dart';
 import 'package:flutter_stratum_ui/src/components/feedback/toast/toast_inline_look.dart';
 import 'package:flutter_stratum_ui/src/components/feedback/toast/toast_notice.dart';
@@ -31,19 +35,28 @@ import 'package:flutter_stratum_ui/src/themes/theme.dart';
 import 'package:material_ui/material_ui.dart' hide Badge;
 
 /// The close time of a notice: 4 s with no button or link, 8 s with any, and
-/// none while a screen reader runs for a notice with one.
+/// none for a busy one, or for one with an action under a screen reader.
 Duration? toastCloseTime({
   required bool hasAction,
   required bool screenReader,
+  bool isBusy = false,
 }) {
-  if (hasAction && screenReader) return null;
+  if (isBusy || (hasAction && screenReader)) return null;
   return Duration(seconds: hasAction ? 8 : 4);
 }
 
 /// The card's gap between the icon and the text, which Figma leaves unbound
 /// to a token.
-const double _mediumCardIconGap = 16;
-const double _smallCardIconGap = 8;
+const double _largeCardIconGap = 16;
+const double _mediumCardIconGap = 8;
+
+/// The least width the text of a card keeps beside its icon before the icon
+/// moves above it, which Figma binds to no token.
+const double _largeCardTextLeastWidth = 200;
+const double _mediumCardTextLeastWidth = 180;
+
+/// The width of the strong accent's ring.
+const double _strongRingWidth = 1;
 
 /// The least width the text of an inline row keeps beside its buttons before
 /// they move under it, which Figma binds to no token.
@@ -61,16 +74,23 @@ const double _kCloseOrder = 4;
 const double _kActionsFocusOrder = 0;
 const double _kCloseFocusOrder = 1;
 
+/// The keys of the two parts that hold controls, so the one that stays keeps
+/// its element and focus when the other comes or goes.
+const Key _actionsKey = ValueKey('actions');
+const Key _closeKey = ValueKey('close');
+
 /// The Figma look of one notice in its layout, size, and accent: the icon
 /// unless turned off, the title and the message, the notice's own buttons
 /// and link, and the close button unless turned off, every visual value from
-/// theme tokens.
+/// theme tokens. A busy notice draws a spinner for the icon and keeps the
+/// close button.
 ///
 /// The host builds it unless an app `builder` replaces it; an app also draws
 /// it on its own, outside any host, or inside its own look. Drawn alone it
-/// starts no timer, makes no announcement, and adds no motion: a tap on a
-/// button or the link runs its callback, then the notice's `close`, which
-/// the close button runs too and which is the one way it leaves.
+/// starts no timer, makes no announcement, and adds no motion but a busy
+/// notice's spinner: a tap on a button or the link runs its callback, then
+/// the notice's `close`, which the close button runs too and which is the
+/// one way it leaves.
 /// Give it a bounded width, as a child of a `Column` or a box with a
 /// width: it fills the width it gets, so an unbounded width, as in a `Row`
 /// or a horizontal list, throws a layout error.
@@ -89,20 +109,43 @@ class StratumToastPlainLook extends StatelessWidget {
     final theme = context.theme;
     final colors = _ToastColors.of(context, theme, notice.kind, notice.accent);
     final metrics = StratumToastMetrics.of(notice.layout, notice.size);
+    final change = ToastChangeScope.maybeOf(context);
     final look = _style(context, theme, colors, metrics);
     final lineSlack = _lineSlack(theme, look);
-    final style = lineSlack == 0
+    var style = lineSlack == 0
         ? look
         : look.copyWith(
             padding: look.padding?.subtract(
               SpaceDirectional.insetOnly(bottom: lineSlack),
             ),
           );
-    final band = style.border == null
-        ? _accentBand(context, style, colors, metrics)
-        : null;
-    final box = ContainerLayout(
+    // Only while the content changes, so a theme change stays as it is.
+    if (change != null && change.isChanging) {
+      style = style.copyWith(
+        animationStyle: AnimationStyle(
+          duration: change.duration,
+          curve: Curves.easeInOutSine,
+        ),
+      );
+    }
+    final hasBar =
+        notice.accent == StratumFeedbackAccent.medium && style.border == null;
+    // The surface paints through AnimatedStyledBox itself, the box under every
+    // box layout, for its box builder: the bar takes the corners of the frame
+    // the box draws. One wrapper for every accent, so a change to or from the
+    // medium one keeps the content mounted.
+    final surface = AnimatedStyledBox(
       style: style.copyWith(width: double.infinity),
+      boxBuilder: (frame, box) => _AccentBar(
+        color: hasBar ? colors.icon : null,
+        width: metrics.barWidth,
+        side: _barSide(context),
+        corners:
+            frame.borderRadius?.resolve(Directionality.of(context)) ??
+            BorderRadius.zero,
+        duration: change != null && change.isChanging ? change.duration : null,
+        child: box,
+      ),
       // A pressed ghost button blurs its backdrop; near the edge the blur
       // would read the page past the notice. Inside the box, so the drop
       // shadow stays out of the layer.
@@ -115,9 +158,6 @@ class StratumToastPlainLook extends StatelessWidget {
         ),
       ),
     );
-    final surface = band == null
-        ? box
-        : CustomPaint(foregroundPainter: band, child: box);
     // A solid notice's surface declares the one solid color it paints,
     // opacity folded, on both edges.
     // The host sizes and places every look, so a float one is the surface
@@ -142,7 +182,7 @@ class StratumToastPlainLook extends StatelessWidget {
   ) =>
       WidgetStyle(
             backgroundColor: colors.fill,
-            border: _border(colors, metrics),
+            border: _border(theme, colors, metrics),
             borderRadius:
                 corners ??
                 (notice.placement is StratumToastSolid
@@ -169,52 +209,50 @@ class StratumToastPlainLook extends StatelessWidget {
           .merge(notice.customStyle)
           .resolvedIn(context);
 
-  /// The light accent's thin ring, and on the strong accent the ring of a
-  /// medium card with no kind alone; the medium accent's bar is
-  /// [_accentBand].
-  Border? _border(_ToastColors colors, StratumToastMetrics metrics) {
-    final ring = Border.all(color: colors.ring, width: metrics.ringWidth);
-    return switch ((notice.accent, notice.layout)) {
-      (StratumFeedbackAccent.light, _) => ring,
-      (StratumFeedbackAccent.medium, _) => null,
-      (StratumFeedbackAccent.strong, StratumToastLayout.card) =>
-        notice.kind == null && !_isSmall ? ring : null,
-      (StratumFeedbackAccent.strong, StratumToastLayout.inline) => null,
-    };
-  }
-
-  /// The medium accent's bar in the kind's icon color, on top of a card and
-  /// at the start of an inline row, clipped by the surface's corners as
-  /// Figma's inside stroke on one side draws it; null for any other accent.
-  _AccentBand? _accentBand(
-    BuildContext context,
-    WidgetStyle style,
+  /// The light accent's thin ring, or the strong accent's ring, which a
+  /// medium card with no kind alone goes without; the medium accent's bar is
+  /// [_AccentBar].
+  Border? _border(
+    StratumTheme theme,
     _ToastColors colors,
     StratumToastMetrics metrics,
   ) {
-    if (notice.accent != StratumFeedbackAccent.medium) return null;
-    final direction = Directionality.of(context);
-    return _AccentBand(
-      color: colors.icon,
-      width: metrics.barWidth,
-      side: switch (notice.layout) {
-        StratumToastLayout.card => AxisDirection.up,
-        StratumToastLayout.inline =>
-          direction == TextDirection.rtl
-              ? AxisDirection.right
-              : AxisDirection.left,
-      },
-      corners: style.borderRadius?.resolve(direction) ?? BorderRadius.zero,
-      margin: style.margin?.resolve(direction) ?? EdgeInsets.zero,
-    );
+    final isBare =
+        notice.layout == StratumToastLayout.card &&
+        notice.kind == null &&
+        _isMedium;
+    return switch (notice.accent) {
+      StratumFeedbackAccent.light => Border.all(
+        color: colors.ring,
+        width: metrics.ringWidth,
+      ),
+      StratumFeedbackAccent.medium => null,
+      StratumFeedbackAccent.strong =>
+        isBare
+            ? null
+            : Border.all(
+                color: theme.color.border.control.solidOnColor,
+                width: _strongRingWidth,
+              ),
+    };
   }
+
+  /// The side of the medium accent's bar: on top of a card and at the start of
+  /// an inline row.
+  AxisDirection _barSide(BuildContext context) => switch (notice.layout) {
+    StratumToastLayout.card => AxisDirection.up,
+    StratumToastLayout.inline =>
+      Directionality.of(context) == TextDirection.rtl
+          ? AxisDirection.right
+          : AxisDirection.left,
+  };
 
   /// The Figma padding of the notice's layout, size, and accent; an inline
   /// row's start side widens past its medium accent's bar.
   EdgeInsetsGeometry _padding(StratumTheme theme) {
     final space = theme.space;
     final hasBar = notice.accent == StratumFeedbackAccent.medium;
-    return switch ((notice.layout, _isSmall)) {
+    return switch ((notice.layout, _isMedium)) {
       (StratumToastLayout.card, false) => SpaceDirectional.insetAll(space.lg),
       (StratumToastLayout.card, true) => SpaceDirectional.insetOnly(
         start: space.sm,
@@ -229,7 +267,7 @@ class StratumToastPlainLook extends StatelessWidget {
         bottom: space.xs2,
       ),
       (StratumToastLayout.inline, true) => SpaceDirectional.insetOnly(
-        start: hasBar ? space.xs : space.xs2,
+        start: hasBar ? space.md : space.sm,
         top: space.xs4,
         end: space.xs2,
         bottom: space.xs4,
@@ -256,7 +294,7 @@ class StratumToastPlainLook extends StatelessWidget {
       notice.secondaryButton != null ||
       notice.link != null;
 
-  bool get _isSmall => StratumToastMetrics.isSmallStep(notice.size);
+  bool get _isMedium => StratumToastMetrics.isMediumStep(notice.size);
 
   /// The parts in the notice's layout, read and focused in the order icon,
   /// title, message, buttons and link, then the close button.
@@ -275,21 +313,23 @@ class StratumToastPlainLook extends StatelessWidget {
     final messageText = _text(context, notice.message, colors, isTitle: false);
     final titleWidget = titleText == null
         ? null
-        : _ordered(_kTitleOrder, _namingKind(titleText));
+        : _ordered(_kTitleOrder, _namingKind(context, titleText));
     final message = _ordered(
       _kMessageOrder,
-      titleText == null ? _namingKind(messageText) : messageText,
+      titleText == null ? _namingKind(context, messageText) : messageText,
     );
-    final icon = _icon(colors, metrics);
+    final icon = _icon(context, colors, metrics);
     final actions = _actions(theme, colors);
     final orderedActions = actions == null
         ? null
         : FocusTraversalOrder(
+            key: _actionsKey,
             order: const NumericFocusOrder(_kActionsFocusOrder),
             child: _ordered(_kActionsOrder, actions),
           );
-    final close = notice.showCloseable
+    final close = notice.showCloseable || notice.isBusy
         ? FocusTraversalOrder(
+            key: _closeKey,
             order: const NumericFocusOrder(_kCloseFocusOrder),
             child: _ordered(_kCloseOrder, _close(colors)),
           )
@@ -302,9 +342,18 @@ class StratumToastPlainLook extends StatelessWidget {
         actions: orderedActions,
         close: close,
         closeGap: space.md,
-        iconGap: _isSmall ? _smallCardIconGap : _mediumCardIconGap,
-        contentGap: _isSmall ? space.sm : space.md,
+        iconGap: _isMedium ? _mediumCardIconGap : _largeCardIconGap,
+        contentGap: _isMedium ? space.sm : space.md,
         textGap: metrics.textGap,
+        textLeastWidth: _isMedium
+            ? _mediumCardTextLeastWidth
+            : _largeCardTextLeastWidth,
+        iconLineHeight: _isMedium
+            ? firstLineHeightOf(
+                context,
+                (title == null ? _messageStyle : _titleStyle).build(context),
+              )
+            : null,
         lineSlack: lineSlack,
       ),
       StratumToastLayout.inline => ToastInlineLook(
@@ -314,24 +363,33 @@ class StratumToastPlainLook extends StatelessWidget {
         actions: orderedActions,
         close: close,
         iconSize: metrics.iconSize,
-        gap: _isSmall ? space.xs2 : space.sm,
+        gap: _isMedium ? space.xs2 : space.sm,
         textGap: metrics.textGap,
         lineHeight: space.xl3,
-        textPadding: _isSmall ? space.xs2 : space.xs4,
+        textPadding: space.xs4,
         textLeastWidth: _inlineTextLeastWidth,
-        runGap: _isSmall ? space.zero : space.xs4,
+        runGap: _isMedium ? space.zero : space.xs4,
         minHeight: _rowMinHeight(theme, metrics),
       ),
     };
     return FocusTraversalGroup(policy: OrderedTraversalPolicy(), child: layout);
   }
 
-  /// [text] with the kind's name read before it when no icon carries the
-  /// name.
-  Widget _namingKind(Widget text) {
-    final label = notice.kindLabel;
+  /// [text] with the icon's label read before it when no icon draws.
+  Widget _namingKind(BuildContext context, Widget text) {
+    final label = _iconLabel(context);
     if (notice.showIcon || label == null) return text;
     return Semantics(label: label, child: text);
+  }
+
+  /// What a screen reader hears for the icon: the kind's name, then the
+  /// loading label while busy; null with neither.
+  String? _iconLabel(BuildContext context) {
+    final parts = [
+      ?notice.kindLabel,
+      if (notice.isBusy) builtInLabelsOf(context).loadingLabel,
+    ];
+    return parts.isEmpty ? null : parts.join(', ');
   }
 
   /// The inline row's least height inside the padding.
@@ -341,23 +399,15 @@ class StratumToastPlainLook extends StatelessWidget {
     return minHeight > vertical ? minHeight - vertical : 0;
   }
 
-  /// The title or the message in the Figma type of the notice's layout and
-  /// size; it wraps and is never cut.
+  /// The title or the message in the Figma type of the notice's layout; it
+  /// wraps and is never cut.
   Widget _text(
     BuildContext context,
     String text,
     _ToastColors colors, {
     required bool isTitle,
   }) {
-    final style = switch ((notice.layout, _isSmall, isTitle)) {
-      (_, false, true) => StratumTextStyle.body.s14.semiBold,
-      (_, true, true) => StratumTextStyle.body.s12.semiBold,
-      (StratumToastLayout.card, false, false) =>
-        StratumTextStyle.paragraph.s14.regular,
-      (StratumToastLayout.inline, false, false) =>
-        StratumTextStyle.body.s14.regular,
-      (_, true, false) => StratumTextStyle.body.s12.regular,
-    };
+    final style = isTitle ? _titleStyle : _messageStyle;
     return Text(
       text,
       softWrap: true,
@@ -368,26 +418,50 @@ class StratumToastPlainLook extends StatelessWidget {
     );
   }
 
-  /// The notice's icon, else the kind's, in a box of the icon size it cannot
-  /// outgrow, named by the kind's label for a screen reader; null with show
-  /// icon off. A notice with no kind draws the info icon and names none.
-  Widget? _icon(_ToastColors colors, StratumToastMetrics metrics) {
+  StratumTextStyle get _titleStyle => StratumTextStyle.body.s14.semiBold;
+
+  StratumTextStyle get _messageStyle => switch (notice.layout) {
+    StratumToastLayout.card => StratumTextStyle.paragraph.s14.regular,
+    StratumToastLayout.inline => StratumTextStyle.body.s14.regular,
+  };
+
+  /// A spinner while busy, else the notice's icon, else the kind's, in a box
+  /// of the icon size it cannot outgrow, named by [_iconLabel]; null with
+  /// show icon off. A notice with no kind draws the info icon.
+  Widget? _icon(
+    BuildContext context,
+    _ToastColors colors,
+    StratumToastMetrics metrics,
+  ) {
     if (!notice.showIcon) return null;
     final size = metrics.iconSize;
     final icon = ExcludeSemantics(
       child: SizedBox.square(
         dimension: size,
         child: ClipRect(
-          child: IconTheme(
-            data: IconThemeData(color: colors.icon, size: size),
-            child:
-                notice.icon ??
-                Icon(_iconOf(notice.kind), color: colors.icon, size: size),
-          ),
+          child: notice.isBusy
+              ? StratumSpinnerIndeterminate(
+                  customSize: size,
+                  customStyle: WidgetStyle(foregroundColor: colors.icon),
+                )
+              : IconTheme(
+                  data: IconThemeData(
+                    color: colors.icon,
+                    size: size,
+                    shadows: colors.textShadows,
+                  ),
+                  child:
+                      notice.icon ??
+                      Icon(
+                        _iconOf(notice.kind),
+                        color: colors.icon,
+                        size: size,
+                      ),
+                ),
         ),
       ),
     );
-    final label = notice.kindLabel;
+    final label = _iconLabel(context);
     if (label == null) return icon;
     // `container: true` gives the icon its own semantics node; a bare
     // `Icon.semanticLabel` merges into the nearest node above it.
@@ -535,18 +609,7 @@ class _ToastColors {
       );
     }
     return switch (kind) {
-      null => _ToastColors(
-        fill: toastFillOf(theme, kind, accent),
-        text: c.text.defaults.primaryInverse,
-        icon: c.icon.defaults.primaryInverse,
-        ring: c.border.defaults.normal,
-        link: c.text.defaults.primaryInverse,
-        textShadows: const [],
-        close: c.icon.defaults.primaryInverse,
-        contentMode: null,
-        primaryMode: null,
-        secondaryMode: ThemeMode.dark,
-      ),
+      null => _inverse(theme, toastFillOf(theme, kind, accent)),
       FeedbackState.warning => _lightOn(
         context,
         toastFillOf(theme, kind, accent),
@@ -561,6 +624,27 @@ class _ToastColors {
         toastFillOf(theme, kind, accent),
       ),
     };
+  }
+
+  /// The strong accent with no kind: [fill] is the inverse of the app's
+  /// surface. The secondary button draws in the mode of [fill], and on a
+  /// light [fill] the other controls do too.
+  static _ToastColors _inverse(StratumTheme theme, Color fill) {
+    final c = theme.color;
+    final isLight =
+        ThemeData.estimateBrightnessForColor(fill) == Brightness.light;
+    return _ToastColors(
+      fill: fill,
+      text: c.text.defaults.primaryInverse,
+      icon: c.icon.defaults.primaryInverse,
+      ring: c.border.defaults.normal,
+      link: c.text.defaults.primaryInverse,
+      textShadows: const [],
+      close: c.icon.defaults.primaryInverse,
+      contentMode: isLight ? ThemeMode.light : null,
+      primaryMode: null,
+      secondaryMode: isLight ? ThemeMode.light : ThemeMode.dark,
+    );
   }
 
   /// A strong fill of a kind with the on-color text, icon, and link.
@@ -598,18 +682,20 @@ class _ToastColors {
   }
 }
 
-/// Paints one side's accent bar inside the surface, clipped by its rounded
-/// corners: its outer edge on the corner curves, its inner edge straight.
-class _AccentBand extends CustomPainter {
+/// Paints the medium accent's bar over [child], the surface, easing to a new
+/// color from the one on screen; a bar that comes or goes fades.
+class _AccentBar extends StatefulWidget {
   const new({
     required this.color,
     required this.width,
     required this.side,
     required this.corners,
-    required this.margin,
+    required this.duration,
+    required this.child,
   });
 
-  final Color color;
+  /// Null for no bar.
+  final Color? color;
 
   /// The bar's thickness, in logical px.
   final double width;
@@ -617,40 +703,170 @@ class _AccentBand extends CustomPainter {
   /// The surface side the bar runs along.
   final AxisDirection side;
 
+  /// The corners the surface draws in this frame.
   final BorderRadius corners;
 
-  /// The space around the surface inside the painted box.
-  final EdgeInsets margin;
+  /// The time a new color takes, null to show it at once.
+  final Duration? duration;
+  final Widget child;
+
+  @override
+  State<_AccentBar> createState() => _AccentBarState();
+}
+
+class _AccentBarState extends State<_AccentBar>
+    with SingleTickerProviderStateMixin {
+  late final AnimationController _motion = AnimationController(
+    vsync: this,
+    value: 1,
+  );
+  late final CurvedAnimation _progress = CurvedAnimation(
+    parent: _motion,
+    curve: Curves.easeInOutSine,
+  );
+
+  /// The color the running ease started at, null from no bar.
+  Color? _from;
+
+  /// The color on the way from [_from] to [to].
+  Color? _easedTo(Color? to) =>
+      _progress.value >= 1 ? to : Color.lerp(_from, to, _progress.value);
+
+  @override
+  void didUpdateWidget(_AccentBar oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    final duration = widget.duration;
+    if (duration == null) {
+      if (_motion.isAnimating) _motion.value = 1;
+      return;
+    }
+    if (oldWidget.color == widget.color) return;
+    _from = _easedTo(oldWidget.color);
+    _motion
+      ..duration = duration
+      ..forward(from: 0);
+  }
+
+  @override
+  void dispose() {
+    _progress.dispose();
+    _motion.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) => AnimatedBuilder(
+    animation: _progress,
+    builder: (context, child) {
+      final color = _easedTo(widget.color);
+      return CustomPaint(
+        foregroundPainter: color == null
+            ? null
+            : _AccentBand(
+                color: color,
+                width: widget.width,
+                side: widget.side,
+                corners: widget.corners,
+              ),
+        child: child,
+      );
+    },
+    child: widget.child,
+  );
+}
+
+/// One side's accent bar inside the surface: what lies between the surface's
+/// rounded rect and the same rect inset by [width] on that side, so both of
+/// the bar's edges curve with the corners.
+class _AccentBand extends CustomPainter {
+  const new({
+    required this.color,
+    required this.width,
+    required this.side,
+    required this.corners,
+  });
+
+  final Color color;
+  final double width;
+  final AxisDirection side;
+  final BorderRadius corners;
 
   @override
   void paint(Canvas canvas, Size size) {
-    final card = margin.deflateRect(Offset.zero & size);
-    final band = switch (side) {
-      AxisDirection.up => Rect.fromLTWH(card.left, card.top, card.width, width),
-      AxisDirection.down => Rect.fromLTWH(
-        card.left,
-        card.bottom - width,
-        card.width,
-        width,
-      ),
-      AxisDirection.left => Rect.fromLTWH(
-        card.left,
-        card.top,
-        width,
-        card.height,
-      ),
-      AxisDirection.right => Rect.fromLTWH(
-        card.right - width,
-        card.top,
-        width,
-        card.height,
-      ),
+    final card = Offset.zero & size;
+    final inset = switch (side) {
+      AxisDirection.up => EdgeInsets.only(top: width),
+      AxisDirection.down => EdgeInsets.only(bottom: width),
+      AxisDirection.left => EdgeInsets.only(left: width),
+      AxisDirection.right => EdgeInsets.only(right: width),
     };
     canvas
       ..save()
-      ..clipRRect(corners.toRRect(card))
-      ..drawRect(band, Paint()..color = color)
+      ..clipPath(_barStrip(card))
+      ..drawDRRect(
+        corners.toRRect(card),
+        corners.toRRect(inset.deflateRect(card)),
+        Paint()..color = color,
+      )
       ..restore();
+  }
+
+  static Radius _swapped(Radius radius) =>
+      Radius.elliptical(radius.y, radius.x);
+
+  /// Where the band has area: the bar's width along its side, plus a box at
+  /// each of that side's corners, as long as the corner's radius and as deep
+  /// as the radius and the width. Past them the band's two edges coincide,
+  /// and antialiasing each apart would leave a hairline.
+  Path _barStrip(Rect card) {
+    final outer = corners.toRRect(card).scaleRadii();
+    // Whether the bar's side runs top to bottom.
+    final isUpright = axisDirectionToAxis(side) == Axis.horizontal;
+    // Past the card's own edges, so the clip softens none of the band's.
+    final bounds = card.inflate(1);
+    // The box from the bar's side inwards over [depth], [from] to [to] along.
+    Rect box(double from, double to, double depth) => switch (side) {
+      AxisDirection.up => Rect.fromLTRB(from, bounds.top, to, card.top + depth),
+      AxisDirection.down => Rect.fromLTRB(
+        from,
+        card.bottom - depth,
+        to,
+        bounds.bottom,
+      ),
+      AxisDirection.left => Rect.fromLTRB(
+        bounds.left,
+        from,
+        card.left + depth,
+        to,
+      ),
+      AxisDirection.right => Rect.fromLTRB(
+        card.right - depth,
+        from,
+        bounds.right,
+        to,
+      ),
+    };
+    // The side's two corners, each as its radius along the side and inwards.
+    final (first, last) = switch (side) {
+      AxisDirection.up => (outer.tlRadius, outer.trRadius),
+      AxisDirection.down => (outer.blRadius, outer.brRadius),
+      AxisDirection.left => (
+        _swapped(outer.tlRadius),
+        _swapped(outer.blRadius),
+      ),
+      AxisDirection.right => (
+        _swapped(outer.trRadius),
+        _swapped(outer.brRadius),
+      ),
+    };
+    final start = isUpright ? bounds.top : bounds.left;
+    final end = isUpright ? bounds.bottom : bounds.right;
+    final cardStart = isUpright ? card.top : card.left;
+    final cardEnd = isUpright ? card.bottom : card.right;
+    return Path()
+      ..addRect(box(start, end, width))
+      ..addRect(box(start, cardStart + first.x, width + first.y))
+      ..addRect(box(cardEnd - last.x, end, width + last.y));
   }
 
   @override
@@ -658,6 +874,5 @@ class _AccentBand extends CustomPainter {
       color != oldDelegate.color ||
       width != oldDelegate.width ||
       side != oldDelegate.side ||
-      corners != oldDelegate.corners ||
-      margin != oldDelegate.margin;
+      corners != oldDelegate.corners;
 }

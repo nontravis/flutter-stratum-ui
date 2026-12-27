@@ -528,6 +528,8 @@ class _MediaViewerStripState extends State<MediaViewerStrip>
       child: ScrollViewBox(
         focusable: false,
         axis: Axis.horizontal,
+        // A bar would cover the thumbnails, which a mouse drags.
+        showScrollbar: false,
         controller: _scroll,
         // The theme's scroll behavior lets no mouse drag a layout scroll
         // view, so the strip alone adds it.

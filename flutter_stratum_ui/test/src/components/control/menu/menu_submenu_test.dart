@@ -11,6 +11,7 @@ import 'package:flutter_stratum_ui/src/components/common/utility/caret.dart';
 import 'package:flutter_stratum_ui/src/components/control/menu/menu_item_row.dart';
 import 'package:flutter_stratum_ui/src/components/control/menu/menu_list.dart';
 import 'package:flutter_stratum_ui/src/components/control/menu/popup_menu.dart';
+import 'package:flutter_stratum_ui/src/themes/constant/widget_size.dart';
 import 'package:flutter_stratum_ui/src/themes/theme_application.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart' hide Badge;
@@ -46,6 +47,7 @@ Widget _app({
   required List<String> pressed,
   required StratumOverlayController controller,
   TextDirection textDirection = TextDirection.ltr,
+  WidgetSize? size,
 }) => WidgetsApp(
   color: const Color(0xFF000000),
   pageRouteBuilder: <T>(settings, builder) => PageRouteBuilder<T>(
@@ -63,6 +65,7 @@ Widget _app({
           triggerLabel: 'Edit',
           items: _items(pressed),
           controller: controller,
+          size: size,
           child: StratumInkWell(
             key: _triggerKey,
             onTap: () {},
@@ -340,6 +343,26 @@ void main() {
         expect(_openMenus, 1);
         expect(_hasFocusIn(_row('Share')), isTrue);
       });
+    });
+  }
+
+  for (final (size, width) in const [
+    (WidgetSize.large, 200.0),
+    (WidgetSize.medium, 180.0),
+    (WidgetSize.small, 160.0),
+  ]) {
+    testWidgets('a ${size.name} submenu of narrow rows is '
+        '${width.round()} px wide', (tester) async {
+      _platform(TargetPlatform.macOS);
+      await tester.pumpWidget(
+        _app(pressed: pressed, controller: controller, size: size),
+      );
+      await _focusShare(tester);
+
+      await _key(tester, LogicalKeyboardKey.arrowRight);
+
+      expect(_openMenus, 2);
+      expect(tester.getSize(find.byType(MenuList).last).width, width);
     });
   }
 }

@@ -2,6 +2,7 @@ import 'dart:math' as math;
 import 'dart:ui' show Tristate;
 
 import 'package:flutter/foundation.dart' hide IterableFilter;
+import 'package:flutter/gestures.dart' show PointerDeviceKind;
 import 'package:flutter/semantics.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_falmodel/flutter_falmodel.dart' show FullWidgetState;
@@ -19,6 +20,7 @@ import 'package:flutter_stratum_ui/src/components/common/model/text_style/stratu
 import 'package:flutter_stratum_ui/src/components/common/model/widget_style.dart';
 import 'package:flutter_stratum_ui/src/components/common/utility/focus_border.dart';
 import 'package:flutter_stratum_ui/src/components/common/utility/hit_target.dart';
+import 'package:flutter_stratum_ui/src/components/common/utility/scrollbar.dart';
 import 'package:flutter_stratum_ui/src/components/display/badge_tag/badge.dart';
 import 'package:flutter_stratum_ui/src/components/display/badge_tag/badge_close_button.dart';
 import 'package:flutter_stratum_ui/src/components/display/badge_tag/counter.dart';
@@ -115,6 +117,17 @@ WidgetStyle _faceStyleOf(WidgetTester tester, Finder part) => tester
     .style!;
 
 Finder get _parts => find.byType(TabPart);
+
+/// The border the box of [part] paints this frame, or null while it paints
+/// none.
+BoxBorder? _paintedBorder(WidgetTester tester, Finder part) => tester
+    .widgetList<DecoratedBox>(
+      find.descendant(of: _faceOf(part), matching: find.byType(DecoratedBox)),
+    )
+    .map((box) => box.decoration)
+    .whereType<BoxDecoration>()
+    .firstOrNull
+    ?.border;
 
 /// The box a tab paints, which the tap size's padding leaves alone.
 Finder _faceOf(Finder part) =>
@@ -348,6 +361,22 @@ void main() {
   _verticalIconBarLook();
   _outlineCornersEitherAxis();
   _finalFixes();
+
+  testWidgets('a tab bar that scrolls sideways draws no scrollbar on '
+      'desktop', (tester) async {
+    await tester.pumpWidget(
+      Theme(
+        data: ThemeData(platform: defaultTargetPlatform),
+        child: _tabs(30),
+      ),
+    );
+    await tester.pumpAndSettle();
+
+    final view = tester.state<ScrollableState>(find.byType(Scrollable).first);
+    expect(view.position.maxScrollExtent, greaterThan(0));
+    expect(find.byType(StratumScrollbar), findsNothing);
+    expect(find.byType(Scrollbar), findsNothing);
+  }, variant: TargetPlatformVariant.desktop());
 }
 
 void _tabCountAndSelection() {
@@ -675,7 +704,7 @@ void _selectedTab() {
 
     for (final style in StratumTabsStyle.values) {
       testWidgets('the ${style.name} indicator sits under the selected tab '
-          'and slides to the new one on a selection change', (tester) async {
+          'and moves to the new one on a selection change', (tester) async {
         await tester.pumpWidget(_tabs(3, style: style, selectedIndex: 1));
 
         expect(find.byType(TabsIndicator), findsOneWidget);
@@ -2955,11 +2984,15 @@ class _NarrowBar extends StatefulWidget {
     this.width = 240,
     this.selected = 0,
     this.direction = StratumTabsDirection.horizontal,
+    this.style,
   });
 
   final double width;
   final int selected;
   final StratumTabsDirection direction;
+
+  /// Null draws underline, or filled when vertical.
+  final StratumTabsStyle? style;
 
   @override
   State<_NarrowBar> createState() => _NarrowBarState();
@@ -2984,7 +3017,9 @@ class _NarrowBarState extends State<_NarrowBar> {
         items: [for (var i = 0; i < 10; i++) StratumTabItem(label: 'Tab $i')],
         selectedIndex: selected,
         direction: widget.direction,
-        style: vertical ? StratumTabsStyle.filled : StratumTabsStyle.underline,
+        style:
+            widget.style ??
+            (vertical ? StratumTabsStyle.filled : StratumTabsStyle.underline),
         onSelected: (index) => setState(() => selected = index),
       ),
     );
@@ -3020,38 +3055,6 @@ void _overflowAndSlide() {
       );
     });
 
-    testWidgets('an outline indicator rounds the corners the slide gives it, '
-        'with no jump halfway', (tester) async {
-      final theme = motionTheme(fast: const Duration(milliseconds: 400));
-      Widget bar(int selected) => _tabs(
-        3,
-        style: StratumTabsStyle.outline,
-        selectedIndex: selected,
-        theme: theme,
-      );
-      double startCorner(WidgetTester tester) {
-        final box = tester.widget<DecoratedBox>(
-          find
-              .descendant(
-                of: find.byType(TabsIndicator),
-                matching: find.byType(DecoratedBox),
-              )
-              .first,
-        );
-        final radius = (box.decoration as BoxDecoration).borderRadius!;
-        return radius.resolve(TextDirection.ltr).topLeft.x;
-      }
-
-      await tester.pumpWidget(bar(0));
-      final rounded = startCorner(tester);
-      await tester.pumpWidget(bar(1));
-      await tester.pump();
-      await tester.pump(const Duration(milliseconds: 200));
-
-      expect(rounded, greaterThan(0));
-      expect(startCorner(tester), closeTo(rounded / 2, 0.2));
-    });
-
     testWidgets('selecting the last tab of an overflowing bar scrolls it '
         'into view', (tester) async {
       await tester.pumpWidget(themedHost(const _NarrowBar()));
@@ -3065,25 +3068,33 @@ void _overflowAndSlide() {
       expect(last.left, greaterThanOrEqualTo(viewport.left));
     });
 
-    testWidgets('the scroll to the selected tab runs on the theme fast '
-        'duration', (tester) async {
-      final theme = motionTheme(
-        fast: const Duration(milliseconds: 1000),
-        normal: const Duration(milliseconds: 100),
-      );
-      await tester.pumpWidget(themedHost(const _NarrowBar(), theme: theme));
-      await tester.pumpWidget(
-        themedHost(const _NarrowBar(selected: 9), theme: theme),
-      );
-      await tester.pump();
-      await tester.pump(const Duration(milliseconds: 500));
-      final halfway = _scrollPosition(tester).pixels;
+    // An outline mark jumps, and its bar still scrolls with the motion.
+    for (final style in [
+      StratumTabsStyle.underline,
+      StratumTabsStyle.outline,
+    ]) {
+      testWidgets('the scroll of a ${style.name} bar to the selected tab runs '
+          'on the theme fast duration', (tester) async {
+        final theme = motionTheme(
+          fast: const Duration(milliseconds: 1000),
+          normal: const Duration(milliseconds: 100),
+        );
+        await tester.pumpWidget(
+          themedHost(_NarrowBar(style: style), theme: theme),
+        );
+        await tester.pumpWidget(
+          themedHost(_NarrowBar(selected: 9, style: style), theme: theme),
+        );
+        await tester.pump();
+        await tester.pump(const Duration(milliseconds: 500));
+        final halfway = _scrollPosition(tester).pixels;
 
-      await tester.pumpAndSettle();
+        await tester.pumpAndSettle();
 
-      expect(halfway, greaterThan(0));
-      expect(halfway, lessThan(_scrollPosition(tester).pixels));
-    });
+        expect(halfway, greaterThan(0));
+        expect(halfway, lessThan(_scrollPosition(tester).pixels));
+      });
+    }
 
     testWidgets('a bar built with an off-screen selection starts with it in '
         'view', (tester) async {
@@ -3303,6 +3314,137 @@ void _overflowAndSlide() {
         tester.getRect(find.byType(TabsIndicator)),
         _paintedRect(tester, _parts.at(2)),
       );
+    });
+
+    testWidgets('an outline indicator is under the new tab on the first '
+        'frame after a selection, in either direction', (tester) async {
+      final theme = motionTheme(fast: const Duration(milliseconds: 400));
+      for (final direction in StratumTabsDirection.values) {
+        Widget bar(int selected) => themedHost(
+          StratumTabs(
+            items: [
+              for (var i = 0; i < 3; i++) StratumTabItem(label: 'Tab $i'),
+            ],
+            selectedIndex: selected,
+            style: StratumTabsStyle.outline,
+            direction: direction,
+          ),
+          theme: theme,
+        );
+        await tester.pumpWidget(bar(0));
+
+        await tester.pumpWidget(bar(2));
+
+        expect(
+          tester.getRect(find.byType(TabsIndicator)),
+          _paintedRect(tester, _parts.at(2)),
+          reason: direction.name,
+        );
+        await tester.pumpWidget(const SizedBox.shrink());
+      }
+    });
+
+    testWidgets('a bar that turns outline while its mark slides puts the '
+        'mark under the selected tab at once', (tester) async {
+      final theme = motionTheme(fast: const Duration(milliseconds: 400));
+      await tester.pumpWidget(_tabs(3, theme: theme));
+      await tester.pumpWidget(_tabs(3, selectedIndex: 2, theme: theme));
+      await tester.pump(const Duration(milliseconds: 100));
+
+      await tester.pumpWidget(
+        _tabs(
+          3,
+          selectedIndex: 2,
+          style: StratumTabsStyle.outline,
+          theme: theme,
+        ),
+      );
+
+      expect(
+        tester.getRect(find.byType(TabsIndicator)),
+        _paintedRect(tester, _parts.at(2)),
+      );
+    });
+
+    testWidgets('an outline selection paints both tabs their final fill and '
+        'border on the first frame, in either direction', (tester) async {
+      final theme = motionTheme(fast: const Duration(milliseconds: 400));
+      for (final direction in StratumTabsDirection.values) {
+        Widget bar(int selected) => themedHost(
+          StratumTabs(
+            items: [
+              for (var i = 0; i < 3; i++) StratumTabItem(label: 'Tab $i'),
+            ],
+            selectedIndex: selected,
+            style: StratumTabsStyle.outline,
+            direction: direction,
+          ),
+          theme: theme,
+        );
+        await tester.pumpWidget(bar(0));
+        final tokens = _tokens(tester);
+
+        await tester.pumpWidget(bar(2));
+
+        expect(
+          paintedFill(tester, _parts.at(0)),
+          tokens.color.background.control.tab,
+          reason: direction.name,
+        );
+        expect(
+          _paintedBorder(tester, _parts.at(0)),
+          TabPart.outsideBorder(tokens.color.border.defaults.normal),
+          reason: direction.name,
+        );
+        expect(
+          paintedFill(tester, _parts.at(2)),
+          isNull,
+          reason: direction.name,
+        );
+        expect(
+          _paintedBorder(tester, _parts.at(2)),
+          isNull,
+          reason: direction.name,
+        );
+        await tester.pumpWidget(const SizedBox.shrink());
+      }
+    });
+
+    testWidgets('a hover on an outline tab still eases its fill, also after '
+        'a selection moved off it', (tester) async {
+      final theme = motionTheme(fast: const Duration(milliseconds: 400));
+      Widget bar(int selected) => _tabs(
+        3,
+        selectedIndex: selected,
+        style: StratumTabsStyle.outline,
+        theme: theme,
+      );
+      await tester.pumpWidget(bar(0));
+      final tokens = _tokens(tester);
+      final base = tokens.color.background.control.tab;
+      final hovered = Color.alphaBlend(tokens.color.state.hoverLight, base);
+      final mouse = await tester.createGesture(kind: PointerDeviceKind.mouse);
+      await mouse.addPointer(location: Offset.zero);
+      addTearDown(mouse.removePointer);
+
+      Future<void> expectEasedHover(int index) async {
+        await mouse.moveTo(tester.getCenter(_parts.at(index)));
+        await tester.pump();
+        await tester.pump(const Duration(milliseconds: 200));
+
+        expect(
+          paintedFill(tester, _parts.at(index)),
+          isNot(anyOf(base, hovered)),
+        );
+        await tester.pumpAndSettle();
+        expect(paintedFill(tester, _parts.at(index)), hovered);
+      }
+
+      await expectEasedHover(1);
+      await mouse.moveTo(Offset.zero);
+      await tester.pumpAndSettle();
+      await tester.pumpWidget(bar(2));
+      await expectEasedHover(0);
     });
 
     testWidgets('a vertical bar slides its indicator down the column', (

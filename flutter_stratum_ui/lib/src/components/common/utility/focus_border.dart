@@ -125,8 +125,8 @@ bool _showsRing(StratumFocusBorderStyle? style, {required bool inside}) {
 /// where no ring is built, and zero for an inside placement, whose ring
 /// paints at `strokeAlignInside` and never protrudes past the child.
 ///
-/// Not exported: `utility/utility.dart` hides it, and `scroll_frame.dart`
-/// imports this file by path for the window check of its ring.
+/// Not exported: `utility/utility.dart` hides it, and a file that needs it
+/// imports this one by path.
 double focusBorderOutsideReach(
   BuildContext context, {
   StratumFocusBorderStyle? customStyle,

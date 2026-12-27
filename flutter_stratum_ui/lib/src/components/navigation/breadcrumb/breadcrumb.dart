@@ -119,6 +119,8 @@ class StratumBreadcrumb extends StratumStatelessWidget {
         child: ScrollViewBox(
           focusable: false,
           axis: Axis.horizontal,
+          // A bar would cover the links.
+          showScrollbar: false,
           builder: (context, controller, padding) => SingleChildScrollView(
             scrollDirection: Axis.horizontal,
             controller: controller,

@@ -26,10 +26,11 @@ const mediaViewerFixtureOpenDocumentsLabel = 'Open documents';
 /// The words of the text file, which its loader hands over after a wait.
 const mediaViewerFixtureText = 'The boat leaves at nine';
 
-/// A one-pixel PNG, so the viewer has pictures with no network or asset.
-const _pixel =
+/// A one-pixel PNG, so the media fixtures have pictures with no network or
+/// asset.
+const mediaFixturePixel =
     'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR4nGNgYGD4DwABBAEA'
-    'gnr4tQAAAABJRU5ErkJggg==';
+    'X+XDSwAAAABJRU5ErkJggg==';
 
 /// Fixture for the media viewer's modal name and focus trap, its file pages,
 /// a text and a paged document, a ready action, and the delete prompt.
@@ -99,7 +100,7 @@ class _MediaViewerFixtureState extends State<MediaViewerFixture> {
   }
 
   void _open(BuildContext context) {
-    final bytes = base64Decode(_pixel);
+    final bytes = base64Decode(mediaFixturePixel);
     unawaited(
       showMediaViewer(
         context,

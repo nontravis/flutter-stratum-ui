@@ -10,11 +10,11 @@ import 'package:flutter_stratum_ui/src/components/common/layout/container_layout
 import 'package:flutter_stratum_ui/src/components/common/layout/row_layout.dart';
 import 'package:flutter_stratum_ui/src/components/common/loading/spinner_indeterminate.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/button/stratum_button_style.dart';
+import 'package:flutter_stratum_ui/src/components/common/model/icon/stratum_icon_content.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/media_viewer/media_viewer_action.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/media_viewer/media_viewer_item.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/media_viewer/media_viewer_ready_action.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/menu/stratum_menu_item.dart';
-import 'package:flutter_stratum_ui/src/components/common/model/menu/stratum_menu_item_lead.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/text_style/stratum_text_style.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/widget_style.dart';
 import 'package:flutter_stratum_ui/src/components/common/overlay/overlay_controller.dart';
@@ -419,7 +419,7 @@ class MediaViewerTopBar extends StatelessWidget {
     }
     return StratumMenuItem.action(
       label: label,
-      lead: StratumMenuItemLead.icon(_iconOf(action)),
+      lead: StratumIconContent.icon(_iconOf(action)),
       onPressed: () => _press(action, anchor),
     );
   }
@@ -431,7 +431,7 @@ class MediaViewerTopBar extends StatelessWidget {
     required VoidCallback onPressed,
   }) => StratumMenuItem.action(
     label: label,
-    lead: StratumMenuItemLead.icon(icon),
+    lead: StratumIconContent.icon(icon),
     disabled: !isEnabled,
     onPressed: onPressed,
   );

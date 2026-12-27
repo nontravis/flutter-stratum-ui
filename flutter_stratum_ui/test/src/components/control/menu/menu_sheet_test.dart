@@ -17,10 +17,10 @@ import 'package:flutter_stratum_ui/src/components/common/layout/modal_corner_ben
 import 'package:flutter_stratum_ui/src/components/common/layout/modal_layout.dart';
 import 'package:flutter_stratum_ui/src/components/common/layout/modal_pages.dart'
     show ModalPageHeaderScope;
+import 'package:flutter_stratum_ui/src/components/common/model/icon/stratum_icon_content.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/keyboard_shortcuts/stratum_keyboard_shortcut.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/keyboard_shortcuts/stratum_shortcut_hint_visibility.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/menu/stratum_menu_item.dart';
-import 'package:flutter_stratum_ui/src/components/common/model/menu/stratum_menu_item_lead.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/menu/stratum_menu_style.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/modal_layout/modal_layout_style.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/scrollbar/stratum_scrollbar_look.dart';
@@ -1604,7 +1604,7 @@ void main() {
       StratumMenuItem.radio(label: 'Newest', value: false, onChanged: (_) {}),
       const StratumMenuItem.action(
         label: 'Delete',
-        lead: StratumMenuItemLead.icon(PhosphorIconsRegular.trash),
+        lead: StratumIconContent.icon(PhosphorIconsRegular.trash),
         isDestructive: true,
       ),
     ];
@@ -2840,6 +2840,239 @@ void main() {
       expect(_hasFocusIn(find.byType(MenuMoreButton)), isTrue);
     });
 
+    for (final isLazy in [false, true]) {
+      testWidgets("keyboard and focus: Tab from a heading's more button moves "
+          'to the drag handle and Shift+Tab returns to that button, in a '
+          '${isLazy ? _scrolledLazyList : 'built list'}', (tester) async {
+        _phone(tester);
+        final controller = StratumOverlayController();
+        addTearDown(controller.dispose);
+        await tester.pumpWidget(
+          _nestedApp(
+            controller,
+            useRoot: true,
+            isLazy: isLazy,
+            items: [
+              const StratumMenuItem.action(label: 'Copy'),
+              _headingWithMore,
+              for (var i = 0; i < 40; i++)
+                StratumMenuItem.action(label: 'Row $i'),
+            ],
+          ),
+        );
+        await tester.pumpAndSettle();
+        controller.open();
+        await tester.pumpAndSettle();
+        await tester.sendKeyEvent(LogicalKeyboardKey.arrowDown);
+        await tester.pumpAndSettle();
+        expect(_hasFocusIn(find.byType(MenuMoreButton)), isTrue);
+
+        await _pressTab(tester);
+        await tester.pumpAndSettle();
+        expect(_handleNode(tester).hasPrimaryFocus, isTrue);
+        expect(find.byType(ModalLayout), findsOneWidget);
+        if (isLazy) {
+          await tester.drag(_rowsInSheet, const Offset(0, -4000));
+          await tester.pumpAndSettle();
+          expect(find.byType(MenuMoreButton), findsNothing);
+        }
+
+        await _pressTab(tester, isBackward: true);
+        await tester.pumpAndSettle();
+        expect(_hasFocusIn(find.byType(MenuMoreButton)), isTrue);
+      });
+    }
+
+    testWidgets('keyboard and focus: Shift+Tab back into a lazy list lands on '
+        "the heading's more button that last held focus when earlier rows that "
+        'held it are still built', (tester) async {
+      _phone(tester);
+      final controller = StratumOverlayController();
+      addTearDown(controller.dispose);
+      await tester.pumpWidget(
+        _nestedApp(
+          controller,
+          useRoot: true,
+          isLazy: true,
+          items: [
+            for (var i = 0; i < 30; i++)
+              StratumMenuItem.action(label: 'Row $i'),
+            _headingWithMore,
+            for (var i = 30; i < 40; i++)
+              StratumMenuItem.action(label: 'Row $i'),
+          ],
+        ),
+      );
+      await tester.pumpAndSettle();
+      controller.open();
+      await tester.pumpAndSettle();
+      for (var i = 0; i < 30; i++) {
+        await tester.sendKeyEvent(LogicalKeyboardKey.arrowDown);
+        await tester.pump();
+      }
+      await tester.pumpAndSettle();
+      expect(_hasFocusIn(find.byType(MenuMoreButton)), isTrue);
+
+      await _pressTab(tester);
+      await tester.drag(_rowsInSheet, const Offset(0, 400));
+      await tester.pumpAndSettle();
+      expect(find.byType(MenuMoreButton, skipOffstage: false), findsNothing);
+      expect(find.text('Row 22'), findsOneWidget);
+      await _pressTab(tester, isBackward: true);
+      await tester.pumpAndSettle();
+
+      expect(_hasFocusIn(find.byType(MenuMoreButton)), isTrue);
+    });
+
+    for (final (name, held, drags) in <(String, StratumMenuItem, List<double>)>[
+      ('row that is built out of view', _heldRow, const [200]),
+      (
+        "heading's more button that is built out of view",
+        _headingWithMore,
+        const [200],
+      ),
+      ('row that left the tree and came back', _heldRow, const [600, -600]),
+    ]) {
+      testWidgets('keyboard and focus: Shift+Tab back into a lazy list shows '
+          'and focuses the last held $name', (tester) async {
+        _phone(tester);
+        final controller = StratumOverlayController();
+        addTearDown(controller.dispose);
+        await tester.pumpWidget(
+          _nestedApp(
+            controller,
+            useRoot: true,
+            isLazy: true,
+            items: [
+              for (var i = 0; i < 30; i++)
+                StratumMenuItem.action(label: 'Row $i'),
+              held,
+              for (var i = 30; i < 40; i++)
+                StratumMenuItem.action(label: 'Row $i'),
+            ],
+          ),
+        );
+        await tester.pumpAndSettle();
+        controller.open();
+        await tester.pumpAndSettle();
+        for (var i = 0; i < 30; i++) {
+          await tester.sendKeyEvent(LogicalKeyboardKey.arrowDown);
+          await tester.pump();
+        }
+        await tester.pumpAndSettle();
+        final label = held is StratumMenuItemGroupHeading
+            ? 'Favorites'
+            : 'Held';
+
+        await _pressTab(tester);
+        for (final distance in drags) {
+          await tester.drag(_rowsInSheet, Offset(0, distance));
+          await tester.pumpAndSettle();
+          expect(find.text(label), distance > 0 ? findsNothing : findsOne);
+        }
+        expect(find.text(label, skipOffstage: false), findsOneWidget);
+        await _pressTab(tester, isBackward: true);
+        await tester.pumpAndSettle();
+
+        expect(find.text(label), findsOneWidget);
+        expect(_hasFocusIn(_rowNamed(label)), isTrue);
+        expect(
+          tester
+              .getRect(_rowsInSheet)
+              .contains(tester.getCenter(find.text(label))),
+          isTrue,
+        );
+      });
+    }
+
+    testWidgets('keyboard and focus: Tab back into the list lands on the '
+        'heading that held focus', (tester) async {
+      _phone(tester);
+      final controller = StratumOverlayController();
+      addTearDown(controller.dispose);
+      await tester.pumpWidget(
+        _nestedApp(
+          controller,
+          useRoot: true,
+          items: const [
+            StratumMenuItem.action(label: 'Copy'),
+            StratumMenuItem.groupHeading(
+              'Favorites',
+              submenu: [StratumMenuItem.action(label: 'Mail')],
+            ),
+            StratumMenuItem.action(label: 'Paste'),
+          ],
+        ),
+      );
+      await tester.pumpAndSettle();
+      controller.open();
+      await tester.pumpAndSettle();
+      await tester.sendKeyEvent(LogicalKeyboardKey.arrowDown);
+      await tester.pump();
+      expect(_hasFocusIn(_rowNamed('Favorites')), isTrue);
+
+      await _pressTab(tester);
+      await tester.pumpAndSettle();
+      expect(_handleNode(tester).hasPrimaryFocus, isTrue);
+      await _pressTab(tester);
+      await tester.pumpAndSettle();
+
+      expect(_hasFocusIn(_rowNamed('Favorites')), isTrue);
+    });
+
+    testWidgets('keyboard and focus: a sheet with only disabled rows and a '
+        "heading's button opens on that button, and Tab into the list lands "
+        'there', (tester) async {
+      _phone(tester);
+      final controller = StratumOverlayController();
+      addTearDown(controller.dispose);
+      await tester.pumpWidget(
+        _nestedApp(
+          controller,
+          useRoot: true,
+          items: const [
+            StratumMenuItem.action(label: 'Copy', disabled: true),
+            _headingWithMore,
+          ],
+        ),
+      );
+      await tester.pumpAndSettle();
+      controller.open();
+      await tester.pumpAndSettle();
+      expect(_hasFocusIn(find.byType(MenuMoreButton)), isTrue);
+
+      await _pressTab(tester);
+      await tester.pumpAndSettle();
+      expect(_handleNode(tester).hasPrimaryFocus, isTrue);
+      await _pressTab(tester);
+      await tester.pumpAndSettle();
+
+      expect(_hasFocusIn(find.byType(MenuMoreButton)), isTrue);
+    });
+
+    testWidgets('keyboard and focus: a sheet with a text field and a '
+        "heading's button opens on the field", (tester) async {
+      _phone(tester);
+      final controller = StratumOverlayController();
+      addTearDown(controller.dispose);
+      await tester.pumpWidget(
+        _nestedApp(
+          controller,
+          useRoot: true,
+          items: const [
+            _headingWithMore,
+            StratumMenuItem.textField(semanticLabel: 'Search'),
+          ],
+        ),
+      );
+      await tester.pumpAndSettle();
+
+      controller.open();
+      await tester.pumpAndSettle();
+
+      expect(_fieldNode(tester).hasPrimaryFocus, isTrue);
+    });
+
     testWidgets('keyboard and focus: Tab from the field of an anchored menu '
         'closes it and moves focus past the trigger', (tester) async {
       _view(tester, const Size(1024, 768));
@@ -2999,6 +3232,16 @@ Future<void> _pressTab(WidgetTester tester, {bool isBackward = false}) async {
 }
 
 Finder _rowNamed(String label) => find.widgetWithText(MenuItemRow, label);
+
+const _scrolledLazyList = 'lazy list whose heading scrolled out of view';
+
+const _heldRow = StratumMenuItem.action(label: 'Held');
+
+const _headingWithMore = StratumMenuItem.groupHeading(
+  'Favorites',
+  morePopover: SizedBox(),
+  moreButtonLabel: 'More about Favorites',
+);
 
 /// A Material app whose home holds a focusable stop beside a nested navigator;
 /// the navigator's page holds the menu, which opens its sheet on the root

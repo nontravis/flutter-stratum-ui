@@ -2535,4 +2535,76 @@ void main() {
       );
     });
   });
+
+  for (final axis in Axis.values) {
+    testWidgets('a Windows arrow press turns a ${axis.name} page view by one '
+        'page and stops at the ends', (tester) async {
+      final controller = PageController();
+      addTearDown(controller.dispose);
+      await tester.pumpWidget(
+        _ltrHost(
+          SizedBox(
+            width: _viewport,
+            height: _viewport,
+            child: StratumScrollbar(
+              controller: controller,
+              look: StratumScrollbarLook.windows,
+              customStyle: _always,
+              child: PageView(
+                controller: controller,
+                scrollDirection: axis,
+                children: const [SizedBox(), SizedBox()],
+              ),
+            ),
+          ),
+        ),
+      );
+      await tester.pumpAndSettle();
+      final [back, forward] = _arrowRects(tester);
+
+      await tester.tapAt(forward.center);
+      await tester.pump();
+      expect(controller.page, 1);
+      await tester.tapAt(forward.center);
+      await tester.pump();
+      expect(controller.page, 1);
+      await tester.tapAt(back.center);
+      await tester.pump();
+      expect(controller.page, 0);
+    });
+  }
+
+  testWidgets('a Windows arrow held on a page view turns one page', (
+    tester,
+  ) async {
+    final controller = PageController();
+    addTearDown(controller.dispose);
+    await tester.pumpWidget(
+      _ltrHost(
+        SizedBox(
+          width: _viewport,
+          height: _viewport,
+          child: StratumScrollbar(
+            controller: controller,
+            look: StratumScrollbarLook.windows,
+            customStyle: _always,
+            child: PageView(
+              controller: controller,
+              scrollDirection: Axis.horizontal,
+              children: const [SizedBox(), SizedBox(), SizedBox(), SizedBox()],
+            ),
+          ),
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+    final [_, forward] = _arrowRects(tester);
+
+    final press = await tester.startGesture(forward.center);
+    await tester.pump(const Duration(seconds: 1));
+    await press.up();
+    await tester.pump();
+
+    expect(controller.page, 1);
+  });
 }

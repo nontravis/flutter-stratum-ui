@@ -91,7 +91,8 @@ StratumTabs(
   for a counter or badge, drawn after the label and before the glyph. A bar with its icons on top draws neither
   part, and a debug build asserts on an item that sets one.
 - The selected tab's mark moves to the new tab with a slide on the theme's `fast` level, and jumps under reduced
-  motion.
+  motion. An `outline` mark always jumps, and both tabs take their new fill and border at once; the bar still
+  scrolls to the new tab with that motion.
 - The close glyph is a 7 px cross; its box is 16 px at small and 24 px at medium and large, and its hit area is at
   least the platform's tap size, centered on the glyph.
 

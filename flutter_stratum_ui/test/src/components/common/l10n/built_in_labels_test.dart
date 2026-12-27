@@ -74,6 +74,67 @@ void main() {
     });
   });
 
+  group('media preview kind words', () {
+    test('read in English and Thai', () {
+      final en = builtInLabelsFor(const Locale('en'));
+      final th = builtInLabelsFor(const Locale('th'));
+
+      expect(
+        [en.mediaPreviewPicture, en.mediaPreviewAudio, en.mediaPreviewFile],
+        ['Picture', 'Audio', 'File'],
+      );
+      expect(
+        [th.mediaPreviewPicture, th.mediaPreviewAudio, th.mediaPreviewFile],
+        ['รูปภาพ', 'เสียง', 'ไฟล์'],
+      );
+    });
+
+    test('the remove file name reads in English and Thai', () {
+      expect(
+        [
+          builtInLabelsFor(const Locale('en')).mediaPreviewRemoveFile,
+          builtInLabelsFor(const Locale('th')).mediaPreviewRemoveFile,
+        ],
+        ['Remove file', 'ลบไฟล์'],
+      );
+    });
+
+    test('the open phrases read in English and Thai, with and without a '
+        'name', () {
+      List<String> phrasesOf(StratumLabels labels) => [
+        labels.mediaPreviewOpenPicture,
+        labels.mediaPreviewOpenPictureNamed('a'),
+        labels.mediaPreviewOpenVideo,
+        labels.mediaPreviewOpenVideoNamed('a'),
+        labels.mediaPreviewOpenAudio,
+        labels.mediaPreviewOpenAudioNamed('a'),
+        labels.mediaPreviewOpenFile,
+        labels.mediaPreviewOpenFileNamed('a'),
+      ];
+
+      expect(phrasesOf(builtInLabelsFor(const Locale('en'))), [
+        'Open picture',
+        'Open picture, a',
+        'Open video',
+        'Open video, a',
+        'Open audio',
+        'Open audio, a',
+        'Open file',
+        'Open file, a',
+      ]);
+      expect(phrasesOf(builtInLabelsFor(const Locale('th'))), [
+        'เปิดรูปภาพ',
+        'เปิดรูปภาพ a',
+        'เปิดวิดีโอ',
+        'เปิดวิดีโอ a',
+        'เปิดเสียง',
+        'เปิดเสียง a',
+        'เปิดไฟล์',
+        'เปิดไฟล์ a',
+      ]);
+    });
+  });
+
   group('outcome and progress count labels', () {
     test('the loading more label reads in English and Thai', () {
       expect(

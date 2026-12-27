@@ -1,9 +1,9 @@
-import 'dart:typed_data';
-
 import 'package:flutter/widgets.dart';
+import 'package:flutter_stratum_ui/src/components/common/model/icon/stratum_icon_content.dart';
+import 'package:flutter_stratum_ui/src/components/common/model/icon/stratum_icon_style.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/keyboard_shortcuts/stratum_keyboard_shortcut.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/menu/stratum_menu_item.dart';
-import 'package:flutter_stratum_ui/src/components/common/model/menu/stratum_menu_item_lead.dart';
+import 'package:flutter_stratum_ui/src/components/common/model/menu/stratum_menu_item_badge.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/shortcut/stratum_key.dart';
 import 'package:flutter_test/flutter_test.dart';
 
@@ -20,54 +20,21 @@ StratumKeyboardShortcut _shortcutOf(String id, List<StratumKey> keys) =>
 void main() {
   const icon = IconData(0xe000);
 
-  group('StratumMenuItemLead', () {
-    test('an icon lead keeps its icon', () {
-      const lead = StratumMenuItemLead.icon(icon);
-
-      expect(lead, isA<StratumMenuItemLeadIcon>());
-      expect((lead as StratumMenuItemLeadIcon).icon, icon);
-    });
-
-    test('an avatar lead keeps its name and image', () {
-      final image = MemoryImage(Uint8List(0));
-      final lead = StratumMenuItemLead.avatar(
-        name: 'Jane Cooper',
-        image: image,
-      );
-
-      expect(lead, isA<StratumMenuItemLeadAvatar>());
-      expect((lead as StratumMenuItemLeadAvatar).name, 'Jane Cooper');
-      expect(lead.image, image);
-    });
-
-    test('leads with the same fields are equal', () {
-      expect(
-        const StratumMenuItemLead.icon(icon),
-        const StratumMenuItemLead.icon(icon),
-      );
-      expect(
-        const StratumMenuItemLead.avatar(name: 'Jane'),
-        isNot(const StratumMenuItemLead.avatar(name: 'Joe')),
-      );
-    });
-  });
-
   group('StratumMenuItem', () {
     test('an action row keeps every field it is given', () {
       const submenuRow = StratumMenuItem.action(label: 'Inner');
-      const lead = StratumMenuItemLead.icon(icon);
+      const lead = StratumIconContent.icon(icon);
       final shortcut = _shortcutOf('find', const [
         StratumKey.command(),
         StratumKey.character('K'),
       ]);
-      const right = SizedBox();
       final item = StratumMenuItem.action(
         label: 'Copy',
         description: 'Copy the selection',
         lead: lead,
-        badgeCount: 3,
+        leadStyle: StratumIconStyle.subtle,
+        badge: const StratumMenuItemBadge.count(3),
         shortcut: shortcut,
-        right: right,
         submenu: [submenuRow],
         isDestructive: true,
         disabled: true,
@@ -79,9 +46,9 @@ void main() {
       expect(action.label, 'Copy');
       expect(action.description, 'Copy the selection');
       expect(action.lead, lead);
-      expect(action.badgeCount, 3);
+      expect(action.leadStyle, StratumIconStyle.subtle);
+      expect(action.badge, const StratumMenuItemBadge.count(3));
       expect(action.shortcut, shortcut);
-      expect(action.right, right);
       expect(action.submenu, const [submenuRow]);
       expect(action.isDestructive, isTrue);
       expect(action.disabled, isTrue);
@@ -93,6 +60,7 @@ void main() {
       const action =
           StratumMenuItem.action(label: 'Copy') as StratumMenuItemAction;
 
+      expect(action.leadStyle, StratumIconStyle.ghost);
       expect(action.isDestructive, isFalse);
       expect(action.disabled, isFalse);
       expect(action.loading, isFalse);
@@ -119,8 +87,9 @@ void main() {
         StratumMenuItem.checkbox(
           label: 'Core',
           description: 'd',
-          lead: const StratumMenuItemLead.icon(icon),
-          badgeCount: 2,
+          lead: const StratumIconContent.icon(icon),
+          leadStyle: StratumIconStyle.filled,
+          badge: const StratumMenuItemBadge.count(2),
           shortcut: shift,
           value: true,
           disabled: true,
@@ -130,8 +99,9 @@ void main() {
         StratumMenuItem.radio(
           label: 'Core',
           description: 'd',
-          lead: const StratumMenuItemLead.icon(icon),
-          badgeCount: 2,
+          lead: const StratumIconContent.icon(icon),
+          leadStyle: StratumIconStyle.filled,
+          badge: const StratumMenuItemBadge.count(2),
           shortcut: shift,
           value: true,
           disabled: true,
@@ -141,8 +111,9 @@ void main() {
         StratumMenuItem.toggle(
           label: 'Core',
           description: 'd',
-          lead: const StratumMenuItemLead.icon(icon),
-          badgeCount: 2,
+          lead: const StratumIconContent.icon(icon),
+          leadStyle: StratumIconStyle.filled,
+          badge: const StratumMenuItemBadge.count(2),
           shortcut: shift,
           value: true,
           disabled: true,
@@ -157,8 +128,9 @@ void main() {
       final checkbox = rows[0] as StratumMenuItemCheckbox;
       expect(checkbox.label, 'Core');
       expect(checkbox.description, 'd');
-      expect(checkbox.lead, const StratumMenuItemLead.icon(icon));
-      expect(checkbox.badgeCount, 2);
+      expect(checkbox.lead, const StratumIconContent.icon(icon));
+      expect(checkbox.leadStyle, StratumIconStyle.filled);
+      expect(checkbox.badge, const StratumMenuItemBadge.count(2));
       expect(checkbox.shortcut, shift);
       expect(checkbox.value, isTrue);
       expect(checkbox.disabled, isTrue);
@@ -167,8 +139,9 @@ void main() {
       final radio = rows[1] as StratumMenuItemRadio;
       expect(radio.label, 'Core');
       expect(radio.description, 'd');
-      expect(radio.lead, const StratumMenuItemLead.icon(icon));
-      expect(radio.badgeCount, 2);
+      expect(radio.lead, const StratumIconContent.icon(icon));
+      expect(radio.leadStyle, StratumIconStyle.filled);
+      expect(radio.badge, const StratumMenuItemBadge.count(2));
       expect(radio.shortcut, shift);
       expect(radio.value, isTrue);
       expect(radio.disabled, isTrue);
@@ -177,8 +150,9 @@ void main() {
       final toggle = rows[2] as StratumMenuItemToggle;
       expect(toggle.label, 'Core');
       expect(toggle.description, 'd');
-      expect(toggle.lead, const StratumMenuItemLead.icon(icon));
-      expect(toggle.badgeCount, 2);
+      expect(toggle.lead, const StratumIconContent.icon(icon));
+      expect(toggle.leadStyle, StratumIconStyle.filled);
+      expect(toggle.badge, const StratumMenuItemBadge.count(2));
       expect(toggle.shortcut, shift);
       expect(toggle.value, isTrue);
       expect(toggle.disabled, isTrue);
@@ -216,14 +190,55 @@ void main() {
       );
     });
 
-    test('a group heading keeps its label and count', () {
+    test('a group heading keeps every field it is given', () {
+      const lead = StratumIconContent.icon(icon);
+      const right = SizedBox();
+      const popover = Text('Group details');
       const item = StratumMenuItem.groupHeading(
         'Favorites',
-        badgeCount: 4,
+        badge: StratumMenuItemBadge.count(4),
+        lead: lead,
+        leadStyle: StratumIconStyle.subtle,
+        right: right,
+        morePopover: popover,
+        moreButtonLabel: 'More about Favorites',
       ) as StratumMenuItemGroupHeading;
 
       expect(item.label, 'Favorites');
-      expect(item.badgeCount, 4);
+      expect(item.badge, const StratumMenuItemBadge.count(4));
+      expect(item.lead, lead);
+      expect(item.leadStyle, StratumIconStyle.subtle);
+      expect(item.right, right);
+      expect(item.morePopover, popover);
+      expect(item.moreButtonLabel, 'More about Favorites');
+    });
+
+    test('a heading takes a submenu, alone and with a more popover', () {
+      const submenu = [StratumMenuItem.action(label: 'Inner')];
+      const popover = SizedBox();
+      const alone = StratumMenuItem.groupHeading(
+        'Favorites',
+        submenu: submenu,
+      ) as StratumMenuItemGroupHeading;
+      const both = StratumMenuItem.groupHeading(
+        'Favorites',
+        submenu: submenu,
+        morePopover: popover,
+        moreButtonLabel: 'More about Favorites',
+      ) as StratumMenuItemGroupHeading;
+
+      expect(alone.submenu, submenu);
+      expect(alone.morePopover, isNull);
+      expect(both.submenu, submenu);
+      expect(both.morePopover, popover);
+    });
+
+    test('a group heading defaults to a ghost lead style', () {
+      const item = StratumMenuItem.groupHeading(
+        'Favorites',
+      ) as StratumMenuItemGroupHeading;
+
+      expect(item.leadStyle, StratumIconStyle.ghost);
     });
 
     test('a divider builds its own kind', () {
@@ -247,8 +262,14 @@ void main() {
 
     test('rows with the same fields are equal and others are not', () {
       expect(
-        const StratumMenuItem.action(label: 'Copy', badgeCount: 1),
-        const StratumMenuItem.action(label: 'Copy', badgeCount: 1),
+        const StratumMenuItem.action(
+          label: 'Copy',
+          badge: StratumMenuItemBadge.count(1),
+        ),
+        const StratumMenuItem.action(
+          label: 'Copy',
+          badge: StratumMenuItemBadge.count(1),
+        ),
       );
       expect(
         const StratumMenuItem.action(label: 'Copy'),
@@ -303,6 +324,20 @@ void main() {
       );
     });
 
+    test('a heading refuses a more popover with no name', () {
+      for (final name in [null, '']) {
+        expect(
+          () => StratumMenuItem.groupHeading(
+            'Favorites',
+            morePopover: const SizedBox(),
+            moreButtonLabel: name,
+          ),
+          throwsAssertionError,
+          reason: 'name: $name',
+        );
+      }
+    });
+
     test('an action with a submenu and a press fails to build', () {
       expect(
         () => StratumMenuItem.action(
@@ -314,16 +349,19 @@ void main() {
       );
     });
 
-    test('an action with a submenu and a more popover fails to build', () {
-      expect(
-        () => StratumMenuItem.action(
-          label: 'Recent',
-          submenu: const [StratumMenuItem.action(label: 'Inner')],
-          morePopover: const SizedBox(),
-          moreButtonLabel: 'More',
-        ),
-        throwsAssertionError,
-      );
+    test('an action takes a submenu and a more popover together', () {
+      const submenu = [StratumMenuItem.action(label: 'Inner')];
+      const popover = SizedBox();
+      const item = StratumMenuItem.action(
+        label: 'Recent',
+        submenu: submenu,
+        morePopover: popover,
+        moreButtonLabel: 'More about Recent',
+      ) as StratumMenuItemAction;
+
+      expect(item.submenu, submenu);
+      expect(item.morePopover, popover);
+      expect(item.moreButtonLabel, 'More about Recent');
     });
   });
 }
