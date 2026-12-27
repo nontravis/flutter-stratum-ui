@@ -509,6 +509,20 @@ void main() {
     });
   }
 
+  testWidgets('a button with an opaque fill keeps its look: an avatar row '
+      'that is one button', (tester) async {
+    await _expectKeepsItsLook(
+      tester,
+      StratumAvatarGroup(
+        members: const [
+          StratumAvatarGroupMember(initials: 'AB'),
+          StratumAvatarGroupMember(initials: 'CD'),
+        ],
+        onPressed: () {},
+      ),
+    );
+  });
+
   for (final variant in ['filled', 'outline']) {
     testWidgets("a badge's close button keeps its look: $variant", (
       tester,
