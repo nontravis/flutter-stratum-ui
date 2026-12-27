@@ -33,16 +33,9 @@ const double _bareLabelInset = 2;
 /// a little under the middle, as the design draws it.
 const double _glyphLift = 0.3;
 
-/// The share of its color's opacity the plain file glyph keeps.
-const double _plainOpacity = 0.5;
-
 /// The mark of one file: a tile with its format's label, else its kind's
 /// glyph, else the plain file glyph, drawn in [style]; with [glyphOnly], the
 /// kind's glyph alone, with no tile.
-///
-/// The outline and accent tiles draw in the light theme's colors in either
-/// theme, like a sheet of paper; the shaded tile and a bare glyph follow the
-/// theme.
 ///
 /// Not exported: the file widgets draw it. The tile keeps one width: a label
 /// wider than it, such as at a large text scale, paints past its edges and
@@ -91,13 +84,9 @@ class FileMark extends StratumStatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final isOnPaper = !glyphOnly && style != StratumFileStyle.shaded;
-    final theme = StratumTheme.of(
-      context,
-      themeMode: isOnPaper ? ThemeMode.light : null,
-    );
     final format = this.format;
     if (glyphOnly) {
+      final theme = StratumTheme.of(context);
       final shown = format?.kind ?? kind;
       return ExcludeSemantics(
         child: Icon(
@@ -109,6 +98,12 @@ class FileMark extends StratumStatelessWidget {
     }
     final hue = format?.hue ?? _hueOf(kind);
     final isOutline = style == StratumFileStyle.outline;
+    // The outline page is white in every theme, so its inks and its edge are
+    // the light theme's, which read on white.
+    final theme = StratumTheme.of(
+      context,
+      themeMode: isOutline ? ThemeMode.light : null,
+    );
     final hasPill = format != null && style == StratumFileStyle.shaded;
     final border = theme.color.border.defaults.normal;
     final radius = theme.radius.xs2;
@@ -236,12 +231,12 @@ class FileMark extends StratumStatelessWidget {
     );
   }
 
-  /// The tile's fill: the page color for outline, else the soft or strong
+  /// The tile's fill: white in every theme for outline, else the soft or strong
   /// shade of [hue].
   Color _tileColor(StratumTheme theme, ColorEnum hue) {
     final background = theme.color.background;
     return switch (style) {
-      StratumFileStyle.outline => background.defaults.normal,
+      StratumFileStyle.outline => theme.transparent.white.p100,
       StratumFileStyle.shaded => _mutedOf(theme, hue),
       StratumFileStyle.accent =>
         background.color[hue] ?? background.defaults.normal,
@@ -265,7 +260,8 @@ class FileMark extends StratumStatelessWidget {
   Color _labelColor(StratumTheme theme, ColorEnum hue) {
     final text = theme.color.text.defaults;
     return switch (style) {
-      StratumFileStyle.outline when hue == ColorEnum.gray => text.primary,
+      StratumFileStyle.outline when hue == ColorEnum.gray =>
+        theme.transparent.black.p80,
       StratumFileStyle.outline => _hueText(theme, hue),
       StratumFileStyle.shaded => text.primaryInverse,
       StratumFileStyle.accent when hue == ColorEnum.amber =>
@@ -291,12 +287,9 @@ class FileMark extends StratumStatelessWidget {
       StratumFileKind.spreadsheet => icon.color.positive,
       StratumFileKind.music => icon.color.violet,
       StratumFileKind.code => icon.color.teal,
-      StratumFileKind.other || null => _faded(icon.defaults.secondary),
+      StratumFileKind.other || null => icon.defaults.secondary,
     };
   }
-
-  static Color _faded(Color color) =>
-      color.withValues(alpha: color.a * _plainOpacity);
 
   /// The text color of [hue]; blue reads the brand text color.
   static Color _hueText(StratumTheme theme, ColorEnum hue) {

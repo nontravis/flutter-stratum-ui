@@ -1047,9 +1047,9 @@ not an image the user should see (use `StratumImage`). `StratumFileIcon` is the 
   file, as an app's `MaterialApp` or `WidgetsApp` gives.
 - **`kind`** — a `StratumFileKind`: `bitmap`, `vector`, `video`, `docs`, `spreadsheet`, `music`, `code`, or `other`; the
   glyph and tint of a name with no format mark.
-- **`style`** — a `StratumFileStyle`: `outline` (default, a plain tile with a hairline), `shaded` (a tinted tile with the
-  label on a solid chip), or `accent` (a tile filled with the format's color). It has no effect at the small steps.
-  In a dark app the `outline` and `accent` tiles keep the light theme's colors, like paper, and `shaded` follows the theme.
+- **`style`** — a `StratumFileStyle`: `outline` (default, a tile that is white in every theme, with a hairline),
+  `shaded` (a tinted tile with the label on a solid chip), or `accent` (a tile filled with the format's color). It has
+  no effect at the small steps.
 - **`details`** — the line under the name, such as a size and date, shown as given and wrapped at a large text scale;
   null or blank hides it.
 - **`size`** — `extraTiny`, `tiny`, and `small` draw the small step, the kind's glyph alone (20 px) with the name in the

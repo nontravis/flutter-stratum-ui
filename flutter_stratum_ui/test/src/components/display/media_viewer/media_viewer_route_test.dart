@@ -2054,7 +2054,7 @@ void main() {
       expect(run.closed, isTrue);
     });
 
-    testWidgets('a mark in flight keeps the light paper it has on the page', (
+    testWidgets('a mark flown in a light app keeps its white tile', (
       tester,
     ) async {
       Color tileOf(Finder mark) => tester
@@ -2076,7 +2076,7 @@ void main() {
       final opening = tileOf(flownMark());
       await tester.pumpAndSettle();
       final resting = tileOf(onPage);
-      expect(resting, defaultThemeSet.light.color.background.defaults.normal);
+      expect(resting.computeLuminance(), 1);
       expect(opening, resting);
 
       await closeByEsc(tester);

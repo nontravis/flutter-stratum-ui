@@ -28,8 +28,8 @@ Also called: File Type Icon, File Badge.
 [file] takes a whole file name, such as `Q3 report.pdf`, or a bare
 extension, such as `pdf`, in any case. A known extension shows that
 format's label in the format's color; any other text shows a blank page.
-Draws the page in [style], outlined by default. The outlined page keeps the
-light theme's colors in a dark app; the shaded one follows the theme.
+Draws the page in [style], outlined by default. The outlined page is white
+in every theme; the shaded one follows the theme.
 
 ## Use when
 

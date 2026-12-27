@@ -12,7 +12,6 @@ import 'package:flutter_stratum_ui/src/components/common/overlay/tooltip_trigger
 import 'package:flutter_stratum_ui/src/components/common/style/style_decoration.dart';
 import 'package:flutter_stratum_ui/src/components/common/utility/focus_border.dart';
 import 'package:flutter_stratum_ui/src/components/display/file/file.dart';
-import 'package:flutter_stratum_ui/src/components/display/file/file_page_shape.dart';
 import 'package:flutter_stratum_ui/src/components/display/file/middle_ellipsis_text.dart';
 import 'package:flutter_stratum_ui/src/components/feedback/square_skeleton/square_skeleton.dart';
 import 'package:flutter_stratum_ui/src/components/feedback/text_skeleton/text_skeleton.dart';
@@ -562,7 +561,7 @@ void _sizeTests() {
       StratumFileKind.spreadsheet: icon.color.positive,
       StratumFileKind.music: icon.color.violet,
       StratumFileKind.code: icon.color.teal,
-      StratumFileKind.other: _faded(icon.defaults.secondary, 0.5),
+      StratumFileKind.other: icon.defaults.secondary,
     };
     for (final entry in inks.entries) {
       await _pump(
@@ -580,10 +579,7 @@ void _sizeTests() {
       tester,
       const StratumFile(name: 'data', size: WidgetSize.small),
     );
-    expect(
-      tester.widget<Icon>(_anyIcon).color,
-      _faded(icon.defaults.secondary, 0.5),
-    );
+    expect(tester.widget<Icon>(_anyIcon).color, icon.defaults.secondary);
   });
 }
 
@@ -604,14 +600,11 @@ typedef _Looks = Map<StratumFileStyle, _Look> Function(
   StratumThemeData t,
 );
 
-Color _faded(Color color, double opacity) =>
-    color.withValues(alpha: color.a * opacity);
-
 /// One row per hue a format can take, with the file name that shows it.
 final _looks = <String, _Looks>{
   'a.jpg': (c, t) => {
     StratumFileStyle.outline: _Look(
-      tile: c.background.defaults.normal,
+      tile: t.transparent.white.p100,
       label: c.text.color.warning,
     ),
     StratumFileStyle.shaded: _Look(
@@ -626,7 +619,7 @@ final _looks = <String, _Looks>{
   },
   'a.avi': (c, t) => {
     StratumFileStyle.outline: _Look(
-      tile: c.background.defaults.normal,
+      tile: t.transparent.white.p100,
       label: c.text.color.brand,
     ),
     StratumFileStyle.shaded: _Look(
@@ -641,7 +634,7 @@ final _looks = <String, _Looks>{
   },
   'a.mp3': (c, t) => {
     StratumFileStyle.outline: _Look(
-      tile: c.background.defaults.normal,
+      tile: t.transparent.white.p100,
       label: c.text.color.violet,
     ),
     StratumFileStyle.shaded: _Look(
@@ -656,8 +649,8 @@ final _looks = <String, _Looks>{
   },
   'a.rar': (c, t) => {
     StratumFileStyle.outline: _Look(
-      tile: c.background.defaults.normal,
-      label: c.text.defaults.primary,
+      tile: t.transparent.white.p100,
+      label: t.transparent.black.p80,
     ),
     StratumFileStyle.shaded: _Look(
       tile: c.background.muted.gray,
@@ -671,8 +664,8 @@ final _looks = <String, _Looks>{
   },
   'a.txt': (c, t) => {
     StratumFileStyle.outline: _Look(
-      tile: c.background.defaults.normal,
-      label: c.text.defaults.primary,
+      tile: t.transparent.white.p100,
+      label: t.transparent.black.p80,
     ),
     StratumFileStyle.shaded: _Look(
       tile: c.background.muted.gray,
@@ -686,7 +679,7 @@ final _looks = <String, _Looks>{
   },
   'a.pdf': (c, t) => {
     StratumFileStyle.outline: _Look(
-      tile: c.background.defaults.normal,
+      tile: t.transparent.white.p100,
       label: c.text.color.negative,
     ),
     StratumFileStyle.shaded: _Look(
@@ -701,7 +694,7 @@ final _looks = <String, _Looks>{
   },
   'a.xlsx': (c, t) => {
     StratumFileStyle.outline: _Look(
-      tile: c.background.defaults.normal,
+      tile: t.transparent.white.p100,
       label: c.text.color.positive,
     ),
     StratumFileStyle.shaded: _Look(
@@ -716,7 +709,7 @@ final _looks = <String, _Looks>{
   },
   'a.html': (c, t) => {
     StratumFileStyle.outline: _Look(
-      tile: c.background.defaults.normal,
+      tile: t.transparent.white.p100,
       label: c.text.color.teal,
     ),
     StratumFileStyle.shaded: _Look(
@@ -762,42 +755,44 @@ Border? _tileBorder(WidgetTester tester, Finder of) {
 final _glyphInks = <StratumFileKind, _Looks>{
   StratumFileKind.video: (c, t) => _kindLooks(
     c,
+    t,
     muted: c.background.muted.blue,
     solid: c.background.color.blue,
     ink: c.icon.color.brand,
   ),
   StratumFileKind.docs: (c, t) => _kindLooks(
     c,
+    t,
     muted: c.background.muted.blue,
     solid: c.background.color.blue,
     ink: c.icon.color.brand,
   ),
   StratumFileKind.bitmap: (c, t) => _kindLooks(
     c,
+    t,
     muted: c.background.muted.warning,
     solid: c.background.color.warning,
     ink: c.icon.color.warning,
   ),
   StratumFileKind.other: (c, t) => _kindLooks(
     c,
+    t,
     muted: c.background.muted.gray,
     solid: c.background.color.gray,
-    ink: _faded(c.icon.defaults.secondary, 0.5),
+    ink: c.icon.defaults.secondary,
   ),
 };
 
 /// The tile and glyph ink of each style: the kind's own ink on the soft
 /// tiles, and the inverse icon color on the solid one.
 Map<StratumFileStyle, _Look> _kindLooks(
-  _Colors c, {
+  _Colors c,
+  StratumThemeData t, {
   required Color muted,
   required Color solid,
   required Color ink,
 }) => {
-  StratumFileStyle.outline: _Look(
-    tile: c.background.defaults.normal,
-    label: ink,
-  ),
+  StratumFileStyle.outline: _Look(tile: t.transparent.white.p100, label: ink),
   StratumFileStyle.shaded: _Look(tile: muted, label: ink),
   StratumFileStyle.accent: _Look(
     tile: solid,
@@ -957,45 +952,54 @@ void _styleTests() {
     }
   });
 
-  for (final (style, themeName, theme) in [
-    (StratumFileStyle.outline, 'light', defaultThemeSet.light),
-    (StratumFileStyle.accent, 'light', defaultThemeSet.light),
-    (StratumFileStyle.shaded, 'dark', defaultThemeSet.dark!),
-  ]) {
-    testWidgets('in the dark theme the ${style.name} mark draws in the '
-        "$themeName theme's colors", (tester) async {
-      await tester.pumpWidget(
-        _modeHost(StratumFile(name: 'a.pdf', style: style), _Mode.dark),
-      );
-      final label = find.text('PDF');
-      final look = _looks['a.pdf']!(theme.color, theme)[style]!;
-      expect(tester.widget<Text>(label).style!.color, look.label);
-      expect(_tileFill(tester, label), look.tile);
-      if (look.chip != null) expect(_boxFill(tester, label, 0), look.chip);
-      if (style == StratumFileStyle.outline) {
-        final edge = theme.color.border.defaults.normal;
-        expect(_tileBorder(tester, label)!.top.color, edge);
-        final cutEdges = tester
-            .widgetList<CustomPaint>(find.byType(CustomPaint))
-            .map((paint) => paint.foregroundPainter)
-            .whereType<FileCutEdgePainter>();
-        expect(cutEdges.single.color, edge);
-      }
-
-      await tester.pumpWidget(
-        _modeHost(
-          StratumFile(name: 'data', kind: StratumFileKind.docs, style: style),
-          _Mode.dark,
+  testWidgets('theme look: in a dark app the outline mark is the light page, '
+      'and the other styles take the dark tiles', (tester) async {
+    final light = defaultThemeSet.light;
+    final dark = defaultThemeSet.dark!;
+    Future<void> pump(StratumFile file) => tester.pumpWidget(
+      StratumThemeApplication(
+        themes: defaultThemeSet,
+        themeMode: ThemeMode.dark,
+        child: Directionality(
+          textDirection: TextDirection.ltr,
+          child: Center(child: file),
         ),
-      );
-      final glyph = _glyphInks[StratumFileKind.docs]!(
-        theme.color,
-        theme,
-      )[style]!;
-      expect(tester.widget<Icon>(_anyIcon).color, glyph.label);
-      expect(_boxFill(tester, _anyIcon, 0), glyph.tile);
-    });
-  }
+      ),
+    );
+
+    await pump(const StratumFile(name: 'a.pdf'));
+    final label = find.text('PDF');
+    expect(_tileFill(tester, label), light.transparent.white.p100);
+    expect(
+      tester.widget<Text>(label).style!.color,
+      light.color.text.color.negative,
+    );
+    expect(
+      _tileBorder(tester, label)!.top.color,
+      light.color.border.defaults.normal,
+    );
+    expect(
+      tester.widget<Text>(find.text('a.pdf')).style!.color,
+      dark.color.text.defaults.primary,
+    );
+
+    await pump(const StratumFile(name: 'data', kind: StratumFileKind.code));
+    expect(tester.widget<Icon>(_anyIcon).color, light.color.icon.color.teal);
+
+    await pump(
+      const StratumFile(
+        name: 'data',
+        kind: StratumFileKind.code,
+        size: WidgetSize.small,
+      ),
+    );
+    expect(tester.widget<Icon>(_anyIcon).color, dark.color.icon.color.teal);
+
+    await pump(
+      const StratumFile(name: 'a.pdf', style: StratumFileStyle.accent),
+    );
+    expect(_tileFill(tester, label), dark.color.background.color.negative);
+  });
 
   testWidgets('mark defaults to the outline style', (tester) async {
     await _pump(tester, const StratumFile(name: 'a.pdf'));
@@ -1304,42 +1308,36 @@ void _styleTests() {
   });
 }
 
-/// [child] on the page background of [fakeTheme], so contrast reads real
-/// colors.
-Widget _pageHost(Widget child) => themedHost(
-  ColoredBox(color: fakeTheme.color.background.defaults.normal, child: child),
-);
-
-/// The modes of the package's default themes.
-enum _Mode {
-  light(ThemeMode.light, StratumHighContrastMode.off),
-  dark(ThemeMode.dark, StratumHighContrastMode.off),
-  highContrastLight(ThemeMode.light, StratumHighContrastMode.on),
-  highContrastDark(ThemeMode.dark, StratumHighContrastMode.on);
-
-  new(this.themeMode, this.highContrast);
-
-  final ThemeMode themeMode;
-  final StratumHighContrastMode highContrast;
-}
-
-/// [child] on the page background of an app that holds every default theme
-/// and runs in [mode].
-Widget _modeHost(Widget child, _Mode mode) {
+/// [child] on the page background of [theme], else [fakeTheme], so contrast
+/// reads real colors.
+Widget _pageHost(Widget child, {StratumThemeData? theme}) {
+  final data = theme ?? fakeTheme;
   return themedHost(
-    StratumThemeApplication(
-      themes: defaultThemeSet,
-      themeMode: mode.themeMode,
-      highContrast: mode.highContrast,
-      child: Builder(
-        builder: (context) => ColoredBox(
-          color: StratumTheme.of(context).color.background.defaults.normal,
-          child: child,
-        ),
-      ),
-    ),
+    ColoredBox(color: data.color.background.defaults.normal, child: child),
+    theme: data,
   );
 }
+
+/// [child] on the page background of the default theme that [mode] and
+/// [highContrast] pick.
+Widget _modeHost(
+  Widget child, {
+  required ThemeMode mode,
+  required StratumHighContrastMode highContrast,
+}) => StratumThemeApplication(
+  themes: defaultThemeSet,
+  themeMode: mode,
+  highContrast: highContrast,
+  child: Directionality(
+    textDirection: TextDirection.ltr,
+    child: Builder(
+      builder: (context) => ColoredBox(
+        color: StratumTheme.of(context).color.background.defaults.normal,
+        child: Center(child: child),
+      ),
+    ),
+  ),
+);
 
 /// [child] under the package default's high-contrast light theme.
 Widget _highContrastHost(Widget child) => StratumThemeApplication(
@@ -1537,18 +1535,28 @@ void _gateRows() {
     handle.dispose();
   });
 
-  for (final mode in _Mode.values) {
+  final themes = <String, (ThemeMode, StratumHighContrastMode)>{
+    'light': (ThemeMode.light, StratumHighContrastMode.off),
+    'dark': (ThemeMode.dark, StratumHighContrastMode.off),
+    'high contrast light': (ThemeMode.light, StratumHighContrastMode.on),
+    'high contrast dark': (ThemeMode.dark, StratumHighContrastMode.on),
+  };
+  for (final MapEntry(:key, value: (mode, highContrast)) in themes.entries) {
     testWidgets('contrast in every theme: the name, details, and mark text '
-        'read as the design draws them in the ${mode.name} theme', (
-      tester,
-    ) async {
+        'read as the design draws them in the $key theme', (tester) async {
       const minimum = MinimumTextContrastGuideline.kMinimumRatioNormalText;
       // The design's secondary text on white reads below the minimum.
-      final details = mode == _Mode.light
+      final details = key == 'light'
           ? closeTo(3.98, 0.01)
           : greaterThanOrEqualTo(minimum);
       for (final name in ['a.pdf', 'a.jpg', 'a.avi', 'a.mp3', 'a.xlsx']) {
-        await tester.pumpWidget(_modeHost(pressed(name: name), mode));
+        await tester.pumpWidget(
+          _modeHost(
+            pressed(name: name),
+            mode: mode,
+            highContrast: highContrast,
+          ),
+        );
         final row = find.byType(StratumFile);
         final page = StratumTheme.of(tester.element(row)).color.background;
         final label = find.text(name.split('.').last.toUpperCase());
@@ -1571,10 +1579,20 @@ void _gateRows() {
     });
   }
 
-  for (final mode in _Mode.values) {
+  for (final MapEntry(:key, value: (mode, highContrast)) in themes.entries) {
     testWidgets('contrast in every theme: the format label reads on its chip '
-        'or tile in the ${mode.name} theme', (tester) async {
+        'or tile in the $key theme', (tester) async {
       for (final (name, style) in [
+        for (final name in [
+          'a.pdf',
+          'a.jpg',
+          'a.avi',
+          'a.mp3',
+          'a.txt',
+          'a.xlsx',
+          'a.html',
+        ])
+          (name, StratumFileStyle.outline),
         ('a.jpg', StratumFileStyle.shaded),
         ('a.svg', StratumFileStyle.shaded),
         ('a.avi', StratumFileStyle.shaded),
@@ -1582,7 +1600,11 @@ void _gateRows() {
         ('a.svg', StratumFileStyle.accent),
       ]) {
         await tester.pumpWidget(
-          _modeHost(StratumFile(name: name, style: style), mode),
+          _modeHost(
+            StratumFile(name: name, style: style),
+            mode: mode,
+            highContrast: highContrast,
+          ),
         );
         final label = find.text(name.split('.').last.toUpperCase());
         final ground = style == StratumFileStyle.shaded

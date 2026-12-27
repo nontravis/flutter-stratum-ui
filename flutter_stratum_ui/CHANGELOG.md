@@ -2,6 +2,9 @@
 
 ## Unreleased
 
+- The `outline` mark of `StratumFile` and `StratumFileIcon` is a white page in every theme, with the light theme's
+  border, label, and glyph colors. A dark theme drew it on the page color. The media viewer's file mark follows.
+- Fixed: the plain glyph of a file whose kind is unknown was drawn at half its color's opacity.
 - When an action in the media viewer succeeds, "Copied", "Saved", or the action's own success text shows as the compact
   notice. Every other outcome shows as the inline row.
 - New `StratumToastLayout.compact`: a short notice drawn as a pill as wide as its icon and message. With a title, a
