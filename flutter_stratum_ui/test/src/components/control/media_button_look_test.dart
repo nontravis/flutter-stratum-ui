@@ -11,6 +11,7 @@ import 'package:flutter_stratum_ui/src/components/common/loading/spinner_indeter
 import 'package:flutter_stratum_ui/src/components/common/media_ground/media_ground_widget.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/avatar_group/stratum_avatar_group_member.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/badge/stratum_badge_variant.dart';
+import 'package:flutter_stratum_ui/src/components/common/model/brand_button/stratum_app_store.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/brand_button/stratum_brand_button_style.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/brand_button/stratum_social_brand.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/button/stratum_button_custom_style.dart';
@@ -23,6 +24,7 @@ import 'package:flutter_stratum_ui/src/components/common/model/keyboard_shortcut
 import 'package:flutter_stratum_ui/src/components/common/model/shortcut/stratum_key.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/split_button/stratum_split_button_custom_style.dart';
 import 'package:flutter_stratum_ui/src/components/common/utility/caret.dart';
+import 'package:flutter_stratum_ui/src/components/control/app_store_button/app_store_button.dart';
 import 'package:flutter_stratum_ui/src/components/control/button/button.dart';
 import 'package:flutter_stratum_ui/src/components/control/checkbox/checkbox.dart';
 import 'package:flutter_stratum_ui/src/components/control/icon_button/icon_button.dart';
@@ -492,6 +494,20 @@ void main() {
       ),
     );
   });
+
+  for (final style in StratumAppStoreBadgeStyle.values) {
+    testWidgets('a button with an opaque fill keeps its look: an app store '
+        'button, ${style.name}', (tester) async {
+      await _expectKeepsItsLook(
+        tester,
+        StratumAppStoreButton(
+          store: StratumAppStore.appStore,
+          style: style,
+          onPressed: () {},
+        ),
+      );
+    });
+  }
 
   for (final variant in ['filled', 'outline']) {
     testWidgets("a badge's close button keeps its look: $variant", (
