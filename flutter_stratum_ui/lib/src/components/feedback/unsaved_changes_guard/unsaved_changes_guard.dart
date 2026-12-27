@@ -59,10 +59,10 @@ import 'package:flutter_stratum_ui/src/themes/constant/feedback_state.dart';
 /// [UnsavedChangesController.confirmLeave].
 ///
 /// The app's own `Navigator.pop` closes the page with no alert, unless a
-/// router's leave check runs on it. While changes are unsaved, an iOS swipe from
-/// the screen edge moves nothing and asks nothing, so draw a back button on the
-/// page: on iOS nothing else leaves it. A null text reads the built-in one in
-/// English or Thai. It paints nothing.
+/// router's leave check runs on it. While changes are unsaved, an iOS swipe
+/// from the screen edge moves nothing and asks nothing, so draw a back button
+/// on the page: on iOS nothing else leaves it. A null text reads the built-in
+/// one in English or Thai. It paints nothing.
 ///
 /// ## Use when
 ///
