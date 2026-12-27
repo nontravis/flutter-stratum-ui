@@ -2060,6 +2060,27 @@ void main() {
     }
   });
 
+  testWidgets("over media the caller's own corners are drawn", (tester) async {
+    _useView(tester, const Size(1000, 2000));
+
+    await tester.pumpWidget(
+      themedHost(
+        _modal(
+          position: StratumMarketingModalPosition.top,
+          graphic: _Graphic.media,
+          media: solidPicture(_white),
+          closeButtonStyle: const StratumModalCloseButtonCustomStyle(
+            borderRadius: BorderRadius.all(Radius.circular(3)),
+          ),
+          onClose: () {},
+        ),
+      ),
+    );
+    await _settleLook(tester);
+
+    expect((_closeFills(tester).single[0]! as RRect).tlRadiusX, 3);
+  });
+
   testWidgets('contrast in every theme: over media the close glyph holds 4.5:1 '
       'on a white, a black, and a half white, half black picture', (
     tester,
