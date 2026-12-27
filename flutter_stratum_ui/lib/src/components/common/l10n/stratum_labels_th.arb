@@ -236,5 +236,9 @@
   "sliderMinimumLabel": "ค่าต่ำสุด",
   "sliderMaximumLabel": "ค่าสูงสุด",
   "pinCodeLengthLabel": "รหัส {length} หลัก",
-  "pinReferenceLabel": "อ้างอิง: {reference}"
+  "pinReferenceLabel": "อ้างอิง: {reference}",
+  "unsavedChangesTitle": "ออกโดยไม่บันทึกไหม",
+  "unsavedChangesDescription": "ข้อมูลที่แก้ไว้จะหายไป",
+  "unsavedChangesLeaveLabel": "ออก",
+  "unsavedChangesStayLabel": "อยู่ต่อ"
 }
