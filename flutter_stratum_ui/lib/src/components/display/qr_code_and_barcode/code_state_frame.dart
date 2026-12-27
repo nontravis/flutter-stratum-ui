@@ -23,6 +23,12 @@ import 'package:material_ui/material_ui.dart' hide Badge;
 /// (half a module still did), and it keeps the blurred rim small.
 const double _expiredBlurModules = 1;
 
+/// The side of a QR code's error box as a share of the code's side.
+const double _errorBoxShare = 0.75;
+
+/// How far in from each side of a barcode's area its error box sits.
+const double _errorBoxInset = 11;
+
 /// Internal. The look a code takes, in the order the states win.
 enum CodeLook { loading, error, expired, code }
 
@@ -233,22 +239,76 @@ class CodeStateFrame extends StatelessWidget {
 
   /// A state's content: [glyphSize]'s width, or the box's width with
   /// [fillWidth].
-  Widget _content({
-    required IconData icon,
-    required String text,
-    String? refreshLabel,
-    VoidCallback? onRefreshPressed,
-  }) {
+  Widget _content(_StateContent content) => fillWidth
+      ? LimitedBox(maxWidth: glyphSize.width, child: content)
+      : SizedBox(width: glyphSize.width, child: content);
+
+  /// The error box over the code's area: [_errorBoxShare] of the area, or
+  /// [_errorBoxInset] in from each side with [fillWidth]. It grows taller, and
+  /// the frame with it, when the content does not fit.
+  Widget _errorLook(BuildContext context) {
+    final light = StratumTheme.of(context, themeMode: ThemeMode.light);
+    final style = WidgetStyle(
+      backgroundColor: light.color.background.defaults.surfaceLight,
+      border: Border.all(color: light.color.border.control.solid),
+    );
     final content = _StateContent(
-      width: fillWidth ? null : glyphSize.width,
-      icon: icon,
-      text: text,
-      refreshLabel: refreshLabel,
+      icon: PhosphorIconsRegular.warningCircle,
+      iconColor: light.color.icon.color.negative,
+      text: _errorTextOf(context),
+    );
+    return Stack(
+      alignment: Alignment.center,
+      children: [
+        _placeholderBox(const SizedBox.shrink()),
+        // A filling box has no height of its own to take a share of, so it is
+        // painted behind the content, which holds the inset as padding.
+        if (fillWidth) ...[
+          Positioned.fill(
+            child: ContainerLayout(
+              style: const WidgetStyle(padding: EdgeInsets.all(_errorBoxInset)),
+              child: ContainerLayout(style: style),
+            ),
+          ),
+          ContainerLayout(
+            style: const WidgetStyle(padding: EdgeInsets.all(_errorBoxInset)),
+            child: _content(content),
+          ),
+        ] else
+          FractionallySizedBox(
+            widthFactor: _errorBoxShare,
+            child: ContainerLayout(
+              style: style,
+              child: Stack(
+                alignment: Alignment.center,
+                children: [
+                  AspectRatio(
+                    aspectRatio: glyphSize.aspectRatio,
+                    child: const SizedBox.expand(),
+                  ),
+                  _content(content),
+                ],
+              ),
+            ),
+          ),
+      ],
+    );
+  }
+
+  _StateContent _expiredCard(BuildContext context) {
+    final light = StratumTheme.of(context, themeMode: ThemeMode.light);
+    return _StateContent(
+      icon: PhosphorIconsRegular.clockCountdown,
+      iconColor: light.color.icon.color.warning,
+      text: _expiredTextOf(context),
+      card: WidgetStyle(
+        backgroundColor: light.transparent.white.p100,
+        borderRadius: BorderRadius.circular(light.radius.lg),
+        dropShadow: light.shadow.level3,
+      ),
+      refreshLabel: refreshLabel ?? builtInLabelsOf(context).codeRefreshLabel,
       onRefreshPressed: onRefreshPressed,
     );
-    return fillWidth
-        ? LimitedBox(maxWidth: glyphSize.width, child: content)
-        : content;
   }
 
   Widget _lookOf(BuildContext context, StratumTheme theme) {
@@ -257,16 +317,7 @@ class CodeStateFrame extends StatelessWidget {
         const StratumSquareSkeleton(themeMode: ThemeMode.light),
       ),
       CodeLook.code => _glyphBox(ExcludeSemantics(child: glyph)),
-      CodeLook.error => Stack(
-        alignment: Alignment.center,
-        children: [
-          _placeholderBox(const SizedBox.shrink()),
-          _content(
-            icon: PhosphorIconsRegular.warningCircle,
-            text: _errorTextOf(context),
-          ),
-        ],
-      ),
+      CodeLook.error => _errorLook(context),
       CodeLook.expired => Stack(
         alignment: Alignment.center,
         children: [
@@ -284,34 +335,30 @@ class CodeStateFrame extends StatelessWidget {
               ),
             ),
           ),
-          _content(
-            icon: PhosphorIconsRegular.clockCountdown,
-            text: _expiredTextOf(context),
-            refreshLabel:
-                refreshLabel ?? builtInLabelsOf(context).codeRefreshLabel,
-            onRefreshPressed: onRefreshPressed,
-          ),
+          _content(_expiredCard(context)),
         ],
       ),
     };
   }
 }
 
-/// An icon, a wrapping text, and an optional Refresh button, centered on an
-/// opaque light-mode backing and drawn under the light theme mode, so the
-/// content never lands on the dimmed modules.
+/// An icon, a wrapping text, and an optional Refresh button, centered and drawn
+/// under the light theme mode. With [card], it sits on that backing, inset from
+/// the glyph's edges, so it never lands on the dimmed modules.
 class _StateContent extends StatelessWidget {
   const new({
-    required this.width,
     required this.icon,
+    required this.iconColor,
     required this.text,
+    this.card,
     this.refreshLabel,
     this.onRefreshPressed,
   });
 
-  final double? width;
   final IconData icon;
+  final Color iconColor;
   final String text;
+  final WidgetStyle? card;
   final String? refreshLabel;
   final VoidCallback? onRefreshPressed;
 
@@ -321,56 +368,55 @@ class _StateContent extends StatelessWidget {
     final space = theme.space;
     final onRefreshPressed = this.onRefreshPressed;
     final refreshLabel = this.refreshLabel;
-    return ContainerLayout(
-      style: WidgetStyle(
-        width: width,
-        padding: SpaceDirectional.insetAll(space.xs2),
-      ),
-      // heightFactor keeps the content its own height in a loose parent,
-      // where an Align with no factor fills the whole height.
-      child: Align(
-        heightFactor: 1,
-        child: ContainerLayout(
-          style: WidgetStyle(
-            padding: SpaceDirectional.insetAll(space.sm),
-            backgroundColor: theme.transparent.white.p100,
-            borderRadius: BorderRadius.circular(theme.radius.sm),
-          ),
-          child: ColumnLayout(
-            mainAxisSize: MainAxisSize.min,
-            crossAxisAlignment: CrossAxisAlignment.center,
-            gap: space.xs2,
-            children: [
-              ExcludeSemantics(
-                child: Icon(
-                  icon,
-                  size: space.xl,
-                  color: theme.color.icon.defaults.primary,
-                ),
-              ),
-              ExcludeSemantics(
-                child: Text(
-                  text,
-                  textAlign: TextAlign.center,
-                  style: StratumTextStyle.body.s14.regular.lightTheme.build(
-                    context,
-                  ),
-                ),
-              ),
-              if (onRefreshPressed != null && refreshLabel != null)
-                StratumButton(
-                  label: refreshLabel,
-                  leadingIcon: PhosphorIconsRegular.arrowClockwise,
-                  style: StratumButtonStyle.outline,
-                  size: WidgetSize.small,
-                  themeMode: ThemeMode.light,
-                  onPressed: onRefreshPressed,
-                ),
-            ],
+    final card = this.card;
+    // The error box centers the content, and a vertical padding would push it
+    // past a short barcode's box.
+    final padding = WidgetStyle(
+      padding: card == null
+          ? SpaceDirectional.insetSymmetric(horizontal: space.sm)
+          : SpaceDirectional.insetAll(space.sm),
+    );
+    final column = ColumnLayout(
+      mainAxisSize: MainAxisSize.min,
+      crossAxisAlignment: CrossAxisAlignment.center,
+      gap: space.xs2,
+      children: [
+        ExcludeSemantics(
+          child: Icon(icon, size: space.xl, color: iconColor),
+        ),
+        ExcludeSemantics(
+          child: Text(
+            text,
+            textAlign: TextAlign.center,
+            style: StratumTextStyle.body.s14.regular.lightTheme.build(context),
           ),
         ),
+        if (onRefreshPressed != null && refreshLabel != null)
+          StratumButton(
+            label: refreshLabel,
+            leadingIcon: PhosphorIconsRegular.arrowClockwise,
+            style: StratumButtonStyle.outline,
+            size: WidgetSize.small,
+            themeMode: ThemeMode.light,
+            onPressed: onRefreshPressed,
+          ),
+      ],
+    );
+    // heightFactor keeps the content its own height in a loose parent,
+    // where an Align with no factor fills the whole height.
+    final content = Align(
+      heightFactor: 1,
+      child: ContainerLayout(
+        style: card == null ? padding : card.merge(padding),
+        child: column,
       ),
     );
+    return card == null
+        ? content
+        : ContainerLayout(
+            style: WidgetStyle(padding: SpaceDirectional.insetAll(space.xs2)),
+            child: content,
+          );
   }
 }
 

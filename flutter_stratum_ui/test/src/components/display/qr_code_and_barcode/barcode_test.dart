@@ -20,6 +20,7 @@ const _data = 'STRATUM-42';
 const _ean = '5901234123457';
 const _quietUnits = 10;
 const _barHeight = 80.0;
+const _errorBoxInset = 11.0;
 const _parentWidth = 320.0;
 const _dialogWidth = 400.0;
 
@@ -356,9 +357,8 @@ void main() {
         await tester.pumpWidget(place(const StratumBarcode()));
 
         expect(tester.takeException(), isNull);
-        final content = _contentHeight(tester, _errorText);
-        expect(tester.getSize(_stateContent), Size(width, content));
-        expect(tester.getSize(_frame), Size(width, math.max(code, content)));
+        expect(tester.getSize(_stateContent).width, width - 2 * _errorBoxInset);
+        expect(tester.getSize(_frame), Size(width, code));
       });
 
       testWidgets('the expired look blurs the bars and text by at least one '
@@ -516,8 +516,7 @@ void main() {
             _inParent(StratumBarcode(showText: showText), textScale: textScale),
           );
 
-          final content = _contentHeight(tester, _errorText);
-          expect(tester.getSize(_frame).height, math.max(code, content));
+          expect(tester.getSize(_frame).height, code);
         },
       );
     }
