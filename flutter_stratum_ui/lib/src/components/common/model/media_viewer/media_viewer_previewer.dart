@@ -1,4 +1,5 @@
 import 'dart:typed_data' show Uint8List;
+import 'dart:ui' as ui show Image;
 
 import 'package:flutter/widgets.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/media_viewer/media_viewer_file.dart';
@@ -29,11 +30,24 @@ abstract class MediaViewerPreviewer {
 ///
 /// Only the pages near the screen build. [aspectRatioOf] gives a page's width
 /// over its height, held between 1:5 and 20:1; [pageBuilder] fills that box.
+///
+/// [ready] ends when the first page has drawn, or cannot. Until then the pages
+/// are laid out but never painted, under the item's `preview` and the loading
+/// look, so do not end it from a painter. Null shows them at once, and so does
+/// an error in it, reported once as silent.
 typedef MediaViewerPageScroll = Widget Function({
   required int count,
   required double Function(int index) aspectRatioOf,
   required IndexedWidgetBuilder pageBuilder,
+  Future<void>? ready,
 });
+
+/// Draws a small picture of a file for its thumbnail, large enough to cover
+/// [box], which is in device pixels; null when there is none.
+///
+/// Return a picture of its own on each call, since the viewer disposes it. A
+/// draw that throws leaves the thumbnail as it is, unreported.
+typedef MediaViewerThumbnailDraw = Future<ui.Image?> Function(Size box);
 
 /// The loaded file a [MediaViewerPreviewer] shows, and the viewer's parts it
 /// builds with.
@@ -48,6 +62,7 @@ final class MediaViewerPreviewRequest {
     required this.pages,
     required this.loading,
     required this.cannotPreview,
+    this.offerThumbnail = _offerNothing,
   });
 
   /// The file's bytes; do not change them.
@@ -76,4 +91,13 @@ final class MediaViewerPreviewRequest {
   /// The viewer reports the error once for the file, as silent, through
   /// [FlutterError.reportError], so do not report it yourself.
   final Widget Function(Object error) cannotPreview;
+
+  /// Offers the viewer a small picture for the file's thumbnail; optional.
+  ///
+  /// The viewer runs the draw later while the page is mounted, again if the
+  /// screen needs a larger picture, and keeps the picture until it closes. With
+  /// no offer the thumbnail keeps the item's `preview`, else its file mark.
+  final ValueChanged<MediaViewerThumbnailDraw> offerThumbnail;
+
+  static void _offerNothing(MediaViewerThumbnailDraw draw) {}
 }

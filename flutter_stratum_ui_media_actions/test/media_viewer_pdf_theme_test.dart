@@ -1,5 +1,6 @@
 import 'dart:async';
 import 'dart:io';
+import 'dart:ui' as ui;
 
 import 'package:flutter_stratum_ui/flutter_stratum_ui.dart';
 import 'package:flutter_stratum_ui_media_actions/src/media_viewer_pdf_pixels.dart';
@@ -7,8 +8,8 @@ import 'package:flutter_stratum_ui_media_actions/src/media_viewer_pdf_previewer.
 import 'package:flutter_stratum_ui_media_actions/src/media_viewer_pdf_source.dart';
 import 'package:flutter_test/flutter_test.dart';
 
-/// A file of two pages that never draw, so each shows its page phrase.
-class _UndrawnPdf implements MediaViewerPdfSource, MediaViewerPdfDocument {
+/// A file of two pages, of which the second never draws and shows its phrase.
+class _HalfDrawnPdf implements MediaViewerPdfSource, MediaViewerPdfDocument {
   @override
   int get pageCount => 2;
 
@@ -17,7 +18,7 @@ class _UndrawnPdf implements MediaViewerPdfSource, MediaViewerPdfDocument {
       MediaViewerPdfOpening(document: Future.syncValue(this), cancel: () {});
 
   @override
-  double aspectRatioOf(int index) => 1;
+  double aspectRatioOf(int index) => 4;
 
   @override
   bool isMeasured(int index) => true;
@@ -30,7 +31,16 @@ class _UndrawnPdf implements MediaViewerPdfSource, MediaViewerPdfDocument {
     int index, {
     required Size full,
     required Rect part,
-  }) => MediaViewerPdfDraw(image: Completer<Never>().future, cancel: () {});
+  }) => MediaViewerPdfDraw(
+    image: index == 0 ? _blank() : Completer<Never>().future,
+    cancel: () {},
+  );
+
+  Future<ui.Image> _blank() async {
+    final recorder = ui.PictureRecorder();
+    Canvas(recorder).drawPaint(Paint()..color = const Color(0xFFFFFFFF));
+    return recorder.endRecording().toImageSync(4, 4);
+  }
 
   @override
   Future<void> close() async {}
@@ -76,7 +86,7 @@ void main() {
             ],
             previewers: [
               MediaViewerPdfPreviewer.withSource(
-                _UndrawnPdf(),
+                _HalfDrawnPdf(),
                 pixels: MediaViewerPdfPixels(16000000),
               ),
             ],
@@ -84,7 +94,7 @@ void main() {
         );
         await tester.pumpAndSettle();
 
-        expect(find.text('Page 1 of 2'), findsOneWidget);
+        expect(find.text('Page 2 of 2'), findsOneWidget);
         await expectLater(tester, meetsGuideline(textContrastGuideline));
       });
     }

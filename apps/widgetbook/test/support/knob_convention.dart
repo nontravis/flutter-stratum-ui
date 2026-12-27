@@ -71,6 +71,7 @@ const Set<String> _widgetBases = <String>{
   'SliverReorderableList',
   'FadeTransition',
   'DecoratedBox',
+  'Flex',
   'ClipRRect',
 };
 

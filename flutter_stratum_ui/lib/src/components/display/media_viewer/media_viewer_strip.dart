@@ -1,4 +1,4 @@
-import 'dart:async' show Timer, scheduleMicrotask;
+import 'dart:async' show Timer, scheduleMicrotask, unawaited;
 import 'dart:math' as math;
 import 'dart:ui' show lerpDouble;
 
@@ -19,6 +19,7 @@ import 'package:flutter_stratum_ui/src/components/common/layout/container_layout
 import 'package:flutter_stratum_ui/src/components/common/layout/scroll_frame.dart'
     show ScrollViewBox;
 import 'package:flutter_stratum_ui/src/components/common/loading/loading_fraction.dart';
+import 'package:flutter_stratum_ui/src/components/common/model/file/stratum_file_kind.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/media_viewer/media_viewer_item.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/widget_style.dart';
 import 'package:flutter_stratum_ui/src/components/common/tap_target_padding.dart';
@@ -26,17 +27,20 @@ import 'package:flutter_stratum_ui/src/components/display/media/media_placeholde
 import 'package:flutter_stratum_ui/src/components/display/media_viewer/media_viewer_file_mark.dart';
 import 'package:flutter_stratum_ui/src/components/display/media_viewer/media_viewer_pager.dart';
 import 'package:flutter_stratum_ui/src/components/display/media_viewer/media_viewer_route.dart';
+import 'package:flutter_stratum_ui/src/components/display/media_viewer/media_viewer_strip_file.dart';
 import 'package:flutter_stratum_ui/src/components/display/media_viewer/media_viewer_strip_geometry.dart';
+import 'package:flutter_stratum_ui/src/components/display/media_viewer/media_viewer_strip_pictures.dart';
 import 'package:flutter_stratum_ui/src/components/display/media_viewer/media_viewer_wheel.dart';
 import 'package:flutter_stratum_ui/src/components/display/media_viewer/media_viewer_zoom.dart';
 import 'package:flutter_stratum_ui/src/extensions/context_extension.dart';
 import 'package:flutter_stratum_ui/src/themes/cover_picture.dart';
+import 'package:flutter_stratum_ui/src/themes/cover_resize_image.dart';
 import 'package:flutter_stratum_ui/src/themes/icons/phosphor_icons.g.dart';
 import 'package:flutter_stratum_ui/src/themes/theme.dart';
 import 'package:material_ui/material_ui.dart' hide Badge;
 
-/// The share of its tile's height a file mark takes.
-const double _markShare = 0.75;
+/// The size of the icon in a thumbnail whose picture loads, in logical px.
+const double _loadingIconSize = 20;
 
 /// Draws the bottom row of thumbnails with the current one at the middle,
 /// where a tap picks an item, a drag or fling scrubs through the items, and
@@ -47,6 +51,7 @@ class MediaViewerStrip extends StatefulWidget {
     required this.items,
     required this.index,
     required this.pager,
+    required this.pictures,
     this.positionLabelBuilder,
     required this.onPicked,
     required this.onScrubbed,
@@ -61,6 +66,9 @@ class MediaViewerStrip extends StatefulWidget {
 
   /// The pager whose position the strip draws.
   final MediaViewerPagerController pager;
+
+  /// The pictures of the file items with no cover.
+  final MediaViewerStripPictures pictures;
 
   /// Called with the place of the thumbnail the EndUser taps.
   final ValueChanged<int> onPicked;
@@ -143,10 +151,15 @@ class _MediaViewerStripState extends State<MediaViewerStrip>
   /// Whether the last call of [MediaViewerStrip.onScrubbingChanged] said
   /// true.
   bool _isScrubbing = false;
-  final Map<int, _AspectEase> _aspects = {};
-  final Map<int, double> _reported = {};
+  final Map<_ItemKey, _AspectEase> _aspects = {};
+  final Map<_ItemKey, double> _reported = {};
   final Map<int, Widget> _thumbnails = {};
-  final Set<int> _failed = {};
+  final Set<_ItemKey> _failed = {};
+
+  /// The key of each item, which its thumbnail and all it has learned of its
+  /// picture follow when a removal moves the item.
+  late List<_ItemKey> _keys;
+  late Map<_ItemKey, int> _places;
 
   int get _count => widget.items.length;
 
@@ -156,7 +169,8 @@ class _MediaViewerStripState extends State<MediaViewerStrip>
     final progress = _curve.transform(_growth.value);
     return MediaViewerStripGeometry(
       count: _count,
-      aspectOf: (index) => _aspects[index]?.at(progress) ?? stripMinAspect,
+      aspectOf: (index) =>
+          _aspects[_keys[index]]?.at(progress) ?? stripUnknownAspect,
       height: _height,
       minCell: _minCell,
       spread: _curve.transform(_spread.value),
@@ -166,7 +180,17 @@ class _MediaViewerStripState extends State<MediaViewerStrip>
   @override
   void initState() {
     super.initState();
+    _keyItems();
     widget.pager.addListener(_onPager);
+  }
+
+  void _keyItems() {
+    final counts = Map<MediaViewerItem, int>.identity();
+    _keys = [
+      for (final item in widget.items)
+        _ItemKey(item, counts.update(item, (n) => n + 1, ifAbsent: () => 0)),
+    ];
+    _places = {for (final (place, key) in _keys.indexed) key: place};
   }
 
   @override
@@ -193,13 +217,9 @@ class _MediaViewerStripState extends State<MediaViewerStrip>
       widget.pager.addListener(_onPager);
     }
     if (oldWidget.items != widget.items) {
-      _failed.clear();
-      _aspects.removeWhere(
-        (index, _) =>
-            index >= _count ||
-            index >= oldWidget.items.length ||
-            oldWidget.items[index].picture != widget.items[index].picture,
-      );
+      _keyItems();
+      _failed.removeWhere((key) => !_places.containsKey(key));
+      _aspects.removeWhere((key, _) => !_places.containsKey(key));
       _position.value = clampDouble(_position.value, 0, _count - 1);
     }
     if (oldWidget.items != widget.items ||
@@ -413,11 +433,11 @@ class _MediaViewerStripState extends State<MediaViewerStrip>
   }
 
   /// Notes the aspect of a thumbnail's picture, once its size is known.
-  void _noteAspect(int index, double aspect) {
+  void _noteAspect(_ItemKey key, double aspect) {
     if (_reported.isEmpty) {
       WidgetsBinding.instance.scheduleFrameCallback((_) => _applyAspects());
     }
-    _reported[index] = aspect;
+    _reported[key] = aspect;
   }
 
   /// Takes the first aspect reported for each thumbnail since the last frame,
@@ -425,25 +445,26 @@ class _MediaViewerStripState extends State<MediaViewerStrip>
   /// thumbnail near the current place eases to its aspect, any other takes it
   /// at once.
   void _applyAspects() {
-    final reported = Map<int, double>.of(_reported);
+    final reported = Map<_ItemKey, double>.of(_reported);
     _reported.clear();
     if (!mounted) return;
     final progress = _curve.transform(_growth.value);
     var isChanged = false;
     var isEasing = false;
-    for (final MapEntry(key: index, value: aspect) in reported.entries) {
-      if (_aspects.containsKey(index)) continue;
+    for (final MapEntry(:key, value: aspect) in reported.entries) {
+      final place = _places[key];
+      if (place == null || _aspects.containsKey(key)) continue;
       isChanged = true;
-      if ((_position.value - index).abs() < 1 && _duration != Duration.zero) {
+      if ((_position.value - place).abs() < 1 && _duration != Duration.zero) {
         if (!isEasing) {
           _aspects.updateAll(
             (_, ease) => _AspectEase(ease.at(progress), ease.to),
           );
         }
         isEasing = true;
-        _aspects[index] = _AspectEase(stripMinAspect, aspect);
+        _aspects[key] = _AspectEase(stripUnknownAspect, aspect);
       } else {
-        _aspects[index] = _AspectEase(aspect, aspect);
+        _aspects[key] = _AspectEase(aspect, aspect);
       }
     }
     if (isEasing) {
@@ -457,11 +478,11 @@ class _MediaViewerStripState extends State<MediaViewerStrip>
 
   /// Notes a thumbnail whose picture failed and draws it again, outside any
   /// build or paint.
-  void _markFailed(int index) {
-    if (!_failed.add(index)) return;
+  void _markFailed(_ItemKey key) {
+    if (!_failed.add(key)) return;
     WidgetsBinding.instance.scheduleFrameCallback((_) {
       if (!mounted) return;
-      setState(() => _thumbnails.remove(index));
+      setState(() => _thumbnails.remove(_places[key]));
     });
   }
 
@@ -535,6 +556,7 @@ class _MediaViewerStripState extends State<MediaViewerStrip>
                   delegate: SliverChildBuilderDelegate(
                     _thumbnail,
                     childCount: _count,
+                    findChildIndexCallback: (key) => _places[key],
                   ),
                 ),
               ),
@@ -570,19 +592,42 @@ class _MediaViewerStripState extends State<MediaViewerStrip>
   }
 
   Widget _thumbnail(BuildContext context, int index) =>
-      _thumbnails[index] ??= _StripThumbnail(
-        item: widget.items[index],
-        index: index,
-        count: _count,
-        current: widget.index,
-        height: _height,
-        widthOf: () => _geometry.widthAt(index, _position.value),
-        isFailed: _failed.contains(index),
-        positionLabelBuilder: widget.positionLabelBuilder,
-        onPicked: () => widget.onPicked(index),
-        onFailed: () => _markFailed(index),
-        onAspect: (aspect) => _noteAspect(index, aspect),
-      );
+      _thumbnails[index] ??= _keyedThumbnail(_keys[index], index);
+
+  Widget _keyedThumbnail(_ItemKey key, int index) => _StripThumbnail(
+    key: key,
+    item: widget.items[index],
+    index: index,
+    count: _count,
+    current: widget.index,
+    height: _height,
+    pictures: widget.pictures,
+    widthOf: () => _geometry.widthAt(index, _position.value),
+    isFailed: _failed.contains(key),
+    positionLabelBuilder: widget.positionLabelBuilder,
+    onPicked: () => widget.onPicked(index),
+    onFailed: () => _markFailed(key),
+    onAspect: (aspect) => _noteAspect(key, aspect),
+  );
+}
+
+/// Names an item by its identity, and by which one it is when the app lists
+/// it more than once.
+@immutable
+class _ItemKey extends LocalKey {
+  const new(this.item, this.occurrence);
+
+  final MediaViewerItem item;
+  final int occurrence;
+
+  @override
+  bool operator ==(Object other) =>
+      other is _ItemKey &&
+      identical(other.item, item) &&
+      other.occurrence == occurrence;
+
+  @override
+  int get hashCode => Object.hash(identityHashCode(item), occurrence);
 }
 
 /// A scroll controller whose positions tell [onWheel] before a mouse wheel or
@@ -713,11 +758,13 @@ class _JumpSimulation extends Simulation {
 /// being the current one, and its width comes from the strip's layout.
 class _StripThumbnail extends StatefulWidget {
   const new({
+    super.key,
     required this.item,
     required this.index,
     required this.count,
     required this.current,
     required this.height,
+    required this.pictures,
     required this.widthOf,
     required this.isFailed,
     required this.positionLabelBuilder,
@@ -733,6 +780,7 @@ class _StripThumbnail extends StatefulWidget {
 
   /// The height of the picture.
   final double height;
+  final MediaViewerStripPictures pictures;
 
   /// The width of the picture at the strip's position.
   final double Function() widthOf;
@@ -749,6 +797,14 @@ class _StripThumbnail extends StatefulWidget {
 
 class _StripThumbnailState extends State<_StripThumbnail> {
   late bool _isCurrent = _isCurrentNow;
+
+  /// The preview that could not be decoded, whose place the loading look takes
+  /// with no second try.
+  ImageProvider? _failedPreview;
+
+  /// Whether the picture draws before the route has opened, for good once it
+  /// does, though the image cache drops it.
+  bool _drawsEarly = false;
 
   bool get _isCurrentNow => widget.current.value == widget.index;
 
@@ -803,39 +859,25 @@ class _StripThumbnailState extends State<_StripThumbnail> {
           (_, true) => labels.mediaVideoPhrase(position, widget.count),
           _ => labels.mediaImagePhrase(position, widget.count),
         };
-    final previewPicture = preview == null
-        ? null
-        : Image(
-            image: _previewOf(preview),
-            fit: BoxFit.cover,
-            errorBuilder: (_, _, _) => const SizedBox.shrink(),
-          );
     // The picture loads once the route has opened, so the open's frames
     // fetch and decode nothing beyond the page in view.
-    final file = item.file;
     final crop = ClipRRect(
       borderRadius: radius,
       child: widget.isFailed
           ? _failedLook()
-          : picture == null && file != null
-          // The tile fills the crop, so the current one widens with it.
-          ? ContainerLayout(
-              style: WidgetStyle(
-                backgroundColor: theme.color.background.muted.gray,
-              ),
-              child: Center(
-                child: MediaViewerFileMark(
-                  file: file,
-                  size: widget.height * _markShare,
-                ),
-              ),
+          : picture == null
+          ? MediaViewerStripFile(
+              item: item,
+              pictures: widget.pictures,
+              height: widget.height,
+              preview: preview == null ? null : _previewOf(preview),
+              onAspect: widget.onAspect,
             )
           : ValueListenableBuilder<bool>(
               valueListenable: MediaViewerRoute.isOpenedOf(context),
-              builder: (context, isOpened, _) => !isOpened
-                  ? previewPicture ?? const SizedBox.shrink()
-                  : picture == null
-                  ? const SizedBox.shrink()
+              builder: (context, isOpened, _) =>
+                  !isOpened && !_drawsBeforeOpened(picture)
+                  ? _standIn()
                   : CoverPicture(
                       image: mediaViewerGuardedImage(context, picture),
                       decodeBox: _widestSize,
@@ -845,9 +887,7 @@ class _StripThumbnailState extends State<_StripThumbnail> {
                         theme.animation,
                       ),
                       fadeCurve: curveOf(theme.animation.normal),
-                      placeholderBuilder: previewPicture == null
-                          ? null
-                          : (_) => previewPicture,
+                      placeholderBuilder: (_) => _standIn(),
                       pictureBuilder: (_, loaded) => _AspectProbe(
                         onAspect: widget.onAspect,
                         child: loaded,
@@ -881,12 +921,80 @@ class _StripThumbnailState extends State<_StripThumbnail> {
     );
   }
 
+  bool _drawsBeforeOpened(ImageProvider picture) =>
+      _drawsEarly = _drawsEarly || _isDecoded(picture);
+
+  /// Whether the thumbnail's decode of [picture] is still in the image cache,
+  /// as when the viewer opens again, so it shows with no load.
+  bool _isDecoded(ImageProvider picture) {
+    var isDecoded = false;
+    final decode = CoverResizeImage(
+      mediaViewerGuardedImage(context, picture),
+      box: _widestSize,
+      devicePixelRatio: MediaQuery.devicePixelRatioOf(context),
+    );
+    final cache = PaintingBinding.instance.imageCache;
+    unawaited(
+      // A provider may throw instead of giving a failed future.
+      Future.sync(
+        () => decode.obtainKey(createLocalImageConfiguration(context)),
+      ).then(
+        (key) => isDecoded = cache.statusForKey(key).keepAlive,
+        // The load after the open reports a key that cannot be made.
+        onError: (Object _) => false,
+      ),
+    );
+    return isDecoded;
+  }
+
+  /// What shows until the picture does: the item's preview once it has
+  /// loaded, else the loading look.
+  Widget _standIn() {
+    final preview = widget.item.preview;
+    if (preview == null || preview == _failedPreview) return _loadingLook();
+    return Image(
+      image: _previewOf(preview),
+      fit: BoxFit.cover,
+      frameBuilder: (_, picture, frame, _) =>
+          frame == null ? _loadingLook() : picture,
+      errorBuilder: (_, _, _) {
+        _failedPreview = preview;
+        return _loadingLook();
+      },
+    );
+  }
+
+  Widget _loadingLook() {
+    final color = StratumTheme.of(context).color;
+    return ContainerLayout(
+      style: WidgetStyle(backgroundColor: color.background.muted.gray),
+      child: Center(
+        child: Icon(
+          _loadingIconOf(widget.item),
+          size: _loadingIconSize,
+          color: color.icon.defaults.secondary,
+        ),
+      ),
+    );
+  }
+
   Widget _failedLook() => MediaPlaceholder(
     icon: widget.item.isVideo
         ? PhosphorIconsFill.filmStrip
         : PhosphorIconsFill.image,
     showIcon: true,
   );
+}
+
+/// The icon of the kind of picture [item] waits for.
+IconData _loadingIconOf(MediaViewerItem item) {
+  if (item.isVideo) return PhosphorIconsFill.filmStrip;
+  final file = item.isFile ? item.file : null;
+  return switch (file == null ? null : mediaViewerMarkKindOf(file)) {
+    StratumFileKind.video => PhosphorIconsFill.filmStrip,
+    StratumFileKind.music => PhosphorIconsFill.musicNote,
+    _ => PhosphorIconsFill.image,
+  };
 }
 
 /// Reports the aspect of the picture drawn below it each time its decoded

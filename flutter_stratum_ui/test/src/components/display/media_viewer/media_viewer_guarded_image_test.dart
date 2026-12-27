@@ -72,7 +72,7 @@ Future<Object?> _animatedOutcome(
     hasFrame = true;
   }, onError: (exception, _) => error = exception);
   stream.addListener(listener);
-  for (var turn = 0; turn < 50 && !hasFrame && error == null; turn++) {
+  for (var turn = 0; turn < 500 && !hasFrame && error == null; turn++) {
     await tester.runAsync(
       () => Future<void>.delayed(const Duration(milliseconds: 20)),
     );

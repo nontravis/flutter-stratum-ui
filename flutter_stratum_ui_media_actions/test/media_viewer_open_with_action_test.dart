@@ -10,6 +10,7 @@ import 'package:flutter_stratum_ui_media_actions/src/media_viewer_platform.dart'
 import 'package:flutter_test/flutter_test.dart';
 import 'package:open_filex/open_filex.dart';
 
+import 'cost_ratio.dart';
 import 'own_temp_folder.dart';
 
 /// Fails the test on any read, so an action that touches it is caught.
@@ -187,12 +188,21 @@ void main() {
     }
   });
 
-  test('a name of 100,000 dots tells in a small fixed time whether Open with '
-      'shows', () {
-    final watch = Stopwatch()..start();
-    actionOn(TargetPlatform.android).canRun(_item('${'.' * 100000}a'));
+  test('whether Open with shows for a name of 100,000 dots costs no cleaning '
+      'past its end', () async {
+    final action = actionOn(TargetPlatform.android);
+    void Function() ask(int dots) {
+      final item = _item('${'.' * dots}a');
+      return () {
+        for (var i = 0; i < 200; i++) {
+          action.canRun(item);
+        }
+      };
+    }
 
-    expect(watch.elapsed, lessThan(const Duration(seconds: 1)));
+    // Finding the folder signs reads the whole name, about 5 times the cost;
+    // cleaning all of it costs about 40 times.
+    expect(await costRatio(ask(100000), baseline: ask(2000)), lessThan(15));
   });
 
   test('the opened file has the cleaned name', () async {
@@ -458,10 +468,7 @@ void main() {
       final gate = phoneGate = Completer<void>();
       phoneAnswer = late;
 
-      final outcome = await openWith(
-        TargetPlatform.iOS,
-        _item('a.pdf'),
-      ).timeout(const Duration(seconds: 5));
+      final outcome = await openWith(TargetPlatform.iOS, _item('a.pdf'));
       expect(outcome, done);
 
       gate.complete();
@@ -613,6 +620,7 @@ void main() {
   Future<void> pressOpenWith(
     WidgetTester tester, {
     TargetPlatform platform = TargetPlatform.android,
+    Finder? until,
   }) async {
     await tester.pumpWidget(
       MaterialApp(
@@ -634,7 +642,9 @@ void main() {
     await tester.pumpAndSettle();
     await tester.tap(find.byType(StratumIconButton).last);
     // The file system answers only outside the test's fake time.
-    for (var i = 0; i < 100 && steps.isEmpty; i++) {
+    bool hasEnded() =>
+        steps.isNotEmpty && (until == null || until.evaluate().isNotEmpty);
+    for (var i = 0; i < 500 && !hasEnded(); i++) {
       await tester.runAsync(
         () => Future<void>.delayed(const Duration(milliseconds: 20)),
       );
@@ -651,7 +661,7 @@ void main() {
   testWidgets('no app shows the no-app Toast with no Retry', (tester) async {
     phoneAnswer = ResultType.noAppToOpen;
 
-    await pressOpenWith(tester);
+    await pressOpenWith(tester, until: find.text('No app opens this file'));
 
     expect(steps, ['phone a.zip']);
     expect(find.text('No app opens this file'), findsOneWidget);

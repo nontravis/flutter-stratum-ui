@@ -23,12 +23,15 @@ showMediaViewer(
   items: items,
   actions: [
     MediaViewerActions.download(),
+    MediaViewerActions.share(),
     MediaViewerActions.copy(),
     MediaViewerActions.openWith(),
-    MediaViewerActions.share(),
   ],
 );
 ```
+
+List them in this order, then your own actions, and Delete last. The bar draws the first two actions the item can take, so
+Download and Share get those places, and the rest go into More.
 
 To show PDF files inside the viewer, list the previewer too: `previewers: const [MediaViewerPdfPreviewer()]`.
 
@@ -268,11 +271,6 @@ Kotlin 2.2, Android Gradle Plugin 8.12.1, and Gradle 8.13, or later.
 The plugin shares a second copy, in the `share_plus` folder of your app's cache folder, and removes it only at the next
 share. `removeOpenedCopies()` removes that folder too, with whatever your app last shared through `share_plus` itself.
 
-### Windows
-
-An app that also shares text or links through `share_plus` may see that text go out with the next file shared here, since
-the plugin keeps what an earlier share held.
-
 ### iOS
 
 The sheet offers "Save Image" for a picture, which needs the `NSPhotoLibraryAddUsageDescription` key that Download needs
@@ -290,7 +288,8 @@ and its Retry shares the file already loaded. Share never turns into a download.
 ## PDF preview
 
 `MediaViewerPdfPreviewer()` shows a PDF file's pages in one vertical scroll, with the viewer's own zoom, keys, scrollbar,
-and drag to close. Without it, a PDF shows the cannot-preview card.
+and drag to close. The item's `preview`, or the spinner with no `preview`, stays until the first page has drawn. Without the previewer, a PDF
+shows the cannot-preview card.
 
 It draws with PDFium through `pdfrx`. A script, a form action, or a link in the file does nothing, and nothing in the
 file reaches the network. Text in a font the file does not carry draws in one of PDFium's built-in Latin fonts, so such
@@ -300,6 +299,9 @@ These files show the cannot-preview card instead: one that needs a password, is 
 than 200,000, or whose first page does not draw. So does one with a compressed part, other than a picture, that inflates
 to over 32 MiB, or whose parts inflate to over 256 MiB together. That check catches the plain case only, and does not run
 on the web.
+
+The thumbnail strip shows the first page once the file has been opened in the viewer. Until then it shows the item's
+`preview`, else a file mark: the strip opens no PDF on its own.
 
 All PDF pages on screen share 16 megapixels (64 MB), so a very large page draws coarser. Zooming in draws the part in
 view sharp again.

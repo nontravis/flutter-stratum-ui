@@ -42,12 +42,14 @@ class _Draw {
   int get pixels => (part.width * part.height).toInt();
 }
 
-/// A file of [pageCount] pages that draws at once, or once [gate] completes.
+/// A file of [pageCount] pages that draws at once, or once [gate] completes;
+/// with [gatesFirst] false the first page never waits.
 class _FakePdf implements MediaViewerPdfSource, MediaViewerPdfDocument {
   new({
     this.pageCount = 5,
     this.ratio = _a4,
     this.gate,
+    this.gatesFirst = true,
     this.openGate,
     this.error,
   });
@@ -56,6 +58,7 @@ class _FakePdf implements MediaViewerPdfSource, MediaViewerPdfDocument {
   final int pageCount;
   final double ratio;
   Completer<void>? gate;
+  final bool gatesFirst;
 
   /// Holds each open until it completes; null opens at once.
   final Completer<void>? openGate;
@@ -99,7 +102,7 @@ class _FakePdf implements MediaViewerPdfSource, MediaViewerPdfDocument {
     final draw = _Draw(index, full, part, held());
     draws.add(draw);
     Future<ui.Image?> image() async {
-      await gate?.future;
+      if (index > 0 || gatesFirst) await gate?.future;
       if (draw.isCancelled || !canDraw) return null;
       final recorder = ui.PictureRecorder();
       Canvas(recorder).drawPaint(Paint()..color = const Color(0xFF00FF00));
@@ -116,6 +119,62 @@ class _FakePdf implements MediaViewerPdfSource, MediaViewerPdfDocument {
   Future<void> close() async => closes++;
 }
 
+/// A file that opens, and whose every draw keeps the app's own engine queue
+/// busy for good.
+class _StallingPdf implements MediaViewerPdfSource, MediaViewerPdfDocument {
+  final _engine = MediaViewerPdfEngine(kMediaViewerPdfTimeLimit);
+  final _closed = Completer<void>();
+
+  /// The widths of the draws the engine started.
+  final started = <double>[];
+
+  @override
+  int get pageCount => 1;
+
+  @override
+  MediaViewerPdfOpening open(Uint8List bytes) => MediaViewerPdfOpening(
+    document: _engine.run(() async => this),
+    cancel: () {},
+  );
+
+  @override
+  double aspectRatioOf(int index) => _a4;
+
+  @override
+  bool isMeasured(int index) => true;
+
+  @override
+  Future<void> measure(List<int> indices) =>
+      _engine.runOnceFree<void>(() async {}, cancelled: _closed.future);
+
+  @override
+  MediaViewerPdfDraw draw(int index, {required Size full, required Rect part}) {
+    final cancelled = Completer<void>();
+    Future<ui.Image?> image() async {
+      try {
+        return await _engine.runOnceFree(() {
+          started.add(part.width);
+          return Completer<ui.Image?>().future;
+        }, cancelled: cancelled.future);
+      } on Object {
+        return null;
+      }
+    }
+
+    return MediaViewerPdfDraw(
+      image: image(),
+      cancel: () {
+        if (!cancelled.isCompleted) cancelled.complete();
+      },
+    );
+  }
+
+  @override
+  Future<void> close() async {
+    if (!_closed.isCompleted) _closed.complete();
+  }
+}
+
 void main() {
   late MediaViewerPdfPixels pixels;
 
@@ -123,17 +182,18 @@ void main() {
 
   Future<void> open(
     WidgetTester tester,
-    _FakePdf pdf, {
+    MediaViewerPdfSource pdf, {
     Size window = _phone,
     double devicePixelRatio = 1,
     double textScale = 1,
     bool reducesMotion = false,
     bool hasNeighbor = false,
     int after = 0,
+    bool settles = true,
     String Function(int page, int count)? pdfPageLabelBuilder,
     TargetPlatform platform = TargetPlatform.android,
   }) async {
-    pdf.held = () => pixels.held;
+    if (pdf is _FakePdf) pdf.held = () => pixels.held;
     tester.view.physicalSize = window * devicePixelRatio;
     tester.view.devicePixelRatio = devicePixelRatio;
     debugDefaultTargetPlatformOverride = platform;
@@ -174,10 +234,13 @@ void main() {
         pdfPageLabelBuilder: pdfPageLabelBuilder,
       ),
     );
-    if (pdf.openGate == null) {
+    final isHeld =
+        pdf is _FakePdf &&
+        (pdf.openGate != null || (pdf.gate != null && pdf.gatesFirst));
+    if (settles && !isHeld) {
       await tester.pumpAndSettle();
     } else {
-      // The spinner of a file that opens never settles.
+      // The spinner of a file that opens or draws its first page never settles.
       for (var i = 0; i < 10; i++) {
         await tester.pump(const Duration(milliseconds: 100));
       }
@@ -235,14 +298,43 @@ void main() {
     final handle = tester.ensureSemantics();
     await open(
       tester,
-      _FakePdf(gate: Completer()),
+      _FakePdf(gate: Completer(), gatesFirst: false),
       pdfPageLabelBuilder: (page, count) => 'Sheet $page/$count',
     );
 
     // A page that has not drawn yet shows its phrase on the paper.
-    expect(find.text('Sheet 1/5'), findsOneWidget);
+    expect(find.text('Sheet 2/5'), findsOneWidget);
     expect(find.semantics.byLabel('Sheet 1/5'), findsOne);
     expect(find.semantics.byLabel(RegExp('Page 1')), findsNothing);
+    handle.dispose();
+  });
+
+  testWidgets('screen reader: one spinner turns and speaks from the open of a '
+      'PDF until its first page has drawn, whose phrase nobody sees or hears '
+      'before', (tester) async {
+    final handle = tester.ensureSemantics();
+    final opened = Completer<void>();
+    final drawn = Completer<void>();
+    final pdf = _FakePdf(openGate: opened, gate: drawn);
+    await open(tester, pdf);
+    final spinner = find.byType(StratumSpinner);
+    final opening = tester.state(spinner);
+
+    opened.complete();
+    for (var i = 0; i < 20; i++) {
+      await tester.pump(const Duration(milliseconds: 100));
+    }
+    expect(pdf.draws, isNotEmpty);
+    expect(tester.state(spinner), same(opening));
+    expect(find.semantics.byLabel(RegExp('Loading')), findsOne);
+    expect(find.semantics.byLabel('Page 1 of 5'), findsNothing);
+    expect(find.text('Page 1 of 5').hitTestable(), findsNothing);
+
+    drawn.complete();
+    await tester.pumpAndSettle();
+    expect(spinner, findsNothing);
+    expect(find.text('Page 1 of 5'), findsNothing);
+    expect(find.semantics.byLabel('Page 1 of 5'), findsOne);
     handle.dispose();
   });
 
@@ -370,9 +462,13 @@ void main() {
   testWidgets(
     'text scale: the page phrase at twice the size fits a flat page',
     (tester) async {
-      await open(tester, _FakePdf(gate: Completer(), ratio: 40), textScale: 2);
+      await open(
+        tester,
+        _FakePdf(gate: Completer(), gatesFirst: false, ratio: 40),
+        textScale: 2,
+      );
 
-      expect(find.text('Page 1 of 5'), findsOneWidget);
+      expect(find.text('Page 2 of 5'), findsOneWidget);
       expect(tester.takeException(), isNull);
     },
   );
@@ -380,7 +476,7 @@ void main() {
   testWidgets('contrast and labels: the page phrase passes the text contrast '
       'guideline', (tester) async {
     final handle = tester.ensureSemantics();
-    await open(tester, _FakePdf(gate: Completer()));
+    await open(tester, _FakePdf(gate: Completer(), gatesFirst: false));
 
     await expectLater(tester, meetsGuideline(textContrastGuideline));
     handle.dispose();
@@ -432,13 +528,14 @@ void main() {
       pixels = MediaViewerPdfPixels(400000);
       final taken = pixels.take(400000, atLeast: 1)!;
       final pdf = _FakePdf();
-      await open(tester, pdf);
+      await open(tester, pdf, settles: false);
       expect(pdf.draws, isEmpty);
-      expect(find.text('Page 1 of 5'), findsOneWidget);
+      expect(find.byType(StratumSpinner), findsOneWidget);
 
       pixels.giveBack(taken);
       await tester.pumpAndSettle();
 
+      expect(find.byType(StratumSpinner), findsNothing);
       expect(find.text('Page 1 of 5'), findsNothing);
       expect(pixels.held, lessThanOrEqualTo(pixels.total));
     });
@@ -540,6 +637,7 @@ void main() {
               view: pixels,
               label: '',
               pixels: pixels,
+              onDrawn: () {},
               onFailed: () {},
             ),
           ),
@@ -561,16 +659,16 @@ void main() {
     });
 
     testWidgets('a page scrolled away stops its draw', (tester) async {
-      final pdf = _FakePdf(pageCount: 50, gate: Completer());
+      final pdf = _FakePdf(pageCount: 50, gate: Completer(), gatesFirst: false);
       await open(tester, pdf);
-      final first = pdf.draws.firstWhere((draw) => draw.index == 0);
+      final second = pdf.draws.firstWhere((draw) => draw.index == 1);
 
       for (var i = 0; i < 6; i++) {
         await tester.sendKeyEvent(LogicalKeyboardKey.pageDown);
         await tester.pumpAndSettle();
       }
 
-      expect(first.isCancelled, isTrue);
+      expect(second.isCancelled, isTrue);
       pdf.gate!.complete();
       await tester.pumpAndSettle();
     });
@@ -617,6 +715,116 @@ void main() {
       expect(find.byType(MediaViewerPdfPage), findsWidgets);
     });
 
+    testWidgets('the strip shows the first page once its own page has opened '
+        'the file, from that one open, and keeps it after', (tester) async {
+      final pdf = _FakePdf();
+      await open(tester, pdf, hasNeighbor: true, after: 3);
+      final picture = find.descendant(
+        of: find.bySemanticsLabel('File 2 of 5'),
+        matching: find.byType(RawImage),
+      );
+      bool isThumbnail(_Draw draw) => draw.full.width < 100;
+      expect(picture, findsNothing);
+      expect(pdf.draws, isEmpty);
+
+      await tester.sendKeyEvent(LogicalKeyboardKey.arrowRight);
+      await tester.pumpAndSettle();
+      final thumbnail = pdf.draws.where(isThumbnail).single;
+      expect(thumbnail.index, 0);
+      expect(thumbnail.full.width, 84);
+      expect(picture, findsWidgets);
+
+      for (var i = 0; i < 3; i++) {
+        await tester.sendKeyEvent(LogicalKeyboardKey.arrowRight);
+        await tester.pumpAndSettle();
+      }
+      expect(pdf.closes, 1);
+      expect(find.byType(MediaViewerPdfPage), findsNothing);
+      expect(picture, findsOneWidget);
+      expect(pdf.opens, 1);
+    });
+
+    testWidgets('a PDF whose first page keeps the engine busy shows the card, '
+        'as the strip draws nothing of it before', (tester) async {
+      final reports = <FlutterErrorDetails>[];
+      final onError = FlutterError.onError;
+      final pdf = _StallingPdf();
+      int cards;
+      FlutterError.onError = reports.add;
+      try {
+        await open(tester, pdf, hasNeighbor: true);
+        await tester.sendKeyEvent(LogicalKeyboardKey.arrowRight);
+        await tester.pumpAndSettle();
+        for (var i = 0; i < 20; i++) {
+          await tester.pump(const Duration(seconds: 1));
+        }
+        cards = find.text("The file couldn't be opened.").evaluate().length;
+      } finally {
+        FlutterError.onError = onError;
+      }
+
+      expect(cards, 1);
+      expect(pdf.started.single, greaterThan(84));
+      expect(reports.single.exception, isStateError);
+      await tester.pumpWidget(const SizedBox());
+    });
+
+    for (final ratio in [1e9, 1e-9, double.nan]) {
+      testWidgets('the small picture of a page of shape $ratio stays small', (
+        tester,
+      ) async {
+        final pdf = _FakePdf(ratio: ratio);
+        Future<ui.Image?> Function(Size box)? draw;
+        await tester.pumpWidget(
+          MaterialApp(
+            builder: (context, child) => StratumThemeApplication(
+              themes: _themes,
+              themeMode: ThemeMode.light,
+              child: child!,
+            ),
+            home: Builder(
+              builder: (context) =>
+                  MediaViewerPdfPreviewer.withSource(pdf, pixels: pixels).build(
+                    context,
+                    MediaViewerPreviewRequest(
+                      bytes: Uint8List(8),
+                      file: MediaViewerFile.bytes(Uint8List(8), name: 'a.pdf'),
+                      isInView: true,
+                      view: pixels,
+                      pageLabel: (page, count) => '',
+                      pages:
+                          ({
+                            required count,
+                            required aspectRatioOf,
+                            required pageBuilder,
+                            ready,
+                          }) => Builder(
+                            builder: (context) => pageBuilder(context, 0),
+                          ),
+                      loading: SizedBox.new,
+                      cannotPreview: (_) => const SizedBox(),
+                      offerThumbnail: (offered) => draw = offered,
+                    ),
+                  ),
+            ),
+          ),
+        );
+        await tester.pumpAndSettle();
+        pdf.draws.clear();
+
+        (await draw!(const Size(84, 56)))?.dispose();
+
+        expect(pdf.draws.single.pixels, inInclusiveRange(1, 84 * 112));
+        expect(pdf.draws.single.part.left, greaterThanOrEqualTo(0));
+        // The engine works out the whole page's scale from it.
+        expect(pdf.draws.single.full.longestSide, lessThanOrEqualTo(8400));
+
+        await tester.pumpWidget(const SizedBox());
+        expect(await draw!(const Size(84, 56)), isNull);
+        expect(pdf.draws, hasLength(1));
+      });
+    }
+
     testWidgets('an open stops while its item waits beside the one in view', (
       tester,
     ) async {
@@ -636,6 +844,7 @@ void main() {
                     required count,
                     required aspectRatioOf,
                     required pageBuilder,
+                    ready,
                   }) => const SizedBox(),
                   loading: SizedBox.new,
                   cannotPreview: (_) => const SizedBox(),

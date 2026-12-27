@@ -73,6 +73,7 @@ void main() {
     List<MediaViewerAction> otherActions = const [],
     String Function(int position, int count, MediaViewerItem item)?
     positionLabelBuilder,
+    bool settles = true,
     List<MediaViewerItem>? items,
   }) async {
     tester.view.physicalSize = window;
@@ -144,7 +145,13 @@ void main() {
               positionLabelBuilder: positionLabelBuilder,
             ),
     );
-    await tester.pumpAndSettle();
+    if (settles) {
+      await tester.pumpAndSettle();
+    } else {
+      // The spinner of a picture on its way never settles.
+      await tester.pump();
+      await tester.pump(const Duration(seconds: 1));
+    }
     return tester.state<MediaViewerState>(find.byType(MediaViewer));
   }
 
@@ -1023,6 +1030,7 @@ void main() {
         tester,
         initialIndex: 0,
         confirm: false,
+        settles: false,
         items: [
           item,
           MediaViewerItem.file(
@@ -1042,7 +1050,15 @@ void main() {
       final files = tester
           .widget<MediaViewerFilePage>(find.byType(MediaViewerFilePage))
           .files;
-      final held = (files.stateOf(item).value as MediaViewerFileReady).held;
+      final file = files.stateOf(item);
+      for (var i = 0; i < 50 && file.value is! MediaViewerFileReady; i++) {
+        await settle();
+      }
+      final held = (file.value as MediaViewerFileReady).held;
+      // The strip opens a codec of its own until its thumbnail is made.
+      for (var i = 0; i < 50 && held.liveCodecs != 1; i++) {
+        await settle();
+      }
       expect(held.liveCodecs, 1);
       await tester.tap(barDelete());
       await tester.pump();

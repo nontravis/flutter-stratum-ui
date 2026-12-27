@@ -10,12 +10,12 @@
   sends a mark or glyph across the screen. A file page that no mark flies to, and that has no cover, now fades in with
   the black ground instead of showing at full strength from the first frame.
 - Fixed: the plain glyph of a file whose kind is unknown was drawn at half its color's opacity.
-- When a copy action in the media viewer succeeds, "Copied", or the action's own success text, shows as the compact
-  notice. Every other outcome still shows as a card.
+- When an action in the media viewer succeeds, "Copied", "Saved", or the action's own success text shows as the compact
+  notice. Every other outcome shows as the inline row.
 - New `StratumToastLayout.compact`: a short notice drawn as a pill as wide as its icon and message. With a title, a
   button, a link, or a solid placement it draws as the inline row. A compact notice that is not busy draws no close
   button and takes no swipe. Your own `StratumToastHost.builder` look now gets `compact` too, from the media viewer's
-  copy among others, so an exhaustive `switch` on `notice.layout` needs the new case.
+  success notices among others, so an exhaustive `switch` on `notice.layout` needs the new case.
 - Breaking: `StratumAlert`, `StratumInlineAlert`, `StratumCallout`, `StratumInlineCallout`, and the Toast draw two new
   size steps. `WidgetSize.medium`, the usual default, and every smaller size draw Figma's medium look: a 20 px icon, a
   14 px title, `radius.md` corners, and in the cards the icon centered on the first line, buttons 32 px high, not 40,
@@ -317,6 +317,11 @@
 - The media viewer's thumbnail strip now follows Telegram Android: the current thumbnail sits at the middle of the
   viewer whatever the item count, every other thumbnail is a 3:4 portrait crop with the theme's smallest corner radius,
   and the current one keeps the height and widens to its picture, at least 1.25 and at most 2 times the others' width.
+  With no picture to take a shape from (a file mark, a failed picture, or one still loading) it is 8 to 7, 64 by 56 px
+  in the default theme, and eases to its picture's shape when that arrives.
+  A thumbnail whose picture still loads, with no `preview` that has loaded, shows an icon on a gray ground (a picture, a
+  film strip for a video, a music note for a sound), and the picture fades in over it. After a delete, each thumbnail
+  keeps its own picture, and none shows the deleted one's.
   Dragging the strip by finger, stylus, or the mouse's primary button, flinging it, or wheeling it makes the thumbnail
   under the middle the item in view at once, the pager jumping with no move animation and every thumbnail drawn at one
   width until the strip rests; on release, or when a wheel burst ends, it settles on the nearest thumbnail. A page the

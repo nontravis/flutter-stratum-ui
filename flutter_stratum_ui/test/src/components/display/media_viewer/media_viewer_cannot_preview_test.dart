@@ -5,7 +5,8 @@ import 'dart:typed_data' show Uint8List;
 import 'package:flutter/foundation.dart'
     show FlutterError, FlutterErrorDetails, debugDefaultTargetPlatformOverride;
 import 'package:flutter/semantics.dart' show CustomSemanticsAction;
-import 'package:flutter/services.dart' show LogicalKeyboardKey;
+import 'package:flutter/services.dart'
+    show LogicalKeyboardKey, SystemMouseCursors;
 import 'package:flutter_stratum_ui/src/components/common/model/media_viewer/media_viewer_action.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/media_viewer/media_viewer_file.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/media_viewer/media_viewer_item.dart';
@@ -500,13 +501,17 @@ void main() {
       expect(heard(tester), [_loadFailed]);
 
       await tester.tap(retry);
-      await tester.pump(const Duration(milliseconds: 500));
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 400));
+      await tester.pump();
       loads.last.completeError(StateError('offline'));
       await settle(tester);
       expect(heard(tester), ['Loading', _loadFailed]);
 
       await tester.tap(retry);
-      await tester.pump(const Duration(milliseconds: 500));
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 400));
+      await tester.pump();
       loads.last.complete(utf8.encode('hello'));
       await settle(tester);
       expect(find.text('hello'), findsOneWidget);
@@ -686,13 +691,18 @@ void main() {
     }
 
     testFailedLoads('mouse cursor: each button of the card shows the cursor of '
-        'a tap surface, and so does the page around it', (tester) async {
+        'a tap surface, and the page around it keeps the arrow', (
+      tester,
+    ) async {
       final plain = await plainInkWellCursor(tester, themedHost);
       await open(tester, [failing(), song()]);
 
       expect(await cursorAt(tester, tester.getCenter(retry)), plain);
       expect(await cursorAt(tester, tester.getCenter(openWith)), plain);
-      expect(await cursorAt(tester, const Offset(195, 200)), plain);
+      expect(
+        await cursorAt(tester, const Offset(195, 200)),
+        SystemMouseCursors.basic,
+      );
       await showItem(tester, 1);
       expect(await cursorAt(tester, tester.getCenter(openWith)), plain);
     });

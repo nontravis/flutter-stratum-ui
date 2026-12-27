@@ -35,8 +35,13 @@ import 'package:flutter_stratum_ui/src/components/display/media_viewer/media_vie
 import 'package:flutter_stratum_ui/src/components/display/media_viewer/media_viewer_page.dart';
 import 'package:flutter_stratum_ui/src/components/display/media_viewer/media_viewer_page_gap.dart';
 import 'package:flutter_stratum_ui/src/components/display/media_viewer/media_viewer_pager.dart';
+import 'package:flutter_stratum_ui/src/components/display/media_viewer/media_viewer_route.dart';
 import 'package:flutter_stratum_ui/src/components/display/media_viewer/media_viewer_side_buttons.dart';
 import 'package:flutter_stratum_ui/src/components/display/media_viewer/media_viewer_strip.dart';
+import 'package:flutter_stratum_ui/src/components/display/media_viewer/media_viewer_strip_geometry.dart'
+    show stripPictureBox;
+import 'package:flutter_stratum_ui/src/components/display/media_viewer/media_viewer_strip_image.dart';
+import 'package:flutter_stratum_ui/src/components/display/media_viewer/media_viewer_strip_pictures.dart';
 import 'package:flutter_stratum_ui/src/components/display/media_viewer/media_viewer_top_bar.dart';
 import 'package:flutter_stratum_ui/src/components/display/media_viewer/media_viewer_zoom.dart';
 import 'package:flutter_stratum_ui/src/components/feedback/toast/toast_host.dart';
@@ -199,6 +204,14 @@ class MediaViewerState extends State<MediaViewer>
   final _isDetailed = ValueNotifier<bool>(false);
   final _runner = MediaViewerActionRunner();
   final _files = MediaViewerFileCache();
+  late final _stripPictures = MediaViewerStripPictures(
+    files: _files,
+    shrink: (picture) => MediaViewerStripImage(
+      mediaViewerGuardedImage(context, picture),
+      box: _thumbnailBox,
+    ),
+    boxOf: () => _thumbnailBox,
+  );
   final _moreMenu = StratumOverlayController();
 
   /// The viewer's own copy of the items, so a delete never changes the list
@@ -343,6 +356,28 @@ class MediaViewerState extends State<MediaViewer>
     _pageStepper = null;
   }
 
+  /// The widest thumbnail, in device pixels.
+  Size get _thumbnailBox =>
+      stripPictureBox(StratumTheme.of(context).space.xl6) *
+      MediaQuery.devicePixelRatioOf(context);
+
+  /// Takes the small picture a previewer offers for [item]'s thumbnail, until
+  /// the page [by] withdraws it.
+  void offerThumbnail(
+    MediaViewerItem item,
+    MediaViewerThumbnailDraw draw, {
+    required Object by,
+  }) => _stripPictures.offer(item, draw, by: by);
+
+  /// Drops the offer of [by], whose page goes; a picture made of it stays.
+  void withdrawThumbnail(MediaViewerItem item, {required Object by}) =>
+      _stripPictures.withdraw(item, by: by);
+
+  void _followStrip() => _stripPictures.follow(
+    isOpened: MediaViewerRoute.isOpenedOf(context),
+    isStripShown: _items.length > 1,
+  );
+
   /// Shows the item at [index] at once, with no page animation.
   @visibleForTesting
   void showItem(int index) {
@@ -375,6 +410,7 @@ class MediaViewerState extends State<MediaViewer>
   void didChangeDependencies() {
     super.didChangeDependencies();
     _pages.clear();
+    _followStrip();
     _chrome.isScreenReaderOn = MediaQuery.accessibleNavigationOf(context);
     final animation = StratumTheme.of(context).animation;
     final level = animation.normal;
@@ -416,6 +452,7 @@ class MediaViewerState extends State<MediaViewer>
     _isDetailed.dispose();
     _isScrubbing.dispose();
     _runner.dispose();
+    _stripPictures.dispose();
     _files.dispose();
     _moreMenu.dispose();
     super.dispose();
@@ -450,9 +487,14 @@ class MediaViewerState extends State<MediaViewer>
     setState(() {
       _pageKeys.removeAt(removed);
       _items = [..._items]..removeAt(removed);
-      _files.release(item);
+      // The app may list one item twice.
+      if (!_items.any((other) => identical(other, item))) {
+        _files.release(item);
+        _stripPictures.release(item);
+      }
       _pages.clear();
     });
+    _followStrip();
     // The place comes before the jump, whose settle would else commit a page
     // change and reset the zoom of an item that stays in view.
     _current.value = next;
@@ -484,7 +526,9 @@ class MediaViewerState extends State<MediaViewer>
     _isDetailed.value = false;
     _isScrubbing.value = false;
     setState(() {
-      _items.forEach(_files.release);
+      _items
+        ..forEach(_files.release)
+        ..forEach(_stripPictures.release);
       _items = const [];
       _pageKeys.clear();
       _pages.clear();
@@ -637,9 +681,7 @@ class MediaViewerState extends State<MediaViewer>
               host,
               successText,
               FeedbackState.positive,
-              layout: action.role == MediaViewerReadyRole.copy
-                  ? StratumToastLayout.compact
-                  : StratumToastLayout.card,
+              layout: StratumToastLayout.compact,
             );
           }
         case MediaViewerActionUnsupported():
@@ -701,7 +743,7 @@ class MediaViewerState extends State<MediaViewer>
     StratumToastHostState? host,
     String message,
     FeedbackState kind, {
-    StratumToastLayout layout = StratumToastLayout.card,
+    StratumToastLayout layout = StratumToastLayout.inline,
     StratumButton? retryButton,
   }) {
     if (host == null || message.isEmpty || !host.mounted) return;
@@ -987,7 +1029,6 @@ class MediaViewerState extends State<MediaViewer>
             MediaViewerSideButtons(
               index: _current,
               count: _items.length,
-              endRoom: _zoom.sideRoom,
               columnWidth: _zoom.columnWidth,
               isZoomed: _canZoomOut,
               previousLabel: widget.previousLabel,
@@ -1063,6 +1104,7 @@ class MediaViewerState extends State<MediaViewer>
                       items: _items,
                       index: _current,
                       pager: _pager,
+                      pictures: _stripPictures,
                       positionLabelBuilder: widget.positionLabelBuilder,
                       onPicked: _moveTo,
                       onScrubbed: _jumpTo,

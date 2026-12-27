@@ -6,6 +6,7 @@ import 'package:cross_file_io/cross_file_io.dart';
 import 'package:flutter/rendering.dart' show RenderParagraph, SemanticsNode;
 import 'package:flutter_stratum_ui/src/components/common/l10n/stratum_labels.dart';
 import 'package:flutter_stratum_ui/src/components/common/loading/spinner_indeterminate.dart';
+import 'package:flutter_stratum_ui/src/components/common/model/feedback_accent/stratum_feedback_accent.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/media_viewer/media_viewer_action.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/media_viewer/media_viewer_action_outcome.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/media_viewer/media_viewer_file.dart';
@@ -93,6 +94,7 @@ void main() {
     String Function(String action)? actionFailedLabelBuilder,
     String Function(String action)? actionUnsupportedLabelBuilder,
     String? retryLabel,
+    Locale? locale,
     StratumThemeSet? themes,
   }) async {
     tester.view.physicalSize = window;
@@ -104,6 +106,7 @@ void main() {
     });
     await tester.pumpWidget(
       MaterialApp(
+        locale: locale,
         supportedLocales: const [Locale('en'), Locale('th')],
         localizationsDelegates: GlobalMaterialLocalizations.delegates,
         builder: (context, child) => MediaQuery(
@@ -189,6 +192,9 @@ void main() {
       return outcomes[(runs.length - 1).clamp(0, outcomes.length - 1)];
     },
   );
+
+  StratumToastPlainLook shownToast(WidgetTester tester) =>
+      tester.widget(find.byType(StratumToastPlainLook));
 
   Future<void> press(WidgetTester tester, String label) async {
     await tester.tap(iconButton(label));
@@ -467,79 +473,31 @@ void main() {
         .notice
         .layout;
 
-    for (final (name, success, message) in const [
-      ("the role's text", null, 'Copied'),
-      ("the action's own success text", 'Link copied', 'Link copied'),
-    ]) {
-      testWidgets('a copy that succeeds shows a compact notice with $name', (
-        tester,
-      ) async {
-        final copy = ending(
-          [const MediaViewerActionOutcome.done()],
-          label: 'Copy',
-          role: MediaViewerReadyRole.copy,
-          success: success,
-        );
-        await open(tester, actions: [MediaViewerAction.ready(copy)]);
+    Finder inToast(Type type) => find.descendant(
+      of: find.byType(StratumToastPlainLook),
+      matching: find.byType(type),
+    );
 
-        await press(tester, 'Copy');
-
-        expect(find.text(message), findsOneWidget);
-        expect(layoutShown(tester), StratumToastLayout.compact);
-        expect(
-          tester.getSize(find.byType(StratumToastPlainLook)).width,
-          lessThan(
-            tester.view.physicalSize.width / tester.view.devicePixelRatio / 2,
-          ),
-          reason: 'the pill hugs its message',
-        );
-        expect(_checkIcon, findsOneWidget);
-        expect(
-          find.descendant(
-            of: find.byType(StratumToastPlainLook),
-            matching: find.byType(StratumModalCloseButton),
-          ),
-          findsNothing,
-        );
-        await finish(tester);
-      });
-    }
-
-    for (final (name, outcome, role, success) in const [
+    for (final (name, role, success, message) in const [
+      ('a copy', MediaViewerReadyRole.copy, null, 'Copied'),
       (
-        'a download that succeeds',
-        MediaViewerActionOutcome.done(),
-        MediaViewerReadyRole.download,
-        null,
+        'a copy with its own success text',
+        MediaViewerReadyRole.copy,
+        'Link copied',
+        'Link copied',
       ),
+      ('a download', MediaViewerReadyRole.download, null, 'Saved'),
       (
         'a share with its own success text',
-        MediaViewerActionOutcome.done(),
         MediaViewerReadyRole.share,
         'Sent',
-      ),
-      (
-        'a failed copy',
-        MediaViewerActionOutcome.failed('denied'),
-        MediaViewerReadyRole.copy,
-        null,
-      ),
-      (
-        'a copy that does not fit the file',
-        MediaViewerActionOutcome.unsupported(),
-        MediaViewerReadyRole.copy,
-        null,
-      ),
-      (
-        'a copy with no app',
-        MediaViewerActionOutcome.noApp(),
-        MediaViewerReadyRole.copy,
-        null,
+        'Sent',
       ),
     ]) {
-      testWidgets('$name keeps the card', (tester) async {
+      testWidgets('$name that succeeds shows a compact notice with no close '
+          'button', (tester) async {
         final action = ending(
-          [outcome],
+          [const MediaViewerActionOutcome.done()],
           label: 'Copy',
           role: role,
           success: success,
@@ -547,8 +505,79 @@ void main() {
         await open(tester, actions: [MediaViewerAction.ready(action)]);
 
         await press(tester, 'Copy');
+        await tester.pump(const Duration(seconds: 1));
 
-        expect(layoutShown(tester), StratumToastLayout.card);
+        expect(find.text(message), findsOneWidget);
+        expect(layoutShown(tester), StratumToastLayout.compact);
+        final pill = tester.getRect(find.byType(StratumToastPlainLook));
+        expect(
+          pill.width,
+          lessThan(_tablet.width / 2),
+          reason: 'the pill hugs its message',
+        );
+        expect(_checkIcon, findsOneWidget);
+        expect(inToast(StratumModalCloseButton), findsNothing);
+        await finish(tester);
+      });
+    }
+
+    testWidgets('a success text too long for one line wraps whole inside the '
+        'compact notice', (tester) async {
+      const text = 'The picture was sent to every member of the family album';
+      final action = ending(
+        [const MediaViewerActionOutcome.done()],
+        label: 'Copy',
+        role: MediaViewerReadyRole.share,
+        success: text,
+      );
+      await open(
+        tester,
+        actions: [MediaViewerAction.ready(action)],
+        window: const Size(390, 844),
+      );
+
+      await press(tester, 'Copy');
+      await tester.pump(const Duration(seconds: 1));
+
+      expect(layoutShown(tester), StratumToastLayout.compact);
+      final paragraph = tester.renderObject<RenderParagraph>(find.text(text));
+      expect(paragraph.size.height, greaterThan(paragraph.preferredLineHeight));
+      expect(paragraph.didExceedMaxLines, isFalse);
+      final pill = tester.getRect(find.byType(StratumToastPlainLook));
+      expect(pill.expandToInclude(tester.getRect(find.text(text))), pill);
+      expect(pill.left, greaterThanOrEqualTo(0));
+      expect(pill.right, lessThanOrEqualTo(390));
+      await finish(tester);
+    });
+
+    for (final (name, outcome, hasRetry) in const [
+      ('a failure', MediaViewerActionOutcome.failed('denied'), true),
+      (
+        'an action that does not fit the file',
+        MediaViewerActionOutcome.unsupported(),
+        false,
+      ),
+      ('no app', MediaViewerActionOutcome.noApp(), false),
+    ]) {
+      testWidgets('$name shows the inline row with its close button', (
+        tester,
+      ) async {
+        final action = ending(
+          [outcome],
+          label: 'Copy',
+          role: MediaViewerReadyRole.copy,
+        );
+        await open(tester, actions: [MediaViewerAction.ready(action)]);
+
+        await press(tester, 'Copy');
+        await tester.pump(const Duration(seconds: 1));
+
+        expect(layoutShown(tester), StratumToastLayout.inline);
+        expect(inToast(StratumModalCloseButton), findsOneWidget);
+        expect(
+          inToast(StratumButton),
+          hasRetry ? findsOneWidget : findsNothing,
+        );
         await finish(tester);
       });
     }
@@ -611,9 +640,14 @@ void main() {
       ('a tablet', _tablet, WidgetSize.large, 24.0),
     ]) {
       testWidgets('under a theme whose default size is large the Toast takes '
-          'the ${look.name} look on $name', (tester) async {
+          'the ${look.name} look on $name, on a success and on a failure', (
+        tester,
+      ) async {
         final copy = ending(
-          [const MediaViewerActionOutcome.done()],
+          [
+            const MediaViewerActionOutcome.failed('denied'),
+            const MediaViewerActionOutcome.done(),
+          ],
           label: 'Copy',
           role: MediaViewerReadyRole.copy,
         );
@@ -631,8 +665,71 @@ void main() {
         );
 
         await press(tester, 'Copy');
+        expect(tester.widget<Icon>(_errorIcon).size, iconSize);
+        expect(shownToast(tester).notice.accent, StratumFeedbackAccent.light);
+        await finish(tester);
+        await press(tester, 'Copy');
 
         expect(tester.widget<Icon>(_checkIcon).size, iconSize);
+        expect(shownToast(tester).notice.layout, StratumToastLayout.compact);
+        expect(shownToast(tester).notice.accent, StratumFeedbackAccent.light);
+        await finish(tester);
+      });
+    }
+
+    for (final (width, scale, locale, isUnder) in const [
+      (390.0, 1.0, Locale('en'), false),
+      (390.0, 1.0, Locale('th'), null),
+      (320.0, 2.0, Locale('en'), true),
+      (320.0, 2.0, Locale('th'), true),
+      (390.0, 2.0, Locale('en'), true),
+      (320.0, 1.0, Locale('en'), null),
+      (320.0, 1.0, Locale('th'), null),
+      (390.0, 2.0, Locale('th'), true),
+    ]) {
+      testWidgets('target size: at ${scale}x text on a $width px phone in '
+          '${locale.languageCode} the error Toast overflows nothing and its '
+          'buttons keep their size', (tester) async {
+        final action = ending([
+          MediaViewerActionOutcome.failed(StateError('denied')),
+        ]);
+        await open(
+          tester,
+          actions: [MediaViewerAction.ready(action)],
+          window: Size(width, 844),
+          textScale: scale,
+          locale: locale,
+        );
+        await press(tester, 'Save');
+        await tester.pump(const Duration(seconds: 1));
+
+        expect(tester.takeException(), isNull);
+        final toast = find.byType(StratumToastPlainLook);
+        Finder on(Type type) =>
+            find.descendant(of: toast, matching: find.byType(type));
+        final card = tester.getRect(toast);
+        final retry = tester.getRect(on(StratumButton));
+        final close = tester.getRect(on(StratumModalCloseButton));
+        final text = tester.getRect(
+          find.descendant(
+            of: toast,
+            matching: find.text(shownToast(tester).notice.message),
+          ),
+        );
+        for (final part in [retry, close, text]) {
+          expect(card.expandToInclude(part), card);
+        }
+        expect(retry.overlaps(text), isFalse);
+        expect(retry.overlaps(close), isFalse);
+        if (isUnder != null) {
+          expect(retry.top >= text.bottom, isUnder);
+        }
+        await expectLater(
+          tester,
+          meetsGuideline(
+            const MinimumTapTargetGuideline(size: Size(24, 24), link: ''),
+          ),
+        );
         await finish(tester);
       });
     }
