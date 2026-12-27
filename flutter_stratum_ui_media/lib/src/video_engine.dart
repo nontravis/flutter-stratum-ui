@@ -117,6 +117,12 @@ class VideoEngine {
 /// A length no clip reaches, and that a browser's numbers still hold.
 const _endless = Duration(days: 36500);
 
+/// What a length the engine does not know turns into: the Apple one, for each
+/// live stream, and the Android one send the least 64-bit number plus one as
+/// milliseconds, which overflows to this. No clip is so short: a single frame
+/// takes longer.
+const _overflowedLength = Duration(milliseconds: 1);
+
 /// The package takes the length as the end of every position, so a clip that
 /// states none is given [_endless]. Its position then moves, and it reads
 /// completed only when the engine says so.
@@ -160,7 +166,7 @@ class _Player extends VideoPlayerController {
 
   @override
   set value(VideoPlayerValue next) {
-    super.value = next.isInitialized && next.duration <= Duration.zero
+    super.value = next.isInitialized && next.duration <= _overflowedLength
         ? next.copyWith(duration: _endless)
         : next;
   }

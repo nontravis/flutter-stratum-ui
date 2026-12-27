@@ -36,6 +36,17 @@ void main() {
     await expectLater(read, completes);
   });
 
+  test('the shortest clip above an overflowed length keeps its own', () async {
+    platform.length = const Duration(milliseconds: 2);
+    final engine = open();
+
+    await engine.initialize();
+
+    expect(engine.hasLength, isTrue);
+    expect(engine.duration, platform.length);
+    await engine.dispose();
+  });
+
   test('a position read before the load states no length', () async {
     final engine = open();
 

@@ -1616,8 +1616,10 @@ void main() {
   // A live stream, or a file that states no length.
   for (final length in [
     Duration.zero,
-    // As the engines send for one.
-    const Duration(milliseconds: -922337203685),
+    // As the Apple and Android engines send for one; it overflows to 1 ms.
+    const Duration(milliseconds: -0x7FFFFFFFFFFFFFFF),
+    // As a browser's engine sends for one.
+    const Duration(milliseconds: -9007199254740990),
   ]) {
     group('a clip with the length $length', () {
       setUp(() => engine.length = length);
