@@ -6,7 +6,8 @@ Spacing; `Space`; `SpaceDirectional`; Focus ring; `StratumFocusBorder`; `Stratum
 Ids and screen-reader actions on a tap surface; Show and hide; `Show`; Swap; `Swap`; Modal layout; `showAutoModal`; `showSheetModal`; `showFloatModal`; `showCenterModal`; `ModalLayout`;
 List body; Type and size; Corners; Close and handle; Insets; Style; Split layout; `SplitLayout`; Resize; Divider look;
 Keep widths; Page layout; `PageLayout`; Rebuild scope; Keyboard; Loading; Drawers; Side panes; Controller;
-File drop; `FileDropTarget`; `FileDropScope`; Media ground; `MediaGround`; `MediaGroundLook`; Hover and focus observers; `HoverBuilder`; `FocusBuilder`; Both
+File drop; `FileDropTarget`; `FileDropScope`; Media ground; `MediaGround`; `MediaPlate`; `MediaGroundEnd`; `MediaGroundLook`;
+Hover and focus observers; `HoverBuilder`; `FocusBuilder`; Both
 
 ## Box layouts
 

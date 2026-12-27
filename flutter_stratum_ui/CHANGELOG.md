@@ -2,10 +2,24 @@
 
 ## Unreleased
 
-- `StratumModalCloseButton` on a `MediaGround` takes the look of the picture under it, so it stays readable; a
-  `customStyle` color still wins.
-- `StratumIconButton` on a `MediaGround` takes the look of the picture under it, so it stays readable; a
-  `customStyle` color still wins.
+- New `MediaGround`, which lays content over a picture and reads the pixels under each spot, and
+  `MediaGround.maybeOf(context)`, which gives a widget the `MediaGroundLook` for its own box: faint with black content
+  on a bright part, strong with white content on any other part and while the picture is not read.
+- New `MediaGroundLook`, the colors a component takes from the picture it lies on: `fill`, `hoverFill`, `pressFill`,
+  and `content`.
+- New `MediaPlate`, which puts a fill behind a caption or a widget of your own on a `MediaGround`. Text and icons in it
+  take the color that reads on the fill, and a button in it takes the plate's look; both fade with the plate. Outside a
+  ground it shows its child alone.
+- New `MediaGroundEnd`, which ends a media ground around an opaque surface the app draws itself. Opened surfaces,
+  the boxes of form fields, and Stratum boxes with an opaque fill end it on their own, so what lies on them keeps its
+  own colors; any other translucent fill ends nothing.
+- On a `MediaGround`, a button with no opaque fill, and every `shaded` button, takes the look of the picture under it
+  and fades between looks. Its badge, shortcut caps, busy mark, and divider follow the content color. Its border and
+  hover bevel stay, and a `customStyle` color still wins. A button with an opaque `customStyle.background` takes no look:
+  its content keeps the colors it has off a ground.
+- A focused button on a `MediaGround`, an opaque one included, shows a white and a black line in place of the theme's
+  and the app-wide ring colors. The ring keeps its width, gap, and placement, and a focus color on that one button
+  still wins.
 - The close button of `StratumImage` and `StratumVideo` takes the look of the picture under it: a black X on a faint
   fill where the picture is bright, a white X on a strong fill anywhere else, while the picture loads, once it failed, and
   over a Video's `child`. Focused, it shows a white and a black ring line. With no picture and no child it looks as before,
@@ -18,27 +32,9 @@
 - The close button of `StratumMarketingModal` over `media` takes the look of the picture under it in place of the dark
   disc: a black X on a faint fill where the media is bright, a white X on a strong fill anywhere else. New
   `StratumMarketingModal.closeButtonStyle` sets the button's own style; a color there wins.
-- A focused button on a `MediaGround`, an opaque one included, shows a white and a black line in place of the theme's
-  and the app-wide ring colors. The ring keeps its width, gap, and placement, and a focus color on that one button
-  still wins.
-- On a `MediaGround`, a button with no opaque fill, and every `shaded` button, takes the look of the picture under it
-  and fades between looks. Its badge, shortcut caps, busy mark, and divider follow the content color. Its border and
-  hover bevel stay, and a `customStyle` color still wins. A button with an opaque `customStyle.background` takes no look:
-  its content keeps the colors it has off a ground.
-- New `MediaGround`, which lays content over a picture and reads the pixels under each spot, and
-  `MediaGround.maybeOf(context)`, which gives a widget the `MediaGroundLook` for its own box: faint with black content
-  on a bright part, strong with white content on any other part and while the picture is not read.
-- New `MediaPlate`, which puts a fill behind a caption or a widget of your own on a `MediaGround`. Text and icons in it
-  take the color that reads on the fill, and a button in it takes the plate's look; both fade with the plate. Outside a
-  ground it shows its child alone.
 - Breaking: `StratumTextStyle.colorRole` is nullable. Null means the recipe names no color; it still reads as
   `FontColor.primary`, and in a `MediaPlate` as the plate's content color. Add `.colorPrimary` to a recipe that must stay
   primary there.
-- New `MediaGroundEnd`, which ends a media ground around an opaque surface the app draws itself. Opened surfaces,
-  the boxes of form fields, and Stratum boxes with an opaque fill end it on their own, so what lies on them keeps its
-  own colors; any other translucent fill ends nothing.
-- New `MediaGroundLook`, the colors a component takes from the picture it lies on: `fill`, `hoverFill`, `pressFill`,
-  and `content`.
 - Breaking: the package needs Flutter 3.50.3 or later, because on 3.50.0 to 3.50.2 with Impeller on Vulkan
   `Image.toByteData` can read a snapshot before the GPU has drawn it.
 - The theme schema moves to `stratum-theme/v2.11.0`: each `opacity` set takes `media-plate`, the fill at rest of the
