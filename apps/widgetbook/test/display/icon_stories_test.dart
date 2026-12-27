@@ -4,6 +4,7 @@ import 'package:flutter_stratum_ui/src/themes/constant/widget_size.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart' hide Badge;
 import 'package:stratum_ui_widgetbook/display/icon.stories.dart' as stories;
+import 'package:stratum_ui_widgetbook/kit/example_gallery.dart';
 import 'package:stratum_ui_widgetbook/kit/story_set.dart';
 
 import '../support/open_story.dart';
@@ -126,22 +127,22 @@ void main() {
     await tester.pumpWidget(const SizedBox());
   });
 
-  testWidgets('the Example story holds one scenario per real use, each '
-      'drawing an icon', (tester) async {
-    final story = _page.stories.singleWhere(
-      (story) => story.name == StoryNames.example,
+  testWidgets('the Example story draws the Figma examples in order', (
+    tester,
+  ) async {
+    await openScenario<StratumIcon>(
+      tester,
+      '${_page.fullPath}/${StoryNames.example}',
+      figmaExamplesScenarioName,
+      catalog: _catalog,
     );
 
-    expect(story.scenarios, hasLength(5));
-    for (final scenario in story.scenarios) {
-      await openScenario<StratumIcon>(
-        tester,
-        '${_page.fullPath}/${StoryNames.example}',
-        scenario.name,
-        catalog: _catalog,
-      );
-      expect(tester.takeException(), isNull, reason: scenario.name);
-    }
-    await tester.pumpWidget(const SizedBox());
+    expect(
+      tester
+          .widget<ExampleGallery>(find.byType(ExampleGallery))
+          .examples
+          .map((example) => example.caption),
+      ['A row in settings', 'A food category', 'A person with no picture'],
+    );
   });
 }

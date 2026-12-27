@@ -1,6 +1,8 @@
 import 'dart:io';
 
 import 'package:flutter/rendering.dart' show RenderRepaintBoundary;
+import 'package:flutter_stratum_ui/src/components/common/utility/slot.dart';
+import 'package:flutter_stratum_ui/src/components/control/button/button.dart';
 import 'package:flutter_stratum_ui/src/components/display/illustration/stratum_illustration.dart';
 import 'package:flutter_stratum_ui/src/themes/theme_application.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -248,6 +250,26 @@ void main() {
     }
   });
 
+  testWidgets('the Example scenes draw no slot placeholder', (tester) async {
+    final story = StratumIllustrationComponent.stories.singleWhere(
+      (story) => story.name == StoryNames.example,
+    );
+    final buttons = <int>[];
+    for (final scenario in story.scenarios) {
+      await openScenario<StratumIllustration>(
+        tester,
+        '$_page/${StoryNames.example}',
+        scenario.name,
+        catalog: _catalog,
+      );
+      expect(find.byType(StratumSlot), findsNothing, reason: scenario.name);
+      buttons.add(find.byType(StratumButton).evaluate().length);
+    }
+
+    // The cart, the inbox, and the flight scene, in that order.
+    expect(buttons, [1, 0, 1]);
+  });
+
   test('the catalog assets hold only the placeholder art and the generated '
       'sample pictures', () {
     final assets = [
@@ -261,6 +283,7 @@ void main() {
       [
         'assets/sample_image.png',
         'assets/sample_ocean.png',
+        'assets/sample_shop_mark.png',
         'assets/sample_sunset.png',
         for (final file in _placeholderFiles.toList()..sort())
           '$_artFolder/$file',

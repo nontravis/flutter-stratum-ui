@@ -1,12 +1,9 @@
-import 'package:flutter_stratum_ui/src/components/common/layout/column_layout.dart';
 import 'package:flutter_stratum_ui/src/components/common/layout/container_layout.dart';
-import 'package:flutter_stratum_ui/src/components/common/layout/row_layout.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/divider/stratum_divider_addon.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/divider/stratum_divider_caption_place.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/text_style/stratum_text_style.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/widget_style.dart';
 import 'package:flutter_stratum_ui/src/components/common/utility/slot.dart';
-import 'package:flutter_stratum_ui/src/components/common/utility/space_directional.dart';
 import 'package:flutter_stratum_ui/src/components/display/divider/divider.dart';
 import 'package:flutter_stratum_ui/src/extensions/context_extension.dart';
 import 'package:material_ui/material_ui.dart' hide Badge;
@@ -17,6 +14,7 @@ import '../kit/docs/catalog_docs.dart';
 import '../kit/docs/catalog_usage.dart';
 import '../kit/docs/stratum_docs.dart';
 import '../kit/docs/usage_example.dart';
+import '../kit/example_gallery.dart';
 import '../kit/example_scenario.dart';
 import '../kit/playground_frame.dart';
 import '../kit/preset.dart';
@@ -24,6 +22,7 @@ import '../kit/sample_text.dart';
 import '../kit/variants_grid.dart';
 import '../shell/catalog_section.dart';
 import 'divider_knobs.dart';
+import 'divider_figma_examples.dart';
 
 part 'divider.stories.g.dart';
 part 'divider.stories.usage.g.dart';
@@ -222,104 +221,8 @@ final $Accessibility = _Story(
   setup: accessibilitySetup,
 );
 
-const _foodScenario = 'Food delivery: order summary';
-const _bankingScenario = 'Banking: transfer details';
-const _travelScenario = 'Travel: flight card';
-
-const _shopName = SampleText(
-  th: 'ร้านข้าวมันไก่ป้าแดง',
-  en: 'Red Auntie Chicken Rice',
-);
-const _itemLine = SampleText(th: 'ข้าวมันไก่ 2 จาน', en: 'Chicken rice x 2');
-const _itemPrice = SampleText(th: '฿ 100', en: '฿ 100');
-const _total = SampleText(th: 'รวมทั้งหมด ฿ 115', en: 'Total ฿ 115');
-
-const _transferTitle = SampleText(
-  th: 'โอนเงินให้สมศักดิ์',
-  en: 'Transfer to Somsak',
-);
-const _transferAmount = SampleText(th: '฿ 2,500.00', en: '฿ 2,500.00');
-const _transferTime = SampleText(th: '5 ธ.ค. 14:30', en: '5 Dec 14:30');
-const _transferFrom = SampleText(
-  th: 'จากบัญชีออมทรัพย์',
-  en: 'From savings account',
-);
-
-const _departCity = SampleText(th: 'กรุงเทพฯ', en: 'Bangkok');
-const _arriveCity = SampleText(th: 'เชียงใหม่', en: 'Chiang Mai');
-const _flightTime = SampleText(th: '08:15 - 09:35', en: '08:15 - 09:35');
-
-/// A surface the scene draws its content on.
-Widget _card(BuildContext context, {required Widget child}) => ContainerLayout(
-  style: WidgetStyle(
-    width: 280,
-    backgroundColor: context.theme.color.background.defaults.surface,
-    borderRadius: BorderRadius.circular(context.theme.radius.lg),
-    padding: SpaceDirectional.insetAll(context.theme.space.md),
-  ),
-  child: child,
-);
-
-Widget _foodScene(BuildContext context) => _card(
-  context,
-  child: ColumnLayout(
-    crossAxisAlignment: CrossAxisAlignment.stretch,
-    gap: context.theme.space.sm,
-    children: [
-      Text(_shopName.of(context)),
-      const StratumDivider(),
-      RowLayout(
-        mainAxisAlignment: MainAxisAlignment.spaceBetween,
-        gap: context.theme.space.sm,
-        children: [
-          Flexible(child: Text(_itemLine.of(context))),
-          Text(_itemPrice.of(context)),
-        ],
-      ),
-      const StratumDivider(),
-      Text(_total.of(context)),
-    ],
-  ),
-);
-
-Widget _bankingScene(BuildContext context) => _card(
-  context,
-  child: ColumnLayout(
-    crossAxisAlignment: CrossAxisAlignment.stretch,
-    gap: context.theme.space.sm,
-    children: [
-      Text(_transferTitle.of(context)),
-      Text(_transferAmount.of(context)),
-      const StratumDivider(),
-      Text(_transferFrom.of(context)),
-      Text(_transferTime.of(context)),
-    ],
-  ),
-);
-
-Widget _travelScene(BuildContext context) => _card(
-  context,
-  child: SizedBox(
-    height: 56,
-    child: RowLayout(
-      gap: context.theme.space.sm,
-      children: [
-        Flexible(child: Text(_departCity.of(context))),
-        const StratumDivider(axis: Axis.vertical),
-        Flexible(child: Text(_arriveCity.of(context))),
-        const StratumDivider(axis: Axis.vertical),
-        Flexible(child: Text(_flightTime.of(context))),
-      ],
-    ),
-  ),
-);
-
 final $Example = _Story(
-  scenarios: [
-    ExampleScenario(name: _foodScenario, scene: _foodScene),
-    ExampleScenario(name: _bankingScenario, scene: _bankingScene),
-    ExampleScenario(name: _travelScenario, scene: _travelScene),
-  ],
+  scenarios: [ExampleGalleryScenario(examples: dividerExamples)],
   args: _fixedKnobs(),
   builder: _frameChild,
   setup: exampleSetup,

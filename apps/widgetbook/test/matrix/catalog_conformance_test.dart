@@ -24,8 +24,6 @@ final _noFigmaPages = <String>{
   '${CatalogFolder.chat}/Chat view',
   '${CatalogFolder.link}/Linkified text',
   '${CatalogFolder.buttons}/Reorder handle',
-  '${CatalogFolder.qrCodeAndBarcode}/QR code',
-  '${CatalogFolder.qrCodeAndBarcode}/Barcode',
   '${CatalogSection.feedback.label}/Placeholder page',
   '${CatalogFolder.loading}/Skeleton',
   '${CatalogSection.feedback.label}/Update gate',

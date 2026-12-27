@@ -1,11 +1,8 @@
-import 'package:flutter_stratum_ui/src/components/common/layout/container_layout.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/step/stratum_step_status.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/step/stratum_step_style.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/step/stratum_steps_metrics.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/widget_style.dart';
 import 'package:flutter_stratum_ui/src/components/common/utility/slot.dart';
-import 'package:flutter_stratum_ui/src/components/common/utility/space_directional.dart';
-import 'package:flutter_stratum_ui/src/components/control/icon_button/icon_button.dart';
 import 'package:flutter_stratum_ui/src/components/display/step/step.dart';
 import 'package:flutter_stratum_ui/src/components/display/step/steps.dart';
 import 'package:flutter_stratum_ui/src/extensions/context_extension.dart';
@@ -21,6 +18,7 @@ import '../kit/docs/catalog_docs.dart';
 import '../kit/docs/catalog_usage.dart';
 import '../kit/docs/stratum_docs.dart';
 import '../kit/docs/usage_example.dart';
+import '../kit/example_gallery.dart';
 import '../kit/example_scenario.dart';
 import '../kit/playground_frame.dart';
 import '../kit/preset.dart';
@@ -29,6 +27,7 @@ import '../kit/style_presets.dart';
 import '../kit/variants_grid.dart';
 import '../shell/catalog_section.dart';
 import 'steps_knobs.dart';
+import 'steps_figma_examples.dart';
 
 part 'steps.stories.g.dart';
 part 'steps.stories.usage.g.dart';
@@ -102,20 +101,6 @@ final componentMeta = ComponentMeta(
 const _cart = SampleText(th: 'ตะกร้า', en: 'Cart');
 const _address = SampleText(th: 'ที่อยู่จัดส่ง', en: 'Address');
 const _payment = SampleText(th: 'ชำระเงิน', en: 'Payment');
-const _review = SampleText(th: 'ตรวจสอบ', en: 'Review');
-
-const _booked = SampleText(th: 'จองแล้ว', en: 'Booked');
-const _packed = SampleText(th: 'แพ็กของ', en: 'Packed');
-const _shipped = SampleText(th: 'จัดส่ง', en: 'Shipped');
-const _delivered = SampleText(th: 'ส่งถึงแล้ว', en: 'Delivered');
-
-const _account = SampleText(th: 'สร้างบัญชี', en: 'Create account');
-const _profile = SampleText(th: 'ข้อมูลส่วนตัว', en: 'Your profile');
-const _done = SampleText(th: 'เสร็จสิ้น', en: 'All done');
-
-List<StratumStep> _stepsOf(BuildContext context, List<SampleText> titles) => [
-  for (final title in titles) StratumStep(title: title.of(context)),
-];
 
 /// The icon of each generated step under the icon style, in step order.
 const _stepIcons = <IconData>[
@@ -412,142 +397,8 @@ final $Accessibility = _Story(
   setup: accessibilitySetup,
 );
 
-const _checkoutScenario = 'Shop: checkout progress';
-const _trackingScenario = 'Delivery: parcel tracking';
-const _signupScenario = 'Onboarding: sign-up flow';
-const _addressScenario = 'Marketplace: address needs a fix';
-const _revisitScenario = 'Booking: go back to a finished step';
-
-const _search = SampleText(th: 'ค้นหาเที่ยวบิน', en: 'Search');
-const _seats = SampleText(th: 'เลือกที่นั่ง', en: 'Seats');
-const _passengers = SampleText(th: 'ผู้โดยสาร', en: 'Passengers');
-const _ticket = SampleText(th: 'ออกตั๋ว', en: 'Ticket');
-const _continue = SampleText(th: 'ต่อไป', en: 'Continue');
-
-/// A surface the scene draws its content on.
-Widget _card(BuildContext context, {required Widget child}) => ContainerLayout(
-  style: WidgetStyle(
-    width: _stageWidth,
-    backgroundColor: context.theme.color.background.defaults.surface,
-    borderRadius: BorderRadius.circular(context.theme.radius.lg),
-    padding: SpaceDirectional.insetAll(context.theme.space.md),
-  ),
-  child: child,
-);
-
-Widget _checkoutScene(BuildContext context) => _card(
-  context,
-  child: StratumSteps(
-    steps: _stepsOf(context, const [_cart, _address, _payment, _review]),
-  ),
-);
-
-Widget _trackingScene(BuildContext context) => _card(
-  context,
-  child: StratumSteps(
-    axis: Axis.vertical,
-    steps: _stepsOf(context, const [_booked, _packed, _shipped, _delivered]),
-  ),
-);
-
-Widget _signupScene(BuildContext context) => _card(
-  context,
-  child: StratumSteps(
-    steps: _stepsOf(context, const [_account, _profile, _done]),
-  ),
-);
-
-Widget _addressScene(BuildContext context) => _card(
-  context,
-  child: StratumSteps(
-    style: StratumStepStyle.icon,
-    steps: [
-      StratumStep(
-        title: _cart.of(context),
-        icon: const Icon(PhosphorIconsRegular.shoppingCart),
-        status: StratumStepStatus.completed,
-      ),
-      StratumStep(
-        title: _address.of(context),
-        description: _feedbackProblem,
-        icon: const Icon(PhosphorIconsRegular.mapPin),
-        status: StratumStepStatus.current,
-        feedbackState: FeedbackState.warning,
-      ),
-      StratumStep(
-        title: _payment.of(context),
-        icon: const Icon(PhosphorIconsRegular.creditCard),
-      ),
-    ],
-  ),
-);
-
-/// A flight booking whose finished steps take a press that returns the flow to
-/// them; the current step holds a control that moves it on.
-class _RevisitFlow extends StatefulWidget {
-  const _RevisitFlow();
-
-  @override
-  State<_RevisitFlow> createState() => _RevisitFlowState();
-}
-
-class _RevisitFlowState extends State<_RevisitFlow> {
-  static const _titles = [_search, _seats, _passengers, _ticket];
-
-  final _continueFocus = FocusNode(canRequestFocus: false, skipTraversal: true);
-
-  int _current = 2;
-
-  @override
-  void dispose() {
-    _continueFocus.dispose();
-    super.dispose();
-  }
-
-  /// Makes step [index] current and moves keyboard focus to its Continue
-  /// button, since the control that took the press leaves the tree.
-  void _moveTo(int index) {
-    setState(() => _current = index);
-    WidgetsBinding.instance.addPostFrameCallback((_) {
-      if (!mounted) return;
-      _continueFocus.traversalDescendants.firstOrNull?.requestFocus();
-    });
-  }
-
-  @override
-  Widget build(BuildContext context) => StratumSteps(
-    steps: [
-      for (var index = 0; index < _titles.length; index++)
-        StratumStep(
-          title: _titles[index].of(context),
-          status: _statusAt(index, _current + 1, disable: false),
-          onPressed: index < _current ? () => _moveTo(index) : null,
-          content: index == _current && index < _titles.length - 1
-              ? Focus(
-                  focusNode: _continueFocus,
-                  child: StratumIconButton(
-                    icon: PhosphorIconsRegular.arrowRight,
-                    semanticLabel: _continue.of(context),
-                    onPressed: () => _moveTo(_current + 1),
-                  ),
-                )
-              : null,
-        ),
-    ],
-  );
-}
-
-Widget _revisitScene(BuildContext context) =>
-    _card(context, child: const _RevisitFlow());
-
 final $Example = _Story(
-  scenarios: [
-    ExampleScenario(name: _checkoutScenario, scene: _checkoutScene),
-    ExampleScenario(name: _trackingScenario, scene: _trackingScene),
-    ExampleScenario(name: _signupScenario, scene: _signupScene),
-    ExampleScenario(name: _addressScenario, scene: _addressScene),
-    ExampleScenario(name: _revisitScenario, scene: _revisitScene),
-  ],
+  scenarios: [ExampleGalleryScenario(examples: stepsExamples)],
   args: _fixedKnobs(),
   builder: _frameChild,
   setup: exampleSetup,

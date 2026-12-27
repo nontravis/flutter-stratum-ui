@@ -7,9 +7,10 @@ import 'package:stratum_ui_widgetbook/kit/docs/catalog_usage.dart';
 import 'package:stratum_ui_widgetbook/kit/docs/dart_code_view.dart';
 import 'package:stratum_ui_widgetbook/kit/docs/usage_box.dart';
 import 'package:stratum_ui_widgetbook/kit/docs/usage_doc_block.dart';
+import 'package:stratum_ui_widgetbook/kit/example_gallery.dart';
 import 'package:stratum_ui_widgetbook/kit/story_set.dart';
 import 'package:stratum_ui_widgetbook/shell/catalog_section.dart';
-import 'package:widgetbook/widgetbook.dart' show ComposerDocBlock;
+import 'package:widgetbook/widgetbook.dart' show ComposerDocBlock, QueryGroup;
 
 import '../support/open_catalog_path.dart';
 import '../support/open_story.dart';
@@ -20,9 +21,24 @@ final _catalog = [_page];
 /// A window tall enough that the docs page builds every section.
 const _tallWindow = Size(1200, 6000);
 
+Future<void> _openGallery(WidgetTester tester) => openScenario<StratumBarcode>(
+  tester,
+  '${_page.fullPath}/${StoryNames.example}',
+  figmaExamplesScenarioName,
+  catalog: _catalog,
+);
+
+List<bool> _expired(WidgetTester tester) => [
+  for (final code in tester.widgetList<StratumBarcode>(
+    find.byType(StratumBarcode),
+  ))
+    code.expired,
+];
+
 void main() {
-  testWidgets('the page opens on its docs in order, with the no-Figma line in '
-      'place of a Figma link', (tester) async {
+  testWidgets('the page opens on its docs in order, with its Figma link', (
+    tester,
+  ) async {
     await openCatalogPath(
       tester,
       _page.docsPath,
@@ -30,15 +46,15 @@ void main() {
       windowSize: _tallWindow,
     );
 
-    expect(find.text('No Figma design'), findsOneWidget);
-    expect(find.text('Open in Figma'), findsNothing);
+    expect(find.text('Open in Figma'), findsOneWidget);
+    expect(find.text('No Figma design'), findsNothing);
     Finder inDocs(Finder matching) => find
         .descendant(of: find.byType(ComposerDocBlock), matching: matching)
         .first;
     final tops = [
       for (final match in [
         find.text('Barcode'),
-        find.text('No Figma design'),
+        find.text('Open in Figma'),
         find.textContaining(
           'Draws the data a backend sends as a barcode',
           findRichText: true,
@@ -122,5 +138,49 @@ void main() {
     }
     expect(find.text("Can't show code"), findsOneWidget);
     await tester.pumpWidget(const SizedBox());
+  });
+
+  testWidgets('the Example story draws the Figma examples in order', (
+    tester,
+  ) async {
+    await _openGallery(tester);
+
+    expect(
+      tester
+          .widget<ExampleGallery>(find.byType(ExampleGallery))
+          .examples
+          .map((example) => example.caption),
+      [
+        'A product at the till',
+        "A parcel's tracking number",
+        'A coupon that ran out',
+      ],
+    );
+  });
+
+  testWidgets('every example holds data its code can draw', (tester) async {
+    await _openGallery(tester);
+
+    expect(find.byType(StratumBarcode), findsNWidgets(3));
+    expect(find.text("Can't show code"), findsNothing);
+  });
+
+  testWidgets('Refresh brings the expired code back', (tester) async {
+    await _openGallery(tester);
+    expect(_expired(tester), [false, false, true]);
+
+    await tester.ensureVisible(find.text('Refresh'));
+    await tester.tap(find.text('Refresh'));
+    await settleCatalog(tester);
+    expect(_expired(tester), [false, false, false]);
+
+    catalogState(tester)
+        .updateQueryGroup('locale', const QueryGroup({'name': 'th'}));
+    await settleCatalog(tester);
+    expect(
+      Localizations.localeOf(tester.element(find.byType(ExampleGallery))),
+      const Locale('th'),
+    );
+    expect(_expired(tester), [false, false, false]);
   });
 }
