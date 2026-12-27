@@ -49,6 +49,7 @@ class StratumToastNotice with _$StratumToastNotice {
     this.icon,
     this.showIcon = true,
     this.showCloseable = true,
+    this.isBusy = false,
   }) : assert(message != '', 'StratumToastNotice.message must not be empty.'),
        assert(title != '', 'StratumToastNotice.title must not be empty.'),
        assert(
@@ -104,8 +105,13 @@ class StratumToastNotice with _$StratumToastNotice {
   /// Whether an icon draws; the kind's name stays in the label either way.
   final bool showIcon;
 
-  /// Whether the close button draws.
+  /// Whether the close button draws; the host hands true while [isBusy], and
+  /// false to the Figma look for a compact pill that is not busy.
   final bool showCloseable;
+
+  /// Whether the work the notice reports still runs, so a look draws its
+  /// busy mark; the host runs no close timer for such a notice.
+  final bool isBusy;
 
   /// Closes this notice now, any close path's equal.
   final VoidCallback close;

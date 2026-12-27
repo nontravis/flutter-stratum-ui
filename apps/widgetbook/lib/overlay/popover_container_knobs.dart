@@ -8,7 +8,7 @@ import 'package:material_ui/material_ui.dart' hide Badge;
 
 import '../kit/preset.dart';
 import '../kit/sample_text.dart';
-import 'popover_knobs.dart' show PopoverTexts;
+import 'popover_knobs.dart' show PopoverTexts, samplePopoverPreview;
 
 /// One field per `StratumPopoverContainer` constructor param that takes a
 /// knob, the `argsType` of its stories.
@@ -70,8 +70,8 @@ final popoverContainerTriggerLabelPresets = <RequiredPreset<String>>[
 ];
 
 /// The panel: text with two buttons, a title and a body alone, two buttons
-/// that keep it open, then buttons with no title, which the trigger's name
-/// then names.
+/// that keep it open, buttons with no title, which the trigger's name then
+/// names, then a picture that opens the viewer.
 final popoverContainerPopoverPresets = <RequiredPreset<StratumPopover>>[
   RequiredPreset(
     'Text and two buttons',
@@ -109,6 +109,14 @@ final popoverContainerPopoverPresets = <RequiredPreset<StratumPopover>>[
       description: PopoverTexts.description.of(context),
       primaryLabel: PopoverTexts.primary.of(context),
       onPrimaryPressed: _noop,
+    ),
+  ),
+  RequiredPreset(
+    'Picture that opens',
+    (context) => StratumPopover(
+      title: PopoverTexts.title.of(context),
+      description: PopoverTexts.description.of(context),
+      image: samplePopoverPreview(context),
     ),
   ),
 ];

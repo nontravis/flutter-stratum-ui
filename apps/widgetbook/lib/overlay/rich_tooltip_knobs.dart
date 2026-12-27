@@ -1,9 +1,10 @@
 import 'package:flutter_stratum_ui/src/components/common/keyboard_shortcuts/shortcut_scope.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/keyboard_shortcuts/stratum_keyboard_shortcut.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/media/stratum_media_ratio.dart';
+import 'package:flutter_stratum_ui/src/components/common/model/media_viewer/media_viewer_item.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/overlay/stratum_overlay_side.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/shortcut/stratum_key.dart';
-import 'package:flutter_stratum_ui/src/components/display/image/image.dart';
+import 'package:flutter_stratum_ui/src/components/display/media_viewer/media_preview.dart';
 import 'package:material_ui/material_ui.dart' hide Badge;
 
 import '../display/image_knobs.dart' show samplePicturePath;
@@ -32,7 +33,7 @@ class RichTooltipKnobs {
 
   final Preset<String> title;
   final Preset<String> description;
-  final Preset<StratumImage> image;
+  final Preset<StratumMediaPreview> image;
   final Preset<StratumKeyboardShortcut> shortcut;
   final Preset<String> primaryActionLabel;
   final Preset<String> secondaryActionLabel;
@@ -54,12 +55,25 @@ abstract final class RichTooltipTexts {
   static const imageLabel = SampleText(th: 'ภาพตัวอย่าง', en: 'Preview');
 }
 
+/// The item of the sample picture; its tag lets the viewer a scene opens
+/// enlarge from the preview.
+const sampleRichTooltipItem = MediaViewerItem.image(
+  AssetImage(samplePicturePath),
+  tag: 'rich-tooltip-picture',
+);
+
 /// The sample picture of the bubble, at the 16 : 10 ratio the Figma image
 /// draws.
-StratumImage sampleRichTooltipImage(BuildContext context) => StratumImage(
-  image: const AssetImage(samplePicturePath),
+StratumMediaPreview sampleRichTooltipImage(
+  BuildContext context, {
+  bool opensViewer = true,
+  VoidCallback? onPressed,
+}) => StratumMediaPreview(
+  item: sampleRichTooltipItem,
   semanticLabel: RichTooltipTexts.imageLabel.of(context),
   ratio: StratumMediaRatio.r16x10,
+  opensViewer: opensViewer,
+  onPressed: onPressed,
 );
 
 /// The title of the bubble: a short phrase, then `None`, which shows no
@@ -75,10 +89,15 @@ final richTooltipDescriptionPresets = <Preset<String>>[
   const Preset.none(),
 ];
 
-/// The picture of the bubble: `None`, then a sample picture.
-final richTooltipImagePresets = <Preset<StratumImage>>[
+/// The picture of the bubble: `None`, then a sample picture that opens the
+/// viewer, then one at rest.
+final richTooltipImagePresets = <Preset<StratumMediaPreview>>[
   const Preset.none(),
-  Preset('Sample picture', sampleRichTooltipImage),
+  Preset('Picture that opens', sampleRichTooltipImage),
+  Preset(
+    'Picture at rest',
+    (context) => sampleRichTooltipImage(context, opensViewer: false),
+  ),
 ];
 
 /// The share shortcut the bubble's presets, scenes, and variants show.

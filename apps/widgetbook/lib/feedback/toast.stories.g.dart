@@ -82,6 +82,7 @@ class ToastKnobsArgs extends StoryArgs<StratumToastHost> {
     required Arg<Preset<Widget>> icon,
     Arg<bool>? showIcon,
     Arg<bool>? showCloseable,
+    Arg<bool>? isBusy,
     required Arg<Preset<StratumToastPlacement>> placement,
     required Arg<Preset<WidgetStyle>> customStyle,
   }) : this.childArg = $initArg(
@@ -148,6 +149,7 @@ class ToastKnobsArgs extends StoryArgs<StratumToastHost> {
          showCloseable,
          BoolArg(true),
        )!,
+       this.isBusyArg = $initArg('isBusy', isBusy, BoolArg(false))!,
        this.placementArg = $initArg('placement', placement, null)!,
        this.customStyleArg = $initArg('customStyle', customStyle, null)!;
 
@@ -170,6 +172,7 @@ class ToastKnobsArgs extends StoryArgs<StratumToastHost> {
     required Preset<Widget> icon,
     bool showIcon = true,
     bool showCloseable = true,
+    bool isBusy = false,
     required Preset<StratumToastPlacement> placement,
     required Preset<WidgetStyle> customStyle,
   }) : this.childArg = $initArg('child', Arg.fixed(child), null)!,
@@ -226,6 +229,7 @@ class ToastKnobsArgs extends StoryArgs<StratumToastHost> {
          Arg.fixed(showCloseable),
          null,
        )!,
+       this.isBusyArg = $initArg('isBusy', Arg.fixed(isBusy), null)!,
        this.placementArg = $initArg('placement', Arg.fixed(placement), null)!,
        this.customStyleArg = $initArg(
          'customStyle',
@@ -270,6 +274,8 @@ class ToastKnobsArgs extends StoryArgs<StratumToastHost> {
 
   final Arg<bool> showCloseableArg;
 
+  final Arg<bool> isBusyArg;
+
   final Arg<Preset<StratumToastPlacement>> placementArg;
 
   final Arg<Preset<WidgetStyle>> customStyleArg;
@@ -311,6 +317,8 @@ class ToastKnobsArgs extends StoryArgs<StratumToastHost> {
 
   bool get showCloseable => showCloseableArg.value;
 
+  bool get isBusy => isBusyArg.value;
+
   Preset<StratumToastPlacement> get placement => placementArg.value;
 
   Preset<WidgetStyle> get customStyle => customStyleArg.value;
@@ -335,6 +343,7 @@ class ToastKnobsArgs extends StoryArgs<StratumToastHost> {
     iconArg,
     showIconArg,
     showCloseableArg,
+    isBusyArg,
     placementArg,
     customStyleArg,
   ];

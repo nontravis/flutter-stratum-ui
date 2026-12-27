@@ -54,7 +54,7 @@ final Map<String, _Entry> _widgets = {
     kindWord: 'Warning',
     primaryStyle: StratumButtonStyle.shaded,
     secondaryStyle: StratumButtonStyle.ghost,
-    buttonSize: WidgetSize.medium,
+    buttonSize: WidgetSize.small,
     build:
         ({
           primaryButton,
@@ -102,7 +102,7 @@ final Map<String, _Entry> _widgets = {
     kindWord: null,
     primaryStyle: StratumButtonStyle.filledBrand,
     secondaryStyle: StratumButtonStyle.outline,
-    buttonSize: WidgetSize.medium,
+    buttonSize: WidgetSize.small,
     build:
         ({
           primaryButton,

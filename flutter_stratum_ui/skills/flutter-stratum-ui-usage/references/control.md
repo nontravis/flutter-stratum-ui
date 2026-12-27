@@ -2874,7 +2874,8 @@ whole, or a list that draws its own handle, takes none; a value the user sets on
   lighter in dark mode, on the theme's `fast` level with `Curves.easeInOutSine`; the `custom` and `macOs` thumbs also
   thicken, while the `windows` thumb already fills its bar and changes color only. Under reduced motion the thickness
   jumps and the color still fades. Pressing the track scrolls one viewport toward the press. The `windows` look adds an
-  arrow button at each end: one press scrolls one step toward the arrow, holding repeats it, and the arrows keep their
+  arrow button at each end: one press scrolls one step toward the arrow and holding repeats it (on a page view a press
+  turns one page and holding does not repeat), and the arrows keep their
   physical direction in a right-to-left app; a track shorter than 54 px, with no room for a thumb, is split between the
   two arrows. `customWidth` (logical px, finite and above 0) sets the bar's thickness, which the thumb follows;
   `customHeight` sets the bar's length along the scroll axis, shorter than the viewport; `customStyle` sets this bar's
@@ -2920,10 +2921,10 @@ itemCount: 40, itemBuilder: <build one row>))`
 
 **Accessibility:** The bar takes no focus and adds no screen reader node; the scroll view reports its own position, and
 the arrow keys, Page Up, Page Down, Home, and End scroll the focused scroll view. Pressing the track scrolls one
-viewport and a Windows arrow button scrolls one step and repeats while held, so dragging is never required. The 4 px
-custom thumb is under the 24 px target size and its color at rest is under 3:1 contrast on white, so the keys and the
-track press are the equivalent paths and the thumb grows stronger under the pointer, darker in light mode and lighter in
-dark mode. Under reduced motion an on-scroll bar
+viewport and a Windows arrow button scrolls one step and repeats while held, so dragging is never required. On a page
+view it turns one page and does not repeat. The 4 px custom thumb is under the 24 px target size and its color at rest is
+under 3:1 contrast on white, so the keys and the track press are the equivalent paths and the thumb grows stronger under
+the pointer, darker in light mode and lighter in dark mode. Under reduced motion an on-scroll bar
 keeps the same fades and 1200 ms wait; only the hover and drag change in thickness jumps. In `onScroll` mode the clipped
 edge is the cue that content overflows at rest. A hidden `onScroll` bar lets touch and pen through to the content
 beneath (no track press, thumb drag, or arrow press acts); a mouse reveals it by hovering its strip, and the press then

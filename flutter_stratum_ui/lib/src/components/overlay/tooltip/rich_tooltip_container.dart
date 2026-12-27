@@ -16,6 +16,11 @@ import 'package:flutter_stratum_ui/src/extensions/context_extension.dart';
 ///
 /// - [triggerLabel] is the trigger's screen-reader name, read once; with no
 ///   action, the tooltip's title and description read as its description
+/// - A preview that opens counts as an action in every line here, except that
+///   a press on it leaves the tooltip open
+/// - While a route covers a tooltip with such a preview, such as the media
+///   viewer, nothing closes it; a callback that leaves the page closes it by
+///   [controller] first
 /// - With an action, the tooltip stays open while the pointer or focus is on
 ///   the trigger or the bubble, and a touch opens it with no timeout: an
 ///   outside tap, an action, or back closes it
@@ -83,20 +88,16 @@ class _StratumRichTooltipContainerState
   StratumOverlayController get _controller =>
       widget.controller ?? (_ownedController ??= StratumOverlayController());
 
-  bool get _hasActions =>
-      _isShown(widget.tooltip.primaryActionLabel) ||
-      _isShown(widget.tooltip.secondaryActionLabel);
-
   bool _hasContent(ShortcutHint hint) {
     final tooltip = widget.tooltip;
     return _isShown(tooltip.title) ||
         _isShown(tooltip.description) ||
         tooltip.image != null ||
         hint.capsKeys != null ||
-        _hasActions;
+        tooltip.holdsControls;
   }
 
-  /// The words a hint with no action shows, which the trigger reads as its
+  /// The words a hint with no control shows, which the trigger reads as its
   /// description; null when it shows none. A title the trigger's name already
   /// holds is left out, so it reads once.
   String? get _hintText {
@@ -144,7 +145,7 @@ class _StratumRichTooltipContainerState
       'StratumRichTooltipContainer draws the tail itself: leave tailSide and '
       'tailOffset of its tooltip unset.',
     );
-    final hasActions = _hasActions;
+    final holdsControls = widget.tooltip.holdsControls;
     final shortcut = widget.tooltip.shortcut;
     final hint = ShortcutHint.of(
       context,
@@ -158,12 +159,13 @@ class _StratumRichTooltipContainerState
       side: widget.side,
       gap: context.theme.space.sm - richTooltipTailHeight,
       triggerLabel: widget.triggerLabel,
-      description: hasActions ? null : _hintText,
+      description: holdsControls ? null : _hintText,
       shortcutId: shortcut?.id,
       keyPhrase: hint.keyPhrase,
       isEnabled: _hasContent(hint),
       touchTrigger: widget.touchTrigger,
-      interactive: hasActions,
+      interactive: holdsControls,
+      staysOpenUnderRoute: widget.tooltip.image?.opensViewer ?? false,
       overlayBuilder: _buildBubble,
       child: widget.child,
     );

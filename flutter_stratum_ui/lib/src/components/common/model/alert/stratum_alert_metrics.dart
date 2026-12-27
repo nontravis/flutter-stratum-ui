@@ -18,13 +18,13 @@ abstract class StratumAlertMetrics with _$StratumAlertMetrics {
 
   const new _();
 
-  /// The step of [size]: [WidgetSize.small] and below take the small step,
-  /// every other size the medium one.
+  /// The step of [size]: [WidgetSize.medium] and below take the medium step,
+  /// every other size the large one.
   static StratumAlertMetrics of(WidgetSize size) => switch (size) {
     WidgetSize.extraTiny ||
     WidgetSize.tiny ||
-    WidgetSize.small => const StratumAlertMetrics(minWidth: 180),
-    WidgetSize.medium ||
+    WidgetSize.small ||
+    WidgetSize.medium => const StratumAlertMetrics(minWidth: 180),
     WidgetSize.large ||
     WidgetSize.huge ||
     WidgetSize.extraHuge => const StratumAlertMetrics(minWidth: 280),

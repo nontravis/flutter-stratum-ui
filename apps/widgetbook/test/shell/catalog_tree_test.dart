@@ -230,8 +230,13 @@ void main() {
     ('Alert', CatalogFolder.alert, ['Alert', 'Inline alert']),
     ('Callout', CatalogFolder.callout, ['Callout', 'Inline callout']),
     ('State', CatalogFolder.state, ['State section', 'Empty state section']),
-    ('Toast', CatalogFolder.toast, ['Toast', 'Inline toast']),
+    ('Toast', CatalogFolder.toast, ['Toast', 'Inline toast', 'Compact toast']),
     ('File', CatalogFolder.file, ['File', 'File Icon']),
+    (
+      'Media viewer',
+      CatalogFolder.mediaViewer,
+      ['Media viewer', 'Media preview'],
+    ),
     (
       'Chart & Graphs',
       CatalogFolder.chartAndGraphs,

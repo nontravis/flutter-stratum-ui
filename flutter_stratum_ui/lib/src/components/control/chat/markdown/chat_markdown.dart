@@ -1,15 +1,24 @@
+import 'dart:math' as math;
+
 import 'package:flutter_stratum_ui/src/components/common/l10n/built_in_labels.dart';
 import 'package:flutter_stratum_ui/src/components/common/layout/column_layout.dart';
 import 'package:flutter_stratum_ui/src/components/common/layout/container_layout.dart';
+import 'package:flutter_stratum_ui/src/components/common/layout/scroll_frame.dart'
+    show ScrollFocus, resolveScrollBehavior;
 import 'package:flutter_stratum_ui/src/components/common/layout/stack_layout.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/button/stratum_button_style.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/icon_button/stratum_icon_button_metrics.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/scroll.dart';
+import 'package:flutter_stratum_ui/src/components/common/model/scroll_focus/scroll_focus_style.dart';
+import 'package:flutter_stratum_ui/src/components/common/model/scrollbar/stratum_scrollbar_metrics.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/text_style/stratum_text_style.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/widget_style.dart';
+import 'package:flutter_stratum_ui/src/components/common/utility/focus_border.dart';
+import 'package:flutter_stratum_ui/src/components/common/utility/scrollbar.dart';
 import 'package:flutter_stratum_ui/src/components/control/chat/markdown/chat_markdown_alt_text.dart';
 import 'package:flutter_stratum_ui/src/components/control/icon_button/icon_button.dart';
 import 'package:flutter_stratum_ui/src/components/control/link/link_surface.dart';
+import 'package:flutter_stratum_ui/src/themes/component_defaults.dart';
 import 'package:flutter_stratum_ui/src/themes/constant/widget_size.dart';
 import 'package:flutter_stratum_ui/src/themes/icons/phosphor_icons.g.dart';
 import 'package:flutter_stratum_ui/src/themes/theme.dart';
@@ -116,15 +125,20 @@ class _ChatMarkdownState extends State<ChatMarkdown> {
       data: _ambient,
       child: GptMarkdownTheme(
         gptThemeData: _gptTheme,
-        child: GptMarkdown(
-          replaceImagesWithAltText(widget.text),
-          style: _paragraph(context),
-          followLinkColor: false,
-          inlineLinkBuilder: _link,
-          imageBuilder: _image,
-          headingBuilder: _heading,
-          codeBuilder: (context, name, code, closed) =>
-              _codeBlock(context, theme, name, code),
+        // The package draws its own bar on a wide table, so the behavior's
+        // would be a second one. The code block resolves its own behavior.
+        child: ScrollConfiguration(
+          behavior: ScrollConfiguration.of(context).copyWith(scrollbars: false),
+          child: GptMarkdown(
+            replaceImagesWithAltText(widget.text),
+            style: _paragraph(context),
+            followLinkColor: false,
+            inlineLinkBuilder: _link,
+            imageBuilder: _image,
+            headingBuilder: _heading,
+            codeBuilder: (context, name, code, closed) =>
+                _codeBlock(context, theme, name, code),
+          ),
         ),
       ),
     );
@@ -275,12 +289,34 @@ class _ChatMarkdownState extends State<ChatMarkdown> {
     final label = widget.copyLabel ?? builtInLabelsOf(context).copyLabel;
     final source = code.trimRight();
     final copyable = widget.onCopyPressed != null;
+    final ringReach = focusBorderOutsideReach(
+      context,
+      customStyle: StratumComponentDefaults.partsOf<ScrollFocusStyle>(
+        context,
+        ScrollFocus,
+      )?.focus,
+    );
+    final barThickness =
+        buildsScrollbar(
+          context,
+          resolveScrollBehavior(context),
+          axis: Axis.horizontal,
+        )
+        ? StratumScrollbarMetrics.of(scrollbarLookOf(context)).barThickness
+        : 0.0;
     return ContainerLayout(
       style: WidgetStyle(
         backgroundColor: colors.background.defaults.surface,
         border: Border.all(color: colors.border.defaults.normal),
         borderRadius: BorderRadius.circular(theme.radius.md),
-        padding: EdgeInsets.all(theme.space.sm),
+        // The bottom padding under the code holds the focus ring; the rest
+        // scrolls with the code, so the bar lies in it.
+        padding: EdgeInsets.fromLTRB(
+          theme.space.sm,
+          theme.space.sm,
+          theme.space.sm,
+          ringReach,
+        ),
         clipBehavior: Clip.antiAlias,
       ),
       child: StackLayout(
@@ -301,6 +337,11 @@ class _ChatMarkdownState extends State<ChatMarkdown> {
               ),
               ContainerLayout(
                 scroll: const Scroll(direction: Axis.horizontal),
+                style: WidgetStyle(
+                  padding: EdgeInsets.only(
+                    bottom: math.max(theme.space.sm - ringReach, barThickness),
+                  ),
+                ),
                 child: Text(
                   source,
                   style: StratumTextStyle.code.s14.regular.build(context),
