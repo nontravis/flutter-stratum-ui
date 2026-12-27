@@ -107,8 +107,8 @@ class StratumTextStyle with _$StratumTextStyle {
 
   /// The theme text color used when [customColor] is null.
   ///
-  /// Null names no color: it reads as [FontColor.primary], and in a
-  /// `MediaPlate` as the plate's content color.
+  /// Null names no color: it reads as [FontColor.primary], and a text in a
+  /// `MediaPlate` draws in the plate's content color.
   final FontColor? colorRole;
 
   final Color? customColor;
@@ -244,8 +244,11 @@ class StratumTextStyle with _$StratumTextStyle {
   /// window scale; and the text scaler from [textScalerOverride], else
   /// [MediaQuery], else no scaling. The calling widget rebuilds only when
   /// one of these changes or a Google font face registers, so a resize
-  /// inside one breakpoint rebuilds no text. A recipe that names no color
-  /// takes the content color of the `MediaPlate` around [context].
+  /// inside one breakpoint rebuilds no text.
+  ///
+  /// A [Text] in a `MediaPlate` draws a recipe that names no color in the
+  /// plate's content color, whether [context] lies in the plate or above it.
+  /// A [TextSpan] does so only when [context] lies in the plate.
   TextStyle build(BuildContext context) {
     final style = TypographyResolver.resolve(
       this,

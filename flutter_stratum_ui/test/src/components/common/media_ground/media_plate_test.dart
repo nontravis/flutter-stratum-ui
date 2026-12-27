@@ -227,6 +227,33 @@ class _BareRecipe extends StatelessWidget {
       Text('recipe', style: StratumTextStyle.body.s14.build(context));
 }
 
+/// [around] with a text in it whose style is built above all of it, as an app
+/// writes both in one build.
+class _StyledAbove extends StatelessWidget {
+  const new(this.around, {this.text = 'above'});
+
+  final Widget Function(Widget text) around;
+  final String text;
+
+  @override
+  Widget build(BuildContext context) => around(
+    Text(text, style: StratumTextStyle.body.s14.medium.build(context)),
+  );
+}
+
+/// A text whose style is built at the navigator, above every plate.
+class _StyledAtRoot extends StatelessWidget {
+  const new();
+
+  @override
+  Widget build(BuildContext context) => Text(
+    'above',
+    style: StratumTextStyle.body.s14.build(
+      Navigator.of(context, rootNavigator: true).context,
+    ),
+  );
+}
+
 const _caption = Column(
   mainAxisSize: MainAxisSize.min,
   children: [Text('plain'), _BareRecipe()],
@@ -243,7 +270,7 @@ Widget _photoPage(Widget child) => DefaultTextStyle(
 
 const _bare = Column(
   mainAxisSize: MainAxisSize.min,
-  children: [Text('plain'), Icon(_glyph), _BareRecipe()],
+  children: [Text('plain'), Icon(_glyph), _BareRecipe(), _StyledAtRoot()],
 );
 
 /// The routes that take the themes around their opener along, each on [_bare].
@@ -291,7 +318,12 @@ class _BarePreviewer extends MediaViewerPreviewer {
 
 /// The styles [_bare] is drawn in.
 class _Drawn {
-  const new({required this.text, required this.icon, required this.recipe});
+  const new({
+    required this.text,
+    required this.icon,
+    required this.recipe,
+    required this.above,
+  });
 
   factory of(WidgetTester tester) {
     TextStyle styleOf(Finder text) =>
@@ -305,12 +337,14 @@ class _Drawn {
         ),
       ),
       recipe: styleOf(find.text('recipe')),
+      above: styleOf(find.text('above')),
     );
   }
 
   final TextStyle text;
   final TextStyle icon;
   final TextStyle recipe;
+  final TextStyle above;
 }
 
 /// An app with a navigator, whose first page is [home].
@@ -371,6 +405,103 @@ void main() {
     }
   });
 
+  group('a caption whose style was built above its plate is painted in the '
+      "look's color", () {
+    for (final (name, picture, content) in [
+      ('white', _white, _black),
+      ('black', _black, _white),
+    ]) {
+      testWidgets(name, (tester) async {
+        await _show(
+          tester,
+          _scene(
+            _StyledAbove((text) => MediaPlate(child: text)),
+            picture: solidPicture(picture),
+          ),
+        );
+
+        final painted = await _colorsIn(
+          tester,
+          tester.getRect(find.text('above')),
+        );
+        expect(painted, contains(content));
+        expect(_textColor(tester, 'above'), content);
+      });
+    }
+  });
+
+  testWidgets(
+    'a caption whose style was built above its plate turns light when '
+    'the picture turns dark, under a text color of the app too',
+    (tester) async {
+      // One instance, so a new picture alone rebuilds none of the texts.
+      final plate = _StyledAbove(
+        (text) => MediaPlate(
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              text,
+              DefaultTextStyle.merge(
+                style: const TextStyle(color: _red),
+                child: text,
+              ),
+            ],
+          ),
+        ),
+      );
+      for (final (picture, content) in [(_white, _black), (_black, _white)]) {
+        await _show(tester, _scene(plate, picture: solidPicture(picture)));
+
+        final texts = tester.renderObjectList<RenderParagraph>(
+          find.text('above'),
+        );
+        expect(texts.map((text) => text.text.style!.color), [content, content]);
+      }
+    },
+  );
+
+  testWidgets('a caption whose style was built above its plate keeps the '
+      "plate's color in a text style the app sets in the plate", (
+    tester,
+  ) async {
+    Widget scene(double size) => _scene(
+      _StyledAbove(
+        (text) => MediaPlate(
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              DefaultTextStyle.merge(
+                style: const TextStyle(color: _red, height: 2),
+                child: text,
+              ),
+              Builder(
+                builder: (context) => AnimatedDefaultTextStyle(
+                  style: DefaultTextStyle.of(context).style
+                      .merge(TextStyle(fontSize: size)),
+                  duration: _fast,
+                  child: Column(children: [const Text('plain'), text]),
+                ),
+              ),
+            ],
+          ),
+        ),
+      ),
+      picture: solidPicture(_black),
+    );
+    await _show(tester, scene(10));
+    await tester.pumpWidget(scene(20));
+    await tester.pump(_fast ~/ 2);
+    expect(tester.takeException(), isNull);
+    await tester.pumpAndSettle();
+
+    expect(_textColor(tester, 'plain'), _white);
+    for (final text in tester.renderObjectList<RenderParagraph>(
+      find.text('above'),
+    )) {
+      expect(text.text.style!.color, _white);
+    }
+  });
+
   testWidgets('a caption that names its color keeps it', (tester) async {
     await _show(
       tester,
@@ -400,6 +531,45 @@ void main() {
     expect(_textColor(tester, 'own'), _red);
     expect(_textColor(tester, 'role'), _light.color.text.defaults.primary);
     expect(_textColor(tester, 'custom'), _red);
+  });
+
+  testWidgets('a color equal to the primary one, named above the plate, '
+      'stays', (tester) async {
+    final primary = _light.color.text.defaults.primary;
+    final material = _light.toTextTheme(
+      locale: const Locale('en'),
+      windowSize: null,
+      textScaler: TextScaler.noScaling,
+    );
+    await _show(
+      tester,
+      _scene(
+        Builder(
+          builder: (context) => MediaPlate(
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                Text('own', style: TextStyle(color: primary)),
+                Text(
+                  'role',
+                  style: StratumTextStyle.body.colorPrimary.build(context),
+                ),
+                Text(
+                  'custom',
+                  style: StratumTextStyle.body.color(primary).build(context),
+                ),
+                Text('material', style: material.bodyMedium),
+              ],
+            ),
+          ),
+        ),
+        picture: solidPicture(_black),
+      ),
+    );
+
+    for (final text in ['own', 'role', 'custom', 'material']) {
+      expect(_textColor(tester, text), primary, reason: text);
+    }
   });
 
   testWidgets('a plate off a picture is its child alone', (tester) async {
@@ -687,16 +857,19 @@ void main() {
       await _show(
         tester,
         _scene(
-          wrap(
-            CardLayout(
-              body: Column(
-                mainAxisSize: MainAxisSize.min,
-                children: [
-                  const Text('plain'),
-                  const _BareRecipe(),
-                  const Icon(_glyph),
-                  _icon(icon: Icons.add),
-                ],
+          _StyledAbove(
+            (above) => wrap(
+              CardLayout(
+                body: Column(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    const Text('plain'),
+                    const _BareRecipe(),
+                    above,
+                    const Icon(_glyph),
+                    _icon(icon: Icons.add),
+                  ],
+                ),
               ),
             ),
           ),
@@ -706,6 +879,7 @@ void main() {
 
       expect(_textColor(tester, 'plain'), _pageInk);
       expect(_textColor(tester, 'recipe'), _light.color.text.defaults.primary);
+      expect(_textColor(tester, 'above'), _light.color.text.defaults.primary);
       expect(_iconColor(tester, _glyph), _pageInk);
       expect(_iconColor(tester, Icons.add), _light.color.icon.defaults.primary);
     });
@@ -801,18 +975,21 @@ void main() {
     tester,
   ) async {
     Widget page() => _photoPage(
-      const MediaPlate(
-        child: SharedElement(
-          tag: 'caption',
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              _caption,
-              ContainerLayout(
-                style: WidgetStyle(backgroundColor: _white),
-                child: Text('on a card'),
-              ),
-            ],
+      _StyledAbove(
+        (above) => MediaPlate(
+          child: SharedElement(
+            tag: 'caption',
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                _caption,
+                above,
+                const ContainerLayout(
+                  style: WidgetStyle(backgroundColor: _white),
+                  child: Text('on a card'),
+                ),
+              ],
+            ),
           ),
         ),
       ),
@@ -836,7 +1013,7 @@ void main() {
       of: find.byType(SharedElementFlightView),
       matching: find.byType(RichText),
     );
-    expect(flying, findsAtLeastNWidgets(3));
+    expect(flying, findsAtLeastNWidgets(4));
     for (final text in tester.renderObjectList<RenderParagraph>(flying)) {
       final label = text.text.toPlainText();
       final color = label == 'on a card' ? _pageInk : _white;
@@ -884,6 +1061,7 @@ void main() {
       expect(drawn.text.color, _pageInk);
       expect(drawn.icon.color, _pageInk);
       expect(drawn.recipe.color, _light.color.text.defaults.primary);
+      expect(drawn.above.color, _light.color.text.defaults.primary);
     });
   }
 
@@ -900,7 +1078,12 @@ void main() {
     testWidgets('a dialog', (tester) async {
       showCenterModal<void>(
         await openFrom(tester),
-        builder: (_) => const ModalLayout(body: _caption),
+        builder: (_) => const ModalLayout(
+          body: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [_caption, _StyledAtRoot()],
+          ),
+        ),
         semanticsLabel: 'Test',
       ).ignore();
       await tester.pumpAndSettle();
@@ -908,6 +1091,7 @@ void main() {
       final primary = _light.color.text.defaults.primary;
       expect(_textColor(tester, 'plain'), primary);
       expect(_textColor(tester, 'recipe'), primary);
+      expect(_textColor(tester, 'above'), primary);
     });
 
     /// Opens [open] from below [between], on the bare page or in a plate.
@@ -952,6 +1136,7 @@ void main() {
       expect(drawn.icon.color, expected.icon.color);
       expect(drawn.icon.fontSize, expected.icon.fontSize);
       expect(drawn.recipe.color, expected.recipe.color);
+      expect(drawn.above.color, expected.above.color);
     }
 
     Widget sized(Widget trigger, double? size) => DefaultTextStyle.merge(
@@ -1005,18 +1190,23 @@ void main() {
           ? "reduced motion: the plate's look jumps"
           : 'a change of look fades the plate and its text together',
       (tester) async {
-        Widget scene(Color color) => _scene(
-          const MediaPlate(
+        // One instance, so a new picture alone rebuilds none of the texts.
+        final plate = _StyledAbove(
+          (above) => MediaPlate(
             child: Column(
               mainAxisSize: MainAxisSize.min,
-              children: [Text('plain'), _BareRecipe()],
+              children: [const Text('plain'), const _BareRecipe(), above],
             ),
           ),
+        );
+        Widget scene(Color color) => _scene(
+          plate,
           picture: solidPicture(color),
           theme: motionTheme(theme: _light, fast: _fast),
           reducedMotion: reducedMotion,
         );
         await _show(tester, scene(_darkGray));
+        expect(_textColor(tester, 'above'), _white);
         await tester.pumpWidget(scene(_white));
         await tester.pump();
         await settleMediaGround(tester);
@@ -1026,6 +1216,7 @@ void main() {
           final faded = 1 - _textColor(tester, 'plain').r;
           expect(faded, closeTo(Curves.easeInOutSine.transform(0.25), 0.01));
           expect(_textColor(tester, 'recipe').r, closeTo(1 - faded, 0.01));
+          expect(_textColor(tester, 'above').r, closeTo(1 - faded, 0.01));
           expect(
             (0.6 - _decoration(tester).color!.a) / (0.6 - 0.04),
             closeTo(faded, 0.01),
@@ -1036,6 +1227,7 @@ void main() {
         expect(_decoration(tester).color!.a, closeTo(0.04, 0.001));
         expect(_textColor(tester, 'plain'), _black);
         expect(_textColor(tester, 'recipe'), _black);
+        expect(_textColor(tester, 'above'), _black);
       },
     );
   }
@@ -1129,17 +1321,19 @@ void main() {
       await _show(
         tester,
         _scene(
-          MediaPlate(
-            child: Column(
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                const Text('plain'),
-                StratumIconButton(
-                  icon: _glyph,
-                  semanticLabel: 'Like',
-                  onPressed: () {},
-                ),
-              ],
+          _StyledAbove(
+            (caption) => MediaPlate(
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  caption,
+                  StratumIconButton(
+                    icon: _glyph,
+                    semanticLabel: 'Like',
+                    onPressed: () {},
+                  ),
+                ],
+              ),
             ),
           ),
           picture: solidPicture(color),
@@ -1185,9 +1379,12 @@ void main() {
           tester,
           _scene(
             // A space draws no pixel of its own.
-            const MediaPlate(
-              borderRadius: BorderRadius.zero,
-              child: SizedBox(width: 100, height: 60, child: Text(' ')),
+            _StyledAbove(
+              text: ' ',
+              (caption) => MediaPlate(
+                borderRadius: BorderRadius.zero,
+                child: SizedBox(width: 100, height: 60, child: caption),
+              ),
             ),
             picture: picture(),
             theme: theme,

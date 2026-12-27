@@ -268,7 +268,8 @@ abstract class StratumThemeData with _$StratumThemeData {
     required TextScaler textScaler,
   }) {
     TextStyle resolve(StratumTextStyle recipe) => TypographyResolver.resolve(
-      recipe,
+      // Named, so a Material text style keeps its color in a `MediaPlate`.
+      recipe.colorPrimary,
       theme: this,
       locale: locale,
       windowSize: windowSize,

@@ -892,7 +892,9 @@ FileDropScope(
   )
   ```
 
-- **Color in a plate** — a plain `Text`, an `Icon`, and a `StratumTextStyle` that names no color take the plate's. A
+- **Color in a plate** — a plain `Text`, an `Icon`, and a `StratumTextStyle` that names no color take the plate's,
+  also when the style of the `Text` was built above the plate, as in the sample. For a `TextSpan`, a `RichText`, a
+  `DefaultTextStyle` of your own, or a text in a `StratumInkWell` or a `Material`, build that style inside the plate. A
   recipe with a `color*` getter or `.color(...)`, `.colorPrimary` included, keeps its own, and you answer for its
   contrast. Every Stratum component but a button keeps its look, and so does all that lies on an opaque card in the
   plate. A text size or a color you set between the plate and that card still reaches it.
