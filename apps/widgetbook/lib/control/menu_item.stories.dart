@@ -1117,7 +1117,8 @@ final $Accessibility = _Story(
 const _editorScenario = 'Editor - editing commands with their shortcuts';
 const _documentsScenario = 'Documents - sorting and filtering a list';
 const _settingsScenario = 'Settings - switching a setting in place';
-const _alertsScenario = 'Settings - switching an alert or opening its page';
+const _alertsScenario =
+    'Notifications - switching an alert or opening its page';
 const _calendarScenario = 'Calendar - showing a calendar or opening its page';
 const _searchScenario = 'Search - a search field above its results';
 const _storageScenario =
