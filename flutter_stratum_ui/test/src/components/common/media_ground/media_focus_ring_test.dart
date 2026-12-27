@@ -161,7 +161,7 @@ Future<Color Function(Offset global)> _drawn(WidgetTester tester) async {
     image.dispose();
     return (bytes!, width);
   }))!;
-  return (Offset global) {
+  Color colorAt(Offset global) {
     final local = global - origin;
     final offset = (local.dy.floor() * width + local.dx.floor()) * 4;
     return Color.fromARGB(
@@ -170,7 +170,9 @@ Future<Color Function(Offset global)> _drawn(WidgetTester tester) async {
       bytes.getUint8(offset + 1),
       bytes.getUint8(offset + 2),
     );
-  };
+  }
+
+  return colorAt;
 }
 
 /// The colors on a line leftward from the box of the ring at [part], one a
