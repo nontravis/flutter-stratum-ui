@@ -417,19 +417,22 @@ class StratumAvatarGroup extends StratumStatelessWidget {
                 2 * step.ringWidth,
           );
         }
-        return _RingedBox(
-          ringWidth: step.ringWidth,
-          child: StratumAvatarOverflowButton(
-            hiddenCount: hiddenCount,
-            size: size,
-            disabled: disabled,
-            label: overflowLabel,
-            onPressed: isOneTarget ? null : onPressed,
-            metrics: side == null
-                ? null
-                : StratumAvatarOverflowButtonMetrics.of(size)
-                      .copyWith(side: side),
-            textColor: style?.overflowTextColor,
+        // Outside the ringed box, whose opaque fill ends the ground.
+        return MediaRingScope(
+          child: _RingedBox(
+            ringWidth: step.ringWidth,
+            child: StratumAvatarOverflowButton(
+              hiddenCount: hiddenCount,
+              size: size,
+              disabled: disabled,
+              label: overflowLabel,
+              onPressed: isOneTarget ? null : onPressed,
+              metrics: side == null
+                  ? null
+                  : StratumAvatarOverflowButtonMetrics.of(size)
+                        .copyWith(side: side),
+              textColor: style?.overflowTextColor,
+            ),
           ),
         );
       },

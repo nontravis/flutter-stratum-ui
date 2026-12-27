@@ -1,3 +1,4 @@
+import 'dart:math' as math;
 import 'dart:typed_data';
 
 import 'package:flutter/rendering.dart';
@@ -147,14 +148,8 @@ Future<void> _focusRing(WidgetTester tester, {int part = 0}) async {
   await tester.pumpAndSettle();
 }
 
-/// The colors on a line leftward from the box of the ring at [part], one a
-/// pixel, the first beside the box.
-Future<List<Color>> _strokes(
-  WidgetTester tester, {
-  int part = 0,
-  required int length,
-}) async {
-  final box = tester.getRect(find.byType(StratumFocusBorder).at(part));
+/// Reads the drawn color of the pixel at a global position.
+Future<Color Function(Offset global)> _drawn(WidgetTester tester) async {
   final origin = tester.getTopLeft(find.byKey(_shot));
   final boundary = tester.renderObject<RenderRepaintBoundary>(
     find.byKey(_shot),
@@ -166,21 +161,62 @@ Future<List<Color>> _strokes(
     image.dispose();
     return (bytes!, width);
   }))!;
-  final y = (box.center.dy - origin.dy).floor();
+  return (Offset global) {
+    final local = global - origin;
+    final offset = (local.dy.floor() * width + local.dx.floor()) * 4;
+    return Color.fromARGB(
+      255,
+      bytes.getUint8(offset),
+      bytes.getUint8(offset + 1),
+      bytes.getUint8(offset + 2),
+    );
+  };
+}
+
+/// The colors on a line leftward from the box of the ring at [part], one a
+/// pixel, the first beside the box.
+Future<List<Color>> _strokes(
+  WidgetTester tester, {
+  int part = 0,
+  required int length,
+}) async {
+  final box = tester.getRect(find.byType(StratumFocusBorder).at(part));
+  final colorAt = await _drawn(tester);
   return [
     for (var step = 0; step < length; step++)
-      () {
-        final x = (box.left - origin.dx - step - 0.5).floor();
-        final offset = (y * width + x) * 4;
-        return Color.fromARGB(
-          255,
-          bytes.getUint8(offset),
-          bytes.getUint8(offset + 1),
-          bytes.getUint8(offset + 2),
-        );
-      }(),
+      colorAt(Offset(box.left - step - 0.5, box.center.dy)),
   ];
 }
+
+/// The colors all the way round the one round box with a ring, [distance]
+/// outside its edge.
+Future<List<Color>> _ringAt(WidgetTester tester, double distance) async {
+  const samples = 72;
+  final box = tester.getRect(find.byType(StratumFocusBorder));
+  final colorAt = await _drawn(tester);
+  return [
+    for (var i = 0; i < samples; i++)
+      colorAt(
+        box.center +
+            Offset.fromDirection(
+              2 * math.pi * i / samples,
+              box.width / 2 + distance,
+            ),
+      ),
+  ];
+}
+
+/// An avatar group whose last members its "+N" button stands for.
+Widget _overflowing(WidgetSize size) => StratumAvatarGroup(
+  members: const [
+    StratumAvatarGroupMember(initials: 'AB'),
+    StratumAvatarGroupMember(initials: 'CD'),
+    StratumAvatarGroupMember(initials: 'EF'),
+  ],
+  maxAvatars: 1,
+  size: size,
+  onPressed: () {},
+);
 
 /// The gap on the picture, then [first] and [second] touching, then the
 /// picture again.
@@ -252,6 +288,37 @@ void main() {
       await _focus(tester, _scene(button()));
 
       await _expectLines(tester, _lines(_white, _black));
+    });
+  }
+
+  for (final size in [WidgetSize.medium, WidgetSize.large]) {
+    testWidgets('keyboard and focus: the overflow button of a ${size.name} '
+        'avatar group on a picture shows both lines whole', (tester) async {
+      await _focus(tester, _scene(_overflowing(size)));
+
+      expect(
+        await _ringAt(tester, _gap + _width / 2),
+        everyElement(_near(_white)),
+      );
+      expect(
+        await _ringAt(tester, _gap + _width * 1.5),
+        everyElement(_near(_black)),
+      );
+    });
+
+    testWidgets('keyboard and focus: the overflow button of a ${size.name} '
+        "avatar group off a picture shows the theme's ring", (tester) async {
+      await _focus(tester, _scene(_overflowing(size), onGround: false));
+
+      final ring = defaultThemeSet.light.focus.outsideColor;
+      expect(
+        await _ringAt(tester, _gap + _width / 2),
+        everyElement(_near(ring)),
+      );
+      expect(
+        await _ringAt(tester, _gap + _width * 1.5),
+        everyElement(isNot(_near(_black))),
+      );
     });
   }
 

@@ -12,16 +12,30 @@ const mediaRingStyle = StratumFocusBorderStyle(
 );
 
 /// Marks the tap surface below as a button's, which draws [mediaRingStyle]
-/// where a ground reaches it, whatever its fill.
+/// where a ground reaches this scope, or one around it, whatever fill lies
+/// between the scope and the surface.
 @internal
-class MediaRingScope extends InheritedWidget {
-  const new({super.key, required super.child});
+class MediaRingScope extends StatelessWidget {
+  const new({super.key, required this.child});
+
+  final Widget child;
 
   /// Whether [context] lies in a button that a ground reaches.
   static bool isOn(BuildContext context) =>
-      context.dependOnInheritedWidgetOfExactType<MediaRingScope>() != null &&
-      context.dependOnInheritedWidgetOfExactType<MediaReach>()?.ground != null;
+      context.dependOnInheritedWidgetOfExactType<_MediaRing>()?.isOn ?? false;
 
   @override
-  bool updateShouldNotify(MediaRingScope oldWidget) => false;
+  Widget build(BuildContext context) => _MediaRing(
+    isOn: mediaGroundOf(context) != null || isOn(context),
+    child: child,
+  );
+}
+
+class _MediaRing extends InheritedWidget {
+  const new({required this.isOn, required super.child});
+
+  final bool isOn;
+
+  @override
+  bool updateShouldNotify(_MediaRing oldWidget) => isOn != oldWidget.isOn;
 }
