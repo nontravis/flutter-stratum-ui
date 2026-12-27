@@ -353,6 +353,7 @@ final _labelledButtons = <String, (Widget Function(), Type)>{
   'a text button': (() => _text(StratumButtonStyle.ghost), StratumButton),
   'a split button': (_split, StratumSplitButton),
   'a vertical button': (_vertical, StratumVerticalButton),
+  'a social button': (_social, StratumSocialButton),
 };
 
 /// The lowest contrast of [color] against the fill along the top and bottom of
