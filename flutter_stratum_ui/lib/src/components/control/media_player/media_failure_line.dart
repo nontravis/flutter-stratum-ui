@@ -51,6 +51,8 @@ class MediaFailureLine extends StatelessWidget {
     required this.gap,
     required this.size,
     required this.onRetry,
+    this.messageStartGap,
+    this.spreads = false,
   });
 
   // MARK: - Properties
@@ -69,6 +71,13 @@ class MediaFailureLine extends StatelessWidget {
   final WidgetSize size;
 
   final double gap;
+
+  /// The space before the message; null keeps `space.2xs` beside Retry, and
+  /// [gap] after the warning mark.
+  final double? messageStartGap;
+
+  /// Whether Retry stands at the end of the line, and not beside the message.
+  final bool spreads;
 
   // MARK: - Public Methods
 
@@ -168,7 +177,7 @@ class MediaFailureLine extends StatelessWidget {
     if (retry == null) {
       final metrics = StratumIconButtonMetrics.of(size);
       return RowLayout(
-        gap: gap,
+        gap: messageStartGap ?? gap,
         children: [
           ContainerLayout(
             style: WidgetStyle(
@@ -191,13 +200,16 @@ class MediaFailureLine extends StatelessWidget {
     return ButtonBarScope(
       tapTargetSize: TapTargetSize.hitOnly,
       child: WrapLayout(
+        alignment: spreads ? WrapAlignment.spaceBetween : WrapAlignment.start,
         gap: space,
         runAlignment: WrapAlignment.center,
         crossAxisAlignment: WrapCrossAlignment.center,
         children: [
           ContainerLayout(
             style: WidgetStyle(
-              padding: EdgeInsetsDirectional.only(start: space),
+              padding: EdgeInsetsDirectional.only(
+                start: messageStartGap ?? space,
+              ),
             ),
             child: text,
           ),

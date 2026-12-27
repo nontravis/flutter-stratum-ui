@@ -1,5 +1,5 @@
 import 'package:flutter/gestures.dart'
-    show PointerDeviceKind, PointerMoveEvent, kTouchSlop;
+    show PointerDeviceKind, PointerExitEvent, PointerMoveEvent, kTouchSlop;
 import 'package:flutter/semantics.dart';
 import 'package:flutter_stratum_ui/src/components/common/base/disabled.dart';
 import 'package:flutter_stratum_ui/src/components/common/base/stateless_widget.dart';
@@ -46,7 +46,7 @@ import 'package:material_ui/material_ui.dart' hide Badge;
 /// takes the width of its metrics, and its height follows [ratio].
 /// [customWidth] sets the width, and [customHeight] the height of the box in
 /// place of the ratio's. The faded style keeps its scrubber in the box from a
-/// height of 46 px at the small size and 66 px at the large one, at the
+/// height of 50 px at the small size and 70 px at the large one, at the
 /// default text size.
 ///
 /// The full screen button opens the player over the whole app window, with the
@@ -55,18 +55,24 @@ import 'package:material_ui/material_ui.dart' hide Badge;
 /// and iOS hide the system bars and turn a wide video to landscape. Full screen
 /// closes with its player, its controller, or a disabled state.
 ///
-/// A tap by finger shows or hides the controls, and a click by mouse plays or
-/// pauses. With no controls, both play or pause.
+/// Before its first play the picture has one play button in its middle and no
+/// bar; the button shows the spinner until the clip moves, and the bar comes
+/// then. A clip that has moved past its start, or ended, has its bar at once,
+/// and full screen has one from the start.
+///
+/// With the bar there, a tap by finger shows or hides it, and a click by mouse
+/// plays or pauses. With no bar, both play or pause.
 ///
 /// The settings button opens a menu of [speeds] and [captionTracks]; with no
 /// track and one speed it is left out. The caption of the track the controller
 /// has on shows above the controls, and moves down as they hide.
 ///
 /// While the clip plays, the controls hide after 3 s with no pointer move,
-/// tap, or key, and a move, a tap, or a key brings them back. They stay while
-/// the clip does not play, while the volume slider or the settings menu is
-/// open or the keyboard's focus is on one of them, while a screen reader
-/// runs, and on a disabled player. The scrubber takes the platform's minimum
+/// tap, or key, or at once as the mouse leaves the player, and a move, a tap,
+/// or a key brings them back. Once there, they stay while the clip does not
+/// play, while the volume slider or the settings menu is open or the keyboard's
+/// focus is on one of them, while a screen reader runs, and on a disabled
+/// player. The scrubber takes the platform's minimum
 /// target above and below its rail.
 ///
 /// The app needs a `StratumApplication`, or a `HitOnlyRegion` of its own,
@@ -86,8 +92,9 @@ import 'package:material_ui/material_ui.dart' hide Badge;
 ///
 /// - The player is one group named [semanticLabel]; the load and a failure are
 ///   each announced once
-/// - With no controls, the picture is one button named by what the next press
-///   does, then the player's name
+/// - With no controls, and before the first play, the picture is one button
+///   named by what the next press does, then the player's name; as the bar
+///   comes, its play button takes the focus
 /// - The play button reads what the next press does: Play, Pause, or Replay,
 ///   and the volume button Mute or Unmute
 /// - The keyboard's focus and a screen reader keep the controls shown, and
@@ -335,6 +342,12 @@ class _PlayerState extends State<_Player> {
   /// What shows and hides the bar; null in the style with no bar.
   VideoControlsVisibility? _visibility;
 
+  /// Whether the bar was drawn last.
+  bool _hadBar = false;
+
+  /// Whether the bar came to a player that had none.
+  bool _barArrived = false;
+
   /// The kind of the pointer of the last press on the picture.
   PointerDeviceKind _pointer = PointerDeviceKind.touch;
 
@@ -345,22 +358,39 @@ class _PlayerState extends State<_Player> {
 
   bool get _isBare => _player.style == StratumVideoPlayerStyle.noControl;
 
+  /// The page has a bar once the clip has played, and to show a failure; full
+  /// screen always has one, as its way out is there.
+  bool get _showsBar =>
+      !_isBare &&
+      (widget.isFullScreen ||
+          _player.controller.hasPlayed ||
+          widget.failure != null);
+
   // MARK: - Lifecycle
 
   @override
   void initState() {
     super.initState();
     _followStyle();
+    _listenToClip();
+    _hadBar = _showsBar;
   }
 
   @override
   void didUpdateWidget(_Player oldWidget) {
     super.didUpdateWidget(oldWidget);
     _followStyle();
+    final old = oldWidget.player.controller;
+    if (old != _player.controller) {
+      old.removeListener(_followClip);
+      _listenToClip();
+    }
+    _followBar();
   }
 
   @override
   void dispose() {
+    _player.controller.removeListener(_followClip);
     _visibility?.dispose();
     super.dispose();
   }
@@ -420,9 +450,7 @@ class _PlayerState extends State<_Player> {
               ),
             ),
           ),
-        if (isFullScreen)
-          if (_visibility case final visibility?)
-            _HiddenCursor(visibility: visibility),
+        if (isFullScreen && _showsBar) _HiddenCursor(visibility: _visibility!),
       ],
     );
     // A mouse that moves over the player brings the controls back; a pen that
@@ -431,18 +459,19 @@ class _PlayerState extends State<_Player> {
       onHover: (event) {
         if (event.kind == PointerDeviceKind.mouse) _visibility?.noteUse();
       },
+      onExit: _handleExit,
       child: parts,
     );
   }
 
-  /// The tap surface of the picture: with no controls, a button that a key and
-  /// a screen reader reach.
+  /// The tap surface of the picture: with no bar, a button that a key and a
+  /// screen reader reach.
   Widget _buildSurface(
     BuildContext context,
     BorderRadius radius,
     Widget picture,
   ) {
-    final isButton = _isBare && widget.failure == null;
+    final isButton = !_showsBar && widget.failure == null;
     final words = MediaPlayerWords.of(context, _player.labels);
     return MediaValuePart<String>(
       controller: _player.controller,
@@ -473,7 +502,7 @@ class _PlayerState extends State<_Player> {
       controller: _player.controller,
       customStyle: _player.customStyle,
     );
-    if (_isBare) {
+    if (!_showsBar) {
       return StackLayout(
         fit: StackFit.expand,
         children: [
@@ -482,6 +511,7 @@ class _PlayerState extends State<_Player> {
               controller: _player.controller,
               metrics: widget.metrics,
               foreground: _player.customStyle?.foreground,
+              awaitsMove: !_isBare,
             )
           else
             Center(child: _buildBareFailure(context, failure)),
@@ -493,6 +523,7 @@ class _PlayerState extends State<_Player> {
       controller: _player.controller,
       visibility: _visibility!,
       caption: caption,
+      arrives: _barArrived,
       child: VideoPlayerControls(
         controller: _player.controller,
         labels: _player.labels,
@@ -544,6 +575,37 @@ class _PlayerState extends State<_Player> {
     }
   }
 
+  /// A disposed controller takes no listener, and has nothing left to tell.
+  void _listenToClip() {
+    final controller = _player.controller;
+    if (!controller.isDisposed) controller.addListener(_followClip);
+  }
+
+  /// The controller tells of each change, so the bar comes as the clip moves.
+  void _followClip() {
+    if (_hadBar != _showsBar) setState(_followBar);
+  }
+
+  /// A bar that comes starts shown, with a whole rest. The focus of play's
+  /// place moves between the picture and the bar by the node they share.
+  void _followBar() {
+    if (_hadBar == _showsBar) return;
+    _hadBar = _showsBar;
+    _barArrived = _showsBar;
+    if (!_showsBar) return;
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (mounted && _showsBar) _visibility!.noteUse();
+    });
+  }
+
+  /// A mouse that leaves takes the bar with it, unless something keeps it; one
+  /// that leaves with a button down is in a drag, which keeps it too.
+  void _handleExit(PointerExitEvent event) {
+    if (event.kind == PointerDeviceKind.mouse && event.buttons == 0) {
+      _visibility?.leave();
+    }
+  }
+
   /// A pointer that moves while pressed is a use. A finger or a pen within the
   /// slop of a tap is not: its lift turns the controls, which a use would have
   /// shown first.
@@ -567,7 +629,7 @@ class _PlayerState extends State<_Player> {
     final isFinger =
         _pointer == PointerDeviceKind.touch ||
         _pointer == PointerDeviceKind.stylus;
-    if (!_isBare && isFinger) return _visibility!.toggle();
+    if (_showsBar && isFinger) return _visibility!.toggle();
     if (StratumDisabledScope.of(context)) return;
     toggleMediaPlayback(_player.controller);
   }

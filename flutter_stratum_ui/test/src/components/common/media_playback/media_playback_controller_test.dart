@@ -129,6 +129,20 @@ void main() {
     expect(controller.wasPlayAsked, isTrue);
   });
 
+  test('a clip has played once it moves past its start or ends, not at a '
+      'play that stays there', () async {
+    final controller = _controller();
+    await controller.play();
+    await controller.pause();
+    expect(controller.hasPlayed, isFalse);
+
+    await controller.seek(const Duration(seconds: 1));
+    await controller.seek(Duration.zero);
+    await controller.load();
+
+    expect(controller.hasPlayed, isTrue);
+  });
+
   test('it remembers the caption track that was on last', () {
     final controller = _controller(captionTrack: _english)..setCaption(null);
     expect(controller.lastCaptionTrack, _english);

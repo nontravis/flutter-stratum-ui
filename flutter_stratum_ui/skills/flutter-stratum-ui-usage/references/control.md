@@ -3120,14 +3120,21 @@ built-in words needs no `MediaPlayerLabels`.
     `disabled`, `themeMode`, `customStyle`, and `metrics` are optional.
   - **Box:** it fills the width its parent bounds, else takes the width of its size (280 or 480), and its height
     follows `ratio`; the picture and the poster sit whole inside it on black. `customHeight` sets the height in place
-    of the ratio's, and `customWidth` alone keeps the ratio. The faded style keeps its scrubber in the box from 46 px
-    high at small and 66 px at large. With no controls, 30% black lies over the picture while the badge shows.
-  - **Press:** a tap by finger shows or hides the controls, and a click by mouse plays or pauses. With no controls both
-    play or pause, and the picture is one button named by what the press does, then `semanticLabel`.
+    of the ratio's, and `customWidth` alone keeps the ratio. The faded style keeps its scrubber in the box from 50 px
+    high at small and 70 px at large. While the badge shows, 30% black lies over the picture.
+  - **Before the first play:** the faded and floating styles show the picture with one play button in its middle, the
+    badge, and no bar; after the press the badge shows the spinner until the clip moves, and the bar comes then. A clip
+    that has moved past its start or ended has its bar at once, through a reload and a Retry too; a play that was
+    refused or cancelled at the start leaves the badge. A new controller starts over. A failure shows in the bar, and
+    full screen has the bar from the start, with no badge.
+  - **Press:** with the bar there, a tap by finger shows or hides it, and a click by mouse plays or pauses. With no bar,
+    before the first play or with no controls, both play or pause, and the picture is one button named by what the press
+    does, then `semanticLabel`; as the bar comes, its play button takes the focus the picture had.
   - **Hiding:** while the clip plays, the faded and floating bars hide after 3 s with no pointer move, tap, or key,
-    and a move, a tap, or a key brings them back. They stay while it is paused, loading, failed, or ended, while the
-    volume slider or the settings menu is open or the keyboard's focus is on a control, while a screen reader runs,
-    and on a disabled player. Reduced motion shows and hides them at once.
+    and a move, a tap, or a key brings them back. A mouse that leaves the player hides them at once while the clip
+    plays. Once the bar is there, they stay while it is paused, loading, failed, or ended, while the volume slider or
+    the settings menu is open or the keyboard's focus is on a control, while a screen reader runs, and on a disabled
+    player. Reduced motion shows and hides them at once.
   - **Scrubber reach:** its pointer area is the platform's minimum target (44 px on iOS, 48 px on Android, 24 px
     elsewhere) above and below the rail, over the picture too, and takes none of a button's.
   - **Bars:** the faded style has the scrubber above play and the times; the floating one has one blurred row. Both

@@ -19,9 +19,13 @@ mixin _$StratumVideoPlayerMetrics {
  WidgetSize get buttonSize;/// The width and height of the play badge.
  double get badgeSide;/// The corner radius of the play badge.
  double get badgeRadius;/// The width and height of the play badge's glyph.
- double get badgeGlyphSide;/// The space between the scrubber row and the buttons of the faded style.
- double get controlsGap;/// The space beside the scrubber of the faded style.
- double get fadedTimelineInset;/// The space beside the scrubber row of the floating style.
+ double get badgeGlyphSide;/// The space between the scrubber row and the buttons of the faded style,
+/// or null where the theme sets it: `space.sm` at the large step, and
+/// `space.2xs` at the small one.
+ double? get controlsGap;/// The space beside the scrubber of the faded style, or null where the
+/// theme sets it: `space.md` at the large step, and `space.xs` at the small
+/// one.
+ double? get fadedTimelineInset;/// The space beside the scrubber row of the floating style.
  double get floatTimelineInset;/// The space between the past time, the scrubber, and the duration of the
 /// floating style.
  double get timelineGap;/// The size of the scrubber's track in the faded style.
@@ -76,7 +80,7 @@ abstract mixin class $StratumVideoPlayerMetricsCopyWith<$Res>  {
   factory $StratumVideoPlayerMetricsCopyWith(StratumVideoPlayerMetrics value, $Res Function(StratumVideoPlayerMetrics) _then) = _$StratumVideoPlayerMetricsCopyWithImpl;
 @useResult
 $Res call({
- WidgetSize buttonSize, double badgeSide, double badgeRadius, double badgeGlyphSide, double controlsGap, double fadedTimelineInset, double floatTimelineInset, double timelineGap, WidgetSize fadedTrackSize, WidgetSize floatTrackSize, double trackThickness, EdgeInsets fadedBarPadding, double floatBarPadding, double floatBarMargin, double floatBarBlur, double fadedRowGap, double floatRowGap, double leftControlsGap, double timeGap, double rightControlsGap, double width, StratumTextStyle timeStyle, WidgetSize step
+ WidgetSize buttonSize, double badgeSide, double badgeRadius, double badgeGlyphSide, double? controlsGap, double? fadedTimelineInset, double floatTimelineInset, double timelineGap, WidgetSize fadedTrackSize, WidgetSize floatTrackSize, double trackThickness, EdgeInsets fadedBarPadding, double floatBarPadding, double floatBarMargin, double floatBarBlur, double fadedRowGap, double floatRowGap, double leftControlsGap, double timeGap, double rightControlsGap, double width, StratumTextStyle timeStyle, WidgetSize step
 });
 
 
@@ -93,15 +97,15 @@ class _$StratumVideoPlayerMetricsCopyWithImpl<$Res>
 
 /// Create a copy of StratumVideoPlayerMetrics
 /// with the given fields replaced by the non-null parameter values.
-@pragma('vm:prefer-inline') @override $Res call({Object? buttonSize = null,Object? badgeSide = null,Object? badgeRadius = null,Object? badgeGlyphSide = null,Object? controlsGap = null,Object? fadedTimelineInset = null,Object? floatTimelineInset = null,Object? timelineGap = null,Object? fadedTrackSize = null,Object? floatTrackSize = null,Object? trackThickness = null,Object? fadedBarPadding = null,Object? floatBarPadding = null,Object? floatBarMargin = null,Object? floatBarBlur = null,Object? fadedRowGap = null,Object? floatRowGap = null,Object? leftControlsGap = null,Object? timeGap = null,Object? rightControlsGap = null,Object? width = null,Object? timeStyle = null,Object? step = null,}) {
+@pragma('vm:prefer-inline') @override $Res call({Object? buttonSize = null,Object? badgeSide = null,Object? badgeRadius = null,Object? badgeGlyphSide = null,Object? controlsGap = freezed,Object? fadedTimelineInset = freezed,Object? floatTimelineInset = null,Object? timelineGap = null,Object? fadedTrackSize = null,Object? floatTrackSize = null,Object? trackThickness = null,Object? fadedBarPadding = null,Object? floatBarPadding = null,Object? floatBarMargin = null,Object? floatBarBlur = null,Object? fadedRowGap = null,Object? floatRowGap = null,Object? leftControlsGap = null,Object? timeGap = null,Object? rightControlsGap = null,Object? width = null,Object? timeStyle = null,Object? step = null,}) {
   return _then(StratumVideoPlayerMetrics(
 buttonSize: null == buttonSize ? _self.buttonSize : buttonSize // ignore: cast_nullable_to_non_nullable
 as WidgetSize,badgeSide: null == badgeSide ? _self.badgeSide : badgeSide // ignore: cast_nullable_to_non_nullable
 as double,badgeRadius: null == badgeRadius ? _self.badgeRadius : badgeRadius // ignore: cast_nullable_to_non_nullable
 as double,badgeGlyphSide: null == badgeGlyphSide ? _self.badgeGlyphSide : badgeGlyphSide // ignore: cast_nullable_to_non_nullable
-as double,controlsGap: null == controlsGap ? _self.controlsGap : controlsGap // ignore: cast_nullable_to_non_nullable
-as double,fadedTimelineInset: null == fadedTimelineInset ? _self.fadedTimelineInset : fadedTimelineInset // ignore: cast_nullable_to_non_nullable
-as double,floatTimelineInset: null == floatTimelineInset ? _self.floatTimelineInset : floatTimelineInset // ignore: cast_nullable_to_non_nullable
+as double,controlsGap: freezed == controlsGap ? _self.controlsGap : controlsGap // ignore: cast_nullable_to_non_nullable
+as double?,fadedTimelineInset: freezed == fadedTimelineInset ? _self.fadedTimelineInset : fadedTimelineInset // ignore: cast_nullable_to_non_nullable
+as double?,floatTimelineInset: null == floatTimelineInset ? _self.floatTimelineInset : floatTimelineInset // ignore: cast_nullable_to_non_nullable
 as double,timelineGap: null == timelineGap ? _self.timelineGap : timelineGap // ignore: cast_nullable_to_non_nullable
 as double,fadedTrackSize: null == fadedTrackSize ? _self.fadedTrackSize : fadedTrackSize // ignore: cast_nullable_to_non_nullable
 as WidgetSize,floatTrackSize: null == floatTrackSize ? _self.floatTrackSize : floatTrackSize // ignore: cast_nullable_to_non_nullable
@@ -150,10 +154,14 @@ class _StratumVideoPlayerMetrics implements StratumVideoPlayerMetrics {
 @override final  double badgeRadius;
 /// The width and height of the play badge's glyph.
 @override final  double badgeGlyphSide;
-/// The space between the scrubber row and the buttons of the faded style.
-@override final  double controlsGap;
-/// The space beside the scrubber of the faded style.
-@override final  double fadedTimelineInset;
+/// The space between the scrubber row and the buttons of the faded style,
+/// or null where the theme sets it: `space.sm` at the large step, and
+/// `space.2xs` at the small one.
+@override final  double? controlsGap;
+/// The space beside the scrubber of the faded style, or null where the
+/// theme sets it: `space.md` at the large step, and `space.xs` at the small
+/// one.
+@override final  double? fadedTimelineInset;
 /// The space beside the scrubber row of the floating style.
 @override final  double floatTimelineInset;
 /// The space between the past time, the scrubber, and the duration of the
@@ -223,7 +231,7 @@ abstract mixin class _$StratumVideoPlayerMetricsCopyWith<$Res> implements $Strat
   factory _$StratumVideoPlayerMetricsCopyWith(_StratumVideoPlayerMetrics value, $Res Function(_StratumVideoPlayerMetrics) _then) = __$StratumVideoPlayerMetricsCopyWithImpl;
 @override @useResult
 $Res call({
- WidgetSize buttonSize, double badgeSide, double badgeRadius, double badgeGlyphSide, double controlsGap, double fadedTimelineInset, double floatTimelineInset, double timelineGap, WidgetSize fadedTrackSize, WidgetSize floatTrackSize, double trackThickness, EdgeInsets fadedBarPadding, double floatBarPadding, double floatBarMargin, double floatBarBlur, double fadedRowGap, double floatRowGap, double leftControlsGap, double timeGap, double rightControlsGap, double width, StratumTextStyle timeStyle, WidgetSize step
+ WidgetSize buttonSize, double badgeSide, double badgeRadius, double badgeGlyphSide, double? controlsGap, double? fadedTimelineInset, double floatTimelineInset, double timelineGap, WidgetSize fadedTrackSize, WidgetSize floatTrackSize, double trackThickness, EdgeInsets fadedBarPadding, double floatBarPadding, double floatBarMargin, double floatBarBlur, double fadedRowGap, double floatRowGap, double leftControlsGap, double timeGap, double rightControlsGap, double width, StratumTextStyle timeStyle, WidgetSize step
 });
 
 
@@ -240,15 +248,15 @@ class __$StratumVideoPlayerMetricsCopyWithImpl<$Res>
 
 /// Create a copy of StratumVideoPlayerMetrics
 /// with the given fields replaced by the non-null parameter values.
-@override @pragma('vm:prefer-inline') $Res call({Object? buttonSize = null,Object? badgeSide = null,Object? badgeRadius = null,Object? badgeGlyphSide = null,Object? controlsGap = null,Object? fadedTimelineInset = null,Object? floatTimelineInset = null,Object? timelineGap = null,Object? fadedTrackSize = null,Object? floatTrackSize = null,Object? trackThickness = null,Object? fadedBarPadding = null,Object? floatBarPadding = null,Object? floatBarMargin = null,Object? floatBarBlur = null,Object? fadedRowGap = null,Object? floatRowGap = null,Object? leftControlsGap = null,Object? timeGap = null,Object? rightControlsGap = null,Object? width = null,Object? timeStyle = null,Object? step = null,}) {
+@override @pragma('vm:prefer-inline') $Res call({Object? buttonSize = null,Object? badgeSide = null,Object? badgeRadius = null,Object? badgeGlyphSide = null,Object? controlsGap = freezed,Object? fadedTimelineInset = freezed,Object? floatTimelineInset = null,Object? timelineGap = null,Object? fadedTrackSize = null,Object? floatTrackSize = null,Object? trackThickness = null,Object? fadedBarPadding = null,Object? floatBarPadding = null,Object? floatBarMargin = null,Object? floatBarBlur = null,Object? fadedRowGap = null,Object? floatRowGap = null,Object? leftControlsGap = null,Object? timeGap = null,Object? rightControlsGap = null,Object? width = null,Object? timeStyle = null,Object? step = null,}) {
   return _then(_StratumVideoPlayerMetrics(
 buttonSize: null == buttonSize ? _self.buttonSize : buttonSize // ignore: cast_nullable_to_non_nullable
 as WidgetSize,badgeSide: null == badgeSide ? _self.badgeSide : badgeSide // ignore: cast_nullable_to_non_nullable
 as double,badgeRadius: null == badgeRadius ? _self.badgeRadius : badgeRadius // ignore: cast_nullable_to_non_nullable
 as double,badgeGlyphSide: null == badgeGlyphSide ? _self.badgeGlyphSide : badgeGlyphSide // ignore: cast_nullable_to_non_nullable
-as double,controlsGap: null == controlsGap ? _self.controlsGap : controlsGap // ignore: cast_nullable_to_non_nullable
-as double,fadedTimelineInset: null == fadedTimelineInset ? _self.fadedTimelineInset : fadedTimelineInset // ignore: cast_nullable_to_non_nullable
-as double,floatTimelineInset: null == floatTimelineInset ? _self.floatTimelineInset : floatTimelineInset // ignore: cast_nullable_to_non_nullable
+as double,controlsGap: freezed == controlsGap ? _self.controlsGap : controlsGap // ignore: cast_nullable_to_non_nullable
+as double?,fadedTimelineInset: freezed == fadedTimelineInset ? _self.fadedTimelineInset : fadedTimelineInset // ignore: cast_nullable_to_non_nullable
+as double?,floatTimelineInset: null == floatTimelineInset ? _self.floatTimelineInset : floatTimelineInset // ignore: cast_nullable_to_non_nullable
 as double,timelineGap: null == timelineGap ? _self.timelineGap : timelineGap // ignore: cast_nullable_to_non_nullable
 as double,fadedTrackSize: null == fadedTrackSize ? _self.fadedTrackSize : fadedTrackSize // ignore: cast_nullable_to_non_nullable
 as WidgetSize,floatTrackSize: null == floatTrackSize ? _self.floatTrackSize : floatTrackSize // ignore: cast_nullable_to_non_nullable

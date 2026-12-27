@@ -373,6 +373,7 @@ void main() {
 
       // A clip that starts would pause the one on screen, and show the bar.
       final next = FakeVideoPlaybackController(pausesOthers: false)
+        ..wasPlayedBefore = true
         ..value = controller.value.copyWith(isPlaying: playsOn);
       addTearDown(next.dispose);
       await _pumpPlayer(tester, next);
@@ -401,6 +402,7 @@ void main() {
   testWidgets('a pause of a new controller brings them back', (tester) async {
     await _pumpPlayer(tester, _playing());
     final next = FakeVideoPlaybackController(pausesOthers: false)
+      ..wasPlayedBefore = true
       ..value = readyVideo().value.copyWith(isPlaying: true);
     addTearDown(next.dispose);
     await _pumpPlayer(tester, next);
@@ -585,6 +587,140 @@ void main() {
     await _key(tester, LogicalKeyboardKey.tab);
     expect(FocusManager.instance.primaryFocus?.debugLabel, 'MediaPlayFocus');
     semantics.dispose();
+  });
+
+  group('a mouse that leaves the player', () {
+    Future<TestGesture> mouseOver(WidgetTester tester, Offset at) async {
+      final mouse = await tester.createGesture(kind: PointerDeviceKind.mouse);
+      await mouse.addPointer(location: Offset.zero);
+      addTearDown(mouse.removePointer);
+      await mouse.moveTo(at);
+      await tester.pumpAndSettle();
+      return mouse;
+    }
+
+    testWidgets('hides the bar of a playing clip at once', (tester) async {
+      await _pumpPlayer(tester, _playing());
+      final mouse = await mouseOver(tester, _picture(tester));
+
+      await mouse.moveTo(Offset.zero);
+      await tester.pumpAndSettle();
+
+      expect(_isShown(tester), isFalse);
+    });
+
+    testWidgets('keeps the bar of a paused clip', (tester) async {
+      await _pumpPlayer(tester, readyVideo());
+      final mouse = await mouseOver(tester, _picture(tester));
+
+      await mouse.moveTo(Offset.zero);
+      await tester.pumpAndSettle();
+
+      expect(_isShown(tester), isTrue);
+    });
+
+    testWidgets('keeps it while a drag on the scrubber is held', (
+      tester,
+    ) async {
+      await _pumpPlayer(tester, _playing());
+      final mouse = await mouseOver(
+        tester,
+        tester.getCenter(find.byType(MediaScrubber)),
+      );
+      await mouse.down(tester.getCenter(find.byType(MediaScrubber)));
+
+      await mouse.moveTo(Offset.zero);
+      await tester.pumpAndSettle();
+
+      expect(_isShown(tester), isTrue);
+      await mouse.up();
+    });
+
+    testWidgets('keeps it while a drag from the picture is held', (
+      tester,
+    ) async {
+      await _pumpPlayer(tester, _playing());
+      final mouse = await mouseOver(tester, _picture(tester));
+      await mouse.down(_picture(tester));
+
+      await mouse.moveTo(Offset.zero);
+      await tester.pumpAndSettle();
+
+      expect(_isShown(tester), isTrue);
+      await mouse.up();
+    });
+
+    testWidgets('keeps it while a drag from outside the player is held', (
+      tester,
+    ) async {
+      await _pumpPlayer(tester, _playing());
+      final mouse = await tester.startGesture(
+        Offset.zero,
+        kind: PointerDeviceKind.mouse,
+      );
+      await mouse.moveTo(_picture(tester));
+      await tester.pump();
+
+      await mouse.moveTo(Offset.zero);
+      await tester.pumpAndSettle();
+
+      expect(_isShown(tester), isTrue);
+      await mouse.up();
+    });
+
+    testWidgets('onto the open settings menu keeps it', (tester) async {
+      await _pumpPlayer(tester, _playing());
+      final mouse = await mouseOver(
+        tester,
+        tester.getCenter(button('Settings')),
+      );
+      await tester.tap(button('Settings'), kind: PointerDeviceKind.mouse);
+      await tester.pumpAndSettle();
+
+      await mouse.moveTo(tester.getCenter(find.text('1.5')));
+      await _wait(tester);
+      expect(_isShown(tester), isTrue);
+
+      await mouse.moveTo(Offset.zero);
+      await _wait(tester);
+      expect(_isShown(tester), isTrue);
+    }, variant: TargetPlatformVariant.only(TargetPlatform.macOS));
+
+    testWidgets("keeps it while the keyboard's focus is on a control", (
+      tester,
+    ) async {
+      await _pumpPlayer(tester, _playing());
+      final mouse = await mouseOver(tester, _picture(tester));
+      await _key(tester, LogicalKeyboardKey.tab);
+
+      await mouse.moveTo(Offset.zero);
+      await tester.pumpAndSettle();
+
+      expect(_isShown(tester), isTrue);
+    });
+
+    testWidgets('a finger that lifts hides nothing', (tester) async {
+      await _pumpPlayer(tester, _playing());
+
+      await tester.tap(button('Mute'));
+      await tester.pumpAndSettle();
+
+      expect(_isShown(tester), isTrue);
+    });
+
+    testWidgets('a pen that leaves hides nothing', (tester) async {
+      await _pumpPlayer(tester, _playing());
+      final pen = await tester.createGesture(kind: PointerDeviceKind.stylus);
+      await pen.addPointer(location: Offset.zero);
+      addTearDown(pen.removePointer);
+      await pen.moveTo(_picture(tester));
+      await tester.pumpAndSettle();
+
+      await pen.moveTo(Offset.zero);
+      await tester.pumpAndSettle();
+
+      expect(_isShown(tester), isTrue);
+    });
   });
 
   group('the bar on its own', () {

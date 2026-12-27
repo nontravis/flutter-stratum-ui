@@ -343,7 +343,7 @@ void main() {
   });
 
   testWidgets('no caption before the clip was asked to play', (tester) async {
-    final controller = readyVideo()..setCaption(englishTrack);
+    final controller = readyVideo(wasPlayed: false)..setCaption(englishTrack);
     await _pump(tester, controller);
     expect(find.text('Hello'), findsNothing);
 

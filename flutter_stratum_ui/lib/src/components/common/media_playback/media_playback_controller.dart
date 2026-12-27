@@ -39,6 +39,7 @@ abstract class MediaPlaybackController extends ChangeNotifier
   MediaPlaybackValue _value;
   bool _isDisposed = false;
   bool _wasPlayAsked = false;
+  bool _hasPlayed = false;
   MediaCaptionTrack? _lastCaptionTrack;
 
   @override
@@ -70,6 +71,11 @@ abstract class MediaPlaybackController extends ChangeNotifier
   /// since; a caption shows only from then on.
   @internal
   bool get wasPlayAsked => _wasPlayAsked;
+
+  /// Whether the clip has moved past its start or ended, kept through a load
+  /// and a retry; a play that was refused or cancelled there does not count.
+  @internal
+  bool get hasPlayed => _hasPlayed;
 
   /// The caption track that was on last, or null when none ever was.
   @internal
@@ -158,6 +164,7 @@ abstract class MediaPlaybackController extends ChangeNotifier
 
   void _change(MediaPlaybackValue next) {
     _wasPlayAsked = _wasPlayAsked || next.isPlaying;
+    _hasPlayed = _hasPlayed || next.isEnded || next.position > Duration.zero;
     if (next == _value) return;
     _value = next;
     MediaVolume.note(this);

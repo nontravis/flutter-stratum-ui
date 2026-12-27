@@ -45,6 +45,15 @@ class FakeVideoPlaybackController extends VideoPlaybackController
   @override
   Size? pictureSize;
 
+  /// Whether the clip played before the test began.
+  bool wasPlayedBefore = false;
+
+  @override
+  bool get wasPlayAsked => wasPlayedBefore || super.wasPlayAsked;
+
+  @override
+  bool get hasPlayed => wasPlayedBefore || super.hasPlayed;
+
   @override
   Widget buildView(BuildContext context) => const SizedBox(key: viewKey);
 }

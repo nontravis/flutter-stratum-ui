@@ -57,6 +57,12 @@ class VideoControlsVisibility extends ChangeNotifier {
     }
   }
 
+  /// Reads a mouse that left the player: hides the controls at once, unless
+  /// something keeps them.
+  void leave() {
+    if (_isShown && !_isKept) _hide();
+  }
+
   /// Keeps the controls shown for [reason] while [isOn], such as an open menu,
   /// a focused control, or a paused clip. The end of the last hold starts a
   /// whole rest, and tells no listener.

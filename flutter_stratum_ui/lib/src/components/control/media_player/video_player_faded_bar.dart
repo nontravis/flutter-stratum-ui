@@ -7,6 +7,8 @@ import 'package:flutter_stratum_ui/src/components/common/layout/row_layout.dart'
 import 'package:flutter_stratum_ui/src/components/common/layout/stack_layout.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/media_player/stratum_video_player_metrics.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/widget_style.dart';
+import 'package:flutter_stratum_ui/src/themes/constant/widget_size.dart';
+import 'package:flutter_stratum_ui/src/themes/theme.dart';
 import 'package:meta/meta.dart';
 
 /// The controls of the faded style: the scrubber above the buttons, on a
@@ -107,36 +109,43 @@ class VideoFadedControls extends StatelessWidget {
   // MARK: - Build
 
   @override
-  Widget build(BuildContext context) => ColumnLayout(
-    mainAxisSize: MainAxisSize.min,
-    crossAxisAlignment: CrossAxisAlignment.stretch,
-    gap: metrics.controlsGap,
-    children: [
-      ContainerLayout(
-        style: WidgetStyle(
-          padding: EdgeInsets.symmetric(horizontal: metrics.fadedTimelineInset),
-        ),
-        child: scrubber,
-      ),
-      RowLayout(
-        mainAxisAlignment: MainAxisAlignment.spaceBetween,
-        children: [
-          RowLayout(
-            mainAxisSize: MainAxisSize.min,
-            gap: metrics.leftControlsGap,
-            children: [
-              play,
-              if (past case final past?)
-                RowLayout(
-                  mainAxisSize: MainAxisSize.min,
-                  gap: metrics.timeGap,
-                  children: [past, ?separator, ?total],
-                ),
-            ],
+  Widget build(BuildContext context) {
+    final space = StratumTheme.of(context).space;
+    final isLarge = metrics.step == WidgetSize.large;
+    return ColumnLayout(
+      mainAxisSize: MainAxisSize.min,
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      gap: metrics.controlsGap ?? (isLarge ? space.sm : space.xs2),
+      children: [
+        ContainerLayout(
+          style: WidgetStyle(
+            padding: EdgeInsets.symmetric(
+              horizontal:
+                  metrics.fadedTimelineInset ?? (isLarge ? space.md : space.xs),
+            ),
           ),
-          ?right,
-        ],
-      ),
-    ],
-  );
+          child: scrubber,
+        ),
+        RowLayout(
+          mainAxisAlignment: MainAxisAlignment.spaceBetween,
+          children: [
+            RowLayout(
+              mainAxisSize: MainAxisSize.min,
+              gap: metrics.leftControlsGap,
+              children: [
+                play,
+                if (past case final past?)
+                  RowLayout(
+                    mainAxisSize: MainAxisSize.min,
+                    gap: metrics.timeGap,
+                    children: [past, ?separator, ?total],
+                  ),
+              ],
+            ),
+            ?right,
+          ],
+        ),
+      ],
+    );
+  }
 }

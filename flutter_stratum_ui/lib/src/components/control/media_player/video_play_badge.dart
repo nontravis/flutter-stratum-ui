@@ -7,11 +7,11 @@ import 'package:flutter_stratum_ui/src/themes/theme.dart';
 import 'package:material_ui/material_ui.dart' hide Badge;
 import 'package:meta/meta.dart';
 
-/// The mark in the middle of a video with no controls: the play glyph while it
-/// does not play, the spinner of a load, or the replay glyph at the end. It
-/// fills its box, shades the whole of it at 30% black while the mark shows so
-/// the mark stands out, takes no pointer, and reads nothing to a screen
-/// reader.
+/// The mark in the middle of a video with no controls, and of one with a bar
+/// before its first play: the play glyph while it does not play, the spinner of
+/// a load, or the replay glyph at the end. It fills its box, shades the whole
+/// of it at 30% black while the mark shows so the mark stands out, takes no
+/// pointer, and reads nothing to a screen reader.
 ///
 /// Internal: no barrel exports this file.
 @internal
@@ -21,6 +21,7 @@ class VideoPlayBadge extends StatelessWidget {
     required this.controller,
     this.foreground,
     required this.metrics,
+    this.awaitsMove = false,
   });
 
   // MARK: - Properties
@@ -31,6 +32,10 @@ class VideoPlayBadge extends StatelessWidget {
   /// The color of the glyph in place of the theme's.
   final Color? foreground;
 
+  /// Whether a clip that plays is still at its start, where the spinner stays
+  /// until the bar takes over.
+  final bool awaitsMove;
+
   // MARK: - Build
 
   @override
@@ -40,7 +45,8 @@ class VideoPlayBadge extends StatelessWidget {
       child: ExcludeSemantics(
         child: MediaPlayLookBuilder(
           controller: controller,
-          builder: (context, look) => look.isPlaying && !look.showsSpinner
+          builder: (context, look) =>
+              look.isPlaying && !look.showsSpinner && !awaitsMove
               ? const SizedBox.shrink()
               : ColoredBox(
                   color: theme.transparent.black.p30,
@@ -56,7 +62,13 @@ class VideoPlayBadge extends StatelessWidget {
                         ),
                       ),
                       child: MediaPlayGlyph(
-                        look: look,
+                        look: awaitsMove && look.isPlaying
+                            ? const MediaPlayLook(
+                                isPlaying: true,
+                                isEnded: false,
+                                showsSpinner: true,
+                              )
+                            : look,
                         size: metrics.badgeGlyphSide,
                         color:
                             foreground ??

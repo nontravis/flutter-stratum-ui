@@ -7,7 +7,7 @@ import 'package:freezed_annotation/freezed_annotation.dart';
 part 'generated/stratum_video_player_metrics.freezed.dart';
 
 /// The lengths and text style of one video player step, lengths in logical
-/// px.
+/// px; the lengths bound to a theme token come from the theme.
 ///
 /// [StratumVideoPlayerMetrics.of] gives the step of a widget size.
 @valueModel
@@ -25,11 +25,15 @@ abstract class StratumVideoPlayerMetrics with _$StratumVideoPlayerMetrics {
     /// The width and height of the play badge's glyph.
     required double badgeGlyphSide,
 
-    /// The space between the scrubber row and the buttons of the faded style.
-    required double controlsGap,
+    /// The space between the scrubber row and the buttons of the faded style,
+    /// or null where the theme sets it: `space.sm` at the large step, and
+    /// `space.2xs` at the small one.
+    required double? controlsGap,
 
-    /// The space beside the scrubber of the faded style.
-    required double fadedTimelineInset,
+    /// The space beside the scrubber of the faded style, or null where the
+    /// theme sets it: `space.md` at the large step, and `space.xs` at the small
+    /// one.
+    required double? fadedTimelineInset,
 
     /// The space beside the scrubber row of the floating style.
     required double floatTimelineInset,
@@ -98,8 +102,8 @@ abstract class StratumVideoPlayerMetrics with _$StratumVideoPlayerMetrics {
       badgeSide: isLarge ? 40 : 24,
       badgeRadius: isLarge ? 20 : 12,
       badgeGlyphSide: isLarge ? 24 : 16,
-      controlsGap: isLarge ? 8 : 4,
-      fadedTimelineInset: 8,
+      controlsGap: null,
+      fadedTimelineInset: null,
       floatTimelineInset: isLarge ? 8 : 0,
       timelineGap: isLarge ? 12 : 8,
       fadedTrackSize: WidgetSize.small,

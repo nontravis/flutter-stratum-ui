@@ -226,7 +226,9 @@ void main() {
     await _pump(tester, video(idleVideo(), poster: poster, thumbHash: _hash));
     await tester.pumpAndSettle();
 
-    await tester.tap(enterButton);
+    // No bar before the first play, so the F key opens it.
+    await tester.sendKeyEvent(LogicalKeyboardKey.tab);
+    await tester.sendKeyEvent(LogicalKeyboardKey.keyF);
     await tester.pump();
     await tester.pump(const Duration(milliseconds: 20));
 
@@ -256,7 +258,10 @@ void main() {
       video(idleVideo(), poster: PendingPicture(), thumbHash: _hash),
     );
 
-    await enterFullScreen(tester);
+    // No bar before the first play, so the F key opens it.
+    await tester.sendKeyEvent(LogicalKeyboardKey.tab);
+    await tester.sendKeyEvent(LogicalKeyboardKey.keyF);
+    await tester.pumpAndSettle();
 
     expect(
       find.byWidgetPredicate(
@@ -319,7 +324,7 @@ void main() {
   });
 
   testWidgets('a disposed controller closes it', (tester) async {
-    final controller = FakeVideoPlaybackController();
+    final controller = FakeVideoPlaybackController()..wasPlayedBefore = true;
     controller.value = controller.value.copyWith(
       phase: MediaPlaybackPhase.ready,
       isPlaying: true,
@@ -336,8 +341,7 @@ void main() {
   });
 
   testWidgets('a disposed controller opens nothing', (tester) async {
-    final controller = FakeVideoPlaybackController()
-      ..value = readyVideo().value;
+    final controller = readyVideo();
     await _pump(tester, video(controller));
     controller.dispose();
     await tester.pumpAndSettle();
@@ -802,7 +806,7 @@ void main() {
     tester,
   ) async {
     await _pump(tester, video(_playing()));
-    final next = FakeVideoPlaybackController()..value = readyVideo().value;
+    final next = readyVideo();
     await _pump(tester, video(next));
     await tester.pumpAndSettle();
     await enterFullScreen(tester);
@@ -957,7 +961,8 @@ void main() {
           const FakeAccessibilityFeatures(disableAnimations: true);
       addTearDown(tester.platformDispatcher.clearAllTestValues);
       final semantics = tester.ensureSemantics();
-      final controller = readyVideo();
+      // Part way, so the bar is there through the load.
+      final controller = readyVideo(position: const Duration(seconds: 1));
       controller.value = controller.value.copyWith(
         phase: MediaPlaybackPhase.loading,
       );

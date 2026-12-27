@@ -28,6 +28,7 @@ class _OwnRow extends StatefulWidget {
 
 class _OwnRowState extends State<_OwnRow> {
   final controller = FakeVideoPlaybackController()
+    ..wasPlayedBefore = true
     ..value = readyVideo().value.copyWith(isPlaying: true)
     ..pictureSize = const Size(1920, 1080);
 
@@ -168,6 +169,61 @@ void main() {
     await tester.pumpAndSettle();
 
     expect(log, ['make', 'dispose']);
+  }, variant: _android);
+
+  testWidgets('full screen opened again while the row waits keeps the first '
+      'window and stops the old wait', (tester) async {
+    // A shorter window keeps the row in view, so its button takes a tap.
+    const short = Size(400, 700);
+    final log = <String>[];
+    await _pumpFeed(tester, log);
+    await tester.tap(enterButton);
+    await tester.pump();
+    await _turn(tester, short, 40);
+    await tester.binding.handlePopRoute();
+    await tester.pumpAndSettle();
+
+    // Paused, the bar stays for the second press.
+    await _state(tester).controller.pause();
+    await tester.pump(const Duration(seconds: 6));
+    await enterFullScreen(tester);
+    await _turn(tester, _landscape, 40);
+    // Past the end of the first wait.
+    await tester.pump(const Duration(seconds: 6));
+    await tester.pumpAndSettle();
+    expect(exitButton, findsOneWidget);
+    expect(log, ['make']);
+
+    await tester.binding.handlePopRoute();
+    await tester.pumpAndSettle();
+    // The window the second open saw is not the one waited for.
+    await _turn(tester, short, 100);
+    await _turn(tester, _landscape, 100);
+
+    expect(log, ['make']);
+    await _turn(tester, _portrait, 100);
+    expect(enterButton, findsOneWidget);
+  }, variant: _android);
+
+  testWidgets('a phone turned back and forth inside full screen keeps it and '
+      'the row', (tester) async {
+    final log = <String>[];
+    await _pumpFeed(tester, log);
+    final row = _state(tester);
+    await tester.tap(enterButton);
+    await tester.pump();
+    for (final window in [_landscape, _portrait, _landscape, _portrait]) {
+      await _turn(tester, window, 40);
+      expect(exitButton, findsOneWidget);
+    }
+    await _turn(tester, _landscape, 40);
+    await tester.binding.handlePopRoute();
+    await tester.pumpAndSettle();
+    await _turn(tester, _portrait, 40);
+
+    expect(log, ['make']);
+    expect(_state(tester), same(row));
+    expect(enterButton, findsOneWidget);
   }, variant: _android);
 
   for (final leaves in [false, true]) {

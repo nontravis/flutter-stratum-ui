@@ -9,6 +9,7 @@ import 'package:flutter_stratum_ui/src/components/common/model/media_player/medi
 import 'package:flutter_stratum_ui/src/components/common/utility/thumb_hash_image.dart';
 import 'package:flutter_stratum_ui/src/components/control/button/button.dart';
 import 'package:flutter_stratum_ui/src/components/control/icon_button/icon_button_frame.dart';
+import 'package:flutter_stratum_ui/src/components/control/media_player/video_play_badge.dart';
 import 'package:flutter_stratum_ui/src/themes/cover_picture.dart';
 import 'package:flutter_stratum_ui/src/themes/icons/phosphor_icons.g.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -80,6 +81,7 @@ void main() {
     );
 
     await controller.play();
+    controller.reportPosition(const Duration(seconds: 1));
     await tester.pumpAndSettle();
 
     expect(_sizeOf(tester, find.byKey(_view)), const Size(280, 157.5));
@@ -99,6 +101,7 @@ void main() {
     expect(find.byKey(_view), findsNothing);
 
     await controller.play();
+    controller.reportPosition(const Duration(seconds: 1));
     await controller.pause();
     await tester.pumpAndSettle();
     expect(find.byKey(_view), findsOneWidget);
@@ -124,6 +127,7 @@ void main() {
     final played = idleVideo();
     await tester.pumpWidget(_still(video(played, poster: poster)));
     await played.play();
+    played.reportPosition(const Duration(seconds: 1));
     await tester.pumpAndSettle();
 
     final next = readyVideo();
@@ -138,6 +142,7 @@ void main() {
     final idle = _sizeOf(tester, _player());
 
     await controller.play();
+    controller.reportPosition(const Duration(seconds: 1));
     await tester.pumpAndSettle();
 
     expect(_sizeOf(tester, _player()), idle);
@@ -172,6 +177,7 @@ void main() {
       ),
     );
     await controller.play();
+    controller.reportPosition(const Duration(seconds: 1));
     await tester.pumpAndSettle();
 
     expect(_sizeOf(tester, _player()), const Size(380, 250));
@@ -198,8 +204,10 @@ void main() {
       find.ancestor(of: icon, matching: find.byType(IconButtonFrame)),
       findsNothing,
     );
+    // The press goes through the icon to the picture, which plays.
     await tester.tap(icon, warnIfMissed: false);
-    expect(controller.commands, isEmpty);
+    expect(controller.commands, ['play']);
+    controller.reportPosition(const Duration(seconds: 1));
 
     final image = await pictureOf(tester);
     await tester.pumpWidget(
@@ -209,6 +217,7 @@ void main() {
 
     await tester.pumpWidget(_still(video(controller)));
     await controller.play();
+    controller.reportPosition(const Duration(seconds: 1));
     await tester.pumpAndSettle();
     expect(icon, findsNothing);
   });
@@ -329,7 +338,10 @@ void main() {
       _still(video(controller, poster: ReadyPicture(image), thumbHash: _hash)),
     );
 
-    await tester.tap(button('Play'), kind: PointerDeviceKind.mouse);
+    await tester.tap(
+      find.byType(VideoPlayBadge),
+      kind: PointerDeviceKind.mouse,
+    );
     await tester.pump();
 
     expect(find.byType(StratumSpinnerIndeterminate), findsOneWidget);
@@ -337,6 +349,8 @@ void main() {
     expect(_blur(), findsNothing);
     expect(find.byType(ImageFiltered), findsNothing);
     controller.loadGate!.complete();
+    await tester.pump();
+    controller.reportPosition(const Duration(seconds: 1));
     await tester.pumpAndSettle();
   });
 

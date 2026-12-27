@@ -12,12 +12,15 @@ import 'package:material_ui/material_ui.dart' hide Badge;
 
 import '../../common/media_playback/fake_playback_controller.dart';
 
-/// A video controller of a clip that is ready, disposed of with the test.
+/// A video controller of a clip that is ready and paused at its start,
+/// disposed of with the test. One that [wasPlayed] has its player's bar.
 FakeVideoPlaybackController readyVideo({
   Duration? duration = const Duration(seconds: 100),
   Duration position = Duration.zero,
+  bool wasPlayed = true,
 }) {
   final controller = idleVideo()
+    ..wasPlayedBefore = wasPlayed
     ..value = MediaPlaybackValue(
       phase: MediaPlaybackPhase.ready,
       duration: duration,

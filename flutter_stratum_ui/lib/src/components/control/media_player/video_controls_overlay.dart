@@ -35,6 +35,7 @@ class VideoControlsOverlay extends StatefulWidget {
     required this.visibility,
     required this.child,
     this.caption,
+    this.arrives = false,
   });
 
   // MARK: - Properties
@@ -46,6 +47,10 @@ class VideoControlsOverlay extends StatefulWidget {
   /// What sits above the bar, and moves down to the foot of the picture as the
   /// bar hides. It does not fade.
   final Widget? caption;
+
+  /// Whether the bar comes to a picture that had none, and so fades in; read at
+  /// the mount alone.
+  final bool arrives;
 
   @override
   State<VideoControlsOverlay> createState() => _VideoControlsOverlayState();
@@ -64,6 +69,9 @@ class _VideoControlsOverlayState extends State<VideoControlsOverlay> {
   /// The pointers down on the bar.
   final Set<int> _pressed = {};
 
+  /// False for the one frame a bar that fades in starts from.
+  late bool _isIn = !widget.arrives;
+
   VideoControlsVisibility get _visibility => widget.visibility;
 
   // MARK: - Lifecycle
@@ -75,7 +83,13 @@ class _VideoControlsOverlayState extends State<VideoControlsOverlay> {
     FocusVisibility.instance.addListener(_syncFocus);
     HardwareKeyboard.instance.addHandler(_handleKey);
     _listenTo(widget.controller);
-    _afterFrame(_syncPlayback);
+    // The focus may come in with the node of play's place, which no focus
+    // change tells.
+    _afterFrame(() {
+      _syncPlayback();
+      _syncFocus();
+    });
+    if (!_isIn) _afterFrame(() => setState(() => _isIn = true));
   }
 
   @override
@@ -149,7 +163,11 @@ class _VideoControlsOverlayState extends State<VideoControlsOverlay> {
                   bar: _PointerGate(
                     isShut: !_visibility.isShown,
                     child: AnimatedOpacity(
-                      opacity: _visibility.isShown ? 1 : 0,
+                      opacity:
+                          _visibility.isShown &&
+                              (_isIn || duration == Duration.zero)
+                          ? 1
+                          : 0,
                       duration: duration,
                       curve: curveOf(level),
                       alwaysIncludeSemantics: true,

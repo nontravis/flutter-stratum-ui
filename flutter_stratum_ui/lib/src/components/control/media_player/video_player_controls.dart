@@ -33,6 +33,7 @@ import 'package:flutter_stratum_ui/src/components/control/media_player/video_pla
 import 'package:flutter_stratum_ui/src/components/control/media_player/video_player_float_bar.dart';
 import 'package:flutter_stratum_ui/src/components/control/media_player/video_scrubber_reach.dart';
 import 'package:flutter_stratum_ui/src/components/control/media_player/video_settings_button.dart';
+import 'package:flutter_stratum_ui/src/themes/constant/widget_size.dart';
 import 'package:flutter_stratum_ui/src/themes/icons/phosphor_icons.g.dart';
 import 'package:flutter_stratum_ui/src/themes/theme.dart';
 import 'package:material_ui/material_ui.dart' hide Badge;
@@ -134,6 +135,7 @@ class _VideoPlayerControlsState extends State<VideoPlayerControls> {
       metrics: widget.metrics,
       textStyle: textStyle,
       playNode: widget.playNode,
+      isInBar: true,
     );
     if (!widget.isFullScreen) return line;
     return RowLayout(
@@ -505,6 +507,7 @@ class VideoFailure extends StatelessWidget {
     required this.textStyle,
     required this.playNode,
     required this.metrics,
+    this.isInBar = false,
   });
 
   // MARK: - Properties
@@ -516,11 +519,16 @@ class VideoFailure extends StatelessWidget {
   final TextStyle textStyle;
   final FocusNode playNode;
 
+  /// Whether a bar holds this, whose whole line it takes: the message starts
+  /// it, and Retry ends it.
+  final bool isInBar;
+
   // MARK: - Build
 
   @override
   Widget build(BuildContext context) {
     final words = MediaPlayerWords.of(context, labels);
+    final space = StratumTheme.of(context).space;
     return ButtonFocusNode(
       focusNode: playNode,
       child: MediaFailureLine(
@@ -530,6 +538,12 @@ class VideoFailure extends StatelessWidget {
         onRetry: failure.canRetry ? controller.load : null,
         size: metrics.buttonSize,
         gap: metrics.leftControlsGap,
+        messageStartGap: !isInBar
+            ? null
+            : metrics.step == WidgetSize.large
+            ? space.sm
+            : space.xs2,
+        spreads: isInBar,
       ),
     );
   }

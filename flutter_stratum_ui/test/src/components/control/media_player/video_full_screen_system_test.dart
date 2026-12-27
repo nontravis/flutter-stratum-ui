@@ -75,7 +75,7 @@ void main() {
     tester,
   ) async {
     final calls = systemBarsView(tester);
-    final controller = idleVideo();
+    final controller = readyVideo();
     await tester.pumpWidget(
       fullScreenApp(video(controller), systemStyle: _appStyle),
     );

@@ -112,7 +112,11 @@ void main() {
             key: _boundary,
             child: Padding(
               padding: EdgeInsets.only(top: offset),
-              child: video(idleVideo(), poster: poster, size: WidgetSize.large),
+              child: video(
+                readyVideo(),
+                poster: poster,
+                size: WidgetSize.large,
+              ),
             ),
           ),
           width: 480,

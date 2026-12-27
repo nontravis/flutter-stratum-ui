@@ -233,7 +233,7 @@ void main() {
 
   testWidgets('a finger tap on a failed player hides nothing from the clip '
       'that loads again', (tester) async {
-    final controller = idleVideo();
+    final controller = readyVideo();
     await tester.pumpWidget(_large(controller));
     _fail(controller, canRetry: true);
     await tester.pumpAndSettle();
@@ -247,7 +247,7 @@ void main() {
 
   testWidgets('a failure shows Retry where the controls were, which loads '
       'again and holds the focus of play', (tester) async {
-    final controller = idleVideo();
+    final controller = readyVideo();
     await tester.pumpWidget(_large(controller));
     await tester.sendKeyEvent(LogicalKeyboardKey.tab);
     await tester.pump();
@@ -434,8 +434,8 @@ void main() {
     tester,
   ) async {
     for (final (size, height) in [
-      (WidgetSize.small, 46.0),
-      (WidgetSize.large, 66.0),
+      (WidgetSize.small, 50.0),
+      (WidgetSize.large, 70.0),
     ]) {
       final player = video(readyVideo(), size: size, customHeight: height);
       await tester.pumpWidget(playerHost(player, width: 480));
