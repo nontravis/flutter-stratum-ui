@@ -301,6 +301,7 @@ class MenuItemRow extends StratumStatelessWidget {
     super.key,
     required this.item,
     this.focusNode,
+    @internal this.contentFocusNode,
     this.moreButton,
     this.isInMenu = false,
     this.isExpanded,
@@ -308,13 +309,12 @@ class MenuItemRow extends StratumStatelessWidget {
     @internal this.forcedState,
     @internal this.isSelected,
     @internal this.drawsFocusRing = true,
+    @internal this.drawsContentFocusRing = true,
     required WidgetSize size,
     this.onPressed,
     this.onHover,
     @internal this.onContentPressed,
-    @internal this.contentFocusNode,
     @internal this.onContentHover,
-    @internal this.drawsContentFocusRing = true,
   }) : _step = size;
 
   /// The row to draw.
