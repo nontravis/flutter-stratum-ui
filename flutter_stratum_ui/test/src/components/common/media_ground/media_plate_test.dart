@@ -5,6 +5,7 @@ import 'package:flutter/rendering.dart';
 import 'package:flutter_stratum_ui/src/animations/page_transition.dart';
 import 'package:flutter_stratum_ui/src/animations/shared_element/shared_element.dart';
 import 'package:flutter_stratum_ui/src/animations/shared_element/shared_element_flight.dart';
+import 'package:flutter_stratum_ui/src/components/common/ink_well.dart';
 import 'package:flutter_stratum_ui/src/components/common/layout/card_layout.dart';
 import 'package:flutter_stratum_ui/src/components/common/layout/container_layout.dart';
 import 'package:flutter_stratum_ui/src/components/common/layout/modal_layout.dart';
@@ -15,6 +16,7 @@ import 'package:flutter_stratum_ui/src/components/common/media_ground/media_plat
 import 'package:flutter_stratum_ui/src/components/common/model/badge/stratum_badge_variant.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/button/stratum_button_style.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/icon_button/stratum_icon_button_custom_style.dart';
+import 'package:flutter_stratum_ui/src/components/common/model/interaction.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/media_ground/media_ground_look.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/media_viewer/media_viewer_file.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/media_viewer/media_viewer_item.dart';
@@ -258,6 +260,8 @@ const _caption = Column(
   mainAxisSize: MainAxisSize.min,
   children: [Text('plain'), _BareRecipe()],
 );
+
+Widget _tappable(Widget child) => StratumInkWell(onTap: () {}, child: child);
 
 /// A page on a black picture, whose text is [_pageInk] outside a plate.
 Widget _photoPage(Widget child) => DefaultTextStyle(
@@ -503,6 +507,108 @@ void main() {
     )) {
       expect(text.text.style!.color, _white);
     }
+  });
+
+  group("a tappable box in a plate gives its text the plate's color:", () {
+    for (final (name, box) in <(String, Widget Function(Widget))>[
+      ('an ink well', _tappable),
+      (
+        'a layout with an interaction',
+        (child) => ContainerLayout(
+          interaction: Interaction(onTap: () {}),
+          child: child,
+        ),
+      ),
+    ]) {
+      testWidgets(name, (tester) async {
+        await _show(
+          tester,
+          _scene(
+            _StyledAbove(
+              (above) => MediaPlate(
+                child: box(
+                  Column(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [const Text('plain'), const _BareRecipe(), above],
+                  ),
+                ),
+              ),
+            ),
+            picture: solidPicture(_black),
+          ),
+        );
+
+        for (final text in ['plain', 'recipe', 'above']) {
+          expect(_textColor(tester, text), _white, reason: text);
+        }
+      });
+    }
+  });
+
+  testWidgets('a tappable box in a plate changes nothing but the color of its '
+      'text, a text style set around it included', (tester) async {
+    Future<TextStyle> drawn({required bool onGround}) async {
+      await tester.pumpWidget(const SizedBox());
+      await _show(
+        tester,
+        _scene(
+          MediaPlate(
+            child: DefaultTextStyle.merge(
+              style: const TextStyle(color: _red, fontSize: 30),
+              child: _tappable(const Text('plain')),
+            ),
+          ),
+          picture: solidPicture(_black),
+          onGround: onGround,
+        ),
+      );
+      return tester
+          .renderObject<RenderParagraph>(find.text('plain'))
+          .text
+          .style!;
+    }
+
+    final off = await drawn(onGround: false);
+    final on = await drawn(onGround: true);
+
+    expect(on.color, _white);
+    expect(
+      on.compareTo(off.copyWith(color: _white)),
+      RenderComparison.identical,
+    );
+  });
+
+  testWidgets('an opaque tappable box in a plate keeps the text colors it has '
+      'off a picture', (tester) async {
+    Future<List<Color>> drawn({required bool onGround}) async {
+      await tester.pumpWidget(const SizedBox());
+      await _show(
+        tester,
+        _scene(
+          _StyledAbove(
+            (above) => MediaPlate(
+              child: ContainerLayout(
+                style: const WidgetStyle(backgroundColor: _white),
+                interaction: Interaction(onTap: () {}),
+                child: Column(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [const Text('plain'), const _BareRecipe(), above],
+                ),
+              ),
+            ),
+          ),
+          picture: solidPicture(_black),
+          onGround: onGround,
+        ),
+      );
+      return [
+        for (final text in ['plain', 'recipe', 'above'])
+          _textColor(tester, text),
+      ];
+    }
+
+    final off = await drawn(onGround: false);
+    expect(await drawn(onGround: true), off);
   });
 
   testWidgets('a caption that names its color keeps it', (tester) async {
@@ -1174,6 +1280,7 @@ void main() {
           child: child,
         ),
       ),
+      ('a tappable box', _tappable),
     ]) {
       testWidgets(
         'a page that inherits the themes with no colors of its own, a text '
@@ -1187,21 +1294,26 @@ void main() {
     }
   });
 
-  for (final reducedMotion in [false, true]) {
+  for (final (reducedMotion, isTappable) in [
+    (false, false),
+    (false, true),
+    (true, false),
+    (true, true),
+  ]) {
     testWidgets(
-      reducedMotion
-          ? "reduced motion: the plate's look jumps"
-          : 'a change of look fades the plate and its text together',
+      (reducedMotion
+              ? "reduced motion: the plate's look jumps"
+              : 'a change of look fades the plate and its text together') +
+          (isTappable ? ', the text in a tappable box' : ''),
       (tester) async {
         // One instance, so a new picture alone rebuilds none of the texts.
-        final plate = _StyledAbove(
-          (above) => MediaPlate(
-            child: Column(
-              mainAxisSize: MainAxisSize.min,
-              children: [const Text('plain'), const _BareRecipe(), above],
-            ),
-          ),
-        );
+        final plate = _StyledAbove((above) {
+          final texts = Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [const Text('plain'), const _BareRecipe(), above],
+          );
+          return MediaPlate(child: isTappable ? _tappable(texts) : texts);
+        });
         Widget scene(Color color) => _scene(
           plate,
           picture: solidPicture(color),
@@ -1238,10 +1350,10 @@ void main() {
   for (final (name, child) in [
     ('a plate', const _Stateful()),
     ('the public end in a plate', const MediaGroundEnd(child: _Stateful())),
+    ('a tappable box in a plate', _tappable(const _Stateful())),
   ]) {
-    testWidgets("$name keeps its child's state when the ground ends", (
-      tester,
-    ) async {
+    testWidgets("$name keeps its child's state when the ground ends and starts "
+        'again', (tester) async {
       Widget scene({required bool onGround}) => _scene(
         ContainerLayout(
           style: WidgetStyle(backgroundColor: onGround ? null : _white),
@@ -1252,9 +1364,11 @@ void main() {
       await _show(tester, scene(onGround: true));
       final state = tester.state(find.byType(_Stateful));
 
-      await _show(tester, scene(onGround: false));
+      for (final onGround in [false, true]) {
+        await _show(tester, scene(onGround: onGround));
 
-      expect(tester.state(find.byType(_Stateful)), same(state));
+        expect(tester.state(find.byType(_Stateful)), same(state));
+      }
     });
   }
 

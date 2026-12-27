@@ -32,6 +32,7 @@ import 'package:flutter_stratum_ui/src/extensions/context_extension.dart';
 import 'package:flutter_stratum_ui/src/themes/animation.dart';
 import 'package:flutter_stratum_ui/src/themes/component_defaults.dart';
 import 'package:flutter_stratum_ui/src/themes/constant/focus_type.dart';
+import 'package:flutter_stratum_ui/src/themes/media_plate_ink.dart';
 import 'package:flutter_stratum_ui/src/themes/theme.dart';
 import 'package:flutter_stratum_ui/src/themes/theme_application.dart';
 
@@ -439,6 +440,9 @@ class _StratumInkWellState extends State<StratumInkWell>
   // and secondary tap. The GlobalKey makes Flutter move Material's element
   // instead of rebuilding it, so InkWell and the child keep their State.
   final GlobalKey _surfaceKey = GlobalKey(debugLabel: 'StratumInkWell.surface');
+
+  // Keeps the child's State when a plate's color starts or ends around it.
+  final GlobalKey _childKey = GlobalKey(debugLabel: 'StratumInkWell.child');
 
   // Whether a mouse pointer is over the surface, disabled or not: the
   // region in `build` reports it in every state, so a disabled flip under
@@ -1081,6 +1085,10 @@ class _StratumInkWellState extends State<StratumInkWell>
     final canFocus = _canFocus;
     final ringVisible = _ringVisible;
 
+    final Widget content = TriggerSemanticsScope.none(
+      key: _childKey,
+      child: widget.child,
+    );
     Widget result = InkWell(
       onTap: disabled || widget.onTap == null ? null : _handlePointerTap,
       onDoubleTap: disabled || widget.onDoubleTap == null
@@ -1138,7 +1146,10 @@ class _StratumInkWellState extends State<StratumInkWell>
                 hasKeyboardFocus: canFocus
                     ? ringVisible && FocusVisibility.instance.value
                     : null,
-                child: TriggerSemanticsScope.none(child: widget.child),
+                // The Material around it sets a default text style anew.
+                child: MediaPlateInk.maybeOf(context) == null
+                    ? content
+                    : MediaPlateInk.resume(child: content),
               ),
             ),
           ),

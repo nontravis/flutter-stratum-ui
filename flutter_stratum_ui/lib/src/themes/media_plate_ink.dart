@@ -63,6 +63,22 @@ class MediaPlateInk extends InheritedWidget {
   static Widget cover({required Color color, required Widget child}) =>
       _PlateCover(color: color, child: child);
 
+  /// [child] with the plate's text color over a default text style that a
+  /// widget between the plate and here set anew, such as Flutter's [Material].
+  static Widget resume({required Widget child}) => Builder(
+    builder: (context) {
+      final ink = _of(context);
+      if (ink == null || ink.isEnded) return child;
+      return _inked(
+        color: ink.color,
+        textAround: _textAround(context) ?? _engineTextColor,
+        iconsAround: ink.iconsAround,
+        icons: null,
+        child: child,
+      );
+    },
+  );
+
   /// [child] with the text and icon colors that lay around the plate; a color
   /// set between the plate and [context] stays, and so does every size.
   static Widget end(BuildContext context, {required Widget child}) {
@@ -141,6 +157,32 @@ class MediaPlateInk extends InheritedWidget {
     final color = IconTheme.of(context).color;
     return ink != null && identical(color, ink.color) ? ink.iconsAround : color;
   }
+
+  /// [child] in a plate's [color], ended in a route that captures the themes;
+  /// null [icons] leave the icon color as it is.
+  static Widget _inked({
+    required Color color,
+    required Color textAround,
+    required Color? iconsAround,
+    required Color? icons,
+    required Widget child,
+  }) => MediaPlateInk._(
+    color: color,
+    isEnded: false,
+    textAround: textAround,
+    iconsAround: iconsAround,
+    child: _colored(
+      ink: color,
+      text: color,
+      icons: icons,
+      child: _CapturedInkEnd(
+        color: color,
+        textAround: textAround,
+        iconsAround: iconsAround,
+        child: child,
+      ),
+    ),
+  );
 
   /// [child] with its text in [text] and its icons in [icons]; a style whose
   /// color yields draws in [ink], or keeps that color when [ink] is null.
@@ -263,27 +305,13 @@ class _PlateCoverState extends State<_PlateCover> {
   }
 
   @override
-  Widget build(BuildContext context) {
-    final textAround = MediaPlateInk._textAround(context) ?? _engineTextColor;
-    final iconsAround = MediaPlateInk._iconsAround(context);
-    return MediaPlateInk._(
-      color: _own,
-      isEnded: false,
-      textAround: textAround,
-      iconsAround: iconsAround,
-      child: MediaPlateInk._colored(
-        ink: _own,
-        text: _own,
-        icons: _own,
-        child: _CapturedInkEnd(
-          color: _own,
-          textAround: textAround,
-          iconsAround: iconsAround,
-          child: widget.child,
-        ),
-      ),
-    );
-  }
+  Widget build(BuildContext context) => MediaPlateInk._inked(
+    color: _own,
+    textAround: MediaPlateInk._textAround(context) ?? _engineTextColor,
+    iconsAround: MediaPlateInk._iconsAround(context),
+    icons: _own,
+    child: widget.child,
+  );
 }
 
 /// Gives a route that captures the themes in a plate the text and icon colors
