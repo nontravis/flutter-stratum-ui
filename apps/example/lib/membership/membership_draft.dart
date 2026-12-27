@@ -1,7 +1,8 @@
 // The answers of the membership form recipe, and what of them the device
 // keeps. The device store takes step 1 alone: no type it accepts holds a
 // personal answer.
-// A real app keeps this data out of device backups.
+// A real app keeps this data out of device backups, and personal answers out
+// of the app switcher's picture: FLAG_SECURE on Android, a cover view on iOS.
 import 'dart:async';
 import 'dart:convert';
 import 'dart:math';

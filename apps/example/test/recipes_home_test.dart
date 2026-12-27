@@ -2,12 +2,18 @@ import 'dart:async';
 
 import 'package:flutter_stratum_ui/flutter_stratum_ui.dart';
 import 'package:flutter_test/flutter_test.dart';
-// The deep link splash loads widget settings over `shared_preferences`.
+import 'package:go_router/go_router.dart' show GoRouter;
+// The splash of a recipe loads widget settings over `shared_preferences`, and
+// the multi-step form keeps its draft there.
 import 'package:shared_preferences_platform_interface/in_memory_shared_preferences_async.dart';
 import 'package:shared_preferences_platform_interface/shared_preferences_async_platform_interface.dart';
 import 'package:stratum_ui_example/deep_link_recipe.dart';
 import 'package:stratum_ui_example/focus_demo.dart';
 import 'package:stratum_ui_example/interaction_demo.dart';
+import 'package:stratum_ui_example/membership/membership_draft.dart';
+import 'package:stratum_ui_example/membership/membership_flow.dart';
+import 'package:stratum_ui_example/membership/membership_recipe.dart';
+import 'package:stratum_ui_example/membership/membership_server_stand_in.dart';
 import 'package:stratum_ui_example/recipes_home.dart';
 import 'package:stratum_ui_example/remote_theme_demo.dart';
 import 'package:stratum_ui_example/screen_reader_demo.dart';
@@ -27,6 +33,7 @@ const _recipeNames = [
   'Page transition demo',
   'Remote theme recipe',
   'Deep link recipe',
+  'Multi-step form recipe',
   'Shared transitions with Navigator',
   'Shared transitions with go_router',
   'Shared transitions with auto_route',
@@ -41,10 +48,43 @@ const _recipeTypes = <String, Type>{
   'Page transition demo': TransitionDemoApp,
   'Remote theme recipe': RemoteThemeDemoApp,
   'Deep link recipe': DeepLinkRecipeApp,
+  'Multi-step form recipe': MembershipRecipeApp,
   'Shared transitions with Navigator': NavigatorSharedTransitionsApp,
   'Shared transitions with go_router': GoRouterSharedTransitionsApp,
   'Shared transitions with auto_route': AutoRouteSharedTransitionsApp,
 };
+
+const _personal = PersonalAnswers(
+  fullName: 'Ann Example',
+  nationalId: '1234567890123',
+  address: '1 Sample Road',
+  phone: '0800000000',
+);
+
+/// A stand-in whose sends wait for [hold].
+class _HeldServer extends MembershipServerStandIn {
+  _HeldServer({required super.now});
+
+  Completer<void>? hold;
+
+  @override
+  Future<void> submit({
+    required String accountId,
+    required String draftId,
+    required InterestAnswers interests,
+    required PersonalAnswers personal,
+    required String password,
+  }) async {
+    await hold?.future;
+    await super.submit(
+      accountId: accountId,
+      draftId: draftId,
+      interests: interests,
+      personal: personal,
+      password: password,
+    );
+  }
+}
 
 /// A recipe app of its own, as every recipe is, with one focused control.
 Widget _recipeApp() => MaterialApp(
@@ -73,6 +113,11 @@ Future<void> _openRecipe(WidgetTester tester) async {
 }
 
 void main() {
+  setUp(() {
+    SharedPreferencesAsyncPlatform.instance =
+        InMemorySharedPreferencesAsync.empty();
+  });
+
   testWidgets('lists each recipe page by name from the default entry', (
     tester,
   ) async {
@@ -216,12 +261,14 @@ void main() {
     }
   });
 
-  for (final name in ['Remote theme recipe', 'Deep link recipe']) {
+  for (final name in [
+    'Remote theme recipe',
+    'Deep link recipe',
+    'Multi-step form recipe',
+  ]) {
     testWidgets(
       '$name disposes what its loader built when it leaves the tree',
       (tester) async {
-        SharedPreferencesAsyncPlatform.instance =
-            InMemorySharedPreferencesAsync.empty();
         final entry = recipeEntries.singleWhere((entry) => entry.name == name);
         final recipe = (await tester.runAsync(entry.load))!;
 
@@ -232,6 +279,214 @@ void main() {
       },
     );
   }
+
+  group('the multi-step form, opened from the list,', () {
+    late _HeldServer server;
+    late GoRouter router;
+
+    /// Opens the form on step 2, with step 1 answered and saved.
+    Future<void> openForm(
+      WidgetTester tester, {
+      PersonalAnswers? personal,
+    }) async {
+      tester.view.physicalSize = const Size(400, 900);
+      tester.view.devicePixelRatio = 1;
+      addTearDown(tester.view.reset);
+      final now = DateTime.utc(2026, 3);
+      server = _HeldServer(now: () => now);
+      final flow = MembershipFlow(
+        device: DeviceDraftStore(now: () => now),
+        server: server,
+        now: () => now,
+      );
+      await flow.signIn('ann');
+      flow.changeInterests(
+        const InterestAnswers(topics: {'design'}, shirtSize: 'M'),
+      );
+      if (personal != null) flow.changePersonal(personal);
+      await flow.saveNow();
+      router = buildMembershipRouter(flow);
+      await tester.pumpWidget(
+        RecipesHomeApp(
+          entries: [
+            RecipeEntry(
+              name: 'Form',
+              load: () async => MembershipRecipeApp(
+                router: router,
+                flow: flow,
+                server: server,
+                ownsRouter: true,
+              ),
+            ),
+          ],
+        ),
+      );
+      await tester.tap(find.text('Form'));
+      // The splash loads the theme on the real event loop.
+      for (
+        var i = 0;
+        i < 500 && find.byType(StratumLeftToggle).evaluate().isEmpty;
+        i++
+      ) {
+        await tester.runAsync(
+          () => Future<void>.delayed(const Duration(milliseconds: 10)),
+        );
+        await tester.pump();
+      }
+      router.go(
+        personal == null ? '/membership/personal' : '/membership/confirm',
+      );
+      await tester.pumpAndSettle();
+    }
+
+    /// What another tab of the same browser does to the shared device store.
+    Future<void> signInElsewhere(String? accountId) =>
+        DeviceDraftStore(now: () => DateTime.utc(2026, 3))
+            .saveSignedInAccount(accountId);
+
+    void resume(WidgetTester tester) => tester.binding
+      ..handleAppLifecycleStateChanged(AppLifecycleState.inactive)
+      ..handleAppLifecycleStateChanged(AppLifecycleState.resumed);
+
+    Future<void> typeName(WidgetTester tester) async {
+      await tester.enterText(
+        find.widgetWithText(StratumTextInput, 'Full name'),
+        'Ann Typed',
+      );
+      await tester.pump(const Duration(milliseconds: 500));
+      await tester.pumpAndSettle();
+    }
+
+    final waysOut = <String, Future<void> Function(WidgetTester)>{
+      'Back to recipes': (tester) => tester.tap(find.text('Back to recipes')),
+      // From a button: a focused text field takes the key itself.
+      'Escape': (tester) async {
+        await tester.sendKeyEvent(LogicalKeyboardKey.tab);
+        await tester.sendKeyEvent(LogicalKeyboardKey.tab);
+        await tester.sendKeyEvent(LogicalKeyboardKey.escape);
+      },
+      'the system back button': (tester) => tester.binding.handlePopRoute(),
+    };
+    testWidgets('an answer to Start over never deletes the draft of an account '
+        'signed in meanwhile', (tester) async {
+      await openForm(tester);
+      await server.saveDraft(
+        ServerDraft(
+          draftId: 'b1',
+          accountId: 'bo',
+          savedAt: DateTime.utc(2026, 3),
+          answers: _personal,
+        ),
+      );
+      router.go('/membership');
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Start over'));
+      await tester.pumpAndSettle();
+      await signInElsewhere('bo');
+      resume(tester);
+      await tester.pumpAndSettle();
+
+      await tester.tap(find.text('Delete and start over'));
+      await tester.pumpAndSettle();
+
+      expect(await server.readDraft(accountId: 'bo'), isNotNull);
+    });
+
+    testWidgets('closes during a send once another tab signed out', (
+      tester,
+    ) async {
+      await openForm(tester, personal: _personal);
+      await tester.enterText(
+        find.widgetWithText(StratumTextInput, 'Account password'),
+        'sample-secret',
+      );
+      final hold = server.hold = Completer<void>();
+      await tester.tap(find.widgetWithText(StratumButton, 'Send application'));
+      await tester.pump();
+      await signInElsewhere(null);
+      resume(tester);
+      await tester.pump();
+      await tester.pump(const Duration(seconds: 1));
+
+      await tester.tap(find.text('Back to recipes'));
+      await tester.pumpAndSettle();
+
+      expect(find.byType(MembershipRecipeApp), findsNothing);
+      hold.complete();
+      await tester.pumpAndSettle();
+      expect(tester.takeException(), isNull);
+    });
+
+    for (final MapEntry(key: name, value: leave) in waysOut.entries) {
+      testWidgets('asks once on $name with an answer not saved, and closes '
+          'after Leave', (tester) async {
+        await openForm(tester);
+        server.isOnline.value = false;
+        await typeName(tester);
+        expect(find.text('Not saved'), findsOneWidget);
+
+        await leave(tester);
+        await tester.pumpAndSettle();
+        expect(find.byType(StratumAlertModal), findsOneWidget);
+        await tester.tap(find.text('Stay'));
+        await tester.pumpAndSettle();
+        expect(find.byType(StratumAlertModal), findsNothing);
+        expect(find.text('Ann Typed'), findsOneWidget);
+        await typeName(tester);
+
+        await leave(tester);
+        await tester.pumpAndSettle();
+        await tester.tap(find.text('Leave'));
+        await tester.pumpAndSettle();
+        expect(find.byType(StratumAlertModal), findsNothing);
+        expect(find.byType(MembershipRecipeApp), findsNothing);
+        expect(find.text('Stratum recipes'), findsOneWidget);
+        expect(tester.takeException(), isNull);
+      });
+
+      testWidgets('stays on $name while a send runs, and says that it sends', (
+        tester,
+      ) async {
+        await openForm(tester, personal: _personal);
+        await tester.enterText(
+          find.widgetWithText(StratumTextInput, 'Account password'),
+          'sample-secret',
+        );
+        final hold = server.hold = Completer<void>();
+        await tester.tap(
+          find.widgetWithText(StratumButton, 'Send application'),
+        );
+        await tester.pump();
+
+        await leave(tester);
+        await tester.pump();
+        await tester.pump(const Duration(seconds: 1));
+
+        expect(find.byType(MembershipRecipeApp), findsOneWidget);
+        expect(find.text('Sending your application'), findsOneWidget);
+        hold.complete();
+        await tester.pumpAndSettle();
+        expect(find.text('Your application was sent'), findsOneWidget);
+        await leave(tester);
+        await tester.pumpAndSettle();
+        expect(find.byType(MembershipRecipeApp), findsNothing);
+      });
+
+      testWidgets('closes on $name with no alert once every answer is saved', (
+        tester,
+      ) async {
+        await openForm(tester);
+        await typeName(tester);
+        expect(find.text('Saved'), findsOneWidget);
+
+        await leave(tester);
+        await tester.pumpAndSettle();
+
+        expect(find.byType(StratumAlertModal), findsNothing);
+        expect(find.byType(MembershipRecipeApp), findsNothing);
+      });
+    }
+  });
 
   testWidgets('the back bar shows its label whole at 320 px wide and 200% '
       'text, with the recipe name giving way', (tester) async {

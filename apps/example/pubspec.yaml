@@ -41,10 +41,16 @@ dependencies:
   flutter_localizations:
     sdk: flutter
 
+  # The path addresses, with no `#`, of the multi-step form recipe on the web
+  # (lib/membership/membership_recipe.dart).
+  flutter_web_plugins:
+    sdk: flutter
+
   # The router of the page transition demo (lib/transition_demo.dart),
   # the go_router shared transitions recipe
   # (lib/shared_transitions/go_router_recipe.dart), the deep link recipe
-  # (lib/deep_link_recipe.dart), and the router probes; never a
+  # (lib/deep_link_recipe.dart), the multi-step form recipe
+  # (lib/membership/membership_recipe.dart), and the router probes; never a
   # dependency of flutter_stratum_ui.
   go_router: ^18.1.2
 

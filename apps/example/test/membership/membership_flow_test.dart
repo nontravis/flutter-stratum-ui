@@ -1088,4 +1088,93 @@ void main() {
     await expectNoDrafts();
     expect(flow.unsavedChanges.hasUnsavedChanges, isFalse);
   });
+
+  testWidgets('it says that it reads until the drafts are read or the read '
+      'failed', (tester) async {
+    await saved();
+    final flow = newFlow();
+    expect(flow.isReading, isFalse);
+    final hold = server.holdRead = Completer<void>();
+    final opened = flow.open();
+    await tester.pump();
+    expect(flow.isReading, isTrue);
+    server.isOnline.value = false;
+    server.holdRead = null;
+    hold.complete();
+    await opened;
+    expect(flow.isReading, isFalse);
+    expect(flow.isLoaded, isFalse);
+
+    server.isOnline.value = true;
+    await flow.open();
+
+    expect(flow.isReading, isFalse);
+    expect(flow.isLoaded, isTrue);
+  });
+
+  testWidgets('opening again ends the sign-in another tab ended, while a save '
+      'still runs', (tester) async {
+    final flow = await saved();
+    final hold = server.hold = Completer<void>();
+    flow.changePersonal(_named('Slow'));
+    await tester.pump(_delay);
+    await signInElsewhere(null);
+
+    unawaited(flow.open());
+    await tester.pump();
+
+    expect(flow.accountId, isNull);
+    expect(flow.personal.nationalId, isEmpty);
+    hold.complete();
+    await tester.pump();
+  });
+
+  testWidgets('a send is running until its answer, then sent until another one '
+      'starts', (tester) async {
+    final flow = await saved();
+    final hold = server.hold = Completer<void>();
+
+    final sent = flow.submit(password: _password);
+    expect(flow.isSending, isTrue);
+    expect(flow.isSent, isFalse);
+    hold.complete();
+    await sent;
+    expect(flow.isSending, isFalse);
+    expect(flow.isSent, isTrue);
+    flow.startAnother();
+
+    expect(flow.isSent, isFalse);
+  });
+
+  testWidgets('a refused password keeps both drafts and sends nothing', (
+    tester,
+  ) async {
+    final flow = await saved();
+
+    await expectLater(
+      flow.submit(password: refusedSamplePassword),
+      throwsA(isA<PasswordRefused>()),
+    );
+
+    expect(flow.isSending, isFalse);
+    expect(flow.isSent, isFalse);
+    expect(await deviceDraft(), isNotNull);
+    expect((await serverDraft())?.answers.fullName, _personal.fullName);
+  });
+
+  testWidgets('a sign-out during a send never leaves it marked as sent', (
+    tester,
+  ) async {
+    final flow = await saved();
+    final hold = server.hold = Completer<void>();
+    final sent = flow.submit(password: _password);
+    await tester.pump();
+
+    await flow.signOut();
+    hold.complete();
+    await sent;
+
+    expect(flow.isSending, isFalse);
+    expect(flow.isSent, isFalse);
+  });
 }

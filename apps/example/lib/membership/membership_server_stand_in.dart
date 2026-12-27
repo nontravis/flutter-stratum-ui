@@ -31,6 +31,10 @@ import 'package:stratum_ui_example/membership/membership_draft.dart';
 
 const _serverKey = 'membership_server_stand_in';
 
+/// The one password the stand-in refuses, to show that answer; it checks no
+/// other.
+const refusedSamplePassword = 'wrong-password';
+
 /// The draft as the server keeps it.
 class ServerDraft {
   const ServerDraft({
@@ -54,6 +58,11 @@ class DraftClosed implements Exception {
 /// The server cannot be reached.
 class ServerUnreachable implements Exception {
   const ServerUnreachable();
+}
+
+/// The account's password is not right.
+class PasswordRefused implements Exception {
+  const PasswordRefused();
 }
 
 class MembershipServerStandIn {
@@ -106,7 +115,8 @@ class MembershipServerStandIn {
     data.removeDraft(accountId, draftId);
   });
 
-  /// Accepts the form once per draft, then deletes that draft.
+  /// Accepts the form once per draft, then deletes that draft. Throws
+  /// [PasswordRefused], and changes nothing, for [refusedSamplePassword].
   ///
   /// Keeps only the two ids: [interests], [personal], and [password] are what
   /// a real server takes, and this one stores none of them.
@@ -117,6 +127,7 @@ class MembershipServerStandIn {
     required PersonalAnswers personal,
     required String password,
   }) => _call((data) {
+    if (password == refusedSamplePassword) throw const PasswordRefused();
     data.applications.putIfAbsent(accountId, () => {}).add(draftId);
     data.removeDraft(accountId, draftId);
   });

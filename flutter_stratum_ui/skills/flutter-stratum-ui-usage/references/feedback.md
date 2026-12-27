@@ -346,6 +346,18 @@ the controller.
   the runner lines in [setup.md](setup.md#ask-before-the-macos-window-closes), and a Linux app needs
   [its own lines](setup.md#close-a-linux-app-without-a-crash) to end cleanly. The alert on Windows and the macOS runner
   lines have not been tried on a real window yet.
+- **A whole form** — copy the example app's multi-step form recipe, `apps/example/lib/membership/`: four steps on
+  `go_router`, each with its own address, under one guard and one leave check, with a draft that is saved as the user
+  goes, survives a reload, and is deleted on Start over or an accepted form; a sign-out deletes the device's part and
+  keeps the server's.
+  - Copy `membership_flow.dart`, `membership_draft.dart`, `membership_pages.dart`, and `membership_recipe.dart`. Leave
+    out `membership_demo.dart`, and write your own server in place of `membership_server_stand_in.dart`, with the same
+    calls and errors.
+  - In your copy of `membership_recipe.dart`, drop what comes from the example app: `font_licenses.dart`,
+    `LeaveCheckedRecipe`, `MembershipStandInScope`, and the `footer`s.
+  - Add the packages `go_router`, `shared_preferences`, and, from the SDK, `flutter_web_plugins`.
+  - The recipe's start page lists what your app adds: your server, your sign-in, the `onExit` line, and the macOS and
+    Linux runner lines.
 
 **Key props:** `controller` and `child`, both required; `title`, `description`, `leaveLabel`, and `stayLabel`, each
 null for the built-in English or Thai text. An empty text fails an assertion in a debug build.

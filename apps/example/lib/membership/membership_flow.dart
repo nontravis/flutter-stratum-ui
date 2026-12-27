@@ -49,6 +49,9 @@ class MembershipFlow extends ChangeNotifier {
   bool _hasDraft = false;
   bool _hasUndeletedServerDraft = false;
   bool _isLoaded = false;
+  bool _isReading = false;
+  bool _isSending = false;
+  bool _isSent = false;
   bool _isOnServer = false;
 
   /// Discarded draft ids by account that the device could not store.
@@ -79,10 +82,25 @@ class MembershipFlow extends ChangeNotifier {
 
   bool get hasDraft => _hasDraft;
 
+  /// Names the draft; null until there is one.
+  String? get draftId => _draftId;
+
   /// Whether both drafts were read, so the flow takes answers. False before
   /// [open] or [signIn] read them, after a sign-out, and when the server could
   /// not be reached to read its one; [open] tries again.
   bool get isLoaded => _isLoaded;
+
+  /// Whether the drafts are being read, or wait for their turn, so [isLoaded]
+  /// may still turn true. Offer no sign-in meanwhile.
+  bool get isReading => _isReading;
+
+  /// Whether a send of this sign-in runs; keep the EndUser on the form until it
+  /// ends.
+  bool get isSending => _isSending;
+
+  /// Whether the server accepted the last form of this sign-in, until
+  /// [startAnother].
+  bool get isSent => _isSent;
 
   /// Whether Start over could not delete the server's draft yet.
   bool get hasUndeletedServerDraft => _hasUndeletedServerDraft;
@@ -108,15 +126,30 @@ class MembershipFlow extends ChangeNotifier {
   /// Restores the signed-in account and its drafts.
   ///
   /// Call it again when the page comes back into view: a loaded flow keeps its
-  /// answers, unless another tab changed the account.
-  Future<void> open() {
-    final signOuts = _signOuts;
-    return _inTurn(() async {
-      final accountId = await _device.readSignedInAccount();
-      if (signOuts != _signOuts) return;
-      if (_accountId != null && accountId != _accountId) _endSignIn();
-      if (_isLoaded || accountId == null) return;
-      await _restore(accountId, _signOuts);
+  /// answers, unless another tab changed the account. That clears it at once,
+  /// even while an earlier call waits for the server.
+  Future<void> open() async {
+    var signOuts = _signOuts;
+    final signedIn = await _device.readSignedInAccount();
+    if (signOuts != _signOuts) return;
+    if (_accountId != null && signedIn != _accountId) {
+      _endSignIn();
+      signOuts = _signOuts;
+    }
+    if (_isLoaded || signedIn == null) return;
+    _isReading = true;
+    _changed();
+    await _inTurn(() async {
+      try {
+        final accountId = await _device.readSignedInAccount();
+        if (signOuts != _signOuts) return;
+        if (_accountId != null && accountId != _accountId) _endSignIn();
+        if (_isLoaded || accountId == null) return;
+        await _restore(accountId, _signOuts);
+      } finally {
+        _isReading = false;
+        _changed();
+      }
     });
   }
 
@@ -138,6 +171,9 @@ class MembershipFlow extends ChangeNotifier {
 
   /// Signs out on this device at once, online or not; the server keeps its
   /// draft.
+  ///
+  /// Throws when the device cannot store it: the next [open] would then find
+  /// the account again, so tell the EndUser and call it again.
   Future<void> signOut() {
     _endSignIn();
     return _device.saveSignedInAccount(null);
@@ -194,7 +230,8 @@ class MembershipFlow extends ChangeNotifier {
   ///
   /// Throws [StateError], and sends nothing, unless [isLoaded] and still signed
   /// in at its turn. Throws [ServerUnreachable] and keeps the drafts and the
-  /// draft id, so sending again makes no second application.
+  /// draft id, so sending again makes no second application; [PasswordRefused]
+  /// keeps them too.
   ///
   /// Never log or show an error of your own server client from here: it may
   /// hold the request, password included.
@@ -209,24 +246,38 @@ class MembershipFlow extends ChangeNotifier {
     final personal = _personal;
     final drops = _drops;
     final signOuts = _signOuts;
-    await _inTurn(() async {
-      if (!await _isStillSignedIn(accountId, signOuts)) {
-        throw StateError('The sign-in ended before the form was sent');
-      }
-      await _server.submit(
-        accountId: accountId,
-        draftId: draftId,
-        interests: interests,
-        personal: personal,
-        password: password,
-      );
-      // A Start over or sign-out during the send deletes the drafts itself.
-      if (drops != _drops) return;
-      _drop();
+    _isSending = true;
+    _changed();
+    try {
+      await _inTurn(() async {
+        if (!await _isStillSignedIn(accountId, signOuts)) {
+          throw StateError('The sign-in ended before the form was sent');
+        }
+        await _server.submit(
+          accountId: accountId,
+          draftId: draftId,
+          interests: interests,
+          personal: personal,
+          password: password,
+        );
+        // A Start over or sign-out during the send deletes the drafts itself.
+        if (drops != _drops) return;
+        _drop();
+        _isSent = true;
+        _changed();
+        await _discardOnDevice(accountId, draftId);
+        await _tryDeleteDiscarded(accountId);
+      });
+    } finally {
+      _isSending = false;
       _changed();
-      await _discardOnDevice(accountId, draftId);
-      await _tryDeleteDiscarded(accountId);
-    });
+    }
+  }
+
+  /// Ends [isSent], so the form can be filled in again.
+  void startAnother() {
+    _isSent = false;
+    _changed();
   }
 
   @override
@@ -282,6 +333,9 @@ class MembershipFlow extends ChangeNotifier {
     _signOuts++;
     _drop();
     _isLoaded = false;
+    _isReading = false;
+    _isSending = false;
+    _isSent = false;
     _accountId = null;
     _hasUndeletedServerDraft = false;
     _changed();
@@ -292,6 +346,7 @@ class MembershipFlow extends ChangeNotifier {
   Future<void> _restore(String accountId, int signOuts) async {
     if (signOuts != _signOuts) return;
     _accountId = accountId;
+    _isReading = true;
     _changed();
     try {
       // Deletes the discarded drafts first, so none of them is read below.
@@ -316,8 +371,10 @@ class MembershipFlow extends ChangeNotifier {
       _isLoaded = true;
     } on ServerUnreachable {
       // [isLoaded] stays false until [open] is called again.
+    } finally {
+      _isReading = false;
+      _changed();
     }
-    _changed();
   }
 
   /// Never throws: what it cannot do now, [_deleteDiscarded] does later.
