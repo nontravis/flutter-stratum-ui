@@ -1241,6 +1241,14 @@ void main() {
           await tester.pumpWidget(_pageHost(_widget(), theme: theme));
           await tester.pumpAndSettle();
           await expectLater(tester, meetsGuideline(textContrastGuideline));
+          // The guideline samples no glyph, and a button with no badge has no
+          // text.
+          final page = theme.color.background.defaults.normal;
+          final fill = Color.alphaBlend(_fills(tester).single, page);
+          expect(
+            contrastRatio(Color.alphaBlend(_glyphColor(tester), fill), fill),
+            greaterThanOrEqualTo(3),
+          );
         }
         handle.dispose();
       },
