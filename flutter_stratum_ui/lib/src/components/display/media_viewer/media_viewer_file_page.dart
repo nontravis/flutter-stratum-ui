@@ -49,7 +49,9 @@ const Duration _stillTime = Duration(milliseconds: 300);
 ///
 /// A tagged item with no cover shares its mark, and so flies it, only while the
 /// page shows that mark: on the card, and on a video or audio file's page. A
-/// page that shows content, or waits for it, shares nothing.
+/// page that shows content, or waits for it, shares nothing. A page with a
+/// cover or a flying mark keeps its full strength while the viewer opens; any
+/// other fades in with the viewer's ground.
 ///
 /// While the page is in view, a screen reader hears each wait for its file
 /// start once and end: in [name] when the content shows, else in the card's own
@@ -143,6 +145,10 @@ class _MediaViewerFilePageState extends State<MediaViewerFilePage> {
   /// alone and a file that loads again draws afresh.
   MediaViewerHeldBytes? _undrawn;
 
+  /// Whether the shared mark stood on the page as the open began, so that a
+  /// flight could pair with it; null before the page shows one.
+  bool? _isMarkThereFromStart;
+
   /// The previewers that threw when asked for a kind, never asked again.
   final _broken = Set<MediaViewerPreviewer>.identity();
 
@@ -223,6 +229,7 @@ class _MediaViewerFilePageState extends State<MediaViewerFilePage> {
       _claimFile();
       old.giveBack();
       _hasContent = false;
+      _isMarkThereFromStart = null;
     }
     if (isNew || oldWidget.isScrubbing) _loadOnceResting();
   }
@@ -320,14 +327,46 @@ class _MediaViewerFilePageState extends State<MediaViewerFilePage> {
   Widget _page(BuildContext context) {
     final file = widget.item.file;
     if (file == null) return _fixed(const SizedBox.shrink());
-    if (isPlayableFile(file)) return _fixed(_playable(file));
+    if (isPlayableFile(file)) {
+      return _faded(sharesMark: true, _fixed(_playable(file)));
+    }
     return ValueListenableBuilder(
       valueListenable: _claim.state,
       // An action may load a file with no preview, which tells its size.
-      builder: (context, state, _) =>
-          _isLoadedToDraw(file) ? _loaded(file, state) : _fixed(_card(file)),
+      builder: (context, state, _) => _isLoadedToDraw(file)
+          ? _faded(sharesMark: _isCard(state), _loaded(file, state))
+          : _faded(sharesMark: true, _fixed(_card(file))),
     );
   }
+
+  /// Fades [child] once: on the close alone where a cover or a flying mark
+  /// draws it, else with the ground both ways, since nothing flies to it.
+  Widget _faded(Widget child, {required bool sharesMark}) {
+    final tag = widget.item.tag;
+    if (sharesMark) {
+      // A mark that shows later has no flight, though its tag has a source.
+      _isMarkThereFromStart ??= MediaViewerRoute.isAtStartOf(context);
+    }
+    final isFullOnOpen =
+        widget.item.picture != null ||
+        (sharesMark &&
+            _isMarkThereFromStart! &&
+            tag != null &&
+            MediaViewerRoute.hasSourceOf(context, tag));
+    return MediaViewerItemFade(
+      opacity: isFullOnOpen
+          ? MediaViewerRoute.itemFadeOf(context)
+          : MediaViewerRoute.fadeOf(context),
+      child: child,
+    );
+  }
+
+  /// Whether [state] shows the card of a file that was to preview.
+  bool _isCard(MediaViewerFileState state) => switch (state) {
+    MediaViewerFileFailed() || MediaViewerFileTooLarge() => true,
+    MediaViewerFileReady(:final held) => identical(held, _undrawn),
+    _ => false,
+  };
 
   Widget? _openWith() {
     final viewer = context.findAncestorStateOfType<MediaViewerState>();

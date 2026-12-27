@@ -2224,6 +2224,17 @@ void main() {
     MediaViewerFile zip() =>
         MediaViewerFile.bytes(Uint8List(8), name: 'data.zip');
 
+    double shownOpacity(Finder finder) {
+      final element = finder.evaluate().single;
+      var opacity = _opacityOver(element);
+      element.visitAncestorElements((ancestor) {
+        final widget = ancestor.widget;
+        if (widget is MediaViewerItemFade) opacity *= widget.opacity.value;
+        return true;
+      });
+      return opacity;
+    }
+
     var png = Uint8List(0);
     Future<void> makePng(WidgetTester tester) => tester.runAsync(() async {
       final image = await createTestImage(width: 64, height: 48);
@@ -2238,6 +2249,7 @@ void main() {
       MediaViewerFile file, {
       List<MediaViewerPreviewer> previewers = const [],
       required Matcher flies,
+      VoidCallback? opening,
     }) async {
       run.start(
         showMediaViewer(
@@ -2250,6 +2262,7 @@ void main() {
       await tester.pump();
       await tester.pump(_midFlight);
       expect(flownMark(), flies, reason: 'open');
+      opening?.call();
       await tester.runAsync(
         () => Future<void>.delayed(const Duration(milliseconds: 100)),
       );
@@ -2308,7 +2321,24 @@ void main() {
           'back', (tester) async {
         await pumpApp(tester);
 
-        await openAndSettle(tester, entry.value(), flies: findsOneWidget);
+        await openAndSettle(
+          tester,
+          entry.value(),
+          flies: findsOneWidget,
+          // The flight hides the card's mark, so only the page's fade is read.
+          opening: () => expect(
+            tester
+                .widget<MediaViewerItemFade>(
+                  find.ancestor(
+                    of: cardMark(),
+                    matching: find.byType(MediaViewerItemFade),
+                  ),
+                )
+                .opacity
+                .value,
+            1,
+          ),
+        );
         final rest = tester.getRect(cardMark());
         expect(_opacityOver(cardMark().evaluate().single), 1);
 
@@ -2358,10 +2388,82 @@ void main() {
           previewers.isEmpty ? isNull : isStateError,
         );
         expect(cardMark(), findsOneWidget);
-        expect(_opacityOver(cardMark().evaluate().single), 1);
-        await closeAndSettle(tester, flies: findsOneWidget);
+        expect(shownOpacity(cardMark()), 1);
+        final rest = tester.getRect(cardMark());
+
+        await closeByEsc(tester);
+        await tester.pump(_midFlight);
+        final flying = tester.getRect(flownMark());
+        expect(flying.center.dx, lessThan(rest.center.dx));
+        expect(flying.center.dy, lessThan(rest.center.dy));
+        await tester.pumpAndSettle();
+        expect(run.closed, isTrue);
       });
     }
+
+    for (final entry in {
+      'an untagged ZIP': null,
+      'a ZIP whose tag no widget shares': 'zz',
+    }.entries) {
+      testWidgets('${entry.key} fades its card with the ground', (
+        tester,
+      ) async {
+        await pumpApp(tester);
+        await show(tester, [
+          MediaViewerItem.file(zip(), tag: entry.value),
+          ...items(),
+        ]);
+        await tester.pump(_midFlight);
+        expect(shownOpacity(cardMark()), closeTo(groundAlpha(tester), 0.01));
+        await tester.pumpAndSettle();
+        expect(shownOpacity(cardMark()), 1);
+      });
+    }
+
+    testWidgets('a file that loads fades its spinner with the ground, which '
+        'still says it loads', (tester) async {
+      final handle = tester.ensureSemantics();
+      await pumpApp(tester);
+      await show(tester, [
+        item(
+          MediaViewerFile.load(
+            (_) => Completer<Uint8List>().future,
+            name: 'notes.txt',
+          ),
+        ),
+        ...items(),
+      ]);
+      final spinner = find.byType(StratumSpinner);
+      expect(shownOpacity(spinner), 0);
+      expect(find.bySemanticsLabel(RegExp('[Ll]oading')), findsWidgets);
+      await tester.pump(_midFlight);
+      expect(shownOpacity(spinner), closeTo(groundAlpha(tester), 0.01));
+      handle.dispose();
+    });
+
+    testFailedLoads('a card that arrives in the middle of the open fades with '
+        'the ground, since no mark flies to it', (tester) async {
+      await pumpApp(tester);
+      await show(tester, [
+        item(
+          MediaViewerFile.load(
+            (_) => Future<Uint8List>.delayed(
+              const Duration(milliseconds: 60),
+              () => throw StateError('offline'),
+            ),
+            name: 'notes.txt',
+          ),
+        ),
+        ...items(),
+      ]);
+      await tester.pump(_midFlight);
+      await tester.pump(_midFlight);
+      await tester.pump(const Duration(milliseconds: 20));
+      expect(flownMark(), findsNothing);
+      expect(shownOpacity(cardMark()), closeTo(groundAlpha(tester), 0.01));
+      await tester.pumpAndSettle();
+      expect(shownOpacity(cardMark()), 1);
+    });
 
     testWidgets('a PDF from a loader flies to the mark of its card, and runs '
         'no loader', (tester) async {

@@ -192,35 +192,32 @@ class MediaViewerPage extends StatelessWidget {
   ) {
     return _node(
       label: _name(labels, false),
-      child: MediaViewerItemFade(
-        opacity: MediaViewerRoute.itemFadeOf(context),
-        child: _tappable(
-          MediaViewerFilePage(
-            item: item,
-            name: _name(labels, false),
-            files: files,
-            isScrubbing: isScrubbing,
-            zoom: zoom,
-            handOff: handOff,
-            onDoubleTap: onDoubleTap,
-            onWheelStep: onWheelStep,
-            imageBuilder:
-                (context, held, {required onDrawn, required onFailed}) =>
-                    _picture(
-                      context,
-                      StratumTheme.of(context),
-                      labels,
-                      false,
-                      source: MediaViewerHeldImage(held),
-                      onDrawn: onDrawn,
-                      onFailed: onFailed,
-                    ),
-            standInBuilder: _thumbnail,
-            cannotPreviewLabel: cannotPreviewLabel,
-            retryLabel: retryLabel,
-            fileFailedLabel: fileFailedLabel,
-            loadFailedLabel: loadFailedLabel,
-          ),
+      child: _tappable(
+        MediaViewerFilePage(
+          item: item,
+          name: _name(labels, false),
+          files: files,
+          isScrubbing: isScrubbing,
+          zoom: zoom,
+          handOff: handOff,
+          onDoubleTap: onDoubleTap,
+          onWheelStep: onWheelStep,
+          imageBuilder:
+              (context, held, {required onDrawn, required onFailed}) =>
+                  _picture(
+                    context,
+                    StratumTheme.of(context),
+                    labels,
+                    false,
+                    source: MediaViewerHeldImage(held),
+                    onDrawn: onDrawn,
+                    onFailed: onFailed,
+                  ),
+          standInBuilder: _thumbnail,
+          cannotPreviewLabel: cannotPreviewLabel,
+          retryLabel: retryLabel,
+          fileFailedLabel: fileFailedLabel,
+          loadFailedLabel: loadFailedLabel,
         ),
       ),
     );

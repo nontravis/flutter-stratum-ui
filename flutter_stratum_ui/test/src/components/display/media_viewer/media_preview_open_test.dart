@@ -6,12 +6,14 @@ import 'package:flutter/foundation.dart'
 import 'package:flutter/services.dart';
 import 'package:flutter_falmodel/flutter_falmodel.dart' show FullWidgetState;
 import 'package:flutter_stratum_ui/src/animations/shared_element/shared_element_flight.dart';
+import 'package:flutter_stratum_ui/src/components/common/layout/container_layout.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/media_viewer/media_viewer_file.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/media_viewer/media_viewer_item.dart';
 import 'package:flutter_stratum_ui/src/components/display/file/file_mark.dart';
 import 'package:flutter_stratum_ui/src/components/display/media_viewer/media_preview.dart';
 import 'package:flutter_stratum_ui/src/components/display/media_viewer/media_preview_surface.dart';
 import 'package:flutter_stratum_ui/src/components/display/media_viewer/media_viewer.dart';
+import 'package:flutter_stratum_ui/src/components/display/media_viewer/media_viewer_route.dart';
 import 'package:flutter_stratum_ui/src/themes/theme.dart';
 import 'package:flutter_stratum_ui/src/themes/theme_application.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -34,6 +36,29 @@ MediaViewerFile _file(String name, {String? mimeType, String content = 'x'}) =>
       name: name,
       mimeType: mimeType,
     );
+
+double _groundAlpha(WidgetTester tester) => tester
+    .widget<ContainerLayout>(
+      find
+          .descendant(of: _viewer, matching: find.byType(ContainerLayout))
+          .first,
+    )
+    .style!
+    .backgroundColor!
+    .a;
+
+/// The opacity every fading layer above [element] leaves it.
+double _shownOpacity(Element element) {
+  var opacity = 1.0;
+  element.visitAncestorElements((ancestor) {
+    final widget = ancestor.widget;
+    if (widget is Opacity) opacity *= widget.opacity;
+    if (widget is FadeTransition) opacity *= widget.opacity.value;
+    if (widget is MediaViewerItemFade) opacity *= widget.opacity.value;
+    return true;
+  });
+  return opacity;
+}
 
 Future<MediaViewerFile> _pngFile(WidgetTester tester) async {
   final image = await pictureOf(tester);
@@ -481,6 +506,54 @@ void main() {
       expect(tester.takeException(), isNull);
     });
   }
+
+  testWidgets("a text file's content fades with the ground on the open and "
+      'the close', (tester) async {
+    await _pumpApp(
+      tester,
+      _sized(
+        StratumMediaPreview(
+          item: MediaViewerItem.file(_file('notes.txt', content: 'Title')),
+        ),
+      ),
+    );
+    final content = find.descendant(of: _viewer, matching: find.text('Title'));
+
+    await _tapOpen(tester);
+    final duration = ModalRoute.of(tester.element(_viewer))!.transitionDuration;
+    double expectTogether(String at) {
+      final ground = _groundAlpha(tester);
+      expect(
+        _shownOpacity(tester.element(content)),
+        closeTo(ground, 0.01),
+        reason: at,
+      );
+      return ground;
+    }
+
+    expect(expectTogether('first frame'), 0);
+    await tester.pump(duration ~/ 3);
+    expect(expectTogether('one third'), inExclusiveRange(0, 1));
+    await tester.pump(duration ~/ 3);
+    expect(expectTogether('two thirds'), inExclusiveRange(0, 1));
+    await tester.pumpAndSettle();
+    expect(expectTogether('at rest'), 1);
+
+    await _close(tester);
+    await tester.pump(duration ~/ 2);
+    expect(_flight, findsNothing);
+    expect(expectTogether('middle of the close'), inExclusiveRange(0, 1));
+    await tester.pumpAndSettle();
+
+    await _tapOpen(tester);
+    await tester.pump(duration ~/ 2);
+    final before = expectTogether('middle of the open');
+    await _close(tester);
+    expect(expectTogether('the close starts'), closeTo(before, 0.01));
+    await tester.pump(duration ~/ 4);
+    expect(expectTogether('closing from the middle'), lessThan(before));
+    await tester.pumpAndSettle();
+  });
 
   testWidgets("a text file's lines stay whole and in place through the open "
       'and the close', (tester) async {

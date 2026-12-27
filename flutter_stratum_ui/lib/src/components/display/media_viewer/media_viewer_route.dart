@@ -57,6 +57,13 @@ class MediaViewerRoute extends PageRoute<void> {
 
   final _carried = <Object, bool>{};
 
+  final _sourced = <Object, bool>{};
+
+  bool _hasSource(Object tag) => _sourced.putIfAbsent(
+    tag,
+    () => SharedElementRegistry.instance.sourceFor(tag, this) != null,
+  );
+
   bool _isCarried(Object tag) => _carried.putIfAbsent(tag, () {
     final source = SharedElementRegistry.instance.sourceFor(tag, this);
     return source != null &&
@@ -88,6 +95,18 @@ class MediaViewerRoute extends PageRoute<void> {
   /// holds once the flight has started. False outside this route.
   static bool isCarriedOf(BuildContext context, Object tag) =>
       _scope(context)?.route._isCarried(tag) ?? false;
+
+  /// Whether a widget on the opener's screen shares [tag], so a flight can
+  /// pair with it; asked once per tag, as [isCarriedOf] is. False outside
+  /// this route.
+  static bool hasSourceOf(BuildContext context, Object tag) =>
+      _scope(context)?.route._hasSource(tag) ?? false;
+
+  /// Whether the open has not moved yet, so that a flight can still pair with
+  /// an element built now. Read from the controller, since the animation reads
+  /// complete while the route lays out offstage. False outside this route.
+  static bool isAtStartOf(BuildContext context) =>
+      _scope(context)?.route.controller?.value == 0;
 
   /// Whether a viewer route on [navigator] is opening or closing, from the
   /// moment it is pushed.

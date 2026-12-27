@@ -1399,8 +1399,9 @@ when it closes.
   `SharedElement`), and morphs to the contained picture with square corners on a straight line; the close lasts as
   long as the open. A file with no cover flies its mark only while the viewer's page shows that mark: on the
   cannot-preview card, and on a video or audio file's page. The black ground and the controls fade in and out around
-  the item; with no tag, no such widget, or a page that shows the file's content, the item shows at once on open and
-  fades on close. The viewer needs no router setup. The flight rules are in
+  the item; with no tag or no such widget, the item shows at once on open and fades on close. A file page with no cover
+  that no mark flies to, such as one that shows the file's content, fades in with the ground and out on close. The viewer needs no router setup. The
+  flight rules are in
   [style.md](style.md) (Fly one element between two pages).
 - **`pictureSize`** — the real picture's size in logical px, so the flight aims at the picture's rect from its first
   frame; left null, the flight reads the size once the picture has decoded.
