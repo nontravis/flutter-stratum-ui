@@ -173,8 +173,8 @@ const double _closeSide = 36;
 /// window, [touchesScreenSides] false, sits clear of the screen's corners,
 /// whatever [reachesTop] says: [sheetTop] on top and 0 at the bottom. A
 /// floating sheet's four corners take the screen radius less its 8 px edge
-/// margin, else 38, and 38 where it leaves a gap at the screen's sides. A
-/// modal's four take [cardLarge].
+/// margin, never under 38, and 38 where it leaves a gap at the screen's
+/// sides. A modal's four take [cardLarge].
 /// A null [screen] means the radius is unknown.
 ///
 /// Internal: `layout.dart` hides it.
@@ -186,9 +186,9 @@ BorderRadius modalCorners({
   bool reachesTop = false,
   bool touchesScreenSides = true,
 }) {
-  Radius inset(Radius? corner, double fallback) => corner == null
-      ? Radius.circular(fallback)
-      : Radius.circular(math.max(0, corner.x - _floatingMargin));
+  Radius floating(Radius? corner) => Radius.circular(
+    math.max(_floatingRadius, (corner?.x ?? 0) - _floatingMargin),
+  );
   final top = Radius.circular(sheetTop);
   return switch (type) {
     ModalLayoutType.bottomSheet when !touchesScreenSides =>
@@ -203,10 +203,10 @@ BorderRadius modalCorners({
       Radius.circular(_floatingRadius),
     ),
     ModalLayoutType.floating => BorderRadius.only(
-      topLeft: inset(screen?.topLeft, _floatingRadius),
-      topRight: inset(screen?.topRight, _floatingRadius),
-      bottomLeft: inset(screen?.bottomLeft, _floatingRadius),
-      bottomRight: inset(screen?.bottomRight, _floatingRadius),
+      topLeft: floating(screen?.topLeft),
+      topRight: floating(screen?.topRight),
+      bottomLeft: floating(screen?.bottomLeft),
+      bottomRight: floating(screen?.bottomRight),
     ),
     ModalLayoutType.modal => BorderRadius.all(Radius.circular(cardLarge)),
   };

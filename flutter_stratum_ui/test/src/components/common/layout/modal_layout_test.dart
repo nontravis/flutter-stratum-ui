@@ -743,16 +743,23 @@ void main() {
         gap,
       );
     });
-    test('floating is the screen radius less 8, else 38', () {
-      expect(
-        corners(ModalLayoutType.floating, r46),
-        const BorderRadius.all(Radius.circular(38)),
-      );
-      expect(
-        corners(ModalLayoutType.floating, null),
-        const BorderRadius.all(Radius.circular(38)),
-      );
-    });
+    for (final (screen, expected) in <(double?, double)>[
+      (62, 54),
+      (46, 38),
+      (30, 38),
+      (null, 38),
+    ]) {
+      test('floating on a screen radius of $screen is $expected round: less 8, '
+          'never under 38', () {
+        expect(
+          corners(
+            ModalLayoutType.floating,
+            screen == null ? null : BorderRadius.circular(screen),
+          ),
+          BorderRadius.circular(expected),
+        );
+      });
+    }
     test('a floating sheet that leaves a gap at the screen sides is 38 round '
         'whatever the screen radius', () {
       expect(
@@ -4917,7 +4924,7 @@ void main() {
     });
 
     for (final (name, size, expected) in <(String, Size, double)>[
-      ('390 wide window, concentric with the screen radius less 8', _phone, 22),
+      ('390 wide window, concentric with the screen radius less 8', _phone, 54),
       (
         '500 wide window, 38 clear of the screen corners',
         const Size(500, 844),
@@ -4930,7 +4937,7 @@ void main() {
           const _Opener(type: ModalLayoutType.floating),
           size: size,
           media: (data) => data.applyDisplayCornerRadii(
-            const BorderRadius.all(Radius.circular(30)),
+            const BorderRadius.all(Radius.circular(62)),
           ),
         );
         await _open(tester);

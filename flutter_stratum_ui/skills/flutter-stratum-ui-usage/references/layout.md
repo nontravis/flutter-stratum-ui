@@ -536,7 +536,7 @@ beside `style`, which draws the box.
 - **Corners** — set by the type and the screen's own corners (`context.deviceWindow.radius`): a bottom sheet's top
   corners take the theme's `radius.sheet` token and its bottom corners the screen radius, or 0 when the sheet is
   narrower than the window, in which case its top corners take the sheet radius even with `reachesTop`; a floating sheet's corners
-  are the screen radius less 8, else 38 (also where it leaves a gap at the screen's sides); a modal's take `radius.card-large`. `borderRadius` wins over that rule, and
+  are the screen radius less 8 and never under 38 (38 where it leaves a gap at the screen's sides); a modal's take `radius.card-large`. `borderRadius` wins over that rule, and
   `customStyle`'s surface radius wins over `borderRadius`. `reachesTop: true` states that a bottom sheet's top edge
   reaches the status bar, so its top corners take the screen radius and its content clears the status bar (the route
   sets it as the sheet is dragged there).
