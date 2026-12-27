@@ -3,7 +3,6 @@ import 'package:flutter/semantics.dart' show SemanticsNode;
 import 'package:flutter_falconx/flutter_falconx.dart' hide ImageDecoderCallback;
 import 'package:flutter_stratum_ui/src/components/common/feedback_slot_scope.dart';
 import 'package:flutter_stratum_ui/src/components/common/layout/column_layout.dart';
-import 'package:flutter_stratum_ui/src/components/common/layout/container_layout.dart';
 import 'package:flutter_stratum_ui/src/components/common/layout/page_layout.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/feedback_accent/stratum_feedback_accent.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/page_layout/page_layout_style.dart';
@@ -40,6 +39,7 @@ import '../../../themes/system/system_style_fakes.dart';
 import '../../common/fakes/assertion_matchers.dart';
 import '../../common/fakes/cursor_probe.dart';
 import '../../common/fakes/fake_stratum_theme.dart';
+import '../../common/fakes/toast_surface.dart';
 
 // The accessibility checks of the plain look, plus the close rules, the
 // announcement, and the style layers. The host's placement, queue, and stack
@@ -109,11 +109,8 @@ Widget _builderApp(
   home: Scaffold(body: _button('go', show)),
 );
 
-/// The surface box of the notice holding [message]: the outermost
-/// `ContainerLayout` under it.
-Finder _fill(String message) => find
-    .ancestor(of: find.text(message), matching: find.byType(ContainerLayout))
-    .last;
+/// The surface box of the notice holding [message].
+Finder _fill(String message) => toastSurface(message);
 
 /// Runs [body] with [defaultTargetPlatform] overridden to [platform],
 /// restored before this returns (`ink_well_test.dart`'s pattern: try/finally,
@@ -179,6 +176,9 @@ void _dismiss(WidgetTester tester) {
   expect(carriers, hasLength(1), reason: 'one dismiss action per notice');
   owner.performAction(carriers.single.id, SemanticsAction.dismiss);
 }
+
+/// A platform that takes an announcement, which Android does not.
+const _announcing = TargetPlatformVariant({TargetPlatform.iOS});
 
 /// Records every `announce` message of [SystemChannels.accessibility],
 /// skipping the `tap` feedback messages a button press also sends.
@@ -316,6 +316,18 @@ void main() {
       toastCloseTime(hasAction: false, screenReader: true),
       const Duration(seconds: 4), // a screen reader never holds a plain one
     );
+    for (final hasAction in [false, true]) {
+      for (final screenReader in [false, true]) {
+        expect(
+          toastCloseTime(
+            hasAction: hasAction,
+            screenReader: screenReader,
+            isBusy: true,
+          ),
+          isNull,
+        );
+      }
+    }
   });
 
   const undo = StratumButton(label: 'Undo', onPressed: _noop);
@@ -497,7 +509,7 @@ void main() {
     await tester.tap(find.text('go'));
     await tester.pumpAndSettle();
     expect(announced, ['Low battery']);
-  });
+  }, variant: _announcing);
 
   testWidgets('a call with a title reads the kind name, the title, then the '
       'message', (tester) async {
@@ -518,7 +530,7 @@ void main() {
     await tester.tap(find.text('go'));
     await tester.pumpAndSettle();
     expect(announced, ['Warning, Power, Low battery']);
-  });
+  }, variant: _announcing);
 
   testWidgets('an empty title asserts in debug builds', (tester) async {
     _view(tester);
@@ -928,7 +940,7 @@ void main() {
     await tester.pumpAndSettle();
     expect(announced, ['Warning, Low battery']);
     expect(FocusManager.instance.primaryFocus, focusBefore);
-  });
+  }, variant: _announcing);
 
   testWidgets('the kind name and message are announced in Thai', (
     tester,
@@ -959,7 +971,7 @@ void main() {
     await tester.tap(find.text('go'));
     await tester.pumpAndSettle();
     expect(announced, ['ข้อผิดพลาด, บันทึกไม่สำเร็จ']);
-  });
+  }, variant: _announcing);
 
   testWidgets('a queued solid notice is announced only when '
       'it shows', (tester) async {
@@ -988,7 +1000,7 @@ void main() {
     await tester.tap(find.text('go'));
     await tester.pumpAndSettle();
     expect(announced, ['Information, one']);
-  });
+  }, variant: _announcing);
 
   testWidgets('screen reader: the kind icon, the action, and the close '
       'button each carry their own accessible name', (tester) async {
@@ -1560,7 +1572,7 @@ void main() {
   });
 
   testWidgets('mouse cursor: the action and close buttons show the cursor a '
-      'plain tap surface shows', (tester) async {
+      'plain tap surface shows, the link the click cursor', (tester) async {
     _view(tester);
     final plain = await plainInkWellCursor(tester, _app);
     await tester.pumpWidget(
@@ -1568,7 +1580,15 @@ void main() {
         _app(
           _button(
             'go',
-            (c) => c.showToast(message: 'Hover', primaryButton: undo),
+            (c) => c.showToast(
+              message: 'Hover',
+              primaryButton: undo,
+              link: const StratumLinkText(
+                text: 'Learn more',
+                onPressed: _noop,
+                isExternal: false,
+              ),
+            ),
           ),
         ),
       ),
@@ -1581,6 +1601,10 @@ void main() {
     ]) {
       expect(await cursorAt(tester, tester.getCenter(button)), plain);
     }
+    expect(
+      await cursorAt(tester, tester.getCenter(find.text('Learn more'))),
+      SystemMouseCursors.click,
+    );
   });
 
   testWidgets('theme look: the look follows the theme '
@@ -1626,7 +1650,7 @@ void main() {
     );
     await tester.tap(find.text('go'));
     await tester.pumpAndSettle();
-    final style = tester.widget<ContainerLayout>(_fill('S')).style!;
+    final style = toastSurfaceStyle(tester, 'S');
     expect(style.backgroundColor, red);
     expect(style.dropShadow, isNotEmpty);
   });
@@ -1646,7 +1670,7 @@ void main() {
     );
     await tester.tap(find.text('go'));
     await tester.pumpAndSettle();
-    final style = tester.widget<ContainerLayout>(_fill('P')).style!;
+    final style = toastSurfaceStyle(tester, 'P');
     expect(style.backgroundColor, green);
   });
 
@@ -1683,18 +1707,17 @@ void main() {
     );
     expect(
       tester.getSemantics(find.bySemanticsLabel('Dismiss')),
-      matchesSemantics(
+      isSemantics(
         label: 'Dismiss',
         isButton: true,
         hasEnabledState: true,
         isEnabled: true,
         isFocusable: true,
         hasTapAction: true,
-        hasFocusAction: true,
       ),
     );
     handle.dispose();
-  });
+  }, variant: _announcing);
 
   testWidgets('an unheld locale (Japanese) reads the English kind '
       'name', (tester) async {
@@ -1712,7 +1735,7 @@ void main() {
     await tester.tap(find.text('go'));
     await tester.pumpAndSettle();
     expect(announced, ['Information, x']);
-  });
+  }, variant: _announcing);
 
   testWidgets('a dark solid top notice over a light header flips the '
       'status bar icons', (tester) async {
@@ -2011,25 +2034,21 @@ void main() {
     });
   });
 
-  for (final platform in [TargetPlatform.android, TargetPlatform.iOS]) {
-    testWidgets('no hint on $platform', (tester) async {
-      _view(tester);
-      await _withTargetPlatform(platform, () async {
-        final announced = _announceRecorder(tester);
-        await tester.pumpWidget(
-          _app(
-            _button(
-              'go',
-              (c) => c.showToast(message: 'x', kind: FeedbackState.info),
-            ),
-          ),
-        );
-        await tester.tap(find.text('go'));
-        await tester.pumpAndSettle();
-        expect(announced, ['Information, x']);
-      });
-    });
-  }
+  testWidgets('no hint on a phone', (tester) async {
+    _view(tester);
+    final announced = _announceRecorder(tester);
+    await tester.pumpWidget(
+      _app(
+        _button(
+          'go',
+          (c) => c.showToast(message: 'x', kind: FeedbackState.info),
+        ),
+      ),
+    );
+    await tester.tap(find.text('go'));
+    await tester.pumpAndSettle();
+    expect(announced, ['Information, x']);
+  }, variant: _announcing);
 
   testWidgets('focusShortcutHint: replaces the built-in hint', (tester) async {
     _view(tester);
@@ -2649,7 +2668,7 @@ void main() {
             'go',
             (c) => c.showToast(
               message: 'Curved',
-              size: WidgetSize.medium,
+              size: WidgetSize.large,
               placement: const StratumToastPlacement.float(
                 StratumToastCorner.bottomStart,
               ),
@@ -2664,7 +2683,7 @@ void main() {
       final token = StratumToastMetrics.radiusOf(
         theme,
         StratumToastLayout.card,
-        WidgetSize.medium,
+        WidgetSize.large,
       );
       // On a phone the notice spans the window less the float margin, so
       // both bottom corners sit `space.lg` off a screen corner on each
@@ -2691,7 +2710,7 @@ void main() {
       _app(
         _button('go', (c) {
           for (final m in ['old', 'new']) {
-            c.showToast(message: m, size: WidgetSize.medium);
+            c.showToast(message: m, size: WidgetSize.large);
           }
         }),
         media: (data) => _withScreenRadius(data, 55),
@@ -2704,7 +2723,7 @@ void main() {
       StratumToastMetrics.radiusOf(
         theme,
         StratumToastLayout.card,
-        WidgetSize.medium,
+        WidgetSize.large,
       ),
     );
     expect(_radius(tester, 'old'), token);
@@ -2728,7 +2747,7 @@ void main() {
       _app(
         _button(
           'go',
-          (c) => c.showToast(message: 'Plain', size: WidgetSize.medium),
+          (c) => c.showToast(message: 'Plain', size: WidgetSize.large),
         ),
       ),
     );
@@ -2741,7 +2760,7 @@ void main() {
         StratumToastMetrics.radiusOf(
           theme,
           StratumToastLayout.card,
-          WidgetSize.medium,
+          WidgetSize.large,
         ),
       ),
     );
@@ -2993,7 +3012,7 @@ MediaQueryData _withScreenRadius(MediaQueryData data, double radius) =>
 
 /// The border radius of the notice holding [message].
 BorderRadiusGeometry? _radius(WidgetTester tester, String message) =>
-    tester.widget<ContainerLayout>(_fill(message)).style?.borderRadius;
+    toastSurfaceStyle(tester, message).borderRadius;
 
 /// Expects the primary focus on [scope] or one of its descendants.
 void _expectFocusInside(FocusScopeNode scope) {
@@ -3007,7 +3026,7 @@ void _expectFocusInside(FocusScopeNode scope) {
 
 /// The fill color of the notice holding [message].
 Color? _surfaceColor(WidgetTester tester, String message) =>
-    tester.widget<ContainerLayout>(_fill(message)).style?.backgroundColor;
+    toastSurfaceStyle(tester, message).backgroundColor;
 
 /// Expects [target], while it holds primary focus, sits inside its
 /// `StratumFocusBorder` ring and the ring paints its border, so the

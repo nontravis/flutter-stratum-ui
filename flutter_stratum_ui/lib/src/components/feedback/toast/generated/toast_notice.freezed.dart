@@ -27,20 +27,20 @@ $StratumToastNoticeCopyWith<StratumToastNotice> get copyWith => _$StratumToastNo
 @override
 bool operator ==(Object other) {
   final _this = this as StratumToastNotice;
-  return identical(this, other) || (other.runtimeType == runtimeType&&other is StratumToastNotice&&(identical(other.message, _this.message) || other.message == _this.message)&&(identical(other.title, _this.title) || other.title == _this.title)&&(identical(other.kind, _this.kind) || other.kind == _this.kind)&&(identical(other.accent, _this.accent) || other.accent == _this.accent)&&(identical(other.layout, _this.layout) || other.layout == _this.layout)&&(identical(other.size, _this.size) || other.size == _this.size)&&(identical(other.placement, _this.placement) || other.placement == _this.placement)&&(identical(other.insets, _this.insets) || other.insets == _this.insets)&&(identical(other.pageSnack, _this.pageSnack) || other.pageSnack == _this.pageSnack)&&(identical(other.customStyle, _this.customStyle) || other.customStyle == _this.customStyle)&&(identical(other.primaryButton, _this.primaryButton) || other.primaryButton == _this.primaryButton)&&(identical(other.secondaryButton, _this.secondaryButton) || other.secondaryButton == _this.secondaryButton)&&(identical(other.link, _this.link) || other.link == _this.link)&&(identical(other.icon, _this.icon) || other.icon == _this.icon)&&(identical(other.showIcon, _this.showIcon) || other.showIcon == _this.showIcon)&&(identical(other.showCloseable, _this.showCloseable) || other.showCloseable == _this.showCloseable)&&(identical(other.close, _this.close) || other.close == _this.close)&&(identical(other.closeLabel, _this.closeLabel) || other.closeLabel == _this.closeLabel)&&(identical(other.kindLabel, _this.kindLabel) || other.kindLabel == _this.kindLabel));
+  return identical(this, other) || (other.runtimeType == runtimeType&&other is StratumToastNotice&&(identical(other.message, _this.message) || other.message == _this.message)&&(identical(other.title, _this.title) || other.title == _this.title)&&(identical(other.kind, _this.kind) || other.kind == _this.kind)&&(identical(other.accent, _this.accent) || other.accent == _this.accent)&&(identical(other.layout, _this.layout) || other.layout == _this.layout)&&(identical(other.size, _this.size) || other.size == _this.size)&&(identical(other.placement, _this.placement) || other.placement == _this.placement)&&(identical(other.insets, _this.insets) || other.insets == _this.insets)&&(identical(other.pageSnack, _this.pageSnack) || other.pageSnack == _this.pageSnack)&&(identical(other.customStyle, _this.customStyle) || other.customStyle == _this.customStyle)&&(identical(other.primaryButton, _this.primaryButton) || other.primaryButton == _this.primaryButton)&&(identical(other.secondaryButton, _this.secondaryButton) || other.secondaryButton == _this.secondaryButton)&&(identical(other.link, _this.link) || other.link == _this.link)&&(identical(other.icon, _this.icon) || other.icon == _this.icon)&&(identical(other.showIcon, _this.showIcon) || other.showIcon == _this.showIcon)&&(identical(other.showCloseable, _this.showCloseable) || other.showCloseable == _this.showCloseable)&&(identical(other.isBusy, _this.isBusy) || other.isBusy == _this.isBusy)&&(identical(other.close, _this.close) || other.close == _this.close)&&(identical(other.closeLabel, _this.closeLabel) || other.closeLabel == _this.closeLabel)&&(identical(other.kindLabel, _this.kindLabel) || other.kindLabel == _this.kindLabel));
 }
 
 
 @override
 int get hashCode {
   final _this = this as StratumToastNotice;
-  return Object.hashAll([runtimeType,_this.message,_this.title,_this.kind,_this.accent,_this.layout,_this.size,_this.placement,_this.insets,_this.pageSnack,_this.customStyle,_this.primaryButton,_this.secondaryButton,_this.link,_this.icon,_this.showIcon,_this.showCloseable,_this.close,_this.closeLabel,_this.kindLabel]);
+  return Object.hashAll([runtimeType,_this.message,_this.title,_this.kind,_this.accent,_this.layout,_this.size,_this.placement,_this.insets,_this.pageSnack,_this.customStyle,_this.primaryButton,_this.secondaryButton,_this.link,_this.icon,_this.showIcon,_this.showCloseable,_this.isBusy,_this.close,_this.closeLabel,_this.kindLabel]);
 }
 
 @override
 String toString() {
   final _this = this as StratumToastNotice;
-  return 'StratumToastNotice(message: ${_this.message}, title: ${_this.title}, kind: ${_this.kind}, accent: ${_this.accent}, layout: ${_this.layout}, size: ${_this.size}, placement: ${_this.placement}, insets: ${_this.insets}, pageSnack: ${_this.pageSnack}, customStyle: ${_this.customStyle}, primaryButton: ${_this.primaryButton}, secondaryButton: ${_this.secondaryButton}, link: ${_this.link}, icon: ${_this.icon}, showIcon: ${_this.showIcon}, showCloseable: ${_this.showCloseable}, close: ${_this.close}, closeLabel: ${_this.closeLabel}, kindLabel: ${_this.kindLabel})';
+  return 'StratumToastNotice(message: ${_this.message}, title: ${_this.title}, kind: ${_this.kind}, accent: ${_this.accent}, layout: ${_this.layout}, size: ${_this.size}, placement: ${_this.placement}, insets: ${_this.insets}, pageSnack: ${_this.pageSnack}, customStyle: ${_this.customStyle}, primaryButton: ${_this.primaryButton}, secondaryButton: ${_this.secondaryButton}, link: ${_this.link}, icon: ${_this.icon}, showIcon: ${_this.showIcon}, showCloseable: ${_this.showCloseable}, isBusy: ${_this.isBusy}, close: ${_this.close}, closeLabel: ${_this.closeLabel}, kindLabel: ${_this.kindLabel})';
 }
 
 
@@ -51,7 +51,7 @@ abstract mixin class $StratumToastNoticeCopyWith<$Res>  {
   factory $StratumToastNoticeCopyWith(StratumToastNotice value, $Res Function(StratumToastNotice) _then) = _$StratumToastNoticeCopyWithImpl;
 @useResult
 $Res call({
- String message, FeedbackState? kind, StratumFeedbackAccent accent, StratumToastLayout layout, WidgetSize size, StratumToastPlacement placement, EdgeInsets insets, WidgetStyle? pageSnack, WidgetStyle? customStyle, VoidCallback close, String closeLabel, String? kindLabel, String? title, StratumButton? primaryButton, StratumButton? secondaryButton, StratumLinkText? link, Widget? icon, bool showIcon, bool showCloseable
+ String message, FeedbackState? kind, StratumFeedbackAccent accent, StratumToastLayout layout, WidgetSize size, StratumToastPlacement placement, EdgeInsets insets, WidgetStyle? pageSnack, WidgetStyle? customStyle, VoidCallback close, String closeLabel, String? kindLabel, String? title, StratumButton? primaryButton, StratumButton? secondaryButton, StratumLinkText? link, Widget? icon, bool showIcon, bool showCloseable, bool isBusy
 });
 
 
@@ -68,7 +68,7 @@ class _$StratumToastNoticeCopyWithImpl<$Res>
 
 /// Create a copy of StratumToastNotice
 /// with the given fields replaced by the non-null parameter values.
-@pragma('vm:prefer-inline') @override $Res call({Object? message = null,Object? kind = freezed,Object? accent = null,Object? layout = null,Object? size = null,Object? placement = null,Object? insets = null,Object? pageSnack = freezed,Object? customStyle = freezed,Object? close = null,Object? closeLabel = null,Object? kindLabel = freezed,Object? title = freezed,Object? primaryButton = freezed,Object? secondaryButton = freezed,Object? link = freezed,Object? icon = freezed,Object? showIcon = null,Object? showCloseable = null,}) {
+@pragma('vm:prefer-inline') @override $Res call({Object? message = null,Object? kind = freezed,Object? accent = null,Object? layout = null,Object? size = null,Object? placement = null,Object? insets = null,Object? pageSnack = freezed,Object? customStyle = freezed,Object? close = null,Object? closeLabel = null,Object? kindLabel = freezed,Object? title = freezed,Object? primaryButton = freezed,Object? secondaryButton = freezed,Object? link = freezed,Object? icon = freezed,Object? showIcon = null,Object? showCloseable = null,Object? isBusy = null,}) {
   return _then(StratumToastNotice(
 message: null == message ? _self.message : message // ignore: cast_nullable_to_non_nullable
 as String,kind: freezed == kind ? _self.kind : kind // ignore: cast_nullable_to_non_nullable
@@ -89,6 +89,7 @@ as StratumButton?,link: freezed == link ? _self.link : link // ignore: cast_null
 as StratumLinkText?,icon: freezed == icon ? _self.icon : icon // ignore: cast_nullable_to_non_nullable
 as Widget?,showIcon: null == showIcon ? _self.showIcon : showIcon // ignore: cast_nullable_to_non_nullable
 as bool,showCloseable: null == showCloseable ? _self.showCloseable : showCloseable // ignore: cast_nullable_to_non_nullable
+as bool,isBusy: null == isBusy ? _self.isBusy : isBusy // ignore: cast_nullable_to_non_nullable
 as bool,
   ));
 }

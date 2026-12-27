@@ -3,7 +3,9 @@ import 'dart:math' as math;
 import 'package:flutter/foundation.dart' hide IterableFilter;
 import 'package:flutter_stratum_ui/src/components/common/ink_well.dart';
 import 'package:flutter_stratum_ui/src/components/common/layout/container_layout.dart';
+import 'package:flutter_stratum_ui/src/components/common/model/tree_view/stratum_tree_expand_button_mode.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/tree_view/stratum_tree_node.dart';
+import 'package:flutter_stratum_ui/src/components/common/model/tree_view/stratum_tree_row_tap_action.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/tree_view/stratum_tree_view_metrics.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/widget_style.dart';
 import 'package:flutter_stratum_ui/src/components/navigation/tree_view/tree_view.dart';
@@ -53,6 +55,10 @@ final _docs = CatalogDocs(
   ),
   usage: _$usage,
   dos: [
+    'Put an icon on all rows of a tree or on none of them, so they read '
+        'alike.',
+    'Pass a different icon for an open folder; at rest the icon is what '
+        'shows it.',
     'Give every node a stable `id`; the tree keys expansion and selection '
         'by it.',
     'Place the tree in a parent with a bounded height; it owns its scroll '
@@ -209,7 +215,7 @@ TreeViewKnobsArgs _knobs() => TreeViewKnobsArgs(
   customWidth: presetKnob('customWidth', treeViewCustomWidthPresets),
   customHeight: presetKnob('customHeight', treeViewCustomHeightPresets),
   metrics: presetKnob('metrics', treeViewMetricsPresets),
-  showIcon: BoolArg(false),
+  showIcon: BoolArg(true),
   showDisabled: BoolArg(false),
   expandable: BoolArg(false),
   loading: BoolArg(false),
@@ -240,6 +246,8 @@ final $Playground = _Story(
     expandedIds: args.expandedIds.valueOf(context),
     selectedId: args.selectedId.build(context),
     showGuideLines: args.showGuideLines,
+    showExpandButton: args.showExpandButton,
+    rowTapAction: args.rowTapAction,
     loadingLabel: _textOrNull(args.loadingLabel),
     levelLabel: args.levelLabel.build(context),
     positionLabel: args.positionLabel.build(context),
@@ -270,6 +278,8 @@ class _PlaygroundTree extends StratumTreeView {
     required super.expandedIds,
     required super.selectedId,
     required super.showGuideLines,
+    required super.showExpandButton,
+    required super.rowTapAction,
     required super.loadingLabel,
     required super.levelLabel,
     required super.positionLabel,
@@ -318,12 +328,28 @@ class _PlaygroundTreeState extends State<_PlaygroundTree> {
     widget.onExpandChanged?.call(id, expanded);
   }
 
+  /// [nodes] with the open folder icon on each open node that has an icon.
+  List<StratumTreeNode> _withOpenIcons(List<StratumTreeNode> nodes) => [
+    for (final node in nodes)
+      node.copyWith(
+        icon:
+            node.icon != null &&
+                _expandedIds.contains(node.id) &&
+                (node.expandable || node.children.isNotEmpty)
+            ? const Icon(PhosphorIconsRegular.folderOpen)
+            : node.icon,
+        children: _withOpenIcons(node.children),
+      ),
+  ];
+
   @override
   Widget build(BuildContext context) => StratumTreeView(
-    nodes: widget.nodes,
+    nodes: _withOpenIcons(widget.nodes),
     expandedIds: _expandedIds,
     selectedId: _selectedId,
     showGuideLines: widget.showGuideLines,
+    showExpandButton: widget.showExpandButton,
+    rowTapAction: widget.rowTapAction,
     loadingLabel: widget.loadingLabel,
     levelLabel: widget.levelLabel,
     positionLabel: widget.positionLabel,
@@ -359,21 +385,28 @@ StratumTreeView _frameChild(BuildContext context, TreeViewKnobsArgs args) =>
 /// and Music.
 List<StratumTreeNode> _folders(
   BuildContext context, {
+  Set<String> open = const {},
   bool icons = false,
   bool captions = false,
 }) {
-  final icon = icons ? const Icon(PhosphorIconsRegular.folder) : null;
+  Icon? iconOf(String id) => icons
+      ? Icon(
+          open.contains(id)
+              ? PhosphorIconsRegular.folderOpen
+              : PhosphorIconsRegular.folder,
+        )
+      : null;
   return [
     StratumTreeNode(
       id: 'documents',
       label: _documents.of(context),
-      icon: icon,
+      icon: iconOf('documents'),
       trailingCaption: captions ? '12' : null,
       children: [
         StratumTreeNode(
           id: 'invoices',
           label: _invoices.of(context),
-          icon: icon,
+          icon: iconOf('invoices'),
           bottomCaption: captions ? '2.4 MB' : null,
         ),
       ],
@@ -381,10 +414,14 @@ List<StratumTreeNode> _folders(
     StratumTreeNode(
       id: 'pictures',
       label: _pictures.of(context),
-      icon: icon,
+      icon: iconOf('pictures'),
       trailingCaption: captions ? '348' : null,
     ),
-    StratumTreeNode(id: 'music', label: _music.of(context), icon: icon),
+    StratumTreeNode(
+      id: 'music',
+      label: _music.of(context),
+      icon: iconOf('music'),
+    ),
   ];
 }
 
@@ -499,19 +536,26 @@ Widget _variantTree({
 /// A tree in the bounded box its own scroll view needs.
 Widget _boxed(Widget tree) => fixedBox(width: 280, height: 200, child: tree);
 
-/// Each held Figma variant of the tree and its row, then the guide lines, captions,
-/// loading, and expandable values with Documents open and Pictures selected.
+/// Each held Figma variant of the tree and its row, then the expand button,
+/// guide lines, captions, loading, and expandable values with Documents open
+/// and Pictures selected.
 Widget _variantsGrid() => Builder(
   builder: (context) {
+    const open = {'documents'};
     StratumTreeView tree({
+      StratumTreeExpandButtonMode showExpandButton =
+          StratumTreeExpandButtonMode.onHover,
       bool guideLines = false,
       bool captions = false,
       List<StratumTreeNode>? nodes,
     }) => StratumTreeView(
-      nodes: nodes ?? _folders(context, icons: true, captions: captions),
-      expandedIds: const {'documents'},
+      nodes:
+          nodes ??
+          _folders(context, open: open, icons: true, captions: captions),
+      expandedIds: open,
       selectedId: 'pictures',
       showGuideLines: guideLines,
+      showExpandButton: showExpandButton,
     );
     return VariantsGrid(
       sections: [
@@ -548,6 +592,18 @@ Widget _variantsGrid() => Builder(
                     selectedId: row.selected ? 'item' : null,
                   ),
                 ),
+          ],
+        ),
+        VariantSection(
+          title: 'expand button',
+          cells: [
+            VariantCell(caption: 'on hover', child: _boxed(tree())),
+            VariantCell(
+              caption: 'always',
+              child: _boxed(
+                tree(showExpandButton: StratumTreeExpandButtonMode.always),
+              ),
+            ),
           ],
         ),
         VariantSection(
@@ -602,7 +658,7 @@ Widget _variantsGrid() => Builder(
 Widget _tree(BuildContext context, {Set<String> open = const {'documents'}}) =>
     _boxed(
       StratumTreeView(
-        nodes: _folders(context, icons: true),
+        nodes: _folders(context, open: open, icons: true),
         expandedIds: open,
         selectedId: 'documents',
         onSelected: (_) {},
@@ -633,8 +689,8 @@ final _contrastStates = [
   AccessibilityState(
     name: const SampleText(th: 'แถวที่เปิดอยู่', en: 'Open row'),
     cue: const SampleText(
-      th: 'ลูกศรชี้ลง และแถวลูกอยู่ใต้แถวนี้',
-      en: 'The chevron points down and the children sit below',
+      th: 'ไอคอนโฟลเดอร์เปิด และแถวลูกอยู่ใต้แถวนี้',
+      en: 'An open folder icon, and the children sit below',
     ),
     build: _tree,
   ),

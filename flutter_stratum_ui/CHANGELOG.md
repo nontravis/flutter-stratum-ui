@@ -44,6 +44,19 @@
   `media-plate` outside 0.54 to 1 is `expected_opacity`. New getter `StratumOpacityTokens.mediaPlate`.
 - Breaking: `StratumOpacityTokens.fromMap`, and a `StratumThemeConfig` built in code whose `opacity` sets lack
   `media-plate`, throw an `ArgumentError`.
+- When a copy action in the media viewer succeeds, "Copied", or the action's own success text, shows as the compact
+  notice. Every other outcome still shows as a card.
+- New `StratumToastLayout.compact`: a short notice drawn as a pill as wide as its icon and message. With a title, a
+  button, a link, or a solid placement it draws as the inline row. A compact notice that is not busy draws no close
+  button and takes no swipe. Your own `StratumToastHost.builder` look now gets `compact` too, from the media viewer's
+  copy among others, so an exhaustive `switch` on `notice.layout` needs the new case.
+- Breaking: `StratumAlert`, `StratumInlineAlert`, `StratumCallout`, `StratumInlineCallout`, and the Toast draw two new
+  size steps. `WidgetSize.medium`, the usual default, and every smaller size draw Figma's medium look: a 20 px icon, a
+  14 px title, `radius.md` corners, and in the cards the icon centered on the first line, buttons 32 px high, not 40,
+  and tighter padding. The old medium look is now `size: WidgetSize.large`. `StratumToastMetrics.isSmallStep` is
+  renamed `isMediumStep`.
+- A notice icon takes the text shadow where the look gives its text one, on the strong info, negative, and positive
+  looks.
 - Fixed: the blur over the picture of a busy `StratumImage` or `StratumVideo` could fade it into the surface at its
   edges.
 - Breaking: `StratumRichTooltip.image` changes type from `StratumImage?` to `StratumMediaPreview?`. A preview there
@@ -74,6 +87,22 @@
 - An anchored menu with no `customWidth` is at least 200 px wide at large, 180 px at medium, and 160 px at small, not
   200 px at every size; the `StratumCombobox`, `StratumTextDropdown`, and `StratumIconDropdown` lists follow. On iOS
   and Android the rows draw large, so it stays 200 px at every size.
+- A toast card too narrow for its icon and a readable text column (200 px at large, 180 px at medium) now draws the
+  icon above the text.
+- Toasts match the Figma look more closely: the strong accent draws its 1 px ring, the medium accent's bar curves with
+  the corners, and a strong notice with no kind draws readable buttons in the dark theme.
+- A large `StratumInlineAlert` pads its start side by `space.sm`, not `space.md`, the same as its end side.
+- At the default size an inline toast is at least 40 px high, not 48 px.
+- `context.showToast` and `StratumToastNotice` gain `isBusy`, for work that still runs: the notice draws a spinner in
+  its icon's place, a screen reader reads the loading label, and no close timer runs. Its close button and swipe work
+  even with `showCloseable: false`.
+- `context.showToast` and `StratumToastHostState.show` now return a `StratumToastController`. `update` replaces the
+  notice's content in place and starts its close time again; `close` closes it, or takes it out of the solid queue.
+  An outcome of a float notice behind others in a collapsed corner brings it to the front of its stack.
+- A busy notice the user closed, or a 4th notice in its corner pushed out, shows its outcome as a new notice: the
+  first `update` that is not busy.
+- On Android a screen reader now reads each notice from a live region, as it does an alert, since Android deprecates the
+  announcement the host sent before.
 - New `StratumTrackHorizontal` and `StratumTrackVertical`, bare slider tracks for one value or, with `.range`, two, to
   place inside a control of your own, and `StratumHorizontalSlider` and `StratumVerticalSlider`, whole sliders with
   boundary labels, ticks, and, on the horizontal one, a label and helper text. All four take `metrics`, a
@@ -84,6 +113,23 @@
   as `unknown_alias`.
 - New `StratumAlertModal`, an alert that asks the user to confirm one decision or acknowledge one outcome, and
   `showAlertModal`, which opens it in the look the window and the screen corners pick.
+- On web and desktop, a layout scroll view or scrolling box that scrolls sideways now shows the scrollbar while its
+  content overflows, so a mouse with no sideways wheel reaches the rest. A plain Flutter scroll view shows none inside a
+  layout view whose bar is on or `false`: use a layout view there, or wrap it in `StratumScrollbar`. Inside a
+  `PageViewLayout` with no `showScrollbar`, a plain sideways view draws one. Pass `showScrollbar: false` to turn the bar off.
+  The tab bar, the breadcrumb, the media viewer's thumbnails, and a page view show none, nor does the outer view of a
+  `NestedScrollViewLayout`. An app's own `scrollBehavior` decides for itself.
+- The sideways bar lies over the content, as a vertical one does. On a low row of controls, add bottom padding of the
+  bar's thickness (8 px, 15 px under the macOS look, 16 px under Windows), or pass `showScrollbar: false`.
+- A sideways layout view that your app wraps in `StratumScrollbar` now draws two bars: drop the wrapper, or pass
+  `showScrollbar: false`.
+- An app that passes `StratumScrollBehavior` to `MaterialApp` gets a Material scrollbar on each plain sideways scroll
+  view on web and desktop, a scrollable Material `TabBar` included.
+- On web and desktop, a chat code block keeps the bar below its code and the focus ring inside the block, which grows
+  by 1 px, 8 px under the macOS look, or 9 px under Windows, also when the code fits. The composer's chip row grows by
+  5 or 6 px under the macOS or Windows look, also when the chips fit.
+- With the Windows look, a scrollbar end arrow turns a page view by one page, and holding
+  it does not repeat.
 - A scroll view no longer jumps to its start or drops its items' State when `focusable` changes. A view that holds
   focus as it stops taking focus keeps it until the next move and handles no key meanwhile.
 - On web and desktop, a key that a scrolling area cannot use goes on to the area around it, else to the platform

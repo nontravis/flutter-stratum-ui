@@ -1,5 +1,6 @@
 import 'dart:math' as math;
 
+import 'package:flutter/foundation.dart' show setEquals;
 import 'package:flutter/semantics.dart';
 import 'package:flutter_falmodel/flutter_falmodel.dart';
 import 'package:flutter_stratum_ui/src/components/common/ink_well.dart';
@@ -9,6 +10,7 @@ import 'package:flutter_stratum_ui/src/components/common/layout/row_layout.dart'
 import 'package:flutter_stratum_ui/src/components/common/layout/stack_layout.dart';
 import 'package:flutter_stratum_ui/src/components/common/loading/spinner_indeterminate.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/text_style/stratum_text_style.dart';
+import 'package:flutter_stratum_ui/src/components/common/model/tree_view/stratum_tree_expand_button_mode.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/tree_view/stratum_tree_view_metrics.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/widget_style.dart';
 import 'package:flutter_stratum_ui/src/components/common/overlay/tooltip_host_focus.dart';
@@ -18,13 +20,17 @@ import 'package:flutter_stratum_ui/src/components/navigation/item_tap_surface.da
 import 'package:flutter_stratum_ui/src/components/navigation/tree_view/tree_expand_button.dart';
 import 'package:flutter_stratum_ui/src/components/navigation/tree_view/tree_level_space.dart';
 import 'package:flutter_stratum_ui/src/components/overlay/tooltip/stratum_text.dart';
+import 'package:flutter_stratum_ui/src/extensions/context_extension.dart';
 import 'package:flutter_stratum_ui/src/themes/constant/widget_size.dart';
 import 'package:flutter_stratum_ui/src/themes/theme.dart';
 import 'package:material_ui/material_ui.dart' hide Badge;
 
 /// One row of a tree view: the level space, then one top-aligned flow of the
-/// chevron, an icon, the label with its bottom caption, and a trailing
-/// caption.
+/// start slot, the label with its bottom caption, and a trailing caption.
+///
+/// The start slot holds the chevron, the icon, or both stacked, one shown at a
+/// time; a button that always shows has the icon in a column of its own after
+/// the slot.
 ///
 /// Library-internal: the barrel never exports it; tests read it.
 class TreeViewRow extends StatelessWidget {
@@ -49,6 +55,8 @@ class TreeViewRow extends StatelessWidget {
     this.icon,
     this.trailingCaption,
     this.bottomCaption,
+    required this.showExpandButton,
+    required this.treeHasIcon,
     this.state = FullWidgetState.normal,
     this.loading = false,
     this.onTap,
@@ -68,6 +76,13 @@ class TreeViewRow extends StatelessWidget {
   /// The lengths of [step], unless the tree overrides them.
   final StratumTreeViewMetrics metrics;
 
+  /// The mode the tree resolved for this platform, never the raw option.
+  final StratumTreeExpandButtonMode showExpandButton;
+
+  /// Whether any row of the tree has an icon, so the slots of all rows are
+  /// wide enough for one.
+  final bool treeHasIcon;
+
   /// The height in px the row draws at.
   final double height;
 
@@ -78,7 +93,7 @@ class TreeViewRow extends StatelessWidget {
   /// Whether a guide line paints in each level of the level space.
   final bool showGuideLines;
 
-  /// Whether the row shows a chevron.
+  /// Whether the row can open, by the chevron in its start slot.
   final bool expandable;
 
   /// Whether the row is open.
@@ -299,28 +314,64 @@ class TreeViewRow extends StatelessWidget {
   /// space stops growing.
   static const _levelCapReference = 'mmm';
 
-  /// The widest a row's level space may grow in a tree [rowWidth] wide, one for
-  /// every row: what is left once the chevron slot, the icon slot when
-  /// [hasIcon], the spinner, the widest of [trailingCaptions] measured in the
-  /// caption style, the gaps, the end inset, and three reference characters
-  /// are taken out, snapped down to a level boundary, never below the base.
-  /// Unbounded when [rowWidth] is.
-  static double levelCapOf(
+  /// The width of the start slot, one for every row of a tree, so that labels
+  /// of one level align.
+  static double slotWidthOf(
+    StratumTreeViewMetrics metrics, {
+    required StratumTreeExpandButtonMode showExpandButton,
+    required bool treeHasIcon,
+  }) => showExpandButton == StratumTreeExpandButtonMode.onHover && treeHasIcon
+      ? math.max(metrics.chevronSlotSize.width, metrics.icon)
+      : metrics.chevronSlotSize.width;
+
+  /// Resolves under [context] all that [levelCapOf] reads, for a tree
+  /// [rowWidth] wide.
+  static TreeLevelCapInputs levelCapInputsOf(
     BuildContext context, {
     required WidgetSize step,
     required StratumTreeViewMetrics metrics,
     required double rowWidth,
     required bool hasIcon,
+    required StratumTreeExpandButtonMode showExpandButton,
     Set<String> trailingCaptions = const {},
   }) {
-    if (!rowWidth.isFinite) return double.infinity;
     final theme = StratumTheme.of(context);
-    final gap = _gapOf(theme, step);
-    double widthOf(String text, StratumTextStyle type) {
+    return TreeLevelCapInputs(
+      metrics: metrics,
+      rowWidth: rowWidth,
+      gap: _gapOf(theme, step),
+      endInset: _endInsetOf(theme, step),
+      labelStyle: _labelOf(step).colorPrimary.build(context),
+      captionStyle: _trailingOf(step).colorPrimary.build(context),
+      textScaler: MediaQuery.textScalerOf(context),
+      textDirection: Directionality.of(context),
+      hasIcon: hasIcon,
+      showExpandButton: showExpandButton,
+      trailingCaptions: trailingCaptions,
+    );
+  }
+
+  /// The widest a row's level space may grow, one for every row of a tree:
+  /// what is left of the row width once the start slot, the icon column when
+  /// there are icons and the button always shows, the spinner, the widest
+  /// trailing caption measured in the caption style, the gaps, the end inset,
+  /// and three reference characters are taken out, snapped down to a level
+  /// boundary, never below the base. Unbounded when the row width is.
+  static double levelCapOf(TreeLevelCapInputs inputs) {
+    final TreeLevelCapInputs(
+      :metrics,
+      :rowWidth,
+      :gap,
+      :hasIcon,
+      :showExpandButton,
+      :trailingCaptions,
+    ) = inputs;
+    if (!rowWidth.isFinite) return double.infinity;
+    double widthOf(String text, TextStyle style) {
       final painter = TextPainter(
-        text: TextSpan(text: text, style: type.colorPrimary.build(context)),
-        textDirection: Directionality.of(context),
-        textScaler: MediaQuery.textScalerOf(context),
+        text: TextSpan(text: text, style: style),
+        textDirection: inputs.textDirection,
+        textScaler: inputs.textScaler,
         maxLines: 1,
       )..layout();
       final width = painter.width;
@@ -328,20 +379,25 @@ class TreeViewRow extends StatelessWidget {
       return width;
     }
 
-    final captionType = _trailingOf(step);
     final widest = trailingCaptions
-        .map((caption) => widthOf(caption, captionType))
+        .map((caption) => widthOf(caption, inputs.captionStyle))
         .fold(0.0, math.max);
     final trailingPart = trailingCaptions.isEmpty ? 0.0 : gap + widest;
+    final hasIconColumn =
+        hasIcon && showExpandButton == StratumTreeExpandButtonMode.always;
     final parts =
-        metrics.chevronSlotSize.width +
-        (hasIcon ? gap + metrics.icon : 0) +
+        slotWidthOf(
+          metrics,
+          showExpandButton: showExpandButton,
+          treeHasIcon: hasIcon,
+        ) +
+        (hasIconColumn ? gap + metrics.icon : 0) +
         gap +
-        widthOf(_levelCapReference, _labelOf(step)) +
+        widthOf(_levelCapReference, inputs.labelStyle) +
         gap +
         metrics.spinner +
         trailingPart +
-        _endInsetOf(theme, step);
+        inputs.endInset;
     final levels =
         ((rowWidth - parts - metrics.levelSpaceBase) / metrics.levelSpaceStep)
             .floor();
@@ -371,7 +427,7 @@ class TreeViewRow extends StatelessWidget {
                 depth: depth,
                 base: metrics.levelSpaceBase,
                 step: metrics.levelSpaceStep,
-                guideOffset: metrics.chevronSlotSize.width / 2,
+                guideOffset: _slotWidth / 2,
                 maxWidth: levelCap,
                 showGuideLines: showGuideLines,
               ),
@@ -381,6 +437,12 @@ class TreeViewRow extends StatelessWidget {
       ),
     );
   }
+
+  double get _slotWidth => slotWidthOf(
+    metrics,
+    showExpandButton: showExpandButton,
+    treeHasIcon: treeHasIcon,
+  );
 
   /// What a screen reader reads: the text, the captions, the level, the
   /// position, the open state, then the loading label.
@@ -474,10 +536,74 @@ class TreeViewRow extends StatelessWidget {
         (height - content) / 2 +
         _contentPaddingOf(theme, step) +
         slot / 2;
-    final reach = math.max(metrics.chevron, minimum) / 2;
+    final reach = math.max(TreeExpandButton.boxSideOf(metrics), minimum) / 2;
     if (center - reach < 0) return reach - center;
     if (center + reach > footprint) return footprint - center - reach;
     return 0;
+  }
+
+  Widget _iconBox(StratumTheme theme, Widget icon) => IconTheme(
+    data: IconThemeData(
+      size: metrics.icon,
+      color: theme.color.icon.defaults.primary,
+    ),
+    child: icon,
+  );
+
+  Widget _expandButton(
+    StratumTheme theme,
+    TreeExpandButtonStyle style,
+    double spillShift, [
+    ValueChanged<bool>? onPressChanged,
+  ]) => TreeExpandButton(
+    expanded: expanded,
+    metrics: metrics,
+    style: style,
+    disabled: state == FullWidgetState.disabled,
+    onTap: onExpandTap,
+    onPressChanged: onPressChanged,
+    spillShift: spillShift,
+  );
+
+  /// What the start slot holds. A disabled row with an icon never trades it for
+  /// a button that would do nothing.
+  Widget? _slotContent(
+    BuildContext context,
+    StratumTheme theme,
+    FullWidgetState fillState,
+  ) {
+    final icon = this.icon;
+    if (showExpandButton == StratumTreeExpandButtonMode.always ||
+        icon == null) {
+      if (!expandable) return null;
+      return _expandButton(
+        theme,
+        TreeExpandButtonStyle.ghost,
+        _spillShiftOf(context, theme),
+      );
+    }
+    Widget Function(ValueChanged<bool> onPressChanged)? button;
+    if (expandable && state != FullWidgetState.disabled) {
+      final spillShift = _spillShiftOf(context, theme);
+      button = (onPressChanged) => _expandButton(
+        theme,
+        TreeExpandButtonStyle.shaded,
+        spillShift,
+        onPressChanged,
+      );
+    }
+    return _IconSlot(
+      icon: TreeRowSlot(
+        width: metrics.icon,
+        height: metrics.chevronSlotSize.height,
+        child: _iconBox(theme, icon),
+      ),
+      isRowActive:
+          fillState == FullWidgetState.hovered ||
+          fillState == FullWidgetState.pressed ||
+          (focused && showsRing),
+      button: button,
+    );
   }
 
   Widget _content(
@@ -488,15 +614,18 @@ class TreeViewRow extends StatelessWidget {
     final padding = _contentPaddingOf(theme, step);
     final gap = _gapOf(theme, step);
     final slot = metrics.chevronSlotSize;
-    final icon = this.icon;
+    final slotWidth = _slotWidth;
+    final columnIcon = showExpandButton == StratumTreeExpandButtonMode.always
+        ? icon
+        : null;
     final trailing = trailingCaption;
     final bottom = bottomCaption;
     final secondary = theme.color.text.defaults.secondary;
-    final iconWidth = icon == null ? 0.0 : metrics.icon;
+    final iconWidth = columnIcon == null ? 0.0 : metrics.icon;
     final spinnerWidth = loading ? metrics.spinner : 0.0;
     final childCount =
         2 +
-        (icon == null ? 0 : 1) +
+        (columnIcon == null ? 0 : 1) +
         (trailing == null ? 0 : 1) +
         (loading ? 1 : 0);
     return RowLayout(
@@ -528,29 +657,15 @@ class TreeViewRow extends StatelessWidget {
                 gap: gap,
                 children: [
                   TreeRowSlot(
-                    width: slot.width,
+                    width: slotWidth,
                     height: slot.height,
-                    child: expandable
-                        ? TreeExpandButton(
-                            expanded: expanded,
-                            metrics: metrics,
-                            onTap: onExpandTap,
-                            state: fillState,
-                            spillShift: _spillShiftOf(context, theme),
-                          )
-                        : null,
+                    child: _slotContent(context, theme, fillState),
                   ),
-                  if (icon != null)
+                  if (columnIcon != null)
                     TreeRowSlot(
                       width: metrics.icon,
                       height: slot.height,
-                      child: IconTheme(
-                        data: IconThemeData(
-                          size: metrics.icon,
-                          color: theme.color.icon.defaults.primary,
-                        ),
-                        child: icon,
-                      ),
+                      child: _iconBox(theme, columnIcon),
                     ),
                   Expanded(
                     // The tree is one Tab stop, so the row, not a tap surface,
@@ -593,7 +708,7 @@ class TreeViewRow extends StatelessWidget {
                         maxWidth: math.max(
                           0,
                           constraints.maxWidth -
-                              slot.width -
+                              slotWidth -
                               iconWidth -
                               spinnerWidth -
                               gap * (childCount - 1),
@@ -628,6 +743,71 @@ class TreeViewRow extends StatelessWidget {
             ),
           ),
         ),
+      ],
+    );
+  }
+}
+
+/// The start slot of a row with an icon: the icon and, on a row that can
+/// open, its button on one center, cross-faded.
+///
+/// Both stay mounted and the faded button still takes a tap, so a touch
+/// pointer, which never hovers, opens the row on its first press.
+class _IconSlot extends StatefulWidget {
+  const new({
+    required this.icon,
+    required this.isRowActive,
+    required this.button,
+  });
+
+  final Widget icon;
+
+  /// Whether the row is hovered, pressed, or shows its focus ring.
+  final bool isRowActive;
+
+  /// Builds the button, or null for a row that has none. A press on the button
+  /// never presses the row, so the button reports its own.
+  final Widget Function(ValueChanged<bool> onPressChanged)? button;
+
+  @override
+  State<_IconSlot> createState() => _IconSlotState();
+}
+
+class _IconSlotState extends State<_IconSlot> {
+  bool _isButtonPressed = false;
+
+  @override
+  void didUpdateWidget(_IconSlot oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    // A button removed under a finger never reports the release.
+    if (widget.button == null) _isButtonPressed = false;
+  }
+
+  void _onPressChanged(bool isPressed) {
+    if (mounted) setState(() => _isButtonPressed = isPressed);
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final button = widget.button;
+    final showsButton =
+        button != null && (widget.isRowActive || _isButtonPressed);
+    final fill = itemFillAnimationOf(context);
+    final duration = context.reducesMotion
+        ? Duration.zero
+        : fill.duration ?? Duration.zero;
+    Widget fade(Widget child, {required bool isShown}) => AnimatedOpacity(
+      opacity: isShown ? 1 : 0,
+      duration: duration,
+      curve: fill.curve!,
+      child: child,
+    );
+    return StackLayout(
+      clipBehavior: Clip.none,
+      alignment: Alignment.center,
+      children: [
+        fade(widget.icon, isShown: !showsButton),
+        if (button != null) fade(button(_onPressChanged), isShown: showsButton),
       ],
     );
   }
@@ -668,5 +848,65 @@ class TreeRowSlot extends StatelessWidget {
       alignment: grows ? null : Alignment.center,
     ),
     child: grows ? Align(heightFactor: 1, widthFactor: 1, child: child) : child,
+  );
+}
+
+/// All the level cap of a tree depends on, resolved; two equal inputs give
+/// one cap.
+@immutable
+class TreeLevelCapInputs {
+  const new({
+    required this.metrics,
+    required this.rowWidth,
+    required this.gap,
+    required this.endInset,
+    required this.labelStyle,
+    required this.captionStyle,
+    required this.textScaler,
+    required this.textDirection,
+    required this.hasIcon,
+    required this.showExpandButton,
+    required this.trailingCaptions,
+  });
+
+  final StratumTreeViewMetrics metrics;
+  final double rowWidth;
+  final double gap;
+  final double endInset;
+  final TextStyle labelStyle;
+  final TextStyle captionStyle;
+  final TextScaler textScaler;
+  final TextDirection textDirection;
+  final bool hasIcon;
+  final StratumTreeExpandButtonMode showExpandButton;
+  final Set<String> trailingCaptions;
+
+  @override
+  bool operator ==(Object other) =>
+      other is TreeLevelCapInputs &&
+      other.metrics == metrics &&
+      other.rowWidth == rowWidth &&
+      other.gap == gap &&
+      other.endInset == endInset &&
+      other.labelStyle == labelStyle &&
+      other.captionStyle == captionStyle &&
+      other.textScaler == textScaler &&
+      other.textDirection == textDirection &&
+      other.hasIcon == hasIcon &&
+      other.showExpandButton == showExpandButton &&
+      setEquals(other.trailingCaptions, trailingCaptions);
+
+  @override
+  int get hashCode => Object.hash(
+    metrics,
+    rowWidth,
+    gap,
+    endInset,
+    labelStyle,
+    captionStyle,
+    textScaler,
+    textDirection,
+    hasIcon,
+    showExpandButton,
   );
 }

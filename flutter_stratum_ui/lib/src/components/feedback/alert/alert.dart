@@ -209,8 +209,8 @@ class StratumAlert extends StratumStatelessWidget {
     return kind == FeedbackState.warning ? ThemeMode.light : ThemeMode.dark;
   }
 
-  /// The two Figma steps: [WidgetSize.small] and below draw the small one,
-  /// every other size the medium one.
+  /// The two Figma steps: [WidgetSize.medium] and below draw the medium one,
+  /// every other size the large one.
   static MessageBodyStyle _styleOf(
     StratumTheme theme,
     MessageLook look,
@@ -218,25 +218,26 @@ class StratumAlert extends StratumStatelessWidget {
   ) {
     final space = theme.space;
     final metrics = StratumAlertMetrics.of(size);
-    if (size <= WidgetSize.small) {
+    if (size <= WidgetSize.medium) {
       return MessageBodyStyle(
         look: look,
         layout: MessageRowOrder.block,
         minWidth: metrics.minWidth,
-        radius: theme.radius.sm,
+        radius: theme.radius.md,
         padding: SpaceDirectional.insetOnly(
           start: space.sm,
           top: space.sm,
           end: space.sm,
           bottom: space.md,
         ),
-        iconSize: space.md,
+        iconSize: space.lg,
         iconGap: space.xs2,
         textGap: space.xs4,
         actionsGap: space.sm,
         closeGap: space.md,
-        title: StratumTextStyle.body.s12.semiBold,
-        description: StratumTextStyle.body.s12.regular,
+        title: StratumTextStyle.body.s14.semiBold,
+        description: StratumTextStyle.paragraph.s14.regular,
+        centersIconOnFirstLine: true,
       );
     }
     return MessageBodyStyle(

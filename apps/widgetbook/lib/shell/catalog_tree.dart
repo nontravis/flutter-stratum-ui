@@ -57,7 +57,7 @@ const _folderPageOrder = <String, List<String>>{
   CatalogFolder.alert: ['Alert', 'Inline alert'],
   CatalogFolder.callout: ['Callout', 'Inline callout'],
   CatalogFolder.state: ['State section', 'Empty state section'],
-  CatalogFolder.toast: ['Toast', 'Inline toast'],
+  CatalogFolder.toast: ['Toast', 'Inline toast', 'Compact toast'],
   CatalogFolder.dropdown: [
     'Dropdown',
     'Tag dropdown',

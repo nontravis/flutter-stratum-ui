@@ -30,10 +30,12 @@ class MessageBodyStyle {
     this.minHeight,
     this.textCanStack = false,
     this.actionsGap = 0,
+    this.stackedBottomSpace = 0,
     this.closeGap = 0,
     this.lineHeight = 0,
     this.textPadding = 0,
     this.textLeastWidth = 0,
+    this.centersIconOnFirstLine = false,
   });
 
   final MessageLook look;
@@ -71,6 +73,10 @@ class MessageBodyStyle {
   /// surface and once an inline one moves its actions under the text.
   final double actionsGap;
 
+  /// The extra height under the actions once an inline surface moves them
+  /// under the text.
+  final double stackedBottomSpace;
+
   /// The space between the icon and text group and the close button; used by
   /// a block surface only.
   final double closeGap;
@@ -85,7 +91,15 @@ class MessageBodyStyle {
   /// The least width the text keeps beside the actions; used by an inline
   /// surface only.
   final double textLeastWidth;
+
+  /// Whether the icon centers on the first line of text rather than sitting
+  /// at its top; used by a block surface only.
+  final bool centersIconOnFirstLine;
 }
+
+/// The height of one line of [style] at the text scale of [context].
+double firstLineHeightOf(BuildContext context, TextStyle style) =>
+    MediaQuery.textScalerOf(context).scale(style.fontSize!) * style.height!;
 
 /// The surface and body of one message widget: an optional icon beside an
 /// optional title above the description.
@@ -188,7 +202,11 @@ class MessageBody extends StatelessWidget {
               dimension: style.iconSize,
               child: ClipRect(
                 child: IconTheme(
-                  data: IconThemeData(color: look.icon, size: style.iconSize),
+                  data: IconThemeData(
+                    color: look.icon,
+                    size: style.iconSize,
+                    shadows: look.textShadows,
+                  ),
                   child: icon,
                 ),
               ),
@@ -242,7 +260,12 @@ class MessageBody extends StatelessWidget {
                           crossAxisAlignment: CrossAxisAlignment.start,
                           gap: style.iconGap,
                           children: [
-                            ?iconWidget,
+                            if (iconWidget != null)
+                              _blockIcon(
+                                context,
+                                iconWidget,
+                                title == null ? descriptionStyle : titleStyle,
+                              ),
                             Expanded(child: _textColumn(texts, orderedActions)),
                           ],
                         ),
@@ -253,6 +276,20 @@ class MessageBody extends StatelessWidget {
           ),
         ),
       ),
+    );
+  }
+
+  /// [icon] of a block surface, centered on the first line of [firstStyle]
+  /// where the size step asks for it.
+  Widget _blockIcon(
+    BuildContext context,
+    Widget icon,
+    StratumTextStyle firstStyle,
+  ) {
+    if (!style.centersIconOnFirstLine) return icon;
+    return SizedBox(
+      height: firstLineHeightOf(context, firstStyle.build(context)),
+      child: Center(child: icon),
     );
   }
 
@@ -282,6 +319,7 @@ class MessageBody extends StatelessWidget {
         textLeastWidth: style.textLeastWidth,
         lineHeight: lineHeight,
         runGap: style.actionsGap,
+        stackedBottomSpace: style.stackedBottomSpace,
       ),
       message: RowLayout(
         crossAxisAlignment: CrossAxisAlignment.start,
