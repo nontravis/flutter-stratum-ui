@@ -4,7 +4,6 @@ import 'package:flutter_stratum_ui/src/components/common/layout/wrap_layout.dart
 import 'package:flutter_stratum_ui/src/components/common/media_ground/media_ground_widget.dart';
 import 'package:flutter_stratum_ui/src/components/common/media_ground/media_plate.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/button/stratum_button_style.dart';
-import 'package:flutter_stratum_ui/src/components/common/model/text_style/stratum_text_style.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/widget_style.dart';
 import 'package:flutter_stratum_ui/src/components/control/close_button/close_button.dart';
 import 'package:flutter_stratum_ui/src/components/control/icon_button/icon_button.dart';
@@ -169,20 +168,6 @@ Widget _sceneGround(Widget media, Widget child) => Align(
   child: MediaGround(media: media, child: child),
 );
 
-/// A caption in a plate at the bottom start of a ground.
-Widget _plateAtBottom(BuildContext context, SampleText text) => Align(
-  alignment: AlignmentDirectional.bottomStart,
-  child: ContainerLayout(
-    style: WidgetStyle(padding: EdgeInsets.all(context.theme.space.sm)),
-    child: MediaPlate(
-      child: Text(
-        text.of(context),
-        style: StratumTextStyle.body.s14.medium.build(context),
-      ),
-    ),
-  ),
-);
-
 Widget _travelScene(BuildContext context) => _sceneGround(
   const BrightPhoto(),
   StackLayout(
@@ -199,13 +184,13 @@ Widget _travelScene(BuildContext context) => _sceneGround(
           ),
         ),
       ),
-      _plateAtBottom(context, _tripName),
+      const PlateAtBottom(caption: _tripName),
     ],
   ),
 );
 
 Widget _socialScene(BuildContext context) =>
-    _sceneGround(const DarkPhoto(), _plateAtBottom(context, _tileCaption));
+    _sceneGround(const DarkPhoto(), const PlateAtBottom(caption: _tileCaption));
 
 Widget _musicScene(BuildContext context) => _sceneGround(
   const DarkPhoto(),

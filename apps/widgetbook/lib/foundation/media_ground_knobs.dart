@@ -52,7 +52,10 @@ final mediaPresets = <RequiredPreset<Widget>>[
 final childPresets = <RequiredPreset<Widget>>[
   RequiredPreset('close button', (_) => const _CloseAtTopEnd()),
   RequiredPreset('button row', (_) => const _ButtonRow()),
-  RequiredPreset('caption plate', (_) => const _CaptionPlate()),
+  RequiredPreset(
+    'caption plate',
+    (_) => const PlateAtBottom(caption: _captionText),
+  ),
   RequiredPreset('plate with button', (_) => const _PlateWithButton()),
   RequiredPreset('card with button', (_) => const _CardWithButton()),
   firstThreePreset,
@@ -63,7 +66,11 @@ final firstThreePreset = RequiredPreset<Widget>(
   'first three',
   (_) => const StackLayout(
     fit: StackFit.expand,
-    children: [_CloseAtTopEnd(), _ButtonRow(), _CaptionPlate()],
+    children: [
+      _CloseAtTopEnd(),
+      _ButtonRow(),
+      PlateAtBottom(caption: _captionText),
+    ],
   ),
 );
 
@@ -301,49 +308,48 @@ class _ButtonRow extends StatelessWidget {
   );
 }
 
-class _CaptionPlate extends StatelessWidget {
-  const _CaptionPlate();
+/// A plate at the bottom start of a ground: [caption], and [action] beside it.
+class PlateAtBottom extends StatelessWidget {
+  const PlateAtBottom({super.key, required this.caption, this.action});
+
+  final SampleText caption;
+  final Widget? action;
 
   @override
-  Widget build(BuildContext context) => Align(
-    alignment: AlignmentDirectional.bottomStart,
-    child: ContainerLayout(
-      style: WidgetStyle(padding: EdgeInsets.all(context.theme.space.sm)),
-      child: MediaPlate(
-        child: Text(
-          _captionText.of(context),
-          style: StratumTextStyle.body.s14.medium.build(context),
+  Widget build(BuildContext context) {
+    final text = Text(
+      caption.of(context),
+      style: StratumTextStyle.body.s14.medium.build(context),
+    );
+    return Align(
+      alignment: AlignmentDirectional.bottomStart,
+      child: ContainerLayout(
+        style: WidgetStyle(padding: EdgeInsets.all(context.theme.space.sm)),
+        child: MediaPlate(
+          child: switch (action) {
+            null => text,
+            final action => WrapLayout(
+              gap: context.theme.space.xs,
+              crossAxisAlignment: WrapCrossAlignment.center,
+              children: [text, action],
+            ),
+          },
         ),
       ),
-    ),
-  );
+    );
+  }
 }
 
 class _PlateWithButton extends StatelessWidget {
   const _PlateWithButton();
 
   @override
-  Widget build(BuildContext context) => Align(
-    alignment: AlignmentDirectional.bottomStart,
-    child: ContainerLayout(
-      style: WidgetStyle(padding: EdgeInsets.all(context.theme.space.sm)),
-      child: MediaPlate(
-        child: WrapLayout(
-          gap: context.theme.space.xs,
-          crossAxisAlignment: WrapCrossAlignment.center,
-          children: [
-            Text(
-              _captionText.of(context),
-              style: StratumTextStyle.body.s14.medium.build(context),
-            ),
-            StratumButton(
-              label: _viewLabel.of(context),
-              style: StratumButtonStyle.ghost,
-              onPressed: _ignorePress,
-            ),
-          ],
-        ),
-      ),
+  Widget build(BuildContext context) => PlateAtBottom(
+    caption: _captionText,
+    action: StratumButton(
+      label: _viewLabel.of(context),
+      style: StratumButtonStyle.ghost,
+      onPressed: _ignorePress,
     ),
   );
 }
