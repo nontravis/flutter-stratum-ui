@@ -242,6 +242,7 @@ def test_run_argv_per_platform() -> None:
     web = [
         "flutter", "drive", "--driver=test_driver/integration_test.dart", f"--target={ENTRY_FILE.as_posix()}",
         "-d", "web-server", "--browser-name=chrome", "--headless", "--no-pub", "--driver-port=4445",
+        "--web-browser-flag=--autoplay-policy=no-user-gesture-required",
     ]
     assert run_argv(plan_of("web", [KEYBOARD]), CHROME, [ENTRY_FILE], "chrome", ITEM, 4445) == web
     assert run_argv(plan_of("web", [KEYBOARD]), CHROME_WASM, [ENTRY_FILE], "chrome_wasm", ITEM, 4445) == [
