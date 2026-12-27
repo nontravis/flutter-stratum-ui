@@ -337,6 +337,10 @@ the controller.
   with `go_router`, this check is what catches the browser's back button; with no router the guard asks by itself.
   `auto_route` has no leave check, so nothing asks when a page is left by another address or the browser's back.
 
+- **Browser tab** — on the web, while anything is unsaved, closing or reloading the tab, or going to another site,
+  shows the browser's own question. Its text is the browser's and no app can change it, and `title` and the other texts
+  do not reach it. With nothing unsaved the guard leaves no listener on the browser.
+
 **Key props:** `controller` and `child`, both required; `title`, `description`, `leaveLabel`, and `stayLabel`, each
 null for the built-in English or Thai text. An empty text fails an assertion in a debug build.
 
@@ -345,6 +349,7 @@ null for the built-in English or Thai text. An empty text fails an assertion in 
 - Your own `Navigator.pop` closes the page with no alert, saved or not, unless a router's leave check asks.
 - While changes are unsaved, an iOS swipe from the screen edge moves nothing and opens no alert; the page's back
   button asks.
+- Some browsers, mostly on phones, close the tab with no question, and so does a tab the user never clicked or typed in.
 
 **Slots:** `child` alone; the guard paints nothing.
 

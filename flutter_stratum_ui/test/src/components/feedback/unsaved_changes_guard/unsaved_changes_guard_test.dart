@@ -303,6 +303,34 @@ void main() {
     expect(pops, hasLength(1));
   });
 
+  testWidgets(
+    'a platform that never answers the ask to leave the app: the next '
+    'back asks again',
+    (tester) async {
+      await _pumpApp(tester, home: _guarded(_controller()));
+      final never = Completer<void>();
+      tester.binding.defaultBinaryMessenger.setMockMethodCallHandler(
+        SystemChannels.platform,
+        (call) async {
+          if (call.method == 'SystemNavigator.pop') await never.future;
+          return null;
+        },
+      );
+      addTearDown(
+        () => tester.binding.defaultBinaryMessenger.setMockMethodCallHandler(
+          SystemChannels.platform,
+          null,
+        ),
+      );
+      await _back(tester);
+      await _choose(tester, 'Leave');
+
+      await _back(tester);
+
+      _expectAsked();
+    },
+  );
+
   testWidgets('Leave on the first page of a nested navigator goes on to the '
       'navigator around it', (tester) async {
     final nested = GlobalKey<NavigatorState>();

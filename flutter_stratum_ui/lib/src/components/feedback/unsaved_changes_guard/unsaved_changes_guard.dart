@@ -13,6 +13,7 @@ import 'package:flutter_stratum_ui/src/components/common/overlay/overlay_registr
 import 'package:flutter_stratum_ui/src/components/control/button/button.dart';
 import 'package:flutter_stratum_ui/src/components/feedback/modal/alert_modal.dart';
 import 'package:flutter_stratum_ui/src/components/feedback/modal/show_alert_modal.dart';
+import 'package:flutter_stratum_ui/src/components/feedback/unsaved_changes_guard/leave_requests.dart';
 import 'package:flutter_stratum_ui/src/components/feedback/unsaved_changes_guard/unsaved_changes_controller.dart';
 import 'package:flutter_stratum_ui/src/themes/constant/feedback_state.dart';
 
@@ -24,6 +25,10 @@ import 'package:flutter_stratum_ui/src/themes/constant/feedback_state.dart';
 /// [StratumAlertModal]. Leave goes on the way the EndUser asked, with the pop
 /// result; Stay, Esc, back, and the alert's close button keep the page. With
 /// nothing unsaved every way out works as without the guard.
+///
+/// On the web, closing or reloading the tab, or going to another site, shows
+/// the browser's own question while there are unsaved changes; its text is
+/// fixed, and some phone browsers close with none.
 ///
 /// Guards on one page ask once, with the text of the deepest one that has
 /// unsaved changes. A back that would only close a drawer or another local
@@ -112,7 +117,7 @@ class UnsavedChangesGuard extends StatefulWidget {
 }
 
 class _UnsavedChangesGuardState extends State<UnsavedChangesGuard>
-    implements ModalPageGuard {
+    implements ModalPageGuard, LeaveAsker {
   /// Every route around, innermost first: closing any of them closes this too.
   List<_GuardedRoute> _routes = const [];
 
@@ -212,10 +217,17 @@ class _UnsavedChangesGuardState extends State<UnsavedChangesGuard>
   int get depth => (context as Element).depth;
 
   @override
+  bool get isAsking => _routes.last.question != null;
+
+  @override
+  Future<bool> ask() => _question();
+
+  @override
   void initState() {
     super.initState();
     _attach(widget.controller);
-    widget.controller.addListener(_tellRoutes);
+    widget.controller.addListener(_heedController);
+    _tellLeaveRequests();
   }
 
   @override
@@ -246,11 +258,11 @@ class _UnsavedChangesGuardState extends State<UnsavedChangesGuard>
   void didUpdateWidget(UnsavedChangesGuard oldWidget) {
     super.didUpdateWidget(oldWidget);
     if (oldWidget.controller == widget.controller) return;
-    oldWidget.controller.removeListener(_tellRoutes);
+    oldWidget.controller.removeListener(_heedController);
     _detach(oldWidget.controller);
     _attach(widget.controller);
-    widget.controller.addListener(_tellRoutes);
-    _tellRoutes();
+    widget.controller.addListener(_heedController);
+    _heedController();
   }
 
   // Detached while inactive: a guard taking this one's place mounts before
@@ -269,7 +281,8 @@ class _UnsavedChangesGuardState extends State<UnsavedChangesGuard>
 
   @override
   void dispose() {
-    widget.controller.removeListener(_tellRoutes);
+    widget.controller.removeListener(_heedController);
+    LeaveRequests.instance.remove(this);
     _joinStacks(const {});
     for (final route in _routes) {
       route.remove(this);
@@ -279,6 +292,15 @@ class _UnsavedChangesGuardState extends State<UnsavedChangesGuard>
 
   @override
   Widget build(BuildContext context) => widget.child;
+
+  void _heedController() {
+    _tellLeaveRequests();
+    _tellRoutes();
+  }
+
+  void _tellLeaveRequests() => widget.controller.hasUnsavedChanges
+      ? LeaveRequests.instance.add(this)
+      : LeaveRequests.instance.remove(this);
 
   void _tellRoutes() {
     if (!mounted) return;
@@ -554,7 +576,9 @@ class _GuardedRoute implements PopEntry<Object?> {
       }
       if (await navigator.maybePop(result) || !navigator.mounted) return;
     }
-    await SystemNavigator.pop();
+    LeaveRequests.instance.leaveGiven();
+    // Not awaited: a browser that goes back out of the app never replies.
+    unawaited(SystemNavigator.pop());
   }
 
   /// Waits one frame, then more while [route] still refuses, up to

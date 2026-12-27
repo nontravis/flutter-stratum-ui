@@ -8,7 +8,8 @@
   that closes the page with the changes. A page that closes asks once for the changes in every navigator inside it.
   For a router's own leave check, wire `onExit: (context, state) => controller.confirmLeave()`: it shows the same
   alert, once, and catches the browser's back button in a web app with `go_router`. `auto_route` has no leave check, so
-  nothing asks there when a page is left by another address or the browser's back.
+  nothing asks there when a page is left by another address or the browser's back. On the web, closing or reloading
+  the tab with unsaved changes shows the browser's own question, whose text is fixed; some phones close with none.
 - Breaking: `StratumMenuItem` rows change three parts. `badgeCount` is renamed `badge`, on group headings too, and takes
   a `StratumMenuItemBadge`: pass `StratumMenuItemBadge.count(3)` for `badgeCount: 3`. `StratumMenuItemLead` is removed,
   and `lead` takes a `StratumIconContent`: `StratumMenuItemLead.icon(icon)` becomes `StratumIconContent.icon(icon)`,
