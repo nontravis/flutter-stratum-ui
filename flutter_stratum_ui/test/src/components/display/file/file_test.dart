@@ -551,13 +551,56 @@ void _sizeTests() {
     });
   });
 
+  testWidgets("theme look: an app's own brand color leaves a video and a "
+      'document mark blue', (tester) async {
+    const brand = Color(0xFFB00020);
+    final theme = defaultThemeSet.light.copyWith(
+      color: StratumColorTokens.fromMap({
+        ...defaultThemeConfig.color.light,
+        'text.color.brand': brand,
+        'icon.color.brand': brand,
+      }),
+    );
+    final colors = theme.color;
+    Future<void> pump(StratumFile file) =>
+        tester.pumpWidget(themedHost(file, theme: theme));
+
+    for (final format in ['docx', 'mp4']) {
+      final label = find.text(format.toUpperCase());
+      await pump(StratumFile(name: 'data.$format'));
+      expect(
+        tester.widget<Text>(label).style!.color,
+        colors.text.color.blue,
+        reason: format,
+      );
+      await pump(
+        StratumFile(name: 'data.$format', style: StratumFileStyle.shaded),
+      );
+      expect(
+        _boxFill(tester, label, 0),
+        colors.text.color.blue,
+        reason: format,
+      );
+    }
+    for (final kind in [StratumFileKind.video, StratumFileKind.docs]) {
+      for (final size in [WidgetSize.small, WidgetSize.medium]) {
+        await pump(StratumFile(name: 'data', kind: kind, size: size));
+        expect(
+          tester.widget<Icon>(_anyIcon).color,
+          colors.icon.color.blue,
+          reason: '$kind $size',
+        );
+      }
+    }
+  });
+
   testWidgets('small glyph takes the ink of its kind', (tester) async {
     final icon = fakeTheme.color.icon;
     final inks = <StratumFileKind, Color>{
       StratumFileKind.bitmap: icon.color.warning,
       StratumFileKind.vector: icon.color.warning,
-      StratumFileKind.video: icon.color.brand,
-      StratumFileKind.docs: icon.color.brand,
+      StratumFileKind.video: icon.color.blue,
+      StratumFileKind.docs: icon.color.blue,
       StratumFileKind.spreadsheet: icon.color.positive,
       StratumFileKind.music: icon.color.violet,
       StratumFileKind.code: icon.color.teal,
@@ -620,7 +663,7 @@ final _looks = <String, _Looks>{
   'a.avi': (c, t) => {
     StratumFileStyle.outline: _Look(
       tile: t.transparent.white.p100,
-      label: c.text.color.brand,
+      label: c.text.color.blue,
     ),
     StratumFileStyle.shaded: _Look(
       tile: c.background.muted.blue,
@@ -752,14 +795,14 @@ final _glyphInks = <StratumFileKind, _Looks>{
     t,
     muted: c.background.muted.blue,
     solid: c.background.color.blue,
-    ink: c.icon.color.brand,
+    ink: c.icon.color.blue,
   ),
   StratumFileKind.docs: (c, t) => _kindLooks(
     c,
     t,
     muted: c.background.muted.blue,
     solid: c.background.color.blue,
-    ink: c.icon.color.brand,
+    ink: c.icon.color.blue,
   ),
   StratumFileKind.bitmap: (c, t) => _kindLooks(
     c,
