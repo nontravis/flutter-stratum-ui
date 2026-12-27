@@ -3425,6 +3425,93 @@ void _overflowAndSlide() {
       });
     }
 
+    for (final (name, width, selected) in const [
+      ('a hidden', 200.0, 5),
+      ('a shown', 300.0, 2),
+    ]) {
+      testWidgets('the first frame of a bar with $name middle selection holds '
+          'it in the middle', (tester) async {
+        // Registered before the bar's own callbacks, so it reads the offset
+        // this frame painted with.
+        var painted = Offset.infinite;
+        WidgetsBinding.instance.addPostFrameCallback(
+          (_) => painted = _fromMiddle(tester, selected),
+        );
+
+        await tester.pumpWidget(
+          themedHost(_NarrowBar(width: width, selected: selected)),
+        );
+
+        expect(painted.distance, closeTo(0, 0.5));
+      });
+    }
+
+    testWidgets('pointer and drag: a bar resized during a drag follows the '
+        'finger, and brings the selected tab to the middle after it', (
+      tester,
+    ) async {
+      await tester.pumpWidget(
+        themedHost(const _NarrowBar(width: 300, selected: 5)),
+      );
+      await tester.pumpAndSettle();
+      final finger = await tester.startGesture(tester.getCenter(_viewport));
+      await finger.moveBy(const Offset(-40, 0));
+      await finger.moveBy(const Offset(-40, 0));
+      await tester.pumpWidget(
+        themedHost(const _NarrowBar(width: 290, selected: 5)),
+      );
+      await tester.pumpAndSettle();
+      final held = _scrollPosition(tester).pixels;
+
+      await finger.moveBy(const Offset(-30, 0));
+      await tester.pump();
+
+      expect(_scrollPosition(tester).pixels, closeTo(held + 30, 0.5));
+      await finger.up();
+      await tester.pumpAndSettle();
+      expect(_fromMiddle(tester, 5).distance, closeTo(0, 0.5));
+    });
+
+    testWidgets('pointer and drag: a touch that stops the scroll and selects '
+        'nothing leaves the selected tab in the middle', (tester) async {
+      final theme = motionTheme(fast: const Duration(milliseconds: 400));
+      await tester.pumpWidget(
+        themedHost(const _NarrowBar(width: 300), theme: theme),
+      );
+      final spot = tester.getRect(_parts.at(2)).center;
+
+      await tester.tapAt(spot);
+      await tester.pump();
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 60));
+      await tester.tapAt(spot);
+      await tester.pumpAndSettle();
+
+      expect(_selectedIndex(tester), 2);
+      expect(_fromMiddle(tester, 2).distance, closeTo(0, 0.5));
+    }, variant: TargetPlatformVariant.only(TargetPlatform.android));
+
+    testWidgets('text scale: a vertical bar whose tabs grow keeps the selected '
+        'tab in the middle', (tester) async {
+      Widget bar(double scale) => themedHost(
+        MediaQuery(
+          data: MediaQueryData(textScaler: TextScaler.linear(scale)),
+          child: const _NarrowBar(
+            width: 192,
+            selected: 5,
+            direction: StratumTabsDirection.vertical,
+          ),
+        ),
+      );
+      await tester.pumpWidget(bar(1));
+      await tester.pumpAndSettle();
+
+      await tester.pumpWidget(bar(2));
+      await tester.pumpAndSettle();
+
+      expect(_fromMiddle(tester, 5).distance, closeTo(0, 0.5));
+    });
+
     testWidgets('reduced motion: the selected tab is in the middle one frame '
         'after the selection', (tester) async {
       Widget bar(int selected) => themedHost(
