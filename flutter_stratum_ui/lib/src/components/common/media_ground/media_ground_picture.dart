@@ -90,7 +90,9 @@ abstract final class MediaReadQueue {
   static void _startNext(Duration _) {
     _isFrameAwaited = false;
     if (_waiting.isEmpty) return;
-    if (SchedulerBinding.instance.transientCallbackCount == 0) {
+    // An animation has asked for its next frame by now. Not the count of frame
+    // callbacks: an open tooltip keeps one with nothing in motion.
+    if (!SchedulerBinding.instance.hasScheduledFrame) {
       _waiting.removeAt(0)();
     }
     if (_waiting.isNotEmpty) _awaitFrame();

@@ -401,6 +401,23 @@ void main() {
       expect(looks.last, _faint);
     });
 
+    testWidgets('an open tooltip stops no read and keeps no frame '
+        'coming', (tester) async {
+      final portal = OverlayPortalController()..show();
+      await _pump(
+        tester,
+        OverlayPortal.overlayChildLayoutBuilder(
+          controller: portal,
+          overlayChildBuilder: (_, _) => const SizedBox.shrink(),
+          child: _ground(media: solidPicture(_white), child: _placed(probe)),
+        ),
+      );
+      await settleMediaGround(tester);
+
+      expect(looks.last, _faint);
+      expect(tester.binding.hasScheduledFrame, isFalse);
+    });
+
     testWidgets('two grounds start their reads in frames of their own', (
       tester,
     ) async {
