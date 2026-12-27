@@ -29,7 +29,12 @@ A back button, the system back, Esc, and the close button, a drag, or a tap
 outside of a modal around the guard keep the page and open one
 [StratumAlertModal]. Leave goes on the way the EndUser asked, with the pop
 result; Stay, Esc, back, and the alert's close button keep the page. With
-nothing unsaved every way out works as without the guard.
+nothing unsaved every way out works as without the guard. A drag down on
+Flutter's `showCupertinoSheet` closes it unasked, unless its `enableDrag` is
+false.
+
+It sits inside a page, below the app's [Navigator]. Put it around a scroll
+view, never in an item of a lazy list: one scrolled away guards nothing.
 
 On the web, closing or reloading the tab, or going to another site, shows
 the browser's own question while there are unsaved changes; its text is
@@ -59,10 +64,10 @@ A router runs its own leave check, which this guard cannot hear: wire it to
 [UnsavedChangesController.confirmLeave].
 
 The app's own `Navigator.pop` closes the page with no alert, unless a
-router's leave check runs on it. While changes
-are unsaved, an iOS swipe from the screen edge moves nothing and asks
-nothing; the page's back button asks. A null text reads the built-in one in
-English or Thai. It paints nothing.
+router's leave check runs on it. While changes are unsaved, an iOS swipe
+from the screen edge moves nothing and asks nothing, so draw a back button
+on the page: on iOS nothing else leaves it. A null text reads the built-in
+one in English or Thai. It paints nothing.
 
 ## Use when
 
