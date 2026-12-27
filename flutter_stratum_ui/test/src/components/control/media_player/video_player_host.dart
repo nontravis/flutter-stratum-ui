@@ -1,6 +1,9 @@
 import 'package:flutter_stratum_ui/src/components/common/model/media/stratum_media_ratio.dart';
+import 'package:flutter_stratum_ui/src/components/common/model/media_player/media_caption_cue.dart';
+import 'package:flutter_stratum_ui/src/components/common/model/media_player/media_caption_track.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/media_player/media_playback_phase.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/media_player/media_playback_value.dart';
+import 'package:flutter_stratum_ui/src/components/common/model/media_player/stratum_video_player_custom_style.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/media_player/stratum_video_player_style.dart';
 import 'package:flutter_stratum_ui/src/components/control/media_player/video_player.dart';
 import 'package:flutter_stratum_ui/src/themes/constant/widget_size.dart';
@@ -41,6 +44,9 @@ StratumVideoPlayer video(
   double? customWidth,
   double? customHeight,
   bool disabled = false,
+  List<MediaCaptionTrack> captionTracks = const [],
+  List<double> speeds = StratumVideoPlayer.defaultSpeeds,
+  StratumVideoPlayerCustomStyle? customStyle,
 }) => StratumVideoPlayer(
   controller: controller,
   semanticLabel: 'Lesson 1',
@@ -53,4 +59,38 @@ StratumVideoPlayer video(
   customWidth: customWidth,
   customHeight: customHeight,
   disabled: disabled,
+  captionTracks: captionTracks,
+  speeds: speeds,
+  customStyle: customStyle,
+);
+
+/// An English and a Thai track, each with a cue from 0 s, a gap, and a two
+/// line cue from 20 s.
+const englishTrack = MediaCaptionTrack(
+  label: 'English',
+  language: Locale('en'),
+  cues: [
+    MediaCaptionCue(
+      start: Duration.zero,
+      end: Duration(seconds: 10),
+      text: 'Hello',
+    ),
+    MediaCaptionCue(
+      start: Duration(seconds: 20),
+      end: Duration(seconds: 30),
+      text: 'One line\nand a much longer second line',
+    ),
+  ],
+);
+
+const thaiTrack = MediaCaptionTrack(
+  label: 'ไทย',
+  language: Locale('th'),
+  cues: [
+    MediaCaptionCue(
+      start: Duration.zero,
+      end: Duration(seconds: 10),
+      text: 'สวัสดี',
+    ),
+  ],
 );

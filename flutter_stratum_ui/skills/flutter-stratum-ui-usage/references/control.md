@@ -3115,7 +3115,8 @@ built-in words needs no `MediaPlayerLabels`.
   picture (use an audio player), or for a picture area that never plays (use `StratumVideo`).
   - **Inputs:** `controller` (a `VideoPlaybackController`) and `semanticLabel` are required; `poster`, `thumbHash` (the
     base64 ThumbHash of the poster, whose blur shows while it loads), `ratio` (`StratumMediaRatio.r4x3` by default),
-    `portrait`, `labels`, `style` (`StratumVideoPlayerStyle.faded` by default), `size`, `customWidth`, `customHeight`,
+    `portrait`, `captionTracks` (none by default), `speeds` (`StratumVideoPlayer.defaultSpeeds`: 0.5, 0.75, 1, 1.25,
+    1.5, 2), `labels`, `style` (`StratumVideoPlayerStyle.faded` by default), `size`, `customWidth`, `customHeight`,
     `disabled`, `themeMode`, `customStyle`, and `metrics` are optional.
   - **Box:** it fills the width its parent bounds, else takes the width of its size (280 or 480), and its height
     follows `ratio`; the picture and the poster sit whole inside it on black. `customHeight` sets the height in place
@@ -3125,13 +3126,23 @@ built-in words needs no `MediaPlayerLabels`.
     play or pause, and the picture is one button named by what the press does, then `semanticLabel`.
   - **Hiding:** while the clip plays, the faded and floating bars hide after 3 s with no pointer move, tap, or key,
     and a move, a tap, or a key brings them back. They stay while it is paused, loading, failed, or ended, while the
-    volume slider is open or the keyboard's focus is on a control, while a screen reader runs, and on a disabled
-    player. Reduced motion shows and hides them at once.
+    volume slider or the settings menu is open or the keyboard's focus is on a control, while a screen reader runs,
+    and on a disabled player. Reduced motion shows and hides them at once.
   - **Scrubber reach:** its pointer area is the platform's minimum target (44 px on iOS, 48 px on Android, 24 px
     elsewhere) above and below the rail, over the picture too, and takes none of a button's.
   - **Bars:** the faded style has the scrubber above play and the times; the floating one has one blurred row. Both
-    read the dark theme. A narrow player drops the volume button first, then the duration.
-  - **Keys and reading:** as `StratumInlineAudioPlayer`; Tab goes to play, the scrubber, then the volume button.
+    read the dark theme. A narrow player drops the volume button first, then the settings button, then the duration.
+  - **Settings:** a gear button opens the package's menu, a sheet on a phone, with the speeds (1 reads Normal) and the
+    captions (Off, then each track's `label`), the current ones marked. With no track and fewer than two speeds there
+    is no button. The menu closes when the controller is swapped or disposed of. There is no quality choice.
+  - **Captions:** the controller holds the choice: give it `captionTrack` for one on from the start, and pass the same
+    tracks as `captionTracks`. The current cue shows above the bar, moves down as the bar hides, and sits at the foot
+    with no controls, in body 14, white on black at 80%, centered, growing with the text size. The bar is drawn over
+    it where the two meet, and one taller than the picture shrinks until it fits whole. None shows before the clip was
+    first asked to play, or after its end. It is not announced and takes no pointer. `customStyle.captionBackground` and `customStyle.captionStyle` change its look.
+  - **Keys and reading:** as `StratumInlineAudioPlayer`; Tab goes to play, the scrubber, the volume button, then the
+    settings button. With the focus inside, C turns captions off, or on with the track that was on last, else the one in
+    the app's language, else the first, in every style. In the open settings menu no media key runs.
   - **States:** a spinner in the play button, or in the badge, while the clip loads or stalls for over 300 ms, Replay
     at the end, and "Video unavailable" after a failure, with a Retry button where the failure allows one.
   - **Needs:** a `StratumApplication`, or a `HitOnlyRegion`, above it, as the bare track does.

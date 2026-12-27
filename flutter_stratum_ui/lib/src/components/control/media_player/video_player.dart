@@ -11,6 +11,7 @@ import 'package:flutter_stratum_ui/src/components/common/layout/stack_layout.dar
 import 'package:flutter_stratum_ui/src/components/common/media_playback/video_playback_controller.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/interaction.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/media/stratum_media_ratio.dart';
+import 'package:flutter_stratum_ui/src/components/common/model/media_player/media_caption_track.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/media_player/media_playback_failure.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/media_player/media_playback_value.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/media_player/media_player_labels.dart';
@@ -27,6 +28,7 @@ import 'package:flutter_stratum_ui/src/components/control/media_player/media_pla
 import 'package:flutter_stratum_ui/src/components/control/media_player/media_player_keys.dart';
 import 'package:flutter_stratum_ui/src/components/control/media_player/media_player_sizing.dart';
 import 'package:flutter_stratum_ui/src/components/control/media_player/media_value_part.dart';
+import 'package:flutter_stratum_ui/src/components/control/media_player/video_caption_text.dart';
 import 'package:flutter_stratum_ui/src/components/control/media_player/video_controls_overlay.dart';
 import 'package:flutter_stratum_ui/src/components/control/media_player/video_controls_visibility.dart';
 import 'package:flutter_stratum_ui/src/components/control/media_player/video_play_badge.dart';
@@ -49,12 +51,16 @@ import 'package:material_ui/material_ui.dart' hide Badge;
 /// A tap by finger shows or hides the controls, and a click by mouse plays or
 /// pauses. With no controls, both play or pause.
 ///
+/// The settings button opens a menu of [speeds] and [captionTracks]; with no
+/// track and one speed it is left out. The caption of the track the controller
+/// has on shows above the controls, and moves down as they hide.
+///
 /// While the clip plays, the controls hide after 3 s with no pointer move,
 /// tap, or key, and a move, a tap, or a key brings them back. They stay while
-/// the clip does not play, while the volume slider is open or the keyboard's
-/// focus is on one of them, while a screen reader runs, and on a disabled
-/// player. The scrubber takes the platform's minimum target above and below
-/// its rail.
+/// the clip does not play, while the volume slider or the settings menu is
+/// open or the keyboard's focus is on one of them, while a screen reader
+/// runs, and on a disabled player. The scrubber takes the platform's minimum
+/// target above and below its rail.
 ///
 /// The app needs a `StratumApplication`, or a `HitOnlyRegion` of its own,
 /// above the player: a debug build stops on an assertion without one, and a
@@ -80,10 +86,13 @@ import 'package:material_ui/material_ui.dart' hide Badge;
 /// - The keyboard's focus and a screen reader keep the controls shown, and
 ///   hidden controls keep their place and their actions for both; reduced
 ///   motion shows and hides them at once
-/// - With the focus inside, Space or K plays and pauses, M mutes, Left and
-///   Right seek 5 s, and Up and Down change the volume by 5%
-/// - Tab goes to the play button, the track, then the volume button; the
-///   narrowest player drops the volume button first, then the duration
+/// - With the focus inside, Space or K plays and pauses, M mutes, C turns
+///   captions on or off, Left and Right seek 5 s, and Up and Down change the
+///   volume by 5%
+/// - Tab goes to the play button, the track, the volume button, then the
+///   settings button; a narrower player drops the volume button first, then
+///   the settings button, then the duration
+/// - A caption grows with the text size, and is not announced
 /// - A failure shows as a message, with a Retry button where a retry can help
 class StratumVideoPlayer extends StratumStatelessWidget {
   const new({
@@ -94,6 +103,8 @@ class StratumVideoPlayer extends StratumStatelessWidget {
     this.thumbHash,
     this.ratio = StratumMediaRatio.r4x3,
     this.portrait = false,
+    this.captionTracks = const [],
+    this.speeds = StratumVideoPlayer.defaultSpeeds,
     this.labels,
     this.style = StratumVideoPlayerStyle.faded,
     super.size,
@@ -107,6 +118,9 @@ class StratumVideoPlayer extends StratumStatelessWidget {
          semanticLabel != '',
          'StratumVideoPlayer.semanticLabel must not be empty.',
        );
+
+  /// The speeds the settings menu offers when the app gives no list.
+  static const List<double> defaultSpeeds = [0.5, 0.75, 1, 1.25, 1.5, 2];
 
   // MARK: - Properties
 
@@ -129,6 +143,14 @@ class StratumVideoPlayer extends StratumStatelessWidget {
 
   /// True swaps the ratio's width and height.
   final bool portrait;
+
+  /// The caption tracks the settings menu and the C key turn on. The
+  /// controller holds which one is on, and it shows even when it is not here.
+  final List<MediaCaptionTrack> captionTracks;
+
+  /// The speeds the settings menu offers, where 1 reads Normal. A list of one
+  /// offers no speed.
+  final List<double> speeds;
 
   /// Words in place of the built-in ones.
   final MediaPlayerLabels? labels;
@@ -187,11 +209,32 @@ class StratumVideoPlayer extends StratumStatelessWidget {
       child: MediaPlayerKeys(
         controller: controller,
         isEnabled: !disabled,
+        onCaptions: captionTracks.isEmpty
+            ? null
+            : () => _toggleCaptions(context),
         child: MediaSizedForParent(
           width: width ?? drawn.width,
           child: MediaPlayerWidth(width: width, drawn: drawn.width, child: box),
         ),
       ),
+    );
+  }
+
+  // MARK: - Private Methods
+
+  /// Turns captions off, or on with the track that was on last, else the one
+  /// in the app's language, else the first.
+  void _toggleCaptions(BuildContext context) {
+    if (controller.value.captionTrack != null) {
+      return controller.setCaption(null);
+    }
+    final language = Localizations.localeOf(context).languageCode;
+    controller.setCaption(
+      controller.lastCaptionTrack ??
+          captionTracks.firstWhere(
+            (track) => track.language.languageCode == language,
+            orElse: () => captionTracks.first,
+          ),
     );
   }
 }
@@ -341,18 +384,30 @@ class _PlayerState extends State<_Player> {
 
   Widget _buildOverlay(BuildContext context) {
     final failure = widget.failure;
+    final caption = VideoCaptionText(
+      controller: _player.controller,
+      customStyle: _player.customStyle,
+    );
     if (_isBare) {
-      return failure == null
-          ? VideoPlayBadge(
+      return StackLayout(
+        fit: StackFit.expand,
+        children: [
+          if (failure == null)
+            VideoPlayBadge(
               controller: _player.controller,
               metrics: widget.metrics,
               foreground: _player.customStyle?.foreground,
             )
-          : Center(child: _buildBareFailure(context, failure));
+          else
+            Center(child: _buildBareFailure(context, failure)),
+          Align(alignment: Alignment.bottomCenter, child: caption),
+        ],
+      );
     }
     return VideoControlsOverlay(
       controller: _player.controller,
       visibility: _visibility!,
+      caption: caption,
       child: VideoPlayerControls(
         controller: _player.controller,
         labels: _player.labels,
@@ -361,6 +416,8 @@ class _PlayerState extends State<_Player> {
         playNode: widget.playNode,
         customStyle: _player.customStyle,
         visibility: _visibility,
+        captionTracks: _player.captionTracks,
+        speeds: _player.speeds,
       ),
     );
   }

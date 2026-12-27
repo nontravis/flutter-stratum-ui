@@ -1,3 +1,5 @@
+import 'dart:math' as math;
+
 import 'package:flutter/rendering.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter/widgets.dart';
@@ -32,6 +34,7 @@ class VideoControlsOverlay extends StatefulWidget {
     required this.controller,
     required this.visibility,
     required this.child,
+    this.caption,
   });
 
   // MARK: - Properties
@@ -39,6 +42,10 @@ class VideoControlsOverlay extends StatefulWidget {
   final MediaPlaybackController controller;
   final VideoControlsVisibility visibility;
   final Widget child;
+
+  /// What sits above the bar, and moves down to the foot of the picture as the
+  /// bar hides. It does not fade.
+  final Widget? caption;
 
   @override
   State<VideoControlsOverlay> createState() => _VideoControlsOverlayState();
@@ -133,20 +140,21 @@ class _VideoControlsOverlayState extends State<VideoControlsOverlay> {
                 return const SizedBox.shrink();
               },
             ),
-            Positioned(
-              left: 0,
-              right: 0,
-              bottom: 0,
+            Positioned.fill(
               child: ListenableBuilder(
                 listenable: _visibility,
-                builder: (context, child) => _PointerGate(
-                  isShut: !_visibility.isShown,
-                  child: AnimatedOpacity(
-                    opacity: _visibility.isShown ? 1 : 0,
-                    duration: duration,
-                    curve: curveOf(level),
-                    alwaysIncludeSemantics: true,
-                    child: child,
+                builder: (context, child) => _buildArrangement(
+                  duration: duration,
+                  curve: curveOf(level),
+                  bar: _PointerGate(
+                    isShut: !_visibility.isShown,
+                    child: AnimatedOpacity(
+                      opacity: _visibility.isShown ? 1 : 0,
+                      duration: duration,
+                      curve: curveOf(level),
+                      alwaysIncludeSemantics: true,
+                      child: child,
+                    ),
                   ),
                 ),
                 child: VideoScrubberReach(child: widget.child),
@@ -157,6 +165,28 @@ class _VideoControlsOverlayState extends State<VideoControlsOverlay> {
       ),
     );
   }
+
+  /// The [bar] at the foot, and the caption above it, which follows the bar
+  /// down as it hides.
+  Widget _buildArrangement({
+    required Widget bar,
+    required Duration duration,
+    required Curve curve,
+  }) => TweenAnimationBuilder<double>(
+    tween: Tween(end: _visibility.isShown ? 1 : 0),
+    duration: duration,
+    curve: curve,
+    builder: (context, lift, bar) => CustomMultiChildLayout(
+      delegate: _CaptionAboveBar(lift),
+      children: [
+        if (widget.caption case final caption?)
+          LayoutId(id: _Part.caption, child: caption),
+        // Painted last, so the controls show over a caption that reaches them.
+        LayoutId(id: _Part.bar, child: bar!),
+      ],
+    ),
+    child: bar,
+  );
 
   // MARK: - Private Methods
 
@@ -201,6 +231,38 @@ class _VideoControlsOverlayState extends State<VideoControlsOverlay> {
     isDown ? _pressed.add(pointer) : _pressed.remove(pointer);
     _visibility.hold(pointer, isOn: isDown);
   }
+}
+
+enum _Part { bar, caption }
+
+/// Lays the bar at the foot, and the caption [lift] of the bar's height above
+/// the foot, kept inside the top edge.
+class _CaptionAboveBar extends MultiChildLayoutDelegate {
+  new(this.lift);
+
+  /// 1 with the bar shown, 0 with it hidden.
+  final double lift;
+
+  @override
+  void performLayout(Size size) {
+    final bar = layoutChild(
+      _Part.bar,
+      BoxConstraints.tightFor(width: size.width),
+    );
+    positionChild(_Part.bar, Offset(0, size.height - bar.height));
+    if (!hasChild(_Part.caption)) return;
+    final caption = layoutChild(_Part.caption, BoxConstraints.loose(size));
+    positionChild(
+      _Part.caption,
+      Offset(
+        (size.width - caption.width) / 2,
+        math.max(0, size.height - bar.height * lift - caption.height),
+      ),
+    );
+  }
+
+  @override
+  bool shouldRelayout(_CaptionAboveBar oldDelegate) => oldDelegate.lift != lift;
 }
 
 /// Lets no pointer reach [child] while [isShut]. `IgnorePointer` would also

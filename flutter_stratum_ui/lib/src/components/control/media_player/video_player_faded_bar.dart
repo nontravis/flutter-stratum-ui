@@ -72,7 +72,7 @@ class VideoFadedBar extends StatelessWidget {
 }
 
 /// The parts of the faded style: the [scrubber] on a row of its own, and under
-/// it [play] with the times at the start and [volume] at the end.
+/// it [play] with the times at the start and the [right] group at the end.
 ///
 /// Internal: no barrel exports this file.
 @internal
@@ -84,7 +84,7 @@ class VideoFadedControls extends StatelessWidget {
     required this.past,
     required this.separator,
     required this.total,
-    required this.volume,
+    required this.right,
     required this.metrics,
   });
 
@@ -101,8 +101,8 @@ class VideoFadedControls extends StatelessWidget {
   final Widget? separator;
   final Widget? total;
 
-  /// The volume button; null where there is no room for it.
-  final Widget? volume;
+  /// The volume and settings buttons; null where there is room for neither.
+  final Widget? right;
 
   // MARK: - Build
 
@@ -134,7 +134,7 @@ class VideoFadedControls extends StatelessWidget {
                 ),
             ],
           ),
-          ?volume,
+          ?right,
         ],
       ),
     ],

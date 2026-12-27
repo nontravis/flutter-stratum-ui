@@ -118,6 +118,29 @@ void main() {
     expect(changes, [_english, _thai, null]);
   });
 
+  test('it remembers that a play was asked, past a pause', () async {
+    final controller = _controller();
+    await controller.load();
+    expect(controller.wasPlayAsked, isFalse);
+
+    await controller.play();
+    await controller.pause();
+
+    expect(controller.wasPlayAsked, isTrue);
+  });
+
+  test('it remembers the caption track that was on last', () {
+    final controller = _controller(captionTrack: _english)..setCaption(null);
+    expect(controller.lastCaptionTrack, _english);
+
+    controller
+      ..setCaption(_thai)
+      ..setCaption(null);
+
+    expect(controller.lastCaptionTrack, _thai);
+    expect(_controller().lastCaptionTrack, isNull);
+  });
+
   test('a value the engine sets keeps the caption choice', () {
     final changes = <MediaCaptionTrack?>[];
     final controller = _controller(

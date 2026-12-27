@@ -22,7 +22,8 @@ abstract class MediaPlaybackController extends ChangeNotifier
     this.pausesOthers = true,
     MediaCaptionTrack? captionTrack,
     this.onCaptionChanged,
-  }) : _value = MediaPlaybackValue(captionTrack: captionTrack);
+  }) : _value = MediaPlaybackValue(captionTrack: captionTrack),
+       _lastCaptionTrack = captionTrack;
 
   // MARK: - Properties
 
@@ -37,6 +38,8 @@ abstract class MediaPlaybackController extends ChangeNotifier
 
   MediaPlaybackValue _value;
   bool _isDisposed = false;
+  bool _wasPlayAsked = false;
+  MediaCaptionTrack? _lastCaptionTrack;
 
   @override
   MediaPlaybackValue get value => _value;
@@ -62,6 +65,15 @@ abstract class MediaPlaybackController extends ChangeNotifier
 
   /// True from the call of [dispose] on.
   bool get isDisposed => _isDisposed;
+
+  /// Whether a play was ever asked, also one that was refused or paused
+  /// since; a caption shows only from then on.
+  @internal
+  bool get wasPlayAsked => _wasPlayAsked;
+
+  /// The caption track that was on last, or null when none ever was.
+  @internal
+  MediaCaptionTrack? get lastCaptionTrack => _lastCaptionTrack;
 
   // MARK: - Commands
 
@@ -106,6 +118,7 @@ abstract class MediaPlaybackController extends ChangeNotifier
   /// Turns [track] on, or captions off with null.
   void setCaption(MediaCaptionTrack? track) {
     if (_isDisposed || track == _value.captionTrack) return;
+    _lastCaptionTrack = track ?? _lastCaptionTrack;
     _change(_value.copyWith(captionTrack: track));
     onCaptionChanged?.call(track);
   }
@@ -144,6 +157,7 @@ abstract class MediaPlaybackController extends ChangeNotifier
   // MARK: - Private Methods
 
   void _change(MediaPlaybackValue next) {
+    _wasPlayAsked = _wasPlayAsked || next.isPlaying;
     if (next == _value) return;
     _value = next;
     MediaVolume.note(this);

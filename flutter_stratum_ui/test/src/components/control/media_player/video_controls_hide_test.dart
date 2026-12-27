@@ -495,6 +495,8 @@ void main() {
     tester,
   ) async {
     final controller = _playing();
+    await _pumpPlayer(tester, controller);
+    await _wait(tester);
     await tester.pumpWidget(
       playerHost(
         video(controller, style: StratumVideoPlayerStyle.noControl),

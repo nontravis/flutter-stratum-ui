@@ -5,6 +5,7 @@ import 'package:flutter_stratum_ui/src/components/common/model/media_player/stra
 import 'package:flutter_stratum_ui/src/components/common/tap_target_padding.dart';
 import 'package:flutter_stratum_ui/src/components/control/media_player/media_scrubber.dart';
 import 'package:flutter_stratum_ui/src/components/control/media_player/video_scrubber_reach.dart';
+import 'package:flutter_stratum_ui/src/components/control/menu/menu_list.dart';
 import 'package:flutter_stratum_ui/src/themes/constant/widget_size.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart' hide Badge;
@@ -22,7 +23,8 @@ Future<void> _pump(
 }) => tester.pumpWidget(
   playerHost(
     video(controller, size: size, style: style, disabled: disabled),
-    width: size == WidgetSize.large ? 480 : 280,
+    // Room for every button in the test font, whose digits are wide.
+    width: size == WidgetSize.large ? 480 : 320,
   ),
 );
 
@@ -111,6 +113,18 @@ void main() {
           await tester.pumpAndSettle();
         }
       }
+    }, variant: phones);
+
+    testWidgets('$size: the settings button keeps its press over the '
+        'scrubber’s target', (tester) async {
+      final controller = readyVideo();
+      await _pump(tester, controller, size: size);
+      final box = tester.getRect(button('Settings'));
+
+      await _click(tester, box.topCenter + const Offset(0, 1));
+
+      expect(_seeks(controller), isEmpty);
+      expect(find.byType(MenuList), findsOneWidget);
     }, variant: phones);
   }
 

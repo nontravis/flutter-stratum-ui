@@ -58,7 +58,7 @@ class VideoFloatBar extends StatelessWidget {
 }
 
 /// The parts of the floating style, in one row: [play], the [timeline], and
-/// [volume].
+/// the [right] group.
 ///
 /// Internal: no barrel exports this file.
 @internal
@@ -67,7 +67,7 @@ class VideoFloatControls extends StatelessWidget {
     super.key,
     required this.play,
     required this.timeline,
-    required this.volume,
+    required this.right,
     required this.metrics,
   });
 
@@ -79,8 +79,8 @@ class VideoFloatControls extends StatelessWidget {
   /// The times and the scrubber.
   final Widget timeline;
 
-  /// The volume button; null where there is no room for it.
-  final Widget? volume;
+  /// The volume and settings buttons; null where there is room for neither.
+  final Widget? right;
 
   // MARK: - Build
 
@@ -99,7 +99,7 @@ class VideoFloatControls extends StatelessWidget {
           child: timeline,
         ),
       ),
-      ?volume,
+      ?right,
     ],
   );
 }

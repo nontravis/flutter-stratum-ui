@@ -8,6 +8,7 @@ import 'package:flutter_stratum_ui/src/components/common/media_playback/media_vo
 import 'package:flutter_stratum_ui/src/components/common/model/media_player/media_playback_phase.dart';
 import 'package:flutter_stratum_ui/src/components/control/media_player/media_play_glyph.dart';
 import 'package:flutter_stratum_ui/src/components/control/media_player/media_volume_slider.dart';
+import 'package:flutter_stratum_ui/src/components/control/menu/menu_list.dart';
 import 'package:meta/meta.dart';
 
 /// How far Left and Right seek.
@@ -36,7 +37,7 @@ class _MediaKeyIntent extends Intent {
 /// the volume by 5%. A key with a modifier held is left alone.
 ///
 /// A control inside that has a use for a key takes it first: a button its
-/// Space, and a slider its arrows.
+/// Space, and a slider its arrows. In an open menu no media key runs.
 ///
 /// Internal: no barrel exports this file.
 @internal
@@ -117,7 +118,9 @@ class _MediaKeyAction extends Action<_MediaKeyIntent> {
 
   @override
   bool isEnabled(_MediaKeyIntent intent) {
-    if (!keys.isEnabled || StratumDisabledScope.of(context)) return false;
+    if (!keys.isEnabled || StratumDisabledScope.of(context) || _isInMenu) {
+      return false;
+    }
     return switch (intent.key) {
       _MediaKey.space => !_isOnButton,
       _MediaKey.playPause || _MediaKey.mute => true,
@@ -149,6 +152,15 @@ class _MediaKeyAction extends Action<_MediaKeyIntent> {
       case _MediaKey.captions:
         keys.onCaptions?.call();
     }
+  }
+
+  /// Whether the focus is in a menu that a control of the player opened.
+  bool get _isInMenu {
+    final menu = FocusManager.instance.primaryFocus?.context
+        ?.findAncestorWidgetOfExactType<MenuList>();
+    // A player inside a menu of the app's keeps its keys.
+    return menu != null &&
+        menu != context.findAncestorWidgetOfExactType<MenuList>();
   }
 
   /// Whether the focus is on a control of the player that Space presses; a

@@ -1,8 +1,10 @@
 import 'package:flutter_stratum_ui/src/components/common/base/stateful_widget.dart';
 import 'package:flutter_stratum_ui/src/components/common/base/stateless_widget.dart';
 import 'package:flutter_stratum_ui/src/components/common/l10n/media_player_words.dart';
+import 'package:flutter_stratum_ui/src/components/common/layout/row_layout.dart';
 import 'package:flutter_stratum_ui/src/components/common/media_playback/media_playback_controller.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/icon_button/stratum_icon_button_custom_style.dart';
+import 'package:flutter_stratum_ui/src/components/common/model/media_player/media_caption_track.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/media_player/media_playback_failure.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/media_player/media_player_labels.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/media_player/stratum_video_player_custom_style.dart';
@@ -23,6 +25,7 @@ import 'package:flutter_stratum_ui/src/components/control/media_player/video_con
 import 'package:flutter_stratum_ui/src/components/control/media_player/video_player_faded_bar.dart';
 import 'package:flutter_stratum_ui/src/components/control/media_player/video_player_float_bar.dart';
 import 'package:flutter_stratum_ui/src/components/control/media_player/video_scrubber_reach.dart';
+import 'package:flutter_stratum_ui/src/components/control/media_player/video_settings_button.dart';
 import 'package:flutter_stratum_ui/src/themes/theme.dart';
 import 'package:material_ui/material_ui.dart' hide Badge;
 import 'package:meta/meta.dart';
@@ -43,6 +46,8 @@ class VideoPlayerControls extends StratumStatefulWidget {
     this.customStyle,
     required this.metrics,
     this.visibility,
+    this.captionTracks = const [],
+    this.speeds = const [],
   }) : super(themeMode: ThemeMode.dark);
 
   // MARK: - Properties
@@ -60,8 +65,12 @@ class VideoPlayerControls extends StratumStatefulWidget {
 
   final StratumVideoPlayerCustomStyle? customStyle;
 
-  /// What the open volume slider holds shown.
+  /// What the open volume slider or settings menu holds shown.
   final VideoControlsVisibility? visibility;
+
+  /// The tracks and speeds of the settings menu.
+  final List<MediaCaptionTrack> captionTracks;
+  final List<double> speeds;
 
   @override
   State<VideoPlayerControls> createState() => _VideoPlayerControlsState();
@@ -74,6 +83,7 @@ class _VideoPlayerControlsState extends State<VideoPlayerControls> {
   final GlobalKey _buttonKey = GlobalKey();
   final GlobalKey _scrubberKey = GlobalKey();
   final GlobalKey _volumeKey = GlobalKey();
+  final GlobalKey _settingsKey = GlobalKey();
 
   bool get _isFloat => widget.style == StratumVideoPlayerStyle.float;
 
@@ -167,6 +177,11 @@ class _VideoPlayerControlsState extends State<VideoPlayerControls> {
         VideoControl.play,
         VideoControl.scrubber,
         VideoControl.volume,
+        if (hasVideoSettings(
+          tracks: widget.captionTracks,
+          speeds: widget.speeds,
+        ))
+          VideoControl.settings,
         if (duration != null) VideoControl.duration,
       },
       durationWidth: timeWidth,
@@ -264,6 +279,30 @@ class _VideoPlayerControlsState extends State<VideoPlayerControls> {
             ),
           )
         : null;
+    final settings = kept.contains(VideoControl.settings)
+        ? _ordered(
+            4,
+            VideoSettingsButton(
+              key: _settingsKey,
+              controller: widget.controller,
+              labels: widget.labels,
+              captionTracks: widget.captionTracks,
+              speeds: widget.speeds,
+              size: metrics.buttonSize,
+              customStyle: button,
+              themeMode: widget.themeMode,
+              onMenuChanged: (isOpen) =>
+                  widget.visibility?.hold(_settingsKey, isOn: isOpen),
+            ),
+          )
+        : null;
+    final right = volume == null && settings == null
+        ? null
+        : RowLayout(
+            mainAxisSize: MainAxisSize.min,
+            gap: metrics.rightControlsGap,
+            children: [?volume, ?settings],
+          );
     final hasTotal = kept.contains(VideoControl.duration);
     if (_isFloat) {
       return VideoFloatControls(
@@ -282,7 +321,7 @@ class _VideoPlayerControlsState extends State<VideoPlayerControls> {
                 isInline: true,
               )
             : scrubber,
-        volume: volume,
+        right: right,
       );
     }
     return VideoFadedControls(
@@ -308,7 +347,7 @@ class _VideoPlayerControlsState extends State<VideoPlayerControls> {
               ),
             )
           : null,
-      volume: volume,
+      right: right,
     );
   }
 
@@ -323,8 +362,8 @@ class _VideoPlayerControlsState extends State<VideoPlayerControls> {
         (metrics.floatBarMargin + metrics.floatBarPadding + theme.border.sm);
   }
 
-  /// Tab goes to play, the scrubber, then the volume button, whatever row each
-  /// sits on.
+  /// Tab goes to play, the scrubber, the volume button, then the settings
+  /// button, whatever row each sits on.
   Widget _ordered(double order, Widget child) =>
       FocusTraversalOrder(order: NumericFocusOrder(order), child: child);
 }
