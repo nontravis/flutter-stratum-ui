@@ -158,7 +158,9 @@ class _StratumTabsState extends State<StratumTabs>
   List<GlobalKey> _tabKeys = [];
   final FocusNode _focus = FocusNode(debugLabel: 'StratumTabs');
   final GlobalKey _stripKey = GlobalKey();
-  final TabsPressGuard _pressGuard = TabsPressGuard();
+  late final TabsPressGuard _pressGuard = TabsPressGuard(
+    canScroll: () => _scroll.hasClients && _scroll.position.maxScrollExtent > 0,
+  );
   late final TabsScrollController _scroll = TabsScrollController(
     middleOf: _middleOf,
     onRevealDue: _scheduleBarReveal,

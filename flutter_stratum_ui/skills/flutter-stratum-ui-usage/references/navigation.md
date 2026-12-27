@@ -97,7 +97,7 @@ StratumTabs(
   scrolls to the new tab with that motion.
 - A bar that scrolls brings its selected tab to the middle, as far as the bar's two ends allow. In a bar wider than
   that tab, the tabs on both sides of it show; a disabled one takes no click. A bar that fits does not move.
-- After a press that selects a tab, a second press on the same spot within the double-click time does nothing, on a
+- In a bar that scrolls, after a press that selects a tab, a second press on the same spot within the double-click time does nothing, on a
   tab or a close button. A key or a screen reader's tap is not held back.
 - The close glyph is a 7 px cross; its box is 16 px at small and 24 px at medium and large, and its hit area is at
   least the platform's tap size, centered on the glyph.

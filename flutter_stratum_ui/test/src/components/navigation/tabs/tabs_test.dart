@@ -3483,6 +3483,38 @@ void _overflowAndSlide() {
       });
     }
 
+    testWidgets('pointer and drag: a bar that fits takes a second press on the '
+        'next tab close to the first', (tester) async {
+      var selected = 0;
+      await tester.pumpWidget(
+        themedHost(
+          StatefulBuilder(
+            builder: (context, setState) => StratumTabs(
+              items: [
+                for (var i = 0; i < 4; i++) StratumTabItem(label: 'Tab $i'),
+              ],
+              selectedIndex: selected,
+              direction: StratumTabsDirection.vertical,
+              size: WidgetSize.small,
+              onSelected: (index) => setState(() => selected = index),
+            ),
+          ),
+        ),
+      );
+      final spot =
+          tester.getRect(_parts.at(1)).bottomCenter - const Offset(0, 4);
+
+      await tester.tapAt(spot, kind: PointerDeviceKind.mouse);
+      await tester.pump(const Duration(milliseconds: 200));
+      await tester.tapAt(
+        spot + const Offset(0, 10),
+        kind: PointerDeviceKind.mouse,
+      );
+      await tester.pumpAndSettle();
+
+      expect(selected, 2);
+    });
+
     for (final (name, gap, moved) in const [
       ('at another spot 60 ms', 60, true),
       ('at the same spot 350 ms', 350, false),
