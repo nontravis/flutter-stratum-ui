@@ -351,6 +351,7 @@ const List<(String, ThemeMode, StratumHighContrastMode)> _appThemes = [
 /// The buttons that draw a label or a caret on the ground's fill.
 final _labelledButtons = <String, (Widget Function(), Type)>{
   'a text button': (() => _text(StratumButtonStyle.ghost), StratumButton),
+  'a split button': (_split, StratumSplitButton),
 };
 
 /// The lowest contrast of [color] against the fill along the top and bottom of
