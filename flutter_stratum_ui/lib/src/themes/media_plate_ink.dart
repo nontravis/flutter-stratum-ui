@@ -4,8 +4,11 @@ import 'package:material_ui/material_ui.dart' hide Badge;
 /// What the engine paints text in that has no color at all.
 const _engineTextColor = Color(0xFFFFFFFF);
 
-/// The instances [MediaPlateInk.yielding] made.
-final _yielding = Expando<bool>();
+/// The instances the plates gave their text and icons.
+final _inks = Expando<bool>();
+
+/// The color off a plate of each instance that a recipe without a color made.
+final _offPlate = Expando<Color>();
 
 /// A new instance equal to [color].
 Color _copyOf(Color color) => Color.from(
@@ -15,6 +18,27 @@ Color _copyOf(Color color) => Color.from(
   blue: color.b,
   colorSpace: color.colorSpace,
 );
+
+/// [color] as an instance of its own whose color off a plate is [offPlate].
+Color _unnamed(Color color, {required Color offPlate}) {
+  final own = _copyOf(color);
+  _offPlate[own] = offPlate;
+  return own;
+}
+
+/// [color] of a plate as an instance of its own.
+Color _inkOf(Color color) {
+  final own = _copyOf(color);
+  _inks[own] = true;
+  return own;
+}
+
+/// What [color] is where a plate's color has ended: [around] in place of the
+/// plate's own, and what a recipe without a color draws off a plate.
+Color? _pastEnd(Color? color, {required Color? around}) {
+  if (color == null) return null;
+  return _inks[color] == null ? _offPlate[color] ?? color : around;
+}
 
 /// The color a plate gives the text and icons in it, and the colors around
 /// that plate.
@@ -53,36 +77,43 @@ class MediaPlateInk extends InheritedWidget {
 
   /// A new instance equal to [color] that gives way to a plate: a text in a
   /// plate whose style holds this instance draws in the plate's color.
-  static Color yielding(Color color) {
-    final own = _copyOf(color);
-    _yielding[own] = true;
-    return own;
+  static Color yielding(Color color) => _unnamed(color, offPlate: color);
+
+  /// [style], whose recipe names no color, in the plate's color where
+  /// [context] lies in a plate; past the plate's end its own color returns.
+  static TextStyle inked(BuildContext context, TextStyle style) {
+    final ink = maybeOf(context);
+    return ink == null
+        ? style
+        : style.copyWith(color: _unnamed(ink, offPlate: style.color!));
   }
 
-  /// [color] for a style that names it: a [yielding] one, taken from a built
-  /// style, as an equal instance that stays in a plate.
+  /// [color] for a style that names it: one taken from a built style, as an
+  /// equal instance that stays in a plate and past its end.
   static Color named(Color color) =>
-      _yielding[color] == null ? color : _copyOf(color);
+      _inks[color] == null && _offPlate[color] == null ? color : _copyOf(color);
 
   /// [child] with its text and icons in [color].
   static Widget cover({required Color color, required Widget child}) =>
       _PlateCover(color: color, child: child);
 
-  /// [child] with the plate's text color again, below a widget at [context]
-  /// that sets a default text style anew, such as Flutter's [Material]; [child]
-  /// alone where the text at [context] is no longer the plate's.
+  /// [child] with the plate's text color, or its end, again, below a widget at
+  /// [context] that sets a default text style anew, such as Flutter's
+  /// [Material]; [child] alone where neither reaches the text at [context].
   static Widget resume(BuildContext context, {required Widget child}) {
     final ink = _of(context);
-    if (ink == null || ink.isEnded) return child;
+    if (ink == null) return child;
     if (DefaultTextStyle.of(context).style is! _PlateTextStyle) return child;
     return Builder(
-      builder: (context) => _inked(
-        color: ink.color,
-        textAround: _textAround(context) ?? _engineTextColor,
-        iconsAround: ink.iconsAround,
-        icons: null,
-        child: child,
-      ),
+      builder: (context) => ink.isEnded
+          ? end(context, child: child)
+          : _inked(
+              color: ink.color,
+              textAround: _textAround(context) ?? _engineTextColor,
+              iconsAround: ink.iconsAround,
+              icons: null,
+              child: child,
+            ),
     );
   }
 
@@ -97,7 +128,8 @@ class MediaPlateInk extends InheritedWidget {
       textAround: ink.textAround,
       iconsAround: ink.iconsAround,
       child: _colored(
-        ink: null,
+        content: ink.textAround,
+        isEnded: true,
         text: _textAround(context),
         icons: _iconsAround(context),
         child: child,
@@ -143,7 +175,8 @@ class MediaPlateInk extends InheritedWidget {
       textAround: ink.textAround,
       iconsAround: ink.iconsAround,
       child: _colored(
-        ink: style is _PlateTextStyle ? style.ink : null,
+        content: style is _PlateTextStyle ? style.content : null,
+        isEnded: style is _PlateTextStyle && style.isEnded,
         text: style?.color,
         icons: context.getInheritedWidgetOfExactType<IconTheme>()?.data.color,
         child: child,
@@ -156,13 +189,13 @@ class MediaPlateInk extends InheritedWidget {
   static Color? _textAround(BuildContext context) {
     final ink = _of(context);
     final color = DefaultTextStyle.of(context).style.color;
-    return ink != null && identical(color, ink.color) ? ink.textAround : color;
+    return ink == null ? color : _pastEnd(color, around: ink.textAround);
   }
 
   static Color? _iconsAround(BuildContext context) {
     final ink = _of(context);
     final color = IconTheme.of(context).color;
-    return ink != null && identical(color, ink.color) ? ink.iconsAround : color;
+    return ink == null ? color : _pastEnd(color, around: ink.iconsAround);
   }
 
   /// [child] in a plate's [color], ended in a route that captures the themes;
@@ -179,7 +212,8 @@ class MediaPlateInk extends InheritedWidget {
     textAround: textAround,
     iconsAround: iconsAround,
     child: _colored(
-      ink: color,
+      content: color,
+      isEnded: false,
       text: color,
       icons: icons,
       child: _CapturedInkEnd(
@@ -191,10 +225,11 @@ class MediaPlateInk extends InheritedWidget {
     ),
   );
 
-  /// [child] with its text in [text] and its icons in [icons]; a style whose
-  /// color yields draws in [ink], or keeps that color when [ink] is null.
+  /// [child] with its text in [text] and its icons in [icons], and its text
+  /// styles as [_PlateTextStyle] takes them; null [content] takes them plain.
   static Widget _colored({
-    required Color? ink,
+    required Color? content,
+    required bool isEnded,
     required Color? text,
     required Color? icons,
     required Widget child,
@@ -204,7 +239,9 @@ class MediaPlateInk extends InheritedWidget {
       final style = _PlateTextStyle.plainOf(around.style)
           .merge(TextStyle(color: text));
       return DefaultTextStyle(
-        style: ink == null ? style : _PlateTextStyle(style, ink: ink),
+        style: content == null
+            ? style
+            : _PlateTextStyle(style, content: content, isEnded: isEnded),
         textAlign: around.textAlign,
         softWrap: around.softWrap,
         overflow: around.overflow,
@@ -230,13 +267,17 @@ class MediaPlateInk extends InheritedWidget {
       iconsAround != oldWidget.iconsAround;
 }
 
-/// The default text style in a plate: [plain], and [ink] in place of a
-/// [MediaPlateInk.yielding] color of the style a text merges into it.
+/// The default text style in a plate and past its end: [plain], and for the
+/// style a text merges into it the color that holds there.
+///
+/// In a plate, [content] is the plate's color and takes the place of the color
+/// of a recipe without one. Past the plate's end, [content] is the color around
+/// the plate and takes the place of the plate's own.
 ///
 /// Overrides [merge] alone, the one call a [Text] makes: an override of
 /// [copyWith] would not compile on a Flutter that adds a parameter to it.
 class _PlateTextStyle extends TextStyle {
-  new(this.plain, {required this.ink})
+  new(this.plain, {required this.content, required this.isEnded})
     : super(
         inherit: plain.inherit,
         color: plain.color,
@@ -266,7 +307,8 @@ class _PlateTextStyle extends TextStyle {
       );
 
   final TextStyle plain;
-  final Color ink;
+  final Color content;
+  final bool isEnded;
 
   static TextStyle plainOf(TextStyle style) =>
       style is _PlateTextStyle ? style.plain : style;
@@ -274,20 +316,33 @@ class _PlateTextStyle extends TextStyle {
   @override
   TextStyle merge(TextStyle? other) {
     if (other == null) return this;
-    final color = other.color;
-    final yields = color != null && _yielding[color] != null;
+    final color = _colorHere(other.color);
+    final style = plainOf(other);
     return _PlateTextStyle(
-      plain.merge(yields ? other.copyWith(color: ink) : plainOf(other)),
-      ink: ink,
+      plain.merge(
+        identical(color, style.color) ? style : style.copyWith(color: color),
+      ),
+      content: content,
+      isEnded: isEnded,
     );
+  }
+
+  Color? _colorHere(Color? color) {
+    if (isEnded) return _pastEnd(color, around: content);
+    if (color == null || color == content) return color;
+    final offPlate = _offPlate[color];
+    return offPlate == null ? color : _unnamed(content, offPlate: offPlate);
   }
 
   @override
   bool operator ==(Object other) =>
-      super == other && other is _PlateTextStyle && ink == other.ink;
+      super == other &&
+      other is _PlateTextStyle &&
+      content == other.content &&
+      isEnded == other.isEnded;
 
   @override
-  int get hashCode => Object.hash(super.hashCode, ink);
+  int get hashCode => Object.hash(super.hashCode, content, isEnded);
 }
 
 /// Holds the plate's instance of [color] for as long as the color is equal: a
@@ -303,12 +358,12 @@ class _PlateCover extends StatefulWidget {
 }
 
 class _PlateCoverState extends State<_PlateCover> {
-  late Color _own = _copyOf(widget.color);
+  late Color _own = _inkOf(widget.color);
 
   @override
   void didUpdateWidget(_PlateCover oldWidget) {
     super.didUpdateWidget(oldWidget);
-    if (widget.color != oldWidget.color) _own = _copyOf(widget.color);
+    if (widget.color != oldWidget.color) _own = _inkOf(widget.color);
   }
 
   @override

@@ -248,7 +248,8 @@ class StratumTextStyle with _$StratumTextStyle {
   ///
   /// A [Text] in a `MediaPlate` draws a recipe that names no color in the
   /// plate's content color, whether [context] lies in the plate or above it.
-  /// A [TextSpan] does so only when [context] lies in the plate.
+  /// On an opaque card there it draws in the theme's own color. A [TextSpan]
+  /// does so only when [context] lies where the span is drawn.
   TextStyle build(BuildContext context) {
     final style = TypographyResolver.resolve(
       this,
@@ -264,8 +265,7 @@ class StratumTextStyle with _$StratumTextStyle {
           TextScaler.noScaling,
     );
     final namesNoColor = colorRole == null && customColor == null;
-    final ink = namesNoColor ? MediaPlateInk.maybeOf(context) : null;
-    return ink == null ? style : style.copyWith(color: ink);
+    return namesNoColor ? MediaPlateInk.inked(context, style) : style;
   }
 
   // Helpers

@@ -9,6 +9,7 @@ import 'package:flutter_stratum_ui/src/components/common/ink_well.dart';
 import 'package:flutter_stratum_ui/src/components/common/layout/card_layout.dart';
 import 'package:flutter_stratum_ui/src/components/common/layout/container_layout.dart';
 import 'package:flutter_stratum_ui/src/components/common/layout/modal_layout.dart';
+import 'package:flutter_stratum_ui/src/components/common/layout/page_layout.dart';
 import 'package:flutter_stratum_ui/src/components/common/layout/show_modal_layout.dart';
 import 'package:flutter_stratum_ui/src/components/common/media_ground/media_ground_end.dart';
 import 'package:flutter_stratum_ui/src/components/common/media_ground/media_ground_widget.dart';
@@ -243,6 +244,18 @@ class _StyledAbove extends StatelessWidget {
   );
 }
 
+/// [around] with a text in it whose style is built right above it, in a plate
+/// that holds this.
+class _StyledIn extends StatelessWidget {
+  const new(this.around);
+
+  final Widget Function(Widget text) around;
+
+  @override
+  Widget build(BuildContext context) =>
+      around(Text('in', style: StratumTextStyle.body.s14.build(context)));
+}
+
 /// A text whose style is built at the navigator, above every plate.
 class _StyledAtRoot extends StatelessWidget {
   const new();
@@ -271,6 +284,36 @@ Widget _photoPage(Widget child) => DefaultTextStyle(
     child: Center(child: child),
   ),
 );
+
+/// The color of each text in flight, halfway from [page] to another one.
+Future<Map<String, Color?>> _fly(
+  WidgetTester tester,
+  Widget Function() page,
+) async {
+  await tester.pumpWidget(_app(page()));
+  await tester.pumpAndSettle();
+  tester
+      .state<NavigatorState>(find.byType(Navigator))
+      .push(
+        PageRouteBuilder<void>(
+          transitionDuration: _fast,
+          pageBuilder: (_, _, _) => page(),
+        ),
+      )
+      .ignore();
+  await tester.pump();
+  await tester.pump(_fast ~/ 2);
+  final texts = find.descendant(
+    of: find.byType(SharedElementFlightView),
+    matching: find.byType(RichText),
+  );
+  final colors = {
+    for (final text in tester.renderObjectList<RenderParagraph>(texts))
+      text.text.toPlainText(): text.text.style!.color,
+  };
+  await tester.pumpAndSettle();
+  return colors;
+}
 
 const _bare = Column(
   mainAxisSize: MainAxisSize.min,
@@ -1055,6 +1098,120 @@ void main() {
     });
   }
 
+  testWidgets('an opaque card written in one build with its text in a plate '
+      'keeps the text colors it has off a picture', (tester) async {
+    await _show(
+      tester,
+      _scene(
+        MediaPlate(
+          child: Builder(
+            builder: (context) {
+              final built = StratumTextStyle.body.s10.build(context);
+              final named = StratumTextStyle.body.s10.color(built.color!);
+              return DefaultTextStyle.merge(
+                style: built,
+                child: ContainerLayout(
+                  style: const WidgetStyle(backgroundColor: _white),
+                  child: Column(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      Text('recipe', style: built),
+                      _tappable(Text('tapped', style: built)),
+                      Text('page', style: DefaultTextStyle.of(context).style),
+                      const Text('around'),
+                      Text('named', style: named.build(context)),
+                      const Text('own', style: TextStyle(color: _white)),
+                    ],
+                  ),
+                ),
+              );
+            },
+          ),
+        ),
+        picture: solidPicture(_black),
+      ),
+    );
+
+    final primary = _light.color.text.defaults.primary;
+    expect(
+      {
+        for (final text in [
+          'recipe',
+          'tapped',
+          'page',
+          'around',
+          'named',
+          'own',
+        ])
+          text: _textColor(tester, text),
+      },
+      {
+        'recipe': primary,
+        'tapped': primary,
+        'page': _pageInk,
+        'around': primary,
+        'named': _white,
+        'own': _white,
+      },
+    );
+  });
+
+  testWidgets("a text styled in a plate takes the theme's color on an opaque "
+      "card, on a page whose text has the plate's color", (tester) async {
+    await _show(
+      tester,
+      _scene(
+        DefaultTextStyle(
+          style: const TextStyle(color: _white),
+          child: MediaGround(
+            media: solidPicture(_black),
+            child: Center(
+              child: MediaPlate(
+                child: _StyledIn(
+                  (text) => ContainerLayout(
+                    style: const WidgetStyle(backgroundColor: _white),
+                    child: text,
+                  ),
+                ),
+              ),
+            ),
+          ),
+        ),
+        picture: solidPicture(_black),
+        onGround: false,
+      ),
+    );
+
+    expect(_textColor(tester, 'in'), _light.color.text.defaults.primary);
+  });
+
+  testWidgets("a text styled in a plate takes the color of another picture's "
+      'plate on a card in it', (tester) async {
+    await _show(
+      tester,
+      _scene(
+        MediaPlate(
+          child: _StyledIn(
+            (text) => ContainerLayout(
+              style: const WidgetStyle(
+                backgroundColor: _white,
+                width: 200,
+                height: 100,
+              ),
+              child: MediaGround(
+                media: solidPicture(_white),
+                child: Center(child: MediaPlate(child: text)),
+              ),
+            ),
+          ),
+        ),
+        picture: solidPicture(_black),
+      ),
+    );
+
+    expect(_textColor(tester, 'in'), _black);
+  });
+
   testWidgets("a plate in a plate takes the outer plate's look", (
     tester,
   ) async {
@@ -1147,49 +1304,56 @@ void main() {
     Widget page() => _photoPage(
       _StyledAbove(
         (above) => MediaPlate(
-          child: SharedElement(
-            tag: 'caption',
-            child: Column(
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                _caption,
-                above,
-                const ContainerLayout(
-                  style: WidgetStyle(backgroundColor: _white),
-                  child: Text('on a card'),
-                ),
-              ],
+          child: _StyledIn(
+            (styledIn) => SharedElement(
+              tag: 'caption',
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  _caption,
+                  above,
+                  ContainerLayout(
+                    style: const WidgetStyle(backgroundColor: _white),
+                    child: Column(
+                      children: [const Text('on a card'), styledIn],
+                    ),
+                  ),
+                ],
+              ),
             ),
           ),
         ),
       ),
     );
-    await tester.pumpWidget(_app(page()));
-    await tester.pumpAndSettle();
-
-    tester
-        .state<NavigatorState>(find.byType(Navigator))
-        .push(
-          PageRouteBuilder<void>(
-            transitionDuration: _fast,
-            pageBuilder: (_, _, _) => page(),
-          ),
-        )
-        .ignore();
-    await tester.pump();
-    await tester.pump(_fast ~/ 2);
-
-    final flying = find.descendant(
-      of: find.byType(SharedElementFlightView),
-      matching: find.byType(RichText),
-    );
-    expect(flying, findsAtLeastNWidgets(4));
-    for (final text in tester.renderObjectList<RenderParagraph>(flying)) {
-      final label = text.text.toPlainText();
-      final color = label == 'on a card' ? _pageInk : _white;
-      expect(text.text.style!.color, color, reason: label);
+    final flying = await _fly(tester, page);
+    expect(flying, hasLength(greaterThanOrEqualTo(5)));
+    for (final MapEntry(key: label, value: color) in flying.entries) {
+      final expected = switch (label) {
+        'on a card' => _pageInk,
+        'in' => _light.color.text.defaults.primary,
+        _ => _white,
+      };
+      expect(color, expected, reason: label);
     }
-    await tester.pumpAndSettle();
+  });
+
+  testWidgets('a text styled in a plate keeps the color it has on a card there '
+      'while it flies to another page', (tester) async {
+    final flying = await _fly(
+      tester,
+      () => _photoPage(
+        MediaPlate(
+          child: _StyledIn(
+            (text) => ContainerLayout(
+              style: const WidgetStyle(backgroundColor: _white),
+              child: SharedElement(tag: 'text', child: text),
+            ),
+          ),
+        ),
+      ),
+    );
+
+    expect(flying, {'in': _light.color.text.defaults.primary});
   });
 
   for (final (name, isOnCard) in [
@@ -1200,11 +1364,14 @@ void main() {
         '$name keeps its own colors', (tester) async {
       final popover = StratumOverlayController();
       addTearDown(popover.dispose);
-      final trigger = AnchoredOverlay(
-        controller: popover,
-        side: StratumOverlaySide.bottom,
-        overlayBuilder: (_, _, _) => _bare,
-        child: const SizedBox.square(dimension: 20),
+      final trigger = _StyledIn(
+        (text) => AnchoredOverlay(
+          controller: popover,
+          side: StratumOverlaySide.bottom,
+          overlayBuilder: (_, _, _) =>
+              Column(mainAxisSize: MainAxisSize.min, children: [_bare, text]),
+          child: const SizedBox.square(dimension: 20),
+        ),
       );
       await tester.pumpWidget(
         _app(
@@ -1232,6 +1399,7 @@ void main() {
       expect(drawn.icon.color, _pageInk);
       expect(drawn.recipe.color, _light.color.text.defaults.primary);
       expect(drawn.above.color, _light.color.text.defaults.primary);
+      expect(_textColor(tester, 'in'), _light.color.text.defaults.primary);
     });
   }
 
@@ -1263,6 +1431,51 @@ void main() {
       expect(_textColor(tester, 'recipe'), primary);
       expect(_textColor(tester, 'above'), primary);
     });
+
+    void push(BuildContext context, Widget page) => Navigator.of(context)
+        .push(
+          PageTransition<void>(
+            type: ScreenTransitionType.fade,
+            inheritTheme: true,
+            ctx: context,
+            child: page,
+          ),
+        )
+        .ignore();
+    for (final (name, open) in <(String, void Function(BuildContext, Widget))>[
+      (
+        'a dialog',
+        (context, text) => showCenterModal<void>(
+          context,
+          builder: (_) => ModalLayout(body: text),
+          semanticsLabel: 'Test',
+        ).ignore(),
+      ),
+      (
+        'a sheet',
+        (context, text) => showSheetModal<void>(
+          context,
+          builder: (_) => text,
+          semanticsLabel: 'Test',
+        ).ignore(),
+      ),
+      ('a page', push),
+      (
+        'a page layout',
+        (context, text) => push(context, PageLayout(body: text)),
+      ),
+    ]) {
+      testWidgets('$name, its text styled where it was opened', (tester) async {
+        final context = await openFrom(tester);
+        final style = StratumTextStyle.body.s14.build(context);
+        expect(style.color, _white);
+
+        open(context, Text('in', style: style));
+        await tester.pumpAndSettle();
+
+        expect(_textColor(tester, 'in'), _light.color.text.defaults.primary);
+      });
+    }
 
     /// Opens [open] from below [between], on the bare page or in a plate.
     Future<_Drawn> drawnFrom(

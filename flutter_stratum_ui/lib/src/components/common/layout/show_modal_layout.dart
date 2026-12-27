@@ -20,6 +20,7 @@ import 'package:flutter_stratum_ui/src/components/common/layout/stack_layout.dar
 import 'package:flutter_stratum_ui/src/components/common/model/widget_style.dart';
 import 'package:flutter_stratum_ui/src/components/common/responsive/device_window.dart';
 import 'package:flutter_stratum_ui/src/extensions/context_extension.dart';
+import 'package:flutter_stratum_ui/src/themes/media_plate_ink.dart';
 import 'package:smooth_sheets/smooth_sheets.dart'
     show
         BouncingSheetPhysics,
@@ -1120,7 +1121,10 @@ class _RouteScope extends StatelessWidget {
                   handleTapDismisses: handleTapDismisses,
                   dismissOnDrag: dismissOnDrag,
                   dragsSheet: dragsSheet,
-                  child: ModalContentScope(controller: content, child: child),
+                  child: ModalContentScope(
+                    controller: content,
+                    child: MediaPlateInk.resume(context, child: child),
+                  ),
                 ),
               ),
               builder: (_, inside) => _LoadingHold(
