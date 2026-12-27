@@ -550,7 +550,9 @@ void main() {
           expect(volume && !settings, isFalse, reason: why);
           hadVolume = volume;
           hadSettings = settings;
-          if (settings) {
+          expect(button('Full screen'), findsOneWidget, reason: why);
+          // While a control can still drop, the scrubber keeps its floor.
+          if (volume || settings || find.text('01:40').evaluate().isNotEmpty) {
             final track = tester.getSize(find.byKey(railKey)).width;
             expect(track, greaterThanOrEqualTo(24), reason: why);
           }

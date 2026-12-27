@@ -1,8 +1,12 @@
 import 'package:flutter_stratum_ui/src/components/common/base/stateful_widget.dart';
 import 'package:flutter_stratum_ui/src/components/common/base/stateless_widget.dart';
+import 'package:flutter_stratum_ui/src/components/common/ink_well.dart'
+    show TapTargetSize;
 import 'package:flutter_stratum_ui/src/components/common/l10n/media_player_words.dart';
+import 'package:flutter_stratum_ui/src/components/common/layout/container_layout.dart';
 import 'package:flutter_stratum_ui/src/components/common/layout/row_layout.dart';
 import 'package:flutter_stratum_ui/src/components/common/media_playback/media_playback_controller.dart';
+import 'package:flutter_stratum_ui/src/components/common/model/button/stratum_button_style.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/icon_button/stratum_icon_button_custom_style.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/media_player/media_caption_track.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/media_player/media_playback_failure.dart';
@@ -11,7 +15,10 @@ import 'package:flutter_stratum_ui/src/components/common/model/media_player/stra
 import 'package:flutter_stratum_ui/src/components/common/model/media_player/stratum_video_player_metrics.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/media_player/stratum_video_player_style.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/slider_range/stratum_track_custom_style.dart';
+import 'package:flutter_stratum_ui/src/components/common/model/widget_style.dart';
 import 'package:flutter_stratum_ui/src/components/control/button/button_focus_node.dart';
+import 'package:flutter_stratum_ui/src/components/control/button_look.dart';
+import 'package:flutter_stratum_ui/src/components/control/icon_button/icon_button_frame.dart';
 import 'package:flutter_stratum_ui/src/components/control/media_player/media_failure_line.dart';
 import 'package:flutter_stratum_ui/src/components/control/media_player/media_play_button.dart';
 import 'package:flutter_stratum_ui/src/components/control/media_player/media_player_sizing.dart';
@@ -26,6 +33,7 @@ import 'package:flutter_stratum_ui/src/components/control/media_player/video_pla
 import 'package:flutter_stratum_ui/src/components/control/media_player/video_player_float_bar.dart';
 import 'package:flutter_stratum_ui/src/components/control/media_player/video_scrubber_reach.dart';
 import 'package:flutter_stratum_ui/src/components/control/media_player/video_settings_button.dart';
+import 'package:flutter_stratum_ui/src/themes/icons/phosphor_icons.g.dart';
 import 'package:flutter_stratum_ui/src/themes/theme.dart';
 import 'package:material_ui/material_ui.dart' hide Badge;
 import 'package:meta/meta.dart';
@@ -48,6 +56,8 @@ class VideoPlayerControls extends StratumStatefulWidget {
     this.visibility,
     this.captionTracks = const [],
     this.speeds = const [],
+    this.onFullScreen,
+    this.isFullScreen = false,
   }) : super(themeMode: ThemeMode.dark);
 
   // MARK: - Properties
@@ -72,6 +82,12 @@ class VideoPlayerControls extends StratumStatefulWidget {
   final List<MediaCaptionTrack> captionTracks;
   final List<double> speeds;
 
+  /// Enters full screen, or leaves it while [isFullScreen]; null draws no
+  /// button.
+  final VoidCallback? onFullScreen;
+
+  final bool isFullScreen;
+
   @override
   State<VideoPlayerControls> createState() => _VideoPlayerControlsState();
 }
@@ -84,6 +100,7 @@ class _VideoPlayerControlsState extends State<VideoPlayerControls> {
   final GlobalKey _scrubberKey = GlobalKey();
   final GlobalKey _volumeKey = GlobalKey();
   final GlobalKey _settingsKey = GlobalKey();
+  final GlobalKey _fullScreenKey = GlobalKey();
 
   bool get _isFloat => widget.style == StratumVideoPlayerStyle.float;
 
@@ -103,17 +120,51 @@ class _VideoPlayerControlsState extends State<VideoPlayerControls> {
       select: mediaFailureOf,
       builder: (context, failure) => failure == null
           ? _buildControls(textStyle)
-          : _buildBar(
-              theme,
-              VideoFailure(
-                controller: widget.controller,
-                labels: widget.labels,
-                failure: failure,
-                metrics: widget.metrics,
-                textStyle: textStyle,
-                playNode: widget.playNode,
-              ),
-            ),
+          : _buildBar(theme, _buildFailure(failure, textStyle)),
+    );
+  }
+
+  /// The failure, with the way out of full screen kept beside it, as some
+  /// phones have no other.
+  Widget _buildFailure(MediaPlaybackFailure failure, TextStyle textStyle) {
+    final line = VideoFailure(
+      controller: widget.controller,
+      labels: widget.labels,
+      failure: failure,
+      metrics: widget.metrics,
+      textStyle: textStyle,
+      playNode: widget.playNode,
+    );
+    if (!widget.isFullScreen) return line;
+    return RowLayout(
+      gap: widget.metrics.rightControlsGap,
+      children: [
+        Expanded(child: line),
+        ?_buildFullScreenButton(),
+      ],
+    );
+  }
+
+  Widget? _buildFullScreenButton() {
+    final onFullScreen = widget.onFullScreen;
+    if (onFullScreen == null) return null;
+    return _FullScreenButton(
+      key: _fullScreenKey,
+      labels: widget.labels,
+      isFullScreen: widget.isFullScreen,
+      onPressed: onFullScreen,
+      size: widget.metrics.buttonSize,
+      customStyle: _buttonStyle,
+      themeMode: widget.themeMode,
+    );
+  }
+
+  /// The player's button look, with its foreground where the button has none.
+  StratumIconButtonCustomStyle? get _buttonStyle {
+    final custom = widget.customStyle;
+    if (custom?.foreground == null) return custom?.button;
+    return (custom?.button ?? const StratumIconButtonCustomStyle()).copyWith(
+      foreground: custom?.button?.foreground ?? custom?.foreground,
     );
   }
 
@@ -183,6 +234,7 @@ class _VideoPlayerControlsState extends State<VideoPlayerControls> {
         ))
           VideoControl.settings,
         if (duration != null) VideoControl.duration,
+        if (widget.onFullScreen != null) VideoControl.fullScreen,
       },
       durationWidth: timeWidth,
       separatorWidth: separatorWidth,
@@ -202,14 +254,30 @@ class _VideoPlayerControlsState extends State<VideoPlayerControls> {
           borderWidth: borderWidth,
         ) <=
         width;
+    final least = leastVideoControlsWidth(
+      step: metrics.step,
+      controls: kept,
+      style: widget.style,
+      metrics: metrics,
+      borderWidth: borderWidth,
+    );
+    final arrangement = _buildArrangement(
+      textStyle,
+      duration: duration,
+      kept: kept,
+      showsPast: showsPast,
+    );
     return FocusTraversalGroup(
       policy: OrderedTraversalPolicy(),
-      child: _buildArrangement(
-        textStyle,
-        duration: duration,
-        kept: kept,
-        showsPast: showsPast,
-      ),
+      // With nothing left to drop, the whole bar shrinks and nothing is cut.
+      child: width < least
+          ? FittedBox(
+              child: ContainerLayout(
+                style: WidgetStyle(width: least - _outside),
+                child: arrangement,
+              ),
+            )
+          : arrangement,
     );
   }
 
@@ -222,11 +290,7 @@ class _VideoPlayerControlsState extends State<VideoPlayerControls> {
     final metrics = widget.metrics;
     final custom = widget.customStyle;
     final theme = StratumTheme.of(context, themeMode: widget.themeMode);
-    final button = custom?.foreground == null
-        ? custom?.button
-        : (custom?.button ?? const StratumIconButtonCustomStyle()).copyWith(
-            foreground: custom?.button?.foreground ?? custom?.foreground,
-          );
+    final button = _buttonStyle;
     final color = textStyle.color!;
     // The length reads lighter than the past time.
     final totalStyle = textStyle.copyWith(
@@ -296,12 +360,16 @@ class _VideoPlayerControlsState extends State<VideoPlayerControls> {
             ),
           )
         : null;
-    final right = volume == null && settings == null
+    final fullScreen = switch (_buildFullScreenButton()) {
+      final button? => _ordered(5, button),
+      null => null,
+    };
+    final right = volume == null && settings == null && fullScreen == null
         ? null
         : RowLayout(
             mainAxisSize: MainAxisSize.min,
             gap: metrics.rightControlsGap,
-            children: [?volume, ?settings],
+            children: [?volume, ?settings, ?fullScreen],
           );
     final hasTotal = kept.contains(VideoControl.duration);
     if (_isFloat) {
@@ -362,10 +430,65 @@ class _VideoPlayerControlsState extends State<VideoPlayerControls> {
         (metrics.floatBarMargin + metrics.floatBarPadding + theme.border.sm);
   }
 
-  /// Tab goes to play, the scrubber, the volume button, then the settings
-  /// button, whatever row each sits on.
+  /// Tab goes to play, the scrubber, the volume button, the settings button,
+  /// then full screen, whatever row each sits on.
   Widget _ordered(double order, Widget child) =>
       FocusTraversalOrder(order: NumericFocusOrder(order), child: child);
+}
+
+/// The button that enters or leaves full screen, drawn and named by what the
+/// next press does.
+class _FullScreenButton extends StratumStatefulWidget {
+  const new({
+    super.key,
+    required this.labels,
+    required this.isFullScreen,
+    required this.onPressed,
+    required super.size,
+    super.themeMode,
+    this.customStyle,
+  });
+
+  final MediaPlayerLabels? labels;
+  final bool isFullScreen;
+  final VoidCallback onPressed;
+  final StratumIconButtonCustomStyle? customStyle;
+
+  @override
+  State<_FullScreenButton> createState() => _FullScreenButtonState();
+}
+
+class _FullScreenButtonState extends State<_FullScreenButton> {
+  @override
+  Widget build(BuildContext context) {
+    final _FullScreenButton(:isFullScreen, :themeMode) = widget;
+    final words = MediaPlayerWords.of(context, widget.labels);
+    final name = isFullScreen ? words.exitFullScreen : words.fullScreen;
+    return Semantics(
+      container: true,
+      child: IconButtonFrame(
+        host: widget,
+        steps: IconButtonFrame.threeSteps,
+        metricsOf: IconButtonFrame.threeStepMetricsOf,
+        semanticLabel: name,
+        // The box keeps its drawn height, and the hit area still grows.
+        tapTargetSize: TapTargetSize.hitOnly,
+        look: buttonLookOf(
+          StratumButtonStyle.ghost,
+          StratumTheme.of(context, themeMode: themeMode),
+        ),
+        content: (context, foreground, glyphSide) => Icon(
+          isFullScreen
+              ? PhosphorIconsFill.cornersIn
+              : PhosphorIconsFill.cornersOut,
+          size: glyphSide,
+          color: foreground,
+        ),
+        customStyle: widget.customStyle,
+        onPressed: widget.onPressed,
+      ),
+    );
+  }
 }
 
 /// What a failed video player shows: the message, and Retry where a new try

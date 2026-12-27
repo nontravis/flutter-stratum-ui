@@ -31,6 +31,7 @@ import 'package:flutter_stratum_ui/src/components/control/media_player/media_val
 import 'package:flutter_stratum_ui/src/components/control/media_player/video_caption_text.dart';
 import 'package:flutter_stratum_ui/src/components/control/media_player/video_controls_overlay.dart';
 import 'package:flutter_stratum_ui/src/components/control/media_player/video_controls_visibility.dart';
+import 'package:flutter_stratum_ui/src/components/control/media_player/video_full_screen_route.dart';
 import 'package:flutter_stratum_ui/src/components/control/media_player/video_play_badge.dart';
 import 'package:flutter_stratum_ui/src/components/control/media_player/video_player_controls.dart';
 import 'package:flutter_stratum_ui/src/components/control/media_player/video_player_picture.dart';
@@ -47,6 +48,12 @@ import 'package:material_ui/material_ui.dart' hide Badge;
 /// place of the ratio's. The faded style keeps its scrubber in the box from a
 /// height of 46 px at the small size and 66 px at the large one, at the
 /// default text size.
+///
+/// The full screen button opens the player over the whole app window, with the
+/// same controller, so the clip plays on; the button, Escape, and the system's
+/// back leave it. The web also asks the browser for full screen, and Android
+/// and iOS hide the system bars and turn a wide video to landscape. Full screen
+/// closes with its player, its controller, or a disabled state.
 ///
 /// A tap by finger shows or hides the controls, and a click by mouse plays or
 /// pauses. With no controls, both play or pause.
@@ -86,12 +93,15 @@ import 'package:material_ui/material_ui.dart' hide Badge;
 /// - The keyboard's focus and a screen reader keep the controls shown, and
 ///   hidden controls keep their place and their actions for both; reduced
 ///   motion shows and hides them at once
-/// - With the focus inside, Space or K plays and pauses, M mutes, C turns
-///   captions on or off, Left and Right seek 5 s, and Up and Down change the
-///   volume by 5%
-/// - Tab goes to the play button, the track, the volume button, then the
-///   settings button; a narrower player drops the volume button first, then
-///   the settings button, then the duration
+/// - With the focus inside, Space or K plays and pauses, M mutes, F enters or
+///   leaves full screen, C turns captions on or off, Left and Right seek 5 s,
+///   and Up and Down change the volume by 5%
+/// - Tab goes to the play button, the track, the volume button, the settings
+///   button, then the full screen button; a narrower player drops the volume
+///   button first, then the settings button, then the duration, and one too
+///   narrow even then shrinks its whole bar
+/// - Leaving full screen gives the focus back to where it was; reduced motion
+///   brings it and takes it at once
 /// - A caption grows with the text size, and is not announced
 /// - A failure shows as a message, with a Retry button where a retry can help
 class StratumVideoPlayer extends StratumStatelessWidget {
@@ -176,45 +186,41 @@ class StratumVideoPlayer extends StratumStatelessWidget {
     final drawn = metrics ?? StratumVideoPlayerMetrics.of(fit.step);
     final aspect = ratio.aspectOf(portrait: portrait);
     final height = fit.height;
-    final box = BackdropRoot(
-      child: StackLayout(
-        ratio: height == null ? aspect : null,
-        style: height == null ? null : WidgetStyle(height: height),
-        fit: StackFit.expand,
-        // The focus ring of the picture shows outside the box.
-        clipBehavior: Clip.none,
-        children: [
-          MediaPlayFocus(
-            builder: (context, playNode) =>
-                MediaValuePart<MediaPlaybackFailure?>(
-                  controller: controller,
-                  select: mediaFailureOf,
-                  builder: (context, failure) => _Player(
-                    player: this,
-                    metrics: drawn,
-                    failure: failure,
-                    playNode: playNode,
-                  ),
-                ),
-          ),
-        ],
-      ),
-    );
-
     final width = fit.width;
-    return MediaPlayerGroup(
+    return VideoFullScreenHost(
       controller: controller,
-      semanticLabel: semanticLabel,
-      labels: labels,
-      child: MediaPlayerKeys(
-        controller: controller,
-        isEnabled: !disabled,
-        onCaptions: captionTracks.isEmpty
-            ? null
-            : () => _toggleCaptions(context),
+      canOpen: style != StratumVideoPlayerStyle.noControl,
+      builder: (context, isFullScreen, onOpen) => _buildGroup(
+        context,
+        onFullScreen: onOpen,
         child: MediaSizedForParent(
           width: width ?? drawn.width,
-          child: MediaPlayerWidth(width: width, drawn: drawn.width, child: box),
+          child: MediaPlayerWidth(
+            width: width,
+            drawn: drawn.width,
+            child: _buildBox(
+              drawn,
+              ratio: height == null ? aspect : null,
+              height: height,
+              showsView: !isFullScreen,
+              onFullScreen: onOpen,
+            ),
+          ),
+        ),
+      ),
+      pageBuilder: (context, onLeave, holdsView) => _buildGroup(
+        context,
+        onFullScreen: onLeave,
+        isFullScreen: true,
+        // Keys work from the start, with no control's name in the way.
+        child: FocusScope(
+          autofocus: true,
+          child: _buildBox(
+            drawn,
+            showsView: holdsView,
+            onFullScreen: onLeave,
+            isFullScreen: true,
+          ),
         ),
       ),
     );
@@ -222,19 +228,79 @@ class StratumVideoPlayer extends StratumStatelessWidget {
 
   // MARK: - Private Methods
 
-  /// Turns captions off, or on with the track that was on last, else the one
-  /// in the app's language, else the first.
+  /// The group and its keys, over [child]: on the page, or in full screen.
+  Widget _buildGroup(
+    BuildContext context, {
+    required VoidCallback? onFullScreen,
+    required Widget child,
+    bool isFullScreen = false,
+  }) => MediaPlayerGroup(
+    controller: controller,
+    semanticLabel: semanticLabel,
+    labels: labels,
+    isCopy: isFullScreen,
+    child: MediaPlayerKeys(
+      controller: controller,
+      isEnabled: !disabled,
+      onFullScreen: onFullScreen,
+      onCaptions: captionTracks.isEmpty ? null : () => _toggleCaptions(context),
+      child: child,
+    ),
+  );
+
+  /// The picture with what lies over it, at [ratio] or [height], or filling
+  /// its parent with neither.
+  Widget _buildBox(
+    StratumVideoPlayerMetrics drawn, {
+    required VoidCallback? onFullScreen,
+    double? ratio,
+    double? height,
+    bool showsView = true,
+    bool isFullScreen = false,
+  }) => BackdropRoot(
+    child: StackLayout(
+      ratio: ratio,
+      style: height == null ? null : WidgetStyle(height: height),
+      fit: StackFit.expand,
+      // The focus ring of the picture shows outside the box.
+      clipBehavior: Clip.none,
+      children: [
+        MediaPlayFocus(
+          builder: (context, playNode) => MediaValuePart<MediaPlaybackFailure?>(
+            controller: controller,
+            select: mediaFailureOf,
+            builder: (context, failure) => _Player(
+              player: this,
+              metrics: drawn,
+              failure: failure,
+              playNode: playNode,
+              showsView: showsView,
+              onFullScreen: onFullScreen,
+              isFullScreen: isFullScreen,
+            ),
+          ),
+        ),
+      ],
+    ),
+  );
+
+  /// Turns captions off, or on with the track that was on last while
+  /// [captionTracks] holds it, else the one in the app's language, else the
+  /// first.
   void _toggleCaptions(BuildContext context) {
     if (controller.value.captionTrack != null) {
       return controller.setCaption(null);
     }
+    final last = controller.lastCaptionTrack;
+    if (last != null && captionTracks.contains(last)) {
+      return controller.setCaption(last);
+    }
     final language = Localizations.localeOf(context).languageCode;
     controller.setCaption(
-      controller.lastCaptionTrack ??
-          captionTracks.firstWhere(
-            (track) => track.language.languageCode == language,
-            orElse: () => captionTracks.first,
-          ),
+      captionTracks.firstWhere(
+        (track) => track.language.languageCode == language,
+        orElse: () => captionTracks.first,
+      ),
     );
   }
 }
@@ -246,12 +312,18 @@ class _Player extends StatefulWidget {
     required this.metrics,
     required this.failure,
     required this.playNode,
+    required this.showsView,
+    required this.onFullScreen,
+    required this.isFullScreen,
   });
 
   final StratumVideoPlayer player;
   final StratumVideoPlayerMetrics metrics;
   final MediaPlaybackFailure? failure;
   final FocusNode playNode;
+  final bool showsView;
+  final VoidCallback? onFullScreen;
+  final bool isFullScreen;
 
   @override
   State<_Player> createState() => _PlayerState();
@@ -299,17 +371,22 @@ class _PlayerState extends State<_Player> {
   Widget build(BuildContext context) {
     final theme = StratumTheme.of(context, themeMode: _player.themeMode);
     final custom = _player.customStyle;
-    final radius =
-        custom?.borderRadius?.resolve(Directionality.of(context)) ??
-        BorderRadius.circular(theme.radius.md);
+    final isFullScreen = widget.isFullScreen;
+    // The screen's own edges frame it in full screen.
+    final radius = isFullScreen
+        ? BorderRadius.zero
+        : custom?.borderRadius?.resolve(Directionality.of(context)) ??
+              BorderRadius.circular(theme.radius.md);
     final picture = VideoPlayerPicture(
       controller: _player.controller,
       poster: _player.poster,
       posterPreview: ThumbHashImage.tryParse(_player.thumbHash),
       showsPlaceholder: !_isBare,
       themeMode: _player.themeMode,
+      showsView: widget.showsView,
     );
 
+    final overlay = _buildOverlay(context);
     final parts = StackLayout(
       fit: StackFit.expand,
       clipBehavior: Clip.none,
@@ -326,18 +403,26 @@ class _PlayerState extends State<_Player> {
             ClipRRect(borderRadius: radius, child: picture),
           ),
         ),
-        ClipRRect(borderRadius: radius, child: _buildOverlay(context)),
-        IgnorePointer(
-          child: ContainerLayout(
-            style: WidgetStyle(
-              borderRadius: radius,
-              border: Border.all(
-                color: custom?.border ?? theme.color.border.defaults.normal,
-                width: theme.border.sm,
+        ClipRRect(
+          borderRadius: radius,
+          // Clear of a notch, which hidden bars leave.
+          child: isFullScreen ? SafeArea(child: overlay) : overlay,
+        ),
+        if (!isFullScreen)
+          IgnorePointer(
+            child: ContainerLayout(
+              style: WidgetStyle(
+                borderRadius: radius,
+                border: Border.all(
+                  color: custom?.border ?? theme.color.border.defaults.normal,
+                  width: theme.border.sm,
+                ),
               ),
             ),
           ),
-        ),
+        if (isFullScreen)
+          if (_visibility case final visibility?)
+            _HiddenCursor(visibility: visibility),
       ],
     );
     // A mouse that moves over the player brings the controls back; a pen that
@@ -418,6 +503,8 @@ class _PlayerState extends State<_Player> {
         visibility: _visibility,
         captionTracks: _player.captionTracks,
         speeds: _player.speeds,
+        onFullScreen: widget.onFullScreen,
+        isFullScreen: widget.isFullScreen,
       ),
     );
   }
@@ -484,4 +571,24 @@ class _PlayerState extends State<_Player> {
     if (StratumDisabledScope.of(context)) return;
     toggleMediaPlayback(_player.controller);
   }
+}
+
+/// No mouse cursor over the picture while its controls are hidden. It takes
+/// no press, and lets a move through to what brings them back.
+class _HiddenCursor extends StatelessWidget {
+  const new({required this.visibility});
+
+  final VideoControlsVisibility visibility;
+
+  @override
+  Widget build(BuildContext context) => ListenableBuilder(
+    listenable: visibility,
+    builder: (context, _) => visibility.isShown
+        ? const SizedBox.shrink()
+        : const MouseRegion(
+            opaque: false,
+            hitTestBehavior: HitTestBehavior.translucent,
+            cursor: SystemMouseCursors.none,
+          ),
+  );
 }

@@ -3131,7 +3131,15 @@ built-in words needs no `MediaPlayerLabels`.
   - **Scrubber reach:** its pointer area is the platform's minimum target (44 px on iOS, 48 px on Android, 24 px
     elsewhere) above and below the rail, over the picture too, and takes none of a button's.
   - **Bars:** the faded style has the scrubber above play and the times; the floating one has one blurred row. Both
-    read the dark theme. A narrow player drops the volume button first, then the settings button, then the duration.
+    read the dark theme. A narrow player drops the volume button first, then the settings button, then the duration;
+    play, the scrubber, and the full screen button stay, and a player too narrow for them shrinks its whole bar.
+  - **Full screen:** the corner button, or F with the focus inside, opens the player over the whole app window on the
+    root navigator with the same controller, so the clip plays on; the button, F, Escape, and the system's back leave
+    it, and the focus returns. The web also asks the browser for full screen, and leaving by the browser's own key
+    closes it; a refusal keeps the layer over the page. Android and iOS hide the system bars and turn a wide video to
+    landscape, and both come back. macOS, Windows, and Linux fill the app's window, not the display. It also closes when
+    the controller is swapped or disposed of, the player leaves the tree, or it is disabled. The style with no controls
+    has no full screen. Reduced motion opens and closes it at once.
   - **Settings:** a gear button opens the package's menu, a sheet on a phone, with the speeds (1 reads Normal) and the
     captions (Off, then each track's `label`), the current ones marked. With no track and fewer than two speeds there
     is no button. The menu closes when the controller is swapped or disposed of. There is no quality choice.
@@ -3140,8 +3148,8 @@ built-in words needs no `MediaPlayerLabels`.
     with no controls, in body 14, white on black at 80%, centered, growing with the text size. The bar is drawn over
     it where the two meet, and one taller than the picture shrinks until it fits whole. None shows before the clip was
     first asked to play, or after its end. It is not announced and takes no pointer. `customStyle.captionBackground` and `customStyle.captionStyle` change its look.
-  - **Keys and reading:** as `StratumInlineAudioPlayer`; Tab goes to play, the scrubber, the volume button, then the
-    settings button. With the focus inside, C turns captions off, or on with the track that was on last, else the one in
+  - **Keys and reading:** as `StratumInlineAudioPlayer`; Tab goes to play, the scrubber, the volume button, the
+    settings button, then the full screen button. With the focus inside, C turns captions off, or on with the track that was on last, else the one in
     the app's language, else the first, in every style. In the open settings menu no media key runs.
   - **States:** a spinner in the play button, or in the badge, while the clip loads or stalls for over 300 ms, Replay
     at the end, and "Video unavailable" after a failure, with a Retry button where the failure allows one.

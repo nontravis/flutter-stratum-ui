@@ -24,7 +24,7 @@ Future<void> _pump(
   playerHost(
     video(controller, size: size, style: style, disabled: disabled),
     // Room for every button in the test font, whose digits are wide.
-    width: size == WidgetSize.large ? 480 : 320,
+    width: size == WidgetSize.large ? 540 : 360,
   ),
 );
 
@@ -40,11 +40,11 @@ Future<void> _click(WidgetTester tester, Offset at) async {
   await tester.pumpAndSettle();
 }
 
-/// The point [above] the middle of the rail, three quarters along it, clear of
-/// the handle at the start.
+/// The point [above] the middle of the rail, halfway along it, clear of the
+/// handle at the start and of the buttons at both ends.
 Offset _point(WidgetTester tester, double above) {
   final rail = _rail(tester);
-  return Offset(rail.left + rail.width * 3 / 4, rail.center.dy - above);
+  return Offset(rail.left + rail.width / 2, rail.center.dy - above);
 }
 
 double _target() => switch (defaultTargetPlatform) {
@@ -85,6 +85,9 @@ void main() {
         final rail = _rail(tester);
         final area = <double>[];
         for (var above = -30.0; above <= 60; above++) {
+          // Back to the start, as a press at the position asks for no seek.
+          controller.value = controller.value.copyWith(position: Duration.zero);
+          await tester.pump();
           controller.commands.clear();
           await _click(tester, _point(tester, above));
           if (_seeks(controller).isNotEmpty) area.add(rail.center.dy - above);

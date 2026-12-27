@@ -42,12 +42,13 @@
 - New `StratumVideoPlayer`, a video in a box of its own, whole on black, with the faded bar, the floating bar, or no
   controls. It takes `controller` and `semanticLabel`, and `poster`, `thumbHash`, `ratio`, `portrait`, `labels`,
   `style`, `size`, `customWidth`, `customHeight`, `disabled`, `themeMode`, `customStyle`, and `metrics`, with
-  `captionTracks` and `speeds` for its settings menu. A tap by
-  finger shows or hides the controls and a click by mouse plays or pauses; with no controls both play or pause. While
-  the clip plays, the controls hide after 3 s with no pointer move, tap, or key, and stay while it does not play, while
-  the volume slider or the settings menu is open, while the keyboard's focus is on one, and while a screen reader
-  runs. The scrubber takes the platform's minimum target above and below its rail. A narrow player drops the volume
-  button first, then the settings button, then the duration.
+  `captionTracks` and `speeds` for its settings menu. Its full screen button, or F, opens it over the whole app window
+  with the same controller. A tap by finger shows or hides the controls and a click by mouse plays or pauses; with no
+  controls both play or pause. While the clip plays, the controls hide after 3 s with no pointer move, tap, or key,
+  and stay while it does not play, while the volume slider or the settings menu is open, while the keyboard's focus is
+  on one, and while a screen reader runs. The scrubber takes the platform's minimum target above and below its rail. A
+  narrow player drops the volume button first, then the settings button, then the duration; play, the scrubber, and
+  the full screen button stay.
 - New `StratumVideoPlayer.captionTracks`, `speeds`, and `defaultSpeeds`: a settings button opens a menu of speeds and
   captions, the current cue shows above the controls, and C turns captions on or off.
 - New `StratumVideoPlayerStyle`, `StratumVideoPlayerMetrics`, and `StratumVideoPlayerCustomStyle`, the video

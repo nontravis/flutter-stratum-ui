@@ -29,6 +29,7 @@ class VideoPlayerPicture extends StatelessWidget {
     this.showsPlaceholder = true,
     this.caption,
     this.themeMode,
+    this.showsView = true,
   });
 
   // MARK: - Properties
@@ -43,6 +44,10 @@ class VideoPlayerPicture extends StatelessWidget {
   final bool showsPlaceholder;
 
   final Widget? caption;
+
+  /// False where the clip's view is mounted elsewhere; the box is then black
+  /// where the clip would be.
+  final bool showsView;
 
   final ThemeMode? themeMode;
 
@@ -61,6 +66,7 @@ class VideoPlayerPicture extends StatelessWidget {
               key: ObjectKey(controller),
               controller: controller,
               hasPoster: poster != null,
+              showsView: showsView,
               still: _still(context, theme),
             ),
             if (caption case final caption?)
@@ -116,11 +122,13 @@ class _Clip extends StatefulWidget {
     super.key,
     required this.controller,
     required this.hasPoster,
+    required this.showsView,
     required this.still,
   });
 
   final VideoPlaybackController controller;
   final bool hasPoster;
+  final bool showsView;
   final Widget still;
 
   @override
@@ -155,6 +163,7 @@ class _ClipState extends State<_Clip> {
   }
 
   Widget _buildClip(BuildContext context) {
+    if (!widget.showsView) return const SizedBox.shrink();
     final size = widget.controller.pictureSize;
     final view = widget.controller.buildView(context);
     if (size == null || size.isEmpty) return view;

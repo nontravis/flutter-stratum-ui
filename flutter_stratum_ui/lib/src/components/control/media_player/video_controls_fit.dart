@@ -26,7 +26,7 @@ const List<VideoControl> _dropped = [
 
 /// [wanted] without the controls a player [width] wide has no room for. The
 /// volume button leaves first, then the settings button, then the duration;
-/// the others always stay.
+/// the others, the full screen button with them, always stay.
 ///
 /// [durationWidth] is the width one time draws, which the past time takes too,
 /// and [separatorWidth] that of the mark between the two in the faded style.
@@ -58,6 +58,31 @@ Set<VideoControl> fittingControls({
     kept.remove(control);
   }
   return kept;
+}
+
+/// The width a player needs to draw [controls] with no past time, which is the
+/// least its bar lays out in.
+@internal
+double leastVideoControlsWidth({
+  required WidgetSize step,
+  required Set<VideoControl> controls,
+  StratumVideoPlayerStyle style = StratumVideoPlayerStyle.faded,
+  StratumVideoPlayerMetrics? metrics,
+  double borderWidth = 0,
+}) {
+  final drawn = metrics ?? StratumVideoPlayerMetrics.of(step);
+  final width = videoControlsWidth(
+    step: step,
+    controls: {...controls}..remove(VideoControl.duration),
+    durationWidth: 0,
+    style: style,
+    metrics: drawn,
+    borderWidth: borderWidth,
+  );
+  // The gap that sets the past time off goes with it.
+  return style == StratumVideoPlayerStyle.float
+      ? width - drawn.timelineGap
+      : width - drawn.leftControlsGap;
 }
 
 /// The width a player needs to draw [controls] and the past time.

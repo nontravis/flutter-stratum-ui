@@ -508,8 +508,8 @@ void main() {
         'length, then the past time', (tester) async {
       final controller = readyVideo();
       final widths = style == StratumVideoPlayerStyle.faded
-          ? [480.0, 300.0, 200.0, 130.0]
-          : [480.0, 300.0, 250.0, 180.0];
+          ? [480.0, 350.0, 250.0, 180.0]
+          : [480.0, 350.0, 300.0, 230.0];
       final seen = <List<int>>[];
       for (final width in widths) {
         await tester.pumpWidget(
@@ -523,6 +523,7 @@ void main() {
           find.text('01:40').evaluate().length,
           find.text('00:00').evaluate().length,
         ]);
+        expect(button('Full screen'), findsOneWidget);
         expect(button('Play'), findsOneWidget);
         expect(find.byType(MediaScrubber), findsOneWidget);
       }

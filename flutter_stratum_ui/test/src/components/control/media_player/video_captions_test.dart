@@ -398,6 +398,21 @@ void main() {
     expect(controller.value.captionTrack, thaiTrack);
   });
 
+  testWidgets('C passes over a remembered track the list no longer holds', (
+    tester,
+  ) async {
+    final controller = readyVideo();
+    await _pump(tester, controller);
+    await _focusPlay(tester);
+    controller.setCaption(thaiTrack);
+    await tester.sendKeyEvent(LogicalKeyboardKey.keyC);
+
+    await _pump(tester, controller, tracks: [englishTrack]);
+    await tester.sendKeyEvent(LogicalKeyboardKey.keyC);
+
+    expect(controller.value.captionTrack, englishTrack);
+  });
+
   testWidgets('a held C turns the captions once', (tester) async {
     final controller = readyVideo();
     await _pump(tester, controller);

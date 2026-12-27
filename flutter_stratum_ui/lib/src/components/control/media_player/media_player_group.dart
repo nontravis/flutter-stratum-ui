@@ -15,13 +15,14 @@ import 'package:meta/meta.dart';
 ///
 /// Internal: no barrel exports this file.
 @internal
-class MediaPlayerGroup extends StatelessWidget {
+class MediaPlayerGroup extends StatefulWidget {
   const new({
     super.key,
     required this.controller,
     required this.semanticLabel,
     required this.labels,
     required this.child,
+    this.isCopy = false,
   });
 
   // MARK: - Properties
@@ -31,25 +32,41 @@ class MediaPlayerGroup extends StatelessWidget {
   final MediaPlayerLabels? labels;
   final Widget child;
 
+  /// True over a player whose own group stays mounted behind this one, as in
+  /// full screen. That group still announces, so this one tells only what it
+  /// cannot: a change of phase on Android, whose live region is out of reach
+  /// behind a route.
+  final bool isCopy;
+
+  @override
+  State<MediaPlayerGroup> createState() => _MediaPlayerGroupState();
+}
+
+class _MediaPlayerGroupState extends State<MediaPlayerGroup> {
+  // MARK: - Properties
+
+  late final MediaPlaybackPhase _phaseAtMount = widget.controller.value.phase;
+  bool _hasChanged = false;
+
   // MARK: - Build
 
   @override
   Widget build(BuildContext context) => Semantics(
     container: true,
     explicitChildNodes: true,
-    label: semanticLabel,
+    label: widget.semanticLabel,
     child: Stack(
       fit: StackFit.passthrough,
       children: [
         // Under the player, so a touch reader still reaches its controls.
         Positioned.fill(
           child: MediaValuePart<MediaPlaybackPhase>(
-            controller: controller,
+            controller: widget.controller,
             select: (value) => value.phase,
             builder: _buildAnnouncement,
           ),
         ),
-        child,
+        widget.child,
       ],
     ),
   );
@@ -57,22 +74,25 @@ class MediaPlayerGroup extends StatelessWidget {
   /// One announcer for each phase that is told, so a rebuild repeats none and
   /// a new try tells the load again.
   Widget _buildAnnouncement(BuildContext context, MediaPlaybackPhase phase) {
-    final words = MediaPlayerWords.of(context, labels);
+    final words = MediaPlayerWords.of(context, widget.labels);
     final isFailed = phase == MediaPlaybackPhase.failed;
     final message = switch (phase) {
       MediaPlaybackPhase.loading => words.loading,
       MediaPlaybackPhase.failed =>
-        controller is VideoPlaybackController
+        widget.controller is VideoPlaybackController
             ? words.videoUnavailable
             : words.audioUnavailable,
       MediaPlaybackPhase.idle || MediaPlaybackPhase.ready => null,
     };
-    if (message == null) return const SizedBox.shrink();
     // Android hears a live region; the other platforms an announcement.
     final isAndroid =
         !kIsWeb && defaultTargetPlatform == TargetPlatform.android;
+    _hasChanged = _hasChanged || phase != _phaseAtMount;
+    if (message == null || widget.isCopy && !(isAndroid && _hasChanged)) {
+      return const SizedBox.shrink();
+    }
     return MessageAnnouncer(
-      key: ValueKey((controller, phase)),
+      key: ValueKey((widget.controller, phase)),
       message: message,
       kind: isFailed ? FeedbackState.negative : FeedbackState.info,
       announce: true,
