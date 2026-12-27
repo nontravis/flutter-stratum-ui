@@ -1013,6 +1013,38 @@ void main() {
     handle.dispose();
   });
 
+  testWidgets('contrast and labels: a caption and a button in a plate', (
+    tester,
+  ) async {
+    final handle = tester.ensureSemantics();
+    for (final color in [_white, _black]) {
+      await _show(
+        tester,
+        _scene(
+          MediaPlate(
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                const Text('plain'),
+                StratumIconButton(
+                  icon: _glyph,
+                  semanticLabel: 'Like',
+                  onPressed: () {},
+                ),
+              ],
+            ),
+          ),
+          picture: solidPicture(color),
+        ),
+      );
+
+      await expectLater(tester, meetsGuideline(textContrastGuideline));
+      await expectLater(tester, meetsGuideline(labeledTapTargetGuideline));
+      await tester.pumpWidget(const SizedBox());
+    }
+    handle.dispose();
+  });
+
   testWidgets('theme look: the corner follows the theme', (tester) async {
     await _show(
       tester,
