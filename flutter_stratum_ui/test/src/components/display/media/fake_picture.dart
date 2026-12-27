@@ -44,7 +44,10 @@ class PendingPicture extends ImageProvider<PendingPicture> {
   ImageStreamCompleter loadImage(
     PendingPicture key,
     ImageDecoderCallback decode,
-  ) => OneFrameImageStreamCompleter(_completer.future);
+  ) => OneFrameImageStreamCompleter(
+    // Each load disposes what it holds, and one picture can be loaded twice.
+    _completer.future.then((info) => ImageInfo(image: info.image.clone())),
+  );
 }
 
 /// A picture whose load fails.

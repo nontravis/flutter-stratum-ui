@@ -68,6 +68,10 @@ sealed class StratumMenuItem with _$StratumMenuItem {
     @Default(false) bool disabled,
     @Default(false) bool loading,
     required ValueChanged<bool>? onChanged,
+
+    /// Runs on a press of the text side, then the menu closes; null leaves the
+    /// row whole, with one press target.
+    VoidCallback? onContentPressed,
   }) = StratumMenuItemCheckbox;
 
   /// A row that picks one value out of several and closes the menu.
@@ -84,6 +88,10 @@ sealed class StratumMenuItem with _$StratumMenuItem {
     @Default(false) bool disabled,
     @Default(false) bool loading,
     required ValueChanged<bool>? onChanged,
+
+    /// Runs on a press of the text side, then the menu closes; null leaves the
+    /// row whole, with one press target.
+    VoidCallback? onContentPressed,
   }) = StratumMenuItemRadio;
 
   /// A row that flips a setting in place and keeps the menu open.
@@ -98,6 +106,10 @@ sealed class StratumMenuItem with _$StratumMenuItem {
     @Default(false) bool disabled,
     @Default(false) bool loading,
     required ValueChanged<bool>? onChanged,
+
+    /// Runs on a press of the text side, then the menu closes; null leaves the
+    /// row whole, with one press target.
+    VoidCallback? onContentPressed,
   }) = StratumMenuItemToggle;
 
   /// A search field with a magnifier, read as [semanticLabel].

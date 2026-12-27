@@ -185,12 +185,44 @@ List<StratumMenuItem> submenuAndLoading(BuildContext context) => [
   const StratumMenuItem.action(label: 'Loading', loading: true),
 ];
 
-/// The rows of the menu: edit commands, a sort and filter list, then two
-/// submenus with a loading row.
+/// A toggle, a checkbox, and a radio row, each split in two by a press of its
+/// own on the text, then a plain action row.
+List<StratumMenuItem> splitSettings(BuildContext context) {
+  final changed = reportValue<bool>(context, 'onChanged');
+  final contentPressed = reportCallback(context, 'onContentPressed');
+  return [
+    StratumMenuItem.toggle(
+      label: PopupMenuTexts.darkMode.of(context),
+      value: false,
+      onChanged: changed,
+      onContentPressed: contentPressed,
+    ),
+    StratumMenuItem.checkbox(
+      label: PopupMenuTexts.shared.of(context),
+      value: true,
+      onChanged: changed,
+      onContentPressed: contentPressed,
+    ),
+    StratumMenuItem.radio(
+      label: PopupMenuTexts.newest.of(context),
+      value: false,
+      onChanged: changed,
+      onContentPressed: contentPressed,
+    ),
+    StratumMenuItem.action(
+      label: PopupMenuTexts.copy.of(context),
+      onPressed: reportCallback(context, 'onPressed'),
+    ),
+  ];
+}
+
+/// The rows of the menu: edit commands, a sort and filter list, two submenus
+/// with a loading row, then settings in split rows.
 final popupMenuItemsPresets = <RequiredPreset<List<StratumMenuItem>>>[
   const RequiredPreset('Edit commands', editCommands),
   const RequiredPreset('Sort and filter', sortAndFilter),
   const RequiredPreset('Submenu and loading row', submenuAndLoading),
+  const RequiredPreset('Split settings', splitSettings),
 ];
 
 /// The `customWidth` presets: `None`, which hugs the rows from the least width of
