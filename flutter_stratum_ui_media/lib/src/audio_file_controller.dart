@@ -23,7 +23,8 @@ const _playLimit = Duration(seconds: 3);
 ///
 /// It takes no request headers, and on the web no file path: it then fails
 /// with no retry, so load the file in the app and pass [MediaSource.bytes].
-/// A refused play leaves it ready and paused.
+/// A refused play leaves it ready and paused. On Android a clip with no known
+/// length, such as a live stream, takes no seek.
 ///
 /// On Android and iOS it pauses when the app goes to the background, for a
 /// call or another app's sound, and when headphones disconnect, and nothing
@@ -80,6 +81,13 @@ class AudioFileController extends MediaPlaybackController {
 
   @override
   bool get canSetVolume => _canSetVolume;
+
+  /// Android's engine keeps a seek of a clip with no known length to itself and
+  /// never answers it.
+  bool get _takesNoSeek =>
+      !isWeb &&
+      defaultTargetPlatform == TargetPlatform.android &&
+      value.duration == null;
 
   // MARK: - Commands
 
@@ -152,7 +160,7 @@ class AudioFileController extends MediaPlaybackController {
 
   @override
   Future<void> seek(Duration position) async {
-    if (isDisposed) return;
+    if (isDisposed || (_isPrepared && _takesNoSeek)) return;
     final length = value.duration;
     var target = position.isNegative ? Duration.zero : position;
     if (length != null && target > length) target = length;
@@ -235,6 +243,8 @@ class AudioFileController extends MediaPlaybackController {
       // Sent before the value reads ready, so that each comes before a play.
       await player.setVolume(_engineVolume);
       if (value.speed != 1) await player.setPlaybackRate(value.speed);
+      // A seek kept from before the load has nowhere to go.
+      if (_takesNoSeek) value = value.copyWith(position: Duration.zero);
       if (value.position > Duration.zero) await _seek(player, value.position);
       if (!_isCurrent(player)) return;
       value = value.copyWith(phase: MediaPlaybackPhase.ready);

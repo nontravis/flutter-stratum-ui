@@ -227,21 +227,24 @@ void main() {
 
   testWidgets('a replay of a clip of unknown length sends no seek, also when '
       'one was under way at the end', (tester) async {
-    engine.length = Duration.zero;
-    final controller = await playing(tester);
-    engine.holdsSeeks = true;
-    unawaited(controller.seek(const Duration(seconds: 45)));
-    await tester.pump();
-    engine.complete();
-    await tester.pump();
+    // Android sends no seek at all to a clip with no length.
+    await onPlatform(TargetPlatform.iOS, () async {
+      engine.length = Duration.zero;
+      final controller = await playing(tester);
+      engine.holdsSeeks = true;
+      unawaited(controller.seek(const Duration(seconds: 45)));
+      await tester.pump();
+      engine.complete();
+      await tester.pump();
 
-    await controller.play();
-    await tester.pump();
+      await controller.play();
+      await tester.pump();
 
-    expect(seeks(), ['seek:45']);
-    engine.endSeeks();
-    await tester.pump();
-    await end(tester, [controller]);
+      expect(seeks(), ['seek:45']);
+      engine.endSeeks();
+      await tester.pump();
+      await end(tester, [controller]);
+    });
   });
 
   testWidgets('a seek right after an end shows its own position while paused', (

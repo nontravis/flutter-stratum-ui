@@ -132,6 +132,32 @@ class _Player extends VideoPlayerController {
   bool get hasLength =>
       value.duration > Duration.zero && value.duration != _endless;
 
+  bool _isGone = false;
+
+  /// The package reads a clip as completed once its position reaches the stated
+  /// length, and a play then starts it over. A clip can hold more: a browser
+  /// states a fragmented stream short, and a phone states the first window of a
+  /// live one. So the length is kept ahead of the position, and only the
+  /// engine's own end, or a seek to the length, completes the clip.
+  @override
+  Future<Duration?> get position async {
+    final at = await super.position;
+    if (!_isGone &&
+        at != null &&
+        value.isInitialized &&
+        !value.isCompleted &&
+        at >= value.duration) {
+      value = value.copyWith(duration: at + const Duration(microseconds: 1));
+    }
+    return at;
+  }
+
+  @override
+  Future<void> dispose() {
+    _isGone = true;
+    return super.dispose();
+  }
+
   @override
   set value(VideoPlayerValue next) {
     super.value = next.isInitialized && next.duration <= Duration.zero

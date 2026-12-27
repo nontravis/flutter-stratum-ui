@@ -26,6 +26,9 @@ class FakeVideoPlatform extends VideoPlayerPlatform {
   /// The position the engine reports when asked.
   Duration position = Duration.zero;
 
+  /// Holds each answer about the position until completed.
+  Completer<void>? positionGate;
+
   /// Holds each player's readiness until a test calls [ready].
   bool holdsReady = false;
 
@@ -138,7 +141,10 @@ class FakeVideoPlatform extends VideoPlayerPlatform {
   }
 
   @override
-  Future<Duration> getPosition(int playerId) async => position;
+  Future<Duration> getPosition(int playerId) async {
+    await positionGate?.future;
+    return position;
+  }
 
   @override
   Future<void> setVolume(int playerId, double volume) async =>

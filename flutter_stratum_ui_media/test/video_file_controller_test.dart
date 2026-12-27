@@ -376,6 +376,125 @@ void main() {
       await endVideo(tester, controller);
     });
 
+    // A browser reads a fragmented stream's length short, and it grows while
+    // the clip plays.
+    testWidgets('a clip that plays past its stated length ends only when the '
+        'engine says so', (tester) async {
+      final controller = await playingVideo(tester);
+
+      engine.position = engine.length + const Duration(seconds: 1);
+      await tester.pump(_tick);
+
+      expect(controller.value.isEnded, isFalse);
+      expect(controller.value.isPlaying, isTrue);
+      expect(controller.value.position, engine.length);
+
+      engine.emit(VideoEventType.completed);
+      await tester.pump();
+
+      expect(controller.value.isEnded, isTrue);
+      expect(controller.value.isPlaying, isFalse);
+      await endVideo(tester, controller);
+    });
+
+    // A phone states a live stream's first window as its length, so the clip
+    // reads completed while it plays on, and a rebuffer then stops it.
+    testWidgets('a rebuffer at the stated length is no end', (tester) async {
+      final controller = await playingVideo(tester);
+      engine.position = engine.length;
+      await tester.pump(_tick);
+
+      engine
+        ..emit(VideoEventType.bufferingStart)
+        ..emit(VideoEventType.isPlayingStateUpdate, isPlaying: false);
+      await tester.pump();
+
+      expect(controller.value.isEnded, isFalse);
+      expect(controller.value.isPlaying, isTrue);
+      expect(controller.value.isBuffering, isTrue);
+      await endVideo(tester, controller);
+    });
+
+    for (final isWeb in [false, true]) {
+      testWidgets('a play after a pause past the stated length goes on from '
+          'there, isWeb $isWeb', (tester) async {
+        final controller = await playingVideo(tester, isWeb: isWeb);
+        engine.position = engine.length + const Duration(seconds: 1);
+        await tester.pump(_tick);
+        await controller.pause();
+        await tester.pump(_tick);
+        engine.calls.clear();
+
+        await controller.play();
+        await tester.pump(_tick);
+
+        expect(engine.calls, contains('play'));
+        expect(engine.calls, isNot(contains('seek:0')));
+        expect(controller.value.isPlaying, isTrue);
+
+        // Its end is a real one, so the play after it starts over.
+        engine.emit(VideoEventType.completed);
+        await tester.pump(_tick);
+        engine.calls.clear();
+        await controller.play();
+        await tester.pump(_tick);
+
+        expect(engine.calls, containsAllInOrder(['seek:0', 'play']));
+        await endVideo(tester, controller);
+      });
+    }
+
+    testWidgets('an error after a play that went on past the stated length is '
+        'a failure, not a refused play', (tester) async {
+      final controller = await playingVideo(tester, isWeb: true);
+      engine.position = engine.length + const Duration(seconds: 1);
+      await tester.pump(_tick);
+      await controller.pause();
+      await controller.play();
+      await tester.pump(_tick);
+
+      engine.fail(PlatformException(code: 'MEDIA_ERR_NETWORK', message: 'x'));
+      await tester.pump(_tick);
+
+      expect(controller.value.phase, MediaPlaybackPhase.failed);
+      tester.takeException();
+      await endVideo(tester, controller);
+    });
+
+    // A phone counts a live position from the start of a window that moves on.
+    testWidgets("a position before the engine's window reads as the start", (
+      tester,
+    ) async {
+      final controller = await playingVideo(tester);
+
+      engine.position = const Duration(seconds: -7);
+      await tester.pump(_tick);
+
+      expect(controller.value.position, Duration.zero);
+      expect(controller.value.isPlaying, isTrue);
+
+      await controller.pause();
+      expect(controller.value.position, Duration.zero);
+      await endVideo(tester, controller);
+    });
+
+    testWidgets("a seek to the end while it plays ends at the engine's end", (
+      tester,
+    ) async {
+      final controller = await playingVideo(tester);
+
+      await controller.seek(engine.length);
+      await tester.pump(_tick);
+
+      expect(controller.value.isEnded, isFalse);
+      expect(controller.value.isPlaying, isTrue);
+
+      engine.emit(VideoEventType.completed);
+      await tester.pump();
+      expect(controller.value.isEnded, isTrue);
+      await endVideo(tester, controller);
+    });
+
     testWidgets('an end with a buffering event last still reads as ended', (
       tester,
     ) async {

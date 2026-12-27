@@ -24,7 +24,9 @@ const _settle = Duration(milliseconds: 100);
 /// controller does.
 ///
 /// A clip with no known length, such as a live stream, has no duration and
-/// takes no seek; after its end, a play loads it again.
+/// takes no seek; after its end, a play loads it again. Where the engine states
+/// a length shorter than the clip, as for a live stream on an Android phone, a
+/// seek to that length can end it early, and the next play starts it over.
 ///
 /// Linux has no video engine here: with none added by the app, a controller is
 /// failed with no retry from the start. A play that a browser refuses leaves it
@@ -362,19 +364,29 @@ class VideoFileController extends VideoPlaybackController {
       unawaited(_run(() => engine.setSpeed(value.speed)));
     }
     // Until a replay's seek lands, the engine still stands at the end.
-    final position = _seeks.isRunning || engine.isCompleted
+    final place = _seeks.isRunning || isAtEnd
         ? value.position
         : engine.position;
-    if (_startingFrom case final from? when position > from) {
+    // Before the value holds it within the stated length, which a clip can
+    // play past.
+    if (_startingFrom case final from? when place > from) {
       _startingFrom = null;
       _unanswered = null;
     }
-    value = value.copyWith(position: position, isBuffering: engine.isBuffering);
+    // A phone's live window moves on, and a position can then lie before it.
+    value = value.copyWith(
+      position: _within(place),
+      isBuffering: engine.isBuffering,
+    );
   }
 
   /// With a length, the engine then seeks to the last frame by itself.
+  ///
+  /// A seek to the length reads completed too, while the clip still plays: the
+  /// engine's own end pauses it first.
   bool _isAtEnd(VideoEngine engine) =>
       engine.isCompleted &&
+      !engine.isPlaying &&
       (!engine.hasLength || engine.position >= engine.duration);
 
   void _end() {
