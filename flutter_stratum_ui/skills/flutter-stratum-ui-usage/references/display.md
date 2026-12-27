@@ -1397,8 +1397,10 @@ when it closes.
   viewer enlarge from it, on the picture that widget already draws, and shrink back to the item in view. The flight
   starts from that widget's look, which a Stratum picture component gives it (else set `borderRadius` and `fit` on the
   `SharedElement`), and morphs to the contained picture with square corners on a straight line; the close lasts as
-  long as the open. The black ground and the controls fade in and out around the item; with no tag, or no such widget,
-  the item shows at once on open and fades on close. The viewer needs no router setup. The flight rules are in
+  long as the open. A file with no cover flies its mark only while the viewer's page shows that mark: on the
+  cannot-preview card, and on a video or audio file's page. The black ground and the controls fade in and out around
+  the item; with no tag, no such widget, or a page that shows the file's content, the item shows at once on open and
+  fades on close. The viewer needs no router setup. The flight rules are in
   [style.md](style.md) (Fly one element between two pages).
 - **`pictureSize`** — the real picture's size in logical px, so the flight aims at the picture's rect from its first
   frame; left null, the flight reads the size once the picture has decoded.
@@ -1540,7 +1542,8 @@ StratumMediaPreview(
   `customWidth` and `customHeight` replace those sides, and with both set the preview fills that box.
 - **`semanticLabel`** — what the preview shows, in words.
 - **A press** — an item and nothing more is the default use: a tap, a click, Enter, or Space opens the viewer on that
-  one item, and an item with no `tag` still enlarges from the preview, a file with no picture included.
+  one item, and an item with no `tag` still enlarges from the preview when both draw the same thing: its picture, or
+  its file mark. A text file, an audio file with no cover, and a file mark whose page shows content fade instead.
 - **`onPressed`** — runs in place of the viewer. Pass it for a PDF, viewer actions, or several items: a PDF needs
   `showMediaViewer(context, items: [item], previewers: const [MediaViewerPdfPreviewer()])`, from
   `flutter_stratum_ui_media_actions`. Set the item's `tag` there, so it still enlarges from the preview.

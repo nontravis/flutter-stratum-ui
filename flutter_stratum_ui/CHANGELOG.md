@@ -4,6 +4,10 @@
 
 - The `outline` mark of `StratumFile` and `StratumFileIcon` is a white page in every theme, with the light theme's
   border, label, and glyph colors. A dark theme drew it on the page color. The media viewer's file mark follows.
+- Changed: a file with no cover flies its mark into and out of the media viewer only while the viewer's page shows
+  that mark, as on the cannot-preview card and on a video or audio file's page. A text file, a previewed PDF, a picture
+  file with no cover, and a preview of an audio file fade instead, and a text preview or an audio preview no longer
+  sends a mark or glyph across the screen.
 - Fixed: the plain glyph of a file whose kind is unknown was drawn at half its color's opacity.
 - When a copy action in the media viewer succeeds, "Copied", or the action's own success text, shows as the compact
   notice. Every other outcome still shows as a card.

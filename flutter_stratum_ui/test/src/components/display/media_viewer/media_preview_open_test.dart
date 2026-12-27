@@ -35,6 +35,16 @@ MediaViewerFile _file(String name, {String? mimeType, String content = 'x'}) =>
       mimeType: mimeType,
     );
 
+Future<MediaViewerFile> _pngFile(WidgetTester tester) async {
+  final image = await pictureOf(tester);
+  late final Uint8List bytes;
+  await tester.runAsync(() async {
+    final data = await image.toByteData(format: ui.ImageByteFormat.png);
+    bytes = data!.buffer.asUint8List();
+  });
+  return MediaViewerFile.bytes(bytes, name: 'photo.png');
+}
+
 Future<MediaViewerItem> _image(WidgetTester tester) async =>
     MediaViewerItem.image(ReadyPicture(await pictureOf(tester)));
 
@@ -422,32 +432,54 @@ void main() {
     expect(tester.takeException(), isNull);
   });
 
-  for (final name in ['report.pdf', 'song.mp3']) {
-    testWidgets(
-      'a file with no cover and no tag flies its mark into the viewer '
-      'and back: $name',
-      (tester) async {
-        await _pumpApp(
-          tester,
-          _sized(StratumMediaPreview(item: MediaViewerItem.file(_file(name)))),
-        );
-        final mark = find.descendant(
-          of: _flight,
-          matching: find.byType(FileMark),
-        );
-
-        await _tapOpen(tester);
-        await tester.pump(_midFlight);
-        expect(mark, findsOneWidget);
-        await tester.pumpAndSettle();
-
-        await _close(tester);
-        await tester.pump(_midFlight);
-        expect(mark, findsOneWidget);
-        await tester.pumpAndSettle();
-        expect(tester.takeException(), isNull);
-      },
+  testWidgets('a file with no cover and no tag flies its mark into the '
+      'viewer and back', (tester) async {
+    await _pumpApp(
+      tester,
+      _sized(
+        StratumMediaPreview(item: MediaViewerItem.file(_file('report.zip'))),
+      ),
     );
+    final mark = find.descendant(of: _flight, matching: find.byType(FileMark));
+
+    await _tapOpen(tester);
+    await tester.pump(_midFlight);
+    expect(mark, findsOneWidget);
+    await tester.pumpAndSettle();
+
+    await _close(tester);
+    await tester.pump(_midFlight);
+    expect(mark, findsOneWidget);
+    await tester.pumpAndSettle();
+    expect(tester.takeException(), isNull);
+  });
+
+  for (final entry in {
+    'a text file': () => _file('notes.txt', content: 'Title'),
+    'an audio file with no cover': () => _file('song.mp3'),
+    'an image file with no cover': null,
+  }.entries) {
+    testWidgets('${entry.key} fades into the viewer and back, and nothing '
+        'flies', (tester) async {
+      final file = entry.value?.call() ?? await _pngFile(tester);
+      await _pumpApp(
+        tester,
+        _sized(StratumMediaPreview(item: MediaViewerItem.file(file))),
+      );
+
+      await _tapOpen(tester);
+      await tester.pump(_midFlight);
+      expect(_flight, findsNothing);
+      await tester.pumpAndSettle();
+      expect(_viewer, findsOneWidget);
+
+      await _close(tester);
+      await tester.pump(_midFlight);
+      expect(_flight, findsNothing);
+      await tester.pumpAndSettle();
+      expect(_viewer, findsNothing);
+      expect(tester.takeException(), isNull);
+    });
   }
 
   testWidgets("a text file's lines stay whole and in place through the open "
@@ -501,28 +533,6 @@ void main() {
     );
   });
 
-  testWidgets('the mark of a text file grows from nothing at the center of the '
-      'preview and shrinks back into it', (tester) async {
-    await _pumpApp(
-      tester,
-      _sized(
-        StratumMediaPreview(item: MediaViewerItem.file(_file('notes.txt'))),
-      ),
-    );
-    final at = tester.getCenter(_subject);
-
-    final (first, last) = await _endsOfFlight(
-      tester,
-      find.descendant(of: _flight, matching: find.byType(FileMark)),
-    );
-
-    for (final rect in [first, last]) {
-      expect(rect.longestSide, lessThan(2));
-      expect(rect.center.dx, closeTo(at.dx, 0.5));
-      expect(rect.center.dy, closeTo(at.dy, 0.5));
-    }
-  });
-
   testWidgets('a picture that loads late fades in over an empty box', (
     tester,
   ) async {
@@ -573,7 +583,7 @@ void main() {
     await _pumpApp(
       tester,
       _sized(
-        StratumMediaPreview(item: MediaViewerItem.file(_file('report.pdf'))),
+        StratumMediaPreview(item: MediaViewerItem.file(_file('report.zip'))),
       ),
     );
 
