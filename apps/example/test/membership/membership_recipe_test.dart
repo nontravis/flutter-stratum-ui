@@ -33,6 +33,7 @@ class _HeldServer extends MembershipServerStandIn {
 
   Completer<void>? hold;
   Completer<void>? holdRead;
+  bool loseSubmitReply = false;
   int sends = 0;
 
   @override
@@ -67,6 +68,7 @@ class _HeldServer extends MembershipServerStandIn {
       personal: personal,
       password: password,
     );
+    if (loseSubmitReply) throw const ServerUnreachable();
   }
 }
 
@@ -721,7 +723,10 @@ void main() {
       ..hold = null;
     hold.complete();
     await tester.pumpAndSettle();
-    expect(find.text('Your application was not sent'), findsOneWidget);
+    expect(
+      find.text('We could not confirm that your application was sent'),
+      findsOneWidget,
+    );
     expect(server.sends, 1);
     server.isOnline.value = true;
     await press(tester, _button('Retry'));
@@ -729,6 +734,33 @@ void main() {
     expect(server.sends, 2);
     expect(location(), '/');
     expect(find.text('Your application was sent'), findsOneWidget);
+  });
+
+  testWidgets('a send with no answer is said to be unconfirmed and safe to '
+      'repeat, and a later change that ends the form names that send', (
+    tester,
+  ) async {
+    await keepDraft();
+    await open(tester, '/membership/confirm');
+    server.loseSubmitReply = true;
+    await type(tester, 'Account password', _password);
+    await press(tester, _button('Send application'));
+    expect(
+      find.text('We could not confirm that your application was sent'),
+      findsOneWidget,
+    );
+    expect(find.textContaining('It counts only once'), findsOneWidget);
+
+    await press(tester, _button('Back'));
+    await type(tester, 'Address', '2 Sample Road');
+    await tester.pump(_saveDelay);
+    await tester.pumpAndSettle();
+
+    expect(location(), '/');
+    expect(
+      find.textContaining('an earlier send that got no answer'),
+      findsOneWidget,
+    );
   });
 
   testWidgets('after an accepted form, another application starts empty', (
@@ -1045,7 +1077,10 @@ void main() {
     await press(tester, _button('Send application'));
 
     expect(find.text('This password is not right. Enter it again.'), findsOne);
-    expect(find.text('Your application was not sent'), findsNothing);
+    expect(
+      find.text('We could not confirm that your application was sent'),
+      findsNothing,
+    );
     expect(location(), '/membership/confirm');
     expect(hasFocusIn(_field('Account password')), isTrue);
     final field = tester.widget<EditableText>(
@@ -1121,7 +1156,10 @@ void main() {
       await type(tester, 'Account password', _password);
       await press(tester, _button('Send application'));
       await press(tester, _button('Retry').last);
-      expect(find.text('Your application was not sent'), findsOneWidget);
+      expect(
+        find.text('We could not confirm that your application was sent'),
+        findsOneWidget,
+      );
       expect(hasFocusIn(_button('Send application')), isTrue);
     },
   );

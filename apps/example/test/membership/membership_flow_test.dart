@@ -45,6 +45,7 @@ class _HeldServer extends MembershipServerStandIn {
   Completer<void>? hold;
   Completer<void>? holdRead;
   Completer<void>? holdDelete;
+  bool loseSaveReply = false;
   bool loseSubmitReply = false;
   bool failDelete = false;
   ServerDraft? wrongDraft;
@@ -76,6 +77,10 @@ class _HeldServer extends MembershipServerStandIn {
     saves++;
     await hold?.future;
     await super.saveDraft(draft);
+    if (loseSaveReply) {
+      loseSaveReply = false;
+      throw const ServerUnreachable();
+    }
   }
 
   @override
@@ -233,6 +238,68 @@ void main() {
     expect(server.saves, 2);
     expect((await serverDraft())?.answers.fullName, 'Second');
     expect(flow.unsavedChanges.hasUnsavedChanges, isFalse);
+  });
+
+  testWidgets('saves asked for while one hangs wait as one, so a send waits '
+      'two deadlines at most before it goes out', (tester) async {
+    final flow = await saved();
+    server.hold = Completer();
+    for (final name in ['A', 'An', 'Ann', 'Anne']) {
+      flow.changePersonal(_named(name));
+      await tester.pump(_delay);
+    }
+    Object? error;
+    unawaited(
+      flow.submit(password: _password).then((_) {}, onError: (e) => error = e),
+    );
+    await tester.pump(serverDeadline * 3);
+
+    expect(server.saves, 3);
+    expect(server.submitted, hasLength(1));
+    expect(error, isA<ServerUnreachable>());
+  });
+
+  testWidgets('a change after Start over is saved, although a save asked for '
+      'before it still waits', (tester) async {
+    final flow = await saved();
+    final hold = server.hold = Completer<void>();
+    flow.changePersonal(_named('Running'));
+    await tester.pump(_delay);
+    flow.changePersonal(_named('Waiting'));
+    await tester.pump(_delay);
+
+    unawaited(flow.startOver());
+    flow.changePersonal(_named('New'));
+    final saving = flow.saveNow();
+    server.hold = null;
+    hold.complete();
+    await saving;
+
+    expect((await serverDraft())?.answers.fullName, 'New');
+  });
+
+  testWidgets('answers cleared after a save with a lost reply are cleared on '
+      'the server too', (tester) async {
+    final flow = await signedIn();
+    server.loseSaveReply = true;
+    flow.changePersonal(_personal);
+    await flow.saveNow();
+    expect(flow.saveStatus, DraftSaveStatus.failed);
+
+    flow.changePersonal(
+      const PersonalAnswers(
+        fullName: '',
+        nationalId: '',
+        address: '',
+        phone: '',
+      ),
+    );
+    await flow.saveNow();
+
+    expect(flow.saveStatus, DraftSaveStatus.saved);
+    final kept = (await serverDraft())?.answers;
+    expect(kept?.fullName, isEmpty);
+    expect(kept?.nationalId, isEmpty);
   });
 
   testWidgets('the status goes saving, then saved', (tester) async {

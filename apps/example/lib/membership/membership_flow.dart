@@ -73,6 +73,9 @@ class MembershipFlow extends ChangeNotifier {
   /// before one is void.
   int _signOuts = 0;
   Timer? _saveTimer;
+
+  /// The save that waits for its turn; null once it runs or a drop voids it.
+  Future<void>? _waitingSave;
   Future<void> _last = Future.value();
   bool _isDisposed = false;
 
@@ -208,14 +211,16 @@ class MembershipFlow extends ChangeNotifier {
 
   /// Saves what is not saved yet, without waiting for the EndUser to stop.
   ///
+  /// One save at most waits behind the calls before it. A call made meanwhile
+  /// returns that one, so a server with no answer never piles up deadlines.
+  ///
   /// A failure shows in [saveStatus] and leaves the answers unsaved. When
   /// another tab ended the sign-in, it sends nothing and clears the flow as
   /// [signOut] does. When the draft was sent or deleted elsewhere, it ends the
   /// form with [isClosedElsewhere].
   Future<void> saveNow() {
     _saveTimer?.cancel();
-    final drops = _drops;
-    return _inTurn(() => _save(drops));
+    return _waitingSave ??= _queueSave();
   }
 
   /// Clears the answers and deletes both drafts, the device's at once; does
@@ -327,10 +332,20 @@ class MembershipFlow extends ChangeNotifier {
     notifyListeners();
   }
 
+  Future<void> _queueSave() {
+    final drops = _drops;
+    return _inTurn(() {
+      // A drop means that another save may wait by now.
+      if (drops == _drops) _waitingSave = null;
+      return _save(drops);
+    });
+  }
+
   /// Forgets the draft and its answers, and voids the saves asked for so far.
   void _drop() {
     _saveTimer?.cancel();
     _drops++;
+    _waitingSave = null;
     _savedEdits = _edits;
     _draftId = null;
     _interests = _noInterests;
@@ -513,6 +528,8 @@ class MembershipFlow extends ChangeNotifier {
       personal.phone,
     ].any((answer) => answer.isNotEmpty);
     if (!hasPersonal && !_isOnServer) return;
+    // Set before the call: one with no answer may still have reached it.
+    _isOnServer = true;
     await _answered(
       _server.saveDraft(
         ServerDraft(
@@ -523,7 +540,6 @@ class MembershipFlow extends ChangeNotifier {
         ),
       ),
     );
-    if (drops == _drops) _isOnServer = true;
   }
 
   /// The answer of a server [call], waited for until [serverDeadline].

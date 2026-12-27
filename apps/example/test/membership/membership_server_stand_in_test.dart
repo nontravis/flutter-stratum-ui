@@ -30,14 +30,32 @@ ServerDraft _draft(
   answers: _personal,
 );
 
+/// Device storage that can be full.
+base class _Storage extends InMemorySharedPreferencesAsync {
+  _Storage() : super.empty();
+
+  bool isFull = false;
+
+  @override
+  Future<bool> setString(
+    String key,
+    String value,
+    SharedPreferencesOptions options,
+  ) async {
+    if (isFull) throw Exception('storage');
+    return super.setString(key, value, options);
+  }
+}
+
 void main() {
+  late _Storage storage;
   late SharedPreferencesAsync preferences;
   late DateTime now;
   late MembershipServerStandIn server;
 
   setUp(() {
-    SharedPreferencesAsyncPlatform.instance =
-        InMemorySharedPreferencesAsync.empty();
+    storage = _Storage();
+    SharedPreferencesAsyncPlatform.instance = storage;
     preferences = SharedPreferencesAsync();
     now = _savedAt;
     server = MembershipServerStandIn(now: () => now);
@@ -107,6 +125,29 @@ void main() {
     expect((await stored())['applications'], {
       'ann': ['d1'],
     });
+  });
+
+  test('a send the device could not store is stored when sent again', () async {
+    await server.saveDraft(_draft('d1'));
+    storage.isFull = true;
+    await expectLater(submit('d1'), throwsException);
+    storage.isFull = false;
+
+    await submit('d1');
+
+    expect((await stored())['applications'], {
+      'ann': ['d1'],
+    });
+  });
+
+  test('a send the device could not store is refused once its draft is '
+      'deleted', () async {
+    storage.isFull = true;
+    await expectLater(submit('d1'), throwsException);
+    storage.isFull = false;
+    await server.deleteDraft(accountId: 'ann', draftId: 'd1');
+
+    await expectLater(submit('d1'), throwsA(isA<DraftClosed>()));
   });
 
   test('an accepted draft id sent again with other answers is refused, and '

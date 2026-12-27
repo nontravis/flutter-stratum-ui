@@ -146,8 +146,9 @@ class _MembershipStartPageState extends State<MembershipStartPage> {
               feedbackState: FeedbackState.warning,
               title: 'This application was already sent or deleted',
               description:
-                  'That happened in another window or on another device. Your '
-                  'latest changes here were not sent.',
+                  'That happened in another window, on another device, or by '
+                  'an earlier send that got no answer. Your latest changes here '
+                  'were not sent.',
             ),
           if (_hasSignInFailed)
             const StratumAlert(
@@ -878,10 +879,10 @@ class _ConfirmStepState extends State<_ConfirmStep> {
           if (_hasFailed)
             StratumAlert(
               feedbackState: FeedbackState.negative,
-              title: 'Your application was not sent',
+              title: 'We could not confirm that your application was sent',
               description:
-                  'Your answers are kept. Check your connection, then '
-                  'send it again.',
+                  'Your answers are kept. Check your connection, then send it '
+                  'again. It counts only once.',
               primaryButton: StratumButton(label: 'Retry', onPressed: _retry),
             ),
         ],

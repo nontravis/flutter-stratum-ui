@@ -148,7 +148,9 @@ class MembershipServerStandIn {
       personal.address,
       personal.phone,
     ]);
-    if (_accepted.contains(sent)) return;
+    // An accepted send counts only once it is stored: a store can fail.
+    final isStored = data.applications[accountId]?.contains(draftId) ?? false;
+    if (isStored && _accepted.contains(sent)) return;
     if (data.isClosed(accountId, draftId)) throw const DraftClosed();
     _accepted.add(sent);
     data.applications.putIfAbsent(accountId, () => {}).add(draftId);
