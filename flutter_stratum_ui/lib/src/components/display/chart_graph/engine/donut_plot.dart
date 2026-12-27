@@ -51,7 +51,11 @@ class _DonutPlotState extends AnimatedWidgetBaseState<DonutPlot> {
         colors: widget.colors,
         centerRadius: widget.centerRadius,
         ringWidth: widget.ringWidth,
-        gap: widget.gap,
+        gap: _restingGap(
+          widget.values,
+          widget.centerRadius + widget.ringWidth,
+          widget.gap,
+        ),
         cornerRadius: widget.cornerRadius,
       ),
       (value) => _RingTween(begin: value as _Ring),
@@ -65,6 +69,28 @@ class _DonutPlotState extends AnimatedWidgetBaseState<DonutPlot> {
     size: Size.infinite,
     painter: _DonutPainter(ring: _ring!.evaluate(animation), paths: _paths),
   );
+}
+
+/// The angle each of [values] takes, in radians, 0 for one not above zero.
+List<double> _sweeps(List<double> values) {
+  final total = values.fold(0.0, (sum, v) => sum + math.max(v, 0));
+  // The share divides first, so a lone value sweeps exactly a full turn.
+  return [
+    for (final value in values)
+      if (value > 0) 2 * math.pi * (value / total) else 0.0,
+  ];
+}
+
+/// The gap the slices of [values] share at rest: [gap], less where it would be
+/// wider than what the thinnest slice draws beside it at the [outer] edge.
+///
+/// Taken from a ring at rest, never from a frame of a run, where a slice on
+/// its way in or out is thinner than any that stays.
+double _restingGap(List<double> values, double outer, double gap) {
+  final thinnest = _sweeps(values)
+      .where((sweep) => sweep > 0)
+      .fold(math.pi, math.min);
+  return math.min(math.max(gap, 0), outer * math.sin(thinnest / 2));
 }
 
 /// What one frame of the donut draws.
@@ -149,42 +175,18 @@ class _SlicePaths {
   }
 
   List<Path?> _build(_Ring ring, Offset center) {
-    final total = ring.values.fold(0.0, (sum, v) => sum + math.max(v, 0));
-    // The share divides first, so a lone value sweeps exactly a full turn.
-    final sweeps = [
-      for (final value in ring.values)
-        if (value > 0) 2 * math.pi * (value / total) else 0.0,
-    ];
-    final halfGap = _halfGap(ring, sweeps);
     final paths = <Path?>[];
     var start = 0.0;
-    for (final sweep in sweeps) {
-      paths.add(sweep > 0 ? _slice(ring, center, start, sweep, halfGap) : null);
+    for (final sweep in _sweeps(ring.values)) {
+      paths.add(sweep > 0 ? _slice(ring, center, start, sweep) : null);
       start += sweep;
     }
     return paths;
   }
 
-  /// Half the gap all slices share: the ring's own, less where the gap would
-  /// be wider than what the thinnest slice draws beside it at the outer edge.
-  double _halfGap(_Ring ring, List<double> sweeps) {
-    final thinnest = sweeps.where((sweep) => sweep > 0).fold(math.pi, math.min);
-    final outer = ring.centerRadius + ring.ringWidth;
-    return math.min(
-      math.max(ring.gap, 0) / 2,
-      outer * math.sin(thinnest / 2) / 2,
-    );
-  }
-
   /// The path of the slice from [start] over [sweep], both in radians, or
-  /// null on a ring with no room for it.
-  Path? _slice(
-    _Ring ring,
-    Offset center,
-    double start,
-    double sweep,
-    double halfGap,
-  ) {
+  /// null when the gap leaves nothing of it.
+  Path? _slice(_Ring ring, Offset center, double start, double sweep) {
     final inner = ring.centerRadius;
     final outer = inner + ring.ringWidth;
     final outerRect = Rect.fromCircle(center: center, radius: outer);
@@ -196,6 +198,7 @@ class _SlicePaths {
         ..addOval(innerRect);
     }
 
+    final halfGap = ring.gap / 2;
     // The sine of half the sweep: how fast the two edges part, per px out.
     final spread = math.sin(math.min(sweep, math.pi) / 2);
     if (outer * spread <= halfGap) return null;

@@ -113,6 +113,22 @@ Offset _fromEdge(
 Offset _polar(double degrees, double radius) =>
     _fromEdge(degrees, along: radius, across: 0, turn: 1);
 
+/// The clear length along the middle of the ring between the first red slice
+/// clockwise from three o'clock and the green one after it.
+double _redGreenGap(_Pixels pixels) {
+  const step = 0.1;
+  var seenRed = false;
+  var clear = 0;
+  for (var tenth = 0; tenth < 3600; tenth++) {
+    final color = pixels.at(_polar(tenth * step, 112));
+    final painted = color.a > 0.5;
+    if (painted && color.r > 0.5) seenRed = true;
+    if (painted && color.g > 0.5 && seenRed) break;
+    if (!painted && seenRed) clear++;
+  }
+  return clear * step * math.pi / 180 * 112;
+}
+
 List<Path> _drawnPaths(WidgetTester tester) {
   final paths = <Path>[];
   expect(
@@ -495,6 +511,50 @@ void main() {
 
     await tester.pumpAndSettle();
     expect((await _pixels(tester)).at(_polar(128, 112.5)), _blue);
+  });
+
+  testWidgets('a donut keeps its gap while slices come, go, and rescale', (
+    tester,
+  ) async {
+    const duration = Duration(milliseconds: 400);
+    for (final (from, to) in <(List<double>, List<double>)>[
+      ([1, 1], [1, 1, 1]),
+      ([1, 1, 1], [1, 1]),
+      ([1, 1, 0], [1, 1, 1]),
+      ([1, 1, 1], [1, 1, 0]),
+      ([1, 1], [100, 100, 100]),
+    ]) {
+      Widget host(List<double> values) => _donut(
+        values,
+        [_red, _green, _blue].sublist(0, values.length),
+        duration: duration,
+      );
+      await tester.pumpWidget(const SizedBox());
+      await tester.pumpWidget(host(from));
+      await tester.pumpWidget(host(to));
+      for (final elapsed in [1, 40, 160, 190]) {
+        await tester.pump(Duration(milliseconds: elapsed));
+        expect(
+          _redGreenGap(await _pixels(tester)),
+          closeTo(_halfGap * 2, 0.4),
+          reason: '$from to $to, after $elapsed ms more',
+        );
+      }
+    }
+  });
+
+  testWidgets('a donut moves a narrowed gap to the full one over a run', (
+    tester,
+  ) async {
+    const duration = Duration(milliseconds: 400);
+    Widget host(List<double> values) =>
+        _donut(values, [_red, _green], duration: duration);
+    await tester.pumpWidget(host([1, 89]));
+    await tester.pumpWidget(host([45, 45]));
+
+    // Halfway from the 4.36 that [1, 89] rests at to 7.5.
+    await tester.pump(const Duration(milliseconds: 200));
+    expect(_redGreenGap(await _pixels(tester)), closeTo(5.93, 0.4));
   });
 
   testWidgets('a donut builds no path again on an unchanged frame', (
