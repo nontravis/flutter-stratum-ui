@@ -17,6 +17,7 @@ import 'package:flutter_stratum_ui/src/components/common/style/animated_styled_b
 import 'package:flutter_stratum_ui/src/components/common/style/backdrop_root.dart';
 import 'package:flutter_stratum_ui/src/components/common/utility/space_directional.dart';
 import 'package:flutter_stratum_ui/src/components/control/modal_close_button/modal_close_button.dart';
+import 'package:flutter_stratum_ui/src/components/feedback/message/alert_look.dart';
 import 'package:flutter_stratum_ui/src/components/feedback/message/message_action_row.dart';
 import 'package:flutter_stratum_ui/src/components/feedback/message/message_body.dart';
 import 'package:flutter_stratum_ui/src/components/feedback/toast/toast_card_look.dart';
@@ -32,7 +33,6 @@ import 'package:flutter_stratum_ui/src/extensions/context_extension.dart';
 import 'package:flutter_stratum_ui/src/themes/component_defaults.dart';
 import 'package:flutter_stratum_ui/src/themes/constant/feedback_state.dart';
 import 'package:flutter_stratum_ui/src/themes/constant/widget_size.dart';
-import 'package:flutter_stratum_ui/src/themes/icons/phosphor_icons.g.dart';
 import 'package:flutter_stratum_ui/src/themes/system/system_bar_fill.dart';
 import 'package:flutter_stratum_ui/src/themes/theme.dart';
 import 'package:material_ui/material_ui.dart' hide Badge;
@@ -504,7 +504,7 @@ class _ToastFace extends StatelessWidget {
                   child:
                       notice.icon ??
                       Icon(
-                        _iconOf(notice.kind),
+                        AlertLook.glyphOf(notice.kind ?? FeedbackState.info),
                         color: colors.icon,
                         size: size,
                       ),
@@ -523,14 +523,6 @@ class _ToastFace extends StatelessWidget {
       child: icon,
     );
   }
-
-  /// The kind's icon: every kind differs by icon as well as color.
-  static IconData _iconOf(FeedbackState? kind) => switch (kind) {
-    FeedbackState.positive => PhosphorIconsFill.checkCircle,
-    FeedbackState.info || null => PhosphorIconsFill.info,
-    FeedbackState.warning => PhosphorIconsFill.warning,
-    FeedbackState.negative => PhosphorIconsFill.warningCircle,
-  };
 
   /// The notice's own buttons and link in the Figma order of the layout, null
   /// with none; each unset style, size, and mode takes its slot's default,
