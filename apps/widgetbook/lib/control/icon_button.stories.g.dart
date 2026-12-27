@@ -35,6 +35,9 @@ its own, and a target grown to the platform minimum around the drawn
 size; a tiny size's 24 px box is its own target, and a box drawn under
 24 px keeps the platform's.
 
+Inside a [MediaGround], a button with no opaque fill, and every shaded one,
+takes the look of the picture under it; a [customStyle] color wins.
+
 ## Use when
 
 - A standard action such as edit, delete, share, or favorite sits in a

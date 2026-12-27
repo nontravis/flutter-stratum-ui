@@ -909,6 +909,8 @@ FileDropScope(
 - **`MediaGroundLook`** — the colors a component takes from the picture it lies on: `fill` at rest, `hoverFill`,
   `pressFill`, and `content` for the glyph and text. A widget reads it and never builds it.
 
+**Catalog path:** Foundation / Media ground
+
 ## Hover and focus observers
 
 - **`HoverBuilder`** — `HoverBuilder(builder: (context, hovered, child) => ..., child: c, onHover: (hovered) {})`
