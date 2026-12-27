@@ -59,25 +59,32 @@ class MediaPlateInk extends InheritedWidget {
     return own;
   }
 
+  /// [color] for a style that names it: a [yielding] one, taken from a built
+  /// style, as an equal instance that stays in a plate.
+  static Color named(Color color) =>
+      _yielding[color] == null ? color : _copyOf(color);
+
   /// [child] with its text and icons in [color].
   static Widget cover({required Color color, required Widget child}) =>
       _PlateCover(color: color, child: child);
 
-  /// [child] with the plate's text color over a default text style that a
-  /// widget between the plate and here set anew, such as Flutter's [Material].
-  static Widget resume({required Widget child}) => Builder(
-    builder: (context) {
-      final ink = _of(context);
-      if (ink == null || ink.isEnded) return child;
-      return _inked(
+  /// [child] with the plate's text color again, below a widget at [context]
+  /// that sets a default text style anew, such as Flutter's [Material]; [child]
+  /// alone where the text at [context] is no longer the plate's.
+  static Widget resume(BuildContext context, {required Widget child}) {
+    final ink = _of(context);
+    if (ink == null || ink.isEnded) return child;
+    if (DefaultTextStyle.of(context).style is! _PlateTextStyle) return child;
+    return Builder(
+      builder: (context) => _inked(
         color: ink.color,
         textAround: _textAround(context) ?? _engineTextColor,
         iconsAround: ink.iconsAround,
         icons: null,
         child: child,
-      );
-    },
-  );
+      ),
+    );
+  }
 
   /// [child] with the text and icon colors that lay around the plate; a color
   /// set between the plate and [context] stays, and so does every size.

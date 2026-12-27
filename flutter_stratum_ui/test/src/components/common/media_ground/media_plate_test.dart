@@ -611,6 +611,29 @@ void main() {
     expect(await drawn(onGround: true), off);
   });
 
+  testWidgets('a tappable box in a Flutter Material in a plate keeps the '
+      "Material's text color", (tester) async {
+    await _show(
+      tester,
+      _scene(
+        MediaPlate(
+          child: Material(
+            color: _white,
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              children: [const Text('plain'), _tappable(const Text('tapped'))],
+            ),
+          ),
+        ),
+        picture: solidPicture(_black),
+      ),
+    );
+
+    final around = _textColor(tester, 'plain');
+    expect(around, isNot(_white));
+    expect(_textColor(tester, 'tapped'), around);
+  });
+
   testWidgets('a caption that names its color keeps it', (tester) async {
     await _show(
       tester,
@@ -680,6 +703,44 @@ void main() {
       expect(_textColor(tester, text), primary, reason: text);
     }
   });
+
+  for (final (order, size) in [('first', 13.0), ('last', 15.0)]) {
+    testWidgets('a color taken from a built style and named in a recipe stays, '
+        'the recipe built $order of two equal ones', (tester) async {
+      final primary = _light.color.text.defaults.primary;
+      await _show(
+        tester,
+        _scene(
+          Builder(
+            builder: (context) {
+              final built = StratumTextStyle.body.build(context).color!;
+              TextStyle named(Color color) =>
+                  StratumTextStyle.body.size(size).color(color).build(context);
+              final styles = order == 'first'
+                  ? [named(built), named(primary)]
+                  : [named(primary), named(built)];
+              return MediaPlate(
+                child: Column(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    for (final style in styles) Text('named', style: style),
+                  ],
+                ),
+              );
+            },
+          ),
+          picture: solidPicture(_black),
+        ),
+      );
+
+      expect(
+        tester
+            .renderObjectList<RenderParagraph>(find.text('named'))
+            .map((text) => text.text.style!.color),
+        [primary, primary],
+      );
+    });
+  }
 
   testWidgets('a plate off a picture is its child alone', (tester) async {
     const caption = Column(

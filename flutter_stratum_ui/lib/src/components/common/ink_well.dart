@@ -1147,9 +1147,7 @@ class _StratumInkWellState extends State<StratumInkWell>
                     ? ringVisible && FocusVisibility.instance.value
                     : null,
                 // The Material around it sets a default text style anew.
-                child: MediaPlateInk.maybeOf(context) == null
-                    ? content
-                    : MediaPlateInk.resume(child: content),
+                child: MediaPlateInk.resume(context, child: content),
               ),
             ),
           ),

@@ -892,12 +892,13 @@ FileDropScope(
   )
   ```
 
-- **Color in a plate** — a plain `Text`, an `Icon`, and a `StratumTextStyle` that names no color take the plate's,
-  also when the style of the `Text` was built above the plate, as in the sample, and in a tappable box. For a
-  `TextSpan`, a `RichText`, a `DefaultTextStyle` of your own, or a text in a Flutter `Material`, build that style inside
-  the plate. A recipe with a `color*` getter or `.color(...)`, `.colorPrimary` included, keeps its own, and you answer
-  for its contrast. Every Stratum component but a button keeps its look, and so does all that lies on an opaque card in
-  the plate. A text size or a color you set between the plate and that card still reaches it.
+- **Color in a plate** — a plain `Text`, an `Icon`, and a `StratumTextStyle` that names no color take the plate's, in a
+  tappable box too. The style of a `Text` may be built above the plate, as in the sample. Build it inside the plate for
+  a `TextSpan`, a `RichText`, a `DefaultTextStyle`, an `AnimatedDefaultTextStyle`, a style with `inherit: false`, and a
+  text in a Flutter `Material`. A recipe with a `color*` getter or `.color(...)`, `.colorPrimary` included, keeps its
+  own, and you answer for its contrast. To name the color of a built style, pass it to `.color(...)`, not to a
+  `TextStyle`. Every Stratum component but a button keeps its look, and so does all that lies on an opaque card in the
+  plate.
 - **A plate in a plate** — takes the outer plate's look and paints no fill or corner of its own; only its padding stays.
 - **A button in a plate** — takes the plate's look, never one of its own from the picture, so its glyph matches the
   caption. A button with no fill or a translucent one, and every `shaded` button, paints no fill at rest and darkens its

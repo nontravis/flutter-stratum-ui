@@ -117,7 +117,10 @@ abstract final class TypographyResolver {
     );
 
     return TextStyle(
-      color: recipe.customColor ?? _color(theme.color, recipe.colorRole),
+      color: switch (recipe.customColor) {
+        final color? => MediaPlateInk.named(color),
+        null => _color(theme.color, recipe.colorRole),
+      },
       fontSize: sizes.drawnFontSize,
       fontWeight: drawn,
       fontStyle: recipe.fontStyle,
