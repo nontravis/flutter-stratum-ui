@@ -61,11 +61,8 @@ class MediaPlate extends StatelessWidget {
           tween: ColorTween(end: look.content),
           duration: motion.duration ?? Duration.zero,
           curve: Curves.easeInOutSine,
-          builder: (context, color, child) => MediaPlateInk.cover(
-            context,
-            color: color ?? look.content,
-            child: child!,
-          ),
+          builder: (_, color, child) =>
+              MediaPlateInk.cover(color: color ?? look.content, child: child!),
           child: content,
         ),
       ),

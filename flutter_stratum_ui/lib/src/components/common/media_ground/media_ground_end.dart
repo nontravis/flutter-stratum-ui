@@ -1,7 +1,9 @@
+/// @docImport 'package:flutter_stratum_ui/src/components/common/media_ground/media_ground_widget.dart';
+library;
+
 import 'package:flutter/foundation.dart' show internal;
 import 'package:flutter/widgets.dart';
 import 'package:flutter_stratum_ui/src/components/common/media_ground/media_ground_scope.dart';
-import 'package:flutter_stratum_ui/src/components/common/media_ground/media_ground_widget.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/widget_style.dart';
 import 'package:flutter_stratum_ui/src/themes/media_plate_ink.dart';
 
@@ -17,8 +19,14 @@ class MediaGroundEnd extends StatelessWidget {
   final Widget child;
 
   @override
-  Widget build(BuildContext context) =>
-      MediaReach(ground: null, child: MediaPlateInk.end(context, child: child));
+  Widget build(BuildContext context) => MediaReach(
+    ground: null,
+    child: MediaPlateInk.end(
+      context,
+      // Keeps the child's state when a plate starts or ends around it.
+      child: KeyedSubtree(key: GlobalObjectKey(context), child: child),
+    ),
+  );
 }
 
 /// Whether [style], at its target, lies opaque over what is behind it.

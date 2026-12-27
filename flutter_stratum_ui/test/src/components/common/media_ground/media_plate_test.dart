@@ -9,6 +9,7 @@ import 'package:flutter_stratum_ui/src/components/common/layout/card_layout.dart
 import 'package:flutter_stratum_ui/src/components/common/layout/container_layout.dart';
 import 'package:flutter_stratum_ui/src/components/common/layout/modal_layout.dart';
 import 'package:flutter_stratum_ui/src/components/common/layout/show_modal_layout.dart';
+import 'package:flutter_stratum_ui/src/components/common/media_ground/media_ground_end.dart';
 import 'package:flutter_stratum_ui/src/components/common/media_ground/media_ground_widget.dart';
 import 'package:flutter_stratum_ui/src/components/common/media_ground/media_plate.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/badge/stratum_badge_variant.dart';
@@ -19,8 +20,12 @@ import 'package:flutter_stratum_ui/src/components/common/model/media_viewer/medi
 import 'package:flutter_stratum_ui/src/components/common/model/media_viewer/media_viewer_item.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/media_viewer/media_viewer_preview_kind.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/media_viewer/media_viewer_previewer.dart';
+import 'package:flutter_stratum_ui/src/components/common/model/overlay/stratum_overlay_side.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/text_style/stratum_text_style.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/widget_style.dart';
+import 'package:flutter_stratum_ui/src/components/common/overlay/anchored_overlay.dart';
+import 'package:flutter_stratum_ui/src/components/common/overlay/overlay_controller.dart';
+import 'package:flutter_stratum_ui/src/components/common/responsive/window_size_scope.dart';
 import 'package:flutter_stratum_ui/src/components/common/style/style_decoration.dart';
 import 'package:flutter_stratum_ui/src/components/control/checkbox/checkbox.dart';
 import 'package:flutter_stratum_ui/src/components/control/icon_button/icon_button.dart';
@@ -32,6 +37,7 @@ import 'package:flutter_stratum_ui/src/components/display/file/file.dart';
 import 'package:flutter_stratum_ui/src/components/display/media_viewer/show_media_viewer.dart';
 import 'package:flutter_stratum_ui/src/themes/config/theme_config.dart';
 import 'package:flutter_stratum_ui/src/themes/config/theme_source.dart';
+import 'package:flutter_stratum_ui/src/themes/constant/window_size.dart';
 import 'package:flutter_stratum_ui/src/themes/theme_application.dart';
 import 'package:flutter_stratum_ui/src/themes/theme_data.dart';
 import 'package:flutter_stratum_ui/src/themes/theme_set.dart';
@@ -750,7 +756,11 @@ void main() {
     );
   });
 
-  for (final (name, color) in [('size', null), ('color', _red)]) {
+  for (final (name, color) in [
+    ('size', null),
+    ('color', _red),
+    ("color, the plate's own white,", _white),
+  ]) {
     testWidgets('an opaque box in a plate keeps the $name the app set between '
         'them', (tester) async {
       await _show(
@@ -835,6 +845,48 @@ void main() {
     await tester.pumpAndSettle();
   });
 
+  for (final (name, isOnCard) in [
+    ('a plate', false),
+    ('a card in a plate', true),
+  ]) {
+    testWidgets('a popover opened in a component with its own window size on '
+        '$name keeps its own colors', (tester) async {
+      final popover = StratumOverlayController();
+      addTearDown(popover.dispose);
+      final trigger = AnchoredOverlay(
+        controller: popover,
+        side: StratumOverlaySide.bottom,
+        overlayBuilder: (_, _, _) => _bare,
+        child: const SizedBox.square(dimension: 20),
+      );
+      await tester.pumpWidget(
+        _app(
+          _photoPage(
+            IconTheme(
+              data: const IconThemeData(color: _pageInk),
+              child: MediaPlate(
+                child: givenSubtree(
+                  windowSize: WindowSize.mobile,
+                  themeMode: null,
+                  child: isOnCard ? CardLayout(body: trigger) : trigger,
+                ),
+              ),
+            ),
+          ),
+        ),
+      );
+      await tester.pumpAndSettle();
+
+      popover.open();
+      await tester.pumpAndSettle();
+
+      final drawn = _Drawn.of(tester);
+      expect(drawn.text.color, _pageInk);
+      expect(drawn.icon.color, _pageInk);
+      expect(drawn.recipe.color, _light.color.text.defaults.primary);
+    });
+  }
+
   group('keeps its own colors, opened from a plate:', () {
     Future<BuildContext> openFrom(WidgetTester tester) async {
       const trigger = Key('trigger');
@@ -858,41 +910,92 @@ void main() {
       expect(_textColor(tester, 'recipe'), primary);
     });
 
+    /// Opens [open] from below [between], on the bare page or in a plate.
+    Future<_Drawn> drawnFrom(
+      WidgetTester tester,
+      void Function(BuildContext context) open, {
+      required Widget Function(Widget trigger) between,
+      required bool plate,
+    }) async {
+      const trigger = Key('trigger');
+      final opener = between(const SizedBox(key: trigger));
+      await tester.pumpWidget(const SizedBox());
+      await tester.pumpWidget(
+        _app(_photoPage(plate ? MediaPlate(child: opener) : opener)),
+      );
+      await tester.pumpAndSettle();
+      open(tester.element(find.byKey(trigger)));
+      await tester.pumpAndSettle();
+      return _Drawn.of(tester);
+    }
+
+    Future<void> expectOwnColors(
+      WidgetTester tester,
+      void Function(BuildContext context) open, {
+      required Widget Function(Widget trigger) between,
+    }) async {
+      final expected = await drawnFrom(
+        tester,
+        open,
+        between: between,
+        plate: false,
+      );
+      final drawn = await drawnFrom(
+        tester,
+        open,
+        between: between,
+        plate: true,
+      );
+
+      expect(drawn.text.color, expected.text.color);
+      expect(drawn.text.fontSize, expected.text.fontSize);
+      expect(drawn.icon.color, expected.icon.color);
+      expect(drawn.icon.fontSize, expected.icon.fontSize);
+      expect(drawn.recipe.color, expected.recipe.color);
+    }
+
+    Widget sized(Widget trigger, double? size) => DefaultTextStyle.merge(
+      style: TextStyle(fontSize: size),
+      child: IconTheme.merge(
+        data: IconThemeData(size: size),
+        child: trigger,
+      ),
+    );
+
     for (final MapEntry(key: name, value: open) in _bareRoutes.entries) {
       for (final size in [null, 30.0]) {
-        testWidgets('$name with no colors of its own'
-            '${size == null ? '' : ', a text size set in the plate'}', (
-          tester,
-        ) async {
-          Future<_Drawn> drawnFrom({required bool plate}) async {
-            const trigger = Key('trigger');
-            final opener = DefaultTextStyle.merge(
-              style: TextStyle(fontSize: size),
-              child: IconTheme.merge(
-                data: IconThemeData(size: size),
-                child: const SizedBox(key: trigger),
-              ),
-            );
-            await tester.pumpWidget(const SizedBox());
-            await tester.pumpWidget(
-              _app(_photoPage(plate ? MediaPlate(child: opener) : opener)),
-            );
-            await tester.pumpAndSettle();
-            open(tester.element(find.byKey(trigger)));
-            await tester.pumpAndSettle();
-            return _Drawn.of(tester);
-          }
-
-          final expected = await drawnFrom(plate: false);
-          final drawn = await drawnFrom(plate: true);
-
-          expect(drawn.text.color, expected.text.color);
-          expect(drawn.text.fontSize, expected.text.fontSize);
-          expect(drawn.icon.color, expected.icon.color);
-          expect(drawn.icon.fontSize, expected.icon.fontSize);
-          expect(drawn.recipe.color, expected.recipe.color);
-        });
+        testWidgets(
+          '$name with no colors of its own'
+          '${size == null ? '' : ', a text size set in the plate'}',
+          (tester) => expectOwnColors(
+            tester,
+            open,
+            between: (trigger) => sized(trigger, size),
+          ),
+        );
       }
+    }
+
+    for (final (name, theme) in <(String, Widget Function(Widget))>[
+      ('a Material theme', (child) => Theme(data: ThemeData(), child: child)),
+      (
+        'a theme application',
+        (child) => StratumThemeApplication(
+          themes: defaultThemeSet,
+          themeMode: ThemeMode.light,
+          child: child,
+        ),
+      ),
+    ]) {
+      testWidgets(
+        'a page that inherits the themes with no colors of its own, a text '
+        'size set below $name in the plate',
+        (tester) => expectOwnColors(
+          tester,
+          _bareRoutes['a page that inherits the themes']!,
+          between: (trigger) => theme(sized(trigger, 30)),
+        ),
+      );
     }
   });
 
@@ -937,23 +1040,28 @@ void main() {
     );
   }
 
-  testWidgets("a plate keeps its child's state when its ground ends", (
-    tester,
-  ) async {
-    Widget scene({required bool onGround}) => _scene(
-      ContainerLayout(
-        style: WidgetStyle(backgroundColor: onGround ? null : _white),
-        child: const MediaPlate(child: _Stateful()),
-      ),
-      picture: solidPicture(_black),
-    );
-    await _show(tester, scene(onGround: true));
-    final state = tester.state(find.byType(_Stateful));
+  for (final (name, child) in [
+    ('a plate', const _Stateful()),
+    ('the public end in a plate', const MediaGroundEnd(child: _Stateful())),
+  ]) {
+    testWidgets("$name keeps its child's state when the ground ends", (
+      tester,
+    ) async {
+      Widget scene({required bool onGround}) => _scene(
+        ContainerLayout(
+          style: WidgetStyle(backgroundColor: onGround ? null : _white),
+          child: MediaPlate(child: child),
+        ),
+        picture: solidPicture(_black),
+      );
+      await _show(tester, scene(onGround: true));
+      final state = tester.state(find.byType(_Stateful));
 
-    await _show(tester, scene(onGround: false));
+      await _show(tester, scene(onGround: false));
 
-    expect(tester.state(find.byType(_Stateful)), same(state));
-  });
+      expect(tester.state(find.byType(_Stateful)), same(state));
+    });
+  }
 
   testWidgets('text scale: the fill grows with its text', (tester) async {
     Future<Size> plateAt(double scale) async {
