@@ -1,3 +1,5 @@
+import 'dart:math' as math;
+
 import 'package:flutter/semantics.dart';
 import 'package:flutter_stratum_ui/src/components/common/l10n/built_in_labels.dart';
 import 'package:flutter_stratum_ui/src/components/common/loading/spinner_indeterminate.dart';
@@ -434,6 +436,10 @@ class _ToastFace extends StatelessWidget {
         textPadding: toastTextPaddingOf(theme, notice.layout),
         textLeastWidth: _inlineTextLeastWidth,
         runGap: _isMedium ? space.zero : space.xs4,
+        stackedBottomSpace: math.max(
+          0,
+          space.sm - (_isMedium ? space.xs4 : space.xs2),
+        ),
         minHeight: _rowMinHeight(theme, metrics),
       ),
       StratumToastLayout.compact => ToastInlineLook(
@@ -451,6 +457,7 @@ class _ToastFace extends StatelessWidget {
         textPadding: toastTextPaddingOf(theme, notice.layout),
         textLeastWidth: _inlineTextLeastWidth,
         runGap: space.zero,
+        stackedBottomSpace: space.zero,
         minHeight: _rowMinHeight(theme, metrics),
       ),
     };
