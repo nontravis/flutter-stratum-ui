@@ -116,7 +116,9 @@ abstract final class TypographyResolver {
     );
 
     return TextStyle(
-      color: recipe.customColor ?? _color(theme.color, recipe.colorRole),
+      color:
+          recipe.customColor ??
+          _color(theme.color, recipe.colorRole ?? FontColor.primary),
       fontSize: sizes.drawnFontSize,
       fontWeight: drawn,
       fontStyle: recipe.fontStyle,

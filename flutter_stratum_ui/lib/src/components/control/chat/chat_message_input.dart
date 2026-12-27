@@ -412,7 +412,7 @@ class _StratumChatMessageInputState extends State<StratumChatMessageInput> {
       child: StratumTextAreaEditor(
         controller: _controller,
         focusNode: _focusNode,
-        textStyle: StratumTextStyle.paragraph.s16,
+        textStyle: StratumTextStyle.paragraph.s16.colorPrimary,
         placeholder: widget.placeholder ?? labels.messagePlaceholder,
         semanticLabel: _fieldName(labels),
         minLines: 1,

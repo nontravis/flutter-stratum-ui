@@ -11,6 +11,12 @@
 - New `MediaGround`, which lays content over a picture and reads the pixels under each spot, and
   `MediaGround.maybeOf(context)`, which gives a widget the `MediaGroundLook` for its own box: faint with black content
   on a bright part, strong with white content on any other part and while the picture is not read.
+- New `MediaPlate`, which puts a fill behind a caption or a widget of your own on a `MediaGround`. Text and icons in it
+  take the color that reads on the fill, and a button in it takes the plate's look; both fade with the plate. Outside a
+  ground it shows its child alone.
+- Breaking: `StratumTextStyle.colorRole` is nullable. Null means the recipe names no color; it still reads as
+  `FontColor.primary`, and in a `MediaPlate` as the plate's content color. Add `.colorPrimary` to a recipe that must stay
+  primary there.
 - New `MediaGroundEnd`, which ends a media ground around an opaque surface the app draws itself. Opened surfaces and
   Stratum boxes with an opaque fill end it on their own, so what lies on them keeps its own colors; a translucent fill
   ends nothing.

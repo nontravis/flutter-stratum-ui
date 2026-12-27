@@ -859,6 +859,36 @@ FileDropScope(
   )
   ```
 
+- **`MediaPlate`** — `MediaPlate(child: caption)` puts the look's fill behind a caption or a widget of your own and
+  gives its text and icons the color that reads on it. Use it for any text on a picture; name no color, and no
+  `maybeOf` is needed. `padding` is 8 px at the start and end and 4 px at the top and bottom by default, and
+  `borderRadius` the theme's `radius.md`. Outside a ground it shows its child alone: no fill, padding, or corners.
+
+  ```dart
+  MediaGround(
+    media: Image.network(photoUrl, fit: BoxFit.cover),
+    child: Align(
+      alignment: AlignmentDirectional.bottomStart,
+      child: MediaPlate(
+        child: Text(
+          'ทะเลหมอกยามเช้า',
+          style: StratumTextStyle.body.s14.medium.build(context),
+        ),
+      ),
+    ),
+  )
+  ```
+
+- **Color in a plate** — a plain `Text`, an `Icon`, and a `StratumTextStyle` that names no color take the plate's. A
+  recipe with a `color*` getter or `.color(...)`, `.colorPrimary` included, keeps its own, and you answer for its
+  contrast. Every Stratum component but a button keeps its look, and so does all that lies on an opaque card in the
+  plate. A text size or a color you set between the plate and that card still reaches it.
+- **A plate in a plate** — takes the outer plate's look and paints no fill or corner of its own; only its padding stays.
+- **A button in a plate** — takes the plate's look, never one of its own from the picture, so its glyph matches the
+  caption. A button with no fill or a translucent one, and every `shaded` button, paints no fill at rest and darkens its
+  own box on hover and press. An opaque button keeps its look, and a `customStyle` color wins. `MediaGround.maybeOf`
+  inside a plate gives the plate's look.
+
 - **Where the ground ends** — at an opened surface and at an opaque one, where `maybeOf` returns null and a button
   keeps its own colors. A dialog, a sheet, a menu, a popover, and a combobox list take no look from the ground. A
   Stratum box, your own `*Layout` included, ends it on its own when every color of its `backgroundGradient`, or with no

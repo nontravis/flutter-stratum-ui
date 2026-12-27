@@ -75,7 +75,7 @@ final class DropdownLook {
       radius: BorderRadius.circular(
         size <= WidgetSize.small ? tokens.radius.sm : tokens.radius.md,
       ),
-      valueStyle: metrics.textStyle
+      valueStyle: metrics.textStyle.colorPrimary
           .build(context)
           .copyWith(
             color: isFilled
@@ -176,6 +176,7 @@ final class DropdownLook {
   }) {
     final line = metrics.textStyle
         .copyWith(textScalerOverride: TextScaler.noScaling)
+        .colorPrimary
         .build(context);
     final room =
         (min(boxHeight, metrics.height) - line.fontSize! * line.height!) / 2;

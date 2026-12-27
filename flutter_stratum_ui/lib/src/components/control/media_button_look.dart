@@ -7,9 +7,10 @@ import 'package:flutter_stratum_ui/src/extensions/context_extension.dart';
 import 'package:flutter_stratum_ui/src/themes/theme.dart';
 import 'package:flutter_stratum_ui/src/themes/theme_data.dart';
 
-/// The ground's look for a button that draws [look] at rest; null off a
-/// ground and for an opaque rest fill, unless [isShaded], which takes the look
-/// whatever its fill. [theme] is the button's own theme data.
+/// The ground's look, or the nearest plate's, for a button that draws [look]
+/// at rest; null off a ground and for an opaque rest fill, unless [isShaded],
+/// which takes the look whatever its fill. [theme] is the button's own theme
+/// data.
 MediaGroundLook? mediaButtonLookOf(
   BuildContext context,
   StratumButtonLook look,
@@ -17,10 +18,25 @@ MediaGroundLook? mediaButtonLookOf(
   required bool isShaded,
 }) {
   if (!isShaded && (look.fill?.a ?? 0) >= 1) return null;
+  final plate = mediaPlateLookOf(context);
+  if (plate != null) return onPlate(plate);
   final tone = mediaToneOf(context);
   if (tone == null) return null;
   return mediaLookOf(tone, plateOpacity: theme.opacity.mediaPlate);
 }
+
+/// [plate]'s look for a button inside the plate: no fill at rest; on hover and
+/// press, the black that brings the plate's own fill to the look's.
+MediaGroundLook onPlate(MediaGroundLook plate) => plate.copyWith(
+  fill: plate.fill.withValues(alpha: 0),
+  hoverFill: _darkening(plate.fill, to: plate.hoverFill),
+  pressFill: _darkening(plate.fill, to: plate.pressFill),
+);
+
+/// The black that, laid over [fill], gives [to]: two layers of black at `r`
+/// and `a` hold `1 - (1 - r) * (1 - a)`.
+Color _darkening(Color fill, {required Color to}) =>
+    to.withValues(alpha: fill.a >= 1 ? 0 : (to.a - fill.a) / (1 - fill.a));
 
 /// [look] with the ground's rest, hover, press, and busy fills and its
 /// content color; the border and the hover bevel stay.

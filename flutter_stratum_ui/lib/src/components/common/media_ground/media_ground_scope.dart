@@ -5,6 +5,7 @@ import 'package:flutter/scheduler.dart';
 import 'package:flutter/widgets.dart';
 import 'package:flutter_stratum_ui/src/components/common/media_ground/media_ground_picture.dart';
 import 'package:flutter_stratum_ui/src/components/common/media_ground/media_tone.dart';
+import 'package:flutter_stratum_ui/src/components/common/model/media_ground/media_ground_look.dart';
 
 /// How long a picture must hold still before it is read, so a fade-in is read
 /// once, at its end.
@@ -15,26 +16,44 @@ const _quiet = Duration(milliseconds: 200);
 ///
 /// Internal: not exported.
 MediaTone? mediaToneOf(BuildContext context) {
-  final ground = context
-      .dependOnInheritedWidgetOfExactType<MediaReach>()
-      ?.ground;
+  final ground = mediaGroundOf(context);
   if (ground == null) return null;
   context.dependOnInheritedElement(ground);
   return (ground as _MediaTonesElement).toneOf(context as Element);
 }
 
+/// The ground [context] reaches; null with none.
+///
+/// Internal: not exported.
+InheritedElement? mediaGroundOf(BuildContext context) =>
+    context.dependOnInheritedWidgetOfExactType<MediaReach>()?.ground;
+
+/// The look of the nearest plate around [context]; null with none.
+///
+/// Internal: not exported.
+MediaGroundLook? mediaPlateLookOf(BuildContext context) =>
+    context.dependOnInheritedWidgetOfExactType<MediaReach>()?.plateLook;
+
 /// What a context can reach: the nearest one decides.
 ///
 /// Internal: not exported.
 class MediaReach extends InheritedWidget {
-  const new({super.key, required this.ground, required super.child});
+  const new({
+    super.key,
+    required this.ground,
+    this.plateLook,
+    required super.child,
+  });
 
   /// Null means no ground, one further up included.
   final InheritedElement? ground;
 
+  /// The look of the nearest plate, which wins over [ground]; null with none.
+  final MediaGroundLook? plateLook;
+
   @override
   bool updateShouldNotify(MediaReach oldWidget) =>
-      !identical(ground, oldWidget.ground);
+      !identical(ground, oldWidget.ground) || plateLook != oldWidget.plateLook;
 }
 
 /// Gives each component in [child] its look on [picture].

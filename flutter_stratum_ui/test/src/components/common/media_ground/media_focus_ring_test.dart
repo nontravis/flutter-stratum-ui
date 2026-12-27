@@ -3,23 +3,26 @@ import 'dart:typed_data';
 import 'package:flutter/rendering.dart';
 import 'package:flutter_stratum_ui/src/components/common/ink_well.dart';
 import 'package:flutter_stratum_ui/src/components/common/layout/card_layout.dart';
-import 'package:flutter_stratum_ui/src/components/common/media_ground/media_ground_end.dart';
 import 'package:flutter_stratum_ui/src/components/common/media_ground/media_ground_widget.dart';
 import 'package:flutter_stratum_ui/src/components/common/media_ground/media_ring_scope.dart';
+import 'package:flutter_stratum_ui/src/components/common/model/avatar_group/stratum_avatar_group_member.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/brand_button/stratum_app_store.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/brand_button/stratum_brand_button_style.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/brand_button/stratum_social_brand.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/button/stratum_button_style.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/focus_border/stratum_focus_border_style.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/ink_well/stratum_ink_well_style.dart';
+import 'package:flutter_stratum_ui/src/components/common/model/menu/stratum_menu_item.dart';
 import 'package:flutter_stratum_ui/src/components/common/utility/focus_border.dart';
 import 'package:flutter_stratum_ui/src/components/control/app_store_button/app_store_button.dart';
 import 'package:flutter_stratum_ui/src/components/control/button/button.dart';
 import 'package:flutter_stratum_ui/src/components/control/icon_button/icon_button.dart';
+import 'package:flutter_stratum_ui/src/components/control/menu/popup_menu.dart';
 import 'package:flutter_stratum_ui/src/components/control/social_button/social_button.dart';
 import 'package:flutter_stratum_ui/src/components/control/split_button/split_button.dart';
 import 'package:flutter_stratum_ui/src/components/control/vertical_button/vertical_button.dart';
 import 'package:flutter_stratum_ui/src/components/display/avatar_group/avatar_overflow_button.dart';
+import 'package:flutter_stratum_ui/src/components/display/avatar_group/stratum_avatar_group.dart';
 import 'package:flutter_stratum_ui/src/themes/component_defaults.dart';
 import 'package:flutter_stratum_ui/src/themes/config/theme_config.dart';
 import 'package:flutter_stratum_ui/src/themes/config/theme_source.dart';
@@ -82,6 +85,14 @@ final _buttons = <String, Widget Function()>{
     size: WidgetSize.large,
     onPressed: () {},
   ),
+  'an avatar row that is one button': () => StratumAvatarGroup(
+    members: const [
+      StratumAvatarGroupMember(initials: 'AB'),
+      StratumAvatarGroupMember(initials: 'CD'),
+    ],
+    size: WidgetSize.small,
+    onPressed: () {},
+  ),
 };
 
 /// A tappable card, which is no button.
@@ -115,24 +126,24 @@ Widget _scene(Widget child, {bool onGround = true, StratumThemeData? theme}) {
   );
 }
 
-/// Shows [scene] and moves keyboard focus to its ring at [part].
-Future<void> _focus(WidgetTester tester, Widget scene, {int part = 0}) async {
+/// Shows [scene] and moves keyboard focus to its first ring.
+Future<void> _focus(WidgetTester tester, Widget scene) async {
+  await tester.pumpWidget(scene);
+  await settleMediaGround(tester);
+  await tester.pumpAndSettle();
+  await _focusRing(tester);
+}
+
+/// Moves keyboard focus to the ring at [part].
+Future<void> _focusRing(WidgetTester tester, {int part = 0}) async {
   FocusManager.instance.highlightStrategy =
       FocusHighlightStrategy.alwaysTraditional;
   addTearDown(
     () => FocusManager.instance.highlightStrategy =
         FocusHighlightStrategy.automatic,
   );
-  await tester.pumpWidget(scene);
-  await settleMediaGround(tester);
-  await tester.pumpAndSettle();
-  final inside = find
-      .descendant(
-        of: find.byType(StratumFocusBorder).at(part),
-        matching: find.byType(DecoratedBox),
-      )
-      .last;
-  Focus.of(tester.element(inside)).requestFocus();
+  final ring = find.byType(StratumFocusBorder).at(part);
+  Focus.of(tester.element(ring)).requestFocus();
   await tester.pumpAndSettle();
 }
 
@@ -333,13 +344,55 @@ void main() {
     });
 
     testWidgets('a button in a menu opened from the picture', (tester) async {
-      // An opened surface ends the ground inside the opening button's scope.
-      await _focus(
-        tester,
-        _scene(MediaRingScope(child: MediaGroundEnd(child: _card()))),
+      await tester.pumpWidget(
+        themedHost(
+          theme: defaultThemeSet.light,
+          RepaintBoundary(
+            key: _shot,
+            // The menu opens here, inside the shot.
+            child: Overlay.wrap(
+              child: MediaGround(
+                media: solidPicture(_red),
+                child: Align(
+                  alignment: Alignment.topLeft,
+                  child: StratumPopupMenu(
+                    triggerLabel: 'More',
+                    useRootNavigator: false,
+                    items: [
+                      StratumMenuItem.slot(
+                        child: Padding(
+                          padding: const EdgeInsets.all(16),
+                          child: _icon(),
+                        ),
+                      ),
+                    ],
+                    child: const SizedBox.square(dimension: 40),
+                  ),
+                ),
+              ),
+            ),
+          ),
+        ),
       );
+      await settleMediaGround(tester);
+      await tester.tapAt(tester.getCenter(find.bySemanticsLabel('More')));
+      await tester.pumpAndSettle();
+      final part = find
+          .byType(StratumFocusBorder)
+          .evaluate()
+          .toList()
+          .indexOf(
+            find
+                .ancestor(
+                  of: find.byType(Icon),
+                  matching: find.byType(StratumFocusBorder),
+                )
+                .evaluate()
+                .first,
+          );
+      await _focusRing(tester, part: part);
 
-      await expectThemeRing(tester);
+      await expectThemeRing(tester, part: part);
     });
 
     testWidgets('a button on a card in a ground', (tester) async {

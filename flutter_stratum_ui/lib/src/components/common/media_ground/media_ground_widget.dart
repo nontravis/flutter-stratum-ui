@@ -19,10 +19,13 @@ class MediaGround extends StatefulWidget {
   /// What lies on the picture, filling it.
   final Widget child;
 
-  /// Returns the look for the spot under [context]'s own box.
+  /// Returns the look for the spot under [context]'s own box, or the plate's
+  /// inside a `MediaPlate`.
   ///
   /// Null outside a [MediaGround]. [context] rebuilds when its look changes.
   static MediaGroundLook? maybeOf(BuildContext context) {
+    final plateLook = mediaPlateLookOf(context);
+    if (plateLook != null) return plateLook;
     final tone = mediaToneOf(context);
     if (tone == null) return null;
     return mediaLookOf(

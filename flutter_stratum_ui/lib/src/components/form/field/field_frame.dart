@@ -260,8 +260,8 @@ class _StratumFieldFrameState extends State<StratumFieldFrame> {
     final labelStep = widget.labelSize ?? widget.size;
     final small = labelStep != null && labelStep <= WidgetSize.small;
     final type = small
-        ? StratumTextStyle.body.s12.semiBold
-        : StratumTextStyle.body.s14.semiBold;
+        ? StratumTextStyle.body.s12.semiBold.colorPrimary
+        : StratumTextStyle.body.s14.semiBold.colorPrimary;
     return ExcludeSemantics(child: Text(label, style: type.build(context)));
   }
 

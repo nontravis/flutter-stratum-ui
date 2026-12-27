@@ -304,8 +304,8 @@ class _StratumButtonState extends State<StratumButton>
       widget.disabled ? hint.action : hint.tap,
     );
     // Which of black and white the look's content is, as the fill under the
-    // badge and the caps asks; null off a ground.
-    final isContentLight = media == null
+    // badge and the caps asks; null where the look's fill is not under them.
+    final isContentLight = media == null || custom?.background != null
         ? null
         : media.content.computeLuminance() > 0.5;
     Widget parts(Color labelColor, Color iconColor) => _parts(

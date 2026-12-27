@@ -17,6 +17,7 @@ import 'package:flutter_stratum_ui/src/components/common/layout/scrim.dart'
     show Scrim;
 import 'package:flutter_stratum_ui/src/components/common/layout/scroll_key_layer.dart';
 import 'package:flutter_stratum_ui/src/components/common/layout/stack_layout.dart';
+import 'package:flutter_stratum_ui/src/components/common/media_ground/media_ground_end.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/widget_style.dart';
 import 'package:flutter_stratum_ui/src/components/common/responsive/device_window.dart';
 import 'package:flutter_stratum_ui/src/extensions/context_extension.dart';
@@ -195,10 +196,8 @@ Future<T?> pushModalLayoutRoute<T>(
   final curve = motion.curve ?? Curves.easeInOutSine;
   final navigator = Navigator.of(context, rootNavigator: useRootNavigator);
   final pageAreas = PageAreasRegistry.controllerOf(context);
-  final carry = InheritedTheme.capture(
-    from: context,
-    to: navigator.context,
-  ).wrap;
+  final themes = InheritedTheme.capture(from: context, to: navigator.context);
+  Widget carry(Widget child) => themes.wrap(MediaGroundEnd(child: child));
   if (shown == ModalLayoutType.modal) {
     return navigator.push(
       _ModalLayoutRoute<T>(

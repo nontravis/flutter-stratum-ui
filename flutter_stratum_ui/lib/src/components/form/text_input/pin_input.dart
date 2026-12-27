@@ -584,7 +584,7 @@ class _StratumPinInputState extends State<StratumPinInput> {
         focusNode: _focusNode,
         autofocus: widget.autofocus,
         onChanged: _onUserEdit,
-        style: StratumTextStyle.header.s24
+        style: StratumTextStyle.header.s24.colorPrimary
             .build(context)
             .copyWith(color: transparent),
         cursorColor: transparent,

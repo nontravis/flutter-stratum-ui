@@ -575,6 +575,7 @@ class StratumChatMessage extends StratumStatelessWidget {
           : theme.color.text.defaults.primary);
 
   TextStyle _inkStyle(BuildContext context, StratumTextStyle style) => style
+      .colorPrimary
       .build(context)
       .copyWith(color: _textColor(StratumTheme.of(context)));
 
@@ -750,7 +751,7 @@ class StratumChatMessage extends StratumStatelessWidget {
       container: true,
       child: Text(
         words.join(' $_timeJoiner '),
-        style: StratumTextStyle.body.s12.regular
+        style: StratumTextStyle.body.s12.regular.colorPrimary
             .build(context)
             .copyWith(color: _timeColor(theme)),
       ),

@@ -1,3 +1,4 @@
+import 'package:flutter_stratum_ui/src/components/common/media_ground/media_plate_ink.dart';
 import 'package:flutter_stratum_ui/src/components/common/responsive/window_size_scope.dart';
 import 'package:flutter_stratum_ui/src/themes/constant/font_color.dart';
 import 'package:flutter_stratum_ui/src/themes/constant/font_size.dart';
@@ -43,7 +44,7 @@ class StratumTextStyle with _$StratumTextStyle {
     this.fontStyle,
     this.textDecoration,
     this.textShadows,
-    this.colorRole = FontColor.primary,
+    this.colorRole,
     this.customColor,
     this.themeModeOverride,
     this.localeOverride,
@@ -105,7 +106,10 @@ class StratumTextStyle with _$StratumTextStyle {
   final List<Shadow>? textShadows;
 
   /// The theme text color used when [customColor] is null.
-  final FontColor colorRole;
+  ///
+  /// Null names no color: it reads as [FontColor.primary], and in a
+  /// `MediaPlate` as the plate's content color.
+  final FontColor? colorRole;
 
   final Color? customColor;
 
@@ -240,20 +244,26 @@ class StratumTextStyle with _$StratumTextStyle {
   /// window scale; and the text scaler from [textScalerOverride], else
   /// [MediaQuery], else no scaling. The calling widget rebuilds only when
   /// one of these changes or a Google font face registers, so a resize
-  /// inside one breakpoint rebuilds no text.
-  TextStyle build(BuildContext context) => TypographyResolver.resolve(
-    this,
-    theme: StratumThemeApplication.of(context, themeMode: themeModeOverride),
-    locale:
-        localeOverride ??
-        Localizations.maybeLocaleOf(context) ??
-        View.of(context).platformDispatcher.locale,
-    windowSize: windowSizeOverride ?? WindowSizeScope.maybeOf(context),
-    textScaler:
-        textScalerOverride ??
-        MediaQuery.maybeTextScalerOf(context) ??
-        TextScaler.noScaling,
-  );
+  /// inside one breakpoint rebuilds no text. A recipe that names no color
+  /// takes the content color of the `MediaPlate` around [context].
+  TextStyle build(BuildContext context) {
+    final style = TypographyResolver.resolve(
+      this,
+      theme: StratumThemeApplication.of(context, themeMode: themeModeOverride),
+      locale:
+          localeOverride ??
+          Localizations.maybeLocaleOf(context) ??
+          View.of(context).platformDispatcher.locale,
+      windowSize: windowSizeOverride ?? WindowSizeScope.maybeOf(context),
+      textScaler:
+          textScalerOverride ??
+          MediaQuery.maybeTextScalerOf(context) ??
+          TextScaler.noScaling,
+    );
+    final namesNoColor = colorRole == null && customColor == null;
+    final ink = namesNoColor ? MediaPlateInk.maybeOf(context) : null;
+    return ink == null ? style : style.copyWith(color: ink);
+  }
 
   // Helpers
 

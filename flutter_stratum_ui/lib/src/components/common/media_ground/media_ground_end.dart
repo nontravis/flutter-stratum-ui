@@ -2,10 +2,12 @@ import 'package:flutter/foundation.dart' show internal;
 import 'package:flutter/widgets.dart';
 import 'package:flutter_stratum_ui/src/components/common/media_ground/media_ground_scope.dart';
 import 'package:flutter_stratum_ui/src/components/common/media_ground/media_ground_widget.dart';
+import 'package:flutter_stratum_ui/src/components/common/media_ground/media_plate_ink.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/widget_style.dart';
 
 /// Ends the [MediaGround] around an opaque surface the app draws itself:
-/// a button or plate in [child] keeps the look it has off a ground.
+/// what lies in [child] keeps the look it has off a ground, in a `MediaPlate`
+/// too.
 ///
 /// A Stratum box with an opaque fill ends the ground on its own.
 class MediaGroundEnd extends StatelessWidget {
@@ -15,7 +17,8 @@ class MediaGroundEnd extends StatelessWidget {
   final Widget child;
 
   @override
-  Widget build(BuildContext context) => MediaReach(ground: null, child: child);
+  Widget build(BuildContext context) =>
+      MediaReach(ground: null, child: MediaPlateInk.end(context, child: child));
 }
 
 /// Whether [style], at its target, lies opaque over what is behind it.

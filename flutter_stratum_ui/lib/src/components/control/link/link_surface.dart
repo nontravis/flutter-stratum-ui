@@ -289,7 +289,10 @@ class _LinkSurfaceState extends State<LinkSurface> {
 
   TextStyle _wordsStyle(BuildContext context, StratumLinkTextMetrics metrics) =>
       widget.inlineStyle ??
-      StratumTextStyle.body.size(metrics.textSize.value).build(context);
+      StratumTextStyle.body
+          .size(metrics.textSize.value)
+          .colorPrimary
+          .build(context);
 }
 
 /// Keeps Space from pressing a link: the ink well treats it as an activation

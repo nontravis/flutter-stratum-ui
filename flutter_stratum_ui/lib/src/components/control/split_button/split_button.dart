@@ -353,7 +353,7 @@ class _StratumSplitButtonState extends State<StratumSplitButton> {
       labelColor: labelColor,
       iconColor: iconColor,
       shadows: _labelShadowsOf(theme),
-      isContentLight: media == null
+      isContentLight: media == null || custom?.background != null
           ? null
           : media.content.computeLuminance() > 0.5,
     );

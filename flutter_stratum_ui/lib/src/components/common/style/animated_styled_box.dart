@@ -2,6 +2,7 @@ import 'package:flutter/widgets.dart';
 import 'package:flutter_stratum_ui/src/components/common/layout/modal_corner_bend.dart';
 import 'package:flutter_stratum_ui/src/components/common/media_ground/media_ground_end.dart';
 import 'package:flutter_stratum_ui/src/components/common/media_ground/media_ground_scope.dart';
+import 'package:flutter_stratum_ui/src/components/common/media_ground/media_plate_ink.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/widget_style.dart';
 import 'package:flutter_stratum_ui/src/components/common/responsive/window_size_scope.dart';
 import 'package:flutter_stratum_ui/src/components/common/style/backdrop_root.dart';
@@ -375,9 +376,10 @@ class _AnimatedStyledBoxState extends State<AnimatedStyledBox>
 
   /// Asked of the target style, never of a frame between two styles.
   bool _endsGround() =>
-      context.dependOnInheritedWidgetOfExactType<MediaReach>()?.ground !=
-          null &&
-      endsMediaGround(_style.end!);
+      endsMediaGround(_style.end!) &&
+      // A route opened from a plate carries its color, and no ground.
+      (mediaGroundOf(context) != null ||
+          MediaPlateInk.maybeOf(context) != null);
 
   static bool _hasBackground(WidgetStyle style) =>
       style.backgroundColor != null ||

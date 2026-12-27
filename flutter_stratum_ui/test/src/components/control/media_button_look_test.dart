@@ -902,6 +902,71 @@ void main() {
     variant: TargetPlatformVariant.only(TargetPlatform.macOS),
   );
 
+  testWidgets(
+    "a badge and the caps on a caller's own fill look as they do off a ground",
+    (tester) async {
+      final save = StratumKeyboardShortcut(
+        id: 'save',
+        keys: const [StratumKey.character('K')],
+        onInvoked: () {},
+      );
+      for (final button in [
+        StratumButton(
+          label: 'Save',
+          badgeText: 'New',
+          style: StratumButtonStyle.ghost,
+          customStyle: const StratumButtonCustomStyle(
+            background: _white,
+            foreground: _black,
+          ),
+          shortcut: save,
+          onPressed: () {},
+        ),
+        StratumSplitButton(
+          label: 'Save',
+          menuLabel: 'More',
+          badgeText: 'New',
+          style: StratumButtonStyle.ghost,
+          customStyle: const StratumSplitButtonCustomStyle(
+            background: _white,
+            foreground: _black,
+          ),
+          onPressed: () {},
+          onMenuPressed: () {},
+        ),
+      ]) {
+        final setup = ShortcutSetup(
+          hintVisibility: StratumShortcutHintVisibility.always,
+          overrides: const {},
+          child: StratumShortcutScope(shortcuts: [save], child: button),
+        );
+        final colors = <bool, List<Color>>{};
+        for (final onGround in [false, true]) {
+          await _show(
+            tester,
+            setup,
+            picture: solidPicture(_black),
+            onGround: onGround,
+          );
+          colors[onGround] = [
+            _textColor(tester, 'New'),
+            if (button is StratumButton) _textColor(tester, 'K'),
+          ];
+          expect(
+            await _textContrast(tester, find.byType(StratumBadge), 'New'),
+            greaterThanOrEqualTo(4.5),
+            reason: 'badge of ${button.runtimeType}, on a ground: $onGround',
+          );
+          await tester.pumpWidget(const SizedBox());
+        }
+
+        expect(colors[true], colors[false], reason: '${button.runtimeType}');
+      }
+      // Shortcut caps show on a desktop platform.
+    },
+    variant: TargetPlatformVariant.only(TargetPlatform.macOS),
+  );
+
   testWidgets("a badge's app-wide text color stays on a button on a ground", (
     tester,
   ) async {
