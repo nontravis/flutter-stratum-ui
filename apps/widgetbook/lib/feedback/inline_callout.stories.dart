@@ -342,7 +342,7 @@ Widget _foodScene(BuildContext context) => _screen(
     title: _nutsTitle.of(context),
     description: _nutsBody.of(context),
     accent: StratumFeedbackAccent.medium,
-    size: WidgetSize.small,
+    size: WidgetSize.medium,
   ),
 );
 

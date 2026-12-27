@@ -14,9 +14,9 @@ abstract class StratumTreeNode with _$StratumTreeNode {
   /// the label; null draws none, and an empty one is a mistake. [icon] draws
   /// before the label, sized and colored by the tree; a [disabled] node dims.
   ///
-  /// An [expandable] node shows its chevron before it has [children], so the
-  /// app can fetch them when the user opens it; a [loading] node draws a
-  /// spinner at the end of its row and reads the loading label.
+  /// An [expandable] node can be opened before it has [children], so the app
+  /// can fetch them then; a [loading] node draws a spinner at the end of its
+  /// row and reads the loading label.
   @Assert('id.length > 0', 'StratumTreeNode.id must not be empty')
   @Assert('label.length > 0', 'StratumTreeNode.label must not be empty')
   @Assert(

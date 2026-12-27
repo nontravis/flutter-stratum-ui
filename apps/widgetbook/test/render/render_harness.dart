@@ -86,6 +86,7 @@ final _fillPagePaths = {
   '${CatalogSection.feedback.label}/Placeholder page',
   '${CatalogFolder.toast}/Toast',
   '${CatalogFolder.toast}/Inline toast',
+  '${CatalogFolder.toast}/Compact toast',
   '${CatalogSection.utility.label}/Web zoom',
 };
 

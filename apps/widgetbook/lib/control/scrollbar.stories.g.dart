@@ -52,7 +52,8 @@ picks the bar's axis. `customWidth` sets the bar's thickness and
   not through the bar, and a plain Flutter scroll view handles only the
   keys its own shortcuts map
 - Pressing the track scrolls one viewport and a Windows arrow button
-  scrolls one step and repeats while held, so dragging is never required
+  scrolls one step and repeats while held (on a page view, one page and no
+  repeat), so dragging is never required
 - At rest the clipped edge is the cue that content overflows in on-scroll
   mode, and the thumb is the cue in always mode
 - Keeps its fades and the wait when motion is reduced; only the hover and

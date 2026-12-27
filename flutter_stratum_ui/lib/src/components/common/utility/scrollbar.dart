@@ -59,32 +59,36 @@ EdgeInsetsDirectional clearOfScrollbar(
   };
 }
 
-/// [clearOfScrollbar] for a vertical scroll view at [context] where [behavior]
-/// builds it a scrollbar, else [padding] as given.
+/// [clearOfScrollbar] for a scroll view along [axis] at [context] where
+/// [behavior] builds it a scrollbar, else [padding] as given.
 ///
 /// Internal: `utility.dart` hides it.
 EdgeInsetsDirectional clearOfBuiltScrollbar(
   BuildContext context,
   EdgeInsetsDirectional padding,
-  ScrollBehavior behavior,
-) {
-  final cleared = clearOfScrollbar(context, padding);
+  ScrollBehavior behavior, {
+  Axis axis = Axis.vertical,
+}) {
+  final cleared = clearOfScrollbar(context, padding, axis: axis);
   if (cleared == padding) return padding;
-  return buildsScrollbar(context, behavior) ? cleared : padding;
+  return buildsScrollbar(context, behavior, axis: axis) ? cleared : padding;
 }
 
-/// Whether [behavior] builds a scrollbar over a vertical scroll view at
+/// Whether [behavior] builds a scrollbar over a scroll view along [axis] at
 /// [context].
 ///
 /// Internal: `utility.dart` hides it.
-bool buildsScrollbar(BuildContext context, ScrollBehavior behavior) {
+bool buildsScrollbar(
+  BuildContext context,
+  ScrollBehavior behavior, {
+  Axis axis = Axis.vertical,
+}) {
   final controller = ScrollController();
   const probe = SizedBox.shrink();
-  final built = behavior.buildScrollbar(
-    context,
-    probe,
-    ScrollableDetails.vertical(controller: controller),
-  );
+  final built = behavior.buildScrollbar(context, probe, switch (axis) {
+    Axis.vertical => ScrollableDetails.vertical(controller: controller),
+    Axis.horizontal => ScrollableDetails.horizontal(controller: controller),
+  });
   controller.dispose();
   return !identical(built, probe);
 }
@@ -130,7 +134,8 @@ const disabledScrollbarStyle = StratumScrollbarStyle(
 ///   not through the bar, and a plain Flutter scroll view handles only the
 ///   keys its own shortcuts map
 /// - Pressing the track scrolls one viewport and a Windows arrow button
-///   scrolls one step and repeats while held, so dragging is never required
+///   scrolls one step and repeats while held (on a page view, one page and no
+///   repeat), so dragging is never required
 /// - At rest the clipped edge is the cue that content overflows in on-scroll
 ///   mode, and the thumb is the cue in always mode
 /// - Keeps its fades and the wait when motion is reduced; only the hover and
@@ -1017,7 +1022,8 @@ class _TrackTapRecognizer extends TapGestureRecognizer {
 }
 
 /// An arrow button of the Windows look: one press scrolls a step toward the
-/// arrow and holding repeats it until release.
+/// arrow and holding repeats it until release. On a page view it turns one
+/// page and does not repeat.
 class _WindowsArrowButton extends StatefulWidget {
   const new({
     required this.arrow,
@@ -1071,24 +1077,31 @@ class _WindowsArrowButtonState extends State<_WindowsArrowButton> {
     widget.onHoverChanged(hovered);
   }
 
-  void _step() {
+  /// Steps toward the arrow; false on a page position, where holding must
+  /// not repeat.
+  bool _step() {
     final controller =
         widget.controller ?? PrimaryScrollController.maybeOf(context);
-    if (controller == null || !controller.hasClients) return;
+    if (controller == null || !controller.hasClients) return true;
     final position = controller.position;
-    if (!position.physics.shouldAcceptUserOffset(position)) return;
+    if (!position.physics.shouldAcceptUserOffset(position)) return true;
     final sign = widget.arrow == position.axisDirection ? 1 : -1;
+    final step = position is PageMetrics
+        ? position.viewportDimension *
+              (position as PageMetrics).viewportFraction
+        : widget.metrics.arrowStep;
     position.jumpTo(
-      (position.pixels + sign * widget.metrics.arrowStep).clamp(
+      (position.pixels + sign * step).clamp(
         position.minScrollExtent,
         position.maxScrollExtent,
       ),
     );
+    return position is! PageMetrics;
   }
 
   void _press() {
     _release();
-    _step();
+    if (!_step()) return;
     _repeat = Timer(widget.metrics.arrowRepeatDelay, () {
       _step();
       _repeat = Timer.periodic(

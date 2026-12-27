@@ -1,5 +1,7 @@
 import 'package:flutter/foundation.dart';
+import 'package:flutter_stratum_ui/src/components/common/model/tree_view/stratum_tree_expand_button_mode.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/tree_view/stratum_tree_node.dart';
+import 'package:flutter_stratum_ui/src/components/common/model/tree_view/stratum_tree_row_tap_action.dart';
 import 'package:flutter_stratum_ui/src/components/navigation/tree_view/tree_expand_button.dart';
 import 'package:flutter_stratum_ui/src/components/navigation/tree_view/tree_view.dart';
 import 'package:flutter_stratum_ui/src/components/navigation/tree_view/tree_view_row.dart';
@@ -40,6 +42,8 @@ const _closedFolders = [
   },
   <String>{},
 ];
+
+final _playground = '${_catalog.single.fullPath}/${StoryNames.playground}';
 
 final _variants = '${_catalog.single.fullPath}/${StoryNames.variants}';
 
@@ -216,8 +220,10 @@ void main() {
     expect(_iconOf(tester, 0, 'interactions'), PhosphorIconsLight.folderOpen);
   });
 
-  testWidgets('a folder that is still loading stays closed', (tester) async {
+  testWidgets('a folder that is still loading stays closed, and a tap on its '
+      'row leaves the picked row', (tester) async {
     await _open(tester);
+    await _tapLabel(tester, 0, 'styles.css');
 
     await _tapChevron(tester, 0, 'utils');
 
@@ -226,7 +232,7 @@ void main() {
     await _tapLabel(tester, 0, 'utils');
 
     expect(_view(tester, 0).expandedIds, isNot(contains('utils')));
-    expect(_view(tester, 0).selectedId, 'utils');
+    expect(_view(tester, 0).selectedId, 'styles.css');
     expect(_iconOf(tester, 0, 'utils'), PhosphorIconsLight.folder);
   });
 
@@ -282,10 +288,45 @@ void main() {
     expect(views.map((view) => view.selectedId), ['utils', null, null, 'sent']);
     expect(views.map((view) => view.showGuideLines), [
       true,
-      false,
+      true,
       false,
       false,
     ]);
+    expect(views.map((view) => view.showExpandButton), [
+      StratumTreeExpandButtonMode.always,
+      StratumTreeExpandButtonMode.onHover,
+      StratumTreeExpandButtonMode.onHover,
+      StratumTreeExpandButtonMode.onHover,
+    ]);
+    expect(views.map((view) => view.rowTapAction), [
+      StratumTreeRowTapAction.toggle,
+      StratumTreeRowTapAction.select,
+      StratumTreeRowTapAction.select,
+      StratumTreeRowTapAction.select,
+    ]);
+  });
+
+  testWidgets('the page builder tree puts the button after the welcome text '
+      'beside the column of that text', (tester) async {
+    await _open(
+      tester,
+      toolbar: {
+        'locale': {'name': 'en'},
+      },
+    );
+
+    double startOf(String label) => tester
+        .getTopLeft(
+          find.descendant(of: _tree(1), matching: find.text(label)).first,
+        )
+        .dx;
+    double topOf(String label) => tester
+        .getTopLeft(
+          find.descendant(of: _tree(1), matching: find.text(label)).first,
+        )
+        .dy;
+    expect(topOf('Button'), greaterThan(topOf('Welcome')));
+    expect(startOf('Button'), startOf('Column'));
   });
 
   testWidgets('the Variants story draws the tree at each size and its row in '
@@ -361,5 +402,43 @@ void main() {
     } finally {
       debugDefaultTargetPlatformOverride = null;
     }
+  });
+
+  testWidgets('the Playground hands its expand button and row tap knobs to '
+      'the tree', (tester) async {
+    await openStory<StratumTreeView>(
+      tester,
+      _playground,
+      knobs: {'showExpandButton': 'always', 'rowTapAction': 'toggle'},
+      catalog: _catalog,
+    );
+
+    final view = _view(tester, 0);
+    expect(view.showExpandButton, StratumTreeExpandButtonMode.always);
+    expect(view.rowTapAction, StratumTreeRowTapAction.toggle);
+  });
+
+  testWidgets('the Playground draws the open folder icon on an open folder '
+      'only, until it closes', (tester) async {
+    await openStory<StratumTreeView>(
+      tester,
+      _playground,
+      knobs: {'expandedIds': 'Documents open'},
+      catalog: _catalog,
+    );
+    IconData? iconOf(String id) =>
+        (_allNodes(_view(tester, 0).nodes)
+                    .singleWhere((node) => node.id == id)
+                    .icon
+                as Icon?)
+            ?.icon;
+
+    expect(iconOf('documents'), PhosphorIconsRegular.folderOpen);
+    expect(iconOf('pictures'), PhosphorIconsRegular.folder);
+
+    final documents = _view(tester, 0).nodes.first.label;
+    await _tapChevron(tester, 0, documents);
+
+    expect(iconOf('documents'), PhosphorIconsRegular.folder);
   });
 }

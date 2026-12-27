@@ -20,6 +20,7 @@ import 'package:flutter_stratum_ui/src/components/common/model/text_style/stratu
 import 'package:flutter_stratum_ui/src/components/common/model/widget_style.dart';
 import 'package:flutter_stratum_ui/src/components/common/utility/focus_border.dart';
 import 'package:flutter_stratum_ui/src/components/common/utility/hit_target.dart';
+import 'package:flutter_stratum_ui/src/components/common/utility/scrollbar.dart';
 import 'package:flutter_stratum_ui/src/components/display/badge_tag/badge.dart';
 import 'package:flutter_stratum_ui/src/components/display/badge_tag/badge_close_button.dart';
 import 'package:flutter_stratum_ui/src/components/display/badge_tag/counter.dart';
@@ -360,6 +361,22 @@ void main() {
   _verticalIconBarLook();
   _outlineCornersEitherAxis();
   _finalFixes();
+
+  testWidgets('a tab bar that scrolls sideways draws no scrollbar on '
+      'desktop', (tester) async {
+    await tester.pumpWidget(
+      Theme(
+        data: ThemeData(platform: defaultTargetPlatform),
+        child: _tabs(30),
+      ),
+    );
+    await tester.pumpAndSettle();
+
+    final view = tester.state<ScrollableState>(find.byType(Scrollable).first);
+    expect(view.position.maxScrollExtent, greaterThan(0));
+    expect(find.byType(StratumScrollbar), findsNothing);
+    expect(find.byType(Scrollbar), findsNothing);
+  }, variant: TargetPlatformVariant.desktop());
 }
 
 void _tabCountAndSelection() {

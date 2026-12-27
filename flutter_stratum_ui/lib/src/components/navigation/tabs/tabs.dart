@@ -473,6 +473,8 @@ class _StratumTabsState extends State<StratumTabs>
                     child: ScrollViewBox(
                       focusable: false,
                       axis: axis,
+                      // A sideways bar would cover the selected tab's mark.
+                      showScrollbar: vertical ? null : false,
                       builder: (context, controller, padding) =>
                           SingleChildScrollView(
                             scrollDirection: axis,

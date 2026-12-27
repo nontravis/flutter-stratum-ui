@@ -163,13 +163,14 @@ final _markSidePagePaths = {'${CatalogSection.display.label}/Steps'};
 
 /// The labeled selection rows, cards, and groups: the `size` knob alone sizes
 /// the row and its control, since each fills its parent's width and takes no
-/// custom size. The two toast pages join them: the host sets a notice's width,
+/// custom size. The three toast pages join them: the host sets a notice's width,
 /// and `showToast` takes a size step alone. So does the menu item, a row that
 /// fills the width of the menu around it.
 final _fixedSizePagePaths = {
   '${CatalogFolder.menu}/Menu item',
   '${CatalogFolder.toast}/Toast',
   '${CatalogFolder.toast}/Inline toast',
+  '${CatalogFolder.toast}/Compact toast',
   for (final page in const [
     'Left checkbox',
     'Right checkbox',
