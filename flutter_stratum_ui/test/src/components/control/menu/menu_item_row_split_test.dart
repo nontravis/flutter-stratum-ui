@@ -384,7 +384,7 @@ const _places = [
     control: (234, 266),
     line: 225,
     lead: (12, 36),
-    text: (44, 217),
+    text: (44, 213),
   ),
   _Place(
     WidgetSize.medium,
@@ -392,7 +392,7 @@ const _places = [
     control: (240, 268),
     line: 233,
     lead: (8, 32),
-    text: (40, 227),
+    text: (40, 223),
   ),
   _Place(
     WidgetSize.small,
@@ -400,7 +400,7 @@ const _places = [
     control: (248, 270),
     line: 241,
     lead: (8, 24),
-    text: (32, 235),
+    text: (32, 231),
   ),
 ];
 

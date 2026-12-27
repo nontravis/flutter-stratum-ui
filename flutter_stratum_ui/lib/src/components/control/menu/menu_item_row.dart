@@ -1424,13 +1424,11 @@ class MenuItemRow extends StratumStatelessWidget {
     ShortcutHint hint,
   ) {
     final description = row.description;
-    // A split row's side holds the room before the line itself.
-    final hasEndInset = row.selection == _SelectionKind.toggle && !row.isSplit;
     return ContainerLayout(
       style: WidgetStyle(
         padding: EdgeInsetsDirectional.only(
           start: _contentStartOf(theme),
-          end: hasEndInset ? theme.space.xs4 : 0,
+          end: row.selection == _SelectionKind.toggle ? theme.space.xs4 : 0,
         ),
       ),
       child: ColumnLayout(
