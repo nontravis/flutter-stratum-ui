@@ -1,4 +1,3 @@
-import 'package:flutter_stratum_ui/src/components/common/layout/column_layout.dart';
 import 'package:flutter_stratum_ui/src/components/common/layout/container_layout.dart';
 import 'package:flutter_stratum_ui/src/components/common/layout/row_layout.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/chart/stratum_chart_layout.dart';
@@ -7,7 +6,6 @@ import 'package:flutter_stratum_ui/src/components/common/model/chart/stratum_lin
 import 'package:flutter_stratum_ui/src/components/common/model/scroll.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/widget_style.dart';
 import 'package:flutter_stratum_ui/src/components/common/utility/space_directional.dart';
-import 'package:flutter_stratum_ui/src/components/display/chart_graph/chart_legend.dart';
 import 'package:flutter_stratum_ui/src/components/display/chart_graph/line_chart.dart';
 import 'package:flutter_stratum_ui/src/extensions/context_extension.dart';
 import 'package:flutter_stratum_ui/src/themes/constant/color.dart';
@@ -19,12 +17,14 @@ import '../kit/docs/catalog_docs.dart';
 import '../kit/docs/catalog_usage.dart';
 import '../kit/docs/stratum_docs.dart';
 import '../kit/docs/usage_example.dart';
+import '../kit/example_gallery.dart';
 import '../kit/example_scenario.dart';
 import '../kit/playground_frame.dart';
 import '../kit/preset.dart';
 import '../kit/sample_text.dart';
 import '../kit/variants_grid.dart';
 import '../shell/catalog_section.dart';
+import 'chart_figma_examples.dart';
 import 'line_chart_knobs.dart';
 
 part 'line_chart.stories.g.dart';
@@ -537,96 +537,8 @@ final $Accessibility = _Story(
   setup: accessibilitySetup,
 );
 
-const _trafficScenario = 'Analytics: visits this week';
-const _storeScenario = 'E-commerce: orders and returns';
-const _bankScenario = 'Banking: balance over a week';
-
-const _trafficTitle = SampleText(th: 'ผู้เข้าชมสัปดาห์นี้', en: 'Visits');
-const _storeTitle = SampleText(th: 'คำสั่งซื้อและการคืนสินค้า', en: 'Orders');
-const _bankTitle = SampleText(th: 'ยอดคงเหลือ 7 วัน', en: 'Balance');
-
-/// A surface the scene draws a chart and its summary on.
-Widget _card(
-  BuildContext context, {
-  required SampleText title,
-  required StratumLineChart chart,
-  required List<Widget> legends,
-}) => ContainerLayout(
-  style: WidgetStyle(
-    backgroundColor: context.theme.color.background.defaults.surface,
-    borderRadius: BorderRadius.circular(context.theme.radius.lg),
-    padding: SpaceDirectional.insetAll(context.theme.space.md),
-  ),
-  child: ColumnLayout(
-    crossAxisAlignment: CrossAxisAlignment.start,
-    gap: context.theme.space.sm,
-    children: [Text(title.of(context)), _sized(chart), ...legends],
-  ),
-);
-
-Widget _trafficScene(BuildContext context) => _card(
-  context,
-  title: _trafficTitle,
-  chart: StratumLineChart(
-    series: [
-      _line([820, 940, 910, 1180, 1320, 1100, 1260], showArea: true),
-    ],
-    from: _start,
-    to: _end,
-  ),
-  legends: const [StratumChartLegend(label: 'Visits', value: '1,260')],
-);
-
-Widget _storeScene(BuildContext context) => _card(
-  context,
-  title: _storeTitle,
-  chart: StratumLineChart(
-    series: [
-      _line([120, 150, 140, 180, 210, 190, 240], color: ColorEnum.blue),
-      _line([8, 12, 6, 14, 9, 11, 10], color: ColorEnum.red),
-    ],
-    from: _start,
-    to: _end,
-  ),
-  legends: const [
-    StratumChartLegend(color: ColorEnum.blue, label: 'Orders', value: '240'),
-    StratumChartLegend(color: ColorEnum.red, label: 'Returns', value: '10'),
-  ],
-);
-
-Widget _bankScene(BuildContext context) => _card(
-  context,
-  title: _bankTitle,
-  chart: StratumLineChart(
-    series: [
-      _line([
-        12500,
-        12500,
-        12500,
-        12500,
-        12500,
-        12500,
-        12500,
-      ], color: ColorEnum.green),
-    ],
-    from: _start,
-    to: _end,
-  ),
-  legends: const [
-    StratumChartLegend(
-      color: ColorEnum.green,
-      label: 'Balance',
-      value: '฿12,500',
-    ),
-  ],
-);
-
 final $Example = _Story(
-  scenarios: [
-    ExampleScenario(name: _trafficScenario, scene: _trafficScene),
-    ExampleScenario(name: _storeScenario, scene: _storeScene),
-    ExampleScenario(name: _bankScenario, scene: _bankScene),
-  ],
+  scenarios: [ExampleGalleryScenario(examples: lineChartExamples)],
   args: _fixedKnobs(),
   builder: _frameChild,
   setup: exampleSetup,

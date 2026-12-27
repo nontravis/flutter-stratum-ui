@@ -1,10 +1,5 @@
-import 'package:flutter_stratum_ui/src/components/common/layout/column_layout.dart';
-import 'package:flutter_stratum_ui/src/components/common/layout/container_layout.dart';
-import 'package:flutter_stratum_ui/src/components/common/layout/wrap_layout.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/widget_style.dart';
-import 'package:flutter_stratum_ui/src/components/common/utility/space_directional.dart';
 import 'package:flutter_stratum_ui/src/components/display/chart_graph/chart_bar_item.dart';
-import 'package:flutter_stratum_ui/src/extensions/context_extension.dart';
 import 'package:flutter_stratum_ui/src/themes/constant/color.dart';
 import 'package:material_ui/material_ui.dart' hide Badge;
 import 'package:widgetbook/widgetbook.dart' hide ThemeMode;
@@ -14,12 +9,14 @@ import '../kit/docs/catalog_docs.dart';
 import '../kit/docs/catalog_usage.dart';
 import '../kit/docs/stratum_docs.dart';
 import '../kit/docs/usage_example.dart';
+import '../kit/example_gallery.dart';
 import '../kit/example_scenario.dart';
 import '../kit/playground_frame.dart';
 import '../kit/preset.dart';
 import '../kit/sample_text.dart';
 import '../kit/variants_grid.dart';
 import '../shell/catalog_section.dart';
+import 'chart_figma_examples.dart';
 import 'chart_bar_item_knobs.dart';
 
 part 'chart_bar_item.stories.g.dart';
@@ -192,118 +189,8 @@ final $Accessibility = _Story(
   setup: accessibilitySetup,
 );
 
-const _fitnessScenario = 'Fitness: step goal by day';
-const _storeScenario = 'E-commerce: review stars';
-const _bankScenario = 'Banking: budget used by category';
-
-const _fitnessTitle = SampleText(th: 'เป้าหมายก้าวเดินสัปดาห์นี้', en: 'Steps');
-const _storeTitle = SampleText(th: 'รีวิวตามดาว', en: 'Reviews by star');
-const _bankTitle = SampleText(th: 'งบเดือนนี้ใช้ไปแล้ว', en: 'Budget used');
-
-const _days = [
-  (SampleText(th: 'จ.', en: 'Mon'), 90),
-  (SampleText(th: 'อ.', en: 'Tue'), 65),
-  (SampleText(th: 'พ.', en: 'Wed'), 100),
-  (SampleText(th: 'พฤ.', en: 'Thu'), 40),
-  (SampleText(th: 'ศ.', en: 'Fri'), 75),
-];
-
-const _stars = [
-  (SampleText(th: '5', en: '5'), 70, ColorEnum.green),
-  (SampleText(th: '4', en: '4'), 20, ColorEnum.lime),
-  (SampleText(th: '3', en: '3'), 5, ColorEnum.amber),
-  (SampleText(th: '2', en: '2'), 3, ColorEnum.orange),
-  (SampleText(th: '1', en: '1'), 2, ColorEnum.red),
-];
-
-const _budgets = [
-  (SampleText(th: 'อาหาร', en: 'Food'), 80, ColorEnum.orange),
-  (SampleText(th: 'เดินทาง', en: 'Travel'), 35, ColorEnum.sky),
-  (SampleText(th: 'บิล', en: 'Bills'), 100, ColorEnum.red),
-];
-
-/// A surface the scene draws its bars on.
-Widget _card(
-  BuildContext context, {
-  required SampleText title,
-  required List<Widget> bars,
-}) => ContainerLayout(
-  style: WidgetStyle(
-    backgroundColor: context.theme.color.background.defaults.surface,
-    borderRadius: BorderRadius.circular(context.theme.radius.lg),
-    padding: SpaceDirectional.insetAll(context.theme.space.md),
-  ),
-  child: ColumnLayout(
-    crossAxisAlignment: CrossAxisAlignment.start,
-    gap: context.theme.space.sm,
-    children: [
-      Text(title.of(context)),
-      WrapLayout(
-        crossAxisAlignment: WrapCrossAlignment.end,
-        gap: context.theme.space.md,
-        runGap: context.theme.space.md,
-        children: bars,
-      ),
-    ],
-  ),
-);
-
-/// One bar with its label and its value in words under it, so the bar never
-/// carries the meaning alone.
-Widget _labeledBar(
-  BuildContext context, {
-  required SampleText label,
-  required int percent,
-  ColorEnum color = ColorEnum.brand,
-  bool selected = false,
-}) => ColumnLayout(
-  crossAxisAlignment: CrossAxisAlignment.center,
-  gap: context.theme.space.xs,
-  children: [
-    StratumChartBarItem(percent: percent, color: color, selected: selected),
-    Text(label.of(context)),
-    Text('$percent%'),
-  ],
-);
-
-Widget _fitnessScene(BuildContext context) => _card(
-  context,
-  title: _fitnessTitle,
-  bars: [
-    for (final (day, percent) in _days)
-      _labeledBar(
-        context,
-        label: day,
-        percent: percent,
-        selected: percent == 100,
-      ),
-  ],
-);
-
-Widget _storeScene(BuildContext context) => _card(
-  context,
-  title: _storeTitle,
-  bars: [
-    for (final (stars, percent, color) in _stars)
-      _labeledBar(context, label: stars, percent: percent, color: color),
-  ],
-);
-
-Widget _bankScene(BuildContext context) => _card(
-  context,
-  title: _bankTitle,
-  bars: [
-    for (final (category, percent, color) in _budgets)
-      _labeledBar(context, label: category, percent: percent, color: color),
-  ],
-);
-
 final $Example = _Story(
-  scenarios: [
-    ExampleScenario(name: _fitnessScenario, scene: _fitnessScene),
-    ExampleScenario(name: _storeScenario, scene: _storeScene),
-    ExampleScenario(name: _bankScenario, scene: _bankScene),
-  ],
+  scenarios: [ExampleGalleryScenario(examples: chartBarItemExamples)],
   args: _fixedKnobs(),
   builder: _frameChild,
   setup: exampleSetup,

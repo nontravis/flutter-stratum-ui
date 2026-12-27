@@ -1,5 +1,3 @@
-import 'package:flutter_stratum_ui/src/components/common/layout/column_layout.dart';
-import 'package:flutter_stratum_ui/src/components/common/layout/container_layout.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/widget_style.dart';
 import 'package:flutter_stratum_ui/src/components/common/utility/space_directional.dart';
 import 'package:flutter_stratum_ui/src/components/display/chart_graph/chart_legend.dart';
@@ -13,12 +11,14 @@ import '../kit/docs/catalog_docs.dart';
 import '../kit/docs/catalog_usage.dart';
 import '../kit/docs/stratum_docs.dart';
 import '../kit/docs/usage_example.dart';
+import '../kit/example_gallery.dart';
 import '../kit/example_scenario.dart';
 import '../kit/playground_frame.dart';
 import '../kit/preset.dart';
 import '../kit/sample_text.dart';
 import '../kit/variants_grid.dart';
 import '../shell/catalog_section.dart';
+import 'chart_figma_examples.dart';
 import 'chart_legend_knobs.dart';
 
 part 'chart_legend.stories.g.dart';
@@ -201,73 +201,8 @@ final $Accessibility = _Story(
   setup: accessibilitySetup,
 );
 
-const _trafficScenario = 'Analytics: traffic sources';
-const _storeScenario = 'E-commerce: orders and returns';
-const _bankScenario = 'Banking: budget by category';
-
-const _trafficTitle = SampleText(th: 'แหล่งที่มาของผู้เข้าชม', en: 'Traffic');
-const _storeTitle = SampleText(th: 'คำสั่งซื้อและการคืนสินค้า', en: 'Orders');
-const _bankTitle = SampleText(th: 'งบเดือนนี้', en: 'Budget');
-
-const _sources = [
-  (SampleText(th: 'ทางตรง', en: 'Direct'), '28%', ColorEnum.brand),
-  (SampleText(th: 'ออร์แกนิก', en: 'Organic'), '22%', ColorEnum.green),
-  (SampleText(th: 'อ้างอิง', en: 'Referral'), '18%', ColorEnum.amber),
-  (SampleText(th: 'โซเชียล', en: 'Social'), '17%', ColorEnum.sky),
-];
-
-const _orderSeries = [
-  (SampleText(th: 'คำสั่งซื้อ', en: 'Orders'), '1,240', ColorEnum.blue),
-  (SampleText(th: 'คืนสินค้า', en: 'Returns'), '86', ColorEnum.red),
-];
-
-const _budgetSeries = [
-  (SampleText(th: 'อาหาร', en: 'Food'), '฿8,000', ColorEnum.orange),
-  (SampleText(th: 'เดินทาง', en: 'Travel'), '฿3,500', ColorEnum.sky),
-  (SampleText(th: 'บิล', en: 'Bills'), '฿10,000', ColorEnum.red),
-];
-
-/// A surface the scene draws its legends on.
-Widget _card(
-  BuildContext context, {
-  required SampleText title,
-  required List<(SampleText, String, ColorEnum)> series,
-}) => ContainerLayout(
-  style: WidgetStyle(
-    backgroundColor: context.theme.color.background.defaults.surface,
-    borderRadius: BorderRadius.circular(context.theme.radius.lg),
-    padding: SpaceDirectional.insetAll(context.theme.space.md),
-  ),
-  child: ColumnLayout(
-    crossAxisAlignment: CrossAxisAlignment.start,
-    gap: context.theme.space.sm,
-    children: [
-      Text(title.of(context)),
-      for (final (label, value, color) in series)
-        StratumChartLegend(
-          color: color,
-          label: label.of(context),
-          value: value,
-        ),
-    ],
-  ),
-);
-
-Widget _trafficScene(BuildContext context) =>
-    _card(context, title: _trafficTitle, series: _sources);
-
-Widget _storeScene(BuildContext context) =>
-    _card(context, title: _storeTitle, series: _orderSeries);
-
-Widget _bankScene(BuildContext context) =>
-    _card(context, title: _bankTitle, series: _budgetSeries);
-
 final $Example = _Story(
-  scenarios: [
-    ExampleScenario(name: _trafficScenario, scene: _trafficScene),
-    ExampleScenario(name: _storeScenario, scene: _storeScene),
-    ExampleScenario(name: _bankScenario, scene: _bankScene),
-  ],
+  scenarios: [ExampleGalleryScenario(examples: chartLegendExamples)],
   args: _fixedKnobs(),
   builder: _frameChild,
   setup: exampleSetup,

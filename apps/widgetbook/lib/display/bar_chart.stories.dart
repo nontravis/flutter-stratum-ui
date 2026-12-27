@@ -1,4 +1,3 @@
-import 'package:flutter_stratum_ui/src/components/common/layout/column_layout.dart';
 import 'package:flutter_stratum_ui/src/components/common/layout/container_layout.dart';
 import 'package:flutter_stratum_ui/src/components/common/layout/row_layout.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/chart/stratum_bar.dart';
@@ -7,7 +6,6 @@ import 'package:flutter_stratum_ui/src/components/common/model/scroll.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/widget_style.dart';
 import 'package:flutter_stratum_ui/src/components/common/utility/space_directional.dart';
 import 'package:flutter_stratum_ui/src/components/display/chart_graph/bar_chart.dart';
-import 'package:flutter_stratum_ui/src/components/display/chart_graph/chart_legend.dart';
 import 'package:flutter_stratum_ui/src/extensions/context_extension.dart';
 import 'package:flutter_stratum_ui/src/themes/constant/color.dart';
 import 'package:material_ui/material_ui.dart' hide Badge;
@@ -18,12 +16,14 @@ import '../kit/docs/catalog_docs.dart';
 import '../kit/docs/catalog_usage.dart';
 import '../kit/docs/stratum_docs.dart';
 import '../kit/docs/usage_example.dart';
+import '../kit/example_gallery.dart';
 import '../kit/example_scenario.dart';
 import '../kit/playground_frame.dart';
 import '../kit/preset.dart';
 import '../kit/sample_text.dart';
 import '../kit/variants_grid.dart';
 import '../shell/catalog_section.dart';
+import 'chart_figma_examples.dart';
 import 'bar_chart_knobs.dart';
 
 part 'bar_chart.stories.g.dart';
@@ -385,97 +385,8 @@ final $Accessibility = _Story(
   setup: accessibilitySetup,
 );
 
-const _trafficScenario = 'Analytics: visits this week';
-const _storeScenario = 'E-commerce: profit and loss by month';
-const _bankScenario = 'Banking: spending by category';
-
-const _trafficTitle = SampleText(th: 'ผู้เข้าชมสัปดาห์นี้', en: 'Visits');
-const _storeTitle = SampleText(th: 'กำไรและขาดทุนรายเดือน', en: 'Profit');
-const _bankTitle = SampleText(th: 'ค่าใช้จ่ายตามหมวด', en: 'Spending');
-
-/// A surface the scene draws a chart and its summary on.
-Widget _card(
-  BuildContext context, {
-  required SampleText title,
-  required StratumBarChart chart,
-  required List<Widget> legends,
-}) => ContainerLayout(
-  style: WidgetStyle(
-    backgroundColor: context.theme.color.background.defaults.surface,
-    borderRadius: BorderRadius.circular(context.theme.radius.lg),
-    padding: SpaceDirectional.insetAll(context.theme.space.md),
-  ),
-  child: ColumnLayout(
-    crossAxisAlignment: CrossAxisAlignment.start,
-    gap: context.theme.space.sm,
-    children: [Text(title.of(context)), _sized(chart), ...legends],
-  ),
-);
-
-Widget _trafficScene(BuildContext context) => _card(
-  context,
-  title: _trafficTitle,
-  chart: StratumBarChart(
-    bars: const [
-      StratumBar(label: 'Mon', value: 820),
-      StratumBar(label: 'Tue', value: 940),
-      StratumBar(label: 'Wed', value: 910),
-      StratumBar(label: 'Thu', value: 1180),
-      StratumBar(label: 'Fri', value: 1320),
-      StratumBar(label: 'Sat', value: 1100),
-      StratumBar(label: 'Sun', value: 1260),
-    ],
-    from: _start,
-    to: _end,
-  ),
-  legends: const [StratumChartLegend(label: 'Visits', value: '7,530')],
-);
-
-Widget _storeScene(BuildContext context) => _card(
-  context,
-  title: _storeTitle,
-  chart: StratumBarChart(
-    bars: const [
-      StratumBar(label: 'Jan', value: 120, color: ColorEnum.green),
-      StratumBar(label: 'Feb', value: -40, color: ColorEnum.red),
-      StratumBar(label: 'Mar', value: 85, color: ColorEnum.green),
-      StratumBar(label: 'Apr', value: -15, color: ColorEnum.red),
-      StratumBar(label: 'May', value: 150, color: ColorEnum.green),
-    ],
-    from: _start,
-    to: DateTime(2026, 5, 31),
-  ),
-  legends: const [
-    StratumChartLegend(color: ColorEnum.green, label: 'Profit', value: '355'),
-    StratumChartLegend(color: ColorEnum.red, label: 'Loss', value: '55'),
-  ],
-);
-
-Widget _bankScene(BuildContext context) => _card(
-  context,
-  title: _bankTitle,
-  chart: StratumBarChart(
-    bars: const [
-      StratumBar(label: 'Food', value: 4200, color: ColorEnum.orange),
-      StratumBar(label: 'Travel', value: 1800, color: ColorEnum.sky),
-      StratumBar(label: 'Bills', value: 6500, color: ColorEnum.red),
-    ],
-    from: _start,
-    to: DateTime(2026, 1, 31),
-  ),
-  legends: const [
-    StratumChartLegend(color: ColorEnum.orange, label: 'Food', value: '฿4,200'),
-    StratumChartLegend(color: ColorEnum.sky, label: 'Travel', value: '฿1,800'),
-    StratumChartLegend(color: ColorEnum.red, label: 'Bills', value: '฿6,500'),
-  ],
-);
-
 final $Example = _Story(
-  scenarios: [
-    ExampleScenario(name: _trafficScenario, scene: _trafficScene),
-    ExampleScenario(name: _storeScenario, scene: _storeScene),
-    ExampleScenario(name: _bankScenario, scene: _bankScene),
-  ],
+  scenarios: [ExampleGalleryScenario(examples: barChartExamples)],
   args: _fixedKnobs(),
   builder: _frameChild,
   setup: exampleSetup,

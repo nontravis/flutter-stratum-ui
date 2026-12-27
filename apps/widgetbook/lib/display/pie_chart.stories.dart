@@ -1,9 +1,6 @@
-import 'package:flutter_stratum_ui/src/components/common/layout/column_layout.dart';
-import 'package:flutter_stratum_ui/src/components/common/layout/container_layout.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/chart/stratum_pie_slice.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/widget_style.dart';
 import 'package:flutter_stratum_ui/src/components/common/utility/space_directional.dart';
-import 'package:flutter_stratum_ui/src/components/display/chart_graph/chart_legend.dart';
 import 'package:flutter_stratum_ui/src/components/display/chart_graph/pie_chart.dart';
 import 'package:flutter_stratum_ui/src/extensions/context_extension.dart';
 import 'package:flutter_stratum_ui/src/themes/constant/color.dart';
@@ -15,12 +12,14 @@ import '../kit/docs/catalog_docs.dart';
 import '../kit/docs/catalog_usage.dart';
 import '../kit/docs/stratum_docs.dart';
 import '../kit/docs/usage_example.dart';
+import '../kit/example_gallery.dart';
 import '../kit/example_scenario.dart';
 import '../kit/playground_frame.dart';
 import '../kit/preset.dart';
 import '../kit/sample_text.dart';
 import '../kit/variants_grid.dart';
 import '../shell/catalog_section.dart';
+import 'chart_figma_examples.dart';
 import 'pie_chart_knobs.dart';
 
 part 'pie_chart.stories.g.dart';
@@ -231,96 +230,8 @@ final $Accessibility = _Story(
   setup: accessibilitySetup,
 );
 
-const _trafficScenario = 'Analytics: traffic by source';
-const _storeScenario = 'E-commerce: sales by category';
-const _bankScenario = 'Banking: spending by category';
-
-const _trafficTitle = SampleText(th: 'ที่มาของผู้เข้าชม', en: 'Traffic');
-const _storeTitle = SampleText(th: 'ยอดขายตามหมวด', en: 'Sales');
-const _bankTitle = SampleText(th: 'ค่าใช้จ่ายตามหมวด', en: 'Spending');
-
-/// A surface the scene draws a chart and its legend on.
-Widget _card(
-  BuildContext context, {
-  required SampleText title,
-  required StratumPieChart chart,
-  required List<Widget> legends,
-}) => ContainerLayout(
-  style: WidgetStyle(
-    backgroundColor: context.theme.color.background.defaults.surface,
-    borderRadius: BorderRadius.circular(context.theme.radius.lg),
-    padding: SpaceDirectional.insetAll(context.theme.space.md),
-  ),
-  child: ColumnLayout(
-    crossAxisAlignment: CrossAxisAlignment.start,
-    gap: context.theme.space.sm,
-    children: [Text(title.of(context)), chart, ...legends],
-  ),
-);
-
-Widget _trafficScene(BuildContext context) => _card(
-  context,
-  title: _trafficTitle,
-  chart: const StratumPieChart(
-    slices: [
-      StratumPieSlice(label: 'Direct', value: 28, color: ColorEnum.red),
-      StratumPieSlice(label: 'Organic', value: 22, color: ColorEnum.green),
-      StratumPieSlice(label: 'Referral', value: 18, color: ColorEnum.blue),
-      StratumPieSlice(label: 'Social', value: 17, color: ColorEnum.amber),
-      StratumPieSlice(label: 'Email', value: 15, color: ColorEnum.violet),
-    ],
-  ),
-  legends: const [
-    StratumChartLegend(color: ColorEnum.red, label: 'Direct', value: '28%'),
-    StratumChartLegend(color: ColorEnum.green, label: 'Organic', value: '22%'),
-    StratumChartLegend(color: ColorEnum.blue, label: 'Referral', value: '18%'),
-    StratumChartLegend(color: ColorEnum.amber, label: 'Social', value: '17%'),
-    StratumChartLegend(color: ColorEnum.violet, label: 'Email', value: '15%'),
-  ],
-);
-
-Widget _storeScene(BuildContext context) => _card(
-  context,
-  title: _storeTitle,
-  chart: const StratumPieChart(
-    customSize: 200,
-    slices: [
-      StratumPieSlice(label: 'Shoes', value: 640, color: ColorEnum.orange),
-      StratumPieSlice(label: 'Bags', value: 310, color: ColorEnum.teal),
-      StratumPieSlice(label: 'Hats', value: 90, color: ColorEnum.violet),
-    ],
-  ),
-  legends: const [
-    StratumChartLegend(color: ColorEnum.orange, label: 'Shoes', value: '640'),
-    StratumChartLegend(color: ColorEnum.teal, label: 'Bags', value: '310'),
-    StratumChartLegend(color: ColorEnum.violet, label: 'Hats', value: '90'),
-  ],
-);
-
-Widget _bankScene(BuildContext context) => _card(
-  context,
-  title: _bankTitle,
-  chart: const StratumPieChart(
-    customSize: 160,
-    slices: [
-      StratumPieSlice(label: 'Food', value: 4200, color: ColorEnum.orange),
-      StratumPieSlice(label: 'Travel', value: 1800, color: ColorEnum.sky),
-      StratumPieSlice(label: 'Bills', value: 6500, color: ColorEnum.red),
-    ],
-  ),
-  legends: const [
-    StratumChartLegend(color: ColorEnum.orange, label: 'Food', value: '฿4,200'),
-    StratumChartLegend(color: ColorEnum.sky, label: 'Travel', value: '฿1,800'),
-    StratumChartLegend(color: ColorEnum.red, label: 'Bills', value: '฿6,500'),
-  ],
-);
-
 final $Example = _Story(
-  scenarios: [
-    ExampleScenario(name: _trafficScenario, scene: _trafficScene),
-    ExampleScenario(name: _storeScenario, scene: _storeScene),
-    ExampleScenario(name: _bankScenario, scene: _bankScene),
-  ],
+  scenarios: [ExampleGalleryScenario(examples: pieChartExamples)],
   args: _fixedKnobs(),
   builder: _frameChild,
   setup: exampleSetup,
