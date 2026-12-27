@@ -88,8 +88,10 @@ class _MediaGroundScopeState extends State<MediaGroundScope> {
   MediaPixelGrid? _grid;
   Timer? _quietTimer;
 
-  /// The list whose scroll a due read waits for.
-  ValueListenable<bool>? _scrolling;
+  /// The list whose scroll a due read waits for, and the position that
+  /// scrolls.
+  ScrollableState? _awaitedList;
+  ScrollPosition? _awaitedScroll;
 
   /// Counts the changes of the picture, so a reading older than the last one
   /// is thrown away.
@@ -104,13 +106,6 @@ class _MediaGroundScopeState extends State<MediaGroundScope> {
   void initState() {
     super.initState();
     _watchNextFrame();
-  }
-
-  @override
-  void didChangeDependencies() {
-    super.didChangeDependencies();
-    // The list was replaced, and the old one never tells that it stopped.
-    if (_scrolling != null) _requestRead();
   }
 
   @override
@@ -171,6 +166,7 @@ class _MediaGroundScopeState extends State<MediaGroundScope> {
       _signature = signature;
       if (signature != null) _quietTimer = Timer(_quiet, _requestRead);
     }
+    if (_lostAwaitedScroll) _requestRead();
     _tones.workOut(_grid, picture);
   }
 
@@ -202,18 +198,35 @@ class _MediaGroundScopeState extends State<MediaGroundScope> {
     _tones.workOut(grid, widget.picture!.picture);
   }
 
-  /// Whether the list around the ground scrolls; the read is then asked for
-  /// again once it stops.
+  /// Whether a list around the ground scrolls, however far up; the read is then
+  /// asked for again once that one stops.
   bool _waitsForScroll() {
-    final scrolling = Scrollable.maybeOf(context)?.position.isScrollingNotifier;
-    if (scrolling == null || !scrolling.value) return false;
-    _scrolling = scrolling..addListener(_requestRead);
-    return true;
+    var list = context.findAncestorStateOfType<ScrollableState>();
+    while (list != null) {
+      final scroll = list.position;
+      if (scroll.isScrollingNotifier.value) {
+        scroll.isScrollingNotifier.addListener(_requestRead);
+        _awaitedList = list;
+        _awaitedScroll = scroll;
+        return true;
+      }
+      list = list.context.findAncestorStateOfType<ScrollableState>();
+    }
+    return false;
+  }
+
+  /// Whether the awaited list is gone or has a new position: the old one never
+  /// tells that it stopped.
+  bool get _lostAwaitedScroll {
+    final list = _awaitedList;
+    if (list == null) return false;
+    return !list.mounted || !identical(list.position, _awaitedScroll);
   }
 
   void _stopWaiting() {
-    _scrolling?.removeListener(_requestRead);
-    _scrolling = null;
+    _awaitedScroll?.isScrollingNotifier.removeListener(_requestRead);
+    _awaitedList = null;
+    _awaitedScroll = null;
     MediaReadQueue.remove(_startRead);
   }
 }

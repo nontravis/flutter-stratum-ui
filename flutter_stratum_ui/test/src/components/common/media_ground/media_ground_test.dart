@@ -520,6 +520,71 @@ void main() {
     expect(looks.last, _faint);
   });
 
+  group('a list in a scrolled page', () {
+    /// A page that scrolls, with a carousel at its top that holds the ground.
+    Widget page({ScrollController? controller}) => ListView(
+      controller: controller,
+      children: [
+        SizedBox(
+          height: _side,
+          child: ListView(
+            scrollDirection: Axis.horizontal,
+            children: [
+              _ground(media: solidPicture(_white), child: _placed(probe)),
+            ],
+          ),
+        ),
+        const SizedBox(height: 2000),
+      ],
+    );
+
+    /// Starts to drag the page and keeps the finger down.
+    Future<TestGesture> dragPage(WidgetTester tester) async {
+      final drag = await tester.startGesture(const Offset(400, 400));
+      await drag.moveBy(const Offset(0, -30));
+      await drag.moveBy(const Offset(0, -30));
+      return drag;
+    }
+
+    testWidgets('nothing is read while the page around the list scrolls', (
+      tester,
+    ) async {
+      await _pump(tester, page());
+      final drag = await dragPage(tester);
+      for (var i = 0; i < 10; i++) {
+        await tester.pump(const Duration(milliseconds: 100));
+      }
+      expect(_readCount(tester), 0);
+
+      await drag.up();
+      await tester.pump();
+      await settleMediaGround(tester);
+
+      expect(_readCount(tester), 1);
+      expect(looks.last, _faint);
+    });
+
+    testWidgets('a page that swaps its controller during a scroll is still '
+        'waited for', (tester) async {
+      final scroll = ScrollController();
+      addTearDown(scroll.dispose);
+      await _pump(tester, page());
+      final drag = await dragPage(tester);
+      await tester.pump(_quiet);
+      await tester.pump(_quiet);
+
+      await _pump(tester, page(controller: scroll));
+      await tester.pump(_quiet);
+      expect(_readCount(tester), 0);
+      await drag.up();
+      await tester.pump();
+      await settleMediaGround(tester);
+
+      expect(_readCount(tester), 1);
+      expect(looks.last, _faint);
+    });
+  });
+
   group('what stands in for a picture', () {
     testWidgets('a held subtree is never read, also under a nested repaint '
         'boundary', (tester) async {
