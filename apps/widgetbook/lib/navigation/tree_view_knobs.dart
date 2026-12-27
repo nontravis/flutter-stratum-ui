@@ -1,4 +1,6 @@
+import 'package:flutter_stratum_ui/src/components/common/model/tree_view/stratum_tree_expand_button_mode.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/tree_view/stratum_tree_node.dart';
+import 'package:flutter_stratum_ui/src/components/common/model/tree_view/stratum_tree_row_tap_action.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/tree_view/stratum_tree_view_metrics.dart';
 import 'package:flutter_stratum_ui/src/themes/constant/widget_size.dart';
 
@@ -16,6 +18,8 @@ class TreeViewKnobs {
     required this.expandedIds,
     required this.selectedId,
     this.showGuideLines = false,
+    this.showExpandButton = StratumTreeExpandButtonMode.onHover,
+    this.rowTapAction = StratumTreeRowTapAction.select,
     this.loadingLabel,
     required this.levelLabel,
     required this.positionLabel,
@@ -35,6 +39,8 @@ class TreeViewKnobs {
   final RequiredPreset<Set<String>> expandedIds;
   final Preset<String> selectedId;
   final bool showGuideLines;
+  final StratumTreeExpandButtonMode showExpandButton;
+  final StratumTreeRowTapAction rowTapAction;
 
   /// What a screen reader adds for a loading row; empty reads the built-in
   /// label.
@@ -66,8 +72,8 @@ class TreeViewKnobs {
   /// Whether the first top-level node is disabled.
   final bool showDisabled;
 
-  /// Whether every node with no children is expandable, so it shows its
-  /// chevron before its children load.
+  /// Whether every node with no children is expandable, so it can be opened
+  /// before its children load.
   final bool expandable;
 
   /// Whether the second top-level node is loading: it draws a spinner at the

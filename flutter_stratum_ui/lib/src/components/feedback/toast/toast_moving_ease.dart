@@ -16,6 +16,9 @@ final class ToastMovingEase {
   /// The timeline's progress the last frame drew.
   double _drawn = 1;
 
+  /// Whether a run at [progress] still takes a new target in the time left.
+  static bool takesNewTarget(double progress) => progress < _nearlyOver;
+
   /// Starts the ease with a run that starts from 0.
   void restart() => _start = 0;
 
@@ -24,7 +27,7 @@ final class ToastMovingEase {
   /// the caller starts it from 0.
   bool retarget(double progress) {
     final hasMoved = _drawn > 0;
-    final goesOn = progress < _nearlyOver || !hasMoved;
+    final goesOn = takesNewTarget(progress) || !hasMoved;
     _start = goesOn ? _drawn : 0;
     return goesOn;
   }

@@ -14,6 +14,8 @@ import 'package:flutter_stratum_ui/src/themes/icons/phosphor_icons.g.dart';
 import 'package:flutter_stratum_ui/src/themes/theme_application.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart' hide Badge;
+import 'package:stratum_ui_widgetbook/feedback/compact_toast.stories.dart'
+    as compact_toast;
 import 'package:stratum_ui_widgetbook/feedback/inline_toast.stories.dart'
     as inline_toast;
 import 'package:stratum_ui_widgetbook/feedback/toast.stories.dart';
@@ -44,6 +46,12 @@ const _noticeCloseTime = Duration(seconds: 10);
 const _cardMessage =
     'In a perfect world, content stays brief. Yet, when more words, it '
     'unfolds like this.';
+
+/// The width of a Figma toast variant, the width a Variants cell offers.
+const _frameWidth = 320.0;
+
+/// More than a pill ever draws beside its message.
+const _pillChromeLimit = 140.0;
 
 const _message = 'A sample message to see how text wraps in a narrow space';
 
@@ -326,6 +334,7 @@ void main() {
   for (final (page, component) in [
     ('Toast', StratumToastHostComponent),
     ('Inline toast', inline_toast.StratumToastHostComponent),
+    ('Compact toast', compact_toast.StratumToastHostComponent),
   ]) {
     testWidgets('the busy knob of the $page page shows a spinner in the '
         'notice', (tester) async {
@@ -559,6 +568,172 @@ void main() {
       expect(find.textContaining('· null'), findsNothing);
     });
   }
+
+  testWidgets('the Compact toast Variants show every Figma variant at its own '
+      'width', (tester) async {
+    await openStory<StratumToastPlainLook>(
+      tester,
+      '${CatalogFolder.toast}/Compact toast/Variants',
+      catalog: [compact_toast.StratumToastHostComponent],
+    );
+
+    final ids = toastVariantNodeIds[StratumToastLayout.compact]!;
+    expect(ids, hasLength(20));
+    expect(ids.values.toSet(), hasLength(20));
+    for (final MapEntry(:key, :value) in ids.entries) {
+      final [color, accent, size] = key.split(' ');
+      expect(
+        find.text(
+          '🌈 color=${_figmaColors[color]}, 💡 accent=$accent, '
+          '📐 size=$size · $value',
+        ),
+        findsOneWidget,
+        reason: key,
+      );
+    }
+    expect(find.textContaining('accent medium'), findsNothing);
+    for (final kind in ['normal', 'info']) {
+      for (final accent in ['light', 'strong']) {
+        expect(
+          find.text('$accent $kind busy · no Figma variant'),
+          findsOneWidget,
+        );
+      }
+    }
+    expect(find.text('stacked · no Figma variant'), findsOneWidget);
+    expect(find.byType(ToastStackPreview), findsOneWidget);
+    // 20 variants, 4 busy cells, and the 3 stacked notices.
+    expect(find.byType(StratumToastPlainLook), findsNWidgets(27));
+    expect(find.text('Message'), findsNWidgets(27));
+    expect(find.text('Button'), findsNothing);
+    expect(find.byType(StratumSpinnerIndeterminate), findsNWidgets(4));
+
+    for (final element in find.byType(StratumToastPlainLook).evaluate()) {
+      expect(element.size!.width, lessThan(_frameWidth));
+    }
+  });
+
+  testWidgets('each Compact toast scenario shows its notice over its own '
+      'screen', (tester) async {
+    Future<void> open(String name) => openScenario<StratumToastHost>(
+      tester,
+      '${CatalogFolder.toast}/Compact toast/Example',
+      name.replaceFirst(': ', ' - '),
+      toolbar: {
+        'viewport': {'name': 'mobile'},
+        'locale': {'name': 'th'},
+      },
+      catalog: [compact_toast.StratumToastHostComponent],
+    );
+
+    for (final (name, message, screen) in [
+      ('Chat: link copied', 'คัดลอกลิงก์แล้ว', 'พี่แดง'),
+      ('Gallery: picture copied', 'คัดลอกรูปแล้ว', 'อัลบั้มของฉัน'),
+    ]) {
+      await open(name);
+      await tester.pump(const Duration(seconds: 1));
+
+      expect(find.text(message), findsOneWidget, reason: name);
+      expect(find.text(screen), findsOneWidget, reason: name);
+      if (name == 'Chat: link copied') {
+        expect(find.text('shop.example/menu'), findsOneWidget);
+      }
+      expect(
+        tester
+            .widget<StratumToastPlainLook>(find.byType(StratumToastPlainLook))
+            .notice
+            .layout,
+        StratumToastLayout.compact,
+        reason: name,
+      );
+      expect(find.byIcon(PhosphorIconsRegular.x), findsNothing, reason: name);
+      expect(tester.takeException(), isNull, reason: name);
+      await _closeStory(tester);
+    }
+
+    await open('Files: copy, then its outcome');
+    expect(find.text('กำลังคัดลอก'), findsOneWidget);
+    expect(find.text('ไฟล์ของฉัน'), findsOneWidget);
+    expect(find.byType(StratumSpinnerIndeterminate), findsOneWidget);
+
+    await tester.pump(const Duration(seconds: 1));
+    await tester.pump(const Duration(milliseconds: 500));
+
+    expect(find.text('คัดลอกแล้ว'), findsOneWidget);
+    expect(find.byIcon(PhosphorIconsFill.checkCircle), findsOneWidget);
+    expect(find.byType(StratumSpinnerIndeterminate), findsNothing);
+    expect(tester.takeException(), isNull);
+    await _closeStory(tester);
+  });
+
+  testWidgets('the Compact toast Keyboard and focus scenario lists the swipe '
+      'alternative of a busy notice', (tester) async {
+    await openAccessibilityScenario<StratumToastHost>(
+      tester,
+      compact_toast.StratumToastHostComponent,
+      StoryNames.keyboardAndFocus,
+    );
+
+    expect(
+      find.text(
+        'Swipe a busy notice away: press its close button, or Esc while '
+        'focus is inside it',
+      ),
+      findsOneWidget,
+    );
+    await _closeStory(tester);
+  });
+
+  testWidgets('the Compact toast Playground and Reduced motion scenario show '
+      'a few words by default', (tester) async {
+    await openStory<StratumToastHost>(
+      tester,
+      '${CatalogFolder.toast}/Compact toast/Playground',
+      catalog: [compact_toast.StratumToastHostComponent],
+    );
+    await _showToast(tester);
+    // The preset's name is on the page too.
+    final copied = find.descendant(
+      of: find.byType(StratumToastPlainLook),
+      matching: find.text('Copied'),
+    );
+    expect(copied, findsOneWidget);
+    await _closeStory(tester);
+
+    await openAccessibilityScenario<StratumToastHost>(
+      tester,
+      compact_toast.StratumToastHostComponent,
+      StoryNames.reducedMotion,
+    );
+    await tester.tap(find.text('Show a notice'));
+    await _pumpNoticeIn(tester);
+    expect(copied, findsOneWidget);
+    await _closeStory(tester);
+  });
+
+  testWidgets('the Compact toast High contrast states hug their text', (
+    tester,
+  ) async {
+    await openAccessibilityScenario<StratumToastPlainLook>(
+      tester,
+      compact_toast.StratumToastHostComponent,
+      StoryNames.highContrast,
+    );
+
+    final looks = find.byType(StratumToastPlainLook);
+    expect(looks, findsNWidgets(5));
+    for (var index = 0; index < 5; index++) {
+      final look = looks.at(index);
+      final message = find.descendant(of: look, matching: find.byType(Text));
+      // The icon, the gaps, the padding, and a busy pill's close button.
+      expect(
+        tester.getSize(look).width - tester.getSize(message).width,
+        lessThan(_pillChromeLimit),
+        reason: tester.widget<Text>(message).data,
+      );
+    }
+    await _closeStory(tester);
+  });
 
   testWidgets('the Variants close button reports close '
       'called', (tester) async {

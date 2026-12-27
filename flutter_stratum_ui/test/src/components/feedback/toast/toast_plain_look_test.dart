@@ -147,10 +147,20 @@ StratumToastNotice _fullNotice({
   close: close,
 );
 
-/// The drawn order of the buttons and the link in [layout].
+/// A notice with every part [layout] draws: a pill has room for a message and,
+/// while busy, a close button.
+StratumToastNotice _everyPart(
+  StratumToastLayout layout, {
+  String message = _message,
+}) => layout == StratumToastLayout.compact
+    ? _notice(layout: layout, message: message, isBusy: true)
+    : _fullNotice(layout: layout, message: message);
+
+/// The drawn order of the buttons and the link of [_everyPart] in [layout].
 List<String> _drawnActions(StratumToastLayout layout) => switch (layout) {
   StratumToastLayout.card => [_primary, _secondary, _link],
   StratumToastLayout.inline => [_link, _secondary, _primary],
+  StratumToastLayout.compact => const [],
 };
 
 /// The kind and accent pairs whose spinner arc Figma draws under the 3:1
@@ -469,7 +479,7 @@ void main() {
       'text passes contrast and every tap target has a label',
       (tester) async {
         final handle = tester.ensureSemantics();
-        await _pumpLook(tester, _fullNotice(layout: layout));
+        await _pumpLook(tester, _everyPart(layout));
 
         await expectLater(tester, meetsGuideline(textContrastGuideline));
         await expectLater(tester, meetsGuideline(labeledTapTargetGuideline));
@@ -482,18 +492,23 @@ void main() {
       'close label',
       (tester) async {
         final handle = tester.ensureSemantics();
-        await _pumpLook(tester, _fullNotice(layout: layout));
+        await _pumpLook(tester, _everyPart(layout));
 
-        expect(find.bySemanticsLabel(_kindLabel), findsOneWidget);
+        final iconLabel = layout == .compact
+            ? '$_kindLabel, Loading'
+            : _kindLabel;
+        expect(find.bySemanticsLabel(iconLabel), findsOneWidget);
         expect(find.bySemanticsLabel(_closeLabel), findsOneWidget);
         handle.dispose();
       },
     );
 
     testWidgets('target size: in the ${layout.name} layout each button, the '
-        'link, and the close button meet the platform sizes', (tester) async {
+        'link, and the close button it draws meet the platform sizes', (
+      tester,
+    ) async {
       final handle = tester.ensureSemantics();
-      await _pumpLook(tester, _fullNotice(layout: layout));
+      await _pumpLook(tester, _everyPart(layout));
 
       await expectLater(tester, meetsGuideline(androidTapTargetGuideline));
       await expectLater(tester, meetsGuideline(iOSTapTargetGuideline));
@@ -501,21 +516,21 @@ void main() {
     });
 
     testWidgets('keyboard and focus: in the ${layout.name} layout Tab shows '
-        'the focus ring on each button, the link, and the close button', (
-      tester,
-    ) async {
+        'the focus ring on each button, the link, and the close button it '
+        'draws', (tester) async {
       await tester.pumpWidget(
         keyboardHost(
           SizedBox(
             width: 600,
-            child: StratumToastPlainLook(notice: _fullNotice(layout: layout)),
+            child: StratumToastPlainLook(notice: _everyPart(layout)),
           ),
         ),
       );
       for (final part in [..._drawnActions(layout), 'close']) {
         final idle = _ringColor(tester, _controlOf(part));
         await tabUntil(tester, part);
-        await tester.pumpAndSettle();
+        // A pill's spinner never settles.
+        await tester.pump(const Duration(seconds: 1));
         expect(
           _ringColor(tester, _controlOf(part)),
           isNot(isSameColorAs(idle)),
@@ -534,7 +549,7 @@ void main() {
           keyboardHost(
             SizedBox(
               width: width,
-              child: StratumToastPlainLook(notice: _fullNotice(layout: layout)),
+              child: StratumToastPlainLook(notice: _everyPart(layout)),
             ),
           ),
         );
@@ -551,7 +566,7 @@ void main() {
         final positions = [
           for (final part in [
             _kindLabel,
-            _title,
+            if (layout != .compact) _title,
             _message,
             ..._drawnActions(layout),
             _closeLabel,
@@ -568,7 +583,8 @@ void main() {
           orderedEquals([...positions]..sort()),
           reason: '$labels',
         );
-        expect(await tabStops(tester, 4), [..._drawnActions(layout), 'close']);
+        final stops = [..._drawnActions(layout), 'close'];
+        expect(await tabStops(tester, stops.length), stops);
         handle.dispose();
       });
     }
@@ -579,15 +595,12 @@ void main() {
       (tester) async {
         await _pumpLook(
           tester,
-          _fullNotice(
-            layout: layout,
-            message: 'Could not save ${'more ' * 12}',
-          ),
+          _everyPart(layout, message: 'Could not save ${'more ' * 12}'),
           scale: 2,
         );
 
         expect(tester.takeException(), isNull);
-        for (final text in [_title, 'Could not save']) {
+        for (final text in [if (layout != .compact) _title, 'Could not save']) {
           final widget = tester.widget<Text>(find.textContaining(text));
           expect(widget.maxLines, isNull, reason: text);
           expect(widget.overflow, isNot(TextOverflow.ellipsis), reason: text);
@@ -644,9 +657,13 @@ void main() {
       expect(find.byIcon(_heart), findsNothing);
       expect(find.byIcon(PhosphorIconsFill.warningCircle), findsNothing);
       expect(_readingOrderLabels(tester).first, startsWith(_kindLabel));
+      // A pill keeps the Figma space beside its text.
+      final side = layout == StratumToastLayout.compact
+          ? _themeOf(tester).space.xs2
+          : 0;
       expect(
         tester.getRect(find.text(_message)).left,
-        _contentRect(tester).left,
+        _contentRect(tester).left + side,
       );
       handle.dispose();
     });
@@ -1197,7 +1214,8 @@ void main() {
     final buttonSize = switch (layout) {
       StratumToastLayout.card =>
         size == WidgetSize.large ? WidgetSize.medium : WidgetSize.small,
-      StratumToastLayout.inline => WidgetSize.small,
+      StratumToastLayout.inline ||
+      StratumToastLayout.compact => WidgetSize.small,
     };
     testWidgets('slot defaults: an unset primary and secondary button take the '
         '${layout.name} style, size, and mode of each kind and accent: '
@@ -1387,7 +1405,11 @@ void main() {
     });
   }
 
-  for (final layout in StratumToastLayout.values) {
+  // A pill draws no bar.
+  for (final layout in const [
+    StratumToastLayout.card,
+    StratumToastLayout.inline,
+  ]) {
     testWidgets('a medium ${layout.name} accent bar is clipped by the card '
         'corners: its inner edge curves with them, and it keeps to its own '
         'edge', (tester) async {
@@ -1577,7 +1599,7 @@ void main() {
           EdgeInsets.fromLTRB(space.sm, space.sm, space.sm, space.md),
           theme.radius.md,
         ),
-        StratumToastLayout.inline => (
+        StratumToastLayout.inline || StratumToastLayout.compact => (
           EdgeInsets.fromLTRB(space.sm, space.xs4, space.xs2, space.xs4),
           theme.radius.md,
         ),
@@ -1590,7 +1612,8 @@ void main() {
       final message = tester.element(find.text(_message));
       final body = switch (layout) {
         StratumToastLayout.card => StratumTextStyle.paragraph.s14.regular,
-        StratumToastLayout.inline => StratumTextStyle.body.s14.regular,
+        StratumToastLayout.inline ||
+        StratumToastLayout.compact => StratumTextStyle.body.s14.regular,
       }.build(message);
       final drawn = tester.widget<Text>(find.text(_message)).style!;
       expect(drawn.fontSize, body.fontSize);
@@ -2309,4 +2332,374 @@ void main() {
       }
     });
   }
+
+  Finder look() => find.byType(StratumToastPlainLook);
+
+  /// [notice] under a loose width of at most [width].
+  Future<void> pumpHugged(
+    WidgetTester tester,
+    StratumToastNotice notice, {
+    double width = 400,
+    double scale = 1,
+    TextDirection direction = TextDirection.ltr,
+    StratumThemeSet? themes,
+  }) async {
+    tester.view.physicalSize = const Size(800, 1200);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.reset);
+    await tester.pumpWidget(
+      _framed(
+        Align(
+          alignment: Alignment.topCenter,
+          heightFactor: 1,
+          child: StratumToastPlainLook(notice: notice),
+        ),
+        width: width,
+        scale: scale,
+        direction: direction,
+        themes: themes,
+      ),
+    );
+    await tester.pump();
+  }
+
+  StratumToastNotice pill({
+    FeedbackState? kind = FeedbackState.positive,
+    StratumFeedbackAccent accent = StratumFeedbackAccent.light,
+    WidgetSize size = WidgetSize.medium,
+    String message = 'Copied',
+    bool showIcon = true,
+    bool showCloseable = true,
+    bool isBusy = false,
+    StratumToastPlacement placement = _float,
+  }) => _notice(
+    layout: StratumToastLayout.compact,
+    kind: kind,
+    accent: accent,
+    size: size,
+    message: message,
+    showIcon: showIcon,
+    showCloseable: showCloseable,
+    isBusy: isBusy,
+    placement: placement,
+  );
+
+  double cornerOf(WidgetTester tester) =>
+      _surface(tester).borderRadius!.resolve(TextDirection.ltr).topLeft.x;
+
+  for (final (size, iconSize, height) in const [
+    (WidgetSize.medium, 20.0, 40.0),
+    (WidgetSize.large, 24.0, 48.0),
+  ]) {
+    testWidgets('a compact notice is as wide as its icon and message: '
+        '${size.name}', (tester) async {
+      await pumpHugged(tester, pill(size: size));
+
+      final space = _themeOf(tester).space;
+      final side = size == WidgetSize.medium ? space.xs4 : space.xs2;
+      final message = tester.getSize(find.text('Copied')).width;
+      expect(
+        tester.getSize(look()).width,
+        closeTo(
+          space.sm + iconSize + space.xs4 + side + message + side + space.sm,
+          1,
+        ),
+      );
+      expect(tester.getSize(look()).height, height);
+      expect(find.byType(StratumModalCloseButton), findsNothing);
+    });
+  }
+
+  for (final kind in [null, ...FeedbackState.values]) {
+    for (final accent in const [
+      StratumFeedbackAccent.light,
+      StratumFeedbackAccent.strong,
+    ]) {
+      testWidgets('a compact notice draws the fill, border, text, and icon '
+          'tokens of Figma: ${kind?.name ?? 'no kind'} ${accent.name}', (
+        tester,
+      ) async {
+        await pumpHugged(tester, pill(kind: kind, accent: accent));
+
+        final theme = _themeOf(tester);
+        final colors = _figmaColors(theme, kind, accent);
+        final surface = _surface(tester);
+        expect(surface.backgroundColor, isSameColorAs(colors.fill));
+        expect(_textColorOf(tester, 'Copied'), isSameColorAs(colors.text));
+        expect(_kindIcon(tester).color, isSameColorAs(colors.icon));
+        expect(surface.dropShadow, theme.shadow.level4);
+        expect(
+          surface.border,
+          accent == StratumFeedbackAccent.strong
+              ? _strongRing(theme)
+              : _figmaCardBorder(theme, kind, accent),
+        );
+        final hasShadow =
+            accent == StratumFeedbackAccent.strong &&
+            kind != null &&
+            kind != FeedbackState.warning;
+        final shadows = hasShadow ? theme.shadow.text : <Shadow>[];
+        expect(
+          tester.widget<Text>(find.text('Copied')).style!.shadows ?? [],
+          shadows,
+        );
+        expect(
+          IconTheme.of(tester.element(find.byIcon(_kindIcon(tester).icon!)))
+                  .shadows ??
+              [],
+          shadows,
+        );
+      });
+    }
+  }
+
+  for (final (height, drawn) in const [(80.0, 80.0), (20.0, 40.0)]) {
+    testWidgets('the ends of a compact notice with its own height of $height '
+        'are half circles', (tester) async {
+      await pumpHugged(
+        tester,
+        _notice(
+          layout: StratumToastLayout.compact,
+          size: WidgetSize.medium,
+          customStyle: WidgetStyle(height: height),
+        ),
+      );
+
+      expect(tester.getSize(look()).height, drawn);
+      expect(cornerOf(tester), drawn / 2);
+    });
+  }
+
+  testWidgets('the ends of a compact notice drawn alone follow the padding of '
+      'its style, and an explicit radius wins', (tester) async {
+    const padding = EdgeInsets.all(16);
+    await pumpHugged(
+      tester,
+      _notice(
+        layout: StratumToastLayout.compact,
+        customStyle: const WidgetStyle(padding: padding),
+      ),
+    );
+    expect(cornerOf(tester), closeTo(tester.getSize(look()).height / 2, 0.5));
+
+    await pumpHugged(
+      tester,
+      _notice(
+        layout: StratumToastLayout.compact,
+        customStyle: WidgetStyle(
+          padding: padding,
+          borderRadius: BorderRadius.circular(3),
+        ),
+      ),
+    );
+    expect(cornerOf(tester), 3);
+  });
+
+  testWidgets('a compact notice with show icon off keeps its text centered', (
+    tester,
+  ) async {
+    await pumpHugged(tester, pill(showIcon: false));
+
+    final box = tester.getRect(look());
+    final text = tester.getRect(find.text('Copied'));
+    expect(text.left - box.left, closeTo(box.right - text.right, 0.5));
+  });
+
+  testWidgets('a compact notice draws the medium accent as the light one', (
+    tester,
+  ) async {
+    await pumpHugged(tester, pill());
+    final light = _surface(tester);
+    await pumpHugged(tester, pill(accent: StratumFeedbackAccent.medium));
+
+    expect(_surface(tester).border, light.border);
+    expect(_surface(tester).backgroundColor, light.backgroundColor);
+    expect(_surface(tester).padding, light.padding);
+    expect(band(), findsNothing);
+  });
+
+  for (final size in const [WidgetSize.medium, WidgetSize.large]) {
+    for (final isBusy in [false, true]) {
+      for (final scale in const [1.0, 2.0]) {
+        testWidgets(
+          'the ends of a one-line compact notice are half circles: '
+          '${size.name} ${isBusy ? 'busy' : 'idle'} at text scale $scale',
+          (tester) async {
+            await pumpHugged(
+              tester,
+              pill(size: size, isBusy: isBusy),
+              scale: scale,
+            );
+
+            expect(
+              cornerOf(tester),
+              closeTo(tester.getSize(look()).height / 2, 0.5),
+            );
+          },
+          variant: const TargetPlatformVariant({
+            TargetPlatform.macOS,
+            TargetPlatform.iOS,
+            TargetPlatform.android,
+          }),
+        );
+      }
+    }
+  }
+
+  for (final scale in const [1.0, 2.0]) {
+    testWidgets('text scale: a compact message that does not fit wraps and '
+        'keeps its corners: $scale', (tester) async {
+      await pumpHugged(tester, pill(), width: 320, scale: scale);
+      final oneLine = cornerOf(tester);
+      final line = tester.getSize(find.text('Copied')).height;
+
+      final long = 'ก' * 200;
+      await pumpHugged(tester, pill(message: long), width: 320, scale: scale);
+
+      expect(tester.takeException(), isNull);
+      final box = tester.getRect(look());
+      final text = tester.getRect(find.text(long));
+      expect(box.width, 320);
+      expect(box.expandToInclude(text), box);
+      expect(text.height, greaterThan(line * 1.5));
+      expect(cornerOf(tester), oneLine);
+    });
+  }
+
+  for (final (part, title, primary, secondary, link) in const [
+    ('title', _title, null, null, null),
+    (
+      'primary button',
+      null,
+      StratumButton(label: _primary, onPressed: _noop),
+      null,
+      null,
+    ),
+    (
+      'secondary button',
+      null,
+      null,
+      StratumButton(label: _secondary, onPressed: _noop),
+      null,
+    ),
+    ('link', null, null, null, StratumLinkText(text: _link, onPressed: _noop)),
+    (
+      'button with no handler',
+      null,
+      StratumButton(label: _primary),
+      null,
+      null,
+    ),
+  ]) {
+    for (final accent in const [
+      StratumFeedbackAccent.light,
+      StratumFeedbackAccent.medium,
+    ]) {
+      testWidgets('a compact notice with a $part draws the inline row: '
+          '${accent.name}', (tester) async {
+        Future<(Size, WidgetStyle, List<Rect>, int)> drawn(
+          StratumToastLayout layout,
+        ) async {
+          await pumpHugged(
+            tester,
+            _notice(
+              layout: layout,
+              accent: accent,
+              title: title,
+              primaryButton: primary,
+              secondaryButton: secondary,
+              link: link,
+            ),
+          );
+          return (
+            tester.getSize(look()),
+            _surface(tester),
+            [
+              for (final element
+                  in find
+                      .descendant(of: look(), matching: find.byType(Text))
+                      .evaluate())
+                tester.getRect(find.byWidget(element.widget)),
+              tester.getRect(find.byType(StratumModalCloseButton)),
+            ],
+            band().evaluate().length,
+          );
+        }
+
+        final row = await drawn(StratumToastLayout.inline);
+        final compact = await drawn(StratumToastLayout.compact);
+
+        expect(compact.$1, row.$1);
+        expect(compact.$2.backgroundColor, row.$2.backgroundColor);
+        expect(compact.$2.borderRadius, row.$2.borderRadius);
+        expect(compact.$2.padding, row.$2.padding);
+        expect(compact.$3, row.$3);
+        expect(compact.$4, row.$4);
+      });
+    }
+  }
+
+  for (final edge in StratumToastEdge.values) {
+    testWidgets('a compact notice at a screen edge draws the inline row: '
+        '${edge.name}', (tester) async {
+      await pumpHugged(
+        tester,
+        pill(placement: StratumToastPlacement.solid(edge)),
+      );
+
+      expect(tester.getSize(look()).width, 400);
+      expect(_surface(tester).borderRadius, BorderRadius.zero);
+      expect(find.byType(StratumModalCloseButton), findsOneWidget);
+    });
+  }
+
+  testWidgets('a busy compact notice draws the spinner and a close button', (
+    tester,
+  ) async {
+    await pumpHugged(tester, pill(showCloseable: false, isBusy: true));
+
+    final spinner = find.byType(StratumSpinnerIndeterminate);
+    expect(tester.getSize(spinner), const Size.square(20));
+    expect(
+      _arc(tester).valueColor!.value,
+      isSameColorAs(_themeOf(tester).color.icon.color.positive),
+    );
+    expect(find.byType(StratumModalCloseButton), findsOneWidget);
+  });
+
+  testWidgets('right to left: a compact notice mirrors its icon and close '
+      'button', (tester) async {
+    await pumpHugged(tester, pill(isBusy: true), direction: TextDirection.rtl);
+
+    final text = tester.getRect(find.text('Copied'));
+    expect(
+      tester.getRect(find.byType(StratumSpinnerIndeterminate)).left,
+      greaterThan(text.right),
+    );
+    expect(
+      tester.getRect(find.byType(StratumModalCloseButton)).right,
+      lessThan(text.left),
+    );
+  });
+
+  testWidgets('contrast in every theme: the text of a compact notice passes '
+      'in every bundled theme', (tester) async {
+    await expectContrastInBundledThemes(
+      tester,
+      variants: [
+        for (final kind in [null, ...FeedbackState.values])
+          for (final accent in StratumFeedbackAccent.values) (kind, accent),
+      ],
+      build: (variant) => SizedBox(
+        width: 360,
+        child: Align(
+          child: StratumToastPlainLook(
+            notice: pill(kind: variant.$1, accent: variant.$2),
+          ),
+        ),
+      ),
+      figmaGaps: _toastFigmaContrastGaps,
+      texts: find.text('Copied'),
+    );
+  });
 }

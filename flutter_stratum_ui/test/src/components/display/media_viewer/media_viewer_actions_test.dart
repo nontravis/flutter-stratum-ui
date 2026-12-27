@@ -468,6 +468,121 @@ void main() {
   });
 
   group('outcome Toast', () {
+    StratumToastLayout layoutShown(WidgetTester tester) => tester
+        .widget<StratumToastPlainLook>(find.byType(StratumToastPlainLook))
+        .notice
+        .layout;
+
+    for (final (name, success, message) in const [
+      ("the role's text", null, 'Copied'),
+      ("the action's own success text", 'Link copied', 'Link copied'),
+    ]) {
+      testWidgets('a copy that succeeds shows a compact notice with $name', (
+        tester,
+      ) async {
+        final copy = ending(
+          [const MediaViewerActionOutcome.done()],
+          label: 'Copy',
+          role: MediaViewerReadyRole.copy,
+          success: success,
+        );
+        await open(tester, actions: [MediaViewerAction.ready(copy)]);
+
+        await press(tester, 'Copy');
+
+        expect(find.text(message), findsOneWidget);
+        expect(layoutShown(tester), StratumToastLayout.compact);
+        expect(
+          tester.getSize(find.byType(StratumToastPlainLook)).width,
+          lessThan(
+            tester.view.physicalSize.width / tester.view.devicePixelRatio / 2,
+          ),
+          reason: 'the pill hugs its message',
+        );
+        expect(_checkIcon, findsOneWidget);
+        expect(
+          find.descendant(
+            of: find.byType(StratumToastPlainLook),
+            matching: find.byType(StratumModalCloseButton),
+          ),
+          findsNothing,
+        );
+        await finish(tester);
+      });
+    }
+
+    for (final (name, outcome, role, success) in const [
+      (
+        'a download that succeeds',
+        MediaViewerActionOutcome.done(),
+        MediaViewerReadyRole.download,
+        null,
+      ),
+      (
+        'a share with its own success text',
+        MediaViewerActionOutcome.done(),
+        MediaViewerReadyRole.share,
+        'Sent',
+      ),
+      (
+        'a failed copy',
+        MediaViewerActionOutcome.failed('denied'),
+        MediaViewerReadyRole.copy,
+        null,
+      ),
+      (
+        'a copy that does not fit the file',
+        MediaViewerActionOutcome.unsupported(),
+        MediaViewerReadyRole.copy,
+        null,
+      ),
+      (
+        'a copy with no app',
+        MediaViewerActionOutcome.noApp(),
+        MediaViewerReadyRole.copy,
+        null,
+      ),
+    ]) {
+      testWidgets('$name keeps the inline row', (tester) async {
+        final action = ending(
+          [outcome],
+          label: 'Copy',
+          role: role,
+          success: success,
+        );
+        await open(tester, actions: [MediaViewerAction.ready(action)]);
+
+        await press(tester, 'Copy');
+
+        expect(layoutShown(tester), StratumToastLayout.inline);
+        await finish(tester);
+      });
+    }
+
+    testWidgets('Retry of a failed copy that then succeeds shows the compact '
+        'notice', (tester) async {
+      final copy = ending(
+        [
+          const MediaViewerActionOutcome.failed('denied'),
+          const MediaViewerActionOutcome.done(),
+        ],
+        label: 'Copy',
+        role: MediaViewerReadyRole.copy,
+      );
+      await open(tester, actions: [MediaViewerAction.ready(copy)]);
+      await press(tester, 'Copy');
+      await tester.pumpAndSettle();
+
+      await tester.tap(find.widgetWithText(StratumButton, 'Retry'));
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 400));
+      await tester.pumpAndSettle();
+
+      expect(find.text('Copied'), findsOneWidget);
+      expect(layoutShown(tester), StratumToastLayout.compact);
+      await finish(tester);
+    });
+
     testWidgets("a success shows the action's success Toast with a check "
         'icon', (tester) async {
       final copy = ending(
@@ -524,7 +639,7 @@ void main() {
         await press(tester, 'Copy');
 
         expect(tester.widget<Icon>(_checkIcon).size, iconSize);
-        expect(shownToast(tester).notice.layout, StratumToastLayout.inline);
+        expect(shownToast(tester).notice.layout, StratumToastLayout.compact);
         expect(shownToast(tester).notice.accent, StratumFeedbackAccent.light);
         await finish(tester);
       });

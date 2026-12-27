@@ -127,8 +127,8 @@ abstract final class CatalogFolder {
   /// pages, as the Figma file groups them on its State page.
   static const state = '$_feedbackLabel/State';
 
-  /// The Feedback folder holding the Toast and Inline toast pages, as the
-  /// Figma file groups them on its Toast page.
+  /// The Feedback folder holding the Toast, Inline toast, and Compact toast
+  /// pages, as the Figma file groups them on its Toast page.
   static const toast = '$_feedbackLabel/Toast';
 
   /// The Form folder holding the Dropdown, Tag dropdown, Text dropdown, and

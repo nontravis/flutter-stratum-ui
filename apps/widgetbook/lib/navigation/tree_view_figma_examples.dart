@@ -1,5 +1,7 @@
 import 'package:flutter_stratum_ui/src/components/common/layout/container_layout.dart';
+import 'package:flutter_stratum_ui/src/components/common/model/tree_view/stratum_tree_expand_button_mode.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/tree_view/stratum_tree_node.dart';
+import 'package:flutter_stratum_ui/src/components/common/model/tree_view/stratum_tree_row_tap_action.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/widget_style.dart';
 import 'package:flutter_stratum_ui/src/components/navigation/tree_view/tree_view.dart';
 import 'package:flutter_stratum_ui/src/extensions/context_extension.dart';
@@ -21,6 +23,8 @@ final List<GalleryExample> treeViewExamples = [
     height: 384,
     selected: 'utils',
     showGuideLines: true,
+    showExpandButton: StratumTreeExpandButtonMode.always,
+    rowTapAction: StratumTreeRowTapAction.toggle,
   ),
   _tree(
     'The outline of a page builder',
@@ -33,6 +37,7 @@ final List<GalleryExample> treeViewExamples = [
       'section-3/column',
     },
     height: 576,
+    showGuideLines: true,
   ),
   _tree(
     'A music library with file sizes',
@@ -60,6 +65,8 @@ class TreeFigmaExample extends StatefulWidget {
     required this.height,
     this.selected,
     this.showGuideLines = false,
+    this.showExpandButton = StratumTreeExpandButtonMode.onHover,
+    this.rowTapAction = StratumTreeRowTapAction.select,
   });
 
   /// Builds the rows; `open` holds the ids of the open folders, so an icon
@@ -77,6 +84,10 @@ class TreeFigmaExample extends StatefulWidget {
   final String? selected;
 
   final bool showGuideLines;
+
+  final StratumTreeExpandButtonMode showExpandButton;
+
+  final StratumTreeRowTapAction rowTapAction;
 
   @override
   State<TreeFigmaExample> createState() => _TreeFigmaExampleState();
@@ -99,6 +110,8 @@ class _TreeFigmaExampleState extends State<TreeFigmaExample> {
         expandedIds: _open,
         selectedId: _selected,
         showGuideLines: widget.showGuideLines,
+        showExpandButton: widget.showExpandButton,
+        rowTapAction: widget.rowTapAction,
         onSelected: (id) => setState(() => _selected = id),
         onExpandChanged: (id, expanded) {
           if (_awaitsChildren(nodes, id)) return;
@@ -133,6 +146,9 @@ GalleryExample _tree(
   required double height,
   String? selected,
   bool showGuideLines = false,
+  StratumTreeExpandButtonMode showExpandButton =
+      StratumTreeExpandButtonMode.onHover,
+  StratumTreeRowTapAction rowTapAction = StratumTreeRowTapAction.select,
 }) => (
   caption: caption,
   build: (_) => TreeFigmaExample(
@@ -141,6 +157,8 @@ GalleryExample _tree(
     height: height,
     selected: selected,
     showGuideLines: showGuideLines,
+    showExpandButton: showExpandButton,
+    rowTapAction: rowTapAction,
   ),
 );
 
@@ -233,10 +251,8 @@ List<StratumTreeNode> _pageOutline(BuildContext context, Set<String> open) {
       _node(id, PhosphorIconsRegular.cursorClick, label: _button.of(context));
   return [
     section('section-1', [
-      column('section-1/column', [
-        text('section-1/column/welcome', _welcome),
-        button('section-1/column/button'),
-      ]),
+      column('section-1/column', [text('section-1/column/welcome', _welcome)]),
+      button('section-1/button'),
     ]),
     section('section-2', [
       text('section-2/drive-people', _drivePeople),

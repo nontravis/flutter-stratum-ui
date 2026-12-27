@@ -35,6 +35,8 @@ void main() {
               StratumTreeNode(id: 'pics', label: 'Pictures'),
             ],
             selectedId: 'docs',
+            showExpandButton: StratumTreeExpandButtonMode.always,
+            rowTapAction: StratumTreeRowTapAction.toggle,
           ),
         ),
       ),

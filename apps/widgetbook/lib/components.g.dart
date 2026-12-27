@@ -106,6 +106,7 @@ import 'package:stratum_ui_widgetbook/feedback/alert.stories.dart' as _stratum_u
 import 'package:stratum_ui_widgetbook/feedback/alert_modal.stories.dart' as _stratum_ui_widgetbook_feedback_alert_modal_stories;
 import 'package:stratum_ui_widgetbook/feedback/buffering_bar.stories.dart' as _stratum_ui_widgetbook_feedback_buffering_bar_stories;
 import 'package:stratum_ui_widgetbook/feedback/callout.stories.dart' as _stratum_ui_widgetbook_feedback_callout_stories;
+import 'package:stratum_ui_widgetbook/feedback/compact_toast.stories.dart' as _stratum_ui_widgetbook_feedback_compact_toast_stories;
 import 'package:stratum_ui_widgetbook/feedback/empty_state_section.stories.dart' as _stratum_ui_widgetbook_feedback_empty_state_section_stories;
 import 'package:stratum_ui_widgetbook/feedback/indeterminate_progress_bar.stories.dart' as _stratum_ui_widgetbook_feedback_indeterminate_progress_bar_stories;
 import 'package:stratum_ui_widgetbook/feedback/inline_alert.stories.dart' as _stratum_ui_widgetbook_feedback_inline_alert_stories;
@@ -277,6 +278,7 @@ final components = <_widgetbook.Component>[
   _stratum_ui_widgetbook_feedback_alert_modal_stories.StratumAlertModalComponent,
   _stratum_ui_widgetbook_feedback_buffering_bar_stories.StratumBufferingBarComponent,
   _stratum_ui_widgetbook_feedback_callout_stories.StratumCalloutComponent,
+  _stratum_ui_widgetbook_feedback_compact_toast_stories.StratumToastHostComponent,
   _stratum_ui_widgetbook_feedback_empty_state_section_stories.StratumEmptyStateSectionComponent,
   _stratum_ui_widgetbook_feedback_indeterminate_progress_bar_stories.StratumIndeterminateProgressBarComponent,
   _stratum_ui_widgetbook_feedback_inline_alert_stories.StratumInlineAlertComponent,

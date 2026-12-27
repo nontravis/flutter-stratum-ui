@@ -1648,7 +1648,11 @@ void main() {
     (StratumToastCorner.bottomStart, false),
     (StratumToastCorner.topEnd, true),
   ]) {
-    for (final layout in StratumToastLayout.values) {
+    // A compact notice keeps its round ends beside any screen corner.
+    for (final layout in const [
+      StratumToastLayout.card,
+      StratumToastLayout.inline,
+    ]) {
       for (final size in [WidgetSize.large, WidgetSize.medium]) {
         for (final screen in [55.0, 24.0]) {
           testWidgets(

@@ -1,3 +1,5 @@
+import 'dart:math' as math;
+
 import 'package:flutter_stratum_ui/src/components/common/model/toast/stratum_toast_layout.dart';
 import 'package:flutter_stratum_ui/src/themes/constant/widget_size.dart';
 import 'package:flutter_stratum_ui/src/themes/theme.dart';
@@ -44,6 +46,7 @@ abstract class StratumToastMetrics with _$StratumToastMetrics {
   /// medium step, every other size the large one.
   static StratumToastMetrics of(StratumToastLayout layout, WidgetSize size) {
     final isMedium = isMediumStep(size);
+    final pillHeight = isMedium ? 40.0 : 48.0;
     return switch (layout) {
       StratumToastLayout.card => StratumToastMetrics(
         minWidth: isMedium ? 220 : 280,
@@ -60,6 +63,15 @@ abstract class StratumToastMetrics with _$StratumToastMetrics {
         ringWidth: _ringWidth,
         barWidth: isMedium ? 2 : 4,
       ),
+      // As wide as it is high at least, so its two ends never overlap.
+      StratumToastLayout.compact => StratumToastMetrics(
+        minWidth: pillHeight,
+        minHeight: pillHeight,
+        iconSize: isMedium ? 20 : 24,
+        textGap: 8,
+        ringWidth: _ringWidth,
+        barWidth: 0,
+      ),
     };
   }
 
@@ -75,6 +87,10 @@ abstract class StratumToastMetrics with _$StratumToastMetrics {
       StratumToastLayout.card =>
         isMediumStep(size) ? radius.md : radius.cardSmall,
       StratumToastLayout.inline => radius.md,
+      StratumToastLayout.compact => math.min(
+        radius.full,
+        of(layout, size).minHeight! / 2,
+      ),
     };
   }
 

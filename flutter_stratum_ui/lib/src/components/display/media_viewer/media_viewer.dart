@@ -677,7 +677,14 @@ class MediaViewerState extends State<MediaViewer>
         case MediaViewerActionDone():
           if (action.role == MediaViewerReadyRole.delete) _removeItem(item);
           if (successText != null) {
-            _showToast(host, successText, FeedbackState.positive);
+            _showToast(
+              host,
+              successText,
+              FeedbackState.positive,
+              layout: action.role == MediaViewerReadyRole.copy
+                  ? StratumToastLayout.compact
+                  : StratumToastLayout.inline,
+            );
           }
         case MediaViewerActionUnsupported():
           _showToast(host, unsupportedText, FeedbackState.negative);
@@ -738,6 +745,7 @@ class MediaViewerState extends State<MediaViewer>
     StratumToastHostState? host,
     String message,
     FeedbackState kind, {
+    StratumToastLayout layout = StratumToastLayout.inline,
     StratumButton? retryButton,
   }) {
     if (host == null || message.isEmpty || !host.mounted) return;
@@ -746,7 +754,7 @@ class MediaViewerState extends State<MediaViewer>
         message: message,
         kind: kind,
         accent: StratumFeedbackAccent.light,
-        layout: StratumToastLayout.inline,
+        layout: layout,
         // A phone shows the medium step whatever the theme's default is.
         size: switch (host.context.windowSize) {
           WindowSize.watch || WindowSize.mobile => WidgetSize.medium,

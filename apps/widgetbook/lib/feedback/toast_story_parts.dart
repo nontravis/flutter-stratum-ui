@@ -31,8 +31,8 @@ import '../kit/sample_text.dart';
 import '../kit/variants_grid.dart';
 import 'message_knobs.dart';
 
-/// What the Toast and Inline toast pages share: the knob presets, the
-/// Variants grid, the Accessibility states, and the Example scenes, each
+/// What the Toast, Inline toast, and Compact toast pages share: the knob
+/// presets, the Variants grid, the Accessibility states, and the Example scenes, each
 /// taking the layout of the page that draws it.
 
 /// The name of the slot that stands in for an app toast look.
@@ -113,6 +113,19 @@ final toastMessages = <RequiredPreset<String>>[
   RequiredPreset('Label', (context) => SampleTexts.label.of(context)),
 ];
 
+/// The pill's messages: a few words each, then a long one that wraps.
+final compactToastMessages = <RequiredPreset<String>>[
+  RequiredPreset('Copied', (context) => _copied.of(context)),
+  RequiredPreset('Saved', (context) => _saved.of(context)),
+  RequiredPreset('Long message', (context) => SampleTexts.message.of(context)),
+];
+
+/// The message a notice of [layout] shows when a story names none.
+String _sampleMessage(BuildContext context, StratumToastLayout layout) =>
+    (layout == StratumToastLayout.compact ? _copied : SampleTexts.message).of(
+      context,
+    );
+
 final toastPlacements = <Preset<StratumToastPlacement>>[
   const Preset.none(),
   for (final corner in StratumToastCorner.values)
@@ -121,7 +134,7 @@ final toastPlacements = <Preset<StratumToastPlacement>>[
     Preset('solid ${edge.name}', (context) => StratumToastSolid(edge)),
 ];
 
-/// The width of every Figma toast variant, card and inline alike.
+/// The width of every Figma toast variant, and the most a pill takes.
 const _frameWidth = 320.0;
 
 /// Wide enough that a card keeps its icon beside one line of text.
@@ -141,8 +154,8 @@ const _figmaCardMessage = SampleText(
 const _figmaButton = SampleText(th: 'ปุ่ม', en: 'Button');
 
 /// The title, message, and buttons the Figma default instance of [layout]
-/// shows: the card has a title and both buttons, the inline row only a
-/// message and the primary button.
+/// shows: the card has a title and both buttons, the inline row a message and
+/// the primary button, the pill a message alone.
 class _FigmaDefault {
   _FigmaDefault(BuildContext context, StratumToastLayout layout)
     : message =
@@ -153,10 +166,12 @@ class _FigmaDefault {
       title = layout == StratumToastLayout.card
           ? blockFigmaText.title.of(context)
           : null,
-      primary = StratumButton(
-        label: _figmaButton.of(context),
-        onPressed: reportCallback(context, 'primaryButton'),
-      ),
+      primary = layout == StratumToastLayout.compact
+          ? null
+          : StratumButton(
+              label: _figmaButton.of(context),
+              onPressed: reportCallback(context, 'primaryButton'),
+            ),
       secondary = layout == StratumToastLayout.card
           ? StratumButton(
               label: _figmaButton.of(context),
@@ -166,7 +181,7 @@ class _FigmaDefault {
 
   final String message;
   final String? title;
-  final StratumButton primary;
+  final StratumButton? primary;
   final StratumButton? secondary;
 }
 
@@ -186,7 +201,7 @@ StratumToastNotice toastNoticeOf(
     message:
         message?.of(context) ??
         defaults?.message ??
-        SampleTexts.message.of(context),
+        _sampleMessage(context, layout),
     title: defaults?.title,
     kind: kind,
     accent: accent,
@@ -272,7 +287,46 @@ const toastVariantNodeIds = <StratumToastLayout, Map<String, String>>{
     'WARNING STRONG MEDIUM': '40002239:26083',
     'POSITIVE STRONG MEDIUM': '40002239:26096',
   },
+  StratumToastLayout.compact: {
+    'INFO LIGHT LARGE': '40002694:21967',
+    'NORMAL LIGHT LARGE': '40002694:21982',
+    'NEGATIVE LIGHT LARGE': '40002694:21997',
+    'WARNING LIGHT LARGE': '40002694:22012',
+    'POSITIVE LIGHT LARGE': '40002694:22027',
+    'INFO STRONG LARGE': '40002694:22042',
+    'NORMAL STRONG LARGE': '40002694:22057',
+    'NEGATIVE STRONG LARGE': '40002694:22072',
+    'WARNING STRONG LARGE': '40002694:22087',
+    'POSITIVE STRONG LARGE': '40002694:22102',
+    'INFO LIGHT MEDIUM': '40002694:22117',
+    'NORMAL LIGHT MEDIUM': '40002694:22132',
+    'NEGATIVE LIGHT MEDIUM': '40002694:22147',
+    'WARNING LIGHT MEDIUM': '40002694:22162',
+    'POSITIVE LIGHT MEDIUM': '40002694:22177',
+    'INFO STRONG MEDIUM': '40002694:22192',
+    'NORMAL STRONG MEDIUM': '40002694:22207',
+    'NEGATIVE STRONG MEDIUM': '40002694:22222',
+    'WARNING STRONG MEDIUM': '40002694:22237',
+    'POSITIVE STRONG MEDIUM': '40002694:22252',
+  },
 };
+
+/// The accents Figma draws for [layout]: a pill has no `medium` one.
+List<StratumFeedbackAccent> _accentsOf(StratumToastLayout layout) =>
+    layout == StratumToastLayout.compact
+    ? const [StratumFeedbackAccent.light, StratumFeedbackAccent.strong]
+    : StratumFeedbackAccent.values;
+
+/// [look] at its own width when [layout] is the pill, which fills a tight one.
+Widget _hugged(StratumToastLayout layout, Widget look) =>
+    layout == StratumToastLayout.compact
+    ? Align(
+        alignment: AlignmentDirectional.centerStart,
+        widthFactor: 1,
+        heightFactor: 1,
+        child: look,
+      )
+    : look;
 
 /// Figma's color value of each kind; `NORMAL` is a notice with no kind.
 String _figmaColor(FeedbackState? kind) => switch (kind) {
@@ -310,7 +364,7 @@ String _kindCaption(FeedbackState? kind) => kind?.name ?? 'normal';
 /// The sizes the Figma toast draws, large first as Figma lays them out.
 const _figmaSizes = [WidgetSize.large, WidgetSize.medium];
 
-/// Every kind, none included, at every accent and both sizes, each a static
+/// Every kind, none included, at every Figma accent and both sizes, each a static
 /// [StratumToastPlainLook] of the Figma default instance of [layout], then
 /// the busy and stacked looks, and for a card one line beside its close
 /// button.
@@ -319,7 +373,7 @@ Widget toastVariantsGrid(StratumToastLayout layout) => CallbackReport(
     builder: (context) => VariantsGrid(
       sections: [
         for (final size in _figmaSizes)
-          for (final accent in StratumFeedbackAccent.values)
+          for (final accent in _accentsOf(layout))
             VariantSection(
               title: size == WidgetSize.large
                   ? 'accent ${accent.name}'
@@ -342,7 +396,7 @@ Widget toastVariantsGrid(StratumToastLayout layout) => CallbackReport(
         VariantSection(
           title: 'busy',
           cells: [
-            for (final accent in StratumFeedbackAccent.values)
+            for (final accent in _accentsOf(layout))
               for (final kind in <FeedbackState?>[null, FeedbackState.info])
                 _variantCell(
                   context,
@@ -409,15 +463,18 @@ VariantCell _variantCell(
   caption: caption,
   child: SizedBox(
     width: _frameWidth,
-    child: StratumToastPlainLook(
-      notice: toastNoticeOf(
-        context,
-        kind: kind,
-        layout: layout,
-        accent: accent,
-        size: size,
-        figmaDefault: true,
-        isBusy: isBusy,
+    child: _hugged(
+      layout,
+      StratumToastPlainLook(
+        notice: toastNoticeOf(
+          context,
+          kind: kind,
+          layout: layout,
+          accent: accent,
+          size: size,
+          figmaDefault: true,
+          isBusy: isBusy,
+        ),
       ),
     ),
   ),
@@ -428,6 +485,7 @@ VariantCell _variantCell(
 /// it, built from the host's own stack layout.
 Widget _stackedNotice(BuildContext context, StratumToastLayout layout) =>
     ToastStackPreview(
+      side: -1,
       size: WidgetSize.medium,
       looks: [
         for (var index = 0; index < 3; index++)
@@ -469,7 +527,7 @@ class _ShowOnTriggerState extends State<_ShowOnTrigger> {
       context
         ..dismissAllToasts()
         ..showToast(
-          message: SampleTexts.message.of(context),
+          message: _sampleMessage(context, widget.layout),
           layout: widget.layout,
         );
     });
@@ -539,8 +597,11 @@ List<AccessibilityState> toastKindStates(StratumToastLayout layout) => [
       cue: value,
       build: (context) => CallbackReport(
         child: Builder(
-          builder: (context) => StratumToastPlainLook(
-            notice: toastNoticeOf(context, kind: key, layout: layout),
+          builder: (context) => _hugged(
+            layout,
+            StratumToastPlainLook(
+              notice: toastNoticeOf(context, kind: key, layout: layout),
+            ),
           ),
         ),
       ),
@@ -550,13 +611,16 @@ List<AccessibilityState> toastKindStates(StratumToastLayout layout) => [
     cue: _busyCue,
     build: (context) => CallbackReport(
       child: Builder(
-        builder: (context) => StratumToastPlainLook(
-          notice: toastNoticeOf(
-            context,
-            kind: FeedbackState.info,
-            layout: layout,
-            isBusy: true,
-            message: toastExampleNotices[_uploadScenario],
+        builder: (context) => _hugged(
+          layout,
+          StratumToastPlainLook(
+            notice: toastNoticeOf(
+              context,
+              kind: FeedbackState.info,
+              layout: layout,
+              isBusy: true,
+              message: toastExampleNotices[_uploadScenario],
+            ),
           ),
         ),
       ),
@@ -567,6 +631,18 @@ List<AccessibilityState> toastKindStates(StratumToastLayout layout) => [
 /// The notice's only gesture is the swipe that closes it.
 const toastSwipeAlternative = GestureAlternative(
   gesture: SampleText(th: 'ปัดการแจ้งเตือนออก', en: 'Swipe a notice away'),
+  alternative: SampleText(
+    th: 'กดปุ่มปิด หรือกด Esc เมื่อโฟกัสอยู่ในการแจ้งเตือน',
+    en: 'press its close button, or Esc while focus is inside it',
+  ),
+);
+
+/// The pill's swipe alternative: only a busy pill takes a swipe.
+const toastBusySwipeAlternative = GestureAlternative(
+  gesture: SampleText(
+    th: 'ปัดการแจ้งเตือนที่กำลังทำงานออก',
+    en: 'Swipe a busy notice away',
+  ),
   alternative: SampleText(
     th: 'กดปุ่มปิด หรือกด Esc เมื่อโฟกัสอยู่ในการแจ้งเตือน',
     en: 'press its close button, or Esc while focus is inside it',
@@ -594,6 +670,26 @@ const toastExampleNotices = {
   ),
   _uploadScenario: SampleText(th: 'กำลังอัปโหลดไฟล์', en: 'Uploading the file'),
 };
+
+const _linkScenario = 'Chat: link copied';
+const _pictureScenario = 'Gallery: picture copied';
+const _copyScenario = 'Files: copy, then its outcome';
+
+/// The text of the pill each Compact toast Example scenario shows.
+const _pillNotices = {
+  _linkScenario: SampleText(th: 'คัดลอกลิงก์แล้ว', en: 'Link copied'),
+  _pictureScenario: SampleText(th: 'คัดลอกรูปแล้ว', en: 'Picture copied'),
+  _copyScenario: SampleText(th: 'กำลังคัดลอก', en: 'Copying'),
+};
+
+const _copied = SampleText(th: 'คัดลอกแล้ว', en: 'Copied');
+const _saved = SampleText(th: 'บันทึกแล้ว', en: 'Saved');
+const _sharedLink = SampleText(
+  th: 'shop.example/menu',
+  en: 'shop.example/menu',
+);
+const _albumTitle = SampleText(th: 'อัลบั้มของฉัน', en: 'My album');
+const _picturePart = 'picture';
 
 const _callRider = SampleText(th: 'โทรหาไรเดอร์', en: 'Call rider');
 const _retry = SampleText(th: 'ลองอีกครั้ง', en: 'Retry');
@@ -736,11 +832,11 @@ class _ReplayableNoticeState extends State<_ReplayableNotice> {
   }
 }
 
-/// One root host over [screen], which shows the scenario's notice of kind
+/// One root host over [screen], which shows [message] as a notice of kind
 /// [kind] and layout [layout] on open, with an action labelled [action] when
 /// set.
 Widget _screenWithNotice({
-  required String scenario,
+  required SampleText message,
   required FeedbackState kind,
   required StratumToastLayout layout,
   SampleText? action,
@@ -748,7 +844,7 @@ Widget _screenWithNotice({
   required Widget screen,
 }) => StratumToastHost(
   child: _ReplayableNotice(
-    message: toastExampleNotices[scenario]!,
+    message: message,
     kind: kind,
     layout: layout,
     action: action,
@@ -759,7 +855,7 @@ Widget _screenWithNotice({
 
 Widget _foodScene(BuildContext context, StratumToastLayout layout) =>
     _screenWithNotice(
-      scenario: _foodScenario,
+      message: toastExampleNotices[_foodScenario]!,
       kind: FeedbackState.info,
       layout: layout,
       action: _callRider,
@@ -794,7 +890,7 @@ Widget _foodScene(BuildContext context, StratumToastLayout layout) =>
 
 Widget _bankScene(BuildContext context, StratumToastLayout layout) =>
     _screenWithNotice(
-      scenario: _bankScenario,
+      message: toastExampleNotices[_bankScenario]!,
       kind: FeedbackState.negative,
       layout: layout,
       action: _retry,
@@ -813,67 +909,110 @@ Widget _bankScene(BuildContext context, StratumToastLayout layout) =>
       ),
     );
 
+/// The chat with [status] beside its name, and [link] as its last message.
+Widget _chatScreen(IconData status, {SampleText? link}) => Builder(
+  builder: (context) => ColumnLayout(
+    crossAxisAlignment: CrossAxisAlignment.start,
+    gap: context.theme.space.sm,
+    style: WidgetStyle(padding: EdgeInsets.all(context.theme.space.md)),
+    children: [
+      RowLayout(
+        gap: context.theme.space.sm,
+        children: [Icon(status), Text(_chatName.of(context))],
+      ),
+      for (final message in [..._chatMessages, ?link])
+        ContainerLayout(
+          style: WidgetStyle(
+            padding: EdgeInsets.all(context.theme.space.sm),
+            backgroundColor: context.theme.color.background.color.gray,
+          ),
+          child: Text(message.of(context)),
+        ),
+    ],
+  ),
+);
+
+final Widget _filesScreen = Builder(
+  builder: (context) => ColumnLayout(
+    crossAxisAlignment: CrossAxisAlignment.start,
+    gap: context.theme.space.sm,
+    style: WidgetStyle(padding: EdgeInsets.all(context.theme.space.md)),
+    children: [
+      Text(_filesTitle.of(context)),
+      RowLayout(
+        gap: context.theme.space.sm,
+        children: [
+          const Icon(PhosphorIconsRegular.filePdf),
+          Flexible(child: Text(_fileName.of(context))),
+          Text(_fileSize.of(context)),
+        ],
+      ),
+    ],
+  ),
+);
+
 Widget _chatScene(BuildContext context, StratumToastLayout layout) =>
     _screenWithNotice(
-      scenario: _chatScenario,
+      message: toastExampleNotices[_chatScenario]!,
       kind: FeedbackState.warning,
       layout: layout,
-      screen: Builder(
-        builder: (context) => ColumnLayout(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          gap: context.theme.space.sm,
-          style: WidgetStyle(padding: EdgeInsets.all(context.theme.space.md)),
-          children: [
-            RowLayout(
-              gap: context.theme.space.sm,
-              children: [
-                const Icon(PhosphorIconsRegular.wifiSlash),
-                Text(_chatName.of(context)),
-              ],
-            ),
-            for (final message in _chatMessages)
-              ContainerLayout(
-                style: WidgetStyle(
-                  padding: EdgeInsets.all(context.theme.space.sm),
-                  backgroundColor: context.theme.color.background.color.gray,
-                ),
-                child: Text(message.of(context)),
-              ),
-          ],
-        ),
-      ),
+      screen: _chatScreen(PhosphorIconsRegular.wifiSlash),
     );
 
 Widget _uploadScene(BuildContext context, StratumToastLayout layout) =>
     _screenWithNotice(
-      scenario: _uploadScenario,
+      message: toastExampleNotices[_uploadScenario]!,
       kind: FeedbackState.info,
       layout: layout,
       outcome: _uploaded,
-      screen: Builder(
-        builder: (context) => ColumnLayout(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          gap: context.theme.space.sm,
-          style: WidgetStyle(padding: EdgeInsets.all(context.theme.space.md)),
-          children: [
-            Text(_filesTitle.of(context)),
-            RowLayout(
-              gap: context.theme.space.sm,
-              children: [
-                const Icon(PhosphorIconsRegular.filePdf),
-                Flexible(child: Text(_fileName.of(context))),
-                Text(_fileSize.of(context)),
-              ],
-            ),
-          ],
-        ),
-      ),
+      screen: _filesScreen,
     );
 
+Widget _linkScene(BuildContext context) => _screenWithNotice(
+  message: _pillNotices[_linkScenario]!,
+  kind: FeedbackState.positive,
+  layout: StratumToastLayout.compact,
+  screen: _chatScreen(PhosphorIconsRegular.chatCircle, link: _sharedLink),
+);
+
+Widget _pictureScene(BuildContext context) => _screenWithNotice(
+  message: _pillNotices[_pictureScenario]!,
+  kind: FeedbackState.positive,
+  layout: StratumToastLayout.compact,
+  screen: Builder(
+    builder: (context) => ColumnLayout(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      gap: context.theme.space.sm,
+      style: WidgetStyle(padding: EdgeInsets.all(context.theme.space.md)),
+      children: [
+        Text(_albumTitle.of(context)),
+        const StratumSlot(name: _picturePart, height: 160),
+      ],
+    ),
+  ),
+);
+
+Widget _copyScene(BuildContext context) => _screenWithNotice(
+  message: _pillNotices[_copyScenario]!,
+  kind: FeedbackState.info,
+  layout: StratumToastLayout.compact,
+  outcome: _copied,
+  screen: _filesScreen,
+);
+
 /// The Example scenes of a page of [layout], by scenario name, in order.
-Map<String, WidgetBuilder> toastExampleScenes(StratumToastLayout layout) => {
-  _foodScenario: (context) => _foodScene(context, layout),
-  _bankScenario: (context) => _bankScene(context, layout),
-  _chatScenario: (context) => _chatScene(context, layout),
-  _uploadScenario: (context) => _uploadScene(context, layout),
-};
+///
+/// The pill has scenes of its own: the others carry buttons or long texts.
+Map<String, WidgetBuilder> toastExampleScenes(StratumToastLayout layout) =>
+    layout == StratumToastLayout.compact
+    ? const {
+        _linkScenario: _linkScene,
+        _pictureScenario: _pictureScene,
+        _copyScenario: _copyScene,
+      }
+    : {
+        _foodScenario: (context) => _foodScene(context, layout),
+        _bankScenario: (context) => _bankScene(context, layout),
+        _chatScenario: (context) => _chatScene(context, layout),
+        _uploadScenario: (context) => _uploadScene(context, layout),
+      };

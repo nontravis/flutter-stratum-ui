@@ -2,6 +2,7 @@ import 'package:flutter/semantics.dart';
 import 'package:flutter_falmodel/flutter_falmodel.dart';
 import 'package:flutter_stratum_ui/src/components/common/layout/column_layout.dart';
 import 'package:flutter_stratum_ui/src/components/common/layout/container_layout.dart';
+import 'package:flutter_stratum_ui/src/components/common/layout/indexed_stack_layout.dart';
 import 'package:flutter_stratum_ui/src/components/common/layout/row_layout.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/tabs/stratum_tab_icon_position.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/tabs/stratum_tab_item.dart';
@@ -603,16 +604,28 @@ class TabPart extends StatelessWidget {
   /// The label, silent to a screen reader; in a vertical bar with the icon
   /// before it the label wraps within the row, and with the icon above it the
   /// label wraps within the column, centered.
+  ///
+  /// It takes the room of its selected text, selected or not, so a selection
+  /// moves no tab: that text lies unshown behind the drawn one.
   Widget _labelOf(BuildContext context, StratumTheme theme) {
     final above = iconPosition == StratumTabIconPosition.top;
+    Widget textOf({required bool selected}) => Text(
+      label,
+      textAlign: above ? TextAlign.center : null,
+      style: labelOf(
+        step,
+        selected: selected,
+      ).color(theme.color.text.defaults.primary).build(context),
+    );
     final text = ExcludeSemantics(
-      child: Text(
-        label,
-        textAlign: above ? TextAlign.center : null,
-        style: labelOf(
-          step,
-          selected: selected,
-        ).color(theme.color.text.defaults.primary).build(context),
+      child: IndexedStackLayout(
+        alignment: above
+            ? AlignmentDirectional.topCenter
+            : AlignmentDirectional.centerStart,
+        children: [
+          textOf(selected: selected),
+          SelectionContainer.disabled(child: textOf(selected: true)),
+        ],
       ),
     );
     final wraps = direction == StratumTabsDirection.vertical && !above;
