@@ -80,6 +80,7 @@ Widget _scene(
   bool onGround = true,
   bool reducedMotion = false,
   ThemeMode? mode,
+  StratumHighContrastMode highContrast = StratumHighContrastMode.system,
 }) {
   final stage = RepaintBoundary(
     key: _shot,
@@ -102,6 +103,7 @@ Widget _scene(
     return StratumThemeApplication(
       themes: defaultThemeSet,
       themeMode: mode,
+      highContrast: highContrast,
       child: Directionality(
         textDirection: TextDirection.ltr,
         child: Center(child: stage),
@@ -131,6 +133,7 @@ Future<void> _show(
   StratumThemeData? theme,
   bool onGround = true,
   ThemeMode? mode,
+  StratumHighContrastMode highContrast = StratumHighContrastMode.system,
 }) async {
   await tester.pumpWidget(
     _scene(
@@ -139,6 +142,7 @@ Future<void> _show(
       theme: theme,
       onGround: onGround,
       mode: mode,
+      highContrast: highContrast,
     ),
   );
   await _settle(tester);
@@ -334,6 +338,45 @@ final _faintButtons = <String, (Widget Function(), Type)>{
   'a ghost split button': (_split, StratumSplitButton),
   'a ghost vertical button': (_vertical, StratumVerticalButton),
   'a shaded social button': (_social, StratumSocialButton),
+};
+
+/// The four bundled themes, as an app picks them.
+const List<(String, ThemeMode, StratumHighContrastMode)> _appThemes = [
+  ('light', ThemeMode.light, StratumHighContrastMode.off),
+  ('dark', ThemeMode.dark, StratumHighContrastMode.off),
+  ('high contrast light', ThemeMode.light, StratumHighContrastMode.on),
+  ('high contrast dark', ThemeMode.dark, StratumHighContrastMode.on),
+];
+
+/// The buttons that draw a label or a caret on the ground's fill.
+final _labelledButtons = <String, (Widget Function(), Type)>{
+  'a text button': (() => _text(StratumButtonStyle.ghost), StratumButton),
+};
+
+/// The lowest contrast of [color] against the fill along the top and bottom of
+/// [box], lines no content reaches.
+double _worstOnFill(_Shot shot, Rect box, Color color) {
+  final luminance = color.computeLuminance();
+  var worst = double.infinity;
+  for (final y in [box.top + 2.5, box.bottom - 2.5]) {
+    for (var x = box.left + _cornerRadius; x < box.right - _cornerRadius; x++) {
+      final ratio = _ratio(luminance, shot.at(Offset(x, y)).computeLuminance());
+      if (ratio < worst) worst = ratio;
+    }
+  }
+  return worst;
+}
+
+/// The colors of the text, icons, and caret that [button] draws.
+Set<Color> _contentColors(WidgetTester tester, Finder button) => {
+  for (final paragraph in tester.renderObjectList<RenderParagraph>(
+    find.descendant(of: button, matching: find.byType(RichText)),
+  ))
+    paragraph.text.style!.color!,
+  for (final caret in tester.widgetList<StratumCaret>(
+    find.descendant(of: button, matching: find.byType(StratumCaret)),
+  ))
+    caret.customColor!,
 };
 
 /// The package default with the light plate fill at 0.7.
@@ -695,7 +738,9 @@ void main() {
     }
   });
 
-  testWidgets("a theme's darker plate shows in light mode", (tester) async {
+  testWidgets("a theme's darker plate shows in light mode", (
+    tester,
+  ) async {
     await _show(
       tester,
       _icon(),
@@ -1166,6 +1211,84 @@ void main() {
         await expectReadable('$kind on press');
         await mouse.up();
         await mouse.removePointer();
+        await tester.pumpWidget(const SizedBox());
+      }
+    });
+  }
+
+  for (final MapEntry(key: name, value: (button, _))
+      in _labelledButtons.entries) {
+    testWidgets('contrast and labels: $name on a picture', (tester) async {
+      final handle = tester.ensureSemantics();
+      for (final color in [_white, _black]) {
+        await _show(tester, button(), picture: solidPicture(color));
+
+        await expectLater(tester, meetsGuideline(textContrastGuideline));
+        await expectLater(tester, meetsGuideline(labeledTapTargetGuideline));
+        await tester.pumpWidget(const SizedBox());
+      }
+      handle.dispose();
+    });
+  }
+
+  for (final MapEntry(key: name, value: (button, type))
+      in _labelledButtons.entries) {
+    for (final (themeName, mode, highContrast) in _appThemes) {
+      testWidgets('contrast in every theme: $name on a picture, $themeName', (
+        tester,
+      ) async {
+        final finder = find.byType(type);
+        for (final MapEntry(key: kind, value: picture) in pictures.entries) {
+          void expectReadable(_Shot shot, String state) {
+            final colors = _contentColors(tester, finder);
+            expect(colors, isNotEmpty);
+            for (final color in colors) {
+              expect(
+                _worstOnFill(shot, _box(tester, finder), color),
+                greaterThanOrEqualTo(4.5),
+                reason: '$kind $state, $color',
+              );
+            }
+          }
+
+          await _show(
+            tester,
+            button(),
+            picture: picture(),
+            mode: mode,
+            highContrast: highContrast,
+          );
+          expectReadable(await _capture(tester), 'at rest');
+          await _hold(tester, finder);
+          expectReadable(await _capture(tester), 'on press');
+          await tester.pumpWidget(const SizedBox());
+        }
+      });
+    }
+  }
+
+  for (final (themeName, mode, highContrast) in _appThemes) {
+    testWidgets('contrast in every theme: a badge in a button on a white and '
+        'a black picture, $themeName', (tester) async {
+      for (final kind in ['white', 'black']) {
+        await _show(
+          tester,
+          StratumButton(
+            label: 'Save',
+            badgeText: 'New',
+            style: StratumButtonStyle.ghost,
+            onPressed: () {},
+          ),
+          picture: pictures[kind]!(),
+          mode: mode,
+          highContrast: highContrast,
+        );
+
+        expect(
+          await _textContrast(tester, find.byType(StratumBadge), 'New'),
+          greaterThanOrEqualTo(4.5),
+          reason: kind,
+        );
         await tester.pumpWidget(const SizedBox());
       }
     });
