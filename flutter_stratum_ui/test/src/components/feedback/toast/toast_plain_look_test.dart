@@ -946,6 +946,62 @@ void main() {
     });
   }
 
+  for (final size in [WidgetSize.large, WidgetSize.medium]) {
+    for (final (rows, width, withLink) in [
+      (1, 320.0, false),
+      (2, 220.0, true),
+    ]) {
+      testWidgets(
+        'inline row keeps the side padding under $rows action row(s) moved '
+        'under the text: ${size.name}',
+        (tester) async {
+          await _pumpLook(
+            tester,
+            _notice(
+              layout: StratumToastLayout.inline,
+              size: size,
+              message: 'Could not save ${'more ' * 10}',
+              primaryButton: const StratumButton(
+                label: _primary,
+                onPressed: _noop,
+              ),
+              secondaryButton: const StratumButton(
+                label: _secondary,
+                onPressed: _noop,
+              ),
+              link: withLink
+                  ? const StratumLinkText(
+                      text: _link,
+                      onPressed: _noop,
+                      isExternal: false,
+                    )
+                  : null,
+            ),
+            width: width,
+          );
+
+          final surface = tester.getRect(find.byType(StratumToastPlainLook));
+          final message = tester.getRect(find.textContaining('Could not save'));
+          final slots = [
+            for (final label in [_primary, _secondary])
+              tester.getRect(find.widgetWithText(StratumButton, label)),
+            if (withLink) tester.getRect(find.byType(StratumLinkText)),
+          ];
+          final first = slots.map((slot) => slot.top).reduce(math.min);
+          final last = slots.map((slot) => slot.bottom).reduce(math.max);
+          expect(first, greaterThanOrEqualTo(message.bottom));
+          expect(
+            last - first,
+            rows == 1 ? slots.first.height : greaterThan(slots.first.height),
+          );
+          expect(surface.bottom - last, 12);
+        },
+        // A desktop target keeps the buttons at their drawn height.
+        variant: TargetPlatformVariant.only(TargetPlatform.macOS),
+      );
+    }
+  }
+
   /// The accent band painter of the plain look, if it draws one.
   Finder band() => find.descendant(
     of: find.byType(StratumToastPlainLook),
