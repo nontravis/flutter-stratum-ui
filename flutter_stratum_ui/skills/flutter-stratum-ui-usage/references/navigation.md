@@ -95,6 +95,8 @@ StratumTabs(
 - The selected tab's mark moves to the new tab with a slide on the theme's `fast` level, and jumps under reduced
   motion. An `outline` mark always jumps, and both tabs take their new fill and border at once; the bar still
   scrolls to the new tab with that motion.
+- A bar that scrolls brings its selected tab to the middle, as far as the bar's two ends allow, so the tabs on both
+  sides of it show and take a click. A bar that fits does not move.
 - The close glyph is a 7 px cross; its box is 16 px at small and 24 px at medium and large, and its hit area is at
   least the platform's tap size, centered on the glyph.
 

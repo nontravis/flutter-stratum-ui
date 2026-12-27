@@ -1,5 +1,4 @@
-import 'dart:math' as math;
-
+import 'package:flutter/foundation.dart';
 import 'package:flutter/rendering.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_falmodel/flutter_falmodel.dart';
@@ -225,15 +224,18 @@ class _StratumTabsState extends State<StratumTabs>
     }
   }
 
-  /// Scrolls the bar, after this frame lays out, just far enough to show the
-  /// selected tab; the page around it never moves.
+  /// Scrolls the bar, after this frame lays out, to bring the selected tab to
+  /// its middle; the page around it never moves.
   void _scheduleBarReveal({bool animate = true}) {
     WidgetsBinding.instance.addPostFrameCallback((_) {
       if (mounted) _revealInBar(animate: animate);
     });
   }
 
-  void _revealInBar({required bool animate}) {
+  /// Brings the selected tab to the middle of a bar that scrolls, as far as
+  /// the bar's two ends allow. With [inPage], the scroll views around the bar
+  /// also show that tab, where the bar's scroll leaves it.
+  void _revealInBar({required bool animate, bool inPage = false}) {
     final selected = _selectedIndexOf(widget);
     final tab = selected < _tabKeys.length
         ? _tabKeys[selected].currentContext
@@ -244,20 +246,36 @@ class _StratumTabsState extends State<StratumTabs>
     final viewport = RenderAbstractViewport.maybeOf(object);
     if (scrollable == null || viewport == null) return;
     final position = scrollable.position;
-    // The offsets that put the tab at the viewport's start and at its end
-    // bound the offsets that show it whole.
-    final atStart = viewport.getOffsetToReveal(object, 0).offset;
-    final atEnd = viewport.getOffsetToReveal(object, 1).offset;
-    final lowest = math.min(atStart, atEnd);
-    final highest = math.max(atStart, atEnd);
-    if (position.pixels >= lowest && position.pixels <= highest) return;
-    final motion = animate ? _motionOf(context) : AnimationStyle.noAnimation;
-    position.ensureVisible(
-      object,
-      alignment: position.pixels < lowest ? 1 : 0,
-      duration: motion.duration ?? Duration.zero,
-      curve: motion.curve ?? Curves.easeInOutSine,
+    final offset = clampDouble(
+      viewport.getOffsetToReveal(object, 0.5).offset,
+      position.minScrollExtent,
+      position.maxScrollExtent,
     );
+    final motion = animate ? _motionOf(context) : AnimationStyle.noAnimation;
+    final duration = motion.duration ?? Duration.zero;
+    final curve = motion.curve ?? Curves.easeInOutSine;
+    if (inPage) {
+      final now = MatrixUtils.transformRect(
+        object.getTransformTo(viewport),
+        object.paintBounds,
+      );
+      final shift = position.pixels - offset;
+      // Asked of the viewport itself, so the bar's own offset stays put.
+      viewport.showOnScreen(
+        rect: now.shift(switch (position.axisDirection) {
+          AxisDirection.down => Offset(0, shift),
+          AxisDirection.up => Offset(0, -shift),
+          AxisDirection.right => Offset(shift, 0),
+          AxisDirection.left => Offset(-shift, 0),
+        }),
+        duration: duration,
+        curve: curve,
+      );
+    }
+    position.moveTo(offset, duration: duration, curve: curve);
+    // A scroll by code shuts the tabs to the pointer until it ends, which
+    // would drop the next click of a person walking along the bar.
+    position.context.setIgnorePointer(false);
   }
 
   void _onFocusChange(bool hasFocus) {
@@ -266,7 +284,7 @@ class _StratumTabsState extends State<StratumTabs>
   }
 
   /// Scrolls the bar and every scroll view around it, after this frame lays
-  /// out, just far enough to show the selected tab, where the ring paints.
+  /// out, to show the selected tab, where the ring paints.
   ///
   /// Focus traversal scrolls the page to an edge of the whole bar, which can
   /// leave that tab off screen. Calls within one frame scroll once.
@@ -281,22 +299,15 @@ class _StratumTabsState extends State<StratumTabs>
       // Checked here, not at scheduling: the focus and the ring can change
       // before this frame ends, and a focus change may still be pending.
       FocusManager.instance.applyFocusChangesIfNeeded();
-      if (!_hasFocus || !FocusVisibility.instance.value) {
-        _revealInBar(animate: true);
-        return;
-      }
-      final selected = _selectedIndexOf(widget);
-      if (selected >= _tabKeys.length) return;
-      final motion = _motionOf(context);
-      _tabKeys[selected].currentContext?.findRenderObject()?.showOnScreen(
-        duration: motion.duration ?? Duration.zero,
-        curve: motion.curve ?? Curves.easeInOutSine,
+      _revealInBar(
+        animate: true,
+        inPage: _hasFocus && FocusVisibility.instance.value,
       );
     });
   }
 
-  /// Shows the selected tab again when the bar's viewport changes size,
-  /// which can cut it off.
+  /// Brings the selected tab to the middle again when the bar's viewport
+  /// changes size.
   bool _onViewportResize(SizeChangedLayoutNotification notification) {
     _scheduleBarReveal();
     return true;
