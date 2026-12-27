@@ -204,8 +204,8 @@ class _StratumMediaPreviewState extends State<StratumMediaPreview> {
 
   final _ground = MediaGroundPictureLink();
 
-  /// The pointer's hover and press. The tint alone follows it: a rebuild would
-  /// paint the picture again, and the remove button would lose its look.
+  /// The pointer's hover and press. The tint alone follows it, so neither
+  /// rebuilds the picture.
   final _pointer = WidgetStatesController();
 
   /// The picture's phase; null until the picture reports one, and for an item

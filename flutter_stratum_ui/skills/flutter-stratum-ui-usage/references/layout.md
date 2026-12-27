@@ -831,6 +831,9 @@ FileDropScope(
   transparent part: a button flush in the rounded corner of a picture takes the strong look, so inset it to clear the
   corner. While an animation that never ends, such as a spinner, runs
   anywhere on the page, a ground not read yet, or whose picture changes, stays strong.
+- **A page that rebuilds** — `StratumImage`, `StratumVideo`, and `StratumMediaPreview` keep the look through it. A picture
+  of your own that repaints on each rebuild turns the look strong for a moment; a `RepaintBoundary` around its content
+  keeps the look.
 
   ```dart
   class PhotoCloseButton extends StatelessWidget {

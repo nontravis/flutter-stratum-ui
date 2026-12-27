@@ -145,101 +145,108 @@ class _CoverPictureState extends State<CoverPicture> {
   @override
   Widget build(BuildContext context) {
     final devicePixelRatio = MediaQuery.devicePixelRatioOf(context);
-    return LayoutBuilder(
-      builder: (context, constraints) {
-        // The state follows the laid-out box, which no widget field holds, so
-        // it changes here and not in a setState: the same build reads it.
-        final swapped = _builtFor != null && _builtFor != widget.image;
-        // A failed picture has nothing to keep: its failed look would stand
-        // in for the next picture's placeholder.
-        final keepsPrevious = !(swapped && _failed);
-        if (swapped) {
-          _largestWidth = 0;
-          _largestHeight = 0;
-          _failed = false;
-          if (!keepsPrevious) {
-            _hasShown = false;
-            _layersKey = GlobalKey();
+    // An equal rebuild lays the builder out again, which marks it for paint.
+    // Between the two boundaries lies nothing drawn, so neither the picture nor
+    // the surface under it is recorded anew.
+    return RepaintBoundary(
+      child: LayoutBuilder(
+        builder: (context, constraints) {
+          // The state follows the laid-out box, which no widget field holds, so
+          // it changes here and not in a setState: the same build reads it.
+          final swapped = _builtFor != null && _builtFor != widget.image;
+          // A failed picture has nothing to keep: its failed look would stand
+          // in for the next picture's placeholder.
+          final keepsPrevious = !(swapped && _failed);
+          if (swapped) {
+            _largestWidth = 0;
+            _largestHeight = 0;
+            _failed = false;
+            if (!keepsPrevious) {
+              _hasShown = false;
+              _layersKey = GlobalKey();
+            }
           }
-        }
-        _builtFor = widget.image;
-        // A side without a bound has no size to draw in, so the picture
-        // decodes from the other side alone, or as the caller's provider
-        // would.
-        final boundedWidth = constraints.hasBoundedWidth;
-        final boundedHeight = constraints.hasBoundedHeight;
-        // A failed picture keeps the decode it failed at: a larger one would
-        // fetch the same failing source again and blink the placeholder.
-        if (boundedWidth && !_failed) {
-          _largestWidth = math.max(_largestWidth, constraints.maxWidth);
-        }
-        if (boundedHeight && !_failed) {
-          _largestHeight = math.max(_largestHeight, constraints.maxHeight);
-        }
-        final decodeBox = widget.decodeBox;
-        final decoded = decodeBox != null
-            ? _decoded(decodeBox.width, decodeBox.height, devicePixelRatio)
-            : _decoded(
-                boundedWidth ? _largestWidth : null,
-                boundedHeight ? _largestHeight : null,
-                devicePixelRatio,
-              );
-        if (!_hasShown) {
-          _firstLoad = decoded;
-        } else if (decoded != _firstLoad) {
-          // A decode that comes back after another has shown replaces it.
-          _firstLoad = null;
-        }
-        final isFirstLoad = decoded == _firstLoad;
-        final layersKey = _layersKey;
-        final placeholder = widget.placeholderBuilder;
-        final fadeDuration = widget.fadeDuration;
-        final fadeCurve = widget.fadeCurve;
-        // The layer that stays opaque never fades in: a picture replacing
-        // another dissolves the old one away on top of it, and the first
-        // picture fades in over the placeholder in [_FadeInOver].
-        return OctoImage(
-          image: decoded,
-          filterQuality: FilterQuality.medium,
-          fit: widget.fit,
-          // A new size or a new picture keeps the old one until the next
-          // decode lands.
-          gaplessPlayback: keepsPrevious,
-          fadeInDuration: Duration.zero,
-          fadeOutDuration: isFirstLoad ? Duration.zero : fadeDuration,
-          fadeOutCurve: fadeCurve,
-          placeholderBuilder: placeholder == null
-              ? null
-              : (context) => _FadeInOver(
+          _builtFor = widget.image;
+          // A side without a bound has no size to draw in, so the picture
+          // decodes from the other side alone, or as the caller's provider
+          // would.
+          final boundedWidth = constraints.hasBoundedWidth;
+          final boundedHeight = constraints.hasBoundedHeight;
+          // A failed picture keeps the decode it failed at: a larger one would
+          // fetch the same failing source again and blink the placeholder.
+          if (boundedWidth && !_failed) {
+            _largestWidth = math.max(_largestWidth, constraints.maxWidth);
+          }
+          if (boundedHeight && !_failed) {
+            _largestHeight = math.max(_largestHeight, constraints.maxHeight);
+          }
+          final decodeBox = widget.decodeBox;
+          final decoded = decodeBox != null
+              ? _decoded(decodeBox.width, decodeBox.height, devicePixelRatio)
+              : _decoded(
+                  boundedWidth ? _largestWidth : null,
+                  boundedHeight ? _largestHeight : null,
+                  devicePixelRatio,
+                );
+          if (!_hasShown) {
+            _firstLoad = decoded;
+          } else if (decoded != _firstLoad) {
+            // A decode that comes back after another has shown replaces it.
+            _firstLoad = null;
+          }
+          final isFirstLoad = decoded == _firstLoad;
+          final layersKey = _layersKey;
+          final placeholder = widget.placeholderBuilder;
+          final fadeDuration = widget.fadeDuration;
+          final fadeCurve = widget.fadeCurve;
+          // The layer that stays opaque never fades in: a picture replacing
+          // another dissolves the old one away on top of it, and the first
+          // picture fades in over the placeholder in [_FadeInOver].
+          return RepaintBoundary(
+            child: OctoImage(
+              image: decoded,
+              filterQuality: FilterQuality.medium,
+              fit: widget.fit,
+              // A new size or a new picture keeps the old one until the next
+              // decode lands.
+              gaplessPlayback: keepsPrevious,
+              fadeInDuration: Duration.zero,
+              fadeOutDuration: isFirstLoad ? Duration.zero : fadeDuration,
+              fadeOutCurve: fadeCurve,
+              placeholderBuilder: placeholder == null
+                  ? null
+                  : (context) => _FadeInOver(
+                      key: layersKey,
+                      placeholder: placeholder,
+                      skipsFade: widget.skipsFirstFade,
+                      duration: fadeDuration,
+                      curve: fadeCurve,
+                    ),
+              imageBuilder: (context, picture) {
+                _failed = false;
+                _hasShown = true;
+                final shown =
+                    widget.pictureBuilder?.call(context, picture) ?? picture;
+                if (placeholder == null || !isFirstLoad) return shown;
+                return _FadeInOver(
                   key: layersKey,
                   placeholder: placeholder,
+                  picture: shown,
                   skipsFade: widget.skipsFirstFade,
                   duration: fadeDuration,
                   curve: fadeCurve,
-                ),
-          imageBuilder: (context, picture) {
-            _failed = false;
-            _hasShown = true;
-            final shown =
-                widget.pictureBuilder?.call(context, picture) ?? picture;
-            if (placeholder == null || !isFirstLoad) return shown;
-            return _FadeInOver(
-              key: layersKey,
-              placeholder: placeholder,
-              picture: shown,
-              skipsFade: widget.skipsFirstFade,
-              duration: fadeDuration,
-              curve: fadeCurve,
-            );
-          },
-          errorBuilder: (context, error, stack) {
-            _failed = true;
-            _hasShown = true;
-            return widget.errorBuilder?.call(context, error, stack) ??
-                const SizedBox.shrink();
-          },
-        );
-      },
+                );
+              },
+              errorBuilder: (context, error, stack) {
+                _failed = true;
+                _hasShown = true;
+                return widget.errorBuilder?.call(context, error, stack) ??
+                    const SizedBox.shrink();
+              },
+            ),
+          );
+        },
+      ),
     );
   }
 }
