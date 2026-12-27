@@ -11,7 +11,8 @@ shortcuts, and scrolls through one `scroll: Scroll` model — never a raw `Conta
 `ListView`. Import the barrel: `package:flutter_stratum_ui/src/src.dart`.
 
 Names: screen-building blocks carry no `Stratum` prefix (`Interaction`, `Scroll`, `TapTargetSize`, `FocusGroup`,
-`ReorderableItemsController`, `Show`, `ShowTransition`, `ShowSlideDirection`, `Swap`, `SwapTransition`), while
+`ReorderableItemsController`, `Show`, `ShowTransition`, `ShowSlideDirection`, `Swap`, `SwapTransition`,
+`MediaGround`, `MediaPlate`, `MediaGroundEnd`, `MediaGroundLook`), while
 design-drawn components and theme or app-setup types keep it (`StratumSlot`, `StratumHighContrastMode`). The old names `StratumInteraction`,
 `StratumScroll`, `StratumTapTargetSize`, `StratumFocusGroup`, `StratumReorderableItemsController`, `StratumShow`,
 `StratumShowTransition`, `StratumShowSlideDirection`, `Slot`, and `HighContrastMode` are gone: write the new names.
@@ -38,6 +39,7 @@ Open only the reference your task needs.
 | Values, Window-size style overrides, Page transitions, Shared element transitions (`SharedElement`, container transform, drag to close) | [references/style.md](references/style.md) |
 | Screen corner radius, Keyboard visibility, Responsive values | [references/responsive.md](references/responsive.md) |
 | Box layouts, Scroll views, Spacing, Focus ring, `StratumInkWell` tap surface with its ids and screen-reader actions, Show and hide, Swap, Modal layout, Card layout, Setting layout item, Split layout, Page layout, File drop (`FileDropScope`, `FileDropTarget`), Hover and focus observers | [references/layout.md](references/layout.md) |
+| A button or text on a photo, cover, or video: `MediaGround`, `MediaPlate`, `MediaGroundEnd` | [references/layout.md](references/layout.md) |
 | Utilities: Slot, Web view, Caret, Select background, Web zoom | [references/utility.md](references/utility.md) |
 | Built-in labels: Thai labels and supportedLocales | [references/accessibility.md](references/accessibility.md) |
 | Disabled components, Named colors | [references/customize.md](references/customize.md) |
