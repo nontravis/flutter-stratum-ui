@@ -18,6 +18,7 @@ class ToastChangeScope extends InheritedWidget {
     required this.starts,
     required this.isChanging,
     required this.duration,
+    this.curve = Curves.easeInOutSine,
     required super.child,
   });
 
@@ -27,12 +28,15 @@ class ToastChangeScope extends InheritedWidget {
   /// Notifies as a dissolve begins, while the old content is still on screen.
   final Listenable starts;
 
-  /// Whether the last update came less than [duration] ago, so a new fill,
-  /// border, or bar eases.
+  /// Whether the last change came less than [duration] ago, so a new fill,
+  /// border, radius, or bar eases.
   final bool isChanging;
 
   /// The time of one change.
   final Duration duration;
+
+  /// The curve of the surface's ease; another one starts the ease again.
+  final Curve curve;
 
   static ToastChangeScope? maybeOf(BuildContext context) =>
       context.dependOnInheritedWidgetOfExactType<ToastChangeScope>();
@@ -42,7 +46,8 @@ class ToastChangeScope extends InheritedWidget {
       progress != oldWidget.progress ||
       starts != oldWidget.starts ||
       isChanging != oldWidget.isChanging ||
-      duration != oldWidget.duration;
+      duration != oldWidget.duration ||
+      curve != oldWidget.curve;
 }
 
 /// Fades [child] in over a picture of what it painted before.
@@ -52,8 +57,11 @@ class ToastChangeScope extends InheritedWidget {
 /// at that moment only fades in. A dissolve set to its end drops the picture:
 /// [child] shows at once.
 class ToastContentDissolve extends StatefulWidget {
-  const new({super.key, required this.child});
+  const new({super.key, this.cutsToWidth = false, required this.child});
 
+  /// Whether the picture ends at the width of [child] too, not at its height
+  /// alone: true for content whose width eases.
+  final bool cutsToWidth;
   final Widget child;
 
   @override
@@ -96,6 +104,7 @@ class ToastContentDissolveState extends State<ToastContentDissolve> {
     progress:
         ToastChangeScope.maybeOf(context)?.progress ?? kAlwaysCompleteAnimation,
     textDirection: Directionality.of(context),
+    cutsToWidth: widget.cutsToWidth,
     child: widget.child,
   );
 }
@@ -104,21 +113,24 @@ class _Dissolve extends SingleChildRenderObjectWidget {
   const new({
     required this.progress,
     required this.textDirection,
+    required this.cutsToWidth,
     required Widget super.child,
   });
 
   final Animation<double> progress;
   final TextDirection textDirection;
+  final bool cutsToWidth;
 
   @override
   _RenderDissolve createRenderObject(BuildContext context) =>
-      _RenderDissolve(progress, textDirection);
+      _RenderDissolve(progress, textDirection, cutsToWidth: cutsToWidth);
 
   @override
   void updateRenderObject(BuildContext context, _RenderDissolve renderObject) {
     renderObject
       ..progress = progress
-      ..textDirection = textDirection;
+      ..textDirection = textDirection
+      ..cutsToWidth = cutsToWidth;
   }
 }
 
@@ -126,7 +138,8 @@ class _Dissolve extends SingleChildRenderObjectWidget {
 ///
 /// It takes the height the card gives its content, which cuts the picture.
 class _RenderDissolve extends RenderProxyBox {
-  new(this._progress, this._textDirection);
+  new(this._progress, this._textDirection, {required bool cutsToWidth})
+    : _cutsToWidth = cutsToWidth;
 
   Animation<double> _progress;
   set progress(Animation<double> value) {
@@ -143,6 +156,13 @@ class _RenderDissolve extends RenderProxyBox {
   set textDirection(TextDirection value) {
     if (value == _textDirection) return;
     _textDirection = value;
+    markNeedsPaint();
+  }
+
+  bool _cutsToWidth;
+  set cutsToWidth(bool value) {
+    if (value == _cutsToWidth) return;
+    _cutsToWidth = value;
     markNeedsPaint();
   }
 
@@ -214,7 +234,9 @@ class _RenderDissolve extends RenderProxyBox {
     // This box has the card's inner height, so the picture ends in the card.
     // Under a style with an `alignment` it has the new content's height, so
     // the picture is cut there at once.
-    final clip = Size(math.max(size.width, _pictureSize.width), size.height);
+    final clip = _cutsToWidth
+        ? size
+        : Size(math.max(size.width, _pictureSize.width), size.height);
     context.canvas
       ..save()
       ..clipRect(_fromTopStart(clip).shift(offset))

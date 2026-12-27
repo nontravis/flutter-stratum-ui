@@ -10,7 +10,7 @@ import 'package:flutter_stratum_ui/src/components/common/l10n/built_in_labels.da
 import 'package:flutter_stratum_ui/src/components/common/layout/page_areas.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/page_layout/page_areas.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/responsive/responsive.dart';
-import 'package:flutter_stratum_ui/src/components/common/model/toast/stratum_toast_metrics.dart';
+import 'package:flutter_stratum_ui/src/components/common/model/toast/stratum_toast_layout.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/toast/stratum_toast_placement.dart';
 import 'package:flutter_stratum_ui/src/components/common/responsive/device_window.dart';
 import 'package:flutter_stratum_ui/src/components/feedback/toast/toast_close_timer.dart';
@@ -22,6 +22,7 @@ import 'package:flutter_stratum_ui/src/components/feedback/toast/toast_placement
     show defaultToastPlacement, toastManagerKey;
 import 'package:flutter_stratum_ui/src/components/feedback/toast/toast_plain_look.dart';
 import 'package:flutter_stratum_ui/src/components/feedback/toast/toast_request.dart';
+import 'package:flutter_stratum_ui/src/components/feedback/toast/toast_shape.dart';
 import 'package:flutter_stratum_ui/src/components/feedback/toast/toast_stack.dart';
 import 'package:flutter_stratum_ui/src/extensions/context_extension.dart';
 import 'package:flutter_stratum_ui/src/themes/constant/feedback_state.dart';
@@ -816,7 +817,11 @@ class StratumToastHostState extends State<StratumToastHost> {
       ..stage = _NoticeStage.open;
     if (isFloat) {
       _showCorner(context, alignment);
-      final stack = _stackAt(alignment)..add(item);
+      final stack = _stackAt(alignment)
+        ..add(
+          item,
+          isCompact: held.content.layout == StratumToastLayout.compact,
+        );
       if (stack.expanded) _pause(item, _PauseReason.expanded);
     }
     // WORKAROUND: toastification queues the insert in a post-frame callback
@@ -862,6 +867,7 @@ class StratumToastHostState extends State<StratumToastHost> {
         key: GlobalObjectKey(corner),
         stack: stack,
         atTop: alignment.y < 0,
+        side: alignment.x,
         duration: cornerContext.reducesMotion
             ? Duration.zero
             : _normalDuration(cornerContext),
@@ -1117,10 +1123,10 @@ class StratumToastHostState extends State<StratumToastHost> {
   /// Collapses [stack] on a tap outside it, first sending focus out when it
   /// holds focus, so no notice keeps its timer paused by focus; a control
   /// that takes focus on that tap then takes it from there.
-  void _collapseOnTapOutside(ToastFloatStack stack) {
+  void _collapseOnTapOutside(ToastFloatStack stack, int device) {
     if (!stack.expanded) return;
     if (stack.holdsFocus) _returnFocus();
-    stack.collapse();
+    stack.collapse(device: device);
   }
 
   /// Pauses [item]'s close timer for [reason] while it is open.
@@ -1530,6 +1536,21 @@ final class _OpenNotice {
 
   WidgetSize get size => held.size;
 
+  /// The layout the Figma look draws [shown] in.
+  StratumToastLayout get drawnLayout {
+    final request = shown.value;
+    return drawnToastLayout(
+      layout: request.layout,
+      placement: placement,
+      title: request.title,
+      primaryButton: request.primaryButton,
+      secondaryButton: request.secondaryButton,
+      link: request.link,
+    );
+  }
+
+  bool get isPill => drawnLayout == StratumToastLayout.compact;
+
   /// Whether a timer still closes this notice once its host left: only the
   /// item's own, while it has a close time. A pause held then still lifts,
   /// since the view outlives the host.
@@ -1604,6 +1625,21 @@ class _ToastViewState extends State<_ToastView> with TickerProviderStateMixin {
   /// true while no screen corner makes that matter.
   bool _drawnNearest = true;
 
+  /// The front notice's radius the look last drew, null for its own corners.
+  double? _drawnFrontRadius;
+
+  /// The surface's ease beside the corner's motion, to the last new
+  /// [_drawnFrontRadius] or to a compact notice's new content; null at rest.
+  _SurfaceEase? _surfaceEase;
+
+  /// Whether the next build starts [_surfaceEase], once it can read the time
+  /// the corner takes in that frame.
+  bool _isSurfaceEaseDue = false;
+
+  /// Ends [_surfaceEase]: a front notice of a new radius but the same size
+  /// moves no card, so the corner's own end would not tell.
+  Timer? _surfaceRest;
+
   /// The dissolve of the old content into the new, resting at 1.
   late final AnimationController _dissolve = AnimationController(
     vsync: this,
@@ -1635,6 +1671,9 @@ class _ToastViewState extends State<_ToastView> with TickerProviderStateMixin {
   /// The pointers down on the notice.
   final Set<int> _fingers = {};
 
+  /// The devices of the pointers that rest on the notice.
+  final Set<int> _mice = {};
+
   /// The swipe's direction, held while a finger is down or a swipe holds the
   /// card aside, which a trackpad does with no pointer down, so a drag ends as
   /// it began when an update turns the close button on or off.
@@ -1656,14 +1695,70 @@ class _ToastViewState extends State<_ToastView> with TickerProviderStateMixin {
     _stack = widget.host._stackAt(_item.alignment)..addListener(_stackChanged);
   }
 
-  /// Draws the screen-corner curve once the notice becomes the one nearest
-  /// its edge; one pushed back keeps the corners it has, and one that left
-  /// keeps them as it leaves.
+  bool get _isOpen => identical(widget.host._open[_item], widget.notice);
+
+  /// Eases to the front notice's radius, or back from it, as the stack asks,
+  /// and to a compact notice's new content; else draws the screen-corner curve
+  /// once the notice becomes the one nearest its edge. One pushed back
+  /// otherwise keeps the corners it has, and one that left keeps them as it
+  /// leaves.
   void _stackChanged() {
-    if (_drawnNearest || !identical(widget.host._open[_item], widget.notice)) {
+    if (!_isOpen) return;
+    if (_frontRadius(context) != _drawnFrontRadius ||
+        (_isCompactFloat && _stack!.isTouched(_item))) {
+      setState(() => _isSurfaceEaseDue = true);
+    } else if (_surfaceEase != null ||
+        (!_drawnNearest && widget.host._nearestItsEdge(_item))) {
+      setState(() {});
+    }
+  }
+
+  /// Starts the surface's ease when one is due, or again when the corner
+  /// starts its motion over, for the time the corner takes, so the surface and
+  /// a compact notice's cross-fade land with the cards.
+  void _easeSurfaceWithCorner(BuildContext context) {
+    if (_stack == null) return;
+    final startsOver =
+        _surfaceEase != null && ToastFloatCorner.startsOverIn(context);
+    if (!_isSurfaceEaseDue && !startsOver) return;
+    _isSurfaceEaseDue = false;
+    _surfaceRest?.cancel();
+    if (context.reducesMotion) {
+      _surfaceEase = null;
       return;
     }
-    if (widget.host._nearestItsEdge(_item)) setState(() {});
+    final time = ToastFloatCorner.timeToRestOf(context);
+    _surfaceEase = _SurfaceEase(time);
+    if (_isCompactFloat && _dissolve.isAnimating) {
+      _dissolve.animateTo(1, duration: time);
+    }
+    // Rebuilds the look at rest once the change has landed.
+    _surfaceRest = Timer(time, () => setState(() => _surfaceEase = null));
+  }
+
+  /// The resting radius of the notice in front while this one is an older one
+  /// of a collapsed stack and either draws the pill, so nothing square shows
+  /// past a round end; else null.
+  double? _frontRadius(BuildContext context) {
+    final stack = _stack;
+    if (stack == null || widget.host.widget.builder != null) return null;
+    if (stack.expanded || (stack.depthOf(_item) ?? 0) == 0) return null;
+    final front = widget.host._open[stack.notices.last];
+    if (front == null || !(front.isPill || _isPill)) return null;
+    return _radiusOf(context, front);
+  }
+
+  /// The radius [notice] rests at, before any screen corner.
+  double _radiusOf(BuildContext context, _OpenNotice notice) {
+    final request = notice.shown.value;
+    return toastRadiusOf(
+      context,
+      drawn: notice.drawnLayout,
+      size: notice.size,
+      isBusy: request.isBusy,
+      pageSnack: StratumToastHostState._currentAreasOf(context)?.snack,
+      customStyle: request.customStyle,
+    );
   }
 
   @override
@@ -1688,6 +1783,7 @@ class _ToastViewState extends State<_ToastView> with TickerProviderStateMixin {
     widget.notice.shown.removeListener(_contentChanged);
     _stack?.removeListener(_stackChanged);
     _sinceUpdate?.cancel();
+    _surfaceRest?.cancel();
     _dissolveProgress.dispose();
     _dissolve.dispose();
     _dissolveStarts.dispose();
@@ -1725,6 +1821,16 @@ class _ToastViewState extends State<_ToastView> with TickerProviderStateMixin {
 
   void _resume(_PauseReason reason) => widget.host._resume(_item, reason);
 
+  void _mouseEntered(PointerEnterEvent event) {
+    _mice.add(event.device);
+    _pause(_PauseReason.hover);
+  }
+
+  void _mouseLeft(PointerExitEvent event) {
+    _mice.remove(event.device);
+    if (_mice.isEmpty) _resume(_PauseReason.hover);
+  }
+
   void _fingerDown(PointerDownEvent event) {
     _fingers.add(event.pointer);
     _pause(_PauseReason.touch);
@@ -1732,9 +1838,10 @@ class _ToastViewState extends State<_ToastView> with TickerProviderStateMixin {
 
   void _fingerUp(PointerEvent event) {
     _fingers.remove(event.pointer);
+    if (_fingers.isNotEmpty) return;
     // The drag ends before the rebuild that may change its direction. The
     // notice may have closed under the finger.
-    if (_fingers.isEmpty && mounted) setState(() {});
+    if (mounted) setState(() {});
     _resume(_PauseReason.touch);
   }
 
@@ -1756,11 +1863,24 @@ class _ToastViewState extends State<_ToastView> with TickerProviderStateMixin {
     if (_swipe != _swipeAtRest) setState(() {});
   }
 
+  bool get _isPill => widget.notice.isPill;
+
+  bool get _drawsPill => widget.host.widget.builder == null && _isPill;
+
+  /// Whether an update may change the notice's width; no update changes this,
+  /// so the notice stays mounted.
+  bool get _isCompactFloat =>
+      _placement is StratumToastFloat &&
+      _request.layout == StratumToastLayout.compact;
+
+  /// A pill that is not busy draws no close button, under an app look too.
+  bool get _isCloseable =>
+      _request.isCloseable && (_request.isBusy || !_isPill);
+
   /// The swipe needs the close button as its tap alternative, so it goes off
   /// with it.
-  DismissDirection get _swipeAtRest => _request.isCloseable
-      ? DismissDirection.horizontal
-      : DismissDirection.none;
+  DismissDirection get _swipeAtRest =>
+      _isCloseable ? DismissDirection.horizontal : DismissDirection.none;
 
   /// The notice as its look reads it, with [context] resolving the
   /// close button and kind labels, a passed prop winning over the built-in
@@ -1782,7 +1902,9 @@ class _ToastViewState extends State<_ToastView> with TickerProviderStateMixin {
     link: _request.link,
     icon: _request.icon,
     showIcon: _request.showIcon,
-    showCloseable: _request.isCloseable,
+    showCloseable: widget.host.widget.builder == null
+        ? _isCloseable
+        : _request.isCloseable,
     isBusy: _request.isBusy,
     closeLabel:
         widget.host.widget.closeButtonLabel ??
@@ -1809,11 +1931,17 @@ class _ToastViewState extends State<_ToastView> with TickerProviderStateMixin {
   Widget _lookOf(BuildContext context, StratumToastNotice notice) {
     final builder = widget.host.widget.builder;
     if (builder == null) {
+      _easeSurfaceWithCorner(context);
       return ToastChangeScope(
         progress: _dissolveProgress,
         starts: _dissolveStarts,
-        isChanging: _sinceUpdate != null && !context.reducesMotion,
-        duration: StratumToastHostState._normalDuration(context),
+        isChanging:
+            (_sinceUpdate != null || _surfaceEase != null) &&
+            !context.reducesMotion,
+        duration:
+            _surfaceEase?.duration ??
+            StratumToastHostState._normalDuration(context),
+        curve: _surfaceEase ?? Curves.easeInOutSine,
         child: StratumToastPlainLook(
           notice: notice,
           corners: _corners(context),
@@ -1829,15 +1957,17 @@ class _ToastViewState extends State<_ToastView> with TickerProviderStateMixin {
   }
 
   /// The plain look's corners: a float notice's corners follow its screen
-  /// corner, floored at the Figma radius of its layout and size; null for a
-  /// solid one, which the look draws square.
+  /// corner, floored at the Figma radius of its layout and size, unless it
+  /// takes the front notice's; null for a solid one, which the look draws
+  /// square.
   BorderRadius? _corners(BuildContext context) {
     if (_placement is! StratumToastFloat) return null;
-    final token = StratumToastMetrics.radiusOf(
-      context.theme,
-      _request.layout,
-      _size,
-    );
+    if (_isOpen) _drawnFrontRadius = _frontRadius(context);
+    final front = _drawnFrontRadius;
+    if (front != null) return BorderRadius.circular(front);
+    final token = _radiusOf(context, widget.notice);
+    // A pill keeps its round ends beside any screen corner.
+    if (_drawsPill) return BorderRadius.circular(token);
     final screen = context.deviceWindow.radius;
     if (screen == null) return BorderRadius.circular(token);
     final frame = _FloatFrame.of(
@@ -1864,7 +1994,8 @@ class _ToastViewState extends State<_ToastView> with TickerProviderStateMixin {
       item: _item,
       size: _size,
       contentFade: _opacity,
-      onTapOutside: () => widget.host._collapseOnTapOutside(stack),
+      onTapOutside: (device) =>
+          widget.host._collapseOnTapOutside(stack, device),
       child: view,
     );
   }
@@ -1876,68 +2007,87 @@ class _ToastViewState extends State<_ToastView> with TickerProviderStateMixin {
     if (_fingers.isEmpty && widget.notice.swipeProgress == 0) {
       _swipe = _swipeAtRest;
     }
-    // The dismiss action wraps every notice here, the plain look's and an
-    // app builder's alike, so each carries exactly one.
-    return Semantics(
-      container: true,
-      onDismiss: _close,
-      child: Dismissible(
-        key: ValueKey(_item.id),
-        direction: _swipe,
-        // Under reduced motion the finger's own drag is the only motion: no
-        // settle after release, and no resize of the notices beside it.
-        movementDuration: reducesMotion ? Duration.zero : _swipeSettle,
-        resizeDuration: reducesMotion ? null : _swipeResize,
-        onUpdate: _swiped,
-        onDismissed: (_) => _close(swiped: true),
-        child: Focus(
-          canRequestFocus: false,
-          skipTraversal: true,
-          includeSemantics: false,
-          onKeyEvent: (node, event) {
-            if (event is KeyDownEvent &&
-                event.logicalKey == LogicalKeyboardKey.escape) {
-              _close();
-              return KeyEventResult.handled;
-            }
-            return KeyEventResult.ignored;
-          },
-          child: MouseRegion(
-            onEnter: (_) => _pause(_PauseReason.hover),
-            onExit: (_) => _resume(_PauseReason.hover),
-            child: Listener(
-              onPointerDown: _fingerDown,
-              onPointerUp: _fingerUp,
-              onPointerCancel: _fingerUp,
-              child: _PauseOnFocus(
-                host: widget.host,
-                item: _item,
-                onFocusInside: _focusInside,
-                // `toastification`'s list loosens the width it gives a
-                // notice; every look fills the slot the margin builder sized.
-                child: SizedBox(
-                  width: double.infinity,
-                  // A float notice's card enters opaque: the stack fades in its
-                  // content alone.
-                  child: _placement is StratumToastFloat
-                      ? _look(context)
-                      : ToastFade(
-                          opacity: _opacity,
-                          child: ToastHeightEase(
-                            progress: _heightProgress,
-                            changes: widget.notice.shown,
-                            onHeightChanged: _easeHeight,
-                            child: _look(context),
-                          ),
-                        ),
-                ),
-              ),
+    final card = Focus(
+      canRequestFocus: false,
+      skipTraversal: true,
+      includeSemantics: false,
+      onKeyEvent: (node, event) {
+        if (event is KeyDownEvent &&
+            event.logicalKey == LogicalKeyboardKey.escape) {
+          _close();
+          return KeyEventResult.handled;
+        }
+        return KeyEventResult.ignored;
+      },
+      child: MouseRegion(
+        onEnter: _mouseEntered,
+        onExit: _mouseLeft,
+        child: Listener(
+          onPointerDown: _fingerDown,
+          onPointerUp: _fingerUp,
+          onPointerCancel: _fingerUp,
+          child: _PauseOnFocus(
+            host: widget.host,
+            item: _item,
+            onFocusInside: _focusInside,
+            // The slot loosens the width it gives a notice: a pill hugs
+            // its content in it, and every other look fills it. One widget
+            // for both, so an update between them keeps the look mounted.
+            child: SizedBox(
+              width: _drawsPill ? null : double.infinity,
+              // A float notice's card enters opaque: the stack fades in its
+              // content alone.
+              child: _placement is StratumToastFloat
+                  ? _look(context)
+                  : ToastFade(
+                      opacity: _opacity,
+                      child: ToastHeightEase(
+                        progress: _heightProgress,
+                        changes: widget.notice.shown,
+                        onHeightChanged: _easeHeight,
+                        child: _look(context),
+                      ),
+                    ),
             ),
           ),
         ),
       ),
     );
+    final swipe = Dismissible(
+      key: ValueKey(_item.id),
+      direction: _swipe,
+      // Under reduced motion the finger's own drag is the only motion: no
+      // settle after release, and no resize of the notices beside it.
+      movementDuration: reducesMotion ? Duration.zero : _swipeSettle,
+      // The resize would collapse a box as wide as the corner, which the
+      // older notices would spread to; behind a pill the corner closes the
+      // gap alone.
+      resizeDuration: reducesMotion || _drawsPill ? null : _swipeResize,
+      onUpdate: _swiped,
+      onDismissed: (_) => _close(swiped: true),
+      child: _isCompactFloat ? ToastSwipeCard(child: card) : card,
+    );
+    // The dismiss action wraps every notice here, the plain look's and an
+    // app builder's alike, so each carries exactly one.
+    return Semantics(
+      container: true,
+      onDismiss: _close,
+      child: _isCompactFloat ? ToastSwipeRoom(child: swipe) : swipe,
+    );
   }
+}
+
+/// `Curves.easeInOutSine` for one run of [duration].
+///
+/// Each run is a curve unequal to every other, so a surface that gets a new
+/// one eases again even toward the style it was already easing to.
+class _SurfaceEase extends Curve {
+  const new(this.duration);
+
+  final Duration duration;
+
+  @override
+  double transformInternal(double t) => Curves.easeInOutSine.transform(t);
 }
 
 /// Why a notice's close timer is paused.

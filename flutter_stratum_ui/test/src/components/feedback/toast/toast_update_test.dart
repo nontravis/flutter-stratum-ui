@@ -969,6 +969,46 @@ void _changeTests() {
     expect(_fadeLayers(tester), isEmpty);
   });
 
+  for (final (from, to, message, next) in const [
+    (
+      StratumFeedbackAccent.light,
+      StratumFeedbackAccent.medium,
+      'a',
+      _fourLines,
+    ),
+    (
+      StratumFeedbackAccent.medium,
+      StratumFeedbackAccent.light,
+      _fourLines,
+      'a',
+    ),
+  ]) {
+    testWidgets('the close button of an inline row stands still while an '
+        'update turns its accent from ${from.name} to ${to.name} and changes '
+        'its height', (tester) async {
+      final controller = await _onScreen(
+        tester,
+        (c) => c.showToast(
+          message: message,
+          layout: StratumToastLayout.inline,
+          accent: from,
+          placement: _corner,
+        ),
+      );
+      Rect close() => tester.getRect(find.byType(StratumModalCloseButton));
+      final rest = close();
+      final height = _cardHeight(tester);
+
+      controller.update(message: next, accent: to);
+      await tester.pump();
+      for (var step = 0; step <= 20; step++) {
+        expect(close(), rectMoreOrLessEquals(rest), reason: 'step $step');
+        await tester.pump(_change * 0.0625);
+      }
+      expect(_cardHeight(tester), isNot(closeTo(height, 20)));
+    });
+  }
+
   testWidgets('the fill and the border move with an update', (tester) async {
     final controller = await _onScreen(
       tester,
@@ -2566,6 +2606,25 @@ void main() {
     handle.dispose();
   });
 
+  testWidgets('a notice held by two fingers stays open until both lift', (
+    tester,
+  ) async {
+    _view(tester);
+    await _shown(tester, (c) => c.showToast(message: 'Done'));
+    final at = tester.getCenter(find.text('Done'));
+    final first = await tester.startGesture(at, pointer: 21);
+    final second = await tester.startGesture(at, pointer: 22);
+    await first.up();
+    await tester.pump(const Duration(seconds: 10));
+    await _runMotion(tester);
+    expect(find.text('Done'), findsOneWidget);
+
+    await second.up();
+    await tester.pump(const Duration(seconds: 10));
+    await _runMotion(tester);
+    expect(find.text('Done'), findsNothing);
+  });
+
   testWidgets('a pause held at the update holds the new time: a finger down', (
     tester,
   ) async {
@@ -3664,7 +3723,7 @@ void main() {
         'keeps: the close button, ${layout.name}', (tester) async {
       _view(tester);
       final handle = tester.ensureSemantics();
-      final (controller, _) = await _shownOverField(
+      final (controller, field) = await _shownOverField(
         tester,
         (c) => c.showToast(
           message: _message,
@@ -3679,7 +3738,11 @@ void main() {
         controller.update(message: _message, primaryButton: button);
         await _runMotion(tester);
 
-        expect(FocusManager.instance.primaryFocus, same(focused));
+        // A compact notice draws no close button once its button goes.
+        expect(
+          FocusManager.instance.primaryFocus,
+          same(layout == StratumToastLayout.compact ? field : focused),
+        );
       }
       handle.dispose();
     });
@@ -3782,13 +3845,20 @@ void main() {
     for (final (name, secondary, link, expected) in [
       ('the button left', _action('Skip'), null, 'Skip'),
       ('a link added', null, _why, 'Why'),
-      ('no button left', null, null, 'Close'),
+      // A compact notice with nothing left draws no close button, so focus
+      // returns to the page.
+      (
+        'no button left',
+        null,
+        null,
+        layout == StratumToastLayout.compact ? null : 'Close',
+      ),
     ]) {
       testWidgets('keyboard and focus: focus moves on when its control goes: '
           'to $name, ${layout.name}', (tester) async {
         _view(tester);
         final handle = tester.ensureSemantics();
-        final (controller, _) = await _shownOverField(
+        final (controller, field) = await _shownOverField(
           tester,
           (c) => c.showToast(
             message: _message,
@@ -3805,7 +3875,11 @@ void main() {
         );
         await _runMotion(tester);
 
-        _expectFocused(tester, expected);
+        if (expected == null) {
+          expect(FocusManager.instance.primaryFocus, same(field));
+        } else {
+          _expectFocused(tester, expected);
+        }
         handle.dispose();
       });
     }

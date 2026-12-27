@@ -141,13 +141,31 @@ double _cornerWidth(WidgetTester tester, String message) => tester
     )
     .width;
 
-/// Whether the notice holding [message] shows whole: its card at full width
-/// and its own height, its content opaque.
+/// The width of the notice holding [message] while it shows whole: a pill's
+/// own, any other's the corner's.
+double _wholeWidth(WidgetTester tester, String message) {
+  final look = find.ancestor(
+    of: find.text(message),
+    matching: find.byType(StratumToastPlainLook),
+  );
+  final isPill =
+      look.evaluate().isNotEmpty &&
+      tester.widget<StratumToastPlainLook>(look).notice.layout ==
+          StratumToastLayout.compact;
+  return isPill
+      ? tester
+            .renderObject<RenderBox>(look)
+            .getMaxIntrinsicWidth(double.infinity)
+      : _cornerWidth(tester, message);
+}
+
+/// Whether the notice holding [message] shows whole: its card at its whole
+/// width and its own height, its content opaque.
 void _expectWhole(WidgetTester tester, String message) {
   final card = _slotRect(tester, message);
   expect(
     card.width,
-    closeTo(_cornerWidth(tester, message), 0.01),
+    closeTo(_wholeWidth(tester, message), 0.01),
     reason: '$message shows whole',
   );
   expect(
@@ -163,7 +181,7 @@ void _expectWhole(WidgetTester tester, String message) {
 void _expectBack(WidgetTester tester, String message) {
   expect(
     _slotRect(tester, message).width,
-    lessThan(_cornerWidth(tester, message) - 1),
+    lessThan(_wholeWidth(tester, message) - 1),
     reason: '$message is scaled down',
   );
   expect(_opacityOf(tester, find.text(message)), 0, reason: message);
@@ -216,9 +234,9 @@ double _opacityOf(WidgetTester tester, Finder finder) {
       .fold(1.0, (product, opacity) => product * opacity);
 }
 
-/// The scale a card of [message] draws at against its corner's width.
+/// The scale a card of [message] draws at against its whole width.
 double _scaleOf(WidgetTester tester, String message) =>
-    _slotRect(tester, message).width / _cornerWidth(tester, message);
+    _slotRect(tester, message).width / _wholeWidth(tester, message);
 
 /// Expects the card of [message] at a scale strictly between [from] and
 /// [to], neither one yet.
@@ -1175,6 +1193,165 @@ void main() {
       }
     });
   }
+
+  for (final placement in _corners) {
+    final atTop = placement == _topEnd;
+    testWidgets('a still mouse on the sliver of a medium stack opens it once '
+        '(${atTop ? 'top' : 'bottom'} corner)', (tester) async {
+      _view(tester);
+      await _showFrom(
+        tester,
+        _app(_go(['a', 'b'], size: WidgetSize.medium, placement: placement)),
+      );
+      final stack = tester.widget<ToastStackSlot>(_slot('a')).stack;
+      final changes = <bool>[];
+      void record() {
+        if (changes.lastOrNull != stack.expanded) changes.add(stack.expanded);
+      }
+
+      stack.addListener(record);
+      final mouse = await tester.createGesture(kind: PointerDeviceKind.mouse);
+      await mouse.addPointer(location: _peekPoint(tester, 'a', atTop: atTop));
+      for (var frame = 0; frame < 120; frame++) {
+        await tester.pump(const Duration(milliseconds: 16));
+      }
+
+      expect(changes, [true]);
+      await mouse.moveTo(const Offset(10, 400));
+      await tester.pumpAndSettle();
+      expect(changes, [true, false]);
+      stack.removeListener(record);
+      await _drain(tester);
+    });
+  }
+
+  for (final drift in const [0.0, 1.0, 3.0, 8.0]) {
+    testWidgets('a mouse click in the gap of an open stack closes it until the '
+        'mouse moves: a drift of $drift px', (tester) async {
+      _view(tester);
+      await _showFrom(tester, _app(_go(['a', 'b'], size: WidgetSize.medium)));
+      final mouse = await tester.createGesture(kind: PointerDeviceKind.mouse);
+      await mouse.addPointer(location: _peekPoint(tester, 'a'));
+      addTearDown(mouse.removePointer);
+      await tester.pumpAndSettle();
+      final gap = Offset(
+        _slotRect(tester, 'b').center.dx,
+        (_slotRect(tester, 'a').bottom + _slotRect(tester, 'b').top) / 2,
+      );
+      await mouse.moveTo(gap);
+      await tester.pumpAndSettle();
+      _expectWhole(tester, 'a');
+
+      await mouse.down(gap);
+      await mouse.moveTo(gap + Offset(drift, 0));
+      await mouse.up();
+      await tester.pumpAndSettle();
+      _expectBack(tester, 'a');
+      expect(_slotRect(tester, 'a').contains(gap), isTrue);
+
+      await mouse.moveTo(gap + Offset(drift + 1, 0));
+      await tester.pumpAndSettle();
+      _expectWhole(tester, 'a');
+      await mouse.moveTo(Offset.zero);
+      await _drain(tester);
+    });
+  }
+
+  for (final (rest, messages) in const [
+    ('the newest notice', ['a', 'b']),
+    ('the gap of an open stack', ['a', 'b']),
+    ('a lone notice', ['b']),
+  ]) {
+    testWidgets('a second mouse that leaves does not let the timers run while '
+        'the first rests on $rest', (tester) async {
+      _view(tester);
+      await _showFrom(tester, _app(_go(messages, size: WidgetSize.medium)));
+      final first = await tester.createGesture(kind: PointerDeviceKind.mouse);
+      await first.addPointer(location: tester.getCenter(_fill('b')));
+      addTearDown(first.removePointer);
+      await tester.pumpAndSettle();
+      if (rest == 'the gap of an open stack') {
+        final newest = _slotRect(tester, 'b');
+        await first.moveTo(newest.topCenter - const Offset(0, expandedGap / 2));
+        await tester.pumpAndSettle();
+      }
+
+      final stack = tester.widget<ToastStackSlot>(_slot('b')).stack;
+      final wasExpanded = stack.expanded;
+      final changes = <bool>[];
+      void record() {
+        if (stack.expanded != wasExpanded) changes.add(stack.expanded);
+      }
+
+      stack.addListener(record);
+      final second = TestPointer(2, PointerDeviceKind.mouse, 7);
+      await tester.sendEventToBinding(second.addPointer(location: Offset.zero));
+      await tester.sendEventToBinding(
+        second.hover(tester.getCenter(_fill('b'))),
+      );
+      await tester.pumpAndSettle();
+      await tester.sendEventToBinding(second.hover(const Offset(2, 2)));
+      await tester.pumpAndSettle();
+      await tester.pump(const Duration(seconds: 10));
+      await tester.pumpAndSettle();
+      for (final message in messages) {
+        expect(find.text(message), findsOneWidget);
+      }
+      expect(changes, isEmpty, reason: 'the stack stays as it was');
+      stack.removeListener(record);
+
+      await first.moveTo(Offset.zero);
+      await _drain(tester);
+      for (final message in messages) {
+        expect(find.text(message), findsNothing);
+      }
+    });
+  }
+
+  testWidgets('a second mouse opens a stack that the click of a still one '
+      'closed', (tester) async {
+    _view(tester);
+    await _showFrom(tester, _app(_go(['a', 'b'], size: WidgetSize.medium)));
+    final first = await tester.createGesture(kind: PointerDeviceKind.mouse);
+    await first.addPointer(location: _peekPoint(tester, 'a'));
+    addTearDown(first.removePointer);
+    await tester.pumpAndSettle();
+    final gap =
+        _slotRect(tester, 'b').topCenter - const Offset(0, expandedGap / 2);
+    await first.moveTo(gap);
+    await first.down(gap);
+    await first.up();
+    await tester.pumpAndSettle();
+    _expectBack(tester, 'a');
+
+    final second = TestPointer(2, PointerDeviceKind.mouse, 7);
+    await tester.sendEventToBinding(second.addPointer(location: Offset.zero));
+    await tester.sendEventToBinding(second.hover(tester.getCenter(_fill('b'))));
+    await tester.pumpAndSettle();
+    _expectWhole(tester, 'a');
+
+    await tester.sendEventToBinding(second.hover(const Offset(2, 2)));
+    await tester.pumpAndSettle();
+    _expectBack(tester, 'a');
+    await _drain(tester);
+  });
+
+  testWidgets('a tap in the gap of an open stack collapses it', (tester) async {
+    _view(tester);
+    await _showFrom(tester, _app(_go(['a', 'b'], size: WidgetSize.medium)));
+    await _tapBack(tester, 'a');
+    _expectWhole(tester, 'a');
+    final between = Offset(
+      _slotRect(tester, 'a').center.dx,
+      (_slotRect(tester, 'a').bottom + _slotRect(tester, 'b').top) / 2,
+    );
+
+    await tester.tapAt(between);
+    await tester.pumpAndSettle();
+
+    _expectBack(tester, 'a');
+    await _drain(tester);
+  });
 
   group('nested hosts at one corner', () {
     /// An outer host that shows `O1` and `O2`, over an inner host that shows
@@ -2374,7 +2551,11 @@ void main() {
     });
   }
 
-  for (final layout in StratumToastLayout.values) {
+  // A compact notice that is not busy draws no close button.
+  for (final layout in const [
+    StratumToastLayout.card,
+    StratumToastLayout.inline,
+  ]) {
     testWidgets('a lone ${layout.name} notice closed by a mouse slides back to '
         'the screen edge, as it has no stack to expand', (tester) async {
       _view(tester);
