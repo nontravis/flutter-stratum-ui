@@ -1443,8 +1443,9 @@ when it closes.
   own `successText` with a check icon, else "Saved" (`savedLabel`) for a
   `download` role and "Copied" (`copiedLabel`) for a `copy` role, and none for any other role; "Download failed. Try
   again." with Retry for `failed()`, "Download doesn't work with this file." with no Retry for `unsupported()`,
-  and "No app opens this file" for `noApp()`; `cancelled()` shows nothing. A `copy` role's success shows as the compact
-  notice (`StratumToastLayout.compact`); every other outcome shows as the inline row. A `StratumToastHost` must sit above the
+  and "No app opens this file" for `noApp()`; `cancelled()` shows nothing. A success shows as the compact
+  notice (`StratumToastLayout.compact`), with no close button, so keep a `successText` to a few words (a longer one
+  wraps); every other outcome shows as the inline row. A `StratumToastHost` must sit above the
   viewer, which `StratumApplication` installs by default; without one the action still runs with no Toast, and a debug build
   reports the missing host.
   `item.file` reads the item's file, null on an image or video item with none; `builtInLabel` and `successText` get

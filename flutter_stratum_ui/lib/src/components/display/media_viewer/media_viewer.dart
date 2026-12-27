@@ -681,9 +681,7 @@ class MediaViewerState extends State<MediaViewer>
               host,
               successText,
               FeedbackState.positive,
-              layout: action.role == MediaViewerReadyRole.copy
-                  ? StratumToastLayout.compact
-                  : StratumToastLayout.inline,
+              layout: StratumToastLayout.compact,
             );
           }
         case MediaViewerActionUnsupported():
