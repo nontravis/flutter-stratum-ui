@@ -462,39 +462,40 @@ void main() {
           }
         });
 
-        testWidgets('starts the description at the label start edge, the '
-            'control beside the whole text column', (tester) async {
-          if (kind == _Kind.toggle) return;
-          for (final direction in TextDirection.values) {
-            await tester.pumpWidget(
-              _host(
-                _item(kind, description: _description, onChanged: (_) {}),
-                size: step.size,
-                textDirection: direction,
-              ),
-            );
-            final rowBox = tester.getRect(_row);
-            final label = tester.getRect(find.text('Copy'));
-            final description = tester.getRect(find.text(_description));
-            final isLtr = direction == TextDirection.ltr;
+        if (kind != _Kind.toggle) {
+          testWidgets('starts the description at the label start edge, the '
+              'control beside the whole text column', (tester) async {
+            for (final direction in TextDirection.values) {
+              await tester.pumpWidget(
+                _host(
+                  _item(kind, description: _description, onChanged: (_) {}),
+                  size: step.size,
+                  textDirection: direction,
+                ),
+              );
+              final rowBox = tester.getRect(_row);
+              final label = tester.getRect(find.text('Copy'));
+              final description = tester.getRect(find.text(_description));
+              final isLtr = direction == TextDirection.ltr;
 
-            expect(
-              isLtr ? description.left : description.right,
-              isLtr ? label.left : label.right,
-              reason: '$direction',
-            );
-            expect(
-              isLtr ? label.left - rowBox.left : rowBox.right - label.right,
-              step.labelStart,
-              reason: '$direction',
-            );
-            expect(
-              tester.getRect(_controlOf(kind)).top,
-              lessThan(label.bottom),
-              reason: 'the control is top-aligned with the first line',
-            );
-          }
-        });
+              expect(
+                isLtr ? description.left : description.right,
+                isLtr ? label.left : label.right,
+                reason: '$direction',
+              );
+              expect(
+                isLtr ? label.left - rowBox.left : rowBox.right - label.right,
+                step.labelStart,
+                reason: '$direction',
+              );
+              expect(
+                tester.getRect(_controlOf(kind)).top,
+                lessThan(label.bottom),
+                reason: 'the control is top-aligned with the first line',
+              );
+            }
+          });
+        }
 
         if (kind == _Kind.toggle) {
           testWidgets('end the description of a toggle row before the toggle', (
