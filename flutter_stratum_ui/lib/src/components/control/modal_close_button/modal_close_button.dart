@@ -1,3 +1,4 @@
+/// @docImport 'package:flutter_stratum_ui/src/components/common/media_ground/media_ground_widget.dart';
 /// @docImport 'package:flutter_stratum_ui/src/components/control/back_button/back_button.dart';
 /// @docImport 'package:flutter_stratum_ui/src/components/control/close_button/close_button.dart';
 library;
@@ -28,6 +29,9 @@ import 'package:material_ui/material_ui.dart' hide Badge;
 /// platform, a browser included, unless [showEscHint] is false, which draws the
 /// X everywhere. A tap, Enter, or Space runs [onPressed]; the
 /// dialog owns Escape, so the "ESC" text is a hint with no key binding.
+///
+/// Inside a [MediaGround], the button takes the look of the picture under it;
+/// a [customStyle] color wins.
 ///
 /// ## Use when
 ///

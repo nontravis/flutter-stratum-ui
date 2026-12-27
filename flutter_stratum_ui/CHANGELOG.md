@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- `StratumModalCloseButton` on a `MediaGround` takes the look of the picture under it, so it stays readable; a
+  `customStyle` color still wins.
 - `StratumIconButton` on a `MediaGround` takes the look of the picture under it, so it stays readable; a
   `customStyle` color still wins.
 - A focused button on a `MediaGround`, an opaque one included, shows a white and a black line in place of the theme's

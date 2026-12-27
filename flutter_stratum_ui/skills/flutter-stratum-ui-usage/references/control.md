@@ -782,6 +782,8 @@ the task. A bottom sheet or an overlay with no header takes `StratumCloseButton`
 **Key props:** `semanticLabel`, `escLabel`, `tooltip`, `showEscHint`, `size`, `customSize`, `disabled`, `state`,
 `themeMode`, `onPressed`, and `customStyle`, each described above.
 
+Inside a `MediaGround`, the button takes the look of the picture under it; a `customStyle` color wins.
+
 **Variants:** `size` (two) in the normal, hovered, and pressed states, with the X or the ESC text by platform.
 
 **Slots:** —
