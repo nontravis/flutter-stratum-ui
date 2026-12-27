@@ -182,7 +182,9 @@ class _StratumTabsState extends State<StratumTabs>
     final resized = oldWidget.items.length != widget.items.length;
     if (resized || _selectedIndexOf(oldWidget) != _selectedIndexOf(widget)) {
       _moveIndicator(jump: resized);
-      _scheduleReveal();
+      // A list that only grows or shrinks round the same tab changes the
+      // bar's size, which the scroll position answers for.
+      if (_selectsAnotherTab(oldWidget)) _scheduleReveal();
     } else if (widget.style == StratumTabsStyle.outline &&
         oldWidget.style != widget.style) {
       // Ends a slide in flight: an outline mark never lies between two tabs.
@@ -198,6 +200,17 @@ class _StratumTabsState extends State<StratumTabs>
     _pressGuard.dispose();
     _scroll.dispose();
     super.dispose();
+  }
+
+  /// Whether the selection moved from the tab [oldWidget] selected to another
+  /// one; a list of another length can give the same tab another index.
+  bool _selectsAnotherTab(StratumTabs oldWidget) {
+    final before = _selectedIndexOf(oldWidget);
+    final after = _selectedIndexOf(widget);
+    if (oldWidget.items.length == widget.items.length) return before != after;
+    return oldWidget.items.isEmpty ||
+        widget.items.isEmpty ||
+        oldWidget.items[before].label != widget.items[after].label;
   }
 
   /// The slide of the indicator and of the scroll to the selected tab: the
@@ -271,15 +284,11 @@ class _StratumTabsState extends State<StratumTabs>
         : null;
     final object = tab?.findRenderObject();
     if (tab == null || object == null || !tab.mounted) return;
-    final scrollable = Scrollable.maybeOf(tab);
     final viewport = RenderAbstractViewport.maybeOf(object);
-    if (scrollable == null || viewport == null) return;
-    final position = scrollable.position;
+    final position = _scroll.hasClients ? _scroll.position : null;
+    if (viewport == null || position is! TabsScrollPosition) return;
     final middle = _middleOf(position);
-    if (middle == null ||
-        (position is TabsScrollPosition && position.deferReveal())) {
-      return;
-    }
+    if (middle == null) return;
     final offset = clampDouble(
       middle,
       position.minScrollExtent,
@@ -306,7 +315,7 @@ class _StratumTabsState extends State<StratumTabs>
         curve: curve,
       );
     }
-    position.moveTo(offset, duration: duration, curve: curve);
+    position.place(offset, duration: duration, curve: curve);
     // A scroll by code shuts the tabs to the pointer until it ends, which
     // would drop the next click of a person walking along the bar.
     position.context.setIgnorePointer(false);

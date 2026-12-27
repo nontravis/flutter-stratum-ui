@@ -3442,6 +3442,47 @@ void _overflowAndSlide() {
       expect(events, ['selected 1']);
     });
 
+    for (final (name, change) in const [
+      (
+        'a far label grows',
+        (width: 300.0, last: 'A much longer tab', count: 10),
+      ),
+      ('a tab is added', (width: 300.0, last: 'Tab 9', count: 11)),
+      ('the bar narrows', (width: 290.0, last: 'Tab 9', count: 10)),
+    ]) {
+      testWidgets('a bar scrolled away from its selected tab stays there when '
+          '$name', (tester) async {
+        Widget bar({
+          required double width,
+          required String last,
+          required int count,
+        }) => themedHost(
+          SizedBox(
+            width: width,
+            child: StratumTabs(
+              items: [
+                for (var i = 0; i < count; i++)
+                  StratumTabItem(label: i == 9 ? last : 'Tab $i'),
+              ],
+              selectedIndex: 0,
+              style: StratumTabsStyle.underline,
+              onSelected: (_) {},
+            ),
+          ),
+        );
+        await tester.pumpWidget(bar(width: 300, last: 'Tab 9', count: 10));
+        _scrollPosition(tester).jumpTo(230);
+        await tester.pump();
+
+        await tester.pumpWidget(
+          bar(width: change.width, last: change.last, count: change.count),
+        );
+        await tester.pumpAndSettle();
+
+        expect(_scrollPosition(tester).pixels, 230);
+      });
+    }
+
     for (final (name, gap, moved) in const [
       ('at another spot 60 ms', 60, true),
       ('at the same spot 350 ms', 350, false),
@@ -3489,9 +3530,7 @@ void _overflowAndSlide() {
     }
 
     testWidgets('pointer and drag: a bar resized during a drag follows the '
-        'finger, and brings the selected tab to the middle after it', (
-      tester,
-    ) async {
+        'finger, and stays where the finger leaves it', (tester) async {
       await tester.pumpWidget(
         themedHost(const _NarrowBar(width: 300, selected: 5)),
       );
@@ -3509,9 +3548,10 @@ void _overflowAndSlide() {
       await tester.pump();
 
       expect(_scrollPosition(tester).pixels, closeTo(held + 30, 0.5));
+      final left = _scrollPosition(tester).pixels;
       await finger.up();
       await tester.pumpAndSettle();
-      expect(_fromMiddle(tester, 5).distance, closeTo(0, 0.5));
+      expect(_scrollPosition(tester).pixels, closeTo(left, 0.5));
     });
 
     testWidgets('pointer and drag: a touch that stops the scroll and selects '
