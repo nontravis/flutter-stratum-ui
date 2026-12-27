@@ -711,6 +711,7 @@ class _MediaViewerFilePageState extends State<MediaViewerFilePage> {
         previewer: previewer,
         file: file,
         held: held,
+        item: widget.item,
         fixedBuilder: _fixed,
         zoomedBuilder: (child, scroll, {required isReady}) => _zoomed(
           _arrivingOver(held, child, isReady: isReady),
@@ -719,12 +720,11 @@ class _MediaViewerFilePageState extends State<MediaViewerFilePage> {
         ),
         loadingBuilder: ({required isSpoken}) =>
             _spinner(null, isSpoken: isSpoken),
-        onShown: () => _onShown(held),
-        onLooksGone: () => _onLooksGone(held),
-        item: widget.item,
         cardBuilder: undrawn,
         zoom: widget.zoom,
         handOff: widget.handOff,
+        onShown: () => _onShown(held),
+        onLooksGone: () => _onLooksGone(held),
       );
     }
     return MediaViewerTextFile(

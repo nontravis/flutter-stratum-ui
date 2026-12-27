@@ -13,13 +13,13 @@ class MediaViewerArrival extends StatefulWidget {
   const new({
     super.key,
     this.isReady = true,
-    required this.onEnd,
     required this.child,
+    required this.onEnd,
   });
 
   final bool isReady;
-  final VoidCallback onEnd;
   final Widget child;
+  final VoidCallback onEnd;
 
   @override
   State<MediaViewerArrival> createState() => _MediaViewerArrivalState();

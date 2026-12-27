@@ -30,6 +30,7 @@ class MediaViewerPreviewedFile extends StatefulWidget {
     required this.previewer,
     required this.file,
     required this.held,
+    required this.item,
     required this.fixedBuilder,
     required this.zoomedBuilder,
     required this.loadingBuilder,
@@ -38,12 +39,14 @@ class MediaViewerPreviewedFile extends StatefulWidget {
     this.handOff,
     required this.onShown,
     required this.onLooksGone,
-    required this.item,
   });
 
   final MediaViewerPreviewer previewer;
   final MediaViewerFile file;
   final MediaViewerHeldBytes held;
+
+  /// The item whose thumbnail takes the small picture the previewer offers.
+  final MediaViewerItem item;
 
   /// Holds a child at 1x.
   final Widget Function(Widget child) fixedBuilder;
@@ -61,16 +64,6 @@ class MediaViewerPreviewedFile extends StatefulWidget {
   /// one a screen reader hears, of which only one is mounted at a time.
   final Widget Function({required bool isSpoken}) loadingBuilder;
 
-  /// Runs when the previewer's pages show, and when anything else first does
-  /// that is neither its loading look nor the card.
-  final VoidCallback onShown;
-
-  /// Runs when the last of the previewer's loading looks has gone.
-  final VoidCallback onLooksGone;
-
-  /// The item whose thumbnail takes the small picture the previewer offers.
-  final MediaViewerItem item;
-
   /// Draws the cannot-preview card.
   final Widget Function() cardBuilder;
 
@@ -79,6 +72,13 @@ class MediaViewerPreviewedFile extends StatefulWidget {
 
   /// The pager a sideways drag goes to.
   final MediaViewerHandOff? handOff;
+
+  /// Runs when the previewer's pages show, and when anything else first does
+  /// that is neither its loading look nor the card.
+  final VoidCallback onShown;
+
+  /// Runs when the last of the previewer's loading looks has gone.
+  final VoidCallback onLooksGone;
 
   @override
   State<MediaViewerPreviewedFile> createState() =>
