@@ -925,6 +925,24 @@ void main() {
       }),
     );
 
+    testWidgets('a poster that arrives leaves the close button in the strong '
+        'look until it has faded in', (tester) async {
+      final bright = await coloredPicture(tester, _white);
+      final poster = PendingPicture();
+      await tester.pumpWidget(themedHost(wide(poster: poster), theme: light));
+      await settleCloseButton(tester);
+      expectCloseButtonTone(tester, MediaTone.strong, light);
+
+      poster.arrive(bright.image.clone());
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 50));
+      expectCloseButtonTone(tester, MediaTone.strong, light);
+
+      await tester.pump(const Duration(seconds: 1));
+      await settleCloseButton(tester);
+      expectCloseButtonTone(tester, MediaTone.faint, light);
+    });
+
     testWidgets('while the poster loads, and once it fails, the close button '
         'is in the strong look', (tester) async {
       final hash = await brightHash(tester);
