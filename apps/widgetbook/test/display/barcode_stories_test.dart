@@ -183,4 +183,22 @@ void main() {
     );
     expect(_expired(tester), [false, false, false]);
   });
+
+  testWidgets('each barcode holds its own data and symbology', (tester) async {
+    await _openGallery(tester);
+
+    expect(
+      [
+        for (final code in tester.widgetList<StratumBarcode>(
+          find.byType(StratumBarcode),
+        ))
+          (code.data, code.type),
+      ],
+      [
+        ('5901234123457', StratumBarcodeType.ean13),
+        ('TH2712345678', StratumBarcodeType.code128),
+        ('SAVE-2026-0417', StratumBarcodeType.code128),
+      ],
+    );
+  });
 }

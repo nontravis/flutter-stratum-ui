@@ -175,4 +175,25 @@ void main() {
 
     expect(_expired(tester), [false, false, false]);
   });
+
+  testWidgets('each code holds its own data and logo', (tester) async {
+    await _openGallery(tester);
+
+    expect(
+      [
+        for (final code in tester.widgetList<StratumQrCode>(
+          find.byType(StratumQrCode),
+        ))
+          (code.data, code.logo),
+      ],
+      const [
+        ('https://example.com/tickets/TH-2026-0417', null),
+        (
+          'https://example.com/pay/INV-2041',
+          AssetImage('assets/sample_shop_mark.png'),
+        ),
+        ('https://example.com/pass/DP-88213', null),
+      ],
+    );
+  });
 }

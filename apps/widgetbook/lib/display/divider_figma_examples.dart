@@ -89,17 +89,16 @@ const _signInGap = 24.0;
 /// The height of the two ways to sign in, in px.
 const _signInHeight = 120.0;
 
-/// A horizontal divider with the addon [addonOf] gives, [_lineWidth] wide, or
-/// as wide as its button when large text makes that wider: a divider keeps its
-/// slot at the slot's own size, so a fixed width would overflow.
+/// A horizontal divider with the addon [addonOf] gives, [_lineWidth] wide at
+/// text scale 1 and wider with the text, so a line stays beside a large button.
 GalleryExample _horizontal(
   String caption,
   StratumDividerAddon? Function(BuildContext) addonOf,
 ) => (
   caption: caption,
-  build: (context) => ConstrainedBox(
-    constraints: const BoxConstraints(minWidth: _lineWidth),
-    child: IntrinsicWidth(child: StratumDivider(addon: addonOf(context))),
+  build: (context) => SizedBox(
+    width: MediaQuery.textScalerOf(context).scale(_lineWidth),
+    child: StratumDivider(addon: addonOf(context)),
   ),
 );
 

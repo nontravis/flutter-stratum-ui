@@ -1,3 +1,4 @@
+import 'package:flutter_stratum_ui/src/themes/icons/phosphor_icons.g.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/icon/stratum_icon_content.dart';
 import 'package:flutter_stratum_ui/src/components/display/icon_logo/stratum_icon.dart';
 import 'package:flutter_stratum_ui/src/themes/constant/widget_size.dart';
@@ -143,6 +144,37 @@ void main() {
           .examples
           .map((example) => example.caption),
       ['A row in settings', 'A food category', 'A person with no picture'],
+    );
+  });
+
+  testWidgets('each tile draws its own content at its own size', (
+    tester,
+  ) async {
+    await openScenario<StratumIcon>(
+      tester,
+      '${_page.fullPath}/${StoryNames.example}',
+      figmaExamplesScenarioName,
+      catalog: _catalog,
+    );
+
+    expect(
+      [
+        for (final tile in tester.widgetList<StratumIcon>(
+          find.byType(StratumIcon),
+        ))
+          (tile.content, tile.size),
+      ],
+      [
+        (
+          StratumIconContent.icon(
+            PhosphorIconsRegular.bell,
+            filled: PhosphorIconsFill.bell,
+          ),
+          WidgetSize.medium,
+        ),
+        (StratumIconContent.emoji('🍜'), WidgetSize.large),
+        (StratumIconContent.circleAvatar(initials: 'AK'), WidgetSize.large),
+      ],
     );
   });
 }
