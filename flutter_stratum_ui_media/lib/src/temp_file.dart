@@ -1,10 +1,15 @@
 import 'dart:io';
 import 'dart:typed_data';
 
-/// Writes [bytes] to a file of the caller's own, and answers its path.
-Future<String> writeTempFile(Uint8List bytes) async {
-  final folder = await Directory.systemTemp.createTemp('stratum_audio_');
-  final file = File('${folder.path}/clip');
+/// Writes [bytes] to a file named [name] in a new folder, whose name starts
+/// with [prefix], and answers its path.
+Future<String> writeTempFile(
+  Uint8List bytes, {
+  String name = 'clip',
+  String prefix = 'stratum_audio_',
+}) async {
+  final folder = await Directory.systemTemp.createTemp(prefix);
+  final file = File('${folder.path}/$name');
   await file.writeAsBytes(bytes);
   return file.path;
 }

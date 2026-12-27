@@ -8,7 +8,12 @@ class PhoneBackground with WidgetsBindingObserver {
   /// Needs a widget binding, and listens until [dispose].
   new({required this.onLeave, this.isWeb = kIsWeb}) {
     WidgetsBinding.instance.addObserver(this);
+    watching++;
   }
+
+  /// How many listen.
+  @visibleForTesting
+  static int watching = 0;
 
   final VoidCallback onLeave;
   final bool isWeb;
@@ -22,5 +27,7 @@ class PhoneBackground with WidgetsBindingObserver {
     if (isPhone && state == AppLifecycleState.paused) onLeave();
   }
 
-  void dispose() => WidgetsBinding.instance.removeObserver(this);
+  void dispose() {
+    if (WidgetsBinding.instance.removeObserver(this)) watching--;
+  }
 }

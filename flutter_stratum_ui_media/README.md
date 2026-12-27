@@ -36,7 +36,7 @@ It opens no engine and fetches nothing until the first `load()` or `play()`.
 - For a web address, the engine's own log lines are dropped, since they print the whole address with any signature in it.
   There is no switch to turn them back on. A debug build reports why such an address failed, with the address cut to its
   origin.
-- On iOS, macOS, and Linux each controller writes its `MediaSource.bytes` to a temporary file of its own, and deletes it
+- On iOS, macOS, and Linux each audio controller writes its `MediaSource.bytes` to a temporary file of its own, and deletes it
   at `dispose`; an app that ends without disposing leaves it to the system.
 - On the web, a play on a page nobody pressed counts as refused after 3 seconds. On a pressed page it waits as long as
   the clip takes, and `pause()` ends the wait.
@@ -46,6 +46,38 @@ It opens no engine and fetches nothing until the first `load()` or `play()`.
   another app took the audio. A call, a short sound that only asks others to lower theirs, disconnected headphones, and
   all of iOS have not been tried.
 - On macOS and iOS a broken file can load and then end at once, with no error. On Android it fails to load.
+
+## Play video
+
+`VideoFileController` is a playback controller of `flutter_stratum_ui` for video, with a picture. Make one with its
+source, give it to `StratumVideoPlayer`, and dispose of it:
+
+```dart
+final controller = VideoFileController(MediaSource.asset('assets/lesson.mp4'));
+```
+
+It opens no engine and fetches nothing until the first `load()` or `play()`. It takes `pausesOthers`, `captionTrack`,
+and `onCaptionChanged`.
+
+- On the web it takes no request headers and no file path. It then fails with no retry, and a debug build reports why.
+  Load the file in your app and pass `MediaSource.bytes`.
+- `MediaSource.bytes` becomes a temporary file of the controller's own, or in a browser a blob address. Both go at
+  `dispose`, and after a failed load.
+- A browser that refuses a play leaves the controller ready and paused. Call `play()` from a press. The engine loses
+  the clip on any error, so an error before the clip first moves loads it again, paused; a broken clip then fails in
+  that load.
+- A browser that pauses a video by itself, as a media key does, leaves the controller paused.
+- On Android and iOS it pauses when the app goes to the background, for a call or another app's sound, and when
+  headphones disconnect. Nothing resumes by itself.
+- While a video plays the screen stays on. On Android and the web the package holds it with `wakelock_plus`, and lets go
+  at a pause, an end, a failure, and `dispose`; an app that holds the screen on itself with `wakelock_plus` is let go
+  with it. On iOS, macOS, and Windows the engine does it.
+- On Windows a file that loads with no length counts as failed.
+- Elsewhere a clip with no known length, such as a live stream, has no duration and takes no seek. After its end, a play
+  loads it again.
+- Linux has no video engine. A controller is failed with no retry from the start, unless your app registers an engine of
+  `video_player` before it makes the controller.
+- A debug build reports why a load or a playback failed, with a web address cut to its origin.
 
 ## Read caption files
 

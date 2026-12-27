@@ -3062,9 +3062,9 @@ to the trigger when it closes.
 
 **When to use and not:** Play audio inside an article, drive audio or video from the app through a playback controller,
 and replace words that media players show and read, such as to name the play button in the app's own wording. The
-package holds no media engine: a controller here is a base class to extend over the engine the app picks, or, for
-audio, the app adds `flutter_stratum_ui_media` and takes its `AudioFileController`. An app that keeps the built-in
-words needs no `MediaPlayerLabels`.
+package holds no media engine: a controller here is a base class to extend over the engine the app picks, or the
+app adds `flutter_stratum_ui_media` and takes its `AudioFileController` or `VideoFileController`. An app that keeps the
+built-in words needs no `MediaPlayerLabels`.
 
 - **`StratumInlineAudioPlayer`** — one row that plays the audio of an article or post: a play button, a seek track with
   the time, and a volume button. Do not use it where playback must go on across pages.
@@ -3180,6 +3180,13 @@ words needs no `MediaPlayerLabels`.
   A refused play leaves it ready and paused. On Android and iOS it pauses when the app goes to the background, for a
   call or another app's sound, and when headphones disconnect, and nothing resumes by itself. Once no player of the
   package plays, at an end, a failure, or `dispose`, the audio goes back to the app that had it; a paused one keeps it.
+- **`VideoFileController`** — from `package:flutter_stratum_ui_media/flutter_stratum_ui_media.dart`, the ready
+  `VideoPlaybackController`: `VideoFileController(source, pausesOthers: true, captionTrack: ..., onCaptionChanged: ...)`.
+  It plays on Android, iOS, macOS, Windows, and the web. On the web it takes no request headers and no file path: it
+  then fails with `canRetry` false, and a debug build reports why. A refused play leaves it ready and paused. It keeps
+  the screen on while it plays, and on Android and iOS pauses as the audio controller does, with nothing resuming by
+  itself. Linux has no video engine, so it is failed with no retry and the player shows "Video unavailable", unless the
+  app registers a `video_player` engine first.
 - **`VideoPlaybackController`** — a `MediaPlaybackController` with a picture: `pictureSize`, null until it is known, and
   `buildView(context)`, the moving picture.
 - **`MediaSource`** — what to play: `MediaSource.network(uri, headers: {...})`, `.file(path)`, `.asset(name, package:

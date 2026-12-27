@@ -16,8 +16,10 @@ dependencies:
   flutter_stratum_ui:
     path: ../flutter_stratum_ui
   video_player: 2.14.1
+  video_player_platform_interface: ^6.9.0
   video_player_win: 3.3.2
   wakelock_plus: 1.8.2
+  wakelock_plus_platform_interface: ^1.7.0
   web: ^1.1.2
 
 dev_dependencies:

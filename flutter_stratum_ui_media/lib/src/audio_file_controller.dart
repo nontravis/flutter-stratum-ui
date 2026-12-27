@@ -4,6 +4,7 @@ import 'package:audioplayers/audioplayers.dart';
 import 'package:flutter_stratum_ui/flutter_stratum_ui.dart';
 import 'package:flutter_stratum_ui_media/src/asset_cache.dart';
 import 'package:flutter_stratum_ui_media/src/audio_interruptions.dart';
+import 'package:flutter_stratum_ui_media/src/engine_support.dart';
 import 'package:flutter_stratum_ui_media/src/phone_background.dart';
 import 'package:flutter_stratum_ui_media/src/temp_file.dart'
     if (dart.library.js_interop) 'package:flutter_stratum_ui_media/src/temp_file_web.dart';
@@ -52,10 +53,7 @@ class AudioFileController extends MediaPlaybackController {
   bool _canSetVolume = true;
   AudioPlayer? _player;
   final List<StreamSubscription<Object?>> _subscriptions = [];
-  Future<void>? _loading;
-
-  /// Ends at the disposal, since the engine may never answer after it.
-  final Completer<void> _gone = Completer();
+  final SharedLoad _loading = SharedLoad();
 
   /// Ends the wait for a start that was given up.
   Completer<void> _abandoned = Completer();
@@ -71,17 +69,10 @@ class AudioFileController extends MediaPlaybackController {
   /// Whether the engine holds the source, so that it takes a seek.
   bool _isPrepared = false;
 
-  /// The position to send next, and the run that sends one seek at a time:
-  /// the engine ends every waiting seek on the first one it completes. While it
-  /// runs, the engine's positions are older than the value's.
-  Duration? _wanted;
-  Future<void>? _seeking;
+  final SeekQueue _seeks = SeekQueue();
 
   /// Rises with each start and stop, so that a late answer is dropped.
   int _attempt = 0;
-
-  /// How many seeks were sent to the engine.
-  int _sentSeeks = 0;
 
   /// Whether a seek was under way when the clip last ended, and so may land
   /// after the engine's own seek back to the start.
@@ -97,23 +88,13 @@ class AudioFileController extends MediaPlaybackController {
     if (isDisposed || value.phase == MediaPlaybackPhase.ready) {
       return Future.value();
     }
-    if (_loading case final loading?) return loading;
-    final done = Completer<void>();
-    // Set before the load tells anyone, so that a listener joins this one.
-    final loading = _loading = Future.any([done.future, _gone.future]);
-    unawaited(
-      _load().whenComplete(() {
-        if (identical(_loading, loading)) _loading = null;
-        done.complete();
-      }),
-    );
-    return loading;
+    return _loading.run(_load);
   }
 
   @override
   Future<void> play() async {
     if (isDisposed) return;
-    if (value.isPlaying) return _loading ?? Future.value();
+    if (value.isPlaying) return _loading.pending ?? Future.value();
     final phase = value.phase;
     final wasEnded = value.isEnded;
     // Before the value, whose telling may pause or dispose of it again.
@@ -138,7 +119,7 @@ class AudioFileController extends MediaPlaybackController {
         unawaited(_seek(player, Duration.zero));
       }
       _interruptions.retry();
-      await Future.any([_start(player), _gone.future]);
+      await Future.any([_start(player), _loading.gone]);
     }
   }
 
@@ -155,7 +136,7 @@ class AudioFileController extends MediaPlaybackController {
     final player = _player;
     if (player == null || !_isPrepared) return;
     final attempt = _attempt;
-    final sentSeeks = _sentSeeks;
+    final sentSeeks = _seeks.sent;
     await _run(player.pause);
     if (!wasPlaying) return;
     // Positions come once per frame, and a hidden window runs none, so the
@@ -163,7 +144,7 @@ class AudioFileController extends MediaPlaybackController {
     final places = <Duration?>[];
     await _run(() async => places.add(await player.getCurrentPosition()));
     if (attempt != _attempt || !_isCurrent(player)) return;
-    if (_seeking != null || sentSeeks != _sentSeeks) return;
+    if (_seeks.isRunning || sentSeeks != _seeks.sent) return;
     if (places.firstOrNull case final place?) {
       value = value.copyWith(position: place);
     }
@@ -210,7 +191,7 @@ class AudioFileController extends MediaPlaybackController {
   void dispose() {
     if (isDisposed) return;
     _attempt++;
-    _gone.complete();
+    _loading.close();
     _background?.dispose();
     _interruptions.dispose(after: _release());
     super.dispose();
@@ -273,20 +254,13 @@ class AudioFileController extends MediaPlaybackController {
   void _reportWebFailure(Object error, [StackTrace? stack]) {
     if (source is! MediaNetworkSource) return;
     assert(() {
-      _report(_withoutAddress(error), stack, 'while playing a web address');
+      reportEngineError(
+        redactedError(error, source),
+        stack,
+        'while playing a web address',
+      );
       return true;
     }(), '');
-  }
-
-  void _report(Object error, StackTrace? stack, String doing) {
-    FlutterError.reportError(
-      FlutterErrorDetails(
-        exception: error,
-        stack: stack,
-        library: 'flutter_stratum_ui_media',
-        context: ErrorDescription(doing),
-      ),
-    );
   }
 
   /// Why the engine cannot take [source]; null when it can.
@@ -299,15 +273,13 @@ class AudioFileController extends MediaPlaybackController {
 
   void _refuse(String reason) {
     assert(() {
-      FlutterError.reportError(
-        FlutterErrorDetails(
-          exception: UnsupportedError(
-            '$reason Load the file in the app and pass MediaSource.bytes. '
-            '$source',
-          ),
-          library: 'flutter_stratum_ui_media',
-          context: ErrorDescription('while loading an audio source'),
+      reportEngineError(
+        UnsupportedError(
+          '$reason Load the file in the app and pass MediaSource.bytes. '
+          '$source',
         ),
+        null,
+        'while loading an audio source',
       );
       return true;
     }(), '');
@@ -339,16 +311,16 @@ class AudioFileController extends MediaPlaybackController {
       ),
       player.onPlayerComplete.listen((_) {
         _attempt++;
-        _isSeekLate = _seeking != null;
+        _isSeekLate = _seeks.isRunning;
         // A seek still waiting would move the ended clip.
-        _wanted = null;
+        _seeks.drop();
         _interruptions.finish();
         value = value.copyWith(isPlaying: false, isEnded: true);
       }, onError: (Object _) {}),
       player.onPositionChanged.listen((position) {
         // A clip that does not play does not move, so the value holds its
         // place: the engine still reports the place before a seek or a load.
-        if (_seeking != null || !value.isPlaying) return;
+        if (_seeks.isRunning || !value.isPlaying) return;
         if (value.phase != MediaPlaybackPhase.ready) return;
         value = value.copyWith(position: position);
       }),
@@ -433,21 +405,11 @@ class AudioFileController extends MediaPlaybackController {
     }
   }
 
-  Future<void> _seek(AudioPlayer player, Duration position) {
-    _wanted = position;
-    return _seeking ??= _sendSeeks(player);
-  }
-
-  Future<void> _sendSeeks(AudioPlayer player) async {
-    while (_isCurrent(player)) {
-      final position = _wanted;
-      if (position == null) break;
-      _wanted = null;
-      _sentSeeks++;
-      await _run(() => player.seek(position));
-    }
-    if (identical(player, _player)) _seeking = null;
-  }
+  Future<void> _seek(AudioPlayer player, Duration position) => _seeks.request(
+    position,
+    send: (target) => _run(() => player.seek(target)),
+    isCurrent: () => _isCurrent(player),
+  );
 
   double get _engineVolume => value.isMuted ? 0 : value.volume;
 
@@ -465,7 +427,7 @@ class AudioFileController extends MediaPlaybackController {
   void _fail({required bool canRetry}) {
     if (isDisposed) return;
     _attempt++;
-    _loading = null;
+    _loading.forget();
     _interruptions.finish(after: _release());
     value = value.copyWith(
       phase: MediaPlaybackPhase.failed,
@@ -485,8 +447,7 @@ class AudioFileController extends MediaPlaybackController {
     final player = _player;
     _player = null;
     _isPrepared = false;
-    _wanted = null;
-    _seeking = null;
+    _seeks.reset();
     _abandon();
     for (final subscription in _subscriptions) {
       unawaited(subscription.cancel());
@@ -509,19 +470,11 @@ class AudioFileController extends MediaPlaybackController {
       await command();
     } on Object catch (error, stack) {
       if (isDisposed) return;
-      _report(
-        source is MediaNetworkSource ? _withoutAddress(error) : error,
+      reportEngineError(
+        source is MediaNetworkSource ? redactedError(error, source) : error,
         stack,
         'while commanding the audio engine',
       );
     }
-  }
-
-  /// An engine error may quote the address it failed on.
-  String _withoutAddress(Object error) {
-    final kind = error is PlatformException
-        ? 'PlatformException(${error.code})'
-        : '${error.runtimeType}';
-    return '$kind on $source';
   }
 }
