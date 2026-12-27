@@ -5,6 +5,7 @@ import 'package:flutter_stratum_ui/src/components/common/media_ground/media_grou
 import 'package:flutter_stratum_ui/src/components/common/media_ground/media_tone.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/media_viewer/media_viewer_file.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/media_viewer/media_viewer_item.dart';
+import 'package:flutter_stratum_ui/src/components/display/media/media_close_button.dart';
 import 'package:flutter_stratum_ui/src/components/display/media_viewer/media_preview.dart';
 import 'package:flutter_stratum_ui/src/components/display/media_viewer/media_viewer.dart';
 import 'package:flutter_stratum_ui/src/themes/theme_application.dart';
@@ -12,6 +13,7 @@ import 'package:flutter_stratum_ui/src/themes/theme_data.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart' hide Badge;
 
+import '../../common/fakes/cursor_probe.dart';
 import '../../common/fakes/fake_stratum_theme.dart';
 import '../media/close_button_probe.dart';
 import '../media/fake_picture.dart';
@@ -356,5 +358,31 @@ void main() {
         }
       }
     }
+  });
+
+  testWidgets('contrast and labels: over a picture the remove button is a '
+      'labeled tap target', (tester) async {
+    final handle = tester.ensureSemantics();
+    final picture = await coloredPicture(tester, _white);
+    await _show(tester, _preview(MediaViewerItem.image(picture)));
+
+    await expectLater(tester, meetsGuideline(labeledTapTargetGuideline));
+    expect(find.bySemanticsLabel(RegExp('^Remove')), findsOneWidget);
+    handle.dispose();
+  });
+
+  testWidgets('mouse cursor: over a picture the remove button shows the '
+      'cursor a plain tap surface shows', (tester) async {
+    final plain = await plainInkWellCursor(tester, themedHost);
+    final picture = await coloredPicture(tester, _white);
+    await tester.pumpWidget(
+      themedHost(withCursorSentinel(_preview(MediaViewerItem.image(picture)))),
+    );
+    await settleCloseButton(tester);
+
+    expect(
+      await cursorAt(tester, tester.getCenter(find.byType(MediaCloseButton))),
+      plain,
+    );
   });
 }
