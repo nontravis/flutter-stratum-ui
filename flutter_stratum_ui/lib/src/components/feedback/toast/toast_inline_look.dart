@@ -25,6 +25,7 @@ class ToastInlineLook extends StatelessWidget {
     required this.textPadding,
     required this.textLeastWidth,
     required this.runGap,
+    required this.stackedBottomSpace,
     required this.minHeight,
     this.hugsWidth = false,
     this.textSidePadding = 0,
@@ -68,6 +69,9 @@ class ToastInlineLook extends StatelessWidget {
   /// The space between the text and the actions moved under it.
   final double runGap;
 
+  /// The extra height under the actions once they move under the text.
+  final double stackedBottomSpace;
+
   /// The least height of the row, inside the notice's padding.
   final double minHeight;
 
@@ -84,6 +88,7 @@ class ToastInlineLook extends StatelessWidget {
         textLeastWidth: textLeastWidth,
         lineHeight: lineHeight,
         runGap: runGap,
+        stackedBottomSpace: stackedBottomSpace,
       ),
       message: RowLayout(
         crossAxisAlignment: CrossAxisAlignment.start,

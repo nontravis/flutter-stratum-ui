@@ -88,6 +88,7 @@ class MessageActionsWrap {
     required this.textLeastWidth,
     required this.lineHeight,
     required this.runGap,
+    required this.stackedBottomSpace,
   });
 
   /// The distance from the row's start edge to the text's, where the actions
@@ -103,16 +104,27 @@ class MessageActionsWrap {
   /// The space between the text and the actions under it.
   final double runGap;
 
+  /// The extra height under the actions once they sit under the text; 0
+  /// while they sit beside it.
+  final double stackedBottomSpace;
+
   @override
   bool operator ==(Object other) =>
       other is MessageActionsWrap &&
       other.inset == inset &&
       other.textLeastWidth == textLeastWidth &&
       other.lineHeight == lineHeight &&
-      other.runGap == runGap;
+      other.runGap == runGap &&
+      other.stackedBottomSpace == stackedBottomSpace;
 
   @override
-  int get hashCode => Object.hash(inset, textLeastWidth, lineHeight, runGap);
+  int get hashCode => Object.hash(
+    inset,
+    textLeastWidth,
+    lineHeight,
+    runGap,
+    stackedBottomSpace,
+  );
 }
 
 class _ReflowRow extends MultiChildRenderObjectWidget {
@@ -330,7 +342,7 @@ class _RenderReflow extends RenderBox
     final contentHeight = [
       firstRow,
       textBottom,
-      actionsTop + actionsHeight,
+      actionsTop + actionsHeight + (stacked ? wrap.stackedBottomSpace : 0),
     ].reduce(math.max);
     final size = constraints.constrain(
       Size(width, math.max(contentHeight, _minHeight)),
