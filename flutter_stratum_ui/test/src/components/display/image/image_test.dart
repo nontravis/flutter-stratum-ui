@@ -1057,34 +1057,42 @@ void main() {
       }
     });
 
-    testWidgets('a closeButton style wins over the look, field by field', (
-      tester,
-    ) async {
-      const red = Color(0xFFFF0000);
-      final image = await coloredPicture(tester, _white);
-      final look = mediaLookOf(
-        MediaTone.faint,
-        plateOpacity: light.opacity.mediaPlate,
-      );
-      for (final (own, fill, glyph) in [
-        (
-          const StratumIconButtonCustomStyle(background: red),
-          red,
-          look.content,
-        ),
-        (const StratumIconButtonCustomStyle(foreground: red), look.fill, red),
-      ]) {
-        await tester.pumpWidget(
-          themedHost(
-            wide(image: image, closeButton: own),
-            theme: light,
-          ),
+    testWidgets(
+      'a closeButton style wins over the look, field by field, and an '
+      'opaque background takes none of it',
+      (tester) async {
+        const red = Color(0xFFFF0000);
+        const seeThrough = Color(0x80FF0000);
+        final image = await coloredPicture(tester, _white);
+        final look = mediaLookOf(
+          MediaTone.faint,
+          plateOpacity: light.opacity.mediaPlate,
         );
-        await settleCloseButton(tester);
+        for (final (own, fill, glyph) in [
+          (
+            const StratumIconButtonCustomStyle(background: red),
+            red,
+            light.color.icon.defaults.primaryOnColor,
+          ),
+          (
+            const StratumIconButtonCustomStyle(background: seeThrough),
+            seeThrough,
+            look.content,
+          ),
+          (const StratumIconButtonCustomStyle(foreground: red), look.fill, red),
+        ]) {
+          await tester.pumpWidget(
+            themedHost(
+              wide(image: image, closeButton: own),
+              theme: light,
+            ),
+          );
+          await settleCloseButton(tester);
 
-        expectCloseButtonColors(tester, fill: fill, glyph: glyph);
-      }
-    });
+          expectCloseButtonColors(tester, fill: fill, glyph: glyph);
+        }
+      },
+    );
   });
 
   group('the empty and failed looks', () {

@@ -12,6 +12,7 @@ import 'package:flutter_stratum_ui/src/components/common/media_ground/media_grou
 import 'package:flutter_stratum_ui/src/components/common/model/avatar_group/stratum_avatar_group_member.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/badge/stratum_badge_variant.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/brand_button/stratum_app_store.dart';
+import 'package:flutter_stratum_ui/src/components/common/model/brand_button/stratum_brand_button_custom_style.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/brand_button/stratum_brand_button_style.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/brand_button/stratum_social_brand.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/button/stratum_button_custom_style.dart';
@@ -25,6 +26,7 @@ import 'package:flutter_stratum_ui/src/components/common/model/keyboard_shortcut
 import 'package:flutter_stratum_ui/src/components/common/model/shortcut/stratum_key.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/split_button/stratum_split_button_custom_style.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/text_input/stratum_text_input_right_item.dart';
+import 'package:flutter_stratum_ui/src/components/common/model/vertical_button/stratum_vertical_button_custom_style.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/widget_style.dart';
 import 'package:flutter_stratum_ui/src/components/common/utility/caret.dart';
 import 'package:flutter_stratum_ui/src/components/control/app_store_button/app_store_button.dart';
@@ -573,16 +575,18 @@ void main() {
   });
 
   group("a color of the button's own style wins", () {
-    testWidgets('the background alone', (tester) async {
+    testWidgets('a translucent background alone', (tester) async {
       await _show(
         tester,
         _icon(
-          customStyle: const StratumIconButtonCustomStyle(background: _red),
+          customStyle: const StratumIconButtonCustomStyle(
+            background: Color(0x80FF0000),
+          ),
         ),
         picture: solidPicture(_black),
       );
 
-      expect(await _fill(tester, find.byType(StratumIconButton)), 255);
+      expect(await _fill(tester, find.byType(StratumIconButton)), 128);
       expect(_glyphColor(tester), _white);
     });
 
@@ -621,6 +625,78 @@ void main() {
       expect(await _fill(tester, find.byType(StratumButton)), 255);
     });
   });
+
+  for (final MapEntry(key: name, value: button)
+      in <String, Widget Function({required bool loading})>{
+        'an icon button': ({required loading}) => _icon(
+          loading: loading,
+          customStyle: const StratumIconButtonCustomStyle(background: _white),
+        ),
+        'a text button': ({required loading}) => StratumButton(
+          label: 'Save',
+          badgeText: 'New',
+          style: StratumButtonStyle.shaded,
+          loading: loading,
+          customStyle: const StratumButtonCustomStyle(background: _white),
+          onPressed: () {},
+        ),
+        'a split button': ({required loading}) => StratumSplitButton(
+          label: 'Save',
+          menuLabel: 'More',
+          badgeText: 'New',
+          style: StratumButtonStyle.ghost,
+          loading: loading,
+          customStyle: const StratumSplitButtonCustomStyle(background: _white),
+          onPressed: () {},
+          onMenuPressed: () {},
+        ),
+        'a vertical button': ({required loading}) => StratumVerticalButton(
+          icon: _glyph,
+          label: 'Save',
+          style: StratumButtonStyle.ghost,
+          loading: loading,
+          customStyle: const StratumVerticalButtonCustomStyle(
+            background: _white,
+          ),
+          onPressed: () {},
+        ),
+        'a social button': ({required loading}) => StratumSocialButton(
+          brand: StratumSocialBrand.google,
+          style: StratumBrandButtonStyle.shaded,
+          loading: loading,
+          customStyle: const StratumBrandButtonCustomStyle(background: _white),
+          onPressed: () {},
+        ),
+      }.entries) {
+    testWidgets('a button whose own background is opaque keeps its look: '
+        '$name', (tester) async {
+      await _expectKeepsItsLook(tester, button(loading: false), color: _black);
+    });
+
+    testWidgets('a button whose own background is opaque keeps its busy mark: '
+        '$name', (tester) async {
+      Future<Color?> arc({required bool onGround}) async {
+        await tester.pumpWidget(const SizedBox());
+        await tester.pumpWidget(
+          _scene(
+            button(loading: true),
+            picture: solidPicture(_black),
+            onGround: onGround,
+          ),
+        );
+        // The spinner never rests; an unread ground gives the strong look.
+        await tester.pump();
+        return tester
+            .widget<StratumSpinnerIndeterminate>(
+              find.byType(StratumSpinnerIndeterminate),
+            )
+            .customStyle
+            ?.foregroundColor;
+      }
+
+      expect(await arc(onGround: true), await arc(onGround: false));
+    });
+  }
 
   for (final MapEntry(key: name, value: field)
       in <String, Widget Function(StratumFieldStyle style)>{

@@ -9,7 +9,9 @@
 - The close button of `StratumImage` and `StratumVideo` takes the look of the picture under it: a black X on a faint
   fill where the picture is bright, a white X on a strong fill anywhere else, while the picture loads, once it failed, and
   over a Video's `child`. Focused, it shows a white and a black ring line. With no picture and no child it looks as before,
-  and a color in `StratumMediaStyle.closeButton` still wins.
+  and a color in `StratumMediaStyle.closeButton` still wins. On an opaque `background` there the X stays white.
+- Breaking: on a translucent `background` in `StratumMediaStyle.closeButton` with no `foreground`, the X follows the
+  picture in place of always white. Set a `foreground` with it to keep one color.
 - The remove button of `StratumMediaPreview` takes the look of the preview's own picture the same way, in an app's
   `MediaGround` too: the strong look while the picture loads, while `loading` holds, and once it failed. An item with no
   picture keeps the look it had.
@@ -21,7 +23,8 @@
   still wins.
 - On a `MediaGround`, a button with no opaque fill, and every `shaded` button, takes the look of the picture under it
   and fades between looks. Its badge, shortcut caps, busy mark, and divider follow the content color. Its border and
-  hover bevel stay, and a `customStyle` color still wins.
+  hover bevel stay, and a `customStyle` color still wins. A button with an opaque `customStyle.background` takes no look:
+  its content keeps the colors it has off a ground.
 - New `MediaGround`, which lays content over a picture and reads the pixels under each spot, and
   `MediaGround.maybeOf(context)`, which gives a widget the `MediaGroundLook` for its own box: faint with black content
   on a bright part, strong with white content on any other part and while the picture is not read.

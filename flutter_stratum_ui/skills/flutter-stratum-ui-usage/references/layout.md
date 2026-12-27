@@ -900,8 +900,11 @@ FileDropScope(
   caption. A button with no fill or a translucent one, and every `shaded` button, paints no fill at rest and darkens its
   own box on hover and press. An opaque button keeps its look, and a `customStyle` color wins. `MediaGround.maybeOf`
   inside a plate gives the plate's look.
-- **One darker button** — set its `customStyle.background` or `customStyle.foreground`: each wins over the look alone,
-  and you answer for its contrast. To darken every strong look, raise `opacity.<set>.media-plate` in the theme file.
+- **One button of your own color** — set its `customStyle.background`. An opaque one ends the look for that button, a
+  `shaded` one too: its glyph and label take the colors they have off a ground, so set `customStyle.foreground` with it
+  where those do not read. On a translucent one the glyph keeps the look's color. A `customStyle.foreground` wins over
+  the look alone. You answer for the contrast of each. To darken every strong look, raise
+  `opacity.<set>.media-plate` in the theme file.
 - **No wrapper needed** — `StratumImage`, `StratumVideo`, `StratumMediaPreview`, and `StratumMarketingModal` (over its
   `media`) read their own picture for their close or remove button. Wrap no `MediaGround` around them for that button.
 - **Where the ground ends** — at an opened surface, at the box of a form field, and at an opaque surface, where

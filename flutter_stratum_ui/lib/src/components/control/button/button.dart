@@ -263,6 +263,7 @@ class _StratumButtonState extends State<StratumButton>
       styleLook,
       theme,
       isShaded: style == StratumButtonStyle.shaded,
+      ownFill: custom?.background,
     );
     final look = onMedia(styleLook, media);
     final borderColor = custom?.borderColor ?? look.border;

@@ -1031,34 +1031,37 @@ void main() {
       },
     );
 
-    testWidgets('a custom background, and a custom foreground, each win over '
-        'the look', (tester) async {
-      const own = Color(0xFFFF0000);
-      var spot = await _showOnPicture(
-        tester,
-        _widget(
-          customStyle: const StratumModalCloseButtonCustomStyle(
-            background: own,
+    testWidgets(
+      'a translucent custom background, and a custom foreground, each '
+      'win over the look',
+      (tester) async {
+        const own = Color(0x80FF0000);
+        var spot = await _showOnPicture(
+          tester,
+          _widget(
+            customStyle: const StratumModalCloseButtonCustomStyle(
+              background: own,
+            ),
           ),
-        ),
-        picture: solidPicture(_black),
-      );
-      expect(_fills(tester), [isSameColorAs(own)]);
-      expect(_glyphColor(tester), isSameColorAs(spot().content));
+          picture: solidPicture(_black),
+        );
+        expect(_fills(tester), [isSameColorAs(own)]);
+        expect(_glyphColor(tester), isSameColorAs(spot().content));
 
-      await tester.pumpWidget(const SizedBox());
-      spot = await _showOnPicture(
-        tester,
-        _widget(
-          customStyle: const StratumModalCloseButtonCustomStyle(
-            foreground: own,
+        await tester.pumpWidget(const SizedBox());
+        spot = await _showOnPicture(
+          tester,
+          _widget(
+            customStyle: const StratumModalCloseButtonCustomStyle(
+              foreground: own,
+            ),
           ),
-        ),
-        picture: solidPicture(_black),
-      );
-      expect(_fills(tester), [isSameColorAs(spot().fill)]);
-      expect(_glyphColor(tester), isSameColorAs(own));
-    });
+          picture: solidPicture(_black),
+        );
+        expect(_fills(tester), [isSameColorAs(spot().fill)]);
+        expect(_glyphColor(tester), isSameColorAs(own));
+      },
+    );
 
     testWidgets('contrast in every theme: the glyph and the ESC text hold '
         '4.5:1 over a white, a black, and a half white, half black picture', (

@@ -150,7 +150,8 @@ class StratumMarketingModal extends StratumStatefulWidget {
   final WidgetStyle? customStyle;
 
   /// The close button's own style. A color set here wins over the look taken
-  /// from [media], and you answer for its contrast.
+  /// from [media], an opaque background takes none of that look, and you answer
+  /// for the contrast.
   final StratumModalCloseButtonCustomStyle? closeButtonStyle;
 
   @override

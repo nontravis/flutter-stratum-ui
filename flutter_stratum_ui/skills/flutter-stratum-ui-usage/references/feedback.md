@@ -1277,7 +1277,8 @@ belongs on `StratumAlert` or `StratumAlertModal`.
   else, and the strong one while a `StratumImage` or `StratumVideo` loads or has failed, or while the media has drawn
   nothing. What an `Image`'s own loading or error builder draws is read as the media. Focused, it shows a white and a
   black ring line. `closeButtonStyle:` (`StratumModalCloseButtonCustomStyle`) is the button's own style, off
-  media too; a color set there wins, and you answer for its contrast.
+  media too; a color set there wins, and you answer for its contrast. An opaque `background` takes none of the look, so
+  the X has the color it has off media.
 - **Screen reader** — the title reads as a heading, then the description, `content:`, and the buttons; the close button
   reads last, as Tab reaches it. A `media:` widget reads as its own semantics say, so give one that shows the feature a
   label.

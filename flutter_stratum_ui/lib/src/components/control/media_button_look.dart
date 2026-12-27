@@ -12,21 +12,27 @@ import 'package:flutter_stratum_ui/src/themes/theme_data.dart';
 
 /// The ground's look, or the nearest plate's, for a button that draws [look]
 /// at rest; null off a ground and for an opaque rest fill, unless [isShaded],
-/// which takes the look whatever its fill. [theme] is the button's own theme
-/// data.
+/// which takes the look whatever its fill. An opaque [ownFill], the background
+/// of the button's own style, gives none to any button. [theme] is the button's
+/// own theme data.
 MediaGroundLook? mediaButtonLookOf(
   BuildContext context,
   StratumButtonLook look,
   StratumThemeData theme, {
   required bool isShaded,
+  required Color? ownFill,
 }) {
-  if (!isShaded && (look.fill?.a ?? 0) >= 1) return null;
+  if (isOpaqueFill(ownFill)) return null;
+  if (!isShaded && isOpaqueFill(look.fill)) return null;
   final plate = mediaPlateLookOf(context);
   if (plate != null) return onPlate(plate);
   final tone = mediaToneOf(context);
   if (tone == null) return null;
   return mediaLookOf(tone, plateOpacity: theme.opacity.mediaPlate);
 }
+
+/// Whether no picture shows through [fill]; false with none.
+bool isOpaqueFill(Color? fill) => fill != null && fill.a >= 1;
 
 /// [plate]'s look for a button inside the plate: no fill at rest; on hover and
 /// press, the black that brings the plate's own fill to the look's.

@@ -163,6 +163,7 @@ class _BrandButtonFrameState extends State<BrandButtonFrame>
       styleLook,
       theme,
       isShaded: widget.style == StratumBrandButtonStyle.shaded,
+      ownFill: custom?.background,
     );
     final look = onMedia(styleLook, media);
     final loading = host.loading;

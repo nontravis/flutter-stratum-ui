@@ -2027,11 +2027,13 @@ void main() {
   testWidgets('a closeButtonStyle color wins over the look, and applies with '
       'no picture too', (tester) async {
     _useView(tester, const Size(1000, 2000));
-    const style = StratumModalCloseButtonCustomStyle(background: _red);
+    const seeThrough = Color(0x80FF0000);
+    final off = fakeTheme.color.icon.defaults.secondary;
 
-    for (final (graphic, glyph) in [
-      (_Graphic.media, _black),
-      (_Graphic.icon, fakeTheme.color.icon.defaults.secondary),
+    for (final (graphic, fill, glyph) in [
+      (_Graphic.media, _red, off),
+      (_Graphic.media, seeThrough, _black),
+      (_Graphic.icon, _red, off),
     ]) {
       await tester.pumpWidget(const SizedBox.shrink());
       await tester.pumpWidget(
@@ -2040,7 +2042,9 @@ void main() {
             position: StratumMarketingModalPosition.top,
             graphic: graphic,
             media: solidPicture(_white),
-            closeButtonStyle: style,
+            closeButtonStyle: StratumModalCloseButtonCustomStyle(
+              background: fill,
+            ),
             onClose: () {},
           ),
         ),
@@ -2049,13 +2053,13 @@ void main() {
 
       expect(
         (_closeFills(tester).single[1]! as Paint).color,
-        isSameColorAs(_red),
-        reason: '$graphic',
+        isSameColorAs(fill),
+        reason: '$graphic, $fill',
       );
       expect(
         tester.widget<Icon>(_closeGlyph).color,
         isSameColorAs(glyph),
-        reason: '$graphic',
+        reason: '$graphic, $fill',
       );
     }
   });

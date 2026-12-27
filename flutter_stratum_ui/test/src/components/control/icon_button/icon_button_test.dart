@@ -2770,34 +2770,37 @@ void main() {
       });
     }
 
-    testWidgets('a custom background, and a custom foreground, each win over '
-        'the look', (tester) async {
-      const own = Color(0xFFFF0000);
-      var spot = await _showOnPicture(
-        tester,
-        _widget(
-          style: StratumButtonStyle.ghost,
-          customStyle: const StratumIconButtonCustomStyle(background: own),
-        ),
-        picture: solidPicture(_black),
-      );
-      await tester.pumpAndSettle();
-      expect(_fills(tester), [isSameColorAs(own)]);
-      expect(_glyphColor(tester), isSameColorAs(spot().content));
+    testWidgets(
+      'a translucent custom background, and a custom foreground, each '
+      'win over the look',
+      (tester) async {
+        const own = Color(0x80FF0000);
+        var spot = await _showOnPicture(
+          tester,
+          _widget(
+            style: StratumButtonStyle.ghost,
+            customStyle: const StratumIconButtonCustomStyle(background: own),
+          ),
+          picture: solidPicture(_black),
+        );
+        await tester.pumpAndSettle();
+        expect(_fills(tester), [isSameColorAs(own)]);
+        expect(_glyphColor(tester), isSameColorAs(spot().content));
 
-      await tester.pumpWidget(const SizedBox());
-      spot = await _showOnPicture(
-        tester,
-        _widget(
-          style: StratumButtonStyle.ghost,
-          customStyle: const StratumIconButtonCustomStyle(foreground: own),
-        ),
-        picture: solidPicture(_black),
-      );
-      await tester.pumpAndSettle();
-      expect(_fills(tester), [isSameColorAs(spot().fill)]);
-      expect(_glyphColor(tester), isSameColorAs(own));
-    });
+        await tester.pumpWidget(const SizedBox());
+        spot = await _showOnPicture(
+          tester,
+          _widget(
+            style: StratumButtonStyle.ghost,
+            customStyle: const StratumIconButtonCustomStyle(foreground: own),
+          ),
+          picture: solidPicture(_black),
+        );
+        await tester.pumpAndSettle();
+        expect(_fills(tester), [isSameColorAs(spot().fill)]);
+        expect(_glyphColor(tester), isSameColorAs(own));
+      },
+    );
 
     testWidgets('the glyph color of a button bar above gives way to the look', (
       tester,

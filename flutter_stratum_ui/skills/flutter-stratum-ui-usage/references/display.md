@@ -227,7 +227,8 @@ StratumMediaRatio.r16x9)` in a 320 px wide parent draws a 320 by 180 px box.
 - **`customStyle`** — a `StratumMediaStyle`; its `background` and `borderRadius` replace the theme's surface and radius, and its
   `iconColor`, `iconSize`, `labelStyle`, and `gap` restyle the placeholder icon and label. Its `closeButton`, a
   `StratumIconButtonCustomStyle`, lays its fields over the look the close button takes from the picture. A `background`
-  or `foreground` set there wins over that look, and you answer for its contrast; leave both null to keep 4.5:1.
+  or `foreground` set there wins over that look, and you answer for its contrast; leave both null to keep 4.5:1. On an
+  opaque `background` with no `foreground` the X is on-color white; on a translucent one it follows the picture.
 - **`metrics`** — a `StratumMediaMetrics` (`iconSize`, `gap`, `closeInset`) this picture draws in place of the one step
   it has; null draws that step, copy it with `StratumMediaMetrics.of(WidgetSize.medium).copyWith(...)`. A
   `customStyle`'s own `iconSize`, `gap`, or `closeInset` wins field by field. On a touch platform the close

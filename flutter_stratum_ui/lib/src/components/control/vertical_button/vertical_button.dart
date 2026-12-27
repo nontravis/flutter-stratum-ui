@@ -208,6 +208,7 @@ class _StratumVerticalButtonState extends State<StratumVerticalButton>
       styleLook,
       theme,
       isShaded: widget.style == StratumButtonStyle.shaded,
+      ownFill: custom?.background,
     );
     final look = onMedia(styleLook, media);
     final borderColor = custom?.borderColor ?? look.border;

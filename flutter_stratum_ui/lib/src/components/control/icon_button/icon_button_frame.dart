@@ -34,8 +34,8 @@ import 'package:material_ui/material_ui.dart' hide Badge;
 /// built on it share: the box, its look, hover and press tracking, forced
 /// states, busy mark, bevel, and motion, around a `content` the caller draws.
 /// A look with no fill and no border, the ghost one, draws its backdrop blur
-/// while it paints a fill. On a media ground, a button with no opaque fill
-/// takes the ground's look.
+/// while it paints a fill. On a media ground, a button with no opaque fill, its
+/// `customStyle.background` included, takes the ground's look.
 ///
 /// Package-internal: the host widget owns the disabled wrapper, so the frame
 /// reads `size`, `state`, `disabled`, `loading`, and `themeMode` from [host].
@@ -101,7 +101,7 @@ class IconButtonFrame extends StatefulWidget {
   final StratumButtonLook look;
 
   /// Whether [look] is the shaded style's, which takes a media ground's look
-  /// whatever its fill.
+  /// whatever its own fill.
   final bool isShaded;
 
   /// The look drawn while hovered or pressed; null keeps [look].
@@ -288,6 +288,7 @@ class _IconButtonFrameState extends State<IconButtonFrame>
       widget.look,
       theme,
       isShaded: widget.isShaded,
+      ownFill: custom?.background,
     );
     final rest = onMedia(widget.look, media);
     final tiers = onMedia(widget.activeLook ?? widget.look, media);
