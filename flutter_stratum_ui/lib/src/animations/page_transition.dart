@@ -1,5 +1,4 @@
 import 'package:flutter_stratum_ui/src/animations/screen_transition.dart';
-import 'package:flutter_stratum_ui/src/themes/media_plate_ink.dart';
 import 'package:material_ui/material_ui.dart' hide Badge;
 
 enum ScreenTransitionType {
@@ -109,7 +108,7 @@ class PageTransition<T> extends PageRouteBuilder<T> {
              ? InheritedTheme.capture(
                  from: ctx!,
                  to: _captureTarget(ctx, Navigator.of(context)),
-               ).wrap(MediaPlateInk.end(ctx, child: child))
+               ).wrap(child)
              : child,
          maintainState: true,
        );

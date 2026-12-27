@@ -6,9 +6,10 @@ const _engineTextColor = Color(0xFFFFFFFF);
 /// The color a plate gives the text and icons in it, and the colors around
 /// that plate.
 ///
-/// A plain [InheritedWidget], not an `InheritedTheme`: a dialog or another
-/// route that captures the themes around its opener leaves it behind. A flight
-/// takes it by [carry].
+/// A plain [InheritedWidget], not an [InheritedTheme]: a dialog or another
+/// route that captures the themes around its opener leaves it behind, and
+/// [_CapturedInkEnd] gives that route the colors around the plate. A flight
+/// takes the plate's by [carry].
 ///
 /// Internal: not exported.
 class MediaPlateInk extends InheritedWidget {
@@ -33,12 +34,25 @@ class MediaPlateInk extends InheritedWidget {
     BuildContext context, {
     required Color color,
     required Widget child,
-  }) => MediaPlateInk._(
-    color: color,
-    textAround: _textAround(context) ?? _engineTextColor,
-    iconsAround: _iconsAround(context),
-    child: _colored(text: color, icons: color, child: child),
-  );
+  }) {
+    final textAround = _textAround(context) ?? _engineTextColor;
+    final iconsAround = _iconsAround(context);
+    return MediaPlateInk._(
+      color: color,
+      textAround: textAround,
+      iconsAround: iconsAround,
+      child: _colored(
+        text: color,
+        icons: color,
+        child: _CapturedInkEnd(
+          color: color,
+          textAround: textAround,
+          iconsAround: iconsAround,
+          child: child,
+        ),
+      ),
+    );
+  }
 
   /// [child] with the text and icon colors that lay around the plate; a color
   /// set between the plate and [context] stays, and so does every size.
@@ -59,8 +73,8 @@ class MediaPlateInk extends InheritedWidget {
     );
   }
 
-  /// [child] with the plate's color at [context], for a flight that draws it
-  /// away from the plate.
+  /// [child] with the plate's color and the text and icon colors at [context],
+  /// for a flight that draws it away from the plate, in the captured themes.
   static Widget carry(BuildContext context, {required Widget child}) {
     final ink = context.getInheritedWidgetOfExactType<MediaPlateInk>();
     if (ink == null) return child;
@@ -68,7 +82,14 @@ class MediaPlateInk extends InheritedWidget {
       color: ink.color,
       textAround: ink.textAround,
       iconsAround: ink.iconsAround,
-      child: child,
+      child: _colored(
+        text: context
+            .getInheritedWidgetOfExactType<DefaultTextStyle>()
+            ?.style
+            .color,
+        icons: context.getInheritedWidgetOfExactType<IconTheme>()?.data.color,
+        child: child,
+      ),
     );
   }
 
@@ -106,4 +127,61 @@ class MediaPlateInk extends InheritedWidget {
       color != oldWidget.color ||
       textAround != oldWidget.textAround ||
       iconsAround != oldWidget.iconsAround;
+}
+
+/// Gives a route that captures the themes in a plate the text and icon colors
+/// from around that plate; draws nothing where it is.
+///
+/// Right inside the plate's own colors, so a capture wraps it around whatever
+/// the app set further in.
+class _CapturedInkEnd extends InheritedTheme {
+  const new({
+    required this.color,
+    required this.textAround,
+    required this.iconsAround,
+    required super.child,
+  });
+
+  /// The plate's.
+  final Color color;
+
+  final Color textAround;
+  final Color? iconsAround;
+
+  @override
+  Widget wrap(BuildContext context, Widget child) => MediaPlateInk._colored(
+    text: textAround,
+    icons: iconsAround,
+    child: _ended(context, child),
+  );
+
+  /// [child] with the plate's color out of the themes captured further in: one
+  /// that sets a size alone holds that color too.
+  Widget _ended(BuildContext context, Widget child) {
+    if (child is! InheritedTheme) return child;
+    final inner = _ended(context, child.child);
+    if (child is DefaultTextStyle && child.style.color == color) {
+      return DefaultTextStyle(
+        style: child.style.copyWith(color: textAround),
+        textAlign: child.textAlign,
+        softWrap: child.softWrap,
+        overflow: child.overflow,
+        maxLines: child.maxLines,
+        textWidthBasis: child.textWidthBasis,
+        textHeightBehavior: child.textHeightBehavior,
+        child: inner,
+      );
+    }
+    if (child is IconTheme && child.data.color == color) {
+      return IconTheme(
+        data: child.data.copyWith(color: iconsAround),
+        child: inner,
+      );
+    }
+    return identical(inner, child.child) ? child : child.wrap(context, inner);
+  }
+
+  // Nothing depends on it.
+  @override
+  bool updateShouldNotify(_CapturedInkEnd oldWidget) => false;
 }

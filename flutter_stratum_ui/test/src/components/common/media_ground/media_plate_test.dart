@@ -15,6 +15,10 @@ import 'package:flutter_stratum_ui/src/components/common/model/badge/stratum_bad
 import 'package:flutter_stratum_ui/src/components/common/model/button/stratum_button_style.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/icon_button/stratum_icon_button_custom_style.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/media_ground/media_ground_look.dart';
+import 'package:flutter_stratum_ui/src/components/common/model/media_viewer/media_viewer_file.dart';
+import 'package:flutter_stratum_ui/src/components/common/model/media_viewer/media_viewer_item.dart';
+import 'package:flutter_stratum_ui/src/components/common/model/media_viewer/media_viewer_preview_kind.dart';
+import 'package:flutter_stratum_ui/src/components/common/model/media_viewer/media_viewer_previewer.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/text_style/stratum_text_style.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/widget_style.dart';
 import 'package:flutter_stratum_ui/src/components/common/style/style_decoration.dart';
@@ -25,6 +29,7 @@ import 'package:flutter_stratum_ui/src/components/control/link/linkified_text.da
 import 'package:flutter_stratum_ui/src/components/control/modal_close_button/modal_close_button.dart';
 import 'package:flutter_stratum_ui/src/components/display/badge_tag/badge.dart';
 import 'package:flutter_stratum_ui/src/components/display/file/file.dart';
+import 'package:flutter_stratum_ui/src/components/display/media_viewer/show_media_viewer.dart';
 import 'package:flutter_stratum_ui/src/themes/config/theme_config.dart';
 import 'package:flutter_stratum_ui/src/themes/config/theme_source.dart';
 import 'package:flutter_stratum_ui/src/themes/theme_application.dart';
@@ -229,6 +234,78 @@ Widget _photoPage(Widget child) => DefaultTextStyle(
     child: Center(child: child),
   ),
 );
+
+const _bare = Column(
+  mainAxisSize: MainAxisSize.min,
+  children: [Text('plain'), Icon(_glyph), _BareRecipe()],
+);
+
+/// The routes that take the themes around their opener along, each on [_bare].
+final Map<String, void Function(BuildContext context)> _bareRoutes = {
+  "Flutter's own dialog": (context) => showDialog<void>(
+    context: context,
+    builder: (_) => const AlertDialog(content: _bare),
+  ).ignore(),
+  'a sheet': (context) => showSheetModal<void>(
+    context,
+    builder: (_) => _bare,
+    semanticsLabel: 'Test',
+  ).ignore(),
+  'a previewer of the media viewer': (context) => showMediaViewer(
+    context,
+    items: [
+      MediaViewerItem.file(
+        MediaViewerFile.bytes(Uint8List.fromList(const [1]), name: 'a.pdf'),
+      ),
+    ],
+    previewers: const [_BarePreviewer()],
+  ).ignore(),
+  'a page that inherits the themes': (context) => Navigator.of(context)
+      .push(
+        PageTransition<void>(
+          type: ScreenTransitionType.fade,
+          inheritTheme: true,
+          ctx: context,
+          child: _bare,
+        ),
+      )
+      .ignore(),
+};
+
+class _BarePreviewer extends MediaViewerPreviewer {
+  const new();
+
+  @override
+  bool canPreview(MediaViewerPreviewKind kind) => true;
+
+  @override
+  Widget build(BuildContext context, MediaViewerPreviewRequest request) =>
+      _bare;
+}
+
+/// The styles [_bare] is drawn in.
+class _Drawn {
+  const new({required this.text, required this.icon, required this.recipe});
+
+  factory of(WidgetTester tester) {
+    TextStyle styleOf(Finder text) =>
+        tester.renderObject<RenderParagraph>(text).text.style!;
+    return _Drawn(
+      text: styleOf(find.text('plain')),
+      icon: styleOf(
+        find.descendant(
+          of: find.byIcon(_glyph),
+          matching: find.byType(RichText),
+        ),
+      ),
+      recipe: styleOf(find.text('recipe')),
+    );
+  }
+
+  final TextStyle text;
+  final TextStyle icon;
+  final TextStyle recipe;
+}
 
 /// An app with a navigator, whose first page is [home].
 Widget _app(Widget home) => WidgetsApp(
@@ -781,36 +858,42 @@ void main() {
       expect(_textColor(tester, 'recipe'), primary);
     });
 
-    testWidgets("Flutter's own dialog", (tester) async {
-      showDialog<void>(
-        context: await openFrom(tester),
-        builder: (_) => const AlertDialog(content: _BareRecipe()),
-      ).ignore();
-      await tester.pumpAndSettle();
-
-      expect(_textColor(tester, 'recipe'), _light.color.text.defaults.primary);
-    });
-
-    testWidgets('an opaque page that inherits the themes', (tester) async {
-      final context = await openFrom(tester);
-      Navigator.of(context)
-          .push(
-            PageTransition<void>(
-              type: ScreenTransitionType.fade,
-              inheritTheme: true,
-              ctx: context,
-              child: const ContainerLayout(
-                style: WidgetStyle(backgroundColor: _white),
-                child: _caption,
+    for (final MapEntry(key: name, value: open) in _bareRoutes.entries) {
+      for (final size in [null, 30.0]) {
+        testWidgets('$name with no colors of its own'
+            '${size == null ? '' : ', a text size set in the plate'}', (
+          tester,
+        ) async {
+          Future<_Drawn> drawnFrom({required bool plate}) async {
+            const trigger = Key('trigger');
+            final opener = DefaultTextStyle.merge(
+              style: TextStyle(fontSize: size),
+              child: IconTheme.merge(
+                data: IconThemeData(size: size),
+                child: const SizedBox(key: trigger),
               ),
-            ),
-          )
-          .ignore();
-      await tester.pumpAndSettle();
+            );
+            await tester.pumpWidget(const SizedBox());
+            await tester.pumpWidget(
+              _app(_photoPage(plate ? MediaPlate(child: opener) : opener)),
+            );
+            await tester.pumpAndSettle();
+            open(tester.element(find.byKey(trigger)));
+            await tester.pumpAndSettle();
+            return _Drawn.of(tester);
+          }
 
-      expect(_textColor(tester, 'plain'), _pageInk);
-      expect(_textColor(tester, 'recipe'), _light.color.text.defaults.primary);
-    });
+          final expected = await drawnFrom(plate: false);
+          final drawn = await drawnFrom(plate: true);
+
+          expect(drawn.text.color, expected.text.color);
+          expect(drawn.text.fontSize, expected.text.fontSize);
+          expect(drawn.icon.color, expected.icon.color);
+          expect(drawn.icon.fontSize, expected.icon.fontSize);
+          expect(drawn.recipe.color, expected.recipe.color);
+        });
+      }
+    }
   });
 
   for (final reducedMotion in [false, true]) {
