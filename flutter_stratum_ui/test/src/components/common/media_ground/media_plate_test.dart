@@ -449,14 +449,17 @@ void main() {
           ),
         ),
       );
-      for (final (picture, content) in [(_white, _black), (_black, _white)]) {
-        await _show(tester, _scene(plate, picture: solidPicture(picture)));
+      Iterable<Color?> colors() => tester
+          .renderObjectList<RenderParagraph>(find.text('above'))
+          .map((text) => text.text.style!.color);
 
-        final texts = tester.renderObjectList<RenderParagraph>(
-          find.text('above'),
-        );
-        expect(texts.map((text) => text.text.style!.color), [content, content]);
-      }
+      await _show(tester, _scene(plate, picture: solidPicture(_white)));
+      expect(colors(), [_black, _black]);
+
+      // The strong look shows before the new picture is read.
+      await tester.pumpWidget(_scene(plate, picture: solidPicture(_black)));
+      await tester.pumpAndSettle();
+      expect(colors(), [_white, _white]);
     },
   );
 
