@@ -2,7 +2,6 @@ import 'package:flutter/widgets.dart';
 import 'package:flutter_stratum_ui/src/components/common/layout/modal_corner_bend.dart';
 import 'package:flutter_stratum_ui/src/components/common/media_ground/media_ground_end.dart';
 import 'package:flutter_stratum_ui/src/components/common/media_ground/media_ground_scope.dart';
-import 'package:flutter_stratum_ui/src/components/common/media_ground/media_plate_ink.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/widget_style.dart';
 import 'package:flutter_stratum_ui/src/components/common/responsive/window_size_scope.dart';
 import 'package:flutter_stratum_ui/src/components/common/style/backdrop_root.dart';
@@ -11,6 +10,7 @@ import 'package:flutter_stratum_ui/src/components/common/style/inner_shadow_spli
 import 'package:flutter_stratum_ui/src/components/common/style/style_decoration.dart';
 import 'package:flutter_stratum_ui/src/extensions/context_extension.dart';
 import 'package:flutter_stratum_ui/src/themes/animation.dart';
+import 'package:flutter_stratum_ui/src/themes/media_plate_ink.dart';
 import 'package:flutter_stratum_ui/src/themes/theme_application.dart';
 
 /// Wraps the styled box of an [AnimatedStyledBox] with the style of the
@@ -377,7 +377,7 @@ class _AnimatedStyledBoxState extends State<AnimatedStyledBox>
   /// Asked of the target style, never of a frame between two styles.
   bool _endsGround() =>
       endsMediaGround(_style.end!) &&
-      // A route opened from a plate carries its color, and no ground.
+      // A flight carries a plate's color, and no ground.
       (mediaGroundOf(context) != null ||
           MediaPlateInk.maybeOf(context) != null);
 

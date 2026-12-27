@@ -242,6 +242,10 @@ Widget _app(Widget home) => WidgetsApp(
     themeMode: ThemeMode.light,
     child: Directionality(textDirection: TextDirection.ltr, child: child!),
   ),
+  localizationsDelegates: const [
+    DefaultMaterialLocalizations.delegate,
+    DefaultWidgetsLocalizations.delegate,
+  ],
   home: home,
 );
 
@@ -711,7 +715,19 @@ void main() {
   ) async {
     Widget page() => _photoPage(
       const MediaPlate(
-        child: SharedElement(tag: 'caption', child: _caption),
+        child: SharedElement(
+          tag: 'caption',
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              _caption,
+              ContainerLayout(
+                style: WidgetStyle(backgroundColor: _white),
+                child: Text('on a card'),
+              ),
+            ],
+          ),
+        ),
       ),
     );
     await tester.pumpWidget(_app(page()));
@@ -733,9 +749,11 @@ void main() {
       of: find.byType(SharedElementFlightView),
       matching: find.byType(RichText),
     );
-    expect(flying, findsAtLeastNWidgets(2));
+    expect(flying, findsAtLeastNWidgets(3));
     for (final text in tester.renderObjectList<RenderParagraph>(flying)) {
-      expect(text.text.style!.color, _white, reason: text.text.toPlainText());
+      final label = text.text.toPlainText();
+      final color = label == 'on a card' ? _pageInk : _white;
+      expect(text.text.style!.color, color, reason: label);
     }
     await tester.pumpAndSettle();
   });
@@ -761,6 +779,16 @@ void main() {
       final primary = _light.color.text.defaults.primary;
       expect(_textColor(tester, 'plain'), primary);
       expect(_textColor(tester, 'recipe'), primary);
+    });
+
+    testWidgets("Flutter's own dialog", (tester) async {
+      showDialog<void>(
+        context: await openFrom(tester),
+        builder: (_) => const AlertDialog(content: _BareRecipe()),
+      ).ignore();
+      await tester.pumpAndSettle();
+
+      expect(_textColor(tester, 'recipe'), _light.color.text.defaults.primary);
     });
 
     testWidgets('an opaque page that inherits the themes', (tester) async {

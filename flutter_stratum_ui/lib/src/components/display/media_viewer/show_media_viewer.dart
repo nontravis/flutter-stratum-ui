@@ -1,4 +1,3 @@
-import 'package:flutter_stratum_ui/src/components/common/media_ground/media_ground_end.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/media_viewer/media_viewer_action.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/media_viewer/media_viewer_item.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/media_viewer/media_viewer_previewer.dart';
@@ -71,8 +70,10 @@ Future<void> showMediaViewer(
   if (MediaViewerRoute.isAnimatingOn(navigator)) return Future<void>.value();
   final motion = context.theme.animation.normal;
   final duration = motion.duration ?? Duration.zero;
-  final themes = InheritedTheme.capture(from: context, to: navigator.context);
-  Widget carry(Widget child) => themes.wrap(MediaGroundEnd(child: child));
+  final carry = InheritedTheme.capture(
+    from: context,
+    to: navigator.context,
+  ).wrap;
   return navigator.push(
     MediaViewerRoute(
       transitionDuration: duration,

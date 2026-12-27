@@ -6,12 +6,12 @@ const _engineTextColor = Color(0xFFFFFFFF);
 /// The color a plate gives the text and icons in it, and the colors around
 /// that plate.
 ///
-/// An [InheritedTheme], so it goes with the text and icon defaults wherever a
-/// flight or a route carries them; an opaque surface there ends all three.
+/// A plain [InheritedWidget], not an `InheritedTheme`: a dialog or another
+/// route that captures the themes around its opener leaves it behind. A flight
+/// takes it by [carry].
 ///
-/// Internal: not exported. The theme layer reaches this file through the text
-/// style, so it imports Flutter alone.
-class MediaPlateInk extends InheritedTheme {
+/// Internal: not exported.
+class MediaPlateInk extends InheritedWidget {
   const new _({
     required this.color,
     required this.textAround,
@@ -42,6 +42,8 @@ class MediaPlateInk extends InheritedTheme {
 
   /// [child] with the text and icon colors that lay around the plate; a color
   /// set between the plate and [context] stays, and so does every size.
+  ///
+  /// [child] may lie in a route that captured the themes at [context].
   static Widget end(BuildContext context, {required Widget child}) {
     final ink = _of(context);
     if (ink == null || ink.color == null) return child;
@@ -54,6 +56,19 @@ class MediaPlateInk extends InheritedTheme {
         icons: _iconsAround(context),
         child: child,
       ),
+    );
+  }
+
+  /// [child] with the plate's color at [context], for a flight that draws it
+  /// away from the plate.
+  static Widget carry(BuildContext context, {required Widget child}) {
+    final ink = context.getInheritedWidgetOfExactType<MediaPlateInk>();
+    if (ink == null) return child;
+    return MediaPlateInk._(
+      color: ink.color,
+      textAround: ink.textAround,
+      iconsAround: ink.iconsAround,
+      child: child,
     );
   }
 
@@ -85,14 +100,6 @@ class MediaPlateInk extends InheritedTheme {
 
   static MediaPlateInk? _of(BuildContext context) =>
       context.dependOnInheritedWidgetOfExactType<MediaPlateInk>();
-
-  @override
-  Widget wrap(BuildContext context, Widget child) => MediaPlateInk._(
-    color: color,
-    textAround: textAround,
-    iconsAround: iconsAround,
-    child: child,
-  );
 
   @override
   bool updateShouldNotify(MediaPlateInk oldWidget) =>
