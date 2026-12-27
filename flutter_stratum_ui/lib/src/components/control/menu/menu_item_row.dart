@@ -41,6 +41,7 @@ import 'package:flutter_stratum_ui/src/components/control/checkbox/checkbox.dart
 import 'package:flutter_stratum_ui/src/components/control/menu/menu_more_button.dart'
     show menuMoreButtonSide;
 import 'package:flutter_stratum_ui/src/components/control/menu/menu_row_badge_line.dart';
+import 'package:flutter_stratum_ui/src/components/control/menu/menu_row_split.dart';
 import 'package:flutter_stratum_ui/src/components/control/radio/radio.dart';
 import 'package:flutter_stratum_ui/src/components/control/toggle/toggle.dart';
 import 'package:flutter_stratum_ui/src/components/display/badge_tag/badge.dart';
@@ -111,11 +112,6 @@ WidgetSize _menuBadgeSize(WidgetSize drawn, {required bool isHeading}) =>
       _ => WidgetSize.small,
     };
 
-/// Whether a [kind] control sits beside the whole text column rather than
-/// inside its first line.
-bool _isLeadingControl(_SelectionKind? kind) =>
-    kind == _SelectionKind.checkbox || kind == _SelectionKind.radio;
-
 void _ignoreChange(Object? _) {}
 
 void _ignorePress() {}
@@ -138,6 +134,7 @@ class _RowParts {
     required this.disabled,
     required this.loading,
     this.onTap,
+    this.onContentTap,
     this.selection,
     this.value = false,
   });
@@ -161,45 +158,63 @@ class _RowParts {
           loading: item.loading,
           onTap: item.onPressed,
         ),
-        StratumMenuItemCheckbox(:final onChanged, :final value) => _RowParts(
-          label: item.label,
-          description: item.description,
-          lead: item.lead,
-          leadStyle: item.leadStyle,
-          badge: item.badge,
-          shortcut: item.shortcut,
-          disabled: item.disabled,
-          loading: item.loading,
-          onTap: onChanged == null ? null : () => onChanged(!value),
-          selection: _SelectionKind.checkbox,
-          value: value,
-        ),
-        StratumMenuItemRadio(:final onChanged, :final value) => _RowParts(
-          label: item.label,
-          description: item.description,
-          lead: item.lead,
-          leadStyle: item.leadStyle,
-          badge: item.badge,
-          shortcut: item.shortcut,
-          disabled: item.disabled,
-          loading: item.loading,
-          onTap: onChanged == null ? null : () => onChanged(true),
-          selection: _SelectionKind.radio,
-          value: value,
-        ),
-        StratumMenuItemToggle(:final onChanged, :final value) => _RowParts(
-          label: item.label,
-          description: item.description,
-          lead: item.lead,
-          leadStyle: item.leadStyle,
-          badge: item.badge,
-          shortcut: item.shortcut,
-          disabled: item.disabled,
-          loading: item.loading,
-          onTap: onChanged == null ? null : () => onChanged(!value),
-          selection: _SelectionKind.toggle,
-          value: value,
-        ),
+        StratumMenuItemCheckbox(
+          :final onChanged,
+          :final onContentPressed,
+          :final value,
+        ) =>
+          _RowParts(
+            label: item.label,
+            description: item.description,
+            lead: item.lead,
+            leadStyle: item.leadStyle,
+            badge: item.badge,
+            shortcut: item.shortcut,
+            disabled: item.disabled,
+            loading: item.loading,
+            onTap: onChanged == null ? null : () => onChanged(!value),
+            onContentTap: onContentPressed,
+            selection: _SelectionKind.checkbox,
+            value: value,
+          ),
+        StratumMenuItemRadio(
+          :final onChanged,
+          :final onContentPressed,
+          :final value,
+        ) =>
+          _RowParts(
+            label: item.label,
+            description: item.description,
+            lead: item.lead,
+            leadStyle: item.leadStyle,
+            badge: item.badge,
+            shortcut: item.shortcut,
+            disabled: item.disabled,
+            loading: item.loading,
+            onTap: onChanged == null ? null : () => onChanged(true),
+            onContentTap: onContentPressed,
+            selection: _SelectionKind.radio,
+            value: value,
+          ),
+        StratumMenuItemToggle(
+          :final onChanged,
+          :final onContentPressed,
+          :final value,
+        ) =>
+          _RowParts(
+            label: item.label,
+            description: item.description,
+            lead: item.lead,
+            leadStyle: item.leadStyle,
+            badge: item.badge,
+            shortcut: item.shortcut,
+            disabled: item.disabled,
+            loading: item.loading,
+            onTap: onChanged == null ? null : () => onChanged(!value),
+            onContentTap: onContentPressed,
+            selection: _SelectionKind.toggle,
+            value: value,
+          ),
         StratumMenuItemGroupHeading() => _RowParts(
           label: item.label,
           lead: item.lead,
@@ -227,6 +242,12 @@ class _RowParts {
 
   /// Runs on a press; null leaves the row with no press.
   final VoidCallback? onTap;
+
+  /// Runs on a press of the text side; null leaves the row whole.
+  final VoidCallback? onContentTap;
+
+  /// Whether the control and the text are two press targets.
+  bool get isSplit => onContentTap != null;
 
   /// The control a checkbox, radio, or toggle row nests; null on an action.
   final _SelectionKind? selection;
@@ -260,10 +281,14 @@ class _RowParts {
 ///
 /// Reads every nested part's size from [size], so no nested style is exposed.
 /// A selection row nests its control as a picture: the row's one tap surface
-/// takes the press and the focus, and the control takes neither. A group
-/// heading with no submenu and a divider build with no focus node, so arrow
-/// traversal passes over them. A heading with a submenu is one tap surface with
-/// the fills and ring of an action row, in the heading's own look.
+/// takes the press and the focus, and the control takes neither. A checkbox or
+/// radio row draws its control, then its lead, then its text. With a content
+/// callback a selection row is split: a line stands between its control and its
+/// text, and each side is a tap surface with its own focus, tint, and ring.
+///
+/// A group heading with no submenu and a divider build with no focus node, so
+/// arrow traversal passes over them. A heading with a submenu is one tap
+/// surface with the fills and ring of an action row, in the heading's own look.
 ///
 /// A row with a shortcut that a scope above declares draws its resolved caps,
 /// ends its name with their key names, and binds no key. An action row with
@@ -276,6 +301,7 @@ class MenuItemRow extends StratumStatelessWidget {
     super.key,
     required this.item,
     this.focusNode,
+    @internal this.contentFocusNode,
     this.moreButton,
     this.isInMenu = false,
     this.isExpanded,
@@ -283,25 +309,44 @@ class MenuItemRow extends StratumStatelessWidget {
     @internal this.forcedState,
     @internal this.isSelected,
     @internal this.drawsFocusRing = true,
+    @internal this.drawsContentFocusRing = true,
     required WidgetSize size,
     this.onPressed,
     this.onHover,
+    @internal this.onContentPressed,
+    @internal this.onContentHover,
   }) : _step = size;
 
   /// The row to draw.
   final StratumMenuItem item;
 
   /// Runs after the row's own press action, on every press of an enabled
-  /// row; null adds nothing.
+  /// row, or of the control side of a split one; null adds nothing.
   final VoidCallback? onPressed;
 
   /// The focus node of the row's tap surface, so the list around it can move
   /// focus to the row; null leaves the surface its own. Passed only to a row
-  /// that [takesFocus].
+  /// that [takesFocus]. A split row gives it to its control side.
   final FocusNode? focusNode;
 
   /// Called with true as the pointer enters the row and false as it leaves.
   final ValueChanged<bool>? onHover;
+
+  /// Runs after the item's own content callback, on every press of the text
+  /// side of a split row; null adds nothing.
+  final VoidCallback? onContentPressed;
+
+  /// The focus node of the text side of a split row; null leaves the surface
+  /// its own.
+  final FocusNode? contentFocusNode;
+
+  /// Called with true as the pointer enters the text side of a split row and
+  /// false as it leaves; [onHover] then reports the control side alone.
+  final ValueChanged<bool>? onContentHover;
+
+  /// Whether the text side of a split row draws its focus ring when the
+  /// keyboard drives focus, as [drawsFocusRing] is for the control side.
+  final bool drawsContentFocusRing;
 
   /// The more button an action row or a group heading draws at its end, which
   /// the list builds so it can move focus to it; null draws none. Both draw it
@@ -323,12 +368,13 @@ class MenuItemRow extends StratumStatelessWidget {
   /// Whether a list that keeps focus elsewhere highlights the row: true draws
   /// the hover tint, and the focus ring the row draws once focused while the
   /// keyboard drives focus, false draws the row at rest even under the
-  /// pointer; null leaves the look to the pointer and focus.
+  /// pointer; null leaves the look to the pointer and focus. Does nothing on a
+  /// split row, which no such list draws.
   final bool? isHighlighted;
 
   /// The hovered or pressed look a pressable row draws with no pointer on it,
   /// for a page that shows each state; null, or any other state, leaves the
-  /// look to the pointer.
+  /// look to the pointer. Does nothing on a split row.
   final FullWidgetState? forcedState;
 
   /// Whether the row draws its focus ring when the keyboard drives focus; a
@@ -338,7 +384,7 @@ class MenuItemRow extends StratumStatelessWidget {
 
   /// Whether the row reads as selected, for a list whose rows are options; the
   /// row then reports `selected` in place of `checked` or its menu role. Null
-  /// keeps the row's own reading.
+  /// keeps the row's own reading. Does nothing on a split row.
   final bool? isSelected;
 
   final WidgetSize _step;
@@ -363,6 +409,15 @@ class MenuItemRow extends StratumStatelessWidget {
         !row.isInertFor(row.hintAt(context));
   }
 
+  /// Whether [item] is a checkbox, radio, or toggle row with a content
+  /// callback, which draws its control and its text as two press targets.
+  static bool isSplit(StratumMenuItem item) => switch (item) {
+    StratumMenuItemCheckbox(:final onContentPressed) ||
+    StratumMenuItemRadio(:final onContentPressed) ||
+    StratumMenuItemToggle(:final onContentPressed) => onContentPressed != null,
+    _ => false,
+  };
+
   /// Whether [item] draws as a loading row.
   static bool isLoading(StratumMenuItem item) => switch (item) {
     StratumMenuItemAction(:final loading) ||
@@ -374,8 +429,8 @@ class MenuItemRow extends StratumStatelessWidget {
 
   /// The height this row draws at [width], read from the row's own sizes and
   /// text rather than by laying it out; null for a row with a part this does
-  /// not measure: a loading row, a badge, a shortcut, a submenu, a more button,
-  /// or a kind other than action, checkbox, radio, or toggle.
+  /// not measure: a loading row, a split row, a badge, a shortcut, a submenu, a
+  /// more button, or a kind other than action, checkbox, radio, or toggle.
   ///
   /// A list that knows its row heights scrolls to any row at once.
   double? measureHeight(
@@ -401,7 +456,7 @@ class MenuItemRow extends StratumStatelessWidget {
               _togglePaddingOf(theme).vertical
         : 0.0;
     final firstLine = math.max(
-      math.max(_slotSide, toggle),
+      _slotSide,
       labelHeight ?? labelLineHeight(context),
     );
     final description = row.description;
@@ -418,18 +473,19 @@ class MenuItemRow extends StratumStatelessWidget {
                     2 * padding -
                     lead -
                     leadingControlWidth -
-                    _contentStartOf(theme),
+                    _contentStartOf(theme) -
+                    _trailingToggleWidthOf(theme, row.selection),
               );
     return 2 * padding +
         math.max(
           math.max(row.lead == null ? 0 : _slotSide, leadingControl),
-          text,
+          math.max(toggle, text),
         );
   }
 
   /// The parts of this row when it is one this class measures, else null: an
-  /// action, checkbox, radio, or toggle row with no loading, badge, shortcut
-  /// caps at [context], submenu, or more button.
+  /// action, checkbox, radio, or toggle row that is not split, with no loading,
+  /// badge, shortcut caps at [context], submenu, or more button.
   _RowParts? _measuredParts(BuildContext context) {
     final isMeasured = switch (item) {
       StratumMenuItemAction(:final submenu, :final morePopover) =>
@@ -441,7 +497,10 @@ class MenuItemRow extends StratumStatelessWidget {
     };
     if (!isMeasured || moreButton != null) return null;
     final row = _RowParts.of(item);
-    if (row.loading || row.badge != null || _drawsCaps(context, row)) {
+    if (row.loading ||
+        row.isSplit ||
+        row.badge != null ||
+        _drawsCaps(context, row)) {
       return null;
     }
     return row;
@@ -463,18 +522,12 @@ class MenuItemRow extends StratumStatelessWidget {
     if (row == null) return null;
     final theme = StratumTheme.of(context);
     final lead = row.lead == null ? 0.0 : _slotSide + theme.space.xs4;
-    final toggleWidth = row.selection == _SelectionKind.toggle
-        ? StratumToggleMetrics.of(_drawn).width +
-              _togglePaddingOf(theme).horizontal
-        : 0.0;
-    final firstLine =
-        _textWidth(context, _labelType.build(context), row.label) +
-        (toggleWidth == 0 ? 0.0 : theme.space.xs2 + toggleWidth);
+    final label = _textWidth(context, _labelType.build(context), row.label);
     final description = row.description;
     final text = description == null
-        ? firstLine
+        ? label
         : math.max(
-            firstLine,
+            label,
             _textWidth(
               context,
               StratumTextStyle.body.s12.colorSecondary.build(context),
@@ -485,7 +538,8 @@ class MenuItemRow extends StratumStatelessWidget {
         lead +
         _leadingControlWidthOf(theme, row.selection) +
         _contentStartOf(theme) +
-        text;
+        text +
+        _trailingToggleWidthOf(theme, row.selection);
   }
 
   /// The width a checkbox or radio takes beside the text column, its gap to
@@ -502,6 +556,15 @@ class MenuItemRow extends StratumStatelessWidget {
               theme.space.xs4,
         _ => 0.0,
       };
+
+  /// The width a toggle takes after the text column, the column's end padding
+  /// and the gap to the toggle included; zero for any other [kind].
+  double _trailingToggleWidthOf(StratumTheme theme, _SelectionKind? kind) =>
+      kind == _SelectionKind.toggle
+      ? StratumToggleMetrics.of(_drawn).width +
+            _togglePaddingOf(theme).horizontal +
+            2 * theme.space.xs4
+      : 0.0;
 
   /// The height of the one line a label draws: a label never wraps, so it is
   /// the same for every label of this row's size at the text scale above
@@ -545,6 +608,7 @@ class MenuItemRow extends StratumStatelessWidget {
       row?.description,
       row?.lead != null,
       row?.loading,
+      row?.isSplit,
       row?.badge != null,
       row == null ? null : _drawsCaps(context, row),
       row?.hasSubmenu,
@@ -627,19 +691,27 @@ class MenuItemRow extends StratumStatelessWidget {
     onPressed?.call();
   }
 
+  /// Runs the item's content callback, then [onContentPressed].
+  void _pressContent(VoidCallback onContentTap) {
+    onContentTap();
+    onContentPressed?.call();
+  }
+
   /// What a screen reader reads of a pressable row: its label, its shown badge
   /// text as the value unless it is loading, its description as the hint, and
   /// whether it is enabled, since a disabled row has no press to report it. In
   /// a menu it also reads by its kind as a menu role, with the checked state of
   /// a checkbox or radio, or the on state of a toggle. Its label ends with the
-  /// key names of the shortcut whose caps it draws.
+  /// key names of the shortcut whose caps it draws. The control side of a split
+  /// row reads the same but for the badge, which [_contentSemanticsOf] reads.
   SemanticsProperties _semanticsOf(_RowParts row, ShortcutHint hint) {
     final blocked = row.disabled || row.loading;
+    final isSelected = row.isSplit ? null : this.isSelected;
     final selection = isInMenu && isSelected == null ? row.selection : null;
     return SemanticsProperties(
       label: '${row.label}${row.loading ? '' : hint.nameSuffix ?? ''}',
       hint: row.description,
-      value: row.loading ? null : row.badge?.shownText,
+      value: row.loading || row.isSplit ? null : row.badge?.shownText,
       enabled: !blocked,
       expanded: isExpanded,
       selected: isSelected,
@@ -657,6 +729,16 @@ class MenuItemRow extends StratumStatelessWidget {
       toggled: selection == _SelectionKind.toggle ? row.value : null,
     );
   }
+
+  /// What a screen reader reads of the text side of a split row: its label, its
+  /// badge, and its description, with no state of the control.
+  SemanticsProperties _contentSemanticsOf(_RowParts row) => SemanticsProperties(
+    label: row.label,
+    hint: row.description,
+    value: row.loading ? null : row.badge?.shownText,
+    enabled: !row.disabled && !row.loading,
+    role: isInMenu ? SemanticsRole.menuItem : null,
+  );
 
   /// A row with a more button takes its hover from a region around the whole
   /// row, so the pointer resting on the button keeps the row hovered; a row
@@ -680,9 +762,12 @@ class MenuItemRow extends StratumStatelessWidget {
     final row = plain.isInertFor(hint)
         ? _RowParts.of(item, isInert: true)
         : plain;
-    final blocked = row.disabled || row.loading;
+    if (row.onContentTap case final onContentTap?) {
+      return MenuRowWidth(
+        child: _splitRow(context, theme, row, hint, onContentTap),
+      );
+    }
     final radius = BorderRadius.circular(_radiusOf(theme));
-    final animation = _animationOf(context, theme);
     final heading = switch (item) {
       final StratumMenuItemGroupHeading heading => heading,
       _ => null,
@@ -690,45 +775,23 @@ class MenuItemRow extends StratumStatelessWidget {
     final padding = heading == null
         ? EdgeInsetsDirectional.all(_paddingOf(theme))
         : _headingPaddingOf(theme, heading);
-    // A loading row's name drops the key names, so it reports none.
-    final surface = ShownShortcutReporter(
-      id: row.loading ? null : hint.shownId,
-      keyPhrase: row.loading ? null : hint.keyPhrase,
-      child: ContainerLayout(
-        style: WidgetStyle(borderRadius: radius),
-        interaction: Interaction(
-          onTap: blocked ? null : () => _press(hint),
-          onHover: regionHovered == null
-              ? (onHover ?? _ignoreHover)
-              : _ignoreHover,
-          focusNode: focusNode,
-          focusType: drawsFocusRing
-              ? FocusType.focusedVisible
-              : FocusType.invisible,
-          disabled: blocked,
-          disabledPressAnimation: true,
-          tapTargetSize: TapTargetSize.shrinkWrap,
-        ),
+    final surface = _reporting(
+      row,
+      hint,
+      child: _surface(
+        context,
+        theme,
         semantics: _semanticsOf(row, hint),
-        builder: (context, surface) {
-          final highlight = isHighlighted ?? regionHovered;
-          final shown = highlight == null
-              ? surface
-              : surface.copyWith(hovered: highlight);
-          return ContainerLayout(
-            style: WidgetStyle(
-              padding: padding,
-              borderRadius: radius,
-              backgroundColor: blocked ? null : _fillOf(theme, shown),
-              animationStyle: animation,
-            ),
-            child: heading == null
-                ? _content(context, theme, row, hint)
-                : ExcludeSemantics(
-                    child: _headingContent(context, theme, heading),
-                  ),
-          );
-        },
+        padding: padding,
+        radius: radius,
+        onTap: row.disabled || row.loading ? null : () => _press(hint),
+        onHover: regionHovered == null ? onHover : null,
+        focusNode: focusNode,
+        drawsRing: drawsFocusRing,
+        hovered: isHighlighted ?? regionHovered,
+        child: heading == null
+            ? _content(context, theme, row, hint)
+            : ExcludeSemantics(child: _headingContent(context, theme, heading)),
       ),
     );
     final highlight = isHighlighted;
@@ -760,6 +823,167 @@ class MenuItemRow extends StratumStatelessWidget {
                   _headingMoreSlot(theme, padding, more, hasCaret: true),
               ],
             ),
+    );
+  }
+
+  /// [child] with the key names that end its name reported; a loading row's
+  /// name drops them, so it reports none.
+  Widget _reporting(
+    _RowParts row,
+    ShortcutHint hint, {
+    required Widget child,
+  }) => ShownShortcutReporter(
+    id: row.loading ? null : hint.shownId,
+    keyPhrase: row.loading ? null : hint.keyPhrase,
+    child: child,
+  );
+
+  /// One tap surface around [child], tinted by its own pointer; a null [onTap]
+  /// takes no press, focus, or tint. [hovered] draws the hover tint, or none,
+  /// in place of the pointer's.
+  Widget _surface(
+    BuildContext context,
+    StratumTheme theme, {
+    required SemanticsProperties semantics,
+    required EdgeInsetsDirectional padding,
+    required BorderRadiusGeometry radius,
+    required VoidCallback? onTap,
+    required ValueChanged<bool>? onHover,
+    required FocusNode? focusNode,
+    required bool drawsRing,
+    TapTargetSize tapTargetSize = TapTargetSize.shrinkWrap,
+    bool? hovered,
+    required Widget child,
+  }) {
+    final animation = _animationOf(context, theme);
+    return ContainerLayout(
+      style: WidgetStyle(borderRadius: radius),
+      interaction: Interaction(
+        onTap: onTap,
+        onHover: onHover ?? _ignoreHover,
+        focusNode: focusNode,
+        focusType: drawsRing ? FocusType.focusedVisible : FocusType.invisible,
+        disabled: onTap == null,
+        disabledPressAnimation: true,
+        tapTargetSize: tapTargetSize,
+      ),
+      semantics: semantics,
+      builder: (context, surface) => ContainerLayout(
+        style: WidgetStyle(
+          padding: padding,
+          borderRadius: radius,
+          backgroundColor: onTap == null
+              ? null
+              : _fillOf(
+                  theme,
+                  hovered == null
+                      ? surface
+                      : surface.copyWith(hovered: hovered),
+                ),
+          animationStyle: animation,
+        ),
+        child: child,
+      ),
+    );
+  }
+
+  /// The control and the text of [row] as two tap surfaces with a line between
+  /// them; a press of the text runs [onContentTap].
+  ///
+  /// Each side holds its own padding, up to the line, so its tint and ring
+  /// reach the line.
+  Widget _splitRow(
+    BuildContext context,
+    StratumTheme theme,
+    _RowParts row,
+    ShortcutHint hint,
+    VoidCallback onContentTap,
+  ) {
+    final blocked = row.disabled || row.loading;
+    final controlAtEnd = row.selection == _SelectionKind.toggle;
+    final padding = _paddingOf(theme);
+    return MenuRowSplit(
+      controlAtEnd: controlAtEnd,
+      minimumTarget: TapTargetSize.currentMinimum,
+      control: _reporting(
+        row,
+        hint,
+        child: _surface(
+          context,
+          theme,
+          semantics: _semanticsOf(row, hint),
+          padding: _sidePaddingOf(theme, isAtStart: !controlAtEnd),
+          radius: _sideRadiusOf(theme, isAtStart: !controlAtEnd),
+          onTap: blocked ? null : () => _press(hint),
+          onHover: onHover,
+          focusNode: focusNode,
+          drawsRing: drawsFocusRing,
+          tapTargetSize: TapTargetSize.hitOnly,
+          child: ColumnLayout(
+            mainAxisSize: MainAxisSize.min,
+            children: [?_control(context, theme, row)],
+          ),
+        ),
+      ),
+      line: ContainerLayout(
+        style: WidgetStyle(
+          padding: EdgeInsetsDirectional.symmetric(
+            vertical: padding + theme.space.xs5,
+          ),
+        ),
+        child: const StratumDivider(axis: Axis.vertical),
+      ),
+      content: _surface(
+        context,
+        theme,
+        semantics: _contentSemanticsOf(row),
+        padding: _sidePaddingOf(theme, isAtStart: controlAtEnd),
+        radius: _sideRadiusOf(theme, isAtStart: controlAtEnd),
+        onTap: blocked ? null : () => _pressContent(onContentTap),
+        onHover: onContentHover,
+        focusNode: contentFocusNode,
+        drawsRing: drawsContentFocusRing,
+        child: RowLayout(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          gap: theme.space.xs4,
+          children: [
+            ?_lead(context, theme, row),
+            Expanded(child: _text(context, theme, row, hint)),
+          ],
+        ),
+      ),
+    );
+  }
+
+  /// The padding of one side of a split row: the row's own on every edge but
+  /// the one at the line, which holds the line's room and the gap of the row.
+  EdgeInsetsDirectional _sidePaddingOf(
+    StratumTheme theme, {
+    required bool isAtStart,
+  }) {
+    final outer = _paddingOf(theme);
+    final lineRoom = _drawn == WidgetSize.large
+        ? theme.space.xs4
+        : theme.space.xs5;
+    final inner = theme.space.xs4 + lineRoom;
+    return EdgeInsetsDirectional.fromSTEB(
+      isAtStart ? outer : inner,
+      outer,
+      isAtStart ? inner : outer,
+      outer,
+    );
+  }
+
+  /// The corners of one side of a split row: the row's on its outer edge, and
+  /// square at the line.
+  BorderRadiusDirectional _sideRadiusOf(
+    StratumTheme theme, {
+    required bool isAtStart,
+  }) {
+    final radius = Radius.circular(_radiusOf(theme));
+    return BorderRadiusDirectional.horizontal(
+      start: isAtStart ? radius : Radius.zero,
+      end: isAtStart ? Radius.zero : radius,
     );
   }
 
@@ -952,10 +1176,7 @@ class MenuItemRow extends StratumStatelessWidget {
   Widget _divider(StratumTheme theme) {
     final space = theme.space;
     final padding = switch (_drawn) {
-      WidgetSize.large => EdgeInsetsDirectional.symmetric(
-        horizontal: space.sm,
-        vertical: space.md,
-      ),
+      WidgetSize.large => EdgeInsetsDirectional.all(space.sm),
       WidgetSize.medium => EdgeInsetsDirectional.symmetric(
         horizontal: space.xs2,
         vertical: space.sm,
@@ -1009,6 +1230,9 @@ class MenuItemRow extends StratumStatelessWidget {
     StratumMenuItemSlot slot,
   ) {
     final radius = BorderRadius.circular(_radiusOf(theme));
+    // The content sits inside the padding, with its own smaller corners; the
+    // row's corner would cut into them.
+    final contentRadius = BorderRadius.circular(_smallRadiusOf(theme));
     final content = ContainerLayout(
       style: WidgetStyle(opacity: slot.disabled ? _disabledPartOpacity : null),
       child: slot.child,
@@ -1017,10 +1241,10 @@ class MenuItemRow extends StratumStatelessWidget {
     // Inside a modal layout the clip measures its own box, a padding inside
     // the face, so it bends to its own place, not the face's.
     final child = modalShape == null
-        ? ClipRRect(borderRadius: radius, child: content)
+        ? ClipRRect(borderRadius: contentRadius, child: content)
         : BentRadius(
             scope: modalShape,
-            child: BentClipRRect(borderRadius: radius, child: content),
+            child: BentClipRRect(borderRadius: contentRadius, child: content),
           );
     final padding = EdgeInsetsDirectional.all(_paddingOf(theme));
     final onPressed = slot.onPressed;
@@ -1064,16 +1288,16 @@ class MenuItemRow extends StratumStatelessWidget {
 
   /// The corner radius the design draws: a heading, a divider, and a text field
   /// have smaller corners than the other kinds.
-  double _radiusOf(StratumTheme theme) {
-    final isSmall = _drawn == WidgetSize.small;
-    return switch (item) {
-      StratumMenuItemGroupHeading() ||
-      StratumMenuItemDivider() ||
-      StratumMenuItemTextField() =>
-        isSmall ? theme.radius.xs2 : theme.radius.xs,
-      _ => isSmall ? theme.radius.md : theme.radius.lg,
-    };
-  }
+  double _radiusOf(StratumTheme theme) => switch (item) {
+    StratumMenuItemGroupHeading() ||
+    StratumMenuItemDivider() ||
+    StratumMenuItemTextField() => _smallRadiusOf(theme),
+    _ => _drawn == WidgetSize.small ? theme.radius.md : theme.radius.lg,
+  };
+
+  /// The smaller corner radius the design draws.
+  double _smallRadiusOf(StratumTheme theme) =>
+      _drawn == WidgetSize.small ? theme.radius.xs2 : theme.radius.xs;
 
   double _paddingOf(StratumTheme theme) => switch (_drawn) {
     WidgetSize.large => theme.space.sm,
@@ -1103,12 +1327,14 @@ class MenuItemRow extends StratumStatelessWidget {
         _ => null,
       };
 
-  FullWidgetState _stateOf(InteractionState surface) =>
-      surface.pressed || forcedState == FullWidgetState.pressed
-      ? FullWidgetState.pressed
-      : surface.hovered || forcedState == FullWidgetState.hovered
-      ? FullWidgetState.hovered
-      : FullWidgetState.normal;
+  FullWidgetState _stateOf(InteractionState surface) {
+    final forced = isSplit(item) ? null : forcedState;
+    return surface.pressed || forced == FullWidgetState.pressed
+        ? FullWidgetState.pressed
+        : surface.hovered || forced == FullWidgetState.hovered
+        ? FullWidgetState.hovered
+        : FullWidgetState.normal;
+  }
 
   Widget _content(
     BuildContext context,
@@ -1116,28 +1342,16 @@ class MenuItemRow extends StratumStatelessWidget {
     _RowParts row,
     ShortcutHint hint,
   ) {
-    final lead = row.lead;
+    final control = _control(context, theme, row);
+    final isToggle = row.selection == _SelectionKind.toggle;
     return RowLayout(
       crossAxisAlignment: CrossAxisAlignment.start,
       gap: theme.space.xs4,
       children: [
-        if (lead != null) ExcludeSemantics(child: _leadSlot(theme, row, lead)),
-        if (row.selection case final selection?
-            when _isLeadingControl(selection))
-          ExcludeSemantics(child: _controlSlot(theme, row, selection)),
+        if (!isToggle) ?control,
+        ?_lead(context, theme, row),
         Expanded(child: _text(context, theme, row, hint)),
-        // The design keeps both bars of a loading row clear of the toggle. Its
-        // box is as high as the first line, so it stays put once loaded.
-        if (row.loading && row.selection == _SelectionKind.toggle)
-          ExcludeSemantics(
-            child: ContainerLayout(
-              style: WidgetStyle(
-                height: math.max(_slotSide, labelLineHeight(context)),
-                alignment: Alignment.center,
-              ),
-              child: _controlSlot(theme, row, _SelectionKind.toggle),
-            ),
-          ),
+        if (isToggle) ?control,
         if (moreButton != null)
           const ContainerLayout(style: WidgetStyle(width: menuMoreButtonSide)),
         if (_drawsCaret(row))
@@ -1145,6 +1359,36 @@ class MenuItemRow extends StratumStatelessWidget {
       ],
     );
   }
+
+  /// The control of [row] in its slot, unread since the row reads its state;
+  /// null for an action.
+  Widget? _control(BuildContext context, StratumTheme theme, _RowParts row) {
+    final selection = row.selection;
+    if (selection == null) return null;
+    final slot = _controlSlot(theme, row, selection);
+    return ExcludeSemantics(child: _onFirstLine(context, slot));
+  }
+
+  /// The lead of [row], unread; null when it has none.
+  Widget? _lead(BuildContext context, StratumTheme theme, _RowParts row) {
+    final lead = row.lead;
+    if (lead == null) return null;
+    final slot = _leadSlot(theme, row, lead);
+    return ExcludeSemantics(child: _onFirstLine(context, slot));
+  }
+
+  /// [part] centered on the first line, in a box at least as high as that line:
+  /// it stays put once loaded, and grows with a part the theme makes taller.
+  Widget _onFirstLine(BuildContext context, Widget part) => ContainerLayout(
+    style: WidgetStyle(
+      minHeight: math.max(_slotSide, labelLineHeight(context)),
+    ),
+    child: ColumnLayout(
+      mainAxisSize: MainAxisSize.min,
+      mainAxisAlignment: MainAxisAlignment.center,
+      children: [part],
+    ),
+  );
 
   Widget _leadSlot(StratumTheme theme, _RowParts row, StratumIconContent lead) {
     final side = _slotSide;
@@ -1182,7 +1426,10 @@ class MenuItemRow extends StratumStatelessWidget {
     final description = row.description;
     return ContainerLayout(
       style: WidgetStyle(
-        padding: EdgeInsetsDirectional.only(start: _contentStartOf(theme)),
+        padding: EdgeInsetsDirectional.only(
+          start: _contentStartOf(theme),
+          end: row.selection == _SelectionKind.toggle ? theme.space.xs4 : 0,
+        ),
       ),
       child: ColumnLayout(
         mainAxisSize: MainAxisSize.min,
@@ -1208,7 +1455,6 @@ class MenuItemRow extends StratumStatelessWidget {
     final badge = row.badge;
     final caps = hint.capsKeys;
     final showsExtras = !row.loading;
-    final selection = row.selection;
     return ContainerLayout(
       style: WidgetStyle(minHeight: _slotSide),
       child: RowLayout(
@@ -1220,6 +1466,9 @@ class MenuItemRow extends StratumStatelessWidget {
               child: MenuRowBadgeLine(
                 gap: theme.space.xs2,
                 capsBadge: badge is StratumMenuItemBadgeText,
+                // The control and the lead center on the label's line, so a
+                // count taller than it must not move that line.
+                badgeOverhangs: true,
                 label: _label(context, theme, row),
                 badge: showsExtras && badge != null
                     ? _dimmed(
@@ -1241,8 +1490,6 @@ class MenuItemRow extends StratumStatelessWidget {
                 StratumShortcutGroup(keys: caps, size: WidgetSize.small),
               ),
             ),
-          if (showsExtras && selection != null && !_isLeadingControl(selection))
-            ExcludeSemantics(child: _controlSlot(theme, row, selection)),
         ],
       ),
     );
@@ -1280,9 +1527,9 @@ class MenuItemRow extends StratumStatelessWidget {
   }
 
   /// The control of a selection row, drawn only: it takes no press, focus, or
-  /// reading of its own, so the row stays one tap target. It keeps its normal
-  /// look while the row is hovered or pressed, and fades itself in a disabled
-  /// row.
+  /// reading of its own, so the row, or the side of a split row, that holds it
+  /// takes the press. It keeps its normal look while the row is hovered or
+  /// pressed, and fades itself in a disabled row.
   Widget _controlSlot(
     StratumTheme theme,
     _RowParts row,

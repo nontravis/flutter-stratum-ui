@@ -411,6 +411,31 @@ void main() {
     );
   });
 
+  testWidgets('measures a small row with an overhanging count as it lays it '
+      'out', (tester) async {
+    await tester.pumpWidget(
+      _host(
+        StratumMenuItem.action(
+          label: 'Copy',
+          badge: const StratumMenuItemBadge.count(3),
+          onPressed: () {},
+        ),
+        size: WidgetSize.small,
+        textScale: 2,
+      ),
+    );
+    final line = tester.renderObject<RenderBox>(_line);
+
+    expect(line.getDryLayout(line.constraints), line.size);
+    expect(line.getMaxIntrinsicHeight(line.size.width), line.size.height);
+    expect(line.getMinIntrinsicHeight(line.size.width), line.size.height);
+    // The count does overhang here, so the three heights leave it out.
+    expect(
+      tester.getSize(find.byType(StratumCounter)).height,
+      greaterThan(line.size.height),
+    );
+  });
+
   testWidgets('a heading in a menu that hugs its rows shows a wide right slot '
       'whole', (tester) async {
     for (final direction in TextDirection.values) {
