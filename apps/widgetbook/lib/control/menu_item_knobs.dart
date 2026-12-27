@@ -109,6 +109,7 @@ class MenuItemKnobs {
     required this.badge,
     this.shortcut = true,
     this.value = false,
+    this.split = false,
     this.right = SlotPreset.none,
     this.disabled = false,
     this.loading = false,
@@ -142,6 +143,10 @@ class MenuItemKnobs {
   /// value the user picks, which this knob does not follow, until the knob
   /// changes: to clear a radio picked while it is off, turn it on, then off.
   final bool value;
+
+  /// Gives a checkbox, radio, or toggle a press of its own on its text, which
+  /// splits the row in two; any other kind ignores it.
+  final bool split;
 
   /// What a group heading draws in its right slot; a kind with none ignores it.
   final SlotPreset right;

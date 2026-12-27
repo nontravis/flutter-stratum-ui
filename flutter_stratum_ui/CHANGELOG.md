@@ -43,6 +43,20 @@
 - In a menu row, a disabled checkbox, radio, or toggle no longer fades twice: it draws at 70 %, or at 20 % when checked.
   The submenu caret draws a lighter line, and the checkbox, radio, or toggle keeps its colors while the row is hovered,
   pressed, or highlighted, in the dropdown and `StratumCombobox` lists too.
+- A checkbox or radio row of a menu draws its control first, then its `lead`, then its text, in place of the lead
+  first. The option lists of `StratumDropdown`, `StratumTextDropdown`, `StratumIconDropdown`, and `StratumTagDropdown`
+  draw the same rows, so an option's `icon` now stands after the radio or checkbox.
+- The description of a toggle row in a menu now ends before the toggle, in place of running under it.
+- `StratumMenuItem.checkbox`, `.radio`, and `.toggle` take `onContentPressed`. Set it to split the row by a line into two
+  targets: the control sets the value as before, and the text runs `onContentPressed` and closes the menu. With null, the
+  default, the row stays one target. Keys that reach a split row land on its control, and the Left and Right Arrow keys
+  move focus between the control and the text.
+- Resting the pointer on a menu row that starts loading before the rest ends no longer moves focus to the row once it is
+  usable again.
+- Resting the pointer on a menu row that turns disabled before the rest ends no longer hides the focus border when a key
+  later reaches the row.
+- A menu's divider row is tighter at large: 12 px above and below the line in place of 16 px, 25 px high in all in
+  place of 33 px. Medium and small do not change.
 - The more button on a menu row or group heading draws three vertical dots, not horizontal ones, in the
   secondary icon color, not the primary one, and rounds its corners by `radius.sm`, not `radius.xs`.
 - An anchored menu with no `customWidth` is at least 200 px wide at large, 180 px at medium, and 160 px at small, not
@@ -338,3 +352,9 @@
 - A disabled accordion or accordion group fades as one, with no per-part disabled look.
 - Breaking: `StratumLinkTextStyle.disabledColor` is removed; to fade a link without the gray, disable it through a
   wrapping `StratumDisabled(grayscale: false)` instead of its own `disabled`.
+- A slot row of a menu no longer cuts the corners off its content: the content is clipped at its own 6 px corner,
+  4 px at small, in place of the row's larger one.
+- At a larger text size, the checkbox, radio, and lead of a menu row now stay centered on the label's first line, as the
+  toggle does, in place of standing above it.
+- At a larger text size, a count badge no longer makes a small menu row taller, or moves its label off the center of the
+  checkbox, radio, toggle, and lead.

@@ -3,6 +3,7 @@ import 'package:flutter_falmodel/flutter_falmodel.dart' show FullWidgetState;
 import 'package:flutter_stratum_ui/src/components/common/model/menu/stratum_menu_item.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/menu/stratum_menu_item_badge.dart';
 import 'package:flutter_stratum_ui/src/components/control/menu/menu_item_row.dart';
+import 'package:flutter_stratum_ui/src/themes/constant/widget_size.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart' hide Badge;
 import 'package:stratum_ui_widgetbook/control/menu_item.stories.dart';
@@ -14,6 +15,13 @@ import '../support/open_story.dart';
 
 final _page = MenuItemRowComponent;
 final _catalog = [_page];
+
+bool _isLoading(StratumMenuItem item) => switch (item) {
+  StratumMenuItemCheckbox(:final loading) ||
+  StratumMenuItemRadio(:final loading) ||
+  StratumMenuItemToggle(:final loading) => loading,
+  _ => false,
+};
 
 void main() {
   testWidgets('the Variants cells of each kind show the parts the design shows '
@@ -102,6 +110,85 @@ void main() {
     await tester.pumpWidget(const SizedBox());
   });
 
+  testWidgets('the Variants story shows a split checkbox, radio, and toggle '
+      'at each size, disabled, and loading', (tester) async {
+    await openStory<MenuItemRow>(
+      tester,
+      '${_page.fullPath}/${StoryNames.variants}',
+      catalog: _catalog,
+    );
+    final split = tester
+        .widgetList<MenuItemRow>(find.byType(MenuItemRow))
+        .where((row) => MenuItemRow.isSplit(row.item))
+        .toList();
+    final kinds = [
+      StratumMenuItemCheckbox,
+      StratumMenuItemRadio,
+      StratumMenuItemToggle,
+    ];
+
+    expect(
+      [
+        for (final row in split)
+          (row.item.runtimeType, row.size, row.disabled, _isLoading(row.item)),
+      ],
+      unorderedEquals([
+        for (final kind in kinds) ...[
+          for (final size in const [
+            WidgetSize.small,
+            WidgetSize.medium,
+            WidgetSize.large,
+          ])
+            (kind, size, false, false),
+          (kind, WidgetSize.large, true, false),
+          (kind, WidgetSize.large, false, true),
+        ],
+      ]),
+    );
+    for (final row in split) {
+      final (lead, description) = switch (row.item) {
+        StratumMenuItemCheckbox(:final lead, :final description) ||
+        StratumMenuItemRadio(:final lead, :final description) ||
+        StratumMenuItemToggle(
+          :final lead,
+          :final description,
+        ) => (lead, description),
+        _ => (null, null),
+      };
+      expect(lead, isNotNull, reason: '${row.item}');
+      expect(description, isNotNull, reason: '${row.item}');
+    }
+    await tester.pumpWidget(const SizedBox());
+  });
+
+  testWidgets('the Playground splits a row by its knob and reports a press of '
+      'the text', (tester) async {
+    await openStory<MenuItemRow>(
+      tester,
+      '${_page.fullPath}/${StoryNames.playground}',
+      catalog: _catalog,
+    );
+    await pickKnob(tester, 'item', MenuRowKind.checkbox.name);
+    bool isSplit() => MenuItemRow.isSplit(
+      tester.widget<MenuItemRow>(find.byType(MenuItemRow)).item,
+    );
+    expect(isSplit(), isFalse);
+
+    await pickKnob(tester, 'split', 'true');
+    expect(isSplit(), isTrue);
+    await tester.tap(
+      find.descendant(
+        of: find.byType(MenuItemRow),
+        matching: find.text('Menu item'),
+      ),
+    );
+    await tester.pump();
+
+    expect(find.text('onContentPressed called'), findsOneWidget);
+    expect(find.text('onChanged called'), findsNothing);
+    await tester.pumpWidget(const SizedBox());
+  });
+
   testWidgets('a Variants cell of a Figma variant names it and its node id, '
       'and one of another combination says Figma has none', (tester) async {
     await openStory<MenuItemRow>(
@@ -123,9 +210,9 @@ void main() {
         'type=GROUP_HEADING, size=MEDIUM, state=NORMAL · 55839:86060',
         'type=SLOT, size=MEDIUM, state=DISABLED · 55838:88526',
         'type=TOGGLE, size=SMALL, state=LOADING · 4116:13455',
-        'type=RADIO, size=MEDIUM, state=NORMAL · 55838:86533 · no submenu caret',
+        'type=RADIO, size=MEDIUM, state=NORMAL · 55838:86533',
         'type=ACTION, size=LARGE, state=HOVERED · 55838:84072',
-        'type=CHECKBOX, size=SMALL, state=PRESSED · 55839:85112 · no submenu caret',
+        'type=CHECKBOX, size=SMALL, state=PRESSED · 55839:85112',
       ]),
     );
     expect(
@@ -135,15 +222,7 @@ void main() {
           'nine kinds, six hovered, pressed, and disabled, and five loading, '
           'at three sizes',
     );
-    expect(
-      figma,
-      everyElement(matches(RegExp(r' · \d+:\d+( · no submenu caret)?$'))),
-    );
-    expect(
-      figma.where((caption) => caption.endsWith('no submenu caret')),
-      hasLength(36),
-      reason: 'three kinds, in four states, at three sizes',
-    );
+    expect(figma, everyElement(matches(RegExp(r' · \d+:\d+$'))));
     expect(captions, contains('small, more button · no Figma variant'));
     expect(
       captions,

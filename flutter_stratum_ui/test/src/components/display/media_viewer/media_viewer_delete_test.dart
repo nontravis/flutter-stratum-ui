@@ -46,7 +46,7 @@ const String _failedText = 'Delete failed. Try again.';
 final GlobalKey _openerKey = GlobalKey();
 
 final Finder _checkIcon = find.byIcon(PhosphorIconsFill.checkCircle);
-final Finder _errorIcon = find.byIcon(PhosphorIconsFill.warningCircle);
+final Finder _errorIcon = find.byIcon(PhosphorIconsFill.warning);
 
 void main() {
   late List<MediaViewerItem> deleted;
