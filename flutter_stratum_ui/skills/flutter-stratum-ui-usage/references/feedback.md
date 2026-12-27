@@ -415,8 +415,8 @@ null for the built-in English or Thai text. An empty text fails an assertion in 
 **Limits:**
 
 - Your own `Navigator.pop` closes the page with no alert, saved or not, unless a router's leave check asks.
-- While changes are unsaved, an iOS swipe from the screen edge moves nothing and opens no alert; the page's back
-  button asks.
+- While changes are unsaved, an iOS swipe from the screen edge moves nothing and opens no alert. Draw a back
+  button on the page: it asks, and on iOS nothing else leaves the page.
 - A drag down on Flutter's `showCupertinoSheet` closes the sheet with no alert, since the sheet asks no guard: pass
   `enableDrag: false`.
 - On Windows, Leave on the app's first page closes the alert and nothing else, since `SystemNavigator.pop` does nothing
