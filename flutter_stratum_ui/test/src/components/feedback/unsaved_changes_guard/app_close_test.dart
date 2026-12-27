@@ -1,3 +1,8 @@
+// Its own test binding cannot share a process with the binding of another test
+// file; the annotation makes the gate run this file alone.
+@TestOn('vm')
+library;
+
 import 'dart:async';
 import 'dart:ui';
 
