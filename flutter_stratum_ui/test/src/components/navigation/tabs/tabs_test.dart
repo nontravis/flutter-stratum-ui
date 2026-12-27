@@ -3400,6 +3400,48 @@ void _overflowAndSlide() {
       }
     }
 
+    testWidgets('pointer and drag: a second click 3 px from the one that '
+        'selected a tab does nothing', (tester) async {
+      final events = <String>[];
+      await tester.pumpWidget(
+        themedHost(_clickedBar(events, 300, closable: true)),
+      );
+      final tab = tester.getRect(_parts.at(1));
+      final spot = Offset(tab.left + 60, tab.center.dy);
+
+      await tester.tapAt(spot, kind: PointerDeviceKind.mouse);
+      await tester.pump();
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 200));
+      await tester.tapAt(
+        spot + const Offset(3, 0),
+        kind: PointerDeviceKind.mouse,
+      );
+      await tester.pumpAndSettle();
+
+      expect(events, ['selected 1']);
+    });
+
+    testWidgets('pointer and drag: a third click 160 ms after a dropped one '
+        'does nothing', (tester) async {
+      final events = <String>[];
+      await tester.pumpWidget(
+        themedHost(_clickedBar(events, 300, closable: true)),
+      );
+      final tab = tester.getRect(_parts.at(1));
+      final spot = Offset(tab.left + 60, tab.center.dy);
+
+      for (var click = 0; click < 3; click++) {
+        await tester.tapAt(spot, kind: PointerDeviceKind.mouse);
+        await tester.pump();
+        await tester.pump();
+        await tester.pump(const Duration(milliseconds: 160));
+      }
+      await tester.pumpAndSettle();
+
+      expect(events, ['selected 1']);
+    });
+
     for (final (name, gap, moved) in const [
       ('at another spot 60 ms', 60, true),
       ('at the same spot 350 ms', 350, false),
