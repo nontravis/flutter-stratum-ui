@@ -1,7 +1,6 @@
 import 'package:flutter_stratum_ui/src/components/common/model/file/stratum_file_kind.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/media_viewer/media_viewer_file.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/media_viewer/media_viewer_preview_kind.dart';
-import 'package:flutter_stratum_ui/src/components/common/responsive/window_size_scope.dart';
 import 'package:flutter_stratum_ui/src/components/display/file/file_format.dart';
 import 'package:flutter_stratum_ui/src/components/display/file/file_mark.dart';
 import 'package:material_ui/material_ui.dart' hide Badge;
@@ -38,8 +37,7 @@ StratumFileKind mediaViewerMarkKindOf(MediaViewerFile file) {
 /// parent forces on it.
 ///
 /// Draws the tile of the File component, scaled whole, so its label and glyph
-/// keep their place at every size. It always draws in the dark theme's tokens,
-/// and the text scale leaves it as it is.
+/// keep their place at every size. The text scale leaves it as it is.
 class MediaViewerFileMark extends StatelessWidget {
   const new({
     super.key,
@@ -59,21 +57,16 @@ class MediaViewerFileMark extends StatelessWidget {
   final Size tile;
 
   @override
-  Widget build(BuildContext context) => givenSubtree(
-    windowSize: null,
-    // A flight builds the mark outside the viewer, which gives the dark mode.
-    themeMode: ThemeMode.dark,
-    child: SizedBox(
-      width: size * tile.width / tile.height,
-      height: size,
-      child: FittedBox(
-        child: MediaQuery.withNoTextScaling(
-          child: FileMark(
-            format: fileFormatOf(file.name),
-            kind: mediaViewerMarkKindOf(file),
-            markWidth: tile.width,
-            markHeight: tile.height,
-          ),
+  Widget build(BuildContext context) => SizedBox(
+    width: size * tile.width / tile.height,
+    height: size,
+    child: FittedBox(
+      child: MediaQuery.withNoTextScaling(
+        child: FileMark(
+          format: fileFormatOf(file.name),
+          kind: mediaViewerMarkKindOf(file),
+          markWidth: tile.width,
+          markHeight: tile.height,
         ),
       ),
     ),
