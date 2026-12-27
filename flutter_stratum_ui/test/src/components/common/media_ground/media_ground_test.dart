@@ -1030,6 +1030,21 @@ void main() {
       expect(looks, hasLength(builds));
     });
 
+    testWidgets('a component moved to a new parent on its spot keeps its '
+        'look', (tester) async {
+      final picture = solidPicture(_white);
+      final component = KeyedSubtree(key: GlobalKey(), child: probe);
+      Widget holding(Widget child) =>
+          _ground(media: picture, child: _placed(child));
+      await _pump(tester, holding(component));
+      await settleMediaGround(tester);
+
+      await _pump(tester, holding(RepaintBoundary(child: component)));
+      await tester.pump(_frame);
+
+      expect(looks.skip(1), everyElement(_faint));
+    });
+
     testWidgets(
       'removing a component from a ground that stays raises nothing',
       (tester) async {

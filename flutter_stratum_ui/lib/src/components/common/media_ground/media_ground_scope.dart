@@ -248,6 +248,10 @@ class _MediaTonesElement extends InheritedElement {
 
   final _spots = <Element, _Spot>{};
 
+  /// The spots of the components that left since the last [workOut]: one that
+  /// only moved in the tree depends again in the same frame.
+  final _left = <Element, _Spot>{};
+
   /// The components to tell in the next build, the one phase that allows it.
   final _changed = <Element>{};
 
@@ -258,13 +262,16 @@ class _MediaTonesElement extends InheritedElement {
   @override
   void updateDependencies(Element dependent, Object? aspect) {
     super.updateDependencies(dependent, aspect);
-    _spots.putIfAbsent(dependent, _Spot.new);
+    _spots.putIfAbsent(dependent, () => _left.remove(dependent) ?? _Spot());
   }
 
   @override
   void removeDependent(Element dependent) {
     super.removeDependent(dependent);
-    _spots.remove(dependent);
+    final spot = _spots.remove(dependent);
+    // A strong one is what a new spot starts with, and a scope that reads
+    // nothing holds no other and never clears them.
+    if (spot != null && spot.tone != MediaTone.strong) _left[dependent] = spot;
     _changed.remove(dependent);
   }
 
@@ -280,6 +287,7 @@ class _MediaTonesElement extends InheritedElement {
   /// Works out the tone of each component on [picture], as [grid] read it, and
   /// rebuilds the ones whose tone changed.
   void workOut(MediaPixelGrid? grid, RenderBox? picture) {
+    _left.clear();
     for (final MapEntry(key: dependent, value: spot) in _spots.entries) {
       final box = grid == null || picture == null
           ? null
