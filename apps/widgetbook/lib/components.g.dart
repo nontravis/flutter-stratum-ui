@@ -125,6 +125,7 @@ import 'package:stratum_ui_widgetbook/feedback/square_skeleton.stories.dart' as 
 import 'package:stratum_ui_widgetbook/feedback/state_section.stories.dart' as _stratum_ui_widgetbook_feedback_state_section_stories;
 import 'package:stratum_ui_widgetbook/feedback/text_skeleton.stories.dart' as _stratum_ui_widgetbook_feedback_text_skeleton_stories;
 import 'package:stratum_ui_widgetbook/feedback/toast.stories.dart' as _stratum_ui_widgetbook_feedback_toast_stories;
+import 'package:stratum_ui_widgetbook/feedback/unsaved_changes_guard.stories.dart' as _stratum_ui_widgetbook_feedback_unsaved_changes_guard_stories;
 import 'package:stratum_ui_widgetbook/feedback/update_gate.stories.dart' as _stratum_ui_widgetbook_feedback_update_gate_stories;
 import 'package:stratum_ui_widgetbook/form/combobox.stories.dart' as _stratum_ui_widgetbook_form_combobox_stories;
 import 'package:stratum_ui_widgetbook/form/drop_zone.stories.dart' as _stratum_ui_widgetbook_form_drop_zone_stories;
@@ -297,6 +298,7 @@ final components = <_widgetbook.Component>[
   _stratum_ui_widgetbook_feedback_state_section_stories.StratumStateSectionComponent,
   _stratum_ui_widgetbook_feedback_text_skeleton_stories.StratumTextSkeletonComponent,
   _stratum_ui_widgetbook_feedback_toast_stories.StratumToastHostComponent,
+  _stratum_ui_widgetbook_feedback_unsaved_changes_guard_stories.UnsavedChangesGuardComponent,
   _stratum_ui_widgetbook_feedback_update_gate_stories.StratumUpdateGateComponent,
   _stratum_ui_widgetbook_form_combobox_stories.StratumComboboxComponent,
   _stratum_ui_widgetbook_form_drop_zone_stories.StratumDropZoneComponent,

@@ -430,21 +430,24 @@ void main() {
     });
   }
 
-  testWidgets('focus starts on the stay button, and the leave button is '
-      'destructive', (tester) async {
-    await _pumpApp(tester);
-    await _pushGuarded(tester, _controller());
+  testWidgets(
+    'keyboard and focus: the alert starts on the stay button, and the '
+    'leave button is destructive',
+    (tester) async {
+      await _pumpApp(tester);
+      await _pushGuarded(tester, _controller());
 
-    await _back(tester);
+      await _back(tester);
 
-    expect(
-      FocusManager.instance.primaryFocus?.context
-          ?.findAncestorWidgetOfExactType<StratumButton>()
-          ?.label,
-      'Stay',
-    );
-    expect(_button(tester, 'Leave').style, StratumButtonStyle.destructive);
-  });
+      expect(
+        FocusManager.instance.primaryFocus?.context
+            ?.findAncestorWidgetOfExactType<StratumButton>()
+            ?.label,
+        'Stay',
+      );
+      expect(_button(tester, 'Leave').style, StratumButtonStyle.destructive);
+    },
+  );
 
   for (final unsaved in [true, false]) {
     final outcome = unsaved
@@ -1148,6 +1151,35 @@ void main() {
 
       _expectAsked();
       expect(tester.takeException(), isNull);
+    });
+
+    testWidgets('labels: every target of the alert has a label', (
+      tester,
+    ) async {
+      final handle = tester.ensureSemantics();
+      await _pumpApp(tester, size: _phone);
+      await _pushGuarded(tester, _controller());
+
+      await _back(tester);
+
+      await expectLater(tester, meetsGuideline(labeledTapTargetGuideline));
+      handle.dispose();
+    });
+
+    testWidgets('pointer and drag: a tap on the back button, then on Leave, '
+        'closes the page', (tester) async {
+      await _pumpApp(tester);
+      await _pushGuarded(
+        tester,
+        _controller(),
+        route: _page(_guarded(_controller(), child: const BackButton())),
+      );
+
+      await tester.tap(find.byType(BackButton));
+      await tester.pumpAndSettle();
+      await _choose(tester, 'Leave');
+
+      _expectOnMiddle();
     });
 
     testWidgets('target size: every target of the alert meets the platform '
