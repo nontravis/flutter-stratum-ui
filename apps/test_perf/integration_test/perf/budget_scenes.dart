@@ -3,6 +3,7 @@
 import 'package:flutter_stratum_ui/src/src.dart';
 import 'package:flutter_test/flutter_test.dart';
 
+import '../widgets/media_ground_cards.dart';
 import '../widgets/shared_flight.dart';
 import '../widgets/shared_transitions.dart';
 import 'perf_host.dart';
@@ -94,7 +95,8 @@ Future<void> _openAndCloseTransition(WidgetTester tester) => _openAndClose(
 );
 
 /// Scenes traced once against the frame budget alone. No ABBA run holds
-/// them: the frozen baseline has no flight to compare with.
+/// them: the frozen baseline has no flight and no media ground to compare
+/// with.
 final budgetScenes = <PerfScene>[
   PerfScene(
     'S10-flight',
@@ -126,6 +128,12 @@ final budgetScenes = <PerfScene>[
     build: (kit) =>
         SharedTransitions(kit: kit, kind: SharedTransitionKind.containerDrag),
     drive: _openAndDragClosed,
+    currentOnly: true,
+  ),
+  PerfScene(
+    'S14-media-ground',
+    build: (kit) => MediaGroundCards(kit: kit),
+    drive: (tester) => scrollFor(tester, traceWindow),
     currentOnly: true,
   ),
 ];

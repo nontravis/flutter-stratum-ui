@@ -134,12 +134,13 @@ void main() {
       expect(() => perfScenesNamed('S2-plain,S9'), throwsArgumentError);
     });
 
-    const budget = [
+    const pageScenes = [
       'S10-flight',
       'S11-crossfade',
       'S12-container',
       'S13-container-drag',
     ];
+    const budget = [...pageScenes, 'S14-media-ground'];
 
     test(
       'resolves the budget scenes by name and keeps them out of the catalog',
@@ -157,7 +158,7 @@ void main() {
       expect(perfScenes.any((scene) => scene.currentOnly), isFalse);
     });
 
-    for (final name in budget) {
+    for (final name in pageScenes) {
       testWidgets('$name opens its page and closes it again', (tester) async {
         final scene = perfScenesNamed(name).single;
         await tester.pumpWidget(perfHost(scene.build(const CurrentKit())));
@@ -169,5 +170,36 @@ void main() {
         expect(find.byType(SharedElement), findsWidgets);
       });
     }
+
+    testWidgets('S14-media-ground scrolls its cards and raises nothing', (
+      tester,
+    ) async {
+      final scene = perfScenesNamed('S14-media-ground').single;
+      await tester.pumpWidget(perfHost(scene.build(const CurrentKit())));
+      await tester.pump(settleTime);
+      expect(find.byType(MediaGround), findsWidgets);
+      double offset() => tester
+          .state<ScrollableState>(find.byType(Scrollable).first)
+          .position
+          .pixels;
+
+      var done = false;
+      final drive = scene.drive(tester).whenComplete(() => done = true);
+      // The first pump starts the scroll's ticker; the second moves it.
+      await tester.pump();
+      await tester.pump(traceWindow ~/ 4);
+      expect(offset(), greaterThan(0));
+
+      for (var left = 0; !done && left < 200; left++) {
+        await tester.pump(const Duration(milliseconds: 16));
+      }
+      expect(done, isTrue);
+      await drive;
+
+      expect(tester.takeException(), isNull);
+      // Unmounts the grounds, whose quiet-wait timers must not outlive the
+      // test.
+      await tester.pumpWidget(const SizedBox());
+    });
   });
 }
