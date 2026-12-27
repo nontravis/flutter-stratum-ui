@@ -3,7 +3,7 @@
 ## Unreleased
 
 - A tab bar that scrolls now brings its selected tab to the middle, as far as the bar's ends allow, so a click on the
-  tab beside it reaches the next ones.
+  tab beside it reaches the next ones. A second click on the same spot within the double-click time does nothing.
 - When a copy action in the media viewer succeeds, "Copied", or the action's own success text, shows as the compact
   notice. Every other outcome still shows as a card.
 - New `StratumToastLayout.compact`: a short notice drawn as a pill as wide as its icon and message. With a title, a

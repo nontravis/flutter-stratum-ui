@@ -3035,6 +3035,21 @@ ScrollPosition _scrollPosition(WidgetTester tester) =>
 int _selectedIndex(WidgetTester tester) =>
     tester.widget<StratumTabs>(find.byType(StratumTabs)).selectedIndex;
 
+/// Ten tabs [width] px wide that log each callback in [events].
+Widget _clickedBar(
+  List<String> events,
+  double width, {
+  bool closable = false,
+}) => SizedBox(
+  width: width,
+  child: _KeyedBar(
+    events: events,
+    count: 10,
+    closable: closable,
+    withClose: closable,
+  ),
+);
+
 /// How far the middle of the tab at [index] is from the middle of the bar.
 Offset _fromMiddle(WidgetTester tester, int index) =>
     tester.getRect(_parts.at(index)).center - tester.getRect(_viewport).center;
@@ -3357,6 +3372,58 @@ void _overflowAndSlide() {
       expect(_selectedIndex(tester), 3);
       expect(_fromMiddle(tester, 3).distance, closeTo(0, 0.5));
     });
+
+    for (final (name, closable, width, index, into) in const [
+      ('plain', false, 400.0, 3, 50.0),
+      ('closable', true, 300.0, 1, 60.0),
+    ]) {
+      for (final gap in const [60, 200]) {
+        testWidgets('pointer and drag: a second click at the same spot $gap ms '
+            'after one that selected a $name tab does nothing', (tester) async {
+          final events = <String>[];
+          await tester.pumpWidget(
+            themedHost(_clickedBar(events, width, closable: closable)),
+          );
+          final tab = tester.getRect(_parts.at(index));
+          final spot = Offset(tab.left + into, tab.center.dy);
+
+          await tester.tapAt(spot, kind: PointerDeviceKind.mouse);
+          // A scroll starts in one frame and moves from the next.
+          await tester.pump();
+          await tester.pump();
+          await tester.pump(Duration(milliseconds: gap));
+          await tester.tapAt(spot, kind: PointerDeviceKind.mouse);
+          await tester.pumpAndSettle();
+
+          expect(events, ['selected $index']);
+        });
+      }
+    }
+
+    for (final (name, gap, moved) in const [
+      ('at another spot 60 ms', 60, true),
+      ('at the same spot 350 ms', 350, false),
+    ]) {
+      testWidgets('pointer and drag: a click $name after one that selected a '
+          'tab acts', (tester) async {
+        final events = <String>[];
+        await tester.pumpWidget(themedHost(_clickedBar(events, 400)));
+        final spot =
+            tester.getRect(_parts.at(2)).centerLeft + const Offset(20, 0);
+
+        await tester.tapAt(spot, kind: PointerDeviceKind.mouse);
+        await tester.pump();
+        await tester.pump();
+        await tester.pump(Duration(milliseconds: gap));
+        await tester.tapAt(
+          moved ? tester.getRect(_parts.at(1)).center : spot,
+          kind: PointerDeviceKind.mouse,
+        );
+        await tester.pumpAndSettle();
+
+        expect(events, hasLength(2));
+      });
+    }
 
     testWidgets('reduced motion: the selected tab is in the middle one frame '
         'after the selection', (tester) async {

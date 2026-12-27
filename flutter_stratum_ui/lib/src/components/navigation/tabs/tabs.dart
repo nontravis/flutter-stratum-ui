@@ -20,6 +20,7 @@ import 'package:flutter_stratum_ui/src/components/navigation/tabs/tab_close.dart
 import 'package:flutter_stratum_ui/src/components/navigation/tabs/tab_part.dart';
 import 'package:flutter_stratum_ui/src/components/navigation/tabs/tabs_indicator.dart';
 import 'package:flutter_stratum_ui/src/components/navigation/tabs/tabs_keys.dart';
+import 'package:flutter_stratum_ui/src/components/navigation/tabs/tabs_press_guard.dart';
 import 'package:flutter_stratum_ui/src/extensions/context_extension.dart';
 import 'package:flutter_stratum_ui/src/themes/constant/widget_size.dart';
 import 'package:flutter_stratum_ui/src/themes/theme.dart';
@@ -155,6 +156,7 @@ class _StratumTabsState extends State<StratumTabs>
   late final AnimationController _slide;
   List<GlobalKey> _tabKeys = [];
   final FocusNode _focus = FocusNode(debugLabel: 'StratumTabs');
+  final TabsPressGuard _pressGuard = TabsPressGuard();
   bool _hasFocus = false;
   bool _isRingRevealPending = false;
 
@@ -188,6 +190,7 @@ class _StratumTabsState extends State<StratumTabs>
     FocusVisibility.instance.removeListener(_onFocusVisibility);
     _slide.dispose();
     _focus.dispose();
+    _pressGuard.dispose();
     super.dispose();
   }
 
@@ -495,65 +498,74 @@ class _StratumTabsState extends State<StratumTabs>
                               role: onSelected == null
                                   ? SemanticsRole.none
                                   : SemanticsRole.tabBar,
-                              child: TabsStrip(
-                                axis: axis,
-                                gap: _tabGapOf(
-                                  theme,
-                                  fit.step,
-                                  metrics,
-                                  style,
-                                  vertical: vertical,
-                                ),
-                                position: _slide,
-                                indicator: AnimatedBuilder(
-                                  animation: _slide,
-                                  builder: (context, _) => TabsIndicator(
-                                    tabsStyle: style,
-                                    step: fit.step,
-                                    metrics: metrics,
-                                    position: _slide.value
-                                        .clamp(0, count - 1)
-                                        .toDouble(),
-                                    count: count,
-                                    direction: widget.direction,
+                              child: Listener(
+                                onPointerDown: _pressGuard.addPointer,
+                                child: TabsStrip(
+                                  axis: axis,
+                                  gap: _tabGapOf(
+                                    theme,
+                                    fit.step,
+                                    metrics,
+                                    style,
+                                    vertical: vertical,
                                   ),
-                                ),
-                                tabs: [
-                                  for (final (index, item)
-                                      in widget.items.indexed)
-                                    CloseHitRedirect(
-                                      child: TabPart(
-                                        key: _tabKeys[index],
-                                        label: item.label,
-                                        step: fit.step,
-                                        tabsStyle: style,
-                                        iconPosition: widget.iconPosition,
-                                        direction: widget.direction,
-                                        metrics: metrics,
-                                        index: index,
-                                        count: count,
-                                        positionLabel: positions[index],
-                                        height: fit.height,
-                                        selected: index == selected,
-                                        focused: ringShows && index == selected,
-                                        closable: item.closable,
-                                        showLabel: item.showLabel,
-                                        semanticsLabel: item.semanticsLabel,
-                                        badge: item.badge,
-                                        icon: item.icon,
-                                        state: item.disabled
-                                            ? FullWidgetState.disabled
-                                            : FullWidgetState.normal,
-                                        onTap: onSelected == null
-                                            ? null
-                                            : () => onSelected(index),
-                                        onClose: onClose == null
-                                            ? null
-                                            : () => closeTab(index),
-                                        closeLabel: closeLabel,
-                                      ),
+                                  position: _slide,
+                                  indicator: AnimatedBuilder(
+                                    animation: _slide,
+                                    builder: (context, _) => TabsIndicator(
+                                      tabsStyle: style,
+                                      step: fit.step,
+                                      metrics: metrics,
+                                      position: _slide.value
+                                          .clamp(0, count - 1)
+                                          .toDouble(),
+                                      count: count,
+                                      direction: widget.direction,
                                     ),
-                                ],
+                                  ),
+                                  tabs: [
+                                    for (final (index, item)
+                                        in widget.items.indexed)
+                                      CloseHitRedirect(
+                                        child: TabPart(
+                                          key: _tabKeys[index],
+                                          label: item.label,
+                                          step: fit.step,
+                                          tabsStyle: style,
+                                          iconPosition: widget.iconPosition,
+                                          direction: widget.direction,
+                                          metrics: metrics,
+                                          index: index,
+                                          count: count,
+                                          positionLabel: positions[index],
+                                          height: fit.height,
+                                          selected: index == selected,
+                                          focused:
+                                              ringShows && index == selected,
+                                          closable: item.closable,
+                                          showLabel: item.showLabel,
+                                          semanticsLabel: item.semanticsLabel,
+                                          badge: item.badge,
+                                          icon: item.icon,
+                                          state: item.disabled
+                                              ? FullWidgetState.disabled
+                                              : FullWidgetState.normal,
+                                          onTap: onSelected == null
+                                              ? null
+                                              : () {
+                                                  if (index != selected) {
+                                                    _pressGuard.tabSelected();
+                                                  }
+                                                  onSelected(index);
+                                                },
+                                          onClose: onClose == null
+                                              ? null
+                                              : () => closeTab(index),
+                                          closeLabel: closeLabel,
+                                        ),
+                                      ),
+                                  ],
+                                ),
                               ),
                             ),
                           ),
