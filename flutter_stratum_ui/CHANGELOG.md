@@ -6,7 +6,7 @@
   the large radius and a shadow. The error look draws its icon in the negative color in a square-cornered, stroked box
   in place of the white message card.
 - Fixed: the slices of `StratumPieChart` keep their rounded corners beside the gap, which cut them off and left
-  square, jagged ends.
+  square, jagged ends. With very many slices the gap narrows, so a thin slice no longer vanishes.
 - When a copy action in the media viewer succeeds, "Copied", or the action's own success text, shows as the compact
   notice. Every other outcome still shows as a card.
 - New `StratumToastLayout.compact`: a short notice drawn as a pill as wide as its icon and message. With a title, a

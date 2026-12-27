@@ -150,20 +150,41 @@ class _SlicePaths {
 
   List<Path?> _build(_Ring ring, Offset center) {
     final total = ring.values.fold(0.0, (sum, v) => sum + math.max(v, 0));
+    // The share divides first, so a lone value sweeps exactly a full turn.
+    final sweeps = [
+      for (final value in ring.values)
+        if (value > 0) 2 * math.pi * (value / total) else 0.0,
+    ];
+    final halfGap = _halfGap(ring, sweeps);
     final paths = <Path?>[];
     var start = 0.0;
-    for (final value in ring.values) {
-      // The share divides first, so a lone value sweeps exactly a full turn.
-      final sweep = value > 0 ? 2 * math.pi * (value / total) : 0.0;
-      paths.add(sweep > 0 ? _slice(ring, center, start, sweep) : null);
+    for (final sweep in sweeps) {
+      paths.add(sweep > 0 ? _slice(ring, center, start, sweep, halfGap) : null);
       start += sweep;
     }
     return paths;
   }
 
+  /// Half the gap all slices share: the ring's own, less where the gap would
+  /// be wider than what the thinnest slice draws beside it at the outer edge.
+  double _halfGap(_Ring ring, List<double> sweeps) {
+    final thinnest = sweeps.where((sweep) => sweep > 0).fold(math.pi, math.min);
+    final outer = ring.centerRadius + ring.ringWidth;
+    return math.min(
+      math.max(ring.gap, 0) / 2,
+      outer * math.sin(thinnest / 2) / 2,
+    );
+  }
+
   /// The path of the slice from [start] over [sweep], both in radians, or
-  /// null when the gap leaves nothing of it.
-  Path? _slice(_Ring ring, Offset center, double start, double sweep) {
+  /// null on a ring with no room for it.
+  Path? _slice(
+    _Ring ring,
+    Offset center,
+    double start,
+    double sweep,
+    double halfGap,
+  ) {
     final inner = ring.centerRadius;
     final outer = inner + ring.ringWidth;
     final outerRect = Rect.fromCircle(center: center, radius: outer);
@@ -175,7 +196,6 @@ class _SlicePaths {
         ..addOval(innerRect);
     }
 
-    final halfGap = math.max(ring.gap, 0) / 2;
     // The sine of half the sweep: how fast the two edges part, per px out.
     final spread = math.sin(math.min(sweep, math.pi) / 2);
     if (outer * spread <= halfGap) return null;

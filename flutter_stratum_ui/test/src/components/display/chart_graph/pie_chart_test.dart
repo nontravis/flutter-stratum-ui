@@ -90,8 +90,8 @@ void main() {
         chartColorOf(context, ColorEnum.green),
         chartColorOf(context, ColorEnum.blue),
       ]);
-      expect(data.gap, greaterThan(0));
-      expect(data.cornerRadius, greaterThan(0));
+      expect(data.gap, 250 * 0.03);
+      expect(data.cornerRadius, context.theme.radius.xs);
       expect(data.centerRadius, closeTo(250 / 2 * 0.8, 0.001));
     });
 

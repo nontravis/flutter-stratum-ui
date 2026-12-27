@@ -387,24 +387,62 @@ void main() {
   testWidgets('a donut slice too thin for its corners stays inside its gap', (
     tester,
   ) async {
-    for (final (values, degrees) in [
-      (<double>[2, 98], 7.2),
-      (<double>[1, 89], 4.0),
-    ]) {
-      await tester.pumpWidget(_donut(values, [_red, _clear]));
-      final pixels = await _pixels(tester);
+    await tester.pumpWidget(_donut([2, 98], [_red, _clear]));
+    final pixels = await _pixels(tester);
 
-      expect(pixels.at(_polar(degrees / 2, 122.5)), _red);
+    expect(pixels.at(_polar(3.6, 122.5)), _red);
+    expect(
+      pixels.at(_fromEdge(0, along: 122.5, across: _halfGap - 1, turn: 1)),
+      _clear,
+    );
+    expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('a donut narrows its gap to what the thinnest slice draws', (
+    tester,
+  ) async {
+    // 4 of 360 degrees: the gap narrows to 4.36, 2.18 to each side.
+    await tester.pumpWidget(_donut([1, 89], [_red, _green]));
+    final pixels = await _pixels(tester);
+
+    for (final (degrees, turn, color) in [
+      (0.0, 1, _red),
+      (4.0, -1, _red),
+      (4.0, 1, _green),
+      (360.0, -1, _green),
+    ]) {
+      Color at(double across) =>
+          pixels.at(_fromEdge(degrees, along: 112, across: across, turn: turn));
+
+      expect(at(1.2), _clear, reason: 'gap at $degrees, side $turn');
+      expect(at(3.1), color, reason: 'slice at $degrees, side $turn');
+    }
+  });
+
+  testWidgets('a donut draws every one of 105 slices with a gap between', (
+    tester,
+  ) async {
+    const colors = [_red, _green, _blue];
+    await tester.pumpWidget(
+      _donut(List.filled(105, 1), [
+        for (var index = 0; index < 105; index++) colors[index % 3],
+      ]),
+    );
+    final pixels = await _pixels(tester);
+
+    for (var index = 0; index < 105; index++) {
+      const step = 360 / 105;
       expect(
-        pixels.at(_fromEdge(0, along: 122.5, across: _halfGap - 1, turn: 1)),
+        pixels.at(_polar((index + 0.5) * step, 122.5)),
+        colors[index % 3],
+        reason: 'slice $index',
+      );
+      expect(
+        pixels.at(_polar(index * step, 122.5)),
         _clear,
+        reason: 'gap before slice $index',
       );
     }
-
-    await tester.pumpWidget(_donut([1, 199], [_red, _clear]));
-
-    expect((await _pixels(tester)).holds(_red), isFalse);
-    expect(tester.takeException(), isNull);
   });
 
   testWidgets('a donut with one value above zero draws a whole ring', (
@@ -434,6 +472,29 @@ void main() {
 
     await tester.pumpAndSettle();
     expect((await _pixels(tester)).at(_polar(260, 112.5)), _red);
+  });
+
+  testWidgets('a donut animates an added slice and a changed color', (
+    tester,
+  ) async {
+    const duration = Duration(milliseconds: 400);
+    await tester.pumpWidget(_donut([1, 1], [_red, _green], duration: duration));
+    await tester.pumpWidget(
+      _donut([3, 1, 4], [_blue, _green, _red], duration: duration),
+    );
+
+    // Midway the values are 2, 1, and 4, the new slice at its own.
+    await tester.pump(const Duration(milliseconds: 200));
+    final midway = await _pixels(tester);
+    final first = midway.at(_polar(51, 112.5));
+    expect(first.r, closeTo(0.5, 0.01));
+    expect(first.g, 0);
+    expect(first.b, closeTo(0.5, 0.01));
+    expect(midway.at(_polar(128, 112.5)), _green);
+    expect(midway.at(_polar(257, 112.5)), _red);
+
+    await tester.pumpAndSettle();
+    expect((await _pixels(tester)).at(_polar(128, 112.5)), _blue);
   });
 
   testWidgets('a donut builds no path again on an unchanged frame', (
