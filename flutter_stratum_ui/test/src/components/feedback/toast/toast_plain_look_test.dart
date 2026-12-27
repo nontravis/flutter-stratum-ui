@@ -553,9 +553,7 @@ void main() {
         );
         if (layout == .card) {
           final isAbove =
-              tester
-                  .getRect(find.byIcon(PhosphorIconsFill.warningCircle))
-                  .bottom <=
+              tester.getRect(find.byIcon(PhosphorIconsFill.warning)).bottom <=
               tester.getRect(find.text(_title)).top;
           expect(isAbove, width == 300, reason: 'the icon above the text');
         }
@@ -615,7 +613,7 @@ void main() {
         final handle = tester.ensureSemantics();
         await _pumpLook(tester, _notice(layout: layout, size: size));
         final glyphSize = tester.getSize(
-          find.byIcon(PhosphorIconsFill.warningCircle),
+          find.byIcon(PhosphorIconsFill.warning),
         );
 
         await _pumpLook(
@@ -627,7 +625,7 @@ void main() {
           ),
         );
         expect(tester.getSize(find.byKey(_bigBox)), glyphSize);
-        expect(find.byIcon(PhosphorIconsFill.warningCircle), findsNothing);
+        expect(find.byIcon(PhosphorIconsFill.warning), findsNothing);
 
         await _pumpLook(
           tester,
@@ -653,7 +651,7 @@ void main() {
       );
 
       expect(find.byIcon(_heart), findsNothing);
-      expect(find.byIcon(PhosphorIconsFill.warningCircle), findsNothing);
+      expect(find.byIcon(PhosphorIconsFill.warning), findsNothing);
       expect(_readingOrderLabels(tester).first, startsWith(_kindLabel));
       // A pill keeps the Figma space beside its text.
       final side = layout == StratumToastLayout.compact
@@ -874,9 +872,7 @@ void main() {
         );
 
         final look = tester.getRect(find.byType(StratumToastPlainLook));
-        final icon = tester.getRect(
-          find.byIcon(PhosphorIconsFill.warningCircle),
-        );
+        final icon = tester.getRect(find.byIcon(PhosphorIconsFill.warning));
         expect(look.height, greaterThanOrEqualTo(40));
         expect(
           direction == TextDirection.ltr
@@ -1548,8 +1544,8 @@ void main() {
   for (final (kind, glyph) in const [
     (FeedbackState.positive, PhosphorIconsFill.checkCircle),
     (FeedbackState.info, PhosphorIconsFill.info),
-    (FeedbackState.warning, PhosphorIconsFill.warning),
-    (FeedbackState.negative, PhosphorIconsFill.warningCircle),
+    (FeedbackState.warning, PhosphorIconsFill.warningDiamond),
+    (FeedbackState.negative, PhosphorIconsFill.warning),
   ]) {
     testWidgets('color-only meaning: a ${kind.name} notice draws its own '
         'glyph under high contrast', (tester) async {
@@ -1569,8 +1565,8 @@ void main() {
   for (final (kind, glyph) in const [
     (FeedbackState.positive, PhosphorIconsFill.checkCircle),
     (FeedbackState.info, PhosphorIconsFill.info),
-    (FeedbackState.warning, PhosphorIconsFill.warning),
-    (FeedbackState.negative, PhosphorIconsFill.warningCircle),
+    (FeedbackState.warning, PhosphorIconsFill.warningDiamond),
+    (FeedbackState.negative, PhosphorIconsFill.warning),
     (null, PhosphorIconsFill.info),
   ]) {
     testWidgets('a ${kind?.name ?? 'no-kind'} notice draws its kind icon at '
@@ -1781,7 +1777,7 @@ void main() {
     }
   }
 
-  Finder kindGlyph() => find.byIcon(PhosphorIconsFill.warningCircle);
+  Finder kindGlyph() => find.byIcon(PhosphorIconsFill.warning);
 
   for (final (size, stacks) in [
     (WidgetSize.large, true),
