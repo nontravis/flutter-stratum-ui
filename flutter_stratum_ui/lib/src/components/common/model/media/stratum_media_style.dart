@@ -33,8 +33,9 @@ abstract class StratumMediaStyle with _$StratumMediaStyle {
     /// logical px.
     double? closeInset,
 
-    /// The close button's own look, laid over its default shaded look; each
-    /// field left null keeps the default.
+    /// The close button's own look, laid over the one it takes from the
+    /// picture under it; each field left null keeps that one, and a color set
+    /// here answers for its own contrast.
     StratumIconButtonCustomStyle? closeButton,
   }) = _StratumMediaStyle;
 }

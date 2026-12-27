@@ -133,8 +133,8 @@ class RenderMediaGroundPicture extends RenderRepaintBoundary {
   /// Returns what the last paint left, equal for as long as nothing under
   /// this boundary paints, moves, or changes size, opacity, filter, or clip.
   ///
-  /// Null before the first paint, and over a texture or a platform view,
-  /// whose pixels change with no paint.
+  /// Null before the first paint, over a [MediaGroundHold], and over a texture
+  /// or a platform view, whose pixels change with no paint.
   List<Object?>? paintSignature() {
     final root = layer;
     if (root == null) return null;
@@ -166,6 +166,7 @@ class RenderMediaGroundPicture extends RenderRepaintBoundary {
       child = child.nextSibling
     ) {
       if (child is TextureLayer || child is PlatformViewLayer) return false;
+      if (child is _HoldLayer && child.holds) return false;
       _addLook(child, signature);
       if (child is ContainerLayer && !_walk(child, signature)) return false;
     }
@@ -207,5 +208,65 @@ class RenderMediaGroundPicture extends RenderRepaintBoundary {
       case ClipPathLayer():
         signature.add(layer.clipPath);
     }
+  }
+}
+
+/// Marks what stands in for a picture, such as a preview or a failed look:
+/// while [child] is drawn, no [MediaGroundPicture] around it is read.
+///
+/// Internal: not exported.
+class MediaGroundHold extends SingleChildRenderObjectWidget {
+  const new({super.key, this.onlyWhileEmpty = false, super.child});
+
+  /// Whether the hold ends once [child] has painted something.
+  final bool onlyWhileEmpty;
+
+  @override
+  RenderObject createRenderObject(BuildContext context) =>
+      _RenderMediaGroundHold(onlyWhileEmpty: onlyWhileEmpty);
+
+  @override
+  void updateRenderObject(BuildContext context, RenderObject renderObject) =>
+      (renderObject as _RenderMediaGroundHold).onlyWhileEmpty = onlyWhileEmpty;
+}
+
+class _RenderMediaGroundHold extends RenderProxyBox {
+  new({required bool onlyWhileEmpty}) : _onlyWhileEmpty = onlyWhileEmpty;
+
+  bool _onlyWhileEmpty;
+  set onlyWhileEmpty(bool value) {
+    if (value == _onlyWhileEmpty) return;
+    _onlyWhileEmpty = value;
+    markNeedsPaint();
+  }
+
+  // The layer is the mark, so it is always there.
+  @override
+  bool get alwaysNeedsCompositing => true;
+
+  @override
+  void paint(PaintingContext context, Offset offset) {
+    final mark = (layer as _HoldLayer? ?? _HoldLayer())
+      ..onlyWhileEmpty = _onlyWhileEmpty;
+    context.pushLayer(mark, super.paint, offset);
+    layer = mark;
+  }
+}
+
+class _HoldLayer extends ContainerLayer {
+  bool onlyWhileEmpty = false;
+
+  bool get holds => !onlyWhileEmpty || !_hasPicture(this);
+
+  static bool _hasPicture(ContainerLayer parent) {
+    for (
+      var child = parent.firstChild;
+      child != null;
+      child = child.nextSibling
+    ) {
+      if (child is PictureLayer) return true;
+      if (child is ContainerLayer && _hasPicture(child)) return true;
+    }
+    return false;
   }
 }

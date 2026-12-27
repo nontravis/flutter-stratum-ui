@@ -8,8 +8,10 @@ import 'package:flutter_stratum_ui/src/components/common/media_ground/media_grou
 import 'package:flutter_stratum_ui/src/components/common/media_ground/media_ground_widget.dart';
 import 'package:flutter_stratum_ui/src/components/common/media_ground/media_tone.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/media_ground/media_ground_look.dart';
+import 'package:flutter_stratum_ui/src/components/display/image/image.dart';
 import 'package:flutter_test/flutter_test.dart';
 
+import '../../display/media/fake_picture.dart';
 import '../fakes/fake_stratum_theme.dart';
 import '../fakes/media_ground_pictures.dart';
 
@@ -492,6 +494,63 @@ void main() {
 
     expect(_readCount(tester), 1);
     expect(looks.last, _faint);
+  });
+
+  group('what stands in for a picture', () {
+    testWidgets('a held subtree is never read, also under a nested repaint '
+        'boundary', (tester) async {
+      final held = MediaGroundHold(child: solidPicture(_white));
+      for (final media in [held, RepaintBoundary(child: held)]) {
+        await _pump(tester, _ground(media: media, child: _placed(probe)));
+        await settleMediaGround(tester);
+
+        expect(looks.last, _strong);
+        expect(_readCount(tester), 0);
+      }
+    });
+
+    testWidgets('a hold for an empty child ends once the child paints', (
+      tester,
+    ) async {
+      Widget scene(Widget child) => _ground(
+        media: Stack(
+          children: [
+            solidPicture(_white),
+            MediaGroundHold(onlyWhileEmpty: true, child: child),
+          ],
+        ),
+        child: _placed(probe),
+      );
+      await _pump(tester, scene(const SizedBox.expand()));
+      await settleMediaGround(tester);
+      expect(looks.last, _strong);
+      expect(_readCount(tester), 0);
+
+      await _pump(tester, scene(solidPicture(_white)));
+      await tester.pump();
+      await settleMediaGround(tester);
+      expect(looks.last, _faint);
+    });
+
+    testWidgets('a ground around an Image that failed keeps the strong look', (
+      tester,
+    ) async {
+      await _pump(
+        tester,
+        _ground(
+          media: const StratumImage(
+            image: BrokenPicture(),
+            semanticLabel: 'Beach at dusk',
+          ),
+          child: _placed(probe, offset: const Offset(20, 20)),
+        ),
+      );
+      await tester.pump();
+      await settleMediaGround(tester);
+
+      expect(looks.last, _strong);
+      expect(_readCount(tester), 0);
+    });
   });
 
   group('a picture that changes', () {

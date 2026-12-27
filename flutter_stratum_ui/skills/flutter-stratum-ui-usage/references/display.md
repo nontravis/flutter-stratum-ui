@@ -226,9 +226,8 @@ StratumMediaRatio.r16x9)` in a 320 px wide parent draws a 320 by 180 px box.
   unbounded on both sides fails a debug assertion, as `AspectRatio` does. A zero-width parent lays the box out 0 by 0.
 - **`customStyle`** — a `StratumMediaStyle`; its `background` and `borderRadius` replace the theme's surface and radius, and its
   `iconColor`, `iconSize`, `labelStyle`, and `gap` restyle the placeholder icon and label. Its `closeButton`, a
-  `StratumIconButtonCustomStyle`, lays its fields over the close button's shaded look. The shaded look's translucent
-  fill can leave its glyph under 3:1 over some pictures; give `closeButton` an opaque `background` and a matching
-  `foreground` to pass.
+  `StratumIconButtonCustomStyle`, lays its fields over the look the close button takes from the picture. A `background`
+  or `foreground` set there wins over that look, and you answer for its contrast; leave both null to keep 4.5:1.
 - **`metrics`** — a `StratumMediaMetrics` (`iconSize`, `gap`, `closeInset`) this picture draws in place of the one step
   it has; null draws that step, copy it with `StratumMediaMetrics.of(WidgetSize.medium).copyWith(...)`. A
   `customStyle`'s own `iconSize`, `gap`, or `closeInset` wins field by field. On a touch platform the close
@@ -267,8 +266,12 @@ StratumMediaRatio.r16x9)` in a 320 px wide parent draws a 320 by 180 px box.
 - **`StratumMediaLoadingLook`** — `spinner` (the default) or `skeleton`, for `loadingLook`.
 - **`onRemove`** — a `VoidCallback`; set, the box shows one small shaded close button with the X glyph, 24 px drawn,
   12 px in from the top-end corner on Android and iOS (the theme's `media.close-inset` when larger), 8 px on desktop and web (top-left under right-to-left text, the glyph unmirrored). A tap, Enter, or Space runs
-  it, also while `loading` holds or the picture failed; unset shows no button. The button is the Image's one Tab stop
-  and its tap target grows to the platform minimum without growing its drawn size. It shows `removeLabel` as its tooltip.
+  it, also while `loading` holds or the picture failed; unset shows no button. The button reads the picture under it by
+  itself, so wrap no `MediaGround` around the Image for it: a black X on a faint fill where the picture is bright, a white
+  X on a strong fill anywhere else, while the picture loads, and once it failed. With a null `image` it is an on-color X
+  on the shaded fill, a `placeholder` or not. Focused over a picture it shows a white and a black ring line. The button is
+  the Image's one Tab stop and its tap target grows to the platform minimum without growing its drawn size. It shows
+  `removeLabel` as its tooltip.
 - **`removeLabel`** — the close button's name for a screen reader, read as a button; null reads the built-in
   "Remove photo" (English or Thai), and an empty text stops a debug build. Name what it removes, such as "Remove
   cover".
@@ -398,7 +401,9 @@ StratumMediaRatio.r16x9)` in a 320 px wide parent draws a 320 by 180 px box.
 - **`label`** — the failed text. With no poster the FilmStrip icon shows alone, centered. When the poster fails, the icon
   shows above `label`, else above the built-in "Video unavailable" (English or Thai), and a ThumbHash preview leaves.
   An empty `label` stops a debug build: pass null for the built-in text.
-- **`onRemove`** — the close button as on `StratumImage`, drawn above the child and every other layer. With no child it
+- **`onRemove`** — the close button as on `StratumImage`, drawn above the child and every other layer. It reads the
+  `poster` as there; with a `child` it always shows the white X on the strong fill, `poster` or none, and the child's own
+  buttons keep their look. With no child it
   is the Video's one Tab stop; with a child, Tab reaches it first, then the child's own controls. The Video orders its
   own focus, so a `FocusTraversalOrder` above it does not reorder those two.
 - **`removeLabel`** — the close button's name; null reads the built-in "Remove video" (English or Thai), and an empty
