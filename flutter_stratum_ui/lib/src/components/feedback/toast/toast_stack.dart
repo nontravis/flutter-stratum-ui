@@ -881,8 +881,8 @@ class ToastStackPreview extends StatelessWidget {
   const new({
     super.key,
     required this.looks,
-    required this.size,
     this.side = 0,
+    required this.size,
   });
 
   /// The size of every notice, which sets how far each older card peeks.

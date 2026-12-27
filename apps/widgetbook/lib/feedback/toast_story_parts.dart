@@ -456,6 +456,7 @@ VariantCell _variantCell(
 /// it, built from the host's own stack layout.
 Widget _stackedNotice(BuildContext context, StratumToastLayout layout) =>
     ToastStackPreview(
+      side: -1,
       size: WidgetSize.medium,
       looks: [
         for (var index = 0; index < 3; index++)

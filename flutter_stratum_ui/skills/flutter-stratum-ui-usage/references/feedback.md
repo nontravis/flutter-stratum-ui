@@ -127,7 +127,7 @@ the app's own.
   While a route of a modal show function covers the page, a notice sits against the screen edges, not the page's areas; a
   route opened with `useRootNavigator: false` covers only the pages inside its navigator.
 - The Figma look draws every value from theme tokens, each kind with its own icon as well as color; a float notice's
-  corner next to a rounded screen corner follows the screen's curve. Pass
+  corner next to a rounded screen corner follows the screen's curve, but for the pill, which keeps its round ends. Pass
   `StratumToastHost(builder: (context, notice) => ...)` for your own look instead; placement, timing, and the
   announcement stay the host's. A solid notice's Figma-look fill declares itself under the status bar or home
   indicator, as a page layout's fills do, so the bar icons stay readable over it; your own look declares its own fill.
