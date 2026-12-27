@@ -733,6 +733,9 @@ could be misread, takes `StratumButton`.
 **Key props:** `icon`, `semanticLabel`, `style`, `size`, `customSize`, `disabled`, `state`, `loading`, `progress`,
 `tooltip`, `themeMode`, `onPressed`, and `customStyle`, each described above.
 
+Inside a `MediaGround`, a button with no opaque fill, and every `shaded` one, takes the look of the picture under it;
+a `customStyle` color wins.
+
 **Variants:** `style` (six) at `size` small, medium, large, and huge; normal, hovered, pressed, disabled, loading, and progress.
 
 **Slots:** —
