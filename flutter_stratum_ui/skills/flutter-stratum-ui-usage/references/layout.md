@@ -498,7 +498,9 @@ beside `style`, which draws the box.
 - **`ModalLayout`** — the slot widget of every sheet and modal: `ModalLayout(top: title, tab: tabs, body: content)`
   shows an optional `top`, an optional `tab`, and the required `body`, in that order; a null slot shows nothing. The
   `body` scrolls inside the surface when the surface has a bounded height; in an unbounded parent, such as a
-  scrolling page, it sizes to its content.
+  scrolling page, it sizes to its content. A sheet adds no space below its content, so pad the body's bottom yourself,
+  such as by `theme.space.modalSpace`. A bottom sheet holds the home indicator inside its surface; a floating sheet's
+  card sits above it.
 - **`ModalPage` and `ModalPages`** — a drill-down inside one `ModalLayout`, with no second sheet:
   `final result = await ModalPages.of(context).push<String>(ModalPage(title: 'Filters', top: ..., tab: ...,
   body: ..., scrollBody: true))` shows the page over the one before in the same surface. `ModalPages.maybeOf` takes no dependency, so

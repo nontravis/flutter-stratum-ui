@@ -1496,7 +1496,7 @@ void main() {
           first.top - surface.top,
           theme.space.lg + theme.space.xs4 + side,
         );
-        expect(surface.bottom - last.bottom, theme.space.lg + bottomPadding);
+        expect(surface.bottom - last.bottom, bottomPadding);
       });
     }
   });
@@ -1591,7 +1591,7 @@ void main() {
         final bottomPadding = isFloating ? theme.space.xl2 : side;
         expect(shown.left - surface.left, side);
         expect(surface.right - shown.right, side);
-        expect(surface.bottom - shown.bottom, theme.space.lg + bottomPadding);
+        expect(surface.bottom - shown.bottom, bottomPadding);
       });
     }
   });

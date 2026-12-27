@@ -1277,8 +1277,8 @@ void main() {
       expect(_pillColor(tester), isSameColorAs(red));
     });
 
-    testWidgets('a bottom and a floating sheet pad 20 at the top and bottom of '
-        'the surface, plus the safe-area bottom inset when on', (tester) async {
+    testWidgets('a bottom and a floating sheet pad 20 at the top and leave the '
+        'bottom to the content', (tester) async {
       for (final type in [
         ModalLayoutType.bottomSheet,
         ModalLayoutType.floating,
@@ -1286,24 +1286,36 @@ void main() {
         await tester.pumpWidget(themedHost(_modal(type: type)));
         expect(
           _surfaceStyle(tester).padding,
-          const EdgeInsets.symmetric(vertical: 20),
-          reason: type.name,
-        );
-        await tester.pumpWidget(
-          themedHost(
-            _media(
-              _modal(type: type, safeArea: true),
-              (data) =>
-                  data.copyWith(padding: const EdgeInsets.only(bottom: 34)),
-            ),
-          ),
-        );
-        expect(
-          _surfaceStyle(tester).padding,
-          const EdgeInsets.only(top: 20, bottom: 54),
+          const EdgeInsets.only(top: 20),
           reason: type.name,
         );
       }
+    });
+
+    testWidgets('a bottom sheet holds the home indicator inside its surface, '
+        'and a floating sheet floats above it', (tester) async {
+      Widget sheet(ModalLayoutType type, {bool? safeArea}) => themedHost(
+        _media(
+          _modal(type: type, safeArea: safeArea),
+          (data) => data.copyWith(padding: const EdgeInsets.only(bottom: 34)),
+        ),
+      );
+
+      await tester.pumpWidget(sheet(ModalLayoutType.bottomSheet));
+      expect(
+        _surfaceStyle(tester).padding,
+        const EdgeInsets.only(top: 20, bottom: 34),
+      );
+
+      await tester.pumpWidget(sheet(ModalLayoutType.floating));
+      expect(_surfaceStyle(tester).padding, const EdgeInsets.only(top: 20));
+      expect(
+        _surfaceStyle(tester).margin,
+        const EdgeInsets.fromLTRB(8, 8, 8, 42),
+      );
+
+      await tester.pumpWidget(sheet(ModalLayoutType.floating, safeArea: false));
+      expect(_surfaceStyle(tester).margin, const EdgeInsets.all(8));
     });
 
     for (final withClose in [false, true]) {
@@ -1491,12 +1503,12 @@ void main() {
       await tester.pumpWidget(sheet());
       expect(
         _surfaceStyle(tester).padding,
-        const EdgeInsets.only(top: 20, bottom: 54),
+        const EdgeInsets.only(top: 20, bottom: 34),
       );
       await tester.pumpWidget(sheet(reachesTop: true));
       expect(
         _surfaceStyle(tester).padding,
-        const EdgeInsets.only(top: 67, bottom: 54),
+        const EdgeInsets.only(top: 67, bottom: 34),
       );
     });
 
@@ -2602,6 +2614,11 @@ void main() {
             _modal(
               type: ModalLayoutType.bottomSheet,
               radius: const BorderRadius.all(Radius.circular(radius)),
+              style: const ModalLayoutStyle(
+                surface: WidgetStyle(
+                  padding: EdgeInsets.symmetric(vertical: 20),
+                ),
+              ),
               safeArea: false,
               scrollBody: false,
               body: const ColoredBox(color: red, child: SizedBox(height: 200)),
@@ -2877,7 +2894,7 @@ void main() {
             .position;
         position.jumpTo(position.maxScrollExtent);
         await tester.pumpAndSettle();
-        expect(sheet().bottom - content().bottom, 20 + 34);
+        expect(sheet().bottom - content().bottom, 34);
       });
     }
 

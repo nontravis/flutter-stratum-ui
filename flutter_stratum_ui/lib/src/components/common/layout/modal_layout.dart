@@ -391,11 +391,11 @@ class ModalLayout extends StatelessWidget {
   final BorderRadiusGeometry? borderRadius;
 
   /// Whether the content keeps clear of the system insets: the home
-  /// indicator for a sheet, and the status bar once its top edge
-  /// [reachesTop]; every inset for a modal, though under a show function
-  /// the route already keeps a modal clear of the top and bottom ones. Null
-  /// is true for a sheet and false for a modal. The slots read no inset the
-  /// surface pads by, so a scrolling body pads none twice.
+  /// indicator, inside a bottom sheet and under a floating one, and the
+  /// status bar once its top edge [reachesTop]; every inset for a modal,
+  /// though a show function already keeps it clear of the top and bottom
+  /// ones. Null is true for a sheet and false for a modal. The slots read
+  /// no inset the layout keeps clear of, so a scrolling body pads none twice.
   final bool? safeArea;
 
   /// Whether a bottom sheet's top edge reaches the status bar, so its top
@@ -481,9 +481,9 @@ class ModalLayout extends StatelessWidget {
     final padding = (surface.padding ?? EdgeInsets.zero)
         .add(insets)
         .resolve(Directionality.of(context));
-    final margin = (surface.margin ?? EdgeInsets.zero).resolve(
-      Directionality.of(context),
-    );
+    final margin = (surface.margin ?? EdgeInsets.zero)
+        .add(_floatClearance(window.safeArea, type))
+        .resolve(Directionality.of(context));
     // The handle's tap target takes the platform minimum, centered on the
     // pill, which centers on the slots' top edge; it never starts above the
     // layout, where no hit reaches it. It lies above the slots in hit order,
@@ -596,6 +596,15 @@ class ModalLayout extends StatelessWidget {
               (closeStyle?.height ?? _closeSide) +
               closeReach.dy;
 
+    // A sheet is at least as tall as its handle's tap target, so one line
+    // of content never leaves part of the target outside it.
+    final handleMinHeight = hasHandle
+        ? math.max(0, pillCenterY - handleTargetSize.height / 2) +
+              handleTargetSize.height -
+              margin.top
+        : null;
+    final partMinHeight = closeMinHeight ?? handleMinHeight;
+
     // The surface paints through AnimatedStyledBox itself, the box under
     // every box layout, for its box builder: the mark there wraps the
     // painted box inside the margin, so the parts bend to its corners.
@@ -606,10 +615,11 @@ class ModalLayout extends StatelessWidget {
       builder: (mark) => AnimatedStyledBox(
         style: surface
             .copyWith(
+              margin: margin,
               padding: padding,
-              minHeight: closeMinHeight == null
+              minHeight: partMinHeight == null
                   ? surface.minHeight
-                  : math.max(surface.minHeight ?? 0, closeMinHeight),
+                  : math.max(surface.minHeight ?? 0, partMinHeight),
             )
             .resolvedIn(context),
         boxBuilder: (style, box) => mark(style.borderRadius, box),
@@ -842,7 +852,7 @@ class ModalLayout extends StatelessWidget {
             : null,
         padding: type == ModalLayoutType.modal
             ? EdgeInsets.zero
-            : EdgeInsets.symmetric(vertical: space.lg),
+            : EdgeInsets.only(top: space.lg),
         backgroundColor: theme.color.background.defaults.normal,
         border: scope?.showBackground ?? true
             ? null
@@ -886,9 +896,16 @@ class ModalLayout extends StatelessWidget {
     if (isModal) return system;
     return EdgeInsets.only(
       top: reachesTop ? system.top : 0,
-      bottom: system.bottom,
+      bottom: type == ModalLayoutType.floating ? 0 : system.bottom,
     );
   }
+
+  /// The room a floating sheet leaves under its card for the home
+  /// indicator; the other types keep clear of it inside the surface.
+  EdgeInsets _floatClearance(EdgeInsets system, ModalLayoutType type) =>
+      type == ModalLayoutType.floating && (safeArea ?? true)
+      ? EdgeInsets.only(bottom: system.bottom)
+      : EdgeInsets.zero;
 
   /// [child] under media data without the insets the surface pads by, as
   /// [_insets] picks them, nor a sheet's top inset while its top edge sits
