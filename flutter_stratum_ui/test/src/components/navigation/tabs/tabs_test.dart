@@ -3032,6 +3032,40 @@ Finder get _viewport => find.byType(SingleChildScrollView);
 ScrollPosition _scrollPosition(WidgetTester tester) =>
     tester.state<ScrollableState>(find.byType(Scrollable)).position;
 
+int _selectedIndex(WidgetTester tester) =>
+    tester.widget<StratumTabs>(find.byType(StratumTabs)).selectedIndex;
+
+/// Ten tabs [width] px wide that log each callback in [events].
+Widget _clickedBar(
+  List<String> events,
+  double width, {
+  bool closable = false,
+}) => SizedBox(
+  width: width,
+  child: _KeyedBar(
+    events: events,
+    count: 10,
+    closable: closable,
+    withClose: closable,
+  ),
+);
+
+/// How far the middle of the tab at [index] is from the middle of the bar.
+Offset _fromMiddle(WidgetTester tester, int index) =>
+    tester.getRect(_parts.at(index)).center - tester.getRect(_viewport).center;
+
+/// Clicks each of [indexes] in turn with a mouse, on the part of it that shows.
+Future<void> _clickAlong(WidgetTester tester, List<int> indexes) async {
+  for (final index in indexes) {
+    final shown = tester
+        .getRect(_parts.at(index))
+        .intersect(tester.getRect(_viewport));
+    expect(shown.width, greaterThan(1), reason: 'Tab $index does not show');
+    await tester.tapAt(shown.center, kind: PointerDeviceKind.mouse);
+    await tester.pumpAndSettle();
+  }
+}
+
 void _overflowAndSlide() {
   group('an overflowing bar and the sliding indicator', () {
     testWidgets('ten tabs in a narrow parent scroll along the bar and the '
@@ -3124,14 +3158,34 @@ void _overflowAndSlide() {
       expect(last.right, lessThanOrEqualTo(viewport.right + 0.01));
     });
 
-    testWidgets('selecting a tab already in view leaves the bar where it '
-        'is', (tester) async {
-      await tester.pumpWidget(themedHost(const _NarrowBar()));
-      await tester.pumpWidget(themedHost(const _NarrowBar(selected: 1)));
-      await tester.pumpAndSettle();
+    for (final (name, endsAtEdge) in const [
+      ('cuts a tab at its edge', false),
+      ('ends a tab exactly at its edge', true),
+    ]) {
+      testWidgets(
+        'pointer and drag: mouse clicks on the tabs that show reach the last '
+        'tab and then the first in a bar that $name',
+        (tester) async {
+          var width = 200.0;
+          await tester.pumpWidget(themedHost(_NarrowBar(width: width)));
+          if (endsAtEdge) {
+            width =
+                tester.getRect(_parts.at(2)).right -
+                tester.getRect(_viewport).left;
+            await tester.pumpWidget(themedHost(_NarrowBar(width: width)));
+            await tester.pumpAndSettle();
+          }
 
-      expect(_scrollPosition(tester).pixels, 0);
-    });
+          await _clickAlong(tester, [for (var i = 1; i < 10; i++) i]);
+          expect(_selectedIndex(tester), 9);
+          await _clickAlong(tester, [for (var i = 8; i >= 0; i--) i]);
+
+          expect(_selectedIndex(tester), 0);
+          expect(_scrollPosition(tester).pixels, 0);
+        },
+        variant: TargetPlatformVariant.only(TargetPlatform.macOS),
+      );
+    }
 
     testWidgets('a vertical bar taller than its parent scrolls down to the '
         'selected tab', (tester) async {
@@ -3203,6 +3257,7 @@ void _overflowAndSlide() {
     }
 
     for (final (name, direction, textDirection) in const [
+      ('a horizontal bar', StratumTabsDirection.horizontal, TextDirection.ltr),
       (
         'a right-to-left horizontal bar',
         StratumTabsDirection.horizontal,
@@ -3210,49 +3265,424 @@ void _overflowAndSlide() {
       ),
       ('a vertical bar', StratumTabsDirection.vertical, TextDirection.ltr),
     ]) {
-      testWidgets('selection brings a middle tab to the edge it came from on '
-          '$name', (tester) async {
+      testWidgets('selection brings a middle tab to the middle from either '
+          'side on $name', (tester) async {
         Widget bar(int selected) => themedHost(
           _NarrowBar(width: 120, selected: selected, direction: direction),
           textDirection: textDirection,
         );
-        final vertical = direction == StratumTabsDirection.vertical;
-        final rtl = textDirection == TextDirection.rtl && !vertical;
-        // The edge distance from the viewport's far end and near end.
-        double toEnd() {
-          final viewport = tester.getRect(_viewport);
-          final tab = tester.getRect(_parts.at(5));
-          return vertical
-              ? viewport.bottom - tab.bottom
-              : rtl
-              ? tab.left - viewport.left
-              : viewport.right - tab.right;
-        }
-
-        double toStart() {
-          final viewport = tester.getRect(_viewport);
-          final tab = tester.getRect(_parts.at(5));
-          return vertical
-              ? tab.top - viewport.top
-              : rtl
-              ? viewport.right - tab.right
-              : tab.left - viewport.left;
-        }
 
         await tester.pumpWidget(bar(0));
         await tester.pumpWidget(bar(5));
         await tester.pumpAndSettle();
-        final forward = toEnd();
+        final forward = _fromMiddle(tester, 5);
         await tester.pumpWidget(bar(9));
         await tester.pumpAndSettle();
         await tester.pumpWidget(bar(5));
         await tester.pumpAndSettle();
-        final backward = toStart();
+        final backward = _fromMiddle(tester, 5);
 
-        expect(forward, closeTo(0, 0.5));
-        expect(backward, closeTo(0, 0.5));
+        expect(forward.distance, closeTo(0, 0.5));
+        expect(backward.distance, closeTo(0, 0.5));
       });
     }
+
+    testWidgets('selecting a tab already in view brings it to the middle', (
+      tester,
+    ) async {
+      await tester.pumpWidget(themedHost(const _NarrowBar(width: 300)));
+      final viewport = tester.getRect(_viewport);
+      expect(tester.getRect(_parts.at(2)).right, lessThan(viewport.right));
+
+      await tester.pumpWidget(
+        themedHost(const _NarrowBar(width: 300, selected: 2)),
+      );
+      await tester.pumpAndSettle();
+
+      expect(_fromMiddle(tester, 2).distance, closeTo(0, 0.5));
+    });
+
+    testWidgets('a bar built with a middle selection starts with it in the '
+        'middle, and keeps it there when its parent shrinks', (tester) async {
+      await tester.pumpWidget(themedHost(const _NarrowBar(selected: 5)));
+      await tester.pump();
+      final first = _fromMiddle(tester, 5);
+
+      await tester.pumpWidget(
+        themedHost(const _NarrowBar(width: 150, selected: 5)),
+      );
+      await tester.pumpAndSettle();
+
+      expect(first.distance, closeTo(0, 0.5));
+      expect(tester.getRect(_viewport).width, 150);
+      expect(_fromMiddle(tester, 5).distance, closeTo(0, 0.5));
+    });
+
+    testWidgets('a bar that fits its row starts no scroll on a selection', (
+      tester,
+    ) async {
+      var scrolls = 0;
+      Widget bar(int selected) => themedHost(
+        NotificationListener<ScrollStartNotification>(
+          onNotification: (_) {
+            scrolls++;
+            return false;
+          },
+          child: StratumTabs(
+            items: const [
+              StratumTabItem(label: 'Tab 0'),
+              StratumTabItem(label: 'Tab 1'),
+              StratumTabItem(label: 'Tab 2'),
+            ],
+            selectedIndex: selected,
+          ),
+        ),
+      );
+      await tester.pumpWidget(bar(0));
+
+      await tester.pumpWidget(bar(2));
+      await tester.pumpAndSettle();
+
+      expect(_scrollPosition(tester).maxScrollExtent, 0);
+      expect(scrolls, 0);
+    });
+
+    testWidgets('pointer and drag: a click while the bar still scrolls selects '
+        'the tab under the pointer', (tester) async {
+      final theme = motionTheme(fast: const Duration(milliseconds: 400));
+      await tester.pumpWidget(
+        themedHost(const _NarrowBar(width: 300), theme: theme),
+      );
+      await tester.tapAt(
+        tester.getRect(_parts.at(2)).center,
+        kind: PointerDeviceKind.mouse,
+      );
+      await tester.pump();
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 100));
+      expect(_scrollPosition(tester).isScrollingNotifier.value, isTrue);
+
+      final shown = tester
+          .getRect(_parts.at(3))
+          .intersect(tester.getRect(_viewport));
+      expect(shown.width, greaterThan(1));
+      await tester.tapAt(shown.center, kind: PointerDeviceKind.mouse);
+      await tester.pumpAndSettle();
+
+      expect(_selectedIndex(tester), 3);
+      expect(_fromMiddle(tester, 3).distance, closeTo(0, 0.5));
+    });
+
+    for (final (name, closable, width, index, into) in const [
+      ('plain', false, 400.0, 3, 50.0),
+      ('closable', true, 300.0, 1, 60.0),
+    ]) {
+      for (final gap in const [60, 200]) {
+        testWidgets('pointer and drag: a second click at the same spot $gap ms '
+            'after one that selected a $name tab does nothing', (tester) async {
+          final events = <String>[];
+          await tester.pumpWidget(
+            themedHost(_clickedBar(events, width, closable: closable)),
+          );
+          final tab = tester.getRect(_parts.at(index));
+          final spot = Offset(tab.left + into, tab.center.dy);
+
+          await tester.tapAt(spot, kind: PointerDeviceKind.mouse);
+          // A scroll starts in one frame and moves from the next.
+          await tester.pump();
+          await tester.pump();
+          await tester.pump(Duration(milliseconds: gap));
+          await tester.tapAt(spot, kind: PointerDeviceKind.mouse);
+          await tester.pumpAndSettle();
+
+          expect(events, ['selected $index']);
+        });
+      }
+    }
+
+    testWidgets('pointer and drag: a second click 3 px from the one that '
+        'selected a tab does nothing', (tester) async {
+      final events = <String>[];
+      await tester.pumpWidget(
+        themedHost(_clickedBar(events, 300, closable: true)),
+      );
+      final tab = tester.getRect(_parts.at(1));
+      final spot = Offset(tab.left + 60, tab.center.dy);
+
+      await tester.tapAt(spot, kind: PointerDeviceKind.mouse);
+      await tester.pump();
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 200));
+      await tester.tapAt(
+        spot + const Offset(3, 0),
+        kind: PointerDeviceKind.mouse,
+      );
+      await tester.pumpAndSettle();
+
+      expect(events, ['selected 1']);
+    });
+
+    testWidgets('pointer and drag: a third click 160 ms after a dropped one '
+        'does nothing', (tester) async {
+      final events = <String>[];
+      await tester.pumpWidget(
+        themedHost(_clickedBar(events, 300, closable: true)),
+      );
+      final tab = tester.getRect(_parts.at(1));
+      final spot = Offset(tab.left + 60, tab.center.dy);
+
+      for (var click = 0; click < 3; click++) {
+        await tester.tapAt(spot, kind: PointerDeviceKind.mouse);
+        await tester.pump();
+        await tester.pump();
+        await tester.pump(const Duration(milliseconds: 160));
+      }
+      await tester.pumpAndSettle();
+
+      expect(events, ['selected 1']);
+    });
+
+    for (final (name, change) in const [
+      (
+        'a far label grows',
+        (width: 300.0, last: 'A much longer tab', count: 10),
+      ),
+      ('a tab is added', (width: 300.0, last: 'Tab 9', count: 11)),
+      ('the bar narrows', (width: 290.0, last: 'Tab 9', count: 10)),
+    ]) {
+      testWidgets('a bar scrolled away from its selected tab stays there when '
+          '$name', (tester) async {
+        Widget bar({
+          required double width,
+          required String last,
+          required int count,
+        }) => themedHost(
+          SizedBox(
+            width: width,
+            child: StratumTabs(
+              items: [
+                for (var i = 0; i < count; i++)
+                  StratumTabItem(label: i == 9 ? last : 'Tab $i'),
+              ],
+              selectedIndex: 0,
+              style: StratumTabsStyle.underline,
+              onSelected: (_) {},
+            ),
+          ),
+        );
+        await tester.pumpWidget(bar(width: 300, last: 'Tab 9', count: 10));
+        _scrollPosition(tester).jumpTo(230);
+        await tester.pump();
+
+        await tester.pumpWidget(
+          bar(width: change.width, last: change.last, count: change.count),
+        );
+        await tester.pumpAndSettle();
+
+        expect(_scrollPosition(tester).pixels, 230);
+      });
+    }
+
+    for (final (name, before, selected, after, next) in const [
+      (
+        'a second tab with its label is added and selected',
+        ['A', 'B', 'C', 'D', 'E', 'F', 'G', 'H', 'I', 'New tab'],
+        9,
+        ['A', 'B', 'C', 'D', 'E', 'F', 'G', 'H', 'I', 'New tab', 'New tab'],
+        10,
+      ),
+      (
+        'it closes and hands over to one with its label',
+        ['A', 'B', 'C', 'D', 'E', 'F', 'G', 'H', 'New tab', 'New tab'],
+        8,
+        ['A', 'B', 'C', 'D', 'E', 'F', 'G', 'H', 'New tab'],
+        8,
+      ),
+    ]) {
+      testWidgets('a bar scrolled away from its selected tab brings the newly '
+          'selected one into view when $name', (tester) async {
+        Widget bar(List<String> labels, int selected) => themedHost(
+          SizedBox(
+            width: 300,
+            child: StratumTabs(
+              items: [for (final label in labels) StratumTabItem(label: label)],
+              selectedIndex: selected,
+              style: StratumTabsStyle.underline,
+              onSelected: (_) {},
+            ),
+          ),
+        );
+        await tester.pumpWidget(bar(before, selected));
+        _scrollPosition(tester).jumpTo(0);
+        await tester.pump();
+
+        await tester.pumpWidget(bar(after, next));
+        await tester.pumpAndSettle();
+
+        final viewport = tester.getRect(_viewport);
+        final tab = tester.getRect(_parts.at(next));
+        expect(viewport.expandToInclude(tab), viewport);
+      });
+    }
+
+    testWidgets('pointer and drag: a bar that fits takes a second press on the '
+        'next tab close to the first', (tester) async {
+      var selected = 0;
+      await tester.pumpWidget(
+        themedHost(
+          StatefulBuilder(
+            builder: (context, setState) => StratumTabs(
+              items: [
+                for (var i = 0; i < 4; i++) StratumTabItem(label: 'Tab $i'),
+              ],
+              selectedIndex: selected,
+              direction: StratumTabsDirection.vertical,
+              size: WidgetSize.small,
+              onSelected: (index) => setState(() => selected = index),
+            ),
+          ),
+        ),
+      );
+      final spot =
+          tester.getRect(_parts.at(1)).bottomCenter - const Offset(0, 4);
+
+      await tester.tapAt(spot, kind: PointerDeviceKind.mouse);
+      await tester.pump(const Duration(milliseconds: 200));
+      await tester.tapAt(
+        spot + const Offset(0, 10),
+        kind: PointerDeviceKind.mouse,
+      );
+      await tester.pumpAndSettle();
+
+      expect(selected, 2);
+    });
+
+    for (final (name, gap, moved) in const [
+      ('at another spot 60 ms', 60, true),
+      ('at the same spot 350 ms', 350, false),
+    ]) {
+      testWidgets('pointer and drag: a click $name after one that selected a '
+          'tab acts', (tester) async {
+        final events = <String>[];
+        await tester.pumpWidget(themedHost(_clickedBar(events, 400)));
+        final spot =
+            tester.getRect(_parts.at(2)).centerLeft + const Offset(20, 0);
+
+        await tester.tapAt(spot, kind: PointerDeviceKind.mouse);
+        await tester.pump();
+        await tester.pump();
+        await tester.pump(Duration(milliseconds: gap));
+        await tester.tapAt(
+          moved ? tester.getRect(_parts.at(1)).center : spot,
+          kind: PointerDeviceKind.mouse,
+        );
+        await tester.pumpAndSettle();
+
+        expect(events, hasLength(2));
+      });
+    }
+
+    for (final (name, width, selected) in const [
+      ('a hidden', 200.0, 5),
+      ('a shown', 300.0, 2),
+    ]) {
+      testWidgets('the first frame of a bar with $name middle selection holds '
+          'it in the middle', (tester) async {
+        // Registered before the bar's own callbacks, so it reads the offset
+        // this frame painted with.
+        var painted = Offset.infinite;
+        WidgetsBinding.instance.addPostFrameCallback(
+          (_) => painted = _fromMiddle(tester, selected),
+        );
+
+        await tester.pumpWidget(
+          themedHost(_NarrowBar(width: width, selected: selected)),
+        );
+
+        expect(painted.distance, closeTo(0, 0.5));
+      });
+    }
+
+    testWidgets('pointer and drag: a bar resized during a drag follows the '
+        'finger, and stays where the finger leaves it', (tester) async {
+      await tester.pumpWidget(
+        themedHost(const _NarrowBar(width: 300, selected: 5)),
+      );
+      await tester.pumpAndSettle();
+      final finger = await tester.startGesture(tester.getCenter(_viewport));
+      await finger.moveBy(const Offset(-40, 0));
+      await finger.moveBy(const Offset(-40, 0));
+      await tester.pumpWidget(
+        themedHost(const _NarrowBar(width: 290, selected: 5)),
+      );
+      await tester.pumpAndSettle();
+      final held = _scrollPosition(tester).pixels;
+
+      await finger.moveBy(const Offset(-30, 0));
+      await tester.pump();
+
+      expect(_scrollPosition(tester).pixels, closeTo(held + 30, 0.5));
+      final left = _scrollPosition(tester).pixels;
+      await finger.up();
+      await tester.pumpAndSettle();
+      expect(_scrollPosition(tester).pixels, closeTo(left, 0.5));
+    });
+
+    testWidgets('pointer and drag: a touch that stops the scroll and selects '
+        'nothing leaves the selected tab in the middle', (tester) async {
+      final theme = motionTheme(fast: const Duration(milliseconds: 400));
+      await tester.pumpWidget(
+        themedHost(const _NarrowBar(width: 300), theme: theme),
+      );
+      final spot = tester.getRect(_parts.at(2)).center;
+
+      await tester.tapAt(spot);
+      await tester.pump();
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 60));
+      await tester.tapAt(spot);
+      await tester.pumpAndSettle();
+
+      expect(_selectedIndex(tester), 2);
+      expect(_fromMiddle(tester, 2).distance, closeTo(0, 0.5));
+    }, variant: TargetPlatformVariant.only(TargetPlatform.android));
+
+    testWidgets('text scale: a vertical bar whose tabs grow keeps the selected '
+        'tab in the middle', (tester) async {
+      Widget bar(double scale) => themedHost(
+        MediaQuery(
+          data: MediaQueryData(textScaler: TextScaler.linear(scale)),
+          child: const _NarrowBar(
+            width: 192,
+            selected: 5,
+            direction: StratumTabsDirection.vertical,
+          ),
+        ),
+      );
+      await tester.pumpWidget(bar(1));
+      await tester.pumpAndSettle();
+
+      await tester.pumpWidget(bar(2));
+      await tester.pumpAndSettle();
+
+      expect(_fromMiddle(tester, 5).distance, closeTo(0, 0.5));
+    });
+
+    testWidgets('reduced motion: the selected tab is in the middle one frame '
+        'after the selection', (tester) async {
+      Widget bar(int selected) => themedHost(
+        MediaQuery(
+          data: const MediaQueryData(disableAnimations: true),
+          child: _NarrowBar(selected: selected),
+        ),
+      );
+      await tester.pumpWidget(bar(0));
+
+      await tester.pumpWidget(bar(5));
+      await tester.pump();
+
+      expect(_fromMiddle(tester, 5).distance, closeTo(0, 0.5));
+    });
 
     testWidgets('pointer and drag: a tap on a partly hidden tab scrolls it '
         'into view with no drag', (tester) async {
@@ -3636,9 +4066,13 @@ class _PagedBar extends StatefulWidget {
     this.barWidth,
     this.panel,
     this.movesFocusAfterFrame = false,
+    this.count = 10,
   });
 
   final ScrollController page;
+
+  /// The number of tabs in the bar.
+  final int count;
   final StratumTabsDirection direction;
 
   /// The focus node of the bar's surroundings, for focus moved by code.
@@ -3709,7 +4143,7 @@ class _PagedBarState extends State<_PagedBar> {
                       width: widget.barWidth,
                       child: StratumTabs(
                         items: [
-                          for (var i = 0; i < 10; i++)
+                          for (var i = 0; i < widget.count; i++)
                             StratumTabItem(label: 'Tab $i'),
                         ],
                         selectedIndex: selected,
@@ -3970,6 +4404,68 @@ void _focusReveal() {
       );
       final selected = tester.getRect(_parts.at(9));
       expect(barViewport.expandToInclude(selected), barViewport);
+    });
+
+    testWidgets('keyboard and focus: an arrow brings the newly selected tab to '
+        'the middle of its bar, and the page around the bar shows it', (
+      tester,
+    ) async {
+      final page = ScrollController();
+      addTearDown(page.dispose);
+      await tester.pumpWidget(themedHost(_PagedBar(page: page, barWidth: 300)));
+      await tester.pump();
+      await tester.sendKeyEvent(LogicalKeyboardKey.tab);
+      await tester.pumpAndSettle();
+      page.jumpTo(0);
+      await tester.pump();
+
+      await tester.sendKeyEvent(LogicalKeyboardKey.arrowRight);
+      await tester.pumpAndSettle();
+
+      const index = _pagedSelected + 1;
+      final barViewport = tester.getRect(
+        find.descendant(
+          of: find.byType(StratumTabs),
+          matching: find.byType(SingleChildScrollView),
+        ),
+      );
+      final selected = tester.getRect(_parts.at(index));
+      expect(selected.center.dx, closeTo(barViewport.center.dx, 0.5));
+      final viewport = tester.getRect(find.byType(SingleChildScrollView).first);
+      expect(viewport.expandToInclude(selected), viewport);
+    });
+
+    testWidgets('keyboard and focus: a tab added while the ring shows brings '
+        'the selected tab into view, in its bar and in the page', (
+      tester,
+    ) async {
+      final page = ScrollController();
+      addTearDown(page.dispose);
+      Widget host(int count) =>
+          themedHost(_PagedBar(page: page, barWidth: 300, count: count));
+      await tester.pumpWidget(host(10));
+      await tester.pump();
+      await tester.sendKeyEvent(LogicalKeyboardKey.tab);
+      await tester.pumpAndSettle();
+      final barViewport = find.descendant(
+        of: find.byType(StratumTabs),
+        matching: find.byType(SingleChildScrollView),
+      );
+      final bar = tester.state<ScrollableState>(
+        find.descendant(of: barViewport, matching: find.byType(Scrollable)),
+      );
+      bar.position.jumpTo(0);
+      page.jumpTo(0);
+      await tester.pump();
+
+      await tester.pumpWidget(host(11));
+      await tester.pumpAndSettle();
+
+      final selected = tester.getRect(_parts.at(_pagedSelected));
+      final inBar = tester.getRect(barViewport);
+      expect(inBar.expandToInclude(selected), inBar);
+      final viewport = tester.getRect(find.byType(SingleChildScrollView).first);
+      expect(viewport.expandToInclude(selected), viewport);
     });
 
     testWidgets('keyboard and focus: with no ring, End and Home scroll the bar '

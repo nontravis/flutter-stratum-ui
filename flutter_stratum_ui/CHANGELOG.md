@@ -16,6 +16,9 @@
   does not crash as it closes. The macOS quit and the Linux close were tried only in a test app of its own, not with
   this package's code; the alert on Windows and the macOS lines have not been tried on a real window at all. Put the
   guard inside a page: with no `Navigator` above it, it fails an assertion in a debug build.
+- A tab bar that scrolls now brings its selected tab to the middle, as far as the bar's ends allow, so a click on the
+  tab beside it reaches the next ones. In such a bar, a second click on the same spot within the double-click time
+  does nothing.
 - The `outline` mark of `StratumFile` and `StratumFileIcon` is a white page in every theme, with the light theme's
   border, label, and glyph colors. A dark theme drew it on the page color. The media viewer's file mark follows.
 - Fixed: the plain glyph of a file whose kind is unknown was drawn at half its color's opacity.
