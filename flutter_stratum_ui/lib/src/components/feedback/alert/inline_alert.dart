@@ -210,8 +210,8 @@ class StratumInlineAlert extends StratumStatelessWidget {
   /// it, in logical px; Figma binds it to no token.
   static const double _textLeastWidth = 120;
 
-  /// The two Figma steps: [WidgetSize.small] and below draw the small one,
-  /// every other size the medium one.
+  /// The two Figma steps: [WidgetSize.medium] and below draw the medium one,
+  /// every other size the large one.
   static MessageBodyStyle _styleOf(
     StratumTheme theme,
     MessageLook look,
@@ -219,24 +219,24 @@ class StratumInlineAlert extends StratumStatelessWidget {
   ) {
     final space = theme.space;
     final metrics = StratumInlineAlertMetrics.of(size);
-    if (size <= WidgetSize.small) {
+    if (size <= WidgetSize.medium) {
       return MessageBodyStyle(
         look: look,
         layout: MessageRowOrder.inline,
         minWidth: metrics.minWidth,
-        radius: theme.radius.sm,
+        radius: theme.radius.md,
         padding: SpaceDirectional.insetSymmetric(
           horizontal: space.sm,
           vertical: space.xs4,
         ),
         minHeight: space.xl4,
-        iconSize: space.md,
+        iconSize: space.lg,
         iconGap: space.xs2,
         textGap: space.xs2,
-        title: StratumTextStyle.body.s12.semiBold,
-        description: StratumTextStyle.body.s12.regular,
+        title: StratumTextStyle.body.s14.semiBold,
+        description: StratumTextStyle.body.s14.regular,
         lineHeight: space.xl3,
-        textPadding: space.xs2,
+        textPadding: space.xs4,
         textLeastWidth: _textLeastWidth,
         actionsGap: space.zero,
       );
@@ -247,7 +247,7 @@ class StratumInlineAlert extends StratumStatelessWidget {
       minWidth: metrics.minWidth,
       radius: theme.radius.md,
       padding: SpaceDirectional.insetOnly(
-        start: space.md,
+        start: space.sm,
         top: space.xs2,
         end: space.sm,
         bottom: space.xs2,

@@ -2,7 +2,7 @@ import 'dart:async';
 
 import 'package:flutter/foundation.dart';
 import 'package:flutter/widgets.dart';
-import 'package:flutter_localizations/flutter_localizations.dart';
+import 'package:material_ui/material_ui.dart' show GlobalMaterialLocalizations;
 import 'package:intl/intl.dart' as intl;
 
 import 'stratum_labels_en.dart';
@@ -78,8 +78,7 @@ abstract class StratumLabels {
   /// delegates.
   ///
   /// Returns a list of localizations delegates containing this delegate along with
-  /// GlobalMaterialLocalizations.delegate, GlobalCupertinoLocalizations.delegate,
-  /// and GlobalWidgetsLocalizations.delegate.
+  /// GlobalMaterialLocalizations.delegates.
   ///
   /// Additional delegates can be added by appending to this list in
   /// MaterialApp. This list does not have to be used at all if a custom list
@@ -87,9 +86,7 @@ abstract class StratumLabels {
   static const List<LocalizationsDelegate<dynamic>> localizationsDelegates =
       <LocalizationsDelegate<dynamic>>[
         delegate,
-        GlobalMaterialLocalizations.delegate,
-        GlobalCupertinoLocalizations.delegate,
-        GlobalWidgetsLocalizations.delegate,
+        ...GlobalMaterialLocalizations.delegates,
       ];
 
   /// A list of this localizations delegate's supported locales.
@@ -307,6 +304,78 @@ abstract class StratumLabels {
   /// In en, this message translates to:
   /// **'Video'**
   String get videoKindLabel;
+
+  /// Media preview picture word: the name a screen reader reads for a picture preview that has none.
+  ///
+  /// In en, this message translates to:
+  /// **'Picture'**
+  String get mediaPreviewPicture;
+
+  /// Media preview audio word: the name a screen reader reads for an audio preview that has none.
+  ///
+  /// In en, this message translates to:
+  /// **'Audio'**
+  String get mediaPreviewAudio;
+
+  /// Media preview file word: the name a screen reader reads for a file preview that has none.
+  ///
+  /// In en, this message translates to:
+  /// **'File'**
+  String get mediaPreviewFile;
+
+  /// Open picture text: the name a screen reader reads for the button of a picture preview that has no name.
+  ///
+  /// In en, this message translates to:
+  /// **'Open picture'**
+  String get mediaPreviewOpenPicture;
+
+  /// Open named picture text: the name a screen reader reads for the button of a picture preview, with its name.
+  ///
+  /// In en, this message translates to:
+  /// **'Open picture, {name}'**
+  String mediaPreviewOpenPictureNamed(String name);
+
+  /// Open video text: the name a screen reader reads for the button of a video preview that has no name.
+  ///
+  /// In en, this message translates to:
+  /// **'Open video'**
+  String get mediaPreviewOpenVideo;
+
+  /// Open named video text: the name a screen reader reads for the button of a video preview, with its name.
+  ///
+  /// In en, this message translates to:
+  /// **'Open video, {name}'**
+  String mediaPreviewOpenVideoNamed(String name);
+
+  /// Open audio text: the name a screen reader reads for the button of an audio preview that has no name.
+  ///
+  /// In en, this message translates to:
+  /// **'Open audio'**
+  String get mediaPreviewOpenAudio;
+
+  /// Open named audio text: the name a screen reader reads for the button of an audio preview, with its name.
+  ///
+  /// In en, this message translates to:
+  /// **'Open audio, {name}'**
+  String mediaPreviewOpenAudioNamed(String name);
+
+  /// Open file text: the name a screen reader reads for the button of a file preview that has no name.
+  ///
+  /// In en, this message translates to:
+  /// **'Open file'**
+  String get mediaPreviewOpenFile;
+
+  /// Open named file text: the name a screen reader reads for the button of a file preview, with its name.
+  ///
+  /// In en, this message translates to:
+  /// **'Open file, {name}'**
+  String mediaPreviewOpenFileNamed(String name);
+
+  /// Media preview remove file text: the name a screen reader reads for the remove button of a file preview that has no name.
+  ///
+  /// In en, this message translates to:
+  /// **'Remove file'**
+  String get mediaPreviewRemoveFile;
 
   /// Shift key name: the word a screen reader reads for the Shift key, and the word a large shortcut cap shows in lower case.
   ///

@@ -89,6 +89,7 @@ import 'package:stratum_ui_widgetbook/display/image.stories.dart' as _stratum_ui
 import 'package:stratum_ui_widgetbook/display/large_shortcut.stories.dart' as _stratum_ui_widgetbook_display_large_shortcut_stories;
 import 'package:stratum_ui_widgetbook/display/large_shortcut_group.stories.dart' as _stratum_ui_widgetbook_display_large_shortcut_group_stories;
 import 'package:stratum_ui_widgetbook/display/line_chart.stories.dart' as _stratum_ui_widgetbook_display_line_chart_stories;
+import 'package:stratum_ui_widgetbook/display/media_preview.stories.dart' as _stratum_ui_widgetbook_display_media_preview_stories;
 import 'package:stratum_ui_widgetbook/display/media_viewer.stories.dart' as _stratum_ui_widgetbook_display_media_viewer_stories;
 import 'package:stratum_ui_widgetbook/display/payment.stories.dart' as _stratum_ui_widgetbook_display_payment_stories;
 import 'package:stratum_ui_widgetbook/display/pie_chart.stories.dart' as _stratum_ui_widgetbook_display_pie_chart_stories;
@@ -105,6 +106,7 @@ import 'package:stratum_ui_widgetbook/feedback/alert.stories.dart' as _stratum_u
 import 'package:stratum_ui_widgetbook/feedback/alert_modal.stories.dart' as _stratum_ui_widgetbook_feedback_alert_modal_stories;
 import 'package:stratum_ui_widgetbook/feedback/buffering_bar.stories.dart' as _stratum_ui_widgetbook_feedback_buffering_bar_stories;
 import 'package:stratum_ui_widgetbook/feedback/callout.stories.dart' as _stratum_ui_widgetbook_feedback_callout_stories;
+import 'package:stratum_ui_widgetbook/feedback/compact_toast.stories.dart' as _stratum_ui_widgetbook_feedback_compact_toast_stories;
 import 'package:stratum_ui_widgetbook/feedback/empty_state_section.stories.dart' as _stratum_ui_widgetbook_feedback_empty_state_section_stories;
 import 'package:stratum_ui_widgetbook/feedback/indeterminate_progress_bar.stories.dart' as _stratum_ui_widgetbook_feedback_indeterminate_progress_bar_stories;
 import 'package:stratum_ui_widgetbook/feedback/inline_alert.stories.dart' as _stratum_ui_widgetbook_feedback_inline_alert_stories;
@@ -259,6 +261,7 @@ final components = <_widgetbook.Component>[
   _stratum_ui_widgetbook_display_large_shortcut_stories.StratumLargeShortcutComponent,
   _stratum_ui_widgetbook_display_large_shortcut_group_stories.StratumLargeShortcutGroupComponent,
   _stratum_ui_widgetbook_display_line_chart_stories.StratumLineChartComponent,
+  _stratum_ui_widgetbook_display_media_preview_stories.StratumMediaPreviewComponent,
   _stratum_ui_widgetbook_display_media_viewer_stories.MediaViewerComponent,
   _stratum_ui_widgetbook_display_payment_stories.PaymentPageComponent,
   _stratum_ui_widgetbook_display_pie_chart_stories.StratumPieChartComponent,
@@ -275,6 +278,7 @@ final components = <_widgetbook.Component>[
   _stratum_ui_widgetbook_feedback_alert_modal_stories.StratumAlertModalComponent,
   _stratum_ui_widgetbook_feedback_buffering_bar_stories.StratumBufferingBarComponent,
   _stratum_ui_widgetbook_feedback_callout_stories.StratumCalloutComponent,
+  _stratum_ui_widgetbook_feedback_compact_toast_stories.StratumToastHostComponent,
   _stratum_ui_widgetbook_feedback_empty_state_section_stories.StratumEmptyStateSectionComponent,
   _stratum_ui_widgetbook_feedback_indeterminate_progress_bar_stories.StratumIndeterminateProgressBarComponent,
   _stratum_ui_widgetbook_feedback_inline_alert_stories.StratumInlineAlertComponent,

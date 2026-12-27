@@ -401,7 +401,7 @@ Widget _shopScene(BuildContext context) => _screen(
       description: _stockBody.of(context),
       announce: false,
       accent: StratumFeedbackAccent.medium,
-      size: WidgetSize.small,
+      size: WidgetSize.medium,
     ),
     Text(_cartTotal.of(context)),
   ],

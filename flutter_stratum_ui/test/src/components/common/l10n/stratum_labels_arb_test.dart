@@ -356,6 +356,22 @@ final _getters = <String, String Function(StratumLabels)>{
     _placeholders['page']! as int,
     _placeholders['count']! as int,
   ),
+  'mediaPreviewPicture': (labels) => labels.mediaPreviewPicture,
+  'mediaPreviewAudio': (labels) => labels.mediaPreviewAudio,
+  'mediaPreviewFile': (labels) => labels.mediaPreviewFile,
+  'mediaPreviewOpenPicture': (labels) => labels.mediaPreviewOpenPicture,
+  'mediaPreviewOpenPictureNamed': (labels) =>
+      labels.mediaPreviewOpenPictureNamed(_placeholders['name']! as String),
+  'mediaPreviewOpenVideo': (labels) => labels.mediaPreviewOpenVideo,
+  'mediaPreviewOpenVideoNamed': (labels) =>
+      labels.mediaPreviewOpenVideoNamed(_placeholders['name']! as String),
+  'mediaPreviewOpenAudio': (labels) => labels.mediaPreviewOpenAudio,
+  'mediaPreviewOpenAudioNamed': (labels) =>
+      labels.mediaPreviewOpenAudioNamed(_placeholders['name']! as String),
+  'mediaPreviewOpenFile': (labels) => labels.mediaPreviewOpenFile,
+  'mediaPreviewOpenFileNamed': (labels) =>
+      labels.mediaPreviewOpenFileNamed(_placeholders['name']! as String),
+  'mediaPreviewRemoveFile': (labels) => labels.mediaPreviewRemoveFile,
   'qrCodeLabel': (labels) => labels.qrCodeLabel,
   'barcodeLabel': (labels) => labels.barcodeLabel,
   'codeExpiredText': (labels) => labels.codeExpiredText,
@@ -430,9 +446,9 @@ void main() {
   final en = _messages('stratum_labels_en.arb');
   final th = _messages('stratum_labels_th.arb');
 
-  test('the table holds exactly the 229 built-in string kinds', () {
+  test('the table holds exactly the 241 built-in string kinds', () {
     expect(en.keys.toSet(), _getters.keys.toSet());
-    expect(_getters, hasLength(229));
+    expect(_getters, hasLength(241));
   });
 
   test('the back label reads in English and Thai', () {

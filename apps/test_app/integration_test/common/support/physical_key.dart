@@ -6,6 +6,8 @@ final _physicalKeys = <LogicalKeyboardKey, PhysicalKeyboardKey>{
   LogicalKeyboardKey.arrowRight: PhysicalKeyboardKey.arrowRight,
   LogicalKeyboardKey.arrowLeft: PhysicalKeyboardKey.arrowLeft,
   LogicalKeyboardKey.delete: PhysicalKeyboardKey.delete,
+  LogicalKeyboardKey.enter: PhysicalKeyboardKey.enter,
+  LogicalKeyboardKey.escape: PhysicalKeyboardKey.escape,
   LogicalKeyboardKey.keyK: PhysicalKeyboardKey.keyK,
   LogicalKeyboardKey.metaLeft: PhysicalKeyboardKey.metaLeft,
 };

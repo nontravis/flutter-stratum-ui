@@ -1,13 +1,16 @@
 import 'package:flutter_stratum_ui/src/components/common/keyboard_shortcuts/shortcut_scope.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/keyboard_shortcuts/stratum_keyboard_shortcut.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/media/stratum_media_ratio.dart';
+import 'package:flutter_stratum_ui/src/components/common/model/media_viewer/media_viewer_item.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/overlay/stratum_overlay_side.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/shortcut/stratum_key.dart';
-import 'package:flutter_stratum_ui/src/components/display/image/image.dart';
+import 'package:flutter_stratum_ui/src/components/display/media_viewer/media_preview.dart';
 import 'package:flutter_stratum_ui/src/components/overlay/tooltip/rich_tooltip.dart';
 import 'package:material_ui/material_ui.dart' hide Badge;
 import 'package:widgetbook/widgetbook.dart' hide ThemeMode;
 
+import '../display/image_knobs.dart' show sampleSunsetPath;
+import '../display/open_in_stage.dart';
 import '../kit/accessibility_scenarios.dart';
 import '../kit/callback_report.dart';
 import '../kit/docs/catalog_docs.dart';
@@ -53,8 +56,11 @@ final _docs = CatalogDocs(
     'Put an important action behind a long-press: touch users find it hard.',
   ],
   accessibility: [
-    'With no action, the bubble is hidden from the screen reader: its text '
-        'names or describes the trigger, which carries the label.',
+    'With no action and no picture that opens, the bubble is hidden from the '
+        'screen reader: its text names or describes the trigger, which '
+        'carries the label.',
+    'A picture that opens takes a Tab stop and makes the bubble a region, as '
+        'an action does.',
     'With actions, each action reads as a button named by its label and takes '
         'a Tab stop in reading order.',
     'The bubble holds no tap target of its own: each action keeps the hit '
@@ -133,7 +139,12 @@ Widget _bubble(
   StratumRichTooltip(
     title: title?.of(context),
     description: description?.of(context),
-    image: image ? sampleRichTooltipImage(context) : null,
+    image: image
+        ? sampleRichTooltipImage(
+            context,
+            onPressed: openInStage(context, sampleRichTooltipItem),
+          )
+        : null,
     shortcut: shortcut,
     primaryActionLabel: primary?.of(context),
     secondaryActionLabel: secondary?.of(context),
@@ -256,10 +267,13 @@ const _premiumDescription = SampleText(
       'Click here and talk to a Stratum specialist today to upgrade and '
       'unlock this feature.',
 );
-const _premiumImageLabel = SampleText(th: 'พรีเมียม', en: 'Premium');
 const _premiumImageAlt = SampleText(
   th: 'ตัวอย่างฟีเจอร์พรีเมียม',
   en: 'Premium feature preview',
+);
+const _premiumItem = MediaViewerItem.image(
+  AssetImage(sampleSunsetPath),
+  tag: 'rich-tooltip-premium',
 );
 const _upgradeLabel = SampleText(th: 'อัปเกรด', en: 'Upgrade');
 
@@ -290,11 +304,11 @@ final List<GalleryExample> _figmaExamples = [
     build: (context) => StratumRichTooltip(
       title: _premiumTitle.of(context),
       description: _premiumDescription.of(context),
-      image: StratumImage(
-        image: null,
+      image: StratumMediaPreview(
+        item: _premiumItem,
         semanticLabel: _premiumImageAlt.of(context),
         ratio: StratumMediaRatio.r16x10,
-        label: _premiumImageLabel.of(context),
+        onPressed: openInStage(context, _premiumItem),
       ),
       primaryActionLabel: _upgradeLabel.of(context),
       secondaryActionLabel: _dismissLabel.of(context),

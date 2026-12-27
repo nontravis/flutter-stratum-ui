@@ -920,10 +920,10 @@ void main() {
       });
     }
 
-    testWidgets('a horizontal list draws none on macOS', (tester) async {
+    testWidgets('a horizontal list draws one on macOS', (tester) async {
       await tester.pumpWidget(host(list(axis: Axis.horizontal)));
 
-      expect(find.byType(StratumScrollbar), findsNothing);
+      expectStratumBarOnly();
     });
 
     testWidgets('a grid draws one on macOS', (tester) async {

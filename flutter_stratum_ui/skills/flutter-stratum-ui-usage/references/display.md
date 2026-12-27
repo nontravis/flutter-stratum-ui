@@ -1421,10 +1421,12 @@ when it closes.
   `delete` removes the item from the viewer on success, `openWith` also draws a button on the page, and `share` adds
   nothing. While a ready action
   runs, its button, or its More row, shows a spinner and reads as busy, and a second press does nothing. When it
-  ends, a Toast (the small size on a phone, else the theme's default size) tells the outcome: the action's own `successText` with a check icon, else "Saved" (`savedLabel`) for a
+  ends, a Toast (the medium look on a phone, else the theme's default size) tells the outcome: the action's own
+`successText` with a check icon, else "Saved" (`savedLabel`) for a
   `download` role and "Copied" (`copiedLabel`) for a `copy` role, and none for any other role; "Download failed. Try
   again." with Retry for `failed()`, "Download doesn't work with this file." with no Retry for `unsupported()`,
-  and "No app opens this file" for `noApp()`; `cancelled()` shows nothing. A `StratumToastHost` must sit above the
+  and "No app opens this file" for `noApp()`; `cancelled()` shows nothing. A `copy` role's success shows as the compact
+  notice (`StratumToastLayout.compact`); every other outcome shows as the card. A `StratumToastHost` must sit above the
   viewer, which `StratumApplication` installs by default; without one the action still runs with no Toast, and a debug build
   reports the missing host.
   `item.file` reads the item's file, null on an image or video item with none; `builtInLabel` and `successText` get
@@ -1504,8 +1506,79 @@ jumps paging, zoom, and the strip.
 
 **Related:** `StratumImage` and `StratumVideo` draw the thumbnails you open it from; `StratumMediaAttachment` is the
 chat tile whose `onMediaPressed` your app wires to `showMediaViewer`; the tile opens nothing on its own.
+`StratumMediaPreview` is the small picture or clip that opens the viewer by itself.
 
-**Catalog path:** Display / Media viewer
+**Catalog path:** Display / Media viewer / Media viewer
+
+## Media preview
+
+**When to use:** `StratumMediaPreview` shows one picture, clip, or file at a small size, from the same `MediaViewerItem`
+the media viewer takes: a file in an upload row, or the picture or clip of a popover, rich tooltip, or marketing modal.
+A press opens the viewer on that one item. For an attachment in a sent message use the chat attachments, and for a picture in
+page content that never opens use `StratumImage` or `StratumVideo`.
+
+**Short example:**
+
+```dart
+StratumMediaPreview(
+  item: MediaViewerItem.file(MediaViewerFile.bytes(bytes, name: 'report.pdf')),
+  fileName: 'report.pdf',
+)
+```
+
+**Key props:**
+
+- **`item`** — required; it decides the look. An image, or a file with a `cover`, draws the picture cropped to cover
+  the box; a video adds a play glyph. A file with no cover draws by its preview kind: audio a music glyph, a text file
+  its first lines, and any other file its format's mark. The first lines show only for UTF-8 bytes in memory
+  (`MediaViewerFile.bytes`), read from the first 4,096 bytes; a file on a path or behind a loader is never read for its
+  look, and it draws its mark, as empty or non-text bytes do.
+- **`fileName`** — null shows no name; set, it stays on one line at the bottom, cut in the middle so the ending shows,
+  with hidden and text-direction characters dropped.
+- **`ratio`** — a `StratumMediaRatio`, square by default; it gives the height from the parent's width.
+  `customWidth` and `customHeight` replace those sides, and with both set the preview fills that box.
+- **`semanticLabel`** — what the preview shows, in words.
+- **A press** — an item and nothing more is the default use: a tap, a click, Enter, or Space opens the viewer on that
+  one item, and an item with no `tag` still enlarges from the preview, a file with no picture included.
+- **`onPressed`** — runs in place of the viewer. Pass it for a PDF, viewer actions, or several items: a PDF needs
+  `showMediaViewer(context, items: [item], previewers: const [MediaViewerPdfPreviewer()])`, from
+  `flutter_stratum_ui_media_actions`. Set the item's `tag` there, so it still enlarges from the preview.
+- **`opensViewer`** — false shows the picture with no hover or press look and no Tab stop. It needs a name and refuses
+  `onPressed`; a debug build asserts.
+- **`openLabel`** — replaces the whole phrase a screen reader reads for the button, name included.
+- **`loading`** — true while the app works on the file: a picture or clip blurs, a text shows skeleton rows, and a bar
+  shows on every kind. `fileName` hides, and a press opens nothing. A picture that is only decoding shows the item's
+  `preview` blurred, else a shimmer, with no bar.
+- **`progress`** — the share done, from 0 to 1, held to the nearest end; null or NaN moves the bar with no end, and
+  reduced motion holds it still.
+- **A picture that cannot be shown** — draws "Cannot preview", keeps `fileName` under it, and a press opens nothing.
+  Where the whole phrase has no room, a picture glyph takes its place; a screen reader still reads the words.
+  `loading` wins over it.
+- **`onRemove`** — null shows no remove button; set, the button at the top end corner runs it and never opens the
+  viewer, in every state. Give a preview with a remove button 48 px or more on its short side, so a press in the
+  middle still opens it.
+- **`removeLabel`** replaces the remove button's whole phrase. **`loadingLabel`** and **`cannotPreviewLabel`** replace
+  their word only; the name and the percent stay, and `cannotPreviewLabel` also replaces the drawn text.
+
+**Variants:** picture, video, audio, text, or file, by the item.
+
+**Slots:** —
+
+**Responsive props:** None; it fills the width it is given.
+
+**Accessibility:** A screen reader reads one button, "Open picture, <name>", "Open video, <name>", "Open audio,
+<name>", or "Open file, <name>"; the item's real kind picks the word, so a PDF with a cover is a file. With
+`opensViewer` false it reads one image named `<name>`. The name is `semanticLabel`, else the item's `semanticLabel`,
+else the shown `fileName`, else the file's own name, even when none shows; with no name the button reads "Open picture"
+alone. Name a picture by what it shows.
+
+While loading or failed the button reads as disabled and keeps its Tab stop; its name ends in ", Loading", with the
+percent when `progress` is set, or ", Cannot preview". The remove button follows the preview for Tab and a screen
+reader and reads "Remove <name>"; with no name it reads "Remove photo", "Remove video", or "Remove file".
+
+**Related:** `showMediaViewer` shows the same item full screen; `StratumImage` and `StratumVideo` draw page content.
+
+**Catalog path:** Display / Media viewer / Media preview
 
 ## Planned
 

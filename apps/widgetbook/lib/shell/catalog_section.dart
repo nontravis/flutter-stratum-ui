@@ -107,6 +107,10 @@ abstract final class CatalogFolder {
   /// Figma file groups them on its Tooltip page.
   static const tooltip = '$_overlayLabel/Tooltip';
 
+  /// The Display folder holding the Media viewer and Media preview pages, as
+  /// the Figma file groups them on its Media viewer page.
+  static const mediaViewer = '$_displayLabel/Media viewer';
+
   /// The Feedback folder holding the Alert and Inline alert pages, as the
   /// Figma file groups them on its Alert page.
   static const alert = '$_feedbackLabel/Alert';
@@ -123,8 +127,8 @@ abstract final class CatalogFolder {
   /// pages, as the Figma file groups them on its State page.
   static const state = '$_feedbackLabel/State';
 
-  /// The Feedback folder holding the Toast and Inline toast pages, as the
-  /// Figma file groups them on its Toast page.
+  /// The Feedback folder holding the Toast, Inline toast, and Compact toast
+  /// pages, as the Figma file groups them on its Toast page.
   static const toast = '$_feedbackLabel/Toast';
 
   /// The Form folder holding the Dropdown, Tag dropdown, Text dropdown, and
