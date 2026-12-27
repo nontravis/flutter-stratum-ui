@@ -110,36 +110,164 @@ void main() {
     expect(_inGallery(find.textContaining('2025')), findsNothing);
   });
 
-  testWidgets('the visits chart ends at today', (tester) async {
+  testWidgets('each line chart draws its own data', (tester) async {
     await _openGallery<StratumLineChart>(
       tester,
       line.StratumLineChartComponent,
     );
 
-    final visits = tester
+    final charts = tester
         .widgetList<StratumLineChart>(find.byType(StratumLineChart))
-        .last;
-    expect(visits.series.single.points.last.date, DateTime(2026, 3, 16));
-    expect(visits.today, DateTime(2026, 3, 16));
-  });
-
-  testWidgets('a loss hangs below zero in red', (tester) async {
-    await _openGallery<StratumBarChart>(tester, bar.StratumBarChartComponent);
-
-    final months = tester
-        .widgetList<StratumBarChart>(find.byType(StratumBarChart))
-        .last
-        .bars;
-    expect(months, hasLength(12));
-    for (var index = 0; index < months.length; index++) {
-      final isLoss = const [1, 5, 8].contains(index);
-      expect(months[index].value < 0, isLoss, reason: 'bar ${index + 1}');
+        .toList();
+    final expected = [
+      (
+        color: ColorEnum.blue,
+        from: DateTime(2025, 3),
+        to: DateTime(2025, 3, 31),
+        today: null,
+        points: {
+          1: 0,
+          2: 0,
+          3: 8.1,
+          5: 5.9,
+          6: 8.1,
+          8: 3.9,
+          9: 5.9,
+          10: 4.5,
+          11: 5.9,
+          13: 5.9,
+          15: 3.1,
+          16: 3.9,
+          17: 2.3,
+          18: 5.9,
+          20: 3.9,
+          21: 4.5,
+          23: 4.5,
+          24: 2.3,
+          26: 5.8,
+          29: 3.6,
+          31: 8.3,
+        },
+      ),
+      (
+        color: ColorEnum.brand,
+        from: DateTime(2026, 3),
+        to: DateTime(2026, 3, 31),
+        today: DateTime(2026, 3, 16),
+        points: {
+          1: 0,
+          2: 8.1,
+          3: 5.9,
+          4: 8.1,
+          5: 3.9,
+          6: 5.9,
+          7: 5.9,
+          8: 3.1,
+          9: 2.3,
+          10: 5.9,
+          11: 3.9,
+          12: 4.5,
+          13: 2.3,
+          14: 5.8,
+          15: 3.6,
+          16: 8.3,
+        },
+      ),
+    ];
+    expect(charts, hasLength(expected.length));
+    for (var index = 0; index < expected.length; index++) {
+      final (:color, :from, :to, :today, :points) = expected[index];
+      final chart = charts[index];
+      final reason = 'line chart ${index + 1}';
+      expect(chart.from, from, reason: reason);
+      expect(chart.to, to, reason: reason);
+      expect(chart.today, today, reason: reason);
+      expect(chart.series.single.color, color, reason: reason);
       expect(
-        months[index].color,
-        isLoss ? ColorEnum.red : ColorEnum.green,
-        reason: 'bar ${index + 1}',
+        [
+          for (final point in chart.series.single.points)
+            (point.date, point.value),
+        ],
+        [
+          for (final MapEntry(key: day, :value) in points.entries)
+            (DateTime(from.year, from.month, day), value),
+        ],
+        reason: reason,
       );
     }
+  });
+
+  testWidgets('each bar chart draws its own data', (tester) async {
+    await _openGallery<StratumBarChart>(tester, bar.StratumBarChartComponent);
+
+    const gain = ColorEnum.green;
+    const loss = ColorEnum.red;
+    final charts = tester
+        .widgetList<StratumBarChart>(find.byType(StratumBarChart))
+        .toList();
+    final expected = [
+      (
+        from: DateTime(2026, 3, 9),
+        to: DateTime(2026, 3, 15),
+        bars: <(num, ColorEnum)>[
+          for (final value in <num>[4, 6.5, 5, 8, 6, 9, 7.5])
+            (value, ColorEnum.brand),
+        ],
+      ),
+      (
+        from: DateTime(2026),
+        to: DateTime(2026, 12, 31),
+        bars: <(num, ColorEnum)>[
+          (4, gain),
+          (-2.5, loss),
+          (5.5, gain),
+          (7, gain),
+          (6, gain),
+          (-4, loss),
+          (5, gain),
+          (7.5, gain),
+          (-2, loss),
+          (6.5, gain),
+          (8, gain),
+          (9.5, gain),
+        ],
+      ),
+    ];
+    expect(charts, hasLength(expected.length));
+    for (var index = 0; index < expected.length; index++) {
+      final (:from, :to, :bars) = expected[index];
+      final chart = charts[index];
+      final reason = 'bar chart ${index + 1}';
+      expect(chart.from, from, reason: reason);
+      expect(chart.to, to, reason: reason);
+      expect(
+        [for (final bar in chart.bars) (bar.value, bar.color ?? chart.color)],
+        bars,
+        reason: reason,
+      );
+    }
+  });
+
+  testWidgets('each pie draws its own shares', (tester) async {
+    await _openGallery<StratumPieChart>(tester, pie.StratumPieChartComponent);
+
+    expect(
+      [
+        for (final chart in tester.widgetList<StratumPieChart>(
+          find.byType(StratumPieChart),
+        ))
+          [for (final slice in chart.slices) (slice.value, slice.color)],
+      ],
+      [
+        [
+          (40, ColorEnum.green),
+          (25, ColorEnum.amber),
+          (20, ColorEnum.red),
+          (15, ColorEnum.blue),
+        ],
+        [(50, ColorEnum.blue), (30, ColorEnum.teal), (20, ColorEnum.violet)],
+      ],
+    );
   });
 
   testWidgets('a pie and its legend agree', (tester) async {
