@@ -98,12 +98,16 @@ class _MembershipStartPageState extends State<MembershipStartPage> {
       await _flow.signIn(_sampleAccount);
     } on Exception {
       hasFailed = true;
+    } on StateError {
+      // An account was signed in meanwhile; the page shows it.
+    } finally {
+      if (mounted) {
+        setState(() {
+          _isSigningIn = false;
+          _hasSignInFailed = hasFailed;
+        });
+      }
     }
-    if (!mounted) return;
-    setState(() {
-      _isSigningIn = false;
-      _hasSignInFailed = hasFailed;
-    });
   }
 
   Future<void> _signOut() async {
@@ -137,6 +141,14 @@ class _MembershipStartPageState extends State<MembershipStartPage> {
               title: 'Your application was sent',
               description: 'There is nothing more to do.',
             ),
+          if (_flow.isClosedElsewhere)
+            const StratumAlert(
+              feedbackState: FeedbackState.warning,
+              title: 'This application was already sent or deleted',
+              description:
+                  'That happened in another window or on another device. Your '
+                  'latest changes here were not sent.',
+            ),
           if (_hasSignInFailed)
             const StratumAlert(
               feedbackState: FeedbackState.negative,
@@ -160,8 +172,8 @@ class _MembershipStartPageState extends State<MembershipStartPage> {
             ),
           if (_flow.formState == _FormState.signedOut || _isSigningIn) ...[
             const _Words(
-              'Apply in four short steps. Sign in first, so your answers are '
-              'kept and you can go on later.',
+              'Apply in four short steps. Sign in first: your answers are kept '
+              'on our server as you type, so you can go on later.',
             ),
             StratumButton(
               label: 'Sign in with a sample account',
@@ -170,13 +182,13 @@ class _MembershipStartPageState extends State<MembershipStartPage> {
             ),
           ] else ...[
             const _Words(
-              'Four short steps. Your answers are kept for 30 days, so you can '
-              'stop and go on later.',
+              'Four short steps. Your answers are kept on our server as you '
+              'type, for 30 days, so you can stop and go on later.',
             ),
             if (_flow.isLoaded) ...[
               if (_flow.hasUndeletedServerDraft) _UndeletedDraft(flow: _flow),
               StratumButton(
-                label: _flow.isSent
+                label: _flow.isOver
                     ? 'Start another application'
                     : 'Open the application form',
                 onPressed: _openForm,
@@ -409,6 +421,7 @@ class _StepFrameState extends State<_StepFrame> {
                             child: StratumButton(
                               label: widget.nextLabel,
                               loading: flow.isSending,
+                              disabled: _isLeaving,
                               onPressed: widget.onNext,
                             ),
                           ),
@@ -713,6 +726,10 @@ class _TextStepState extends State<_TextStep> {
         footer: widget.footer,
         onNext: _next,
         fields: [
+          if (widget.step == MembershipStep.personal)
+            const _Words(
+              'What you enter is kept on our server as you type, for 30 days.',
+            ),
           for (final field in widget.fields)
             _FocusTarget(
               node: _nodes[field]!,
@@ -801,6 +818,8 @@ class _ConfirmStepState extends State<_ConfirmStep> {
       await _flow.submit(password: _password.text);
     } on PasswordRefused {
       isRefused = true;
+    } on DraftClosed {
+      // The form has ended; the router goes to the start page, which says so.
     } on Exception {
       // Never log it: your server client's error may hold the password.
       hasFailed = true;

@@ -13,6 +13,8 @@ import 'package:stratum_ui_example/membership/membership_flow.dart';
 import 'package:stratum_ui_example/membership/membership_recipe.dart';
 import 'package:stratum_ui_example/membership/membership_server_stand_in.dart';
 
+import '../support/pump_until.dart';
+
 const _account = 'ann';
 const _password = 'sample-secret';
 const _saveDelay = Duration(milliseconds: 500);
@@ -37,14 +39,9 @@ class _HeldServer extends MembershipServerStandIn {
   Future<ServerDraft?> readDraft({
     required String accountId,
     String? draftId,
-    Set<String> except = const {},
   }) async {
     await holdRead?.future;
-    return super.readDraft(
-      accountId: accountId,
-      draftId: draftId,
-      except: except,
-    );
+    return super.readDraft(accountId: accountId, draftId: draftId);
   }
 
   @override
@@ -90,19 +87,6 @@ base class _Storage extends InMemorySharedPreferencesAsync {
     }
     return super.clear(parameters, options);
   }
-}
-
-/// Pumps short real delays until [finder] finds something: the splash loads
-/// the theme on the real event loop.
-Future<void> _pumpUntil(WidgetTester tester, Finder finder) async {
-  for (var i = 0; i < 500; i++) {
-    if (finder.evaluate().isNotEmpty) return;
-    await tester.runAsync(
-      () => Future<void>.delayed(const Duration(milliseconds: 10)),
-    );
-    await tester.pump();
-  }
-  fail('never showed: $finder');
 }
 
 Finder _field(String label) => find.widgetWithText(StratumTextInput, label);
@@ -151,7 +135,7 @@ void main() {
   /// Shows the app at [location] and waits until its draft is read.
   Future<void> open(WidgetTester tester, String location) async {
     await start(tester, location);
-    await _pumpUntil(tester, find.byType(StratumLeftToggle));
+    await pumpUntil(tester, find.byType(StratumLeftToggle));
     await tester.pumpAndSettle();
   }
 
@@ -491,6 +475,136 @@ void main() {
     hold.complete();
   });
 
+  testWidgets('Next does nothing while Back waits for a slow save', (
+    tester,
+  ) async {
+    await keepDraft();
+    await open(tester, '/membership/interests');
+    final hold = server.hold = Completer<void>();
+    await tester.tap(find.text('Business'));
+    await tester.pump();
+    await tester.ensureVisible(_button('Back'));
+    await tester.tap(_button('Back'));
+    await tester.pump();
+
+    await tester.tap(_button('Next'), warnIfMissed: false);
+    await tester.pump();
+
+    expect(location(), '/membership/interests');
+    server.hold = null;
+    hold.complete();
+    await tester.pumpAndSettle();
+    expect(location(), '/');
+  });
+
+  testWidgets('a second back press while the first waits for a slow save asks '
+      'only once', (tester) async {
+    await keepDraft();
+    await open(tester, '/membership/interests');
+    final hold = server.hold = Completer<void>();
+    await tester.tap(find.text('Business'));
+    await tester.pump();
+
+    await tester.binding.handlePopRoute();
+    await tester.pump(const Duration(milliseconds: 900));
+    await tester.binding.handlePopRoute();
+    await tester.pump(const Duration(milliseconds: 100));
+    await tester.pump(const Duration(milliseconds: 400));
+    await tester.tap(find.text('Stay'));
+    await tester.pump(const Duration(milliseconds: 400));
+    await tester.pump(const Duration(seconds: 1));
+
+    expect(find.byType(StratumAlertModal), findsNothing);
+    expect(location(), '/membership/interests');
+    server.hold = null;
+    hold.complete();
+    await tester.pumpAndSettle();
+  });
+
+  testWidgets('an application sent in another tab ends the form with words of '
+      'its own, and another one starts empty', (tester) async {
+    await keepDraft();
+    await open(tester, '/membership/confirm');
+    final other = newFlow();
+    await other.open();
+    await other.submit(password: _password);
+    other.dispose();
+    await press(tester, _button('Back'));
+
+    await type(tester, 'Address', '2 Sample Road');
+    await tester.pump(_saveDelay);
+    await tester.pumpAndSettle();
+
+    expect(location(), '/');
+    expect(
+      find.text('This application was already sent or deleted'),
+      findsOneWidget,
+    );
+    expect(find.text('Your application was sent'), findsNothing);
+    await press(tester, _button('Start another application'));
+    expect(location(), '/membership/interests');
+    router.go('/');
+    await tester.pumpAndSettle();
+    expect(find.textContaining('already sent or deleted'), findsNothing);
+  });
+
+  testWidgets(
+    'a send of a draft deleted in another tab says so, and never that '
+    'it was sent',
+    (tester) async {
+      await keepDraft();
+      await open(tester, '/membership/confirm');
+      final other = newFlow();
+      await other.open();
+      await other.startOver();
+      other.dispose();
+
+      await type(tester, 'Account password', _password);
+      await press(tester, _button('Send application'));
+
+      expect(location(), '/');
+      expect(
+        find.text('This application was already sent or deleted'),
+        findsOneWidget,
+      );
+      expect(find.text('Your application was sent'), findsNothing);
+    },
+  );
+
+  testWidgets('a sign-in that finds an account signed in meanwhile shows that '
+      'account, with no button left loading', (tester) async {
+    server = _HeldServer(now: () => now);
+    await open(tester, '/');
+    final hold = server.holdRead = Completer<void>();
+    final first = flow.signIn(_account);
+    await tester.tap(_button('Sign in with a sample account'));
+    await tester.pump();
+
+    server.holdRead = null;
+    hold.complete();
+    await first;
+    await tester.pumpAndSettle();
+
+    expect(_button('Sign in with a sample account'), findsNothing);
+    expect(_button('Open the application form'), findsOneWidget);
+  });
+
+  testWidgets('the start page, signed out and in, and step 2 say that answers '
+      'go to the server as they are typed', (tester) async {
+    server = _HeldServer(now: () => now);
+    await open(tester, '/');
+    final words = find.textContaining('on our server as you type');
+    expect(words, findsOneWidget);
+    await press(tester, _button('Sign in with a sample account'));
+    expect(words, findsOneWidget);
+
+    flow.changeInterests(_interests);
+    router.go('/membership/personal');
+    await tester.pumpAndSettle();
+
+    expect(words, findsOneWidget);
+  });
+
   testWidgets('going to the next step saves at once and does not ask', (
     tester,
   ) async {
@@ -592,6 +706,15 @@ void main() {
     expect(location(), '/membership/confirm');
     await tester.enterText(_field('Account password'), 'other');
     expect(find.text('other'), findsNothing);
+    // Enter on a keyboard, which no button blocks.
+    tester
+        .widget<EditableText>(
+          find.descendant(
+            of: _field('Account password'),
+            matching: find.byType(EditableText),
+          ),
+        )
+        .onSubmitted!(_password);
 
     server
       ..isOnline.value = false
@@ -599,6 +722,7 @@ void main() {
     hold.complete();
     await tester.pumpAndSettle();
     expect(find.text('Your application was not sent'), findsOneWidget);
+    expect(server.sends, 1);
     server.isOnline.value = true;
     await press(tester, _button('Retry'));
 
@@ -757,6 +881,8 @@ void main() {
       'my_application.cc',
       'MembershipFlow.signOut',
       'another provider',
+      'Sign out button',
+      'privacy notice',
     ]) {
       expect(find.textContaining(text), findsWidgets, reason: text);
     }
@@ -805,11 +931,11 @@ void main() {
     final hold = server.holdRead = Completer<void>();
     await start(tester, '/membership/personal');
 
-    await _pumpUntil(tester, find.text('Reading your saved answers'));
+    await pumpUntil(tester, find.text('Reading your saved answers'));
 
     server.holdRead = null;
     hold.complete();
-    await _pumpUntil(tester, find.text(_personal.fullName));
+    await pumpUntil(tester, find.text(_personal.fullName));
     await tester.pumpAndSettle();
     expect(find.text('Reading your saved answers'), findsNothing);
   });

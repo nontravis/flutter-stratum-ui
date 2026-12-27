@@ -9,6 +9,11 @@ import 'package:stratum_ui_example/membership/membership_server_stand_in.dart';
 
 const _saveDelay = Duration(milliseconds: 500);
 
+/// How long the flow waits for one server call. One with no answer by then
+/// counts as [ServerUnreachable], so it holds up no later save, send, or
+/// sign-in for good.
+const serverDeadline = Duration(seconds: 15);
+
 const _noInterests = InterestAnswers(topics: {}, shirtSize: null);
 const _noPersonal = PersonalAnswers(
   fullName: '',
@@ -52,6 +57,7 @@ class MembershipFlow extends ChangeNotifier {
   bool _isReading = false;
   bool _isSending = false;
   bool _isSent = false;
+  bool _isClosedElsewhere = false;
   bool _isOnServer = false;
 
   /// Discarded draft ids by account that the device could not store.
@@ -102,6 +108,14 @@ class MembershipFlow extends ChangeNotifier {
   /// [startAnother].
   bool get isSent => _isSent;
 
+  /// Whether the server took no more answers for the draft, since it was sent
+  /// or deleted elsewhere, so the form ended without them; until
+  /// [startAnother].
+  bool get isClosedElsewhere => _isClosedElsewhere;
+
+  /// Whether the last form ended, sent or not, until [startAnother].
+  bool get isOver => _isSent || _isClosedElsewhere;
+
   /// Whether Start over could not delete the server's draft yet.
   bool get hasUndeletedServerDraft => _hasUndeletedServerDraft;
 
@@ -147,8 +161,7 @@ class MembershipFlow extends ChangeNotifier {
         if (_isLoaded || accountId == null) return;
         await _restore(accountId, _signOuts);
       } finally {
-        _isReading = false;
-        _changed();
+        _endReading(signOuts);
       }
     });
   }
@@ -162,7 +175,7 @@ class MembershipFlow extends ChangeNotifier {
     await _inTurn(() async {
       // A call before this one may have signed an account in.
       _checkSignedOut();
-      await _server.readDraft(accountId: accountId);
+      await _answered(_server.readDraft(accountId: accountId));
       if (signOuts != _signOuts) return;
       await _device.saveSignedInAccount(accountId);
       await _restore(accountId, signOuts);
@@ -197,7 +210,8 @@ class MembershipFlow extends ChangeNotifier {
   ///
   /// A failure shows in [saveStatus] and leaves the answers unsaved. When
   /// another tab ended the sign-in, it sends nothing and clears the flow as
-  /// [signOut] does.
+  /// [signOut] does. When the draft was sent or deleted elsewhere, it ends the
+  /// form with [isClosedElsewhere].
   Future<void> saveNow() {
     _saveTimer?.cancel();
     final drops = _drops;
@@ -231,7 +245,9 @@ class MembershipFlow extends ChangeNotifier {
   /// Throws [StateError], and sends nothing, unless [isLoaded] and still signed
   /// in at its turn. Throws [ServerUnreachable] and keeps the drafts and the
   /// draft id, so sending again makes no second application; [PasswordRefused]
-  /// keeps them too.
+  /// keeps them too. Throws [DraftClosed] once the server took other answers
+  /// for this draft, or deleted it; the form then ends with
+  /// [isClosedElsewhere].
   ///
   /// Never log or show an error of your own server client from here: it may
   /// hold the request, password included.
@@ -253,13 +269,20 @@ class MembershipFlow extends ChangeNotifier {
         if (!await _isStillSignedIn(accountId, signOuts)) {
           throw StateError('The sign-in ended before the form was sent');
         }
-        await _server.submit(
-          accountId: accountId,
-          draftId: draftId,
-          interests: interests,
-          personal: personal,
-          password: password,
-        );
+        try {
+          await _answered(
+            _server.submit(
+              accountId: accountId,
+              draftId: draftId,
+              interests: interests,
+              personal: personal,
+              password: password,
+            ),
+          );
+        } on DraftClosed {
+          if (drops == _drops) await _endClosedDraft(accountId, draftId);
+          rethrow;
+        }
         // A Start over or sign-out during the send deletes the drafts itself.
         if (drops != _drops) return;
         _drop();
@@ -274,9 +297,10 @@ class MembershipFlow extends ChangeNotifier {
     }
   }
 
-  /// Ends [isSent], so the form can be filled in again.
+  /// Ends [isOver], so the form can be filled in again.
   void startAnother() {
     _isSent = false;
+    _isClosedElsewhere = false;
     _changed();
   }
 
@@ -316,6 +340,20 @@ class MembershipFlow extends ChangeNotifier {
     _isOnServer = false;
   }
 
+  /// Ends the form of a draft the server takes no more answers for, never under
+  /// a new id: that would store an accepted form's answers a second time.
+  Future<void> _endClosedDraft(String accountId, String draftId) async {
+    _drop();
+    _isClosedElsewhere = true;
+    _changed();
+    try {
+      // This draft alone: another tab may have started a new one by now.
+      await _device.clearDiscarded(accountId: accountId, draftId: draftId);
+    } on Exception {
+      // It is offered once more, and its next save ends the form again.
+    }
+  }
+
   void _checkSignedOut() {
     if (_accountId != null) throw StateError('Sign out before you sign in');
   }
@@ -336,8 +374,17 @@ class MembershipFlow extends ChangeNotifier {
     _isReading = false;
     _isSending = false;
     _isSent = false;
+    _isClosedElsewhere = false;
     _accountId = null;
     _hasUndeletedServerDraft = false;
+    _changed();
+  }
+
+  /// Ends [isReading], unless the sign-in it read for ended after [signOuts]: a
+  /// newer read may run by now.
+  void _endReading(int signOuts) {
+    if (signOuts != _signOuts) return;
+    _isReading = false;
     _changed();
   }
 
@@ -355,11 +402,13 @@ class MembershipFlow extends ChangeNotifier {
       final sent =
           (draft == null
               ? null
-              : await _server.readDraft(
-                  accountId: accountId,
-                  draftId: draft.draftId,
+              : await _answered(
+                  _server.readDraft(
+                    accountId: accountId,
+                    draftId: draft.draftId,
+                  ),
                 )) ??
-          await _server.readDraft(accountId: accountId);
+          await _answered(_server.readDraft(accountId: accountId));
       if (!await _isStillSignedIn(accountId, signOuts)) return;
       // Never show an account the answers of another one.
       if (sent != null && sent.accountId != accountId) return;
@@ -372,8 +421,7 @@ class MembershipFlow extends ChangeNotifier {
     } on ServerUnreachable {
       // [isLoaded] stays false until [open] is called again.
     } finally {
-      _isReading = false;
-      _changed();
+      _endReading(signOuts);
     }
   }
 
@@ -404,7 +452,9 @@ class MembershipFlow extends ChangeNotifier {
         ...?_unmarked[accountId],
       };
       for (final draftId in discarded) {
-        await _server.deleteDraft(accountId: accountId, draftId: draftId);
+        await _answered(
+          _server.deleteDraft(accountId: accountId, draftId: draftId),
+        );
         await _device.clearDiscarded(accountId: accountId, draftId: draftId);
         _unmarked[accountId]?.remove(draftId);
       }
@@ -428,6 +478,9 @@ class MembershipFlow extends ChangeNotifier {
         _savedEdits = edit;
       }
       _saveStatus = DraftSaveStatus.saved;
+    } on DraftClosed {
+      if (drops != _drops) return;
+      return _endClosedDraft(_accountId!, _draftId!);
     } on Exception {
       // Never log it: its text may quote an answer or an id.
       if (drops != _drops) return;
@@ -460,16 +513,24 @@ class MembershipFlow extends ChangeNotifier {
       personal.phone,
     ].any((answer) => answer.isNotEmpty);
     if (!hasPersonal && !_isOnServer) return;
-    await _server.saveDraft(
-      ServerDraft(
-        draftId: draftId,
-        accountId: accountId,
-        savedAt: savedAt,
-        answers: personal,
+    await _answered(
+      _server.saveDraft(
+        ServerDraft(
+          draftId: draftId,
+          accountId: accountId,
+          savedAt: savedAt,
+          answers: personal,
+        ),
       ),
     );
     if (drops == _drops) _isOnServer = true;
   }
+
+  /// The answer of a server [call], waited for until [serverDeadline].
+  Future<T> _answered<T>(Future<T> call) => call.timeout(
+    serverDeadline,
+    onTimeout: () => throw const ServerUnreachable(),
+  );
 
   /// Runs [task] after the calls before it, so none overwrites another's work.
   Future<T> _inTurn<T>(Future<T> Function() task) {

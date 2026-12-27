@@ -11,7 +11,9 @@
 // - membership_demo.dart: the demo switch and the setup list; leave it out.
 //
 // In your copy, also drop what this file takes from the example app: the font
-// licenses, LeaveCheckedRecipe, and the footers.
+// licenses, LeaveCheckedRecipe, MembershipStandInScope with the server it takes,
+// and the footers. In a router of your own, keep _RedirectSignal, which drops
+// typed text from the page, and _reopen, which follows another tab.
 import 'dart:async';
 
 import 'package:flutter_stratum_ui/flutter_stratum_ui.dart';
@@ -116,7 +118,7 @@ String? _redirect(MembershipFlow flow, GoRouterState state) {
     return step == MembershipStep.confirm ? null : MembershipStep.confirm.path;
   }
   if (path == '/') return null;
-  if (flow.accountId == null || flow.isSent) return '/';
+  if (flow.accountId == null || flow.isOver) return '/';
   // The page says that the answers are read, or could not be.
   if (!flow.isLoaded) return null;
   final first = flow.firstIncompleteStep;
@@ -137,27 +139,27 @@ class _RedirectSignal extends ChangeNotifier {
   bool _isLoaded = false;
   bool _hasDraft = false;
   bool _isSending = false;
-  bool _isSent = false;
+  bool _isOver = false;
 
   void _follow() {
     final isSignInOver = _accountId != null && _flow.accountId != _accountId;
     final isDraftGone = _hasDraft && !_flow.hasDraft;
-    final isAccepted = !_isSent && _flow.isSent;
-    if (isSignInOver || isDraftGone || isAccepted) {
+    final hasEnded = !_isOver && _flow.isOver;
+    if (isSignInOver || isDraftGone || hasEnded) {
       unawaited(_forgetTypedText());
     }
     if (_flow.accountId == _accountId &&
         _flow.isLoaded == _isLoaded &&
         _flow.hasDraft == _hasDraft &&
         _flow.isSending == _isSending &&
-        _flow.isSent == _isSent) {
+        _flow.isOver == _isOver) {
       return;
     }
     _accountId = _flow.accountId;
     _isLoaded = _flow.isLoaded;
     _hasDraft = _flow.hasDraft;
     _isSending = _flow.isSending;
-    _isSent = _flow.isSent;
+    _isOver = _flow.isOver;
     notifyListeners();
   }
 

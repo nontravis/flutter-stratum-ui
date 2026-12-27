@@ -51,11 +51,12 @@ void main() {
     String draftId, {
     String accountId = 'ann',
     String password = 'sample-secret',
+    PersonalAnswers personal = _personal,
   }) => server.submit(
     accountId: accountId,
     draftId: draftId,
     interests: const InterestAnswers(topics: {'design'}, shirtSize: 'M'),
-    personal: _personal,
+    personal: personal,
     password: password,
   );
 
@@ -85,8 +86,7 @@ void main() {
     expect(await server.readDraft(accountId: 'ann'), isNotNull);
   });
 
-  test('with no draft id an account gets its own newest draft, never one in '
-      'except', () async {
+  test('with no draft id an account gets its own newest draft', () async {
     await server.saveDraft(_draft('old'));
     await server.saveDraft(_draft('new', after: const Duration(hours: 2)));
     await server.saveDraft(_draft('mid', after: const Duration(hours: 1)));
@@ -95,10 +95,8 @@ void main() {
     );
 
     final newest = await server.readDraft(accountId: 'ann');
-    final next = await server.readDraft(accountId: 'ann', except: {'new'});
 
     expect(newest?.draftId, 'new');
-    expect(next?.draftId, 'mid');
   });
 
   test('the same draft id sent twice makes one application and both calls '
@@ -110,6 +108,39 @@ void main() {
       'ann': ['d1'],
     });
   });
+
+  test('an accepted draft id sent again with other answers is refused, and '
+      'the first application stays', () async {
+    await submit('d1');
+
+    await expectLater(
+      submit(
+        'd1',
+        personal: const PersonalAnswers(
+          fullName: 'Ann Example',
+          nationalId: '1234567890123',
+          address: '2 Sample Road',
+          phone: '0800000000',
+        ),
+      ),
+      throwsA(isA<DraftClosed>()),
+    );
+
+    expect((await stored())['applications'], {
+      'ann': ['d1'],
+    });
+  });
+
+  test(
+    'a send of a deleted draft id is refused and makes no application',
+    () async {
+      await server.deleteDraft(accountId: 'ann', draftId: 'd1');
+
+      await expectLater(submit('d1'), throwsA(isA<DraftClosed>()));
+
+      expect((await stored())['applications'], isEmpty);
+    },
+  );
 
   test('another account that sends the same draft id takes over no '
       'application', () async {

@@ -24,6 +24,8 @@ import 'package:stratum_ui_example/transition_demo.dart';
 import 'package:stratum_ui_example/typography_demo.dart';
 import 'package:stratum_ui_example/web_view_demo.dart';
 
+import 'support/pump_until.dart';
+
 const _recipeNames = [
   'Web view demo',
   'Typography demo',
@@ -322,17 +324,7 @@ void main() {
         ),
       );
       await tester.tap(find.text('Form'));
-      // The splash loads the theme on the real event loop.
-      for (
-        var i = 0;
-        i < 500 && find.byType(StratumLeftToggle).evaluate().isEmpty;
-        i++
-      ) {
-        await tester.runAsync(
-          () => Future<void>.delayed(const Duration(milliseconds: 10)),
-        );
-        await tester.pump();
-      }
+      await pumpUntil(tester, find.byType(StratumLeftToggle));
       router.go(
         personal == null ? '/membership/personal' : '/membership/confirm',
       );
@@ -414,6 +406,40 @@ void main() {
       expect(find.byType(MembershipRecipeApp), findsNothing);
       hold.complete();
       await tester.pumpAndSettle();
+      expect(tester.takeException(), isNull);
+    });
+
+    testWidgets("asks on the browser's back, and shows no second list over "
+        'the form', (tester) async {
+      await openForm(tester);
+      server.isOnline.value = false;
+      await typeName(tester);
+      Future<void> browserBack() async {
+        await tester.binding.defaultBinaryMessenger.handlePlatformMessage(
+          'flutter/navigation',
+          const JSONMethodCodec().encodeMethodCall(
+            const MethodCall('pushRouteInformation', {
+              'location': '/',
+              'state': null,
+            }),
+          ),
+          (_) {},
+        );
+        await tester.pumpAndSettle();
+      }
+
+      await browserBack();
+      expect(find.byType(StratumAlertModal), findsOneWidget);
+      expect(find.text('Stratum recipes'), findsNothing);
+      await tester.tap(find.text('Stay'));
+      await tester.pumpAndSettle();
+      expect(find.text('Ann Typed'), findsOneWidget);
+
+      await browserBack();
+      await tester.tap(find.text('Leave'));
+      await tester.pumpAndSettle();
+      expect(find.text('Membership application'), findsOneWidget);
+      expect(find.byType(MembershipRecipeApp), findsOneWidget);
       expect(tester.takeException(), isNull);
     });
 

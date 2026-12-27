@@ -61,19 +61,55 @@ const List<RecipeEntry> recipeEntries = [
 
 /// Lists [entries] and opens the picked recipe full screen, on its own
 /// navigator, so the recipe keeps its own app and runs as it does alone.
-class RecipesHomeApp extends StatelessWidget {
+class RecipesHomeApp extends StatefulWidget {
   const RecipesHomeApp({super.key, this.entries = recipeEntries});
 
   final List<RecipeEntry> entries;
 
   @override
-  Widget build(BuildContext context) {
-    return MaterialApp(
-      title: 'Stratum recipes',
-      debugShowCheckedModeBanner: false,
-      home: _RecipesPage(entries: entries),
-    );
+  State<RecipesHomeApp> createState() => _RecipesHomeAppState();
+}
+
+class _RecipesHomeAppState extends State<RecipesHomeApp> {
+  late final _router = _RecipesRouter(widget.entries);
+
+  @override
+  void dispose() {
+    _router.dispose();
+    super.dispose();
   }
+
+  // A router, but no route information: an app with a `home` would take the
+  // browser's back from the open recipe and put a second list over it.
+  @override
+  Widget build(BuildContext context) => MaterialApp.router(
+    title: 'Stratum recipes',
+    debugShowCheckedModeBanner: false,
+    routerDelegate: _router,
+  );
+}
+
+/// Shows the list as the one page; an opened recipe is pushed over it.
+class _RecipesRouter extends RouterDelegate<Object>
+    with ChangeNotifier, PopNavigatorRouterDelegateMixin<Object> {
+  _RecipesRouter(this._entries);
+
+  final List<RecipeEntry> _entries;
+
+  @override
+  final navigatorKey = GlobalKey<NavigatorState>();
+
+  @override
+  Widget build(BuildContext context) => Navigator(
+    key: navigatorKey,
+    pages: [MaterialPage<void>(child: _RecipesPage(entries: _entries))],
+    // The list is never removed.
+    onDidRemovePage: (_) {},
+  );
+
+  /// Never called: the app reads no address.
+  @override
+  Future<void> setNewRoutePath(Object configuration) async {}
 }
 
 class _RecipesPage extends StatefulWidget {

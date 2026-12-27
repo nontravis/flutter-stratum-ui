@@ -13,15 +13,22 @@
 //
 // A real server also:
 // - checks on every call, submit included, that the account owns the draft;
+// - deletes with success, and touches no application, when the draft id is
+//   unknown, deleted, or accepted;
 // - checks the password, limits the tries, and checks every answer again;
 // - sets the save time itself, and deletes old drafts on a schedule;
-// - refuses a save of a draft it already accepted;
+// - refuses a save of a draft it already accepted, and a send of it with other
+//   answers;
+// - gives each refusal, such as a locked account or an ended session, an error
+//   and words of its own, with no Retry that sends the password again;
+// - takes TLS alone, refuses calls from other sites when the session is a
+//   cookie, and encrypts the stored IDs;
 // - keeps one open draft per account; here, one made in another tab stays after
 //   a Start over or an accepted form, and is offered later;
 // - keeps answers and passwords out of logs, error text, and device backups.
 //
-// A real client sets a timeout on each call: one that never answers holds up
-// every later save, send, and sign-in.
+// The flow gives up on a call at its deadline. A real client cancels the
+// request then, or an older save could land after a newer one.
 import 'dart:async';
 import 'dart:convert';
 
@@ -50,7 +57,7 @@ class ServerDraft {
   final PersonalAnswers answers;
 }
 
-/// The draft id was accepted or deleted, so it takes no more saves.
+/// The draft id was accepted or deleted, so it takes no more answers.
 class DraftClosed implements Exception {
   const DraftClosed();
 }
@@ -72,6 +79,10 @@ class MembershipServerStandIn {
   final _preferences = SharedPreferencesAsync();
   Future<void> _last = Future.value();
 
+  /// What [submit] accepted since the start, to know a send that came twice;
+  /// in memory alone.
+  final Set<String> _accepted = {};
+
   /// While false, every call throws [ServerUnreachable].
   final ValueNotifier<bool> isOnline = ValueNotifier(true);
 
@@ -79,17 +90,15 @@ class MembershipServerStandIn {
 
   /// Returns the newest draft of [accountId], or null.
   ///
-  /// [draftId] narrows the answer to that draft; [except] leaves drafts out.
+  /// [draftId] narrows the answer to that draft.
   Future<ServerDraft?> readDraft({
     required String accountId,
     String? draftId,
-    Set<String> except = const {},
   }) => _call((data) {
     ServerDraft? newest;
     for (final draft in data.drafts) {
       if (draft.accountId != accountId) continue;
       if (draftId != null && draft.draftId != draftId) continue;
-      if (except.contains(draft.draftId)) continue;
       if (newest == null || draft.savedAt.isAfter(newest.savedAt)) {
         newest = draft;
       }
@@ -115,11 +124,12 @@ class MembershipServerStandIn {
     data.removeDraft(accountId, draftId);
   });
 
-  /// Accepts the form once per draft, then deletes that draft. Throws
-  /// [PasswordRefused], and changes nothing, for [refusedSamplePassword].
+  /// Accepts the form once per draft, then deletes that draft. The same
+  /// answers sent again succeed: the first reply may have been lost.
   ///
-  /// Keeps only the two ids: [interests], [personal], and [password] are what
-  /// a real server takes, and this one stores none of them.
+  /// Throws [PasswordRefused] for [refusedSamplePassword], and [DraftClosed]
+  /// for a deleted draft or other answers than the accepted ones; both change
+  /// nothing. Stores the two ids alone, never an answer or the [password].
   Future<void> submit({
     required String accountId,
     required String draftId,
@@ -128,6 +138,19 @@ class MembershipServerStandIn {
     required String password,
   }) => _call((data) {
     if (password == refusedSamplePassword) throw const PasswordRefused();
+    final sent = jsonEncode([
+      accountId,
+      draftId,
+      [...interests.topics]..sort(),
+      interests.shirtSize,
+      personal.fullName,
+      personal.nationalId,
+      personal.address,
+      personal.phone,
+    ]);
+    if (_accepted.contains(sent)) return;
+    if (data.isClosed(accountId, draftId)) throw const DraftClosed();
+    _accepted.add(sent);
     data.applications.putIfAbsent(accountId, () => {}).add(draftId);
     data.removeDraft(accountId, draftId);
   });

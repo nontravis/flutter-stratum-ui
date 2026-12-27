@@ -114,14 +114,20 @@ class MembershipSetupList extends StatelessWidget {
         '2. Your own sign-in, in place of the stub: call MembershipFlow.signIn '
         'after it, and keep the session token out of preferences. Call '
         'MembershipFlow.signOut wherever your session ends, an expired one '
-        'included, or the next account sees these answers. When another '
+        'included, or the next account sees these answers. The Sign out button '
+        'must also end your own session: on the device first, online or not, '
+        'then on the server. When another '
         "provider signs your EndUsers in, never ask for that provider's "
         'password: replace the last step with its own fresh sign-in.',
       ),
-      const _Item('3. The leave check, on the route around the steps:'),
+      const _Item(
+        '3. Your privacy notice, shown before step 2: its answers go to your '
+        'server as they are typed.',
+      ),
+      const _Item('4. The leave check, on the route around the steps:'),
       const _Code(_leaveCheck),
       const _Item(
-        '4. The desktop runner lines. macOS, in '
+        '5. The desktop runner lines. macOS, in '
         'macos/Runner/MainFlutterWindow.swift, so the red button asks too:',
       ),
       const _Code(_macOSLines),

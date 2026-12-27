@@ -406,8 +406,9 @@ the controller.
   - In your copy of `membership_recipe.dart`, drop what comes from the example app: `font_licenses.dart`,
     `LeaveCheckedRecipe`, `MembershipStandInScope`, and the `footer`s.
   - Add the packages `go_router`, `shared_preferences`, and, from the SDK, `flutter_web_plugins`.
-  - The recipe's start page lists what your app adds: your server, your sign-in, the `onExit` line, and the macOS and
-    Linux runner lines.
+  - The recipe's start page lists what your app adds: your server, your sign-in and sign-out, a privacy notice, the
+    `onExit` line, and the macOS and Linux runner lines. The header of `membership_server_stand_in.dart` lists what a
+    real server does.
 
 **Key props:** `controller` and `child`, both required; `title`, `description`, `leaveLabel`, and `stayLabel`, each
 null for the built-in English or Thai text. An empty text fails an assertion in a debug build.

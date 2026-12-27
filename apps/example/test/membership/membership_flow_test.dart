@@ -44,6 +44,7 @@ class _HeldServer extends MembershipServerStandIn {
 
   Completer<void>? hold;
   Completer<void>? holdRead;
+  Completer<void>? holdDelete;
   bool loseSubmitReply = false;
   bool failDelete = false;
   ServerDraft? wrongDraft;
@@ -54,15 +55,10 @@ class _HeldServer extends MembershipServerStandIn {
   Future<ServerDraft?> readDraft({
     required String accountId,
     String? draftId,
-    Set<String> except = const {},
   }) async {
     await holdRead?.future;
     if (wrongDraft != null) return wrongDraft;
-    return super.readDraft(
-      accountId: accountId,
-      draftId: draftId,
-      except: except,
-    );
+    return super.readDraft(accountId: accountId, draftId: draftId);
   }
 
   @override
@@ -70,6 +66,7 @@ class _HeldServer extends MembershipServerStandIn {
     required String accountId,
     required String draftId,
   }) async {
+    await holdDelete?.future;
     if (failDelete) throw const ServerUnreachable();
     await super.deleteDraft(accountId: accountId, draftId: draftId);
   }
@@ -624,6 +621,7 @@ void main() {
     final next = newFlow();
     await next.open();
     expect(next.accountId, isNull);
+    await tester.pump(serverDeadline);
   });
 
   testWidgets('Start over clears the device while the server never answers', (
@@ -644,6 +642,7 @@ void main() {
     final marks = DeviceDraftStore(now: () => now)
         .readDiscarded(accountId: 'ann');
     expect(await marks, {draftId});
+    await tester.pump(serverDeadline);
   });
 
   testWidgets('a sign-out right after Start over still deletes the server '
@@ -1064,8 +1063,8 @@ void main() {
     expect(server.submitted, [draftId, draftId]);
   });
 
-  testWidgets('a save after a lost reply fails and keeps the answers and the '
-      'draft id, and a second send succeeds', (tester) async {
+  testWidgets('a second send after a lost reply uses the same draft id and '
+      'succeeds', (tester) async {
     final flow = await saved();
     final draftId = (await deviceDraft())?['draftId'];
     server.loseSubmitReply = true;
@@ -1073,20 +1072,162 @@ void main() {
       flow.submit(password: _password),
       throwsA(isA<ServerUnreachable>()),
     );
-
-    flow.changePersonal(_named('Edited'));
-    await tester.pump(_delay);
-
-    expect(flow.saveStatus, DraftSaveStatus.failed);
-    expect(flow.personal.fullName, 'Edited');
-    expect(flow.unsavedChanges.hasUnsavedChanges, isTrue);
     expect((await deviceDraft())?['draftId'], draftId);
 
     await flow.submit(password: _password);
 
     expect(server.submitted, [draftId, draftId]);
+    expect(flow.isSent, isTrue);
     await expectNoDrafts();
     expect(flow.unsavedChanges.hasUnsavedChanges, isFalse);
+  });
+
+  void expectClosedElsewhere(MembershipFlow flow) {
+    expect(flow.isClosedElsewhere, isTrue);
+    expect(flow.isSent, isFalse);
+    expect(flow.isSending, isFalse);
+    expect(flow.hasDraft, isFalse);
+    expect(flow.personal.nationalId, isEmpty);
+    expect(flow.unsavedChanges.hasUnsavedChanges, isFalse);
+  }
+
+  final closings = <String, Future<void> Function(MembershipFlow)>{
+    'sent': (other) => other.submit(password: _password),
+    'deleted': (other) => other.startOver(),
+  };
+  for (final MapEntry(key: name, value: close) in closings.entries) {
+    testWidgets('a save of a draft $name in another tab ends the form', (
+      tester,
+    ) async {
+      final flow = await saved();
+      final other = newFlow();
+      await other.open();
+      await close(other);
+
+      flow.changePersonal(_named('Edited'));
+      await tester.pump(_delay);
+
+      expectClosedElsewhere(flow);
+      await expectNoDrafts();
+      flow.startAnother();
+      expect(flow.isClosedElsewhere, isFalse);
+    });
+  }
+
+  testWidgets('a send of changed answers for a draft sent in another tab is '
+      'refused, ends the form, and keeps the new draft made there', (
+    tester,
+  ) async {
+    final flow = await saved();
+    final other = newFlow();
+    await other.open();
+    await other.submit(password: _password);
+    await DeviceDraftStore(now: () => now).write(_stepOne('ann'));
+
+    flow.changePersonal(_named('Edited'));
+    await expectLater(
+      flow.submit(password: _password),
+      throwsA(isA<DraftClosed>()),
+    );
+
+    expectClosedElsewhere(flow);
+    expect((await deviceDraft())?['draftId'], 'device-only');
+  });
+
+  testWidgets('a send goes out once a save that never ends met its deadline', (
+    tester,
+  ) async {
+    final flow = await saved();
+    server.hold = Completer();
+    flow.changePersonal(_named('Slow'));
+    await tester.pump(_delay);
+    server.hold = null;
+
+    unawaited(flow.submit(password: _password));
+    await tester.pump(serverDeadline);
+
+    expect(server.submitted, hasLength(1));
+    expect(flow.isSent, isTrue);
+  });
+
+  testWidgets('a send that never ends counts as an unreachable server', (
+    tester,
+  ) async {
+    final flow = await saved();
+    server.hold = Completer();
+    Object? error;
+    unawaited(
+      flow.submit(password: _password).then((_) {}, onError: (e) => error = e),
+    );
+    await tester.pump(serverDeadline);
+
+    expect(error, isA<ServerUnreachable>());
+    expect(flow.isSending, isFalse);
+    expect(flow.personal.fullName, _personal.fullName);
+  });
+
+  testWidgets('a sign-in that never ends counts as an unreachable server', (
+    tester,
+  ) async {
+    server = _HeldServer(now: () => now)..holdRead = Completer();
+    final flow = newFlow();
+    Object? error;
+    unawaited(flow.signIn('ann').then((_) {}, onError: (e) => error = e));
+    await tester.pump(serverDeadline);
+
+    expect(error, isA<ServerUnreachable>());
+    expect(flow.accountId, isNull);
+  });
+
+  testWidgets('a read that never ends leaves the flow to open again', (
+    tester,
+  ) async {
+    await saved();
+    final flow = newFlow();
+    server.holdRead = Completer();
+    unawaited(flow.open());
+    await tester.pump(serverDeadline);
+    expect(flow.isReading, isFalse);
+    expect(flow.isLoaded, isFalse);
+
+    server.holdRead = null;
+    await flow.open();
+
+    expect(flow.isLoaded, isTrue);
+  });
+
+  testWidgets('a delete that never ends is left to retry', (tester) async {
+    final flow = await saved();
+    server.holdDelete = Completer();
+    unawaited(flow.startOver());
+    await tester.pump(serverDeadline);
+
+    expect(flow.hasUndeletedServerDraft, isTrue);
+  });
+
+  testWidgets('it says that it reads the account another tab signed in, also '
+      'when an older read ends meanwhile', (tester) async {
+    await saved();
+    final flow = newFlow();
+    final hold = server.holdRead = Completer<void>();
+    final older = flow.open();
+    await tester.pump();
+    await signInElsewhere('bo');
+    final newer = flow.open();
+    await tester.pump();
+    var offersSignIn = false;
+    flow.addListener(
+      () => offersSignIn |= flow.accountId == null && !flow.isReading,
+    );
+
+    server.holdRead = null;
+    hold.complete();
+    await older;
+    await newer;
+
+    expect(offersSignIn, isFalse);
+    expect(flow.accountId, 'bo');
+    expect(flow.isReading, isFalse);
   });
 
   testWidgets('it says that it reads until the drafts are read or the read '
