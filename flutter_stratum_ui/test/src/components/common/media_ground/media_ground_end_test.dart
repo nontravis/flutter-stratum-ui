@@ -1,3 +1,4 @@
+import 'package:flutter/semantics.dart' show SemanticsData;
 import 'package:flutter/widgets.dart';
 import 'package:flutter_stratum_ui/src/components/common/layout/card_layout.dart';
 import 'package:flutter_stratum_ui/src/components/common/layout/container_layout.dart';
@@ -314,6 +315,49 @@ void main() {
       await settleMediaGround(tester);
 
       expectNoLook();
+    });
+
+    testWidgets('screen reader: the public end leaves the node of its child '
+        'as it is', (tester) async {
+      final handle = tester.ensureSemantics();
+      final child = Semantics(
+        container: true,
+        button: true,
+        label: 'Save',
+        child: const SizedBox.square(dimension: 40),
+      );
+      Future<(SemanticsData, int)> read(Widget widget) async {
+        await _pump(tester, _ground(widget));
+        final node = tester.getSemantics(find.bySemanticsLabel('Save'));
+        return (node.getSemanticsData(), node.depth);
+      }
+
+      final bare = await read(child);
+
+      expect(await read(MediaGroundEnd(child: child)), bare);
+      handle.dispose();
+    });
+
+    testWidgets('text scale: the public end lays out its child at twice the '
+        'text size', (tester) async {
+      await _pump(
+        tester,
+        _ground(
+          const MediaQuery(
+            data: MediaQueryData(textScaler: TextScaler.linear(2)),
+            child: MediaGroundEnd(
+              child: Text('Aa', style: TextStyle(fontSize: 20)),
+            ),
+          ),
+        ),
+      );
+
+      expect(tester.takeException(), isNull);
+      expect(
+        tester.getSize(find.byType(MediaGroundEnd)),
+        tester.getSize(find.text('Aa')),
+      );
+      expect(tester.getSize(find.text('Aa')).height, 40);
     });
 
     testWidgets('an opaque gradient over a clear color ends the ground', (
