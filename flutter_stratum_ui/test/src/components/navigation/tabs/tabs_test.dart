@@ -3483,6 +3483,48 @@ void _overflowAndSlide() {
       });
     }
 
+    for (final (name, before, selected, after, next) in const [
+      (
+        'a second tab with its label is added and selected',
+        ['A', 'B', 'C', 'D', 'E', 'F', 'G', 'H', 'I', 'New tab'],
+        9,
+        ['A', 'B', 'C', 'D', 'E', 'F', 'G', 'H', 'I', 'New tab', 'New tab'],
+        10,
+      ),
+      (
+        'it closes and hands over to one with its label',
+        ['A', 'B', 'C', 'D', 'E', 'F', 'G', 'H', 'New tab', 'New tab'],
+        8,
+        ['A', 'B', 'C', 'D', 'E', 'F', 'G', 'H', 'New tab'],
+        8,
+      ),
+    ]) {
+      testWidgets('a bar scrolled away from its selected tab brings the newly '
+          'selected one into view when $name', (tester) async {
+        Widget bar(List<String> labels, int selected) => themedHost(
+          SizedBox(
+            width: 300,
+            child: StratumTabs(
+              items: [for (final label in labels) StratumTabItem(label: label)],
+              selectedIndex: selected,
+              style: StratumTabsStyle.underline,
+              onSelected: (_) {},
+            ),
+          ),
+        );
+        await tester.pumpWidget(bar(before, selected));
+        _scrollPosition(tester).jumpTo(0);
+        await tester.pump();
+
+        await tester.pumpWidget(bar(after, next));
+        await tester.pumpAndSettle();
+
+        final viewport = tester.getRect(_viewport);
+        final tab = tester.getRect(_parts.at(next));
+        expect(viewport.expandToInclude(tab), viewport);
+      });
+    }
+
     testWidgets('pointer and drag: a bar that fits takes a second press on the '
         'next tab close to the first', (tester) async {
       var selected = 0;
@@ -4024,9 +4066,13 @@ class _PagedBar extends StatefulWidget {
     this.barWidth,
     this.panel,
     this.movesFocusAfterFrame = false,
+    this.count = 10,
   });
 
   final ScrollController page;
+
+  /// The number of tabs in the bar.
+  final int count;
   final StratumTabsDirection direction;
 
   /// The focus node of the bar's surroundings, for focus moved by code.
@@ -4097,7 +4143,7 @@ class _PagedBarState extends State<_PagedBar> {
                       width: widget.barWidth,
                       child: StratumTabs(
                         items: [
-                          for (var i = 0; i < 10; i++)
+                          for (var i = 0; i < widget.count; i++)
                             StratumTabItem(label: 'Tab $i'),
                         ],
                         selectedIndex: selected,
@@ -4385,6 +4431,39 @@ void _focusReveal() {
       );
       final selected = tester.getRect(_parts.at(index));
       expect(selected.center.dx, closeTo(barViewport.center.dx, 0.5));
+      final viewport = tester.getRect(find.byType(SingleChildScrollView).first);
+      expect(viewport.expandToInclude(selected), viewport);
+    });
+
+    testWidgets('keyboard and focus: a tab added while the ring shows brings '
+        'the selected tab into view, in its bar and in the page', (
+      tester,
+    ) async {
+      final page = ScrollController();
+      addTearDown(page.dispose);
+      Widget host(int count) =>
+          themedHost(_PagedBar(page: page, barWidth: 300, count: count));
+      await tester.pumpWidget(host(10));
+      await tester.pump();
+      await tester.sendKeyEvent(LogicalKeyboardKey.tab);
+      await tester.pumpAndSettle();
+      final barViewport = find.descendant(
+        of: find.byType(StratumTabs),
+        matching: find.byType(SingleChildScrollView),
+      );
+      final bar = tester.state<ScrollableState>(
+        find.descendant(of: barViewport, matching: find.byType(Scrollable)),
+      );
+      bar.position.jumpTo(0);
+      page.jumpTo(0);
+      await tester.pump();
+
+      await tester.pumpWidget(host(11));
+      await tester.pumpAndSettle();
+
+      final selected = tester.getRect(_parts.at(_pagedSelected));
+      final inBar = tester.getRect(barViewport);
+      expect(inBar.expandToInclude(selected), inBar);
       final viewport = tester.getRect(find.byType(SingleChildScrollView).first);
       expect(viewport.expandToInclude(selected), viewport);
     });

@@ -185,8 +185,12 @@ class _StratumTabsState extends State<StratumTabs>
     if (resized || _selectedIndexOf(oldWidget) != _selectedIndexOf(widget)) {
       _moveIndicator(jump: resized);
       // A list that only grows or shrinks round the same tab changes the
-      // bar's size, which the scroll position answers for.
-      if (_selectsAnotherTab(oldWidget)) _scheduleReveal();
+      // bar's size, which the scroll position answers for, unless the ring
+      // shows: a keyboard user must see the focus.
+      if (_selectsAnotherTab(oldWidget) ||
+          resized && _hasFocus && FocusVisibility.instance.value) {
+        _scheduleReveal();
+      }
     } else if (widget.style == StratumTabsStyle.outline &&
         oldWidget.style != widget.style) {
       // Ends a slide in flight: an outline mark never lies between two tabs.
@@ -205,14 +209,19 @@ class _StratumTabsState extends State<StratumTabs>
   }
 
   /// Whether the selection moved from the tab [oldWidget] selected to another
-  /// one; a list of another length can give the same tab another index.
+  /// one; a list of another length can give the same tab another index, told
+  /// by a label that occurs once in each list.
   bool _selectsAnotherTab(StratumTabs oldWidget) {
     final before = _selectedIndexOf(oldWidget);
     final after = _selectedIndexOf(widget);
     if (oldWidget.items.length == widget.items.length) return before != after;
-    return oldWidget.items.isEmpty ||
-        widget.items.isEmpty ||
-        oldWidget.items[before].label != widget.items[after].label;
+    if (oldWidget.items.isEmpty || widget.items.isEmpty) return true;
+    final label = widget.items[after].label;
+    bool occursOnce(List<StratumTabItem> items) =>
+        items.where((item) => item.label == label).length == 1;
+    return oldWidget.items[before].label != label ||
+        !occursOnce(oldWidget.items) ||
+        !occursOnce(widget.items);
   }
 
   /// The slide of the indicator and of the scroll to the selected tab: the
