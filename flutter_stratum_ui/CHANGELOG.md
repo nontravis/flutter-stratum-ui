@@ -31,9 +31,9 @@
 - Breaking: `StratumTextStyle.colorRole` is nullable. Null means the recipe names no color; it still reads as
   `FontColor.primary`, and in a `MediaPlate` as the plate's content color. Add `.colorPrimary` to a recipe that must stay
   primary there.
-- New `MediaGroundEnd`, which ends a media ground around an opaque surface the app draws itself. Opened surfaces and
-  Stratum boxes with an opaque fill end it on their own, so what lies on them keeps its own colors; a translucent fill
-  ends nothing.
+- New `MediaGroundEnd`, which ends a media ground around an opaque surface the app draws itself. Opened surfaces,
+  the boxes of form fields, and Stratum boxes with an opaque fill end it on their own, so what lies on them keeps its
+  own colors; any other translucent fill ends nothing.
 - New `MediaGroundLook`, the colors a component takes from the picture it lies on: `fill`, `hoverFill`, `pressFill`,
   and `content`.
 - Breaking: the package needs Flutter 3.50.3 or later, because on 3.50.0 to 3.50.2 with Impeller on Vulkan

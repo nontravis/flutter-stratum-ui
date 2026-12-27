@@ -18,11 +18,13 @@ import 'package:flutter_stratum_ui/src/components/common/model/button/stratum_bu
 import 'package:flutter_stratum_ui/src/components/common/model/button/stratum_button_style.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/chip_style/stratum_chip_style.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/dropdown/stratum_dropdown_option.dart';
+import 'package:flutter_stratum_ui/src/components/common/model/field/stratum_field_style.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/icon_button/stratum_icon_button_custom_style.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/keyboard_shortcuts/stratum_keyboard_shortcut.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/keyboard_shortcuts/stratum_shortcut_hint_visibility.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/shortcut/stratum_key.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/split_button/stratum_split_button_custom_style.dart';
+import 'package:flutter_stratum_ui/src/components/common/model/text_input/stratum_text_input_right_item.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/widget_style.dart';
 import 'package:flutter_stratum_ui/src/components/common/utility/caret.dart';
 import 'package:flutter_stratum_ui/src/components/control/app_store_button/app_store_button.dart';
@@ -37,7 +39,11 @@ import 'package:flutter_stratum_ui/src/components/control/vertical_button/vertic
 import 'package:flutter_stratum_ui/src/components/display/avatar_group/stratum_avatar_group.dart';
 import 'package:flutter_stratum_ui/src/components/display/badge_tag/badge.dart';
 import 'package:flutter_stratum_ui/src/components/display/shortcut/shortcut_group.dart';
+import 'package:flutter_stratum_ui/src/components/form/combobox/combobox.dart';
+import 'package:flutter_stratum_ui/src/components/form/common/clear_button.dart';
+import 'package:flutter_stratum_ui/src/components/form/dropdown/dropdown.dart';
 import 'package:flutter_stratum_ui/src/components/form/dropdown/text_dropdown.dart';
+import 'package:flutter_stratum_ui/src/components/form/text_input/text_input.dart';
 import 'package:flutter_stratum_ui/src/themes/config/theme_config.dart';
 import 'package:flutter_stratum_ui/src/themes/config/theme_source.dart';
 import 'package:flutter_stratum_ui/src/themes/theme_application.dart';
@@ -74,6 +80,9 @@ StratumThemeData get _light => defaultThemeSet.light;
 const _blank = IconData(0x20);
 
 const _glyph = IconData(0x41);
+
+/// The text of a field that shows its clear button.
+final _filled = TextEditingController(text: 'A');
 
 /// [child] in the middle of a ground on [picture], or on the bare picture.
 Widget _scene(
@@ -269,8 +278,9 @@ Future<void> _expectKeepsItsLook(
   WidgetTester tester,
   Widget child, {
   StratumThemeData? theme,
+  Color color = _darkGray,
 }) async {
-  final picture = solidPicture(_darkGray);
+  final picture = solidPicture(color);
   await _show(tester, child, picture: picture, theme: theme, onGround: false);
   final off = await _pixels(tester);
   await tester.pumpWidget(const SizedBox());
@@ -611,6 +621,50 @@ void main() {
       expect(await _fill(tester, find.byType(StratumButton)), 255);
     });
   });
+
+  for (final MapEntry(key: name, value: field)
+      in <String, Widget Function(StratumFieldStyle style)>{
+        'a dropdown': (style) => StratumDropdown<String>(
+          options: const [StratumDropdownOption(value: 'a', label: 'A')],
+          value: 'a',
+          semanticLabel: 'Pick',
+          isClearable: true,
+          style: style,
+          onChanged: (_) {},
+        ),
+        'a combobox': (style) => StratumCombobox<String>(
+          optionsBuilder: (_) => const ['A'],
+          value: 'A',
+          label: 'Pick',
+          style: style,
+          onCleared: () {},
+        ),
+        'a text input': (style) => StratumTextInput(
+          controller: _filled,
+          isClearable: true,
+          rightItem: StratumTextInputRightItem.icon(
+            icon: _glyph,
+            semanticLabel: 'Scan',
+            onPressed: () {},
+          ),
+          style: style,
+        ),
+      }.entries) {
+    for (final style in StratumFieldStyle.values) {
+      for (final (picture, color) in [('white', _white), ('black', _black)]) {
+        testWidgets('the buttons in $name keep their look: ${style.name} on a '
+            '$picture picture', (tester) async {
+          await _expectKeepsItsLook(
+            tester,
+            SizedBox(width: 200, child: field(style)),
+            color: color,
+          );
+
+          expect(find.byType(ClearButton), findsOneWidget);
+        });
+      }
+    }
+  }
 
   testWidgets('the look wins over an app-wide default color: theme colors', (
     tester,

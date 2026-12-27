@@ -904,11 +904,12 @@ FileDropScope(
   and you answer for its contrast. To darken every strong look, raise `opacity.<set>.media-plate` in the theme file.
 - **No wrapper needed** — `StratumImage`, `StratumVideo`, `StratumMediaPreview`, and `StratumMarketingModal` (over its
   `media`) read their own picture for their close or remove button. Wrap no `MediaGround` around them for that button.
-- **Where the ground ends** — at an opened surface and at an opaque one, where `maybeOf` returns null and a button
-  keeps its own colors. A dialog, a sheet, a menu, a popover, and a combobox list take no look from the ground. A
-  Stratum box, your own `*Layout` included, ends it on its own when every color of its `backgroundGradient`, or with no
-  gradient its `backgroundColor`, is opaque and it has no `opacity` under 1. A translucent fill ends nothing, and
-  neither does a blur, a border, a shadow, or a background picture.
+- **Where the ground ends** — at an opened surface, at the box of a form field, and at an opaque surface, where
+  `maybeOf` returns null and a button keeps its own colors. A dialog, a sheet, a menu, a popover, and a combobox list
+  take no look from the ground, and neither do the buttons in a field, such as its clear button. A Stratum box, your
+  own `*Layout` included, ends it on its own when every color of its `backgroundGradient`, or with no gradient its
+  `backgroundColor`, is opaque and it has no `opacity` under 1. A translucent fill ends nothing, and neither does a
+  blur, a border, a shadow, or a background picture.
 - **`MediaGroundEnd`** — `MediaGroundEnd(child: surface)` ends the ground around an opaque surface you draw yourself
   with a `DecoratedBox`, a `ColoredBox`, or a `Material`. Do not add it around a Stratum box with an opaque fill.
 
