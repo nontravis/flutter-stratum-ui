@@ -28,6 +28,7 @@ import 'package:flutter_stratum_ui/src/components/feedback/modal_parts/modal_act
 import 'package:flutter_stratum_ui/src/components/feedback/modal_parts/modal_first_focus.dart';
 import 'package:flutter_stratum_ui/src/components/feedback/state/state_parts/state_icon.dart';
 import 'package:flutter_stratum_ui/src/components/form/text_input/text_input.dart';
+import 'package:flutter_stratum_ui/src/themes/config/by_window_size.dart';
 import 'package:flutter_stratum_ui/src/themes/constant/feedback_state.dart';
 import 'package:flutter_stratum_ui/src/themes/constant/widget_size.dart';
 import 'package:flutter_stratum_ui/src/themes/icons/phosphor_icons.g.dart';
@@ -35,6 +36,7 @@ import 'package:flutter_stratum_ui/src/themes/theme.dart';
 import 'package:flutter_stratum_ui/src/themes/theme_application.dart';
 import 'package:flutter_stratum_ui/src/themes/theme_data.dart';
 import 'package:flutter_stratum_ui/src/themes/theme_set.dart';
+import 'package:flutter_stratum_ui/src/themes/typography/dimension.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart' hide Badge;
 
@@ -925,6 +927,35 @@ void main() {
     expect(find.byKey(_actionsKey), findsOneWidget);
     expect(find.byType(ModalActionRow), findsNothing);
     expect(find.byType(StratumButton), findsNothing);
+  });
+
+  testWidgets('pads its content and its actions by the modal-space token', (
+    tester,
+  ) async {
+    const inset = 40.0;
+    await tester.pumpWidget(
+      themedHost(
+        _actionAlert(actions: const SizedBox(key: _actionsKey, height: 48)),
+        theme: fakeTheme.copyWith(
+          space: {
+            ...fakeTheme.space,
+            'modal-space': const StratumByWindowSize.all(FixedDimension(inset)),
+          },
+        ),
+      ),
+    );
+
+    final card = tester.getRect(_layout);
+    final actions = tester.getRect(find.byKey(_actionsKey));
+    expect(actions.left - card.left, inset);
+    expect(card.right - actions.right, inset);
+    expect(card.bottom - actions.bottom, inset);
+    expect(tester.getTopLeft(find.text(_title)).dx - card.left, inset);
+    expect(
+      tester.getTopLeft(find.byKey(const ValueKey('actionsSlot'))).dy -
+          tester.getBottomLeft(find.text(_description)).dy,
+      inset,
+    );
   });
 
   testWidgets('gives the actions widget the full width of the content', (

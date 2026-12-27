@@ -26,8 +26,10 @@ space:
   9xl: 96
   lg: 20
   md: 16
-  page-space: { watch: 16, mobile: 16, tablet: 16, desktop: 32, big-desktop: 32 }
-  page-space-half: { watch: 8, mobile: 8, tablet: 8, desktop: 16, big-desktop: 16 }
+  modal-space: { watch: 24, mobile: 24, tablet: 24, desktop: 24, big-desktop: 24 }
+  modal-space-half: { watch: 12, mobile: 12, tablet: 12, desktop: 12, big-desktop: 12 }
+  page-space: { watch: 16, mobile: 16, tablet: 20, desktop: 32, big-desktop: 32 }
+  page-space-half: { watch: 8, mobile: 8, tablet: 10, desktop: 16, big-desktop: 16 }
   sm: 12
   xl: 24
   xs: 10

@@ -2367,6 +2367,12 @@ final class StratumSpaceTokens {
   /// `space.md`
   double get md => _read('md');
 
+  /// `space.modal-space`
+  double get modalSpace => _read('modal-space');
+
+  /// `space.modal-space-half`
+  double get modalSpaceHalf => _read('modal-space-half');
+
   /// `space.page-space`
   double get pageSpace => _read('page-space');
 

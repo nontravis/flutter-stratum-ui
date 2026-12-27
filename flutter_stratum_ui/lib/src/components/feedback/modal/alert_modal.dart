@@ -385,10 +385,10 @@ class _AlertContent extends StatelessWidget {
       key: const ValueKey('alertBody'),
       style: WidgetStyle(
         padding: SpaceDirectional.insetOnly(
-          start: space.xl,
+          start: space.modalSpace,
           top: content != null || drawsIllustration ? space.xl3 : space.xl4,
-          end: space.xl,
-          bottom: space.xl,
+          end: space.modalSpace,
+          bottom: space.modalSpace,
         ),
       ),
       child: content == null
@@ -430,9 +430,9 @@ class _AlertContent extends StatelessWidget {
             key: const ValueKey('actionsSlot'),
             style: WidgetStyle(
               padding: SpaceDirectional.insetOnly(
-                start: space.xl,
-                end: space.xl,
-                bottom: floating ? space.xl3 : space.xl,
+                start: space.modalSpace,
+                end: space.modalSpace,
+                bottom: floating ? space.xl3 : space.modalSpace,
               ),
             ),
             child: actions,

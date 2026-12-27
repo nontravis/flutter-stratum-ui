@@ -230,7 +230,7 @@ void main() {
 
   group('the top bar', () {
     testWidgets("with no inset the row's center sits 40 px from the top, the "
-        'bar is 72 px tall, and the side padding is 8 px', (tester) async {
+        'bar is 72 px tall, and the side padding is 10 px', (tester) async {
       await open(
         tester,
         window: _tablet,
@@ -239,11 +239,11 @@ void main() {
 
       final back = tester.getRect(find.byType(StratumBackButton));
       expect(back.center.dy, closeTo(40, 0.01));
-      expect(back.left, closeTo(8, 0.01));
+      expect(back.left, closeTo(10, 0.01));
       expect(tester.getSize(find.byType(MediaViewerTopBar)).height, 72);
       expect(
         tester.getRect(iconButton('Share')).right,
-        closeTo(_tablet.width - 8, 0.01),
+        closeTo(_tablet.width - 10, 0.01),
       );
     });
 
