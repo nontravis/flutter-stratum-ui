@@ -861,8 +861,7 @@ class _PageLayoutState extends State<PageLayout>
     Widget child,
   ) => ContainerLayout(
     style: style.outer ?? const WidgetStyle(),
-    child: Material(
-      type: MaterialType.transparency,
+    child: _PageMaterial(
       textStyle: look.textStyle,
       child: IconTheme.merge(
         data: IconThemeData(color: theme.color.icon.defaults.primary),
@@ -2145,11 +2144,7 @@ class _PageLayoutState extends State<PageLayout>
         end: touched.end && !safe.right,
       ),
       removeKeyboard: widget.resizeToAvoidKeyboard,
-      child: Material(
-        type: MaterialType.transparency,
-        textStyle: look.textStyle,
-        child: MediaPlateInk.resume(context, child: child),
-      ),
+      child: _PageMaterial(textStyle: look.textStyle, child: child),
     );
     final slots = ContainerLayout(
       repaintBoundary: true,
@@ -2319,6 +2314,26 @@ class _UnderBottom extends InheritedWidget {
 
   @override
   bool updateShouldNotify(_UnderBottom oldWidget) => active != oldWidget.active;
+}
+
+/// A transparent [Material] in [textStyle] that takes no plate's color away
+/// from the text of [child].
+class _PageMaterial extends StatelessWidget {
+  const new({required this.textStyle, required this.child});
+
+  final TextStyle textStyle;
+  final Widget child;
+
+  @override
+  Widget build(BuildContext context) => Material(
+    type: MaterialType.transparency,
+    textStyle: textStyle,
+    child: MediaPlateInk.resume(
+      context,
+      // Keeps the child's state when a plate's color starts or ends.
+      child: KeyedSubtree(key: GlobalObjectKey(context), child: child),
+    ),
+  );
 }
 
 /// [child] under its context's media data with the padding of every side

@@ -18,6 +18,7 @@ import 'package:flutter_stratum_ui/src/components/common/model/badge/stratum_bad
 import 'package:flutter_stratum_ui/src/components/common/model/button/stratum_button_style.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/icon_button/stratum_icon_button_custom_style.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/interaction.dart';
+import 'package:flutter_stratum_ui/src/components/common/model/link_text/stratum_link_text_style.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/media_ground/media_ground_look.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/media_viewer/media_viewer_file.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/media_viewer/media_viewer_item.dart';
@@ -784,6 +785,32 @@ void main() {
       );
     });
   }
+
+  testWidgets("a link's own color, taken from a style built above the plate, "
+      'stays on its words and its icon', (tester) async {
+    await _show(
+      tester,
+      _scene(
+        Builder(
+          builder: (context) => MediaPlate(
+            child: StratumLinkText(
+              text: 'Terms',
+              isExternal: true,
+              onPressed: () {},
+              customStyle: StratumLinkTextStyle(
+                color: StratumTextStyle.body.build(context).color,
+              ),
+            ),
+          ),
+        ),
+        picture: solidPicture(_black),
+      ),
+    );
+
+    final primary = _light.color.text.defaults.primary;
+    expect(_textColor(tester, 'Terms'), primary);
+    expect(tester.widget<Icon>(find.byType(Icon)).color, primary);
+  });
 
   testWidgets('a plate off a picture is its child alone', (tester) async {
     const caption = Column(
@@ -1625,6 +1652,7 @@ void main() {
     ('a plate', const _Stateful()),
     ('the public end in a plate', const MediaGroundEnd(child: _Stateful())),
     ('a tappable box in a plate', _tappable(const _Stateful())),
+    ('a page layout in a plate', const PageLayout(body: _Stateful())),
   ]) {
     testWidgets("$name keeps its child's state when the ground ends and starts "
         'again', (tester) async {
@@ -1645,6 +1673,46 @@ void main() {
       }
     });
   }
+
+  testWidgets("a dialog of a navigator in a plate keeps its content's state "
+      'when the ground ends and starts again', (tester) async {
+    const trigger = Key('trigger');
+    Widget scene({required bool onGround}) => _app(
+      ContainerLayout(
+        style: WidgetStyle(backgroundColor: onGround ? null : _white),
+        child: MediaGround(
+          media: solidPicture(_black),
+          child: ContainerLayout(
+            style: WidgetStyle(backgroundColor: onGround ? null : _white),
+            child: MediaPlate(
+              child: Navigator(
+                onGenerateRoute: (_) => PageRouteBuilder<void>(
+                  pageBuilder: (_, _, _) => const SizedBox(key: trigger),
+                ),
+              ),
+            ),
+          ),
+        ),
+      ),
+    );
+    await tester.pumpWidget(scene(onGround: true));
+    await tester.pumpAndSettle();
+    showCenterModal<void>(
+      tester.element(find.byKey(trigger)),
+      builder: (_) => const ModalLayout(body: _Stateful()),
+      useRootNavigator: false,
+      semanticsLabel: 'Test',
+    ).ignore();
+    await tester.pumpAndSettle();
+    final state = tester.state(find.byType(_Stateful));
+
+    for (final onGround in [false, true]) {
+      await tester.pumpWidget(scene(onGround: onGround));
+      await tester.pumpAndSettle();
+
+      expect(tester.state(find.byType(_Stateful)), same(state));
+    }
+  });
 
   testWidgets('text scale: the fill grows with its text', (tester) async {
     Future<Size> plateAt(double scale) async {

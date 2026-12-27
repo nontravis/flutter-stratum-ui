@@ -1123,7 +1123,15 @@ class _RouteScope extends StatelessWidget {
                   dragsSheet: dragsSheet,
                   child: ModalContentScope(
                     controller: content,
-                    child: MediaPlateInk.resume(context, child: child),
+                    child: MediaPlateInk.resume(
+                      context,
+                      // Keeps the content's state when a plate's color starts
+                      // or ends.
+                      child: KeyedSubtree(
+                        key: GlobalObjectKey(context),
+                        child: child,
+                      ),
+                    ),
                   ),
                 ),
               ),

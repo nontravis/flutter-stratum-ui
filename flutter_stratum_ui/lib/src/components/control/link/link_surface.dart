@@ -15,6 +15,7 @@ import 'package:flutter_stratum_ui/src/components/common/model/text_style/stratu
 import 'package:flutter_stratum_ui/src/components/common/model/widget_style.dart';
 import 'package:flutter_stratum_ui/src/themes/constant/widget_size.dart';
 import 'package:flutter_stratum_ui/src/themes/icons/phosphor_icons.g.dart';
+import 'package:flutter_stratum_ui/src/themes/media_plate_ink.dart';
 import 'package:flutter_stratum_ui/src/themes/theme.dart';
 import 'package:flutter_stratum_ui/src/themes/tokens/theme_tokens.g.dart';
 import 'package:material_ui/material_ui.dart' hide Badge;
@@ -272,7 +273,10 @@ class _LinkSurfaceState extends State<LinkSurface> {
     StratumColorTokens colors, {
     required bool disabled,
   }) {
-    final text = widget.style?.color ?? colors.text.color.blue;
+    final custom = widget.style?.color;
+    final text = custom == null
+        ? colors.text.color.blue
+        : MediaPlateInk.named(custom);
     final opacity = switch (states) {
       _ when disabled => _idleUnderline,
       _ when states.contains(WidgetState.pressed) => _pressedUnderline,
