@@ -7,7 +7,9 @@ import 'package:flutter_stratum_ui/src/components/common/media_ground/media_grou
 import 'package:flutter_stratum_ui/src/components/common/media_ground/media_ground_scope.dart';
 import 'package:flutter_stratum_ui/src/components/common/media_ground/media_ground_widget.dart';
 import 'package:flutter_stratum_ui/src/components/common/media_ground/media_tone.dart';
+import 'package:flutter_stratum_ui/src/components/common/model/button/stratum_button_style.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/media_ground/media_ground_look.dart';
+import 'package:flutter_stratum_ui/src/components/control/button/button.dart';
 import 'package:flutter_stratum_ui/src/components/display/image/image.dart';
 import 'package:flutter_test/flutter_test.dart';
 
@@ -1274,5 +1276,31 @@ void main() {
       tester.getTopRight(find.byType(MediaGround)),
     );
     expect(looks.last, _faint);
+  });
+
+  testWidgets('contrast and labels: a button on a picture', (tester) async {
+    final handle = tester.ensureSemantics();
+    for (final color in [_white, _black]) {
+      await _pump(
+        tester,
+        _ground(
+          media: solidPicture(color),
+          child: Center(
+            child: StratumButton(
+              label: 'Save',
+              style: StratumButtonStyle.ghost,
+              onPressed: () {},
+            ),
+          ),
+        ),
+      );
+      await settleMediaGround(tester);
+      await tester.pumpAndSettle();
+
+      await expectLater(tester, meetsGuideline(textContrastGuideline));
+      await expectLater(tester, meetsGuideline(labeledTapTargetGuideline));
+      await tester.pumpWidget(const SizedBox());
+    }
+    handle.dispose();
   });
 }

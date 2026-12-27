@@ -771,7 +771,7 @@ void main() {
     }
   });
 
-  testWidgets("a theme's darker plate shows in light mode", (
+  testWidgets("theme look: a theme's darker plate shows in light mode", (
     tester,
   ) async {
     await _show(
