@@ -33,6 +33,31 @@ MediaPixelGrid _blackCell(int column, int row) =>
 Rect _cells(int column, int row, [int span = 4]) =>
     Rect.fromLTWH(column * _cell, row * _cell, span * _cell, span * _cell);
 
+/// A white reading of [width] x [height] pixels whose [partRow] or [partColumn]
+/// is covered in part, so partly transparent, and whose [darkRow] is black.
+MediaPixelGrid _edged({
+  required int width,
+  required int height,
+  int? partRow,
+  int? partColumn,
+  int? darkRow,
+}) {
+  final rgba = Uint8List(width * height * 4);
+  for (var y = 0; y < height; y++) {
+    for (var x = 0; x < width; x++) {
+      final isPart = y == partRow || x == partColumn;
+      final gray = y == darkRow ? 0 : (isPart ? 85 : 255);
+      rgba.setAll((y * width + x) * 4, [
+        gray,
+        gray,
+        gray,
+        if (isPart) 85 else 255,
+      ]);
+    }
+  }
+  return MediaPixelGrid(width: width, height: height, rgba: rgba);
+}
+
 void main() {
   MediaTone toneOf(MediaPixelGrid grid, Rect box) =>
       grid.toneUnder(box, picture: _picture);
@@ -168,5 +193,51 @@ void main() {
     );
 
     expect(toneOf(grid, _cells(10, 10)), MediaTone.strong);
+  });
+
+  group('a pixel the picture covers only in part at its edge', () {
+    // 6 px a pixel: the 200 px side ends a third into the 34th one.
+    const wide = Size(768, 200);
+    const tall = Size(200, 768);
+
+    test('does not count below a box', () {
+      final grid = _edged(width: 128, height: 34, partRow: 33);
+
+      expect(
+        grid.toneUnder(const Rect.fromLTWH(100, 172, 40, 20), picture: wide),
+        MediaTone.faint,
+      );
+    });
+
+    test('does not count beside a box', () {
+      final grid = _edged(width: 34, height: 128, partColumn: 33);
+
+      expect(
+        grid.toneUnder(const Rect.fromLTWH(172, 100, 20, 40), picture: tall),
+        MediaTone.faint,
+      );
+    });
+
+    test('leaves a dark last whole row to count', () {
+      final grid = _edged(width: 128, height: 34, partRow: 33, darkRow: 32);
+
+      expect(
+        grid.toneUnder(const Rect.fromLTWH(100, 172, 40, 20), picture: wide),
+        MediaTone.strong,
+      );
+    });
+
+    test('is all a picture with no whole pixel holds, which is strong', () {
+      const thin = Size(768, 5);
+
+      expect(
+        _edged(
+          width: 128,
+          height: 1,
+          partRow: 0,
+        ).toneUnder(Offset.zero & thin, picture: thin),
+        MediaTone.strong,
+      );
+    });
   });
 }

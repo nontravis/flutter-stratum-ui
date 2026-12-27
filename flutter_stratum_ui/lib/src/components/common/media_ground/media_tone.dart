@@ -19,6 +19,9 @@ const _minContrast = 4.5;
 /// What WCAG adds to both luminances of a contrast ratio; black's own is 0.
 const _contrastFlare = 0.05;
 
+/// How far short of a whole pixel the arithmetic of a ratio may land.
+const _roundingSlack = 1e-6;
+
 /// How many cells the longer side of a picture splits into.
 const _cellsPerLongerSide = 64;
 
@@ -83,17 +86,26 @@ class MediaPixelGrid {
         box.bottom > bounds.bottom) {
       return MediaTone.strong;
     }
+    final scale = math.max(width, height) / picture.longestSide;
+    // A pixel the picture covers in part at its right or bottom edge is partly
+    // transparent whatever it shows, so the whole ones beside it stand for it.
+    final columns = _wholePixels(picture.width * scale, limit: width);
+    final rows = _wholePixels(picture.height * scale, limit: height);
+    if (columns == 0 || rows == 0) return MediaTone.strong;
     // A backdrop blur pulls in what lies beside the box.
     final reach = box.inflate(picture.longestSide / _cellsPerLongerSide);
-    final scale = math.max(width, height) / picture.longestSide;
     final isDark = _hasDark(
-      left: (reach.left * scale).floor().clamp(0, width),
-      top: (reach.top * scale).floor().clamp(0, height),
-      right: (reach.right * scale).ceil().clamp(0, width),
-      bottom: (reach.bottom * scale).ceil().clamp(0, height),
+      left: (reach.left * scale).floor().clamp(0, columns - 1),
+      top: (reach.top * scale).floor().clamp(0, rows - 1),
+      right: (reach.right * scale).ceil().clamp(0, columns),
+      bottom: (reach.bottom * scale).ceil().clamp(0, rows),
     );
     return isDark ? MediaTone.strong : MediaTone.faint;
   }
+
+  /// How many pixels of a side that spans [span] of them are covered in full.
+  int _wholePixels(double span, {required int limit}) =>
+      math.min((span + _roundingSlack).floor(), limit);
 
   bool _hasDark({
     required int left,

@@ -287,6 +287,28 @@ void main() {
       expect(_readCount(tester), 1);
     });
 
+    for (final (name, size, spot) in [
+      ('bottom of a wide', const Size(768, 200), const Offset(100, 152)),
+      ('right of a tall', const Size(200, 590), const Offset(152, 100)),
+    ]) {
+      testWidgets('a component 8 px from the $name bright picture takes the '
+          'faint look', (tester) async {
+        await _pump(
+          tester,
+          SizedBox.fromSize(
+            size: size,
+            child: MediaGround(
+              media: solidPicture(_white),
+              child: _placed(probe, offset: spot),
+            ),
+          ),
+        );
+        await settleMediaGround(tester);
+
+        expect(looks.last, _faint);
+      });
+    }
+
     testWidgets('a component squeezed to nothing takes the strong look', (
       tester,
     ) async {
