@@ -64,8 +64,8 @@ a `StratumArtwork` constant to `StratumArtworkImage(artwork, size:, semanticLabe
   `PhosphorIconsRegular.arrowLeft`, except `mouse-left-click` and `mouse-right-click`, which are physical) flips under right-to-left text; every other glyph draws the same in both directions.
 - **Screen reader** — a glyph says its `semanticLabel` when you pass one and nothing otherwise; a glyph with no label
   inside a labeled control adds nothing to what the control reads.
-- **The package's own components** — the toast kinds (`PhosphorIconsRegular.checkCircle`, `.info`, `.warning`,
-  `.warningCircle`) and the close buttons of the toast, modal layout, and page layout (`PhosphorIconsRegular.x`) draw these
+- **The package's own components** — the toast kinds (`PhosphorIconsFill.checkCircle`, `.info`, `.warning`,
+  `.warningDiamond`) and the close buttons of the toast, modal layout, and page layout (`PhosphorIconsRegular.x`) draw these
   glyphs; a look you pass to the toast host draws your own.
 - **Release size** — the weights an app names no glyph of stay out of a release build only when the app builds
   `StratumThemeApplication`; an app that skips it ships each unnamed weight whole.
