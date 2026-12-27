@@ -113,13 +113,13 @@ Widget fadedOnMedia(
 /// Fades [color] on the `fast` level with Curves.easeInOutSine, and jumps
 /// when motion is reduced.
 class MediaInkFade extends StatelessWidget {
-  const new({super.key, required this.color, required this.builder});
-
-  /// The color to fade to.
-  final Color color;
+  const new({super.key, required this.builder, required this.color});
 
   /// Draws the glyph or the label in the color of the moment.
   final Widget Function(BuildContext context, Color color) builder;
+
+  /// The color to fade to.
+  final Color color;
 
   @override
   Widget build(BuildContext context) => TweenAnimationBuilder<Color?>(

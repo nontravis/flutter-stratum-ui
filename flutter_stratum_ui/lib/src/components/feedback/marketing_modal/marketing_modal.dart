@@ -70,12 +70,12 @@ class StratumMarketingModal extends StratumStatefulWidget {
     this.actions,
     this.actionsPosition,
     this.closeLabel,
+    this.closeButtonStyle,
     super.customWidth,
     super.customHeight,
     super.themeMode,
     this.onClose,
     this.customStyle,
-    this.closeButtonStyle,
   }) : assert(title != '', 'A StratumMarketingModal needs a title.'),
        assert(
          description != '',
