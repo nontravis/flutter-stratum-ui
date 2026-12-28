@@ -58,9 +58,9 @@ class BottomActionsRun extends MultiChildRenderObjectWidget {
     required List<bool> fills,
     required List<Widget> children,
     required StratumSpaceTokens space,
-    WidgetSize? size,
-    StratumBottomActionsStyle? style,
     bool lastOnTop = false,
+    StratumBottomActionsStyle? style,
+    WidgetSize? size,
   }) {
     final step = size ?? WidgetSize.large;
     final compact = step <= WidgetSize.medium;
