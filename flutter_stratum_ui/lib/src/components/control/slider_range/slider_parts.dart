@@ -5,6 +5,7 @@ import 'package:flutter_falmodel/flutter_falmodel.dart' show FullWidgetState;
 import 'package:flutter_stratum_ui/src/components/common/layout/container_layout.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/slider_range/slider_fractions.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/widget_style.dart';
+import 'package:flutter_stratum_ui/src/components/common/tap_target_room.dart';
 import 'package:flutter_stratum_ui/src/components/common/utility/focus_border.dart';
 import 'package:flutter_stratum_ui/src/components/common/utility/premultiplied_color_tween.dart';
 import 'package:flutter_stratum_ui/src/components/control/slider_range/slider_geometry.dart';
@@ -369,7 +370,8 @@ class SliderTrackNode extends SingleChildRenderObjectWidget {
       (renderObject as _RenderTrackNode).track = this;
 }
 
-class _RenderTrackNode extends RenderSemanticsAnnotations {
+class _RenderTrackNode extends RenderSemanticsAnnotations
+    implements ReachesPastBox {
   new(this._track)
     : super(
         properties: const SemanticsProperties(),
@@ -407,52 +409,5 @@ class _RenderTrackNode extends RenderSemanticsAnnotations {
       horizontal: isHorizontal ? along : across,
       vertical: isHorizontal ? across : along,
     ).inflateRect(Offset.zero & size);
-  }
-}
-
-/// A node of its own around a part that may be a slider track, described by
-/// [properties]. It reaches as far as the track's node does, so that it cuts
-/// no point of it from a screen reader that explores by touch.
-@internal
-class SliderNodeRoom extends SingleChildRenderObjectWidget {
-  const new({super.key, required this.properties, required super.child});
-
-  final SemanticsProperties properties;
-
-  @override
-  RenderObject createRenderObject(BuildContext context) => _RenderNodeRoom(
-    properties: properties,
-    textDirection: Directionality.of(context),
-  );
-
-  @override
-  void updateRenderObject(BuildContext context, RenderObject renderObject) =>
-      (renderObject as RenderSemanticsAnnotations)
-        ..properties = properties
-        ..textDirection = Directionality.of(context);
-}
-
-class _RenderNodeRoom extends RenderSemanticsAnnotations {
-  new({required super.properties, required super.textDirection})
-    : super(container: true);
-
-  @override
-  Rect get semanticBounds {
-    var bounds = super.semanticBounds;
-    void find(RenderObject node) {
-      if (node is _RenderTrackNode) {
-        bounds = bounds.expandToInclude(
-          MatrixUtils.transformRect(
-            node.getTransformTo(this),
-            node.semanticBounds,
-          ),
-        );
-        return;
-      }
-      node.visitChildren(find);
-    }
-
-    visitChildren(find);
-    return bounds;
   }
 }

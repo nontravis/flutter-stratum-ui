@@ -1,5 +1,6 @@
 import 'package:flutter_stratum_ui/src/components/common/hit_only_region.dart';
 import 'package:flutter_stratum_ui/src/themes/system/system_style.dart';
+import 'package:flutter_stratum_ui/src/themes/theme_set.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart' hide Badge;
 
@@ -12,12 +13,17 @@ Widget fullScreenApp(
   Widget child, {
   SystemStyle? systemStyle,
   GlobalKey<NavigatorState>? navigatorKey,
+  double width = 320,
+  StratumThemeSet? themes,
 }) => systemStyleApp(
+  themes: themes,
   systemStyle: systemStyle,
   navigatorKey: navigatorKey,
   home: Material(
     child: HitOnlyRegion(
-      child: Center(child: SizedBox(width: 320, child: child)),
+      child: Center(
+        child: SizedBox(width: width, child: child),
+      ),
     ),
   ),
 );

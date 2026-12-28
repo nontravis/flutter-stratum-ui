@@ -6,6 +6,7 @@ import 'package:flutter_stratum_ui/src/components/common/base/disabled.dart';
 import 'package:flutter_stratum_ui/src/components/common/media_playback/media_playback_controller.dart';
 import 'package:flutter_stratum_ui/src/components/common/media_playback/media_volume.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/media_player/media_playback_phase.dart';
+import 'package:flutter_stratum_ui/src/components/common/tap_target_room.dart';
 import 'package:flutter_stratum_ui/src/components/control/media_player/media_play_glyph.dart';
 import 'package:flutter_stratum_ui/src/components/control/media_player/media_volume_slider.dart';
 import 'package:flutter_stratum_ui/src/components/control/menu/menu_list.dart';
@@ -72,34 +73,37 @@ class MediaPlayerKeys extends StatelessWidget {
   // MARK: - Build
 
   @override
-  Widget build(BuildContext context) => Shortcuts(
-    shortcuts: const {
-      SingleActivator(LogicalKeyboardKey.space, includeRepeats: false):
-          _MediaKeyIntent(_MediaKey.space),
-      SingleActivator(LogicalKeyboardKey.keyK, includeRepeats: false):
-          _MediaKeyIntent(_MediaKey.playPause),
-      SingleActivator(LogicalKeyboardKey.keyM, includeRepeats: false):
-          _MediaKeyIntent(_MediaKey.mute),
-      SingleActivator(LogicalKeyboardKey.arrowLeft): _MediaKeyIntent(
-        _MediaKey.back,
+  Widget build(BuildContext context) => TapTargetRoom(
+    // The focus node of the keys cuts no target that reaches past the box.
+    child: Shortcuts(
+      shortcuts: const {
+        SingleActivator(LogicalKeyboardKey.space, includeRepeats: false):
+            _MediaKeyIntent(_MediaKey.space),
+        SingleActivator(LogicalKeyboardKey.keyK, includeRepeats: false):
+            _MediaKeyIntent(_MediaKey.playPause),
+        SingleActivator(LogicalKeyboardKey.keyM, includeRepeats: false):
+            _MediaKeyIntent(_MediaKey.mute),
+        SingleActivator(LogicalKeyboardKey.arrowLeft): _MediaKeyIntent(
+          _MediaKey.back,
+        ),
+        SingleActivator(LogicalKeyboardKey.arrowRight): _MediaKeyIntent(
+          _MediaKey.forward,
+        ),
+        SingleActivator(LogicalKeyboardKey.arrowUp): _MediaKeyIntent(
+          _MediaKey.louder,
+        ),
+        SingleActivator(LogicalKeyboardKey.arrowDown): _MediaKeyIntent(
+          _MediaKey.quieter,
+        ),
+        SingleActivator(LogicalKeyboardKey.keyF, includeRepeats: false):
+            _MediaKeyIntent(_MediaKey.fullScreen),
+        SingleActivator(LogicalKeyboardKey.keyC, includeRepeats: false):
+            _MediaKeyIntent(_MediaKey.captions),
+      },
+      child: Actions(
+        actions: {_MediaKeyIntent: _MediaKeyAction(this, context)},
+        child: child,
       ),
-      SingleActivator(LogicalKeyboardKey.arrowRight): _MediaKeyIntent(
-        _MediaKey.forward,
-      ),
-      SingleActivator(LogicalKeyboardKey.arrowUp): _MediaKeyIntent(
-        _MediaKey.louder,
-      ),
-      SingleActivator(LogicalKeyboardKey.arrowDown): _MediaKeyIntent(
-        _MediaKey.quieter,
-      ),
-      SingleActivator(LogicalKeyboardKey.keyF, includeRepeats: false):
-          _MediaKeyIntent(_MediaKey.fullScreen),
-      SingleActivator(LogicalKeyboardKey.keyC, includeRepeats: false):
-          _MediaKeyIntent(_MediaKey.captions),
-    },
-    child: Actions(
-      actions: {_MediaKeyIntent: _MediaKeyAction(this, context)},
-      child: child,
     ),
   );
 }

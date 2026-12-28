@@ -6,10 +6,14 @@ import 'package:flutter_stratum_ui/src/components/common/model/media_player/medi
 import 'package:flutter_stratum_ui/src/components/common/model/media_player/stratum_video_player_custom_style.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/media_player/stratum_video_player_style.dart';
 import 'package:flutter_stratum_ui/src/components/control/media_player/video_player.dart';
+import 'package:flutter_stratum_ui/src/themes/config/theme_config.dart';
+import 'package:flutter_stratum_ui/src/themes/config/theme_source.dart';
 import 'package:flutter_stratum_ui/src/themes/constant/widget_size.dart';
+import 'package:flutter_stratum_ui/src/themes/theme_set.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart' hide Badge;
 
+import '../../common/fakes/fake_stratum_theme.dart';
 import '../../common/media_playback/fake_playback_controller.dart';
 
 /// A video controller of a clip that is ready and paused at its start,
@@ -96,4 +100,19 @@ const thaiTrack = MediaCaptionTrack(
       text: 'สวัสดี',
     ),
   ],
+);
+
+/// The default themes with Inter loaded in weight 500 too, which the default
+/// theme's own weight set leaves out, so a medium text would draw as semibold.
+final StratumThemeSet mediumThemes = StratumThemeSet.fromConfig(
+  StratumThemeConfig.parse(
+    base: StratumThemeSource(
+      id: 'video-look',
+      folder: 'packages/flutter_stratum_ui/assets/themes/default',
+      yaml: defaultThemeSource.replaceFirst(
+        '    code:\n      weight: 400',
+        '    code:\n      weight: 500',
+      ),
+    ),
+  ),
 );

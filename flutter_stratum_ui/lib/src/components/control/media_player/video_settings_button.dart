@@ -13,6 +13,7 @@ import 'package:flutter_stratum_ui/src/components/common/model/media_player/medi
 import 'package:flutter_stratum_ui/src/components/common/model/media_player/media_player_labels.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/menu/stratum_menu_item.dart';
 import 'package:flutter_stratum_ui/src/components/common/overlay/overlay_controller.dart';
+import 'package:flutter_stratum_ui/src/components/common/tap_target_room.dart';
 import 'package:flutter_stratum_ui/src/components/control/button_look.dart';
 import 'package:flutter_stratum_ui/src/components/control/icon_button/icon_button_frame.dart';
 import 'package:flutter_stratum_ui/src/components/control/media_player/media_value_part.dart';
@@ -130,8 +131,7 @@ class _VideoSettingsButtonState extends State<VideoSettingsButton> {
 
   Widget _buildMenu(BuildContext context) {
     final words = MediaPlayerWords.of(context, widget.labels);
-    return Semantics(
-      container: true,
+    return TapTargetRoom(
       child: StratumPopupMenu(
         triggerLabel: words.settings,
         sheetTitle: words.settings,

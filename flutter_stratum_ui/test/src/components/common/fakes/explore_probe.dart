@@ -1,3 +1,5 @@
+import 'dart:ui' show CheckedState, Tristate;
+
 import 'package:flutter/rendering.dart';
 import 'package:flutter_test/flutter_test.dart';
 
@@ -11,7 +13,11 @@ SemanticsNode? exploreAt(WidgetTester tester, Offset point) {
       DebugSemanticsDumpOrder.inverseHitTest,
     );
     for (final child in children.reversed) {
-      if (child.getSemanticsData().flagsCollection.isHidden) continue;
+      // A node merged into its parent never reaches the platform.
+      if (child.isMergedIntoParent ||
+          child.getSemanticsData().flagsCollection.isHidden) {
+        continue;
+      }
       final transform = child.transform;
       final found = hit(
         child,
@@ -21,13 +27,7 @@ SemanticsNode? exploreAt(WidgetTester tester, Offset point) {
       );
       if (found != null) return found;
     }
-    final data = node.getSemanticsData();
-    final takes =
-        data.actions != 0 ||
-        data.label.isNotEmpty ||
-        data.value.isNotEmpty ||
-        data.hint.isNotEmpty;
-    return takes && !data.flagsCollection.scopesRoute ? node : null;
+    return _isFocusable(node) ? node : null;
   }
 
   final root = tester
@@ -38,6 +38,33 @@ SemanticsNode? exploreAt(WidgetTester tester, Offset point) {
       .semanticsOwner!
       .rootSemanticsNode!;
   return hit(root, point * tester.view.devicePixelRatio);
+}
+
+/// The actions that scroll, which alone make no node focusable.
+final int _scrollActions =
+    SemanticsAction.scrollLeft.index |
+    SemanticsAction.scrollRight.index |
+    SemanticsAction.scrollUp.index |
+    SemanticsAction.scrollDown.index;
+
+/// Whether the bridge lets a finger land on [node] itself.
+bool _isFocusable(SemanticsNode node) {
+  final data = node.getSemanticsData();
+  final flags = data.flagsCollection;
+  if (flags.scopesRoute) return false;
+  if (flags.isFocused != Tristate.none) return true;
+  if (flags.isAccessibilityFocusBlocked) return false;
+  return data.actions & ~_scrollActions != 0 ||
+      flags.isChecked != CheckedState.none ||
+      flags.isSelected == Tristate.isTrue ||
+      flags.isEnabled != Tristate.none ||
+      flags.isToggled != Tristate.none ||
+      flags.isInMutuallyExclusiveGroup ||
+      flags.isTextField ||
+      flags.isSlider ||
+      data.label.isNotEmpty ||
+      data.value.isNotEmpty ||
+      data.hint.isNotEmpty;
 }
 
 /// The rect of [node] on the screen, in logical px.
@@ -97,7 +124,10 @@ void expectFingerMeets(
 List<SemanticsNode> buttonNodesOf(WidgetTester tester) {
   final buttons = <SemanticsNode>[];
   void visit(SemanticsNode node) {
-    if (node.getSemanticsData().flagsCollection.isButton) buttons.add(node);
+    if (!node.isMergedIntoParent &&
+        node.getSemanticsData().flagsCollection.isButton) {
+      buttons.add(node);
+    }
     node.visitChildren((child) {
       visit(child);
       return true;

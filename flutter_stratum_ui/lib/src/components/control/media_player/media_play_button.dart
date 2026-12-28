@@ -6,6 +6,7 @@ import 'package:flutter_stratum_ui/src/components/common/l10n/media_player_words
 import 'package:flutter_stratum_ui/src/components/common/media_playback/media_playback_controller.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/button/stratum_button_style.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/icon_button/stratum_icon_button_custom_style.dart';
+import 'package:flutter_stratum_ui/src/components/common/tap_target_room.dart';
 import 'package:flutter_stratum_ui/src/components/control/button_look.dart';
 import 'package:flutter_stratum_ui/src/components/control/icon_button/icon_button_frame.dart';
 import 'package:flutter_stratum_ui/src/components/control/media_player/media_play_glyph.dart';
@@ -60,31 +61,33 @@ class _MediaPlayButtonState extends State<MediaPlayButton> {
 
   Widget _buildButton(BuildContext context, MediaPlayLook playLook) {
     final words = widget.words;
-    return IconButtonFrame(
-      host: widget,
-      steps: IconButtonFrame.threeSteps,
-      metricsOf: IconButtonFrame.threeStepMetricsOf,
-      semanticLabel: playLook.isEnded
-          ? words.replay
-          : playLook.isPlaying
-          ? words.pause
-          : words.play,
-      // The box keeps its drawn height, and the hit area still grows.
-      tapTargetSize: TapTargetSize.hitOnly,
-      look: buttonLookOf(
-        widget.style,
-        StratumTheme.of(context, themeMode: widget.themeMode),
+    return TapTargetRoom(
+      child: IconButtonFrame(
+        host: widget,
+        steps: IconButtonFrame.threeSteps,
+        metricsOf: IconButtonFrame.threeStepMetricsOf,
+        semanticLabel: playLook.isEnded
+            ? words.replay
+            : playLook.isPlaying
+            ? words.pause
+            : words.play,
+        // The box keeps its drawn height, and the hit area still grows.
+        tapTargetSize: TapTargetSize.hitOnly,
+        look: buttonLookOf(
+          widget.style,
+          StratumTheme.of(context, themeMode: widget.themeMode),
+        ),
+        isShaded: widget.style == StratumButtonStyle.shaded,
+        content: (context, foreground, glyphSide) => MediaPlayGlyph(
+          look: playLook,
+          size: glyphSide,
+          color: foreground,
+          themeMode: widget.themeMode,
+        ),
+        customStyle: widget.customStyle,
+        focusNode: widget.focusNode,
+        onPressed: () => toggleMediaPlayback(widget.controller),
       ),
-      isShaded: widget.style == StratumButtonStyle.shaded,
-      content: (context, foreground, glyphSide) => MediaPlayGlyph(
-        look: playLook,
-        size: glyphSide,
-        color: foreground,
-        themeMode: widget.themeMode,
-      ),
-      customStyle: widget.customStyle,
-      focusNode: widget.focusNode,
-      onPressed: () => toggleMediaPlayback(widget.controller),
     );
   }
 }

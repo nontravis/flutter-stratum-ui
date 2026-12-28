@@ -2,6 +2,7 @@ import 'dart:async';
 import 'dart:math' as math;
 
 import 'package:flutter/foundation.dart' show defaultTargetPlatform, kIsWeb;
+import 'package:flutter/semantics.dart';
 import 'package:flutter/widgets.dart';
 import 'package:flutter_stratum_ui/src/components/common/button_bar_scope.dart';
 import 'package:flutter_stratum_ui/src/components/common/ink_well.dart'
@@ -16,6 +17,7 @@ import 'package:flutter_stratum_ui/src/components/common/model/media_player/medi
 import 'package:flutter_stratum_ui/src/components/common/model/media_player/media_playback_value.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/text_style/stratum_text_style.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/widget_style.dart';
+import 'package:flutter_stratum_ui/src/components/common/tap_target_room.dart';
 import 'package:flutter_stratum_ui/src/components/control/button/button.dart';
 import 'package:flutter_stratum_ui/src/components/control/media_player/media_player_sizing.dart';
 import 'package:flutter_stratum_ui/src/themes/constant/widget_size.dart';
@@ -169,10 +171,16 @@ class MediaFailureLine extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final retry = onRetry;
+    // The message before Retry, which stands higher where its target reaches
+    // past a message that it shares a line with, or stands under.
     // Android reads the failure from the live region of the player.
-    final text = ExcludeSemantics(
-      excluding: !kIsWeb && defaultTargetPlatform == TargetPlatform.android,
-      child: Text(message, style: messageStyle),
+    final text = Semantics(
+      container: true,
+      sortKey: const OrdinalSortKey(0),
+      child: ExcludeSemantics(
+        excluding: !kIsWeb && defaultTargetPlatform == TargetPlatform.android,
+        child: Text(message, style: messageStyle),
+      ),
     );
     if (retry == null) {
       final metrics = StratumIconButtonMetrics.of(size);
@@ -197,28 +205,34 @@ class MediaFailureLine extends StatelessWidget {
     }
     final space = StratumTheme.of(context).space.xs2;
     // The box keeps its drawn height, and the hit area still grows.
-    return ButtonBarScope(
-      tapTargetSize: TapTargetSize.hitOnly,
-      child: WrapLayout(
-        alignment: spreads ? WrapAlignment.spaceBetween : WrapAlignment.start,
-        gap: space,
-        runAlignment: WrapAlignment.center,
-        crossAxisAlignment: WrapCrossAlignment.center,
-        children: [
-          ContainerLayout(
-            style: WidgetStyle(
-              padding: EdgeInsetsDirectional.only(
-                start: messageStartGap ?? space,
+    return TapTargetRoom(
+      explicitChildNodes: true,
+      child: ButtonBarScope(
+        tapTargetSize: TapTargetSize.hitOnly,
+        child: WrapLayout(
+          alignment: spreads ? WrapAlignment.spaceBetween : WrapAlignment.start,
+          gap: space,
+          runAlignment: WrapAlignment.center,
+          crossAxisAlignment: WrapCrossAlignment.center,
+          children: [
+            ContainerLayout(
+              style: WidgetStyle(
+                padding: EdgeInsetsDirectional.only(
+                  start: messageStartGap ?? space,
+                ),
+              ),
+              child: text,
+            ),
+            TapTargetRoom(
+              properties: const SemanticsProperties(sortKey: OrdinalSortKey(1)),
+              child: StratumButton(
+                label: retryLabel,
+                size: size,
+                onPressed: () => unawaited(retry()),
               ),
             ),
-            child: text,
-          ),
-          StratumButton(
-            label: retryLabel,
-            size: size,
-            onPressed: () => unawaited(retry()),
-          ),
-        ],
+          ],
+        ),
       ),
     );
   }

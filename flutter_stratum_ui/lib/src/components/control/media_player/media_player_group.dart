@@ -1,10 +1,13 @@
 import 'package:flutter/foundation.dart' show defaultTargetPlatform, kIsWeb;
+import 'package:flutter/rendering.dart'
+    show OrdinalSortKey, SemanticsProperties;
 import 'package:flutter/widgets.dart';
 import 'package:flutter_stratum_ui/src/components/common/l10n/media_player_words.dart';
 import 'package:flutter_stratum_ui/src/components/common/media_playback/media_playback_controller.dart';
 import 'package:flutter_stratum_ui/src/components/common/media_playback/video_playback_controller.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/media_player/media_playback_phase.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/media_player/media_player_labels.dart';
+import 'package:flutter_stratum_ui/src/components/common/tap_target_room.dart';
 import 'package:flutter_stratum_ui/src/components/control/media_player/media_value_part.dart';
 import 'package:flutter_stratum_ui/src/components/feedback/message/message_announcer.dart';
 import 'package:flutter_stratum_ui/src/themes/constant/feedback_state.dart';
@@ -51,10 +54,10 @@ class _MediaPlayerGroupState extends State<MediaPlayerGroup> {
   // MARK: - Build
 
   @override
-  Widget build(BuildContext context) => Semantics(
-    container: true,
+  Widget build(BuildContext context) => TapTargetRoom(
+    // A small player's targets reach past its box.
     explicitChildNodes: true,
-    label: widget.semanticLabel,
+    properties: SemanticsProperties(label: widget.semanticLabel),
     child: Stack(
       fit: StackFit.passthrough,
       children: [
@@ -66,7 +69,13 @@ class _MediaPlayerGroupState extends State<MediaPlayerGroup> {
             builder: _buildAnnouncement,
           ),
         ),
-        widget.child,
+        // Explicit, since a target that reaches past its box would else
+        // move the player before what is told of it.
+        TapTargetRoom(
+          explicitChildNodes: true,
+          properties: const SemanticsProperties(sortKey: OrdinalSortKey(1)),
+          child: widget.child,
+        ),
       ],
     ),
   );
@@ -99,6 +108,7 @@ class _MediaPlayerGroupState extends State<MediaPlayerGroup> {
       builder: (context, {required liveRegion}) => isAndroid
           ? Semantics(
               container: true,
+              sortKey: const OrdinalSortKey(0),
               liveRegion: liveRegion,
               label: message,
               child: const SizedBox.expand(),

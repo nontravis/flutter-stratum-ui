@@ -16,6 +16,7 @@ import 'package:flutter_stratum_ui/src/components/common/model/media_player/stra
 import 'package:flutter_stratum_ui/src/components/common/model/media_player/stratum_video_player_style.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/slider_range/stratum_track_custom_style.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/widget_style.dart';
+import 'package:flutter_stratum_ui/src/components/common/tap_target_room.dart';
 import 'package:flutter_stratum_ui/src/components/control/button/button_focus_node.dart';
 import 'package:flutter_stratum_ui/src/components/control/button_look.dart';
 import 'package:flutter_stratum_ui/src/components/control/icon_button/icon_button_frame.dart';
@@ -466,8 +467,7 @@ class _FullScreenButtonState extends State<_FullScreenButton> {
     final _FullScreenButton(:isFullScreen, :themeMode) = widget;
     final words = MediaPlayerWords.of(context, widget.labels);
     final name = isFullScreen ? words.exitFullScreen : words.fullScreen;
-    return Semantics(
-      container: true,
+    return TapTargetRoom(
       child: IconButtonFrame(
         host: widget,
         steps: IconButtonFrame.threeSteps,

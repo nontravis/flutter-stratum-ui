@@ -22,6 +22,7 @@ import 'package:flutter_stratum_ui/src/components/common/overlay/overlay_control
 import 'package:flutter_stratum_ui/src/components/common/overlay/overlay_registry.dart';
 import 'package:flutter_stratum_ui/src/components/common/overlay/tooltip_trigger.dart'
     show tooltipLeaveDelay;
+import 'package:flutter_stratum_ui/src/components/common/tap_target_room.dart';
 import 'package:flutter_stratum_ui/src/components/common/utility/focus_visibility.dart';
 import 'package:flutter_stratum_ui/src/components/control/button_look.dart';
 import 'package:flutter_stratum_ui/src/components/control/icon_button/icon_button_frame.dart';
@@ -178,8 +179,7 @@ class _MediaVolumeButtonState extends State<MediaVolumeButton> {
       onFocusChange: _handleFocus,
       // A node for each overlay, the slider's and the tooltip's, or a screen
       // reader loses the slider from the player.
-      child: Semantics(
-        container: true,
+      child: TapTargetRoom(
         child: AnchoredOverlay(
           controller: _overlay,
           kind: OverlayKind.popover,
@@ -187,8 +187,7 @@ class _MediaVolumeButtonState extends State<MediaVolumeButton> {
           onEscape: _handleEscape,
           keepsTriggerTooltip: true,
           overlayBuilder: _buildSlider,
-          child: Semantics(
-            container: true,
+          child: TapTargetRoom(
             child: MouseRegion(
               onEnter: (_) => _hoverButton(isOver: true),
               onExit: (_) => _hoverButton(isOver: false),

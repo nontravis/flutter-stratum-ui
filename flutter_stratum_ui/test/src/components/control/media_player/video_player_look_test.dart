@@ -19,18 +19,14 @@ import 'package:flutter_stratum_ui/src/components/control/media_player/video_pla
 import 'package:flutter_stratum_ui/src/components/control/slider_range/slider_parts.dart';
 import 'package:flutter_stratum_ui/src/components/control/slider_range/track_horizontal.dart';
 import 'package:flutter_stratum_ui/src/components/overlay/tooltip/simple_tooltip.dart';
-import 'package:flutter_stratum_ui/src/themes/config/theme_config.dart';
-import 'package:flutter_stratum_ui/src/themes/config/theme_source.dart';
 import 'package:flutter_stratum_ui/src/themes/constant/widget_size.dart';
 import 'package:flutter_stratum_ui/src/themes/icons/phosphor_icons.g.dart';
 import 'package:flutter_stratum_ui/src/themes/theme.dart';
 import 'package:flutter_stratum_ui/src/themes/theme_application.dart';
-import 'package:flutter_stratum_ui/src/themes/theme_set.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart' hide Badge;
 
 import '../../common/fakes/explore_probe.dart';
-import '../../common/fakes/fake_stratum_theme.dart';
 import '../../common/fakes/late_font_face.dart';
 import '../../common/media_playback/fake_playback_controller.dart';
 import 'media_player_host.dart';
@@ -147,21 +143,6 @@ Future<void> _useDesignTextAndWindow(WidgetTester tester) async {
   await registerRealFace(tester, 'Inter');
 }
 
-/// The default themes with Inter loaded in weight 500 too, which the default
-/// theme's own weight set leaves out, so a medium text would draw as semibold.
-final StratumThemeSet _themes = StratumThemeSet.fromConfig(
-  StratumThemeConfig.parse(
-    base: StratumThemeSource(
-      id: 'video-look',
-      folder: 'packages/flutter_stratum_ui/assets/themes/default',
-      yaml: defaultThemeSource.replaceFirst(
-        '    code:\n      weight: 400',
-        '    code:\n      weight: 500',
-      ),
-    ),
-  ),
-);
-
 /// The player at the design's own width, its box unstretched, in an app that
 /// holds the light and dark themes.
 Future<void> _pump(
@@ -175,7 +156,7 @@ Future<void> _pump(
   await tester.pumpWidget(
     MaterialApp(
       home: StratumThemeApplication(
-        themes: _themes,
+        themes: mediumThemes,
         themeMode: themeMode,
         child: Material(
           child: HitOnlyRegion(
