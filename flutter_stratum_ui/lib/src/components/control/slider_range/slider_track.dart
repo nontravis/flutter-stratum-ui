@@ -4,7 +4,8 @@ import 'dart:ui' show SemanticsHitTestBehavior;
 
 import 'package:flutter/foundation.dart' show defaultTargetPlatform;
 import 'package:flutter/gestures.dart';
-import 'package:flutter/rendering.dart';
+import 'package:flutter/rendering.dart'
+    show OrdinalSortKey, SemanticsProperties;
 import 'package:flutter/services.dart';
 import 'package:flutter_stratum_ui/src/animations/screen_transition.dart'
     show curveOf, durationOf, unitRange;
@@ -474,10 +475,15 @@ class _SliderTrackState extends State<SliderTrack>
       ),
     );
 
+    final touchAcross = widget.axis == Axis.horizontal
+        ? _reach.height
+        : _reach.width;
+
     // Its own node, so the sort keys order the two handles alone.
-    return Semantics(
-      container: true,
-      explicitChildNodes: true,
+    return SliderTrackNode(
+      axis: widget.axis,
+      lengths: lengths,
+      touchAcross: touchAcross,
       child: FocusTraversalGroup(
         policy: _traversal,
         child: SliderParts(
@@ -488,6 +494,7 @@ class _SliderTrackState extends State<SliderTrack>
           isReversed: isReversed,
           fractions: _shown(),
           isStartOnTop: isRange && _isRinged(SliderHandle.start),
+          touchAcross: touchAcross,
           children: [
             ContainerLayout(key: const Key('slider_track.rail'), style: rail),
             ContainerLayout(
@@ -515,25 +522,25 @@ class _SliderTrackState extends State<SliderTrack>
     final order = which == SliderHandle.start ? 0.0 : 1.0;
     final raised = takes ? _nudgedValue(which, 1) : null;
     final lowered = takes ? _nudgedValue(which, -1) : null;
-    return Semantics(
+    return SliderHandleNode(
       key: ValueKey(which),
-      // The web slider input would otherwise take the pointer.
-      hitTestBehavior: SemanticsHitTestBehavior.transparent,
-      container: true,
-      slider: true,
-      enabled: !StratumDisabledScope.of(context),
-      focusable: takes,
-      focused: takes ? focus.hasPrimaryFocus : null,
-      onFocus: takes && defaultTargetPlatform != TargetPlatform.iOS
-          ? focus.requestFocus
-          : null,
-      sortKey: OrdinalSortKey(order),
-      label: _nameOf(context, which),
-      value: _spokenOf(_shownValue(which)),
-      increasedValue: raised == null ? null : _spokenOf(raised),
-      decreasedValue: lowered == null ? null : _spokenOf(lowered),
-      onIncrease: raised == null ? null : () => _nudge(which, 1),
-      onDecrease: lowered == null ? null : () => _nudge(which, -1),
+      properties: SemanticsProperties(
+        // The web slider input would otherwise take the pointer.
+        hitTestBehavior: SemanticsHitTestBehavior.transparent,
+        slider: true,
+        enabled: !StratumDisabledScope.of(context),
+        focused: takes ? focus.hasPrimaryFocus : null,
+        onFocus: takes && defaultTargetPlatform != TargetPlatform.iOS
+            ? focus.requestFocus
+            : null,
+        sortKey: OrdinalSortKey(order),
+        label: _nameOf(context, which),
+        value: _spokenOf(_shownValue(which)),
+        increasedValue: raised == null ? null : _spokenOf(raised),
+        decreasedValue: lowered == null ? null : _spokenOf(lowered),
+        onIncrease: raised == null ? null : () => _nudge(which, 1),
+        onDecrease: lowered == null ? null : () => _nudge(which, -1),
+      ),
       child: FocusTraversalOrder(
         order: NumericFocusOrder(order),
         child: Focus(
