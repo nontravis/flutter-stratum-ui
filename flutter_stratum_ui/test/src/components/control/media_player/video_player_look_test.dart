@@ -943,7 +943,7 @@ void main() {
 
     final usual = await timeIn(mediumThemes);
     final other = await timeIn(
-      StratumThemeSet(light: fakeTheme, dark: fakeTheme),
+      StratumThemeSet(light: mediumThemes.light, dark: fakeTheme),
     );
     expect(other, fakeTheme.color.text.defaults.primaryOnColor);
     expect(other, isNot(usual));

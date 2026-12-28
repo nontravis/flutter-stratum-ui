@@ -117,9 +117,11 @@ final _docs = CatalogDocs(
         'zoom, and pan.',
     'A clip that plays in place reads as one group with the name of its item, '
         'and its controls come after it.',
-    'On a clip, Space or K plays and pauses, M mutes, F opens full screen, C '
-        'turns captions on or off, and Up and Down change the volume; Left '
-        'and Right page, or seek with the focus on the scrubber.',
+    'On a clip, Space or K plays and pauses, M mutes, F opens full screen, and '
+        'C turns captions on or off. On a clip that is not zoomed, Up and '
+        'Down change the volume and Left and Right page. With the focus on '
+        'the scrubber all four arrows seek, and on the volume slider they '
+        'change the volume; else on a zoomed clip they pan.',
     'Every drag or pinch has a button or key: zoom buttons, previous and '
         'next buttons, the thumbnail strip, and the close button.',
     'Reduced motion fades the open and jumps paging, zoom, and the chrome.',

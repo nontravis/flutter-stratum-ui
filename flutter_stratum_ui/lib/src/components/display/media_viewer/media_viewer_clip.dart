@@ -175,7 +175,6 @@ class MediaViewerClipSession extends ChangeNotifier {
     next.setCaption(kept.captionTrack);
     if (kept.volume != 1) unawaited(next.setVolume(kept.volume));
     if (kept.isMuted) unawaited(next.setMuted(true));
-    if (kept.speed != 1) unawaited(next.setSpeed(kept.speed));
     _controller = next..addListener(_follow);
     _hasStarted = true;
     // One that failed before it came tells nothing more.

@@ -13,8 +13,8 @@ const MediaSource _noSource = MediaSource.asset('');
 /// engine: it runs the clip's fetch as the players' own loading and failure,
 /// then hands over.
 ///
-/// It keeps the volume, the mute, and the speed set meanwhile, for the
-/// controller that follows. One with no handover stands for a clip that is not
+/// It keeps the volume and the mute set meanwhile, for the controller that
+/// follows. One with no handover stands for a clip that is not
 /// in view and plays nothing.
 @internal
 mixin MediaViewerWaiting on MediaPlaybackController {
@@ -75,9 +75,9 @@ mixin MediaViewerWaiting on MediaPlaybackController {
   Future<void> setMuted(bool isMuted) async =>
       value = value.copyWith(isMuted: isMuted);
 
+  /// The viewer offers no speed before the clip has its own controller.
   @override
-  Future<void> setSpeed(double speed) async =>
-      value = value.copyWith(speed: speed);
+  Future<void> setSpeed(double speed) async {}
 
   Future<void> _start({required bool plays}) {
     final fetch = this.fetch;

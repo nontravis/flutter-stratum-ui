@@ -348,6 +348,20 @@ void main() {
     expect(viewerOf(tester).index, 1);
   });
 
+  testWidgets('a closing viewer takes its full screen button away', (
+    tester,
+  ) async {
+    await openPlaying(tester, factory, await amid(tester), initialIndex: 1);
+    expect(iconButton('Full screen'), findsOneWidget);
+
+    Navigator.of(tester.element(find.byType(MediaViewer))).pop();
+    await tester.pump();
+
+    expect(find.byType(MediaViewer), findsOneWidget);
+    expect(iconButton('Full screen'), findsNothing);
+    await settleClips(tester);
+  });
+
   group('full screen', () {
     testWidgets('keyboard and focus: Escape leaves full screen, and the next '
         'one closes the viewer', (tester) async {
