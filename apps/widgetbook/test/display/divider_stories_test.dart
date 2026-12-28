@@ -1,3 +1,4 @@
+import 'package:flutter_stratum_ui/src/components/common/model/divider/stratum_divider_caption_place.dart';
 import 'package:flutter_stratum_ui/src/components/control/button/button.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/divider/stratum_divider_addon.dart';
 import 'package:flutter_stratum_ui/src/components/common/layout/container_layout.dart';
@@ -159,7 +160,29 @@ void main() {
 
     for (final (index, cell) in cells.indexed) {
       final line = inCell(cell, find.byType(StratumDivider));
-      final addon = cell.caption.split(' · ').first.split('=').last;
+      final addon = variantValues(cell)['addon']!;
+      final drawn = tester.widget<StratumDivider>(line);
+      expect(
+        drawn.axis,
+        index < 5 ? Axis.horizontal : Axis.vertical,
+        reason: cell.caption,
+      );
+      expect(
+        switch (drawn.addon) {
+          null => 'NONE',
+          StratumDividerSlot() => 'BUTTON',
+          StratumDividerCaption(:final place) => place,
+        },
+        const {
+              'TEXT_START': StratumDividerCaptionPlace.start,
+              'TEXT_TOP': StratumDividerCaptionPlace.start,
+              'TEXT_CENTER': StratumDividerCaptionPlace.center,
+              'TEXT_END': StratumDividerCaptionPlace.end,
+              'TEXT_BOTTOM': StratumDividerCaptionPlace.end,
+            }[addon] ??
+            addon,
+        reason: cell.caption,
+      );
       final size = tester.getSize(line);
       index < 5
           ? expect(size.width, 280, reason: cell.caption)

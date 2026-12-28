@@ -202,6 +202,20 @@ void main() {
         findsNWidgets(3),
         reason: cell.caption,
       );
+      final named = variantValues(cell);
+      final drawn = tester.widget<StratumSteps>(steps);
+      expect(
+        drawn.size?.name.toUpperCase(),
+        named['size'],
+        reason: cell.caption,
+      );
+      // A vertical set names its styles in the plural.
+      final plural = drawn.axis == Axis.vertical ? 'S' : '';
+      expect(
+        '${drawn.style?.name.toUpperCase()}$plural',
+        named['style'],
+        reason: cell.caption,
+      );
       expect(
         tester.widget<StratumSteps>(steps).steps.map((step) => step.status),
         [_current, _incomplete, _incomplete],

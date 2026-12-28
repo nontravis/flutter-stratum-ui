@@ -223,6 +223,8 @@ void main() {
       '🔖 type=CODE_128, 🚦 state=LOADING · 40002391:349646',
       '🔖 type=CODE_128, 🚦 state=EXPIRED · 40002391:349663',
       '🔖 type=CODE_128, 🚦 state=ERROR · 40002391:349653',
+      '🔖 type=CODE_128, 🚦 state=CODE · 40002391:349640',
+      '🔖 type=CODE_128, 🚦 state=CODE · 40002391:349640',
     ]);
 
     final samples = [
@@ -239,6 +241,11 @@ void main() {
     ];
     for (final (index, cell) in cells.indexed) {
       final code = inCell(cell, find.byType(StratumBarcode));
+      final drawn = tester.widget<StratumBarcode>(code);
+      final state = variantValues(cell)['state'];
+      expect(drawn.loading, state == 'LOADING', reason: cell.caption);
+      expect(drawn.expired, state == 'EXPIRED', reason: cell.caption);
+      expect(drawn.data == null, state == 'LOADING' || state == 'ERROR');
       expect(tester.getSize(code).width, 320, reason: cell.caption);
       if (index < samples.length) {
         expect(

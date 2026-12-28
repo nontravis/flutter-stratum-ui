@@ -194,7 +194,7 @@ Widget _variantsGrid(BuildContext context) => VariantsGrid(
           child: StratumQrCode(data: _ticketLink, customSize: 120),
         ),
         VariantCell(
-          caption: '200 (default)',
+          caption: '🚦 state=CODE, 🔘 logo=False · 40002391:349501',
           child: StratumQrCode(data: _ticketLink),
         ),
         VariantCell(

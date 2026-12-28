@@ -210,12 +210,16 @@ void main() {
       '🚦 state=ERROR, 🔘 logo=False · 40002391:349508',
       '🚦 state=CODE, 🔘 logo=False · 40002391:349501',
       '🚦 state=CODE, 🔘 logo=True · 40002391:349568',
+      '🚦 state=CODE, 🔘 logo=False · 40002391:349501',
     ]);
 
     for (final cell in cells) {
       final code = inCell(cell, find.byType(StratumQrCode));
       expect(tester.getSize(code), const Size(200, 200), reason: cell.caption);
       final drawn = tester.widget<StratumQrCode>(code);
+      final state = variantValues(cell)['state'];
+      expect(drawn.loading, state == 'LOADING', reason: cell.caption);
+      expect(drawn.expired, state == 'EXPIRED', reason: cell.caption);
       expect(
         drawn.logo != null,
         cell.caption.contains('logo=True'),

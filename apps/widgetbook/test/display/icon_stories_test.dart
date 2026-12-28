@@ -201,23 +201,37 @@ void main() {
       '📐 size=LARGE, 🕶️ style=SUBTLE, 🏞️ content=SQUARE_AVATAR · 4077:8213',
     ]);
 
-    const sides = <WidgetSize, double>{
-      WidgetSize.tiny: 16,
-      WidgetSize.small: 20,
-      WidgetSize.medium: 24,
-      WidgetSize.large: 32,
-      WidgetSize.huge: 48,
-      WidgetSize.extraHuge: 64,
+    const sizes = <String, (WidgetSize, double)>{
+      'TINY': (WidgetSize.tiny, 16),
+      'SMALL': (WidgetSize.small, 20),
+      'MEDIUM': (WidgetSize.medium, 24),
+      'LARGE': (WidgetSize.large, 32),
+      'HUGE': (WidgetSize.huge, 48),
+      'EXTRA_HUGE': (WidgetSize.extraHuge, 64),
     };
     for (final cell in cells) {
       final icon = inCell(cell, find.byType(StratumIcon));
       final drawn = tester.widget<StratumIcon>(icon);
+      final named = variantValues(cell);
+      final (size, side) = sizes[named['size']]!;
+      expect(drawn.size, size, reason: cell.caption);
+      expect(tester.getSize(icon), Size.square(side), reason: cell.caption);
       expect(
-        tester.getSize(icon),
-        Size.square(sides[drawn.size]!),
+        drawn.style.name.toUpperCase(),
+        named['style'],
         reason: cell.caption,
       );
-      final content = cell.caption.split(' · ').first.split('content=').last;
+      final content = named['content'];
+      expect(
+        drawn.content.runtimeType,
+        const {
+          'ICON': StratumIconGlyph,
+          'EMOJI': StratumIconEmoji,
+          'SQUARE_AVATAR': StratumIconSquareAvatar,
+          'CIRCLE_AVATAR': StratumIconCircleAvatar,
+        }[content],
+        reason: cell.caption,
+      );
       switch (content) {
         case 'ICON':
           expect(

@@ -267,8 +267,8 @@ Widget _variantsGrid(BuildContext context) => VariantsGrid(
       title: 'showText',
       cells: [
         VariantCell(
-          caption: 'true',
-          child: _cell(const StratumBarcode(data: _couponCode)),
+          caption: '🔖 type=CODE_128, 🚦 state=CODE · 40002391:349640',
+          child: _cell(const StratumBarcode(data: _variantCode)),
         ),
         VariantCell(
           caption: 'false',
@@ -288,8 +288,8 @@ Widget _variantsGrid(BuildContext context) => VariantsGrid(
           ),
         ),
         VariantCell(
-          caption: '80 (default)',
-          child: _cell(const StratumBarcode(data: _couponCode)),
+          caption: '🔖 type=CODE_128, 🚦 state=CODE · 40002391:349640',
+          child: _cell(const StratumBarcode(data: _variantCode)),
         ),
         VariantCell(
           caption: '120',
