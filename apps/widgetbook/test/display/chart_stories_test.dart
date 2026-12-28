@@ -387,6 +387,21 @@ void main() {
       '🌈 color=BRAND, 🚦 state=NORMAL, 🔖 example=1 · 40000541:122114',
       '🌈 color=BRAND, 🚦 state=LOADING, 🔖 example=-- · 40000541:122117',
     ]);
+    for (final cell in cells.take(4)) {
+      final drawn = tester.widget<StratumLineChart>(
+        inCell(cell, find.byType(StratumLineChart)),
+      );
+      expect(
+        (drawn.from, drawn.to),
+        (DateTime(2025, 3), DateTime(2025, 3, 31)),
+        reason: cell.caption,
+      );
+      expect(
+        drawn.today,
+        cell.caption.contains('layout=FULL') ? DateTime(2025, 3, 16) : null,
+        reason: cell.caption,
+      );
+    }
     for (final cell in cells.skip(4)) {
       final chart = inCell(cell, find.byType(StratumLineChart));
       final drawn = tester.widget<StratumLineChart>(chart);
@@ -446,6 +461,21 @@ void main() {
         ...[60, 80, 50, 70, 65, 85, 60, 90, 70, 85, 80, 95],
       ],
     };
+    for (final cell in cells.take(4)) {
+      final drawn = tester.widget<StratumBarChart>(
+        inCell(cell, find.byType(StratumBarChart)),
+      );
+      expect(
+        (drawn.from, drawn.to),
+        (DateTime(2025, 3), DateTime(2025, 3, 31)),
+        reason: cell.caption,
+      );
+      expect(
+        drawn.today,
+        cell.caption.contains('layout=FULL') ? DateTime(2025, 3, 16) : null,
+        reason: cell.caption,
+      );
+    }
     for (final cell in cells.skip(4)) {
       final chart = inCell(cell, find.byType(StratumBarChart));
       final drawn = tester.widget<StratumBarChart>(chart);

@@ -287,14 +287,41 @@ VariantCell _markerCell(
   ),
 );
 
-/// A chart of [values] at its default height.
+/// The period Figma writes on a chart container, and the day its today line
+/// marks, halfway along.
+final _containerStart = DateTime(2025, 3);
+final _containerEnd = DateTime(2025, 3, 31);
+final _containerToday = DateTime(2025, 3, 16);
+
+/// The values of a container cell, on Figma's scale of 10 up and down.
+const _oneWay = <num>[2, 5, 4, 10, 6];
+const _twoWay = <num>[6, -4, 10, -10, 2];
+
+/// The days of the period that hold a value of a container cell.
+const _containerDays = [0, 7, 15, 22, 30];
+
+/// A chart of [values] at its default height, as a chart container draws it:
+/// only the full layout marks today.
 StratumLineChart _atDefaultHeight(
   List<num> values, {
   StratumChartLayout layout = StratumChartLayout.full,
 }) => StratumLineChart(
-  series: [_line(values, showArea: true)],
-  from: _start,
-  to: _start.add(Duration(days: values.length - 1)),
+  series: [
+    StratumLineSeries(
+      points: [
+        for (final (index, day) in _containerDays.indexed)
+          StratumLinePoint(
+            date: _containerStart.add(Duration(days: day)),
+            value: values[index],
+          ),
+      ],
+      color: ColorEnum.brand,
+      showArea: true,
+    ),
+  ],
+  from: _containerStart,
+  to: _containerEnd,
+  today: layout == StratumChartLayout.full ? _containerToday : null,
   layout: layout,
 );
 
@@ -365,32 +392,20 @@ Widget _variantsGrid() => VariantsGrid(
       cells: [
         _figmaCell(
           '⬒ layout=FULL, ➡️ direction=ONE · 40000541:122485',
-          _atDefaultHeight([12, 30, 24, 40, 36]),
+          _atDefaultHeight(_oneWay),
         ),
         _figmaCell(
           '⬒ layout=FULL, ➡️ direction=TWO · 40000541:122894',
-          _atDefaultHeight([20, -12, 30, -25, 8]),
+          _atDefaultHeight(_twoWay),
         ),
         _figmaCell(
           '⬒ layout=COMPACT, ➡️ direction=ONE · 40000541:124054',
-          _atDefaultHeight([
-            12,
-            30,
-            24,
-            40,
-            36,
-          ], layout: StratumChartLayout.compact),
+          _atDefaultHeight(_oneWay, layout: StratumChartLayout.compact),
           width: 300,
         ),
         _figmaCell(
           '⬒ layout=COMPACT, ➡️ direction=TWO · 40000541:124116',
-          _atDefaultHeight([
-            20,
-            -12,
-            30,
-            -25,
-            8,
-          ], layout: StratumChartLayout.compact),
+          _atDefaultHeight(_twoWay, layout: StratumChartLayout.compact),
           width: 300,
         ),
       ],
