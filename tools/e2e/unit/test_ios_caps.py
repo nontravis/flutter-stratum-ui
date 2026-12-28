@@ -2,6 +2,8 @@
 
 from __future__ import annotations
 
+import json
+import subprocess
 from pathlib import Path
 from typing import Any
 
@@ -33,10 +35,27 @@ class ScriptDriver:
         return "node"
 
 
-def test_ios_caps_pin_platform_version_27_1() -> None:
+@pytest.fixture(autouse=True)
+def simctl(monkeypatch: pytest.MonkeyPatch) -> None:
+    """A host with one iOS 27.0 simulator, [UDID]."""
+    listed = {"devices": {"com.apple.CoreSimulator.SimRuntime.iOS-27-0": [{"udid": UDID}]}}
+    monkeypatch.setattr(
+        session.subprocess,
+        "run",
+        lambda argv, **_: subprocess.CompletedProcess(argv, 0, stdout=json.dumps(listed)),
+    )
+
+
+def test_ios_caps_take_the_version_of_the_given_simulator() -> None:
     caps = ios_capabilities(UDID, BUNDLE_ID, DERIVED_DATA, free_port())
 
-    assert caps["appium:platformVersion"] == "27.1"
+    assert caps["appium:platformVersion"] == "27.0"
+
+
+def test_ios_caps_name_no_version_for_a_device_that_is_no_simulator() -> None:
+    caps = ios_capabilities("00008120-000A1C123456001E", BUNDLE_ID, DERIVED_DATA, free_port())
+
+    assert "appium:platformVersion" not in caps
 
 
 def test_ios_caps_take_a_free_wda_port() -> None:
