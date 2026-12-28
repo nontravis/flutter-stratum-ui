@@ -91,6 +91,8 @@ class VideoFileController extends VideoPlaybackController {
   String? _address;
   late final _interruptions = AudioInterruptions(
     onInterrupt: _pauseFromSystem,
+    onYield: _holdEngine,
+    onStalled: _restart,
     isWeb: isWeb,
   );
   PhoneBackground? _background;
@@ -173,7 +175,11 @@ class VideoFileController extends VideoPlaybackController {
       return play();
     }
     // Before the value, whose telling may pause or dispose of it again.
-    _interruptions.claim();
+    if (value.isMuted) {
+      unawaited(_interruptions.silence());
+    } else {
+      _interruptions.claim();
+    }
     value = value.copyWith(
       isPlaying: true,
       isEnded: false,
@@ -227,8 +233,15 @@ class VideoFileController extends VideoPlaybackController {
   @override
   Future<void> setMuted(bool isMuted) async {
     if (isDisposed) return;
+    final wasMuted = value.isMuted;
     value = value.copyWith(isMuted: isMuted);
-    await _sendVolume();
+    // A listener may have paused it, or disposed of it.
+    if (isDisposed || !value.isPlaying || value.isMuted == wasMuted) {
+      return _sendVolume();
+    }
+    if (!value.isMuted) return _takeSound();
+    final sent = _sendVolume();
+    await Future.wait([sent, _interruptions.silence()]);
   }
 
   @override
@@ -350,9 +363,17 @@ class VideoFileController extends VideoPlaybackController {
       address: _address,
       isWeb: isWeb,
       // `AudioInterruptions` holds the focus. An Android engine that holds it
-      // too pauses this app's own player at every start.
+      // too pauses this app's own player at every start. iOS's mixes only for a
+      // muted clip.
       mixesWithOthers:
-          !isWeb && defaultTargetPlatform == TargetPlatform.android,
+          !isWeb &&
+          switch (defaultTargetPlatform) {
+            TargetPlatform.android => true,
+            TargetPlatform.iOS => _interruptions.takesMix(
+              isMuted: value.isMuted,
+            ),
+            _ => false,
+          },
     )..addListener(_onEngine);
     // Kept by the engine, and applied once it is ready.
     unawaited(_run(() => engine.setVolume(_engineVolume)));
@@ -485,7 +506,8 @@ class VideoFileController extends VideoPlaybackController {
     final attempt = ++_attempt;
     final isGranted = await _interruptions.activate();
     if (attempt != _attempt || !_isCurrent(engine)) return;
-    if (!isGranted) {
+    // One muted meanwhile needs no focus.
+    if (!isGranted && !value.isMuted) {
       _interruptions.finish();
       value = value.copyWith(isPlaying: false);
       return;
@@ -505,6 +527,24 @@ class VideoFileController extends VideoPlaybackController {
       _interruptions.finish();
       value = value.copyWith(isPlaying: false);
     }
+  }
+
+  /// Takes the audio for a clip unmuted while it plays, and pauses it where
+  /// the system refuses, before a sound comes out.
+  Future<void> _takeSound() async {
+    _interruptions.claim();
+    final engine = _engine;
+    // A load under way takes it as the clip starts.
+    if (engine != null && value.phase == MediaPlaybackPhase.ready) {
+      _interruptions.retry();
+      final isGranted = await _interruptions.activate();
+      if (!_isCurrent(engine)) return;
+      if (!isGranted && value.isPlaying && !value.isMuted) {
+        _interruptions.finish();
+        await pause();
+      }
+    }
+    await _sendVolume();
   }
 
   Duration _within(Duration position) {
@@ -553,6 +593,17 @@ class VideoFileController extends VideoPlaybackController {
       VideoWakelock.hold(this, isPlaying: value.isPlaying, isWeb: isWeb);
 
   void _pauseFromSystem() => unawaited(pause());
+
+  /// Pauses the engine of a clip that goes on counting as playing.
+  Future<void> _holdEngine() async {
+    if (_engine case final engine? when _isPrepared) await _run(engine.pause);
+  }
+
+  void _restart() {
+    final engine = _engine;
+    if (engine == null || !_isPrepared) return;
+    if (value.isPlaying && value.isMuted) unawaited(_run(engine.play));
+  }
 
   bool _isCurrent(VideoEngine engine) =>
       !isDisposed && identical(engine, _engine);

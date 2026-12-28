@@ -11,9 +11,18 @@ import 'package:flutter/foundation.dart';
 ///
 /// The session is given back, so that another app's sound goes on, when a
 /// player ends and no other one plays. A paused player keeps it.
+///
+/// A muted clip, told by [silence], takes no session. iOS's player takes it by
+/// itself as it plays, so the session then mixes with other apps' sound for as
+/// long as no player with sound plays.
 @internal
 class AudioInterruptions {
-  new({required this.onInterrupt, this.isWeb = kIsWeb});
+  new({
+    required this.onInterrupt,
+    this.onYield,
+    this.onStalled,
+    this.isWeb = kIsWeb,
+  });
 
   @visibleForTesting
   static Future<AudioSession> Function() session = () => AudioSession.instance;
@@ -22,9 +31,14 @@ class AudioInterruptions {
   static AudioSession? _configured;
   static Future<void>? _configuration;
 
-  /// The players asked to play, and whether the session is taken for them.
+  /// The players asked to play with sound, and whether the session is taken
+  /// for them; and the muted ones asked to play.
   static final Set<AudioInterruptions> _playing = {};
+  static final Set<AudioInterruptions> _silent = {};
   static bool _isHeld = false;
+
+  /// Whether iOS's session was last set to mix with other apps' sound.
+  static bool _isMixing = false;
 
   /// The activation under way. Players asking at once share its answer, since
   /// Android answers a second one true while it still keeps a refused request.
@@ -33,11 +47,21 @@ class AudioInterruptions {
   @visibleForTesting
   static void reset() {
     _playing.clear();
+    _silent.clear();
     _isHeld = false;
+    _isMixing = false;
     _asking = null;
   }
 
   final VoidCallback onInterrupt;
+
+  /// Pauses a muted clip's engine before iOS's session is given back, which
+  /// fails while anything sounds.
+  final Future<void> Function()? onYield;
+
+  /// Runs when a muted clip that still counts as playing may stand still: the
+  /// session was given back, or an interruption ended.
+  final VoidCallback? onStalled;
   final bool isWeb;
 
   final List<StreamSubscription<Object?>> _subscriptions = [];
@@ -68,32 +92,53 @@ class AudioInterruptions {
     _listening = null;
   }
 
-  /// Counts this player as playing, from the moment it is asked to.
+  /// Counts this player as playing with sound, from the moment it is asked to.
   void claim() {
     _hasPlayed = true;
     _isFinished = false;
+    _silent.remove(this);
     _playing.add(this);
   }
 
+  /// Counts this player as playing muted. One that played with sound until now
+  /// gives the session back when no other player holds it.
+  Future<void> silence() async {
+    _silent.add(this);
+    if (!_playing.remove(this)) return;
+    _isFinished = true;
+    await _giveBack();
+  }
+
   /// Stops counting a paused player; the session stays, as it may go on.
-  void suspend() => _playing.remove(this);
+  void suspend() {
+    _playing.remove(this);
+    _silent.remove(this);
+  }
+
+  /// Whether iOS's session has to mix for a player that opens now, [isMuted] or
+  /// not; the engine then sets it so.
+  bool takesMix({required bool isMuted}) =>
+      _isMixing = _playing.isEmpty && (isMuted || _silent.isNotEmpty);
 
   /// Ends this player's turn, at an end, a failure, a refused play, or its
   /// disposal, and gives the session back when no other player plays. It waits
   /// for [after], the engine's stop.
   void finish({Future<void>? after}) {
-    _playing.remove(this);
+    suspend();
     if (!_hasPlayed) return;
     _isFinished = true;
     unawaited((after ?? Future<void>.value()).whenComplete(_giveBack));
   }
 
   /// Takes the audio focus before a play; false when the system refuses, as
-  /// during a call. True with no session to ask.
+  /// during a call. True with no session to ask, and for a muted player, which
+  /// asks for none.
   Future<bool> activate() async {
     if (!_isPhone) return true;
     final shared = await _connect();
     if (shared == null) return true;
+    await _applyMix(shared);
+    if (_silent.contains(this)) return true;
     final isGranted = await (_asking ??= _ask(shared)
         .whenComplete(() => _asking = null));
     // It may have finished while the system answered.
@@ -136,12 +181,8 @@ class AudioInterruptions {
       final shared = await session();
       if (!identical(shared, _configured)) {
         _configured = shared;
-        _configuration = shared.configure(
-          // Else Android lowers the sound itself for a duck and tells nobody.
-          const AudioSessionConfiguration.music().copyWith(
-            androidWillPauseWhenDucked: true,
-          ),
-        );
+        _isMixing = false;
+        _configuration = shared.configure(_setup(mixes: false));
       }
       await _configuration;
       if (_isDisposed) return shared;
@@ -164,8 +205,12 @@ class AudioInterruptions {
 
   void _interrupted(AudioSession shared, AudioInterruptionEvent event) {
     // A duck too: another app's sound pauses a player.
-    if (!event.begin) return;
-    onInterrupt();
+    if (!event.begin) {
+      if (_silent.contains(this)) onStalled?.call();
+      return;
+    }
+    // A muted player makes no sound that a call or another app's could meet.
+    if (!_silent.contains(this)) onInterrupt();
     // While Android's request is held, the next `setActive(true)` answers true
     // without asking, even during a call.
     if (defaultTargetPlatform == TargetPlatform.android && _isHeld) {
@@ -174,11 +219,41 @@ class AudioInterruptions {
     }
   }
 
+  static AudioSessionConfiguration _setup({required bool mixes}) =>
+      const AudioSessionConfiguration.music().copyWith(
+        // Else Android lowers the sound itself for a duck and tells nobody.
+        androidWillPauseWhenDucked: true,
+        avAudioSessionCategoryOptions: mixes
+            ? AVAudioSessionCategoryOptions.mixWithOthers
+            : AVAudioSessionCategoryOptions.none,
+      );
+
+  /// Sets iOS's session to mix while muted clips alone play, and not to once
+  /// one with sound does.
+  Future<void> _applyMix(AudioSession shared) async {
+    if (defaultTargetPlatform != TargetPlatform.iOS) return;
+    final mixes = _playing.isEmpty && _silent.isNotEmpty;
+    if (mixes == _isMixing) return;
+    _isMixing = mixes;
+    try {
+      await shared.configure(_setup(mixes: mixes));
+    } on Object catch (error, stack) {
+      _report(error, stack);
+    }
+  }
+
   Future<void> _giveBack() async {
     if (!_isHeld || _playing.isNotEmpty) return;
     _isHeld = false;
     try {
       final shared = await session();
+      // Before it is given back, so that a muted clip takes it again mixed.
+      await _applyMix(shared);
+      if (defaultTargetPlatform == TargetPlatform.iOS) {
+        await Future.wait([
+          for (final player in _silent.toList()) ?player.onYield?.call(),
+        ]);
+      }
       await shared.setActive(
         false,
         // Tells the app that played before that it may go on.
@@ -187,6 +262,10 @@ class AudioInterruptions {
       );
     } on Object catch (error, stack) {
       _report(error, stack);
+    }
+    // iOS stops what still sounds as the session goes, muted or not.
+    for (final player in _silent.toList()) {
+      player.onStalled?.call();
     }
   }
 

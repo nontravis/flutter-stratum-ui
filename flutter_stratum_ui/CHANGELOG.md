@@ -31,6 +31,7 @@
   headphones. The package now also depends on `audio_session` and `web`.
 - New `VideoFileController` in `flutter_stratum_ui_media`: it plays a video `MediaSource` on Android, iOS, macOS,
   Windows, and the web, keeps the screen on while it plays, and on Android and iOS pauses as the audio controller does.
+  A muted video takes no audio from another app there.
   With no video engine, as on Linux, it is failed with no retry. The package now also depends on
   `video_player_platform_interface` and `wakelock_plus_platform_interface`.
 - New `MediaSource`, what a controller plays: `.network`, `.file`, `.asset`, or `.bytes`. A `switch` reads it by its

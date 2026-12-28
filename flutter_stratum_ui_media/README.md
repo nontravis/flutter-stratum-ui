@@ -71,6 +71,8 @@ and `onCaptionChanged`.
 - A browser that pauses a video by itself, as a media key does, leaves the controller paused.
 - On Android and iOS it pauses when the app goes to the background, for a call or another app's sound, and when
   headphones disconnect. Nothing resumes by itself.
+- A muted video leaves the audio to whatever plays it: another app's music goes on, and neither that nor a call pauses
+  the clip. Unmuting one that plays takes the audio, and pauses it where the system refuses. A volume of 0 is not muted.
 - While a video plays the screen stays on. On Android and the web the package holds it with `wakelock_plus`, and lets go
   at a pause, an end, a failure, and `dispose`; an app that holds the screen on itself with `wakelock_plus` is let go
   with it. On iOS, macOS, and Windows the engine does it.

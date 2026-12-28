@@ -3323,7 +3323,8 @@ void initState() {
   It plays on Android, iOS, macOS, Windows, and the web. On the web it takes no request headers and no file path: it
   then fails with `canRetry` false, and a debug build reports why. A refused play leaves it ready and paused. It keeps
   the screen on while it plays, and on Android and iOS pauses as the audio controller does, with nothing resuming by
-  itself. Linux has no video engine, so it is failed with no retry and the player shows "Video unavailable", unless the
+  itself. A muted one takes no audio there: another app's music goes on, and neither that nor a call pauses the clip;
+  unmuting it while it plays takes the audio, and pauses it where the system refuses. Linux has no video engine, so it is failed with no retry and the player shows "Video unavailable", unless the
   app registers a `video_player` engine first.
 - **`MediaFilePlaybackFactory`** — from `package:flutter_stratum_ui_media/flutter_stratum_ui_media.dart`,
   `const MediaFilePlaybackFactory()`: the ready `MediaPlaybackFactory`, which makes a `VideoFileController` or an
