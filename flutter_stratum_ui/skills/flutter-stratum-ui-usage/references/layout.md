@@ -901,8 +901,9 @@ FileDropScope(
 
 - **Color in a plate** — a plain `Text`, an `Icon`, and a `StratumTextStyle` that names no color take the plate's, in a
   tappable box too. A recipe with a `color*` getter or `.color(...)`, `.colorPrimary` included, keeps its own, and you
-  answer for its contrast. Every Stratum component but a button keeps its look, and so does all that lies on an opaque
-  card in the plate, or in a dialog, a sheet, or a popover opened from it. The style of a `Text` may be built above any
+  answer for its contrast. A link takes the plate's color with a whole underline, thicker on hover and press; a link
+  color of your own wins. Every other Stratum component but a button keeps its look, and so does all that lies on an
+  opaque card in the plate, or in a dialog, a sheet, or a popover opened from it. The style of a `Text` may be built above any
   of these, as in the sample. Build it right where it is drawn for a `TextSpan`, a `RichText`, a `DefaultTextStyle`, an
   `AnimatedDefaultTextStyle`, a style with `inherit: false`, and a text in a Flutter `Material`, such as a Flutter
   dialog. To name the color of a built style, pass it to `.color(...)`, not to a `TextStyle`.

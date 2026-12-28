@@ -25,11 +25,15 @@ const double _idleUnderline = 0.2;
 const double _hoveredUnderline = 0.6;
 const double _pressedUnderline = 1;
 
+/// How much thicker a hovered or pressed underline draws in a media plate,
+/// where its opacity says nothing: it is whole in every state.
+const double _plateThickening = 2;
+
 /// The key of the underline under an external link's icon and its gap.
 const linkIconUnderlineKey = ValueKey<String>('LinkSurface.iconUnderline');
 
-/// The text, underline, and icon colors of one look of a link.
-typedef _Look = ({Color text, Color underline});
+/// The colors of one look of a link, and whether its underline draws thick.
+typedef _Look = ({Color text, Color underline, bool isThick});
 
 /// The one link surface under `StratumLinkText` and the inline links of
 /// running text: it draws a link's words, underline, and outside-link icon,
@@ -154,6 +158,9 @@ class _LinkSurfaceState extends State<LinkSurface> {
     final duration = durationOf(motion);
     final curve = curveOf(motion);
     final wordsStyle = _wordsStyle(context, metrics);
+    final ink = MediaPlateInk.maybeOf(context);
+    // The ink fades and flips by itself; a second tween would trail it.
+    final colorDuration = ink == null ? duration : Duration.zero;
     final disabled = StratumDisabledScope.of(context);
     return StratumInkWell(
       onTap: widget.onPressed,
@@ -179,14 +186,19 @@ class _LinkSurfaceState extends State<LinkSurface> {
           child: ListenableBuilder(
             listenable: _states,
             builder: (context, _) {
-              final look = _look(_states.value, colors, disabled: disabled);
+              final look = _look(
+                _states.value,
+                colors,
+                ink: ink,
+                disabled: disabled,
+              );
               return TweenAnimationBuilder<Color?>(
                 tween: ColorTween(end: look.text),
-                duration: duration,
+                duration: colorDuration,
                 curve: curve,
                 builder: (context, text, _) => TweenAnimationBuilder<Color?>(
                   tween: ColorTween(end: look.underline),
-                  duration: duration,
+                  duration: colorDuration,
                   curve: curve,
                   builder: (context, underline, _) => _content(
                     theme: theme,
@@ -198,6 +210,10 @@ class _LinkSurfaceState extends State<LinkSurface> {
                           ? TextDecoration.underline
                           : TextDecoration.none,
                       decorationColor: underline,
+                      decorationThickness: look.isThick
+                          ? (wordsStyle.decorationThickness ?? 1) *
+                                _plateThickening
+                          : null,
                     ),
                   ),
                 ),
@@ -268,26 +284,33 @@ class _LinkSurfaceState extends State<LinkSurface> {
   }
 
   /// A disabled link keeps the idle underline, whatever state is forced.
+  ///
+  /// [ink] is the content color of the media plate around the link: it stands
+  /// in for the link color, and its underline is whole.
   _Look _look(
     Set<WidgetState> states,
     StratumColorTokens colors, {
+    required Color? ink,
     required bool disabled,
   }) {
     final custom = widget.style?.color;
     final text = custom == null
-        ? colors.text.color.blue
+        ? ink ?? colors.text.color.blue
         : MediaPlateInk.named(custom);
-    final opacity = switch (states) {
-      _ when disabled => _idleUnderline,
-      _ when states.contains(WidgetState.pressed) => _pressedUnderline,
-      _ when states.contains(WidgetState.hovered) => _hoveredUnderline,
-      _ => _idleUnderline,
-    };
+    final isPressed = !disabled && states.contains(WidgetState.pressed);
+    final isHovered = !disabled && states.contains(WidgetState.hovered);
+    final double opacity;
+    if (ink != null || isPressed) {
+      opacity = _pressedUnderline;
+    } else {
+      opacity = isHovered ? _hoveredUnderline : _idleUnderline;
+    }
     return (
       text: text,
       underline:
           widget.style?.underlineColor ??
           text.withValues(alpha: text.a * opacity),
+      isThick: ink != null && (isPressed || isHovered),
     );
   }
 
