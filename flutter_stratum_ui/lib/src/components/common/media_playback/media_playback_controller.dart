@@ -16,13 +16,17 @@ import 'package:flutter_stratum_ui/src/components/common/model/media_player/medi
 /// Set [canSetVolume] before the value that reports the clip ready.
 abstract class MediaPlaybackController extends ChangeNotifier
     implements ValueListenable<MediaPlaybackValue> {
-  /// Captions start on [captionTrack], or off with none.
+  /// Captions start on [captionTrack], or off with none. A [source] marked live
+  /// gives a value that reads so from the start.
   new(
     this.source, {
     this.pausesOthers = true,
     MediaCaptionTrack? captionTrack,
     this.onCaptionChanged,
-  }) : _value = MediaPlaybackValue(captionTrack: captionTrack),
+  }) : _value = MediaPlaybackValue(
+         captionTrack: captionTrack,
+         isLive: _isLiveSource(source),
+       ),
        _lastCaptionTrack = captionTrack;
 
   // MARK: - Properties
@@ -46,7 +50,8 @@ abstract class MediaPlaybackController extends ChangeNotifier
   MediaPlaybackValue get value => _value;
 
   /// Tells the listeners when [next] differs. It keeps the caption choice,
-  /// which only [setCaption] changes, and drops a value set after [dispose].
+  /// which only [setCaption] changes, and the live mark of [source]; a live
+  /// value holds no length. It drops a value set after [dispose].
   @protected
   set value(MediaPlaybackValue next) {
     if (_isDisposed) return;
@@ -57,7 +62,14 @@ abstract class MediaPlaybackController extends ChangeNotifier
       'isPlaying to false; when it plays again, clear isEnded and leave the '
       'failed phase in the same value.',
     );
-    _change(next.copyWith(captionTrack: _value.captionTrack));
+    final isLive = next.isLive || _isLiveSource(source);
+    _change(
+      next.copyWith(
+        captionTrack: _value.captionTrack,
+        isLive: isLive,
+        duration: isLive ? null : next.duration,
+      ),
+    );
   }
 
   /// Whether the platform lets [setVolume] change the volume. It tells no
@@ -101,7 +113,8 @@ abstract class MediaPlaybackController extends ChangeNotifier
   /// that paused it.
   Future<void> pause();
 
-  /// Moves to [position]; after the end, the clip stays paused there.
+  /// Moves to [position]; after the end, the clip stays paused there. It does
+  /// nothing on a live clip.
   ///
   /// Set the value to the new position at once, and ignore the older positions
   /// the engine still reports.
@@ -173,6 +186,9 @@ abstract class MediaPlaybackController extends ChangeNotifier
     if (_isDisposed) return;
     notifyListeners();
   }
+
+  static bool _isLiveSource(MediaSource source) =>
+      source is MediaNetworkSource && source.isLive;
 
   static bool get _isFrameBuilding {
     try {

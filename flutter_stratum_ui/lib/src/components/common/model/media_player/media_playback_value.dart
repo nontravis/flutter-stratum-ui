@@ -24,8 +24,13 @@ abstract class MediaPlaybackValue with _$MediaPlaybackValue {
     @Default(false) bool isEnded,
     @Default(Duration.zero) Duration position,
 
-    /// The length of the clip; null while it is not known.
+    /// The length of the clip; null while it is not known, and always while
+    /// [isLive].
     Duration? duration,
+
+    /// Whether the clip is a live stream, which takes no seek and ends only
+    /// where the engine says so.
+    @Default(false) bool isLive,
 
     /// From 0 to 1, kept while [isMuted].
     @Default(1) double volume,

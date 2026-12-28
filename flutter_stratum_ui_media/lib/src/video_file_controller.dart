@@ -29,10 +29,11 @@ const _moveWindow = Duration(milliseconds: 500);
 /// become a temporary file, or in a browser a blob address, that goes when the
 /// controller does.
 ///
-/// A clip with no known length, such as a live stream, has no duration and
-/// takes no seek; after its end, a play loads it again. Where the engine states
-/// a length shorter than the clip, as for a live stream on an Android phone, a
-/// seek to that length can end it early, and the next play starts it over.
+/// A live stream, marked so on its source, and a clip with no known length have
+/// no duration and take no seek; after the end, a play loads it again. Where
+/// the engine states a length shorter than the clip, as for an unmarked live
+/// stream on an Android phone, a seek to that length can end it early, and the
+/// next play starts it over.
 ///
 /// Linux has no video engine here: with none added by the app, a controller is
 /// failed with no retry from the start. A play that a browser refuses leaves it
@@ -206,8 +207,8 @@ class VideoFileController extends VideoPlaybackController {
   @override
   Future<void> seek(Duration position) async {
     if (isDisposed) return;
-    // A ready clip with no length takes none.
-    if (_isPrepared && value.duration == null) return;
+    // A live stream takes none, and so does a ready clip with no length.
+    if (value.isLive || (_isPrepared && value.duration == null)) return;
     // A seek during a start is not the clip moving.
     if (_startingFrom != null) _startingFrom = _within(position);
     value = value.copyWith(position: _within(position), isEnded: false);
@@ -272,10 +273,12 @@ class VideoFileController extends VideoPlaybackController {
       await Future.any([engine.initialize(), _loading.gone]);
       if (webVolume != null) _canSetVolume = await webVolume;
       if (!_isCurrent(engine)) return;
-      // Windows reads a file it cannot play as one with no length.
+      // Windows reads a file it cannot play as one with no length, which a
+      // live stream has in any case.
       final isUnplayable =
           !engine.isReady ||
           (!isWeb &&
+              !value.isLive &&
               defaultTargetPlatform == TargetPlatform.windows &&
               !engine.hasLength);
       if (isUnplayable) {

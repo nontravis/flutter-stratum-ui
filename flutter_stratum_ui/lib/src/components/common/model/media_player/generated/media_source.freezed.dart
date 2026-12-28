@@ -43,7 +43,7 @@ $MediaSourceCopyWith(MediaSource _, $Res Function(MediaSource) __);
 
 
 class MediaNetworkSource extends MediaSource {
-  const MediaNetworkSource(this.uri, { Map<String, String> headers = const <String, String>{}}): _headers = headers,super._();
+  const MediaNetworkSource(this.uri, { Map<String, String> headers = const <String, String>{}, this.isLive = false}): _headers = headers,super._();
   
 
  final  Uri uri;
@@ -54,6 +54,7 @@ class MediaNetworkSource extends MediaSource {
   return EqualUnmodifiableMapView(_headers);
 }
 
+@JsonKey() final  bool isLive;
 
 /// Create a copy of MediaSource
 /// with the given fields replaced by the non-null parameter values.
@@ -65,13 +66,13 @@ $MediaNetworkSourceCopyWith<MediaNetworkSource> get copyWith => _$MediaNetworkSo
 
 @override
 bool operator ==(Object other) {
-    return identical(this, other) || (other.runtimeType == runtimeType&&other is MediaNetworkSource&&(identical(other.uri, uri) || other.uri == uri)&&const DeepCollectionEquality().equals(other.headers, _headers));
+    return identical(this, other) || (other.runtimeType == runtimeType&&other is MediaNetworkSource&&(identical(other.uri, uri) || other.uri == uri)&&const DeepCollectionEquality().equals(other.headers, _headers)&&(identical(other.isLive, isLive) || other.isLive == isLive));
 }
 
 
 @override
 int get hashCode {
-    return Object.hash(runtimeType,uri,const DeepCollectionEquality().hash(_headers));
+    return Object.hash(runtimeType,uri,const DeepCollectionEquality().hash(_headers),isLive);
 }
 
 
@@ -83,7 +84,7 @@ abstract mixin class $MediaNetworkSourceCopyWith<$Res> implements $MediaSourceCo
   factory $MediaNetworkSourceCopyWith(MediaNetworkSource value, $Res Function(MediaNetworkSource) _then) = _$MediaNetworkSourceCopyWithImpl;
 @useResult
 $Res call({
- Uri uri, Map<String, String> headers
+ Uri uri, Map<String, String> headers, bool isLive
 });
 
 
@@ -100,11 +101,12 @@ class _$MediaNetworkSourceCopyWithImpl<$Res>
 
 /// Create a copy of MediaSource
 /// with the given fields replaced by the non-null parameter values.
-@pragma('vm:prefer-inline') $Res call({Object? uri = null,Object? headers = null,}) {
+@pragma('vm:prefer-inline') $Res call({Object? uri = null,Object? headers = null,Object? isLive = null,}) {
   return _then(MediaNetworkSource(
 null == uri ? _self.uri : uri // ignore: cast_nullable_to_non_nullable
 as Uri,headers: null == headers ? _self._headers : headers // ignore: cast_nullable_to_non_nullable
-as Map<String, String>,
+as Map<String, String>,isLive: null == isLive ? _self.isLive : isLive // ignore: cast_nullable_to_non_nullable
+as bool,
   ));
 }
 

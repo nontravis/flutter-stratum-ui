@@ -14,9 +14,17 @@ part 'generated/media_source.freezed.dart';
 @valueModel
 sealed class MediaSource with _$MediaSource {
   /// A clip at a web address, asked for with [headers].
+  ///
+  /// [isLive] says that the address is a live stream: a player then shows no
+  /// length and no times and takes no seek, on every platform. Set it for each
+  /// stream that goes on as it is made. Without it, some engines state the part
+  /// of the stream they hold as its length, as Android's does. On Windows a
+  /// broken address marked live reads ready and never fails, since a video
+  /// with no length is how Windows tells a file it cannot play.
   const factory network(
     Uri uri, {
     @Default(<String, String>{}) Map<String, String> headers,
+    @Default(false) bool isLive,
   }) = MediaNetworkSource;
 
   /// A file on the device.
@@ -35,9 +43,10 @@ sealed class MediaSource with _$MediaSource {
   /// the bytes: any of them may hold a secret.
   @override
   String toString() => switch (this) {
-    MediaNetworkSource(:final uri, :final headers) =>
+    MediaNetworkSource(:final uri, :final headers, :final isLive) =>
       'MediaSource.network(${redactedUrl(uri)}, '
-          'headers: ${headers.keys.join(', ')})',
+          'headers: ${headers.keys.join(', ')}'
+          '${isLive ? ', isLive: true' : ''})',
     MediaFileSource(:final path) => 'MediaSource.file($path)',
     MediaAssetSource(:final name, :final package) =>
       'MediaSource.asset($name, package: $package)',

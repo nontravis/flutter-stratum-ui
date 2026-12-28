@@ -28,6 +28,10 @@ final _states = <String, MediaPlaybackValue>{
     phase: MediaPlaybackPhase.failed,
     failure: MediaPlaybackFailure(canRetry: true),
   ),
+  'live': const MediaPlaybackValue(
+    phase: MediaPlaybackPhase.ready,
+    isLive: true,
+  ),
   'ended': const MediaPlaybackValue(
     phase: MediaPlaybackPhase.ready,
     duration: _duration,
@@ -38,8 +42,15 @@ final _states = <String, MediaPlaybackValue>{
 
 const _title = 'The story behind Inter Changelog';
 
-/// The order a player is read in, after its own name.
-List<String> _expected(String player, String state) {
+/// The order a player is read in, after its own name. A live stream has no
+/// scrubber to read and no speed to set.
+List<String> _expected(String player, String state) => [
+  for (final part in _expectedOfClip(player, state))
+    if (state != 'live' || (part != 'Playback position' && part != 'Settings'))
+      part,
+];
+
+List<String> _expectedOfClip(String player, String state) {
   final isAndroid = defaultTargetPlatform == TargetPlatform.android;
   final failed = state.startsWith('failed');
   final play = switch (state) {
@@ -82,8 +93,9 @@ List<String> _expected(String player, String state) {
   final last = isFull ? 'Exit full screen' : 'Full screen';
   if (failed) return ['Video unavailable', 'Retry', if (isFull) last];
   // The floating bar of a small page player has no room for Mute beside the
-  // times of a clip with a length.
-  final hasMute = !float || !small || isFull || state == 'loading';
+  // times of a clip with a length and the settings button.
+  final hasMute =
+      !float || !small || isFull || state == 'loading' || state == 'live';
   final buttons = [if (hasMute) 'Mute', 'Settings'];
   if (!float) {
     return [...load, 'Playback position', play, ...buttons, last];

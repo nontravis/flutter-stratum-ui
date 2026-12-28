@@ -3331,15 +3331,20 @@ void initState() {
   `showMediaViewer`.
 - **`VideoPlaybackController`** — a `MediaPlaybackController` with a picture: `pictureSize`, null until it is known, and
   `buildView(context)`, the moving picture.
-- **`MediaSource`** — what to play: `MediaSource.network(uri, headers: {...})`, `.file(path)`, `.asset(name, package:
-  ...)`, or `.bytes(bytes, mimeType: ...)`. An engine may refuse request headers for audio or on the web, and a file
+- **`MediaSource`** — what to play: `MediaSource.network(uri, headers: {...}, isLive: false)`, `.file(path)`,
+  `.asset(name, package: ...)`, or `.bytes(bytes, mimeType: ...)`. Set `isLive: true` for a web address that is a live
+  stream: a player then shows no past time and no length, its scrubber is an empty rail that takes no input, the video
+  settings menu offers no speed, and the controller takes no seek and ends only at the engine's own end. Without it an
+  Android video player shows a wrong length for a stream, the part it holds when it loads. On Windows a broken address
+  marked live reads ready and never fails, so the app gets no failure and the player no Retry button for it. An engine may refuse request headers for audio or on the web, and a file
   path on the web; load the file in the app then and pass its bytes. A `switch` reads a source by its cases:
   `MediaNetworkSource`, `MediaFileSource`, `MediaAssetSource`, and `MediaBytesSource`. A printed source shows a web
   address by its origin alone, and names the request headers without their values.
 - **`MediaPlaybackValue`** — the state: `phase` (a `MediaPlaybackPhase`: `idle`, `loading`, `ready`, or `failed`),
   `isPlaying` (asked to play: true from `play()` on, also while the clip loads or buffers; false at a pause, a refused
   play, an end, and a failure), `isBuffering`, `isEnded`, `position`, `duration` (null while unknown), `volume`,
-  `isMuted`, `speed`, `captionTrack`, `caption` (the text at the position, or null), and `failure`, a
+  `isMuted`, `speed`, `captionTrack`, `caption` (the text at the position, or null), `isLive` (a live stream, with
+  `duration` null), and `failure`, a
   `MediaPlaybackFailure` whose `canRetry` says if another load can help. Set `failure` with the failed phase and clear
   it on the next load.
 - **`MediaCaptionTrack`** — one language of captions: `label`, `language` (a `Locale`), and `cues`, each a

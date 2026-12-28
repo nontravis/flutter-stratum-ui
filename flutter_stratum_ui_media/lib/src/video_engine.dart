@@ -43,7 +43,7 @@ class VideoEngine {
            allowBackgroundPlayback: true,
            mixWithOthers: mixesWithOthers,
          ),
-       );
+       )..isLive = source is MediaNetworkSource && source.isLive;
 
   final _Player _player;
 
@@ -124,8 +124,8 @@ const _endless = Duration(days: 36500);
 const _overflowedLength = Duration(milliseconds: 1);
 
 /// The package takes the length as the end of every position, so a clip that
-/// states none is given [_endless]. Its position then moves, and it reads
-/// completed only when the engine says so.
+/// states none, and a live stream whatever it states, is given [_endless]. Its
+/// position then moves, and it reads completed only when the engine says so.
 class _Player extends VideoPlayerController {
   new networkUrl(super.url, {super.httpHeaders, super.videoPlayerOptions})
     : super.networkUrl();
@@ -134,6 +134,9 @@ class _Player extends VideoPlayerController {
 
   new asset(super.dataSource, {super.package, super.videoPlayerOptions})
     : super.asset();
+
+  /// Whether the source is a live stream; set before the load.
+  bool isLive = false;
 
   bool get hasLength =>
       value.duration > Duration.zero && value.duration != _endless;
@@ -166,7 +169,8 @@ class _Player extends VideoPlayerController {
 
   @override
   set value(VideoPlayerValue next) {
-    super.value = next.isInitialized && next.duration <= _overflowedLength
+    super.value =
+        next.isInitialized && (isLive || next.duration <= _overflowedLength)
         ? next.copyWith(duration: _endless)
         : next;
   }

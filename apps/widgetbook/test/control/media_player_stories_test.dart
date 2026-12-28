@@ -149,6 +149,7 @@ void main() {
       'Failed for good': (v) => v.failure?.canRetry == false,
       'No length': (v) =>
           v.phase == MediaPlaybackPhase.ready && v.duration == null,
+      'Live stream': (v) => v.isLive && v.duration == null,
       'Over an hour': (v) => v.duration! > const Duration(hours: 1),
     };
     for (final MapEntry(key: preset, value: holds) in states.entries) {

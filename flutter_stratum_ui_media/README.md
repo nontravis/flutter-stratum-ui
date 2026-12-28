@@ -46,7 +46,8 @@ It opens no engine and fetches nothing until the first `load()` or `play()`.
   another app took the audio. A call, a short sound that only asks others to lower theirs, disconnected headphones, and
   all of iOS have not been tried.
 - On macOS and iOS a broken file can load and then end at once, with no error. On Android it fails to load.
-- On Android a clip with no known length, such as a live stream, takes no seek: the engine would never answer it.
+- A live stream, marked so with `MediaSource.network(uri, isLive: true)`, takes no seek. On Android a clip with no known
+  length takes none either: the engine would never answer it.
 
 ## Play video
 
@@ -73,9 +74,11 @@ and `onCaptionChanged`.
 - While a video plays the screen stays on. On Android and the web the package holds it with `wakelock_plus`, and lets go
   at a pause, an end, a failure, and `dispose`; an app that holds the screen on itself with `wakelock_plus` is let go
   with it. On iOS, macOS, and Windows the engine does it.
-- On Windows a file that loads with no length counts as failed.
-- Elsewhere a clip with no known length, such as a live stream, has no duration and takes no seek. After its end, a play
-  loads it again. On Android a live stream can state the length of its first window as its duration.
+- On Windows a file that loads with no length counts as failed, but not one marked live: a broken address marked live
+  reads ready and never fails.
+- A live stream, marked so with `MediaSource.network(uri, isLive: true)`, has no duration and takes no seek. Set it for
+  each stream: on Android an unmarked one states the length of its first window as its duration.
+- Elsewhere a clip with no known length has no duration and takes no seek. After its end, a play loads it again.
 - Linux has no video engine. A controller is failed with no retry from the start, unless your app registers an engine of
   `video_player` before it makes the controller.
 - A debug build reports why a load or a playback failed, with a web address cut to its origin.

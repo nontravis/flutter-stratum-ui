@@ -111,8 +111,8 @@ class _MediaViewerClipPageState extends State<MediaViewerClipPage> {
 
   /// Stands for the clip while the page is not in view.
   late final MediaPlaybackController _idle = _isVideo
-      ? MediaViewerWaitingController()
-      : MediaViewerWaitingAudioController();
+      ? MediaViewerWaitingController(source: widget.item.source)
+      : MediaViewerWaitingAudioController(source: widget.item.source);
 
   bool get _isVideo => widget.item.clipKind == MediaClipKind.video;
 

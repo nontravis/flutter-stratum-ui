@@ -36,6 +36,14 @@ const sampleReady = MediaPlaybackValue(
   duration: sampleLength,
 );
 
+/// A live stream that plays, which states no length.
+const _live = MediaPlaybackValue(
+  phase: MediaPlaybackPhase.ready,
+  position: samplePosition,
+  isPlaying: true,
+  isLive: true,
+);
+
 const _failed = MediaPlaybackValue(
   phase: MediaPlaybackPhase.failed,
   failure: MediaPlaybackFailure(canRetry: true),
@@ -141,6 +149,14 @@ List<AccessibilityState> mediaPlaybackStates(MediaPlayerScene player) => [
     build: (context) => player(_failed),
   ),
   AccessibilityState(
+    name: const SampleText(th: 'ถ่ายทอดสด', en: 'Live stream'),
+    cue: const SampleText(
+      th: 'ไม่มีเวลา และรางว่างไม่มีปุ่มจับ',
+      en: 'No times, and an empty rail with no handle',
+    ),
+    build: (context) => player(_live),
+  ),
+  AccessibilityState(
     name: const SampleText(th: 'เล่นจบ', en: 'Ended'),
     cue: const SampleText(th: 'ไอคอนเล่นซ้ำ', en: 'A replay icon'),
     build: (context) =>
@@ -207,6 +223,7 @@ final playbackStatePresets = <Preset<MediaPlaybackValue>>[
     _failed.copyWith(failure: const MediaPlaybackFailure(canRetry: false)),
   ),
   _state('No length', sampleReady.copyWith(duration: null)),
+  _state('Live stream', _live),
   _state(
     'Over an hour',
     sampleReady.copyWith(
@@ -259,6 +276,7 @@ mixin _SampleCommands on MediaPlaybackController {
 
   @override
   Future<void> seek(Duration position) async {
+    if (value.isLive) return;
     final length = value.duration;
     var next = position.isNegative ? Duration.zero : position;
     if (length != null && next > length) next = length;

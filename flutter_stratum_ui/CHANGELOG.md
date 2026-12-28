@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- `MediaSource.network` takes `isLive`, and `MediaPlaybackValue` has `isLive`. Set it for a live stream: the players
+  show no times and take no seek, and the video settings menu offers no speed.
 - New `MediaFilePlaybackFactory` in `flutter_stratum_ui_media`: the ready `MediaPlaybackFactory`, so
   `showMediaViewer(context, items: items, playbackFactory: const MediaFilePlaybackFactory())` plays the video and audio
   items.

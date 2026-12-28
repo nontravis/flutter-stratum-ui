@@ -23,10 +23,12 @@ final class _SeekState {
   new(MediaPlaybackValue value)
     : position = value.position,
       duration = value.duration,
+      isLive = value.isLive,
       isFailed = value.phase == MediaPlaybackPhase.failed;
 
   final Duration position;
   final Duration? duration;
+  final bool isLive;
   final bool isFailed;
 
   @override
@@ -34,16 +36,18 @@ final class _SeekState {
       other is _SeekState &&
       other.position == position &&
       other.duration == duration &&
+      other.isLive == isLive &&
       other.isFailed == isFailed;
 
   @override
-  int get hashCode => Object.hash(position, duration, isFailed);
+  int get hashCode => Object.hash(position, duration, isLive, isFailed);
 }
 
 /// The seek track of a media player. A drag shows its time and seeks once, at
 /// the lift. It takes no input after a failure, with no length, or once the
 /// controller is disposed of, and each of these drops a drag, as a swapped
-/// controller does.
+/// controller does. On a live stream it is an empty rail that a screen reader
+/// does not meet.
 ///
 /// Internal: no barrel exports this file.
 @internal
@@ -117,7 +121,7 @@ class _MediaScrubberState extends State<MediaScrubber> {
     if (!takes) _dragged = null;
     Duration at(double millis) => Duration(milliseconds: millis.round());
 
-    return StratumTrackHorizontal(
+    final track = StratumTrackHorizontal(
       // A new controller takes a new track, so an old drag never reports.
       key: ObjectKey(widget.controller),
       value:
@@ -128,13 +132,19 @@ class _MediaScrubberState extends State<MediaScrubber> {
       keyStep: _kKeyStepMillis,
       colored: false,
       showTooltip: true,
-      showHandleOnlyInUse: !widget.showsHandleAtRest,
+      // A rail with no input is never in use, so a stream draws no handle.
+      showHandleOnlyInUse: state.isLive || !widget.showsHandleAtRest,
       size: widget.size,
       metrics: widget.thickness == null
           ? null
           : StratumSliderMetrics.of(widget.size)
                 .copyWith(thickness: widget.thickness!),
-      customStyle: widget.customStyle,
+      // A stream has no place to show, so its rail draws alone.
+      customStyle: state.isLive
+          ? (widget.customStyle ?? const StratumTrackCustomStyle()).copyWith(
+              fill: const Color(0x00000000),
+            )
+          : widget.customStyle,
       semanticLabel: widget.words.playbackPosition,
       valueText: duration == null
           ? (_) => mediaTimeText(state.position, duration: null)
@@ -150,5 +160,6 @@ class _MediaScrubberState extends State<MediaScrubber> {
             }
           : null,
     );
+    return ExcludeSemantics(excluding: state.isLive, child: track);
   }
 }

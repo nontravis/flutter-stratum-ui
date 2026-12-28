@@ -27,4 +27,20 @@ void main() {
       'MediaSource.asset(a.mp3, package: kit)',
     );
   });
+
+  test('a web address marked live differs from the same address unmarked, '
+      'and prints the mark only then', () {
+    final address = Uri.parse('https://example.com/live.m3u8');
+    final live = MediaSource.network(address, isLive: true);
+    final clip = MediaSource.network(address);
+
+    expect(live, MediaSource.network(address, isLive: true));
+    expect(live, isNot(clip));
+    expect(clip, MediaSource.network(address, isLive: false));
+    expect(
+      '$live',
+      'MediaSource.network(https://example.com/…, headers: , isLive: true)',
+    );
+    expect('$clip', 'MediaSource.network(https://example.com/…, headers: )');
+  });
 }

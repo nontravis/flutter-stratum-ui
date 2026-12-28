@@ -136,10 +136,12 @@ class MediaViewerClipSession extends ChangeNotifier {
     final fetch = _isFetched(item) ? _fetch : null;
     return switch (kind) {
       MediaClipKind.video => MediaViewerWaitingController(
+        source: item.source,
         fetch: fetch,
         onReady: _handOver,
       ),
       MediaClipKind.audio => MediaViewerWaitingAudioController(
+        source: item.source,
         fetch: fetch,
         onReady: _handOver,
       ),

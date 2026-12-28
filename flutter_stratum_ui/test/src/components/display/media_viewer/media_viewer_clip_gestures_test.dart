@@ -3,6 +3,7 @@ import 'package:flutter_stratum_ui/src/components/common/model/media_player/medi
 import 'package:flutter_stratum_ui/src/components/common/model/media_viewer/media_viewer_file.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/media_viewer/media_viewer_item.dart';
 import 'package:flutter_stratum_ui/src/components/control/media_player/media_scrubber.dart';
+import 'package:flutter_stratum_ui/src/components/control/media_player/media_time_text.dart';
 import 'package:flutter_stratum_ui/src/components/control/media_player/media_volume_slider.dart';
 import 'package:flutter_stratum_ui/src/components/control/media_player/video_player_controls.dart';
 import 'package:flutter_stratum_ui/src/components/display/media_viewer/media_viewer.dart';
@@ -273,6 +274,45 @@ void main() {
       });
     }
   }
+
+  testWidgets('screen reader: a live sound reads as live before its first '
+      'play, and its rail does not move as it starts', (tester) async {
+    final semantics = tester.ensureSemantics();
+    final poster = await readyPicture(tester);
+    await openClips(tester, [
+      MediaViewerItem.image(poster),
+      MediaViewerItem.file(
+        const MediaViewerFile.path('/files/a.mp3', name: 'a.mp3'),
+        source: liveSource,
+      ),
+    ], factory: factory);
+
+    void expectLive(String reason) {
+      expect(find.byType(MediaTimeText), findsNothing, reason: reason);
+      expect(nodesNamed(tester, 'Playback position'), isEmpty, reason: reason);
+    }
+
+    // While it is swiped in, before the viewer takes it for the one in view.
+    final swipe = await tester.startGesture(_onClip);
+    for (var i = 0; i < 5; i++) {
+      await swipe.moveBy(const Offset(-40, 0));
+      await tester.pump(const Duration(milliseconds: 16));
+    }
+    expect(find.byType(MediaScrubber), findsOneWidget);
+    expectLive('on the way in');
+    await swipe.moveBy(const Offset(-400, 0));
+    await swipe.up();
+    await settleClips(tester);
+    expectLive('before the first play');
+    final rail = tester.getRect(find.byType(MediaScrubber));
+
+    await tester.tap(iconButton('Play'));
+    await settleClips(tester);
+
+    expectLive('playing');
+    expect(tester.getRect(find.byType(MediaScrubber)), rail);
+    semantics.dispose();
+  });
 
   testWidgets('a double tap and a pinch zoom the picture and leave the '
       'controls their size', (tester) async {

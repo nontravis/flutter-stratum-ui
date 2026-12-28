@@ -213,12 +213,18 @@ class _VideoPlayerControlsState extends State<VideoPlayerControls> {
     final metrics = widget.metrics;
     final duration = forms.duration;
     final drawn = textStyle.copyWith(fontFeatures: mediaTimeFeatures);
+    // A faster play of a live stream only runs into its edge and waits.
+    final speeds = forms.isLive ? const <double>[] : widget.speeds;
     double measure(String text) => measureMediaText(context, text, drawn).width;
-    final timeWidth = measure(
-      duration == null
-          ? forms.past
-          : mediaTimeText(duration, duration: duration),
-    );
+    final past = forms.past;
+    // Null on a live stream, which has no times to make room for.
+    final timeWidth = past == null
+        ? null
+        : measure(
+            duration == null
+                ? past
+                : mediaTimeText(duration, duration: duration),
+          );
     final separatorWidth = _isFloat ? 0.0 : measure('/');
     final borderWidth = StratumTheme.of(
       context,
@@ -231,10 +237,7 @@ class _VideoPlayerControlsState extends State<VideoPlayerControls> {
         VideoControl.play,
         VideoControl.scrubber,
         VideoControl.volume,
-        if (hasVideoSettings(
-          tracks: widget.captionTracks,
-          speeds: widget.speeds,
-        ))
+        if (hasVideoSettings(tracks: widget.captionTracks, speeds: speeds))
           VideoControl.settings,
         if (duration != null) VideoControl.duration,
         if (widget.onFullScreen != null) VideoControl.fullScreen,
@@ -267,8 +270,9 @@ class _VideoPlayerControlsState extends State<VideoPlayerControls> {
     final arrangement = _buildArrangement(
       textStyle,
       duration: duration,
+      speeds: speeds,
       kept: kept,
-      showsPast: showsPast,
+      showsPast: !forms.isLive && showsPast,
     );
     return FocusTraversalGroup(
       policy: OrderedTraversalPolicy(),
@@ -287,6 +291,7 @@ class _VideoPlayerControlsState extends State<VideoPlayerControls> {
   Widget _buildArrangement(
     TextStyle textStyle, {
     required Duration? duration,
+    required List<double> speeds,
     required Set<VideoControl> kept,
     required bool showsPast,
   }) {
@@ -354,7 +359,7 @@ class _VideoPlayerControlsState extends State<VideoPlayerControls> {
               controller: widget.controller,
               labels: widget.labels,
               captionTracks: widget.captionTracks,
-              speeds: widget.speeds,
+              speeds: speeds,
               size: metrics.buttonSize,
               customStyle: button,
               themeMode: widget.themeMode,

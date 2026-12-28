@@ -32,15 +32,16 @@ const List<VideoControl> _dropped = [
 /// the others, the full screen button with them, always stay.
 ///
 /// [durationWidth] is the width one time draws, which the past time takes too,
-/// and [separatorWidth] that of the mark between the two in the faded style.
-/// [metrics] are the player's own; null takes those of [step]. [borderWidth]
-/// is that of the floating bar's border.
+/// or null where no time shows, as on a live stream. [separatorWidth] is that
+/// of the mark between the two in the faded style. [metrics] are the player's
+/// own; null takes those of [step]. [borderWidth] is that of the floating bar's
+/// border.
 @internal
 Set<VideoControl> fittingControls({
   required double width,
   required WidgetSize step,
   required Set<VideoControl> wanted,
-  required double durationWidth,
+  required double? durationWidth,
   double separatorWidth = 0,
   StratumVideoPlayerStyle style = StratumVideoPlayerStyle.faded,
   StratumVideoPlayerMetrics? metrics,
@@ -72,28 +73,22 @@ double leastVideoControlsWidth({
   StratumVideoPlayerStyle style = StratumVideoPlayerStyle.faded,
   StratumVideoPlayerMetrics? metrics,
   double borderWidth = 0,
-}) {
-  final drawn = metrics ?? StratumVideoPlayerMetrics.of(step);
-  final width = videoControlsWidth(
-    step: step,
-    controls: {...controls}..remove(VideoControl.duration),
-    durationWidth: 0,
-    style: style,
-    metrics: drawn,
-    borderWidth: borderWidth,
-  );
-  // The gap that sets the past time off goes with it.
-  return style == StratumVideoPlayerStyle.float
-      ? width - drawn.timelineGap
-      : width - drawn.leftControlsGap;
-}
+}) => videoControlsWidth(
+  step: step,
+  controls: {...controls}..remove(VideoControl.duration),
+  durationWidth: null,
+  style: style,
+  metrics: metrics,
+  borderWidth: borderWidth,
+);
 
-/// The width a player needs to draw [controls] and the past time.
+/// The width a player needs to draw [controls] and the past time, which a null
+/// [durationWidth] leaves out.
 @internal
 double videoControlsWidth({
   required WidgetSize step,
   required Set<VideoControl> controls,
-  required double durationWidth,
+  required double? durationWidth,
   double separatorWidth = 0,
   StratumVideoPlayerStyle style = StratumVideoPlayerStyle.faded,
   StratumVideoPlayerMetrics? metrics,
@@ -111,24 +106,27 @@ double videoControlsWidth({
       : count * side + (count - 1) * drawn.rightControlsGap;
   final hasDuration = controls.contains(VideoControl.duration);
   if (style == StratumVideoPlayerStyle.float) {
+    final time = durationWidth == null ? 0 : durationWidth + drawn.timelineGap;
     final timeline =
         2 * drawn.floatTimelineInset +
-        durationWidth +
-        drawn.timelineGap +
+        time +
         _leastFloatScrubberWidth(step) +
-        (hasDuration ? drawn.timelineGap + durationWidth : 0);
+        (hasDuration ? time : 0);
     return 2 * (drawn.floatBarMargin + drawn.floatBarPadding + borderWidth) +
         side +
         drawn.floatRowGap +
         timeline +
         (count == 0 ? 0 : drawn.floatRowGap + right);
   }
-  final time =
-      durationWidth +
-      (hasDuration ? 2 * drawn.timeGap + separatorWidth + durationWidth : 0);
+  final times = durationWidth == null
+      ? 0
+      : drawn.leftControlsGap +
+            durationWidth +
+            (hasDuration
+                ? 2 * drawn.timeGap + separatorWidth + durationWidth
+                : 0);
   return drawn.fadedBarPadding.horizontal +
       side +
-      drawn.leftControlsGap +
-      time +
+      times +
       (count == 0 ? 0 : drawn.fadedRowGap + right);
 }

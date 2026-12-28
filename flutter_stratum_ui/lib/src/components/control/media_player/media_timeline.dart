@@ -33,31 +33,36 @@ Duration mediaPastOf(MediaPlaybackValue value) {
 }
 
 /// What decides the widths of the two times: the length, and the form of the
-/// past time, which grows at an hour and at ten.
+/// past time, which grows at an hour and at ten. A live stream has neither.
 @internal
 @immutable
 final class MediaTimeForms {
   new(MediaPlaybackValue value)
-    : duration = value.duration,
+    : isLive = value.isLive,
+      duration = value.duration,
       // Tabular digits are one width, so a zero stands for each.
-      past = mediaTimeText(
-        mediaPastOf(value),
-        duration: value.duration,
-      ).replaceAll(RegExp(r'\d'), '0');
+      past = value.isLive
+          ? null
+          : mediaTimeText(
+              mediaPastOf(value),
+              duration: value.duration,
+            ).replaceAll(RegExp(r'\d'), '0');
 
+  final bool isLive;
   final Duration? duration;
 
-  /// The past time with each digit as a zero.
-  final String past;
+  /// The past time with each digit as a zero; null on a live stream.
+  final String? past;
 
   @override
   bool operator ==(Object other) =>
       other is MediaTimeForms &&
+      other.isLive == isLive &&
       other.duration == duration &&
       other.past == past;
 
   @override
-  int get hashCode => Object.hash(duration, past);
+  int get hashCode => Object.hash(isLive, duration, past);
 }
 
 /// The measured times and seek track, which decide whether the times sit
@@ -86,8 +91,9 @@ final class MediaTimelineLengths {
     final drawn = style.copyWith(fontFeatures: mediaTimeFeatures);
     Size measure(String time) => measureMediaText(context, time, drawn);
     final duration = forms.duration;
+    final past = forms.past;
     return MediaTimelineLengths(
-      past: measure(forms.past),
+      past: past == null ? null : measure(past),
       total: duration == null
           ? null
           : measure(mediaTimeText(duration, duration: duration)),
@@ -96,8 +102,8 @@ final class MediaTimelineLengths {
     );
   }
 
-  /// The size of the past time.
-  final Size past;
+  /// The size of the past time; null on a live stream, which shows none.
+  final Size? past;
 
   /// The size of the length; null with no known length, which shows none.
   final Size? total;
@@ -110,9 +116,9 @@ final class MediaTimelineLengths {
 
   /// The least width that holds the track with the times beside it.
   double get inlineWidth {
+    final past = this.past;
     final total = this.total;
-    return past.width +
-        gap +
+    return (past == null ? 0 : past.width + gap) +
         kMediaLeastScrubberWidth +
         (total == null ? 0 : total.width + gap);
   }
@@ -120,15 +126,15 @@ final class MediaTimelineLengths {
   /// The least width that holds the track with the times under it.
   double get stackedWidth => math.max(
     kMediaLeastScrubberWidth,
-    math.max(past.width, total?.width ?? 0),
+    math.max(past?.width ?? 0, total?.width ?? 0),
   );
 
   /// The height of the line with the times beside the track.
-  double get inlineHeight => math.max(line, past.height);
+  double get inlineHeight => math.max(line, past?.height ?? 0);
 
   /// The height of the times, and [extra], wrapped in [width] under the track.
   double timesHeight(double width, {List<Size> extra = const []}) =>
-      mediaWrappedHeight(width, gap, [past, ?total, ...extra]);
+      mediaWrappedHeight(width, gap, [?past, ?total, ...extra]);
 
   @override
   bool operator ==(Object other) =>
@@ -152,6 +158,7 @@ class MediaTimeline extends StatelessWidget {
     super.key,
     required this.controller,
     required this.duration,
+    this.isLive = false,
     required this.scrubber,
     required this.gap,
     required this.lineHeight,
@@ -167,6 +174,10 @@ class MediaTimeline extends StatelessWidget {
 
   final MediaPlaybackController controller;
   final Duration? duration;
+
+  /// Whether the clip is a live stream, which shows the track and no time.
+  final bool isLive;
+
   final TextStyle style;
 
   /// The style of the length; null draws it as [style].
@@ -197,11 +208,13 @@ class MediaTimeline extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final past = MediaPastTime(
-      controller: controller,
-      duration: duration,
-      style: style,
-    );
+    final past = isLive
+        ? null
+        : MediaPastTime(
+            controller: controller,
+            duration: duration,
+            style: style,
+          );
     final length = duration;
     final total = length == null || !showsTotal
         ? null
@@ -224,7 +237,7 @@ class MediaTimeline extends StatelessWidget {
       return RowLayout(
         gap: gap,
         children: [
-          past,
+          ?past,
           Expanded(child: line),
           ?total,
         ],
@@ -235,12 +248,13 @@ class MediaTimeline extends StatelessWidget {
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
         around?.call(line) ?? line,
-        WrapLayout(
-          alignment: WrapAlignment.spaceBetween,
-          crossAxisAlignment: WrapCrossAlignment.center,
-          gap: gap,
-          children: [past, ?total, ...extra],
-        ),
+        if (past != null || total != null || extra.isNotEmpty)
+          WrapLayout(
+            alignment: WrapAlignment.spaceBetween,
+            crossAxisAlignment: WrapCrossAlignment.center,
+            gap: gap,
+            children: [?past, ?total, ...extra],
+          ),
       ],
     );
   }

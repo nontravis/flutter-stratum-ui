@@ -6,7 +6,8 @@ import 'package:flutter_stratum_ui/src/components/common/model/media_player/medi
 import 'package:flutter_stratum_ui/src/components/common/model/media_player/media_source.dart';
 import 'package:meta/meta.dart';
 
-/// Nothing reads the source of a controller that waits.
+/// What a controller that waits takes for a clip with no source of its own.
+/// Nothing plays it: the live mark of a source is all that is read of it.
 const MediaSource _noSource = MediaSource.asset('');
 
 /// Stands in for a clip's own controller until its first load or play, with no
@@ -115,7 +116,8 @@ mixin MediaViewerWaiting on MediaPlaybackController {
 @internal
 class MediaViewerWaitingController extends VideoPlaybackController
     with MediaViewerWaiting {
-  new({this.fetch, this.onReady}) : super(_noSource);
+  new({MediaSource? source, this.fetch, this.onReady})
+    : super(source ?? _noSource);
 
   @override
   final Future<void> Function()? fetch;
@@ -135,7 +137,8 @@ class MediaViewerWaitingController extends VideoPlaybackController
 @internal
 class MediaViewerWaitingAudioController extends MediaPlaybackController
     with MediaViewerWaiting {
-  new({this.fetch, this.onReady}) : super(_noSource);
+  new({MediaSource? source, this.fetch, this.onReady})
+    : super(source ?? _noSource);
 
   @override
   final Future<void> Function()? fetch;

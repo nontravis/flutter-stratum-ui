@@ -3,6 +3,7 @@ import 'package:flutter/services.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/field/stratum_field_style.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/media_player/media_playback_failure.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/media_player/media_playback_phase.dart';
+import 'package:flutter_stratum_ui/src/components/common/model/media_player/media_playback_value.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/media_player/stratum_video_player_style.dart';
 import 'package:flutter_stratum_ui/src/components/control/media_player/inline_audio_player.dart';
 import 'package:flutter_stratum_ui/src/components/control/slider_range/slider_parts.dart';
@@ -105,6 +106,42 @@ void main() {
         semantics.dispose();
       }, variant: _platforms);
     }
+  }
+
+  for (final style in [
+    StratumVideoPlayerStyle.faded,
+    StratumVideoPlayerStyle.float,
+  ]) {
+    testWidgets('${style.name}: a finger meets each button of a live stream '
+        'whole, on the page and in full screen', (tester) async {
+      final semantics = tester.ensureSemantics();
+      tester.view
+        ..physicalSize = const Size(520, 844)
+        ..devicePixelRatio = 1;
+      addTearDown(tester.view.reset);
+      await registerRealFace(tester, 'Inter');
+      final controller = readyVideo()
+        ..value = const MediaPlaybackValue(
+          phase: MediaPlaybackPhase.ready,
+          isLive: true,
+        );
+      await tester.pumpWidget(
+        fullScreenApp(
+          video(controller, style: style, size: WidgetSize.small),
+          width: 280,
+          themes: mediumThemes,
+        ),
+      );
+      await tester.pumpAndSettle();
+      // With no speed and no caption there is no settings button.
+      _expectWholeButtons(tester, 'page', count: 3);
+
+      await tester.sendKeyEvent(LogicalKeyboardKey.tab);
+      await tester.sendKeyEvent(LogicalKeyboardKey.keyF);
+      await tester.pumpAndSettle();
+      _expectWholeButtons(tester, 'full screen', count: 3);
+      semantics.dispose();
+    }, variant: _platforms);
   }
 
   for (final size in [WidgetSize.large, WidgetSize.small]) {

@@ -618,6 +618,7 @@ class _BarState extends State<_Bar> {
     return MediaTimeline(
       controller: _player.controller,
       duration: state.forms.duration,
+      isLive: state.forms.isLive,
       style: timeStyle,
       scrubber: MediaScrubber(
         key: _scrubberKey,

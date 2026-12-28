@@ -270,7 +270,7 @@ class _ControlsState extends State<_Controls> {
         heights: lengths,
         child: LayoutBuilder(
           builder: (context, constraints) => _buildControls(
-            forms.duration,
+            forms,
             inLine: lengths.fitsInLine(constraints.maxWidth),
             volumeInRow: lengths.fitsVolume(constraints.maxWidth),
           ),
@@ -280,7 +280,7 @@ class _ControlsState extends State<_Controls> {
   );
 
   Widget _buildControls(
-    Duration? duration, {
+    MediaTimeForms forms, {
     required bool inLine,
     required bool volumeInRow,
   }) {
@@ -317,7 +317,8 @@ class _ControlsState extends State<_Controls> {
     );
     final timeline = MediaTimeline(
       controller: widget.controller,
-      duration: duration,
+      duration: forms.duration,
+      isLive: forms.isLive,
       style: widget.textStyle,
       scrubber: scrubber,
       gap: gap,
