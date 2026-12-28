@@ -409,10 +409,10 @@ the controller.
 - **Desktop app** — while anything is unsaved, closing the last window on Windows or Linux, or quitting on macOS, keeps
   the app and opens the alert, one for all guards. Leave closes the app once the alert is gone, unless a
   `didRequestAppExit` of yours refuses; the next close then asks again. The red button of a macOS window asks only with
-  the runner lines in [setup.md](setup.md#ask-before-the-macos-window-closes), and a Linux app needs
-  [its own lines](setup.md#close-a-linux-app-without-a-crash) to end cleanly. The macOS quit and the Linux close were
-  tried only in a test app of its own, not with this package's code; the alert on Windows and the macOS runner lines
-  have not been tried on a real window at all.
+  the runner lines in [setup.md](setup.md#ask-before-the-macos-window-closes). A Linux app that is drawing may crash as
+  it closes; [its own lines](setup.md#when-a-linux-app-crashes-as-it-closes) may help. The macOS quit and the Linux
+  close were tried only in a test app of its own, not with this package's code; the alert on Windows and the macOS
+  runner lines have not been tried on a real window at all.
 - **A whole form** — copy the example app's multi-step form recipe, `apps/example/lib/membership/`: four steps on
   `go_router`, each with its own address, under one guard and one leave check, with a draft that is saved as the user
   goes, survives a reload, and is deleted on Start over or an accepted form; a sign-out deletes the device's part and
