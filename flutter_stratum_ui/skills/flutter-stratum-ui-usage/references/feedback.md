@@ -334,19 +334,23 @@ the controller.
   first page, so leaving a later page drops what was typed there with no alert. Your own `ModalPages.pop`
   leaves a page with no alert.
 - **`UnsavedChangesController`** — on each edit and after each save, set `hasUnsavedChanges` to whether the values
-  differ from the last saved ones, never to true on each edit: a value typed back to the saved one is no change. A new
-  value takes effect at once, so you may save and pop in the same turn. With nothing unsaved every way out works as
+  differ from the last saved ones, never to true on each edit: a value typed back to the saved one is no change. From
+  the start of a save until one succeeds the saved value is unknown, so count every value as unsaved. A new value of the
+  flag takes effect at once, so you may save and pop in the same turn. With nothing unsaved every way out works as
   without the guard.
 
   ```dart
   final _changes = UnsavedChangesController();
-  late String _savedName = widget.name;
-  late String _name = _savedName;
+  late String _name = widget.name;
+  // Null while a save runs, and after one that failed: either name may be stored.
+  late String? _savedName = _name;
 
   void _compare() => _changes.hasUnsavedChanges = _name != _savedName;
 
   Future<void> _save() async {
     final name = _name;
+    _savedName = null;
+    _compare();
     await saveProfile(name);
     if (!mounted) return;
     // What the user typed meanwhile stays unsaved.
