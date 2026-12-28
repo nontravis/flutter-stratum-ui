@@ -11,6 +11,8 @@ import 'package:flutter_stratum_ui/src/components/common/model/widget_style.dart
 import 'package:flutter_stratum_ui/src/components/display/chart_graph/chart_compare_marker.dart';
 import 'package:flutter_stratum_ui/src/components/display/chart_graph/chart_date_labels.dart';
 import 'package:flutter_stratum_ui/src/components/display/chart_graph/chart_point_labels.dart';
+import 'package:flutter_stratum_ui/src/components/display/chart_graph/chart_read_layer.dart';
+import 'package:flutter_stratum_ui/src/components/display/chart_graph/chart_reader.dart';
 import 'package:flutter_stratum_ui/src/components/display/chart_graph/chart_threshold_line.dart';
 import 'package:flutter_stratum_ui/src/components/display/chart_graph/chart_today_marker.dart';
 import 'package:flutter_stratum_ui/src/components/display/chart_graph/chart_value_rows.dart';
@@ -59,6 +61,9 @@ class ChartMotion {
 /// Every part it draws is left out of semantics; the [overlay], a
 /// `ChartReadingOverlay`, fills the plot's box and keeps its own nodes.
 ///
+/// A pointer over the plot reads items of [reader], when it is given. The
+/// [band] behind the plot and the marks of [marksFor] over it repaint alone.
+///
 /// The markers move to a new place by [motion], the plot's own, so they stay
 /// with the data; the first build places them at once.
 ///
@@ -79,6 +84,9 @@ class ChartFrame extends StatelessWidget {
     this.pins,
     this.plotFor,
     this.motion = ChartMotion.none,
+    this.reader,
+    this.band,
+    this.marksFor,
     this.overlay,
     required this.plot,
     this.customHeight,
@@ -101,6 +109,14 @@ class ChartFrame extends StatelessWidget {
   final ChartPins? pins;
   final bool loading;
   final ChartMotion motion;
+  final ChartReader? reader;
+
+  /// What marks the item read behind the plot, or null for nothing there.
+  final Widget? band;
+
+  /// Builds what marks the item read over the plot, for the grid shown, or null
+  /// for nothing there.
+  final Widget Function(ChartGrid shown)? marksFor;
   final Widget? overlay;
   final Widget plot;
 
@@ -124,14 +140,16 @@ class ChartFrame extends StatelessWidget {
   static bool _isLength(double? value) =>
       value != null && value.isFinite && value > 0;
 
-  /// The plot with the threshold over it, then the today marker, then the
-  /// pinned labels, then the compare marker when [showsCompare], when there are
-  /// any and the chart is not [loading].
+  /// From back to front, each when there is one: the [band], the plot, the
+  /// threshold, the marks of the item read, the today marker, the pinned
+  /// labels, then the compare marker when [showsCompare]. A [loading] chart
+  /// draws no marker.
   ///
   /// The plot sits at the same place in the same widgets whether or not a
   /// marker shows, so a marker toggling never remounts the engine and drops
   /// its animation.
   Widget _marked(
+    BuildContext context,
     double baseline, {
     required ChartMarkerRoom? room,
     required bool showsCompare,
@@ -170,7 +188,8 @@ class ChartFrame extends StatelessWidget {
               themeMode: shown?.themeMode,
             ),
           );
-    return TweenAnimationBuilder<double>(
+    final marks = shown == null ? null : marksFor?.call(shown);
+    final marked = TweenAnimationBuilder<double>(
       tween: Tween(end: baseline),
       duration: motion.duration,
       curve: motion.curve,
@@ -181,7 +200,8 @@ class ChartFrame extends StatelessWidget {
         fit: StackFit.expand,
         clipBehavior: Clip.none,
         children: [
-          plot!,
+          ?band,
+          RepaintBoundary(child: plot),
           if (!loading && threshold != null && shown != null)
             ChartThresholdMarker(
               threshold: threshold,
@@ -191,6 +211,7 @@ class ChartFrame extends StatelessWidget {
               duration: motion.duration,
               curve: motion.curve,
             ),
+          ?marks,
           if (!loading && today != null)
             ChartTodayMarker(
               today: today,
@@ -203,6 +224,13 @@ class ChartFrame extends StatelessWidget {
             _compareMarker(compare, isPercentAbove: isPercentAbove),
         ],
       ),
+    );
+    final reader = this.reader;
+    if (reader == null) return marked;
+    return ChartReadLayer(
+      reader: reader,
+      isMirrored: Directionality.of(context) == TextDirection.rtl,
+      child: marked,
     );
   }
 
@@ -307,6 +335,7 @@ class ChartFrame extends StatelessWidget {
               final grid? => ChartValueRows(
                 grid: grid,
                 plot: (room, bottomRoom, lineLead) => _marked(
+                  context,
                   room.grid.zeroFraction,
                   room: room,
                   showsCompare: showsCompare,
@@ -332,7 +361,12 @@ class ChartFrame extends StatelessWidget {
                 fit: StackFit.expand,
                 children: [
                   ExcludeSemantics(
-                    child: _marked(1, room: null, showsCompare: showsCompare),
+                    child: _marked(
+                      context,
+                      1,
+                      room: null,
+                      showsCompare: showsCompare,
+                    ),
                   ),
                   ?overlay,
                 ],

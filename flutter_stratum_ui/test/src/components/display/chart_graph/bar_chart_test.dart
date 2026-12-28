@@ -1,8 +1,11 @@
 import 'package:fl_chart/fl_chart.dart';
 import 'package:flutter_stratum_ui/src/components/common/l10n/built_in_labels.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/chart/stratum_bar.dart';
+import 'package:flutter_stratum_ui/src/components/common/model/chart/stratum_chart_hit.dart';
+import 'package:flutter_stratum_ui/src/components/common/model/chart/stratum_chart_hit_value.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/chart/stratum_chart_layout.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/chart/stratum_chart_metrics.dart';
+import 'package:flutter_stratum_ui/src/components/common/model/chart/stratum_chart_place.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/chart/stratum_chart_threshold.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/widget_style.dart';
 import 'package:flutter_stratum_ui/src/components/common/style/style_decoration.dart';
@@ -1515,6 +1518,64 @@ void main() {
       );
     });
   });
+
+  testWidgets(
+    'a bar that is read hands the app its label and its amounts in the '
+    'colors drawn',
+    (tester) async {
+      final heard = <StratumChartHit?>[];
+      await tester.pumpWidget(
+        themedHost(
+          SizedBox(
+            width: 400,
+            child: StratumBarChart(
+              bars: const [
+                StratumBar(label: 'Apr', value: 1),
+                StratumBar(
+                  label: 'May',
+                  value: 7,
+                  downValue: 4,
+                  downColor: ColorEnum.orange,
+                ),
+              ],
+              from: DateTime(2026, 4),
+              to: DateTime(2026, 5, 31),
+              seriesLabel: 'Income',
+              downSeriesLabel: 'Expense',
+              color: ColorEnum.green,
+              onHighlightChanged: heard.add,
+            ),
+          ),
+        ),
+      );
+      final plot = tester.getRect(find.byType(BarChart));
+
+      await tester.tapAt(plot.topRight - const Offset(5, -5));
+
+      expect(heard, const [
+        StratumChartHit(
+          place: StratumChartPlace.bar(1),
+          label: 'May',
+          values: [
+            StratumChartHitValue(
+              seriesIndex: 0,
+              seriesLabel: 'Income',
+              index: 1,
+              value: 7,
+              color: ColorEnum.green,
+            ),
+            StratumChartHitValue(
+              seriesIndex: 1,
+              seriesLabel: 'Expense',
+              index: 1,
+              value: 4,
+              color: ColorEnum.orange,
+            ),
+          ],
+        ),
+      ]);
+    },
+  );
 
   group('data motion', () {
     final theme = motionTheme(normal: const Duration(milliseconds: 400));

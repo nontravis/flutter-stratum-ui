@@ -10,6 +10,11 @@ class StratumChartController extends ChangeNotifier {
 
   StratumChartPlace? _highlighted;
   StratumChartPlace? _selected;
+  bool _isDisposed = false;
+
+  /// Whether the app disposed of this controller, so nothing may change it.
+  @internal
+  bool get isDisposed => _isDisposed;
 
   /// The item that is read, or null for none.
   StratumChartPlace? get highlighted => _highlighted;
@@ -27,5 +32,11 @@ class StratumChartController extends ChangeNotifier {
     if (place == _selected) return;
     _selected = place;
     notifyListeners();
+  }
+
+  @override
+  void dispose() {
+    _isDisposed = true;
+    super.dispose();
   }
 }

@@ -18,18 +18,6 @@ void main() {
       expect(xOf(to, from, to), 1);
     });
 
-    test('out-of-span point asserts', () {
-      final span = LineChartSpan.ofDays(from, to);
-      final inside = at(DateTime(2026, 1, 5));
-      final outside = at(DateTime(2026, 2, 1));
-
-      expect(
-        () => placePointsInSpan([inside, outside], span),
-        throwsAssertionError,
-      );
-      expect(placePointsInSpan([inside], span), [inside]);
-    });
-
     test('bars spread evenly in order', () {
       expect(barPositions(4), [0.125, 0.375, 0.625, 0.875]);
       expect(barPositions(1), [0.5]);

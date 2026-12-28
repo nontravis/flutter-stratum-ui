@@ -1,0 +1,234 @@
+import 'dart:ui';
+
+import 'package:flutter/foundation.dart';
+import 'package:flutter/scheduler.dart';
+import 'package:flutter_stratum_ui/src/components/common/model/chart/stratum_chart_hit.dart';
+import 'package:flutter_stratum_ui/src/components/common/model/chart/stratum_chart_place.dart';
+import 'package:flutter_stratum_ui/src/components/display/chart_graph/chart_controller.dart';
+import 'package:flutter_stratum_ui/src/components/display/chart_graph/chart_read_map.dart';
+
+/// What made a chart show the item it reads.
+@internal
+enum ChartReadSource { mouse, touch, key, screenReader, legend, app }
+
+/// What a chart shows now, as indexes into its map; a series, which is no item
+/// of the map, stands apart by its own index.
+@internal
+@immutable
+class ChartReadView {
+  const new({
+    this.read,
+    this.selected,
+    this.readSeries,
+    this.selectedSeries,
+    this.source = ChartReadSource.app,
+  });
+
+  final int? read;
+  final int? selected;
+  final int? readSeries;
+  final int? selectedSeries;
+
+  /// [ChartReadSource.app] for all this chart's own input did not set.
+  final ChartReadSource source;
+
+  @override
+  bool operator ==(Object other) =>
+      other is ChartReadView &&
+      other.read == read &&
+      other.selected == selected &&
+      other.readSeries == readSeries &&
+      other.selectedSeries == selectedSeries &&
+      other.source == source;
+
+  @override
+  int get hashCode =>
+      Object.hash(read, selected, readSeries, selectedSeries, source);
+}
+
+/// Joins one chart's map to its controller, its own when the app gives none.
+///
+/// The controller is the one store of what is read. A change that comes while
+/// widgets build is told after the frame, as a listener may rebuild.
+@internal
+class ChartReader extends ChangeNotifier
+    implements ValueListenable<ChartReadView> {
+  new() {
+    _controller.addListener(_handleController);
+  }
+
+  final StratumChartController _ownController = StratumChartController();
+  late StratumChartController _controller = _ownController;
+
+  /// The items of the last data, kept while the chart loads, so an item the new
+  /// data lost differs from one no data had.
+  ChartReadMap? _map;
+  bool _isLoading = false;
+  bool _isReadable = false;
+  ValueChanged<StratumChartHit?>? _onHighlightChanged;
+
+  /// The place this chart's own input made the controller hold.
+  StratumChartPlace? _ownPlace;
+  ChartReadSource _source = ChartReadSource.app;
+  ChartReadView _view = const ChartReadView();
+  bool _isDisposed = false;
+
+  @override
+  ChartReadView get value => _view;
+
+  /// Whether a pointer or a key finds an item to read.
+  bool get canRead => _isReadable && !_isLoading && (_map?.count ?? 0) > 0;
+
+  /// Whether this chart's own mouse, finger, key, or reader reads the item.
+  bool get isOwnReading =>
+      _ownPlace != null && _ownPlace == _controller.highlighted;
+
+  /// The item read, else the selected one, or null for neither.
+  StratumChartHit? get shownHit => switch (_view.read ?? _view.selected) {
+    final index? => _map?.hitOf(index),
+    null => null,
+  };
+
+  /// The item under [local] on a plot of [size], or null when none is there or
+  /// the chart reads nothing.
+  int? indexAt(Offset local, Size size) =>
+      canRead ? _map?.indexAt(local, size) : null;
+
+  /// Takes the chart's new data and settings, while the chart builds.
+  ///
+  /// An item the last data held and [map] lacks clears, and so does one this
+  /// chart's own input reads when the chart can read no more; the app hears
+  /// null once.
+  void update({
+    required ChartReadMap map,
+    required bool isLoading,
+    required StratumChartController? controller,
+    required bool isReadable,
+    ValueChanged<StratumChartHit?>? onHighlightChanged,
+  }) {
+    final before = _controller;
+    final next = controller ?? _ownController;
+    final place = before.highlighted;
+    final isGone = !isLoading && _holds(_map, place) && !_holds(map, place);
+    final isEnded =
+        isOwnReading && (isLoading || !isReadable || !identical(next, before));
+    final wasReadable = _isReadable;
+
+    _attach(next);
+    if (!isLoading) _map = map;
+    _isLoading = isLoading;
+    _isReadable = isReadable;
+    _onHighlightChanged = onHighlightChanged;
+    if (place != null && (isGone || isEnded)) {
+      _afterFrame(() => _clear(before, place, isTold: wasReadable));
+    }
+    _refresh();
+  }
+
+  /// Reads the item at [index] for [source]; null clears what [source] reads,
+  /// and leaves an item that anything else set.
+  void read(int? index, ChartReadSource source) =>
+      _outsideBuild(() => _read(index, source));
+
+  void _read(int? index, ChartReadSource source) {
+    final map = _map;
+    final shown = _controller.highlighted;
+    if (index == null) {
+      if (shown != null && isOwnReading && _source == source) {
+        _clear(_controller, shown, isTold: true);
+      }
+      return;
+    }
+    if (map == null || !canRead || index >= map.count) return;
+    final isShown = map.indexOf(shown) == index;
+    final place = isShown ? shown : map.placeAt(index);
+    _ownPlace = place;
+    _source = source;
+    if (isShown) return _refresh();
+    _controller.highlighted = place;
+    _onHighlightChanged?.call(map.hitOf(index));
+  }
+
+  /// Clears [place] from [controller], unless something else took it over.
+  void _clear(
+    StratumChartController controller,
+    StratumChartPlace place, {
+    required bool isTold,
+  }) {
+    if (controller.isDisposed || controller.highlighted != place) return;
+    controller.highlighted = null;
+    if (isTold) _onHighlightChanged?.call(null);
+  }
+
+  void _attach(StratumChartController next) {
+    if (identical(next, _controller)) return;
+    _controller.removeListener(_handleController);
+    _controller = next..addListener(_handleController);
+    _ownPlace = null;
+  }
+
+  void _handleController() {
+    if (!isOwnReading) _ownPlace = null;
+    _refresh();
+  }
+
+  void _refresh() {
+    final view = _currentView();
+    if (view == _view) return;
+    _view = view;
+    _outsideBuild(() {
+      if (!_isDisposed) notifyListeners();
+    });
+  }
+
+  ChartReadView _currentView() {
+    final map = _map;
+    if (map == null || _isLoading) return const ChartReadView();
+    final StratumChartController(:highlighted, :selected) = _controller;
+    return ChartReadView(
+      read: map.indexOf(highlighted),
+      selected: map.indexOf(selected),
+      readSeries: _seriesOf(map, highlighted),
+      selectedSeries: _seriesOf(map, selected),
+      source: isOwnReading ? _source : ChartReadSource.app,
+    );
+  }
+
+  static int? _seriesOf(ChartReadMap map, StratumChartPlace? place) =>
+      switch (place) {
+        StratumChartSeriesPlace(:final index)
+            when map.hitOfSeries(index) != null =>
+          index,
+        _ => null,
+      };
+
+  static bool _holds(ChartReadMap? map, StratumChartPlace? place) =>
+      map != null &&
+      (map.indexOf(place) != null || _seriesOf(map, place) != null);
+
+  static void _outsideBuild(VoidCallback action) {
+    final phase = SchedulerBinding.instance.schedulerPhase;
+    if (phase == SchedulerPhase.persistentCallbacks) {
+      _afterFrame(action);
+    } else {
+      action();
+    }
+  }
+
+  static void _afterFrame(VoidCallback action) =>
+      SchedulerBinding.instance.addPostFrameCallback((_) => action());
+
+  @override
+  void dispose() {
+    final controller = _controller..removeListener(_handleController);
+    // A chart that leaves the page takes its mark off the charts that share
+    // its controller.
+    if (_ownPlace case final place? when isOwnReading) {
+      _afterFrame(() => _clear(controller, place, isTold: false));
+    }
+    _isDisposed = true;
+    _onHighlightChanged = null;
+    _ownController.dispose();
+    super.dispose();
+  }
+}

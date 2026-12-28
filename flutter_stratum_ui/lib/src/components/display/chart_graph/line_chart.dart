@@ -7,6 +7,7 @@ import 'package:flutter_stratum_ui/src/components/common/layout/container_layout
 import 'package:flutter_stratum_ui/src/components/common/model/chart/chart_compare.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/chart/chart_pin.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/chart/chart_pins.dart';
+import 'package:flutter_stratum_ui/src/components/common/model/chart/stratum_chart_hit.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/chart/stratum_chart_layout.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/chart/stratum_chart_threshold.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/chart/stratum_line_curve.dart';
@@ -14,15 +15,19 @@ import 'package:flutter_stratum_ui/src/components/common/model/chart/stratum_lin
 import 'package:flutter_stratum_ui/src/components/common/model/chart/stratum_line_series.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/widget_style.dart';
 import 'package:flutter_stratum_ui/src/components/display/chart_graph/chart_color.dart';
+import 'package:flutter_stratum_ui/src/components/display/chart_graph/chart_controller.dart';
 import 'package:flutter_stratum_ui/src/components/display/chart_graph/chart_date_labels.dart';
 import 'package:flutter_stratum_ui/src/components/display/chart_graph/chart_frame.dart';
 import 'package:flutter_stratum_ui/src/components/display/chart_graph/chart_loading_plot.dart';
+import 'package:flutter_stratum_ui/src/components/display/chart_graph/chart_marks.dart';
 import 'package:flutter_stratum_ui/src/components/display/chart_graph/chart_period.dart';
+import 'package:flutter_stratum_ui/src/components/display/chart_graph/chart_reader.dart';
 import 'package:flutter_stratum_ui/src/components/display/chart_graph/chart_semantics.dart';
 import 'package:flutter_stratum_ui/src/components/display/chart_graph/chart_step_line.dart';
 import 'package:flutter_stratum_ui/src/components/display/chart_graph/chart_today_marker.dart';
 import 'package:flutter_stratum_ui/src/components/display/chart_graph/chart_value_rows.dart';
 import 'package:flutter_stratum_ui/src/components/display/chart_graph/engine/fl_chart_adapter.dart';
+import 'package:flutter_stratum_ui/src/components/display/chart_graph/line_read_map.dart';
 import 'package:flutter_stratum_ui/src/themes/theme.dart';
 import 'package:material_ui/material_ui.dart' hide Badge;
 
@@ -62,7 +67,15 @@ import 'package:material_ui/material_ui.dart' hide Badge;
 /// under half the height, or the today card would cover them, the top date row
 /// hides first, then the bottom one. The lines move to new
 /// values over the theme's motion, at once while `context.reducesMotion` is
-/// true. It takes no touch, hover, or focus.
+/// true.
+///
+/// A mouse that rests on the plot reads the date nearest to it, or in steps the
+/// last date before it: a dashed line marks the date, and a dot each line with
+/// a value there. A finger or a pen reads by a tap or a sideways drag, with a
+/// light haptic tick at each new date; a vertical drag scrolls the page. What
+/// it read stays until a press elsewhere, a scroll of the page, or data without
+/// that date. A tap reaches the app's own parent too. [showHover] turns all of
+/// this off, and [controller] sets the date from the app. It takes no focus.
 ///
 /// ## Use when
 ///
@@ -126,8 +139,11 @@ class StratumLineChart extends StratumStatefulWidget {
     this.semanticsLabel,
     this.upLabel,
     this.downLabel,
+    this.controller,
+    this.showHover = true,
     super.customHeight,
     super.loading,
+    this.onHighlightChanged,
     this.customStyle,
   }) : assert(
          thresholdLabel != '',
@@ -280,6 +296,23 @@ class StratumLineChart extends StratumStatefulWidget {
   /// "Down 1.54 percent".
   final String? downLabel;
 
+  /// Holds the item the chart reads, for an app that sets it or shares it with
+  /// another chart; null keeps it in the chart.
+  ///
+  /// An item the app sets as `highlighted` shows with [showHover] off too and
+  /// calls no [onHighlightChanged]. One the data does not have shows nothing.
+  final StratumChartController? controller;
+
+  /// Whether a mouse, a finger, or a pen reads the chart.
+  final bool showHover;
+
+  /// Called with the item a pointer reads, and with null when it clears.
+  ///
+  /// The item clears when the mouse leaves, when the finger that read it has
+  /// lifted and the reader presses elsewhere or scrolls the page, and when new
+  /// data has no such item. New values of an item call nothing.
+  final ValueChanged<StratumChartHit?>? onHighlightChanged;
+
   /// The chart's own style over the theme's, field by field.
   final WidgetStyle? customStyle;
 
@@ -288,6 +321,43 @@ class StratumLineChart extends StratumStatefulWidget {
 }
 
 class _StratumLineChartState extends State<StratumLineChart> {
+  final ChartReader _reader = ChartReader();
+  late LineReadMap _map;
+
+  @override
+  void initState() {
+    super.initState();
+    _updateReader();
+  }
+
+  @override
+  void didUpdateWidget(StratumLineChart oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    _updateReader();
+  }
+
+  @override
+  void dispose() {
+    _reader.dispose();
+    super.dispose();
+  }
+
+  void _updateReader() {
+    _map = LineReadMap(
+      series: widget.series,
+      span: _span,
+      curve: widget.curve,
+      compareValue: widget.compareValue,
+    );
+    _reader.update(
+      map: _map,
+      isLoading: widget.loading,
+      controller: widget.controller,
+      isReadable: widget.showHover,
+      onHighlightChanged: widget.onHighlightChanged,
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
     final motion = ChartMotion.of(
@@ -295,7 +365,7 @@ class _StratumLineChartState extends State<StratumLineChart> {
       StratumTheme.of(context, themeMode: widget.themeMode).animation,
     );
     final span = _span;
-    final dated = [for (final line in widget.series) _dated(line, span)];
+    final dated = _map.drawnPoints;
     final start = _startValue(dated);
     final percent = start == null
         ? null
@@ -358,6 +428,15 @@ class _StratumLineChartState extends State<StratumLineChart> {
           customHeight: widget.customHeight,
           loading: widget.loading,
           motion: motion,
+          reader: _reader,
+          marksFor: (shown) => ChartPointMarks(
+            reader: _reader,
+            map: _map,
+            series: series,
+            grid: shown,
+            duration: motion.duration,
+            curve: motion.curve,
+          ),
           grid: grid,
           overlay: _overlay(format, dated, span),
           topDates: widget.showTopDates ? dates : null,
@@ -585,13 +664,6 @@ class _StratumLineChartState extends State<StratumLineChart> {
   }
 
   LineChartSpan get _span => LineChartSpan.ofDays(widget.from, widget.to);
-
-  /// The finite points of [line] in [span], earliest first, whatever order
-  /// they came in.
-  List<StratumLinePoint> _dated(StratumLineSeries line, LineChartSpan span) => [
-    for (final point in placePointsInSpan(line.points, span))
-      if (point.value.isFinite) point,
-  ]..sort((a, b) => a.date.compareTo(b.date));
 }
 
 /// The lowest and highest value of the points every series draws and of the

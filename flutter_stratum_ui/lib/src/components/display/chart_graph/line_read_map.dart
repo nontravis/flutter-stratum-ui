@@ -36,6 +36,14 @@ class LineReadMap implements ChartReadMap {
     for (final line in _series) _pointsOf(line),
   ];
 
+  /// The points each series draws: the finite ones in the period, earliest
+  /// first, those of one moment in the order given.
+  ///
+  /// A debug assert reports a point outside the period.
+  late final List<List<StratumLinePoint>> drawnPoints = [
+    for (final points in _points) [for (final given in points) given.point],
+  ];
+
   late final List<DateTime> _dates = _distinctDates();
 
   /// Each date's place from 0 at the period's start to 1 at its end.
@@ -134,17 +142,20 @@ class LineReadMap implements ChartReadMap {
         null,
   ];
 
-  /// The finite points of [line] in the period, earliest first, those of one
-  /// moment in the order given.
-  List<_GivenPoint> _pointsOf(StratumLineSeries line) =>
-      [
-        for (final (index, point) in line.points.indexed)
-          if (point.value.isFinite && _span.contains(point.date))
-            _GivenPoint(index, point),
-      ]..sort((a, b) {
-        final byDate = a.point.date.compareTo(b.point.date);
-        return byDate != 0 ? byDate : a.index.compareTo(b.index);
-      });
+  List<_GivenPoint> _pointsOf(StratumLineSeries line) {
+    assert(
+      line.points.every((point) => _span.contains(point.date)),
+      'A line point lies outside the chart period.',
+    );
+    return [
+      for (final (index, point) in line.points.indexed)
+        if (point.value.isFinite && _span.contains(point.date))
+          _GivenPoint(index, point),
+    ]..sort((a, b) {
+      final byDate = a.point.date.compareTo(b.point.date);
+      return byDate != 0 ? byDate : a.index.compareTo(b.index);
+    });
+  }
 
   List<DateTime> _distinctDates() {
     final sorted = [

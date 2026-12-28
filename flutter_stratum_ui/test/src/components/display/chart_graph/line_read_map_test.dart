@@ -127,6 +127,14 @@ void main() {
     expect(_valuesAt(map, 1), [6]);
   });
 
+  test('a point outside the period stops a debug build', () {
+    final map = _map([
+      _line([_point(1, 4), _point(9, 6)]),
+    ]);
+
+    expect(() => map.count, throwsAssertionError);
+  });
+
   test('a point whose value is not finite is no item', () {
     final map = _map([
       _line([_point(1, double.nan), _point(2, 6)]),

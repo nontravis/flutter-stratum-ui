@@ -26,7 +26,15 @@
   words and a dot that stay by the point with no pointer. A screen reader hears the words after the point's value.
 - New `StratumChartPlace`, which names one item of a chart: a date, a bar, a slice or a part of one, or a whole line; and
   `StratumChartHit`, that item with its label and its `StratumChartHitValue`s. `StratumChartController` holds the
-  `highlighted` and the `selected` place and tells its listeners when either changes. No chart takes a controller yet.
+  `highlighted` and the `selected` place and tells its listeners when either changes.
+- `StratumLineChart` and `StratumBarChart` read a value under a pointer, on by default. A mouse reads the item it rests
+  on; a finger or a pen reads by a tap or a sideways drag, with a light haptic tick at each new item. A date gets a
+  dashed line and a dot on each line, a bar a gray band behind it. A tap still reaches the app's own parent and a
+  vertical drag still scrolls the page, but a sideways drag that starts on a chart no longer moves a swipe page around
+  it. Pass `showHover: false` to turn this off.
+- `StratumLineChart` and `StratumBarChart` take `onHighlightChanged`, called with the `StratumChartHit` that is read and
+  with null when it clears, and `controller`, a `StratumChartController` that lets the app set the item read or two charts
+  share it. A `selected` place shows nothing yet.
 - `StratumChartBarItem` takes `customWidth`, from 12 to 40 px; a debug build stops outside that range.
 - `StratumChartLegend` takes `size`: `WidgetSize.medium` draws a 12 px dot and 14 px text. Without it the entry
   looks as before. It also takes `customWidth` and `customHeight`.

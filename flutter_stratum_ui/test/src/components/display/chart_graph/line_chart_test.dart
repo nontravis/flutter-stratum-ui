@@ -7,6 +7,7 @@ import 'package:flutter/rendering.dart';
 import 'package:flutter/services.dart' show ByteData, FontLoader;
 import 'package:flutter_stratum_ui/src/components/common/l10n/built_in_labels.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/chart/chart_compare.dart';
+import 'package:flutter_stratum_ui/src/components/common/model/chart/stratum_chart_hit.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/chart/stratum_chart_layout.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/chart/stratum_chart_metrics.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/chart/stratum_chart_point_label.dart';
@@ -3456,6 +3457,43 @@ void main() {
 
       expect(misses, const <String, String>{});
     });
+  });
+
+  testWidgets('points of one moment draw in the order given, so the value read '
+      'is the last one drawn there', (tester) async {
+    final heard = <StratumChartHit?>[];
+    await tester.pumpWidget(
+      themedHost(
+        SizedBox(
+          width: 400,
+          child: StratumLineChart(
+            series: [
+              StratumLineSeries(
+                points: [for (var i = 0; i < 60; i++) _point(i * 7 % 3, i)],
+                color: ColorEnum.brand,
+              ),
+            ],
+            from: _from,
+            to: _to,
+            onHighlightChanged: heard.add,
+          ),
+        ),
+      ),
+    );
+
+    final spots = tester
+        .widget<LineChart>(find.byType(LineChart))
+        .data
+        .lineBarsData
+        .single
+        .spots;
+    for (var day = 0; day < 3; day++) {
+      final drawn = [for (final spot in spots.skip(day * 20).take(20)) spot.y];
+      expect(drawn, [...drawn]..sort(), reason: 'day $day');
+      final plot = tester.getRect(find.byType(LineChart));
+      await tester.tapAt(plot.centerLeft + Offset(plot.width * day / 11, 0));
+      expect(heard.last!.values.single.value, drawn.last);
+    }
   });
 
   group('data motion', () {
