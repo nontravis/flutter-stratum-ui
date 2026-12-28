@@ -7,8 +7,9 @@ import 'package:flutter_stratum_ui/src/components/feedback/unsaved_changes_guard
 /// Holds whether a page has changes it has not saved, which an
 /// [UnsavedChangesGuard] reads before the page closes.
 ///
-/// The app makes one, sets [hasUnsavedChanges] as the EndUser edits and back to
-/// false once it saved, and disposes of it.
+/// The app makes one and disposes of it. On each edit and after each save, it
+/// sets [hasUnsavedChanges] to whether the values differ from the last saved
+/// ones, so a value typed back to the saved one is no change.
 ///
 /// ## Use when
 ///

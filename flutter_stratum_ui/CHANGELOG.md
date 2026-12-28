@@ -44,8 +44,8 @@
 - Breaking: `StratumOpacityTokens.fromMap`, and a `StratumThemeConfig` built in code whose `opacity` sets lack
   `media-plate`, throw an `ArgumentError`.
 - New `UnsavedChangesGuard`, which asks before a page with unsaved changes closes by a back button, the system back,
-  Esc, or a closing control of a modal around it, and `UnsavedChangesController`, which your app sets as the user edits
-  and back to `hasUnsavedChanges = false` once it saved. In a modal layout of several pages it asks only for a way out
+  Esc, or a closing control of a modal around it, and `UnsavedChangesController`, whose `hasUnsavedChanges` your app sets
+  by comparing the values with the last saved ones, so a value typed back asks nothing. In a modal layout of several pages it asks only for a way out
   that closes the page with the changes. A page that closes asks once for the changes in every navigator inside it.
   For a router's own leave check, wire `onExit: (context, state) => controller.confirmLeave()`: it shows the same
   alert, once, and catches the browser's back button in a web app with `go_router`. `auto_route` has no leave check, so
