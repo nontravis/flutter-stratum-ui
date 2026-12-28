@@ -127,6 +127,9 @@ class ChartReader extends ChangeNotifier
 
   /// Reads the item at [index] for [source]; null clears what [source] reads,
   /// and leaves an item that anything else set.
+  ///
+  /// The app hears an item once, one it set itself too when [source] takes it
+  /// over.
   void read(int? index, ChartReadSource source) =>
       _outsideBuild(() => _read(index, source));
 
@@ -141,12 +144,16 @@ class ChartReader extends ChangeNotifier
     }
     if (map == null || !canRead || index >= map.count) return;
     final isShown = map.indexOf(shown) == index;
+    final isTold = isShown && isOwnReading;
     final place = isShown ? shown : map.placeAt(index);
     _ownPlace = place;
     _source = source;
-    if (isShown) return _refresh();
-    _controller.highlighted = place;
-    _onHighlightChanged?.call(map.hitOf(index));
+    if (isShown) {
+      _refresh();
+    } else {
+      _controller.highlighted = place;
+    }
+    if (!isTold) _onHighlightChanged?.call(map.hitOf(index));
   }
 
   /// Clears [place] from [controller], unless something else took it over.

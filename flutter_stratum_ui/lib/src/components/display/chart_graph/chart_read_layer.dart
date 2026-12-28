@@ -40,6 +40,10 @@ class _ChartReadLayerState extends State<ChartReadLayer> {
   _Press? _press;
   bool _isDragging = false;
 
+  /// Whether a mouse is over the plot. One pressed there sends its moves here
+  /// after it left, too.
+  bool _isMouseInside = false;
+
   /// The scroll views above, while an item a finger read stays; else null.
   List<ValueListenable<bool>>? _watchedScrolls;
 
@@ -95,9 +99,9 @@ class _ChartReadLayerState extends State<ChartReadLayer> {
         child: MouseRegion(
           opaque: false,
           cursor: canRead ? SystemMouseCursors.basic : MouseCursor.defer,
-          onEnter: _handleHover,
+          onEnter: _handleEnter,
           onHover: _handleHover,
-          onExit: (_) => widget.reader.read(null, ChartReadSource.mouse),
+          onExit: _handleExit,
           child: widget.child,
         ),
       ),
@@ -119,6 +123,16 @@ class _ChartReadLayerState extends State<ChartReadLayer> {
     reader.read(index, source);
   }
 
+  void _handleEnter(PointerEnterEvent event) {
+    _isMouseInside = true;
+    _handleHover(event);
+  }
+
+  void _handleExit(PointerExitEvent event) {
+    _isMouseInside = false;
+    widget.reader.read(null, ChartReadSource.mouse);
+  }
+
   // A pen that hovers is told here too; it reads as a finger does.
   void _handleHover(PointerEvent event) {
     if (event.kind == PointerDeviceKind.mouse) {
@@ -135,7 +149,7 @@ class _ChartReadLayerState extends State<ChartReadLayer> {
 
   void _handleMove(PointerMoveEvent event) {
     // A mouse with a button down moves and does not hover.
-    _handleHover(event);
+    if (_isMouseInside) _handleHover(event);
     final press = _press;
     if (press == null || press.pointer != event.pointer) return;
     final moved = (event.position - press.origin).distance;

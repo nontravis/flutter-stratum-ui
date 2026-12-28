@@ -242,6 +242,28 @@ void main() {
       expect(heard.places, [_date(3), _date(4)]);
     });
 
+    testWidgets('pressed on the chart and dragged off it clears the item, and '
+        'reads again once it is back', (tester) async {
+      final heard = _Heard();
+      await tester.pumpWidget(themedHost(_line(onHeard: heard.call)));
+      final mouse = await _mouse(tester);
+      await mouse.moveTo(_over(tester, 3));
+
+      await mouse.down(_over(tester, 3));
+      await mouse.moveTo(Offset.zero);
+      await mouse.moveTo(const Offset(5, 5));
+      await tester.pump();
+      expect(_markedDay(tester), isNull);
+      expect(heard.places, [_date(3), null]);
+
+      await mouse.moveTo(_over(tester, 4));
+      await mouse.moveTo(Offset.zero);
+      await mouse.up();
+      await tester.pump();
+      expect(_markedDay(tester), isNull);
+      expect(heard.places, [_date(3), null, _date(4), null]);
+    });
+
     testWidgets(
       'mouse cursor: a chart that reads shows the arrow, one that does not '
       "leaves its parent's",
@@ -821,6 +843,24 @@ void main() {
 
       expect(markedX(tester), closeTo(plot.center.dx, 0.01));
       expect(heard.places, isEmpty);
+    });
+
+    testWidgets('is told once when a mouse takes it over, and null when the '
+        'mouse leaves', (tester) async {
+      final heard = _Heard();
+      final controller = _chartController();
+      await tester.pumpWidget(
+        themedHost(_line(controller: controller, onHeard: heard.call)),
+      );
+      controller.highlighted = _date(5);
+      final mouse = await _mouse(tester);
+
+      await mouse.moveTo(_over(tester, 5));
+      await mouse.moveTo(_over(tester, 5.2));
+      expect(heard.places, [_date(5)]);
+
+      await mouse.moveTo(Offset.zero);
+      expect(heard.places, [_date(5), null]);
     });
 
     testWidgets('while a mouse rests on another item stays when the mouse '
