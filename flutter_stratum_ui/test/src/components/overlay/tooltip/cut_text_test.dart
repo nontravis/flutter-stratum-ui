@@ -1,4 +1,7 @@
+import 'dart:io';
+
 import 'package:flutter/gestures.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_stratum_ui/src/components/common/overlay/tooltip_trigger.dart';
 import 'package:flutter_stratum_ui/src/components/overlay/tooltip/cut_text.dart';
 import 'package:flutter_stratum_ui/src/components/overlay/tooltip/simple_tooltip.dart';
@@ -22,6 +25,23 @@ const _noneKeptWidth = 45.0;
 const _tooNarrow = 5.0;
 const _roomy = 400.0;
 
+const _weightedFamily = 'CutTextRoboto';
+
+/// Loads [_weightedFamily], wider in bold, from the Roboto files every Flutter
+/// SDK caches.
+Future<void> _loadWeightedFont() async {
+  final root = Platform.environment['FLUTTER_ROOT'];
+  if (root == null) fail('FLUTTER_ROOT is unset; run under flutter test.');
+  final loader = FontLoader(_weightedFamily);
+  for (final face in ['Regular', 'Bold']) {
+    final file = File(
+      '$root/bin/cache/artifacts/material_fonts/Roboto-$face.ttf',
+    );
+    loader.addFont(file.readAsBytes().then(ByteData.sublistView));
+  }
+  await loader.load();
+}
+
 TextSpan _twoSizes(int kept) => TextSpan(
   children: [
     TextSpan(text: _head.substring(0, kept), style: _large),
@@ -43,6 +63,7 @@ int _fit(double maxWidth) => fitCut(
 
 Widget _cutText({
   CutSpanBuilder spanOf = _twoSizes,
+  TextStyle style = _small,
   bool isAlwaysCut = false,
   TextDirection? textDirection,
   String? semanticsLabel,
@@ -51,7 +72,7 @@ Widget _cutText({
   most: _head.length,
   spanOf: spanOf,
   isAlwaysCut: isAlwaysCut,
-  style: _small,
+  style: style,
   textDirection: textDirection,
   semanticsLabel: semanticsLabel,
 );
@@ -149,25 +170,43 @@ void main() {
     }
   });
 
-  testWidgets('the platform bold text setting measures at the bold weight', (
+  testWidgets('a cut that drops the larger run asks for the height it draws', (
     tester,
   ) async {
-    FontWeight? measuredWeight() {
-      final box = find.byWidgetPredicate(
-        (widget) => widget.runtimeType.toString() == '_IntrinsicSafeBox',
+    for (final (width, height) in [
+      (_roomy, _large.fontSize!),
+      (_noneKeptWidth, _small.fontSize!),
+    ]) {
+      await tester.pumpWidget(
+        _boxed(width, IntrinsicHeight(child: _cutText())),
       );
-      // The test font is as wide in bold, so only the style tells.
-      return ((tester.widget(box) as dynamic).style as TextStyle).fontWeight;
-    }
+      final box = tester.renderObject<RenderBox>(find.byType(CutText));
 
-    for (final bold in [false, true]) {
+      expect(box.size.height, height, reason: 'width $width');
+      expect(box.getMinIntrinsicHeight(width), height, reason: 'width $width');
+    }
+  });
+
+  testWidgets('the platform bold text setting cuts a text that fits only at '
+      'its own weight', (tester) async {
+    await tester.runAsync(_loadWeightedFont);
+    const style = TextStyle(fontFamily: _weightedFamily, fontSize: 20);
+    final painter = TextPainter(
+      text: const TextSpan(text: _whole, style: style),
+      textDirection: TextDirection.ltr,
+    )..layout();
+    final regularWidth = painter.width;
+    painter.dispose();
+
+    for (final (bold, shown) in [(false, _whole), (true, 'abcdef…$_tail')]) {
       await tester.pumpWidget(
         MediaQuery(
           data: MediaQueryData(boldText: bold),
-          child: _boxed(_threeKeptWidth, _cutText()),
+          child: _boxed(regularWidth, _cutText(spanOf: _oneRun, style: style)),
         ),
       );
-      expect(measuredWeight() == FontWeight.bold, bold, reason: 'bold $bold');
+
+      expect(_shown(tester), shown, reason: 'bold $bold');
     }
   });
 

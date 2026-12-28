@@ -153,7 +153,7 @@ CutSpanBuilder _styled(CutSpanBuilder spanOf, TextStyle style) =>
 
 /// Answers every intrinsic and dry layout query from the measured text, since
 /// the [LayoutBuilder] inside cannot: the narrowest width is 0, the widest is
-/// the whole text's, and the height is one line.
+/// the whole text's, and the height is that of the cut the width keeps.
 class _IntrinsicSafeBox extends SingleChildRenderObjectWidget {
   const new({
     required this.most,
@@ -254,10 +254,12 @@ class _RenderIntrinsicSafeBox extends RenderProxyBox {
   double computeMaxIntrinsicWidth(double height) => _sizeOf(_most).width;
 
   @override
-  double computeMinIntrinsicHeight(double width) => _sizeOf(_most).height;
+  double computeMinIntrinsicHeight(double width) =>
+      _sizeOf(_keptIn(BoxConstraints(maxWidth: width))).height;
 
   @override
-  double computeMaxIntrinsicHeight(double width) => _sizeOf(_most).height;
+  double computeMaxIntrinsicHeight(double width) =>
+      computeMinIntrinsicHeight(width);
 
   @override
   double? computeDryBaseline(
