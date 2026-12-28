@@ -1088,6 +1088,11 @@ void main() {
 
         expect(controller.value.isPlaying, isFalse);
         expect(engine.calls, isNot(contains('play')));
+        // No start waits for an answer, so a later error is a failure.
+        engine.fail(PlatformException(code: 'MEDIA_ERR_NETWORK', message: 'x'));
+        await tester.pump();
+        expect(controller.value.phase, MediaPlaybackPhase.failed);
+        tester.takeException();
         await endVideo(tester, controller);
       });
 
@@ -1123,6 +1128,24 @@ void main() {
         expect(controller.value.isPlaying, isFalse);
         expect(controller.value.failure, isNull);
         await endVideo(tester, controller);
+      });
+
+      testWidgets('plays on in a view that took another controller', (
+        tester,
+      ) async {
+        final first = await moved(tester);
+        await tester.pump(const Duration(seconds: 2));
+        final second = await moving(tester);
+        // The same place on the page, now with the second clip.
+        await arrive(tester, second);
+        engine.calls.clear();
+
+        stop();
+        await tester.pump(settled);
+
+        expect(second.value.isPlaying, isTrue);
+        expect(engine.calls, contains('play'));
+        await endVideo(tester, first, second);
       });
 
       testWidgets('asks once, and not again while the engine is silent', (

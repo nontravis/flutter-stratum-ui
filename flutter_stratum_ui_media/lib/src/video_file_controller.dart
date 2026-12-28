@@ -441,7 +441,6 @@ class VideoFileController extends VideoPlaybackController {
       if (!value.isPlaying || isUndecided() || engine.isCompleted) return;
       // With no view left, a clip started again would sound unseen.
       if (!_isStoppedByMove || _views == 0) return _pauseFromSystem();
-      _isStopped = false;
       unawaited(_start(engine));
     });
   }
