@@ -77,7 +77,7 @@ BarChartRodData _rod(BarChartData data, int index) =>
 
 /// Seven bars in a plot 300 px wide: the compact layout draws no value
 /// numbers, and its plot sits 2 px in from each side.
-Widget _sevenBars({double maxBarWidth = 40}) => SizedBox(
+Widget _sevenBars({double maxBarWidth = 40, bool loading = false}) => SizedBox(
   width: 304,
   child: StratumBarChart(
     bars: [
@@ -87,6 +87,7 @@ Widget _sevenBars({double maxBarWidth = 40}) => SizedBox(
     to: _to,
     layout: StratumChartLayout.compact,
     maxBarWidth: maxBarWidth,
+    loading: loading,
   ),
 );
 
@@ -292,6 +293,42 @@ void main() {
       await tester.pumpWidget(themedHost(_sevenBars(maxBarWidth: 12)));
 
       expect(_drawnWidth(tester), 12);
+    });
+
+    test('a maxBarWidth that is not a finite number above zero asserts', () {
+      for (final width in [0.0, -1.0, double.nan, double.infinity]) {
+        expect(
+          () => _sevenBars(maxBarWidth: width),
+          throwsA(
+            isA<AssertionError>().having(
+              (error) => error.message,
+              'message',
+              contains('maxBarWidth'),
+            ),
+          ),
+          reason: '$width',
+        );
+      }
+    });
+
+    testWidgets('loading bars are as wide as the drawn ones', (tester) async {
+      double placeholderWidth() {
+        final plot = find.byType(ChartLoadingBars);
+        expect(tester.getSize(plot).width, 300);
+        final rod = find.descendant(
+          of: plot,
+          matching: find.byType(SkeletonShape),
+        );
+        return tester.getSize(rod.first).width;
+      }
+
+      await tester.pumpWidget(themedHost(_sevenBars(loading: true)));
+      expect(placeholderWidth(), closeTo(30, 0.1));
+
+      await tester.pumpWidget(
+        themedHost(_sevenBars(loading: true, maxBarWidth: 20)),
+      );
+      expect(placeholderWidth(), 20);
     });
 
     testWidgets('right-to-left text flips the bars to start at the right', (

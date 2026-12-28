@@ -41,5 +41,12 @@ void main() {
     test('a smaller maximum wins', () {
       expect(chartBarWidth(40, maxWidth: 8), 8);
     });
+
+    test('a maximum that is not a finite number above zero gives the '
+        'default one', () {
+      for (final maxWidth in [0.0, -1.0, double.nan, double.infinity]) {
+        expect(chartBarWidth(200, maxWidth: maxWidth), 40, reason: '$maxWidth');
+      }
+    });
   });
 }

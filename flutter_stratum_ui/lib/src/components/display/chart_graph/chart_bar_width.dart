@@ -13,11 +13,18 @@ const double maxChartBarWidth = 40;
 const double _barShare = 0.7;
 const double _minGap = 2;
 
-/// The width of a bar in a place [slot] px wide.
+/// The width of a bar, drawn or loading, in a place [slot] px wide.
+///
+/// A [maxWidth] that is not a finite number above zero gives
+/// [maxChartBarWidth] in its place.
 @internal
 double chartBarWidth(double slot, {double maxWidth = maxChartBarWidth}) {
   final share = slot * _barShare;
-  return math.min(_uncapped(slot, share), maxWidth);
+  final isUsable = maxWidth.isFinite && maxWidth > 0;
+  return math.min(
+    _uncapped(slot, share),
+    isUsable ? maxWidth : maxChartBarWidth,
+  );
 }
 
 /// The ranges from the widest place down; they meet without a jump.

@@ -1178,7 +1178,8 @@ chart `slices: [StratumPieSlice(label: 'Direct', value: 28, color: ColorEnum.bra
   optional `color` over the chart's **`color`** (default `brand`). **`from`** and **`to`** name the period the bars
   cover. A negative bar hangs down; a value that is not finite draws as zero. **`showBackground`** (default `false`)
   draws a gray track as tall as the plot behind each bar. Each bar takes 70% of its place, 12 px at least and
-  **`maxBarWidth`** (default `40`) at most; bars too many for 12 px narrow down instead.
+  **`maxBarWidth`** (default `40`, a finite number above 0) at most; bars too many for 12 px narrow down instead.
+  The loading bars take the same widths.
 - **`StratumPieChart.slices`** — `StratumPieSlice`s (`label`, `value`, `color`) drawn as a donut, clockwise from three
   o'clock; a slice of zero, negative, or non-finite value draws nothing. **`customSize`** sets the side of the round
   ring.

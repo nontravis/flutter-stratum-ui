@@ -10,7 +10,8 @@
   leaves no room there; a short chart gives up date rows for that room, and one too short
   even then keeps its axis, where the percent may meet the line.
 - Breaking: the bars of `StratumBarChart` grow with their place, to 70% of it and up to 40 px, instead of stopping at
-  12 px. Pass `maxBarWidth: 12` to keep the old cap.
+  12 px, and its loading bars follow the same widths. Pass `maxBarWidth: 12` to keep the old cap; a debug build
+  stops when it is not a finite number above 0.
 - `StratumChartBarItem` takes `customWidth`, from 12 to 40 px; a debug build stops outside that range.
 - Breaking: `StratumBarChart` draws no gray track behind its bars by default. Pass `showBackground: true` to keep the
   old look.

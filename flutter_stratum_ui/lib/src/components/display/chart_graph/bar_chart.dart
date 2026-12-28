@@ -98,6 +98,10 @@ class StratumBarChart extends StratumStatefulWidget {
     super.loading,
     this.customStyle,
   }) : assert(
+         maxBarWidth > 0 && maxBarWidth < double.infinity,
+         'StratumBarChart.maxBarWidth must be a finite number above 0.',
+       ),
+       assert(
          loadingLabel != '',
          'StratumBarChart.loadingLabel must not be empty; pass null for the '
          'built-in loading label.',
@@ -149,7 +153,8 @@ class StratumBarChart extends StratumStatefulWidget {
   /// Whether a gray track as tall as the plot draws behind each bar.
   final bool showBackground;
 
-  /// The widest a bar draws, in logical px.
+  /// The widest a bar draws, in logical px, while [loading] too; a finite
+  /// number above 0.
   final double maxBarWidth;
 
   /// Whether the first and last date of the period label the plot above it,
@@ -263,6 +268,7 @@ class _StratumBarChartState extends State<StratumBarChart> {
               final drawn = widget.loading
                   ? ChartLoadingBars(
                       radius: theme.radius.xs,
+                      maxBarWidth: widget.maxBarWidth,
                       themeMode: widget.themeMode,
                     )
                   : plot(_rodWidthFor(constraints.maxWidth));
