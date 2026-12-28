@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- New `StratumNumberSignDisplay`, when a number given as a value shows its sign, and `StratumNumberSign`, the sign of a
+  number the app wrote as text.
 - The number type of the default theme has sizes 48 and 56, with lines of 64 and 72 px. Before, they took the line
   space of size 36 and printed a debug warning.
 - Fixed: the error box of `StratumQrCode` is 80% of the card's side, 160 px on a card of 200, up from 75%.

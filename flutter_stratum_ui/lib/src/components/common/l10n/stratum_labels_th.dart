@@ -316,7 +316,7 @@ class StratumLabelsTh extends StratumLabels {
   String get chartToday => 'วันนี้';
 
   @override
-  String get chartNoData => 'ไม่มีข้อมูล';
+  String get noDataLabel => 'ไม่มีข้อมูล';
 
   @override
   String get chartTypeLine => 'แผนภูมิเส้น';
@@ -422,6 +422,27 @@ class StratumLabelsTh extends StratumLabels {
 
   @override
   String get numberValueLabel => 'ตัวเลข';
+
+  @override
+  String get numberMinusLabel => 'ลบ';
+
+  @override
+  String get numberPlusLabel => 'บวก';
+
+  @override
+  String get numberUpLabel => 'เพิ่มขึ้น';
+
+  @override
+  String get numberDownLabel => 'ลดลง';
+
+  @override
+  String get numberAboutLabel => 'ประมาณ';
+
+  @override
+  String get numberRangeLabel => 'ถึง';
+
+  @override
+  String get numberPercentLabel => 'เปอร์เซ็นต์';
 
   @override
   String get partlyOnLabel => 'เปิดบางส่วน';

@@ -238,7 +238,7 @@ class _StratumPieChartState extends State<StratumPieChart> {
   String _label(ChartReadFormat format, List<StratumPieSlice> slices) {
     final labels = format.labels;
     if (widget.loading) return widget.loadingLabel ?? labels.loadingLabel;
-    if (slices.isEmpty) return widget.noDataLabel ?? labels.chartNoData;
+    if (slices.isEmpty) return widget.noDataLabel ?? labels.noDataLabel;
     return widget.semanticsLabel ??
         widget.chartTypeLabel ??
         labels.chartTypePie;

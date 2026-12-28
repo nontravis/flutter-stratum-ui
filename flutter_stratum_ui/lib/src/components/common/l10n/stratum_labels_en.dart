@@ -316,7 +316,7 @@ class StratumLabelsEn extends StratumLabels {
   String get chartToday => 'Today';
 
   @override
-  String get chartNoData => 'No data';
+  String get noDataLabel => 'No data';
 
   @override
   String get chartTypeLine => 'Line chart';
@@ -435,6 +435,27 @@ class StratumLabelsEn extends StratumLabels {
 
   @override
   String get numberValueLabel => 'Number';
+
+  @override
+  String get numberMinusLabel => 'Minus';
+
+  @override
+  String get numberPlusLabel => 'Plus';
+
+  @override
+  String get numberUpLabel => 'Up';
+
+  @override
+  String get numberDownLabel => 'Down';
+
+  @override
+  String get numberAboutLabel => 'About';
+
+  @override
+  String get numberRangeLabel => 'to';
+
+  @override
+  String get numberPercentLabel => 'percent';
 
   @override
   String get partlyOnLabel => 'Partly on';

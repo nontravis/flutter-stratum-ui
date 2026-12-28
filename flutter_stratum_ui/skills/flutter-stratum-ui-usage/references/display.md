@@ -1603,6 +1603,14 @@ reader and reads "Remove <name>"; with no name it reads "Remove photo", "Remove 
 
 **Catalog path:** Display / Media viewer / Media preview
 
+## NumberText
+
+The number component is not built yet; its two option values are.
+
+- **`StratumNumberSignDisplay`** — when a number given as a value shows its sign: `negativeOnly` shows a minus below
+  zero, `always` adds a plus above zero, and `never` shows neither. A number that rounds to zero shows no sign.
+- **`StratumNumberSign`** — the sign of a number the app wrote as text: `plus` or `minus`.
+
 ## Planned
 
 Not built yet. To use one now, follow Planned or missing components in [SKILL.md](../SKILL.md).

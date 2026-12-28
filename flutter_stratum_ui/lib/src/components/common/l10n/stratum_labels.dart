@@ -635,11 +635,11 @@ abstract class StratumLabels {
   /// **'Today'**
   String get chartToday;
 
-  /// Chart no data: what a screen reader reads for a line, bar, or pie chart that has no points, bars, or slices to draw.
+  /// No data label: what a screen reader reads in place of a value or a drawing that has no data.
   ///
   /// In en, this message translates to:
   /// **'No data'**
-  String get chartNoData;
+  String get noDataLabel;
 
   /// Chart type line: the word a screen reader reads first for a line chart.
   ///
@@ -773,6 +773,48 @@ abstract class StratumLabels {
   /// In en, this message translates to:
   /// **'Number'**
   String get numberValueLabel;
+
+  /// Number minus label: the word a screen reader reads before a number below zero, such as "Minus 12.00 baht".
+  ///
+  /// In en, this message translates to:
+  /// **'Minus'**
+  String get numberMinusLabel;
+
+  /// Number plus label: the word a screen reader reads before a number that shows a plus sign, such as "Plus 12.00 baht".
+  ///
+  /// In en, this message translates to:
+  /// **'Plus'**
+  String get numberPlusLabel;
+
+  /// Number up label: the word a screen reader reads before a number with an up arrow, in place of plus, such as "Up 1.25 percent".
+  ///
+  /// In en, this message translates to:
+  /// **'Up'**
+  String get numberUpLabel;
+
+  /// Number down label: the word a screen reader reads before a number with a down arrow, in place of minus, such as "Down 1.25 percent".
+  ///
+  /// In en, this message translates to:
+  /// **'Down'**
+  String get numberDownLabel;
+
+  /// Number about label: the word a screen reader reads first for a number marked as an estimate, such as "About 10,000 baht".
+  ///
+  /// In en, this message translates to:
+  /// **'About'**
+  String get numberAboutLabel;
+
+  /// Number range label: the word a screen reader reads between the two ends of a range, such as "10,000 to 20,000 baht".
+  ///
+  /// In en, this message translates to:
+  /// **'to'**
+  String get numberRangeLabel;
+
+  /// Number percent label: the word a screen reader reads for a percent sign after a number, such as "1.25 percent".
+  ///
+  /// In en, this message translates to:
+  /// **'percent'**
+  String get numberPercentLabel;
 
   /// Partly on label: what a screen reader reads as the value of a toggle that is neither on nor off, when the caller gave no mixed label.
   ///

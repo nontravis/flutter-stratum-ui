@@ -144,7 +144,7 @@ final _getters = <String, String Function(StratumLabels)>{
       labels.chartDownPercent(_placeholders['percent']! as String),
   'chartNoChange': (labels) => labels.chartNoChange,
   'chartToday': (labels) => labels.chartToday,
-  'chartNoData': (labels) => labels.chartNoData,
+  'noDataLabel': (labels) => labels.noDataLabel,
   'chartTypeLine': (labels) => labels.chartTypeLine,
   'chartTypeBar': (labels) => labels.chartTypeBar,
   'chartTypePie': (labels) => labels.chartTypePie,
@@ -198,6 +198,13 @@ final _getters = <String, String Function(StratumLabels)>{
       labels.showOptionsLabel(_placeholders['target']! as String),
   'editHint': (labels) => labels.editHint,
   'numberValueLabel': (labels) => labels.numberValueLabel,
+  'numberMinusLabel': (labels) => labels.numberMinusLabel,
+  'numberPlusLabel': (labels) => labels.numberPlusLabel,
+  'numberUpLabel': (labels) => labels.numberUpLabel,
+  'numberDownLabel': (labels) => labels.numberDownLabel,
+  'numberAboutLabel': (labels) => labels.numberAboutLabel,
+  'numberRangeLabel': (labels) => labels.numberRangeLabel,
+  'numberPercentLabel': (labels) => labels.numberPercentLabel,
   'partlyOnLabel': (labels) => labels.partlyOnLabel,
   'savingLabel': (labels) => labels.savingLabel,
   'escHintLabel': (labels) => labels.escHintLabel,
@@ -446,9 +453,9 @@ void main() {
   final en = _messages('stratum_labels_en.arb');
   final th = _messages('stratum_labels_th.arb');
 
-  test('the table holds exactly the 241 built-in string kinds', () {
+  test('the table holds exactly the 248 built-in string kinds', () {
     expect(en.keys.toSet(), _getters.keys.toSet());
-    expect(_getters, hasLength(241));
+    expect(_getters, hasLength(248));
   });
 
   test('the back label reads in English and Thai', () {
