@@ -158,6 +158,7 @@ Open only the reference your task needs.
 | `StratumChartLegend`                  | Chart and graph             | built                                     |
 | `StratumChartArrowDiff`               | Chart and graph             | built                                     |
 | `StratumChartBarItem`                 | Chart and graph             | built                                     |
+| `StratumSparkline`                    | Chart and graph             | planned                                   |
 | `StratumCodeSnippet`                  | Code snippet                | planned                                   |
 | `StratumQrCode`                       | QR code                     | built                                     |
 | `StratumBarcode`, `StratumBarcodeType` | Barcode                     | built                                     |

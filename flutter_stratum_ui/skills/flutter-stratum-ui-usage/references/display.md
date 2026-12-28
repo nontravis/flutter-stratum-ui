@@ -1157,7 +1157,8 @@ the description states the problem.
 
 **When to use and not:** Plot values over a period as lines (`StratumLineChart`), as bars (`StratumBarChart`), or as the
 parts of one whole (`StratumPieChart`); `StratumChartBarItem` is a single share from 0 to 100 percent,
-`StratumChartLegend` names a series, and `StratumChartArrowDiff` shows a change. Not a table of exact figures.
+`StratumChartLegend` names a series, `StratumChartArrowDiff` shows a change, and `StratumSparkline` shows which way a
+number has moved, beside the number or in a table row. Not a table of exact figures.
 
 **Short example:**
 `StratumLineChart(series: [StratumLineSeries(points: [StratumLinePoint(date: DateTime(2026, 3, 1), value: 4),
@@ -1263,7 +1264,14 @@ chart `slices: [StratumPieSlice(label: 'Direct', value: 28, color: ColorEnum.bra
   tall, since it has no axis; a line chart's `showDiff` marker draws its own length.
 - **`StratumChartBarItem`** — `percent` (0 to 100), `color`, `showBackground` (the gray track), `selected`, `loading`,
   and `customWidth` (12 to 40 px; unset, 12 px or the width the parent gives).
-- **`customStyle`** — a `WidgetStyle` laid over each widget's theme look.
+- **`StratumSparkline`** — `values` (the real values, first to last: the lowest sits at the bottom, equal values or one
+  value draw a flat line in the middle, a value that is not finite is left out, and no value draws nothing in the same
+  box), `trendColor` (`StratumTrendColor.positive`, `negative`, or `neutral`, the default: whether the move is good, not
+  which way it goes), `size` (`WidgetSize.medium`, 32 by 12 px, or `small`, 24 by 9 px), `customWidth` (the length; the
+  stroke stays 1.5 px), and `semanticsLabel` (without it a screen reader skips the line). Right-to-left text runs it
+  from the right. It has no axis, label, card, or motion.
+- **`customStyle`** — a `WidgetStyle` laid over each widget's theme look; on a sparkline `foregroundColor` colors the
+  line.
 
 **Variants:** `color` any `ColorEnum` hue; line, area, steps, dots, pinned labels in three colors, and several lines;
 bars with a negative value or a `downValue`; a threshold in five colors; full and compact layout; loading and no data.
@@ -1284,7 +1292,7 @@ charts take no touch, hover, or focus, and hold still under reduced motion.
 **Related:** `StratumBarChart` for values side by side, `StratumLineChart` for change over time, `StratumPieChart` for
 parts of one whole, `StratumChartBarItem` for one share.
 
-**Catalog path:** Display / Chart & Graphs / Line chart, Bar chart, Pie chart, Chart legend, Chart arrow diff, Chart bar item
+**Catalog path:** Display / Chart & Graphs / Line chart, Bar chart, Pie chart, Chart legend, Chart arrow diff, Chart bar item, Sparkline
 
 ## Avatar group
 

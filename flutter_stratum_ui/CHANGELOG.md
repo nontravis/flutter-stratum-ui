@@ -2,6 +2,9 @@
 
 ## Unreleased
 
+- New `StratumSparkline`: a tiny line through real values, 32 by 12 px or 24 by 9 px (`size`), with `customWidth` for
+  its length and `trendColor` to say whether the move is good. A screen reader skips it unless it has a
+  `semanticsLabel`.
 - Breaking: `StratumLineChart` draws its change marker only with `showDiff: true`; `compareValue` alone now shows
   nothing, so add `showDiff: true` to keep a marker. The arrow is no longer 54 px: it runs from the level of the start
   value (`compareValue`, or the first point of the first series) to the level of the last value, so its length is the

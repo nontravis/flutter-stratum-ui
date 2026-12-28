@@ -96,6 +96,7 @@ import 'package:stratum_ui_widgetbook/display/pie_chart.stories.dart' as _stratu
 import 'package:stratum_ui_widgetbook/display/qr_code.stories.dart' as _stratum_ui_widgetbook_display_qr_code_stories;
 import 'package:stratum_ui_widgetbook/display/shortcut.stories.dart' as _stratum_ui_widgetbook_display_shortcut_stories;
 import 'package:stratum_ui_widgetbook/display/shortcut_group.stories.dart' as _stratum_ui_widgetbook_display_shortcut_group_stories;
+import 'package:stratum_ui_widgetbook/display/sparkline.stories.dart' as _stratum_ui_widgetbook_display_sparkline_stories;
 import 'package:stratum_ui_widgetbook/display/squared_avatar.stories.dart' as _stratum_ui_widgetbook_display_squared_avatar_stories;
 import 'package:stratum_ui_widgetbook/display/status_dot.stories.dart' as _stratum_ui_widgetbook_display_status_dot_stories;
 import 'package:stratum_ui_widgetbook/display/status_indicator.stories.dart' as _stratum_ui_widgetbook_display_status_indicator_stories;
@@ -270,6 +271,7 @@ final components = <_widgetbook.Component>[
   _stratum_ui_widgetbook_display_qr_code_stories.StratumQrCodeComponent,
   _stratum_ui_widgetbook_display_shortcut_stories.StratumShortcutComponent,
   _stratum_ui_widgetbook_display_shortcut_group_stories.StratumShortcutGroupComponent,
+  _stratum_ui_widgetbook_display_sparkline_stories.StratumSparklineComponent,
   _stratum_ui_widgetbook_display_squared_avatar_stories.StratumSquaredAvatarComponent,
   _stratum_ui_widgetbook_display_status_dot_stories.StratumStatusDotComponent,
   _stratum_ui_widgetbook_display_status_indicator_stories.StratumStatusIndicatorComponent,

@@ -247,6 +247,7 @@ void main() {
         'Chart legend',
         'Chart arrow diff',
         'Chart bar item',
+        'Sparkline',
       ],
     ),
     ('Rating', CatalogFolder.rating, ['Rating', 'Emoji rating']),

@@ -105,6 +105,7 @@ const _folderPageOrder = <String, List<String>>{
     'Chart legend',
     'Chart arrow diff',
     'Chart bar item',
+    'Sparkline',
   ],
 };
 
