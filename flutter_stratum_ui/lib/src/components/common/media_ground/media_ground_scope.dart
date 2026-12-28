@@ -7,8 +7,8 @@ import 'package:flutter_stratum_ui/src/components/common/media_ground/media_grou
 import 'package:flutter_stratum_ui/src/components/common/media_ground/media_tone.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/media_ground/media_ground_look.dart';
 
-/// How long a picture must hold still before its first reading, which each
-/// component waits for unseen: longer than most animated pictures show a frame.
+/// How long a picture must hold still before a reading that a component waits
+/// for unseen: longer than most animated pictures show a frame.
 const _firstQuiet = Duration(milliseconds: 130);
 
 /// How long it must hold still before a later one, so a fade is read once, at
@@ -222,11 +222,13 @@ class _MediaGroundScopeState extends State<MediaGroundScope> {
     return readAt != null && _now - readAt < _restlessQuiet;
   }
 
-  Duration get _quietNow => _readAt == null
-      ? _firstQuiet
-      : _isRestless
+  Duration get _quietNow => _isRestless
       ? _restlessQuiet
+      : _isReadingUrgent
+      ? _firstQuiet
       : _quiet;
+
+  bool get _isReadingUrgent => _readAt == null || _tones.hasUnread;
 
   Duration get _now => SchedulerBinding.instance.currentSystemFrameTimeStamp;
 
@@ -245,7 +247,7 @@ class _MediaGroundScopeState extends State<MediaGroundScope> {
   void _requestRead() {
     _stopWaiting();
     if (_waitsForScroll()) return;
-    MediaReadQueue.add(_startRead, isFirst: _readAt == null);
+    MediaReadQueue.add(_startRead, isUrgent: () => _isReadingUrgent);
   }
 
   void _startRead() {
@@ -345,19 +347,32 @@ class _MediaTonesElement extends InheritedElement {
     );
   }
 
+  /// Rebuilds [dependent], unless it left.
   void _tell(Element dependent) {
+    if (!_spots.containsKey(dependent)) return;
     _changed.add(dependent);
     markNeedsBuild();
+  }
+
+  void _dropLeft() {
+    for (final spot in _left.values) {
+      spot.stopWaiting();
+    }
+    _left.clear();
+  }
+
+  @override
+  void unmount() {
+    _dropLeft();
+    super.unmount();
   }
 
   @override
   void removeDependent(Element dependent) {
     super.removeDependent(dependent);
-    final spot = _spots.remove(dependent)?..stopWaiting();
+    final spot = _spots.remove(dependent);
     // A scope that reads nothing gives one tone alone and never clears them.
-    if (spot != null && !spot.isUnread && _scope._reads) {
-      _left[dependent] = spot;
-    }
+    if (spot != null && _scope._reads) _left[dependent] = spot;
     _changed.remove(dependent);
   }
 
@@ -378,7 +393,7 @@ class _MediaTonesElement extends InheritedElement {
     RenderBox? picture, {
     required bool awaitsReading,
   }) {
-    _left.clear();
+    _dropLeft();
     for (final MapEntry(key: dependent, value: spot) in _spots.entries) {
       if (grid == null && awaitsReading && spot.isUnread) continue;
       final box = grid == null || picture == null

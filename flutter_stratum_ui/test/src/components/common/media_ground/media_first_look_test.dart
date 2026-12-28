@@ -421,6 +421,78 @@ void main() {
     });
   });
 
+  group('a button that appears on a picture that is read again', () {
+    Widget page({required Color color, required bool hasButton}) => _ground(
+      hasButton ? _button() : const SizedBox(),
+      picture: solidPicture(color),
+    );
+
+    testWidgets('fades in faint alone when the picture changes with it', (
+      tester,
+    ) async {
+      await tester.pumpWidget(page(color: _black, hasButton: false));
+      await settleMediaGround(tester);
+      await outlastLastReading(tester);
+
+      await tester.pumpWidget(page(color: _white, hasButton: true));
+      final frames = await _watch(tester, _iconButton);
+
+      _expectFadesInOnce(frames, hue: _black);
+      expect(frames.last.isFaint, isTrue, reason: '${frames.last}');
+      expect(_readCount(tester), 2);
+    });
+
+    testWidgets('fades in faint alone when an animation holds that reading '
+        'back', (tester) async {
+      await tester.pumpWidget(page(color: _black, hasButton: false));
+      await settleMediaGround(tester);
+      await outlastLastReading(tester);
+      final endless = _animateForever(tester);
+      await tester.pumpWidget(page(color: _white, hasButton: false));
+      for (var i = 0; i < 30; i++) {
+        await pumpMediaGroundFrame(tester);
+      }
+      expect(_readCount(tester), 1);
+
+      final picture = tester.widget<MediaGround>(find.byType(MediaGround));
+      await tester.pumpWidget(
+        _host(
+          MediaGround(
+            media: picture.media,
+            child: Center(child: _button()),
+          ),
+        ),
+      );
+      final frames = await _watch(tester, _iconButton);
+      endless.dispose();
+
+      _expectFadesInOnce(frames, hue: _black);
+      expect(frames.last.isFaint, isTrue, reason: '${frames.last}');
+    });
+  });
+
+  testWidgets('a button moved to a new parent while unseen still turns strong '
+      'at its limit', (tester) async {
+    final button = KeyedSubtree(key: GlobalKey(), child: _button());
+    // The one instance, so a move repaints nothing.
+    final picture = solidPicture(_white);
+    Widget page({required bool isWrapped}) => _ground(
+      isWrapped ? RepaintBoundary(child: button) : button,
+      picture: picture,
+    );
+    await tester.pumpWidget(page(isWrapped: false));
+    for (var i = 0; i < 12; i++) {
+      await tester.pump(mediaGroundFrame);
+    }
+    await tester.pumpWidget(page(isWrapped: true));
+    expect(_Drawn.of(tester, _iconButton).isUnseen, isTrue);
+
+    final frames = await _watch(tester, _iconButton, readsFinish: false);
+
+    expect(_firstSeen(frames), lessThan(8), reason: '$frames');
+    expect(frames.last.isStrong, isTrue, reason: '${frames.last}');
+  });
+
   group('a button not seen yet', () {
     testWidgets('takes a press', (tester) async {
       var presses = 0;

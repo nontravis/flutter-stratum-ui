@@ -10,6 +10,9 @@ import 'package:flutter_stratum_ui/src/components/common/media_ground/media_tone
 /// worked out from.
 const _readingSide = 128;
 
+/// How many of the reads that components wait for start in one frame.
+const _urgentReadsPerFrame = 1;
+
 /// Ties one [MediaGroundPicture] to the scope that reads it. The State of the
 /// widget that places both holds it.
 ///
@@ -60,27 +63,25 @@ class MediaGroundPictureLink {
   }
 }
 
-/// Starts the reads of all grounds, at most one a frame. A picture's first
-/// read goes ahead of the others, which start only while nothing animates.
+/// Starts the reads of all grounds. The reads a component waits unseen for go
+/// ahead, up to [_urgentReadsPerFrame] a frame; the others start one a frame,
+/// and only while nothing animates.
 ///
 /// Internal: not exported.
 abstract final class MediaReadQueue {
-  static final _waitingFirst = <VoidCallback>[];
-  static final _waiting = <VoidCallback>[];
+  /// The start of each waiting read, with whether it is urgent by now.
+  static final _waiting = <VoidCallback, ValueGetter<bool>>{};
   static bool _isFrameAwaited = false;
 
   @visibleForTesting
-  static bool get isWaiting => _waitingFirst.isNotEmpty || _waiting.isNotEmpty;
+  static bool get isWaiting => _waiting.isNotEmpty;
 
-  static void add(VoidCallback start, {required bool isFirst}) {
-    (isFirst ? _waitingFirst : _waiting).add(start);
+  static void add(VoidCallback start, {required ValueGetter<bool> isUrgent}) {
+    _waiting[start] = isUrgent;
     _awaitFrame();
   }
 
-  static void remove(VoidCallback start) {
-    _waitingFirst.remove(start);
-    _waiting.remove(start);
-  }
+  static void remove(VoidCallback start) => _waiting.remove(start);
 
   static void _awaitFrame() {
     if (_isFrameAwaited) return;
@@ -94,15 +95,21 @@ abstract final class MediaReadQueue {
   // ticker runs, so a `tester.pump` beside one never returns.
   static void _startNext(Duration _) {
     _isFrameAwaited = false;
-    if (!isWaiting) return;
-    if (_waitingFirst.isNotEmpty) {
-      _waitingFirst.removeAt(0)();
-      // An animation has asked for its next frame by now. Not the count of
-      // frame callbacks: an open tooltip keeps one with nothing in motion.
-    } else if (!SchedulerBinding.instance.hasScheduledFrame) {
-      _waiting.removeAt(0)();
+    final urgent = [
+      for (final MapEntry(key: start, value: isUrgent) in _waiting.entries)
+        if (isUrgent()) start,
+    ];
+    // An animation has asked for its next frame by now. Not the count of frame
+    // callbacks: an open tooltip keeps one with nothing in motion.
+    final isAtRest = !SchedulerBinding.instance.hasScheduledFrame;
+    final due = urgent.isNotEmpty
+        ? urgent.take(_urgentReadsPerFrame)
+        : _waiting.keys.take(isAtRest ? 1 : 0);
+    for (final start in due.toList()) {
+      _waiting.remove(start);
+      start();
     }
-    if (isWaiting) _awaitFrame();
+    if (_waiting.isNotEmpty) _awaitFrame();
   }
 }
 

@@ -840,7 +840,8 @@ FileDropScope(
   frame. Every color `maybeOf` gives is see-through until then, so a widget of your own needs no case for it. A color set
   in a `customStyle` shows at once.
 - **When it reads again** — a picture that changes turns the look strong, and is read once it has held still for 200 ms,
-  or for 1 s when it changed within 1 s of the last reading, with nothing on the page animating.
+  or for 1 s when it changed within 1 s of the last reading, with nothing on the page animating. A button that appears with
+  the change waits unseen for that reading, as for a first one.
 - **Always strong** — a video, a web view, an animated picture, a picture that failed to load, and one the browser will
   not hand over, such as a picture from another origin. So is a widget that hangs over the picture's edge or lies on a
   transparent part: a button flush in the rounded corner of a picture takes the strong look, so inset it to clear the
