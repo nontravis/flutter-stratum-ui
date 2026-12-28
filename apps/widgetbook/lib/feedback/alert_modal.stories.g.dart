@@ -104,7 +104,7 @@ class AlertModalKnobsArgs extends StoryArgs<StratumAlertModal> {
     Arg<SlotPreset>? actions,
     required Arg<Preset<String>> loadingLabel,
     Arg<bool>? showLoadingLabel,
-    Arg<StratumAlertModalActionsPosition>? actionsPosition,
+    Arg<StratumBottomActionsPosition>? actionsPosition,
     Arg<bool>? showClose,
     Arg<bool>? dismissOnTapOutside,
     Arg<ModalLayoutSize>? layoutSize,
@@ -168,9 +168,9 @@ class AlertModalKnobsArgs extends StoryArgs<StratumAlertModal> {
        this.actionsPositionArg = $initArg(
          'actionsPosition',
          actionsPosition,
-         EnumArg<StratumAlertModalActionsPosition>(
-           StratumAlertModalActionsPosition.fullWidth,
-           values: StratumAlertModalActionsPosition.values,
+         EnumArg<StratumBottomActionsPosition>(
+           StratumBottomActionsPosition.horizontal,
+           values: StratumBottomActionsPosition.values,
          ),
        )!,
        this.showCloseArg = $initArg('showClose', showClose, BoolArg(true))!,
@@ -219,8 +219,8 @@ class AlertModalKnobsArgs extends StoryArgs<StratumAlertModal> {
     SlotPreset actions = SlotPreset.none,
     required Preset<String> loadingLabel,
     bool showLoadingLabel = true,
-    StratumAlertModalActionsPosition actionsPosition =
-        StratumAlertModalActionsPosition.fullWidth,
+    StratumBottomActionsPosition actionsPosition =
+        StratumBottomActionsPosition.horizontal,
     bool showClose = true,
     bool dismissOnTapOutside = false,
     ModalLayoutSize layoutSize = ModalLayoutSize.medium,
@@ -338,7 +338,7 @@ class AlertModalKnobsArgs extends StoryArgs<StratumAlertModal> {
 
   final Arg<bool> showLoadingLabelArg;
 
-  final Arg<StratumAlertModalActionsPosition> actionsPositionArg;
+  final Arg<StratumBottomActionsPosition> actionsPositionArg;
 
   final Arg<bool> showCloseArg;
 
@@ -382,8 +382,7 @@ class AlertModalKnobsArgs extends StoryArgs<StratumAlertModal> {
 
   bool get showLoadingLabel => showLoadingLabelArg.value;
 
-  StratumAlertModalActionsPosition get actionsPosition =>
-      actionsPositionArg.value;
+  StratumBottomActionsPosition get actionsPosition => actionsPositionArg.value;
 
   bool get showClose => showCloseArg.value;
 

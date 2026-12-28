@@ -12,8 +12,8 @@ import 'package:flutter_stratum_ui/src/components/common/layout/modal_layout.dar
 import 'package:flutter_stratum_ui/src/components/common/layout/modal_pages.dart';
 import 'package:flutter_stratum_ui/src/components/common/layout/row_layout.dart';
 import 'package:flutter_stratum_ui/src/components/common/layout/show_modal_layout.dart';
-import 'package:flutter_stratum_ui/src/components/common/model/alert_modal/stratum_alert_modal_actions_position.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/alert_modal/stratum_alert_modal_align.dart';
+import 'package:flutter_stratum_ui/src/components/common/model/bottom_actions/stratum_bottom_actions_position.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/button/stratum_button_style.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/modal_layout/modal_layout_style.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/text_style/stratum_text_style.dart';
@@ -21,6 +21,7 @@ import 'package:flutter_stratum_ui/src/components/common/model/widget_style.dart
 import 'package:flutter_stratum_ui/src/components/common/style/style_decoration.dart';
 import 'package:flutter_stratum_ui/src/components/common/utility/focus_border.dart';
 import 'package:flutter_stratum_ui/src/components/control/back_button/modal_page_header.dart';
+import 'package:flutter_stratum_ui/src/components/control/bottom_actions/bottom_actions_run.dart';
 import 'package:flutter_stratum_ui/src/components/control/button/button.dart';
 import 'package:flutter_stratum_ui/src/components/control/toggle/toggle.dart';
 import 'package:flutter_stratum_ui/src/components/feedback/modal/alert_modal.dart';
@@ -141,8 +142,8 @@ StratumButton _destructive() => StratumButton(
 StratumAlertModal _actionAlert({
   (StratumButton?, StratumButton?, StratumButton?) buttons = (null, null, null),
   Widget? actions,
-  StratumAlertModalActionsPosition position =
-      StratumAlertModalActionsPosition.fullWidth,
+  StratumBottomActionsPosition position =
+      StratumBottomActionsPosition.horizontal,
 }) => StratumAlertModal(
   title: _title,
   description: _description,
@@ -771,36 +772,33 @@ void main() {
   });
 
   testWidgets('places the buttons by the actions position', (tester) async {
-    for (final position in StratumAlertModalActionsPosition.values) {
+    for (final position in StratumBottomActionsPosition.values) {
       await tester.pumpWidget(
         themedHost(_actionAlert(buttons: _buttons(), position: position)),
       );
       final row = tester.widget<ModalActionRow>(find.byType(ModalActionRow));
 
       expect(
-        (row.flow, row.primaryLast),
-        switch (position) {
-          StratumAlertModalActionsPosition.start => (
-            ModalActionsFlow.start,
-            false,
-          ),
-          StratumAlertModalActionsPosition.end => (ModalActionsFlow.end, true),
-          StratumAlertModalActionsPosition.center => (
-            ModalActionsFlow.center,
-            true,
-          ),
-          StratumAlertModalActionsPosition.fullWidth => (
-            ModalActionsFlow.fill,
-            true,
-          ),
-          StratumAlertModalActionsPosition.fullWidthStacked => (
-            ModalActionsFlow.stack,
-            true,
-          ),
-        },
+        (row.position, row.primaryLast),
+        (position, position != StratumBottomActionsPosition.start),
         reason: '$position',
       );
     }
+  });
+
+  testWidgets('shares the row between the buttons by default', (tester) async {
+    await tester.pumpWidget(
+      themedHost(
+        const StratumAlertModal(title: _title, description: _description),
+      ),
+    );
+
+    expect(
+      tester
+          .widget<StratumAlertModal>(find.byType(StratumAlertModal))
+          .actionsPosition,
+      StratumBottomActionsPosition.horizontal,
+    );
   });
 
   testWidgets('spaces the button row by the drawn look', (tester) async {
@@ -812,7 +810,6 @@ void main() {
         matching: find.byType(ColumnLayout),
       );
       final body = tester.getRect(column.first);
-      final drawn = tester.widget<ModalActionRow>(find.byType(ModalActionRow));
 
       expect(
         row.top - tester.getRect(find.text(_description)).bottom,
@@ -821,7 +818,10 @@ void main() {
       expect(row.left - body.left, space.xl);
       expect(body.right - row.right, space.xl);
       expect(body.bottom - row.bottom, floating ? space.xl3 : space.xl);
-      expect((drawn.gap, drawn.stackGap), (space.md, space.sm));
+      final run = tester.widget<BottomActionsRun>(
+        find.byType(BottomActionsRun),
+      );
+      expect((run.spacing, run.stackSpacing), (space.md, space.sm));
     }
 
     await tester.pumpWidget(themedHost(_actionAlert(buttons: _buttons())));
@@ -1518,7 +1518,7 @@ void main() {
           title: 'Confirm',
           body: _actionAlert(
             buttons: (_destructive(), _buttons().$2, null),
-            position: StratumAlertModalActionsPosition.start,
+            position: StratumBottomActionsPosition.start,
           ),
         ),
       ),

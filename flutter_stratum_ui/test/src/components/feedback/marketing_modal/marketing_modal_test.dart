@@ -11,13 +11,14 @@ import 'package:flutter_stratum_ui/src/components/common/layout/show_modal_layou
 import 'package:flutter_stratum_ui/src/components/common/media_ground/media_ground_picture.dart';
 import 'package:flutter_stratum_ui/src/components/common/media_ground/media_ground_widget.dart';
 import 'package:flutter_stratum_ui/src/components/common/media_ground/media_tone.dart';
+import 'package:flutter_stratum_ui/src/components/common/model/bottom_actions/stratum_bottom_actions_position.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/button/stratum_button_style.dart';
-import 'package:flutter_stratum_ui/src/components/common/model/marketing_modal/stratum_marketing_modal_actions_position.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/marketing_modal/stratum_marketing_modal_position.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/modal_close_button/stratum_modal_close_button_custom_style.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/text_style/stratum_text_style.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/widget_style.dart';
 import 'package:flutter_stratum_ui/src/components/common/utility/focus_border.dart';
+import 'package:flutter_stratum_ui/src/components/control/bottom_actions/bottom_actions_run.dart';
 import 'package:flutter_stratum_ui/src/components/control/button/button.dart';
 import 'package:flutter_stratum_ui/src/components/control/modal_close_button/modal_close_button.dart';
 import 'package:flutter_stratum_ui/src/components/display/illustration/illustration_tint.dart';
@@ -130,7 +131,7 @@ StratumMarketingModal _actionModal({
   (StratumButton?, StratumButton?, StratumButton?) buttons = (null, null, null),
   Widget? actions,
   Widget? content,
-  StratumMarketingModalActionsPosition? position,
+  StratumBottomActionsPosition? position,
   VoidCallback? onClose,
 }) => StratumMarketingModal(
   title: _title,
@@ -994,24 +995,18 @@ void main() {
   });
 
   testWidgets('places the buttons by the actions position', (tester) async {
-    for (final position in [
-      null,
-      ...StratumMarketingModalActionsPosition.values,
-    ]) {
+    for (final position in [null, ...StratumBottomActionsPosition.values]) {
       await tester.pumpWidget(
         themedHost(_actionModal(buttons: _buttons(), position: position)),
       );
       final row = tester.widget<ModalActionRow>(find.byType(ModalActionRow));
 
       expect(row.primaryLast, isFalse);
-      expect(row.flow, switch (position) {
-        null ||
-        StratumMarketingModalActionsPosition.start => ModalActionsFlow.start,
-        StratumMarketingModalActionsPosition.center => ModalActionsFlow.center,
-        StratumMarketingModalActionsPosition.fullWidth => ModalActionsFlow.fill,
-        StratumMarketingModalActionsPosition.fullWidthStacked =>
-          ModalActionsFlow.stack,
-      }, reason: '$position');
+      expect(
+        row.position,
+        position ?? StratumBottomActionsPosition.start,
+        reason: '$position',
+      );
     }
   });
 
@@ -1020,12 +1015,12 @@ void main() {
   ) async {
     await tester.pumpWidget(themedHost(_actionModal(buttons: _buttons())));
     final space = StratumTheme.of(tester.element(find.text(_title))).space;
-    final row = tester.widget<ModalActionRow>(find.byType(ModalActionRow));
     Rect rect(Finder finder) => tester.getRect(finder);
     double gapUnder(Finder finder) =>
         rect(find.byType(ModalActionRow)).top - rect(finder).bottom;
 
-    expect((row.gap, row.stackGap), (space.md, space.sm));
+    final run = tester.widget<BottomActionsRun>(find.byType(BottomActionsRun));
+    expect((run.spacing, run.stackSpacing), (space.md, space.sm));
     expect(gapUnder(find.text(_description)), 24);
 
     await tester.pumpWidget(
@@ -1371,10 +1366,7 @@ void main() {
       'position', (tester) async {
     _useView(tester, const Size(1000, 2000));
 
-    for (final chosen in [
-      null,
-      ...StratumMarketingModalActionsPosition.values,
-    ]) {
+    for (final chosen in [null, ...StratumBottomActionsPosition.values]) {
       for (final (position, parentWidth, onTop) in [
         (StratumMarketingModalPosition.start, 560.0, false),
         (StratumMarketingModalPosition.end, 560.0, false),
@@ -1398,18 +1390,11 @@ void main() {
         );
 
         expect(
-          tester.widget<ModalActionRow>(find.byType(ModalActionRow)).flow,
-          switch (chosen) {
-            null when onTop => ModalActionsFlow.center,
-            null || StratumMarketingModalActionsPosition.start =>
-              ModalActionsFlow.start,
-            StratumMarketingModalActionsPosition.center =>
-              ModalActionsFlow.center,
-            StratumMarketingModalActionsPosition.fullWidth =>
-              ModalActionsFlow.fill,
-            StratumMarketingModalActionsPosition.fullWidthStacked =>
-              ModalActionsFlow.stack,
-          },
+          tester.widget<ModalActionRow>(find.byType(ModalActionRow)).position,
+          chosen ??
+              (onTop
+                  ? StratumBottomActionsPosition.center
+                  : StratumBottomActionsPosition.start),
           reason: '$chosen $position $parentWidth',
         );
       }

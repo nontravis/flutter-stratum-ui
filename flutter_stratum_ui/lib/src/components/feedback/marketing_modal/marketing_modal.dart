@@ -10,7 +10,7 @@ import 'package:flutter_stratum_ui/src/components/common/layout/row_layout.dart'
 import 'package:flutter_stratum_ui/src/components/common/layout/stack_layout.dart';
 import 'package:flutter_stratum_ui/src/components/common/media_ground/media_ground_picture.dart';
 import 'package:flutter_stratum_ui/src/components/common/media_ground/media_ground_scope.dart';
-import 'package:flutter_stratum_ui/src/components/common/model/marketing_modal/stratum_marketing_modal_actions_position.dart';
+import 'package:flutter_stratum_ui/src/components/common/model/bottom_actions/stratum_bottom_actions_position.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/marketing_modal/stratum_marketing_modal_position.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/modal_close_button/stratum_modal_close_button_custom_style.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/modal_close_button/stratum_modal_close_button_metrics.dart';
@@ -133,9 +133,8 @@ class StratumMarketingModal extends StratumStatefulWidget {
   final Widget? actions;
 
   /// Where the buttons sit; when null, at the center with the graphic on top
-  /// and at the start with it beside the text. A row too narrow for them stacks
-  /// them.
-  final StratumMarketingModalActionsPosition? actionsPosition;
+  /// and at the start with it beside the text.
+  final StratumBottomActionsPosition? actionsPosition;
 
   /// The close button's spoken name; null reads the built-in "Close" in the
   /// language of the locale. Must not be empty: a debug build asserts.
@@ -590,28 +589,26 @@ class _MarketingCard extends StatelessWidget {
     );
   }
 
-  Widget? _buttonRowOf(
-    StratumTheme theme,
-    MarketingModalLook look,
-  ) => ModalActionRow.maybe(
-    field: modal.textInput,
-    primary: modal.primaryButton,
-    secondary: modal.secondaryButton,
-    tertiary: modal.tertiaryButton,
-    flow: switch (modal.actionsPosition ??
-        (look.arrangement == MarketingArrangement.stacked
-            ? StratumMarketingModalActionsPosition.center
-            : StratumMarketingModalActionsPosition.start)) {
-      StratumMarketingModalActionsPosition.start => ModalActionsFlow.start,
-      StratumMarketingModalActionsPosition.center => ModalActionsFlow.center,
-      StratumMarketingModalActionsPosition.fullWidth => ModalActionsFlow.fill,
-      StratumMarketingModalActionsPosition.fullWidthStacked =>
-        ModalActionsFlow.stack,
-    },
-    primaryLast: false,
-    gap: theme.space.md,
-    stackGap: theme.space.sm,
-  );
+  /// The button row, read as one group: beside a tall picture, a screen reader
+  /// would otherwise read wrapped buttons column by column.
+  Widget? _buttonRowOf(StratumTheme theme, MarketingModalLook look) {
+    final row = ModalActionRow.maybe(
+      field: modal.textInput,
+      primary: modal.primaryButton,
+      secondary: modal.secondaryButton,
+      tertiary: modal.tertiaryButton,
+      position:
+          modal.actionsPosition ??
+          (look.arrangement == MarketingArrangement.stacked
+              ? StratumBottomActionsPosition.center
+              : StratumBottomActionsPosition.start),
+      primaryLast: false,
+      space: theme.space,
+    );
+    return row == null
+        ? null
+        : Semantics(container: true, explicitChildNodes: true, child: row);
+  }
 }
 
 /// The close button of a marketing card: it moves focus out of the card, then

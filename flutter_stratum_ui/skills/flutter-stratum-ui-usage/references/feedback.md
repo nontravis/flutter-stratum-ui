@@ -1167,7 +1167,7 @@ description, and optional actions. A panel, list, sidebar, or modal body that ha
   widget, draws in the accent's icon color at 95% opacity; any other widget you pass as `illustration` keeps its own colors.
   `stateKind` (`StratumStateKind`, `positive` by default), `stateIconColor`, `brandMark`, and `actions`
   (`StratumStateActions.buttons(...)` or `.slot(widget)`, null for no row) work as in `StratumEmptyStateSection`,
-  drawing and tabbing tertiary, secondary, then primary at `end`, `center`, and `fullWidth`; the kind shows only where
+  drawing and tabbing as in `StratumEmptyStateSection`; the kind shows only where
   the state icon does: `type: StratumStateSectionType.icon` at the `strong` accent and the `large` and `medium` sizes.
   The `brand` kind shows `brandMark`, else the theme's `logo` slot (its dark file in a section given `themeMode: ThemeMode.dark`), else the Stratum logo; only the Stratum logo draws
   in `icon.color.brand` (the inverse icon color under `stateIconColor`), while `brandMark` and the theme's logo keep
@@ -1217,12 +1217,13 @@ and content that is still loading takes `StratumListSkeleton`.
   tinted, in `icon.color.brand` at `strong` and the `brand` kind (the inverse icon color under `stateIconColor`) and in
   `icon.default.secondary` at `medium`, while `brandMark` and the theme's logo keep their own colors. `actions` is null
   by default and draws no row; `StratumStateActions.buttons(primary:, secondary:, tertiary:, position:)` takes
-  `StratumFeedbackAction`s and a `StratumStateActionsPosition` (`start`, `end`, `center`, `fullWidth` sharing the width,
-  `fullWidthStacked` with the primary on top; with no `position`, the buttons sit at the center of a centered section
-  and at the start otherwise), and `StratumStateActions.slot(widget)` shows your widget in place of the buttons. Each
-  button's look follows its slot and the accent (`strong`: filled brand, outline, ghost; `medium` and `light`: outline,
-  ghost, ghost) and its size follows the section's; the row draws tertiary, secondary, then primary at `end`, `center`,
-  and `fullWidth`, and primary first at `start` and `fullWidthStacked`, and Tab reaches them in drawn order.
+  `StratumFeedbackAction`s and a `StratumBottomActionsPosition` (`horizontalResponsive`, `horizontal`, `start`,
+  `center`, `end`, or `vertical`; each lays the buttons out as it does in `StratumBottomActions`, at the section's size;
+  with no `position`, the buttons sit at the center of a centered section and at the start otherwise), and
+  `StratumStateActions.slot(widget)` shows your widget in place of the buttons. Each button's look follows its slot and
+  the accent (`strong`: filled brand, outline, ghost; `medium` and `light`: outline, ghost, ghost) and its size follows
+  the section's. The row draws tertiary, secondary, then primary, but primary first at `start` and `vertical`; a
+  `horizontal` row that stacks puts the primary on top, and Tab reaches the buttons in drawn order.
   `customStyle` is a `StratumEmptyStateSectionCustomStyle` (`titleColor`, `descriptionColor`, `iconColor`) that lays
   your colors over the accent's, field by field; `iconColor` colors the `light` accent's magnifier only, since the state
   icon takes `stateIconColor` and the logo has its own colors.
@@ -1304,10 +1305,11 @@ form, a list, or more than one decision belongs on `ModalLayout`, and a status t
 - **Screen reader** — in a show call, the modal reads as an alert dialog named by the `title`, then the
   `description`, also when `content:` shows in their place. The show call's `semanticsLabel:` replaces the title. The
   title is a header. On a pushed page the modal takes the alert's name and role while that page shows.
-- **Button position** — `actionsPosition:` (`StratumAlertModalActionsPosition`): `fullWidth` (default, equal widths),
-  `fullWidthStacked`, `start`, `end`, or `center`. In one row, `start` draws primary, secondary, tertiary; the others
-  draw tertiary, secondary, primary.
-- **Stacking** — buttons that do not fit one row stack at full width, the primary one on top.
+- **Button position** — `actionsPosition:` (`StratumBottomActionsPosition`): `horizontal` (default, equal widths),
+  `horizontalResponsive`, `start`, `center`, `end`, or `vertical` (a centred column, at most 400 px). `start` draws
+  primary, secondary, tertiary; the others draw tertiary, secondary, primary.
+- **Too narrow** — `horizontal` stacks every button at full width once one does not fit its equal part; `start`,
+  `center`, `end`, and `horizontalResponsive` wrap onto further rows. A stack or column puts the primary button on top.
 - **Loading** — `loading: true` covers the navigator the route is on, scrim included, with the loading layer. That is the
   whole window for the root navigator, the default; with `useRootNavigator: false`, what sits outside the nearest
   navigator, such as a tab bar, stays live. No tap, drag, Esc,
@@ -1395,12 +1397,13 @@ belongs on `StratumAlert` or `StratumAlertModal`.
 - **Text input** — `textInput:` takes a `StratumTextInput` and draws it before the primary button, both on the field's
   box line; the secondary and tertiary buttons are not drawn. The field takes the width left and keeps its own label,
   error, and callbacks; it draws large unless it sets `size`. When a 200 px field, the gap, and the button do not fit,
-  or `actionsPosition` is `fullWidthStacked`, the button goes below at full width. The typed text stays. `actions:`
-  replaces the field too.
-- **Button position** — `actionsPosition:` (`StratumMarketingModalActionsPosition`): `start`, `center`, `fullWidth`
-  (equal widths), or `fullWidthStacked`. Left unset, the buttons center in the `top` look and sit at the start beside the
-  graphic. One row draws primary, secondary, tertiary.
-- **Stacking** — buttons that do not fit one row stack at full width, the primary one on top.
+  the button goes below at full width. A `vertical` `actionsPosition` puts it below too, in a centred column at most
+  400 px wide. The typed text stays. `actions:` replaces the field too.
+- **Button position** — `actionsPosition:` (`StratumBottomActionsPosition`): `horizontalResponsive`, `horizontal`,
+  `start`, `center`, `end`, or `vertical` (a centred column, at most 400 px). Left unset, the buttons center in the
+  `top` look and sit at the start beside the graphic. The buttons draw primary, secondary, tertiary.
+- **Too narrow** — `horizontal` stacks every button at full width once one does not fit its equal part; `start`,
+  `center`, `end`, and `horizontalResponsive` wrap onto further rows. A stack or column puts the primary button on top.
 - **Close** — `onClose:` draws a close button at the top end; left out, none shows. A press moves focus to the next
   control outside the card, else the previous one, then calls `onClose`. The card never hides itself: the app removes
   it. `closeLabel:` is the button's spoken name, else the built-in "Close"; it must not be empty.

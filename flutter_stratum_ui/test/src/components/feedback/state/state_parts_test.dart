@@ -1,13 +1,13 @@
 import 'package:flutter/foundation.dart'
     show TargetPlatform, debugDefaultTargetPlatformOverride;
-import 'package:flutter/rendering.dart' show RenderProxyBox;
+import 'package:flutter/rendering.dart' show RenderParagraph, RenderProxyBox;
 import 'package:flutter/services.dart';
 import 'package:flutter_stratum_ui/src/components/common/brand_artwork/generated/stratum_logo_marks.g.dart';
+import 'package:flutter_stratum_ui/src/components/common/model/bottom_actions/stratum_bottom_actions_position.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/button/stratum_button_style.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/empty_state_section/stratum_empty_state_section_accent.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/feedback_action/stratum_feedback_action.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/state_section/stratum_state_actions.dart';
-import 'package:flutter_stratum_ui/src/components/common/model/state_section/stratum_state_actions_position.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/state_section/stratum_state_kind.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/state_section/stratum_state_section_accent.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/state_section/stratum_state_section_type.dart';
@@ -134,12 +134,13 @@ final Map<String, Widget Function(StratumStateActions)> _withoutCenter = {
 };
 
 /// Each position with whether it draws tertiary first (the reversed order).
-const List<(StratumStateActionsPosition, bool)> _positionOrders = [
-  (StratumStateActionsPosition.start, false),
-  (StratumStateActionsPosition.end, true),
-  (StratumStateActionsPosition.center, true),
-  (StratumStateActionsPosition.fullWidth, true),
-  (StratumStateActionsPosition.fullWidthStacked, false),
+const List<(StratumBottomActionsPosition, bool)> _positionOrders = [
+  (StratumBottomActionsPosition.start, false),
+  (StratumBottomActionsPosition.end, true),
+  (StratumBottomActionsPosition.center, true),
+  (StratumBottomActionsPosition.horizontal, true),
+  (StratumBottomActionsPosition.horizontalResponsive, true),
+  (StratumBottomActionsPosition.vertical, false),
 ];
 
 const List<WidgetSize> _steps = [
@@ -187,7 +188,7 @@ StratumFeedbackAction _action(String label, [VoidCallback? onPressed]) =>
     StratumFeedbackAction(label: label, onPressed: onPressed ?? _noop);
 
 StratumStateActions _buttons({
-  StratumStateActionsPosition? position,
+  StratumBottomActionsPosition? position,
   bool primary = true,
   bool secondary = true,
   bool tertiary = true,
@@ -850,8 +851,8 @@ void main() {
             (WidgetSize.small, 12.0, 8.0),
           ]) {
             for (final position in [
-              StratumStateActionsPosition.start,
-              StratumStateActionsPosition.fullWidth,
+              StratumBottomActionsPosition.start,
+              StratumBottomActionsPosition.horizontal,
             ]) {
               testWidgets('sits the buttons $between apart at the '
                   '${size.name} step: ${position.name}', (tester) async {
@@ -931,7 +932,7 @@ void main() {
               themedHost(
                 build(
                   actions: _buttons(
-                    position: StratumStateActionsPosition.start,
+                    position: StratumBottomActionsPosition.start,
                   ),
                   center: true,
                 ),
@@ -947,7 +948,7 @@ void main() {
             await tester.pumpWidget(
               themedHost(
                 build(
-                  actions: _buttons(position: StratumStateActionsPosition.end),
+                  actions: _buttons(position: StratumBottomActionsPosition.end),
                 ),
               ),
             );
@@ -962,7 +963,7 @@ void main() {
               themedHost(
                 build(
                   actions: _buttons(
-                    position: StratumStateActionsPosition.center,
+                    position: StratumBottomActionsPosition.center,
                   ),
                 ),
               ),
@@ -981,7 +982,7 @@ void main() {
               themedHost(
                 build(
                   actions: _buttons(
-                    position: StratumStateActionsPosition.fullWidth,
+                    position: StratumBottomActionsPosition.horizontal,
                     tertiary: false,
                   ),
                 ),
@@ -999,7 +1000,7 @@ void main() {
               themedHost(
                 build(
                   actions: _buttons(
-                    position: StratumStateActionsPosition.fullWidth,
+                    position: StratumBottomActionsPosition.horizontal,
                     secondary: false,
                     tertiary: false,
                   ),
@@ -1021,7 +1022,7 @@ void main() {
               final retry = tester.getRect(_button(_retry));
               final dismiss = tester.getRect(_button(_dismiss));
               final back = tester.getRect(_button(_back));
-              if (position == StratumStateActionsPosition.fullWidthStacked) {
+              if (position == StratumBottomActionsPosition.vertical) {
                 expect(retry.top, lessThan(dismiss.top));
                 expect(dismiss.top, lessThan(back.top));
               } else if (drawnReversed) {
@@ -1034,29 +1035,152 @@ void main() {
             });
           }
 
-          testWidgets('stacks the buttons across the full width, primary on '
-              'top', (tester) async {
+          testWidgets('stacks the buttons in a centred column of at most 400, '
+              'primary on top', (tester) async {
+            tester.view.physicalSize = const Size(1200, 1200);
+            tester.view.devicePixelRatio = 1;
+            addTearDown(tester.view.reset);
             await tester.pumpWidget(
               themedHost(
-                build(
-                  actions: _buttons(
-                    position: StratumStateActionsPosition.fullWidthStacked,
+                SizedBox(
+                  width: 1000,
+                  child: build(
+                    actions: _buttons(
+                      position: StratumBottomActionsPosition.vertical,
+                    ),
                   ),
                 ),
               ),
             );
 
             final row = tester.getRect(_actionRow);
+            expect(row.width, greaterThan(400));
             final rects = [
               for (final label in [_retry, _dismiss, _back])
                 tester.getRect(_button(label)),
             ];
             for (final rect in rects) {
-              expect(rect.width, row.width);
-              expect(rect.left, row.left);
+              expect(rect.width, 400);
+              expect(rect.center.dx, row.center.dx);
             }
             expect(rects[1].top - rects[0].bottom, 12);
             expect(rects[2].top - rects[1].bottom, 12);
+          });
+
+          testWidgets('stacks a horizontal row, primary on top, once one label '
+              'is wider than its part', (tester) async {
+            Widget host(double width) => themedHost(
+              Center(
+                child: SizedBox(
+                  width: width,
+                  child: build(
+                    actions: _buttons(
+                      position: StratumBottomActionsPosition.horizontal,
+                      tertiary: false,
+                    ),
+                  ),
+                ),
+              ),
+            );
+
+            await tester.pumpWidget(host(600));
+            expect(
+              tester.getRect(_button(_retry)).top,
+              tester.getRect(_button(_dismiss)).top,
+            );
+
+            await tester.pumpWidget(host(200));
+            final row = tester.getRect(_actionRow);
+            final primary = tester.getRect(_button(_retry));
+            final second = tester.getRect(_button(_dismiss));
+            expect(second.top, greaterThan(primary.bottom));
+            expect(primary.width, row.width);
+            expect(second.width, row.width);
+          });
+
+          testWidgets('shares the width the tertiary button leaves in the '
+              'horizontal responsive position', (tester) async {
+            await tester.pumpWidget(
+              themedHost(
+                build(
+                  actions: _buttons(
+                    position: StratumBottomActionsPosition.horizontalResponsive,
+                  ),
+                ),
+              ),
+            );
+
+            final row = tester.getRect(_actionRow);
+            final first = tester.getRect(_button(_back));
+            final primary = tester.getRect(_button(_retry));
+            final second = tester.getRect(_button(_dismiss));
+            expect(first.left, row.left);
+            expect(primary.right, row.right);
+            expect(primary.width, second.width);
+            expect(primary.width, greaterThan(first.width));
+          });
+
+          for (final position in StratumBottomActionsPosition.values) {
+            testWidgets('text scale: a ${position.name} state row at twice the '
+                'text size cuts off no label', (tester) async {
+              await tester.pumpWidget(
+                MediaQuery(
+                  data: const MediaQueryData(textScaler: TextScaler.linear(2)),
+                  child: themedHost(
+                    Center(
+                      child: SizedBox(
+                        width: 320,
+                        child: SingleChildScrollView(
+                          child: build(actions: _buttons(position: position)),
+                        ),
+                      ),
+                    ),
+                  ),
+                ),
+              );
+
+              expect(tester.takeException(), isNull);
+              for (final label in [_retry, _dismiss, _back]) {
+                final paragraph = tester.renderObject<RenderParagraph>(
+                  find.text(label),
+                );
+                expect(paragraph.didExceedMaxLines, isFalse, reason: label);
+                expect(
+                  paragraph.size.width,
+                  greaterThanOrEqualTo(
+                    paragraph.getMinIntrinsicWidth(double.infinity),
+                  ),
+                  reason: label,
+                );
+              }
+            });
+          }
+
+          testWidgets('keyboard and focus: a state row that stacks keeps the '
+              'focus', (tester) async {
+            Widget host(double width) => keyboardHost(
+              SizedBox(
+                width: width,
+                child: build(
+                  actions: _buttons(
+                    position: StratumBottomActionsPosition.horizontal,
+                  ),
+                ),
+              ),
+            );
+            await tester.pumpWidget(host(600));
+            await tester.sendKeyEvent(LogicalKeyboardKey.tab);
+            await tester.pump();
+            final focused = FocusManager.instance.primaryFocus;
+            expect(focused?.context, isNotNull);
+
+            await tester.pumpWidget(host(260));
+
+            expect(
+              tester.getRect(_button(_dismiss)).top,
+              greaterThan(tester.getRect(_button(_retry)).top),
+            );
+            expect(FocusManager.instance.primaryFocus, same(focused));
           });
 
           testWidgets('mirrors under right-to-left text: the start sits at the '

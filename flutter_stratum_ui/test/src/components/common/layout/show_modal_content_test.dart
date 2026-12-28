@@ -10,7 +10,7 @@ import 'package:flutter_stratum_ui/src/components/common/layout/modal_content.da
 import 'package:flutter_stratum_ui/src/components/common/layout/modal_layout.dart';
 import 'package:flutter_stratum_ui/src/components/common/layout/modal_pages.dart';
 import 'package:flutter_stratum_ui/src/components/common/layout/row_layout.dart';
-import 'package:flutter_stratum_ui/src/components/common/model/alert_modal/stratum_alert_modal_actions_position.dart';
+import 'package:flutter_stratum_ui/src/components/common/model/bottom_actions/stratum_bottom_actions_position.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/button/stratum_button_style.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/keyboard_shortcuts/stratum_keyboard_shortcut.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/modal_layout/modal_content_spec.dart';
@@ -1198,8 +1198,8 @@ void main() {
   for (final (name, type, size) in _loadingCalls) {
     group('$name call: focus around loading', () {
       for (final (position, isDestructive, expected) in [
-        (StratumAlertModalActionsPosition.start, true, 'Keep'),
-        (StratumAlertModalActionsPosition.fullWidth, false, 'Remove'),
+        (StratumBottomActionsPosition.start, true, 'Keep'),
+        (StratumBottomActionsPosition.horizontal, false, 'Remove'),
       ]) {
         testWidgets('starts a new alert that replaces a loading one on '
             '$expected', (tester) async {
@@ -1618,8 +1618,7 @@ void main() {
             builder: (_, _) => StratumAlertModal(
               title: 'Delete this file?',
               description: 'You cannot undo this.',
-              actionsPosition:
-                  StratumAlertModalActionsPosition.fullWidthStacked,
+              actionsPosition: StratumBottomActionsPosition.vertical,
               primaryButton: _button('Delete forever', isDestructive: true),
               secondaryButton: _button('Keep it'),
               tertiaryButton: hasTertiary.value ? _button('Archive') : null,

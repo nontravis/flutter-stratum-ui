@@ -9,8 +9,8 @@ import 'package:flutter_stratum_ui/src/components/common/layout/modal_content.da
 import 'package:flutter_stratum_ui/src/components/common/layout/modal_layout.dart';
 import 'package:flutter_stratum_ui/src/components/common/layout/modal_pages.dart';
 import 'package:flutter_stratum_ui/src/components/common/layout/stack_layout.dart';
-import 'package:flutter_stratum_ui/src/components/common/model/alert_modal/stratum_alert_modal_actions_position.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/alert_modal/stratum_alert_modal_align.dart';
+import 'package:flutter_stratum_ui/src/components/common/model/bottom_actions/stratum_bottom_actions_position.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/button/stratum_button_style.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/modal_layout/modal_content_spec.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/modal_layout/modal_layout_style.dart';
@@ -86,7 +86,7 @@ class StratumAlertModal extends StratumStatefulWidget {
     this.actions,
     this.loadingLabel,
     this.showLoadingLabel = true,
-    this.actionsPosition = StratumAlertModalActionsPosition.fullWidth,
+    this.actionsPosition = StratumBottomActionsPosition.horizontal,
     this.showClose = true,
     this.dismissOnTapOutside = false,
     this.layoutSize = ModalLayoutSize.medium,
@@ -147,8 +147,9 @@ class StratumAlertModal extends StratumStatefulWidget {
   /// Whether the loading layer draws its label; it is read either way.
   final bool showLoadingLabel;
 
-  /// Where the buttons sit; a row too narrow for them stacks them.
-  final StratumAlertModalActionsPosition actionsPosition;
+  /// Where the buttons sit; [StratumBottomActionsPosition] says what each
+  /// does with buttons that do not fit one row.
+  final StratumBottomActionsPosition actionsPosition;
 
   /// Whether the centered modal shows its close button.
   final bool showClose;
@@ -450,17 +451,9 @@ class _AlertContent extends StatelessWidget {
       primaryFocus: primaryFocus,
       secondaryFocus: secondaryFocus,
       tertiaryFocus: tertiaryFocus,
-      flow: switch (position) {
-        StratumAlertModalActionsPosition.start => ModalActionsFlow.start,
-        StratumAlertModalActionsPosition.end => ModalActionsFlow.end,
-        StratumAlertModalActionsPosition.center => ModalActionsFlow.center,
-        StratumAlertModalActionsPosition.fullWidth => ModalActionsFlow.fill,
-        StratumAlertModalActionsPosition.fullWidthStacked =>
-          ModalActionsFlow.stack,
-      },
-      primaryLast: position != StratumAlertModalActionsPosition.start,
-      gap: theme.space.md,
-      stackGap: theme.space.sm,
+      position: position,
+      primaryLast: position != StratumBottomActionsPosition.start,
+      space: theme.space,
     );
   }
 

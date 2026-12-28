@@ -1,13 +1,13 @@
 import 'package:flutter_stratum_ui/src/components/common/layout/column_layout.dart';
+import 'package:flutter_stratum_ui/src/components/common/model/bottom_actions/stratum_bottom_actions_position.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/feedback_action/stratum_feedback_action.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/illustration/stratum_illustration_name.dart';
+import 'package:flutter_stratum_ui/src/components/common/model/scroll.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/state_section/stratum_state_actions.dart';
-import 'package:flutter_stratum_ui/src/components/common/model/state_section/stratum_state_actions_position.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/state_section/stratum_state_kind.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/state_section/stratum_state_section_accent.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/state_section/stratum_state_section_custom_style.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/state_section/stratum_state_section_type.dart';
-import 'package:flutter_stratum_ui/src/components/common/model/scroll.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/widget_style.dart';
 import 'package:flutter_stratum_ui/src/components/display/illustration/stratum_illustration.dart';
 import 'package:flutter_stratum_ui/src/components/feedback/state/state_section.dart';
@@ -209,7 +209,7 @@ StratumStateSection _state(
 StratumStateActions _quiet(
   BuildContext context, {
   bool secondary = false,
-  StratumStateActionsPosition? position,
+  StratumBottomActionsPosition? position,
 }) => quietButtons(
   context: context,
   primary: StateTexts.addItem,
@@ -322,7 +322,7 @@ Widget _variantsGrid(BuildContext context) => VariantsGrid(
     VariantSection(
       title: 'actions position',
       cells: [
-        for (final position in StratumStateActionsPosition.values)
+        for (final position in StratumBottomActionsPosition.values)
           _cell(
             position.name,
             _state(

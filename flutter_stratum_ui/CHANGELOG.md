@@ -10,6 +10,16 @@
 - Look change: the least action width of a `horizontalResponsive` bar follows its size: 80, 100, 120, or 136 px from
   `small` to `huge`, and 120 with no size. It was 100.
 - Changing a bar's `position` now keeps each action's state.
+- Breaking: `StratumAlertModalActionsPosition`, `StratumStateActionsPosition`, and
+  `StratumMarketingModalActionsPosition` are gone. `actionsPosition` of `StratumAlertModal` and `StratumMarketingModal`,
+  and `position` of `StratumStateActions.buttons`, take `StratumBottomActionsPosition`: `start`, `end`, and `center`
+  keep their names, `fullWidth` is `horizontal`, and `fullWidthStacked` is `vertical`. All six values work in each.
+- Look change: buttons of `StratumAlertModal` and `StratumMarketingModal` at `start`, `center`, or `end` that do not fit
+  one row wrap with that alignment. They stacked at full width.
+- Look change: a `StratumStateSection` or `StratumEmptyStateSection` row at `horizontal` stacks, primary on top, when
+  one label is wider than its part.
+- Look change: a `vertical` column of an alert modal, a marketing modal, or a state section is at most 400 px wide and
+  centred. It filled the width.
 - The cut-out around the status dot and badge of `StratumCircleAvatar` and `StratumSquaredAvatar`, and the ring around
   each member of `StratumAvatarGroup`, take `background.default.normal`, so a theme with its own page color gets rings
   that match it. They took `border.color.white`. In the default theme they look the same.

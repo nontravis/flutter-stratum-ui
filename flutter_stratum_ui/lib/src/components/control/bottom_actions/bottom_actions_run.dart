@@ -10,7 +10,9 @@ import 'package:flutter_stratum_ui/src/themes/constant/widget_size.dart';
 import 'package:flutter_stratum_ui/src/themes/tokens/theme_tokens.g.dart';
 import 'package:meta/meta.dart';
 
-const double _maxColumnWidth = 400;
+/// The greatest width in px of a vertical column that sets none.
+@internal
+const double bottomActionsColumnWidth = 400;
 
 /// The least width in px of an action of a horizontal responsive row.
 double _leastWidthOf(WidgetSize size) => switch (size) {
@@ -87,7 +89,7 @@ class BottomActionsRun extends MultiChildRenderObjectWidget {
         _ => BottomActionsRunAlignment.start,
       },
       columnWidth: position == StratumBottomActionsPosition.vertical
-          ? style?.maxVerticalWidth ?? _maxColumnWidth
+          ? style?.maxVerticalWidth ?? bottomActionsColumnWidth
           : null,
       children: children,
     );
