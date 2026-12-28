@@ -1640,6 +1640,54 @@ void main() {
     await tester.pumpAndSettle();
   });
 
+  testWidgets('pointer and drag: a mouse click that slips on a button at 1x '
+      'presses it, and a mouse still pans a zoomed app', (tester) async {
+    var presses = 0;
+    await tester.pumpWidget(
+      _themedHost(
+        StratumWebZoom(
+          child: Center(
+            child: ElevatedButton(
+              onPressed: () => presses++,
+              child: const Text('Press'),
+            ),
+          ),
+        ),
+      ),
+    );
+    final center = tester.getCenter(find.byType(StratumWebZoom));
+    Future<void> drag(Offset from, Offset move) async {
+      final mouse = await tester.startGesture(
+        from,
+        kind: PointerDeviceKind.mouse,
+      );
+      for (var i = 0; i < 5; i++) {
+        await mouse.moveBy(move / 5);
+        await tester.pump(const Duration(milliseconds: 16));
+      }
+      await mouse.up();
+      await tester.pumpAndSettle();
+    }
+
+    for (final (index, slip) in const [
+      Offset(3, 0),
+      Offset(0, 3),
+      Offset(15, 0),
+      Offset(0, 15),
+    ].indexed) {
+      await drag(center, slip);
+      expect(presses, index + 1, reason: '$slip');
+    }
+
+    await _doubleTap(tester, center - const Offset(150, 100));
+    expect(_scale(tester), greaterThan(1));
+    final before = _sceneCenter(tester);
+    await drag(center - const Offset(150, 100), const Offset(-60, -40));
+    final after = _sceneCenter(tester);
+    expect(after.dx, greaterThan(before.dx));
+    expect(after.dy, greaterThan(before.dy));
+  });
+
   testWidgets('mouse cursor: the zoom adds no cursor, so a mouse over it shows '
       'the arrow, also while it pans, and a child keeps its own', (
     tester,

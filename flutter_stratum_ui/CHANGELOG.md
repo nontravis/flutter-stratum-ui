@@ -427,6 +427,8 @@
   starts on a control starts past those 18 px, as a finger's does; any other starts as early as before. A control is what
   offers a screen reader a tap or a value to change, or shows the click pointer. A mouse drag down or up on the media
   viewer's card for a file with no preview now closes the viewer however fast it starts.
+- While `StratumWebZoom` is not zoomed in, a mouse press stays with the app, so a click that slips a few px presses its
+  button, in place of being taken for a pan.
 - A media viewer title too tall for the top bar now scrolls through the bar's padding to both its edges, and a long
   caption with no strip below it scrolls through the safe area to the edge of the screen, in place of being cut short of
   them. The thumbnail strip scrolls to both sides of the screen past a notch the same way.
