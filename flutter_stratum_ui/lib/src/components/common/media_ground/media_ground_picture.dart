@@ -1,4 +1,5 @@
 import 'dart:typed_data';
+import 'dart:ui' show Picture;
 
 import 'package:flutter/rendering.dart';
 import 'package:flutter/scheduler.dart';
@@ -8,6 +9,10 @@ import 'package:flutter_stratum_ui/src/components/common/media_ground/media_tone
 /// The longer side of a reading, in pixels: two for each cell a tone is
 /// worked out from.
 const _readingSide = 128;
+
+/// How many of the reads that components wait for start in one frame, so a page
+/// of grounds is read before those components turn strong.
+const _urgentReadsPerFrame = 4;
 
 /// Ties one [MediaGroundPicture] to the scope that reads it. The State of the
 /// widget that places both holds it.
@@ -59,19 +64,21 @@ class MediaGroundPictureLink {
   }
 }
 
-/// Starts the reads of all grounds, at most one a frame and none while
-/// something animates.
+/// Starts the reads of all grounds. The reads a component waits unseen for go
+/// ahead, up to [_urgentReadsPerFrame] a frame; the others start one a frame,
+/// and only while nothing animates.
 ///
 /// Internal: not exported.
 abstract final class MediaReadQueue {
-  static final _waiting = <VoidCallback>[];
+  /// The start of each waiting read, with whether it is urgent by now.
+  static final _waiting = <VoidCallback, ValueGetter<bool>>{};
   static bool _isFrameAwaited = false;
 
   @visibleForTesting
   static bool get isWaiting => _waiting.isNotEmpty;
 
-  static void add(VoidCallback start) {
-    _waiting.add(start);
+  static void add(VoidCallback start, {required ValueGetter<bool> isUrgent}) {
+    _waiting[start] = isUrgent;
     _awaitFrame();
   }
 
@@ -89,11 +96,19 @@ abstract final class MediaReadQueue {
   // ticker runs, so a `tester.pump` beside one never returns.
   static void _startNext(Duration _) {
     _isFrameAwaited = false;
-    if (_waiting.isEmpty) return;
+    final urgent = [
+      for (final MapEntry(key: start, value: isUrgent) in _waiting.entries)
+        if (isUrgent()) start,
+    ];
     // An animation has asked for its next frame by now. Not the count of frame
     // callbacks: an open tooltip keeps one with nothing in motion.
-    if (!SchedulerBinding.instance.hasScheduledFrame) {
-      _waiting.removeAt(0)();
+    final isAtRest = !SchedulerBinding.instance.hasScheduledFrame;
+    final due = urgent.isNotEmpty
+        ? urgent.take(_urgentReadsPerFrame)
+        : _waiting.keys.take(isAtRest ? 1 : 0);
+    for (final start in due.toList()) {
+      _waiting.remove(start);
+      start();
     }
     if (_waiting.isNotEmpty) _awaitFrame();
   }
@@ -133,14 +148,22 @@ class RenderMediaGroundPicture extends RenderRepaintBoundary {
   /// Returns what the last paint left, equal for as long as nothing under
   /// this boundary paints, moves, or changes size, opacity, filter, or clip.
   ///
-  /// Null before the first paint, over a [MediaGroundHold], and over a texture
-  /// or a platform view, whose pixels change with no paint.
+  /// Null while nothing is painted, and while [refusesReading].
   List<Object?>? paintSignature() {
     final root = layer;
     if (root == null) return null;
     // The offset of [root] stays out: a list that scrolls moves it.
     final signature = <Object?>[size];
-    return _walk(root, signature) ? signature : null;
+    if (!_walk(root, signature)) return null;
+    return signature.any((part) => part is Picture) ? signature : null;
+  }
+
+  /// Whether what lies here is never read: a [MediaGroundHold], one built in
+  /// this frame included, or a texture or a platform view, whose pixels change
+  /// with no paint.
+  bool get refusesReading {
+    final root = layer;
+    return (root != null && _refusesIn(root)) || _hasNewHold(this);
   }
 
   @override
@@ -165,12 +188,41 @@ class RenderMediaGroundPicture extends RenderRepaintBoundary {
       child != null;
       child = child.nextSibling
     ) {
-      if (child is TextureLayer || child is PlatformViewLayer) return false;
-      if (child is _HoldLayer && child.holds) return false;
+      if (_refuses(child)) return false;
       _addLook(child, signature);
       if (child is ContainerLayer && !_walk(child, signature)) return false;
     }
     return true;
+  }
+
+  static bool _refuses(Layer layer) =>
+      layer is TextureLayer ||
+      layer is PlatformViewLayer ||
+      (layer is _HoldLayer && layer.holds);
+
+  static bool _refusesIn(ContainerLayer parent) {
+    for (
+      var child = parent.firstChild;
+      child != null;
+      child = child.nextSibling
+    ) {
+      if (_refuses(child)) return true;
+      if (child is ContainerLayer && _refusesIn(child)) return true;
+    }
+    return false;
+  }
+
+  /// Whether a hold below [parent] stands in for a picture and has no layer to
+  /// say so yet.
+  static bool _hasNewHold(RenderObject parent) {
+    var isFound = false;
+    parent.visitChildren((child) {
+      isFound =
+          isFound ||
+          (child is _RenderMediaGroundHold && child.holdsUnpainted) ||
+          _hasNewHold(child);
+    });
+    return isFound;
   }
 
   /// Adds what [layer] itself draws or does to the layers below it.
@@ -238,6 +290,22 @@ class _RenderMediaGroundHold extends RenderProxyBox {
     if (value == _onlyWhileEmpty) return;
     _onlyWhileEmpty = value;
     markNeedsPaint();
+  }
+
+  /// Whether it holds before its first paint. One that ends with the child's
+  /// first paint counts while an [Image] in it has nothing to paint.
+  bool get holdsUnpainted =>
+      layer == null && (!_onlyWhileEmpty || _awaitsImage(this));
+
+  static bool _awaitsImage(RenderObject parent) {
+    var isFound = false;
+    parent.visitChildren((child) {
+      isFound =
+          isFound ||
+          (child is RenderImage && child.image == null) ||
+          _awaitsImage(child);
+    });
+    return isFound;
   }
 
   // The layer is the mark, so it is always there.

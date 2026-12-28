@@ -4,7 +4,9 @@ import 'package:flutter_stratum_ui/src/components/common/model/button/stratum_bu
 import 'package:flutter_stratum_ui/src/components/common/model/text_style/stratum_text_style.dart';
 import 'package:flutter_stratum_ui/src/components/common/style/style_decoration.dart';
 import 'package:flutter_stratum_ui/src/components/control/button/button.dart';
+import 'package:flutter_stratum_ui/src/components/display/qr_code_and_barcode/barcode.dart';
 import 'package:flutter_stratum_ui/src/components/display/qr_code_and_barcode/code_state_frame.dart';
+import 'package:flutter_stratum_ui/src/components/display/qr_code_and_barcode/qr_code.dart';
 import 'package:flutter_stratum_ui/src/components/feedback/square_skeleton/square_skeleton.dart';
 import 'package:flutter_stratum_ui/src/themes/constant/widget_size.dart';
 import 'package:flutter_stratum_ui/src/themes/icons/phosphor_icons.g.dart';
@@ -57,6 +59,37 @@ Widget _host(
       ),
     ),
   ),
+);
+
+final Finder _filled = find.byWidgetPredicate(
+  (widget) =>
+      widget is DecoratedBox &&
+      widget.decoration is StyleDecoration &&
+      (widget.decoration as StyleDecoration).color != null,
+);
+
+StyleDecoration _decorationOf(WidgetTester tester, Finder box) =>
+    tester.widget<DecoratedBox>(box).decoration as StyleDecoration;
+
+StratumTheme _lightThemeOf(WidgetTester tester, Finder finder) =>
+    StratumTheme.of(tester.element(finder), themeMode: ThemeMode.light);
+
+Finder _errorFill(StratumTheme light) => find.byWidgetPredicate(
+  (widget) =>
+      widget is DecoratedBox &&
+      widget.decoration is StyleDecoration &&
+      (widget.decoration as StyleDecoration).color ==
+          light.color.background.defaults.surfaceLight,
+);
+
+Finder _strokeOf(StratumTheme light) => find.byWidgetPredicate(
+  (widget) =>
+      widget is DecoratedBox &&
+      widget.position == DecorationPosition.foreground &&
+      widget.decoration ==
+          BoxDecoration(
+            border: Border.all(color: light.color.border.control.solid),
+          ),
 );
 
 Finder get _switcher => find.byType(AnimatedSwitcher);
@@ -232,7 +265,7 @@ void main() {
 
       expect(find.byIcon(PhosphorIconsRegular.warningCircle), findsOneWidget);
       final context = tester.element(find.text("Can't show code"));
-      final style = StratumTextStyle.body.s14.regular;
+      final style = StratumTextStyle.body.s14.regular.colorSecondary;
       final text = tester.widget<Text>(find.text("Can't show code"));
       expect(
         text.style?.color,
@@ -246,7 +279,7 @@ void main() {
         find.byIcon(PhosphorIconsRegular.warningCircle),
       );
       final light = StratumTheme.of(context, themeMode: ThemeMode.light);
-      expect(icon.color, isSameColorAs(light.color.icon.defaults.primary));
+      expect(icon.color, isSameColorAs(light.color.icon.color.negative));
     });
 
     testWidgets('state change crossfades on the default curve', (tester) async {
@@ -315,33 +348,139 @@ void main() {
       expect(pressed, 0);
     });
 
-    for (final look in [CodeLook.error, CodeLook.expired]) {
-      testWidgets('state content sits on an opaque light backing in a dark '
-          'app theme in the ${look.name} look', (tester) async {
-        await tester.pumpWidget(_host(_frame(look), mode: ThemeMode.dark));
+    for (final mode in [ThemeMode.light, ThemeMode.dark]) {
+      testWidgets('the expired card is opaque white with the large radius and '
+          'shadow 3 under the light mode in a ${mode.name} app theme', (
+        tester,
+      ) async {
+        await tester.pumpWidget(_host(_frame(CodeLook.expired), mode: mode));
 
-        final text = find.text(
-          look == CodeLook.error ? "Can't show code" : 'Code expired',
+        final text = find.text('Code expired');
+        final card = _decorationOf(
+          tester,
+          find.ancestor(of: text, matching: _filled).first,
         );
-        final backing = find.ancestor(
-          of: text,
-          matching: find.byWidgetPredicate(
-            (widget) =>
-                widget is DecoratedBox &&
-                widget.decoration is StyleDecoration &&
-                (widget.decoration as StyleDecoration).color != null,
+        final light = _lightThemeOf(tester, text);
+        expect(card.color, isSameColorAs(light.transparent.white.p100));
+        expect(card.color!.a, 1);
+        expect(card.borderRadius, BorderRadius.circular(light.radius.lg));
+        expect(card.dropShadow, light.shadow.level3);
+        expect(
+          tester.widget<Text>(text).style?.color,
+          isSameColorAs(light.color.text.defaults.secondary),
+        );
+        expect(
+          tester.widget<Icon>(find.byType(Icon)).color,
+          isSameColorAs(light.color.icon.color.warning),
+        );
+      });
+
+      for (final (name, code, boxOf) in [
+        (
+          'a square of 75% of the QR code side',
+          const StratumQrCode(data: ''),
+          (Rect area) => Rect.fromCenter(
+            center: area.center,
+            width: area.width * 0.75,
+            height: area.height * 0.75,
           ),
+        ),
+        (
+          '11 px in from each side of the barcode area',
+          const StratumBarcode(data: '', customWidth: 320),
+          (Rect area) => area.deflate(11),
+        ),
+      ]) {
+        testWidgets('the error box is $name, filled and stroked with square '
+            'corners, in a ${mode.name} app theme', (tester) async {
+          await tester.pumpWidget(_host(code, mode: mode));
+
+          final text = find.text("Can't show code");
+          final light = _lightThemeOf(tester, text);
+          final fill = _errorFill(light);
+          expect(fill, findsOneWidget);
+          expect(_decorationOf(tester, fill).borderRadius, isNull);
+          expect(_decorationOf(tester, fill).dropShadow, isNull);
+          final stroke = _strokeOf(light);
+          expect(stroke, findsOneWidget);
+          expect(tester.getRect(stroke), tester.getRect(fill));
+          final area = tester.getRect(find.byType(CodeStateFrame));
+          expect(tester.getRect(fill), rectMoreOrLessEquals(boxOf(area)));
+          // The message card is gone; only the code's own white card is left.
+          expect(
+            find.byWidgetPredicate(
+              (widget) =>
+                  widget is DecoratedBox &&
+                  widget.decoration is StyleDecoration &&
+                  (widget.decoration as StyleDecoration).color ==
+                      light.transparent.white.p100,
+            ),
+            findsOneWidget,
+          );
+        });
+      }
+    }
+
+    testWidgets('a barcode in a parent with no width limit keeps its width in '
+        'the error look', (tester) async {
+      await tester.pumpWidget(
+        _host(
+          const Row(
+            mainAxisSize: MainAxisSize.min,
+            children: [StratumBarcode(data: '', loading: true)],
+          ),
+        ),
+      );
+      final loading = tester.getSize(find.byType(CodeStateFrame)).width;
+
+      await tester.pumpWidget(
+        _host(
+          const Row(
+            mainAxisSize: MainAxisSize.min,
+            children: [StratumBarcode(data: '')],
+          ),
+        ),
+      );
+      await tester.pumpAndSettle();
+
+      final area = tester.getRect(find.byType(CodeStateFrame));
+      final light = _lightThemeOf(tester, find.text("Can't show code"));
+      final box = tester.getRect(_errorFill(light));
+      expect(area.width, loading);
+      expect(box.left - area.left, 11);
+      expect(area.right - box.right, 11);
+    });
+
+    for (final (name, code) in [
+      ('QR code', const StratumQrCode(data: '', customSize: 120)),
+      (
+        'barcode',
+        const StratumBarcode(data: '', customWidth: 160, customHeight: 24),
+      ),
+    ]) {
+      testWidgets('the $name error box grows with its content at twice the '
+          'text size and keeps it clear of the stroke', (tester) async {
+        final text = find.text("Can't show code");
+        Rect box() => tester.getRect(_errorFill(_lightThemeOf(tester, text)));
+        await tester.pumpWidget(_host(code));
+        final unscaled = box();
+
+        await tester.pumpWidget(_host(code, textScale: 2));
+
+        final scaled = box();
+        final gap = _lightThemeOf(tester, text).space.sm;
+        final area = tester.getRect(find.byType(CodeStateFrame));
+        expect(scaled.height, greaterThan(unscaled.height));
+        expect(
+          tester.getRect(find.byType(Icon)).top - scaled.top,
+          greaterThanOrEqualTo(gap),
         );
-        final color =
-            (tester.widget<DecoratedBox>(backing.first).decoration
-                    as StyleDecoration)
-                .color!;
-        final light = StratumTheme.of(
-          tester.element(text),
-          themeMode: ThemeMode.light,
+        expect(
+          scaled.bottom - tester.getRect(text).bottom,
+          greaterThanOrEqualTo(gap),
         );
-        expect(color, isSameColorAs(light.transparent.white.p100));
-        expect(color.a, 1);
+        expect(area.expandToInclude(scaled), area);
+        expect(tester.takeException(), isNull);
       });
     }
 

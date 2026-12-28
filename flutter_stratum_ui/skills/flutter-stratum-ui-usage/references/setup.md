@@ -311,16 +311,18 @@ alert and loses unsaved changes: in that menu's action, show the window first, t
 These lines, and the alert on Windows, have not been tried on a real window yet. The macOS quit and the Linux close were
 tried only in a test app of its own, not with this package's code. Try each in your app before you release it.
 
-## Close a Linux app without a crash
+## When a Linux app crashes as it closes
 
 A Linux app that is drawing at the moment it closes, such as one with a spinner on screen, may crash as it ends, with or
-without an `UnsavedChangesGuard`: the process ends while Flutter still draws. Replace `my_application_shutdown` in
-`linux/runner/my_application.cc`, and keep any lines of your own in it:
+without an `UnsavedChangesGuard`: the process ends while Flutter still draws. This is an open Flutter bug,
+[flutter/flutter#132404](https://github.com/flutter/flutter/issues/132404). The lines below may help. Put them in
+`my_application_shutdown` in `linux/runner/my_application.cc`, and keep any lines of your own in it:
 
 ```cpp
 // Implements GApplication::shutdown.
 static void my_application_shutdown(GApplication* application) {
-  // Destroy the windows, so the engine stops its threads before exit() runs.
+  // WORKAROUND: Flutter still draws while exit() runs, which can crash the app
+  // (flutter/flutter#132404); remove when that issue is fixed.
   GList* windows = gtk_window_list_toplevels();
   g_list_foreach(windows, reinterpret_cast<GFunc>(g_object_ref), nullptr);
   g_list_foreach(windows, reinterpret_cast<GFunc>(gtk_widget_destroy), nullptr);
@@ -330,5 +332,6 @@ static void my_application_shutdown(GApplication* application) {
 }
 ```
 
-It destroys every window of the app, which makes Flutter stop drawing before the process ends. Without it the user may
-see a crash report after the app closed.
+They destroy every window of the app before the process ends. A test app drawn by software, with no graphics card, did
+not crash in 32 closes with them. On a real graphics card, a report in that issue found almost no change from destroying
+the windows. So close your own app many times on the machines you support before you release it.

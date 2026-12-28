@@ -334,16 +334,29 @@ the controller.
   closes the whole modal. Put one guard on each page: a guard around the whole `ModalLayout` counts as on its
   first page, so leaving a later page drops what was typed there with no alert. Your own `ModalPages.pop`
   leaves a page with no alert.
-- **`UnsavedChangesController`** — set `hasUnsavedChanges = true` as the user edits and `hasUnsavedChanges = false`
-  once your app saved. A new value takes effect at once, so you may save and pop in the same turn. With nothing
-  unsaved every way out works as without the guard.
+- **`UnsavedChangesController`** — on each edit and after each save, set `hasUnsavedChanges` to whether the values
+  differ from the last saved ones, never to true on each edit: a value typed back to the saved one is no change. From
+  the start of a save until one succeeds the saved value is unknown, so count every value as unsaved. A new value of the
+  flag takes effect at once, so you may save and pop in the same turn. With nothing unsaved every way out works as
+  without the guard.
 
   ```dart
   final _changes = UnsavedChangesController();
+  late String _name = widget.name;
+  // Null while a save runs, and after one that failed: either name may be stored.
+  late String? _savedName = widget.name;
+
+  void _compare() => _changes.hasUnsavedChanges = _name != _savedName;
 
   Future<void> _save() async {
-    await saveProfile();
-    _changes.hasUnsavedChanges = false;
+    final name = _name;
+    _savedName = null;
+    _compare();
+    await saveProfile(name);
+    if (!mounted) return;
+    // What the user typed meanwhile stays unsaved.
+    _savedName = name;
+    _compare();
   }
 
   @override
@@ -356,7 +369,11 @@ the controller.
   Widget build(BuildContext context) => UnsavedChangesGuard(
     controller: _changes,
     child: ProfileForm(
-      onChanged: () => _changes.hasUnsavedChanges = true,
+      name: _name,
+      onChanged: (name) {
+        _name = name;
+        _compare();
+      },
       onSave: _save,
     ),
   );
@@ -393,10 +410,10 @@ the controller.
 - **Desktop app** — while anything is unsaved, closing the last window on Windows or Linux, or quitting on macOS, keeps
   the app and opens the alert, one for all guards. Leave closes the app once the alert is gone, unless a
   `didRequestAppExit` of yours refuses; the next close then asks again. The red button of a macOS window asks only with
-  the runner lines in [setup.md](setup.md#ask-before-the-macos-window-closes), and a Linux app needs
-  [its own lines](setup.md#close-a-linux-app-without-a-crash) to end cleanly. The macOS quit and the Linux close were
-  tried only in a test app of its own, not with this package's code; the alert on Windows and the macOS runner lines
-  have not been tried on a real window at all.
+  the runner lines in [setup.md](setup.md#ask-before-the-macos-window-closes). A Linux app that is drawing may crash as
+  it closes; [its own lines](setup.md#when-a-linux-app-crashes-as-it-closes) may help. The macOS quit and the Linux
+  close were tried only in a test app of its own, not with this package's code; the alert on Windows and the macOS
+  runner lines have not been tried on a real window at all.
 - **A whole form** — copy the example app's multi-step form recipe, `apps/example/lib/membership/`: four steps on
   `go_router`, each with its own address, under one guard and one leave check, with a draft that is saved as the user
   goes, survives a reload, and is deleted on Start over or an accepted form; a sign-out deletes the device's part and

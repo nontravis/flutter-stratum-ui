@@ -2,8 +2,8 @@ import 'package:flutter/widgets.dart';
 import 'package:flutter_stratum_ui/src/components/common/layout/container_layout.dart';
 import 'package:flutter_stratum_ui/src/components/common/media_ground/media_ground_scope.dart';
 import 'package:flutter_stratum_ui/src/components/common/media_ground/media_ground_widget.dart';
+import 'package:flutter_stratum_ui/src/components/common/media_ground/media_ink_tween.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/widget_style.dart';
-import 'package:flutter_stratum_ui/src/extensions/context_extension.dart';
 import 'package:flutter_stratum_ui/src/themes/media_plate_ink.dart';
 import 'package:flutter_stratum_ui/src/themes/theme.dart';
 
@@ -44,7 +44,7 @@ class MediaPlate extends StatelessWidget {
       );
     }
     final theme = StratumTheme.of(context);
-    final motion = context.reducesMotion
+    final motion = skipsLookFade(context)
         ? AnimationStyle.noAnimation
         : theme.animation.fast.copyWith(curve: Curves.easeInOutSine);
     return ContainerLayout(
@@ -58,10 +58,9 @@ class MediaPlate extends StatelessWidget {
       child: MediaReach(
         ground: mediaGroundOf(context),
         plateLook: look,
-        child: TweenAnimationBuilder<Color?>(
-          tween: ColorTween(end: look.content),
+        child: MediaLookFade<Color?>(
+          tween: MediaInkTween(end: look.content),
           duration: motion.duration ?? Duration.zero,
-          curve: Curves.easeInOutSine,
           builder: (_, color, child) =>
               MediaPlateInk.cover(color: color ?? look.content, child: child!),
           child: content,

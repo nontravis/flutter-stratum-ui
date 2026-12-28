@@ -1,8 +1,7 @@
-import 'package:flutter_stratum_ui/src/components/common/layout/column_layout.dart';
+import '../kit/figma_variant.dart';
+
 import 'package:flutter_stratum_ui/src/components/common/model/qr_code_and_barcode/stratum_barcode_type.dart';
-import 'package:flutter_stratum_ui/src/components/common/model/widget_style.dart';
 import 'package:flutter_stratum_ui/src/components/display/qr_code_and_barcode/barcode.dart';
-import 'package:flutter_stratum_ui/src/extensions/context_extension.dart';
 import 'package:material_ui/material_ui.dart' hide Badge;
 import 'package:widgetbook/widgetbook.dart' hide ThemeMode;
 
@@ -12,6 +11,7 @@ import '../kit/docs/catalog_docs.dart';
 import '../kit/docs/catalog_usage.dart';
 import '../kit/docs/stratum_docs.dart';
 import '../kit/docs/usage_example.dart';
+import '../kit/example_gallery.dart';
 import '../kit/example_scenario.dart';
 import '../kit/playground_frame.dart';
 import '../kit/preset.dart';
@@ -19,6 +19,7 @@ import '../kit/sample_text.dart';
 import '../kit/variants_grid.dart';
 import '../shell/catalog_section.dart';
 import 'barcode_knobs.dart';
+import 'code_figma_examples.dart';
 
 part 'barcode.stories.g.dart';
 part 'barcode.stories.usage.g.dart';
@@ -45,7 +46,10 @@ Widget _error(BuildContext context) => StratumBarcode(
 );
 
 final _docs = CatalogDocs(
-  figma: null,
+  figma: Uri.parse(
+    'https://www.figma.com/design/wjRe9eL7863nMRfFats8jZ/'
+    'Design-System-4-by-Nonthawit?node-id=40002391-350430',
+  ),
   usage: _$usage,
   dos: [
     'Pass the digits or letters your backend sends as `data`, and pick the '
@@ -94,7 +98,7 @@ final componentMeta = ComponentMeta(
 /// The coupon every story encodes.
 const _couponCode = 'SAVE-2026-0417';
 
-/// The width of the cards of the Example story, in px.
+/// The width of the barcode of the Accessibility scenarios, in px.
 const _cardWidth = 300.0;
 
 /// A fresh set of knobs: one per constructor param the page shows, in
@@ -148,25 +152,75 @@ final $Playground = _Story(
 );
 
 /// The width of one barcode of the Variants story, in px.
-const _variantWidth = 240.0;
+const _variantWidth = 320.0;
 
 /// A barcode of the Variants story at [_variantWidth].
 Widget _cell(StratumBarcode barcode) =>
-    SizedBox(width: _variantWidth, child: barcode);
+    FigmaFrame(width: _variantWidth, child: barcode);
 
-/// The sample number each symbology of the Variants story holds.
-const _typeData = <StratumBarcodeType, String>{
-  StratumBarcodeType.code128: 'SAVE-2026-0417',
-  StratumBarcodeType.ean13: '8850999320106',
-  StratumBarcodeType.ean8: '96385074',
-  StratumBarcodeType.upcA: '036000291452',
-  StratumBarcodeType.upcE: '01234565',
-  StratumBarcodeType.code39: 'PARCEL-0032',
-  StratumBarcodeType.code93: 'PARCEL0032',
-  StratumBarcodeType.itf: '0123456789',
-  StratumBarcodeType.itf14: '10012345000017',
-  StratumBarcodeType.codabar: '123456',
+/// The sample code Figma draws in its Code 128 variants.
+const _variantCode = 'STRATUM-2026';
+
+/// The Figma variant of each symbology in its code state.
+const _typeVariants = <StratumBarcodeType, _BarcodeVariant>{
+  StratumBarcodeType.code128: _BarcodeVariant(
+    'CODE_128',
+    '40002391:349640',
+    _variantCode,
+  ),
+  StratumBarcodeType.ean13: _BarcodeVariant(
+    'EAN_13',
+    '40002391:349719',
+    '5901234123457',
+  ),
+  StratumBarcodeType.ean8: _BarcodeVariant(
+    'EAN_8',
+    '40002391:349798',
+    '96385074',
+  ),
+  StratumBarcodeType.upcA: _BarcodeVariant(
+    'UPC_A',
+    '40002391:349877',
+    '036000291452',
+  ),
+  StratumBarcodeType.upcE: _BarcodeVariant(
+    'UPC_E',
+    '40002391:349956',
+    '01234565',
+  ),
+  StratumBarcodeType.code39: _BarcodeVariant(
+    'CODE_39',
+    '40002391:350035',
+    'STRATUM 39',
+  ),
+  StratumBarcodeType.code93: _BarcodeVariant(
+    'CODE_93',
+    '40002391:350114',
+    'STRATUM93',
+  ),
+  StratumBarcodeType.itf: _BarcodeVariant('ITF', '40002391:350193', '12345678'),
+  StratumBarcodeType.itf14: _BarcodeVariant(
+    'ITF_14',
+    '40002391:350272',
+    '15400141288763',
+  ),
+  StratumBarcodeType.codabar: _BarcodeVariant(
+    'CODABAR',
+    '40002391:350351',
+    '40156',
+  ),
 };
+
+/// A code-state Figma variant: its type value, node id, and sample code.
+final class _BarcodeVariant {
+  const _BarcodeVariant(this.type, this.node, this.data);
+
+  final String type;
+  final String node;
+  final String data;
+
+  String get caption => '🔖 type=$type, 🚦 state=CODE · $node';
+}
 
 /// Every symbology, state, and text and height choice, each labelled with
 /// the value it shows.
@@ -175,10 +229,10 @@ Widget _variantsGrid(BuildContext context) => VariantsGrid(
     VariantSection(
       title: 'type',
       cells: [
-        for (final MapEntry(:key, :value) in _typeData.entries)
+        for (final MapEntry(:key, :value) in _typeVariants.entries)
           VariantCell(
-            caption: key.name,
-            child: _cell(StratumBarcode(data: value, type: key)),
+            caption: value.caption,
+            child: _cell(StratumBarcode(data: value.data, type: key)),
           ),
       ],
     ),
@@ -186,32 +240,35 @@ Widget _variantsGrid(BuildContext context) => VariantsGrid(
       title: 'state',
       cells: [
         VariantCell(
-          caption: 'code',
-          child: _cell(const StratumBarcode(data: _couponCode)),
+          caption: '🔖 type=CODE_128, 🚦 state=CODE · 40002391:349640',
+          child: _cell(const StratumBarcode(data: _variantCode)),
         ),
         VariantCell(
-          caption: 'loading',
+          caption: '🔖 type=CODE_128, 🚦 state=LOADING · 40002391:349646',
           child: _cell(const StratumBarcode(loading: true)),
         ),
         VariantCell(
-          caption: 'expired',
+          caption: '🔖 type=CODE_128, 🚦 state=EXPIRED · 40002391:349663',
           child: _cell(
             StratumBarcode(
-              data: _couponCode,
+              data: _variantCode,
               expired: true,
               onRefreshPressed: () {},
             ),
           ),
         ),
-        VariantCell(caption: 'error', child: _cell(const StratumBarcode())),
+        VariantCell(
+          caption: '🔖 type=CODE_128, 🚦 state=ERROR · 40002391:349653',
+          child: _cell(const StratumBarcode()),
+        ),
       ],
     ),
     VariantSection(
       title: 'showText',
       cells: [
         VariantCell(
-          caption: 'true',
-          child: _cell(const StratumBarcode(data: _couponCode)),
+          caption: '🔖 type=CODE_128, 🚦 state=CODE · 40002391:349640',
+          child: _cell(const StratumBarcode(data: _variantCode)),
         ),
         VariantCell(
           caption: 'false',
@@ -231,8 +288,8 @@ Widget _variantsGrid(BuildContext context) => VariantsGrid(
           ),
         ),
         VariantCell(
-          caption: '80 (default)',
-          child: _cell(const StratumBarcode(data: _couponCode)),
+          caption: '🔖 type=CODE_128, 🚦 state=CODE · 40002391:349640',
+          child: _cell(const StratumBarcode(data: _variantCode)),
         ),
         VariantCell(
           caption: '120',
@@ -336,89 +393,8 @@ final $Accessibility = _Story(
   setup: accessibilitySetup,
 );
 
-const _retailScenario = 'Retail - discount coupon at the till';
-const _shopScenario = 'E-commerce - product label in a stock list';
-const _parcelScenario = 'Logistics - parcel waybill for a courier';
-
-const _couponName = SampleText(th: 'ส่วนลด 20%', en: '20% off');
-const _couponDetail = SampleText(
-  th: 'ยื่นให้แคชเชียร์สแกนก่อนชำระเงิน',
-  en: 'Show it to the cashier before paying',
-);
-const _couponLabel = SampleText(
-  th: 'บาร์โค้ดคูปองส่วนลด',
-  en: 'Discount coupon barcode',
-);
-const _productName = SampleText(th: 'ผ้าไหมทอมือ', en: 'Handwoven silk scarf');
-const _productDetail = SampleText(th: 'สต็อก 24 ชิ้น', en: '24 in stock');
-const _productLabel = SampleText(th: 'บาร์โค้ดสินค้า', en: 'Product barcode');
-const _parcelName = SampleText(th: 'พัสดุถึงผู้รับ', en: 'Parcel for pickup');
-const _parcelDetail = SampleText(
-  th: 'ให้พนักงานสแกนเมื่อรับของ',
-  en: 'Let the courier scan it on handover',
-);
-const _parcelLabel = SampleText(th: 'บาร์โค้ดพัสดุ', en: 'Parcel barcode');
-
-/// A [code] under its [name] and [detail], as a coupon or a label draws them.
-Widget _card(
-  BuildContext context, {
-  required SampleText name,
-  required SampleText detail,
-  required Widget code,
-}) => Align(
-  alignment: Alignment.topCenter,
-  heightFactor: 1,
-  child: ColumnLayout(
-    mainAxisSize: MainAxisSize.min,
-    crossAxisAlignment: CrossAxisAlignment.center,
-    gap: context.theme.space.xs,
-    style: WidgetStyle(
-      width: _cardWidth,
-      padding: EdgeInsets.all(context.theme.space.md),
-    ),
-    children: [Text(name.of(context)), Text(detail.of(context)), code],
-  ),
-);
-
-Widget _retailScene(BuildContext context) => _card(
-  context,
-  name: _couponName,
-  detail: _couponDetail,
-  code: StratumBarcode(
-    data: _couponCode,
-    semanticLabel: _couponLabel.of(context),
-  ),
-);
-
-Widget _shopScene(BuildContext context) => _card(
-  context,
-  name: _productName,
-  detail: _productDetail,
-  code: StratumBarcode(
-    data: '8850999320106',
-    type: StratumBarcodeType.ean13,
-    semanticLabel: _productLabel.of(context),
-    customHeight: 60,
-  ),
-);
-
-Widget _parcelScene(BuildContext context) => _card(
-  context,
-  name: _parcelName,
-  detail: _parcelDetail,
-  code: StratumBarcode(
-    data: 'SP240817TH0032',
-    semanticLabel: _parcelLabel.of(context),
-    customHeight: 100,
-  ),
-);
-
 final $Example = _Story(
-  scenarios: [
-    ExampleScenario(name: _retailScenario, scene: _retailScene),
-    ExampleScenario(name: _shopScenario, scene: _shopScene),
-    ExampleScenario(name: _parcelScenario, scene: _parcelScene),
-  ],
+  scenarios: [ExampleGalleryScenario(examples: barcodeExamples)],
   args: _fixedKnobs(),
   builder: _frameChild,
   setup: exampleSetup,

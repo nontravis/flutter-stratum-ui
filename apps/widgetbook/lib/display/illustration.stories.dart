@@ -1,9 +1,13 @@
+import '../kit/figma_variant.dart';
+
 import 'package:flutter_stratum_ui/src/components/common/layout/column_layout.dart';
+import 'package:flutter_stratum_ui/src/components/common/model/button/stratum_button_style.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/illustration/stratum_illustration_name.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/widget_style.dart';
-import 'package:flutter_stratum_ui/src/components/common/utility/slot.dart';
+import 'package:flutter_stratum_ui/src/components/control/button/button.dart';
 import 'package:flutter_stratum_ui/src/components/display/illustration/stratum_illustration.dart';
 import 'package:flutter_stratum_ui/src/extensions/context_extension.dart';
+import 'package:flutter_stratum_ui/src/themes/constant/widget_size.dart';
 import 'package:material_ui/material_ui.dart' hide Badge;
 import 'package:widgetbook/widgetbook.dart' hide ThemeMode;
 
@@ -68,7 +72,7 @@ final componentMeta = ComponentMeta(
   ),
 );
 
-/// The width every Variants and example frame draws at, in px.
+/// The width the pair and every example scene draws at, in px.
 const _variantWidth = 200.0;
 
 const _cartScenario = 'E-commerce: empty cart';
@@ -104,8 +108,11 @@ const _flightLine = SampleText(
   en: 'No flights on the dates you picked',
 );
 
-const _continueShoppingPart = 'continue shopping button';
-const _changeDatesPart = 'change dates';
+const _continueShopping = SampleText(
+  th: 'เลือกซื้อต่อ',
+  en: 'Continue shopping',
+);
+const _changeDates = SampleText(th: 'เปลี่ยนวันที่', en: 'Change dates');
 
 /// A fresh set of knobs: one per constructor param other than `height`, in
 /// constructor order.
@@ -131,25 +138,35 @@ StratumIllustration _frameChild(
   IllustrationKnobsArgs args,
 ) => const StratumIllustration.decorative(IllustrationPlaceholders.flat);
 
-/// The labelled placeholder of each kind: flat, multi-color, and a light and
-/// dark pair that follows the toolbar's theme mode.
+/// The width of the Figma variants, in px.
+const _figmaWidth = 256.0;
+
+/// The labelled placeholder of each kind: flat and multi-color, each under the
+/// name of a Figma variant, and a light and dark pair that follows the
+/// toolbar's theme mode.
 Widget _variantsGrid() => const VariantsGrid(
   sections: [
     VariantSection(
       title: 'kind',
       cells: [
         VariantCell(
-          caption: 'flat',
-          child: StratumIllustration.decorative(
-            IllustrationPlaceholders.flat,
-            width: _variantWidth,
+          caption: '🏞️ image=LIST_IS_EMPTY · 56191:105296',
+          child: FigmaFrame(
+            width: _figmaWidth,
+            child: StratumIllustration.decorative(
+              IllustrationPlaceholders.flat,
+              width: _figmaWidth,
+            ),
           ),
         ),
         VariantCell(
-          caption: 'multi-color',
-          child: StratumIllustration.decorative(
-            IllustrationPlaceholders.multiColor,
-            width: _variantWidth,
+          caption: '🏞️ image=DONE · 56191:105314',
+          child: FigmaFrame(
+            width: _figmaWidth,
+            child: StratumIllustration.decorative(
+              IllustrationPlaceholders.multiColor,
+              width: _figmaWidth,
+            ),
           ),
         ),
         VariantCell(
@@ -201,6 +218,14 @@ final $Accessibility = _Story(
   setup: accessibilitySetup,
 );
 
+/// The button of an empty state, which changes nothing when pressed.
+Widget _action(BuildContext context, SampleText label) => StratumButton(
+  label: label.of(context),
+  style: StratumButtonStyle.outline,
+  size: WidgetSize.medium,
+  onPressed: () {},
+);
+
 /// The illustration, then [line], as an empty state draws them.
 List<Widget> _emptyState(
   BuildContext context,
@@ -219,7 +244,7 @@ Widget _cartScene(BuildContext context) => ColumnLayout(
     Text(_cartShop.of(context)),
     ..._emptyState(context, StratumIllustrationName.listIsEmpty, _cartLine),
     Text(_cartTotal.of(context)),
-    const StratumSlot(name: _continueShoppingPart),
+    _action(context, _continueShopping),
   ],
 );
 
@@ -243,7 +268,7 @@ Widget _flightScene(BuildContext context) => ColumnLayout(
     Text(_flightRoute.of(context)),
     Text(_flightDates.of(context)),
     ..._emptyState(context, StratumIllustrationName.searching, _flightLine),
-    const StratumSlot(name: _changeDatesPart),
+    _action(context, _changeDates),
   ],
 );
 

@@ -1,6 +1,3 @@
-import 'package:flutter_stratum_ui/src/components/common/layout/column_layout.dart';
-import 'package:flutter_stratum_ui/src/components/common/layout/container_layout.dart';
-import 'package:flutter_stratum_ui/src/components/common/layout/wrap_layout.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/widget_style.dart';
 import 'package:flutter_stratum_ui/src/components/common/utility/space_directional.dart';
 import 'package:flutter_stratum_ui/src/components/display/chart_graph/chart_arrow_diff.dart';
@@ -13,12 +10,14 @@ import '../kit/docs/catalog_docs.dart';
 import '../kit/docs/catalog_usage.dart';
 import '../kit/docs/stratum_docs.dart';
 import '../kit/docs/usage_example.dart';
+import '../kit/example_gallery.dart';
 import '../kit/example_scenario.dart';
 import '../kit/playground_frame.dart';
 import '../kit/preset.dart';
 import '../kit/sample_text.dart';
 import '../kit/variants_grid.dart';
 import '../shell/catalog_section.dart';
+import 'chart_figma_examples.dart';
 import 'chart_arrow_diff_knobs.dart';
 
 part 'chart_arrow_diff.stories.g.dart';
@@ -132,21 +131,42 @@ final $Playground = _Story(
   ),
 );
 
+/// The width of the marker Figma draws, in px.
+const _variantWidth = 6.0;
+
+/// The room at each side of the marker for the percent, which spills past it,
+/// in px at text scale 1.
+const _percentRoom = 48.0;
+
+/// Figma's two variants; the percent itself is text a designer types.
+const _riseVariant = '🌈 color=🟢 POSITIVE · 40000541:4086';
+const _fallVariant = '🌈 color=🔴 NEGATIVE · 40000541:4092';
+
+/// A marker at its Figma width, with room for its percent.
+VariantCell _figmaCell(String caption, double percent) => VariantCell(
+  caption: caption,
+  child: Builder(
+    builder: (context) => Padding(
+      padding: EdgeInsets.symmetric(
+        horizontal: MediaQuery.textScalerOf(context).scale(_percentRoom),
+      ),
+      child: SizedBox(
+        width: _variantWidth,
+        child: StratumChartArrowDiff(percent: percent),
+      ),
+    ),
+  ),
+);
+
 /// The Variants story: a rise, a fall, and no change.
-Widget _variantsGrid() => const VariantsGrid(
+Widget _variantsGrid() => VariantsGrid(
   sections: [
     VariantSection(
       title: 'direction',
       cells: [
-        VariantCell(
-          caption: 'rise',
-          child: StratumChartArrowDiff(percent: 1.54),
-        ),
-        VariantCell(
-          caption: 'fall',
-          child: StratumChartArrowDiff(percent: -1.54),
-        ),
-        VariantCell(
+        _figmaCell(_riseVariant, 1.54),
+        _figmaCell(_fallVariant, -1.54),
+        const VariantCell(
           caption: 'no change',
           child: StratumChartArrowDiff(percent: 0),
         ),
@@ -155,14 +175,8 @@ Widget _variantsGrid() => const VariantsGrid(
     VariantSection(
       title: 'size',
       cells: [
-        VariantCell(
-          caption: 'large rise',
-          child: StratumChartArrowDiff(percent: 1234.5),
-        ),
-        VariantCell(
-          caption: 'small fall',
-          child: StratumChartArrowDiff(percent: -0.07),
-        ),
+        _figmaCell(_riseVariant, 1234.5),
+        _figmaCell(_fallVariant, -0.07),
       ],
     ),
   ],
@@ -203,56 +217,8 @@ final $Accessibility = _Story(
   setup: accessibilitySetup,
 );
 
-const _trafficScenario = 'Analytics: visits against last month';
-const _storeScenario = 'E-commerce: sales against last month';
-const _bankScenario = 'Banking: balance against last month';
-
-const _trafficTitle = SampleText(th: 'ผู้เข้าชม', en: 'Visits');
-const _storeTitle = SampleText(th: 'ยอดขาย', en: 'Sales');
-const _bankTitle = SampleText(th: 'ยอดเงินคงเหลือ', en: 'Balance');
-
-/// A surface the scene draws its figure and its change on.
-Widget _card(
-  BuildContext context, {
-  required SampleText title,
-  required String figure,
-  required double percent,
-}) => ContainerLayout(
-  style: WidgetStyle(
-    backgroundColor: context.theme.color.background.defaults.surface,
-    borderRadius: BorderRadius.circular(context.theme.radius.lg),
-    padding: SpaceDirectional.insetAll(context.theme.space.md),
-  ),
-  child: WrapLayout(
-    crossAxisAlignment: WrapCrossAlignment.center,
-    gap: context.theme.space.md,
-    runGap: context.theme.space.sm,
-    children: [
-      ColumnLayout(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        mainAxisSize: MainAxisSize.min,
-        children: [Text(title.of(context)), Text(figure)],
-      ),
-      StratumChartArrowDiff(percent: percent),
-    ],
-  ),
-);
-
-Widget _trafficScene(BuildContext context) =>
-    _card(context, title: _trafficTitle, figure: '12,480', percent: 8.31);
-
-Widget _storeScene(BuildContext context) =>
-    _card(context, title: _storeTitle, figure: '฿96,200', percent: -3.2);
-
-Widget _bankScene(BuildContext context) =>
-    _card(context, title: _bankTitle, figure: '฿54,000', percent: 0);
-
 final $Example = _Story(
-  scenarios: [
-    ExampleScenario(name: _trafficScenario, scene: _trafficScene),
-    ExampleScenario(name: _storeScenario, scene: _storeScene),
-    ExampleScenario(name: _bankScenario, scene: _bankScene),
-  ],
+  scenarios: [ExampleGalleryScenario(examples: chartArrowDiffExamples)],
   args: _fixedKnobs(),
   builder: _frameChild,
   setup: exampleSetup,

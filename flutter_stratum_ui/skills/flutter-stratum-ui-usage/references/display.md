@@ -1176,7 +1176,8 @@ chart `slices: [StratumPieSlice(label: 'Direct', value: 28, color: ColorEnum.bra
   share one value range that spans every value and zero.
 - **`StratumBarChart.bars`** — `StratumBar`s in order: `label` (not drawn; it leads the reading), `value`, and an
   optional `color` over the chart's **`color`** (default `brand`). **`from`** and **`to`** name the period the bars
-  cover. A negative bar hangs down; a value that is not finite draws as zero.
+  cover. A negative bar hangs down; a value that is not finite draws as zero. **`showBackground`** (default `false`)
+  draws a gray track as tall as the plot behind each bar.
 - **`StratumPieChart.slices`** — `StratumPieSlice`s (`label`, `value`, `color`) drawn as a donut, clockwise from three
   o'clock; a slice of zero, negative, or non-finite value draws nothing. **`customSize`** sets the side of the round
   ring.
@@ -1186,16 +1187,28 @@ chart `slices: [StratumPieSlice(label: 'Direct', value: 28, color: ColorEnum.bra
   unit; **`customHeight`** replaces the frame's default height (`StratumChartMetrics` `fullHeight` 268, `fullMirroredHeight` 474,
   `compactHeight` 150, `compactMirroredHeight` 300; a value below zero picks the mirrored height, so the data's sign
   sets the direction and a data change across zero changes the height at once). The frame
-  keeps that height and never grows: a date label shows two lines at most and ends in an ellipsis; the compare marker
-  gives way in a frame shorter than itself, whether `customHeight` or the parent's tight height sets it, and the summary
-  still reads the change; when the date rows would leave the plot under half the frame (under the compare marker's
-  height while one shows), or the today card would cover them, the top date row hides first, then the bottom one.
+  keeps that height and never grows: a date label shows two lines at most and ends in an ellipsis; the change marker
+  gives way in a frame shorter than its percent, whether `customHeight` or the parent's tight height sets it, and the
+  summary still reads the change; when the date rows would leave the plot under half the frame, or the today card would
+  cover them, the top date row hides first, then the bottom one.
 - **`today`** (line and bar) — a day to mark inside the period with a dashed line, an arrowhead, and a card;
   **`todayLabel`** replaces the word. With no room up to the plot's end edge the card sits below the line, or above it
   with no room below. On a zero line at the plot's bottom the card stays centered on the line,
   moving up only as far as needed to stay clear of the bottom dates. A bar chart with one bar a day ends the line at the
-  middle of today's bar. **`compareValue`** (line) — marks the change from it to the first series' last point with a
-  dashed arrow and its percent; 0 or a non-finite value draws none.
+  middle of today's bar.
+- **`showDiff`** (line, default `false`) — marks the change of the first series from its start value to its last point:
+  a dashed arrow from the level of the one to the level of the other, so its length is the difference on the axis, and
+  the signed percent at the tip end, its box starting at the tip. The start is the first point in the period, or **`compareValue`** when given (such as
+  last month's value); `compareValue` alone shows nothing. The value range takes in the start and keeps room for the
+  percent so it crosses no line, which may add ticks, below zero too; the frame height does not change, and a chart
+  with values below zero keeps its axis symmetric. When a
+  line leaves the percent no room beside the tip, it sits at the foot end, so it stays at the arrow; with lines across
+  both ends it takes the one it moves less from. A short chart gives up date rows for that room. One too short even
+  without them (under about 50 px with values below zero and 25 px without at normal text size,
+  90 px and 45 px at twice that) keeps its axis, and the
+  percent may then meet the line. The percent keeps clear of the series lines, not of the today line or its card. A
+  change too short for the arrow's head shows the percent alone. No point, one point with no `compareValue`, and a start of 0 or
+  one that is not finite draw none.
 - **`loading`**, **`loadingLabel`**, **`noDataLabel`** — a shimmer plot held still under reduced motion, and the words
   read while loading and with no data; the grid still draws, empty.
 - **`chartTypeLabel`**, **`semanticsLabel`** (and **`upLabel`**, **`downLabel`** on the line chart) — replace the type
@@ -1204,8 +1217,8 @@ chart `slices: [StratumPieSlice(label: 'Direct', value: 28, color: ColorEnum.bra
   color, the label, and the value; one per series beside the chart.
 - **`StratumChartArrowDiff`** — `percent` (finite, such as 1.54): a dashed arrow, rising in the positive color or
   falling in the negative one, with the signed text; a change that rounds to zero draws no arrow. `upLabel`,
-  `downLabel`, `noChangeLabel` replace the reading; the static `StratumChartArrowDiff.arrowHeight` (54) is the arrow's
-  height, so a marker can rest its tip on a point.
+  `downLabel`, `noChangeLabel` replace the reading. On its own the arrow is `StratumChartArrowDiff.arrowHeight` (54)
+  tall, since it has no axis; a line chart's `showDiff` marker draws its own length.
 - **`StratumChartBarItem`** — `percent` (0 to 100), `color`, `showBackground` (the gray track), `selected`, `loading`.
 - **`customStyle`** — a `WidgetStyle` laid over each widget's theme look.
 

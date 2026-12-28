@@ -27,20 +27,20 @@ $ChartCompareCopyWith<ChartCompare> get copyWith => _$ChartCompareCopyWithImpl<C
 @override
 bool operator ==(Object other) {
   final _this = this as ChartCompare;
-  return identical(this, other) || (other.runtimeType == runtimeType&&other is ChartCompare&&(identical(other.position, _this.position) || other.position == _this.position)&&(identical(other.value, _this.value) || other.value == _this.value)&&(identical(other.minY, _this.minY) || other.minY == _this.minY)&&(identical(other.maxY, _this.maxY) || other.maxY == _this.maxY)&&(identical(other.percent, _this.percent) || other.percent == _this.percent));
+  return identical(this, other) || (other.runtimeType == runtimeType&&other is ChartCompare&&(identical(other.position, _this.position) || other.position == _this.position)&&(identical(other.value, _this.value) || other.value == _this.value)&&(identical(other.start, _this.start) || other.start == _this.start)&&(identical(other.minY, _this.minY) || other.minY == _this.minY)&&(identical(other.maxY, _this.maxY) || other.maxY == _this.maxY)&&(identical(other.percent, _this.percent) || other.percent == _this.percent)&&const DeepCollectionEquality().equals(other.lines, _this.lines));
 }
 
 
 @override
 int get hashCode {
   final _this = this as ChartCompare;
-  return Object.hash(runtimeType,_this.position,_this.value,_this.minY,_this.maxY,_this.percent);
+  return Object.hash(runtimeType,_this.position,_this.value,_this.start,_this.minY,_this.maxY,_this.percent,const DeepCollectionEquality().hash(_this.lines));
 }
 
 @override
 String toString() {
   final _this = this as ChartCompare;
-  return 'ChartCompare(position: ${_this.position}, value: ${_this.value}, minY: ${_this.minY}, maxY: ${_this.maxY}, percent: ${_this.percent})';
+  return 'ChartCompare(position: ${_this.position}, value: ${_this.value}, start: ${_this.start}, minY: ${_this.minY}, maxY: ${_this.maxY}, percent: ${_this.percent}, lines: ${_this.lines})';
 }
 
 
@@ -51,7 +51,7 @@ abstract mixin class $ChartCompareCopyWith<$Res>  {
   factory $ChartCompareCopyWith(ChartCompare value, $Res Function(ChartCompare) _then) = _$ChartCompareCopyWithImpl;
 @useResult
 $Res call({
- double position, double value, double minY, double maxY, double percent
+ double position, double value, double start, double minY, double maxY, double percent, List<List<Offset>> lines
 });
 
 
@@ -68,14 +68,16 @@ class _$ChartCompareCopyWithImpl<$Res>
 
 /// Create a copy of ChartCompare
 /// with the given fields replaced by the non-null parameter values.
-@pragma('vm:prefer-inline') @override $Res call({Object? position = null,Object? value = null,Object? minY = null,Object? maxY = null,Object? percent = null,}) {
+@pragma('vm:prefer-inline') @override $Res call({Object? position = null,Object? value = null,Object? start = null,Object? minY = null,Object? maxY = null,Object? percent = null,Object? lines = null,}) {
   return _then(ChartCompare(
 position: null == position ? _self.position : position // ignore: cast_nullable_to_non_nullable
 as double,value: null == value ? _self.value : value // ignore: cast_nullable_to_non_nullable
+as double,start: null == start ? _self.start : start // ignore: cast_nullable_to_non_nullable
 as double,minY: null == minY ? _self.minY : minY // ignore: cast_nullable_to_non_nullable
 as double,maxY: null == maxY ? _self.maxY : maxY // ignore: cast_nullable_to_non_nullable
 as double,percent: null == percent ? _self.percent : percent // ignore: cast_nullable_to_non_nullable
-as double,
+as double,lines: null == lines ? _self.lines : lines // ignore: cast_nullable_to_non_nullable
+as List<List<Offset>>,
   ));
 }
 

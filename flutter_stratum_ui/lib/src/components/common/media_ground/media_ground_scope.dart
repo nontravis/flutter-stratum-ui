@@ -7,9 +7,20 @@ import 'package:flutter_stratum_ui/src/components/common/media_ground/media_grou
 import 'package:flutter_stratum_ui/src/components/common/media_ground/media_tone.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/media_ground/media_ground_look.dart';
 
-/// How long a picture must hold still before it is read, so a fade-in is read
-/// once, at its end.
+/// How long a picture must hold still before a reading that a component waits
+/// for unseen: longer than most animated pictures show a frame.
+const _firstQuiet = Duration(milliseconds: 130);
+
+/// How long it must hold still before a later one, so a fade is read once, at
+/// its end.
 const _quiet = Duration(milliseconds: 200);
+
+/// How long a picture that changed this soon after a reading must hold still,
+/// so a slow animated one is not read at each of its frames.
+const _restlessQuiet = Duration(seconds: 1);
+
+/// How long a component waits for the first reading before it turns strong.
+const _firstLookLimit = Duration(milliseconds: 250);
 
 /// Returns the tone of the spot of the picture under [context]'s own box, and
 /// rebuilds [context] when it changes. Null outside a ground.
@@ -98,7 +109,29 @@ class _MediaGroundScopeState extends State<MediaGroundScope> {
   int _changeCount = 0;
   bool _isFrameWatched = false;
 
+  /// When the last reading started; null before the first one.
+  Duration? _readAt;
+
+  /// Whether the picture changed soon after its last reading.
+  bool _isRestless = false;
+
+  /// Whether the last reading brought no pixels.
+  bool _isUnreadable = false;
+
+  /// Whether a component first found in this frame was already on screen.
+  bool _isTurningOn = false;
+
   bool get _reads => widget.isOn && widget.picture != null;
+
+  /// The tone of a component in its first frame.
+  MediaTone get _firstTone =>
+      _reads && !_isTurningOn && _awaitsReading(widget.picture!.picture)
+      ? MediaTone.unread
+      : MediaTone.strong;
+
+  /// Whether a reading of [picture] is there or can still come.
+  bool _awaitsReading(RenderMediaGroundPicture? picture) =>
+      !_isUnreadable && !(picture?.refusesReading ?? false);
 
   // MARK: - Lifecycle
 
@@ -116,7 +149,10 @@ class _MediaGroundScopeState extends State<MediaGroundScope> {
       return;
     }
     _forget();
-    _tones.workOut(null, null);
+    _readAt = null;
+    _isRestless = false;
+    _isTurningOn = widget.isOn && !oldWidget.isOn;
+    _tones.workOut(null, null, awaitsReading: _reads);
     _watchNextFrame();
   }
 
@@ -130,6 +166,7 @@ class _MediaGroundScopeState extends State<MediaGroundScope> {
 
   @override
   Widget build(BuildContext context) => _MediaTones(
+    scope: this,
     child: Builder(
       builder: (context) {
         _tones =
@@ -146,7 +183,7 @@ class _MediaGroundScopeState extends State<MediaGroundScope> {
   // MARK: - Watching
 
   /// Looks at the picture after the next frame the app draws, and asks for
-  /// none.
+  /// one only while a component waits for its first look.
   void _watchNextFrame() {
     if (_isFrameWatched || !_reads) return;
     _isFrameWatched = true;
@@ -155,26 +192,52 @@ class _MediaGroundScopeState extends State<MediaGroundScope> {
       if (!mounted || !_reads) return;
       _look();
       _watchNextFrame();
+      // Ends with the limit of each component.
+      if (_tones.hasUnread) SchedulerBinding.instance.scheduleFrame();
     });
   }
 
   void _look() {
+    _isTurningOn = false;
     final picture = widget.picture!.picture;
     final signature = picture?.paintSignature();
     if (!listEquals(signature, _signature)) {
+      // One that comes after nothing, or after a stand-in, is a new picture.
+      final isSamePicture = _signature != null && signature != null;
       _forget();
       _signature = signature;
-      if (signature != null) _quietTimer = Timer(_quiet, _requestRead);
+      _isRestless = isSamePicture && (_isRestless || _wasJustRead);
+      if (signature != null) _quietTimer = Timer(_quietNow, _requestRead);
     }
     if (_lostAwaitedScroll) _requestRead();
-    _tones.workOut(_grid, picture);
+    _tones.workOut(
+      _grid,
+      picture,
+      awaitsReading: _tones.hasUnread && _awaitsReading(picture),
+    );
   }
+
+  bool get _wasJustRead {
+    final readAt = _readAt;
+    return readAt != null && _now - readAt < _restlessQuiet;
+  }
+
+  Duration get _quietNow => _isRestless
+      ? _restlessQuiet
+      : _isReadingUrgent
+      ? _firstQuiet
+      : _quiet;
+
+  bool get _isReadingUrgent => _readAt == null || _tones.hasUnread;
+
+  Duration get _now => SchedulerBinding.instance.currentSystemFrameTimeStamp;
 
   /// Drops the reading and whatever would bring one.
   void _forget() {
     _changeCount++;
     _signature = null;
     _grid = null;
+    _isUnreadable = false;
     _quietTimer?.cancel();
     _stopWaiting();
   }
@@ -183,7 +246,8 @@ class _MediaGroundScopeState extends State<MediaGroundScope> {
 
   void _requestRead() {
     _stopWaiting();
-    if (!_waitsForScroll()) MediaReadQueue.add(_startRead);
+    if (_waitsForScroll()) return;
+    MediaReadQueue.add(_startRead, isUrgent: () => _isReadingUrgent);
   }
 
   void _startRead() {
@@ -192,10 +256,17 @@ class _MediaGroundScopeState extends State<MediaGroundScope> {
 
   Future<void> _read() async {
     final change = _changeCount;
+    _readAt = _now;
+    _isRestless = false;
     final grid = await widget.picture!.read();
     if (!mounted || change != _changeCount) return;
+    _isUnreadable = grid == null;
     _grid = grid;
-    _tones.workOut(grid, widget.picture!.picture);
+    _tones.workOut(
+      grid,
+      widget.picture!.picture,
+      awaitsReading: !_isUnreadable,
+    );
   }
 
   /// Whether a list around the ground scrolls, however far up; the read is then
@@ -233,7 +304,9 @@ class _MediaGroundScopeState extends State<MediaGroundScope> {
 
 /// Holds the tone of each component below a scope.
 class _MediaTones extends InheritedWidget {
-  const new({required super.child});
+  const new({required this.scope, required super.child});
+
+  final _MediaGroundScopeState scope;
 
   @override
   InheritedElement createElement() => _MediaTonesElement(this);
@@ -255,23 +328,51 @@ class _MediaTonesElement extends InheritedElement {
   /// The components to tell in the next build, the one phase that allows it.
   final _changed = <Element>{};
 
-  /// Returns the tone of [dependent] as last worked out; strong before its
-  /// first layout.
+  _MediaGroundScopeState get _scope => (widget as _MediaTones).scope;
+
+  /// Whether a component waits for its first look.
+  bool get hasUnread => _spots.values.any((spot) => spot.isUnread);
+
+  /// Returns the tone of [dependent] as last worked out.
   MediaTone toneOf(Element dependent) => _spots[dependent]!.tone;
 
   @override
   void updateDependencies(Element dependent, Object? aspect) {
     super.updateDependencies(dependent, aspect);
-    _spots.putIfAbsent(dependent, () => _left.remove(dependent) ?? _Spot());
+    _spots.putIfAbsent(
+      dependent,
+      () =>
+          _left.remove(dependent) ??
+          _Spot(_scope._firstTone, onLimit: () => _tell(dependent)),
+    );
+  }
+
+  /// Rebuilds [dependent], unless it left.
+  void _tell(Element dependent) {
+    if (!_spots.containsKey(dependent)) return;
+    _changed.add(dependent);
+    markNeedsBuild();
+  }
+
+  void _dropLeft() {
+    for (final spot in _left.values) {
+      spot.stopWaiting();
+    }
+    _left.clear();
+  }
+
+  @override
+  void unmount() {
+    _dropLeft();
+    super.unmount();
   }
 
   @override
   void removeDependent(Element dependent) {
     super.removeDependent(dependent);
     final spot = _spots.remove(dependent);
-    // A strong one is what a new spot starts with, and a scope that reads
-    // nothing holds no other and never clears them.
-    if (spot != null && spot.tone != MediaTone.strong) _left[dependent] = spot;
+    // A scope that reads nothing gives one tone alone and never clears them.
+    if (spot != null && _scope._reads) _left[dependent] = spot;
     _changed.remove(dependent);
   }
 
@@ -285,10 +386,16 @@ class _MediaTonesElement extends InheritedElement {
   }
 
   /// Works out the tone of each component on [picture], as [grid] read it, and
-  /// rebuilds the ones whose tone changed.
-  void workOut(MediaPixelGrid? grid, RenderBox? picture) {
-    _left.clear();
+  /// rebuilds the ones whose tone changed. With no [grid], one that has no look
+  /// yet keeps waiting while [awaitsReading].
+  void workOut(
+    MediaPixelGrid? grid,
+    RenderBox? picture, {
+    required bool awaitsReading,
+  }) {
+    _dropLeft();
     for (final MapEntry(key: dependent, value: spot) in _spots.entries) {
+      if (grid == null && awaitsReading && spot.isUnread) continue;
       final box = grid == null || picture == null
           ? null
           : _boxOn(picture, dependent);
@@ -334,14 +441,28 @@ class _MediaTonesElement extends InheritedElement {
 
 /// The place of one component on the picture, and the tone found there.
 class _Spot {
-  MediaTone tone = MediaTone.strong;
+  new(this.tone, {required VoidCallback onLimit}) {
+    if (!isUnread) return;
+    _limit = Timer(_firstLookLimit, () {
+      tone = MediaTone.strong;
+      onLimit();
+    });
+  }
+
+  MediaTone tone;
+  Timer? _limit;
   Rect? _box;
   MediaPixelGrid? _grid;
+
+  bool get isUnread => tone == MediaTone.unread;
+
+  void stopWaiting() => _limit?.cancel();
 
   /// Works the tone out again when the place or the reading is a new one, and
   /// returns whether it changed.
   bool moveTo(Rect? box, MediaPixelGrid? grid, Size? picture) {
-    if (box == _box && identical(grid, _grid)) return false;
+    if (!isUnread && box == _box && identical(grid, _grid)) return false;
+    stopWaiting();
     _box = box;
     _grid = grid;
     final last = tone;

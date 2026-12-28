@@ -17,6 +17,7 @@ import 'package:flutter_stratum_ui/src/components/common/media_ground/media_ring
 import 'package:flutter_stratum_ui/src/components/common/model/icon_button/stratum_icon_button_custom_style.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/icon_button/stratum_icon_button_metrics.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/interaction.dart';
+import 'package:flutter_stratum_ui/src/components/common/model/media_ground/media_ground_look.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/overlay/stratum_overlay_side.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/progress_bar/stratum_progress_bar_metrics.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/spinner/stratum_spinner_metrics.dart';
@@ -26,7 +27,6 @@ import 'package:flutter_stratum_ui/src/components/control/button_pointer_states.
 import 'package:flutter_stratum_ui/src/components/control/media_button_look.dart';
 import 'package:flutter_stratum_ui/src/components/feedback/progress_bar/bar_frame.dart';
 import 'package:flutter_stratum_ui/src/components/overlay/tooltip/simple_tooltip_container.dart';
-import 'package:flutter_stratum_ui/src/extensions/context_extension.dart';
 import 'package:flutter_stratum_ui/src/themes/constant/widget_size.dart';
 import 'package:flutter_stratum_ui/src/themes/theme.dart';
 import 'package:material_ui/material_ui.dart' hide Badge;
@@ -57,6 +57,7 @@ class IconButtonFrame extends StatefulWidget {
     this.restForeground,
     this.activeForeground,
     required this.content,
+    this.contentHasOwnColors = false,
     this.badge,
     this.borderRadius,
     this.width,
@@ -126,6 +127,9 @@ class IconButtonFrame extends StatefulWidget {
     double glyphSide,
   )
   content;
+
+  /// Whether [content] draws colors of its own in place of `foreground`.
+  final bool contentHasOwnColors;
 
   /// A mark laid off the top end corner of the glyph, outside the glyph's
   /// layout and its busy swap, so it may overflow the box and follows the box
@@ -349,7 +353,7 @@ class _IconButtonFrameState extends State<IconButtonFrame>
         border: borderColor == null
             ? null
             : Border.all(color: borderColor, width: theme.border.md),
-        animationStyle: context.reducesMotion
+        animationStyle: skipsButtonFade(context, media)
             ? AnimationStyle.noAnimation
             : tokens.animation.fast.copyWith(
                 curve: Curves.easeInOutSine,
@@ -389,12 +393,21 @@ class _IconButtonFrameState extends State<IconButtonFrame>
               )
             : media == null
             ? widget.content(context, foreground, glyphSide)
+            : widget.contentHasOwnColors
+            ? seenWithLook(
+                media,
+                Builder(
+                  builder: (context) =>
+                      widget.content(context, foreground, glyphSide),
+                ),
+              )
             : MediaInkFade(
                 color: foreground,
                 builder: (context, color) =>
                     widget.content(context, color, glyphSide),
               ),
         glyphSide,
+        media,
       ),
     );
     return StratumSimpleTooltipContainer(
@@ -409,7 +422,7 @@ class _IconButtonFrameState extends State<IconButtonFrame>
   /// [glyph] with the [IconButtonFrame.badge] laid off its top end corner; the
   /// stack takes the glyph's size, so the badge follows the glyph, which the
   /// box centers.
-  Widget _withBadge(Widget glyph, double glyphSide) {
+  Widget _withBadge(Widget glyph, double glyphSide, MediaGroundLook? media) {
     final badge = widget.badge;
     if (badge == null) return glyph;
     final reach = glyphSide <= IconButtonFrame._smallGlyphSide
@@ -422,7 +435,9 @@ class _IconButtonFrameState extends State<IconButtonFrame>
         PositionedDirectional(
           top: -reach,
           end: -reach,
-          child: IgnorePointer(child: ExcludeSemantics(child: badge)),
+          child: IgnorePointer(
+            child: ExcludeSemantics(child: seenWithLook(media, badge)),
+          ),
         ),
       ],
     );

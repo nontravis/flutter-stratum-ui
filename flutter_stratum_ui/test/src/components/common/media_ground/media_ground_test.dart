@@ -25,6 +25,13 @@ const _side = 200.0;
 const _quiet = Duration(milliseconds: 200);
 const _frame = Duration(milliseconds: 16);
 
+/// How long a picture holds still before its first reading.
+const _firstQuiet = Duration(milliseconds: 130);
+
+/// How long an animated picture shows each of its frames.
+const _slowFrame = Duration(milliseconds: 300);
+
+final MediaGroundLook _unread = _lookOf(MediaTone.unread);
 final MediaGroundLook _faint = _lookOf(MediaTone.faint);
 final MediaGroundLook _strong = _lookOf(MediaTone.strong);
 
@@ -239,7 +246,7 @@ void main() {
       await settleMediaGround(tester);
 
       expect(looks.last, _faint);
-      expect(lowerLooks, [_strong]);
+      expect(lowerLooks, [_unread, _strong]);
     });
 
     testWidgets('a checkerboard gives the strong look', (tester) async {
@@ -252,7 +259,7 @@ void main() {
       );
       await settleMediaGround(tester);
 
-      expect(looks, [_strong]);
+      expect(looks, [_unread, _strong]);
       expect(_readCount(tester), 1);
     });
 
@@ -267,7 +274,7 @@ void main() {
       );
       await settleMediaGround(tester);
 
-      expect(looks, [_strong]);
+      expect(looks, [_unread, _strong]);
       expect(_readCount(tester), 1);
     });
 
@@ -283,7 +290,7 @@ void main() {
       );
       await settleMediaGround(tester);
 
-      expect(looks, [_strong]);
+      expect(looks, [_unread, _strong]);
       expect(_readCount(tester), 1);
     });
 
@@ -324,18 +331,18 @@ void main() {
       );
       await settleMediaGround(tester);
 
-      expect(looks, [_strong]);
+      expect(looks, [_unread, _strong]);
     });
   });
 
   group('a picture not read', () {
-    testWidgets('the first frame shows the strong look', (tester) async {
+    testWidgets('the first frame draws nothing', (tester) async {
       await _pump(
         tester,
         _ground(media: solidPicture(_white), child: _placed(probe)),
       );
 
-      expect(looks, [_strong]);
+      expect(looks, [_unread]);
     });
 
     testWidgets('a picture that fails to load keeps the strong look', (
@@ -352,7 +359,7 @@ void main() {
       expect(tester.takeException(), isA<StateError>());
       await settleMediaGround(tester);
 
-      expect(looks, [_strong]);
+      expect(looks, [_unread, _strong]);
     });
 
     testWidgets('a picture whose pixels cannot be read keeps the strong look', (
@@ -373,7 +380,7 @@ void main() {
       );
       await settleMediaGround(tester);
 
-      expect(looks, [_strong]);
+      expect(looks, [_unread, _strong]);
       expect(link.readCount, 1);
     });
 
@@ -387,7 +394,7 @@ void main() {
         await tester.pump(const Duration(milliseconds: 100));
       }
 
-      expect(looks, everyElement(_strong));
+      expect(looks, [_unread, _strong]);
       expect(_readCount(tester), 0);
     });
 
@@ -399,32 +406,37 @@ void main() {
       await tester.pump(const Duration(seconds: 1));
       await settleMediaGround(tester);
 
-      expect(looks, [_strong]);
+      expect(looks, [_unread, _strong]);
       expect(_readCount(tester), 0);
     });
 
-    testWidgets('nothing is read while something animates', (tester) async {
+    testWidgets('a later picture is not read while something animates', (
+      tester,
+    ) async {
+      Widget on(Color color) =>
+          _ground(media: solidPicture(color), child: _placed(probe));
+      await _pump(tester, on(_black));
+      await settleMediaGround(tester);
+      expect(_readCount(tester), 1);
+
       final ticking = AnimationController(
         vsync: tester,
         duration: const Duration(milliseconds: 300),
       );
       addTearDown(ticking.dispose);
       final repeating = ticking.repeat();
-      await _pump(
-        tester,
-        _ground(media: solidPicture(_white), child: _placed(probe)),
-      );
+      await _pump(tester, on(_white));
       for (var i = 0; i < 60; i++) {
         await tester.pump(_frame);
       }
-      expect(_readCount(tester), 0);
+      expect(_readCount(tester), 1);
 
       ticking.stop();
       await expectLater(repeating.orCancel, throwsA(isA<TickerCanceled>()));
       await settleMediaGround(tester);
 
-      expect(_readCount(tester), 1);
-      expect(looks.last, _faint);
+      expect(_readCount(tester), 2);
+      expect(looks, [_unread, _strong, _faint]);
     });
 
     testWidgets('an open tooltip stops no read and keeps no frame '
@@ -444,25 +456,38 @@ void main() {
       expect(tester.binding.hasScheduledFrame, isFalse);
     });
 
-    testWidgets('two grounds start their reads in frames of their own', (
-      tester,
-    ) async {
-      await _pump(
-        tester,
-        SingleChildScrollView(
-          child: Column(
-            children: [
-              for (var i = 0; i < 2; i++)
-                _ground(media: solidPicture(_white), child: _placed(probe)),
-            ],
-          ),
+    group('reads of grounds shown together', () {
+      Widget page(Color color, {required int count}) => SingleChildScrollView(
+        child: Column(
+          children: [
+            for (var i = 0; i < count; i++)
+              _ground(media: solidPicture(color), child: _placed(probe)),
+          ],
         ),
       );
-      await tester.pump(_quiet);
-      expect(_readCount(tester), 1);
 
-      await tester.pump();
-      expect(_readCount(tester), 2);
+      testWidgets('the first ones start four a frame', (tester) async {
+        await _pump(tester, page(_white, count: 5));
+        await tester.pump(_firstQuiet);
+        expect(_readCount(tester), 4);
+
+        await tester.pump();
+        expect(_readCount(tester), 5);
+      });
+
+      testWidgets('the later ones start one a frame', (tester) async {
+        await _pump(tester, page(_white, count: 2));
+        await settleMediaGround(tester);
+        await outlastLastReading(tester);
+        expect(_readCount(tester), 2);
+
+        await _pump(tester, page(_black, count: 2));
+        await tester.pump(_quiet);
+        expect(_readCount(tester), 3);
+
+        await tester.pump();
+        expect(_readCount(tester), 4);
+      });
     });
 
     testWidgets('nothing is read while the list around it scrolls', (
@@ -673,10 +698,44 @@ void main() {
         await faded;
         await settleMediaGround(tester);
 
-        expect(looks, [_strong, _faint]);
+        expect(looks, [_unread, _strong, _faint]);
         expect(_readCount(tester), 1);
       });
     }
+
+    testWidgets('a slow animated picture is read once, then keeps the strong '
+        'look', (tester) async {
+      for (var step = 0; step < 10; step++) {
+        await _pump(
+          tester,
+          _ground(
+            media: solidPicture(Color(0xFFFFFFFF - step)),
+            child: _placed(probe),
+          ),
+        );
+        for (var held = Duration.zero; held < _slowFrame; held += _frame) {
+          await pumpMediaGroundFrame(tester);
+        }
+      }
+
+      expect(_readCount(tester), 1);
+      expect(looks, [_unread, _faint, _strong]);
+    });
+
+    testWidgets('a picture swapped long after its reading is read once it '
+        'held still for 200 ms', (tester) async {
+      Widget on(Color color) =>
+          _ground(media: solidPicture(color), child: _placed(probe));
+      await _pump(tester, on(_black));
+      await settleMediaGround(tester);
+      await outlastLastReading(tester);
+
+      await _pump(tester, on(_white));
+      await settleMediaGround(tester);
+
+      expect(_readCount(tester), 2);
+      expect(looks.last, _faint);
+    });
 
     testWidgets(
       'a picture swapped for a dark one turns the look strong on the next '
@@ -707,6 +766,7 @@ void main() {
         await settleMediaGround(tester);
         final before = looks.last;
 
+        await outlastLastReading(tester);
         left.value = -_side / 2;
         await tester.pump();
         await tester.pump();
@@ -714,6 +774,7 @@ void main() {
         await settleMediaGround(tester);
         final halfway = looks.last;
 
+        await outlastLastReading(tester);
         left.value = 0;
         await tester.pump();
         await tester.pump();
@@ -735,6 +796,7 @@ void main() {
       await settleMediaGround(tester);
       expect(looks.last, _faint);
 
+      await outlastLastReading(tester);
       await _pump(tester, sized(60));
       await settleMediaGround(tester);
 
@@ -770,10 +832,11 @@ void main() {
       await _pump(tester, sized(_side));
       await settleMediaGround(tester);
 
+      await outlastLastReading(tester);
       await _pump(tester, sized(_side * 2));
       await settleMediaGround(tester);
 
-      expect(looks, everyElement(_strong));
+      expect(looks, [_unread, _strong]);
       expect(_readCount(tester), 2);
     });
 
@@ -789,6 +852,7 @@ void main() {
       await settleMediaGround(tester);
       expect(looks.last, _faint);
 
+      await outlastLastReading(tester);
       await _pump(tester, at(0.3));
       await settleMediaGround(tester);
 
@@ -840,6 +904,7 @@ void main() {
         await settleMediaGround(tester);
         expect(looks.last, _faint);
 
+        await outlastLastReading(tester);
         await _pump(tester, at(isAfter: true));
         await tester.pump();
         expect(looks.last, _strong);
@@ -891,7 +956,7 @@ void main() {
       Widget on(Color color) =>
           _ground(media: solidPicture(color), child: _placed(probe));
       await _pump(tester, on(_white));
-      await tester.pump(_quiet);
+      await tester.pump(_firstQuiet);
       expect(_readCount(tester), 1);
 
       await _pump(tester, on(_black));
@@ -903,7 +968,7 @@ void main() {
         await tester.pump();
       }
 
-      expect(looks, everyElement(_strong));
+      expect(looks, [_unread]);
       expect(_readCount(tester), 1);
     });
 
@@ -914,7 +979,7 @@ void main() {
         tester,
         _ground(media: solidPicture(_white), child: _placed(probe)),
       );
-      await tester.pump(_quiet);
+      await tester.pump(_firstQuiet);
       expect(_readCount(tester), 1);
 
       await _pump(tester, const SizedBox());
@@ -923,7 +988,7 @@ void main() {
       );
       await tester.pump();
 
-      expect(looks, [_strong]);
+      expect(looks, [_unread]);
     });
   });
 
@@ -950,7 +1015,7 @@ void main() {
       await tester.pump();
       await settleMediaGround(tester);
 
-      expect(looks, [_strong, _faint]);
+      expect(looks, [_unread, _faint]);
       expect(_readCount(tester), 1);
     });
 
@@ -967,11 +1032,11 @@ void main() {
 
       await _pump(tester, at(150));
       await tester.pump();
-      expect(looks, [_strong, _faint, _strong]);
+      expect(looks, [_unread, _faint, _strong]);
 
       await _pump(tester, at(10));
       await tester.pump();
-      expect(looks, [_strong, _faint, _strong, _faint]);
+      expect(looks, [_unread, _faint, _strong, _faint]);
       expect(_readCount(tester), 1);
     });
 
@@ -989,7 +1054,7 @@ void main() {
       await _pump(tester, sized(150));
       await tester.pump();
 
-      expect(looks, [_strong, _faint, _strong]);
+      expect(looks, [_unread, _faint, _strong]);
       expect(_readCount(tester), 1);
     });
 
@@ -1016,10 +1081,12 @@ void main() {
       await settleMediaGround(tester);
       expect(looks.last, _faint);
 
+      await outlastLastReading(tester);
       await _pump(tester, grounds(isOnWhite: false));
       await settleMediaGround(tester);
       expect(looks.last, _strong);
 
+      await outlastLastReading(tester);
       await _pump(tester, grounds(isOnWhite: true));
       await settleMediaGround(tester);
       expect(looks.last, _faint);
@@ -1057,7 +1124,7 @@ void main() {
         await _pump(tester, holding(const SizedBox()));
         await tester.pump(_frame);
 
-        expect(looks, [_strong, _faint]);
+        expect(looks, [_unread, _faint]);
       },
     );
 
@@ -1151,7 +1218,7 @@ void main() {
       );
       await settleMediaGround(tester);
 
-      expect(looks, [_strong, _faint]);
+      expect(looks, [_unread, _faint]);
     });
 
     for (final (stripLeft, name, look) in [

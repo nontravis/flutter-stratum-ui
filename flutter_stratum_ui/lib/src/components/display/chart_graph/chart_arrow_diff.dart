@@ -2,8 +2,10 @@ import 'package:flutter/rendering.dart' show OverflowBoxFit;
 import 'package:flutter_stratum_ui/src/components/common/base/stateless_widget.dart';
 import 'package:flutter_stratum_ui/src/components/common/l10n/built_in_labels.dart';
 import 'package:flutter_stratum_ui/src/components/common/layout/column_layout.dart';
+import 'package:flutter_stratum_ui/src/components/common/layout/stack_layout.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/text_style/stratum_text_style.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/widget_style.dart';
+import 'package:flutter_stratum_ui/src/components/display/chart_graph/chart_arrow_fit.dart';
 import 'package:flutter_stratum_ui/src/components/display/chart_graph/chart_percent.dart';
 import 'package:flutter_stratum_ui/src/components/display/chart_graph/chart_semantics.dart';
 import 'package:flutter_stratum_ui/src/themes/theme.dart';
@@ -74,19 +76,15 @@ class StratumChartArrowDiff extends StratumStatelessWidget {
 
   static const double _arrowWidth = 6;
 
-  /// The height of the dashed arrow, so a marker can rest the tip of it on a
-  /// point.
+  /// The height of the dashed arrow of a diff on its own.
   static const double arrowHeight = 54;
-  static const String _minusSign = '−';
 
   @override
   Widget build(BuildContext context) {
     final theme = StratumTheme.of(context);
     // Rounded first, so a change that shows as 0.00 is the zero case and
     // never a signed "+0.00%".
-    final rounded = roundedChartPercent(percent);
-    final digits = chartPercentDigits(rounded, builtInLocaleOf(context));
-    final isZero = rounded == 0;
+    final isZero = roundedChartPercent(percent) == 0;
     final rises = percent > 0;
     final textColor = isZero
         ? theme.color.text.defaults.primary
@@ -99,7 +97,7 @@ class StratumChartArrowDiff extends StratumStatelessWidget {
       maxWidth: double.infinity,
       fit: OverflowBoxFit.deferToChild,
       child: Text(
-        isZero ? '$digits%' : '${rises ? '+' : _minusSign}$digits%',
+        chartDiffText(percent, builtInLocaleOf(context)),
         softWrap: false,
         textAlign: TextAlign.center,
         style: StratumTextStyle.number.s10.color(textColor).build(context),
@@ -120,34 +118,65 @@ class StratumChartArrowDiff extends StratumStatelessWidget {
         style: box,
         mainAxisSize: MainAxisSize.min,
         crossAxisAlignment: CrossAxisAlignment.center,
-        children: isZero
-            ? [text]
-            : [
-                if (rises) text,
-                SizedBox(
-                  width: _arrowWidth,
-                  height: arrowHeight,
-                  child: CustomPaint(
-                    painter: _ArrowPainter(
-                      rises: rises,
-                      lineColor: rises
-                          ? theme.color.border.color.positive
-                          : theme.color.border.color.negative,
-                      markColor: rises
-                          ? theme.color.icon.color.positive
-                          : theme.color.icon.color.negative,
-                    ),
-                  ),
-                ),
-                if (!rises) text,
-              ],
+        children: switch (ChartArrowFit.maybeOf(context)) {
+          final fit? => [_fitted(context, fit, text)],
+          null when isZero => [text],
+          null => [
+            if (rises) text,
+            _arrow(context, arrowHeight, rises: rises),
+            if (!rises) text,
+          ],
+        },
+      ),
+    );
+  }
+
+  /// The arrow [fit] sizes, with [text] placed by it and taking no room.
+  Widget _fitted(BuildContext context, ChartArrowFit fit, Widget text) =>
+      SizedBox(
+        width: _arrowWidth,
+        height: fit.length,
+        child: StackLayout(
+          clipBehavior: Clip.none,
+          children: [
+            if (fit.length > 0) _arrow(context, fit.length, rises: fit.rises),
+            Positioned(
+              left: 0,
+              right: 0,
+              top: fit.textOffset.dy,
+              child: Transform.translate(
+                offset: Offset(fit.textOffset.dx, 0),
+                child: text,
+              ),
+            ),
+          ],
+        ),
+      );
+
+  /// The arrow with its head up when [rises], in the color of [percent].
+  Widget _arrow(BuildContext context, double height, {required bool rises}) {
+    final colors = StratumTheme.of(context).color;
+    final isGain = percent > 0;
+    return SizedBox(
+      width: _arrowWidth,
+      height: height,
+      child: CustomPaint(
+        painter: _ArrowPainter(
+          rises: rises,
+          lineColor: isGain
+              ? colors.border.color.positive
+              : colors.border.color.negative,
+          markColor: isGain
+              ? colors.icon.color.positive
+              : colors.icon.color.negative,
+        ),
       ),
     );
   }
 }
 
 /// Paints the dashed line, its head at the tip, and its flat base at the far
-/// end, in the 6 by 54 box Figma draws.
+/// end, in a box 6 px wide; Figma draws it 54 px tall.
 class _ArrowPainter extends CustomPainter {
   const new({
     required this.rises,

@@ -365,6 +365,166 @@ void main() {
     expect(flow.unsavedChanges.hasUnsavedChanges, isTrue);
   });
 
+  testWidgets('each answer is unsaved while it differs from the saved one, and '
+      'typed back in time starts no save', (tester) async {
+    final flow = await saved();
+    PersonalAnswers personal({
+      String? fullName,
+      String? nationalId,
+      String? address,
+      String? phone,
+    }) => PersonalAnswers(
+      fullName: fullName ?? _personal.fullName,
+      nationalId: nationalId ?? _personal.nationalId,
+      address: address ?? _personal.address,
+      phone: phone ?? _personal.phone,
+    );
+    final changes = <String, void Function()>{
+      'topics': () => flow.changeInterests(
+        const InterestAnswers(topics: {'design', 'business'}, shirtSize: 'M'),
+      ),
+      'shirt size': () => flow.changeInterests(
+        const InterestAnswers(topics: {'design'}, shirtSize: 'L'),
+      ),
+      'full name': () => flow.changePersonal(personal(fullName: 'Other')),
+      'national ID': () => flow.changePersonal(personal(nationalId: '1')),
+      'address': () => flow.changePersonal(personal(address: 'Other')),
+      'phone': () => flow.changePersonal(personal(phone: '1')),
+    };
+
+    for (final MapEntry(key: name, value: change) in changes.entries) {
+      change();
+      expect(flow.unsavedChanges.hasUnsavedChanges, isTrue, reason: name);
+      flow
+        ..changeInterests(_interests)
+        ..changePersonal(personal());
+      expect(flow.unsavedChanges.hasUnsavedChanges, isFalse, reason: name);
+    }
+    await tester.pump(_delay);
+
+    expect(server.saves, 1);
+    expect(flow.saveStatus, DraftSaveStatus.saved);
+  });
+
+  testWidgets('the same topics picked in another order are no change', (
+    tester,
+  ) async {
+    final flow = await signedIn();
+    flow.changeInterests(
+      const InterestAnswers(topics: {'design', 'business'}, shirtSize: 'M'),
+    );
+    await flow.saveNow();
+
+    flow.changeInterests(
+      const InterestAnswers(topics: {'business', 'design'}, shirtSize: 'M'),
+    );
+
+    expect(flow.unsavedChanges.hasUnsavedChanges, isFalse);
+  });
+
+  testWidgets('after a save with a lost reply, the older answers typed back '
+      'are unsaved until a save succeeds', (tester) async {
+    final flow = await saved();
+    server.loseSaveReply = true;
+    flow.changePersonal(_named('Lost reply'));
+    await flow.saveNow();
+    expect((await serverDraft())?.answers.fullName, 'Lost reply');
+
+    flow.changePersonal(_personal);
+    expect(flow.unsavedChanges.hasUnsavedChanges, isTrue);
+    await tester.pump(_delay);
+
+    expect(flow.unsavedChanges.hasUnsavedChanges, isFalse);
+    expect(flow.saveStatus, DraftSaveStatus.saved);
+    expect((await serverDraft())?.answers.fullName, _personal.fullName);
+
+    flow
+      ..changePersonal(_named('Typed'))
+      ..changePersonal(_personal);
+    expect(flow.unsavedChanges.hasUnsavedChanges, isFalse);
+  });
+
+  testWidgets('the older answers typed back while a save runs are saved after '
+      'it', (tester) async {
+    final flow = await saved();
+    final hold = server.hold = Completer<void>();
+    flow.changePersonal(_named('Running'));
+    await tester.pump(_delay);
+
+    flow.changePersonal(_personal);
+    expect(flow.unsavedChanges.hasUnsavedChanges, isTrue);
+    hold.complete();
+    await tester.pump(_delay);
+
+    expect((await serverDraft())?.answers.fullName, _personal.fullName);
+    expect(server.saves, 3);
+    expect(flow.unsavedChanges.hasUnsavedChanges, isFalse);
+    flow
+      ..changePersonal(_named('Typed'))
+      ..changePersonal(_personal);
+    expect(flow.unsavedChanges.hasUnsavedChanges, isFalse);
+  });
+
+  testWidgets('answers typed back to what a running save writes are not saved '
+      'twice', (tester) async {
+    final flow = await saved();
+    final hold = server.hold = Completer<void>();
+    flow.changePersonal(_named('Running'));
+    await tester.pump(_delay);
+
+    flow
+      ..changePersonal(_named('Typed'))
+      ..changePersonal(_named('Running'));
+    hold.complete();
+    await tester.pump(_delay);
+
+    expect(server.saves, 2);
+    expect(flow.unsavedChanges.hasUnsavedChanges, isFalse);
+    expect(flow.saveStatus, DraftSaveStatus.saved);
+  });
+
+  testWidgets('answers typed back to the restored ones are no change', (
+    tester,
+  ) async {
+    await saved();
+    final flow = newFlow();
+    await flow.open();
+
+    flow
+      ..changeInterests(
+        const InterestAnswers(topics: {'business'}, shirtSize: 'L'),
+      )
+      ..changePersonal(_named('Typed'));
+    expect(flow.unsavedChanges.hasUnsavedChanges, isTrue);
+    flow
+      ..changeInterests(_interests)
+      ..changePersonal(_personal);
+
+    expect(flow.unsavedChanges.hasUnsavedChanges, isFalse);
+  });
+
+  testWidgets('after Start over, answers typed and cleared are no change and '
+      'make no draft', (tester) async {
+    final flow = await saved();
+    await flow.startOver();
+
+    flow.changePersonal(_named('Typed'));
+    expect(flow.unsavedChanges.hasUnsavedChanges, isTrue);
+    flow.changePersonal(
+      const PersonalAnswers(
+        fullName: '',
+        nationalId: '',
+        address: '',
+        phone: '',
+      ),
+    );
+    expect(flow.unsavedChanges.hasUnsavedChanges, isFalse);
+    await tester.pump(_delay);
+
+    expect(flow.saveStatus, DraftSaveStatus.idle);
+    await expectNoDrafts();
+  });
+
   testWidgets('the password never makes changes unsaved', (tester) async {
     final flow = await saved();
     server.isOnline.value = false;

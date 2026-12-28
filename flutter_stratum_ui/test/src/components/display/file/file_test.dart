@@ -6,12 +6,14 @@ import 'package:flutter_stratum_ui/src/components/common/layout/row_layout.dart'
 import 'package:flutter_stratum_ui/src/components/common/model/file/stratum_file_kind.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/file/stratum_file_metrics.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/file/stratum_file_style.dart';
+import 'package:flutter_stratum_ui/src/components/common/model/text_skeleton/stratum_text_skeleton_length.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/widget_style.dart';
 import 'package:flutter_stratum_ui/src/components/common/overlay/tooltip_host_focus.dart';
 import 'package:flutter_stratum_ui/src/components/common/overlay/tooltip_trigger.dart';
 import 'package:flutter_stratum_ui/src/components/common/style/style_decoration.dart';
 import 'package:flutter_stratum_ui/src/components/common/utility/focus_border.dart';
 import 'package:flutter_stratum_ui/src/components/display/file/file.dart';
+import 'package:flutter_stratum_ui/src/components/display/file/file_page_shape.dart';
 import 'package:flutter_stratum_ui/src/components/display/file/middle_ellipsis_text.dart';
 import 'package:flutter_stratum_ui/src/components/feedback/square_skeleton/square_skeleton.dart';
 import 'package:flutter_stratum_ui/src/components/feedback/text_skeleton/text_skeleton.dart';
@@ -551,13 +553,56 @@ void _sizeTests() {
     });
   });
 
+  testWidgets("theme look: an app's own brand color leaves a video and a "
+      'document mark blue', (tester) async {
+    const brand = Color(0xFFB00020);
+    final theme = defaultThemeSet.light.copyWith(
+      color: StratumColorTokens.fromMap({
+        ...defaultThemeConfig.color.light,
+        'text.color.brand': brand,
+        'icon.color.brand': brand,
+      }),
+    );
+    final colors = theme.color;
+    Future<void> pump(StratumFile file) =>
+        tester.pumpWidget(themedHost(file, theme: theme));
+
+    for (final format in ['docx', 'mp4']) {
+      final label = find.text(format.toUpperCase());
+      await pump(StratumFile(name: 'data.$format'));
+      expect(
+        tester.widget<Text>(label).style!.color,
+        colors.text.color.blue,
+        reason: format,
+      );
+      await pump(
+        StratumFile(name: 'data.$format', style: StratumFileStyle.shaded),
+      );
+      expect(
+        _boxFill(tester, label, 0),
+        colors.text.color.blue,
+        reason: format,
+      );
+    }
+    for (final kind in [StratumFileKind.video, StratumFileKind.docs]) {
+      for (final size in [WidgetSize.small, WidgetSize.medium]) {
+        await pump(StratumFile(name: 'data', kind: kind, size: size));
+        expect(
+          tester.widget<Icon>(_anyIcon).color,
+          colors.icon.color.blue,
+          reason: '$kind $size',
+        );
+      }
+    }
+  });
+
   testWidgets('small glyph takes the ink of its kind', (tester) async {
     final icon = fakeTheme.color.icon;
     final inks = <StratumFileKind, Color>{
       StratumFileKind.bitmap: icon.color.warning,
       StratumFileKind.vector: icon.color.warning,
-      StratumFileKind.video: icon.color.brand,
-      StratumFileKind.docs: icon.color.brand,
+      StratumFileKind.video: icon.color.blue,
+      StratumFileKind.docs: icon.color.blue,
       StratumFileKind.spreadsheet: icon.color.positive,
       StratumFileKind.music: icon.color.violet,
       StratumFileKind.code: icon.color.teal,
@@ -620,7 +665,7 @@ final _looks = <String, _Looks>{
   'a.avi': (c, t) => {
     StratumFileStyle.outline: _Look(
       tile: t.transparent.white.p100,
-      label: c.text.color.brand,
+      label: c.text.color.blue,
     ),
     StratumFileStyle.shaded: _Look(
       tile: c.background.muted.blue,
@@ -758,14 +803,14 @@ final _glyphInks = <StratumFileKind, _Looks>{
     t,
     muted: c.background.muted.blue,
     solid: c.background.color.blue,
-    ink: c.icon.color.brand,
+    ink: c.icon.color.blue,
   ),
   StratumFileKind.docs: (c, t) => _kindLooks(
     c,
     t,
     muted: c.background.muted.blue,
     solid: c.background.color.blue,
-    ink: c.icon.color.brand,
+    ink: c.icon.color.blue,
   ),
   StratumFileKind.bitmap: (c, t) => _kindLooks(
     c,
@@ -1141,9 +1186,9 @@ void _styleTests() {
   });
 
   group('loading form', () {
-    for (final (size, markWidth, markHeight, barsWidth) in [
-      (WidgetSize.small, 20.0, 20.0, 50.0),
-      (WidgetSize.large, 32.0, 40.0, 137.0),
+    for (final (size, mark, barsWidth, nameHeight, height) in [
+      (WidgetSize.small, const Size(20, 20), 50.0, 16.0, 32.0),
+      (WidgetSize.large, const Size(32, 40), 137.0, 24.0, 40.0),
     ]) {
       testWidgets('loading form shows per size with the loading label', (
         tester,
@@ -1159,14 +1204,83 @@ void _styleTests() {
         expect(find.bySemanticsLabel('Loading'), findsOneWidget);
         final square = find.byType(StratumSquareSkeleton);
         expect(square, findsOneWidget);
-        expect(tester.getSize(square), Size(markWidth, markHeight));
+        expect(tester.getSize(square), mark);
         final bars = find.byType(StratumTextSkeleton);
         expect(bars, findsNWidgets(2), reason: '$size');
         expect(tester.getSize(bars.first).width, barsWidth, reason: '$size');
         expect(tester.getSize(bars.last).width, barsWidth, reason: '$size');
+        expect(tester.getSize(bars.first).height, nameHeight, reason: '$size');
+        expect(tester.getSize(bars.last).height, 16, reason: '$size');
+        expect(
+          tester.getSize(find.byType(StratumFile)).height,
+          height,
+          reason: '$size',
+        );
+        expect(
+          tester.widgetList<StratumTextSkeleton>(bars).map((bar) => bar.length),
+          [
+            StratumTextSkeletonLength.fourFifths,
+            StratumTextSkeletonLength.half,
+          ],
+          reason: '$size',
+        );
         handle.dispose();
       });
     }
+
+    testWidgets('a large loading mark is the page with its cut corner, and a '
+        'small one is a square', (tester) async {
+      Finder clip() => find.ancestor(
+        of: find.byType(StratumSquareSkeleton),
+        matching: find.byWidgetPredicate(
+          (widget) => widget is ClipPath && widget.clipper is FilePageClipper,
+        ),
+      );
+      await _pump(tester, const StratumFile(name: 'report.pdf', loading: true));
+      final size = tester.getSize(clip());
+      final page = tester.widget<ClipPath>(clip()).clipper!.getClip(size);
+      expect(size, const Size(32, 40));
+      expect(page.contains(Offset(size.width - 1.5, 1.5)), isFalse);
+      expect(page.contains(const Offset(2, 2)), isTrue);
+
+      await _pump(
+        tester,
+        const StratumFile(
+          name: 'report.pdf',
+          size: WidgetSize.small,
+          loading: true,
+        ),
+      );
+      expect(clip(), findsNothing);
+    });
+
+    testWidgets('a row keeps its height when loading ends, at both sizes', (
+      tester,
+    ) async {
+      for (final size in [WidgetSize.small, WidgetSize.large]) {
+        await _pump(
+          tester,
+          StratumFile(name: 'a.pdf', details: '1 KB', size: size),
+        );
+        await tester.pump(const Duration(seconds: 1));
+        final loaded = tester.getSize(find.byType(StratumFile)).height;
+        await _pump(
+          tester,
+          StratumFile(
+            name: 'a.pdf',
+            details: '1 KB',
+            size: size,
+            loading: true,
+          ),
+        );
+        await tester.pump(const Duration(seconds: 1));
+        expect(
+          tester.getSize(find.byType(StratumFile)).height,
+          loaded,
+          reason: '$size',
+        );
+      }
+    });
 
     testWidgets('loading label prop replaces the loading entry', (
       tester,

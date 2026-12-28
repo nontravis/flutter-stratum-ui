@@ -69,6 +69,7 @@ Widget _tabs(
   int selectedIndex = 0,
   StratumTabsStyle style = StratumTabsStyle.filled,
   WidgetSize? size,
+  StratumTabsDirection direction = StratumTabsDirection.horizontal,
   double? customHeight,
   StratumTabsMetrics? metrics,
   bool closable = false,
@@ -84,6 +85,7 @@ Widget _tabs(
     selectedIndex: selectedIndex,
     style: style,
     size: size,
+    direction: direction,
     customHeight: customHeight,
     metrics: metrics,
   ),
@@ -362,21 +364,23 @@ void main() {
   _outlineCornersEitherAxis();
   _finalFixes();
 
-  testWidgets('a tab bar that scrolls sideways draws no scrollbar on '
-      'desktop', (tester) async {
-    await tester.pumpWidget(
-      Theme(
-        data: ThemeData(platform: defaultTargetPlatform),
-        child: _tabs(30),
-      ),
-    );
-    await tester.pumpAndSettle();
+  for (final direction in StratumTabsDirection.values) {
+    testWidgets('a ${direction.name} tab bar that scrolls draws no scrollbar '
+        'on desktop', (tester) async {
+      await tester.pumpWidget(
+        Theme(
+          data: ThemeData(platform: defaultTargetPlatform),
+          child: _tabs(30, direction: direction),
+        ),
+      );
+      await tester.pumpAndSettle();
 
-    final view = tester.state<ScrollableState>(find.byType(Scrollable).first);
-    expect(view.position.maxScrollExtent, greaterThan(0));
-    expect(find.byType(StratumScrollbar), findsNothing);
-    expect(find.byType(Scrollbar), findsNothing);
-  }, variant: TargetPlatformVariant.desktop());
+      final view = tester.state<ScrollableState>(find.byType(Scrollable).first);
+      expect(view.position.maxScrollExtent, greaterThan(0));
+      expect(find.byType(StratumScrollbar), findsNothing);
+      expect(find.byType(Scrollbar), findsNothing);
+    }, variant: TargetPlatformVariant.desktop());
+  }
 }
 
 void _tabCountAndSelection() {

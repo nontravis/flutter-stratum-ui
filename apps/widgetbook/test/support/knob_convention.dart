@@ -117,6 +117,7 @@ const Set<String> _nonWidgetBases = <String>{
   'BoxHitTestEntry',
   'ValueKey',
   'Tween',
+  'ColorTween',
   'CompoundAnimation',
   'Simulation',
   'ShortcutActivator',

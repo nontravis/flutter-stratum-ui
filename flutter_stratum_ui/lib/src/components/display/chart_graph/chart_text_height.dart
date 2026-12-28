@@ -35,6 +35,24 @@ double chartTextHeight(
   required TextStyle style,
   required double maxWidth,
   int? maxLines,
+}) => chartTextLayout(
+  context,
+  text: text,
+  style: style,
+  maxWidth: maxWidth,
+  maxLines: maxLines,
+).size.height;
+
+/// The size of [text] laid out as [chartTextHeight] measures it, and the
+/// distance from its top to the alphabetic baseline of its first line.
+///
+/// Internal: no barrel exports this file.
+({Size size, double baseline}) chartTextLayout(
+  BuildContext context, {
+  required String text,
+  required TextStyle style,
+  required double maxWidth,
+  int? maxLines,
 }) {
   final defaults = DefaultTextStyle.of(context);
   final painter = TextPainter(
@@ -49,7 +67,10 @@ double chartTextHeight(
         DefaultTextHeightBehavior.maybeOf(context),
     textWidthBasis: defaults.textWidthBasis,
   )..layout(maxWidth: maxWidth);
-  final height = painter.height;
+  final layout = (
+    size: painter.size,
+    baseline: painter.computeDistanceToActualBaseline(TextBaseline.alphabetic),
+  );
   painter.dispose();
-  return height;
+  return layout;
 }

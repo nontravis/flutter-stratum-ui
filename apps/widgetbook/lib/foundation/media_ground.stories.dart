@@ -84,8 +84,7 @@ MediaGroundKnobsArgs _fixedKnobs() => MediaGroundKnobsArgs.fixed(
 MediaGround _frameChild(BuildContext context, MediaGroundKnobsArgs args) =>
     const MediaGround(media: BrightPhoto(), child: SizedBox.shrink());
 
-/// The pictures the Variants story shows: every still one. The animated one
-/// would keep every other ground on the page strong.
+/// The pictures the Variants story shows: every still one.
 final _stillPictures = [
   for (final picture in mediaPresets)
     if (picture.name != 'animated') picture,
@@ -103,9 +102,12 @@ Widget _variantsGrid(BuildContext context) => VariantsGrid(
               child: GivenThemeMode(
                 mode: mode,
                 child: Builder(
-                  builder: (context) => MediaGround(
-                    media: picture.valueOf(context),
-                    child: firstThreePreset.valueOf(context),
+                  builder: (context) => GroundFrame(
+                    picture: picture,
+                    ground: MediaGround(
+                      media: picture.valueOf(context),
+                      child: firstThreePreset.valueOf(context),
+                    ),
                   ),
                 ),
               ),
@@ -124,7 +126,11 @@ Widget _scene(BuildContext context) => MediaGround(
 
 final $Playground = _Story(
   args: _knobs(),
-  setup: playgroundSetup,
+  setup: (context, child, args) => playgroundSetup(
+    context,
+    GroundFrame(picture: args.media, ground: child),
+    args,
+  ),
   builder: (context, args) => MediaGround(
     media: args.media.valueOf(context),
     child: args.child.valueOf(context),

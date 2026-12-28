@@ -153,9 +153,10 @@ final class LeaveRequests with WidgetsBindingObserver {
       await ServicesBinding.instance.exitApplication(AppExitType.cancelable);
       return;
     }
-    // The Linux engine keeps the exit call after a refusal, and crashes on the
-    // next close as it answers that call again. So the app asks its own parts,
-    // then quits.
+    // WORKAROUND: the Linux engine keeps the exit call after a refusal, and
+    // crashes on the next close as it answers that call again
+    // (flutter/flutter#199487); remove when that issue is fixed. Until then the
+    // app asks its own parts, then quits.
     final response = await WidgetsBinding.instance.handleRequestAppExit();
     _isExitGranted = false;
     if (response == AppExitResponse.exit) await SystemNavigator.pop();
