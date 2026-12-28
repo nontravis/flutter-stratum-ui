@@ -2,28 +2,28 @@ import 'dart:async' show Completer;
 import 'dart:math' as math;
 
 import 'package:flutter/foundation.dart' show clampDouble;
-import 'package:flutter/gestures.dart'
-    show PointerDeviceKind, PointerPanZoomStartEvent, PointerPanZoomUpdateEvent;
 import 'package:flutter_stratum_ui/src/components/common/layout/page_view_layout.dart';
-import 'package:flutter_stratum_ui/src/components/display/media_viewer/media_viewer_wheel.dart'
-    show mediaViewerTrackpadCommitTravel;
-import 'package:flutter_stratum_ui/src/components/display/media_viewer/media_viewer_zoom.dart';
+import 'package:flutter_stratum_ui/src/components/display/media_viewer/media_viewer_flick.dart'
+    show mediaViewerFlingSpeed;
 import 'package:flutter_stratum_ui/src/extensions/context_extension.dart';
 import 'package:flutter_stratum_ui/src/themes/theme.dart';
 import 'package:material_ui/material_ui.dart' hide Badge;
 
-/// Page physics that settle on the next or previous page after a drag past a
-/// third of the viewport's width, or a fling above 650 logical px per second,
-/// and on the page the drag started from otherwise, on [settleSpring], or at
-/// once when [isInstant].
+/// Page physics that take no drag and no wheel, since the viewer's one swipe
+/// moves the pager, and settle a scroll that anything else left between two
+/// pages.
+///
+/// It settles on the next or previous page once the scroll went past a third
+/// of the viewport's width, or flings above 650 logical px per second, and on
+/// the page it started from otherwise, on [settleSpring], or at once when
+/// [isInstant].
 class MediaViewerPagePhysics extends PageScrollPhysics {
   const new({
     required this.startPage,
     required this.dragFrom,
     required this.settleSpring,
     this.isInstant = false,
-    this.resumePage,
-    this.commit,
+    this.isHeld,
     this.onSettle,
     super.parent,
   });
@@ -32,22 +32,17 @@ class MediaViewerPagePhysics extends PageScrollPhysics {
   static const double dragFraction = 1 / 3;
 
   /// The fling speed, in logical px per second, above which a fling pages.
-  static const double flingVelocity = 650;
+  static const double flingVelocity = mediaViewerFlingSpeed;
 
-  /// The page the drag in progress started from.
+  /// The page the scroll started from.
   final ValueGetter<int> startPage;
 
-  /// The fractional page the drag in progress began at, from which its
-  /// travel counts.
+  /// The fractional page the scroll began at, from which its travel counts.
   final ValueGetter<double> dragFrom;
 
-  /// The page an interrupted settle headed to while no drag has begun since,
-  /// which a release with no drag, as a tap makes, settles on.
-  final ValueGetter<int?>? resumePage;
-
-  /// The way, -1, 0, or 1, a slow release of the drag in progress pages in
-  /// place of the third of the width; null keeps the third.
-  final ValueGetter<int?>? commit;
+  /// Whether the swipe or a page move holds the pager, which then settles by
+  /// itself.
+  final ValueGetter<bool>? isHeld;
 
   /// Called with the page each settle heads to, as it starts.
   final ValueChanged<int>? onSettle;
@@ -61,23 +56,24 @@ class MediaViewerPagePhysics extends PageScrollPhysics {
   /// The page to settle on, from the [start] page, the fractional page [from]
   /// the drag began at, the fractional [page] now shown, and the release
   /// [velocity] along the scroll, in `0..lastPage`. A fling against the
-  /// drag's own way settles on [start]. A [commit] of -1, 0, or 1 decides a
-  /// slower release in place of the drag's third of the width.
+  /// drag's own way settles on [start].
   static int targetPage({
     required int start,
     required double from,
     required double page,
     required double velocity,
     required int lastPage,
-    int? commit,
   }) {
     final drag = page - from;
     final isReverse = drag.abs() > _restTolerance && drag.sign != velocity.sign;
     final shift = velocity.abs() > flingVelocity
         ? (isReverse ? 0 : velocity.sign.toInt())
-        : (commit ?? (drag.abs() > dragFraction ? drag.sign.toInt() : 0));
+        : (drag.abs() > dragFraction ? drag.sign.toInt() : 0);
     return (start + shift).clamp(0, lastPage);
   }
+
+  @override
+  bool get allowUserScrolling => false;
 
   @override
   SpringDescription get spring => settleSpring;
@@ -97,8 +93,7 @@ class MediaViewerPagePhysics extends PageScrollPhysics {
         dragFrom: dragFrom,
         settleSpring: settleSpring,
         isInstant: isInstant,
-        resumePage: resumePage,
-        commit: commit,
+        isHeld: isHeld,
         onSettle: onSettle,
         parent: buildParent(ancestor),
       );
@@ -108,6 +103,7 @@ class MediaViewerPagePhysics extends PageScrollPhysics {
     ScrollMetrics position,
     double velocity,
   ) {
+    if (isHeld?.call() ?? false) return null;
     final isOutOfRange =
         (velocity <= 0 && position.pixels <= position.minScrollExtent) ||
         (velocity >= 0 && position.pixels >= position.maxScrollExtent);
@@ -120,17 +116,13 @@ class MediaViewerPagePhysics extends PageScrollPhysics {
     final isRested = (page - page.roundToDouble()).abs() < _restTolerance;
     if (isRested && velocity.abs() <= flingVelocity) return null;
     final lastPage = (position.maxScrollExtent / width).round();
-    final resumed = resumePage?.call();
-    final targetIndex = resumed != null
-        ? resumed.clamp(0, lastPage)
-        : targetPage(
-            start: startPage(),
-            from: dragFrom(),
-            page: page,
-            velocity: velocity,
-            lastPage: lastPage,
-            commit: commit?.call(),
-          );
+    final targetIndex = targetPage(
+      start: startPage(),
+      from: dragFrom(),
+      page: page,
+      velocity: velocity,
+      lastPage: lastPage,
+    );
     onSettle?.call(targetIndex);
     final target = targetIndex * width;
     if (target == position.pixels) return null;
@@ -251,38 +243,22 @@ class _SettleActivity extends BallisticScrollActivity {
   }
 }
 
-/// The pager's controller: it pages by an animation or a jump, and takes the
-/// drag a zoomed item cannot use at a pan bound.
-class MediaViewerPagerController extends PageController
-    implements MediaViewerHandOff {
-  new({super.initialPage});
+/// The pager's controller: it moves the pages by a swipe, an animation, or a
+/// jump, and counts every move from the page it heads to.
+class MediaViewerPagerController extends PageController {
+  new({super.initialPage}) : _aimedPage = initialPage;
 
-  /// The page the drag in progress started from.
-  int startPage = 0;
+  /// The page the pager rests on or heads to, from which the next move counts;
+  /// a drag changes it as it lifts.
+  int get aimedPage => _aimedPage;
+  int _aimedPage;
 
   /// The fractional page the drag in progress began at.
   double _dragFrom = 0;
 
-  /// The way, 1 or -1 along the scroll, of the hand-off drag's first move; 0
-  /// before it moves.
+  /// The way, 1 or -1 along the scroll, of the drag's first move; 0 before it
+  /// moves.
   double _dragWay = 0;
-
-  /// The way, 1 or -1 along the scroll, of the hand-off drag's last nonzero
-  /// move; 0 before it moves.
-  double _lastWay = 0;
-
-  /// The device of the latest drag the pager's own scroll began; null once a
-  /// hand-off drag begins.
-  PointerDeviceKind? _dragKind;
-
-  /// How far, in px along the scroll, the fingers of the latest native
-  /// trackpad pan have moved, slop included, and the way of their last move.
-  double _panTravel = 0;
-  double _panWay = 0;
-
-  /// The page a settle of the pager's own physics heads to, until the pager
-  /// rests or a drag takes over.
-  int? _heading;
 
   Duration _duration = Duration.zero;
   Curve _curve = Curves.easeInOutSine;
@@ -294,9 +270,17 @@ class MediaViewerPagerController extends PageController
   int _epoch = 0;
   int? _movingTo;
 
-  /// Whether a hand-off drag or a page move runs; the pager stays locked and
-  /// the viewer keeps its item until the latest of them ends.
+  /// Whether a drag or a page move runs; the viewer keeps its item in view
+  /// until the latest of them ends.
   bool get isHoldingPage => _isHolding;
+
+  /// Whether a drag moves the pager; a page move or a jump ends it.
+  bool get isDragging => _isDragging;
+
+  /// The travel, in the pager's own px, past which a finger's drag pages.
+  double get dragLimit => hasClients
+      ? position.viewportDimension * MediaViewerPagePhysics.dragFraction
+      : double.infinity;
 
   /// The page nearest the pager's position.
   int get currentPage => hasClients ? page!.round() : initialPage;
@@ -308,13 +292,13 @@ class MediaViewerPagerController extends PageController
   }
 
   /// The page the move or settle in flight lands on; null while none runs.
-  int? get movingTo => _movingTo ?? (_isDragging ? null : _heading);
+  int? get movingTo => _movingTo;
 
-  @override
+  /// Whether a drag holds the pager off its page.
   bool get isDisplaced =>
       _isDragging &&
       hasClients &&
-      (position.pixels - startPage * position.viewportDimension).abs() > 0.5;
+      (position.pixels - _aimedPage * position.viewportDimension).abs() > 0.5;
 
   /// Sets how the next page move runs: a [duration] and [curve] for a move by
   /// a button, key, or thumbnail, [settleSpring] for the settle of a release.
@@ -334,9 +318,7 @@ class MediaViewerPagerController extends PageController
   /// A move past the next page jumps, so no page between builds or loads.
   Future<void> moveTo(int index) async {
     if (!hasClients) return;
-    final last = (position.maxScrollExtent / position.viewportDimension)
-        .round();
-    final target = index.clamp(0, last);
+    final target = index.clamp(0, _lastPage);
     await _holdWhile(target, () async {
       if (_duration == Duration.zero || (target - page!).abs() > 1) {
         jumpToPage(target);
@@ -346,10 +328,11 @@ class MediaViewerPagerController extends PageController
     });
   }
 
-  /// Jumps to the page [page], ending a hand-off drag in progress where it
-  /// stands, since the release of that drag would settle from the page left.
+  /// Jumps to the page [page], ending a drag in progress where it stands,
+  /// since the release of that drag would settle from the page left.
   @override
   void jumpToPage(int page) {
+    _aimedPage = page;
     super.jumpToPage(page);
     if (!_isDragging) return;
     _isDragging = false;
@@ -358,9 +341,6 @@ class MediaViewerPagerController extends PageController
 
   /// Settles on the page [index] on the theme's spring, seeded with the
   /// release [velocity] in logical px per second along the scroll.
-  ///
-  /// It drives the position whatever the pager's physics, so a hand-off
-  /// release settles while the pager stays locked.
   Future<void> settleTo(int index, double velocity) async {
     if (!hasClients) return;
     await _holdWhile(index, () async {
@@ -372,12 +352,18 @@ class MediaViewerPagerController extends PageController
     });
   }
 
-  @override
+  /// Moves the pager by [dx], a drag's horizontal distance on the screen, and
+  /// returns the part of [dx] it did not use.
+  ///
+  /// The drag starts where the pager stands, from the page it heads to. It
+  /// never crosses that page against the way of its first move, nor the pager's
+  /// first and last page, nor the page beside it.
   double drag(double dx) {
     if (!hasClients) return dx;
     if (!_isDragging) {
-      _beginDrag();
       _isDragging = true;
+      _dragFrom = page!;
+      _dragWay = 0;
     }
     _epoch++;
     _movingTo = null;
@@ -385,10 +371,9 @@ class MediaViewerPagerController extends PageController
     final sign = axisDirectionIsReversed(position.axisDirection) ? 1 : -1;
     final move = sign * dx;
     if (_dragWay == 0) _dragWay = move.sign;
-    if (move != 0) _lastWay = move.sign;
     final pixels = position.pixels;
     final width = position.viewportDimension;
-    final rest = startPage * width;
+    final rest = _aimedPage * width;
     final displacement = pixels - rest;
     final lower = displacement > 0 && _dragWay >= 0
         ? rest
@@ -406,71 +391,43 @@ class MediaViewerPagerController extends PageController
     return dx - applied * sign;
   }
 
-  @override
-  Future<void> release(double velocityX, {double? commitDistance}) async {
+  /// Settles the drag as it ends at [velocityX] logical px per second on the
+  /// screen, by the pager's own travel.
+  Future<void> release(double velocityX) => _endDrag((sign) {
+    final velocity = sign * velocityX;
+    final target = MediaViewerPagePhysics.targetPage(
+      start: _aimedPage,
+      from: _dragFrom,
+      page: page!,
+      velocity: velocity,
+      lastPage: _lastPage,
+    );
+    return settleTo(target, velocity);
+  });
+
+  /// Settles the drag one page on from the one the pager heads to, [way] being
+  /// 1 for the page to the left on the screen, -1 for the one to the right, and
+  /// 0 to go back, seeded with [velocityX] logical px per second.
+  Future<void> lift(int way, double velocityX) => _endDrag((sign) {
+    final target = (_aimedPage + sign * way).clamp(0, _lastPage);
+    return settleTo(target, sign * velocityX);
+  });
+
+  int get _lastPage => math.max(
+    0,
+    (position.maxScrollExtent / position.viewportDimension).round(),
+  );
+
+  /// Ends the drag, if one runs, by [settle], which gets the way of the scroll
+  /// against the screen.
+  Future<void> _endDrag(Future<void> Function(int sign) settle) async {
     if (!_isDragging) return;
     _isDragging = false;
     if (!hasClients) {
       _setHolding(false);
       return;
     }
-    final sign = axisDirectionIsReversed(position.axisDirection) ? 1 : -1;
-    await settleTo(
-      MediaViewerPagePhysics.targetPage(
-        start: startPage,
-        from: _dragFrom,
-        page: page!,
-        velocity: sign * velocityX,
-        lastPage: math.max(
-          0,
-          (position.maxScrollExtent / position.viewportDimension).round(),
-        ),
-        commit: commitDistance == null
-            ? null
-            : _commitWay(
-                position.pixels - _dragFrom * position.viewportDimension,
-                lastWay: _lastWay,
-                distance: commitDistance,
-              ),
-      ),
-      sign * velocityX,
-    );
-  }
-
-  /// The way, 1 or -1 along the scroll, a drag of [travel] px pages once it
-  /// has gone [distance] px and its [lastWay] matches; else 0.
-  static int _commitWay(
-    double travel, {
-    required double lastWay,
-    required double distance,
-  }) {
-    final isCommitted = travel.abs() >= distance && travel.sign == lastWay;
-    return isCommitted ? travel.sign.toInt() : 0;
-  }
-
-  /// The way a slow release of the pager's own drag pages: a native trackpad
-  /// pan's by its fingers' travel, as a web trackpad swipe's; null otherwise.
-  int? _ownDragCommit() {
-    if (_dragKind != PointerDeviceKind.trackpad) return null;
-    return _commitWay(
-      _panTravel,
-      lastWay: _panWay,
-      distance: mediaViewerTrackpadCommitTravel,
-    );
-  }
-
-  void _startPan(PointerPanZoomStartEvent event) {
-    _panTravel = 0;
-    _panWay = 0;
-  }
-
-  /// Notes a native pan's move in the pager's own px, as the scroll counts;
-  /// the scroll's own drag withholds its slop.
-  void _followPan(PointerPanZoomUpdateEvent event) {
-    final sign = axisDirectionIsReversed(position.axisDirection) ? 1 : -1;
-    final move = sign * event.localPanDelta.dx;
-    _panTravel += move;
-    if (move != 0) _panWay = move.sign;
+    await settle(axisDirectionIsReversed(position.axisDirection) ? 1 : -1);
   }
 
   @override
@@ -481,26 +438,17 @@ class MediaViewerPagerController extends PageController
     super.dispose();
   }
 
-  /// Starts a drag where the pager stands, from the page a move or settle in
-  /// flight heads to, so a quick second swipe pages on from there.
-  ///
-  /// The drag never crosses that page against the way of its first move.
-  void _beginDrag([PointerDeviceKind? kind]) {
-    startPage = _movingTo ?? _heading ?? currentPage;
-    _dragFrom = page!;
-    _dragKind = kind;
-    _dragWay = 0;
-    _lastWay = 0;
-    _heading = null;
-  }
-
   /// Holds the page from the start of [move] to its end, unless a newer move
   /// or drag took over.
   Future<void> _holdWhile(int target, Future<void> Function() move) async {
     final epoch = ++_epoch;
-    _heading = null;
+    _isDragging = false;
+    _aimedPage = target;
     _movingTo = target;
-    _setHolding(true);
+    _isHolding = true;
+    // A move that takes over another one changes the page headed to while the
+    // hold stays, and its first frame moves nothing.
+    notifyListeners();
     try {
       await move();
     } finally {
@@ -527,6 +475,9 @@ class MediaViewerPagerController extends PageController
     await settling.future;
   }
 
+  /// Heads to the page a scroll of the pager's own settles on.
+  void _onOwnSettle(int page) => _aimedPage = page;
+
   void _setHolding(bool value) {
     if (_isDisposed || _isHolding == value) return;
     _isHolding = value;
@@ -534,30 +485,23 @@ class MediaViewerPagerController extends PageController
   }
 }
 
-/// Draws the items as pages the EndUser swipes between, with [controller]
-/// paging them and no Tab stop or key of its own.
-///
-/// While [isLocked], a zoomed item or a hand-off drag, the EndUser's own drag
-/// cannot move the pager.
+/// Draws the items as pages that [controller] moves, with no Tab stop, key,
+/// drag, or wheel of its own.
 class MediaViewerPager extends StatelessWidget {
   const new({
     super.key,
     required this.controller,
     required this.itemCount,
-    required this.isLocked,
     required this.itemBuilder,
     required this.indexOfPageKey,
     required this.onSettled,
   });
 
-  /// Pages the items and holds the page a drag started from.
+  /// Pages the items.
   final MediaViewerPagerController controller;
 
   /// How many pages the pager holds.
   final int itemCount;
-
-  /// Whether the pager ignores the EndUser's own drag.
-  final bool isLocked;
 
   /// Builds the page at an index.
   final IndexedWidgetBuilder itemBuilder;
@@ -566,51 +510,36 @@ class MediaViewerPager extends StatelessWidget {
   /// keeps its state as pages before it leave.
   final int Function(Key key) indexOfPageKey;
 
-  /// Called with the page the pager rests on each time its scroll ends on a
-  /// whole page, so a swipe changes the item in view once, as it settles.
+  /// Called with the page the pager rests on each time a scroll of its own ends
+  /// on a whole page.
   final ValueChanged<int> onSettled;
 
   @override
   Widget build(BuildContext context) {
-    return NotificationListener<ScrollNotification>(
+    return NotificationListener<ScrollEndNotification>(
       onNotification: (notification) {
-        if (notification.depth != 0) return false;
-        switch (notification) {
-          case ScrollStartNotification(:final dragDetails?):
-            controller._beginDrag(dragDetails.kind);
-          case ScrollEndNotification() when controller._isAtRest:
-            controller._heading = null;
-            onSettled(controller.currentPage);
-          default:
-        }
+        final isOwn = notification.depth == 0 && !controller.isHoldingPage;
+        if (isOwn && controller._isAtRest) onSettled(controller.currentPage);
         return false;
       },
-      child: Listener(
-        onPointerPanZoomStart: controller._startPan,
-        onPointerPanZoomUpdate: controller._followPan,
-        child: PageViewLayout.builder(
-          controller: controller,
-          physics: isLocked
-              ? const NeverScrollableScrollPhysics()
-              : MediaViewerPagePhysics(
-                  startPage: () => controller.startPage,
-                  dragFrom: () => controller._dragFrom,
-                  resumePage: () =>
-                      controller._isDragging ? null : controller._heading,
-                  commit: controller._ownDragCommit,
-                  onSettle: (page) => controller._heading = page,
-                  settleSpring: StratumTheme.of(context).animation.pageSnap,
-                  isInstant: context.reducesMotion,
-                ),
-          pageSnapping: false,
-          focusable: false,
-          itemCount: itemCount,
-          itemBuilder: itemBuilder,
-          findChildIndexCallback: (key) {
-            final place = indexOfPageKey(key);
-            return place < 0 ? null : place;
-          },
+      child: PageViewLayout.builder(
+        controller: controller,
+        physics: MediaViewerPagePhysics(
+          startPage: () => controller.aimedPage,
+          dragFrom: () => controller.aimedPage.toDouble(),
+          isHeld: () => controller.isHoldingPage,
+          onSettle: controller._onOwnSettle,
+          settleSpring: StratumTheme.of(context).animation.pageSnap,
+          isInstant: context.reducesMotion,
         ),
+        pageSnapping: false,
+        focusable: false,
+        itemCount: itemCount,
+        itemBuilder: itemBuilder,
+        findChildIndexCallback: (key) {
+          final place = indexOfPageKey(key);
+          return place < 0 ? null : place;
+        },
       ),
     );
   }

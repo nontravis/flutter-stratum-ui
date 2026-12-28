@@ -401,14 +401,24 @@
 - A picture that loads after the placeholder it replaces now fades in over the placeholder, which stays fully opaque until
   the fade ends, instead of both fading on one curve, so the black ground no longer shows through mid-fade and the media
   viewer's first open no longer blinks. A picture that replaces a shown one dissolves the old one away over the new one.
-- At 1x a trackpad swipe on the media viewer, on the web as well as a native pan, now moves the page with the fingers
-  and, once they lift, settles back unless it travelled 50 logical px and ended moving the same way, or flung past 650
-  logical px per second, at any viewer width, so a slow swipe no longer settles back on a wide viewer; the momentum
-  after the lift moves nothing. A touch, stylus, or mouse drag keeps the third of the width. A mostly vertical trackpad
-  swipe at 1x moves no page. A native pan no longer lands on the next page however short it is. A mouse wheel now
-  moves one page per burst only once the burst travels about 50 logical px, in the way it travels, and a burst that
-  moves no page, such as one toward the first item, leaves the rest of its travel free to page. A browser that reports
-  a trackpad as a mouse, such as Firefox, pages as a mouse wheel does.
+- At 1x a trackpad swipe on the media viewer, on the web as well as a native pan, now moves the page with the fingers.
+  Once they lift it moves one item when it travelled 50 logical px and ended moving the same way, went past 650 logical
+  px per second, or is a flick, light or hard, that momentum follows; otherwise it settles back. That holds at any
+  viewer width, so a slow swipe no longer settles back on a wide viewer, and the momentum after the lift moves nothing. A
+  touch, stylus, or mouse drag keeps the third of the width. A mostly vertical trackpad swipe at 1x moves no page. A
+  turn of a mouse wheel, however many notches it has, moves one page once it travels about 50 logical px, in the way it
+  travels; one that moves no page, such as one toward the first item, leaves the rest of its travel free to page.
+- Quick swipes on the media viewer now move one item each, however fast they follow each other, on a trackpad, by
+  touch, and by a mouse drag. Each counts from the item the viewer is already heading to, and a swipe is heard while a
+  key, a button, a thumbnail, or a wheel notch still moves the page. In browsers that say whether a wheel event is
+  momentum, the viewer goes by that; in the others it tells a new swipe from the momentum of the last one by its pause
+  and speed, where a light swipe right after another can still go unheard. A trackpad in Firefox now swipes like any
+  other.
+- The media viewer's counter, title, caption, actions, and strip now change as soon as a swipe, key, or button moves the
+  viewer to another item. The item's file, clip, and spoken name still wait until the page rests.
+- A swipe now pages the media viewer from the side buttons, the bars, the gap between two pages, and a page that is on
+  its way out. A slider keeps its own drag, and so do the strip and a zoomed item.
+- Shift with the mouse wheel now pages the media viewer on every item, a text included.
 - A disabled link draws its normal look in gray, faded; a disabled `LinkifiedText` grays only its links.
 - A disabled accordion or accordion group fades as one, with no per-part disabled look.
 - Breaking: `StratumLinkTextStyle.disabledColor` is removed; to fade a link without the gray, disable it through a

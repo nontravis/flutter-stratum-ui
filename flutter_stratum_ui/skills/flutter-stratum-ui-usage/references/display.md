@@ -1519,10 +1519,14 @@ while it can work. Your actions and the ready ones are not among them: they stay
 button or key, and Esc closes it. On a text page Up and Down scroll the text; on a PDF page they scroll too, and
 PageUp and PageDown step to the previous and next page. When the wait for a file in view ends, a screen reader hears
 the item's name, or the card's lines when there is nothing to show. At 1x a trackpad swipe moves the item
-with the fingers and, once they lift, settles back unless it travelled 50 logical px and ended moving the same way, or
-flung past 650 logical px per second (a mostly vertical swipe moves no item), and a mouse wheel burst moves one item
-once it travels about 50 logical px; the counter, title, and strip change once the page rests; a zoomed item pans on
-the wheel or trackpad, and a long caption or the strip takes the wheel over it. The strip keeps the current thumbnail
+with the fingers and, once they lift, moves one item when it travelled 50 logical px and ended moving the same way, went
+past 650 logical px per second, or is a flick that momentum follows; else it settles back, and a mostly vertical swipe
+moves no item. Quick swipes move one item each, by trackpad, touch, or mouse drag. A swipe pages wherever it starts, the
+side buttons and bars included; a slider you put in a previewer or among the actions keeps its own drag. One turn of a
+mouse wheel moves one item once it travels about 50 logical px, and Shift with the wheel pages on a text too. The
+counter, title, caption, actions, and strip change as soon as the viewer heads to an item; its file, clip, and spoken
+name wait until the page rests. A zoomed item pans on the wheel or trackpad, and a long caption or the strip takes the
+wheel over it. The strip keeps the current thumbnail
 at the middle of the viewer; dragging it (a finger, a stylus, or the mouse's primary button), flinging it, or wheeling
 it makes the thumbnail under the middle the item in view at once, and on release it settles on the nearest thumbnail.
 Every gap between two thumbnails is 6 px, the current one's included. The previous and next buttons keep one inset on

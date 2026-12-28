@@ -28,6 +28,7 @@ import 'package:flutter_stratum_ui/src/components/common/model/text_style/stratu
 import 'package:flutter_stratum_ui/src/components/common/model/widget_style.dart';
 import 'package:flutter_stratum_ui/src/components/display/media_viewer/media_viewer_dismiss.dart';
 import 'package:flutter_stratum_ui/src/components/display/media_viewer/media_viewer_file_page.dart';
+import 'package:flutter_stratum_ui/src/components/display/media_viewer/media_viewer_hand_off.dart';
 import 'package:flutter_stratum_ui/src/components/display/media_viewer/media_viewer_scroll_gestures.dart';
 import 'package:flutter_stratum_ui/src/components/display/media_viewer/media_viewer_zoom.dart';
 import 'package:flutter_stratum_ui/src/themes/theme.dart';
@@ -84,7 +85,7 @@ class MediaViewerTextPage extends StatefulWidget {
   /// The zoom around the page; null on a page that is not in view.
   final MediaViewerZoomController? zoom;
 
-  /// The pager a sideways drag on the text goes to.
+  /// The viewer's swipe, which a sideways drag on the text goes to.
   final MediaViewerHandOff? handOff;
 
   /// Runs on a tap on the text, which the selection would else keep.

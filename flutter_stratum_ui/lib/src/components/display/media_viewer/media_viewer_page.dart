@@ -16,6 +16,7 @@ import 'package:flutter_stratum_ui/src/components/display/media/media_placeholde
 import 'package:flutter_stratum_ui/src/components/display/media_viewer/media_viewer_file_cache.dart';
 import 'package:flutter_stratum_ui/src/components/display/media_viewer/media_viewer_file_mark.dart';
 import 'package:flutter_stratum_ui/src/components/display/media_viewer/media_viewer_file_page.dart';
+import 'package:flutter_stratum_ui/src/components/display/media_viewer/media_viewer_hand_off.dart';
 import 'package:flutter_stratum_ui/src/components/display/media_viewer/media_viewer_held_image.dart';
 import 'package:flutter_stratum_ui/src/components/display/media_viewer/media_viewer_load_wait.dart';
 import 'package:flutter_stratum_ui/src/components/display/media_viewer/media_viewer_route.dart';
@@ -69,7 +70,6 @@ class MediaViewerPage extends StatelessWidget {
     this.loadFailedLabel,
     this.onTap,
     this.onDoubleTap,
-    this.onWheelStep,
   });
 
   /// The item to draw.
@@ -85,7 +85,8 @@ class MediaViewerPage extends StatelessWidget {
   /// widgets, so the picture stays mounted when the page becomes current.
   final MediaViewerZoomController? zoom;
 
-  /// The pager a horizontal drag on the picture goes to while [zoom] is null.
+  /// The viewer's swipe, which a sideways drag on the picture goes to while
+  /// [zoom] is null.
   final MediaViewerHandOff? handOff;
 
   /// Whether to draw the picture at full detail, up to what the highest zoom
@@ -125,10 +126,6 @@ class MediaViewerPage extends StatelessWidget {
 
   /// Runs when a double tap on the picture zooms it.
   final VoidCallback? onDoubleTap;
-
-  /// Runs once per wheel burst over the picture at 1×, with 1 for the next
-  /// item and -1 for the previous one.
-  final ValueChanged<int>? onWheelStep;
 
   /// Reads the screen-reader actions on the item's node, by name; null offers
   /// none.
@@ -250,7 +247,6 @@ class MediaViewerPage extends StatelessWidget {
             zoom: zoom,
             handOff: handOff,
             onDoubleTap: onDoubleTap,
-            onWheelStep: onWheelStep,
             imageBuilder:
                 (context, held, wait, {required onDrawn, required onFailed}) =>
                     _picture(
@@ -316,7 +312,6 @@ class MediaViewerPage extends StatelessWidget {
     controller: zoom,
     handOff: handOff,
     onDoubleTap: onDoubleTap,
-    onWheelStep: onWheelStep,
     child: picture,
   );
 

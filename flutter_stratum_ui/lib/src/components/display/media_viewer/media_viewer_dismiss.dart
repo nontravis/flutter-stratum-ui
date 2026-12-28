@@ -31,6 +31,7 @@ class MediaViewerDismiss extends StatefulWidget {
     required this.isEnabled,
     required this.child,
     this.overlay,
+    this.stageBuilder,
     required this.onClose,
   });
 
@@ -45,6 +46,10 @@ class MediaViewerDismiss extends StatefulWidget {
 
   /// The controls above [child]; they stay in place and fade.
   final Widget? overlay;
+
+  /// Wraps [child] and [overlay] together below the drag, for a gesture that
+  /// covers both and wins a sideways drag before this one.
+  final Widget Function(Widget stage)? stageBuilder;
 
   @override
   State<MediaViewerDismiss> createState() => MediaViewerDismissState();
@@ -81,6 +86,7 @@ class MediaViewerDismissState extends State<MediaViewerDismiss> {
       builder: (context, constraints) {
         _height = constraints.maxHeight;
         final fade = MediaViewerRoute.fadeOf(context);
+        final wrap = widget.stageBuilder ?? (stage) => stage;
         return ListenableBuilder(
           listenable: Listenable.merge([_pose, fade]),
           builder: (context, _) {
@@ -98,21 +104,23 @@ class MediaViewerDismissState extends State<MediaViewerDismiss> {
                 child: DragToClose(
                   direction: DragToCloseDirection.both,
                   isEnabled: widget.isEnabled,
-                  child: StackLayout(
-                    fit: StackFit.expand,
-                    children: [
-                      widget.child,
-                      // The boundary keeps the controls' raster, so a drag
-                      // frame changes only its alpha.
-                      if (widget.overlay case final overlay?)
-                        Transform.translate(
-                          offset: Offset(0, -_pose.offset),
-                          child: Opacity(
-                            opacity: chrome,
-                            child: RepaintBoundary(child: overlay),
+                  child: wrap(
+                    StackLayout(
+                      fit: StackFit.expand,
+                      children: [
+                        widget.child,
+                        // The boundary keeps the controls' raster, so a drag
+                        // frame changes only its alpha.
+                        if (widget.overlay case final overlay?)
+                          Transform.translate(
+                            offset: Offset(0, -_pose.offset),
+                            child: Opacity(
+                              opacity: chrome,
+                              child: RepaintBoundary(child: overlay),
+                            ),
                           ),
-                        ),
-                    ],
+                      ],
+                    ),
                   ),
                 ),
               ),

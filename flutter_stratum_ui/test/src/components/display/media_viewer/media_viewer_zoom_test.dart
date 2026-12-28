@@ -2,6 +2,8 @@ import 'package:flutter/gestures.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/media_viewer/media_viewer_item.dart';
 import 'package:flutter_stratum_ui/src/components/display/media_viewer/media_viewer.dart';
+import 'package:flutter_stratum_ui/src/components/display/media_viewer/media_viewer_pager.dart';
+import 'package:flutter_stratum_ui/src/components/display/media_viewer/media_viewer_swipe.dart';
 import 'package:flutter_stratum_ui/src/components/display/media_viewer/media_viewer_zoom.dart';
 import 'package:flutter_stratum_ui/src/themes/theme_application.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -32,10 +34,24 @@ class _Host extends StatefulWidget {
 }
 
 class _HostState extends State<_Host> with SingleTickerProviderStateMixin {
-  late final controller = MediaViewerZoomController(vsync: this);
+  late final MediaViewerZoomController controller = MediaViewerZoomController(
+    vsync: this,
+  )..handOff = _swipe;
+  final _pager = MediaViewerPagerController();
+  late final _swipe = MediaViewerSwipe(
+    pager: _pager,
+    canPage: () => !controller.isZoomed,
+    isLeavingItem: () => false,
+    pageBy: (step) {
+      widget.wheelSteps?.add(step);
+      return true;
+    },
+  );
 
   @override
   void dispose() {
+    _swipe.dispose();
+    _pager.dispose();
     controller.dispose();
     super.dispose();
   }
@@ -52,16 +68,18 @@ class _HostState extends State<_Host> with SingleTickerProviderStateMixin {
         isWeb: widget.isWeb,
         child: Focus(
           autofocus: true,
-          child: Stack(
-            fit: StackFit.expand,
-            children: [
-              MediaViewerZoom(
-                controller: controller,
-                onWheelStep: widget.wheelSteps?.add,
-                child: const ColoredBox(color: Color(0xFFCC3333)),
-              ),
-              ?widget.overlay,
-            ],
+          child: MediaViewerSwipeArea(
+            swipe: _swipe,
+            child: Stack(
+              fit: StackFit.expand,
+              children: [
+                MediaViewerZoom(
+                  controller: controller,
+                  child: const ColoredBox(color: Color(0xFFCC3333)),
+                ),
+                ?widget.overlay,
+              ],
+            ),
           ),
         ),
       ),

@@ -1,4 +1,3 @@
-import 'dart:async' show unawaited;
 import 'dart:math' as math;
 
 import 'package:flutter/foundation.dart' show ValueListenable;
@@ -13,6 +12,7 @@ import 'package:flutter/gestures.dart'
 import 'package:flutter_stratum_ui/src/components/common/layout/scroll_frame.dart';
 import 'package:flutter_stratum_ui/src/components/display/media_viewer/media_viewer_block_list.dart';
 import 'package:flutter_stratum_ui/src/components/display/media_viewer/media_viewer_dismiss.dart';
+import 'package:flutter_stratum_ui/src/components/display/media_viewer/media_viewer_hand_off.dart';
 import 'package:flutter_stratum_ui/src/components/display/media_viewer/media_viewer_scrollbar.dart';
 import 'package:flutter_stratum_ui/src/components/display/media_viewer/media_viewer_touch_recognizer.dart';
 import 'package:flutter_stratum_ui/src/components/display/media_viewer/media_viewer_zoom.dart';
@@ -34,7 +34,7 @@ mixin MediaViewerScrollGestures<T extends StatefulWidget> on State<T> {
   /// Whether the page is the one in view, whose chrome is the viewer's own.
   bool get isInView => zoom != null;
 
-  /// The pager a sideways drag goes to.
+  /// The viewer's swipe, which a sideways drag goes to.
   MediaViewerHandOff? get handOff;
 
   /// The room the viewer's chrome takes, which both ends scroll clear of.
@@ -54,8 +54,12 @@ mixin MediaViewerScrollGestures<T extends StatefulWidget> on State<T> {
 
   final _pointers = <int>{};
 
-  /// The pager a sideways drag moves now, else null.
+  /// The swipe that takes what a zoomed page cannot pan of the drag now, else
+  /// null.
   MediaViewerHandOff? _pager;
+
+  /// Whether the viewer's swipe has taken the whole drag.
+  bool _isTaken = false;
   VelocityTracker? _finger;
 
   /// Whether the drag started at the top, so it may pull the viewer away.
@@ -263,6 +267,7 @@ mixin MediaViewerScrollGestures<T extends StatefulWidget> on State<T> {
         : Axis.vertical;
     switch (axis) {
       case Axis.horizontal:
+        if (_isTaken || _handOver()) return;
         // The first move carries the travel the recognizer's slop kept back.
         _dragSideways(isFirst ? moved.dx : delta.dx);
       case Axis.vertical:
@@ -277,6 +282,9 @@ mixin MediaViewerScrollGestures<T extends StatefulWidget> on State<T> {
       return;
     }
     final velocity = details.velocity.pixelsPerSecond;
+    // The swipe hears a lone finger lift by itself; a second one ends it here.
+    if (_isTaken && details.pointerCount > 0) handOff?.release(velocity.dx);
+    _isTaken = false;
     _releasePager(velocity.dx);
     final speed = velocity.dy / _scale;
     _drag?.end(
@@ -328,16 +336,26 @@ mixin MediaViewerScrollGestures<T extends StatefulWidget> on State<T> {
     );
   }
 
+  /// Hands the drag over to the viewer's swipe, unless a zoomed page pans by
+  /// it.
+  bool _handOver() {
+    final swipe = handOff;
+    final isPanning = (zoom?.isZoomed ?? false) && !(swipe?.isLeaving ?? false);
+    final pointer = _pointers.singleOrNull;
+    if (swipe == null || pointer == null || isPanning || _pager != null) {
+      return false;
+    }
+    _isTaken = true;
+    swipe.take(pointer, from: _dragOrigin);
+    return true;
+  }
+
   /// Moves a zoomed page sideways by [moved], and past its bound the pager,
   /// as a drag on a picture does.
   void _dragSideways(double moved) {
     final zoom = this.zoom;
     final pager = _pager ??= handOff;
-    if (pager == null) return;
-    if (zoom == null) {
-      pager.drag(moved);
-      return;
-    }
+    if (pager == null || zoom == null) return;
     final dx = pager.isDisplaced ? pager.drag(moved) : moved;
     final before = zoom.transformation.value.getTranslation().x;
     zoom.panBy(Offset(dx, 0));
@@ -348,7 +366,7 @@ mixin MediaViewerScrollGestures<T extends StatefulWidget> on State<T> {
   void _releasePager(double velocityX) {
     final pager = _pager;
     _pager = null;
-    if (pager != null) unawaited(pager.release(velocityX));
+    pager?.release(velocityX);
   }
 
   /// Takes the part of the drag's [offset], positive downward, that the
