@@ -105,6 +105,7 @@ class BarChartKnobsArgs extends StoryArgs<StratumBarChart> {
     Arg<bool>? showNumbers,
     Arg<bool>? showGridRows,
     Arg<bool>? showBaseRow,
+    Arg<bool>? showBackground,
     Arg<bool>? showTopDates,
     Arg<bool>? showBottomDates,
     required Arg<Preset<DateTime>> today,
@@ -143,6 +144,11 @@ class BarChartKnobsArgs extends StoryArgs<StratumBarChart> {
          'showBaseRow',
          showBaseRow,
          BoolArg(true),
+       )!,
+       this.showBackgroundArg = $initArg(
+         'showBackground',
+         showBackground,
+         BoolArg(false),
        )!,
        this.showTopDatesArg = $initArg(
          'showTopDates',
@@ -186,6 +192,7 @@ class BarChartKnobsArgs extends StoryArgs<StratumBarChart> {
     bool showNumbers = true,
     bool showGridRows = true,
     bool showBaseRow = true,
+    bool showBackground = false,
     bool showTopDates = true,
     bool showBottomDates = true,
     required Preset<DateTime> today,
@@ -224,6 +231,11 @@ class BarChartKnobsArgs extends StoryArgs<StratumBarChart> {
        this.showBaseRowArg = $initArg(
          'showBaseRow',
          Arg.fixed(showBaseRow),
+         null,
+       )!,
+       this.showBackgroundArg = $initArg(
+         'showBackground',
+         Arg.fixed(showBackground),
          null,
        )!,
        this.showTopDatesArg = $initArg(
@@ -288,6 +300,8 @@ class BarChartKnobsArgs extends StoryArgs<StratumBarChart> {
 
   final Arg<bool> showBaseRowArg;
 
+  final Arg<bool> showBackgroundArg;
+
   final Arg<bool> showTopDatesArg;
 
   final Arg<bool> showBottomDatesArg;
@@ -328,6 +342,8 @@ class BarChartKnobsArgs extends StoryArgs<StratumBarChart> {
 
   bool get showBaseRow => showBaseRowArg.value;
 
+  bool get showBackground => showBackgroundArg.value;
+
   bool get showTopDates => showTopDatesArg.value;
 
   bool get showBottomDates => showBottomDatesArg.value;
@@ -361,6 +377,7 @@ class BarChartKnobsArgs extends StoryArgs<StratumBarChart> {
     showNumbersArg,
     showGridRowsArg,
     showBaseRowArg,
+    showBackgroundArg,
     showTopDatesArg,
     showBottomDatesArg,
     todayArg,

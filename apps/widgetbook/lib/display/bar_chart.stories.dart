@@ -185,6 +185,7 @@ final $Playground = _Story(
     showNumbers: args.showNumbers,
     showGridRows: args.showGridRows,
     showBaseRow: args.showBaseRow,
+    showBackground: args.showBackground,
     showTopDates: args.showTopDates,
     showBottomDates: args.showBottomDates,
     today: args.today.build(context),
@@ -364,6 +365,18 @@ Widget _variantsGrid() => VariantsGrid(
           ),
         ),
         VariantCell(caption: 'no data', child: _small(const [])),
+        VariantCell(
+          caption: 'with track',
+          child: _sized(
+            StratumBarChart(
+              bars: _bars([12, -12, 30]),
+              from: _start,
+              to: _end,
+              showBackground: true,
+              customHeight: 120,
+            ),
+          ),
+        ),
       ],
     ),
   ],

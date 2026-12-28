@@ -82,6 +82,7 @@ class StratumBarChart extends StratumStatefulWidget {
     this.showNumbers = true,
     this.showGridRows = true,
     this.showBaseRow = true,
+    this.showBackground = false,
     this.showTopDates = true,
     this.showBottomDates = true,
     this.today,
@@ -141,6 +142,9 @@ class StratumBarChart extends StratumStatefulWidget {
 
   /// Whether the row at zero draws its line, darker than the others.
   final bool showBaseRow;
+
+  /// Whether a gray track as tall as the plot draws behind each bar.
+  final bool showBackground;
 
   /// Whether the first and last date of the period label the plot above it,
   /// formatted from the locale, in the Buddhist era under Thai.
@@ -225,7 +229,9 @@ class _StratumBarChartState extends State<StratumBarChart> {
       ],
       rodWidth: rodWidth,
       radius: theme.radius.xs,
-      track: theme.color.background.control.progress,
+      track: widget.showBackground
+          ? theme.color.background.control.progress
+          : null,
       minY: grid.minY,
       maxY: grid.maxY,
       duration: motion.duration,

@@ -1169,7 +1169,8 @@ chart `slices: [StratumPieSlice(label: 'Direct', value: 28, color: ColorEnum.bra
   share one value range that spans every value and zero.
 - **`StratumBarChart.bars`** — `StratumBar`s in order: `label` (not drawn; it leads the reading), `value`, and an
   optional `color` over the chart's **`color`** (default `brand`). **`from`** and **`to`** name the period the bars
-  cover. A negative bar hangs down; a value that is not finite draws as zero.
+  cover. A negative bar hangs down; a value that is not finite draws as zero. **`showBackground`** (default `false`)
+  draws a gray track as tall as the plot behind each bar.
 - **`StratumPieChart.slices`** — `StratumPieSlice`s (`label`, `value`, `color`) drawn as a donut, clockwise from three
   o'clock; a slice of zero, negative, or non-finite value draws nothing. **`customSize`** sets the side of the round
   ring.

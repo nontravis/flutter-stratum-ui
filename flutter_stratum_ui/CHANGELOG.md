@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- Breaking: `StratumBarChart` draws no gray track behind its bars by default. Pass `showBackground: true` to keep the
+  old look.
 - Fixed: the expired look of `StratumQrCode` and `StratumBarcode` draws its icon in the warning color on a card with
   the large radius and a shadow. The error look draws its icon in the negative color in a square-cornered, stroked box
   in place of the white message card.
