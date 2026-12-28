@@ -154,6 +154,8 @@ final _getters = <String, String Function(StratumLabels)>{
   ),
   'chartLatest': (labels) =>
       labels.chartLatest(_placeholders['value']! as String),
+  'chartThreshold': (labels) =>
+      labels.chartThreshold(_placeholders['value']! as String),
   'chartPoint': (labels) => labels.chartPoint(
     _placeholders['label']! as String,
     _placeholders['value']! as String,
@@ -446,9 +448,9 @@ void main() {
   final en = _messages('stratum_labels_en.arb');
   final th = _messages('stratum_labels_th.arb');
 
-  test('the table holds exactly the 241 built-in string kinds', () {
+  test('the table holds exactly the 242 built-in string kinds', () {
     expect(en.keys.toSet(), _getters.keys.toSet());
-    expect(_getters, hasLength(241));
+    expect(_getters, hasLength(242));
   });
 
   test('the back label reads in English and Thai', () {

@@ -5,9 +5,11 @@ import 'package:flutter_stratum_ui/src/components/common/loading/loading_fractio
 import 'package:flutter_stratum_ui/src/components/common/model/chart/chart_compare.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/chart/stratum_chart_layout.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/chart/stratum_chart_metrics.dart';
+import 'package:flutter_stratum_ui/src/components/common/model/chart/stratum_chart_threshold.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/widget_style.dart';
 import 'package:flutter_stratum_ui/src/components/display/chart_graph/chart_compare_marker.dart';
 import 'package:flutter_stratum_ui/src/components/display/chart_graph/chart_date_labels.dart';
+import 'package:flutter_stratum_ui/src/components/display/chart_graph/chart_threshold_line.dart';
 import 'package:flutter_stratum_ui/src/components/display/chart_graph/chart_today_marker.dart';
 import 'package:flutter_stratum_ui/src/components/display/chart_graph/chart_value_rows.dart';
 import 'package:flutter_stratum_ui/src/themes/animation.dart';
@@ -71,6 +73,7 @@ class ChartFrame extends StatelessWidget {
     this.bottomDates,
     this.today,
     this.compare,
+    this.threshold,
     this.plotFor,
     this.motion = ChartMotion.none,
     this.overlay,
@@ -85,6 +88,10 @@ class ChartFrame extends StatelessWidget {
   final ChartDates? bottomDates;
   final ChartToday? today;
   final ChartCompare? compare;
+
+  /// The line to draw at a value of [grid], which must hold it, or null for
+  /// none.
+  final StratumChartThreshold? threshold;
   final bool loading;
   final ChartMotion motion;
   final Widget? overlay;
@@ -110,8 +117,9 @@ class ChartFrame extends StatelessWidget {
   static bool _isLength(double? value) =>
       value != null && value.isFinite && value > 0;
 
-  /// The plot with the today marker over it, and the compare marker when
-  /// [showsCompare], when there are any and the chart is not [loading].
+  /// The plot with the threshold over it, then the today marker, then the
+  /// compare marker when [showsCompare], when there are any and the chart is
+  /// not [loading].
   ///
   /// The plot sits at the same place in the same widgets whether or not a
   /// marker shows, so a marker toggling never remounts the engine and drops
@@ -124,6 +132,7 @@ class ChartFrame extends StatelessWidget {
     double lineLead = 0,
   }) {
     final today = this.today;
+    final threshold = this.threshold;
     final shown = room?.grid;
     var compare = this.compare;
     final isPercentAbove = room?.isPercentAbove ?? (compare?.percent ?? 0) >= 0;
@@ -142,6 +151,15 @@ class ChartFrame extends StatelessWidget {
         clipBehavior: Clip.none,
         children: [
           plot!,
+          if (!loading && threshold != null && shown != null)
+            ChartThresholdMarker(
+              threshold: threshold,
+              minY: shown.minY,
+              maxY: shown.maxY,
+              themeMode: shown.themeMode,
+              duration: motion.duration,
+              curve: motion.curve,
+            ),
           if (!loading && today != null)
             ChartTodayMarker(
               today: today,

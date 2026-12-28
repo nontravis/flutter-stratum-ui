@@ -96,6 +96,7 @@
   "chartTypePie": "แผนภูมิวงกลม",
   "chartSummaryPeriod": "{from} ถึง {to}",
   "chartLatest": "ล่าสุด {value}",
+  "chartThreshold": "เกณฑ์ {value}",
   "chartPoint": "{label}, {value}",
   "chartSeriesPoint": "{series}, {label}, {value}",
   "chartBucket": "{from} ถึง {to}, ต่ำสุด {low}, สูงสุด {high}, ล่าสุด {last}",

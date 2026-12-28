@@ -6,6 +6,7 @@ import 'package:flutter_stratum_ui/src/components/common/base/stateful_widget.da
 import 'package:flutter_stratum_ui/src/components/common/layout/container_layout.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/chart/chart_compare.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/chart/stratum_chart_layout.dart';
+import 'package:flutter_stratum_ui/src/components/common/model/chart/stratum_chart_threshold.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/chart/stratum_line_curve.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/chart/stratum_line_point.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/chart/stratum_line_series.dart';
@@ -40,7 +41,8 @@ import 'package:material_ui/material_ui.dart' hide Badge;
 /// [showTopDates] and [showBottomDates] label the first and last date of the
 /// period above and below the plot. [showDiff] marks the change of the first
 /// series, from its first point or [compareValue] to its last, with a dashed
-/// arrow and its percent. With [curve] in steps every line holds a value until
+/// arrow and its percent. [threshold] draws a dashed line at a value that
+/// matters. With [curve] in steps every line holds a value until
 /// the next point, then jumps, and [showDots] puts a dot at each change.
 /// While [loading] the plot is a placeholder line in the skeleton shimmer, held
 /// still while motion is reduced; with no point in the period the grid draws
@@ -74,7 +76,8 @@ import 'package:material_ui/material_ui.dart' hide Badge;
 ///   type, the period, the today word with its weekday and day when it marks
 ///   today, the latest value of the first series, and the change marker's
 ///   change, such as "Line chart, Mar 1, 2025 to Mar 31, 2025,
-///   Latest 5, Up 1.54 percent"
+///   Latest 5, Up 1.54 percent", then the label of the threshold, or
+///   "Threshold 250" when it has none
 /// - Reads one node for each series after the summary when there are two or
 ///   more, naming its `label` (or "Series 1" by place), point count, low,
 ///   high, and latest value; each series and each point has its own stretch
@@ -83,7 +86,8 @@ import 'package:material_ui/material_ui.dart' hide Badge;
 ///   value, as "Mar 1, 2025, 2"; with more, each series splits the period
 ///   into equal runs read as first and last date, low, high, and last value
 /// - [chartTypeLabel] replaces the type word, [upLabel] and [downLabel]
-///   replace the change phrase, and [semanticsLabel] replaces the whole
+///   replace the change phrase, [thresholdLabel] replaces the threshold word,
+///   and [semanticsLabel] replaces the whole
 ///   summary; [formatValue] words the values it reads
 /// - Tells lines apart by more than color only when the app pairs each with a
 ///   [StratumChartLegend] entry
@@ -106,6 +110,8 @@ class StratumLineChart extends StratumStatefulWidget {
     this.showBottomDates = true,
     this.today,
     this.todayLabel,
+    this.threshold,
+    this.thresholdLabel,
     this.showDiff = false,
     this.compareValue,
     this.formatValue,
@@ -117,6 +123,11 @@ class StratumLineChart extends StratumStatefulWidget {
     super.loading,
     this.customStyle,
   }) : assert(
+         thresholdLabel != '',
+         'StratumLineChart.thresholdLabel must not be empty; pass null for the '
+         'built-in word.',
+       ),
+       assert(
          loadingLabel != '',
          'StratumLineChart.loadingLabel must not be empty; pass null for the '
          'built-in loading label.',
@@ -211,6 +222,19 @@ class StratumLineChart extends StratumStatefulWidget {
   /// one.
   final String? todayLabel;
 
+  /// A dashed line across the plot at a value that matters, such as a limit or
+  /// a goal, or null for none.
+  ///
+  /// It runs over the lines, its label above its start, or below it with no
+  /// room above, on one line that ends in an ellipsis when cut. The value range
+  /// grows by whole steps to take the value in. A value that is not finite, a
+  /// chart with no data, and one that is [loading] draw none.
+  final StratumChartThreshold? threshold;
+
+  /// The word before the value in the summary when [threshold] has no label,
+  /// instead of "Threshold".
+  final String? thresholdLabel;
+
   /// Whether to mark the change of the first series: a dashed arrow from the
   /// level of the start value to the level of its last value, with the signed
   /// percent at the tip end.
@@ -268,9 +292,10 @@ class _StratumLineChartState extends State<StratumLineChart> {
     final percent = start == null
         ? null
         : ChartCompare.percentChange(start, dated.first.last.value);
+    final threshold = _thresholdOver(dated);
     final range = _ValueRange.of(
       dated,
-      include: percent == null ? null : start,
+      include: [if (percent != null) ?start, ?threshold?.value.toDouble()],
     );
     final grid = ChartGrid(
       low: range.min,
@@ -314,7 +339,7 @@ class _StratumLineChartState extends State<StratumLineChart> {
     final format = ChartReadFormat.of(context, formatValue: widget.formatValue);
     final dates = ChartDates(from: widget.from, to: widget.to);
     return ChartReading(
-      label: _label(context, format, dated, percent, today),
+      label: _label(context, format, dated, percent, today, threshold),
       child: ContainerLayout(
         style: widget.resolveStyle(
           context,
@@ -330,6 +355,7 @@ class _StratumLineChartState extends State<StratumLineChart> {
           topDates: widget.showTopDates ? dates : null,
           bottomDates: widget.showBottomDates ? dates : null,
           today: today,
+          threshold: threshold,
           compare: percent == null
               ? null
               : _compare(
@@ -363,6 +389,7 @@ class _StratumLineChartState extends State<StratumLineChart> {
     List<List<StratumLinePoint>> dated,
     double? percent,
     ChartToday? today,
+    StratumChartThreshold? threshold,
   ) {
     final labels = format.labels;
     if (widget.loading) return widget.loadingLabel ?? labels.loadingLabel;
@@ -389,6 +416,11 @@ class _StratumLineChartState extends State<StratumLineChart> {
               up: widget.upLabel,
               down: widget.downLabel,
             ),
+      threshold: chartThresholdReading(
+        format,
+        threshold,
+        word: widget.thresholdLabel,
+      ),
     );
   }
 
@@ -411,6 +443,14 @@ class _StratumLineChartState extends State<StratumLineChart> {
         to: span.end,
       ),
     );
+  }
+
+  /// The threshold to draw over [dated], null with no point or a value that is
+  /// not finite.
+  StratumChartThreshold? _thresholdOver(List<List<StratumLinePoint>> dated) {
+    final threshold = widget.threshold;
+    if (threshold == null || !threshold.value.isFinite) return null;
+    return dated.any((points) => points.isNotEmpty) ? threshold : null;
   }
 
   ChartToday? _today(LineChartSpan span) {
@@ -515,15 +555,18 @@ class _StratumLineChartState extends State<StratumLineChart> {
 }
 
 /// The lowest and highest value of the points every series draws and of the
-/// marker's start; an empty chart reads zero for both.
+/// marks beside them; an empty chart reads zero for both.
 class _ValueRange {
   const new(this.min, this.max);
 
-  static _ValueRange of(List<List<StratumLinePoint>> drawn, {double? include}) {
+  static _ValueRange of(
+    List<List<StratumLinePoint>> drawn, {
+    List<double> include = const [],
+  }) {
     final values = [
       for (final points in drawn)
         for (final point in points) point.value.toDouble(),
-      ?include,
+      ...include,
     ];
     if (values.isEmpty) return const _ValueRange(0, 0);
     return _ValueRange(

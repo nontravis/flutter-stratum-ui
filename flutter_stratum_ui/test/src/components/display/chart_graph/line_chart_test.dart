@@ -9,6 +9,7 @@ import 'package:flutter_stratum_ui/src/components/common/l10n/built_in_labels.da
 import 'package:flutter_stratum_ui/src/components/common/model/chart/chart_compare.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/chart/stratum_chart_layout.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/chart/stratum_chart_metrics.dart';
+import 'package:flutter_stratum_ui/src/components/common/model/chart/stratum_chart_threshold.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/chart/stratum_line_curve.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/chart/stratum_line_point.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/chart/stratum_line_series.dart';
@@ -20,7 +21,9 @@ import 'package:flutter_stratum_ui/src/components/display/chart_graph/chart_comp
 import 'package:flutter_stratum_ui/src/components/display/chart_graph/chart_date_labels.dart';
 import 'package:flutter_stratum_ui/src/components/display/chart_graph/chart_legend.dart';
 import 'package:flutter_stratum_ui/src/components/display/chart_graph/chart_loading_plot.dart';
+import 'package:flutter_stratum_ui/src/components/display/chart_graph/chart_threshold_line.dart';
 import 'package:flutter_stratum_ui/src/components/display/chart_graph/chart_today_marker.dart';
+import 'package:flutter_stratum_ui/src/components/display/chart_graph/chart_value_rows.dart';
 import 'package:flutter_stratum_ui/src/components/display/chart_graph/line_chart.dart';
 import 'package:flutter_stratum_ui/src/themes/config/animation_config.dart';
 import 'package:flutter_stratum_ui/src/themes/constant/color.dart';
@@ -72,6 +75,8 @@ Widget _chart(
   String? upLabel,
   String? downLabel,
   String Function(num value)? formatValue,
+  StratumChartThreshold? threshold,
+  String? thresholdLabel,
   DateTime? from,
   DateTime? to,
   DateTime? today,
@@ -88,6 +93,8 @@ Widget _chart(
     upLabel: upLabel,
     downLabel: downLabel,
     formatValue: formatValue,
+    threshold: threshold,
+    thresholdLabel: thresholdLabel,
     series: series,
     from: from ?? _from,
     to: to ?? _to,
@@ -2734,6 +2741,166 @@ void main() {
       await tester.pump(const Duration(milliseconds: 201));
 
       expect(tester.hasRunningAnimations, isFalse);
+    });
+  });
+
+  group('a threshold', () {
+    Future<List<String?>> numbersWith(
+      WidgetTester tester,
+      StratumChartThreshold threshold,
+    ) async {
+      await tester.pumpWidget(
+        themedHost(
+          _chart([
+            _series([0, 8]),
+          ], threshold: threshold),
+        ),
+      );
+      return [
+        for (final row in tester.widgetList<ChartEstimateLine>(
+          find.byType(ChartEstimateLine),
+        ))
+          row.number,
+      ];
+    }
+
+    testWidgets('a threshold outside the values widens the range by whole '
+        'ticks', (tester) async {
+      expect(
+        await numbersWith(tester, const StratumChartThreshold(value: 12)),
+        ['0', '5', '10', '15'],
+      );
+      expect(
+        await numbersWith(tester, const StratumChartThreshold(value: -4)),
+        ['-10', '-5', '0', '5', '10'],
+      );
+      expect(
+        tester.getSize(find.byType(StratumLineChart)).height,
+        const StratumChartMetrics().defaultHeightOf(
+          StratumChartLayout.full,
+          isMirrored: true,
+        ),
+      );
+    });
+
+    testWidgets('a threshold that is not finite, a chart with no data, and a '
+        'loading chart draw none', (tester) async {
+      final handle = tester.ensureSemantics();
+      const threshold = StratumChartThreshold(value: 12, label: 'Limit');
+      await tester.pumpWidget(
+        themedHost(
+          _chart([
+            _series([0, 8]),
+          ], threshold: threshold),
+        ),
+      );
+      expect(find.byType(ChartThresholdLine), findsOneWidget);
+
+      for (final (chart, reading) in [
+        (
+          _chart(
+            [
+              _series([0, 8]),
+            ],
+            threshold: const StratumChartThreshold(
+              value: double.infinity,
+              label: 'Limit',
+            ),
+          ),
+          'Line chart, Jan 1, 2026 to Jan 11, 2026, Latest 8',
+        ),
+        (_chart(const [], threshold: threshold), 'No data'),
+        (
+          _chart(
+            [
+              _series([0, 8]),
+            ],
+            threshold: threshold,
+            loading: true,
+          ),
+          'Loading',
+        ),
+      ]) {
+        await tester.pumpWidget(themedHost(chart));
+        expect(find.byType(ChartThresholdLine), findsNothing);
+        expect(chartReadingLabel(tester), reading);
+      }
+      handle.dispose();
+    });
+
+    for (final (language, summary, word) in [
+      ('en', 'Line chart, Jan 1, 2026 to Jan 11, 2026, Latest 8', 'Threshold'),
+      ('th', 'แผนภูมิเส้น, 1 ม.ค. 2569 ถึง 11 ม.ค. 2569, ล่าสุด 8', 'เกณฑ์'),
+    ]) {
+      testWidgets('the summary ends with the threshold in $language', (
+        tester,
+      ) async {
+        final handle = tester.ensureSemantics();
+        Future<String> reading(Widget chart) async {
+          await tester.pumpWidget(themedHost(chartInLocale(language, chart)));
+          await tester.pump();
+          return chartReadingLabel(tester);
+        }
+
+        const bare = StratumChartThreshold(value: 250);
+        expect(
+          await reading(
+            _chart([
+              _series([0, 8]),
+            ], threshold: bare),
+          ),
+          '$summary, $word 250',
+        );
+        expect(
+          await reading(
+            _chart(
+              [
+                _series([0, 8]),
+              ],
+              threshold: bare,
+              thresholdLabel: 'Limit',
+            ),
+          ),
+          '$summary, Limit 250',
+        );
+        expect(
+          await reading(
+            _chart(
+              [
+                _series([0, 8]),
+              ],
+              threshold: const StratumChartThreshold(
+                value: 250,
+                label: 'Auto top-up',
+              ),
+              thresholdLabel: 'Limit',
+            ),
+          ),
+          '$summary, Auto top-up',
+        );
+        expect(
+          await reading(
+            _chart(
+              [
+                _series([0, 8]),
+              ],
+              threshold: bare,
+              formatValue: (value) => '$value kg',
+            ),
+          ),
+          '$summary kg, $word 250 kg',
+        );
+        handle.dispose();
+      });
+    }
+
+    test('an empty threshold label asserts', () {
+      expect(
+        () => _chart([
+          _series([0, 8]),
+        ], thresholdLabel: ''),
+        throwsAssertionError,
+      );
     });
   });
 

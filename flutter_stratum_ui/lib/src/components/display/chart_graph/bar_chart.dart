@@ -9,6 +9,7 @@ import 'package:flutter_stratum_ui/src/components/common/base/stateful_widget.da
 import 'package:flutter_stratum_ui/src/components/common/layout/container_layout.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/chart/stratum_bar.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/chart/stratum_chart_layout.dart';
+import 'package:flutter_stratum_ui/src/components/common/model/chart/stratum_chart_threshold.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/widget_style.dart';
 import 'package:flutter_stratum_ui/src/components/display/chart_graph/chart_bar_width.dart';
 import 'package:flutter_stratum_ui/src/components/display/chart_graph/chart_color.dart';
@@ -38,6 +39,7 @@ import 'package:material_ui/material_ui.dart' hide Badge;
 /// from 12 px to [maxBarWidth], and narrows when 12 px do not fit. The period
 /// [from] to [to] names the span the bars cover; [showTopDates] and
 /// [showBottomDates] label its first and last date above and below the plot.
+/// [threshold] draws a dashed line at a value that matters.
 /// While [loading] the plot is placeholder rods in the skeleton shimmer, held
 /// still while motion is reduced; with no bar the grid draws empty and reads
 /// the no-data word. Fills the parent's width at the default chart height of
@@ -66,7 +68,8 @@ import 'package:material_ui/material_ui.dart' hide Badge;
 /// - Reads as one image whose summary names the chart type, the period, the
 ///   today word with its weekday and day when it marks today, and the last
 ///   bar's value, such as "Bar chart, Mar 1, 2025 to Mar 7, 2025,
-///   Latest 9"; reads the loading word while loading and the no-data word
+///   Latest 9", then the label of the threshold, or "Threshold 250" when it
+///   has none; reads the loading word while loading and the no-data word
 ///   with no bar, then the today word with its weekday and day when it marks
 ///   today
 /// - Reads one node over each bar's slot, as "Mon, 4", so touch lands on the
@@ -75,8 +78,9 @@ import 'package:material_ui/material_ui.dart' hide Badge;
 /// - Reads both amounts of a bar with a `downValue` as given, each after its
 ///   [seriesLabel] or [downSeriesLabel], as "May 2026, Income 7,000,
 ///   Expense 4,000"
-/// - [chartTypeLabel] replaces the type word and [semanticsLabel] replaces the
-///   whole summary; [formatValue] words the values it reads
+/// - [chartTypeLabel] replaces the type word, [thresholdLabel] replaces the
+///   threshold word, and [semanticsLabel] replaces the whole summary;
+///   [formatValue] words the values it reads
 /// - Tells bars apart by more than color when the app pairs each with a
 ///   [StratumChartLegend] entry or a text label beside the chart
 /// - Holds the bars still while motion is reduced
@@ -97,6 +101,8 @@ class StratumBarChart extends StratumStatefulWidget {
     this.showBottomDates = true,
     this.today,
     this.todayLabel,
+    this.threshold,
+    this.thresholdLabel,
     this.maxBarWidth = 40,
     this.seriesLabel,
     this.downSeriesLabel,
@@ -109,6 +115,11 @@ class StratumBarChart extends StratumStatefulWidget {
     super.loading,
     this.customStyle,
   }) : assert(
+         thresholdLabel != '',
+         'StratumBarChart.thresholdLabel must not be empty; pass null for the '
+         'built-in word.',
+       ),
+       assert(
          maxBarWidth > 0 && maxBarWidth < double.infinity,
          'StratumBarChart.maxBarWidth must be a finite number above 0.',
        ),
@@ -215,6 +226,19 @@ class StratumBarChart extends StratumStatefulWidget {
   /// one.
   final String? todayLabel;
 
+  /// A dashed line across the plot at a value that matters, such as a limit or
+  /// a goal, or null for none.
+  ///
+  /// It runs over the bars, its label above its start, or below it with no
+  /// room above, on one line that ends in an ellipsis when cut. The value range
+  /// grows by whole steps to take the value in. A value that is not finite, a
+  /// chart with no data, and one that is [loading] draw none.
+  final StratumChartThreshold? threshold;
+
+  /// The word before the value in the summary when [threshold] has no label,
+  /// instead of "Threshold".
+  final String? thresholdLabel;
+
   /// Returns the text of a value on the grid rows and in the label, such as
   /// the value with a unit; null shows the value with the locale's thousands
   /// separators.
@@ -241,13 +265,15 @@ class _StratumBarChartState extends State<StratumBarChart> {
     final motion = ChartMotion.of(context, theme.animation);
     final values = [for (final bar in widget.bars) _valueOf(bar)];
     final downValues = [for (final bar in widget.bars) _downValueOf(bar)];
-    final low = math.min(_lowest(values), -_highest(downValues.nonNulls));
+    final threshold = _threshold;
+    final marked = [...values, ?threshold?.value.toDouble()];
+    final low = math.min(_lowest(marked), -_highest(downValues.nonNulls));
     // A loading chart draws placeholder rods that stand on the plot's bottom,
     // so its rows come from no values and the base row sits there too. The
     // frame's direction still follows the bars, so its height holds.
     final grid = ChartGrid(
       low: widget.loading ? 0 : low,
-      high: widget.loading ? 0 : _highest(values),
+      high: widget.loading ? 0 : _highest(marked),
       isMirrored: low < 0,
       layout: widget.layout,
       showNumbers: widget.showNumbers,
@@ -286,7 +312,7 @@ class _StratumBarChartState extends State<StratumBarChart> {
     final dates = ChartDates(from: widget.from, to: widget.to);
     final today = _today();
     return ChartReading(
-      label: _label(context, format, values, downValues, today),
+      label: _label(context, format, values, downValues, today, threshold),
       child: ContainerLayout(
         style: widget.resolveStyle(
           context,
@@ -302,6 +328,7 @@ class _StratumBarChartState extends State<StratumBarChart> {
           topDates: widget.showTopDates ? dates : null,
           bottomDates: widget.showBottomDates ? dates : null,
           today: today,
+          threshold: threshold,
           plot: LayoutBuilder(
             builder: (context, constraints) {
               final drawn = widget.loading
@@ -319,6 +346,13 @@ class _StratumBarChartState extends State<StratumBarChart> {
         ),
       ),
     );
+  }
+
+  /// The threshold to draw, null with no bar or a value that is not finite.
+  StratumChartThreshold? get _threshold {
+    final threshold = widget.threshold;
+    if (threshold == null || !threshold.value.isFinite) return null;
+    return widget.bars.isEmpty ? null : threshold;
   }
 
   ChartToday? _today() {
@@ -370,6 +404,7 @@ class _StratumBarChartState extends State<StratumBarChart> {
     List<double> values,
     List<double?> downValues,
     ChartToday? today,
+    StratumChartThreshold? threshold,
   ) {
     final labels = format.labels;
     if (widget.loading) return widget.loadingLabel ?? labels.loadingLabel;
@@ -392,6 +427,11 @@ class _StratumBarChartState extends State<StratumBarChart> {
             downValue: downValues.last,
             seriesLabel: widget.seriesLabel,
             downSeriesLabel: widget.downSeriesLabel,
+          ),
+          threshold: chartThresholdReading(
+            format,
+            threshold,
+            word: widget.thresholdLabel,
           ),
         );
   }

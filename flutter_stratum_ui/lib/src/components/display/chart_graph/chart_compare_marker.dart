@@ -24,7 +24,7 @@ const double _lineClearance = 2;
 /// The same at a bend, where the line's miter join reaches up to 4 px out.
 const double _bendClearance = 5;
 
-/// The same at the dot of a series with one point.
+/// The same at a dot, that of a series with one point or one at a change.
 const double _dotClearance = 6;
 
 /// The height of a digit as a share of the font size, a little over that of
@@ -45,8 +45,8 @@ const double _touch = 0.01;
 const double _maxRoomShare = 0.7;
 
 /// The compare marker over a plot: a [StratumChartArrowDiff] whose arrow runs
-/// from the level of the start value to the level of the last value, at the
-/// last point's place in the period.
+/// from the level of the start value to the level of the last value, at the end
+/// of the drawn line: the last point, or in steps where its value is held to.
 ///
 /// The head points past the tip the values draw. The percent's box starts
 /// where the arrow ends, above or below it as [isPercentAbove] says, and moves

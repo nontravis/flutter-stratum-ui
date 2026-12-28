@@ -671,6 +671,12 @@ abstract class StratumLabels {
   /// **'Latest {value}'**
   String chartLatest(String value);
 
+  /// Chart threshold: what a screen reader reads last for a line or bar chart with a threshold line that has no label, the value of the line as the value text the chart shows.
+  ///
+  /// In en, this message translates to:
+  /// **'Threshold {value}'**
+  String chartThreshold(String value);
+
   /// Chart point: what a screen reader reads for one point or bar of a chart that has one series, its name or date then its value.
   ///
   /// In en, this message translates to:

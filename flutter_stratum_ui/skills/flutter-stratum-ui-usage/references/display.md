@@ -1223,6 +1223,15 @@ chart `slices: [StratumPieSlice(label: 'Direct', value: 28, color: ColorEnum.bra
   percent may then meet the line. The percent keeps clear of the series lines, not of the today line or its card. A
   change too short for the arrow's head shows the percent alone. No point, one point with no `compareValue`, and a start of 0 or
   one that is not finite draw none.
+- **`threshold`** (line and bar) — a `StratumChartThreshold` that draws a dashed line across the plot at a value that
+  matters: `StratumChartThreshold(value: 250, label: r'Auto top-up at $250')`. The `label` stands on one line above the
+  line's start, or below it with no room above, and ends in an ellipsis when cut; null draws the line alone. `color` is
+  a `StratumChartThresholdColor`: `warning` (the default) for a point that needs care, `negative` for a limit nobody
+  should cross, `positive` for a goal, `brand` for a line in the app's own color, `neutral` for a plain comparison.
+  The color says nothing by itself, so let the label name the line. The value range grows by whole ticks to take the
+  value in, and a value below zero mirrors the axis. A value that is not finite, no data, and `loading` draw none. The
+  summary ends with the label, or "Threshold 250" without one, where **`thresholdLabel`** replaces the word; an empty
+  text asserts. The percent of `showDiff` does not keep clear of this line.
 - **`loading`**, **`loadingLabel`**, **`noDataLabel`** — a shimmer plot held still under reduced motion, and the words
   read while loading and with no data; the grid still draws, empty.
 - **`chartTypeLabel`**, **`semanticsLabel`** (and **`upLabel`**, **`downLabel`** on the line chart) — replace the type
@@ -1240,14 +1249,14 @@ chart `slices: [StratumPieSlice(label: 'Direct', value: 28, color: ColorEnum.bra
 - **`customStyle`** — a `WidgetStyle` laid over each widget's theme look.
 
 **Variants:** `color` any `ColorEnum` hue; line, area, steps, dots, and several lines; bars with a negative value or a
-`downValue`; full and compact layout; loading and no data.
+`downValue`; a threshold in five colors; full and compact layout; loading and no data.
 
 **Slots:** —
 
 **Responsive props:** —
 
 **Accessibility:** A line or bar chart reads as one image: the type word, the period, the today word with its weekday
-and day when it marks today, the latest value, and the change, over one node per bar or point (with more than 32,
+and day when it marks today, the latest value, the change, and the threshold, over one node per bar or point (with more than 32,
 neighboring points share a node read as first and last date, low, high, and last value); points on one day read their
 time of day, and each series of two or more reads its own summary node. With no data it reads the no-data word, then
 today when marked. A pie reads its type word over one node per drawn slice, such as "Direct, 28%", and a slice under 1%

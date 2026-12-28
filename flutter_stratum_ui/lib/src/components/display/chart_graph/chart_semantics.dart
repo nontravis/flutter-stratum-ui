@@ -5,6 +5,7 @@ import 'package:flutter_falconx/flutter_falconx.dart' hide ImageDecoderCallback;
 import 'package:flutter_stratum_ui/src/components/common/l10n/built_in_labels.dart';
 import 'package:flutter_stratum_ui/src/components/common/l10n/stratum_labels.dart';
 import 'package:flutter_stratum_ui/src/components/common/layout/stack_layout.dart';
+import 'package:flutter_stratum_ui/src/components/common/model/chart/stratum_chart_threshold.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/chart/stratum_line_point.dart';
 import 'package:flutter_stratum_ui/src/components/display/chart_graph/chart_date_labels.dart';
 import 'package:flutter_stratum_ui/src/components/display/chart_graph/chart_percent.dart';
@@ -113,10 +114,9 @@ class ChartReadFormat {
 }
 
 /// Returns the one-line summary of a chart: the [type] word, or the no-data
-/// word of an empty chart, then the
-/// [period] it covers, the [today] it marks, its [latest] value, and its
-/// [change], each only when given. A [latestText] is the latest value in words
-/// and stands in for [latest].
+/// word of an empty chart, then the [period] it covers, the [today] it marks,
+/// its [latest] value, its [change], and its [threshold], each only when given.
+/// A [latestText] is the latest value in words and stands in for [latest].
 ///
 /// Internal: no barrel exports this file.
 String chartSummary(
@@ -127,6 +127,7 @@ String chartSummary(
   num? latest,
   String? latestText,
   String? change,
+  String? threshold,
 }) {
   final latestWords =
       latestText ?? (latest == null ? null : format.value(latest));
@@ -140,7 +141,25 @@ String chartSummary(
     ?today,
     if (latestWords != null) format.labels.chartLatest(latestWords),
     ?change,
+    ?threshold,
   ].join(_partSeparator);
+}
+
+/// Returns what a screen reader reads for [threshold]: its label, else its
+/// value after [word], or after the built-in word when [word] is null; null
+/// for no threshold.
+///
+/// Internal: no barrel exports this file.
+String? chartThresholdReading(
+  ChartReadFormat format,
+  StratumChartThreshold? threshold, {
+  String? word,
+}) {
+  if (threshold == null) return null;
+  final label = threshold.label;
+  if (label != null) return label;
+  final value = format.value(threshold.value);
+  return word == null ? format.labels.chartThreshold(value) : '$word $value';
 }
 
 /// One stop a screen reader reaches inside a chart: its [label] over [rect],

@@ -450,6 +450,13 @@
       "value": {"type": "String"}
     }
   },
+  "chartThreshold": "Threshold {value}",
+  "@chartThreshold": {
+    "description": "Chart threshold: what a screen reader reads last for a line or bar chart with a threshold line that has no label, the value of the line as the value text the chart shows.",
+    "placeholders": {
+      "value": {"type": "String"}
+    }
+  },
   "chartPoint": "{label}, {value}",
   "@chartPoint": {
     "description": "Chart point: what a screen reader reads for one point or bar of a chart that has one series, its name or date then its value.",

@@ -338,6 +338,11 @@ class StratumLabelsEn extends StratumLabels {
   }
 
   @override
+  String chartThreshold(String value) {
+    return 'Threshold $value';
+  }
+
+  @override
   String chartPoint(String label, String value) {
     return '$label, $value';
   }
