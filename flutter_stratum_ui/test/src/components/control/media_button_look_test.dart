@@ -684,8 +684,7 @@ void main() {
             onGround: onGround,
           ),
         );
-        // The spinner never rests; an unread ground gives the strong look.
-        await tester.pump();
+        await settleMediaGround(tester);
         return tester
             .widget<StratumSpinnerIndeterminate>(
               find.byType(StratumSpinnerIndeterminate),
@@ -893,8 +892,9 @@ void main() {
       _social(loading: true),
     ]) {
       await tester.pumpWidget(_scene(button, picture: solidPicture(_black)));
-      // The spinner never rests; an unread ground gives the strong look.
-      await tester.pump();
+      // The spinner never rests, and the first reading waits for no rest.
+      await settleMediaGround(tester);
+      await tester.pump(_fast);
 
       expect(
         tester
@@ -939,6 +939,7 @@ void main() {
         final button = find.byType(StratumIconButton);
         await tester.pumpWidget(scene(_darkGray));
         await _settle(tester);
+        await outlastLastReading(tester);
         await tester.pumpWidget(scene(_white));
         await tester.pump();
         await settleMediaGround(tester);
@@ -1041,7 +1042,7 @@ void main() {
 
   testWidgets('a badge inside a button stays readable on the strong look over '
       'white', (tester) async {
-    // A ground not read yet is strong, the worst case for white content.
+    // A ground not read in time is strong, the worst case for white content.
     await tester.pumpWidget(
       _scene(
         StratumButton(
@@ -1053,7 +1054,8 @@ void main() {
         picture: solidPicture(_white),
       ),
     );
-    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 250));
+    await tester.pump(_fast);
 
     expect(
       await _textContrast(tester, find.byType(StratumBadge), 'New'),

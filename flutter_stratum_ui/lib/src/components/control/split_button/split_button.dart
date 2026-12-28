@@ -18,6 +18,7 @@ import 'package:flutter_stratum_ui/src/components/common/model/badge/stratum_bad
 import 'package:flutter_stratum_ui/src/components/common/model/badge/stratum_badge_variant.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/button/stratum_button_style.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/interaction.dart';
+import 'package:flutter_stratum_ui/src/components/common/model/media_ground/media_ground_look.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/progress_bar/stratum_progress_bar_metrics.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/spinner/stratum_spinner_metrics.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/split_button/stratum_split_button_custom_style.dart';
@@ -357,6 +358,7 @@ class _StratumSplitButtonState extends State<StratumSplitButton> {
       isContentLight: media == null || custom?.background != null
           ? null
           : media.content.computeLuminance() > 0.5,
+      media: media,
     );
     Widget caret(Color color) => SizedBox.square(
       dimension: metrics.caretSide,
@@ -708,6 +710,7 @@ class _StratumSplitButtonState extends State<StratumSplitButton> {
     required Color iconColor,
     required List<Shadow>? shadows,
     required bool? isContentLight,
+    required MediaGroundLook? media,
   }) {
     final spacing = EdgeInsetsDirectional.symmetric(
       horizontal: metrics.labelPadding,
@@ -734,7 +737,10 @@ class _StratumSplitButtonState extends State<StratumSplitButton> {
           ?_icon(widget.leadingIcon, iconSide, iconColor),
           Flexible(child: label),
           if (widget.badgeText != null)
-            Padding(padding: tail, child: _badge(isContentLight)),
+            Padding(
+              padding: tail,
+              child: seenWithLook(media, _badge(isContentLight)),
+            ),
           ?_icon(widget.trailingIcon, iconSide, iconColor),
         ],
       ),

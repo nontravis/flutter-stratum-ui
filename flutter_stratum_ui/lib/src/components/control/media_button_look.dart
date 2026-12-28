@@ -1,5 +1,8 @@
+import 'dart:math' as math;
+
 import 'package:flutter/widgets.dart';
 import 'package:flutter_stratum_ui/src/components/common/media_ground/media_ground_scope.dart';
+import 'package:flutter_stratum_ui/src/components/common/media_ground/media_ink_tween.dart';
 import 'package:flutter_stratum_ui/src/components/common/media_ground/media_tone.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/chip_style/stratum_chip_style.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/media_ground/media_ground_look.dart';
@@ -48,19 +51,21 @@ Color _darkening(Color fill, {required Color to}) =>
     to.withValues(alpha: fill.a >= 1 ? 0 : (to.a - fill.a) / (1 - fill.a));
 
 /// [look] with the ground's rest, hover, press, and busy fills and its
-/// content color; the border and the hover bevel stay.
-StratumButtonLook onMedia(StratumButtonLook look, MediaGroundLook? media) =>
-    media == null
-    ? look
-    : (
-        fill: media.fill,
-        border: look.border,
-        foreground: media.content,
-        hoverFill: media.hoverFill,
-        pressFill: media.pressFill,
-        hoverBevel: look.hoverBevel,
-        busyFill: media.fill,
-      );
+/// content color; the border and the hover bevel stay, and wait for the first
+/// look as the rest does.
+StratumButtonLook onMedia(StratumButtonLook look, MediaGroundLook? media) {
+  if (media == null) return look;
+  final isUnread = isUnreadLook(media);
+  return (
+    fill: media.fill,
+    border: isUnread ? look.border?.withValues(alpha: 0) : look.border,
+    foreground: media.content,
+    hoverFill: media.hoverFill,
+    pressFill: media.pressFill,
+    hoverBevel: isUnread ? const [] : look.hoverBevel,
+    busyFill: media.fill,
+  );
+}
 
 /// The fill a button drawing [look] paints in this state; [custom], the fill of
 /// its own style, wins.
@@ -98,9 +103,39 @@ StratumChipStyle? mediaBadgeStyleOf(
 }
 
 /// The color of a line on the ground's fill, such as a divider or a bar's
-/// track: [content] at the alpha of the theme's on-color border.
+/// track: [content] at the alpha of the theme's on-color border, or at its own
+/// while that is lower, as it is while [content] fades in.
 Color mediaLineColorOf(Color content, StratumThemeData theme) =>
-    content.withValues(alpha: theme.color.border.defaults.onColor.a);
+    content.withValues(
+      alpha: math.min(content.a, theme.color.border.defaults.onColor.a),
+    );
+
+/// [part], which draws colors of its own, unseen until [media] is the first
+/// look and faded in with it; [part] alone off a ground.
+Widget seenWithLook(MediaGroundLook? media, Widget part) => media == null
+    ? part
+    : _MediaPartFade(isUnread: isUnreadLook(media), child: part);
+
+class _MediaPartFade extends StatelessWidget {
+  const new({required this.isUnread, required this.child});
+
+  final bool isUnread;
+  final Widget child;
+
+  @override
+  Widget build(BuildContext context) => AnimatedOpacity(
+    opacity: isUnread ? 0 : 1,
+    duration: _fadeDurationOf(context),
+    curve: Curves.easeInOutSine,
+    alwaysIncludeSemantics: true,
+    // Starts anew with the first look, so it fades between no two of its own.
+    child: KeyedSubtree(key: ValueKey(isUnread), child: child),
+  );
+}
+
+Duration _fadeDurationOf(BuildContext context) => context.reducesMotion
+    ? Duration.zero
+    : StratumTheme.of(context).animation.fast.duration ?? Duration.zero;
 
 /// [builder] with no color off a ground, else with [color] as it fades.
 Widget fadedOnMedia(
@@ -123,10 +158,8 @@ class MediaInkFade extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => TweenAnimationBuilder<Color?>(
-    tween: ColorTween(end: color),
-    duration: context.reducesMotion
-        ? Duration.zero
-        : StratumTheme.of(context).animation.fast.duration ?? Duration.zero,
+    tween: MediaInkTween(end: color),
+    duration: _fadeDurationOf(context),
     curve: Curves.easeInOutSine,
     builder: (context, faded, _) => builder(context, faded ?? color),
   );

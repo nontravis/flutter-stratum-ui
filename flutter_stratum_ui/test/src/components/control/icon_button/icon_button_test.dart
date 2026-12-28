@@ -2913,6 +2913,7 @@ void main() {
         picture: solidPicture(_black),
         reducedMotion: true,
       );
+      await outlastLastReading(tester);
       final spot = await _showOnPicture(
         tester,
         button,

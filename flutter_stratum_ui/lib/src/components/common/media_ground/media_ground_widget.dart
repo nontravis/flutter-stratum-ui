@@ -8,8 +8,10 @@ import 'package:material_ui/material_ui.dart' hide Badge;
 
 /// Lays [child] over [media] and gives each component in it a readable look.
 ///
-/// The look follows the part of the picture under the component's own box.
-/// It is the strong one while [media] loads, moves, or cannot be read.
+/// The look follows the part of the picture under the component's own box. A
+/// component that appears stays unseen until [media] is read, 250 ms at most,
+/// then fades in. The look is the strong one where [media] was not read by
+/// then, moves, or cannot be read.
 class MediaGround extends StatefulWidget {
   const new({super.key, required this.media, required this.child});
 
@@ -22,7 +24,8 @@ class MediaGround extends StatefulWidget {
   /// Returns the look for the spot under [context]'s own box, or the plate's
   /// inside a `MediaPlate`.
   ///
-  /// Null outside a [MediaGround]. [context] rebuilds when its look changes.
+  /// Null outside a [MediaGround]. Every color is see-through until the look is
+  /// known. [context] rebuilds when its look changes.
   static MediaGroundLook? maybeOf(BuildContext context) {
     final plateLook = mediaPlateLookOf(context);
     if (plateLook != null) return plateLook;

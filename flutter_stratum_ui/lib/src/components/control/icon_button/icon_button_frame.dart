@@ -17,6 +17,7 @@ import 'package:flutter_stratum_ui/src/components/common/media_ground/media_ring
 import 'package:flutter_stratum_ui/src/components/common/model/icon_button/stratum_icon_button_custom_style.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/icon_button/stratum_icon_button_metrics.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/interaction.dart';
+import 'package:flutter_stratum_ui/src/components/common/model/media_ground/media_ground_look.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/progress_bar/stratum_progress_bar_metrics.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/spinner/stratum_spinner_metrics.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/widget_style.dart';
@@ -55,6 +56,7 @@ class IconButtonFrame extends StatefulWidget {
     this.restForeground,
     this.activeForeground,
     required this.content,
+    this.contentHasOwnColors = false,
     this.badge,
     this.borderRadius,
     this.width,
@@ -121,6 +123,9 @@ class IconButtonFrame extends StatefulWidget {
     double glyphSide,
   )
   content;
+
+  /// Whether [content] draws colors of its own in place of `foreground`.
+  final bool contentHasOwnColors;
 
   /// A mark laid off the top end corner of the glyph, outside the glyph's
   /// layout and its busy swap, so it may overflow the box and follows the box
@@ -384,12 +389,21 @@ class _IconButtonFrameState extends State<IconButtonFrame>
               )
             : media == null
             ? widget.content(context, foreground, glyphSide)
+            : widget.contentHasOwnColors
+            ? seenWithLook(
+                media,
+                Builder(
+                  builder: (context) =>
+                      widget.content(context, foreground, glyphSide),
+                ),
+              )
             : MediaInkFade(
                 color: foreground,
                 builder: (context, color) =>
                     widget.content(context, color, glyphSide),
               ),
         glyphSide,
+        media,
       ),
     );
     return StratumSimpleTooltipContainer(
@@ -403,7 +417,7 @@ class _IconButtonFrameState extends State<IconButtonFrame>
   /// [glyph] with the [IconButtonFrame.badge] laid off its top end corner; the
   /// stack takes the glyph's size, so the badge follows the glyph, which the
   /// box centers.
-  Widget _withBadge(Widget glyph, double glyphSide) {
+  Widget _withBadge(Widget glyph, double glyphSide, MediaGroundLook? media) {
     final badge = widget.badge;
     if (badge == null) return glyph;
     final reach = glyphSide <= IconButtonFrame._smallGlyphSide
@@ -416,7 +430,9 @@ class _IconButtonFrameState extends State<IconButtonFrame>
         PositionedDirectional(
           top: -reach,
           end: -reach,
-          child: IgnorePointer(child: ExcludeSemantics(child: badge)),
+          child: IgnorePointer(
+            child: ExcludeSemantics(child: seenWithLook(media, badge)),
+          ),
         ),
       ],
     );

@@ -2,6 +2,7 @@ import 'package:flutter/widgets.dart';
 import 'package:flutter_stratum_ui/src/components/common/layout/container_layout.dart';
 import 'package:flutter_stratum_ui/src/components/common/media_ground/media_ground_scope.dart';
 import 'package:flutter_stratum_ui/src/components/common/media_ground/media_ground_widget.dart';
+import 'package:flutter_stratum_ui/src/components/common/media_ground/media_ink_tween.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/widget_style.dart';
 import 'package:flutter_stratum_ui/src/extensions/context_extension.dart';
 import 'package:flutter_stratum_ui/src/themes/media_plate_ink.dart';
@@ -59,7 +60,7 @@ class MediaPlate extends StatelessWidget {
         ground: mediaGroundOf(context),
         plateLook: look,
         child: TweenAnimationBuilder<Color?>(
-          tween: ColorTween(end: look.content),
+          tween: MediaInkTween(end: look.content),
           duration: motion.duration ?? Duration.zero,
           curve: Curves.easeInOutSine,
           builder: (_, color, child) =>

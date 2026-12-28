@@ -15,6 +15,7 @@ import 'package:flutter_stratum_ui/src/components/common/model/brand_button/stra
 import 'package:flutter_stratum_ui/src/components/common/model/brand_button/stratum_brand_hover_tone.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/brand_button/stratum_brand_mark_layer.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/interaction.dart';
+import 'package:flutter_stratum_ui/src/components/common/model/media_ground/media_ground_look.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/spinner/stratum_spinner_metrics.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/text_style/stratum_text_style.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/widget_style.dart';
@@ -209,6 +210,7 @@ class _BrandButtonFrameState extends State<BrandButtonFrame>
       markSide: markSide,
       markColor: markColor,
       labelColor: labelColor,
+      media: media,
       step: step,
     );
     return MediaRingScope(
@@ -290,9 +292,10 @@ class _BrandButtonFrameState extends State<BrandButtonFrame>
     required double markSide,
     required Color markColor,
     required Color labelColor,
+    required MediaGroundLook? media,
     required WidgetSize step,
   }) {
-    final mark = BrandArtwork(
+    final artwork = BrandArtwork(
       layers: [
         for (final layer in widget.mark)
           (
@@ -303,6 +306,10 @@ class _BrandButtonFrameState extends State<BrandButtonFrame>
       width: markSide,
       height: markSide,
     );
+    // A layer in the brand's own colors fades with no color of the look.
+    final mark = widget.mark.every((layer) => layer.followsForeground)
+        ? artwork
+        : seenWithLook(media, artwork);
     if (!widget.showLabel) return mark;
     return StackLayout(
       clipBehavior: Clip.none,
