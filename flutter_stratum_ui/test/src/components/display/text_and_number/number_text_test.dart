@@ -23,6 +23,9 @@ const _minus = '\u2212';
 const StratumNumberTextColor _positive = StratumNumberTextColor.positive;
 const StratumNumberTextColor _negative = StratumNumberTextColor.negative;
 
+/// The mark that keeps right-to-left parts in place; it draws nothing.
+const _leftToRightMark = '\u200E';
+
 /// The descent of the test font, as a share of its size.
 const _testFontDescent = 0.25;
 
@@ -70,7 +73,7 @@ List<_Part> _parts(WidgetTester tester) {
       return;
     }
     if (span.text case final text?) {
-      parts.add(_Part(text, style, offset));
+      if (text != _leftToRightMark) parts.add(_Part(text, style, offset));
       offset += text.length;
     }
     for (final child in span.children ?? const <InlineSpan>[]) {
@@ -91,6 +94,23 @@ Set<Color?> _colors(WidgetTester tester) => {
 
 IconData? _arrowGlyph(WidgetTester tester) =>
     _arrow.evaluate().isEmpty ? null : tester.widget<Icon>(_arrow).icon;
+
+/// Where each part shows inside the line, in reading order.
+List<Rect> _partRects(WidgetTester tester) {
+  final paragraph = tester.renderObject<RenderParagraph>(_line);
+  return [
+    for (final part in _parts(tester))
+      paragraph
+          .getBoxesForSelection(
+            TextSelection(
+              baseOffset: part.start,
+              extentOffset: part.start + part.text.length,
+            ),
+          )
+          .map((box) => box.toRect())
+          .reduce((a, b) => a.expandToInclude(b)),
+  ];
+}
 
 double _baselineOf(WidgetTester tester, _Part part) {
   final box = tester
@@ -129,11 +149,12 @@ Future<TextStyle> _themeStyle(
   return style;
 }
 
-Widget _inLocale(String language, Widget child) => Localizations(
-  locale: Locale(language),
-  delegates: const [DefaultWidgetsLocalizations.delegate],
-  child: child,
-);
+Widget _inLocale(String language, Widget child, {String? country}) =>
+    Localizations(
+      locale: Locale(language, country),
+      delegates: const [DefaultWidgetsLocalizations.delegate],
+      child: child,
+    );
 
 /// [child] on the page background of [theme], so contrast reads real colors.
 Widget _pageHost(Widget child, {StratumThemeData? theme}) {
@@ -803,40 +824,53 @@ void main() {
     }
   });
 
-  testWidgets('right-to-left keeps the parts in order and puts the number at '
-      'the start edge', (tester) async {
-    for (final direction in TextDirection.values) {
-      await tester.pumpWidget(
-        themedHost(
-          SizedBox(width: 400, child: _full()),
-          textDirection: direction,
-        ),
-      );
+  for (final (name, country, number) in [
+    ('Latin letters', null, _full()),
+    (
+      'Arabic digits in a range',
+      'EG',
+      const StratumNumberText.range(10, 20, prefix: '฿'),
+    ),
+    (
+      'a prefix and a suffix in Arabic letters',
+      null,
+      const StratumNumberText.range(-10, 20, prefix: 'د.إ', suffix: 'ألف'),
+    ),
+  ]) {
+    testWidgets('right-to-left keeps the parts in order and puts the number at '
+        'the start edge: $name', (tester) async {
+      for (final direction in TextDirection.values) {
+        await tester.pumpWidget(
+          themedHost(
+            _inLocale(
+              'ar',
+              country: country,
+              Directionality(
+                textDirection: direction,
+                child: Center(child: SizedBox(width: 800, child: number)),
+              ),
+            ),
+          ),
+        );
 
-      final paragraph = tester.renderObject<RenderParagraph>(_line);
-      final boxes = [
-        for (final part in _parts(tester))
-          paragraph
-              .getBoxesForSelection(
-                TextSelection(
-                  baseOffset: part.start,
-                  extentOffset: part.start + part.text.length,
-                ),
-              )
-              .single
-              .toRect(),
-      ];
-      final lefts = [for (final box in boxes) box.left];
-      expect(lefts, [...lefts]..sort(), reason: direction.name);
-      final origin = tester.getTopLeft(_line).dx;
-      final host = tester.getRect(_subject);
-      if (direction == TextDirection.ltr) {
-        expect(origin + boxes.first.left, closeTo(host.left, 0.01));
-      } else {
-        expect(origin + boxes.last.right, closeTo(host.right, 0.01));
+        final rects = _partRects(tester);
+        for (final (index, rect) in rects.indexed.skip(1)) {
+          expect(
+            rect.left,
+            greaterThanOrEqualTo(rects[index - 1].right - 0.01),
+            reason: '${direction.name}, ${_parts(tester)[index].text}',
+          );
+        }
+        final origin = tester.getTopLeft(_line).dx;
+        final host = tester.getRect(_subject);
+        if (direction == TextDirection.ltr) {
+          expect(origin + rects.first.left, closeTo(host.left, 0.01));
+        } else {
+          expect(origin + rects.last.right, closeTo(host.right, 0.01));
+        }
       }
-    }
-  });
+    });
+  }
 
   testWidgets('a narrow place never breaks the number over two lines', (
     tester,

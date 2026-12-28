@@ -5,11 +5,15 @@ import 'package:flutter_stratum_ui/src/components/display/text_and_number/number
 import 'package:flutter_stratum_ui/src/themes/constant/font_size.dart';
 import 'package:flutter_stratum_ui/src/themes/icons/phosphor_icons.g.dart';
 import 'package:flutter_stratum_ui/src/themes/theme.dart';
+import 'package:intl/intl.dart' show Bidi;
 import 'package:material_ui/material_ui.dart' hide Badge;
 import 'package:meta/meta.dart';
 
 /// How far down its box the arrow glyph ends, as a share of its side.
 const double _arrowFoot = 57 / 64;
+
+/// Takes no width and draws nothing.
+const String _leftToRightMark = '\u200E';
 
 /// The number type at [fontSize], in the color of the digits, with every
 /// digit as wide as the next.
@@ -95,7 +99,7 @@ TextSpan numberTextSpan(
 
   return TextSpan(
     style: styleOf(fontSize, textColor),
-    children: [
+    children: _inReadingOrder([
       if (isApproximate) TextSpan(text: numberTextAbout, style: smallStyle),
       if (showTrend && from.direction != 0) ...[
         _arrow(
@@ -113,8 +117,17 @@ TextSpan numberTextSpan(
         ),
         ...endOf(to),
       ],
-    ],
+    ]),
   );
+}
+
+/// Keeps [parts] from trading places when one holds right-to-left letters or
+/// digits; other parts stay free of marks, which a copy would carry along.
+List<InlineSpan> _inReadingOrder(List<InlineSpan> parts) {
+  if (!Bidi.hasAnyRtl(TextSpan(children: parts).toPlainText())) return parts;
+  return [
+    for (final part in parts) ...[part, const TextSpan(text: _leftToRightMark)],
+  ];
 }
 
 WidgetSpan _gap(double width) => WidgetSpan(
