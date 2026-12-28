@@ -495,13 +495,16 @@ void main() {
           await tester.pump(const Duration(milliseconds: 400));
           expect((opened, removed), (1, 1), reason: reason);
 
+          final target = tester
+              .getSemantics(find.bySemanticsLabel('Remove a.pdf'))
+              .rect
+              .size;
           if (isRoomy) {
+            expect(target, Size.square(minimum), reason: reason);
+          } else {
             expect(
-              tester
-                  .getSemantics(find.bySemanticsLabel('Remove a.pdf'))
-                  .rect
-                  .size,
-              Size.square(minimum),
+              target.shortestSide,
+              greaterThanOrEqualTo(24),
               reason: reason,
             );
           }
@@ -517,7 +520,8 @@ void main() {
   );
 
   testWidgets('text scale: a failed preview draws its whole text or the broken '
-      'picture glyph', (tester) async {
+      'picture glyph, and its name keeps the words', (tester) async {
+    final handle = tester.ensureSemantics();
     await registerInter(tester);
     for (final (size, scale, name, spacing, isWhole) in [
       (const Size(100, 100), 1.0, null, null, true),
@@ -569,7 +573,13 @@ void main() {
           reason: reason,
         );
       }
+      expect(
+        find.bySemanticsLabel('Open picture, Lunch, $_cannotPreview'),
+        findsOneWidget,
+        reason: reason,
+      );
     }
+    handle.dispose();
   });
 
   testWidgets('text scale: a failed box too small for the name draws the glyph '
