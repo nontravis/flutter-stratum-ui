@@ -83,9 +83,9 @@ class StratumAddressText extends StratumStatefulWidget {
     this.copyLabel,
     this.copiedLabel,
     this.copyFailedLabel,
+    super.themeMode,
     this.onCopied,
     this.onCopyFailed,
-    super.themeMode,
     this.customStyle,
   }) : assert(code != '', 'StratumAddressText needs a code; it is empty.'),
        assert(
@@ -200,9 +200,9 @@ class AddressTextBody extends StatefulWidget {
     this.copyLabel,
     this.copiedLabel,
     this.copyFailedLabel,
+    this.style = const WidgetStyle(),
     this.onCopied,
     this.onCopyFailed,
-    this.style = const WidgetStyle(),
   });
 
   final String code;

@@ -191,8 +191,8 @@ class RollingDigit extends StatelessWidget {
     required this.digit,
     required this.replacedDigit,
     required this.roll,
-    required this.style,
     required this.strutStyle,
+    required this.style,
   });
 
   final String digit;
@@ -201,8 +201,8 @@ class RollingDigit extends StatelessWidget {
   final String? replacedDigit;
 
   final NumberRoll roll;
-  final TextStyle style;
   final StrutStyle strutStyle;
+  final TextStyle style;
 
   @override
   Widget build(BuildContext context) {

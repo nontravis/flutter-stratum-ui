@@ -65,10 +65,10 @@ class CutText extends StatelessWidget {
     this.isAlwaysCut = false,
     this.isSelectableWhole = true,
     this.isSelectableWhenCut = true,
-    this.style,
     this.textDirection,
     this.semanticsLabel,
     this.notice,
+    this.style,
   });
 
   /// The whole text.
