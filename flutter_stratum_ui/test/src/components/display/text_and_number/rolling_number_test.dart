@@ -41,8 +41,11 @@ Widget _inLocale(Locale locale, Widget child) => Localizations(
   child: child,
 );
 
-NumberTextParts _parts(num value, {bool isCompact = false}) =>
-    numberTextPartsOf(value, locale: const Locale('en'), isCompact: isCompact)!;
+NumberTextParts _parts(
+  num value, {
+  bool isCompact = false,
+  String language = 'en',
+}) => numberTextPartsOf(value, locale: Locale(language), isCompact: isCompact)!;
 
 double _baselineOf(WidgetTester tester) {
   final line = tester.renderObject<RenderParagraph>(_line);
@@ -83,6 +86,12 @@ void main() {
         _parts(1200, isCompact: true),
         _parts(1200000, isCompact: true),
         {0: null, 2: null},
+      ),
+      (
+        'each digit with no old one under a new unit before the digits',
+        _parts(5, isCompact: true, language: 'sw'),
+        _parts(5000, isCompact: true, language: 'sw'),
+        {'elfu '.length: null},
       ),
     ]) {
       test('are $name', () => expect(changedDigits(previous, next), changed));
@@ -381,6 +390,29 @@ void main() {
     expect(_rollingDigits, findsNothing);
     expect(_still(tester), '2.00');
     expect(tester.binding.hasScheduledFrame, isFalse);
+  });
+
+  testWidgets('a rebuild with the same value writes no number again', (
+    tester,
+  ) async {
+    var writeCount = 0;
+    Widget host(num value) => themedHost(
+      RollingNumber(
+        value: value,
+        partsOf: (value) {
+          writeCount++;
+          return _parts(value);
+        },
+        builder: (context, roll) => const SizedBox.shrink(),
+      ),
+    );
+    await tester.pumpWidget(host(1));
+    await tester.pumpWidget(host(1));
+    expect(writeCount, 0);
+
+    await tester.pumpWidget(host(2));
+    expect(writeCount, greaterThan(0));
+    await tester.pumpAndSettle();
   });
 
   testWidgets('no frame is scheduled at rest', (tester) async {

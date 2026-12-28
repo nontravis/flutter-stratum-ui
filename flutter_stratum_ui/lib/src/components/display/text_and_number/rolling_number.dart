@@ -6,6 +6,7 @@ import 'package:flutter_stratum_ui/src/extensions/context_extension.dart';
 import 'package:meta/meta.dart';
 
 final RegExp _digit = RegExp(r'\p{Nd}', unicode: true);
+final RegExp _letter = RegExp(r'\p{L}', unicode: true);
 
 const Offset _lineBelow = Offset(0, 1);
 const Offset _lineAbove = Offset(0, -1);
@@ -20,7 +21,7 @@ Map<int, String?> changedDigits(
   NumberTextParts previous,
   NumberTextParts next,
 ) {
-  final hasSamePlaces = previous.compactUnit == next.compactUnit;
+  final hasSamePlaces = _shortUnitOf(previous) == _shortUnitOf(next);
   final oldDigits = {
     if (hasSamePlaces)
       for (final digit in _digitsOf(previous)) digit.place: digit.text,
@@ -31,6 +32,12 @@ Map<int, String?> changedDigits(
         digit.index: oldDigits[digit.place],
   };
 }
+
+/// The short unit, which some languages write before the digits.
+String _shortUnitOf(NumberTextParts parts) => [
+  for (final letter in _letter.allMatches(parts.number)) letter[0],
+  parts.compactUnit,
+].join();
 
 List<_PlacedDigit> _digitsOf(NumberTextParts parts) {
   final text = '${parts.number}${parts.decimal}';
@@ -125,7 +132,8 @@ class _RollingNumberState extends State<RollingNumber>
   void didUpdateWidget(RollingNumber oldWidget) {
     super.didUpdateWidget(oldWidget);
     final previous = oldWidget.value;
-    if (_reducesMotion || _replacedSince(previous).isEmpty) return;
+    if (previous == widget.value || _reducesMotion) return;
+    if (_replacedSince(previous).isEmpty) return;
     _rollsFrom = previous;
     (_controller ??= _newController())
       ..duration = durationOf(context.theme.animation.normal)
