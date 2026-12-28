@@ -259,6 +259,19 @@ class FlickRig {
     );
   });
 
+  /// A turn of a mouse wheel as a native app gets it.
+  FlickEvent nativeWheel(int at, Offset delta) => FlickEvent(
+    at,
+    (timeStamp) async => _send(
+      PointerScrollEvent(
+        timeStamp: timeStamp,
+        device: 8,
+        position: center,
+        scrollDelta: delta,
+      ),
+    ),
+  );
+
   /// The events of a recorded [stream], each told as the browser did when
   /// [isFlagged], and with the fingers' vertical drift turned over when
   /// [mirrorsDrift].

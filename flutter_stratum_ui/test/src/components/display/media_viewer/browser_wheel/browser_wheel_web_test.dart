@@ -95,6 +95,19 @@ void main() {
     expect(lines.deltaY, 57);
   });
 
+  test('in Firefox a wheel told in screens is a mouse of a notch or more', () {
+    final event = _wheel(deltaY: 1, deltaMode: web.WheelEvent.DOM_DELTA_PAGE);
+
+    final note = _reader(
+      ui_web.BrowserEngine.firefox,
+      ui_web.OperatingSystem.windows,
+    ).read(event);
+
+    expect(note.isTrackpad, isFalse);
+    expect(note.notches, const Offset(0, 1));
+    expect(event.deltaMode, web.WheelEvent.DOM_DELTA_PAGE);
+  });
+
   testWidgets('tells of a wheel event before Flutter does, with the time stamp '
       'and the travel of its event, until it stops', (tester) async {
     await tester.pumpWidget(const SizedBox());

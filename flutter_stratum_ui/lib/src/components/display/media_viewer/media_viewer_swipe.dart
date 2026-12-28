@@ -1,5 +1,6 @@
 import 'dart:async' show Timer, unawaited;
 
+import 'package:flutter/foundation.dart' show defaultTargetPlatform, kIsWeb;
 import 'package:flutter/gestures.dart';
 import 'package:flutter/services.dart' show HardwareKeyboard;
 import 'package:flutter/widgets.dart';
@@ -84,6 +85,7 @@ class MediaViewerSwipe implements MediaViewerHandOff {
   Timer? _liftTimer;
 
   bool _isRtl = false;
+  double _pixelRatio = 1;
 
   @override
   bool get isDisplaced => pager.isDisplaced;
@@ -246,15 +248,22 @@ class MediaViewerSwipe implements MediaViewerHandOff {
     if (identical(source, _read)) return;
     _read = source;
     final note = _note?.timeStamp == event.timeStamp ? _note : null;
-    // A browser may show the trackpad only some events into a swipe, which has
-    // moved its item as a turn of a mouse wheel by then.
-    final hasTurned = !_isTrackpad && _turn.isDoneAt(event.timeStamp);
+    // A browser may show the trackpad only some events into a swipe, so each is
+    // read both ways until then, and one that has moved its item as a turn of a
+    // mouse wheel moves no second one.
+    final wasTrackpad = _isTrackpad;
+    final hasTurned = !wasTrackpad && _turn.isDoneAt(event.timeStamp);
     _isTrackpad =
         event.kind == PointerDeviceKind.trackpad || (note?.isTrackpad ?? false);
     final move = event.scrollDelta * (note?.travelScale ?? 1);
     if (!_isTrackpad) {
-      _turn.note(event.timeStamp, move, notches: note?.notches ?? Offset.zero);
-      return;
+      _turn.note(
+        event.timeStamp,
+        move,
+        notches: note?.notches ?? _nativeNotchesOf(move),
+      );
+    } else if (hasTurned) {
+      _dropWheel();
     }
     final phase = _phases.read(
       event.timeStamp,
@@ -270,10 +279,10 @@ class MediaViewerSwipe implements MediaViewerHandOff {
     _undecided = Offset.zero;
     switch (phase) {
       case MediaViewerWheelPhase.newFlick:
-        _liftWheel(hasMomentum: false);
-        _wheel = hasTurned ? null : _WheelSwipe();
+        if (wasTrackpad) _liftWheel(hasMomentum: false);
+        _wheel = _isTrackpad && hasTurned ? null : _WheelSwipe();
       case MediaViewerWheelPhase.momentum:
-        _liftWheel(hasMomentum: true);
+        if (_isTrackpad) _liftWheel(hasMomentum: true);
       case MediaViewerWheelPhase.fingers || MediaViewerWheelPhase.undecided:
     }
     if (_wheel case final wheel?) {
@@ -281,6 +290,15 @@ class MediaViewerSwipe implements MediaViewerHandOff {
       _wasSideways = wheel.axis.isSideways;
     }
   }
+
+  /// On the web the browser's note tells the notches, or nothing does.
+  Offset _nativeNotchesOf(Offset move) => kIsWeb
+      ? Offset.zero
+      : nativeNotchesOf(
+          move,
+          platform: defaultTargetPlatform,
+          pixelRatio: _pixelRatio,
+        );
 
   /// Offers the wheel [event] to the swipe, which takes it unless a part under
   /// the pointer registered for it before.
@@ -302,6 +320,7 @@ class MediaViewerSwipe implements MediaViewerHandOff {
     } else if (_isTrackpad) {
       _followWheel(event);
     } else {
+      _wheel?.flick.moveBy(-_wheelMove.dx, event.timeStamp);
       final step = _turn.takeStep(isRtl: _isRtl);
       if (step != 0 && pageBy(step)) _turn.markDone();
     }
@@ -328,7 +347,10 @@ class MediaViewerSwipe implements MediaViewerHandOff {
   void _liftWheel({required bool hasMomentum}) {
     final wheel = _wheel;
     _dropWheel();
-    if (wheel == null || !wheel.drag.hasStarted) return;
+    if (wheel == null) return;
+    // What came before the trackpad showed has not moved the pager yet.
+    if (wheel.axis.isSideways) wheel.drag.follow(wheel.flick.travel, pager);
+    if (!wheel.drag.hasStarted) return;
     final at = wheel.flick.lastAt;
     final way = wheel.axis.isSideways
         ? wheel.flick.wayAt(at, hasMomentum: hasMomentum)
@@ -566,6 +588,7 @@ class MediaViewerSwipeArea extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     swipe._isRtl = Directionality.of(context) == TextDirection.rtl;
+    swipe._pixelRatio = View.of(context).devicePixelRatio;
     swipe._recognizer.gestureSettings = MediaQuery.maybeGestureSettingsOf(
       context,
     );

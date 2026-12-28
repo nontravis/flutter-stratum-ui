@@ -558,6 +558,34 @@ void main() {
       }
     }, variant: _macOS);
 
+    testWidgets('one notch of a mouse wheel in a native app moves one item, '
+        'however slowly it turned', (tester) async {
+      final rig = await FlickRig.pump(tester);
+      for (final notch in [4.0, 12.0, 40.0]) {
+        await rig.play([rig.nativeWheel(0, Offset(0, notch))]);
+        expect(rig.moved, 1, reason: '$notch px');
+        await rig.goHome();
+      }
+    }, variant: _macOS);
+
+    testWidgets('a light flick whose trackpad shows only as momentum begins '
+        'moves one item', (tester) async {
+      final rig = await FlickRig.pump(tester);
+
+      await rig.play([
+        for (final (i, dx) in const [4.0, 8.0, 9.0, 8.0, 6.0, 5.0].indexed)
+          rig.wheel(
+            i * flickFrame,
+            Offset(dx, 0),
+            kind: PointerDeviceKind.mouse,
+            isTrackpad: i >= 4,
+            isMomentum: i >= 4,
+          ),
+      ]);
+
+      expect(rig.moved, 1);
+    });
+
     for (final page in [FlickPage.picture, FlickPage.text]) {
       testWidgets('a second finger that touches briefly leaves the swipe of '
           'the first on a ${page.name}, which moves one item', (tester) async {

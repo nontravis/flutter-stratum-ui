@@ -29,14 +29,26 @@ void main() {
   test('on Windows a trackpad tells its px as they are, at any page zoom', () {
     expect(
       _read(BrowserWheelMaker.chromiumOnWindows, const [
-        _Wheel(Offset(1, 0), Offset(-1, 0)),
-        _Wheel(Offset(12, -3), Offset(-12, 3)),
-        _Wheel(Offset(-240, 0), Offset(240, 0)),
+        _Wheel(Offset(1, -1), Offset(-1, 1)),
+        _Wheel(Offset(2, 0), Offset(-2, 0)),
+        _Wheel(Offset(-240, 0), Offset(240, 0), gap: 300),
         // 37 px at a zoom of 110%, and of 150%.
         _Wheel(Offset(33.636364, 0), Offset(-33, 0)),
         _Wheel(Offset(24.666667, 0), Offset(-24, 0)),
       ]),
       everyElement(isTrue),
+    );
+  });
+
+  test('on Windows a step too short to tell goes to the mouse until its stream '
+      'shows a trackpad', () {
+    expect(
+      _read(BrowserWheelMaker.chromiumOnWindows, const [
+        _Wheel(Offset(5, 0), Offset(-5, 0)),
+        _Wheel(Offset(11, 0), Offset(-11, 0)),
+        _Wheel(Offset(5, 0), Offset(-5, 0)),
+      ]),
+      [false, true, true],
     );
   });
 
@@ -54,6 +66,15 @@ void main() {
         _Wheel(Offset(0, 133.33333), Offset(0, -120)),
         _Wheel(Offset(0, 16.666666), Offset(0, -15)),
         _Wheel(Offset(0, 333.33334), Offset(0, -120)),
+        // The smallest steps told apart worst: 9 of 120 at four lines a notch,
+        // and 8 and 15 at three lines and a zoom of 80%, their legacy delta
+        // scaled by the zoom or not.
+        _Wheel(Offset(0, 10), Offset(0, -9)),
+        _Wheel(Offset(0, 8.888889), Offset(0, -8)),
+        _Wheel(Offset(0, 8.333333), Offset(0, -10)),
+        _Wheel(Offset(0, 8.333333), Offset(0, -8)),
+        _Wheel(Offset(0, 15.625), Offset(0, -18)),
+        _Wheel(Offset(0, 15.625), Offset(0, -15)),
         // One notch at a zoom of 150%.
         _Wheel(Offset(0, 66.666667), Offset(0, -80)),
       ]),

@@ -1,6 +1,8 @@
 import 'dart:math' as math;
 import 'dart:ui' show Offset;
 
+import 'package:flutter/foundation.dart' show TargetPlatform;
+
 /// The longest idle time inside one wheel burst, a run of wheel events, for
 /// the item's zoom and the thumbnail strip alike.
 const Duration mediaViewerWheelBurstGap = Duration(milliseconds: 200);
@@ -14,6 +16,33 @@ const Duration mediaViewerTrackpadLiftGap = Duration(milliseconds: 150);
 
 /// The travel, in logical px, along which a mouse wheel burst moves a page.
 const double mediaViewerWheelStepTravel = 50;
+
+/// The least logical px of a notch in a native macOS app, where a wheel turned
+/// slowly tells a tenth of a line of 40 px.
+const double _macOSNotch = 4;
+
+/// The physical px of a line in a native Windows app; a notch is one line at
+/// the least.
+const double _windowsLine = 100 / 3;
+
+/// The logical px of a notch in a native Linux app.
+const double _linuxNotch = 53;
+
+/// How many notches a mouse wheel turned that a native app on [platform] tells
+/// as [delta] logical px, on a screen of [pixelRatio]; zero on a phone, whose
+/// notches are long enough by themselves.
+Offset nativeNotchesOf(
+  Offset delta, {
+  required TargetPlatform platform,
+  required double pixelRatio,
+}) => switch (platform) {
+  TargetPlatform.macOS => delta / _macOSNotch,
+  TargetPlatform.windows => delta * pixelRatio / _windowsLine,
+  TargetPlatform.linux => delta / _linuxNotch,
+  TargetPlatform.android ||
+  TargetPlatform.iOS ||
+  TargetPlatform.fuchsia => Offset.zero,
+};
 
 /// The axis of a wheel's travel, open until the travel tells it.
 class MediaViewerWheelAxis {

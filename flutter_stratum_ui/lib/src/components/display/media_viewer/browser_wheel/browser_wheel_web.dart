@@ -96,18 +96,22 @@ class BrowserWheelReader {
   }
 
   /// Flutter calls every wheel of Firefox a mouse. Firefox tells a trackpad in
-  /// pixels and a mouse wheel in lines, but only to a reader that asks for the
-  /// unit before the deltas, and every later reader then gets lines too.
+  /// pixels and a mouse wheel in lines or screens, but only to a reader that
+  /// asks for the unit before the deltas, and every later reader then gets
+  /// lines too.
   BrowserWheelNote _readFirefox(web.WheelEvent event) {
-    final isMouse = event.deltaMode == web.WheelEvent.DOM_DELTA_LINE;
-    final lines = isMouse ? Offset(event.deltaX, event.deltaY) : Offset.zero;
-    if (isMouse) _tellInPixels(event, lines * _lineHeight);
+    final unit = event.deltaMode;
+    final isTrackpad = unit == web.WheelEvent.DOM_DELTA_PIXEL;
+    // Lines, or screens where the person set a notch to scroll one.
+    final turned = Offset(event.deltaX, event.deltaY);
+    final isInLines = unit == web.WheelEvent.DOM_DELTA_LINE;
+    if (isInLines) _tellInPixels(event, turned * _lineHeight);
     return BrowserWheelNote(
       timeStamp: _toDuration(event.timeStamp),
-      isTrackpad: !isMouse,
-      travelScale: _pixelScale,
-      // A notch is one line at the least.
-      notches: lines,
+      isTrackpad: isTrackpad,
+      travelScale: isTrackpad || isInLines ? _pixelScale : 1,
+      // A notch is one line or one screen at the least.
+      notches: isTrackpad ? Offset.zero : turned,
     );
   }
 
