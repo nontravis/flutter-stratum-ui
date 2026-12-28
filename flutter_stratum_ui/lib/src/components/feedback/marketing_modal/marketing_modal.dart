@@ -8,6 +8,8 @@ import 'package:flutter_stratum_ui/src/components/common/layout/column_layout.da
 import 'package:flutter_stratum_ui/src/components/common/layout/container_layout.dart';
 import 'package:flutter_stratum_ui/src/components/common/layout/row_layout.dart';
 import 'package:flutter_stratum_ui/src/components/common/layout/stack_layout.dart';
+import 'package:flutter_stratum_ui/src/components/common/media_ground/media_ground_picture.dart';
+import 'package:flutter_stratum_ui/src/components/common/media_ground/media_ground_scope.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/marketing_modal/stratum_marketing_modal_actions_position.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/marketing_modal/stratum_marketing_modal_position.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/modal_close_button/stratum_modal_close_button_custom_style.dart';
@@ -38,6 +40,10 @@ import 'package:material_ui/material_ui.dart' hide Badge;
 /// that, it takes the whole look of [StratumMarketingModalPosition.top]. It
 /// reports no intrinsic size, so it cannot sit under [IntrinsicWidth] or
 /// [IntrinsicHeight]. With [onClose] it draws a close button at its top end.
+/// Over [media] that button takes the media ground look of what lies under it,
+/// with no ground from the app: the strong look while [media] is a
+/// `StratumImage` or `StratumVideo` that loads or has failed, or has drawn
+/// nothing. What an [Image]'s own builders draw is read as the media.
 ///
 /// ## Use when
 ///
@@ -64,6 +70,7 @@ class StratumMarketingModal extends StratumStatefulWidget {
     this.actions,
     this.actionsPosition,
     this.closeLabel,
+    this.closeButtonStyle,
     super.customWidth,
     super.customHeight,
     super.themeMode,
@@ -142,6 +149,11 @@ class StratumMarketingModal extends StratumStatefulWidget {
   /// The card's surface styles, over its own.
   final WidgetStyle? customStyle;
 
+  /// The close button's own style. A color set here wins over the look taken
+  /// from [media], an opaque background takes none of that look, and you answer
+  /// for the contrast.
+  final StratumModalCloseButtonCustomStyle? closeButtonStyle;
+
   @override
   State<StratumMarketingModal> createState() => _StratumMarketingModalState();
 }
@@ -153,9 +165,15 @@ class _StratumMarketingModalState extends State<StratumMarketingModal> {
   /// Carries the passed graphic, with its state, between looks.
   final GlobalKey _graphicKey = GlobalKey();
 
+  final MediaGroundPictureLink _ground = MediaGroundPictureLink();
+
   @override
-  Widget build(BuildContext context) =>
-      _MarketingCard(modal: widget, textKey: _textKey, graphicKey: _graphicKey);
+  Widget build(BuildContext context) => _MarketingCard(
+    modal: widget,
+    textKey: _textKey,
+    graphicKey: _graphicKey,
+    ground: _ground,
+  );
 }
 
 /// The card of a marketing modal.
@@ -167,6 +185,7 @@ class _MarketingCard extends StatelessWidget {
     required this.modal,
     required this.textKey,
     required this.graphicKey,
+    required this.ground,
   });
 
   static const double _mediaRatio = 16 / 10;
@@ -182,6 +201,9 @@ class _MarketingCard extends StatelessWidget {
   final StratumMarketingModal modal;
   final GlobalKey textKey;
   final GlobalKey graphicKey;
+
+  /// Ties the media to the scope that reads it for the close button.
+  final MediaGroundPictureLink ground;
 
   MarketingGraphic get _graphic {
     if (modal.media != null) return MarketingGraphic.media;
@@ -319,6 +341,9 @@ class _MarketingCard extends StatelessWidget {
       math.max(side, minimum.height),
     );
     final end = direction == TextDirection.ltr ? outer.right : outer.left;
+    final onPicture =
+        _graphic == MarketingGraphic.media &&
+        look.arrangement != MarketingArrangement.graphicStart;
     return PositionedDirectional(
       top: outer.top + theme.space.sm - (target.height - side) / 2,
       end: end + theme.space.sm - (target.width - side) / 2,
@@ -330,14 +355,20 @@ class _MarketingCard extends StatelessWidget {
         child: Center(
           child: FocusTraversalOrder(
             order: const NumericFocusOrder(2),
-            child: _CloseButton(
-              label:
-                  modal.closeLabel ?? builtInLabelsOf(context).closeButtonLabel,
-              onPicture:
-                  _graphic == MarketingGraphic.media &&
-                  look.arrangement != MarketingArrangement.graphicStart,
-              themeMode: modal.themeMode,
-              onClose: onClose,
+            // Around the button alone: the card's own action buttons lie on
+            // no picture, and keep their look.
+            child: MediaGroundScope(
+              picture: ground,
+              isOn: onPicture,
+              child: _CloseButton(
+                label:
+                    modal.closeLabel ??
+                    builtInLabelsOf(context).closeButtonLabel,
+                onPicture: onPicture,
+                customStyle: modal.closeButtonStyle,
+                themeMode: modal.themeMode,
+                onClose: onClose,
+              ),
             ),
           ),
         ),
@@ -432,12 +463,21 @@ class _MarketingCard extends StatelessWidget {
     );
   }
 
-  Widget _mediaOf(StratumTheme theme) => ContainerLayout(
-    style: WidgetStyle(
-      clipBehavior: Clip.hardEdge,
-      backgroundColor: theme.color.background.defaults.surface,
+  // The surface is read with the media, so the cut corners of a rounded one
+  // do not count as dark; the hold keeps a media that has drawn nothing from
+  // being read as that surface.
+  Widget _mediaOf(StratumTheme theme) => MediaGroundPicture(
+    link: ground,
+    child: ContainerLayout(
+      style: WidgetStyle(
+        clipBehavior: Clip.hardEdge,
+        backgroundColor: theme.color.background.defaults.surface,
+      ),
+      child: MediaGroundHold(
+        onlyWhileEmpty: true,
+        child: _keptGraphic(modal.media!),
+      ),
     ),
-    child: _keptGraphic(modal.media!),
   );
 
   Widget _keptGraphic(Widget graphic) =>
@@ -583,15 +623,18 @@ class _CloseButton extends StatelessWidget {
   const new({
     required this.label,
     required this.onPicture,
+    required this.customStyle,
     required this.themeMode,
     required this.onClose,
   });
 
   final String label;
 
-  /// Whether the button lies on the card's media, where a dark disc keeps its
-  /// contrast over any picture.
+  /// Whether the button lies on the card's media.
   final bool onPicture;
+
+  /// The modal's [StratumMarketingModal.closeButtonStyle].
+  final StratumModalCloseButtonCustomStyle? customStyle;
 
   /// The theme mode of the card; null follows the app's.
   final ThemeMode? themeMode;
@@ -612,19 +655,23 @@ class _CloseButton extends StatelessWidget {
           showEscHint: false,
           size: WidgetSize.medium,
           themeMode: themeMode,
-          customStyle: onPicture
-              ? StratumModalCloseButtonCustomStyle(
-                  background: theme.transparent.black.p10,
-                  foreground: theme.color.icon.defaults.primaryOnColor,
-                  borderRadius: BorderRadius.circular(theme.radius.full),
-                )
-              : null,
+          customStyle: onPicture ? _rounded(theme) : customStyle,
           onPressed: () {
             leaveGroupFocus(context, buttonContext);
             onClose();
           },
         ),
       ),
+    );
+  }
+
+  /// [customStyle] with full corners for the look's fill, unless it sets its
+  /// own.
+  StratumModalCloseButtonCustomStyle _rounded(StratumTheme theme) {
+    final own = customStyle ?? const StratumModalCloseButtonCustomStyle();
+    return own.copyWith(
+      borderRadius:
+          own.borderRadius ?? BorderRadius.circular(theme.radius.full),
     );
   }
 }

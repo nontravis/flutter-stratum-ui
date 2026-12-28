@@ -271,7 +271,7 @@ class _StratumTextAreaState extends State<StratumTextArea> {
 
   Widget _buildContent(BuildContext context, double boxHeight) {
     final hasCorner = widget.isResizable && !_grows;
-    final text = StratumTextStyle.paragraph.s14;
+    final text = StratumTextStyle.paragraph.s14.colorPrimary;
     return StratumTextAreaEditor(
       controller: _controller,
       focusNode: _focusNode,

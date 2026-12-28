@@ -352,9 +352,13 @@ class _StateContent extends StatelessWidget {
                 child: Text(
                   text,
                   textAlign: TextAlign.center,
-                  style: StratumTextStyle.body.s14.regular.lightTheme.build(
-                    context,
-                  ),
+                  style: StratumTextStyle
+                      .body
+                      .s14
+                      .regular
+                      .lightTheme
+                      .colorPrimary
+                      .build(context),
                 ),
               ),
               if (onRefreshPressed != null && refreshLabel != null)

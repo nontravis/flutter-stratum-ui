@@ -2999,9 +2999,10 @@ void main() {
       // handle's narrow box, its Center, and the redirect that grows its
       // touch area past the glyph take 3 elements and 3 render objects
       // over 177 and 71; the move menu trigger's cursor region adds one
-      // element and one render object more.
+      // element and one render object more, and the scope of its focus ring
+      // and the builder of its content color two elements.
       final (perItemElements, perItemRenders, perItemLayers) = hasHandle
-          ? (214, 91, 7)
+          ? (216, 91, 7)
           : (33, 16, 1);
       expect(children, 50);
       expect(layers / children, perItemLayers);

@@ -150,7 +150,7 @@ class StratumBarcode extends StratumStatelessWidget {
   /// The sigma that blurs the readable text past reading at its scaled font
   /// size; the bars' own blur shrinks with a narrow card, the text does not.
   double _textBlurSigmaOf(BuildContext context) {
-    final fontSize = StratumTextStyle.body.s14.regular.lightTheme
+    final fontSize = StratumTextStyle.body.s14.regular.lightTheme.colorPrimary
         .build(context)
         .fontSize;
     return _textBlurFontShare *
@@ -224,7 +224,8 @@ class StratumBarcode extends StratumStatelessWidget {
           Text(
             text,
             textAlign: TextAlign.center,
-            style: StratumTextStyle.body.s14.regular.lightTheme.build(context),
+            style: StratumTextStyle.body.s14.regular.lightTheme.colorPrimary
+                .build(context),
           ),
       ],
     );

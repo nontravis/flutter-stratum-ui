@@ -175,7 +175,9 @@ class _MediaViewerTextFileState extends State<MediaViewerTextFile> {
       );
     }
     final chrome = viewer?.chromeExtents ?? _noChrome;
-    final line = StratumTextStyle.body.s14.darkTheme.build(context);
+    final line = StratumTextStyle.body.s14.darkTheme.colorPrimary.build(
+      context,
+    );
     final lineHeight =
         MediaQuery.textScalerOf(context).scale(line.fontSize ?? 0) *
         (line.height ?? 1);

@@ -192,6 +192,7 @@ class _StratumBackButtonState extends State<StratumBackButton> {
     semanticLabel: widget.semanticLabel,
     tooltip: widget.tooltip,
     look: buttonLookOf(widget.style, tokens),
+    isShaded: widget.style == StratumButtonStyle.shaded,
     restForeground: glyph,
     activeForeground: glyph,
     content: (context, foreground, glyphSide) =>

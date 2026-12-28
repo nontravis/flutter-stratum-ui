@@ -4,6 +4,7 @@ import 'package:flutter_stratum_ui/src/components/common/base/disabled.dart'
     show StratumDisabled, StratumDisabledScope;
 import 'package:flutter_stratum_ui/src/components/common/layout/column_layout.dart';
 import 'package:flutter_stratum_ui/src/components/common/layout/row_layout.dart';
+import 'package:flutter_stratum_ui/src/components/common/media_ground/media_ground_end.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/field/stratum_field_frame_state.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/field/stratum_field_status.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/field/stratum_field_style.dart';
@@ -100,7 +101,8 @@ class StratumFieldFrame extends StatefulWidget {
   /// own.
   final bool usesFieldLook;
 
-  /// Draws the box from the frame's look, inside the focus ring.
+  /// Draws the box from the frame's look, inside the focus ring; a media
+  /// ground around the field ends at it.
   final Widget Function(BuildContext context, StratumFieldFrameState state)
   builder;
 
@@ -233,12 +235,14 @@ class _StratumFieldFrameState extends State<StratumFieldFrame> {
       builder: (context, focused, _) => HoverBuilder(
         builder: (context, hovered, _) {
           final state = _stateOf(context, focused: focused, hovered: hovered);
-          if (!widget.drawsFocusRing) return widget.builder(context, state);
+          // A button in the box lies on the field's fill, not on a picture.
+          final box = MediaGroundEnd(child: widget.builder(context, state));
+          if (!widget.drawsFocusRing) return box;
           return StratumFocusBorder(
             state: state.ringState,
             borderRadius: state.borderRadius,
             customStyle: state.ringStyle,
-            child: widget.builder(context, state),
+            child: box,
           );
         },
       ),
@@ -260,8 +264,8 @@ class _StratumFieldFrameState extends State<StratumFieldFrame> {
     final labelStep = widget.labelSize ?? widget.size;
     final small = labelStep != null && labelStep <= WidgetSize.small;
     final type = small
-        ? StratumTextStyle.body.s12.semiBold
-        : StratumTextStyle.body.s14.semiBold;
+        ? StratumTextStyle.body.s12.semiBold.colorPrimary
+        : StratumTextStyle.body.s14.semiBold.colorPrimary;
     return ExcludeSemantics(child: Text(label, style: type.build(context)));
   }
 

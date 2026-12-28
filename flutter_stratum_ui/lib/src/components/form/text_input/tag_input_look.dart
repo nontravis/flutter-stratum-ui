@@ -66,7 +66,7 @@ final class TagInputLook {
     final isShaded = style == StratumFieldStyle.shaded;
     final step = _stepOf(size);
     final metrics = StratumTagInputMetrics.of(step);
-    final type = _typeOf(step, isFilled: isFilled).build(context);
+    final type = _typeOf(step, isFilled: isFilled).colorPrimary.build(context);
     final ink = tokens.color.text.defaults;
     return TagInputLook(
       fill: _fill(tokens, isShaded: isShaded, state: state),

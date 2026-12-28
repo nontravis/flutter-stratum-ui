@@ -6,6 +6,7 @@ import 'package:flutter_stratum_ui/src/components/common/base/stateful_widget.da
 import 'package:flutter_stratum_ui/src/components/common/ink_well.dart';
 import 'package:flutter_stratum_ui/src/components/common/l10n/built_in_labels.dart';
 import 'package:flutter_stratum_ui/src/components/common/layout/container_layout.dart';
+import 'package:flutter_stratum_ui/src/components/common/media_ground/media_ring_scope.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/avatar_overflow_button/stratum_avatar_overflow_button_metrics.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/interaction.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/interaction_state.dart';
@@ -156,18 +157,20 @@ class _StratumAvatarOverflowButtonState
         child: painted(const InteractionState()),
       );
     }
-    return ContainerLayout(
-      style: WidgetStyle(
-        borderRadius: BorderRadius.circular(theme.radius.full),
+    return MediaRingScope(
+      child: ContainerLayout(
+        style: WidgetStyle(
+          borderRadius: BorderRadius.circular(theme.radius.full),
+        ),
+        interaction: Interaction(
+          onTap: onPressed,
+          tapTargetSize: TapTargetSize.shrinkWrap,
+          // The button paints the overlay its own look calls for.
+          disabledPressAnimation: true,
+        ),
+        semantics: SemanticsProperties(label: label),
+        builder: (context, interaction) => painted(interaction),
       ),
-      interaction: Interaction(
-        onTap: onPressed,
-        tapTargetSize: TapTargetSize.shrinkWrap,
-        // The button paints the overlay its own look calls for.
-        disabledPressAnimation: true,
-      ),
-      semantics: SemanticsProperties(label: label),
-      builder: (context, interaction) => painted(interaction),
     );
   }
 

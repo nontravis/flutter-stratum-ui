@@ -6,6 +6,7 @@ import 'package:flutter_stratum_ui/src/components/common/responsive/window_size_
 import 'package:flutter_stratum_ui/src/themes/component_defaults.dart';
 import 'package:flutter_stratum_ui/src/themes/given_theme_mode.dart';
 import 'package:flutter_stratum_ui/src/themes/icons/icon_font_anchors.g.dart';
+import 'package:flutter_stratum_ui/src/themes/media_plate_ink.dart';
 import 'package:flutter_stratum_ui/src/themes/system/system_style.dart';
 import 'package:flutter_stratum_ui/src/themes/system/system_style_resolver.dart';
 import 'package:flutter_stratum_ui/src/themes/theme.dart';
@@ -281,12 +282,16 @@ class _ApplicationTheme extends InheritedTheme {
   final ValueListenable<StratumThemeApplication> latest;
 
   @override
-  Widget wrap(BuildContext context, Widget child) =>
-      ValueListenableBuilder<StratumThemeApplication>(
-        valueListenable: latest,
-        builder: (_, application, _) =>
-            application._copyAround(_CarriedContent(child: child)),
-      );
+  Widget wrap(BuildContext context, Widget child) {
+    // The end a plate further out puts in its capture cannot see past the
+    // builder.
+    final content = MediaPlateInk.endInside(context, child);
+    return ValueListenableBuilder<StratumThemeApplication>(
+      valueListenable: latest,
+      builder: (_, application, _) =>
+          application._copyAround(_CarriedContent(child: content)),
+    );
+  }
 
   @override
   bool updateShouldNotify(_ApplicationTheme oldWidget) =>

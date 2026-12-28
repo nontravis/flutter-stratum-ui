@@ -1308,9 +1308,9 @@ class MenuItemRow extends StratumStatelessWidget {
       StratumMenuItemMetrics.of(_drawn).contentStart ?? theme.space.xs4;
 
   StratumTextStyle get _labelType => switch (_drawn) {
-    WidgetSize.large => StratumTextStyle.body.s16,
-    WidgetSize.medium => StratumTextStyle.body.s14,
-    _ => StratumTextStyle.body.s12,
+    WidgetSize.large => StratumTextStyle.body.s16.colorPrimary,
+    WidgetSize.medium => StratumTextStyle.body.s14.colorPrimary,
+    _ => StratumTextStyle.body.s12.colorPrimary,
   };
 
   FontSize get _labelFontSize => switch (_drawn) {

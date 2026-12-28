@@ -76,7 +76,7 @@ final class TagDropdownLook {
       radius: BorderRadius.circular(
         size <= WidgetSize.small ? tokens.radius.sm : tokens.radius.md,
       ),
-      placeholderStyle: metrics.textStyle
+      placeholderStyle: metrics.textStyle.colorPrimary
           .build(context)
           .copyWith(color: tokens.color.text.defaults.secondary),
       tagSize: size <= WidgetSize.small ? WidgetSize.small : WidgetSize.medium,

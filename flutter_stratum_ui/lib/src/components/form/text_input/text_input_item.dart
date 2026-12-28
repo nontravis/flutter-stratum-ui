@@ -287,7 +287,7 @@ class TextInputItem extends StatelessWidget {
     BuildContext context,
     StratumDropdownMetrics dropdownMetrics,
   ) {
-    final line = dropdownMetrics.textStyle.build(context);
+    final line = dropdownMetrics.textStyle.colorPrimary.build(context);
     final fontSize = line.fontSize!;
     final scaled = MediaQuery.textScalerOf(context).scale(fontSize);
     final unscaledContent = max(
@@ -364,7 +364,7 @@ class TextInputItem extends StatelessWidget {
       maxLines: 1,
       softWrap: false,
       overflow: TextOverflow.ellipsis,
-      style: style.build(context).copyWith(color: color),
+      style: style.colorPrimary.build(context).copyWith(color: color),
     );
     return isBanded ? BandCenter(shrinksWidth: false, child: label) : label;
   }
@@ -440,6 +440,7 @@ class TextInputItem extends StatelessWidget {
     final label = StratumTextStyle.body
         .size(StratumButtonMetrics.of(metrics.buttonSize).labelSize.value)
         .semiBold
+        .colorPrimary
         .build(context);
     final fontSize = label.fontSize!;
     final scaled = MediaQuery.textScalerOf(context).scale(fontSize);

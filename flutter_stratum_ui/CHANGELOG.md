@@ -2,6 +2,64 @@
 
 ## Unreleased
 
+- New `MediaGround`, which lays content over a picture and reads the pixels under each spot, and
+  `MediaGround.maybeOf(context)`, which gives a widget the `MediaGroundLook` for its own box: faint with black content
+  on a bright part, strong with white content on any other part and while the picture is not read.
+- New `MediaGroundLook`, the colors a component takes from the picture it lies on: `fill`, `hoverFill`, `pressFill`,
+  and `content`.
+- New `MediaPlate`, which puts a fill behind a caption or a widget of your own on a `MediaGround`. Text and icons in it
+  take the color that reads on the fill, and a button in it takes the plate's look; both fade with the plate. Outside a
+  ground it shows its child alone.
+- New `MediaGroundEnd`, which ends a media ground around an opaque surface the app draws itself. Opened surfaces,
+  the boxes of form fields, and Stratum boxes with an opaque fill end it on their own, so what lies on them keeps its
+  own colors; any other translucent fill ends nothing.
+- On a `MediaGround`, a button with no opaque fill, and every `shaded` button, takes the look of the picture under it
+  and fades between looks. Its badge, shortcut caps, busy mark, and divider follow the content color. Its border and
+  hover bevel stay, and a `customStyle` color still wins. A button with an opaque `customStyle.background` takes no look:
+  its content keeps the colors it has off a ground.
+- A focused button on a `MediaGround`, an opaque one included, shows a white and a black line in place of the theme's
+  and the app-wide ring colors. The ring keeps its width, gap, and placement, and a focus color on that one button
+  still wins.
+- The close button of `StratumImage` and `StratumVideo` takes the look of the picture under it: a black X on a faint
+  fill where the picture is bright, a white X on a strong fill anywhere else, while the picture loads, once it failed, and
+  over a Video's `child`. Focused, it shows a white and a black ring line. With no picture and no child it looks as before,
+  and a color in `StratumMediaStyle.closeButton` still wins. On an opaque `background` there the X stays white.
+- Breaking: on a translucent `background` in `StratumMediaStyle.closeButton` with no `foreground`, the X follows the
+  picture in place of always white. Set a `foreground` with it to keep one color.
+- The remove button of `StratumMediaPreview` takes the look of the preview's own picture the same way, in an app's
+  `MediaGround` too: the strong look while the picture loads, while `loading` holds, and once it failed. An item with no
+  picture keeps the look it had.
+- The close button of `StratumMarketingModal` over `media` takes the look of the picture under it in place of the dark
+  disc: a black X on a faint fill where the media is bright, a white X on a strong fill anywhere else. New
+  `StratumMarketingModal.closeButtonStyle` sets the button's own style; a color there wins.
+- Breaking: `StratumTextStyle.colorRole` is nullable. Null means the recipe names no color; it still reads as
+  `FontColor.primary`, and in a `MediaPlate` as the plate's content color. Add `.colorPrimary` to a recipe that must stay
+  primary there.
+- Breaking: the package needs Flutter 3.50.3 or later, because on 3.50.0 to 3.50.2 with Impeller on Vulkan
+  `Image.toByteData` can read a snapshot before the GPU has drawn it.
+- The theme schema moves to `stratum-theme/v2.11.0`: each `opacity` set takes `media-plate`, the fill at rest of the
+  strong look on a picture, 0.6 in light and dark and 0.8 in both high-contrast sets in the package default. An earlier
+  file that sets it is `unknown_key`, and a file without it takes the default's values. A
+  `media-plate` outside 0.54 to 1 is `expected_opacity`. New getter `StratumOpacityTokens.mediaPlate`.
+- Breaking: `StratumOpacityTokens.fromMap`, and a `StratumThemeConfig` built in code whose `opacity` sets lack
+  `media-plate`, throw an `ArgumentError`.
+- New `UnsavedChangesGuard`, which asks before a page with unsaved changes closes by a back button, the system back,
+  Esc, or a closing control of a modal around it, and `UnsavedChangesController`, which your app sets as the user edits
+  and back to `hasUnsavedChanges = false` once it saved. In a modal layout of several pages it asks only for a way out
+  that closes the page with the changes. A page that closes asks once for the changes in every navigator inside it.
+  For a router's own leave check, wire `onExit: (context, state) => controller.confirmLeave()`: it shows the same
+  alert, once, and catches the browser's back button in a web app with `go_router`. `auto_route` has no leave check, so
+  nothing asks there when a page is left by another address or the browser's back. On the web, closing or reloading
+  the tab with unsaved changes shows the browser's own question, whose text is fixed; some phones close with none.
+  On a desktop, closing the last window of the app, or quitting it on macOS, asks with the same alert, and Leave closes
+  the app. The setup reference of the usage skill has two sets of runner lines to add: for macOS, so that the red close
+  button asks too and a minimized or hidden window comes to the front, and for Linux, so that an app that is drawing
+  does not crash as it closes. The macOS quit and the Linux close were tried only in a test app of its own, not with
+  this package's code; the alert on Windows and the macOS lines have not been tried on a real window at all. Put the
+  guard inside a page: with no `Navigator` above it, it fails an assertion in a debug build.
+- A tab bar that scrolls now brings its selected tab to the middle, as far as the bar's ends allow, so a click on the
+  tab beside it reaches the next ones. In such a bar, a second click on the same spot within the double-click time
+  does nothing.
 - The `outline` mark of `StratumFile` and `StratumFileIcon` is a white page in every theme, with the light theme's
   border, label, and glyph colors. A dark theme drew it on the page color. The media viewer's file mark follows.
 - Fixed: the plain glyph of a file whose kind is unknown was drawn at half its color's opacity.

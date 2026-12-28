@@ -240,6 +240,7 @@ void main() {
         opacity: StratumOpacityTokens.fromMap(const {
           'disabled': 0.3,
           'scrim': 0.5,
+          'media-plate': 0.6,
         }),
       );
       await _pump(tester, _track(disabled: true), theme: theme);

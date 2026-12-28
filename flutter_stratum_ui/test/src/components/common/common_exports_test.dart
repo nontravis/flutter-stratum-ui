@@ -142,4 +142,8 @@ void main() {
       allOf(contains('ItemRootPassSemantics'), contains('ReorderItemRoot')),
     );
   });
+
+  test('the package exports the public end of a media ground', () {
+    expect(const MediaGroundEnd(child: SizedBox()), isA<StatelessWidget>());
+  });
 }

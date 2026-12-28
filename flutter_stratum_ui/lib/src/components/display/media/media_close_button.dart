@@ -1,7 +1,9 @@
 import 'package:flutter_stratum_ui/src/components/common/ink_well.dart';
+import 'package:flutter_stratum_ui/src/components/common/media_ground/media_ground_widget.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/button/stratum_button_style.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/icon_button/stratum_icon_button_custom_style.dart';
 import 'package:flutter_stratum_ui/src/components/control/icon_button/icon_button.dart';
+import 'package:flutter_stratum_ui/src/components/control/media_button_look.dart';
 import 'package:flutter_stratum_ui/src/themes/constant/widget_size.dart';
 import 'package:flutter_stratum_ui/src/themes/icons/phosphor_icons.g.dart';
 import 'package:flutter_stratum_ui/src/themes/theme.dart';
@@ -14,9 +16,9 @@ const double _padding = 4;
 ///
 /// It is the real [StratumIconButton] at the small step with a custom size:
 /// drawn [side] square with a full radius, its tap target grown to the
-/// platform minimum by the button itself. Its translucent fill can fall under
-/// 3:1 against the glyph over a picture; a [customStyle] with an opaque fill
-/// replaces it. It shows [label] as its tooltip.
+/// platform minimum by the button itself. On a media ground its fill and glyph
+/// take the look of the picture under it; off one it is an on-color glyph on
+/// the shaded fill. It shows [label] as its tooltip.
 class MediaCloseButton extends StatelessWidget {
   const new({
     super.key,
@@ -40,8 +42,9 @@ class MediaCloseButton extends StatelessWidget {
   /// minimum.
   final TapTargetSize? tapTargetSize;
 
-  /// The button's own look, laid over the default one; each null field keeps
-  /// the default.
+  /// The button's own look; each null field keeps the ground's, or the
+  /// default off a ground and on an opaque background set here. A color set
+  /// here answers for its own contrast.
   final StratumIconButtonCustomStyle? customStyle;
 
   /// The theme mode of the button; null follows the app's.
@@ -51,6 +54,8 @@ class MediaCloseButton extends StatelessWidget {
   Widget build(BuildContext context) {
     final theme = StratumTheme.of(context, themeMode: themeMode);
     final own = customStyle;
+    final takesLook =
+        MediaGround.maybeOf(context) != null && !isOpaqueFill(own?.background);
     return StratumIconButton(
       icon: PhosphorIconsRegular.x,
       semanticLabel: label,
@@ -66,7 +71,10 @@ class MediaCloseButton extends StatelessWidget {
         borderRadius:
             own?.borderRadius ?? BorderRadius.circular(theme.radius.full),
         background: own?.background,
-        foreground: own?.foreground ?? theme.color.icon.defaults.primaryOnColor,
+        // A color passed on would win over the ground's look.
+        foreground:
+            own?.foreground ??
+            (takesLook ? null : theme.color.icon.defaults.primaryOnColor),
         borderColor: own?.borderColor,
       ),
     );

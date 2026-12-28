@@ -3,6 +3,7 @@ import 'package:flutter_stratum_ui/src/themes/constant/font_color.dart';
 import 'package:flutter_stratum_ui/src/themes/constant/font_size.dart';
 import 'package:flutter_stratum_ui/src/themes/constant/font_type.dart';
 import 'package:flutter_stratum_ui/src/themes/constant/window_size.dart';
+import 'package:flutter_stratum_ui/src/themes/media_plate_ink.dart';
 import 'package:flutter_stratum_ui/src/themes/theme_application.dart';
 import 'package:flutter_stratum_ui/src/themes/typography/resolver.dart';
 import 'package:flutter_stratum_ui/src/themes/value_model.dart';
@@ -43,7 +44,7 @@ class StratumTextStyle with _$StratumTextStyle {
     this.fontStyle,
     this.textDecoration,
     this.textShadows,
-    this.colorRole = FontColor.primary,
+    this.colorRole,
     this.customColor,
     this.themeModeOverride,
     this.localeOverride,
@@ -105,7 +106,10 @@ class StratumTextStyle with _$StratumTextStyle {
   final List<Shadow>? textShadows;
 
   /// The theme text color used when [customColor] is null.
-  final FontColor colorRole;
+  ///
+  /// Null names no color: it reads as [FontColor.primary], and a text in a
+  /// `MediaPlate` draws in the plate's content color.
+  final FontColor? colorRole;
 
   final Color? customColor;
 
@@ -241,19 +245,28 @@ class StratumTextStyle with _$StratumTextStyle {
   /// [MediaQuery], else no scaling. The calling widget rebuilds only when
   /// one of these changes or a Google font face registers, so a resize
   /// inside one breakpoint rebuilds no text.
-  TextStyle build(BuildContext context) => TypographyResolver.resolve(
-    this,
-    theme: StratumThemeApplication.of(context, themeMode: themeModeOverride),
-    locale:
-        localeOverride ??
-        Localizations.maybeLocaleOf(context) ??
-        View.of(context).platformDispatcher.locale,
-    windowSize: windowSizeOverride ?? WindowSizeScope.maybeOf(context),
-    textScaler:
-        textScalerOverride ??
-        MediaQuery.maybeTextScalerOf(context) ??
-        TextScaler.noScaling,
-  );
+  ///
+  /// A [Text] in a `MediaPlate` draws a recipe that names no color in the
+  /// plate's content color, whether [context] lies in the plate or above it.
+  /// On an opaque card there it draws in the theme's own color. A [TextSpan]
+  /// does so only when [context] lies where the span is drawn.
+  TextStyle build(BuildContext context) {
+    final style = TypographyResolver.resolve(
+      this,
+      theme: StratumThemeApplication.of(context, themeMode: themeModeOverride),
+      locale:
+          localeOverride ??
+          Localizations.maybeLocaleOf(context) ??
+          View.of(context).platformDispatcher.locale,
+      windowSize: windowSizeOverride ?? WindowSizeScope.maybeOf(context),
+      textScaler:
+          textScalerOverride ??
+          MediaQuery.maybeTextScalerOf(context) ??
+          TextScaler.noScaling,
+    );
+    final namesNoColor = colorRole == null && customColor == null;
+    return namesNoColor ? MediaPlateInk.inked(context, style) : style;
+  }
 
   // Helpers
 
