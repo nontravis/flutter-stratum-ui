@@ -45,11 +45,10 @@ class ChartMotion {
 /// [topDates] above the plot and the [bottomDates] under it; either needs a
 /// [grid]. The frame keeps its height: a compare marker with a percent taller
 /// than the frame as laid out, a parent's tight height included, gives way;
-/// one that shows
-/// may widen the range of [grid] to keep room for its percent. When the date
-/// rows would leave the plot under half of the frame, or too short for the
-/// today card to stay off the dates, the top date row hides first, then the
-/// bottom one.
+/// one that shows may widen the range of [grid] to keep room for its percent.
+/// When the date rows would leave the plot under half of the frame, or too
+/// short for that room or for the today card to stay off the dates, the top
+/// date row hides first, then the bottom one.
 /// While [loading] the markers over the plot are left out; the caller hands in
 /// the loading [plot].
 ///
@@ -213,6 +212,7 @@ class ChartFrame extends StatelessWidget {
                     ? (grid, plot) =>
                           chartGridWithRoom(context, grid, compare, plot)
                     : null,
+                plotFloor: showsCompare ? chartPlotFloor(context, grid) : null,
                 today: loading ? null : today,
                 topDates: topDates,
                 bottomDates: bottomDates,

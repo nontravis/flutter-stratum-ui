@@ -103,7 +103,7 @@ class ChartGrid {
     final step = ticks[1] - ticks[0];
     var above = math.max(0, ((high - maxY) / step).ceil());
     var below = math.max(0, ((minY - low) / step).ceil());
-    if (minY < 0) above = below = math.max(above, below);
+    if (isMirrored) above = below = math.max(above, below);
     // Rounded, so a step such as 0.2 carries no float error into a number.
     num tick(double value) => double.parse(value.toStringAsPrecision(12));
     return ChartGrid._withTicks(this, [
@@ -212,10 +212,10 @@ class ChartEstimateLine extends StatelessWidget {
 /// column's width.
 ///
 /// It fills the height its parent gives and never grows. The plot keeps at
-/// least half the height, and never less than the card of [today] needs to
-/// stay off the dates: when the date rows would leave it less, the [topDates]
-/// row hides first, then the [bottomDates] row. A date label shows two lines
-/// at most.
+/// least half the height, and never less than [plotFloor] or than the card of
+/// [today] needs to stay off the dates: when the date rows would leave it
+/// less, the [topDates] row hides first, then the [bottomDates] row. A date
+/// label shows two lines at most.
 ///
 /// Everything it draws is left out of semantics; the [overlay], when given,
 /// fills the plot's box above it and keeps its own nodes.
@@ -233,6 +233,7 @@ class ChartValueRows extends StatelessWidget {
     required this.grid,
     required this.plot,
     this.withRoom,
+    this.plotFloor,
     this.today,
     this.topDates,
     this.bottomDates,
@@ -253,6 +254,10 @@ class ChartValueRows extends StatelessWidget {
   /// keep it.
   final ChartGrid Function(ChartGrid grid, Size plot)? withRoom;
 
+  /// The least height [withRoom] needs of the plot; the date rows give way to
+  /// it as to the today card.
+  final double? plotFloor;
+
   /// The today marker [plot] draws, or null for none.
   final ChartToday? today;
   final ChartDates? topDates;
@@ -264,18 +269,20 @@ class ChartValueRows extends StatelessWidget {
     builder: (context, constraints) {
       final columns = _columnsOf(context, grid, constraints.maxWidth);
       final dates = _fit(context, columns, constraints);
-      final shown = withRoom?.call(
-        grid,
-        Size(constraints.maxWidth - columns.plotStart, dates.plotHeight),
-      );
-      return shown == null || identical(shown, grid)
-          ? _rows(context, grid, columns, dates)
-          : _rows(
-              context,
-              shown,
-              _columnsOf(context, shown, constraints.maxWidth),
-              dates,
-            );
+      var shown = grid;
+      var shownColumns = columns;
+      // Twice, since wider numbers narrow the plot, and the percent then
+      // spans more of the line.
+      for (var pass = 0; pass < 2 && withRoom != null; pass++) {
+        final wider = withRoom!(
+          shown,
+          Size(constraints.maxWidth - shownColumns.plotStart, dates.plotHeight),
+        );
+        if (identical(wider, shown)) break;
+        shown = wider;
+        shownColumns = _columnsOf(context, shown, constraints.maxWidth);
+      }
+      return _rows(context, shown, shownColumns, dates);
     },
   );
 
@@ -338,7 +345,11 @@ class ChartValueRows extends StatelessWidget {
       plotWidth: constraints.maxWidth - columns.plotStart,
       bottomRoom: bottomDates == null ? 0 : columns.dateGap,
     );
-    final floor = math.max(height * _minPlotShare, cardFloor ?? 0);
+    final floor = [
+      height * _minPlotShare,
+      cardFloor ?? 0,
+      plotFloor ?? 0,
+    ].reduce(math.max);
     var top = topDates;
     var bottom = bottomDates;
     double plotHeight() =>

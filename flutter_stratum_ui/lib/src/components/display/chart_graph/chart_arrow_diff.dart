@@ -123,7 +123,7 @@ class StratumChartArrowDiff extends StratumStatelessWidget {
           null when isZero => [text],
           null => [
             if (rises) text,
-            _arrow(context, arrowHeight),
+            _arrow(context, arrowHeight, rises: rises),
             if (!rises) text,
           ],
         },
@@ -139,7 +139,7 @@ class StratumChartArrowDiff extends StratumStatelessWidget {
         child: StackLayout(
           clipBehavior: Clip.none,
           children: [
-            if (fit.length > 0) _arrow(context, fit.length),
+            if (fit.length > 0) _arrow(context, fit.length, rises: fit.rises),
             Positioned(
               left: 0,
               right: 0,
@@ -153,19 +153,20 @@ class StratumChartArrowDiff extends StratumStatelessWidget {
         ),
       );
 
-  Widget _arrow(BuildContext context, double height) {
+  /// The arrow with its head up when [rises], in the color of [percent].
+  Widget _arrow(BuildContext context, double height, {required bool rises}) {
     final colors = StratumTheme.of(context).color;
-    final rises = percent > 0;
+    final isGain = percent > 0;
     return SizedBox(
       width: _arrowWidth,
       height: height,
       child: CustomPaint(
         painter: _ArrowPainter(
           rises: rises,
-          lineColor: rises
+          lineColor: isGain
               ? colors.border.color.positive
               : colors.border.color.negative,
-          markColor: rises
+          markColor: isGain
               ? colors.icon.color.positive
               : colors.icon.color.negative,
         ),

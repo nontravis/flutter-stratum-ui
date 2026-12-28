@@ -42,9 +42,6 @@ class ChartCompare with _$ChartCompare {
   /// and their value.
   final List<List<Offset>> lines;
 
-  /// The last value's place from 0 at the top of the plot to 1 at the bottom.
-  double get valueFraction => (maxY - value) / (maxY - minY);
-
   /// The marker [t] of the way from [a] to [b], moving the place, both values,
   /// the y range, and the lines the way the plot engine moves them, so the tip
   /// stays on the line; the percent is [b]'s at once, as are lines that hold

@@ -9,12 +9,17 @@ class ChartArrowFit extends InheritedWidget {
   const new({
     super.key,
     required this.length,
+    required this.rises,
     required this.textOffset,
     required super.child,
   });
 
   /// The arrow from its tip to its foot; 0 draws none.
   final double length;
+
+  /// Whether the head points up: the direction of the values drawn, which
+  /// trails the percent while the data moves.
+  final bool rises;
 
   /// From the top center of the arrow box to the top center of the percent.
   final Offset textOffset;
@@ -24,5 +29,7 @@ class ChartArrowFit extends InheritedWidget {
 
   @override
   bool updateShouldNotify(ChartArrowFit oldWidget) =>
-      length != oldWidget.length || textOffset != oldWidget.textOffset;
+      length != oldWidget.length ||
+      rises != oldWidget.rises ||
+      textOffset != oldWidget.textOffset;
 }

@@ -140,6 +140,7 @@ Finder _textFinder() => find.descendant(
 
 /// Expects the marker's text, and its arrow when one draws, inside the plot.
 void _expectMarkerInPlot(WidgetTester tester, {String? reason}) {
+  expect(_textFinder(), findsOneWidget, reason: reason);
   final plot = tester.getRect(find.byType(LineChart)).inflate(0.5);
   for (final finder in [_textFinder(), _arrowFinder()]) {
     for (final element in finder.evaluate()) {
@@ -908,6 +909,58 @@ void main() {
       expect(marked.minY, plain.minY);
     });
 
+    testWidgets('a short chart over values below zero gives up date rows so '
+        'the percent clears the line on a symmetric axis', (tester) async {
+      for (final scale in [1.0, 2.0]) {
+        for (final values in [
+          [-10, 10],
+          [10, -10],
+        ]) {
+          await tester.pumpWidget(
+            MediaQuery(
+              data: MediaQueryData(textScaler: TextScaler.linear(scale)),
+              child: themedHost(
+                SizedBox(
+                  width: 400,
+                  child: StratumLineChart(
+                    series: [_series(values)],
+                    from: _from,
+                    to: _to,
+                    layout: StratumChartLayout.compact,
+                    customHeight: 100,
+                    showDiff: true,
+                  ),
+                ),
+              ),
+            ),
+          );
+          await tester.pumpAndSettle();
+          final reason = '$values scale $scale';
+          final data = tester.widget<LineChart>(find.byType(LineChart)).data;
+          final text = tester.getRect(_textFinder());
+          final arrow = tester.getRect(_arrowFinder());
+
+          expect(tester.takeException(), isNull, reason: reason);
+          expect(data.minY, -data.maxY, reason: reason);
+          _expectTextClearOfLine(tester, reason: reason);
+          _expectMarkerInPlot(tester, reason: reason);
+          _expectArrow(
+            tester,
+            foot: _tipY(tester, values.first),
+            tip: _tipY(tester, values.last),
+            reason: reason,
+          );
+          expect(
+            values.last > values.first
+                ? arrow.top - text.bottom
+                : text.top - arrow.bottom,
+            greaterThanOrEqualTo(-0.5),
+            reason: reason,
+          );
+        }
+      }
+    });
+
     testWidgets('values too large to leave the percent room keep their range '
         'with no error', (tester) async {
       await tester.pumpWidget(
@@ -957,6 +1010,7 @@ void main() {
             ], compareValue: compare),
           ),
         );
+        await tester.pumpAndSettle();
         final tip = _tipY(tester, 5);
         final text = tester.getRect(
           find.descendant(
@@ -2021,10 +2075,12 @@ void main() {
       ),
     );
 
-    double compareY(WidgetTester tester) => tester
-        .widget<ChartCompareMarker>(find.byType(ChartCompareMarker))
-        .compare
-        .valueFraction;
+    double compareY(WidgetTester tester) {
+      final compare = tester
+          .widget<ChartCompareMarker>(find.byType(ChartCompareMarker))
+          .compare;
+      return (compare.maxY - compare.value) / (compare.maxY - compare.minY);
+    }
 
     double todayY(WidgetTester tester) =>
         tester.widget<ChartTodayMarker>(find.byType(ChartTodayMarker)).baseline;
@@ -2186,6 +2242,34 @@ void main() {
       double level(double value) =>
           plot.top + (maxY - value) / (maxY - minY) * plot.height;
       _expectArrow(tester, foot: level((2 + 40) / 2), tip: level((5 + 75) / 2));
+    });
+
+    testWidgets('a change from a rise to a fall keeps the head and the percent '
+        'at the end the values draw', (tester) async {
+      await tester.pumpWidget(host([2, 5, 9], compare: 2));
+      await tester.pumpWidget(host([9, 5, 2], compare: 9));
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 100));
+
+      final moved = tester
+          .widget<ChartCompareMarker>(find.byType(ChartCompareMarker))
+          .compare;
+      expect(moved.value, greaterThan(moved.start), reason: 'still rising');
+      expect(moved.percent, lessThan(0), reason: 'the new change is a fall');
+      final arrow = tester.getRect(_arrowFinder());
+      // The flat foot sits at the bottom, under a head that points up.
+      expect(
+        tester.renderObject(_arrowFinder()),
+        paints..something((method, arguments) {
+          if (method != #drawRect) return false;
+          return ((arguments[0] as Rect).top - (arrow.height - 1)).abs() < 0.01;
+        }),
+      );
+      expect(
+        tester.getRect(_textFinder()).bottom,
+        lessThanOrEqualTo(arrow.top + 0.5),
+      );
+      await tester.pumpAndSettle();
     });
 
     testWidgets('the arrow takes its new length at once under reduced motion', (

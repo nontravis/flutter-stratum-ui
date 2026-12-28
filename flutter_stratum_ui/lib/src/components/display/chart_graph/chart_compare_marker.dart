@@ -28,17 +28,18 @@ const double _bendClearance = 5;
 const double _dotClearance = 6;
 
 /// The most of the plot the axis gives up to keep the percent's room.
-const double _maxRoomShare = 0.6;
+const double _maxRoomShare = 0.7;
 
 /// The compare marker over a plot: a [StratumChartArrowDiff] whose arrow runs
 /// from the level of the start value to the level of the last value, at the
 /// last point's place in the period.
 ///
-/// The percent sits past the tip, above a rise or no change and below a
-/// fall, as far out as it takes to leave every line clear. The place follows
-/// the text direction, so right-to-left text mirrors it. The percent stays
-/// inside the plot; the arrow's ends stay on their values. An arrow too short
-/// for its head and foot draws none.
+/// The head and the percent sit past the tip the values draw. The percent
+/// is above a rise or no change and below a fall, as far out as it takes to
+/// leave every line clear. The place follows the text direction, so
+/// right-to-left text mirrors it. The percent stays inside the plot; the
+/// arrow's ends stay on their values. An arrow too short for its head and foot
+/// draws none.
 ///
 /// Internal: no barrel exports this file.
 class ChartCompareMarker extends StatelessWidget {
@@ -74,6 +75,7 @@ class ChartCompareMarker extends StatelessWidget {
             width: _arrowHalfWidth * 2,
             child: ChartArrowFit(
               length: drawn ? (foot - tip).abs() : 0,
+              rises: compare.value >= compare.start,
               textOffset: Offset(
                 column.textLeft + column.text.width / 2 - column.arrowX,
                 textTop - top,
@@ -86,6 +88,18 @@ class ChartCompareMarker extends StatelessWidget {
     },
   );
 }
+
+/// The least height of a plot whose axis can still keep the percent of a
+/// marker over [grid] its room; the date rows give way to it.
+///
+/// Internal: no barrel exports this file.
+double chartPlotFloor(BuildContext context, ChartGrid grid) =>
+    (ChartCompareMarker.heightAt(context) + _bendClearance) *
+    _sidesOf(grid) /
+    _maxRoomShare;
+
+/// A mirrored axis takes the room on both of its sides.
+int _sidesOf(ChartGrid grid) => grid.isMirrored ? 2 : 1;
 
 /// [grid] with its range widened, for a plot [plot] in size, until the
 /// percent of [compare] has room past every line under it.
@@ -102,7 +116,7 @@ ChartGrid chartGridWithRoom(
 ) {
   if (plot.height <= 0 || plot.width <= 0) return grid;
   final column = _MarkerColumn.of(context, compare, plot.width);
-  final sides = grid.minY < 0 ? 2 : 1;
+  final sides = _sidesOf(grid);
   var low = grid.minY;
   var high = grid.maxY;
   for (final obstacle in column.obstacles) {
@@ -110,7 +124,7 @@ ChartGrid chartGridWithRoom(
     if (share * sides > _maxRoomShare) continue;
     if (column.isAbove) {
       high = math.max(high, obstacle.value / (1 - share * sides));
-    } else if (grid.minY < 0) {
+    } else if (grid.isMirrored) {
       low = math.min(low, obstacle.value / (1 - share * sides));
     } else {
       low = math.min(low, (obstacle.value - grid.maxY * share) / (1 - share));
@@ -155,7 +169,10 @@ class _MarkerColumn {
       arrowX: arrowX,
       textLeft: textLeft,
       text: text,
-      isAbove: roundedChartPercent(compare.percent) == 0 || compare.percent > 0,
+      // By the values, so a data change never puts the percent on the arrow.
+      isAbove:
+          roundedChartPercent(compare.percent) == 0 ||
+          compare.value >= compare.start,
       obstacles: [
         _Obstacle(compare.value, _lineClearance),
         for (final line in compare.lines)
