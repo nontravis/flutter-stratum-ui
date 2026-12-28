@@ -4,9 +4,13 @@ import 'package:flutter_stratum_ui/src/components/common/layout/wrap_layout.dart
 import 'package:flutter_stratum_ui/src/components/common/model/chart/chart_compare.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/chart/stratum_bar.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/chart/stratum_chart_layout.dart';
+import 'package:flutter_stratum_ui/src/components/common/model/chart/stratum_chart_point_label.dart';
+import 'package:flutter_stratum_ui/src/components/common/model/chart/stratum_chart_threshold.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/chart/stratum_line_point.dart';
+import 'package:flutter_stratum_ui/src/components/common/model/chart/stratum_line_curve.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/chart/stratum_line_series.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/chart/stratum_pie_slice.dart';
+import 'package:flutter_stratum_ui/src/components/common/model/chart/stratum_trend_color.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/text_style/stratum_text_style.dart';
 import 'package:flutter_stratum_ui/src/components/display/chart_graph/bar_chart.dart';
 import 'package:flutter_stratum_ui/src/components/display/chart_graph/chart_arrow_diff.dart';
@@ -38,6 +42,11 @@ final List<GalleryExample> lineChartExamples = [
     caption: 'Visits this month, up to today',
     build: (context) => SizedBox(width: _fullWidth, child: _visitsChart()),
   ),
+  (
+    caption: 'Balance with auto top-up',
+    build: (context) =>
+        SizedBox(width: _fullWidth, child: _balanceChart(context)),
+  ),
 ];
 
 /// The Figma examples of the bar charts, in Figma order.
@@ -51,6 +60,11 @@ final List<GalleryExample> barChartExamples = [
     caption: 'Profit and loss by month',
     build: (context) =>
         SizedBox(width: _fullWidth, child: _profitAndLoss(context)),
+  ),
+  (
+    caption: 'Income and expense',
+    build: (context) =>
+        SizedBox(width: _fullWidth, child: _incomeAndExpense(context)),
   ),
 ];
 
@@ -103,6 +117,9 @@ const _spendingCaption = 'Spending by category';
 const _revenue = SampleText(th: 'รายได้', en: 'Revenue');
 const _sales = SampleText(th: 'ยอดขาย', en: 'Sales');
 const _returns = SampleText(th: 'การคืนสินค้า', en: 'Returns');
+const _income = SampleText(th: 'รายรับ', en: 'Income');
+const _expense = SampleText(th: 'รายจ่าย', en: 'Expense');
+const _year2026 = SampleText(th: '2569', en: '2026');
 
 const _sources = [
   (SampleText(th: 'ทางตรง', en: 'Direct'), 40, ColorEnum.green),
@@ -201,6 +218,39 @@ const _profitByMonth = <num>[4, -2.5, 5.5, 7, 6, -4, 5, 7.5, -2, 6.5, 8, 9.5];
 
 /// The percent of the daily step goal, Monday to Sunday.
 const _stepsByWeekday = [80, 65, 100, 45, 90, 75, 60];
+
+/// The balance after each change of March 2026, by day of the month.
+const _balanceByDay = <int, num>{
+  1: 1200,
+  4: 920,
+  12: 600,
+  18: 500,
+  22: 220,
+  25: 1220,
+  29: 920,
+};
+
+/// The day of March the balance is topped up.
+const _topUpDay = 25;
+
+/// The balance that starts a top-up.
+const _topUpAt = 250;
+
+/// The income and the expense of each month of 2026.
+const _cashByMonth = <(num, num)>[
+  (9500, 3000),
+  (9500, 4500),
+  (8000, 2500),
+  (7000, 5000),
+  (7000, 4000),
+  (5000, 6000),
+  (5500, 3500),
+  (4500, 5500),
+  (4500, 4500),
+  (4000, 6500),
+  (3000, 5000),
+  (2500, 7000),
+];
 
 // MARK: - Drawings
 
@@ -336,6 +386,56 @@ Widget _visitsChart() => StratumLineChart(
   to: DateTime(2026, 3, 31),
   today: DateTime(2026, 3, 16),
   showDiff: true,
+);
+
+Widget _balanceChart(BuildContext context) {
+  final numbers = MaterialLocalizations.of(context);
+  return StratumLineChart(
+    curve: StratumLineCurve.step,
+    showDots: true,
+    series: [
+      StratumLineSeries(
+        color: ColorEnum.blue,
+        showArea: true,
+        points: [
+          for (final MapEntry(key: day, :value) in _balanceByDay.entries)
+            StratumLinePoint(
+              date: DateTime(2026, 3, day),
+              value: value,
+              pinnedLabel: day == _topUpDay
+                  ? const StratumChartPointLabel(
+                      text: r'+$1,000 auto top-up',
+                      color: StratumTrendColor.positive,
+                    )
+                  : null,
+            ),
+        ],
+      ),
+    ],
+    from: DateTime(2026, 3),
+    to: DateTime(2026, 3, 31),
+    threshold: const StratumChartThreshold(
+      value: _topUpAt,
+      label: r'Auto top-up at $250',
+    ),
+    formatValue: (value) => '\$${numbers.formatDecimal(value.round())}',
+  );
+}
+
+Widget _incomeAndExpense(BuildContext context) => StratumBarChart(
+  color: ColorEnum.green,
+  seriesLabel: _income.of(context),
+  downSeriesLabel: _expense.of(context),
+  bars: [
+    for (final (month, (income, expense)) in _cashByMonth.indexed)
+      StratumBar(
+        label: '${_months[month].of(context)} ${_year2026.of(context)}',
+        value: income,
+        downValue: expense,
+      ),
+  ],
+  from: DateTime(2026),
+  to: DateTime(2026, 12, 31),
 );
 
 Widget _dailyVisits(BuildContext context) => StratumBarChart(

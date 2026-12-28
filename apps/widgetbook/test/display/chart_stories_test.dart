@@ -1,3 +1,7 @@
+import 'package:flutter_stratum_ui/src/components/common/model/chart/stratum_chart_threshold_color.dart';
+import 'package:flutter_stratum_ui/src/components/common/model/chart/stratum_line_curve.dart';
+import 'package:flutter_stratum_ui/src/components/common/model/chart/stratum_trend_color.dart';
+import 'package:flutter_stratum_ui/src/themes/constant/widget_size.dart';
 import 'package:flutter_stratum_ui/src/components/display/chart_graph/bar_chart.dart';
 import 'package:flutter_stratum_ui/src/components/display/chart_graph/chart_arrow_diff.dart';
 import 'package:flutter_stratum_ui/src/components/display/chart_graph/chart_bar_item.dart';
@@ -75,10 +79,15 @@ void main() {
     expect(_captions(tester), [
       'Revenue over a month',
       'Visits this month, up to today',
+      'Balance with auto top-up',
     ]);
 
     await _openGallery<StratumBarChart>(tester, bar.StratumBarChartComponent);
-    expect(_captions(tester), ['Visits by day', 'Profit and loss by month']);
+    expect(_captions(tester), [
+      'Visits by day',
+      'Profit and loss by month',
+      'Income and expense',
+    ]);
 
     await _openGallery<StratumPieChart>(tester, pie.StratumPieChartComponent);
     expect(_captions(tester), ['Traffic by source', 'Spending by category']);
@@ -109,23 +118,25 @@ void main() {
     ]);
   });
 
-  testWidgets('both line charts mark the rise from their first value', (
-    tester,
-  ) async {
-    await _openGallery<StratumLineChart>(
-      tester,
-      line.StratumLineChartComponent,
-    );
+  testWidgets(
+    'the first two line charts mark the rise from their first value',
+    (tester) async {
+      await _openGallery<StratumLineChart>(
+        tester,
+        line.StratumLineChartComponent,
+      );
 
-    // One marker on each chart, and the revenue legend's value.
-    expect(_inGallery(find.text('+154.55%')), findsNWidgets(3));
-    for (final chart in tester.widgetList<StratumLineChart>(
-      find.byType(StratumLineChart),
-    )) {
-      expect(chart.showDiff, isTrue);
-      expect(chart.compareValue, isNull);
-    }
-  });
+      // One marker on each chart, and the revenue legend's value.
+      expect(_inGallery(find.text('+154.55%')), findsNWidgets(3));
+      for (final chart
+          in tester
+              .widgetList<StratumLineChart>(find.byType(StratumLineChart))
+              .take(2)) {
+        expect(chart.showDiff, isTrue);
+        expect(chart.compareValue, isNull);
+      }
+    },
+  );
 
   testWidgets('the revenue chart shows Buddhist years in Thai', (tester) async {
     await _openGallery<StratumLineChart>(
@@ -204,7 +215,7 @@ void main() {
         },
       ),
     ];
-    expect(charts, hasLength(expected.length));
+    expect(charts, hasLength(expected.length + 1));
     for (var index = 0; index < expected.length; index++) {
       final (:color, :from, :to, :today, :points) = expected[index];
       final chart = charts[index];
@@ -263,7 +274,7 @@ void main() {
         ],
       ),
     ];
-    expect(charts, hasLength(expected.length));
+    expect(charts, hasLength(expected.length + 1));
     for (var index = 0; index < expected.length; index++) {
       final (:from, :to, :bars) = expected[index];
       final chart = charts[index];
@@ -276,6 +287,82 @@ void main() {
         reason: reason,
       );
     }
+  });
+
+  testWidgets('the balance example draws its seven values, its threshold, '
+      'and its pinned label', (tester) async {
+    await _openGallery<StratumLineChart>(
+      tester,
+      line.StratumLineChartComponent,
+    );
+
+    final chart = tester
+        .widgetList<StratumLineChart>(find.byType(StratumLineChart))
+        .last;
+    final points = chart.series.single.points;
+    expect(
+      [for (final point in points) (point.date, point.value)],
+      [
+        for (final (day, value) in const [
+          (1, 1200),
+          (4, 920),
+          (12, 600),
+          (18, 500),
+          (22, 220),
+          (25, 1220),
+          (29, 920),
+        ])
+          (DateTime(2026, 3, day), value),
+      ],
+    );
+    expect((chart.from, chart.to), (DateTime(2026, 3), DateTime(2026, 3, 31)));
+    expect(chart.curve, StratumLineCurve.step);
+    expect(chart.showDots, isTrue);
+    expect(chart.series.single.color, ColorEnum.blue);
+    expect(
+      (chart.threshold?.value, chart.threshold?.label, chart.threshold?.color),
+      (250, r'Auto top-up at $250', StratumChartThresholdColor.warning),
+    );
+    expect(
+      [
+        for (final point in points)
+          if (point.pinnedLabel case final label?)
+            (point.date.day, label.text, label.color),
+      ],
+      [(25, r'+$1,000 auto top-up', StratumTrendColor.positive)],
+    );
+    expect(chart.formatValue?.call(1220), r'$1,220');
+  });
+
+  testWidgets('the income example draws both amounts of each month', (
+    tester,
+  ) async {
+    await _openGallery<StratumBarChart>(tester, bar.StratumBarChartComponent);
+
+    final chart = tester
+        .widgetList<StratumBarChart>(find.byType(StratumBarChart))
+        .last;
+    expect(
+      [for (final bar in chart.bars) (bar.value, bar.downValue)],
+      const [
+        (9500, 3000),
+        (9500, 4500),
+        (8000, 2500),
+        (7000, 5000),
+        (7000, 4000),
+        (5000, 6000),
+        (5500, 3500),
+        (4500, 5500),
+        (4500, 4500),
+        (4000, 6500),
+        (3000, 5000),
+        (2500, 7000),
+      ],
+    );
+    expect(chart.bars[4].label, 'May 2026');
+    expect((chart.color, chart.downColor), (ColorEnum.green, ColorEnum.red));
+    expect((chart.seriesLabel, chart.downSeriesLabel), ('Income', 'Expense'));
+    expect((chart.from, chart.to), (DateTime(2026), DateTime(2026, 12, 31)));
   });
 
   testWidgets('each pie draws its own shares', (tester) async {
@@ -394,27 +481,46 @@ void main() {
       '⬒ layout=FULL, ➡️ direction=TWO · 40000541:122894',
       '⬒ layout=COMPACT, ➡️ direction=ONE · 40000541:124054',
       '⬒ layout=COMPACT, ➡️ direction=TWO · 40000541:124116',
-      '🌈 color=GRAY, 🚦 state=NORMAL, 🔖 example=1 · 40001394:316312',
-      '🌈 color=BRAND, 🚦 state=NORMAL, 🔖 example=1 · 40000541:122114',
-      '🌈 color=BLUE, 🚦 state=NORMAL, 🔖 example=1 · 40000541:122231',
-      '🌈 color=🔴 NEGATIVE, 🚦 state=NORMAL, 🔖 example=1 · 40000541:122225',
-      '🌈 color=🟢 POSITIVE, 🚦 state=NORMAL, 🔖 example=1 · 40000541:19332',
-      '🌈 color=🟡 WARNING, 🚦 state=NORMAL, 🔖 example=1 · 40000541:122237',
-      '🌈 color=VIOLET, 🚦 state=NORMAL, 🔖 example=1 · 40000541:122249',
-      '🌈 color=TEAL, 🚦 state=NORMAL, 🔖 example=1 · 40000541:122243',
-      '🌈 color=ORANGE, 🚦 state=NORMAL, 🔖 example=1 · 40001394:315960',
-      '🌈 color=YELLOW, 🚦 state=NORMAL, 🔖 example=1 · 40001394:315992',
-      '🌈 color=LIME, 🚦 state=NORMAL, 🔖 example=1 · 40001394:316024',
-      '🌈 color=EMERALD, 🚦 state=NORMAL, 🔖 example=1 · 40001394:316056',
-      '🌈 color=CYAN, 🚦 state=NORMAL, 🔖 example=1 · 40001394:316088',
-      '🌈 color=SKY, 🚦 state=NORMAL, 🔖 example=1 · 40001394:316120',
-      '🌈 color=INDIGO, 🚦 state=NORMAL, 🔖 example=1 · 40001394:316152',
-      '🌈 color=PURPLE, 🚦 state=NORMAL, 🔖 example=1 · 40001394:316184',
-      '🌈 color=FUCHSIA, 🚦 state=NORMAL, 🔖 example=1 · 40001394:316216',
-      '🌈 color=PINK, 🚦 state=NORMAL, 🔖 example=1 · 40001394:316248',
-      '🌈 color=ROSE, 🚦 state=NORMAL, 🔖 example=1 · 40001394:316280',
-      '🌈 color=BRAND, 🚦 state=NORMAL, 🔖 example=1 · 40000541:122114',
-      '🌈 color=BRAND, 🚦 state=LOADING, 🔖 example=-- · 40000541:122117',
+      '🌈 color=GRAY, 🚦 state=NORMAL, 🔖 example=1, 🔖 curve=LINEAR · 40001394:316312',
+      '🌈 color=BRAND, 🚦 state=NORMAL, 🔖 example=1, 🔖 curve=LINEAR · 40000541:122114',
+      '🌈 color=BLUE, 🚦 state=NORMAL, 🔖 example=1, 🔖 curve=LINEAR · 40000541:122231',
+      '🌈 color=🔴 NEGATIVE, 🚦 state=NORMAL, 🔖 example=1, 🔖 curve=LINEAR · 40000541:122225',
+      '🌈 color=🟢 POSITIVE, 🚦 state=NORMAL, 🔖 example=1, 🔖 curve=LINEAR · 40000541:19332',
+      '🌈 color=🟡 WARNING, 🚦 state=NORMAL, 🔖 example=1, 🔖 curve=LINEAR · 40000541:122237',
+      '🌈 color=VIOLET, 🚦 state=NORMAL, 🔖 example=1, 🔖 curve=LINEAR · 40000541:122249',
+      '🌈 color=TEAL, 🚦 state=NORMAL, 🔖 example=1, 🔖 curve=LINEAR · 40000541:122243',
+      '🌈 color=ORANGE, 🚦 state=NORMAL, 🔖 example=1, 🔖 curve=LINEAR · 40001394:315960',
+      '🌈 color=YELLOW, 🚦 state=NORMAL, 🔖 example=1, 🔖 curve=LINEAR · 40001394:315992',
+      '🌈 color=LIME, 🚦 state=NORMAL, 🔖 example=1, 🔖 curve=LINEAR · 40001394:316024',
+      '🌈 color=EMERALD, 🚦 state=NORMAL, 🔖 example=1, 🔖 curve=LINEAR · 40001394:316056',
+      '🌈 color=CYAN, 🚦 state=NORMAL, 🔖 example=1, 🔖 curve=LINEAR · 40001394:316088',
+      '🌈 color=SKY, 🚦 state=NORMAL, 🔖 example=1, 🔖 curve=LINEAR · 40001394:316120',
+      '🌈 color=INDIGO, 🚦 state=NORMAL, 🔖 example=1, 🔖 curve=LINEAR · 40001394:316152',
+      '🌈 color=PURPLE, 🚦 state=NORMAL, 🔖 example=1, 🔖 curve=LINEAR · 40001394:316184',
+      '🌈 color=FUCHSIA, 🚦 state=NORMAL, 🔖 example=1, 🔖 curve=LINEAR · 40001394:316216',
+      '🌈 color=PINK, 🚦 state=NORMAL, 🔖 example=1, 🔖 curve=LINEAR · 40001394:316248',
+      '🌈 color=ROSE, 🚦 state=NORMAL, 🔖 example=1, 🔖 curve=LINEAR · 40001394:316280',
+      '🌈 color=GRAY, 🚦 state=NORMAL, 🔖 example=1, 🔖 curve=STEP · 40002796:90904',
+      '🌈 color=BRAND, 🚦 state=NORMAL, 🔖 example=1, 🔖 curve=STEP · 40002796:90469',
+      '🌈 color=BLUE, 🚦 state=NORMAL, 🔖 example=1, 🔖 curve=STEP · 40002796:90701',
+      '🌈 color=🔴 NEGATIVE, 🚦 state=NORMAL, 🔖 example=1, 🔖 curve=STEP · 40002796:90962',
+      '🌈 color=🟢 POSITIVE, 🚦 state=NORMAL, 🔖 example=1, 🔖 curve=STEP · 40002796:90933',
+      '🌈 color=🟡 WARNING, 🚦 state=NORMAL, 🔖 example=1, 🔖 curve=STEP · 40002796:90991',
+      '🌈 color=VIOLET, 🚦 state=NORMAL, 🔖 example=1, 🔖 curve=STEP · 40002796:90759',
+      '🌈 color=TEAL, 🚦 state=NORMAL, 🔖 example=1, 🔖 curve=STEP · 40002796:90614',
+      '🌈 color=ORANGE, 🚦 state=NORMAL, 🔖 example=1, 🔖 curve=STEP · 40002796:90498',
+      '🌈 color=YELLOW, 🚦 state=NORMAL, 🔖 example=1, 🔖 curve=STEP · 40002796:90527',
+      '🌈 color=LIME, 🚦 state=NORMAL, 🔖 example=1, 🔖 curve=STEP · 40002796:90556',
+      '🌈 color=EMERALD, 🚦 state=NORMAL, 🔖 example=1, 🔖 curve=STEP · 40002796:90585',
+      '🌈 color=CYAN, 🚦 state=NORMAL, 🔖 example=1, 🔖 curve=STEP · 40002796:90643',
+      '🌈 color=SKY, 🚦 state=NORMAL, 🔖 example=1, 🔖 curve=STEP · 40002796:90672',
+      '🌈 color=INDIGO, 🚦 state=NORMAL, 🔖 example=1, 🔖 curve=STEP · 40002796:90730',
+      '🌈 color=PURPLE, 🚦 state=NORMAL, 🔖 example=1, 🔖 curve=STEP · 40002796:90788',
+      '🌈 color=FUCHSIA, 🚦 state=NORMAL, 🔖 example=1, 🔖 curve=STEP · 40002796:90817',
+      '🌈 color=PINK, 🚦 state=NORMAL, 🔖 example=1, 🔖 curve=STEP · 40002796:90846',
+      '🌈 color=ROSE, 🚦 state=NORMAL, 🔖 example=1, 🔖 curve=STEP · 40002796:90875',
+      '🌈 color=BRAND, 🚦 state=NORMAL, 🔖 example=1, 🔖 curve=LINEAR · 40000541:122114',
+      '🌈 color=BRAND, 🚦 state=LOADING, 🔖 example=--, 🔖 curve=LINEAR · 40000541:122117',
     ]);
     const widths = {'FULL': 709.0, 'COMPACT': 300.0};
     for (final cell in cells.take(4)) {
@@ -468,6 +574,11 @@ void main() {
       );
       expect(drawn.series.single.showArea, isTrue, reason: cell.caption);
       expect(drawn.loading, loading, reason: cell.caption);
+      expect(
+        drawn.curve.name.toUpperCase(),
+        named['curve'],
+        reason: cell.caption,
+      );
       expect(drawn.showTopDates, isFalse, reason: cell.caption);
       expect(drawn.compareValue, isNull, reason: cell.caption);
       // 12 to 40, the first value of the mock line to its last.
@@ -645,7 +756,7 @@ void main() {
                 .showBackground)
               cell.caption,
       ],
-      ['with track'],
+      ['with track', 'two-way with track'],
     );
     await tester.pumpWidget(const SizedBox());
   });
@@ -794,9 +905,11 @@ void main() {
     );
 
     expect(cells.map((cell) => cell.caption), [
-      '🚦 state=NORMAL · 40000541:4124',
-      '🚦 state=NORMAL · 40000541:4124',
-      '🚦 state=LOADING · 40000541:4128',
+      '📐 size=SMALL, 🚦 state=NORMAL · 40000541:4124',
+      '📐 size=SMALL, 🚦 state=NORMAL · 40000541:4124',
+      '📐 size=SMALL, 🚦 state=LOADING · 40000541:4128',
+      '📐 size=MEDIUM, 🚦 state=NORMAL · 40002783:492580',
+      '📐 size=MEDIUM, 🚦 state=LOADING · 40002783:492584',
     ]);
     for (final cell in cells) {
       final drawn = tester.widget<StratumChartLegend>(
@@ -807,6 +920,13 @@ void main() {
         (ColorEnum.green, 'Legend', '30%'),
         reason: cell.caption,
       );
+      final named = variantValues(cell);
+      expect(
+        drawn.size == WidgetSize.medium,
+        named['size'] == 'MEDIUM',
+        reason: cell.caption,
+      );
+      expect(drawn.loading, named['state'] == 'LOADING', reason: cell.caption);
     }
     await tester.pumpWidget(const SizedBox());
   });

@@ -3,6 +3,7 @@ import 'package:flutter_stratum_ui/src/components/common/utility/space_direction
 import 'package:flutter_stratum_ui/src/components/display/chart_graph/chart_legend.dart';
 import 'package:flutter_stratum_ui/src/extensions/context_extension.dart';
 import 'package:flutter_stratum_ui/src/themes/constant/color.dart';
+import 'package:flutter_stratum_ui/src/themes/constant/widget_size.dart';
 import 'package:material_ui/material_ui.dart' hide Badge;
 import 'package:widgetbook/widgetbook.dart' hide ThemeMode;
 
@@ -104,6 +105,12 @@ WidgetStyle _padded(BuildContext context) => WidgetStyle(
 ChartLegendKnobsArgs _knobs() => ChartLegendKnobsArgs(
   label: requiredPresetKnob('label', _labels),
   value: presetKnob('value', _values),
+  size: NullableEnumArg<WidgetSize>(
+    null,
+    values: const [WidgetSize.small, WidgetSize.medium],
+  ),
+  customWidth: presetKnob('customWidth', chartLegendCustomWidthPresets),
+  customHeight: presetKnob('customHeight', chartLegendCustomHeightPresets),
   customStyle: presetKnob('customStyle', _styles),
 );
 
@@ -111,6 +118,8 @@ ChartLegendKnobsArgs _knobs() => ChartLegendKnobsArgs(
 ChartLegendKnobsArgs _fixedKnobs() => ChartLegendKnobsArgs.fixed(
   label: _labels.first,
   value: _values.first,
+  customWidth: chartLegendCustomWidthPresets.first,
+  customHeight: chartLegendCustomHeightPresets.first,
   customStyle: _styles.first,
 );
 
@@ -128,13 +137,16 @@ final $Playground = _Story(
     color: args.color,
     label: args.label.valueOf(context),
     value: args.value.build(context),
+    size: args.size,
+    customWidth: args.customWidth.build(context),
+    customHeight: args.customHeight.build(context),
     loading: args.loading,
     customStyle: args.customStyle.build(context),
   ),
 );
 
 /// Figma's name of the legend variant that draws a green dot.
-const _normalVariant = '🚦 state=NORMAL · 40000541:4124';
+const _normalVariant = '📐 size=SMALL, 🚦 state=NORMAL · 40000541:4124';
 
 /// The Variants story: each hue, and each look.
 Widget _variantsGrid() => VariantsGrid(
@@ -169,11 +181,30 @@ Widget _variantsGrid() => VariantsGrid(
           child: StratumChartLegend(label: 'Legend'),
         ),
         VariantCell(
-          caption: '🚦 state=LOADING · 40000541:4128',
+          caption: '📐 size=SMALL, 🚦 state=LOADING · 40000541:4128',
           child: StratumChartLegend(
             color: ColorEnum.green,
             label: 'Legend',
             value: '30%',
+            loading: true,
+          ),
+        ),
+        VariantCell(
+          caption: '📐 size=MEDIUM, 🚦 state=NORMAL · 40002783:492580',
+          child: StratumChartLegend(
+            color: ColorEnum.green,
+            label: 'Legend',
+            value: '30%',
+            size: WidgetSize.medium,
+          ),
+        ),
+        VariantCell(
+          caption: '📐 size=MEDIUM, 🚦 state=LOADING · 40002783:492584',
+          child: StratumChartLegend(
+            color: ColorEnum.green,
+            label: 'Legend',
+            value: '30%',
+            size: WidgetSize.medium,
             loading: true,
           ),
         ),

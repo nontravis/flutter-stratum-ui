@@ -1,5 +1,7 @@
 import 'package:flutter_stratum_ui/src/components/common/model/chart/stratum_bar.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/chart/stratum_chart_layout.dart';
+import 'package:flutter_stratum_ui/src/components/common/model/chart/stratum_chart_threshold.dart';
+import 'package:flutter_stratum_ui/src/components/common/model/chart/stratum_chart_threshold_color.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/widget_style.dart';
 import 'package:flutter_stratum_ui/src/themes/constant/color.dart';
 
@@ -24,6 +26,12 @@ class BarChartKnobs {
     this.showBottomDates = true,
     required this.today,
     required this.todayLabel,
+    required this.threshold,
+    required this.thresholdLabel,
+    required this.maxBarWidth,
+    required this.seriesLabel,
+    required this.downSeriesLabel,
+    this.downColor = ColorEnum.red,
     required this.formatValue,
     required this.chartTypeLabel,
     required this.semanticsLabel,
@@ -47,6 +55,12 @@ class BarChartKnobs {
   final bool showBottomDates;
   final Preset<DateTime> today;
   final Preset<String> todayLabel;
+  final Preset<StratumChartThreshold> threshold;
+  final Preset<String> thresholdLabel;
+  final RequiredPreset<double> maxBarWidth;
+  final Preset<String> seriesLabel;
+  final Preset<String> downSeriesLabel;
+  final ColorEnum downColor;
   final Preset<String Function(num value)> formatValue;
   final Preset<String> chartTypeLabel;
   final Preset<String> semanticsLabel;
@@ -115,4 +129,45 @@ final barChartChartTypeLabelPresets = <Preset<String>>[
 final barChartSemanticsLabelPresets = <Preset<String>>[
   const Preset.none(),
   Preset('Sample word', (context) => 'Weekly trend summary'),
+];
+
+/// The `threshold` presets: `None`, then a warning and a goal.
+final barChartThresholdPresets = <Preset<StratumChartThreshold>>[
+  const Preset.none(),
+  Preset(
+    'Warning',
+    (context) => const StratumChartThreshold(value: 25, label: 'Limit at 25'),
+  ),
+  Preset(
+    'Goal',
+    (context) => const StratumChartThreshold(
+      value: 50,
+      label: 'Goal 50',
+      color: StratumChartThresholdColor.positive,
+    ),
+  ),
+];
+
+/// The `thresholdLabel` presets: `None`, then a sample word.
+final barChartThresholdLabelPresets = <Preset<String>>[
+  const Preset.none(),
+  Preset('Sample word', (context) => 'Limit'),
+];
+
+/// The `maxBarWidth` presets: the default 40 px, then two narrower ones.
+final barChartMaxBarWidthPresets = <RequiredPreset<double>>[
+  for (final width in const [40.0, 24.0, 12.0])
+    RequiredPreset('${width.round()}', (context) => width),
+];
+
+/// The `seriesLabel` presets: `None`, then a sample word.
+final barChartSeriesLabelPresets = <Preset<String>>[
+  const Preset.none(),
+  Preset('Sample word', (context) => 'Income'),
+];
+
+/// The `downSeriesLabel` presets: `None`, then a sample word.
+final barChartDownSeriesLabelPresets = <Preset<String>>[
+  const Preset.none(),
+  Preset('Sample word', (context) => 'Expense'),
 ];

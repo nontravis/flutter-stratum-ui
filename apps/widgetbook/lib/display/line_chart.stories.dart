@@ -1,8 +1,12 @@
 import '../kit/figma_variant.dart';
 
 import 'package:flutter_stratum_ui/src/components/common/model/chart/stratum_chart_layout.dart';
+import 'package:flutter_stratum_ui/src/components/common/model/chart/stratum_chart_point_label.dart';
+import 'package:flutter_stratum_ui/src/components/common/model/chart/stratum_chart_threshold.dart';
+import 'package:flutter_stratum_ui/src/components/common/model/chart/stratum_line_curve.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/chart/stratum_line_point.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/chart/stratum_line_series.dart';
+import 'package:flutter_stratum_ui/src/components/common/model/chart/stratum_trend_color.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/widget_style.dart';
 import 'package:flutter_stratum_ui/src/components/common/utility/space_directional.dart';
 import 'package:flutter_stratum_ui/src/components/display/chart_graph/line_chart.dart';
@@ -54,6 +58,26 @@ StratumLineSeries _line(
   ],
   color: color,
   showArea: showArea,
+);
+
+/// A balance with words pinned to the day it is topped up.
+final _pinnedLine = StratumLineSeries(
+  points: [
+    for (final (day, value) in const [(0, 40), (2, 22), (4, 9)])
+      StratumLinePoint(
+        date: _start.add(Duration(days: day)),
+        value: value,
+      ),
+    StratumLinePoint(
+      date: _start.add(const Duration(days: 5)),
+      value: 49,
+      pinnedLabel: const StratumChartPointLabel(
+        text: '+40 top-up',
+        color: StratumTrendColor.positive,
+      ),
+    ),
+  ],
+  color: ColorEnum.brand,
 );
 
 @UsageExample.show()
@@ -154,6 +178,7 @@ final _seriesPresets = <RequiredPreset<List<StratumLineSeries>>>[
     ],
   ),
   RequiredPreset('No points', (context) => [_line([])]),
+  RequiredPreset('With pinned words', (context) => [_pinnedLine]),
 ];
 
 final _fromPresets = <RequiredPreset<DateTime>>[
@@ -182,6 +207,8 @@ LineChartKnobsArgs _knobs() => LineChartKnobsArgs(
   noDataLabel: presetKnob('noDataLabel', lineChartNoDataLabelPresets),
   today: presetKnob('today', lineChartTodayPresets),
   todayLabel: presetKnob('todayLabel', lineChartTodayLabelPresets),
+  threshold: presetKnob('threshold', lineChartThresholdPresets),
+  thresholdLabel: presetKnob('thresholdLabel', lineChartThresholdLabelPresets),
   compareValue: presetKnob('compareValue', lineChartCompareValuePresets),
   formatValue: presetKnob('formatValue', lineChartFormatValuePresets),
   chartTypeLabel: presetKnob('chartTypeLabel', lineChartChartTypeLabelPresets),
@@ -201,6 +228,8 @@ LineChartKnobsArgs _fixedKnobs() => LineChartKnobsArgs.fixed(
   noDataLabel: lineChartNoDataLabelPresets.first,
   today: lineChartTodayPresets.first,
   todayLabel: lineChartTodayLabelPresets.first,
+  threshold: lineChartThresholdPresets.first,
+  thresholdLabel: lineChartThresholdLabelPresets.first,
   compareValue: lineChartCompareValuePresets.first,
   formatValue: lineChartFormatValuePresets.first,
   chartTypeLabel: lineChartChartTypeLabelPresets.first,
@@ -235,6 +264,8 @@ final $Playground = _Story(
     loading: args.loading,
     loadingLabel: args.loadingLabel.build(context),
     noDataLabel: args.noDataLabel.build(context),
+    curve: args.curve,
+    showDots: args.showDots,
     layout: args.layout,
     showNumbers: args.showNumbers,
     showGridRows: args.showGridRows,
@@ -243,6 +274,8 @@ final $Playground = _Story(
     showBottomDates: args.showBottomDates,
     today: args.today.build(context),
     todayLabel: args.todayLabel.build(context),
+    threshold: args.threshold.build(context),
+    thresholdLabel: args.thresholdLabel.build(context),
     showDiff: args.showDiff,
     compareValue: args.compareValue.build(context),
     formatValue: args.formatValue.build(context),
@@ -361,25 +394,60 @@ const _mockNodes = {
 /// The values of a mock variant.
 const _mockValues = <num>[12, 30, 24, 40];
 
-String _mockCaption(ColorEnum color) =>
-    '🌈 color=${figmaColorName(color)}, 🚦 state=NORMAL, 🔖 example=1 · '
-    '${_mockNodes[color]}';
+/// The node id of the mock step line variant of each color.
+const _stepNodes = {
+  ColorEnum.gray: '40002796:90904',
+  ColorEnum.brand: '40002796:90469',
+  ColorEnum.blue: '40002796:90701',
+  ColorEnum.red: '40002796:90962',
+  ColorEnum.green: '40002796:90933',
+  ColorEnum.amber: '40002796:90991',
+  ColorEnum.violet: '40002796:90759',
+  ColorEnum.teal: '40002796:90614',
+  ColorEnum.orange: '40002796:90498',
+  ColorEnum.yellow: '40002796:90527',
+  ColorEnum.lime: '40002796:90556',
+  ColorEnum.emerald: '40002796:90585',
+  ColorEnum.cyan: '40002796:90643',
+  ColorEnum.sky: '40002796:90672',
+  ColorEnum.indigo: '40002796:90730',
+  ColorEnum.purple: '40002796:90788',
+  ColorEnum.fuchsia: '40002796:90817',
+  ColorEnum.pink: '40002796:90846',
+  ColorEnum.rose: '40002796:90875',
+};
+
+String _mockCaption(
+  ColorEnum color, {
+  StratumLineCurve curve = StratumLineCurve.linear,
+}) {
+  final nodes = switch (curve) {
+    StratumLineCurve.linear => _mockNodes,
+    StratumLineCurve.step => _stepNodes,
+  };
+  return '🌈 color=${figmaColorName(color)}, 🚦 state=NORMAL, 🔖 example=1, '
+      '🔖 curve=${curve.name.toUpperCase()} · ${nodes[color]}';
+}
 
 /// A chart as a mock variant draws it: the area line and its marker alone.
-StratumLineChart _mockChart(ColorEnum color, {bool loading = false}) =>
-    StratumLineChart(
-      series: [_line(_mockValues, color: color, showArea: true)],
-      from: _start,
-      to: _start.add(Duration(days: _mockValues.length - 1)),
-      showDiff: true,
-      loading: loading,
-      showNumbers: false,
-      showGridRows: false,
-      showBaseRow: false,
-      showTopDates: false,
-      showBottomDates: false,
-      customHeight: 100,
-    );
+StratumLineChart _mockChart(
+  ColorEnum color, {
+  StratumLineCurve curve = StratumLineCurve.linear,
+  bool loading = false,
+}) => StratumLineChart(
+  curve: curve,
+  series: [_line(_mockValues, color: color, showArea: true)],
+  from: _start,
+  to: _start.add(Duration(days: _mockValues.length - 1)),
+  showDiff: true,
+  loading: loading,
+  showNumbers: false,
+  showGridRows: false,
+  showBaseRow: false,
+  showTopDates: false,
+  showBottomDates: false,
+  customHeight: 100,
+);
 
 /// A cell of a mock variant.
 VariantCell _mockCell(String caption, Widget chart) =>
@@ -416,6 +484,11 @@ Widget _variantsGrid() => VariantsGrid(
       cells: [
         for (final color in ColorEnum.values)
           _mockCell(_mockCaption(color), _mockChart(color)),
+        for (final color in ColorEnum.values)
+          _mockCell(
+            _mockCaption(color, curve: StratumLineCurve.step),
+            _mockChart(color, curve: StratumLineCurve.step),
+          ),
       ],
     ),
     VariantSection(
@@ -491,7 +564,8 @@ Widget _variantsGrid() => VariantsGrid(
           ),
         ),
         _mockCell(
-          '🌈 color=BRAND, 🚦 state=LOADING, 🔖 example=-- · 40000541:122117',
+          '🌈 color=BRAND, 🚦 state=LOADING, 🔖 example=--, 🔖 curve=LINEAR · '
+          '40000541:122117',
           _mockChart(ColorEnum.brand, loading: true),
         ),
         VariantCell(

@@ -26,23 +26,28 @@ in its own color and rounded at the free end.
 
 Also called: Column Chart, Vertical Bar Chart.
 
-A [StratumBar] draws in its own `color`, or in [color] when it has none.
-A positive bar grows up from the baseline and a negative one hangs down;
-bars share one scale that always includes zero, and a value that is not
-finite draws as zero. Bars sit in the order given, left to right, or right
-to left in right-to-left text. The period [from] to [to] names the span
-the bars cover; [showTopDates] and [showBottomDates] label its first and
-last date above and below the plot. While [loading] the plot is placeholder
-rods in the skeleton shimmer, held still while motion is reduced; with no
-bar the grid draws empty and reads the no-data word. Fills the parent's
-width at the default chart height of its layout, taller when a value is
-below zero, or at [customHeight], and keeps that height; the parent must
-give a bounded width. A date label shows two lines
-at most and ends in an ellipsis when cut. When the date rows would leave
-the plot under half the height, or the today card would cover them, the
-top date row hides first, then the bottom one. The bars move to new values
-over the theme's motion, at once while `context.reducesMotion` is true. It
-takes no touch, hover, or focus.
+A [StratumBar] draws in its own `color`, or in [color] when it has none. A
+positive bar grows up from the baseline and a negative one hangs down; bars
+share one scale that always includes zero, and a value that is not finite
+draws as zero. A bar with a `downValue` hangs that amount down from the
+baseline in the same place, in its own `downColor` or in [downColor], and
+the axis counts it below zero. Bars sit in the order given, left to right,
+or right to left in right-to-left text. Each bar takes 70% of its place,
+from 12 px to [maxBarWidth], and narrows when 12 px do not fit. The period
+[from] to [to] names the span the bars cover; [showTopDates] and
+[showBottomDates] label its first and last date above and below the plot.
+[threshold] draws a dashed line at a value that matters.
+While [loading] the plot is placeholder rods in the skeleton shimmer, held
+still while motion is reduced; with no bar the grid draws empty and reads
+the no-data word. Fills the parent's width at the default chart height of
+its layout, taller when a value or a down value lies below the baseline,
+or at [customHeight], and keeps that height; the parent must give a
+bounded width. A date label shows
+two lines at most and ends in an ellipsis when cut. When the date rows would
+leave the plot under half the height, or the today card would cover them,
+the top date row hides first, then the bottom one. The bars move to new
+values over the theme's motion, at once while `context.reducesMotion` is
+true. It takes no touch, hover, or focus.
 
 ## Use when
 
@@ -60,14 +65,19 @@ takes no touch, hover, or focus.
 - Reads as one image whose summary names the chart type, the period, the
   today word with its weekday and day when it marks today, and the last
   bar's value, such as "Bar chart, Mar 1, 2025 to Mar 7, 2025,
-  Latest 9"; reads the loading word while loading and the no-data word
+  Latest 9", then the label of the threshold, or "Threshold 250" when it
+  has none; reads the loading word while loading and the no-data word
   with no bar, then the today word with its weekday and day when it marks
   today
 - Reads one node over each bar's slot, as "Mon, 4", so touch lands on the
   bar under the finger; with more than 32 bars, neighboring bars share a
   node read as first and last label, low, high, and last value
-- [chartTypeLabel] replaces the type word and [semanticsLabel] replaces the
-  whole summary; [formatValue] words the values it reads
+- Reads both amounts of a bar with a `downValue` as given, each after its
+  [seriesLabel] or [downSeriesLabel], as "May 2026, Income 7,000,
+  Expense 4,000"
+- [chartTypeLabel] replaces the type word, [thresholdLabel] replaces the
+  threshold word, and [semanticsLabel] replaces the whole summary;
+  [formatValue] words the values it reads
 - Tells bars apart by more than color when the app pairs each with a
   [StratumChartLegend] entry or a text label beside the chart
 - Holds the bars still while motion is reduced''',
@@ -110,6 +120,12 @@ class BarChartKnobsArgs extends StoryArgs<StratumBarChart> {
     Arg<bool>? showBottomDates,
     required Arg<Preset<DateTime>> today,
     required Arg<Preset<String>> todayLabel,
+    required Arg<Preset<StratumChartThreshold>> threshold,
+    required Arg<Preset<String>> thresholdLabel,
+    required Arg<RequiredPreset<double>> maxBarWidth,
+    required Arg<Preset<String>> seriesLabel,
+    required Arg<Preset<String>> downSeriesLabel,
+    Arg<ColorEnum>? downColor,
     required Arg<Preset<String Function(num)>> formatValue,
     required Arg<Preset<String>> chartTypeLabel,
     required Arg<Preset<String>> semanticsLabel,
@@ -162,6 +178,24 @@ class BarChartKnobsArgs extends StoryArgs<StratumBarChart> {
        )!,
        this.todayArg = $initArg('today', today, null)!,
        this.todayLabelArg = $initArg('todayLabel', todayLabel, null)!,
+       this.thresholdArg = $initArg('threshold', threshold, null)!,
+       this.thresholdLabelArg = $initArg(
+         'thresholdLabel',
+         thresholdLabel,
+         null,
+       )!,
+       this.maxBarWidthArg = $initArg('maxBarWidth', maxBarWidth, null)!,
+       this.seriesLabelArg = $initArg('seriesLabel', seriesLabel, null)!,
+       this.downSeriesLabelArg = $initArg(
+         'downSeriesLabel',
+         downSeriesLabel,
+         null,
+       )!,
+       this.downColorArg = $initArg(
+         'downColor',
+         downColor,
+         EnumArg<ColorEnum>(ColorEnum.red, values: ColorEnum.values),
+       )!,
        this.formatValueArg = $initArg('formatValue', formatValue, null)!,
        this.chartTypeLabelArg = $initArg(
          'chartTypeLabel',
@@ -197,6 +231,12 @@ class BarChartKnobsArgs extends StoryArgs<StratumBarChart> {
     bool showBottomDates = true,
     required Preset<DateTime> today,
     required Preset<String> todayLabel,
+    required Preset<StratumChartThreshold> threshold,
+    required Preset<String> thresholdLabel,
+    required RequiredPreset<double> maxBarWidth,
+    required Preset<String> seriesLabel,
+    required Preset<String> downSeriesLabel,
+    ColorEnum downColor = ColorEnum.red,
     required Preset<String Function(num)> formatValue,
     required Preset<String> chartTypeLabel,
     required Preset<String> semanticsLabel,
@@ -254,6 +294,28 @@ class BarChartKnobsArgs extends StoryArgs<StratumBarChart> {
          Arg.fixed(todayLabel),
          null,
        )!,
+       this.thresholdArg = $initArg('threshold', Arg.fixed(threshold), null)!,
+       this.thresholdLabelArg = $initArg(
+         'thresholdLabel',
+         Arg.fixed(thresholdLabel),
+         null,
+       )!,
+       this.maxBarWidthArg = $initArg(
+         'maxBarWidth',
+         Arg.fixed(maxBarWidth),
+         null,
+       )!,
+       this.seriesLabelArg = $initArg(
+         'seriesLabel',
+         Arg.fixed(seriesLabel),
+         null,
+       )!,
+       this.downSeriesLabelArg = $initArg(
+         'downSeriesLabel',
+         Arg.fixed(downSeriesLabel),
+         null,
+       )!,
+       this.downColorArg = $initArg('downColor', Arg.fixed(downColor), null)!,
        this.formatValueArg = $initArg(
          'formatValue',
          Arg.fixed(formatValue),
@@ -310,6 +372,18 @@ class BarChartKnobsArgs extends StoryArgs<StratumBarChart> {
 
   final Arg<Preset<String>> todayLabelArg;
 
+  final Arg<Preset<StratumChartThreshold>> thresholdArg;
+
+  final Arg<Preset<String>> thresholdLabelArg;
+
+  final Arg<RequiredPreset<double>> maxBarWidthArg;
+
+  final Arg<Preset<String>> seriesLabelArg;
+
+  final Arg<Preset<String>> downSeriesLabelArg;
+
+  final Arg<ColorEnum> downColorArg;
+
   final Arg<Preset<String Function(num)>> formatValueArg;
 
   final Arg<Preset<String>> chartTypeLabelArg;
@@ -352,6 +426,18 @@ class BarChartKnobsArgs extends StoryArgs<StratumBarChart> {
 
   Preset<String> get todayLabel => todayLabelArg.value;
 
+  Preset<StratumChartThreshold> get threshold => thresholdArg.value;
+
+  Preset<String> get thresholdLabel => thresholdLabelArg.value;
+
+  RequiredPreset<double> get maxBarWidth => maxBarWidthArg.value;
+
+  Preset<String> get seriesLabel => seriesLabelArg.value;
+
+  Preset<String> get downSeriesLabel => downSeriesLabelArg.value;
+
+  ColorEnum get downColor => downColorArg.value;
+
   Preset<String Function(num)> get formatValue => formatValueArg.value;
 
   Preset<String> get chartTypeLabel => chartTypeLabelArg.value;
@@ -382,6 +468,12 @@ class BarChartKnobsArgs extends StoryArgs<StratumBarChart> {
     showBottomDatesArg,
     todayArg,
     todayLabelArg,
+    thresholdArg,
+    thresholdLabelArg,
+    maxBarWidthArg,
+    seriesLabelArg,
+    downSeriesLabelArg,
+    downColorArg,
     formatValueArg,
     chartTypeLabelArg,
     semanticsLabelArg,

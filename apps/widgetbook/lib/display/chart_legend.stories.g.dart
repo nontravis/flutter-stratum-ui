@@ -33,6 +33,12 @@ as "30%" or "1,240". [loading] draws the dot and the text as one shimmer.
 Place one legend per series beside the chart, in the series order; the
 legend hugs its content, and a long text wraps once the parent's width ends.
 
+[size] picks one of two steps: [WidgetSize.small], also taken for null,
+draws an 8 px dot and 12 px text, and [WidgetSize.medium] a 12 px dot and
+14 px text. Any other size takes the nearer step. The theme's default
+widget size does not apply. A [customHeight] of 24 px or more picks the
+medium step, and [customWidth] and [customHeight] set the legend's box.
+
 ## Use when
 
 - A chart has several series or categories the reader must tell apart
@@ -81,6 +87,9 @@ class ChartLegendKnobsArgs extends StoryArgs<StratumChartLegend> {
     required Arg<RequiredPreset<String>> label,
     required Arg<Preset<String>> value,
     Arg<ColorEnum>? color,
+    Arg<WidgetSize?>? size,
+    required Arg<Preset<double>> customWidth,
+    required Arg<Preset<double>> customHeight,
     Arg<bool>? loading,
     required Arg<Preset<WidgetStyle>> customStyle,
   }) : this.labelArg = $initArg('label', label, null)!,
@@ -90,6 +99,13 @@ class ChartLegendKnobsArgs extends StoryArgs<StratumChartLegend> {
          color,
          EnumArg<ColorEnum>(ColorEnum.brand, values: ColorEnum.values),
        )!,
+       this.sizeArg = $initArg(
+         'size',
+         size,
+         NullableEnumArg<WidgetSize>(null, values: WidgetSize.values),
+       )!,
+       this.customWidthArg = $initArg('customWidth', customWidth, null)!,
+       this.customHeightArg = $initArg('customHeight', customHeight, null)!,
        this.loadingArg = $initArg('loading', loading, BoolArg(false))!,
        this.customStyleArg = $initArg('customStyle', customStyle, null)!;
 
@@ -97,11 +113,29 @@ class ChartLegendKnobsArgs extends StoryArgs<StratumChartLegend> {
     required RequiredPreset<String> label,
     required Preset<String> value,
     ColorEnum color = ColorEnum.brand,
+    WidgetSize? size = null,
+    required Preset<double> customWidth,
+    required Preset<double> customHeight,
     bool loading = false,
     required Preset<WidgetStyle> customStyle,
   }) : this.labelArg = $initArg('label', Arg.fixed(label), null)!,
        this.valueArg = $initArg('value', Arg.fixed(value), null)!,
        this.colorArg = $initArg('color', Arg.fixed(color), null)!,
+       this.sizeArg = $initArg(
+         'size',
+         size == null ? null : Arg.fixed(size),
+         null,
+       ),
+       this.customWidthArg = $initArg(
+         'customWidth',
+         Arg.fixed(customWidth),
+         null,
+       )!,
+       this.customHeightArg = $initArg(
+         'customHeight',
+         Arg.fixed(customHeight),
+         null,
+       )!,
        this.loadingArg = $initArg('loading', Arg.fixed(loading), null)!,
        this.customStyleArg = $initArg(
          'customStyle',
@@ -115,6 +149,12 @@ class ChartLegendKnobsArgs extends StoryArgs<StratumChartLegend> {
 
   final Arg<ColorEnum> colorArg;
 
+  final Arg<WidgetSize?>? sizeArg;
+
+  final Arg<Preset<double>> customWidthArg;
+
+  final Arg<Preset<double>> customHeightArg;
+
   final Arg<bool> loadingArg;
 
   final Arg<Preset<WidgetStyle>> customStyleArg;
@@ -125,6 +165,12 @@ class ChartLegendKnobsArgs extends StoryArgs<StratumChartLegend> {
 
   ColorEnum get color => colorArg.value;
 
+  WidgetSize? get size => sizeArg?.value;
+
+  Preset<double> get customWidth => customWidthArg.value;
+
+  Preset<double> get customHeight => customHeightArg.value;
+
   bool get loading => loadingArg.value;
 
   Preset<WidgetStyle> get customStyle => customStyleArg.value;
@@ -134,6 +180,9 @@ class ChartLegendKnobsArgs extends StoryArgs<StratumChartLegend> {
     labelArg,
     valueArg,
     colorArg,
+    sizeArg,
+    customWidthArg,
+    customHeightArg,
     loadingArg,
     customStyleArg,
   ];

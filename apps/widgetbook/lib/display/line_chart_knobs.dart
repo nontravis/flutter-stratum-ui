@@ -1,4 +1,7 @@
 import 'package:flutter_stratum_ui/src/components/common/model/chart/stratum_chart_layout.dart';
+import 'package:flutter_stratum_ui/src/components/common/model/chart/stratum_chart_threshold.dart';
+import 'package:flutter_stratum_ui/src/components/common/model/chart/stratum_chart_threshold_color.dart';
+import 'package:flutter_stratum_ui/src/components/common/model/chart/stratum_line_curve.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/chart/stratum_line_series.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/widget_style.dart';
 
@@ -14,6 +17,8 @@ class LineChartKnobs {
     required this.to,
     required this.loadingLabel,
     required this.noDataLabel,
+    this.curve = StratumLineCurve.linear,
+    this.showDots = false,
     this.layout = StratumChartLayout.full,
     this.showNumbers = true,
     this.showGridRows = true,
@@ -22,6 +27,8 @@ class LineChartKnobs {
     this.showBottomDates = true,
     required this.today,
     required this.todayLabel,
+    required this.threshold,
+    required this.thresholdLabel,
     this.showDiff = false,
     required this.compareValue,
     required this.formatValue,
@@ -39,6 +46,8 @@ class LineChartKnobs {
   final RequiredPreset<DateTime> to;
   final Preset<String> loadingLabel;
   final Preset<String> noDataLabel;
+  final StratumLineCurve curve;
+  final bool showDots;
   final StratumChartLayout layout;
   final bool showNumbers;
   final bool showGridRows;
@@ -47,6 +56,8 @@ class LineChartKnobs {
   final bool showBottomDates;
   final Preset<DateTime> today;
   final Preset<String> todayLabel;
+  final Preset<StratumChartThreshold> threshold;
+  final Preset<String> thresholdLabel;
   final bool showDiff;
   final Preset<num> compareValue;
   final Preset<String Function(num value)> formatValue;
@@ -141,4 +152,27 @@ final lineChartUpLabelPresets = <Preset<String>>[
 final lineChartDownLabelPresets = <Preset<String>>[
   const Preset.none(),
   Preset('Sample word', (context) => 'Falling'),
+];
+
+/// The `threshold` presets: `None`, then a warning and a goal.
+final lineChartThresholdPresets = <Preset<StratumChartThreshold>>[
+  const Preset.none(),
+  Preset(
+    'Warning',
+    (context) => const StratumChartThreshold(value: 25, label: 'Limit at 25'),
+  ),
+  Preset(
+    'Goal',
+    (context) => const StratumChartThreshold(
+      value: 50,
+      label: 'Goal 50',
+      color: StratumChartThresholdColor.positive,
+    ),
+  ),
+];
+
+/// The `thresholdLabel` presets: `None`, then a sample word.
+final lineChartThresholdLabelPresets = <Preset<String>>[
+  const Preset.none(),
+  Preset('Sample word', (context) => 'Limit'),
 ];

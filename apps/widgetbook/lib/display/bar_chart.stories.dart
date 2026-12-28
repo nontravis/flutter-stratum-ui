@@ -2,6 +2,7 @@ import '../kit/figma_variant.dart';
 
 import 'package:flutter_stratum_ui/src/components/common/model/chart/stratum_bar.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/chart/stratum_chart_layout.dart';
+import 'package:flutter_stratum_ui/src/components/common/model/chart/stratum_chart_threshold.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/widget_style.dart';
 import 'package:flutter_stratum_ui/src/components/common/utility/space_directional.dart';
 import 'package:flutter_stratum_ui/src/components/display/chart_graph/bar_chart.dart';
@@ -30,6 +31,14 @@ part 'bar_chart.stories.usage.g.dart';
 
 final _start = DateTime(2026, 1, 1);
 final _end = DateTime(2026, 1, 7);
+
+/// Bars with an up and a down amount; the last down one reaches the lowest
+/// tick.
+const _twoWayBars = [
+  StratumBar(label: 'Day 1', value: 30, downValue: 12),
+  StratumBar(label: 'Day 2', value: 18, downValue: 24),
+  StratumBar(label: 'Day 3', value: 25, downValue: 30),
+];
 
 /// One bar per value, labeled `Day 1`, `Day 2`, and so on, all in the chart's
 /// color.
@@ -106,6 +115,7 @@ final _barsPresets = <RequiredPreset<List<StratumBar>>>[
     ],
   ),
   RequiredPreset('With negative', (context) => _bars([20, -12, 30, -25, 8])),
+  RequiredPreset('Two-way', (context) => _twoWayBars),
   RequiredPreset('All negative', (context) => _bars([-5, -20, -12])),
   RequiredPreset('Equal values', (context) => _bars([5, 5, 5, 5, 5])),
   RequiredPreset('All zero', (context) => _bars([0, 0, 0, 0])),
@@ -139,6 +149,14 @@ BarChartKnobsArgs _knobs() => BarChartKnobsArgs(
   noDataLabel: presetKnob('noDataLabel', barChartNoDataLabelPresets),
   today: presetKnob('today', barChartTodayPresets),
   todayLabel: presetKnob('todayLabel', barChartTodayLabelPresets),
+  threshold: presetKnob('threshold', barChartThresholdPresets),
+  thresholdLabel: presetKnob('thresholdLabel', barChartThresholdLabelPresets),
+  maxBarWidth: requiredPresetKnob('maxBarWidth', barChartMaxBarWidthPresets),
+  seriesLabel: presetKnob('seriesLabel', barChartSeriesLabelPresets),
+  downSeriesLabel: presetKnob(
+    'downSeriesLabel',
+    barChartDownSeriesLabelPresets,
+  ),
   formatValue: presetKnob('formatValue', barChartFormatValuePresets),
   chartTypeLabel: presetKnob('chartTypeLabel', barChartChartTypeLabelPresets),
   semanticsLabel: presetKnob('semanticsLabel', barChartSemanticsLabelPresets),
@@ -155,6 +173,11 @@ BarChartKnobsArgs _fixedKnobs() => BarChartKnobsArgs.fixed(
   noDataLabel: barChartNoDataLabelPresets.first,
   today: barChartTodayPresets.first,
   todayLabel: barChartTodayLabelPresets.first,
+  threshold: barChartThresholdPresets.first,
+  thresholdLabel: barChartThresholdLabelPresets.first,
+  maxBarWidth: barChartMaxBarWidthPresets.first,
+  seriesLabel: barChartSeriesLabelPresets.first,
+  downSeriesLabel: barChartDownSeriesLabelPresets.first,
   formatValue: barChartFormatValuePresets.first,
   chartTypeLabel: barChartChartTypeLabelPresets.first,
   semanticsLabel: barChartSemanticsLabelPresets.first,
@@ -190,6 +213,12 @@ final $Playground = _Story(
     showBottomDates: args.showBottomDates,
     today: args.today.build(context),
     todayLabel: args.todayLabel.build(context),
+    threshold: args.threshold.build(context),
+    thresholdLabel: args.thresholdLabel.build(context),
+    maxBarWidth: args.maxBarWidth.valueOf(context),
+    seriesLabel: args.seriesLabel.build(context),
+    downSeriesLabel: args.downSeriesLabel.build(context),
+    downColor: args.downColor,
     formatValue: args.formatValue.build(context),
     chartTypeLabel: args.chartTypeLabel.build(context),
     semanticsLabel: args.semanticsLabel.build(context),
@@ -370,6 +399,18 @@ Widget _variantsGrid() => VariantsGrid(
           child: _sized(
             StratumBarChart(
               bars: _bars([12, -12, 30]),
+              from: _start,
+              to: _end,
+              showBackground: true,
+              customHeight: 120,
+            ),
+          ),
+        ),
+        VariantCell(
+          caption: 'two-way with track',
+          child: _sized(
+            StratumBarChart(
+              bars: _twoWayBars,
               from: _start,
               to: _end,
               showBackground: true,
