@@ -8,7 +8,7 @@
 - `StratumBottomActionsPosition` adds `start`, `center`, and `end`, where each action is as wide as its content and the
   actions wrap. A bar with `horizontal` stacks every action when one does not fit its part.
 - Look change: the least action width of a `horizontalResponsive` bar follows its size: 80, 100, 120, or 136 px from
-  `small` to `huge`, and 120 with no size. It was 100.
+  `small` to `huge`, and 120 with no size. It was 100. `StratumBottomActionsMetrics` holds these widths.
 - Changing a bar's `position` now keeps each action's state.
 - The buttons of a `StratumStateSection` or `StratumEmptyStateSection` keep their focus on the same action when the
   position changes or a neighboring action comes or goes. Focus could move to another action.
