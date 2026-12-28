@@ -1640,6 +1640,10 @@ code.
   `~` first. **`isMono`** draws every part in the number type's mono font; digits line up with or without it.
 - **`isHidden`** — four dots in place of the digits, as many for every value. `prefix` and `suffix` stay; the sign,
   decimals, compact unit, `~`, and arrow go, and the color is primary.
+- **`isRolling`** — off by default; when `value` changes, each changed digit rolls to its new one, up as the number
+  grows and down as it falls, over the theme's normal duration. Only the default constructor takes it. The first value
+  never rolls, nor does a number that becomes hidden, shown, loading, or missing. With reduced motion the new value
+  shows at once.
 - **`loading`** — a skeleton as high as the number's line and as wide as `฿10,000.00` at that size. It wins over
   `isHidden`, which wins over a missing value.
 - **`customStyle`** — a `WidgetStyle` for the box around the number.

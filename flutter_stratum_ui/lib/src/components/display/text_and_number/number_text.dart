@@ -10,6 +10,7 @@ import 'package:flutter_stratum_ui/src/components/common/model/text_skeleton/str
 import 'package:flutter_stratum_ui/src/components/common/model/widget_style.dart';
 import 'package:flutter_stratum_ui/src/components/display/text_and_number/number_text_format.dart';
 import 'package:flutter_stratum_ui/src/components/display/text_and_number/number_text_spans.dart';
+import 'package:flutter_stratum_ui/src/components/display/text_and_number/rolling_number.dart';
 import 'package:flutter_stratum_ui/src/components/display/text_and_number/shrink_to_width.dart';
 import 'package:flutter_stratum_ui/src/components/feedback/text_skeleton/text_skeleton.dart';
 import 'package:flutter_stratum_ui/src/components/overlay/tooltip/overflow_tooltip.dart';
@@ -32,7 +33,8 @@ const String _emptyTextMessage =
 /// arrow. A number wider than its place shrinks to fit. [loading] shows a
 /// skeleton and wins over [isHidden], which wins over a missing value. A
 /// compact number with a unit such as "K", or that dropped a digit other than
-/// 0, shows its full form in a tooltip.
+/// 0, shows its full form in a tooltip. [isRolling] rolls the changed digits
+/// of a new value, or shows it at once while motion is reduced.
 ///
 /// ## Use when
 ///
@@ -69,6 +71,7 @@ class StratumNumberText extends StratumStatelessWidget {
     this.isApproximate = false,
     this.isMono = false,
     this.isHidden = false,
+    this.isRolling = false,
     this.unitLabel,
     this.semanticsLabel,
     this.hiddenLabel,
@@ -153,6 +156,7 @@ class StratumNumberText extends StratumStatelessWidget {
        decimals = 0,
        signDisplay = StratumNumberSignDisplay.negativeOnly,
        isCompact = false,
+       isRolling = false,
        rangeLabel = null,
        _isRange = false;
 
@@ -202,6 +206,7 @@ class StratumNumberText extends StratumStatelessWidget {
        sign = null,
        signDisplay = StratumNumberSignDisplay.negativeOnly,
        showTrend = false,
+       isRolling = false,
        plusLabel = null,
        upLabel = null,
        downLabel = null,
@@ -258,6 +263,13 @@ class StratumNumberText extends StratumStatelessWidget {
   /// Shows four dots in place of the digits, whatever the value; [prefix]
   /// and [suffix] stay.
   final bool isHidden;
+
+  /// Rolls each changed digit to its new one when [value] changes: up as the
+  /// number grows, down as it falls.
+  ///
+  /// The first value never rolls, nor does a number that becomes hidden,
+  /// shown, loading, or missing.
+  final bool isRolling;
 
   /// The unit a screen reader says, such as "baht"; null reads "percent" for
   /// "%", else [suffix], else [prefix].
@@ -340,8 +352,8 @@ class StratumNumberText extends StratumStatelessWidget {
     return _box(
       context,
       label: semanticsLabel ?? _reading(locale, from, to, fullFrom, fullTo),
-      builder: (context) {
-        final line = _line(context, ends, shownColor);
+      builder: (context) => _rolling(context, locale, ends, (context, roll) {
+        final line = _line(context, ends, shownColor, roll: roll);
         if (!isCompact || ends.isEmpty || fullFrom == null) return line;
         final full = numberTextFullShownOf(
           from: ends.first,
@@ -359,7 +371,25 @@ class StratumNumberText extends StratumStatelessWidget {
           isCut: full != null,
           child: line,
         );
-      },
+      }),
+    );
+  }
+
+  /// What [builder] builds, over the roll of its digits while [isRolling].
+  Widget _rolling(
+    BuildContext context,
+    Locale locale,
+    List<NumberTextParts> ends,
+    NumberRollBuilder builder,
+  ) {
+    final value = this.value;
+    if (!isRolling || value == null || ends.isEmpty) {
+      return builder(context, null);
+    }
+    return RollingNumber(
+      value: value,
+      partsOf: (value) => _valueParts(value, locale, isCompact: isCompact),
+      builder: builder,
     );
   }
 
@@ -415,8 +445,9 @@ class StratumNumberText extends StratumStatelessWidget {
   Widget _line(
     BuildContext context,
     List<NumberTextParts> ends,
-    StratumNumberTextColor shownColor,
-  ) {
+    StratumNumberTextColor shownColor, {
+    NumberRoll? roll,
+  }) {
     final isRightToLeft = Directionality.of(context) == TextDirection.rtl;
     return ShrinkToWidth(
       child: Text.rich(
@@ -424,6 +455,7 @@ class StratumNumberText extends StratumStatelessWidget {
           context,
           from: ends.firstOrNull,
           to: ends.elementAtOrNull(1),
+          roll: roll,
           fontSize: fontSize,
           textColor: shownColor,
           prefix: prefix,

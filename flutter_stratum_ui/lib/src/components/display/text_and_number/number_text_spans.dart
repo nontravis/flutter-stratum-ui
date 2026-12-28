@@ -2,6 +2,7 @@ import 'package:flutter_stratum_ui/src/components/common/model/number_text/strat
 import 'package:flutter_stratum_ui/src/components/common/model/text_style/stratum_text_style.dart';
 import 'package:flutter_stratum_ui/src/components/display/text_and_number/number_text_format.dart';
 import 'package:flutter_stratum_ui/src/components/display/text_and_number/number_text_steps.dart';
+import 'package:flutter_stratum_ui/src/components/display/text_and_number/rolling_number.dart';
 import 'package:flutter_stratum_ui/src/themes/constant/font_size.dart';
 import 'package:flutter_stratum_ui/src/themes/icons/phosphor_icons.g.dart';
 import 'package:flutter_stratum_ui/src/themes/theme.dart';
@@ -77,11 +78,13 @@ StrutStyle numberTextStrutOf(
 ///
 /// - [from]: null draws two dashes and no other part.
 /// - [to]: the second end of a range, or null.
+/// - [roll]: the digits of [from] on the move; null at rest.
 @internal
 TextSpan numberTextSpan(
   BuildContext context, {
   required NumberTextParts? from,
   NumberTextParts? to,
+  NumberRoll? roll,
   required FontSize fontSize,
   required StratumNumberTextColor textColor,
   String? prefix,
@@ -112,12 +115,62 @@ TextSpan numberTextSpan(
   final smallStyle = styleOf(steps.part, smallColor);
   final decimalStyle = styleOf(steps.decimal, smallColor);
 
-  List<InlineSpan> endOf(NumberTextParts parts) => [
+  late final strutStyle = numberTextStrutOf(
+    context,
+    fontSize: fontSize,
+    isMono: isMono,
+  );
+
+  /// [text] with each digit on the move cut out into a span of its own.
+  List<InlineSpan> digitsOf(
+    String text, {
+    required NumberRoll? roll,
+    int startIndex = 0,
+    TextStyle? style,
+  }) {
+    if (roll == null) return [TextSpan(text: text, style: style)];
+    final spans = <InlineSpan>[];
+    var stillStart = 0;
+    void addStillUntil(int end) {
+      if (end == stillStart) return;
+      spans.add(TextSpan(text: text.substring(stillStart, end), style: style));
+    }
+
+    for (var i = 0; i < text.length; i++) {
+      final index = startIndex + i;
+      if (!roll.replacedDigits.containsKey(index)) continue;
+      addStillUntil(i);
+      stillStart = i + 1;
+      spans.add(
+        WidgetSpan(
+          alignment: PlaceholderAlignment.baseline,
+          baseline: TextBaseline.alphabetic,
+          style: style,
+          child: RollingDigit(
+            digit: text[i],
+            replacedDigit: roll.replacedDigits[index],
+            roll: roll,
+            style: style ?? styleOf(fontSize, textColor),
+            strutStyle: strutStyle,
+          ),
+        ),
+      );
+    }
+    addStillUntil(text.length);
+    return spans;
+  }
+
+  List<InlineSpan> endOf(NumberTextParts parts, {NumberRoll? roll}) => [
     if (parts.sign.isNotEmpty) TextSpan(text: parts.sign, style: smallStyle),
     if (prefix != null) TextSpan(text: prefix, style: smallStyle),
-    TextSpan(text: parts.number),
+    ...digitsOf(parts.number, roll: roll),
     if (parts.decimal.isNotEmpty)
-      TextSpan(text: parts.decimal, style: decimalStyle),
+      ...digitsOf(
+        parts.decimal,
+        roll: roll,
+        startIndex: parts.number.length,
+        style: decimalStyle,
+      ),
     if (parts.compactUnit.isNotEmpty)
       TextSpan(text: parts.compactUnit, style: smallStyle),
     if (suffix != null) ...[
@@ -138,7 +191,7 @@ TextSpan numberTextSpan(
         ),
         _gap(steps.arrowGap),
       ],
-      ...endOf(from),
+      ...endOf(from, roll: roll),
       if (to != null) ...[
         TextSpan(
           text: numberTextRangeDash,
