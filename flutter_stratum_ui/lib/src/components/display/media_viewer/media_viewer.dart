@@ -871,6 +871,7 @@ class MediaViewerState extends State<MediaViewer>
                           !_zoom.isZoomed &&
                           !_zoom.isSelecting &&
                           !_zoom.canScrollBy(-1),
+                      onMouseTaken: _swipe.takePress,
                       onClose: _close,
                       stageBuilder: (stage) =>
                           MediaViewerSwipeArea(swipe: _swipe, child: stage),

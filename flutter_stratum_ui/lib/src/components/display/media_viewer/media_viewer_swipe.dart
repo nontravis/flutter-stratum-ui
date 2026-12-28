@@ -4,7 +4,7 @@ import 'package:flutter/foundation.dart' show defaultTargetPlatform, kIsWeb;
 import 'package:flutter/gestures.dart';
 import 'package:flutter/services.dart' show HardwareKeyboard;
 import 'package:flutter/widgets.dart';
-import 'package:flutter_stratum_ui/src/animations/shared_element/slipped_press.dart';
+import 'package:flutter_stratum_ui/src/animations/shared_element/click_watch.dart';
 import 'package:flutter_stratum_ui/src/components/display/media_viewer/browser_wheel/browser_wheel_none.dart'
     if (dart.library.js_interop) 'package:flutter_stratum_ui/src/components/display/media_viewer/browser_wheel/browser_wheel_web.dart';
 import 'package:flutter_stratum_ui/src/components/display/media_viewer/browser_wheel/browser_wheel_note.dart';
@@ -88,6 +88,14 @@ class MediaViewerSwipe implements MediaViewerHandOff {
   bool _isRtl = false;
   double _pixelRatio = 1;
 
+  /// Whether the last mouse press stands on a control.
+  bool _isOnControl = false;
+
+  /// The last mouse press that a drag of the viewer took, and the last one that
+  /// is no click.
+  int? _taken;
+  int? _refused;
+
   @override
   bool get isDisplaced => pager.isDisplaced;
 
@@ -123,7 +131,7 @@ class MediaViewerSwipe implements MediaViewerHandOff {
     final finger = _fingers[pointer];
     if (finger == null) return;
     finger.hasWon = true;
-    finger.press?.take();
+    if (finger.isMouse) takePress(pointer);
     if (finger.isSwipe) _startOwnDrag(finger);
   }
 
@@ -134,8 +142,9 @@ class MediaViewerSwipe implements MediaViewerHandOff {
   void _move(int pointer, Offset delta, Offset place, Duration at) {
     final finger = _fingers[pointer];
     if (finger == null) return;
-    finger.moveBy(delta, at);
-    finger.press?.moveTo(place);
+    finger
+      ..moveBy(delta, at)
+      ..click = clickAt(place, finger.click);
     if (identical(finger, _dragging)) {
       _follow(finger);
     } else if (!finger.isLost && finger.isSwipe) {
@@ -163,8 +172,6 @@ class MediaViewerSwipe implements MediaViewerHandOff {
     }
     if (identical(finger, _dragging)) {
       _settle(finger, finger.wayAt(at), finger.flick.speedAt(at));
-    } else if (finger.hasWon && !finger.isLost) {
-      finger.press?.click?.call();
     }
     _forget(pointer);
   }
@@ -184,7 +191,7 @@ class MediaViewerSwipe implements MediaViewerHandOff {
   /// Starts the drag of a finger that no part under it claimed, once a mouse
   /// has slipped too far for a click.
   void _startOwnDrag(_Finger finger) {
-    if (finger.press?.isClick ?? false) return;
+    if (finger.click != null) return;
     finger.withholdSlop();
     _startDrag(finger);
   }
@@ -221,9 +228,18 @@ class MediaViewerSwipe implements MediaViewerHandOff {
       ..isLost = false
       ..withheld = 0
       ..drag = _Drag();
-    if (finger.press != null) finger.withholdSlop();
+    if (finger.isMouse) finger.withholdSlop();
     _startDrag(finger);
   }
+
+  @override
+  void takePress(int pointer) => _taken = pointer;
+
+  @override
+  void refuseClick(int pointer) => _refused = pointer;
+
+  @override
+  bool leavesClick(int pointer) => pointer == _taken && pointer != _refused;
 
   @override
   void leaveLightFlick(int pointer) => _keptPans.add(pointer);
@@ -424,7 +440,8 @@ class _Finger {
     required this.transform,
     required this.slop,
     required this.pageTravel,
-    required this.press,
+    required this.click,
+    required this.isOnControl,
     required Offset place,
     required Duration at,
   }) : _from = place,
@@ -444,8 +461,11 @@ class _Finger {
   /// The travel at which the swipe pages, unless a trackpad makes it.
   final double pageTravel;
 
-  /// The press of a mouse, whose click goes back to the control under it.
-  final SlippedPress? press;
+  /// The press of a mouse while it may still be a click, which moves no page.
+  PointerDownEvent? click;
+
+  /// Whether that click is a control's, so nothing may take it.
+  final bool isOnControl;
 
   Offset _from;
   Offset _place;
@@ -463,9 +483,11 @@ class _Finger {
   bool hasWon = false;
   bool isLost = false;
 
+  bool get isMouse => kind == PointerDeviceKind.mouse;
+
   /// Leaves the slop out of the drag, and for a mouse the slip of a click.
   void withholdSlop() =>
-      withheld = (press == null ? slop : kTouchSlop) * flick.travel.sign;
+      withheld = (isMouse ? kTouchSlop : slop) * flick.travel.sign;
 
   MediaViewerFlick _newFlick() => kind == PointerDeviceKind.trackpad
       ? MediaViewerFlick.trackpad()
@@ -477,7 +499,10 @@ class _Finger {
   }
 
   /// Whether the finger moved sideways further than a press may.
-  bool get isSwipe => isSideways && (_place - _from).dx.abs() > slop;
+  bool get isSwipe {
+    if (isOnControl && click != null) return false;
+    return isSideways && (_place - _from).dx.abs() > slop;
+  }
 
   int wayAt(Duration at) => flick.wayAt(at);
 
@@ -514,10 +539,14 @@ class _SwipeRecognizer extends OneSequenceGestureRecognizer {
   @override
   void addAllowedPointer(PointerDownEvent event) {
     super.addAllowedPointer(event);
+    final isMouse = event.kind == PointerDeviceKind.mouse;
+    final isOnControl = isMouse && _swipe._isOnControl;
     _land(
       event,
       event.localPosition,
-      computeHitSlop(event.kind, gestureSettings),
+      isOnControl ? kTouchSlop : computeHitSlop(event.kind, gestureSettings),
+      click: isMouse ? event : null,
+      isOnControl: isOnControl,
     );
   }
 
@@ -532,14 +561,21 @@ class _SwipeRecognizer extends OneSequenceGestureRecognizer {
     );
   }
 
-  void _land(PointerEvent event, Offset place, double slop) => _swipe._land(
+  void _land(
+    PointerEvent event,
+    Offset place,
+    double slop, {
+    PointerDownEvent? click,
+    bool isOnControl = false,
+  }) => _swipe._land(
     event.pointer,
     _Finger(
       kind: event.kind,
       transform: event.transform,
       slop: slop,
       pageTravel: _swipe.pager.dragLimit,
-      press: SlippedPress.of(event),
+      click: click,
+      isOnControl: isOnControl,
       place: place,
       at: event.timeStamp,
     ),
@@ -619,7 +655,10 @@ class MediaViewerSwipeArea extends StatelessWidget {
       onPointerDown: swipe._recognizer.addPointer,
       onPointerPanZoomStart: swipe._recognizer.addPointerPanZoom,
       onPointerSignal: swipe._onWheel,
-      child: child,
+      child: ClickWatch(
+        onPress: ({required isOnControl}) => swipe._isOnControl = isOnControl,
+        child: child,
+      ),
     );
   }
 }

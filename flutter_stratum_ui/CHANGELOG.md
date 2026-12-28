@@ -422,9 +422,11 @@
   its way out. A slider keeps its own drag, and so do the strip and a zoomed item. Zoom in and Zoom out act on
   the item the controls name, though the page still moves to it.
 - Shift with the mouse wheel now pages the media viewer on every item, a text included.
-- A mouse click that slips up to 18 px now still presses the control, the link, or the item under it, on the media
-  viewer and on a page inside `DragToClose`, a button of an app's own previewer included. A longer drag is a drag, and
-  it starts as early as before.
+- A mouse click that slips up to 18 px now still presses the control, the link, or the item under it, where the pointer
+  is, on the media viewer and on a page inside `DragToClose`, a button of an app's own previewer included. A drag that
+  starts on a control starts past those 18 px, as a finger's does; any other starts as early as before. A control is what
+  offers a screen reader a tap or a value to change, or shows the click pointer. A mouse drag down or up on the media
+  viewer's card for a file with no preview now closes the viewer however fast it starts.
 - A media viewer title too tall for the top bar now scrolls through the bar's padding to both its edges, and a long
   caption with no strip below it scrolls through the safe area to the edge of the screen, in place of being cut short of
   them.

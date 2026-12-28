@@ -17,7 +17,8 @@ import 'package:flutter/services.dart'
     show HardwareKeyboard, LogicalKeyboardKey;
 import 'package:flutter_stratum_ui/src/animations/screen_transition.dart'
     show curveOf, durationOf;
-import 'package:flutter_stratum_ui/src/animations/shared_element/slipped_press.dart';
+import 'package:flutter_stratum_ui/src/animations/shared_element/click_watch.dart';
+import 'package:flutter_stratum_ui/src/components/common/utility/mouse_gate.dart';
 import 'package:flutter_stratum_ui/src/components/common/utility/zoom_gestures.dart';
 import 'package:flutter_stratum_ui/src/components/display/media_viewer/media_viewer_dismiss.dart';
 import 'package:flutter_stratum_ui/src/components/display/media_viewer/media_viewer_guarded_image.dart';
@@ -434,9 +435,23 @@ class MediaViewerZoomState extends State<MediaViewerZoom> {
   /// Whether a pinch ended with fingers left, so the next start is a regrip.
   bool _isRegrip = false;
 
-  /// The mouse press of the drag, whose click goes back to the control under
-  /// it.
-  SlippedPress? _press;
+  /// The mouse press of the drag, while it may still be a click.
+  PointerDownEvent? _click;
+
+  /// Whether the last mouse press stands on a control of the item.
+  bool _isOnControl = false;
+
+  /// Takes the mouse drag that starts on a control, in place of the viewer's
+  /// own, which would claim it before the control has its click.
+  late final _controlDrag =
+      ClickScaleGestureRecognizer(
+          debugOwner: this,
+          supportedDevices: const {PointerDeviceKind.mouse},
+        )
+        ..isOnControl = (() => true)
+        ..onStart = _onStart
+        ..onUpdate = _onControlUpdate
+        ..onEnd = _onEnd;
 
   /// Whether that drag moves mostly along x; null until it has moved.
   bool? _isAlongX;
@@ -502,6 +517,7 @@ class MediaViewerZoomState extends State<MediaViewerZoom> {
     _dropScroller(widget);
     widget.controller?.detach(this);
     _endDrags(_pager);
+    _controlDrag.dispose();
     _idle.dispose();
     super.dispose();
   }
@@ -550,17 +566,24 @@ class MediaViewerZoomState extends State<MediaViewerZoom> {
                 PointerDeviceKind.mouse,
               },
               onDoubleTap: _onDoubleTap,
-              child: InteractiveViewer(
-                transformationController: _transformation,
-                panEnabled: _isActive,
-                scaleEnabled: _isActive,
-                boundaryMargin: EdgeInsets.zero,
-                minScale: MediaViewerZoomController.minScale / 2,
-                maxScale: MediaViewerZoomController.maxScale * 2,
-                onInteractionStart: _onStart,
-                onInteractionUpdate: _onUpdate,
-                onInteractionEnd: _onEnd,
-                child: widget.child,
+              child: MouseGate(
+                isShut: () => _isOnControl,
+                child: InteractiveViewer(
+                  transformationController: _transformation,
+                  panEnabled: _isActive,
+                  scaleEnabled: _isActive,
+                  boundaryMargin: EdgeInsets.zero,
+                  minScale: MediaViewerZoomController.minScale / 2,
+                  maxScale: MediaViewerZoomController.maxScale * 2,
+                  onInteractionStart: _onStart,
+                  onInteractionUpdate: _onUpdate,
+                  onInteractionEnd: _onEnd,
+                  child: ClickWatch(
+                    onPress: ({required isOnControl}) =>
+                        _isOnControl = isOnControl,
+                    child: widget.child,
+                  ),
+                ),
               ),
             ),
           ),
@@ -584,6 +607,7 @@ class MediaViewerZoomState extends State<MediaViewerZoom> {
   void _onPointerDown(PointerDownEvent event) {
     if (_downs.isEmpty) _isRegrip = false;
     _downs[event.pointer] = event;
+    if (_isOnControl) _controlDrag.addPointer(event);
   }
 
   void _onPanStart(PointerPanZoomStartEvent event) =>
@@ -619,12 +643,12 @@ class MediaViewerZoomState extends State<MediaViewerZoom> {
 
   void _onUpdate(ScaleUpdateDetails details) {
     if (_isTaken) return;
-    if (_press case final press?) {
-      press.moveTo(details.focalPoint);
-      if (press.isClick && !(_isActive && _zoom.isZoomed)) return;
-    }
+    _click = clickAt(details.focalPoint, _click);
+    // A press that may still be a click moves nothing at 1x.
+    if (_click != null && !(_isActive && _zoom.isZoomed)) return;
     if (!_isActive) {
       _passToPager(details);
+      if (!_isTaken) _passToDismiss(details);
       return;
     }
     if (_zoom.transformation.held || _zoom.transformation.isViewerMuted) return;
@@ -634,6 +658,13 @@ class MediaViewerZoomState extends State<MediaViewerZoom> {
     _zoom.updatePinch(details.scale, details.localFocalPoint);
   }
 
+  /// Pans a zoomed item down and up, as the viewer's own drag does, and leaves
+  /// the rest to [_onUpdate].
+  void _onControlUpdate(ScaleUpdateDetails details) {
+    if (_isActive) _zoom.panBy(Offset(0, details.focalPointDelta.dy));
+    _onUpdate(details);
+  }
+
   void _onEnd(ScaleEndDetails details) {
     // The swipe hears a lone finger lift by itself; a second one ends it here.
     if (_isHandingOff || (_isTaken && details.pointerCount > 0)) {
@@ -641,11 +672,10 @@ class MediaViewerZoomState extends State<MediaViewerZoom> {
     }
     _isHandingOff = false;
     _isTaken = false;
-    if (details.pointerCount == 0) _press?.click?.call();
-    _press = null;
+    _click = null;
+    _endDismiss(details);
     if (!_isActive) return;
     _isRegrip = details.pointerCount > 0;
-    _endDismiss(details);
     if (_zoom.transformation.held) return;
     _zoom.endPinch();
   }
@@ -689,9 +719,8 @@ class MediaViewerZoomState extends State<MediaViewerZoom> {
   /// [MediaViewerDismiss] above, which closes by its own rule; the first move
   /// carries the whole travel from the press.
   void _passToDismiss(ScaleUpdateDetails details) {
-    if (details.pointerCount != 1 || details.scale != 1 || _zoom.isZoomed) {
-      return;
-    }
+    final isZoomed = _isActive && _zoom.isZoomed;
+    if (details.pointerCount != 1 || details.scale != 1 || isZoomed) return;
     final moved = _dragTravel(details);
     if (moved == null || _dragAxis(moved) != Axis.vertical) return;
     var dy = details.focalPointDelta.dy;
@@ -732,9 +761,12 @@ class MediaViewerZoomState extends State<MediaViewerZoom> {
         ? press?.pointer
         : null;
     _dragOrigin = _isRegrip ? null : press?.position;
-    _press = _handOffPointer == null || press == null
-        ? null
-        : (SlippedPress.of(press)?..take());
+    final isMouse = press?.kind == PointerDeviceKind.mouse;
+    _click = null;
+    if (_handOffPointer case final pointer? when isMouse) {
+      _click = press is PointerDownEvent ? press : null;
+      _pager?.takePress(pointer);
+    }
     _isRegrip = false;
     _isAlongX = null;
     _hasLookedUpDismiss = false;

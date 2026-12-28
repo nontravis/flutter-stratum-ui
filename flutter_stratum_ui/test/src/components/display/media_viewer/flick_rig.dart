@@ -5,6 +5,7 @@ import 'dart:typed_data' show Uint8List;
 
 import 'package:flutter/gestures.dart';
 import 'package:flutter/services.dart' show LogicalKeyboardKey;
+import 'package:flutter_stratum_ui/src/components/common/model/media_viewer/media_viewer_action.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/media_viewer/media_viewer_file.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/media_viewer/media_viewer_item.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/media_viewer/media_viewer_preview_kind.dart';
@@ -109,6 +110,8 @@ class FlickRig {
   /// How many items the viewer rests from [home].
   int get moved => viewer.index - home;
 
+  /// Opens the viewer, which stays open and runs [onClose] when it would
+  /// close.
   static Future<FlickRig> pump(
     WidgetTester tester, {
     FlickPage page = FlickPage.picture,
@@ -117,6 +120,8 @@ class FlickRig {
     bool reducesMotion = false,
     List<MediaViewerPreviewer> previewers = const [_PagesPreviewer()],
     String? caption,
+    List<MediaViewerAction> actions = const [],
+    VoidCallback? onClose,
     Widget Function(Widget app)? wrap,
   }) async {
     tester.view.physicalSize = window;
@@ -140,12 +145,18 @@ class FlickRig {
             ),
           ),
         ),
-        home: MediaViewer(
-          items: [
-            for (var i = 0; i < _count; i++) _itemOf(page, i, picture, caption),
-          ],
-          initialIndex: home,
-          previewers: previewers,
+        home: PopScope(
+          canPop: false,
+          onPopInvokedWithResult: (_, _) => onClose?.call(),
+          child: MediaViewer(
+            items: [
+              for (var i = 0; i < _count; i++)
+                _itemOf(page, i, picture, caption),
+            ],
+            initialIndex: home,
+            previewers: previewers,
+            actions: actions,
+          ),
         ),
       ),
     );

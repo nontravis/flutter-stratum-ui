@@ -5,15 +5,19 @@ import 'dart:ui' show lerpDouble;
 import 'package:flutter/foundation.dart' show ValueListenable, clampDouble;
 import 'package:flutter/gestures.dart'
     show
+        Drag,
         GestureBinding,
+        HorizontalDragGestureRecognizer,
         PointerDeviceKind,
+        PointerEvent,
         PointerScrollEvent,
-        PointerSignalEvent;
+        PointerSignalEvent,
+        kTouchSlop;
 import 'package:flutter/rendering.dart' show RenderImage;
 import 'package:flutter/semantics.dart';
 import 'package:flutter_stratum_ui/src/animations/screen_transition.dart'
     show curveOf, durationOf;
-import 'package:flutter_stratum_ui/src/animations/shared_element/slipped_press.dart';
+import 'package:flutter_stratum_ui/src/animations/shared_element/click_watch.dart';
 import 'package:flutter_stratum_ui/src/components/common/ink_well.dart';
 import 'package:flutter_stratum_ui/src/components/common/l10n/built_in_labels.dart';
 import 'package:flutter_stratum_ui/src/components/common/layout/container_layout.dart';
@@ -146,8 +150,12 @@ class _MediaViewerStripState extends State<MediaViewerStrip>
   /// Whether a finger or pointer drags the strip now.
   bool _isDragging = false;
 
-  /// The last mouse press, which a drag of the strip takes once it slips.
-  SlippedPress? _press;
+  /// Whether the last mouse press stands on a thumbnail.
+  bool _isOnThumbnail = false;
+
+  /// Stops a settle while the mouse is down, and the drag that then scrolls.
+  ScrollHoldController? _mouseHold;
+  Drag? _mouseDrag;
 
   /// Whether a wheel burst scrolls the strip now; the strip rests when its
   /// idle gap passes.
@@ -532,23 +540,15 @@ class _MediaViewerStripState extends State<MediaViewerStrip>
     return Listener(
       onPointerPanZoomStart: (event) =>
           MediaViewerSwipeArea.of(context)?.leaveLightFlick(event.pointer),
-      onPointerDown: (event) => _press = SlippedPress.of(event)?..take(),
-      onPointerMove: (event) => _press?.moveTo(event.position),
-      onPointerUp: (_) {
-        if (_isDragging) _press?.click?.call();
-      },
       onPointerSignal: _onWheel,
-      child: ScrollViewBox(
-        focusable: false,
-        axis: Axis.horizontal,
-        // A bar would cover the thumbnails, which a mouse drags.
-        showScrollbar: false,
-        controller: _scroll,
-        // The theme's scroll behavior lets no mouse drag a layout scroll
-        // view, so the strip alone adds it.
-        builder: (context, controller, _) => ScrollConfiguration(
-          behavior: _draggedByMouse(ScrollConfiguration.of(context)),
-          child: CustomScrollView(
+      child: _mouseDragged(
+        child: ScrollViewBox(
+          focusable: false,
+          axis: Axis.horizontal,
+          // A bar would cover the thumbnails, which a mouse drags.
+          showScrollbar: false,
+          controller: _scroll,
+          builder: (context, controller, _) => CustomScrollView(
             scrollDirection: Axis.horizontal,
             controller: controller,
             physics: _StripPhysics(
@@ -580,10 +580,51 @@ class _MediaViewerStripState extends State<MediaViewerStrip>
     );
   }
 
-  /// [behavior] with the mouse added to the devices that drag.
-  ScrollBehavior _draggedByMouse(ScrollBehavior behavior) => behavior.copyWith(
-    dragDevices: {...behavior.dragDevices, PointerDeviceKind.mouse},
+  /// Lets a mouse drag [child], as the theme's scroll behavior lets none, and
+  /// leaves a press on a thumbnail the slack of a click, as a scroll view's own
+  /// drag does not.
+  Widget _mouseDragged({required Widget child}) => RawGestureDetector(
+    excludeFromSemantics: true,
+    gestures: {
+      _MouseDragRecognizer:
+          GestureRecognizerFactoryWithHandlers<_MouseDragRecognizer>(
+            () => _MouseDragRecognizer(
+              canDrag: _canDrag,
+              isOnThumbnail: () => _isOnThumbnail,
+            ),
+            (recognizer) => recognizer
+              ..velocityTrackerBuilder = ScrollConfiguration.of(context)
+                  .velocityTrackerBuilder(context)
+              ..onDown = (_) {
+                _mouseHold = _scroll?.position.hold(() => _mouseHold = null);
+              }
+              ..onStart = (details) {
+                _mouseDrag = _scroll?.position.drag(
+                  details,
+                  () => _mouseDrag = null,
+                );
+              }
+              ..onUpdate = ((details) => _mouseDrag?.update(details))
+              ..onEnd = ((details) => _mouseDrag?.end(details))
+              ..onCancel = () {
+                _mouseHold?.cancel();
+                _mouseDrag?.cancel();
+              },
+          ),
+    },
+    child: ClickWatch(
+      onPress: ({required isOnControl}) => _isOnThumbnail = isOnControl,
+      child: child,
+    ),
   );
+
+  /// Whether the thumbnails overflow the strip.
+  bool _canDrag() {
+    final scroll = _scroll;
+    if (scroll == null || !scroll.hasClients) return false;
+    final position = scroll.position;
+    return position.physics.shouldAcceptUserOffset(position);
+  }
 
   /// Takes every wheel event over a strip that overflows, so a burst that
   /// reaches the strip's end never pages: a wheel that moves mostly up or
@@ -604,15 +645,6 @@ class _MediaViewerStripState extends State<MediaViewerStrip>
     });
   }
 
-  /// Shows the item at [index], or lets the drag that ends now settle on it.
-  void _onPicked(int index) {
-    if (_isDragging) {
-      _pick = index;
-    } else {
-      widget.onPicked(index);
-    }
-  }
-
   Widget _thumbnail(BuildContext context, int index) =>
       _thumbnails[index] ??= _keyedThumbnail(_keys[index], index);
 
@@ -627,10 +659,34 @@ class _MediaViewerStripState extends State<MediaViewerStrip>
     widthOf: () => _geometry.widthAt(index, _position.value),
     isFailed: _failed.contains(key),
     positionLabelBuilder: widget.positionLabelBuilder,
-    onPicked: () => _onPicked(index),
+    onPicked: () => widget.onPicked(index),
     onFailed: () => _markFailed(key),
     onAspect: (aspect) => _noteAspect(key, aspect),
   );
+}
+
+/// The drag of a mouse along the strip, while [canDrag] says so.
+class _MouseDragRecognizer extends HorizontalDragGestureRecognizer {
+  new({required this.canDrag, required this.isOnThumbnail})
+    : super(supportedDevices: const {PointerDeviceKind.mouse});
+
+  final ValueGetter<bool> canDrag;
+  final ValueGetter<bool> isOnThumbnail;
+
+  @override
+  bool isPointerAllowed(PointerEvent event) =>
+      canDrag() && super.isPointerAllowed(event);
+
+  @override
+  bool hasSufficientGlobalDistanceToAccept(
+    PointerDeviceKind pointerDeviceKind,
+    double? deviceTouchSlop,
+  ) => isOnThumbnail()
+      ? globalDistanceMoved.abs() > kTouchSlop
+      : super.hasSufficientGlobalDistanceToAccept(
+          pointerDeviceKind,
+          deviceTouchSlop,
+        );
 }
 
 /// Names an item by its identity, and by which one it is when the app lists

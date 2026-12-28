@@ -9,7 +9,7 @@ import 'package:flutter/gestures.dart'
         PointerSignalEvent,
         TapGestureRecognizer,
         VelocityTracker;
-import 'package:flutter_stratum_ui/src/animations/shared_element/slipped_press.dart';
+import 'package:flutter_stratum_ui/src/animations/shared_element/click_watch.dart';
 import 'package:flutter_stratum_ui/src/components/common/layout/scroll_frame.dart';
 import 'package:flutter_stratum_ui/src/components/display/media_viewer/media_viewer_block_list.dart';
 import 'package:flutter_stratum_ui/src/components/display/media_viewer/media_viewer_dismiss.dart';
@@ -71,9 +71,11 @@ mixin MediaViewerScrollGestures<T extends StatefulWidget> on State<T> {
   /// Where a lone finger came down; null once a second one has.
   Offset? _press;
 
-  /// The mouse press on the page, whose click goes back to the control under
-  /// it when it slipped.
-  SlippedPress? _slip;
+  /// The mouse press on the page, while it may still be a click.
+  PointerDownEvent? _click;
+
+  /// Whether the last mouse press stands on a control of the page.
+  bool isOnControl = false;
 
   /// Where the one-finger drag's travel counts from, and its last place.
   Offset _dragOrigin = Offset.zero;
@@ -134,6 +136,7 @@ mixin MediaViewerScrollGestures<T extends StatefulWidget> on State<T> {
               ..useSettings(MediaQuery.maybeGestureSettingsOf(context))
               // The scrollbar keeps the finger that drags its thumb.
               ..canShare = ((event) => !isOnBar(event.position))
+              ..isOnControl = (() => isOnControl)
               ..onSharedPinch = onSharedPinch
               ..onStart = _onTouchStart
               ..onUpdate = _onTouchUpdate
@@ -152,7 +155,10 @@ mixin MediaViewerScrollGestures<T extends StatefulWidget> on State<T> {
               },
           ),
     },
-    child: child,
+    child: ClickWatch(
+      onPress: ({required isOnControl}) => this.isOnControl = isOnControl,
+      child: child,
+    ),
   );
 
   /// A list of [itemCount] blocks laid out only near the screen. [itemBuilder]
@@ -216,22 +222,23 @@ mixin MediaViewerScrollGestures<T extends StatefulWidget> on State<T> {
         onOtherPointerDown(event);
         return;
       }
-      _slip = SlippedPress.of(event);
+      _click = event.kind == PointerDeviceKind.mouse ? event : null;
       if (scroll.hasClients) {
         _didStopFling = scroll.position.isScrollingNotifier.value;
+        if (_didStopFling) handOff?.refuseClick(event.pointer);
         _hold = scroll.position.hold(() => _hold = null);
       }
       return;
     }
     _press = null;
-    _slip = null;
+    _click = null;
     _isPullAllowed = false;
     _dismissing?.cancel();
     _dismissing = null;
   }
 
   void _onPointerMove(PointerMoveEvent event) {
-    _slip?.moveTo(event.position);
+    _click = clickAt(event.position, _click);
     _finger?.addPosition(event.timeStamp, event.position);
   }
 
@@ -245,7 +252,6 @@ mixin MediaViewerScrollGestures<T extends StatefulWidget> on State<T> {
     final dismiss = _dismissing;
     _dismissing = null;
     if (event is PointerCancelEvent) {
-      _slip = null;
       dismiss?.cancel();
       _drag?.cancel();
       _releasePager(0);
@@ -261,7 +267,7 @@ mixin MediaViewerScrollGestures<T extends StatefulWidget> on State<T> {
       if (at != null) _pinched = pinching?.transformation.toScene(at);
       return;
     }
-    _slip?.take();
+    if (_click?.pointer case final pointer?) handOff?.takePress(pointer);
     _dragAxis = null;
     _dragAt = details.focalPoint;
     // The finger a pinch left behind counts from where it is.
@@ -284,7 +290,7 @@ mixin MediaViewerScrollGestures<T extends StatefulWidget> on State<T> {
     switch (axis) {
       case Axis.horizontal:
         // A press that may still be a click moves no item.
-        if (_isTaken || (_isAt1x && (_slip?.isClick ?? false))) return;
+        if (_isTaken || (_isAt1x && _click != null)) return;
         if (_handOver()) return;
         // The first move carries the travel the recognizer's slop kept back.
         _dragSideways(isFirst ? moved.dx : delta.dx);
@@ -311,8 +317,7 @@ mixin MediaViewerScrollGestures<T extends StatefulWidget> on State<T> {
         primaryVelocity: speed,
       ),
     );
-    _slip?.click?.call();
-    _slip = null;
+    _click = null;
   }
 
   double get _scale => zoom?.scale ?? 1;

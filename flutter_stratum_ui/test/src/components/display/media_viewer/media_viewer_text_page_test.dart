@@ -5,7 +5,7 @@ import 'dart:typed_data' show Uint8List;
 
 import 'package:flutter/foundation.dart'
     show debugDefaultTargetPlatformOverride;
-import 'package:flutter/gestures.dart' show PointerDeviceKind;
+import 'package:flutter/gestures.dart' show PointerDeviceKind, kSecondaryButton;
 import 'package:flutter/rendering.dart' show RenderParagraph, RendererBinding;
 import 'package:flutter/services.dart'
     show LogicalKeyboardKey, MethodCall, SystemChannels;
@@ -348,12 +348,109 @@ void main() {
       expect(action.runs, hasLength(1), reason: kind.name);
       expect(isChromeShown(tester), isTrue, reason: kind.name);
     }
-    for (final slip in const [Offset(3, 0), Offset(0, 3), Offset(16, 0)]) {
+    for (final slip in const [
+      Offset(3, 0),
+      Offset(0, 3),
+      Offset(15, 0),
+      Offset(0, 15),
+    ]) {
       action.runs.clear();
       await slipClick(tester, tester.getCenter(button), slip);
       expect(action.runs, hasLength(1), reason: '$slip');
       expect(isChromeShown(tester), isTrue, reason: '$slip');
     }
+    done();
+  });
+
+  testWidgets('a right click on the text after a click on Open with opens the '
+      'selection menu', (tester) async {
+    await open(
+      tester,
+      utf8.encode(_sized(kMediaViewerTextMaxBytes + 1)),
+      platform: TargetPlatform.macOS,
+      openWith: FakeOpenWithAction(),
+    );
+    await scrollToEnd(tester);
+    final button = find.byType(MediaViewerOpenWithButton);
+    await tester.tap(button, kind: PointerDeviceKind.mouse);
+    await settleClicks(tester);
+
+    await tester.tapAt(
+      tester.getTopLeft(button) - const Offset(0, 200),
+      kind: PointerDeviceKind.mouse,
+      buttons: kSecondaryButton,
+    );
+    await tester.pumpAndSettle();
+
+    expect(find.byType(AdaptiveTextSelectionToolbar), findsOneWidget);
+    done();
+  });
+
+  testWidgets('Escape while a mouse holds Open with, after a slip, closes the '
+      'viewer and opens nothing', (tester) async {
+    final action = FakeOpenWithAction();
+    await open(
+      tester,
+      utf8.encode(_sized(kMediaViewerTextMaxBytes + 1)),
+      platform: TargetPlatform.macOS,
+      openWith: action,
+    );
+    await scrollToEnd(tester);
+
+    final mouse = await tester.startGesture(
+      tester.getCenter(find.byType(MediaViewerOpenWithButton)),
+      kind: PointerDeviceKind.mouse,
+    );
+    await mouse.moveBy(const Offset(3, 0));
+    await tester.pump(const Duration(milliseconds: 50));
+    await tester.sendKeyEvent(LogicalKeyboardKey.escape);
+    await tester.pumpAndSettle();
+    await mouse.up();
+    await tester.pumpAndSettle();
+
+    expect(find.byType(MediaViewer), findsNothing);
+    expect(action.runs, isEmpty);
+    done();
+  });
+
+  testWidgets('a mouse drag that starts on Open with pages at 1x, pans a '
+      'zoomed text, and selects and opens nothing', (tester) async {
+    final action = FakeOpenWithAction();
+    await open(
+      tester,
+      utf8.encode(_sized(kMediaViewerTextMaxBytes + 1)),
+      platform: TargetPlatform.macOS,
+      openWith: action,
+    );
+    await scrollToEnd(tester);
+    final button = find.byType(MediaViewerOpenWithButton);
+    Future<void> drag(Offset move) async {
+      final mouse = await tester.startGesture(
+        tester.getCenter(button),
+        kind: PointerDeviceKind.mouse,
+      );
+      for (var i = 0; i < 10; i++) {
+        await mouse.moveBy(move / 10);
+        await tester.pump(const Duration(milliseconds: 16));
+      }
+      await mouse.up();
+      await tester.pumpAndSettle();
+    }
+
+    final zoom = viewer(tester).zoom..zoomBy(2, tester.getCenter(button));
+    await tester.pumpAndSettle();
+    final before = zoom.transformation.value.getTranslation();
+    await drag(const Offset(60, -80));
+    final after = zoom.transformation.value.getTranslation();
+    expect(after.x - before.x, greaterThan(30));
+    expect(after.y - before.y, lessThan(-40));
+    expect(viewer(tester).index, 1);
+
+    zoom.reset(animate: false);
+    await tester.pumpAndSettle();
+    await drag(const Offset(250, 0));
+    expect(viewer(tester).index, 0);
+    expect(action.runs, isEmpty);
     done();
   });
 
@@ -1833,6 +1930,29 @@ void main() {
     await settleClicks(tester);
     expect(isChromeShown(tester), isTrue);
     expect(viewer(tester).zoom.scale, 1);
+    done();
+  });
+
+  testWidgets('a double click whose second press is held selects the word and '
+      'leaves the chrome, and a quick click that clears it toggles', (
+    tester,
+  ) async {
+    await openText(tester, _lines(20), platform: TargetPlatform.macOS);
+    final at = placeOf(tester, 'number 0', 6);
+
+    await click(tester, at);
+    final held = await tester.startGesture(at, kind: PointerDeviceKind.mouse);
+    // The selection takes the word while the second press is still down.
+    await tester.pump(const Duration(milliseconds: 150));
+    await held.up();
+    await settleClicks(tester);
+    expect(selected(tester, 'number 0'), 'number');
+    expect(isChromeShown(tester), isTrue);
+
+    await click(tester, placeOf(tester, 'number 0', 20));
+    await settleClicks(tester);
+    expect(selected(tester, 'number 0'), isEmpty);
+    expect(isChromeShown(tester), isFalse);
     done();
   });
 

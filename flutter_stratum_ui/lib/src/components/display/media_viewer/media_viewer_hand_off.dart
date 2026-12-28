@@ -22,6 +22,18 @@ abstract interface class MediaViewerHandOff {
   /// from its press by default.
   void take(int pointer, {Offset? from});
 
+  /// Notes that a drag of the viewer's own took the mouse press [pointer], so
+  /// the page hears no tap though it may still be a click.
+  void takePress(int pointer);
+
+  /// Keeps the press [pointer] from being a click on the page, as one that
+  /// stops a fling is none.
+  void refuseClick(int pointer);
+
+  /// Whether the page reads the click of the mouse press [pointer] itself, as a
+  /// drag of the viewer's own took it.
+  bool leavesClick(int pointer);
+
   /// Leaves a light flick of the trackpad pan [pointer], told as it lands, to a
   /// part under it that scrolls sideways: too short a pan for that part to win
   /// is still its own.

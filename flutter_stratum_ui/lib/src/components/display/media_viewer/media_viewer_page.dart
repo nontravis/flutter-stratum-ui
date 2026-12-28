@@ -3,7 +3,6 @@ import 'package:flutter_stratum_ui/src/animations/screen_transition.dart'
     show curveOf;
 import 'package:flutter_stratum_ui/src/animations/shared_element/shared_element.dart';
 import 'package:flutter_stratum_ui/src/animations/shared_element/shared_element_look.dart';
-import 'package:flutter_stratum_ui/src/animations/shared_element/slipped_press.dart';
 import 'package:flutter_stratum_ui/src/components/common/ink_well.dart';
 import 'package:flutter_stratum_ui/src/components/common/l10n/built_in_labels.dart';
 import 'package:flutter_stratum_ui/src/components/common/l10n/stratum_labels.dart';
@@ -21,6 +20,7 @@ import 'package:flutter_stratum_ui/src/components/display/media_viewer/media_vie
 import 'package:flutter_stratum_ui/src/components/display/media_viewer/media_viewer_held_image.dart';
 import 'package:flutter_stratum_ui/src/components/display/media_viewer/media_viewer_load_wait.dart';
 import 'package:flutter_stratum_ui/src/components/display/media_viewer/media_viewer_route.dart';
+import 'package:flutter_stratum_ui/src/components/display/media_viewer/media_viewer_slipped_clicks.dart';
 import 'package:flutter_stratum_ui/src/components/display/media_viewer/media_viewer_spinner.dart';
 import 'package:flutter_stratum_ui/src/components/display/media_viewer/media_viewer_strip_geometry.dart'
     show stripPictureBox;
@@ -295,11 +295,12 @@ class MediaViewerPage extends StatelessWidget {
   Widget _tappable(Widget picture) {
     final onTap = this.onTap;
     if (onTap == null) return picture;
-    return MetaData(
+    return MediaViewerSlippedClicks(
+      handOff: handOff,
       // A mouse that pans a zoomed item clicks nothing.
-      metaData: TapTarget(() {
+      onClick: () {
         if (!(zoom?.isZoomed ?? false)) onTap();
-      }),
+      },
       child: StratumInkWell(
         canRequestFocus: false,
         excludeFromSemantics: true,

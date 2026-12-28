@@ -32,6 +32,7 @@ class MediaViewerDismiss extends StatefulWidget {
     required this.child,
     this.overlay,
     this.stageBuilder,
+    this.onMouseTaken,
     required this.onClose,
   });
 
@@ -50,6 +51,9 @@ class MediaViewerDismiss extends StatefulWidget {
   /// Wraps [child] and [overlay] together below the drag, for a gesture that
   /// covers both and wins a sideways drag before this one.
   final Widget Function(Widget stage)? stageBuilder;
+
+  /// Runs as the drag takes the mouse press of a pointer.
+  final ValueChanged<int>? onMouseTaken;
 
   @override
   State<MediaViewerDismiss> createState() => MediaViewerDismissState();
@@ -101,6 +105,7 @@ class MediaViewerDismissState extends State<MediaViewerDismiss> {
               // them closes as well; they sit still against it.
               child: DragToCloseScope(
                 pose: _pose,
+                onMouseTaken: widget.onMouseTaken,
                 child: DragToClose(
                   direction: DragToCloseDirection.both,
                   isEnabled: widget.isEnabled,

@@ -2,10 +2,16 @@ import 'dart:async' show unawaited;
 import 'dart:math' as math show max, min;
 
 import 'package:flutter/gestures.dart'
-    show PointerEvent, VelocityTracker, VerticalDragGestureRecognizer;
+    show
+        PointerDeviceKind,
+        PointerDownEvent,
+        PointerEvent,
+        VelocityTracker,
+        VerticalDragGestureRecognizer,
+        kTouchSlop;
 import 'package:flutter_stratum_ui/src/animations/screen_transition.dart'
     show curveOf, durationOf;
-import 'package:flutter_stratum_ui/src/animations/shared_element/slipped_press.dart';
+import 'package:flutter_stratum_ui/src/animations/shared_element/click_watch.dart';
 import 'package:flutter_stratum_ui/src/extensions/context_extension.dart';
 import 'package:flutter_stratum_ui/src/themes/animation.dart';
 import 'package:flutter_stratum_ui/src/themes/theme_application.dart';
@@ -33,6 +39,10 @@ enum DragToCloseDirection {
 /// once when motion is reduced. The close flight then starts at the rect the
 /// content was dragged to. Inside a container transform page the content also
 /// shrinks with the distance and the scrim fades with it.
+///
+/// A mouse press on a control of the page stays a click for 18 px, and past
+/// them is a drag. A control is what offers a screen reader a tap or a value to
+/// change, or shows the click pointer.
 ///
 /// Content that scrolls moves the page only for a drag that starts at its
 /// scroll edge and keeps pulling past it, whether its physics clamps or
@@ -201,10 +211,20 @@ class DragToClosePose extends ChangeNotifier {
 /// and with the view that clips the page along the flight.
 @internal
 class DragToCloseScope extends InheritedWidget {
-  const new({super.key, required this.pose, required super.child});
+  const new({
+    super.key,
+    required this.pose,
+    this.onMouseTaken,
+    required super.child,
+  });
 
   /// The pose the page's drag holds.
   final DragToClosePose pose;
+
+  /// Runs as the drag takes the mouse press of a pointer, for a page that reads
+  /// its own clicks. A drag that never leaves the slack of a click then closes
+  /// nothing. Null for a page that does not.
+  final ValueChanged<int>? onMouseTaken;
 
   /// The scope above [context], depended on; null outside a container route.
   static DragToCloseScope? maybeOf(BuildContext context) =>
@@ -215,7 +235,8 @@ class DragToCloseScope extends InheritedWidget {
       context.getInheritedWidgetOfExactType<DragToCloseScope>()?.pose;
 
   @override
-  bool updateShouldNotify(DragToCloseScope oldWidget) => pose != oldWidget.pose;
+  bool updateShouldNotify(DragToCloseScope oldWidget) =>
+      pose != oldWidget.pose || onMouseTaken != oldWidget.onMouseTaken;
 }
 
 /// The share a container page shrinks by at a drag of its whole height.
@@ -257,8 +278,12 @@ class _DragToCloseState extends State<DragToClose>
   /// drag of.
   final _fingers = <int, VelocityTracker>{};
 
-  /// The last mouse press, whose click a drag gives back when it slipped.
-  SlippedPress? _press;
+  /// Whether the last mouse press stands on a control of the page.
+  bool _isOnControl = false;
+
+  /// The mouse press that may still be a click of the page's own.
+  PointerDownEvent? _click;
+  ValueChanged<int>? _onMouseTaken;
 
   /// Whether an ancestor [DragToClose] holds the same pose, so it alone acts.
   bool _isDuplicate = false;
@@ -270,6 +295,7 @@ class _DragToCloseState extends State<DragToClose>
     final scope = DragToCloseScope.maybeOf(context);
     _isContainer = scope != null;
     _pose = scope?.pose ?? (_own ??= DragToClosePose());
+    _onMouseTaken = scope?.onMouseTaken;
     _isDuplicate =
         context.dependOnInheritedWidgetOfExactType<_DragOwner>()?.pose == _pose;
     assert(() {
@@ -325,29 +351,29 @@ class _DragToCloseState extends State<DragToClose>
       gestures: {
         _EnabledVerticalDrag:
             GestureRecognizerFactoryWithHandlers<_EnabledVerticalDrag>(
-              () => _EnabledVerticalDrag(_isDragAllowed),
+              () => _EnabledVerticalDrag(
+                isEnabled: _isDragAllowed,
+                isOnControl: () => _isOnControl,
+              ),
               (recognizer) {
                 recognizer
-                  ..isEnabled = _isDragAllowed
                   ..onStart = (_) {
                     _isDragging = true;
                     _isDragCancelled = false;
-                    _press?.take();
+                    if (_click?.pointer case final pointer?) {
+                      _onMouseTaken?.call(pointer);
+                    }
                     _pose.stopSettle();
                   }
                   ..onUpdate = (details) {
                     _dragBy(details.primaryDelta ?? 0);
                   }
                   ..onEnd = (details) {
-                    final isCancelled = _isDragCancelled;
-                    final click = _press?.click;
+                    final isNoRelease = _isDragCancelled || _click != null;
                     _isDragging = false;
                     _isDragCancelled = false;
-                    if (isCancelled) {
+                    if (isNoRelease) {
                       _settle();
-                    } else if (click != null) {
-                      _settle();
-                      click();
                     } else {
                       _release(details.primaryVelocity ?? 0);
                     }
@@ -358,14 +384,17 @@ class _DragToCloseState extends State<DragToClose>
       child: Listener(
         behavior: HitTestBehavior.translucent,
         onPointerDown: (event) {
-          _press = SlippedPress.of(event);
+          _click =
+              _onMouseTaken != null && event.kind == PointerDeviceKind.mouse
+              ? event
+              : null;
           _fingers[event.pointer] = VelocityTracker.withKind(event.kind)
             ..addPosition(event.timeStamp, event.position);
         },
         // A trackpad's pan comes with no press of its own.
-        onPointerPanZoomStart: (_) => _press = null,
+        onPointerPanZoomStart: (_) => _click = null,
         onPointerMove: (event) {
-          _press?.moveTo(event.position);
+          _click = clickAt(event.position, _click);
           _fingers[event.pointer]?.addPosition(event.timeStamp, event.position);
         },
         onPointerUp: (event) {
@@ -383,24 +412,30 @@ class _DragToCloseState extends State<DragToClose>
           // not a release: the drag settles back instead.
           if (_isDragging && isFirst) _isDragCancelled = true;
         },
-        child: NotificationListener<ScrollNotification>(
-          onNotification: _onScroll,
-          child: LayoutBuilder(
-            builder: (context, constraints) {
-              _height = constraints.hasBoundedHeight
-                  ? constraints.maxHeight
-                  : MediaQuery.sizeOf(context).height;
-              return ListenableBuilder(
-                listenable: _pose,
-                // The boundary keeps the page's raster, so a drag frame only
-                // moves and scales it.
-                child: RepaintBoundary(child: widget.child),
-                builder: (context, child) => Transform.translate(
-                  offset: Offset(0, _pose.shownOffset),
-                  child: Transform.scale(scale: _pose.shownScale, child: child),
-                ),
-              );
-            },
+        child: ClickWatch(
+          onPress: ({required isOnControl}) => _isOnControl = isOnControl,
+          child: NotificationListener<ScrollNotification>(
+            onNotification: _onScroll,
+            child: LayoutBuilder(
+              builder: (context, constraints) {
+                _height = constraints.hasBoundedHeight
+                    ? constraints.maxHeight
+                    : MediaQuery.sizeOf(context).height;
+                return ListenableBuilder(
+                  listenable: _pose,
+                  // The boundary keeps the page's raster, so a drag frame only
+                  // moves and scales it.
+                  child: RepaintBoundary(child: widget.child),
+                  builder: (context, child) => Transform.translate(
+                    offset: Offset(0, _pose.shownOffset),
+                    child: Transform.scale(
+                      scale: _pose.shownScale,
+                      child: child,
+                    ),
+                  ),
+                );
+              },
+            ),
           ),
         ),
       ),
@@ -518,15 +553,28 @@ class _DragToCloseState extends State<DragToClose>
       _pose.settle(duration: _duration, curve: _curve, moveTo: _moveTo);
 }
 
-/// A vertical drag that joins the arena only while [isEnabled] says so.
+/// A vertical drag that joins the arena only while [isEnabled] says so, and
+/// leaves a mouse press on a control the slack of a tap.
 class _EnabledVerticalDrag extends VerticalDragGestureRecognizer {
-  new(this.isEnabled);
+  new({required this.isEnabled, required this.isOnControl});
 
-  ValueGetter<bool> isEnabled;
+  final ValueGetter<bool> isEnabled;
+  final ValueGetter<bool> isOnControl;
 
   @override
   bool isPointerAllowed(PointerEvent event) =>
       isEnabled() && super.isPointerAllowed(event);
+
+  @override
+  bool hasSufficientGlobalDistanceToAccept(
+    PointerDeviceKind pointerDeviceKind,
+    double? deviceTouchSlop,
+  ) => pointerDeviceKind == PointerDeviceKind.mouse && isOnControl()
+      ? globalDistanceMoved.abs() > kTouchSlop
+      : super.hasSufficientGlobalDistanceToAccept(
+          pointerDeviceKind,
+          deviceTouchSlop,
+        );
 }
 
 /// Marks the pose a [DragToClose] holds, so one below it that holds the same
