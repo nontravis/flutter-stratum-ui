@@ -1,0 +1,1060 @@
+import 'package:flutter/rendering.dart';
+import 'package:flutter_stratum_ui/src/components/common/model/number_text/stratum_number_sign.dart';
+import 'package:flutter_stratum_ui/src/components/common/model/number_text/stratum_number_sign_display.dart';
+import 'package:flutter_stratum_ui/src/components/common/model/number_text/stratum_number_text_color.dart';
+import 'package:flutter_stratum_ui/src/components/common/model/text_style/stratum_text_style.dart';
+import 'package:flutter_stratum_ui/src/components/common/model/widget_style.dart';
+import 'package:flutter_stratum_ui/src/components/common/style/style_decoration.dart';
+import 'package:flutter_stratum_ui/src/components/display/text_and_number/number_text.dart';
+import 'package:flutter_stratum_ui/src/themes/constant/font_size.dart';
+import 'package:flutter_stratum_ui/src/themes/constant/font_type.dart';
+import 'package:flutter_stratum_ui/src/themes/icons/phosphor_icons.g.dart';
+import 'package:flutter_stratum_ui/src/themes/theme_application.dart';
+import 'package:flutter_stratum_ui/src/themes/theme_data.dart';
+import 'package:flutter_stratum_ui/src/themes/theme_set.dart';
+import 'package:flutter_stratum_ui/src/themes/tokens/theme_tokens.g.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:material_ui/material_ui.dart' hide Badge;
+
+import '../../common/fakes/fake_stratum_theme.dart';
+import '../chart_graph/chart_painted_text.dart';
+
+const _minus = '\u2212';
+const StratumNumberTextColor _positive = StratumNumberTextColor.positive;
+const StratumNumberTextColor _negative = StratumNumberTextColor.negative;
+
+/// The descent of the test font, as a share of its size.
+const _testFontDescent = 0.25;
+
+/// One painted text of the number, with the style it inherits.
+class _Part {
+  const new(this.text, this.style, this.start);
+
+  final String text;
+  final TextStyle style;
+
+  /// Its first character in the paragraph.
+  final int start;
+}
+
+Finder get _subject => find.byType(StratumNumberText);
+
+Finder get _line =>
+    find.descendant(of: _subject, matching: find.byType(RichText)).first;
+
+Finder get _arrow => find.descendant(of: _subject, matching: find.byType(Icon));
+
+/// The number whose every small part shows.
+Widget _full({
+  FontSize fontSize = FontSize.s16,
+  StratumNumberTextColor textColor = StratumNumberTextColor.primary,
+  bool isMono = false,
+}) => StratumNumberText(
+  -1234.5,
+  fontSize: fontSize,
+  textColor: textColor,
+  prefix: '฿',
+  suffix: 'BTC',
+  showSuffixSpace: true,
+  isApproximate: true,
+  isMono: isMono,
+);
+
+List<_Part> _parts(WidgetTester tester) {
+  final parts = <_Part>[];
+  var offset = 0;
+  void visit(InlineSpan span, TextStyle inherited) {
+    final style = inherited.merge(span.style);
+    if (span is! TextSpan) {
+      offset += 1;
+      return;
+    }
+    if (span.text case final text?) {
+      parts.add(_Part(text, style, offset));
+      offset += text.length;
+    }
+    for (final child in span.children ?? const <InlineSpan>[]) {
+      visit(child, style);
+    }
+  }
+
+  visit(tester.widget<RichText>(_line).text, const TextStyle());
+  return parts;
+}
+
+String _shown(WidgetTester tester) =>
+    _parts(tester).map((part) => part.text).join();
+
+Set<Color?> _colors(WidgetTester tester) => {
+  for (final part in _parts(tester)) part.style.color,
+};
+
+IconData? _arrowGlyph(WidgetTester tester) =>
+    _arrow.evaluate().isEmpty ? null : tester.widget<Icon>(_arrow).icon;
+
+double _baselineOf(WidgetTester tester, _Part part) {
+  final box = tester
+      .renderObject<RenderParagraph>(_line)
+      .getBoxesForSelection(
+        TextSelection(
+          baseOffset: part.start,
+          extentOffset: part.start + part.text.length,
+        ),
+      )
+      .single
+      .toRect();
+  final size = part.style.fontSize!;
+  return box.bottom - (box.height - size) / 2 - size * _testFontDescent;
+}
+
+/// The built number style of [size], as the theme gives it.
+Future<TextStyle> _themeStyle(
+  WidgetTester tester,
+  FontSize size, {
+  bool isMono = false,
+}) async {
+  late TextStyle style;
+  await tester.pumpWidget(
+    themedHost(
+      Builder(
+        builder: (context) {
+          style = StratumTextStyle.number
+              .copyWith(fontSize: size, isMono: isMono)
+              .build(context);
+          return const SizedBox.shrink();
+        },
+      ),
+    ),
+  );
+  return style;
+}
+
+Widget _inLocale(String language, Widget child) => Localizations(
+  locale: Locale(language),
+  delegates: const [DefaultWidgetsLocalizations.delegate],
+  child: child,
+);
+
+/// [child] on the page background of [theme], so contrast reads real colors.
+Widget _pageHost(Widget child, {StratumThemeData? theme}) {
+  final data = theme ?? fakeTheme;
+  return themedHost(
+    ColoredBox(color: data.color.background.defaults.normal, child: child),
+    theme: data,
+  );
+}
+
+Widget _highContrastHost(Widget child) => StratumThemeApplication(
+  themes: defaultThemeSet,
+  themeMode: ThemeMode.light,
+  highContrast: StratumHighContrastMode.on,
+  child: Directionality(
+    textDirection: TextDirection.ltr,
+    child: Center(child: child),
+  ),
+);
+
+Future<void> _expectReading(
+  WidgetTester tester,
+  Widget child,
+  String expected, {
+  String language = 'en',
+}) async {
+  await tester.pumpWidget(themedHost(_inLocale(language, child)));
+  await tester.pump();
+  expect(find.semantics.byLabel(expected), findsOne, reason: expected);
+  expect(
+    tester.getSemantics(find.bySemanticsLabel(expected)),
+    matchesSemantics(label: expected),
+  );
+}
+
+int _semanticsNodeCount(WidgetTester tester) =>
+    find.semantics.byPredicate((_) => true).evaluate().length;
+
+void main() {
+  group('the look', () {
+    for (final (size, decimal, small) in [
+      (FontSize.s56, FontSize.s36, FontSize.s24),
+      (FontSize.s24, FontSize.s16, FontSize.s16),
+      (FontSize.s16, FontSize.s12, FontSize.s12),
+      (FontSize.s10, FontSize.s10, FontSize.s10),
+    ]) {
+      testWidgets("each part shows in its step on the number's baseline: "
+          '${size.name}', (tester) async {
+        final numberSize = (await _themeStyle(tester, size)).fontSize;
+        final decimalSize = (await _themeStyle(tester, decimal)).fontSize;
+        final smallSize = (await _themeStyle(tester, small)).fontSize;
+        await tester.pumpWidget(themedHost(_full(fontSize: size)));
+
+        final parts = _parts(tester);
+        expect(
+          [for (final part in parts) (part.text, part.style.fontSize)],
+          [
+            ('~', smallSize),
+            (_minus, smallSize),
+            ('฿', smallSize),
+            ('1,234', numberSize),
+            ('.50', decimalSize),
+            ('BTC', smallSize),
+          ],
+        );
+        final baseline = tester
+            .renderObject<RenderParagraph>(_line)
+            .getDryBaseline(const BoxConstraints(), TextBaseline.alphabetic)!;
+        for (final part in parts) {
+          expect(
+            _baselineOf(tester, part),
+            closeTo(baseline, 0.6),
+            reason: part.text,
+          );
+        }
+      });
+    }
+
+    testWidgets('the compact unit shows small with no gap before it', (
+      tester,
+    ) async {
+      final small = (await _themeStyle(tester, FontSize.s12)).fontSize;
+      await tester.pumpWidget(
+        themedHost(const StratumNumberText(1234, isCompact: true)),
+      );
+
+      expect(_shown(tester), '1.2K');
+      expect(_parts(tester).last.text, 'K');
+      expect(_parts(tester).last.style.fontSize, small);
+    });
+
+    testWidgets('a missing part takes no room', (tester) async {
+      final style = await _themeStyle(tester, FontSize.s16);
+      await tester.pumpWidget(
+        themedHost(Text('1,234', style: style, softWrap: false)),
+      );
+      final bare = tester.getSize(find.text('1,234'));
+
+      await tester.pumpWidget(
+        themedHost(const StratumNumberText(1234, decimals: 0)),
+      );
+
+      expect(tester.getSize(_subject), bare);
+    });
+
+    for (final (size, height) in [
+      (FontSize.s56, 72.0),
+      (FontSize.s24, 32.0),
+      (FontSize.s16, 24.0),
+      (FontSize.s10, 16.0),
+    ]) {
+      testWidgets('small parts and the arrow leave the line height as it is: '
+          '${size.name}', (tester) async {
+        for (final number in [
+          StratumNumberText(5, decimals: 0, fontSize: size),
+          _full(fontSize: size),
+          StratumNumberText(5, showTrend: true, fontSize: size),
+          StratumNumberText(null, fontSize: size),
+        ]) {
+          await tester.pumpWidget(themedHost(number));
+          expect(tester.getSize(_subject).height, height);
+        }
+      });
+    }
+
+    testWidgets('a theme with tall small lines leaves the line height as it '
+        'is', (tester) async {
+      final typography = fakeTheme.typography;
+      final number = typography.types[FontType.number]!;
+      final theme = fakeStratumTheme(
+        typography: typography.copyWith(
+          types: {
+            ...typography.types,
+            FontType.number: number.copyWith(
+              sizes: {
+                ...number.sizes,
+                FontSize.s12: number.sizes[FontSize.s56]!,
+              },
+            ),
+          },
+        ),
+      );
+      await tester.pumpWidget(themedHost(_full(), theme: theme));
+      expect(tester.getSize(_subject).height, 24);
+    });
+
+    testWidgets('the default is size 16 in the primary color, with small '
+        'parts in the secondary color', (tester) async {
+      final size = (await _themeStyle(tester, FontSize.s16)).fontSize;
+      await tester.pumpWidget(themedHost(_full()));
+
+      final text = fakeTheme.color.text.defaults;
+      for (final part in _parts(tester)) {
+        final isNumber = part.text == '1,234';
+        expect(
+          part.style.color,
+          isNumber ? text.primary : text.secondary,
+          reason: part.text,
+        );
+        if (isNumber) expect(part.style.fontSize, size);
+      }
+    });
+
+    testWidgets('any other color colors every part', (tester) async {
+      final text = fakeTheme.color.text;
+      for (final (textColor, color) in [
+        (StratumNumberTextColor.secondary, text.defaults.secondary),
+        (StratumNumberTextColor.tertiary, text.defaults.tertiary),
+        (_positive, text.color.positive),
+        (_negative, text.color.negative),
+      ]) {
+        await tester.pumpWidget(themedHost(_full(textColor: textColor)));
+        expect(_colors(tester), {color}, reason: textColor.name);
+      }
+
+      await tester.pumpWidget(
+        themedHost(
+          const StratumNumberText(5, textColor: _positive, showTrend: true),
+        ),
+      );
+      expect(tester.widget<Icon>(_arrow).color, text.color.positive);
+    });
+
+    testWidgets("mono puts every part in the number type's mono font", (
+      tester,
+    ) async {
+      final plain = await _themeStyle(tester, FontSize.s16);
+      final mono = await _themeStyle(tester, FontSize.s16, isMono: true);
+      expect(mono.fontFamily, isNot(plain.fontFamily));
+
+      for (final (isMono, family) in [
+        (false, plain.fontFamily),
+        (true, mono.fontFamily),
+      ]) {
+        await tester.pumpWidget(themedHost(_full(isMono: isMono)));
+        expect(
+          {for (final part in _parts(tester)) part.style.fontFamily},
+          {family},
+        );
+      }
+    });
+
+    testWidgets('digits are tabular with and without mono', (tester) async {
+      for (final isMono in [false, true]) {
+        await tester.pumpWidget(themedHost(_full(isMono: isMono)));
+        for (final part in _parts(tester)) {
+          expect(part.style.fontFeatures, const [
+            FontFeature.tabularFigures(),
+          ], reason: '${part.text}, mono $isMono');
+        }
+      }
+    });
+
+    testWidgets('the suffix space stands before the suffix only when on', (
+      tester,
+    ) async {
+      for (final (size, gap) in [(FontSize.s56, 8.0), (FontSize.s16, 4.0)]) {
+        final widths = <double>[];
+        for (final showSuffixSpace in [false, true]) {
+          await tester.pumpWidget(
+            themedHost(
+              StratumNumberText(
+                5,
+                suffix: 'BTC',
+                fontSize: size,
+                showSuffixSpace: showSuffixSpace,
+              ),
+            ),
+          );
+          widths.add(tester.getSize(_subject).width);
+        }
+        expect(widths.last - widths.first, closeTo(gap, 0.01));
+      }
+
+      await tester.pumpWidget(
+        themedHost(const StratumNumberText(5, decimals: 0)),
+      );
+      final bare = tester.getSize(_subject);
+      await tester.pumpWidget(
+        themedHost(
+          const StratumNumberText(5, decimals: 0, showSuffixSpace: true),
+        ),
+      );
+      expect(tester.getSize(_subject), bare);
+    });
+
+    testWidgets('the theme mode given to the number picks its colors', (
+      tester,
+    ) async {
+      await tester.pumpWidget(
+        StratumThemeApplication(
+          themes: defaultThemeSet,
+          themeMode: ThemeMode.light,
+          child: const Directionality(
+            textDirection: TextDirection.ltr,
+            child: Center(
+              child: StratumNumberText(5, themeMode: ThemeMode.dark),
+            ),
+          ),
+        ),
+      );
+
+      final dark = defaultThemeSet.dark!.color.text.defaults;
+      expect(_colors(tester), {dark.primary, dark.secondary});
+    });
+  });
+
+  group('a missing value', () {
+    for (final (name, number) in [
+      (
+        'null',
+        const StratumNumberText(
+          null,
+          prefix: '฿',
+          suffix: 'BTC',
+          isApproximate: true,
+          showTrend: true,
+          textColor: _positive,
+        ),
+      ),
+      (
+        'not a number',
+        const StratumNumberText(double.nan, prefix: '฿', showTrend: true),
+      ),
+      (
+        'no written number',
+        const StratumNumberText.formatted(
+          number: null,
+          decimal: '.00',
+          sign: StratumNumberSign.minus,
+          showTrend: true,
+        ),
+      ),
+      (
+        'a range with no start',
+        const StratumNumberText.range(null, 5, prefix: '฿'),
+      ),
+      (
+        'a range with no end',
+        const StratumNumberText.range(
+          5,
+          null,
+          prefix: '฿',
+          isApproximate: true,
+          textColor: _negative,
+        ),
+      ),
+    ]) {
+      testWidgets('a missing value shows two dashes alone, in the tertiary '
+          'color: $name', (tester) async {
+        await tester.pumpWidget(themedHost(number));
+
+        expect(tester.takeException(), isNull);
+        expect(_shown(tester), '--');
+        expect(_colors(tester), {fakeTheme.color.text.defaults.tertiary});
+        expect(_arrow, findsNothing);
+      });
+    }
+  });
+
+  group('the arrow', () {
+    for (final (name, number, glyph) in [
+      (
+        '5',
+        const StratumNumberText(5, showTrend: true, textColor: _positive),
+        PhosphorIconsBold.arrowUp,
+      ),
+      (
+        '-5',
+        const StratumNumberText(-5, showTrend: true, textColor: _negative),
+        PhosphorIconsBold.arrowDown,
+      ),
+      (
+        '-5 in the positive color',
+        const StratumNumberText(-5, showTrend: true, textColor: _positive),
+        PhosphorIconsBold.arrowDown,
+      ),
+      ('0', const StratumNumberText(0, showTrend: true), null),
+      ('5 with the trend off', const StratumNumberText(5), null),
+      (
+        'a written plus',
+        const StratumNumberText.formatted(
+          number: '5',
+          sign: StratumNumberSign.plus,
+          showTrend: true,
+        ),
+        PhosphorIconsBold.arrowUp,
+      ),
+      (
+        'a written minus',
+        const StratumNumberText.formatted(
+          number: '5',
+          sign: StratumNumberSign.minus,
+          showTrend: true,
+        ),
+        PhosphorIconsBold.arrowDown,
+      ),
+      (
+        'written with no sign',
+        const StratumNumberText.formatted(number: '5', showTrend: true),
+        null,
+      ),
+    ]) {
+      testWidgets('the arrow follows the value, whatever the color: $name', (
+        tester,
+      ) async {
+        await tester.pumpWidget(themedHost(number));
+        expect(_arrowGlyph(tester), glyph);
+      });
+    }
+
+    for (final (size, side, gap) in [
+      (FontSize.s56, 40.0, 4.0),
+      (FontSize.s16, 12.0, 2.0),
+    ]) {
+      testWidgets('the arrow stands on the baseline before the number: '
+          '${size.name}', (tester) async {
+        await tester.pumpWidget(
+          themedHost(StratumNumberText(5, decimals: 0, fontSize: size)),
+        );
+        final bare = tester.getSize(_subject).width;
+        await tester.pumpWidget(
+          themedHost(
+            StratumNumberText(5, decimals: 0, fontSize: size, showTrend: true),
+          ),
+        );
+
+        final line = tester.getRect(_line);
+        final arrow = tester.getRect(_arrow);
+        expect(line.width - bare, closeTo(side + gap, 0.01));
+        expect(arrow.size, Size.square(side));
+        expect(arrow.left, closeTo(line.left, 0.01));
+        // The glyph ends 57/64 down its box.
+        expect(
+          arrow.top + side * 57 / 64,
+          closeTo(line.top + _baselineOf(tester, _parts(tester).last), 0.6),
+        );
+      });
+    }
+
+    testWidgets('the about mark stands first, before the arrow', (
+      tester,
+    ) async {
+      await tester.pumpWidget(
+        themedHost(
+          const StratumNumberText(
+            1.25,
+            suffix: '%',
+            signDisplay: StratumNumberSignDisplay.always,
+            isApproximate: true,
+            showTrend: true,
+          ),
+        ),
+      );
+
+      final parts = _parts(tester);
+      expect(
+        [for (final part in parts) part.text],
+        ['~', '+', '1', '.25', '%'],
+      );
+      // The arrow and its gap are the two places between them.
+      expect(parts[0].start, 0);
+      expect(parts[1].start, 3);
+    });
+  });
+
+  testWidgets('a range shows both ends with prefix and suffix and no arrow', (
+    tester,
+  ) async {
+    final size = (await _themeStyle(tester, FontSize.s16)).fontSize;
+    await tester.pumpWidget(
+      themedHost(
+        const StratumNumberText.range(
+          10000,
+          20000,
+          prefix: '฿',
+          suffix: 'M',
+          decimals: 0,
+          isApproximate: true,
+        ),
+      ),
+    );
+
+    expect(_shown(tester), '~฿10,000M - ฿20,000M');
+    expect(_arrow, findsNothing);
+    final dash = _parts(tester).singleWhere((part) => part.text == ' - ');
+    expect(dash.style.fontSize, size);
+    expect(dash.style.color, fakeTheme.color.text.defaults.secondary);
+  });
+
+  group('a positive or negative color', () {
+    for (final (name, number) in [
+      ('5', const StratumNumberText(5, textColor: _positive)),
+      (
+        '-5 with its sign off',
+        const StratumNumberText(
+          -5,
+          textColor: _negative,
+          signDisplay: StratumNumberSignDisplay.never,
+        ),
+      ),
+      (
+        'written with no sign',
+        const StratumNumberText.formatted(
+          number: '5',
+          textColor: _positive,
+          showTrend: true,
+        ),
+      ),
+      (
+        'a range with no sign',
+        const StratumNumberText.range(0, 5, textColor: _positive),
+      ),
+    ]) {
+      testWidgets('with neither a sign nor an arrow stops a debug build: '
+          '$name', (tester) async {
+        await tester.pumpWidget(themedHost(number));
+        expect(
+          tester.takeException(),
+          isAssertionError.having(
+            (error) => '${error.message}',
+            'message',
+            allOf(
+              contains('sign'),
+              contains('showTrend'),
+              contains('another color'),
+            ),
+          ),
+        );
+      });
+    }
+
+    testWidgets('with a sign or an arrow stops nothing', (tester) async {
+      for (final number in const [
+        StratumNumberText(-5, textColor: _negative),
+        StratumNumberText(
+          -5,
+          textColor: _negative,
+          signDisplay: StratumNumberSignDisplay.never,
+          showTrend: true,
+        ),
+        StratumNumberText.range(-5, 5, textColor: _negative),
+      ]) {
+        await tester.pumpWidget(themedHost(number));
+        expect(tester.takeException(), isNull);
+      }
+    });
+  });
+
+  group('a zero', () {
+    final zeros =
+        <String, Widget Function(StratumNumberTextColor, {bool trend})>{
+          '0': (color, {trend = false}) =>
+              StratumNumberText(0, textColor: color, showTrend: trend),
+          '-0.001 at 2 decimals': (color, {trend = false}) =>
+              StratumNumberText(-0.001, textColor: color, showTrend: trend),
+          '0.04 compact': (color, {trend = false}) => StratumNumberText(
+            0.04,
+            isCompact: true,
+            textColor: color,
+            showTrend: trend,
+          ),
+          'written zeros': (color, {trend = false}) =>
+              StratumNumberText.formatted(
+                number: '0',
+                decimal: '.00',
+                sign: StratumNumberSign.minus,
+                textColor: color,
+                showTrend: trend,
+              ),
+          'a range of two zeros': (color, {trend = false}) =>
+              StratumNumberText.range(0, 0, textColor: color),
+        };
+    for (final MapEntry(key: name, value: build) in zeros.entries) {
+      testWidgets('takes the primary look, with no arrow and no stop: $name', (
+        tester,
+      ) async {
+        final text = fakeTheme.color.text.defaults;
+        for (final color in [_positive, _negative]) {
+          for (final trend in [false, true]) {
+            await tester.pumpWidget(themedHost(build(color, trend: trend)));
+
+            expect(tester.takeException(), isNull);
+            expect(_arrow, findsNothing);
+            for (final part in _parts(tester)) {
+              expect(
+                part.style.color,
+                part.text == '0' ? text.primary : text.secondary,
+                reason: '${part.text}, ${color.name}, trend $trend',
+              );
+            }
+          }
+        }
+      });
+    }
+
+    testWidgets('a range with one end other than zero keeps its color', (
+      tester,
+    ) async {
+      await tester.pumpWidget(
+        themedHost(const StratumNumberText.range(-5, 0, textColor: _negative)),
+      );
+      expect(_colors(tester), {fakeTheme.color.text.color.negative});
+    });
+
+    testWidgets('a written number with no sign keeps its color, as it is no '
+        'zero', (tester) async {
+      await tester.pumpWidget(
+        themedHost(
+          const StratumNumberText.formatted(
+            number: '10,000',
+            decimal: '.00',
+            textColor: StratumNumberTextColor.secondary,
+          ),
+        ),
+      );
+      expect(_shown(tester), '10,000.00');
+      expect(_colors(tester), {fakeTheme.color.text.defaults.secondary});
+    });
+  });
+
+  group('each word of a reading has its own override', () {
+    const always = StratumNumberSignDisplay.always;
+    for (final (word, number, english, thai) in [
+      (
+        'minus',
+        const StratumNumberText(-1, suffix: '%', minusLabel: 'Own'),
+        'Own 1.00 percent',
+        'Own 1.00 เปอร์เซ็นต์',
+      ),
+      (
+        'plus',
+        const StratumNumberText(
+          1,
+          suffix: '%',
+          signDisplay: always,
+          plusLabel: 'Own',
+        ),
+        'Own 1.00 percent',
+        'Own 1.00 เปอร์เซ็นต์',
+      ),
+      (
+        'up',
+        const StratumNumberText(
+          1,
+          suffix: '%',
+          showTrend: true,
+          upLabel: 'Own',
+        ),
+        'Own 1.00 percent',
+        'Own 1.00 เปอร์เซ็นต์',
+      ),
+      (
+        'down',
+        const StratumNumberText.formatted(
+          number: '1',
+          sign: StratumNumberSign.minus,
+          suffix: '%',
+          showTrend: true,
+          downLabel: 'Own',
+        ),
+        'Own 1 percent',
+        'Own 1 เปอร์เซ็นต์',
+      ),
+      (
+        'about',
+        const StratumNumberText(
+          -1,
+          suffix: '%',
+          isApproximate: true,
+          aboutLabel: 'Own',
+        ),
+        'Own Minus 1.00 percent',
+        'Own ลบ 1.00 เปอร์เซ็นต์',
+      ),
+      (
+        'percent',
+        const StratumNumberText(-1, suffix: '%', percentLabel: 'Own'),
+        'Minus 1.00 Own',
+        'ลบ 1.00 Own',
+      ),
+      (
+        'range',
+        const StratumNumberText.range(
+          1,
+          2,
+          decimals: 0,
+          suffix: '%',
+          rangeLabel: 'Own',
+        ),
+        '1 Own 2 percent',
+        '1 Own 2 เปอร์เซ็นต์',
+      ),
+      (
+        'no data',
+        const StratumNumberText(null, noDataLabel: 'Own'),
+        'Own',
+        'Own',
+      ),
+    ]) {
+      testWidgets(word, (tester) async {
+        final handle = tester.ensureSemantics();
+        await _expectReading(tester, number, english);
+        await _expectReading(tester, number, thai, language: 'th');
+        handle.dispose();
+      });
+    }
+  });
+
+  testWidgets('right-to-left keeps the parts in order and puts the number at '
+      'the start edge', (tester) async {
+    for (final direction in TextDirection.values) {
+      await tester.pumpWidget(
+        themedHost(
+          SizedBox(width: 400, child: _full()),
+          textDirection: direction,
+        ),
+      );
+
+      final paragraph = tester.renderObject<RenderParagraph>(_line);
+      final boxes = [
+        for (final part in _parts(tester))
+          paragraph
+              .getBoxesForSelection(
+                TextSelection(
+                  baseOffset: part.start,
+                  extentOffset: part.start + part.text.length,
+                ),
+              )
+              .single
+              .toRect(),
+      ];
+      final lefts = [for (final box in boxes) box.left];
+      expect(lefts, [...lefts]..sort(), reason: direction.name);
+      final origin = tester.getTopLeft(_line).dx;
+      final host = tester.getRect(_subject);
+      if (direction == TextDirection.ltr) {
+        expect(origin + boxes.first.left, closeTo(host.left, 0.01));
+      } else {
+        expect(origin + boxes.last.right, closeTo(host.right, 0.01));
+      }
+    }
+  });
+
+  testWidgets('a narrow place never breaks the number over two lines', (
+    tester,
+  ) async {
+    await tester.pumpWidget(
+      themedHost(const SizedBox(width: 60, child: StratumNumberText(1234567))),
+    );
+    expect(tester.getSize(_subject).height, 24);
+  });
+
+  test('an empty prefix, suffix, number text, or word stops a debug build', () {
+    for (final build in <Widget Function()>[
+      () => StratumNumberText(1, prefix: ''),
+      () => StratumNumberText(1, suffix: ''),
+      () => StratumNumberText(1, unitLabel: ''),
+      () => StratumNumberText(1, semanticsLabel: ''),
+      () => StratumNumberText(1, noDataLabel: ''),
+      () => StratumNumberText(1, minusLabel: ''),
+      () => StratumNumberText(1, plusLabel: ''),
+      () => StratumNumberText(1, upLabel: ''),
+      () => StratumNumberText(1, downLabel: ''),
+      () => StratumNumberText(1, aboutLabel: ''),
+      () => StratumNumberText(1, percentLabel: ''),
+      () => StratumNumberText.formatted(number: ''),
+      () => StratumNumberText.formatted(number: '1', decimal: ''),
+      () => StratumNumberText.formatted(number: '1', prefix: ''),
+      () => StratumNumberText.range(1, 2, suffix: ''),
+      () => StratumNumberText.range(1, 2, rangeLabel: ''),
+    ]) {
+      expect(build, throwsAssertionError);
+    }
+  });
+
+  group('StratumNumberText accessibility gate', () {
+    testWidgets('contrast and labels: every part holds the text floor', (
+      tester,
+    ) async {
+      final handle = tester.ensureSemantics();
+      final page = fakeTheme.color.background.defaults.normal;
+      await tester.pumpWidget(_pageHost(_full()));
+
+      expect(_colors(tester), hasLength(2));
+      for (final color in _colors(tester)) {
+        expect(contrastRatio(color!, page), greaterThanOrEqualTo(4.5));
+      }
+      await expectLater(tester, meetsGuideline(labeledTapTargetGuideline));
+      handle.dispose();
+    });
+
+    testWidgets('text scale: twice the text size grows every part, the arrow, '
+        'and the gaps', (tester) async {
+      Widget host(double scale) => themedHost(
+        MediaQuery(
+          data: MediaQueryData(textScaler: TextScaler.linear(scale)),
+          child: const StratumNumberText(
+            -5,
+            suffix: 'BTC',
+            showSuffixSpace: true,
+            showTrend: true,
+          ),
+        ),
+      );
+      await tester.pumpWidget(host(1));
+      final size = tester.getSize(_subject);
+      final arrow = tester.getRect(_arrow);
+
+      await tester.pumpWidget(host(2));
+
+      expect(tester.takeException(), isNull);
+      final scaled = tester.getRect(_arrow);
+      expect(scaled.width, closeTo(arrow.width * 2, 0.01));
+      expect(tester.getSize(_subject).width, closeTo(size.width * 2, 1));
+      expect(tester.getSize(_subject).height, greaterThan(size.height));
+      final baseline =
+          tester.getRect(_line).top +
+          tester
+              .renderObject<RenderParagraph>(_line)
+              .getDryBaseline(const BoxConstraints(), TextBaseline.alphabetic)!;
+      expect(scaled.top + scaled.height * 57 / 64, closeTo(baseline, 0.6));
+    });
+
+    testWidgets('screen reader: the number is one node with no role', (
+      tester,
+    ) async {
+      final handle = tester.ensureSemantics();
+      await tester.pumpWidget(themedHost(const SizedBox.shrink()));
+      final empty = _semanticsNodeCount(tester);
+
+      const gain = StratumNumberText(
+        1.25,
+        suffix: '%',
+        signDisplay: StratumNumberSignDisplay.always,
+        showTrend: true,
+      );
+      await tester.pumpWidget(themedHost(gain));
+      expect(_semanticsNodeCount(tester), empty + 1);
+
+      await _expectReading(tester, gain, 'Up 1.25 percent');
+      await _expectReading(
+        tester,
+        gain,
+        'เพิ่มขึ้น 1.25 เปอร์เซ็นต์',
+        language: 'th',
+      );
+      handle.dispose();
+    });
+
+    testWidgets('screen reader: a compact number reads in full, with the '
+        'unit name', (tester) async {
+      final handle = tester.ensureSemantics();
+      await _expectReading(
+        tester,
+        const StratumNumberText(
+          1234,
+          isCompact: true,
+          prefix: '฿',
+          unitLabel: 'baht',
+        ),
+        '1,234.00 baht',
+      );
+      await _expectReading(
+        tester,
+        const StratumNumberText.range(1234, 5678, isCompact: true, decimals: 0),
+        '1,234 to 5,678',
+      );
+      handle.dispose();
+    });
+
+    testWidgets("screen reader: the app's label takes the place of the whole "
+        'reading', (tester) async {
+      final handle = tester.ensureSemantics();
+      for (final number in const [
+        StratumNumberText(-5, semanticsLabel: 'Balance', minusLabel: 'Own'),
+        StratumNumberText.formatted(number: '5', semanticsLabel: 'Balance'),
+        StratumNumberText.range(1, 2, semanticsLabel: 'Balance'),
+        StratumNumberText(null, semanticsLabel: 'Balance'),
+      ]) {
+        await _expectReading(tester, number, 'Balance');
+      }
+      handle.dispose();
+    });
+
+    testWidgets('contrast in every theme: only the listed grays fall under '
+        'the text floor', (tester) async {
+      for (final theme in [
+        defaultThemeSet.light,
+        defaultThemeSet.dark!,
+        defaultThemeSet.highContrastLight!,
+        defaultThemeSet.highContrastDark!,
+      ]) {
+        expectListedTextGapRatios(theme);
+        final page = theme.color.background.defaults.normal;
+        final gaps = listedTextGaps(theme);
+        for (final textColor in StratumNumberTextColor.values) {
+          await tester.pumpWidget(
+            _pageHost(_full(textColor: textColor), theme: theme),
+          );
+          await tester.pumpAndSettle();
+          for (final color in _colors(tester)) {
+            if (gaps.contains(color)) continue;
+            expect(
+              contrastRatio(Color.alphaBlend(color!, page), page),
+              greaterThanOrEqualTo(4.5),
+              reason: textColor.name,
+            );
+          }
+        }
+      }
+    });
+
+    testWidgets('color-only meaning: under high contrast a sign or an arrow '
+        'stands beside the color', (tester) async {
+      await tester.pumpWidget(
+        _highContrastHost(const StratumNumberText(-5, textColor: _negative)),
+      );
+      expect(_shown(tester), startsWith(_minus));
+
+      await tester.pumpWidget(
+        _highContrastHost(
+          const StratumNumberText(5, textColor: _positive, showTrend: true),
+        ),
+      );
+      expect(_arrowGlyph(tester), PhosphorIconsBold.arrowUp);
+    });
+
+    testWidgets('theme look: the colors follow the theme', (tester) async {
+      final looks = <Set<Color?>>[];
+      for (final theme in [defaultThemeSet.light, defaultThemeSet.dark!]) {
+        await tester.pumpWidget(themedHost(_full(), theme: theme));
+        await tester.pumpAndSettle();
+        final StratumColorTextDefaultsTokens(:primary, :secondary) =
+            theme.color.text.defaults;
+        expect(_colors(tester), {primary, secondary});
+        looks.add(_colors(tester));
+      }
+      expect(looks.first, isNot(looks.last));
+    });
+
+    testWidgets('custom style: a passed field shows and the text keeps the '
+        'theme', (tester) async {
+      const custom = Color(0xFFFF0000);
+      await tester.pumpWidget(
+        themedHost(
+          const StratumNumberText(
+            5,
+            customStyle: WidgetStyle(backgroundColor: custom),
+          ),
+        ),
+      );
+
+      final box = tester.widget<DecoratedBox>(
+        find
+            .descendant(of: _subject, matching: find.byType(DecoratedBox))
+            .first,
+      );
+      expect((box.decoration as StyleDecoration).color, custom);
+      final text = fakeTheme.color.text.defaults;
+      expect(_colors(tester), {text.primary, text.secondary});
+    });
+  });
+}

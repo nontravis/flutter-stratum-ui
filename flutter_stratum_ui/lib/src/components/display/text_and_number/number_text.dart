@@ -1,0 +1,392 @@
+import 'package:flutter_stratum_ui/src/components/common/base/stateless_widget.dart';
+import 'package:flutter_stratum_ui/src/components/common/l10n/built_in_labels.dart';
+import 'package:flutter_stratum_ui/src/components/common/layout/container_layout.dart';
+import 'package:flutter_stratum_ui/src/components/common/model/number_text/stratum_number_sign.dart';
+import 'package:flutter_stratum_ui/src/components/common/model/number_text/stratum_number_sign_display.dart';
+import 'package:flutter_stratum_ui/src/components/common/model/number_text/stratum_number_text_color.dart';
+import 'package:flutter_stratum_ui/src/components/common/model/widget_style.dart';
+import 'package:flutter_stratum_ui/src/components/display/text_and_number/number_text_format.dart';
+import 'package:flutter_stratum_ui/src/components/display/text_and_number/number_text_spans.dart';
+import 'package:flutter_stratum_ui/src/themes/constant/font_size.dart';
+import 'package:material_ui/material_ui.dart' hide Badge;
+
+const String _emptyTextMessage =
+    'A text given to StratumNumberText must not be empty; pass null to leave '
+    'it out.';
+
+/// Shows one amount, percent, or quantity on one line, its digits large and
+/// its sign, decimals, and unit small.
+///
+/// Also called: Amount, Statistic, Price.
+///
+/// The default constructor writes a value in the locale's digits and marks,
+/// [StratumNumberText.formatted] shows a number the app wrote, and
+/// [StratumNumberText.range] shows two ends with a dash. A missing value
+/// shows "--". A number that shows as zero takes the primary color and no
+/// arrow.
+///
+/// ## Use when
+///
+/// - A number is data the reader compares or acts on, such as a balance, a
+///   price, or a daily change
+///
+/// ## Don't use when
+///
+/// - The number counts unread items on an icon or tab; use the counter
+/// - The value is a wallet address, an account number, or a code
+///
+/// ## Accessibility
+///
+/// - Reads as one node in words, such as "Up 1.25 percent"; a compact number
+///   reads in full
+/// - A positive or negative color needs a sign or an arrow beside it: a debug
+///   build stops without one
+/// - Takes no focus and no tap
+class StratumNumberText extends StratumStatelessWidget {
+  /// Writes [value] for the locale; null, NaN, and infinity show no data.
+  const new(
+    this.value, {
+    super.key,
+    this.decimals = 2,
+    this.signDisplay = StratumNumberSignDisplay.negativeOnly,
+    this.isCompact = false,
+    this.fontSize = FontSize.s16,
+    this.textColor = StratumNumberTextColor.primary,
+    this.prefix,
+    this.suffix,
+    this.showSuffixSpace = false,
+    this.showTrend = false,
+    this.isApproximate = false,
+    this.isMono = false,
+    this.unitLabel,
+    this.semanticsLabel,
+    this.noDataLabel,
+    this.minusLabel,
+    this.plusLabel,
+    this.upLabel,
+    this.downLabel,
+    this.aboutLabel,
+    this.percentLabel,
+    super.themeMode,
+    this.customStyle,
+  }) : assert(prefix != '', _emptyTextMessage),
+       assert(suffix != '', _emptyTextMessage),
+       assert(unitLabel != '', _emptyTextMessage),
+       assert(semanticsLabel != '', _emptyTextMessage),
+       assert(noDataLabel != '', _emptyTextMessage),
+       assert(minusLabel != '', _emptyTextMessage),
+       assert(plusLabel != '', _emptyTextMessage),
+       assert(upLabel != '', _emptyTextMessage),
+       assert(downLabel != '', _emptyTextMessage),
+       assert(aboutLabel != '', _emptyTextMessage),
+       assert(percentLabel != '', _emptyTextMessage),
+       rangeEnd = null,
+       number = null,
+       decimal = null,
+       sign = null,
+       rangeLabel = null,
+       _isRange = false;
+
+  /// Shows a number the app already wrote, such as an exact amount a double
+  /// cannot hold.
+  const new formatted({
+    super.key,
+    required this.number,
+    this.decimal,
+    this.sign,
+    this.fontSize = FontSize.s16,
+    this.textColor = StratumNumberTextColor.primary,
+    this.prefix,
+    this.suffix,
+    this.showSuffixSpace = false,
+    this.showTrend = false,
+    this.isApproximate = false,
+    this.isMono = false,
+    this.unitLabel,
+    this.semanticsLabel,
+    this.noDataLabel,
+    this.minusLabel,
+    this.plusLabel,
+    this.upLabel,
+    this.downLabel,
+    this.aboutLabel,
+    this.percentLabel,
+    super.themeMode,
+    this.customStyle,
+  }) : assert(number != '', _emptyTextMessage),
+       assert(decimal != '', _emptyTextMessage),
+       assert(prefix != '', _emptyTextMessage),
+       assert(suffix != '', _emptyTextMessage),
+       assert(unitLabel != '', _emptyTextMessage),
+       assert(semanticsLabel != '', _emptyTextMessage),
+       assert(noDataLabel != '', _emptyTextMessage),
+       assert(minusLabel != '', _emptyTextMessage),
+       assert(plusLabel != '', _emptyTextMessage),
+       assert(upLabel != '', _emptyTextMessage),
+       assert(downLabel != '', _emptyTextMessage),
+       assert(aboutLabel != '', _emptyTextMessage),
+       assert(percentLabel != '', _emptyTextMessage),
+       value = null,
+       rangeEnd = null,
+       decimals = 0,
+       signDisplay = StratumNumberSignDisplay.negativeOnly,
+       isCompact = false,
+       rangeLabel = null,
+       _isRange = false;
+
+  /// Shows [from] and [to] with a dash between, read as one phrase; no data
+  /// when either is missing.
+  const new range(
+    num? from,
+    num? to, {
+    super.key,
+    this.decimals = 2,
+    this.isCompact = false,
+    this.fontSize = FontSize.s16,
+    this.textColor = StratumNumberTextColor.primary,
+    this.prefix,
+    this.suffix,
+    this.showSuffixSpace = false,
+    this.isApproximate = false,
+    this.isMono = false,
+    this.unitLabel,
+    this.semanticsLabel,
+    this.noDataLabel,
+    this.minusLabel,
+    this.aboutLabel,
+    this.percentLabel,
+    this.rangeLabel,
+    super.themeMode,
+    this.customStyle,
+  }) : assert(prefix != '', _emptyTextMessage),
+       assert(suffix != '', _emptyTextMessage),
+       assert(unitLabel != '', _emptyTextMessage),
+       assert(semanticsLabel != '', _emptyTextMessage),
+       assert(noDataLabel != '', _emptyTextMessage),
+       assert(minusLabel != '', _emptyTextMessage),
+       assert(aboutLabel != '', _emptyTextMessage),
+       assert(percentLabel != '', _emptyTextMessage),
+       assert(rangeLabel != '', _emptyTextMessage),
+       value = from,
+       rangeEnd = to,
+       number = null,
+       decimal = null,
+       sign = null,
+       signDisplay = StratumNumberSignDisplay.negativeOnly,
+       showTrend = false,
+       plusLabel = null,
+       upLabel = null,
+       downLabel = null,
+       _isRange = true;
+
+  /// The value to write, or the start of a range.
+  final num? value;
+
+  /// The end of a range.
+  final num? rangeEnd;
+
+  /// The digits the app wrote, such as "10,000"; null shows no data.
+  final String? number;
+
+  /// The decimals the app wrote, mark included, such as ".00".
+  final String? decimal;
+
+  /// The sign of [number]; null shows none and gives the trend no arrow.
+  final StratumNumberSign? sign;
+
+  /// How many decimals a value shows, zeros included; a compact number shows
+  /// at most one and reads with this many.
+  final int decimals;
+
+  final StratumNumberSignDisplay signDisplay;
+
+  /// Shows the locale's short form, such as "1.2K".
+  final bool isCompact;
+
+  /// The size of the digits; the small parts follow it.
+  final FontSize fontSize;
+
+  final StratumNumberTextColor textColor;
+
+  /// Stands before the digits, such as "฿".
+  final String? prefix;
+
+  /// Stands after the digits, such as "%" or "BTC".
+  final String? suffix;
+
+  /// Puts a gap before [suffix]; meant for a unit in letters.
+  final bool showSuffixSpace;
+
+  /// Puts an arrow before the number, up above zero and down below, whatever
+  /// [textColor] is.
+  final bool showTrend;
+
+  /// Puts "~" before every other part.
+  final bool isApproximate;
+
+  /// Draws every part in the number type's mono font.
+  final bool isMono;
+
+  /// The unit a screen reader says, such as "baht"; null reads "percent" for
+  /// "%", else [suffix], else [prefix].
+  final String? unitLabel;
+
+  /// What a screen reader reads in place of the whole phrase.
+  final String? semanticsLabel;
+
+  /// Replaces "No data".
+  final String? noDataLabel;
+
+  /// Replaces "Minus".
+  final String? minusLabel;
+
+  /// Replaces "Plus".
+  final String? plusLabel;
+
+  /// Replaces "Up", read in place of a plus while the arrow shows.
+  final String? upLabel;
+
+  /// Replaces "Down", read in place of a minus while the arrow shows.
+  final String? downLabel;
+
+  /// Replaces "About".
+  final String? aboutLabel;
+
+  /// Replaces "percent".
+  final String? percentLabel;
+
+  /// Replaces "to", the word between the ends of a range.
+  final String? rangeLabel;
+
+  /// The number's own box style over the theme's, field by field.
+  final WidgetStyle? customStyle;
+
+  final bool _isRange;
+
+  @override
+  Widget build(BuildContext context) {
+    final locale = builtInLocaleOf(context);
+    final from = _startParts(locale);
+    final to = _valueParts(rangeEnd, locale, isCompact: isCompact);
+    final ends = from == null || (_isRange && to == null)
+        ? const <NumberTextParts>[]
+        : [from, ?to];
+    final shownColor = ends.every((end) => end.isZero)
+        ? StratumNumberTextColor.primary
+        : textColor;
+    assert(
+      _hasCueFor(shownColor, ends),
+      'StratumNumberText shows the ${shownColor.name} color with neither a '
+      'sign nor an arrow, so color is the only cue. Show the sign, turn '
+      'showTrend on, or use another color.',
+    );
+    return Semantics(
+      container: true,
+      label: semanticsLabel ?? _reading(locale, from, to),
+      excludeSemantics: true,
+      child: ContainerLayout(
+        style: resolveStyle(context, const WidgetStyle(), customStyle),
+        // A context under the scope the base lays for a given themeMode.
+        child: Builder(builder: (context) => _line(context, ends, shownColor)),
+      ),
+    );
+  }
+
+  Widget _line(
+    BuildContext context,
+    List<NumberTextParts> ends,
+    StratumNumberTextColor shownColor,
+  ) {
+    final isRightToLeft = Directionality.of(context) == TextDirection.rtl;
+    return Text.rich(
+      numberTextSpan(
+        context,
+        from: ends.firstOrNull,
+        to: ends.elementAtOrNull(1),
+        fontSize: fontSize,
+        textColor: shownColor,
+        prefix: prefix,
+        suffix: suffix,
+        showSuffixSpace: showSuffixSpace,
+        showTrend: showTrend,
+        isApproximate: isApproximate,
+        isMono: isMono,
+      ),
+      // Keeps the line height whatever small parts show.
+      strutStyle: StrutStyle.fromTextStyle(
+        numberTextStyleOf(
+          context,
+          fontSize: fontSize,
+          textColor: shownColor,
+          isMono: isMono,
+        ),
+        forceStrutHeight: true,
+      ),
+      textDirection: TextDirection.ltr,
+      textAlign: isRightToLeft ? TextAlign.right : TextAlign.left,
+      softWrap: false,
+      maxLines: 1,
+    );
+  }
+
+  NumberTextParts? _startParts(Locale locale) => number == null
+      ? _valueParts(value, locale, isCompact: isCompact)
+      : writtenNumberTextParts(
+          number: number,
+          locale: locale,
+          decimal: decimal,
+          sign: sign,
+        );
+
+  NumberTextParts? _valueParts(
+    num? value,
+    Locale locale, {
+    required bool isCompact,
+  }) => numberTextPartsOf(
+    value,
+    locale: locale,
+    decimals: decimals,
+    signDisplay: signDisplay,
+    isCompact: isCompact,
+  );
+
+  bool _hasCueFor(StratumNumberTextColor color, List<NumberTextParts> ends) =>
+      switch (color) {
+        StratumNumberTextColor.primary ||
+        StratumNumberTextColor.secondary ||
+        StratumNumberTextColor.tertiary => true,
+        StratumNumberTextColor.positive ||
+        StratumNumberTextColor.negative => ends.any(
+          (end) => end.sign.isNotEmpty || (showTrend && end.direction != 0),
+        ),
+      };
+
+  String _reading(Locale locale, NumberTextParts? from, NumberTextParts? to) {
+    NumberTextParts? full(num? value) =>
+        isCompact ? _valueParts(value, locale, isCompact: false) : null;
+    return numberTextOf(
+      from: from,
+      to: to,
+      isRange: _isRange,
+      fullFrom: full(value),
+      fullTo: full(rangeEnd),
+      words: numberTextWordsOf(
+        locale,
+        minus: minusLabel,
+        plus: plusLabel,
+        up: upLabel,
+        down: downLabel,
+        about: aboutLabel,
+        percent: percentLabel,
+        range: rangeLabel,
+        noData: noDataLabel,
+      ),
+      isApproximate: isApproximate,
+      readsTrend: showTrend,
+      prefix: prefix,
+      suffix: suffix,
+      showSuffixSpace: showSuffixSpace,
+      unitLabel: unitLabel,
+    ).read;
+  }
+}

@@ -175,6 +175,7 @@ Open only the reference your task needs.
 | `StratumLargeShortcutGroup`           | Large shortcut group        | built                                     |
 | `StratumSteps`, `StratumStep`         | Step                        | built                                     |
 | `StratumTable`                        | Table                       | planned                                   |
+| `StratumNumberText`                   | NumberText                  | planned                                   |
 | `StratumVideo`                        | Video                       | built                                     |
 
 ### Feedback: [references/feedback.md](references/feedback.md)

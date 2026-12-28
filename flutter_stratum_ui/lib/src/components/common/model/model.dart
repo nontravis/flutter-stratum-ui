@@ -142,6 +142,7 @@ export 'modal_layout/modal_layout_style.dart';
 export 'number_input/stratum_number_input_metrics.dart';
 export 'number_text/stratum_number_sign.dart';
 export 'number_text/stratum_number_sign_display.dart';
+export 'number_text/stratum_number_text_color.dart';
 export 'overlay/stratum_overlay_side.dart';
 export 'overlay/stratum_touch_trigger.dart';
 // page_layout/page_areas.dart stays internal: page_areas.dart, page_layout.dart,

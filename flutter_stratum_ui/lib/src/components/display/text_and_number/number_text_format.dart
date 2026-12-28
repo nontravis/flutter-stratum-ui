@@ -8,12 +8,20 @@ import 'package:meta/meta.dart';
 const String _minusSign = '\u2212';
 const String _plusSign = '+';
 const String _percentSign = '%';
-const String _aboutMark = '~';
-const String _rangeDash = ' - ';
-const String _missingText = '--';
 const String _fallbackLocale = 'en';
 const int _compactDecimals = 1;
 const int _digitCount = 10;
+
+/// The mark before a number that is about right.
+@internal
+const String numberTextAbout = '~';
+
+@internal
+const String numberTextRangeDash = ' - ';
+
+/// What a missing number shows.
+@internal
+const String numberTextMissing = '--';
 
 /// One number cut into the parts a widget draws.
 @internal
@@ -24,6 +32,7 @@ class NumberTextParts {
     required this.decimal,
     required this.compactUnit,
     required this.direction,
+    required this.isZero,
   });
 
   /// U+2212, a plus, or empty.
@@ -41,7 +50,12 @@ class NumberTextParts {
   final String compactUnit;
 
   /// -1, 0, or 1, after rounding.
+  ///
+  /// 0 for a written number with no sign too, which [isZero] tells apart.
   final int direction;
+
+  /// Whether the number shows as zero.
+  final bool isZero;
 }
 
 /// The words around a number, each the app's own when given, else built in.
@@ -113,6 +127,7 @@ NumberTextParts? numberTextPartsOf(
     decimal: numeral.substring(decimalStart),
     compactUnit: text.substring(unitStart),
     direction: direction,
+    isZero: direction == 0,
   );
 }
 
@@ -141,6 +156,7 @@ NumberTextParts? writtenNumberTextParts({
     decimal: decimalText,
     compactUnit: '',
     direction: isZero ? 0 : signDirection,
+    isZero: isZero,
   );
 }
 
@@ -191,7 +207,7 @@ NumberTextPhrase numberTextOf({
   String? unitLabel,
 }) {
   if (from == null || (isRange && to == null)) {
-    return NumberTextPhrase(shown: _missingText, read: words.noData);
+    return NumberTextPhrase(shown: numberTextMissing, read: words.noData);
   }
 
   String shownEnd(NumberTextParts parts) => [
@@ -215,9 +231,9 @@ NumberTextPhrase numberTextOf({
   final unit = suffix ?? prefix ?? '';
   return NumberTextPhrase(
     shown: [
-      if (isApproximate) _aboutMark,
+      if (isApproximate) numberTextAbout,
       shownEnd(from),
-      if (to != null) ...[_rangeDash, shownEnd(to)],
+      if (to != null) ...[numberTextRangeDash, shownEnd(to)],
     ].join(),
     read: [
       if (isApproximate) words.about,

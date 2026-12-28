@@ -1,0 +1,147 @@
+import 'package:flutter_stratum_ui/src/components/common/model/number_text/stratum_number_text_color.dart';
+import 'package:flutter_stratum_ui/src/components/common/model/text_style/stratum_text_style.dart';
+import 'package:flutter_stratum_ui/src/components/display/text_and_number/number_text_format.dart';
+import 'package:flutter_stratum_ui/src/components/display/text_and_number/number_text_steps.dart';
+import 'package:flutter_stratum_ui/src/themes/constant/font_size.dart';
+import 'package:flutter_stratum_ui/src/themes/icons/phosphor_icons.g.dart';
+import 'package:flutter_stratum_ui/src/themes/theme.dart';
+import 'package:material_ui/material_ui.dart' hide Badge;
+import 'package:meta/meta.dart';
+
+/// How far down its box the arrow glyph ends, as a share of its side.
+const double _arrowFoot = 57 / 64;
+
+/// The number type at [fontSize], in the color of the digits, with every
+/// digit as wide as the next.
+@internal
+TextStyle numberTextStyleOf(
+  BuildContext context, {
+  required FontSize fontSize,
+  required StratumNumberTextColor textColor,
+  bool isMono = false,
+}) {
+  final recipe = StratumTextStyle.number.copyWith(
+    fontSize: fontSize,
+    isMono: isMono,
+  );
+  final colored = switch (textColor) {
+    StratumNumberTextColor.primary => recipe.colorPrimary,
+    StratumNumberTextColor.secondary => recipe.colorSecondary,
+    StratumNumberTextColor.tertiary => recipe.colorTertiary,
+    StratumNumberTextColor.positive => recipe.color(
+      StratumTheme.of(context).color.text.color.positive,
+    ),
+    StratumNumberTextColor.negative => recipe.color(
+      StratumTheme.of(context).color.text.color.negative,
+    ),
+  };
+  return colored
+      .build(context)
+      .copyWith(fontFeatures: const [FontFeature.tabularFigures()]);
+}
+
+/// The one line a number draws, its parts in reading order.
+///
+/// - [from]: null draws two dashes and no other part.
+/// - [to]: the second end of a range, or null.
+@internal
+TextSpan numberTextSpan(
+  BuildContext context, {
+  required NumberTextParts? from,
+  NumberTextParts? to,
+  required FontSize fontSize,
+  required StratumNumberTextColor textColor,
+  String? prefix,
+  String? suffix,
+  bool showSuffixSpace = false,
+  bool showTrend = false,
+  bool isApproximate = false,
+  bool isMono = false,
+}) {
+  TextStyle styleOf(FontSize size, StratumNumberTextColor color) =>
+      numberTextStyleOf(
+        context,
+        fontSize: size,
+        textColor: color,
+        isMono: isMono,
+      );
+  if (from == null) {
+    return TextSpan(
+      text: numberTextMissing,
+      style: styleOf(fontSize, StratumNumberTextColor.tertiary),
+    );
+  }
+
+  final steps = numberTextStepsOf(fontSize, StratumTheme.of(context));
+  final smallColor = textColor == StratumNumberTextColor.primary
+      ? StratumNumberTextColor.secondary
+      : textColor;
+  final smallStyle = styleOf(steps.part, smallColor);
+  final decimalStyle = styleOf(steps.decimal, smallColor);
+
+  List<InlineSpan> endOf(NumberTextParts parts) => [
+    if (parts.sign.isNotEmpty) TextSpan(text: parts.sign, style: smallStyle),
+    if (prefix != null) TextSpan(text: prefix, style: smallStyle),
+    TextSpan(text: parts.number),
+    if (parts.decimal.isNotEmpty)
+      TextSpan(text: parts.decimal, style: decimalStyle),
+    if (parts.compactUnit.isNotEmpty)
+      TextSpan(text: parts.compactUnit, style: smallStyle),
+    if (suffix != null) ...[
+      if (showSuffixSpace) _gap(steps.suffixGap),
+      TextSpan(text: suffix, style: smallStyle),
+    ],
+  ];
+
+  return TextSpan(
+    style: styleOf(fontSize, textColor),
+    children: [
+      if (isApproximate) TextSpan(text: numberTextAbout, style: smallStyle),
+      if (showTrend && from.direction != 0) ...[
+        _arrow(
+          isUp: from.direction > 0,
+          side: steps.arrowSide,
+          color: smallStyle.color,
+        ),
+        _gap(steps.arrowGap),
+      ],
+      ...endOf(from),
+      if (to != null) ...[
+        TextSpan(
+          text: numberTextRangeDash,
+          style: styleOf(fontSize, smallColor),
+        ),
+        ...endOf(to),
+      ],
+    ],
+  );
+}
+
+WidgetSpan _gap(double width) => WidgetSpan(
+  alignment: PlaceholderAlignment.aboveBaseline,
+  baseline: TextBaseline.alphabetic,
+  child: SizedBox(width: width),
+);
+
+/// The arrow with the end of its glyph, not of its box, on the baseline.
+WidgetSpan _arrow({
+  required bool isUp,
+  required double side,
+  required Color? color,
+}) => WidgetSpan(
+  alignment: PlaceholderAlignment.aboveBaseline,
+  baseline: TextBaseline.alphabetic,
+  child: SizedBox(
+    width: side,
+    height: side * _arrowFoot,
+    child: OverflowBox(
+      alignment: Alignment.topCenter,
+      maxHeight: side,
+      child: Icon(
+        isUp ? PhosphorIconsBold.arrowUp : PhosphorIconsBold.arrowDown,
+        size: side,
+        color: color,
+      ),
+    ),
+  ),
+);

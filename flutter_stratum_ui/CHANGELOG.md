@@ -2,6 +2,9 @@
 
 ## Unreleased
 
+- New `StratumNumberText`, an amount, percent, or quantity on one line with large digits and a small sign, decimals, and
+  unit. It writes a value for the locale; `StratumNumberText.formatted` shows a number the app wrote, and
+  `StratumNumberText.range` shows two ends as one phrase. `StratumNumberTextColor` picks its color.
 - New `StratumNumberSignDisplay`, when a number given as a value shows its sign, and `StratumNumberSign`, the sign of a
   number the app wrote as text.
 - The number type of the default theme has sizes 48 and 56, with lines of 64 and 72 px. Before, they took the line

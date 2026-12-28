@@ -1605,11 +1605,53 @@ reader and reads "Remove <name>"; with no name it reads "Remove photo", "Remove 
 
 ## NumberText
 
-The number component is not built yet; its two option values are.
+In progress: the parts below work, and the component stays `planned` in the index until it is complete. It has no
+loading or hidden look yet.
 
-- **`StratumNumberSignDisplay`** — when a number given as a value shows its sign: `negativeOnly` shows a minus below
-  zero, `always` adds a plus above zero, and `never` shows neither. A number that rounds to zero shows no sign.
-- **`StratumNumberSign`** — the sign of a number the app wrote as text: `plus` or `minus`.
+**When to use and not:** Show an amount, a percent, or a quantity the reader compares or acts on, such as a balance or a
+daily change. Not a count of unread items (use `StratumCounter`), and not a wallet address, an account number, or a
+code.
+
+**Short example:** `StratumNumberText(12500, prefix: '฿', unitLabel: 'baht')`;
+`StratumNumberText(1.25, suffix: '%', textColor: StratumNumberTextColor.positive, showTrend: true)`;
+`StratumNumberText.range(10000, 20000, prefix: '฿', decimals: 0)`.
+
+**Key props:**
+
+- **`value`** — written in the locale's digits and marks. Null, NaN, and infinity show `--`, as does a range with a
+  missing end.
+- **`StratumNumberText.formatted`** — takes `number`, `decimal` (mark included, such as `.00`), and `sign` as the app
+  wrote them, for an exact amount a double cannot hold. `StratumNumberSign` is `plus` or `minus`.
+- **`StratumNumberText.range`** — takes two values and shows both with `prefix` and `suffix`. It has no trend.
+- **`decimals`** — 2 by default; keep one count for a whole column. **`isCompact`** shows the locale's short form with
+  at most one decimal, such as `1.2K`, and a screen reader still hears the full number.
+- **`signDisplay`** — a `StratumNumberSignDisplay`: `negativeOnly` (default) shows a minus below zero, `always` adds a
+  plus above zero, and `never` shows neither. A number that rounds to zero shows no sign.
+- **`fontSize`** — a `FontSize`, `s16` by default. The sign, `prefix`, decimals, and `suffix` take a smaller size on the
+  same baseline.
+- **`textColor`** — a `StratumNumberTextColor`: `primary` (default, with the small parts in the secondary color),
+  `secondary`, `tertiary`, `positive`, or `negative`. The last two need a sign or an arrow beside them; a debug build
+  asserts without one. A zero always takes the primary look.
+- **`showTrend`** — an arrow before the number, up above zero and down below, whatever the color. A zero has none, nor
+  has a `formatted` number with no `sign`.
+- **`showSuffixSpace`** — a gap before a unit in letters, such as `BTC`; leave it off for `%`. **`isApproximate`** puts
+  `~` first. **`isMono`** draws every part in the number type's mono font; digits line up with or without it.
+- **`customStyle`** — a `WidgetStyle` for the box around the number.
+- An empty text in any prop stops a debug build; pass null to leave it out.
+
+**Variants:** a value, a written number, or a range; ten sizes; five colors.
+
+**Slots:** —
+
+**Responsive props:** None; it hugs its content on one line and never wraps.
+
+**Accessibility:** One node with no role, read as about, direction, number, then unit, such as "Up 1.25 percent".
+`unitLabel` names the unit ("baht"); without it `%` reads "percent" and any other `suffix`, else `prefix`, reads as
+written. The words are built in, in English and Thai; `minusLabel`, `plusLabel`, `upLabel`, `downLabel`, `aboutLabel`,
+`percentLabel`, `rangeLabel`, and `noDataLabel` replace one each, and `semanticsLabel` the whole phrase. It takes no
+focus. In right-to-left text the parts keep their order and the number sits at the start edge.
+
+**Related:** `StratumChartArrowDiff` marks a change inside a chart; `StratumCounter` counts items on an icon.
 
 ## Planned
 
