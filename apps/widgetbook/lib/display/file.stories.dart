@@ -235,7 +235,7 @@ Widget _inEveryStyle(String name, {StratumFileKind? kind}) => WrapLayout(
 
 /// The Variants story: every format's mark in the three styles, a section
 /// per format group; the glyph of every kind in the three styles; then each
-/// kind's glyph at the small size.
+/// kind's glyph at the small size, and the loading form at both sizes.
 Widget _variantsGrid() => VariantsGrid(
   sections: [
     for (final MapEntry(key: group, value: extensions)
@@ -271,6 +271,20 @@ Widget _variantsGrid() => VariantsGrid(
               details: _sampleDetails,
               kind: kind,
               size: WidgetSize.small,
+            ),
+          ),
+      ],
+    ),
+    VariantSection(
+      title: 'loading',
+      cells: [
+        for (final size in [WidgetSize.large, WidgetSize.small])
+          VariantCell(
+            caption: size.name,
+            child: StratumFile(
+              name: 'file_name_goes_here',
+              size: size,
+              loading: true,
             ),
           ),
       ],
