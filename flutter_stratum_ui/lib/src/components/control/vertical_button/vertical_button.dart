@@ -15,7 +15,6 @@ import 'package:flutter_stratum_ui/src/components/common/layout/container_layout
 import 'package:flutter_stratum_ui/src/components/common/layout/stack_layout.dart';
 import 'package:flutter_stratum_ui/src/components/common/loading/loading_fraction.dart';
 import 'package:flutter_stratum_ui/src/components/common/loading/spinner_indeterminate.dart';
-import 'package:flutter_stratum_ui/src/components/common/media_ground/media_ink_tween.dart';
 import 'package:flutter_stratum_ui/src/components/common/media_ground/media_ring_scope.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/button/stratum_button_style.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/interaction.dart';
@@ -274,7 +273,7 @@ class _StratumVerticalButtonState extends State<StratumVerticalButton>
           border: borderColor == null
               ? null
               : Border.all(color: borderColor, width: theme.border.md),
-          animationStyle: skipsLookFade(context)
+          animationStyle: skipsButtonFade(context, media)
               ? AnimationStyle.noAnimation
               : tokens.animation.fast.copyWith(
                   curve: Curves.easeInOutSine,

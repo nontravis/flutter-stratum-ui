@@ -74,6 +74,7 @@ const _groundSide = 240.0;
 /// The default theme's corner radius of a medium icon button.
 const _cornerRadius = 10.0;
 const _fast = Duration(milliseconds: 100);
+const _frame = Duration(milliseconds: 16);
 
 StratumThemeData get _light => defaultThemeSet.light;
 
@@ -437,6 +438,49 @@ StratumThemeData _recolored(Map<String, Color> colors) => _light.copyWith(
 void main() {
   for (final MapEntry(key: name, value: (button, type))
       in _faintButtons.entries) {
+    testWidgets('$name off a ground rebuilds nothing when tickers go off and '
+        'come back', (tester) async {
+      final ticks = ValueNotifier(true);
+      addTearDown(ticks.dispose);
+      await tester.pumpWidget(
+        ValueListenableBuilder(
+          valueListenable: ticks,
+          child: _scene(
+            button(),
+            picture: solidPicture(_white),
+            onGround: false,
+          ),
+          builder: (_, ticks, child) =>
+              TickerMode(enabled: ticks, child: child!),
+        ),
+      );
+      await tester.pumpAndSettle();
+      final inside = {
+        ...find
+            .descendant(
+              of: find.byType(type),
+              matching: find.bySubtype<Widget>(skipOffstage: false),
+              matchRoot: true,
+              skipOffstage: false,
+            )
+            .evaluate(),
+      };
+      expect(inside, isNotEmpty);
+      final rebuilt = <Type>[];
+      debugOnRebuildDirtyWidget = (element, _) {
+        if (inside.contains(element)) rebuilt.add(element.widget.runtimeType);
+      };
+      addTearDown(() => debugOnRebuildDirtyWidget = null);
+
+      for (final isOn in [false, true]) {
+        ticks.value = isOn;
+        await tester.pumpAndSettle(_frame);
+      }
+      debugOnRebuildDirtyWidget = null;
+
+      expect(rebuilt, isEmpty);
+    });
+
     testWidgets('a button with no opaque fill takes the look: $name on white', (
       tester,
     ) async {

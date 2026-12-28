@@ -13,7 +13,6 @@ import 'package:flutter_stratum_ui/src/components/common/l10n/built_in_labels.da
 import 'package:flutter_stratum_ui/src/components/common/layout/container_layout.dart';
 import 'package:flutter_stratum_ui/src/components/common/loading/loading_fraction.dart';
 import 'package:flutter_stratum_ui/src/components/common/loading/spinner_indeterminate.dart';
-import 'package:flutter_stratum_ui/src/components/common/media_ground/media_ink_tween.dart';
 import 'package:flutter_stratum_ui/src/components/common/media_ground/media_ring_scope.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/icon_button/stratum_icon_button_custom_style.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/icon_button/stratum_icon_button_metrics.dart';
@@ -349,7 +348,7 @@ class _IconButtonFrameState extends State<IconButtonFrame>
         border: borderColor == null
             ? null
             : Border.all(color: borderColor, width: theme.border.md),
-        animationStyle: skipsLookFade(context)
+        animationStyle: skipsButtonFade(context, media)
             ? AnimationStyle.noAnimation
             : tokens.animation.fast.copyWith(
                 curve: Curves.easeInOutSine,

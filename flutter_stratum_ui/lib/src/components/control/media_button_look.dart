@@ -8,6 +8,7 @@ import 'package:flutter_stratum_ui/src/components/common/model/chip_style/stratu
 import 'package:flutter_stratum_ui/src/components/common/model/media_ground/media_ground_look.dart';
 import 'package:flutter_stratum_ui/src/components/control/button_look.dart';
 import 'package:flutter_stratum_ui/src/components/display/badge_tag/badge.dart';
+import 'package:flutter_stratum_ui/src/extensions/context_extension.dart';
 import 'package:flutter_stratum_ui/src/themes/component_defaults.dart';
 import 'package:flutter_stratum_ui/src/themes/theme.dart';
 import 'package:flutter_stratum_ui/src/themes/theme_data.dart';
@@ -78,6 +79,12 @@ Color? buttonFillOf(
     custom ??
     (pressed ? look.pressFill : (hovered ? look.hoverFill : null)) ??
     (loading ? look.busyFill : look.fill);
+
+/// Whether a button that takes [media] changes its fill at once. Off a ground
+/// it reads no ticker mode, whose change would rebuild it and fade its box
+/// between two equal fills.
+bool skipsButtonFade(BuildContext context, MediaGroundLook? media) =>
+    media == null ? context.reducesMotion : skipsLookFade(context);
 
 /// The style that gives a button's badge the look's content color on a ground.
 /// Null off a ground, and where the app set a label color or a fill on every
