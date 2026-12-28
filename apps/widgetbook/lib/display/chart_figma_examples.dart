@@ -120,6 +120,14 @@ const _returns = SampleText(th: 'การคืนสินค้า', en: 'Ret
 const _income = SampleText(th: 'รายรับ', en: 'Income');
 const _expense = SampleText(th: 'รายจ่าย', en: 'Expense');
 const _year2026 = SampleText(th: '2569', en: '2026');
+const _topUpWords = SampleText(
+  th: r'+$1,000 เติมเงินอัตโนมัติ',
+  en: r'+$1,000 auto top-up',
+);
+const _topUpLimit = SampleText(
+  th: r'เติมเงินอัตโนมัติเมื่อเหลือ $250',
+  en: r'Auto top-up at $250',
+);
 
 const _sources = [
   (SampleText(th: 'ทางตรง', en: 'Direct'), 40, ColorEnum.green),
@@ -403,8 +411,8 @@ Widget _balanceChart(BuildContext context) {
               date: DateTime(2026, 3, day),
               value: value,
               pinnedLabel: day == _topUpDay
-                  ? const StratumChartPointLabel(
-                      text: r'+$1,000 auto top-up',
+                  ? StratumChartPointLabel(
+                      text: _topUpWords.of(context),
                       color: StratumTrendColor.positive,
                     )
                   : null,
@@ -414,9 +422,9 @@ Widget _balanceChart(BuildContext context) {
     ],
     from: DateTime(2026, 3),
     to: DateTime(2026, 3, 31),
-    threshold: const StratumChartThreshold(
+    threshold: StratumChartThreshold(
       value: _topUpAt,
-      label: r'Auto top-up at $250',
+      label: _topUpLimit.of(context),
     ),
     formatValue: (value) => '\$${numbers.formatDecimal(value.round())}',
   );

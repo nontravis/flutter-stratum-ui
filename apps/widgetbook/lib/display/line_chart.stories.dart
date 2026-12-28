@@ -60,8 +60,10 @@ StratumLineSeries _line(
   showArea: showArea,
 );
 
-/// A balance with words pinned to the day it is topped up.
-final _pinnedLine = StratumLineSeries(
+const _topUpWords = SampleText(th: '+40 เติมเงิน', en: '+40 top-up');
+
+/// A balance with [words] pinned to the day it is topped up.
+StratumLineSeries _pinnedLine(String words) => StratumLineSeries(
   points: [
     for (final (day, value) in const [(0, 40), (2, 22), (4, 9)])
       StratumLinePoint(
@@ -71,8 +73,8 @@ final _pinnedLine = StratumLineSeries(
     StratumLinePoint(
       date: _start.add(const Duration(days: 5)),
       value: 49,
-      pinnedLabel: const StratumChartPointLabel(
-        text: '+40 top-up',
+      pinnedLabel: StratumChartPointLabel(
+        text: words,
         color: StratumTrendColor.positive,
       ),
     ),
@@ -178,7 +180,10 @@ final _seriesPresets = <RequiredPreset<List<StratumLineSeries>>>[
     ],
   ),
   RequiredPreset('No points', (context) => [_line([])]),
-  RequiredPreset('With pinned words', (context) => [_pinnedLine]),
+  RequiredPreset(
+    'With pinned words',
+    (context) => [_pinnedLine(_topUpWords.of(context))],
+  ),
 ];
 
 final _fromPresets = <RequiredPreset<DateTime>>[

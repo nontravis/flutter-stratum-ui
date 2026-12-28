@@ -334,6 +334,26 @@ void main() {
     expect(chart.formatValue?.call(1220), r'$1,220');
   });
 
+  testWidgets('the balance example writes its words in Thai', (tester) async {
+    await _openGallery<StratumLineChart>(
+      tester,
+      line.StratumLineChartComponent,
+      locale: 'th',
+    );
+
+    final chart = tester
+        .widgetList<StratumLineChart>(find.byType(StratumLineChart))
+        .last;
+    expect(chart.threshold?.label, r'เติมเงินอัตโนมัติเมื่อเหลือ $250');
+    expect(
+      [
+        for (final point in chart.series.single.points)
+          if (point.pinnedLabel case final label?) label.text,
+      ],
+      [r'+$1,000 เติมเงินอัตโนมัติ'],
+    );
+  });
+
   testWidgets('the income example draws both amounts of each month', (
     tester,
   ) async {
@@ -860,6 +880,25 @@ void main() {
       expect(drawn.loading, named['state'] == 'LOADING', reason: cell.caption);
       expect(drawn.showBackground, isTrue, reason: cell.caption);
     }
+    await tester.pumpWidget(const SizedBox());
+  });
+
+  testWidgets('the wide bar item cell draws a 40 px bar', (tester) async {
+    await openStory<VariantsGrid>(
+      tester,
+      '${item.StratumChartBarItemComponent.fullPath}/${StoryNames.variants}',
+      catalog: [item.StratumChartBarItemComponent],
+    );
+    final cell = [
+      for (final section
+          in tester.widget<VariantsGrid>(find.byType(VariantsGrid)).sections)
+        ...section.cells,
+    ].singleWhere((cell) => cell.caption == '40 px wide');
+
+    expect(
+      tester.getSize(inCell(cell, find.byType(StratumChartBarItem))).width,
+      40,
+    );
     await tester.pumpWidget(const SizedBox());
   });
 

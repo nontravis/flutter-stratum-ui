@@ -7,6 +7,7 @@ import 'package:flutter_stratum_ui/src/themes/constant/color.dart';
 
 import '../kit/custom_size_presets.dart';
 import '../kit/preset.dart';
+import '../kit/sample_text.dart';
 
 /// One field per `StratumBarChart` constructor param, the `argsType` of its
 /// stories.
@@ -136,13 +137,16 @@ final barChartThresholdPresets = <Preset<StratumChartThreshold>>[
   const Preset.none(),
   Preset(
     'Warning',
-    (context) => const StratumChartThreshold(value: 25, label: 'Limit at 25'),
+    (context) => StratumChartThreshold(
+      value: 25,
+      label: const SampleText(th: 'เพดาน 25', en: 'Limit at 25').of(context),
+    ),
   ),
   Preset(
     'Goal',
-    (context) => const StratumChartThreshold(
+    (context) => StratumChartThreshold(
       value: 50,
-      label: 'Goal 50',
+      label: const SampleText(th: 'เป้าหมาย 50', en: 'Goal 50').of(context),
       color: StratumChartThresholdColor.positive,
     ),
   ),
@@ -151,7 +155,10 @@ final barChartThresholdPresets = <Preset<StratumChartThreshold>>[
 /// The `thresholdLabel` presets: `None`, then a sample word.
 final barChartThresholdLabelPresets = <Preset<String>>[
   const Preset.none(),
-  Preset('Sample word', (context) => 'Limit'),
+  Preset(
+    'Sample word',
+    (context) => const SampleText(th: 'เพดาน', en: 'Limit').of(context),
+  ),
 ];
 
 /// The `maxBarWidth` presets: the default 40 px, then two narrower ones.
@@ -163,11 +170,17 @@ final barChartMaxBarWidthPresets = <RequiredPreset<double>>[
 /// The `seriesLabel` presets: `None`, then a sample word.
 final barChartSeriesLabelPresets = <Preset<String>>[
   const Preset.none(),
-  Preset('Sample word', (context) => 'Income'),
+  Preset(
+    'Sample word',
+    (context) => const SampleText(th: 'รายรับ', en: 'Income').of(context),
+  ),
 ];
 
 /// The `downSeriesLabel` presets: `None`, then a sample word.
 final barChartDownSeriesLabelPresets = <Preset<String>>[
   const Preset.none(),
-  Preset('Sample word', (context) => 'Expense'),
+  Preset(
+    'Sample word',
+    (context) => const SampleText(th: 'รายจ่าย', en: 'Expense').of(context),
+  ),
 ];
