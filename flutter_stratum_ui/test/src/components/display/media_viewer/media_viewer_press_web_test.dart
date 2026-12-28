@@ -5,7 +5,6 @@ import 'package:flutter/gestures.dart';
 import 'package:flutter_stratum_ui/src/components/common/utility/web_zoom.dart';
 import 'package:flutter_stratum_ui/src/components/control/icon_button/icon_button.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:material_ui/material_ui.dart' hide Badge;
 
 import 'flick_rig.dart';
 

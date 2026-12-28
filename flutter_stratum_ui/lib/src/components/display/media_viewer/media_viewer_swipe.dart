@@ -1,5 +1,4 @@
 import 'dart:async' show Timer, unawaited;
-import 'dart:ui' show FlutterView;
 
 import 'package:flutter/foundation.dart' show defaultTargetPlatform, kIsWeb;
 import 'package:flutter/gestures.dart';
