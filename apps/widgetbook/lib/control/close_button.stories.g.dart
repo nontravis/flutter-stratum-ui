@@ -26,12 +26,17 @@ final StratumCloseButtonComponent =
 bottom sheet, a toast, or a full-screen overlay. Closing saves or confirms
 nothing.
 
-Draws the Figma CloseButton: the X glyph in the medium IconButton box, in
-one of four [StratumButtonStyle]s. The glyph is pale at rest and darker
-while hovered or pressed, over the style's hover or press fill and its
-bevel. A boxed style draws an 8 px space on the leading side, and on the
-trailing side when asked; the `ghost` style draws none. A tap, Enter, or
-Space runs [onPressed]; the surface the button sits in owns Escape.
+Draws the Figma CloseButton: the X glyph in the medium IconButton box, or
+in the 24 px tiny one, in one of four [StratumButtonStyle]s. A widget size
+the two lack takes the nearer one, the smaller on a tie. The glyph is pale
+at rest and darker while hovered or pressed, over the style's hover or press
+fill and its bevel. A boxed style draws an 8 px space on the leading side,
+and on the trailing side when asked; the `ghost` style draws none. A tap,
+Enter, or Space runs [onPressed]; the surface the button sits in owns
+Escape.
+
+A `customSize` sets the box side over the size and draws with the medium
+step's glyph and radius.
 
 ## Use when
 
@@ -58,6 +63,8 @@ Space runs [onPressed]; the surface the button sits in owns Escape.
   or a long press, even while disabled; [tooltip] replaces the text, and an
   empty one shows none
 - Keeps its drawn size at any text scale, since it holds no text
+- Grows the target to the platform minimum around the medium box; the tiny
+  box is its own 24 px target
 - Binds no key: the surface it sits in returns focus to the control that
   opened it
 - Honors reduced motion by jumping the hover and press change''',
@@ -94,6 +101,7 @@ class CloseButtonKnobsArgs extends StoryArgs<StratumCloseButton> {
     Arg<bool>? showTrailingSpace,
     required Arg<Preset<String>> tooltip,
     Arg<StratumButtonStyle>? style,
+    Arg<WidgetSize>? size,
     required Arg<Preset<double>> customSize,
     Arg<FullWidgetState>? state,
     Arg<bool>? disabled,
@@ -124,6 +132,11 @@ class CloseButtonKnobsArgs extends StoryArgs<StratumCloseButton> {
            values: StratumButtonStyle.values,
          ),
        )!,
+       this.sizeArg = $initArg(
+         'size',
+         size,
+         EnumArg<WidgetSize>(WidgetSize.medium, values: WidgetSize.values),
+       )!,
        this.customSizeArg = $initArg('customSize', customSize, null)!,
        this.stateArg = $initArg(
          'state',
@@ -148,6 +161,7 @@ class CloseButtonKnobsArgs extends StoryArgs<StratumCloseButton> {
     bool showTrailingSpace = false,
     required Preset<String> tooltip,
     StratumButtonStyle style = StratumButtonStyle.ghost,
+    WidgetSize size = WidgetSize.medium,
     required Preset<double> customSize,
     FullWidgetState state = FullWidgetState.normal,
     bool disabled = false,
@@ -171,6 +185,7 @@ class CloseButtonKnobsArgs extends StoryArgs<StratumCloseButton> {
        )!,
        this.tooltipArg = $initArg('tooltip', Arg.fixed(tooltip), null)!,
        this.styleArg = $initArg('style', Arg.fixed(style), null)!,
+       this.sizeArg = $initArg('size', Arg.fixed(size), null)!,
        this.customSizeArg = $initArg(
          'customSize',
          Arg.fixed(customSize),
@@ -200,6 +215,8 @@ class CloseButtonKnobsArgs extends StoryArgs<StratumCloseButton> {
 
   final Arg<StratumButtonStyle> styleArg;
 
+  final Arg<WidgetSize> sizeArg;
+
   final Arg<Preset<double>> customSizeArg;
 
   final Arg<FullWidgetState> stateArg;
@@ -222,6 +239,8 @@ class CloseButtonKnobsArgs extends StoryArgs<StratumCloseButton> {
 
   StratumButtonStyle get style => styleArg.value;
 
+  WidgetSize get size => sizeArg.value;
+
   Preset<double> get customSize => customSizeArg.value;
 
   FullWidgetState get state => stateArg.value;
@@ -241,6 +260,7 @@ class CloseButtonKnobsArgs extends StoryArgs<StratumCloseButton> {
     showTrailingSpaceArg,
     tooltipArg,
     styleArg,
+    sizeArg,
     customSizeArg,
     stateArg,
     disabledArg,

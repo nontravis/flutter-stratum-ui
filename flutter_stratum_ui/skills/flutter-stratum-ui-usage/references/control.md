@@ -251,10 +251,10 @@ alternatives beside it takes `StratumSplitButton`; an icon over a short label ta
 
 - **`StratumButton`** — add `StratumButton(label: 'Save changes', onPressed: <save the changes>)`. It draws the Figma
   Button: a `StratumButtonStyle` (`filledBrand`, `outline`, `ghost`, `shaded`, `filled`, or `destructive`; default
-  `filledBrand`, or the style of the feedback surface it sits in; the one style type every button shares) at one of four
-  steps held in code by `StratumButtonMetrics`: `small` 32 px high with a 16 px icon and 12 px type, `medium` 40 px with
-  20 px and 14 px, `large` 48 px with 24 px and 16 px, `huge` 56 px with 24 px and 18 px (the Figma HUGE). A size the
-  four lack takes its nearest step, the smaller one on a tie, so `tiny` draws `small` and `extraHuge` draws `huge`.
+  `filledBrand`, or the style of the feedback surface it sits in; the one style type every button shares) at one of five
+  steps held in code by `StratumButtonMetrics`: `tiny` 24 px high with a 16 px icon and 12 px type, `small` 32 px with a 16 px icon and 12 px type, `medium` 40 px with
+  20 px and 14 px, `large` 48 px with 24 px and 16 px, `huge` 56 px with 24 px and 18 px (the Figma HUGE).
+  `extraTiny` draws `small`, and `extraHuge` draws `huge`.
   `label` is required and must not be empty; a debug build asserts. `leadingIcon` and `trailingIcon` (an `IconData`, a
   `PhosphorIcons<Weight>` member) draw a glyph before and after the label, `badgeText` draws a small badge after it
   (`badgeIcon`, an `IconData`, draws a glyph before the badge text, hidden from the screen reader, and needs
@@ -304,7 +304,7 @@ alternatives beside it takes `StratumSplitButton`; an icon over a short label ta
 `badgeText`, `badgeIcon`, `shortcut`, `disabled`, `state`, `loading`, `progress`, `themeMode`, `onPressed`,
 `customStyle`, and `metrics`, each described above.
 
-**Variants:** `style` (six) at `size` small, medium, large, and huge; normal, hovered, pressed, disabled, loading, and
+**Variants:** `style` (six) at `size` tiny, small, medium, large, and huge; normal, hovered, pressed, disabled, loading, and
 progress; with a leading icon, a trailing icon, badge text, and a shortcut.
 
 **Slots:** `leadingIcon`, `trailingIcon`, `badgeText`, `badgeIcon`, and `shortcut` are optional parts, none by default.
@@ -331,15 +331,17 @@ user chooses to exit; closing saves or confirms nothing. A side drawer takes `St
 removes an item and its data is a delete, not a close.
 
 - **`StratumCloseButton`** — add `StratumCloseButton(semanticLabel: 'Close filters', onPressed: <close the filters>)`. It
-  draws the Figma CloseButton: the X glyph in a 40 px box (the `medium` step of `StratumIconButtonMetrics`) in one of
+  draws the Figma CloseButton: the X glyph in a 40 px box (`size: WidgetSize.medium`, the default) or a 24 px box with
+  a 16 px glyph (`size: WidgetSize.tiny`), the steps of `StratumIconButtonMetrics`, in one of
   four `StratumButtonStyle`s, `ghost` (the default), `outline`, `shaded`, or `destructive`; any other style asserts in
   debug builds. The glyph is pale at rest and darker while hovered or pressed, over the style's hover or press fill, and a
   hovered button draws the same inner bevel as `StratumIconButton`; `destructive` keeps its negative glyph in every
   state. A boxed style draws an 8 px space on the leading side (`showLeadingSpace`, default true) and on the trailing
   side when `showTrailingSpace` is true; `ghost` draws none, and both mirror under right-to-left text. A tap, Enter, or
   Space runs `onPressed`; a null `onPressed` leaves the button inert, and the surface it sits in owns Escape.
-  `semanticLabel` is required, and an empty one asserts in debug builds. It takes no `size`; `customSize` (logical px,
-  finite and above 0) sets the box side, `disabled` (half opacity, no input), `state` (forces the hovered or pressed
+  `semanticLabel` is required, and an empty one asserts in debug builds. The theme's default size never changes it; of
+  the other sizes, `extraTiny` and `small` draw `tiny`, and the larger ones `medium`. A `tiny` close button grows its tap target to the platform minimum, as a `medium` one
+  does. `customSize` (logical px, finite and above 0) sets the box side over `size` with the `medium` glyph, `disabled` (half opacity, no input), `state` (forces the hovered or pressed
   look for a preview), `themeMode`, `customStyle` (a `StratumIconButtonCustomStyle`; its `foreground` replaces the
   glyph color), and `metrics` (a `StratumIconButtonMetrics`) are its other parameters. The button shows `semanticLabel`
   as its tooltip with no change from you; `tooltip` (a `String`) shows a text of its own in place of it, read after the

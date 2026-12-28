@@ -55,9 +55,9 @@ import 'package:material_ui/material_ui.dart' hide Badge;
 /// Performs one action named by a short text label, with an optional icon
 /// before or after it, a badge count, and a keyboard shortcut hint.
 ///
-/// Draws the Figma Button: one of six [StratumButtonStyle]s at the four sizes
-/// [StratumButtonMetrics] holds. A widget size the four lack takes the
-/// nearest step, the smaller on a tie. The button is as wide as its content
+/// Draws the Figma Button: one of six [StratumButtonStyle]s at the five sizes
+/// [StratumButtonMetrics] holds. The extra tiny size draws the small step, and
+/// the extra huge size the huge one. The button is as wide as its content
 /// in a parent that gives no tight width, and fills a tight width with its
 /// content centered. A [label] that does not fit, or a larger text scale,
 /// wraps onto more lines and grows the button taller; it is never cut with an
@@ -207,6 +207,7 @@ class _StratumButtonState extends State<StratumButton>
     with ButtonPointerStates<StratumButton> {
   /// The steps [StratumButtonMetrics] draws, ascending.
   static const List<WidgetSize> _steps = [
+    WidgetSize.tiny,
     WidgetSize.small,
     WidgetSize.medium,
     WidgetSize.large,
@@ -498,11 +499,12 @@ class _StratumButtonState extends State<StratumButton>
   ) => style == StratumButtonStyle.destructive ? theme.shadow.text : null;
 
   /// The horizontal padding of [step]: the theme's `space.lg` at the huge
-  /// step, `md` at large, `sm` at medium, and `xs` at small.
+  /// step, `md` at large, `sm` at medium, `xs` at small, and `xs3` at
+  /// tiny.
   double _horizontalSpaceOf(StratumTheme theme, WidgetSize step) =>
       switch (step) {
         WidgetSize.extraTiny => theme.space.xs,
-        WidgetSize.tiny => theme.space.xs,
+        WidgetSize.tiny => theme.space.xs3,
         WidgetSize.small => theme.space.xs,
         WidgetSize.medium => theme.space.sm,
         WidgetSize.large => theme.space.md,
@@ -511,12 +513,12 @@ class _StratumButtonState extends State<StratumButton>
       };
 
   /// The vertical padding of [step]: the theme's `space.sm` at the large
-  /// step and `2xs` at the small and medium ones. The huge arms only complete
-  /// the switch; the huge step's metrics hold its 14 px.
+  /// step, `xs2` at the small and medium ones, and `xs4` at tiny. The huge
+  /// arms only complete the switch; the huge step's metrics hold its 14 px.
   double _verticalSpaceOf(StratumTheme theme, WidgetSize step) =>
       switch (step) {
         WidgetSize.extraTiny => theme.space.xs2,
-        WidgetSize.tiny => theme.space.xs2,
+        WidgetSize.tiny => theme.space.xs4,
         WidgetSize.small => theme.space.xs2,
         WidgetSize.medium => theme.space.xs2,
         WidgetSize.large => theme.space.sm,
@@ -524,11 +526,11 @@ class _StratumButtonState extends State<StratumButton>
         WidgetSize.extraHuge => theme.space.sm,
       };
 
-  /// The corner radius of [step]: the theme's `radius.sm` at the small step,
-  /// its `radius.md` at every larger one.
+  /// The corner radius of [step]: the theme's `radius.xs` at the tiny step,
+  /// `radius.sm` at the small step, and `radius.md` at every larger one.
   double _radiusOf(StratumTheme theme, WidgetSize step) => switch (step) {
     WidgetSize.extraTiny => theme.radius.sm,
-    WidgetSize.tiny => theme.radius.sm,
+    WidgetSize.tiny => theme.radius.xs,
     WidgetSize.small => theme.radius.sm,
     WidgetSize.medium => theme.radius.md,
     WidgetSize.large => theme.radius.md,
