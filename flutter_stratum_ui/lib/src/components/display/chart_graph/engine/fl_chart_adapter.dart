@@ -96,9 +96,9 @@ class BarPlotBar {
   final Color? downColor;
 }
 
-/// Builds a bar plot with one rod per entry of [bars], and a second one under
-/// it for a down value, over the y range [minY] to [maxY]; no bars draws
-/// nothing.
+/// Builds a bar plot with one bar per entry of [bars], and under it the down
+/// value of a bar that has one, over the y range [minY] to [maxY]; no bars
+/// draws nothing.
 ///
 /// Each rod grows from the zero baseline, [rodWidth] wide, and rounds by
 /// [radius] at its free end only: the top of a positive bar, the bottom of a
@@ -106,8 +106,8 @@ class BarPlotBar {
 /// bar `i` of `n` is centered at `(i + 0.5) / n` of the plot width, where the
 /// markers and the reading nodes expect it. The plot draws no axis, grid, or
 /// border. Touch is off. A non-null [track] draws a rod of that color behind
-/// each bar from [minY] to [maxY], rounded like the bar, or like the upper rod
-/// of a bar with a down value.
+/// each bar from [minY] to [maxY], rounded like the bar, or at both ends behind
+/// a bar with a down value.
 Widget barPlot({
   required List<BarPlotBar> bars,
   required double rodWidth,
@@ -119,22 +119,43 @@ Widget barPlot({
   Color? track,
 }) {
   final freeEnd = Radius.circular(radius);
-  BarChartRodData rodTo(double end, Color? color, {Color? track}) =>
-      BarChartRodData(
-        fromY: _baseline,
-        toY: end,
-        color: color,
-        width: rodWidth,
-        borderRadius: end < 0
-            ? BorderRadius.vertical(bottom: freeEnd)
-            : BorderRadius.vertical(top: freeEnd),
-        backDrawRodData: BackgroundBarChartRodData(
-          show: track != null,
-          fromY: minY,
-          toY: maxY,
-          color: track,
-        ),
-      );
+  final top = BorderRadius.vertical(top: freeEnd);
+  final bottom = BorderRadius.vertical(bottom: freeEnd);
+  BarChartRodData rodTo(
+    double end,
+    Color? color,
+    BorderRadius corners, {
+    Color? track,
+  }) => BarChartRodData(
+    fromY: _baseline,
+    toY: end,
+    color: color,
+    width: rodWidth,
+    borderRadius: corners,
+    backDrawRodData: BackgroundBarChartRodData(
+      show: track != null,
+      fromY: minY,
+      toY: maxY,
+      color: track,
+    ),
+  );
+  // Every bar keeps the same three rods, since the engine does not animate a
+  // rod it did not have before. The first has no length: it draws the track
+  // alone, so the track's corners do not depend on the rod of either value.
+  List<BarChartRodData> rodsOf(BarPlotBar bar) {
+    final corners = bar.value < 0 ? bottom : top;
+    return [
+      rodTo(
+        _baseline,
+        bar.color,
+        bar.down == null ? corners : BorderRadius.all(freeEnd),
+        track: track,
+      ),
+      rodTo(bar.value, bar.color, corners),
+      rodTo(-(bar.down ?? 0), bar.downColor, bottom),
+    ];
+  }
+
   return BarChart(
     BarChartData(
       minY: minY,
@@ -151,12 +172,8 @@ Widget barPlot({
         for (var index = 0; index < bars.length; index++)
           BarChartGroupData(
             x: index,
-            groupVertically: bars[index].down != null,
-            barRods: [
-              rodTo(bars[index].value, bars[index].color, track: track),
-              if (bars[index].down case final down?)
-                rodTo(-down, bars[index].downColor),
-            ],
+            groupVertically: true,
+            barRods: rodsOf(bars[index]),
           ),
       ],
     ),

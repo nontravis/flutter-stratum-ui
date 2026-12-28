@@ -78,8 +78,14 @@ Future<BarChartData> _data(
   return tester.widget<BarChart>(find.byType(BarChart)).data;
 }
 
+/// The rod that draws the up value of bar [index], between the one that holds
+/// its track and the one that draws its down value.
 BarChartRodData _rod(BarChartData data, int index) =>
-    data.barGroups[index].barRods.single;
+    data.barGroups[index].barRods[1];
+
+/// The track behind bar [index], which a rod of no length holds.
+BackgroundBarChartRodData _track(BarChartData data, int index) =>
+    data.barGroups[index].barRods.first.backDrawRodData;
 
 /// A bar whose amounts skip the checks of a debug build, as in a release one.
 class _UncheckedBar extends Fake implements StratumBar {
@@ -126,8 +132,7 @@ double _drawnWidth(WidgetTester tester) {
       .data
       .barGroups
       .first
-      .barRods
-      .single
+      .barRods[1]
       .width;
 }
 
@@ -212,11 +217,7 @@ void main() {
       final data = tester.widget<BarChart>(find.byType(BarChart)).data;
 
       for (var index = 0; index < 2; index++) {
-        expect(
-          _rod(data, index).backDrawRodData.show,
-          isFalse,
-          reason: 'bar $index',
-        );
+        expect(_track(data, index).show, isFalse, reason: 'bar $index');
       }
     });
 
@@ -235,7 +236,7 @@ void main() {
       final theme = StratumTheme.of(tester.element(find.byType(BarChart)));
 
       for (var index = 0; index < 2; index++) {
-        final track = _rod(data, index).backDrawRodData;
+        final track = _track(data, index);
         expect(track.show, isTrue, reason: 'bar $index');
         expect(track.fromY, data.minY, reason: 'bar $index');
         expect(track.toY, data.maxY, reason: 'bar $index');
@@ -258,6 +259,14 @@ void main() {
 
       expect(_rod(data, 0).borderRadius, BorderRadius.vertical(top: radius));
       expect(_rod(data, 1).borderRadius, BorderRadius.vertical(bottom: radius));
+      // A track rounds like its bar.
+      for (var index = 0; index < 2; index++) {
+        expect(
+          data.barGroups[index].barRods.first.borderRadius,
+          _rod(data, index).borderRadius,
+          reason: 'track of bar $index',
+        );
+      }
     });
 
     testWidgets('no bars, equal bars, and all-zero bars never read NaN', (
@@ -786,7 +795,7 @@ void main() {
             .single
             .barRods;
         expect(
-          [for (final rod in rods) rod.color],
+          [for (final rod in rods.skip(1)) rod.color],
           [
             chartColorOf(context, ColorEnum.brand),
             chartColorOf(context, expected),
@@ -821,7 +830,10 @@ void main() {
       );
 
       expect(
-        [for (final rod in data.barGroups.single.barRods) rod.borderRadius],
+        [
+          for (final rod in data.barGroups.single.barRods.skip(1))
+            rod.borderRadius,
+        ],
         [
           BorderRadius.vertical(top: radius),
           BorderRadius.vertical(bottom: radius),
@@ -898,18 +910,67 @@ void main() {
       expect(down.left, greaterThan(up.right));
     });
 
-    testWidgets('one track stands behind both', (tester) async {
+    testWidgets('one track stands behind both, rounded at both ends', (
+      tester,
+    ) async {
       await tester.pumpWidget(
         themedHost(_chart(const [_incomeAndExpense], showBackground: true)),
       );
       final data = tester.widget<BarChart>(find.byType(BarChart)).data;
-      final [up, down] = [
-        for (final rod in data.barGroups.single.barRods) rod.backDrawRodData,
-      ];
+      final radius = Radius.circular(
+        StratumTheme.of(tester.element(find.byType(BarChart))).radius.xs,
+      );
+      final rods = data.barGroups.single.barRods;
 
-      expect(up.show, isTrue);
-      expect((up.fromY, up.toY), (data.minY, data.maxY));
-      expect(down.show, isFalse);
+      expect(
+        [for (final rod in rods) rod.backDrawRodData.show],
+        [true, false, false],
+      );
+      final track = _track(data, 0);
+      expect((track.fromY, track.toY), (data.minY, data.maxY));
+      expect(rods.first.toY, rods.first.fromY, reason: 'it draws no bar');
+      expect(rods.first.borderRadius, BorderRadius.all(radius));
+    });
+
+    testWidgets('a down value that comes or goes on a live chart moves inside '
+        'the plot', (tester) async {
+      final theme = motionTheme(normal: const Duration(milliseconds: 400));
+      Widget host({num? downValue}) => themedHost(
+        _chart([StratumBar(label: 'a', value: 7000, downValue: downValue)]),
+        theme: theme,
+      );
+
+      void expectInsidePlot(String when) {
+        final plot = tester.getRect(find.byType(BarChart));
+        for (final rod in drawnRods(tester)) {
+          expect(rod.top, greaterThanOrEqualTo(plot.top - 0.01), reason: when);
+          expect(
+            rod.bottom,
+            lessThanOrEqualTo(plot.bottom + 0.01),
+            reason: when,
+          );
+        }
+      }
+
+      await tester.pumpWidget(host());
+      await tester.pumpWidget(host(downValue: 4000));
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 40));
+      expectInsidePlot('early in coming');
+      await tester.pump(const Duration(milliseconds: 200));
+      expectInsidePlot('halfway in');
+      await tester.pumpAndSettle();
+      expect(drawnRods(tester), hasLength(2));
+
+      await tester.pumpWidget(host());
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 40));
+      expectInsidePlot('early in going');
+      expect(drawnRods(tester), hasLength(2), reason: 'it shrinks away');
+      await tester.pump(const Duration(milliseconds: 200));
+      expectInsidePlot('halfway out');
+      await tester.pumpAndSettle();
+      expect(drawnRods(tester), hasLength(1));
     });
 
     testWidgets('a reader hears both amounts as given', (tester) async {
@@ -968,6 +1029,30 @@ void main() {
         runs.last,
         'd38 to d39, low Income 38, Expense 161, '
         'high Income 39, Expense 162, last Income 39, Expense 161',
+      );
+
+      await tester.pumpWidget(
+        themedHost(
+          _chart(
+            [
+              for (var i = 0; i < 40; i++)
+                StratumBar(
+                  label: 'd$i',
+                  value: i,
+                  downValue: i < 20 || i == 39 ? null : 200 - i,
+                ),
+            ],
+            seriesLabel: 'Income',
+            downSeriesLabel: 'Expense',
+          ),
+        ),
+      );
+
+      expect(
+        chartReadingPoints(tester).last,
+        'd38 to d39, low Income 38, Expense 162, '
+        'high Income 39, Expense 162, last Income 39',
+        reason: 'the last bar has no down value',
       );
       handle.dispose();
     });

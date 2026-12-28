@@ -399,6 +399,7 @@ List<ChartReadingNode> chartBarNodes(
         values,
         downValues,
         words,
+        seriesLabel,
         run * count ~/ chartNodeBudget,
         (run + 1) * count ~/ chartNodeBudget,
       ),
@@ -412,6 +413,7 @@ List<ChartReadingNode> _barRun(
   List<double> values,
   List<double?> downValues,
   String Function(num value, num? downValue) words,
+  String? seriesLabel,
   int start,
   int end,
 ) {
@@ -419,6 +421,12 @@ List<ChartReadingNode> _barRun(
   final extent = _Extent.of(values.sublist(start, end));
   final downs = downValues.sublist(start, end).nonNulls;
   final downExtent = downs.isEmpty ? null : _Extent.of(downs);
+  final lastDown = downValues[end - 1];
+  // Beside the down values of its run, a bare number would not say which of
+  // the two series it belongs to.
+  final last = downExtent != null && lastDown == null
+      ? _namedValue(seriesLabel, format.value(values[end - 1]))
+      : words(values[end - 1], lastDown);
   return [
     ChartReadingNode(
       label: format.labels.chartBucket(
@@ -426,7 +434,7 @@ List<ChartReadingNode> _barRun(
         labels[end - 1],
         words(extent.low, downExtent?.low),
         words(extent.high, downExtent?.high),
-        words(values[end - 1], downValues[end - 1]),
+        last,
       ),
       rect: Rect.fromLTRB(start / labels.length, 0, end / labels.length, 1),
     ),
