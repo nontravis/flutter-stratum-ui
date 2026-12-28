@@ -443,6 +443,23 @@ void main() {
           expect(app.log, isEmpty, reason: 'beside $beside');
         }
       });
+
+      testWidgets('a swipe that starts on the ${axis.name} track with no input '
+          'scrolls the page', (tester) async {
+        final app = _App()..hasCallbacks = false;
+        final page = ScrollController();
+        addTearDown(page.dispose);
+        await tester.pumpWidget(_page(axis, page, app.track(axis: axis)));
+        final along = axis == Axis.horizontal
+            ? const Offset(1, 0)
+            : const Offset(0, 1);
+        final across = Offset(along.dy, along.dx);
+
+        await tester.dragFrom(_at(tester, 80, axis: axis), across * -80);
+        await tester.pumpAndSettle();
+
+        expect(page.offset, greaterThan(0));
+      });
     }
   });
 

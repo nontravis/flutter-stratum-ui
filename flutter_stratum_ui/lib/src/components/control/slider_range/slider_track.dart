@@ -403,7 +403,11 @@ class _SliderTrackState extends State<SliderTrack>
           child: RawGestureDetector(
             behavior: HitTestBehavior.opaque,
             excludeFromSemantics: true,
-            gestures: takes ? _gestures() : const {},
+            gestures: takes
+                ? _gestures()
+                : TrackDragScope.isAround(context)
+                ? _claim()
+                : const {},
             child: AnimatedBuilder(
               animation: _redraws,
               builder: (context, _) => _buildParts(context),
@@ -793,6 +797,27 @@ class _SliderTrackState extends State<SliderTrack>
   }
 
   // MARK: - Pointer
+
+  /// A drag that reports nothing, for a track with no input in a
+  /// [TrackDragScope]: it still keeps the drags that start on it.
+  Map<Type, GestureRecognizerFactory> _claim() {
+    final settings = MediaQuery.maybeGestureSettingsOf(context);
+    return {
+      _AnyDrag: GestureRecognizerFactoryWithHandlers<_AnyDrag>(
+        _AnyDrag.new,
+        // The recognizer may be the one the track took input with, so each
+        // callback is set. A drag with none takes no pointer.
+        (drag) => drag
+          ..supportedDevices = _dragDevices
+          ..gestureSettings = settings
+          ..onDown = null
+          ..onStart = (_) {}
+          ..onUpdate = null
+          ..onEnd = null
+          ..onCancel = null,
+      ),
+    };
+  }
 
   /// One tap and one drag along the axis, so a swipe across it is the page's,
   /// but in a [TrackDragScope].

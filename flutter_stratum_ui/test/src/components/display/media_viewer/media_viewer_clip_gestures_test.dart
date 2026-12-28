@@ -1,4 +1,5 @@
 import 'package:flutter/gestures.dart' show PointerDeviceKind;
+import 'package:flutter_stratum_ui/src/components/common/model/media_player/media_source.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/media_viewer/media_viewer_file.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/media_viewer/media_viewer_item.dart';
 import 'package:flutter_stratum_ui/src/components/control/media_player/media_scrubber.dart';
@@ -197,6 +198,79 @@ void main() {
         },
         variant: TargetPlatformVariant.only(TargetPlatform.macOS),
       );
+    }
+  }
+
+  final liveSource = MediaSource.network(
+    Uri.parse('https://a.test/live.m3u8'),
+    isLive: true,
+  );
+
+  // A scrubber that takes no input still keeps the drags that start on it.
+  for (final kind in [PointerDeviceKind.touch, PointerDeviceKind.mouse]) {
+    /// Drags from the middle of the scrubber, down and then to the left, and
+    /// expects the viewer to stay on its first item.
+    Future<void> expectKept(WidgetTester tester, String reason) async {
+      for (final by in const [Offset(0, 40), Offset(-40, 0)]) {
+        final gesture = await tester.startGesture(
+          tester.getCenter(find.byType(MediaScrubber)),
+          kind: kind,
+        );
+        for (var i = 0; i < 10; i++) {
+          await gesture.moveBy(by);
+          await tester.pump(const Duration(milliseconds: 16));
+        }
+        await gesture.up();
+        await settleClips(tester);
+
+        expect(find.byType(MediaViewer), findsOneWidget, reason: '$reason $by');
+        expect(viewerOf(tester).index, 0, reason: '$reason $by');
+      }
+    }
+
+    for (final isLive in [true, false]) {
+      final name = isLive ? 'a live' : 'a no-length';
+
+      testWidgets('pointer and drag: a drag from the empty rail of $name video '
+          'pages and closes nothing: ${kind.name}', (tester) async {
+        final poster = await readyPicture(tester);
+        final video = await openPlaying(tester, factory, [
+          MediaViewerItem.video(
+            poster,
+            source: isLive ? liveSource : clipSource,
+          ),
+          MediaViewerItem.image(poster),
+        ]);
+        video.value = video.value.copyWith(duration: null);
+        await settleClips(tester);
+
+        await expectKept(tester, name);
+
+        expect(video.commands.where((it) => it.startsWith('seek')), isEmpty);
+      });
+
+      testWidgets('pointer and drag: a drag from the empty rail of $name sound '
+          'pages and closes nothing: ${kind.name}', (tester) async {
+        final poster = await readyPicture(tester);
+        await openClips(tester, [
+          MediaViewerItem.file(
+            const MediaViewerFile.path('/files/a.mp3', name: 'a.mp3'),
+            source: isLive ? liveSource : null,
+          ),
+          MediaViewerItem.image(poster),
+        ], factory: factory);
+        // Not loaded yet: it has no length before its first play.
+        await expectKept(tester, '$name, not loaded');
+        await tester.tap(iconButton('Play'));
+        await settleClips(tester);
+
+        await expectKept(tester, '$name, loaded');
+
+        expect(
+          factory.sounds.single.commands.where((it) => it.startsWith('seek')),
+          isEmpty,
+        );
+      });
     }
   }
 
