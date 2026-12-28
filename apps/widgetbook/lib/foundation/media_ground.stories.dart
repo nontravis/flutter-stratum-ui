@@ -7,6 +7,8 @@ import 'package:flutter_stratum_ui/src/components/common/model/button/stratum_bu
 import 'package:flutter_stratum_ui/src/components/common/model/widget_style.dart';
 import 'package:flutter_stratum_ui/src/components/control/close_button/close_button.dart';
 import 'package:flutter_stratum_ui/src/components/control/icon_button/icon_button.dart';
+import 'package:flutter_stratum_ui/src/components/control/link/link_text.dart';
+import 'package:flutter_stratum_ui/src/components/control/link/linkified_text.dart';
 import 'package:flutter_stratum_ui/src/extensions/context_extension.dart';
 import 'package:flutter_stratum_ui/src/themes/given_theme_mode.dart';
 import 'package:flutter_stratum_ui/src/themes/icons/phosphor_icons.g.dart';
@@ -153,6 +155,7 @@ final $Accessibility = _Story(
 const _travelScenario = 'Travel: photo card with a close button';
 const _socialScenario = 'Social: gallery tile with a caption';
 const _musicScenario = 'Music: cover with an icon row';
+const _newsScenario = 'News: photo caption with links';
 
 const _removeLabel = SampleText(th: 'ลบออกจากรายการ', en: 'Remove from list');
 const _tripName = SampleText(th: 'เกาะกูด 3 วัน', en: 'Koh Kood, 3 days');
@@ -160,12 +163,19 @@ const _tileCaption = SampleText(
   th: 'พระอาทิตย์ตกที่หัวหิน',
   en: 'Sunset at Hua Hin',
 );
+const _storyCaption = SampleText(
+  th: 'อ่าน[เรื่องนี้](https://example.com/coast)',
+  en: 'Read [the story](https://example.com/coast).',
+);
+const _mapLabel = SampleText(th: 'แผนที่', en: 'Map');
 const _playLabel = SampleText(th: 'เล่นเพลง', en: 'Play');
 const _likeLabel = SampleText(th: 'ถูกใจ', en: 'Like');
 const _shareLabel = SampleText(th: 'แชร์', en: 'Share');
 
 /// The buttons only show their look, so a press does nothing.
 void _ignorePress() {}
+
+void _ignoreLink(Uri _) {}
 
 /// A scene's ground at the top of the story.
 Widget _sceneGround(Widget media, Widget child) => Align(
@@ -224,11 +234,40 @@ Widget _musicScene(BuildContext context) => _sceneGround(
   ),
 );
 
+Widget _newsScene(BuildContext context) => _sceneGround(
+  const DarkPhoto(),
+  Align(
+    alignment: AlignmentDirectional.bottomStart,
+    child: ContainerLayout(
+      style: WidgetStyle(padding: EdgeInsets.all(context.theme.space.sm)),
+      child: MediaPlate(
+        // Side by side, so both fit the picture at large text.
+        child: WrapLayout(
+          gap: context.theme.space.xs,
+          crossAxisAlignment: WrapCrossAlignment.center,
+          children: [
+            LinkifiedText(
+              text: _storyCaption.of(context),
+              onLinkPressed: _ignoreLink,
+            ),
+            StratumLinkText(
+              text: _mapLabel.of(context),
+              isExternal: true,
+              onPressed: _ignorePress,
+            ),
+          ],
+        ),
+      ),
+    ),
+  ),
+);
+
 final $Example = _Story(
   scenarios: [
     ExampleScenario(name: _travelScenario, scene: _travelScene),
     ExampleScenario(name: _socialScenario, scene: _socialScene),
     ExampleScenario(name: _musicScenario, scene: _musicScene),
+    ExampleScenario(name: _newsScenario, scene: _newsScene),
   ],
   args: _fixedKnobs(),
   builder: _frameChild,
