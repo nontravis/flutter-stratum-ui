@@ -204,8 +204,8 @@ class StratumLineChart extends StratumStatefulWidget {
   /// so it stays at the arrow; with lines across both ends it takes the one it
   /// moves less from. The value range widens to take in the start and to leave
   /// the percent its room. A change too short for the arrow's head shows the
-  /// percent alone, at the last value. A series of fewer than two points, and a
-  /// start of 0 or one that is not finite, draw no marker.
+  /// percent alone, at the last value. No point, one point with no
+  /// [compareValue], and a start of 0 or one that is not finite draw no marker.
   final bool showDiff;
 
   /// The start value of the marker in place of the first point, such as last
@@ -388,10 +388,11 @@ class _StratumLineChartState extends State<StratumLineChart> {
   /// The value the marker measures from: [StratumLineChart.compareValue],
   /// else the first point of the first series; null with no marker to draw.
   double? _startValue(List<List<StratumLinePoint>> dated) {
-    if (!widget.showDiff || dated.isEmpty || dated.first.length < 2) {
-      return null;
-    }
-    return (widget.compareValue ?? dated.first.first.value).toDouble();
+    if (!widget.showDiff || dated.isEmpty || dated.first.isEmpty) return null;
+    final compare = widget.compareValue;
+    // One point has nothing of its own to measure from.
+    if (compare == null && dated.first.length < 2) return null;
+    return (compare ?? dated.first.first.value).toDouble();
   }
 
   ChartCompare _compare(

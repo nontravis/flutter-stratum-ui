@@ -1207,8 +1207,8 @@ chart `slices: [StratumPieSlice(label: 'Direct', value: 28, color: ColorEnum.bra
   without them (under about 50 px with values below zero and 25 px without at normal text size,
   90 px and 45 px at twice that) keeps its axis, and the
   percent may then meet the line. The percent keeps clear of the series lines, not of the today line or its card. A
-  change too short for the arrow's head shows the percent alone. A series of fewer than two points, and a start of 0 or
-  one that is not finite, draw none.
+  change too short for the arrow's head shows the percent alone. No point, one point with no `compareValue`, and a start of 0 or
+  one that is not finite draw none.
 - **`loading`**, **`loadingLabel`**, **`noDataLabel`** — a shimmer plot held still under reduced motion, and the words
   read while loading and with no data; the grid still draws, empty.
 - **`chartTypeLabel`**, **`semanticsLabel`** (and **`upLabel`**, **`downLabel`** on the line chart) — replace the type

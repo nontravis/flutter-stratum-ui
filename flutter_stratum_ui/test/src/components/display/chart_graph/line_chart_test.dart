@@ -37,6 +37,9 @@ import 'chart_reading_probe.dart';
 final _from = DateTime(2026, 1, 1);
 final _to = DateTime(2026, 1, 11);
 
+/// The radius of the dot a one-point series draws, stroke included.
+const _dotRadius = 4.5;
+
 StratumLinePoint _point(int day, num value) =>
     StratumLinePoint(date: DateTime(2026, 1, 1 + day), value: value);
 
@@ -737,6 +740,73 @@ void main() {
           reason: 'compare $compare',
         );
         _expectMarkerInPlot(tester, reason: 'compare $compare');
+      }
+    });
+
+    testWidgets('one point measures its change from the compare value and '
+        'keeps the percent off its dot', (tester) async {
+      for (final (compare, percent) in [(10, 50), (20, -25)]) {
+        for (final day in [0, 5, 10]) {
+          for (final layout in StratumChartLayout.values) {
+            for (final direction in TextDirection.values) {
+              await tester.pumpWidget(
+                themedHost(
+                  SizedBox(
+                    width: 400,
+                    child: StratumLineChart(
+                      series: [
+                        StratumLineSeries(
+                          points: [_point(day, 15)],
+                          color: ColorEnum.brand,
+                        ),
+                      ],
+                      from: _from,
+                      to: _to,
+                      layout: layout,
+                      compareValue: compare,
+                      showDiff: true,
+                    ),
+                  ),
+                  textDirection: direction,
+                ),
+              );
+              await tester.pumpAndSettle();
+              final reason = '$compare, day $day, $layout, $direction';
+
+              expect(tester.takeException(), isNull, reason: reason);
+              _expectMarkerInPlot(tester, reason: reason);
+              expect(
+                tester
+                    .widget<StratumChartArrowDiff>(
+                      find.byType(StratumChartArrowDiff),
+                    )
+                    .percent,
+                percent,
+                reason: reason,
+              );
+              _expectArrow(
+                tester,
+                foot: _tipY(tester, compare),
+                tip: _tipY(tester, 15),
+                reason: reason,
+              );
+              final plot = tester.getRect(find.byType(LineChart));
+              final along = day / 11;
+              final dot = Offset(
+                plot.left +
+                    (direction == TextDirection.rtl ? 1 - along : along) *
+                        plot.width,
+                _tipY(tester, 15),
+              );
+              expect(
+                (await _paintedDigits(tester))
+                    .overlaps(Rect.fromCircle(center: dot, radius: _dotRadius)),
+                isFalse,
+                reason: reason,
+              );
+            }
+          }
+        }
       }
     });
 
@@ -1527,20 +1597,14 @@ void main() {
       handle.dispose();
     });
 
-    testWidgets('one point, or a start value of zero or one that is not '
-        'finite, draws no marker', (tester) async {
+    testWidgets('one point with no compare value, no point, or a start value '
+        'of zero or one that is not finite, draws no marker', (tester) async {
       final cases = <(List<StratumLineSeries>, num?)>[
         (
           [
             _series([15]),
           ],
           null,
-        ),
-        (
-          [
-            _series([15]),
-          ],
-          10,
         ),
         (
           [
@@ -2128,6 +2192,29 @@ void main() {
           label:
               'Line chart, Jan 1, 2026 to Jan 11, 2026, Latest 5, '
               'Up 150.00 percent',
+        ),
+      );
+      handle.dispose();
+    });
+
+    testWidgets('screen reader: the summary of one point reads the change '
+        'from the compare value', (tester) async {
+      final handle = tester.ensureSemantics();
+      await tester.pumpWidget(
+        themedHost(
+          _chart([
+            _series([15]),
+          ], compareValue: 10),
+        ),
+      );
+
+      expect(
+        chartReadingNode(tester),
+        matchesSemantics(
+          isImage: true,
+          label:
+              'Line chart, Jan 1, 2026 to Jan 11, 2026, Latest 15, '
+              'Up 50.00 percent',
         ),
       );
       handle.dispose();

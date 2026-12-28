@@ -5,7 +5,7 @@
 - Breaking: `StratumLineChart` draws its change marker only with `showDiff: true`; `compareValue` alone now shows
   nothing, so add `showDiff: true` to keep a marker. The arrow is no longer 54 px: it runs from the level of the start
   value (`compareValue`, or the first point of the first series) to the level of the last value, so its length is the
-  real difference on the axis. A series of one point draws no marker any more. The value range takes in the start
+  real difference on the axis. A series of one point draws a marker only against `compareValue`. The value range takes in the start
   value and may widen so the percent covers no line. The percent sits at the arrow's tip, or at its foot when a line
   leaves no room there; a short chart gives up date rows for that room, and one too short
   even then keeps its axis, where the percent may meet the line.
