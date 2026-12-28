@@ -612,7 +612,8 @@ class _ReadingPart {
 ///
 /// Inside another tooltip trigger that shows a tooltip it yields: it opens
 /// nothing and names nothing, so the enclosing trigger's tooltip and
-/// description stand, as the Developer placed it on purpose.
+/// description stand, as the Developer placed it on purpose. One that is held
+/// open does not yield its bubble.
 @internal
 class TooltipTrigger extends StatefulWidget {
   const new({
@@ -827,8 +828,8 @@ class _TooltipTriggerState extends State<TooltipTrigger> {
     super.dispose();
   }
 
-  /// Whether the tooltip opens and names the trigger.
-  bool get _isActive => widget.isEnabled && !_isYielding;
+  /// Whether the tooltip may open.
+  bool get _isActive => widget.isEnabled && (!_isYielding || widget.isHeldOpen);
 
   /// Leaves a long-press in progress at once, so the press goes back to the
   /// child, and closes an open tooltip once the build that may be running

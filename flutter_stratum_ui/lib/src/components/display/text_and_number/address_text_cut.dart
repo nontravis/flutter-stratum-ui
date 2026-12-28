@@ -117,6 +117,9 @@ class AddressTextCut {
   /// Whether the text at [most] already leaves some of the code out.
   bool get isAlwaysCut => most < _beforeEnd;
 
+  /// The whole code with the marks that [spanOf] draws.
+  String get wholeText => spanOf(_beforeEnd).toPlainText();
+
   /// The code with [kept] of the characters before its end.
   TextSpan spanOf(int kept) {
     String run(int from, int to) =>

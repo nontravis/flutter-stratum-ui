@@ -7,6 +7,7 @@ import 'package:flutter_stratum_ui/src/components/common/model/overlay/stratum_t
 import 'package:flutter_stratum_ui/src/components/common/overlay/overlay_controller.dart';
 import 'package:flutter_stratum_ui/src/components/common/overlay/tooltip_host_focus.dart';
 import 'package:flutter_stratum_ui/src/components/common/overlay/tooltip_trigger.dart';
+import 'package:flutter_stratum_ui/src/components/common/utility/exclude_selection.dart';
 import 'package:flutter_stratum_ui/src/components/overlay/overlay_bubble_border.dart';
 import 'package:flutter_stratum_ui/src/components/overlay/tooltip/simple_tooltip.dart';
 import 'package:flutter_stratum_ui/src/extensions/context_extension.dart';
@@ -40,6 +41,7 @@ class OverflowTooltip extends StatefulWidget {
     required this.text,
     required this.isCut,
     this.textDirection,
+    this.isSelectable = true,
     this.notice,
     required this.child,
   });
@@ -52,6 +54,9 @@ class OverflowTooltip extends StatefulWidget {
 
   /// Whether the text on screen is cut short.
   final bool isCut;
+
+  /// Whether the tooltip's text joins the text selection around [child].
+  final bool isSelectable;
 
   /// Shown in place of [text] while not null, whether or not the text is cut.
   ///
@@ -161,12 +166,15 @@ class _OverflowTooltipState extends State<OverflowTooltip> {
     StratumOverlaySide side,
     double arrowOffset,
   ) {
-    return StratumSimpleTooltip(
-      text: _noticeText ?? widget.text,
-      // The notice is in the app's language, not the text's.
-      textDirection: _noticeText == null ? widget.textDirection : null,
-      tailSide: tailSideToward(side),
-      tailOffset: arrowOffset,
+    return ExcludeSelection(
+      excluding: !widget.isSelectable,
+      child: StratumSimpleTooltip(
+        text: _noticeText ?? widget.text,
+        // The notice is in the app's language, not the text's.
+        textDirection: _noticeText == null ? widget.textDirection : null,
+        tailSide: tailSideToward(side),
+        tailOffset: arrowOffset,
+      ),
     );
   }
 

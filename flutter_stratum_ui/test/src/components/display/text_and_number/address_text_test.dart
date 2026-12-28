@@ -1,7 +1,9 @@
+import 'package:flutter/gestures.dart';
 import 'package:flutter/rendering.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/address_text/stratum_address_text_layout.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/text_style/stratum_text_style.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/widget_style.dart';
+import 'package:flutter_stratum_ui/src/components/common/overlay/tooltip_trigger.dart';
 import 'package:flutter_stratum_ui/src/components/common/style/style_decoration.dart';
 import 'package:flutter_stratum_ui/src/components/display/text_and_number/address_text.dart';
 import 'package:flutter_stratum_ui/src/components/overlay/tooltip/cut_text.dart';
@@ -470,6 +472,35 @@ void main() {
       final lefts = _leftsOf(tooltip, ['1234', '5678', '9012']);
       expect(lefts, [...lefts]..sort());
       await tester.pumpAndSettle(const Duration(seconds: 2));
+    },
+  );
+
+  testWidgets(
+    'the tooltip shows the parts of a code with right-to-left letters '
+    'in the order on screen, and joins no selection',
+    (tester) async {
+      const subject = StratumAddressText(
+        '\u0627\u0628\u062C\u062F\u0647\u0648\u06321234',
+      );
+      expect(await _selectAll(tester, subject), 'To: ');
+      final mouse = await tester.createGesture(kind: PointerDeviceKind.mouse);
+      await mouse.addPointer(location: Offset.zero);
+      addTearDown(mouse.removePointer);
+
+      await mouse.moveTo(tester.getCenter(_line));
+      await tester.pump(tooltipHoverDelay);
+      await tester.pumpAndSettle();
+
+      final tooltip = tester.renderObject<RenderParagraph>(
+        find.descendant(
+          of: find.byType(StratumSimpleTooltip),
+          matching: find.byType(RichText),
+        ),
+      );
+      final lefts = _leftsOf(tooltip, ['\u0627\u0628\u062C\u062F', '1234']);
+      final isInOrder = lefts.first < lefts.last;
+      final selected = await _selectAll(tester, subject);
+      expect((isInOrder, selected), (true, 'To: '));
     },
   );
 

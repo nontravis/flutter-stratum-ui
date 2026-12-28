@@ -663,6 +663,33 @@ void main() {
       });
     }
 
+    testWidgets('inside a named tooltip, the button alone still shows Copied '
+        'and Copy failed', (tester) async {
+      final clipboard = _Clipboard(tester);
+      await tester.pumpWidget(
+        _host(
+          const StratumSimpleTooltipContainer(
+            triggerLabel: 'Account',
+            text: 'Your account',
+            child: StratumAddressText(
+              _code,
+              showCopyButton: true,
+              copiesOnPress: false,
+            ),
+          ),
+        ),
+      );
+
+      for (final (word, refuses) in [(_copied, false), (_failed, true)]) {
+        clipboard.refuses = refuses;
+        await _tap(tester, _button);
+        expect(_inBubble(word), findsOneWidget);
+
+        await _finish(tester);
+        expect(_bubble, findsNothing, reason: '$word is over');
+      }
+    });
+
     testWidgets('a rest after Escape shows the whole code, not the word', (
       tester,
     ) async {

@@ -409,6 +409,7 @@ class _AddressTextBodyState extends State<AddressTextBody> {
       text: widget.code,
       most: cut.most,
       spanOf: cut.spanOf,
+      tooltipText: cut.wholeText,
       isAlwaysCut: cut.isAlwaysCut,
       // A selection would copy the marks with the code.
       isSelectableWhole: !cut.isMarked,

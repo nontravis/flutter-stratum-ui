@@ -61,6 +61,7 @@ class CutText extends StatelessWidget {
     required this.text,
     required this.most,
     required this.spanOf,
+    this.tooltipText,
     this.isAlwaysCut = false,
     this.isSelectableWhole = true,
     this.isSelectableWhenCut = true,
@@ -70,8 +71,11 @@ class CutText extends StatelessWidget {
     this.notice,
   });
 
-  /// The whole text, which the tooltip shows.
+  /// The whole text.
   final String text;
+
+  /// How the tooltip draws the whole [text]; null draws it as it is.
+  final String? tooltipText;
 
   /// The most characters [spanOf] can keep.
   final int most;
@@ -82,7 +86,8 @@ class CutText extends StatelessWidget {
   /// Whether the span at [most] already leaves some of [text] out.
   final bool isAlwaysCut;
 
-  /// Whether a text shown whole joins the text selection around it.
+  /// Whether a text shown whole, on its line or in the tooltip, joins the text
+  /// selection around it.
   final bool isSelectableWhole;
 
   /// Whether a cut text joins the text selection around it.
@@ -127,9 +132,10 @@ class CutText extends StatelessWidget {
           final isCut = isAlwaysCut || kept < most;
           final isSelectable = isCut ? isSelectableWhenCut : isSelectableWhole;
           return OverflowTooltip(
-            text: text,
+            text: tooltipText ?? text,
             isCut: isCut,
             textDirection: textDirection,
+            isSelectable: isSelectableWhole,
             notice: notice,
             child: ExcludeSelection(
               excluding: !isSelectable,
