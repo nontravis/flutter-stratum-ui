@@ -614,8 +614,8 @@ void main() {
       expect(th.mediaViewerOpenWith, 'เปิดด้วย');
       expect(en.mediaViewerSaved, 'Saved');
       expect(th.mediaViewerSaved, 'บันทึกแล้ว');
-      expect(en.mediaViewerCopied, 'Copied');
-      expect(th.mediaViewerCopied, 'คัดลอกแล้ว');
+      expect(en.copiedLabel, 'Copied');
+      expect(th.copiedLabel, 'คัดลอกแล้ว');
       expect(en.mediaViewerNoApp, 'No app opens this file');
       expect(th.mediaViewerNoApp, 'ไม่มีแอปที่เปิดไฟล์นี้ได้');
       expect(en.mediaViewerDeletePrompt, 'Delete this item?');

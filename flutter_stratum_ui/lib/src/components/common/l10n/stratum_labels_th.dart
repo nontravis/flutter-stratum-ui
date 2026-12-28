@@ -660,6 +660,17 @@ class StratumLabelsTh extends StratumLabels {
   String get copyLabel => 'คัดลอก';
 
   @override
+  String copyItemLabel(String name) {
+    return 'คัดลอก $name';
+  }
+
+  @override
+  String get copiedLabel => 'คัดลอกแล้ว';
+
+  @override
+  String get copyFailedLabel => 'คัดลอกไม่สำเร็จ';
+
+  @override
   String get cutLabel => 'ตัด';
 
   @override
@@ -831,9 +842,6 @@ class StratumLabelsTh extends StratumLabels {
 
   @override
   String get mediaViewerSaved => 'บันทึกแล้ว';
-
-  @override
-  String get mediaViewerCopied => 'คัดลอกแล้ว';
 
   @override
   String get mediaViewerNoApp => 'ไม่มีแอปที่เปิดไฟล์นี้ได้';

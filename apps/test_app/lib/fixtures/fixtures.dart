@@ -19,6 +19,7 @@ import 'control/chat_message_input.dart';
 import 'control/comment.dart';
 import 'control/toggle.dart';
 import 'disclosure/accordion.dart';
+import 'display/address_text.dart';
 import 'display/avatar.dart';
 import 'display/media_preview.dart';
 import 'display/media_viewer.dart';
@@ -129,6 +130,9 @@ final Map<String, FixtureEntry> fixtures = <String, FixtureEntry>{
   'control/toggle': FixtureEntry(builder: (context) => const ToggleFixture()),
   'disclosure/accordion': FixtureEntry(
     builder: (context) => const AccordionFixture(),
+  ),
+  'display/address_text': FixtureEntry(
+    builder: (context) => const AddressTextFixture(),
   ),
   'display/avatar': FixtureEntry(builder: (context) => const AvatarFixture()),
   'display/media_preview': FixtureEntry(

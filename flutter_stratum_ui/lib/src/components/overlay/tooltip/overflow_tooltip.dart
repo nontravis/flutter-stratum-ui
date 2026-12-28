@@ -11,6 +11,18 @@ import 'package:flutter_stratum_ui/src/components/overlay/overlay_bubble_border.
 import 'package:flutter_stratum_ui/src/components/overlay/tooltip/simple_tooltip.dart';
 import 'package:flutter_stratum_ui/src/extensions/context_extension.dart';
 
+/// A word the tooltip of a text shows for a while in place of the text.
+@internal
+class OverflowNotice {
+  const new({required this.text, required this.serial});
+
+  final String text;
+
+  /// Tells one notice from the next: a new serial is a new notice, though its
+  /// [text] is the same.
+  final int serial;
+}
+
 /// Shows a simple tooltip holding [text] beside [child] on a pointer rest or a
 /// touch long-press, only while [isCut] is true, and at once when the host
 /// control above it holds keyboard focus and this is the host's first cut
@@ -28,6 +40,7 @@ class OverflowTooltip extends StatefulWidget {
     required this.text,
     required this.isCut,
     this.textDirection,
+    this.notice,
     required this.child,
   });
 
@@ -39,6 +52,12 @@ class OverflowTooltip extends StatefulWidget {
 
   /// Whether the text on screen is cut short.
   final bool isCut;
+
+  /// Shown in place of [text] while not null, whether or not the text is cut.
+  ///
+  /// It opens at once and outlasts the pointer, the focus, and the touch hold.
+  /// One that Escape or another tooltip closed stays closed until the next.
+  final OverflowNotice? notice;
 
   /// The cut text the tooltip points at.
   final Widget child;
@@ -54,6 +73,20 @@ class _OverflowTooltipState extends State<OverflowTooltip> {
 
   /// Whether the last build opened on the host's keyboard focus.
   bool _opensOnHostFocus = false;
+
+  /// Whether the notice shows; false once it ended or something closed it.
+  bool _isNoticeShown = false;
+
+  /// What the bubble shows in place of the text; it stays while the bubble
+  /// fades out, so the whole text never flashes there.
+  String? _noticeText;
+
+  @override
+  void initState() {
+    super.initState();
+    _controller.addListener(_onOpenChanged);
+    if (widget.notice case final notice?) _showNotice(notice);
+  }
 
   @override
   void didChangeDependencies() {
@@ -72,6 +105,12 @@ class _OverflowTooltipState extends State<OverflowTooltip> {
     if (widget.isCut != oldWidget.isCut) {
       _hostLabels?.report(context, isCut: widget.isCut);
     }
+    final notice = widget.notice;
+    if (notice == null) {
+      _isNoticeShown = false;
+    } else if (notice.serial != oldWidget.notice?.serial) {
+      _showNotice(notice);
+    }
   }
 
   @override
@@ -79,6 +118,26 @@ class _OverflowTooltipState extends State<OverflowTooltip> {
     _leaveHost();
     _controller.dispose();
     super.dispose();
+  }
+
+  void _showNotice(OverflowNotice notice) {
+    _isNoticeShown = true;
+    _noticeText = notice.text;
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (mounted && _isNoticeShown) _controller.open();
+    });
+  }
+
+  void _onOpenChanged() {
+    if (_controller.isOpen) {
+      if (!_isNoticeShown) _showWholeText();
+    } else if (_isNoticeShown) {
+      setState(() => _isNoticeShown = false);
+    }
+  }
+
+  void _showWholeText() {
+    if (_noticeText != null) setState(() => _noticeText = null);
   }
 
   void _leaveHost() {
@@ -103,8 +162,9 @@ class _OverflowTooltipState extends State<OverflowTooltip> {
     double arrowOffset,
   ) {
     return StratumSimpleTooltip(
-      text: widget.text,
-      textDirection: widget.textDirection,
+      text: _noticeText ?? widget.text,
+      // The notice is in the app's language, not the text's.
+      textDirection: _noticeText == null ? widget.textDirection : null,
       tailSide: tailSideToward(side),
       tailOffset: arrowOffset,
     );
@@ -119,11 +179,13 @@ class _OverflowTooltipState extends State<OverflowTooltip> {
       gap: context.theme.space.xs2 - simpleTooltipTailHeight,
       triggerLabel: widget.text,
       description: widget.text,
-      isEnabled: widget.isCut,
+      isEnabled: widget.isCut || _isNoticeShown,
       namesTrigger: false,
       hostHasKeyboardFocus: widget.isCut ? _opensOnHostFocus : null,
       touchTrigger: StratumTouchTrigger.longPress,
       interactive: false,
+      isHeldOpen: _isNoticeShown,
+      onKeptOpen: _showWholeText,
       overlayBuilder: _buildBubble,
       child: widget.child,
     );

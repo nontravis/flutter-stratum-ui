@@ -1104,6 +1104,24 @@ abstract class StratumLabels {
   /// **'Copy'**
   String get copyLabel;
 
+  /// Copy item label: the action a screen reader reads on a code that a press copies, naming the code.
+  ///
+  /// In en, this message translates to:
+  /// **'Copy {name}'**
+  String copyItemLabel(String name);
+
+  /// Copied label: the notice after a copy, shown and announced by a code and by the media viewer.
+  ///
+  /// In en, this message translates to:
+  /// **'Copied'**
+  String get copiedLabel;
+
+  /// Copy failed label: the notice when the clipboard refuses a code, shown and announced.
+  ///
+  /// In en, this message translates to:
+  /// **'Copy failed'**
+  String get copyFailedLabel;
+
   /// Cut label: the name of the text toolbar's Cut action.
   ///
   /// In en, this message translates to:
@@ -1373,12 +1391,6 @@ abstract class StratumLabels {
   /// In en, this message translates to:
   /// **'Saved'**
   String get mediaViewerSaved;
-
-  /// Copied text: the media viewer's notice after a file is copied.
-  ///
-  /// In en, this message translates to:
-  /// **'Copied'**
-  String get mediaViewerCopied;
 
   /// No app text: the media viewer's notice when no app opens a file.
   ///

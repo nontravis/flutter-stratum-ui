@@ -1043,7 +1043,7 @@ shorten a code on the screen that confirms a transfer, since two addresses can s
 
 **Short example:** `const StratumAddressText('0x6885f05b7DD75c45812Bb8828c0F3E5592a74123', prefix: '0x', name: 'Wallet
 address')` shows `0x6885…4123`; `const StratumAddressText('123-4-56789-0', startLength: 0, endLength: 6, layout:
-StratumAddressTextLayout.full)` shows the whole number.
+StratumAddressTextLayout.full)` shows the whole number. A press copies the whole code, never the short form.
 
 **Key props:**
 
@@ -1056,8 +1056,19 @@ StratumAddressTextLayout.full)` shows the whole number.
 - **`prefix`** — the part drawn light in front, such as `0x`; not drawn apart when the code does not start with it.
 - **`startLength`**, **`endLength`** — how many characters are strong at each end, 4 by default. A start of 0 draws no
   strong start; the end is at least 1.
-- **`name`** — what the code is, read before it.
-- **`customStyle`** — a `WidgetStyle` laid over the box around the code.
+- **`showCopyButton`** — false by default; true puts a tiny copy button after the code. While a mouse is connected the
+  button keeps its place and shows on hover, on keyboard focus, and after a copy, so nothing moves. With no mouse, as on
+  a phone, it takes no place, since a tap on the code copies; it always shows there when `copiesOnPress` is false.
+- **`copiesOnPress`** — true by default: a press on the code copies it. In a row that opens something, pass false: with
+  the button, the button alone copies and the row takes every other press; with no button, the code is plain text that
+  takes no press and no focus.
+- **`name`** — what the code is, read before it and named by the copy action, such as "Copy Wallet address".
+- **`onCopied`**, **`onCopyFailed`** — run once the clipboard took or refused the code; the second gets the error. A web
+  page without HTTPS has no clipboard, so every copy fails there. Neither runs when the code changed or left the
+  screen before the clipboard answered. Show no message of your own, as the widget already does.
+- **`copyLabel`**, **`copiedLabel`**, **`copyFailedLabel`** — replace the built-in "Copy" (with the name), "Copied", and
+  "Copy failed", in English or Thai.
+- **`customStyle`** — a `WidgetStyle` laid over the box around the code and its button.
 
 **Variants:** `layout` short and full; `fontSize` the four sizes.
 
@@ -1065,10 +1076,19 @@ StratumAddressTextLayout.full)` shows the whole number.
 
 **Responsive props:** —
 
-**Accessibility:** The screen reader reads the name, then the whole code, however little shows. A cut code shows whole
-in a tooltip on a pointer rest, a long press, or the keyboard focus of the control above it, which needs an `Overlay`
-above. A cut code joins no text selection, so a selection never copies the short form; a whole one does. In
-right-to-left text the code still runs left to right and stands at the start edge.
+**After a copy:** "Copied" shows for 1.5 s in a tooltip at the code, with a check on the button, or "Copy failed" with no
+check. It outlasts the pointer and the focus; Escape, another tooltip, or the code leaving the screen closes it. Another
+press starts the time again.
+
+**Accessibility:** The screen reader reads the name, then the whole code character by character, however little shows, as
+a button whose action is the copy; it hears "Copied" or "Copy failed", and focus does not move. The code and its button
+are one Tab stop, and Enter or Space copies. With `copiesOnPress` false the code reads as plain text and the button is a
+control of its own. The press target takes the platform's least size in the layout, 44 px on iOS, 48 on Android, and 24
+on desktop and web, so leave no gap for it yourself. A cut code shows whole in a tooltip on a pointer rest, a long press,
+or keyboard focus, its own or that of a row around a plain code; the tooltip needs an `Overlay` above. A cut code joins
+no text selection, so a selection never copies the short form; a whole one does, unless it holds right-to-left letters
+or digits. In right-to-left text the code still runs left to right, stands at the start edge, and has its button on the
+end side. The platform's bold text setting draws every part bold.
 
 **Related:** `StratumFile` shortens a file name and keeps its extension.
 

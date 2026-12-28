@@ -250,7 +250,7 @@ class MediaViewerState extends State<MediaViewer>
 
   /// The Toast text after a copy.
   String get copiedLabel =>
-      widget.copiedLabel ?? builtInLabelsOf(context).mediaViewerCopied;
+      widget.copiedLabel ?? builtInLabelsOf(context).copiedLabel;
 
   /// The Toast text when no app opens the file.
   String get noAppLabel =>

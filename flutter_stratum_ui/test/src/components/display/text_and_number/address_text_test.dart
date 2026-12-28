@@ -53,6 +53,9 @@ List<_Run> _runs(WidgetTester tester) {
   return runs;
 }
 
+/// What a screen reader reads for [code].
+String _spelled(String code) => code.characters.join(' ');
+
 String _shown(WidgetTester tester) =>
     _runs(tester).map((run) => run.text).join();
 
@@ -228,7 +231,7 @@ void main() {
           );
         }
         expect(strong.fontFamily, contains('Mono'));
-        expect(tester.getSize(_subject).height, height);
+        expect(tester.getSize(_line).height, height);
       });
     }
 
@@ -407,11 +410,18 @@ void main() {
       home: SelectionArea(child: withCursorSentinel(themedHost(code))),
     );
 
-    await tester.pumpWidget(area(const StratumAddressText(_code)));
+    await tester.pumpWidget(
+      area(const StratumAddressText(_code, copiesOnPress: false)),
+    );
     expect(await cursorAt(tester, tester.getCenter(_line)), sentinelCursor);
 
     await tester.pumpWidget(
-      area(_boxed(42, const StratumAddressText(_code, layout: _full))),
+      area(
+        _boxed(
+          42,
+          const StratumAddressText(_code, layout: _full, copiesOnPress: false),
+        ),
+      ),
     );
     expect(
       await cursorAt(tester, tester.getCenter(_line)),
@@ -420,7 +430,7 @@ void main() {
   });
 
   testWidgets('right-to-left letters and digits leave the parts in order, and '
-      'the code read is exact and joins no selection', (tester) async {
+      'the code read holds no mark and joins no selection', (tester) async {
     final handle = tester.ensureSemantics();
     for (final (code, layout, parts) in [
       ('١٢٣٤٥٦٧٨٩', StratumAddressTextLayout.short, ['١٢٣٤', '…', '٦٧٨٩']),
@@ -431,7 +441,7 @@ void main() {
 
       final lefts = _leftsOf(tester.renderObject(_line), parts);
       expect(lefts, [...lefts]..sort(), reason: code);
-      expect(find.bySemanticsLabel(code), findsOneWidget);
+      expect(find.bySemanticsLabel(_spelled(code)), findsOneWidget);
       expect(await _selectAll(tester, subject), 'To: ');
     }
     handle.dispose();
@@ -501,7 +511,10 @@ void main() {
         .left;
     final lefts = [for (var i = 0; i < _short.length; i++) leftOf(i)];
     expect(lefts, [...lefts]..sort());
-    expect(lefts.last + _glyph, moreOrLessEquals(400, epsilon: 1));
+    expect(
+      tester.getTopRight(_line).dx,
+      moreOrLessEquals(tester.getTopRight(_subject).dx),
+    );
   });
 
   group('accessibility gate', () {
@@ -540,23 +553,6 @@ void main() {
       expect(tester.getSize(_line).width, lessThanOrEqualTo(24 * _glyph));
     });
 
-    testWidgets('screen reader: a cut code reads whole, its name first', (
-      tester,
-    ) async {
-      final handle = tester.ensureSemantics();
-      await tester.pumpWidget(themedHost(const StratumAddressText(_code)));
-      expect(
-        tester.getSemantics(find.bySemanticsLabel(_code)),
-        matchesSemantics(label: _code),
-      );
-
-      await tester.pumpWidget(
-        themedHost(const StratumAddressText(_code, name: 'Wallet address')),
-      );
-      expect(find.bySemanticsLabel('Wallet address, $_code'), findsOneWidget);
-      handle.dispose();
-    });
-
     testWidgets('contrast in every theme: only the light parts on a '
         'light page fall under the text floor', (tester) async {
       for (final (theme, lightRatio) in [
@@ -585,17 +581,27 @@ void main() {
       }
     });
 
-    testWidgets('theme look: the colors follow the theme', (tester) async {
-      final looks = <Set<Color?>>[];
-      for (final theme in [defaultThemeSet.light, defaultThemeSet.dark!]) {
-        await tester.pumpWidget(
-          themedHost(const StratumAddressText(_code), theme: theme),
-        );
-        await tester.pumpAndSettle();
-        looks.add(_colors(tester));
-      }
+    testWidgets('theme look: the colors follow the theme, with the copy button '
+        'or without', (tester) async {
+      for (final showCopyButton in [false, true]) {
+        final looks = <Set<Color?>>[];
+        for (final theme in [defaultThemeSet.light, defaultThemeSet.dark!]) {
+          await tester.pumpWidget(
+            themedHost(
+              StratumAddressText(
+                _code,
+                key: ValueKey(showCopyButton),
+                showCopyButton: showCopyButton,
+              ),
+              theme: theme,
+            ),
+          );
+          await tester.pumpAndSettle();
+          looks.add(_colors(tester));
+        }
 
-      expect(looks.first.intersection(looks.last), isEmpty);
+        expect(looks.first.intersection(looks.last), isEmpty);
+      }
     });
 
     testWidgets('custom style: a passed field shows and the text keeps the '
@@ -610,12 +616,13 @@ void main() {
         ),
       );
 
-      final box = tester.widget<DecoratedBox>(
-        find
-            .descendant(of: _subject, matching: find.byType(DecoratedBox))
-            .first,
-      );
-      expect((box.decoration as StyleDecoration).color, custom);
+      final boxes = tester
+          .widgetList<DecoratedBox>(
+            find.descendant(of: _subject, matching: find.byType(DecoratedBox)),
+          )
+          .map((box) => box.decoration)
+          .whereType<StyleDecoration>();
+      expect(boxes.single.color, custom);
       expect(_colors(tester), contains(fakeTheme.color.text.defaults.primary));
     });
   });

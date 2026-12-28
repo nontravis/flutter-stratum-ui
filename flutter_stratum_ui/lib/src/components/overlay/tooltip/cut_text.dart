@@ -67,6 +67,7 @@ class CutText extends StatelessWidget {
     this.style,
     this.textDirection,
     this.semanticsLabel,
+    this.notice,
   });
 
   /// The whole text, which the tooltip shows.
@@ -95,6 +96,9 @@ class CutText extends StatelessWidget {
 
   /// What the screen reader reads; null reads the whole [text].
   final String? semanticsLabel;
+
+  /// What the tooltip shows for a while in place of [text]; null shows [text].
+  final OverflowNotice? notice;
 
   @override
   Widget build(BuildContext context) {
@@ -126,6 +130,7 @@ class CutText extends StatelessWidget {
             text: text,
             isCut: isCut,
             textDirection: textDirection,
+            notice: notice,
             child: ExcludeSelection(
               excluding: !isSelectable,
               // WORKAROUND: a text that changes in the frame it joins a
