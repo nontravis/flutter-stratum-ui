@@ -1,4 +1,5 @@
 import 'dart:async' show Timer, unawaited;
+import 'dart:ui' show FlutterView;
 
 import 'package:flutter/foundation.dart' show defaultTargetPlatform, kIsWeb;
 import 'package:flutter/gestures.dart';
@@ -86,7 +87,10 @@ class MediaViewerSwipe implements MediaViewerHandOff {
   Timer? _liftTimer;
 
   bool _isRtl = false;
-  double _pixelRatio = 1;
+
+  /// The view of the area, whose scale changes with the monitor and tells no
+  /// widget of it.
+  FlutterView? _view;
 
   /// Whether the last mouse press stands on a control.
   bool _isOnControl = false;
@@ -198,7 +202,7 @@ class MediaViewerSwipe implements MediaViewerHandOff {
 
   void _startDrag(_Finger finger) {
     if (_dragging != null) return;
-    _liftWheel(hasMomentum: false);
+    _yieldWheel();
     _dragging = finger;
     _follow(finger);
   }
@@ -320,7 +324,7 @@ class MediaViewerSwipe implements MediaViewerHandOff {
       : nativeNotchesOf(
           move,
           platform: defaultTargetPlatform,
-          pixelRatio: _pixelRatio,
+          pixelRatio: _view?.devicePixelRatio ?? 1,
         );
 
   /// Offers the wheel [event] to the swipe, which takes it unless a part under
@@ -381,6 +385,11 @@ class MediaViewerSwipe implements MediaViewerHandOff {
     unawaited(pager.lift(way, wheel.flick.speedAt(at)));
   }
 
+  /// Ends the wheel's swipe for a drag or a zoom that takes over; a turn of a
+  /// mouse wheel has paged by itself.
+  void _yieldWheel() =>
+      _isTrackpad ? _liftWheel(hasMomentum: false) : _dropWheel();
+
   void _dropWheel() {
     _liftTimer?.cancel();
     _wheel = null;
@@ -397,7 +406,7 @@ class MediaViewerSwipe implements MediaViewerHandOff {
   void hold(PointerScrollEvent event) {
     _readWheel(event);
     _turn.markDone();
-    if (_wheel?.axis.isSettled ?? false) _liftWheel(hasMomentum: false);
+    if (_wheel?.axis.isSettled ?? false) _yieldWheel();
   }
 
   static bool get _isZoomKeyDown {
@@ -647,7 +656,7 @@ class MediaViewerSwipeArea extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     swipe._isRtl = Directionality.of(context) == TextDirection.rtl;
-    swipe._pixelRatio = View.of(context).devicePixelRatio;
+    swipe._view = View.of(context);
     swipe._recognizer.gestureSettings = MediaQuery.maybeGestureSettingsOf(
       context,
     );

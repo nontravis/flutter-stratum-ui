@@ -568,6 +568,55 @@ void main() {
       }
     }, variant: _macOS);
 
+    testWidgets('one notch pages on a screen of another scale the window moved '
+        'to', (tester) async {
+      final rig = await FlickRig.pump(tester);
+      const ratio = 3.0;
+      tester.view
+        ..devicePixelRatio = ratio
+        ..physicalSize = rig.window * ratio;
+      await rig.rest(const Duration(milliseconds: 100));
+
+      // One line, the least a wheel on Windows turns by.
+      await rig.play([rig.nativeWheel(0, const Offset(0, 100 / 3 / ratio))]);
+
+      expect(rig.moved, 1);
+    }, variant: TargetPlatformVariant.only(TargetPlatform.windows));
+
+    testWidgets('a sideways notch of a mouse wheel moves one item, whatever '
+        'zoom or drag comes right after it', (tester) async {
+      final rig = await FlickRig.pump(tester);
+      FlickEvent notch(int at, Offset delta) => rig.wheel(
+        at,
+        delta,
+        kind: PointerDeviceKind.mouse,
+        notches: delta / 100,
+      );
+      for (final (name, next) in [
+        (
+          'a zoom',
+          [
+            FlickEvent(
+              40000,
+              (_) => tester.sendKeyDownEvent(LogicalKeyboardKey.controlLeft),
+            ),
+            notch(50000, const Offset(0, -100)),
+            FlickEvent(
+              60000,
+              (_) => tester.sendKeyUpEvent(LogicalKeyboardKey.controlLeft),
+            ),
+          ],
+        ),
+        ('a drag', rig.drag(List.filled(4, -10), at: 50000)),
+      ]) {
+        await rig.play([notch(0, const Offset(100, 0)), ...next]);
+
+        expect(rig.moved, 1, reason: name);
+        rig.viewer.zoom.reset(animate: false);
+        await rig.goHome();
+      }
+    }, variant: _macOS);
+
     testWidgets('a light flick whose trackpad shows only as momentum begins '
         'moves one item', (tester) async {
       final rig = await FlickRig.pump(tester);
