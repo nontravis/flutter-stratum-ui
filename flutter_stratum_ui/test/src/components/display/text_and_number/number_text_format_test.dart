@@ -204,6 +204,13 @@ void main() {
     }
   });
 
+  test('a unit the locale puts before the digits stays in the number', () {
+    _expectParts(
+      numberTextPartsOf(1000, locale: const Locale('sw'), isCompact: true),
+      number: 'elfu\u00a01',
+    );
+  });
+
   test('rounding goes half away from zero on the true value', () {
     expect(numberTextPartsOf(0.125, locale: _en)!.decimal, '.13');
     expect(numberTextPartsOf(-0.125, locale: _en)!.decimal, '.13');
@@ -332,6 +339,25 @@ void main() {
         () => _phrase(-0.04, isCompact: true, readsTrend: true),
         '0',
         'Minus 0.04',
+      ),
+      for (final readsTrend in [false, true])
+        (
+          'a compact number whose full form rounds to zero reads as shown, '
+              'trend $readsTrend',
+          () => _phrase(
+            -0.4,
+            isCompact: true,
+            decimals: 0,
+            readsTrend: readsTrend,
+          ),
+          '${_minus}0.4',
+          readsTrend ? 'Down 0.4' : 'Minus 0.4',
+        ),
+      (
+        'a compact range with an end whose full form rounds to zero',
+        () => _range(-0.4, 5678, isCompact: true, unitLabel: 'baht'),
+        '$_minus฿0.4 - ฿5.7K',
+        'Minus 0.4 to 5,678 baht',
       ),
       (
         'about, en',

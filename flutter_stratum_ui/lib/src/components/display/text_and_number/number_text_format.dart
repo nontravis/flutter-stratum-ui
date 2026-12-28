@@ -34,7 +34,10 @@ class NumberTextParts {
   /// The decimal mark and the decimals, such as ".00", or empty.
   final String decimal;
 
-  /// The locale's short unit, such as "K", or empty.
+  /// The locale's short unit after the digits, such as "K", or empty.
+  ///
+  /// A unit the locale puts before them, such as Swahili "elfu", stays in
+  /// [number].
   final String compactUnit;
 
   /// -1, 0, or 1, after rounding.
@@ -169,7 +172,8 @@ NumberTextWords numberTextWordsOf(
 /// Joins the parts into the text shown and the text read.
 ///
 /// - [to]: the end of a range; null with [isRange] is a missing end.
-/// - [fullFrom], [fullTo]: what a compact number reads; null reads as shown.
+/// - [fullFrom], [fullTo]: what a compact number reads; null, or one that
+///   rounds to zero when the number shown does not, reads as shown.
 /// - [readsTrend]: reads up and down in place of plus and minus.
 @internal
 NumberTextPhrase numberTextOf({
@@ -199,10 +203,14 @@ NumberTextPhrase numberTextOf({
     if (suffix != null && showSuffixSpace) ' ',
     ?suffix,
   ].join();
-  List<String> readEnd(NumberTextParts parts, NumberTextParts? full) => [
-    _directionWord(parts, full ?? parts, words, readsTrend: readsTrend),
-    _digitsOf(full ?? parts),
-  ];
+  List<String> readEnd(NumberTextParts parts, NumberTextParts? full) {
+    final showsMoreThanFull = parts.direction != 0 && full?.direction == 0;
+    final read = showsMoreThanFull ? parts : full ?? parts;
+    return [
+      _directionWord(parts, read, words, readsTrend: readsTrend),
+      _digitsOf(read),
+    ];
+  }
 
   final unit = suffix ?? prefix ?? '';
   return NumberTextPhrase(
