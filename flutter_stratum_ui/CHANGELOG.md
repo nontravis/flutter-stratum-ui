@@ -12,6 +12,10 @@
 - Breaking: the bars of `StratumBarChart` grow with their place, to 70% of it and up to 40 px, instead of stopping at
   12 px, and its loading bars follow the same widths. Pass `maxBarWidth: 12` to keep the old cap; a debug build
   stops when it is not a finite number above 0.
+- `StratumBar` takes `downValue`, a second amount that hangs down from the zero line in the same place, and
+  `downColor`. `StratumBarChart.downColor` (red) colors the rest, and `seriesLabel` and `downSeriesLabel` name the
+  two amounts to a screen reader. A debug build stops when an amount of such a bar is
+  below zero.
 - `StratumChartBarItem` takes `customWidth`, from 12 to 40 px; a debug build stops outside that range.
 - Breaking: `StratumBarChart` draws no gray track behind its bars by default. Pass `showBackground: true` to keep the
   old look.

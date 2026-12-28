@@ -43,6 +43,9 @@ Widget _chart(
   String Function(num value)? formatValue,
   WidgetStyle? customStyle,
   bool showBackground = false,
+  String? seriesLabel,
+  String? downSeriesLabel,
+  ColorEnum downColor = ColorEnum.red,
 }) => SizedBox(
   width: 400,
   child: StratumBarChart(
@@ -51,6 +54,9 @@ Widget _chart(
     formatValue: formatValue,
     customStyle: customStyle,
     showBackground: showBackground,
+    seriesLabel: seriesLabel,
+    downSeriesLabel: downSeriesLabel,
+    downColor: downColor,
     bars: bars,
     from: _from,
     to: _to,
@@ -74,6 +80,28 @@ Future<BarChartData> _data(
 
 BarChartRodData _rod(BarChartData data, int index) =>
     data.barGroups[index].barRods.single;
+
+/// A bar whose amounts skip the checks of a debug build, as in a release one.
+class _UncheckedBar extends Fake implements StratumBar {
+  new({required this.label, required this.value, this.downValue});
+
+  @override
+  final String label;
+  @override
+  final num value;
+  @override
+  final num? downValue;
+  @override
+  ColorEnum? get color => null;
+  @override
+  ColorEnum? get downColor => null;
+}
+
+const _incomeAndExpense = StratumBar(
+  label: 'May 2026',
+  value: 7000,
+  downValue: 4000,
+);
 
 /// Seven bars in a plot 300 px wide: the compact layout draws no value
 /// numbers, and its plot sits 2 px in from each side.
@@ -722,6 +750,231 @@ void main() {
       }
 
       expect(failures, isEmpty);
+    });
+  });
+
+  group('a down value', () {
+    testWidgets('a down value hangs from the zero line in its own place', (
+      tester,
+    ) async {
+      await tester.pumpWidget(themedHost(_chart(const [_incomeAndExpense])));
+
+      final plot = tester.getRect(find.byType(BarChart));
+      final [up, down] = drawnRods(tester);
+      expect(up.bottom, closeTo(plot.center.dy, 0.01));
+      expect(up.height, closeTo(plot.height * 7000 / 20000, 0.01));
+      expect(down.top, closeTo(plot.center.dy, 0.01));
+      expect(down.height, closeTo(plot.height * 4000 / 20000, 0.01));
+      expect((down.left, down.width), (up.left, up.width));
+    });
+
+    testWidgets("a down value takes red, then the chart's down color, then "
+        "the bar's own", (tester) async {
+      Future<void> expectDownColor(
+        ColorEnum expected,
+        StratumBar bar, {
+        ColorEnum downColor = ColorEnum.red,
+      }) async {
+        await tester.pumpWidget(
+          themedHost(_chart([bar], downColor: downColor)),
+        );
+        final context = tester.element(find.byType(StratumBarChart));
+        final rods = tester
+            .widget<BarChart>(find.byType(BarChart))
+            .data
+            .barGroups
+            .single
+            .barRods;
+        expect(
+          [for (final rod in rods) rod.color],
+          [
+            chartColorOf(context, ColorEnum.brand),
+            chartColorOf(context, expected),
+          ],
+        );
+      }
+
+      await expectDownColor(ColorEnum.red, _incomeAndExpense);
+      await expectDownColor(
+        ColorEnum.orange,
+        _incomeAndExpense,
+        downColor: ColorEnum.orange,
+      );
+      await expectDownColor(
+        ColorEnum.pink,
+        const StratumBar(
+          label: 'a',
+          value: 1,
+          downValue: 1,
+          downColor: ColorEnum.pink,
+        ),
+        downColor: ColorEnum.orange,
+      );
+    });
+
+    testWidgets('the up bar rounds its top and the down bar its bottom', (
+      tester,
+    ) async {
+      final data = await _data(tester, const [_incomeAndExpense]);
+      final radius = Radius.circular(
+        StratumTheme.of(tester.element(find.byType(BarChart))).radius.xs,
+      );
+
+      expect(
+        [for (final rod in data.barGroups.single.barRods) rod.borderRadius],
+        [
+          BorderRadius.vertical(top: radius),
+          BorderRadius.vertical(bottom: radius),
+        ],
+      );
+    });
+
+    testWidgets('the axis counts the down side below zero', (tester) async {
+      await tester.pumpWidget(themedHost(_chart(const [_incomeAndExpense])));
+
+      expect(
+        [
+          for (final row in tester.widgetList<ChartEstimateLine>(
+            find.byType(ChartEstimateLine),
+          ))
+            row.number,
+        ],
+        ['-10,000', '-5,000', '0', '5,000', '10,000'],
+      );
+      expect(
+        tester.getSize(find.byType(StratumBarChart)).height,
+        const StratumChartMetrics().defaultHeightOf(
+          StratumChartLayout.full,
+          isMirrored: true,
+        ),
+      );
+    });
+
+    testWidgets('a down value of zero, or not finite, draws nothing below '
+        'the line', (tester) async {
+      for (final downValue in [0, double.nan, double.infinity]) {
+        await tester.pumpWidget(
+          themedHost(
+            _chart([StratumBar(label: 'a', value: 5, downValue: downValue)]),
+          ),
+        );
+
+        expect(drawnRods(tester), hasLength(1), reason: '$downValue');
+        expect(
+          tester.widget<BarChart>(find.byType(BarChart)).data.minY,
+          0,
+          reason: '$downValue',
+        );
+      }
+    });
+
+    test('a down value below zero, and a value below zero beside a down '
+        'value, stop a debug build', () {
+      for (final (value, downValue) in [(5, -1), (-1, 5)]) {
+        expect(
+          () => StratumBar(label: 'a', value: value, downValue: downValue),
+          throwsAssertionError,
+          reason: '$value and $downValue',
+        );
+      }
+    });
+
+    testWidgets('an amount below zero that reaches the chart draws as zero', (
+      tester,
+    ) async {
+      await tester.pumpWidget(
+        themedHost(
+          _chart([
+            _UncheckedBar(label: 'a', value: 5, downValue: -3),
+            _UncheckedBar(label: 'b', value: -3, downValue: 5),
+          ]),
+        ),
+      );
+
+      final zeroRow = tester.getRect(find.byType(BarChart)).center.dy;
+      final [up, down] = drawnRods(tester);
+      expect(up.bottom, closeTo(zeroRow, 0.01));
+      expect(down.top, closeTo(zeroRow, 0.01));
+      expect(down.left, greaterThan(up.right));
+    });
+
+    testWidgets('one track stands behind both', (tester) async {
+      await tester.pumpWidget(
+        themedHost(_chart(const [_incomeAndExpense], showBackground: true)),
+      );
+      final data = tester.widget<BarChart>(find.byType(BarChart)).data;
+      final [up, down] = [
+        for (final rod in data.barGroups.single.barRods) rod.backDrawRodData,
+      ];
+
+      expect(up.show, isTrue);
+      expect((up.fromY, up.toY), (data.minY, data.maxY));
+      expect(down.show, isFalse);
+    });
+
+    testWidgets('a reader hears both amounts as given', (tester) async {
+      final handle = tester.ensureSemantics();
+      await tester.pumpWidget(
+        themedHost(
+          _chart(
+            const [
+              StratumBar(label: 'Apr 2026', value: 900),
+              _incomeAndExpense,
+            ],
+            seriesLabel: 'Income',
+            downSeriesLabel: 'Expense',
+          ),
+        ),
+      );
+      expect(chartReadingPoints(tester), [
+        'Apr 2026, 900',
+        'May 2026, Income 7,000, Expense 4,000',
+      ]);
+      expect(
+        chartReadingLabel(tester),
+        endsWith('Latest Income 7,000, Expense 4,000'),
+      );
+
+      await tester.pumpWidget(themedHost(_chart(const [_incomeAndExpense])));
+      expect(chartReadingPoints(tester), ['May 2026, 7,000, 4,000']);
+      handle.dispose();
+    });
+
+    testWidgets('a run of many bars reads the low and high of each series', (
+      tester,
+    ) async {
+      final handle = tester.ensureSemantics();
+      await tester.pumpWidget(
+        themedHost(
+          _chart(
+            [
+              for (var i = 0; i < 40; i++)
+                StratumBar(
+                  label: 'd$i',
+                  value: i,
+                  downValue: i < 20 ? null : 200 - i,
+                ),
+            ],
+            seriesLabel: 'Income',
+            downSeriesLabel: 'Expense',
+          ),
+        ),
+      );
+
+      final runs = chartReadingPoints(tester);
+      expect(runs, hasLength(32));
+      expect(runs.first, 'd0 to d0, low 0, high 0, last 0');
+      expect(
+        runs.last,
+        'd38 to d39, low Income 38, Expense 161, '
+        'high Income 39, Expense 162, last Income 39, Expense 161',
+      );
+      handle.dispose();
+    });
+
+    test('an empty series label asserts', () {
+      expect(() => _chart(const [], seriesLabel: ''), throwsAssertionError);
+      expect(() => _chart(const [], downSeriesLabel: ''), throwsAssertionError);
     });
   });
 

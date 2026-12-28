@@ -115,7 +115,8 @@ class ChartReadFormat {
 /// Returns the one-line summary of a chart: the [type] word, or the no-data
 /// word of an empty chart, then the
 /// [period] it covers, the [today] it marks, its [latest] value, and its
-/// [change], each only when given.
+/// [change], each only when given. A [latestText] is the latest value in words
+/// and stands in for [latest].
 ///
 /// Internal: no barrel exports this file.
 String chartSummary(
@@ -124,8 +125,11 @@ String chartSummary(
   ChartDates? period,
   String? today,
   num? latest,
+  String? latestText,
   String? change,
 }) {
+  final latestWords =
+      latestText ?? (latest == null ? null : format.value(latest));
   return [
     type,
     if (period != null)
@@ -134,7 +138,7 @@ String chartSummary(
         format.date(period.to),
       ),
     ?today,
-    if (latest != null) format.labels.chartLatest(format.value(latest)),
+    if (latestWords != null) format.labels.chartLatest(latestWords),
     ?change,
   ].join(_partSeparator);
 }
@@ -331,22 +335,58 @@ String _runLabel(
 Rect _stretch(double left, double right, Rect band) =>
     Rect.fromLTRB(left, band.top, right, band.bottom);
 
+/// The values of one bar as words: 'Income 7,000, Expense 4,000', or the
+/// value alone when the bar has one value.
+@internal
+String chartBarValuesText(
+  ChartReadFormat format, {
+  required num value,
+  num? downValue,
+  String? seriesLabel,
+  String? downSeriesLabel,
+}) {
+  if (downValue == null) return format.value(value);
+  return [
+    _namedValue(seriesLabel, format.value(value)),
+    _namedValue(downSeriesLabel, format.value(downValue)),
+  ].join(_partSeparator);
+}
+
+String _namedValue(String? name, String value) =>
+    name == null ? value : '$name $value';
+
 /// Returns the nodes of a bar chart: one for each bar over its slot, or,
 /// with more bars than the budget, one for each run of neighboring bars
 /// read as its first and last label and its low, high, and last value.
+///
+/// A bar with an entry in [downValues] reads both its values, and a run the
+/// low, high, and last of each series.
 ///
 /// Internal: no barrel exports this file.
 List<ChartReadingNode> chartBarNodes(
   ChartReadFormat format, {
   required List<String> labels,
   required List<double> values,
+  required List<double?> downValues,
+  String? seriesLabel,
+  String? downSeriesLabel,
 }) {
   final count = labels.length;
+  String words(num value, num? downValue) => chartBarValuesText(
+    format,
+    value: value,
+    downValue: downValue,
+    seriesLabel: seriesLabel,
+    downSeriesLabel: downSeriesLabel,
+  );
   if (count <= chartNodeBudget) {
     return [
       for (var i = 0; i < count; i++)
         ChartReadingNode(
-          label: format.labels.chartPoint(labels[i], format.value(values[i])),
+          label: format.labels.chartPoint(
+            labels[i],
+            words(values[i], downValues[i]),
+          ),
           rect: Rect.fromLTRB(i / count, 0, (i + 1) / count, 1),
         ),
     ];
@@ -357,6 +397,8 @@ List<ChartReadingNode> chartBarNodes(
         format,
         labels,
         values,
+        downValues,
+        words,
         run * count ~/ chartNodeBudget,
         (run + 1) * count ~/ chartNodeBudget,
       ),
@@ -368,18 +410,23 @@ List<ChartReadingNode> _barRun(
   ChartReadFormat format,
   List<String> labels,
   List<double> values,
+  List<double?> downValues,
+  String Function(num value, num? downValue) words,
   int start,
   int end,
 ) {
   if (end <= start) return const [];
+  final extent = _Extent.of(values.sublist(start, end));
+  final downs = downValues.sublist(start, end).nonNulls;
+  final downExtent = downs.isEmpty ? null : _Extent.of(downs);
   return [
     ChartReadingNode(
-      label: _runLabel(
-        format,
-        null,
+      label: format.labels.chartBucket(
         labels[start],
         labels[end - 1],
-        values.sublist(start, end),
+        words(extent.low, downExtent?.low),
+        words(extent.high, downExtent?.high),
+        words(values[end - 1], downValues[end - 1]),
       ),
       rect: Rect.fromLTRB(start / labels.length, 0, end / labels.length, 1),
     ),

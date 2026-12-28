@@ -80,16 +80,25 @@ Widget linePlot({
 }
 
 /// One bar of a [barPlot]: its [value] from the baseline at 0, drawn in
-/// [color].
+/// [color], and the amount [down] hanging below it in [downColor], or null for
+/// a bar of one value.
 class BarPlotBar {
-  const new({required this.value, required this.color});
+  const new({
+    required this.value,
+    required this.color,
+    this.down,
+    this.downColor,
+  });
 
   final double value;
   final Color color;
+  final double? down;
+  final Color? downColor;
 }
 
-/// Builds a bar plot with one rod per entry of [bars] over the y range
-/// [minY] to [maxY]; no bars draws nothing.
+/// Builds a bar plot with one rod per entry of [bars], and a second one under
+/// it for a down value, over the y range [minY] to [maxY]; no bars draws
+/// nothing.
 ///
 /// Each rod grows from the zero baseline, [rodWidth] wide, and rounds by
 /// [radius] at its free end only: the top of a positive bar, the bottom of a
@@ -97,7 +106,8 @@ class BarPlotBar {
 /// bar `i` of `n` is centered at `(i + 0.5) / n` of the plot width, where the
 /// markers and the reading nodes expect it. The plot draws no axis, grid, or
 /// border. Touch is off. A non-null [track] draws a rod of that color behind
-/// each bar from [minY] to [maxY], rounded like the bar.
+/// each bar from [minY] to [maxY], rounded like the bar, or like the upper rod
+/// of a bar with a down value.
 Widget barPlot({
   required List<BarPlotBar> bars,
   required double rodWidth,
@@ -109,6 +119,22 @@ Widget barPlot({
   Color? track,
 }) {
   final freeEnd = Radius.circular(radius);
+  BarChartRodData rodTo(double end, Color? color, {Color? track}) =>
+      BarChartRodData(
+        fromY: _baseline,
+        toY: end,
+        color: color,
+        width: rodWidth,
+        borderRadius: end < 0
+            ? BorderRadius.vertical(bottom: freeEnd)
+            : BorderRadius.vertical(top: freeEnd),
+        backDrawRodData: BackgroundBarChartRodData(
+          show: track != null,
+          fromY: minY,
+          toY: maxY,
+          color: track,
+        ),
+      );
   return BarChart(
     BarChartData(
       minY: minY,
@@ -125,22 +151,11 @@ Widget barPlot({
         for (var index = 0; index < bars.length; index++)
           BarChartGroupData(
             x: index,
+            groupVertically: bars[index].down != null,
             barRods: [
-              BarChartRodData(
-                fromY: _baseline,
-                toY: bars[index].value,
-                color: bars[index].color,
-                width: rodWidth,
-                borderRadius: bars[index].value < 0
-                    ? BorderRadius.vertical(bottom: freeEnd)
-                    : BorderRadius.vertical(top: freeEnd),
-                backDrawRodData: BackgroundBarChartRodData(
-                  show: track != null,
-                  fromY: minY,
-                  toY: maxY,
-                  color: track,
-                ),
-              ),
+              rodTo(bars[index].value, bars[index].color, track: track),
+              if (bars[index].down case final down?)
+                rodTo(-down, bars[index].downColor),
             ],
           ),
       ],

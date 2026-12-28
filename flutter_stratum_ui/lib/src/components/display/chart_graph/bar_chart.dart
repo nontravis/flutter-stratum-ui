@@ -3,6 +3,8 @@
 /// @docImport 'package:flutter_stratum_ui/src/components/display/chart_graph/line_chart.dart';
 library;
 
+import 'dart:math' as math;
+
 import 'package:flutter_stratum_ui/src/components/common/base/stateful_widget.dart';
 import 'package:flutter_stratum_ui/src/components/common/layout/container_layout.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/chart/stratum_bar.dart';
@@ -26,24 +28,27 @@ import 'package:material_ui/material_ui.dart' hide Badge;
 ///
 /// Also called: Column Chart, Vertical Bar Chart.
 ///
-/// A [StratumBar] draws in its own `color`, or in [color] when it has none.
-/// A positive bar grows up from the baseline and a negative one hangs down;
-/// bars share one scale that always includes zero, and a value that is not
-/// finite draws as zero. Bars sit in the order given, left to right, or right
-/// to left in right-to-left text. Each bar takes 70% of its place, from 12 px
-/// to [maxBarWidth], and narrows when 12 px do not fit. The period [from] to
-/// [to] names the span the bars cover; [showTopDates] and [showBottomDates]
-/// label its first and last date above and below the plot. While [loading] the
-/// plot is placeholder rods in the skeleton shimmer, held still while motion is
-/// reduced; with no bar the grid draws empty and reads the no-data word. Fills
-/// the parent's width at the default chart height of its layout, taller when a
-/// value is below zero, or at [customHeight], and keeps that height; the parent
-/// must give a bounded width. A date label shows two lines
-/// at most and ends in an ellipsis when cut. When the date rows would leave
-/// the plot under half the height, or the today card would cover them, the
-/// top date row hides first, then the bottom one. The bars move to new values
-/// over the theme's motion, at once while `context.reducesMotion` is true. It
-/// takes no touch, hover, or focus.
+/// A [StratumBar] draws in its own `color`, or in [color] when it has none. A
+/// positive bar grows up from the baseline and a negative one hangs down; bars
+/// share one scale that always includes zero, and a value that is not finite
+/// draws as zero. A bar with a `downValue` hangs that amount down from the
+/// baseline in the same place, in its own `downColor` or in [downColor], and
+/// the axis counts it below zero. Bars sit in the order given, left to right,
+/// or right to left in right-to-left text. Each bar takes 70% of its place,
+/// from 12 px to [maxBarWidth], and narrows when 12 px do not fit. The period
+/// [from] to [to] names the span the bars cover; [showTopDates] and
+/// [showBottomDates] label its first and last date above and below the plot.
+/// While [loading] the plot is placeholder rods in the skeleton shimmer, held
+/// still while motion is reduced; with no bar the grid draws empty and reads
+/// the no-data word. Fills the parent's width at the default chart height of
+/// its layout, taller when a value or a down value lies below the baseline,
+/// or at [customHeight], and keeps that height; the parent must give a
+/// bounded width. A date label shows
+/// two lines at most and ends in an ellipsis when cut. When the date rows would
+/// leave the plot under half the height, or the today card would cover them,
+/// the top date row hides first, then the bottom one. The bars move to new
+/// values over the theme's motion, at once while `context.reducesMotion` is
+/// true. It takes no touch, hover, or focus.
 ///
 /// ## Use when
 ///
@@ -67,6 +72,9 @@ import 'package:material_ui/material_ui.dart' hide Badge;
 /// - Reads one node over each bar's slot, as "Mon, 4", so touch lands on the
 ///   bar under the finger; with more than 32 bars, neighboring bars share a
 ///   node read as first and last label, low, high, and last value
+/// - Reads both amounts of a bar with a `downValue` as given, each after its
+///   [seriesLabel] or [downSeriesLabel], as "May 2026, Income 7,000,
+///   Expense 4,000"
 /// - [chartTypeLabel] replaces the type word and [semanticsLabel] replaces the
 ///   whole summary; [formatValue] words the values it reads
 /// - Tells bars apart by more than color when the app pairs each with a
@@ -90,6 +98,9 @@ class StratumBarChart extends StratumStatefulWidget {
     this.today,
     this.todayLabel,
     this.maxBarWidth = 40,
+    this.seriesLabel,
+    this.downSeriesLabel,
+    this.downColor = ColorEnum.red,
     this.formatValue,
     this.chartTypeLabel,
     this.semanticsLabel,
@@ -110,6 +121,16 @@ class StratumBarChart extends StratumStatefulWidget {
          noDataLabel != '',
          'StratumBarChart.noDataLabel must not be empty; pass null for the '
          'built-in no-data label.',
+       ),
+       assert(
+         seriesLabel != '',
+         'StratumBarChart.seriesLabel must not be empty; pass null for no '
+         'name.',
+       ),
+       assert(
+         downSeriesLabel != '',
+         'StratumBarChart.downSeriesLabel must not be empty; pass null for no '
+         'name.',
        ),
        assert(
          chartTypeLabel != '',
@@ -150,12 +171,24 @@ class StratumBarChart extends StratumStatefulWidget {
   /// Whether the row at zero draws its line, darker than the others.
   final bool showBaseRow;
 
-  /// Whether a gray track as tall as the plot draws behind each bar.
+  /// Whether a gray track as tall as the plot draws behind each bar, one for
+  /// both amounts of a bar with a `downValue`.
   final bool showBackground;
 
   /// The widest a bar draws, in logical px, while [loading] too; a finite
   /// number above 0.
   final double maxBarWidth;
+
+  /// The name a screen reader reads before a bar's `value` when the bar has a
+  /// `downValue`, such as "Income"; null reads the amount alone.
+  final String? seriesLabel;
+
+  /// The name read before a bar's `downValue`, such as "Expense"; null reads
+  /// the amount alone.
+  final String? downSeriesLabel;
+
+  /// The color of the down values whose [StratumBar] has no `downColor`.
+  final ColorEnum downColor;
 
   /// Whether the first and last date of the period label the plot above it,
   /// formatted from the locale, in the Buddhist era under Thai.
@@ -206,15 +239,16 @@ class _StratumBarChartState extends State<StratumBarChart> {
   Widget build(BuildContext context) {
     final theme = StratumTheme.of(context, themeMode: widget.themeMode);
     final motion = ChartMotion.of(context, theme.animation);
-    final values = [for (final bar in widget.bars) _finite(bar.value)];
+    final values = [for (final bar in widget.bars) _valueOf(bar)];
+    final downValues = [for (final bar in widget.bars) _downValueOf(bar)];
+    final low = math.min(_lowest(values), -_highest(downValues.nonNulls));
     // A loading chart draws placeholder rods that stand on the plot's bottom,
     // so its rows come from no values and the base row sits there too. The
     // frame's direction still follows the bars, so its height holds.
-    final scaled = widget.loading ? const <double>[] : values;
     final grid = ChartGrid(
-      low: _lowest(scaled),
-      high: _highest(scaled),
-      isMirrored: _lowest(values) < 0,
+      low: widget.loading ? 0 : low,
+      high: widget.loading ? 0 : _highest(values),
+      isMirrored: low < 0,
       layout: widget.layout,
       showNumbers: widget.showNumbers,
       showGridRows: widget.showGridRows,
@@ -230,6 +264,11 @@ class _StratumBarChartState extends State<StratumBarChart> {
             color: chartColorOf(
               context,
               widget.bars[index].color ?? widget.color ?? ColorEnum.brand,
+            ),
+            down: downValues[index],
+            downColor: chartColorOf(
+              context,
+              widget.bars[index].downColor ?? widget.downColor,
             ),
           ),
       ],
@@ -247,7 +286,7 @@ class _StratumBarChartState extends State<StratumBarChart> {
     final dates = ChartDates(from: widget.from, to: widget.to);
     final today = _today();
     return ChartReading(
-      label: _label(context, format, values, today),
+      label: _label(context, format, values, downValues, today),
       child: ContainerLayout(
         style: widget.resolveStyle(
           context,
@@ -259,7 +298,7 @@ class _StratumBarChartState extends State<StratumBarChart> {
           loading: widget.loading,
           motion: motion,
           grid: grid,
-          overlay: _overlay(format, values),
+          overlay: _overlay(format, values, downValues),
           topDates: widget.showTopDates ? dates : null,
           bottomDates: widget.showBottomDates ? dates : null,
           today: today,
@@ -303,12 +342,24 @@ class _StratumBarChartState extends State<StratumBarChart> {
 
   double _finite(num value) => value.isFinite ? value.toDouble() : 0;
 
+  /// The value of [bar] as drawn and read, never below zero beside a down
+  /// value.
+  double _valueOf(StratumBar bar) => bar.downValue == null
+      ? _finite(bar.value)
+      : math.max(0, _finite(bar.value));
+
+  /// The down value of [bar] as an amount at or above zero, or null for none.
+  double? _downValueOf(StratumBar bar) => switch (bar.downValue) {
+    null => null,
+    final downValue => math.max(0, _finite(downValue)),
+  };
+
   /// The lowest value, or zero when none hangs below it.
   double _lowest(List<double> values) =>
       values.fold(0.0, (low, value) => value < low ? value : low);
 
   /// The highest value, or zero when none rises above it.
-  double _highest(List<double> values) =>
+  double _highest(Iterable<double> values) =>
       values.fold(0.0, (top, value) => value > top ? value : top);
 
   /// The loading word while loading, the no-data word with no bar, else the
@@ -317,6 +368,7 @@ class _StratumBarChartState extends State<StratumBarChart> {
     BuildContext context,
     ChartReadFormat format,
     List<double> values,
+    List<double?> downValues,
     ChartToday? today,
   ) {
     final labels = format.labels;
@@ -334,18 +386,31 @@ class _StratumBarChartState extends State<StratumBarChart> {
           type: widget.chartTypeLabel ?? labels.chartTypeBar,
           period: ChartDates(from: widget.from, to: widget.to),
           today: today?.readingOf(context),
-          latest: values.last,
+          latestText: chartBarValuesText(
+            format,
+            value: values.last,
+            downValue: downValues.last,
+            seriesLabel: widget.seriesLabel,
+            downSeriesLabel: widget.downSeriesLabel,
+          ),
         );
   }
 
   /// One node for each bar over its slot, none while loading or with no bar.
-  Widget? _overlay(ChartReadFormat format, List<double> values) {
+  Widget? _overlay(
+    ChartReadFormat format,
+    List<double> values,
+    List<double?> downValues,
+  ) {
     if (widget.loading || widget.bars.isEmpty) return null;
     return ChartReadingOverlay(
       nodes: chartBarNodes(
         format,
         labels: [for (final bar in widget.bars) bar.label],
         values: values,
+        downValues: downValues,
+        seriesLabel: widget.seriesLabel,
+        downSeriesLabel: widget.downSeriesLabel,
       ),
     );
   }

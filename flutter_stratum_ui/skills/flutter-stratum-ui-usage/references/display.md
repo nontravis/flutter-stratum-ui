@@ -1180,6 +1180,12 @@ chart `slices: [StratumPieSlice(label: 'Direct', value: 28, color: ColorEnum.bra
   draws a gray track as tall as the plot behind each bar. Each bar takes 70% of its place, 12 px at least and
   **`maxBarWidth`** (default `40`, a finite number above 0) at most; bars too many for 12 px narrow down instead.
   The loading bars take the same widths.
+- **`StratumBar.downValue`** — a second amount that hangs down from the zero line in the same place, such as an
+  expense under an income: `StratumBar(label: 'May 2026', value: 7000, downValue: 4000)`. Give both amounts at or
+  above zero (below zero asserts, and draws as zero in release); the axis counts the lower half below zero, and one
+  track stands behind both. Its color is the bar's **`downColor`**, else the chart's **`downColor`** (default
+  `red`). **`seriesLabel`** and **`downSeriesLabel`** name the two amounts to a screen reader, as "May 2026, Income
+  7,000, Expense 4,000"; with null it reads the amounts alone, the up one first, and an empty text asserts.
 - **`StratumPieChart.slices`** — `StratumPieSlice`s (`label`, `value`, `color`) drawn as a donut, clockwise from three
   o'clock; a slice of zero, negative, or non-finite value draws nothing. **`customSize`** sets the side of the round
   ring.
@@ -1187,7 +1193,7 @@ chart `slices: [StratumPieSlice(label: 'Direct', value: 28, color: ColorEnum.bra
   **`showNumbers`**, **`showGridRows`**, **`showBaseRow`**, **`showTopDates`** and **`showBottomDates`** (the first and
   last date, one row above and one below the plot); **`formatValue`** words the numbers and the reading, such as with a
   unit; **`customHeight`** replaces the frame's default height (`StratumChartMetrics` `fullHeight` 268, `fullMirroredHeight` 474,
-  `compactHeight` 150, `compactMirroredHeight` 300; a value below zero picks the mirrored height, so the data's sign
+  `compactHeight` 150, `compactMirroredHeight` 300; a value below zero, or a `downValue` above it, picks the mirrored height, so the data's sign
   sets the direction and a data change across zero changes the height at once). The frame
   keeps that height and never grows: a date label shows two lines at most and ends in an ellipsis; the change marker
   gives way in a frame shorter than its percent, whether `customHeight` or the parent's tight height sets it, and the
@@ -1225,8 +1231,8 @@ chart `slices: [StratumPieSlice(label: 'Direct', value: 28, color: ColorEnum.bra
   and `customWidth` (12 to 40 px; unset, 12 px or the width the parent gives).
 - **`customStyle`** — a `WidgetStyle` laid over each widget's theme look.
 
-**Variants:** `color` any `ColorEnum` hue; line, area, and several lines; bars with a negative value; full and compact
-layout; loading and no data.
+**Variants:** `color` any `ColorEnum` hue; line, area, and several lines; bars with a negative value or a
+`downValue`; full and compact layout; loading and no data.
 
 **Slots:** —
 

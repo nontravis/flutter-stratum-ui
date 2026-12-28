@@ -287,6 +287,41 @@ void main() {
     }
   });
 
+  testWidgets('adapter keeps equal slots when only some bars have a down '
+      'value', (tester) async {
+    const color = Color(0xFF2196F3);
+    await tester.pumpWidget(
+      Directionality(
+        textDirection: TextDirection.ltr,
+        child: SizedBox(
+          width: 200,
+          height: 100,
+          child: barPlot(
+            bars: const [
+              BarPlotBar(value: 6, color: color, down: 4, downColor: color),
+              BarPlotBar(value: 6, color: color),
+            ],
+            rodWidth: 12,
+            radius: 4,
+            minY: -10,
+            maxY: 10,
+            duration: Duration.zero,
+            curve: Curves.easeInOutSine,
+          ),
+        ),
+      ),
+    );
+
+    final plot = tester.getRect(find.byType(BarChart));
+    expect(
+      [
+        for (final rod in drawnRods(tester))
+          (rod.center.dx - plot.left) / plot.width,
+      ],
+      [closeTo(0.25, 0.001), closeTo(0.25, 0.001), closeTo(0.75, 0.001)],
+    );
+  });
+
   testWidgets('adapter fills a line area down to zero', (tester) async {
     const color = Color(0xFF2196F3);
     await tester.pumpWidget(
