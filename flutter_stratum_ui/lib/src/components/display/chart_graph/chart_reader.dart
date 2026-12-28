@@ -152,6 +152,7 @@ class ChartReader extends ChangeNotifier
     final isShown = map.indexOf(shown) == index;
     final isTold = isShown && isOwnReading;
     final place = isShown ? shown : map.placeAt(index);
+    _controller.takeOver(_handleTakenOver);
     _ownPlace = place;
     _source = source;
     if (isShown) {
@@ -175,13 +176,20 @@ class ChartReader extends ChangeNotifier
 
   void _attach(StratumChartController next) {
     if (identical(next, _controller)) return;
-    _controller.removeListener(_handleController);
+    _controller
+      ..removeListener(_handleController)
+      ..leave(_handleTakenOver);
     _controller = next..addListener(_handleController);
     _ownPlace = null;
   }
 
   void _handleController() {
     if (!isOwnReading) _ownPlace = null;
+    _refresh();
+  }
+
+  void _handleTakenOver() {
+    _ownPlace = null;
     _refresh();
   }
 
@@ -233,7 +241,9 @@ class ChartReader extends ChangeNotifier
 
   @override
   void dispose() {
-    final controller = _controller..removeListener(_handleController);
+    final controller = _controller
+      ..removeListener(_handleController)
+      ..leave(_handleTakenOver);
     // A chart that leaves the page takes its mark off the charts that share
     // its controller.
     if (_ownPlace case final place? when isOwnReading) {

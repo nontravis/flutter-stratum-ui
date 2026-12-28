@@ -182,6 +182,58 @@ Widget _app(GlobalKey<NavigatorState> navigator, Widget home) =>
 Route<void> _route(Widget page) =>
     PageRouteBuilder<void>(pageBuilder: (_, _, _) => Center(child: page));
 
+/// A page that holds the focus and adds each key it gets to [keys].
+Widget _keyPage(List<LogicalKeyboardKey> keys, {required Widget child}) =>
+    Focus(
+      autofocus: true,
+      onKeyEvent: (_, event) {
+        if (event is KeyDownEvent) keys.add(event.logicalKey);
+        return KeyEventResult.handled;
+      },
+      child: child,
+    );
+
+/// A finger reads a day on [first], then [second] comes under a mouse that
+/// rests where the same day will be.
+Future<TestGesture> _readUnderRestingMouse(
+  WidgetTester tester,
+  List<LogicalKeyboardKey> keys, {
+  required Widget first,
+  required Widget second,
+}) async {
+  const firstKey = Key('first slot');
+  const secondKey = Key('second slot');
+  Widget host({required bool showsSecond}) => themedHost(
+    _keyPage(
+      keys,
+      child: Column(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          SizedBox(key: firstKey, height: 280, child: first),
+          SizedBox(
+            key: secondKey,
+            width: _chartWidth,
+            height: 280,
+            child: showsSecond ? second : null,
+          ),
+        ],
+      ),
+    ),
+  );
+  await tester.pumpWidget(host(showsSecond: true));
+  final under = _over(tester, 2, chart: find.byKey(secondKey));
+  await tester.pumpWidget(host(showsSecond: false));
+  final mouse = await _mouse(tester);
+  await mouse.moveTo(under);
+  await tester.tapAt(_over(tester, 2, chart: find.byKey(firstKey)));
+  await tester.pumpAndSettle();
+  expect(_card, findsOneWidget);
+
+  await tester.pumpWidget(host(showsSecond: true));
+  await tester.pumpAndSettle();
+  return mouse;
+}
+
 final _themes = <String, StratumThemeData>{
   'light': defaultThemeSet.light,
   'dark': defaultThemeSet.dark!,
@@ -521,6 +573,47 @@ void main() {
       await tester.pumpAndSettle();
       expect(_card, findsNothing);
     });
+
+    testWidgets('stay open when a mouse on one takes over the item a finger '
+        'read on the other, and leave Escape to the page once it left', (
+      tester,
+    ) async {
+      final keys = <LogicalKeyboardKey>[];
+      final controller = _controller();
+      final mouse = await _readUnderRestingMouse(
+        tester,
+        keys,
+        first: _line(controller: controller),
+        second: _line(controller: controller),
+      );
+      expect(_card, findsNWidgets(2));
+
+      await mouse.moveTo(Offset.zero);
+      await tester.pumpAndSettle();
+      expect(_card, findsNothing);
+      await tester.sendKeyEvent(LogicalKeyboardKey.escape);
+      expect(keys, [LogicalKeyboardKey.escape]);
+    });
+  });
+
+  testWidgets('a card the app closes while it takes the place of another '
+      'leaves Escape to the page', (tester) async {
+    final keys = <LogicalKeyboardKey>[];
+    final controller = _controller();
+    await _readUnderRestingMouse(
+      tester,
+      keys,
+      first: _line(
+        onHeard: (hit) {
+          if (hit == null) controller.highlighted = null;
+        },
+      ),
+      second: _line(controller: controller),
+    );
+    expect(_card, findsNothing);
+
+    await tester.sendKeyEvent(LogicalKeyboardKey.escape);
+    expect(keys, [LogicalKeyboardKey.escape]);
   });
 
   group('no card shows', () {
@@ -596,16 +689,7 @@ void main() {
     final keys = <LogicalKeyboardKey>[];
     final controller = _controller()..selected = _date(2);
     await tester.pumpWidget(
-      themedHost(
-        Focus(
-          autofocus: true,
-          onKeyEvent: (_, event) {
-            if (event is KeyDownEvent) keys.add(event.logicalKey);
-            return KeyEventResult.handled;
-          },
-          child: _line(controller: controller),
-        ),
-      ),
+      themedHost(_keyPage(keys, child: _line(controller: controller))),
     );
     await tester.pumpAndSettle();
     expect(_texts(tester).first, 'Jan 3, 2026');
@@ -850,6 +934,51 @@ void main() {
       controller.highlighted = _date(9);
       await tester.pump();
       expect(_texts(tester), isNot(contains(wide)));
+    });
+
+    testWidgets('that the card covers build its slot no more while a scroll '
+        'moves the chart', (tester) async {
+      var builds = 0;
+      final wide = 'w' * 24;
+      final scroll = ScrollController();
+      addTearDown(scroll.dispose);
+      await tester.pumpWidget(
+        themedHost(
+          SizedBox(
+            height: 400,
+            child: ListView(
+              controller: scroll,
+              children: [
+                const SizedBox(height: 100),
+                Center(
+                  child: _line(
+                    series: [
+                      _series({0: 0, 5: 9, 9: 1}, pinned: {5: wide}),
+                    ],
+                    controller: _controller(read: _date(5)),
+                    tooltip: StratumChartTooltip(
+                      slotBuilder: (_, _) {
+                        builds++;
+                        return const SizedBox(height: 10);
+                      },
+                    ),
+                  ),
+                ),
+                const SizedBox(height: 2000),
+              ],
+            ),
+          ),
+        ),
+      );
+      await tester.pumpAndSettle();
+      expect(_texts(tester).last, wide);
+      builds = 0;
+
+      scroll.jumpTo(50);
+      await tester.pump();
+      await tester.pump();
+      expect(_texts(tester).last, wide);
+      expect(builds, 0);
     });
 
     testWidgets('leave out those of another line that still show', (

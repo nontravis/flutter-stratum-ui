@@ -1,6 +1,6 @@
 import 'dart:math' as math;
 
-import 'package:flutter/foundation.dart' show internal;
+import 'package:flutter/foundation.dart' show internal, setEquals;
 import 'package:flutter/rendering.dart';
 import 'package:flutter/widgets.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/chart/stratum_chart_hit.dart';
@@ -187,6 +187,8 @@ class _ChartCardHostState extends State<ChartCardHost>
     _isRegistered = isRegistered;
     if (isRegistered) {
       OverlayRegistry.instance.opened(this);
+      // The overlay it replaced may have had the app close this card meanwhile.
+      if (!_isRegistered) OverlayRegistry.instance.closed(this);
     } else {
       OverlayRegistry.instance.closed(this);
     }
@@ -442,25 +444,35 @@ class _CardLayout extends AbstractLayoutBuilder<Set<int>> {
   @override
   RenderAbstractLayoutBuilderMixin<Set<int>, RenderObject> createRenderObject(
     BuildContext context,
-  ) => _RenderCardLayout(geometry);
+  ) => _RenderCardLayout(geometry, card.hit);
 
   @override
   void updateRenderObject(
     BuildContext context,
     _RenderCardLayout renderObject,
-  ) => renderObject.geometry = geometry;
+  ) => renderObject
+    ..hit = card.hit
+    ..geometry = geometry;
 }
 
 class _RenderCardLayout extends RenderShiftedBox
     with
         RenderObjectWithLayoutCallbackMixin,
         RenderAbstractLayoutBuilderMixin<Set<int>, RenderBox> {
-  new(this._geometry) : super(null);
+  new(this._geometry, this._hit) : super(null);
 
   _CardGeometry _geometry;
+  StratumChartHit _hit;
 
   /// Which pinned words the card stands over.
   Set<int> _covered = const {};
+
+  /// Another item has pinned words of its own.
+  set hit(StratumChartHit value) {
+    if (value == _hit) return;
+    _hit = value;
+    _covered = const {};
+  }
 
   set geometry(_CardGeometry value) {
     _geometry = value;
@@ -482,10 +494,12 @@ class _RenderCardLayout extends RenderShiftedBox
 
   @override
   void performLayout() {
-    _covered = const {};
+    // It starts from the words told last, so a card that only moves builds
+    // nothing. A card that drops words may cover them again, hence twice.
     var card = _layOut();
-    final covered = _geometry.pinnedUnder(card);
-    if (covered.isNotEmpty) {
+    for (var pass = 0; pass < 2; pass++) {
+      final covered = _geometry.pinnedUnder(card);
+      if (setEquals(covered, _covered)) break;
       _covered = covered;
       card = _layOut();
     }

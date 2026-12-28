@@ -11,6 +11,7 @@ class StratumChartController extends ChangeNotifier {
   StratumChartPlace? _highlighted;
   StratumChartPlace? _selected;
   bool _isDisposed = false;
+  VoidCallback? _onTakenOver;
 
   /// Whether the app disposed of this controller, so nothing may change it.
   @internal
@@ -32,6 +33,22 @@ class StratumChartController extends ChangeNotifier {
     if (place == _selected) return;
     _selected = place;
     notifyListeners();
+  }
+
+  /// Makes one chart's own input the reader of [highlighted], and tells the
+  /// chart that was. [onTakenOver] is called when another chart takes over.
+  @internal
+  void takeOver(VoidCallback onTakenOver) {
+    final before = _onTakenOver;
+    if (before == onTakenOver) return;
+    _onTakenOver = onTakenOver;
+    before?.call();
+  }
+
+  /// Forgets the chart that gave [onTakenOver], when it leaves.
+  @internal
+  void leave(VoidCallback onTakenOver) {
+    if (_onTakenOver == onTakenOver) _onTakenOver = null;
   }
 
   @override
