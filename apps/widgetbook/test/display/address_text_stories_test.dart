@@ -1,6 +1,7 @@
 import 'package:flutter/gestures.dart' show PointerDeviceKind;
 import 'package:flutter_stratum_ui/src/components/control/icon_button/icon_button.dart';
 import 'package:flutter_stratum_ui/src/components/display/text_and_number/address_text.dart';
+import 'package:flutter_stratum_ui/src/themes/icons/phosphor_icons.g.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart' hide Badge;
 import 'package:stratum_ui_widgetbook/display/address_text.stories.dart'
@@ -91,9 +92,8 @@ void main() {
     await tester.pumpWidget(const SizedBox());
   });
 
-  testWidgets('the High contrast scenario shows a refused copy in words', (
-    tester,
-  ) async {
+  testWidgets('the High contrast scenario shows a refused copy in words, and '
+      'a copy in words with its check', (tester) async {
     await openAccessibilityScenario<StratumAddressText>(
       tester,
       _page,
@@ -101,6 +101,8 @@ void main() {
     );
 
     expect(find.text('Copy failed'), findsOneWidget);
+    expect(find.text('Copied'), findsOneWidget);
+    expect(find.byIcon(PhosphorIconsLight.check), findsOneWidget);
     await tester.pumpWidget(const SizedBox());
   });
 

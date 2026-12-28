@@ -1,3 +1,5 @@
+import 'package:flutter_stratum_ui/src/components/common/model/number_text/stratum_number_sign_display.dart';
+import 'package:flutter_stratum_ui/src/components/common/model/number_text/stratum_number_text_color.dart';
 import 'package:flutter_stratum_ui/src/components/display/text_and_number/number_text.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart' hide Badge;
@@ -82,6 +84,32 @@ void main() {
     final painted = _painted(tester, hidden);
     expect(painted, contains('••••'));
     expect(painted, isNot(matches(RegExp(r'\d'))));
+    await tester.pumpWidget(const SizedBox());
+  });
+
+  testWidgets('the High contrast scenario shows the positive and negative '
+      'colors with a sign and an arrow', (tester) async {
+    await openAccessibilityScenario<StratumNumberText>(
+      tester,
+      _page,
+      StoryNames.highContrast,
+    );
+
+    final colored = [
+      for (final number in tester.widgetList<StratumNumberText>(
+        find.byType(StratumNumberText),
+      ))
+        if (number.textColor != StratumNumberTextColor.primary) number,
+    ];
+    expect(
+      [for (final number in colored) number.textColor],
+      [StratumNumberTextColor.positive, StratumNumberTextColor.negative],
+    );
+    expect(colored.every((number) => number.showTrend), isTrue);
+    expect(
+      colored.map((number) => number.signDisplay),
+      everyElement(StratumNumberSignDisplay.always),
+    );
     await tester.pumpWidget(const SizedBox());
   });
 

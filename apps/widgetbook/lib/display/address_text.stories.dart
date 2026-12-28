@@ -1,8 +1,13 @@
 import 'dart:math' as math;
 
+import 'package:flutter_stratum_ui/src/components/common/l10n/built_in_labels.dart';
+import 'package:flutter_stratum_ui/src/components/common/layout/column_layout.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/address_text/stratum_address_text_layout.dart';
+import 'package:flutter_stratum_ui/src/components/common/model/overlay/stratum_overlay_side.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/widget_style.dart';
 import 'package:flutter_stratum_ui/src/components/display/text_and_number/address_text.dart';
+import 'package:flutter_stratum_ui/src/components/overlay/tooltip/simple_tooltip.dart';
+import 'package:flutter_stratum_ui/src/extensions/context_extension.dart';
 import 'package:flutter_stratum_ui/src/themes/constant/font_size.dart';
 import 'package:material_ui/material_ui.dart' hide Badge;
 import 'package:widgetbook/widgetbook.dart' hide ThemeMode;
@@ -210,7 +215,31 @@ Widget _address(BuildContext context) => StratumAddressText(
 
 const _pointAtCode = SampleText(th: 'ชี้เมาส์ที่โค้ด', en: 'Point at the code');
 const _refusedState = SampleText(th: 'คัดลอกไม่สำเร็จ', en: 'Copy refused');
+const _copiedState = SampleText(th: 'คัดลอกแล้ว', en: 'Copied');
 const _copyOffState = SampleText(th: 'ปิดการคัดลอก', en: 'Copy off');
+
+/// The code under the bubble a press opens, which says [word]; drawn still,
+/// since the app holds one open tooltip at a time.
+Widget _afterPress(
+  BuildContext context,
+  String word, {
+  required bool isCopied,
+}) => ColumnLayout(
+  mainAxisSize: MainAxisSize.min,
+  crossAxisAlignment: CrossAxisAlignment.start,
+  gap: context.theme.space.xs4,
+  children: [
+    StratumSimpleTooltip(text: word, tailSide: StratumOverlaySide.bottom),
+    // ignore: invalid_use_of_internal_member, a picture takes no press.
+    AddressTextBody(
+      _codes.first.valueOf(context),
+      prefix: '0x',
+      showCopyButton: true,
+      isForcedHovered: isCopied,
+      isForcedCopied: isCopied,
+    ),
+  ],
+);
 
 final $Accessibility = _Story(
   scenarios: accessibilityScenarios(
@@ -232,11 +261,22 @@ final $Accessibility = _Story(
           th: 'คำว่าคัดลอกไม่สำเร็จในกรอบข้อความ',
           en: 'The words "Copy failed" in a bubble',
         ),
-        // ignore: invalid_use_of_internal_member, no clipboard refuses here.
-        build: (context) => AddressTextBody(
-          _codes.first.valueOf(context),
-          prefix: '0x',
-          isForcedRefused: true,
+        build: (context) => _afterPress(
+          context,
+          builtInLabelsOf(context).copyFailedLabel,
+          isCopied: false,
+        ),
+      ),
+      AccessibilityState(
+        name: _copiedState,
+        cue: const SampleText(
+          th: 'คำว่าคัดลอกแล้ว และเครื่องหมายถูกที่ปุ่ม',
+          en: 'The word "Copied" and a check on the button',
+        ),
+        build: (context) => _afterPress(
+          context,
+          builtInLabelsOf(context).copiedLabel,
+          isCopied: true,
         ),
       ),
       AccessibilityState(

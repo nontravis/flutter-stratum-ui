@@ -202,7 +202,7 @@ class AddressTextBody extends StatefulWidget {
     this.copiedLabel,
     this.copyFailedLabel,
     this.isForcedHovered = false,
-    this.isForcedRefused = false,
+    this.isForcedCopied = false,
     this.style = const WidgetStyle(),
     this.onCopied,
     this.onCopyFailed,
@@ -224,9 +224,8 @@ class AddressTextBody extends StatefulWidget {
   /// Draws the look under a mouse, for a picture of it with no pointer there.
   final bool isForcedHovered;
 
-  /// Shows the look of a refused copy from the first frame, for a picture of it
-  /// with a clipboard that refuses nothing.
-  final bool isForcedRefused;
+  /// Draws the check of a finished copy, for a picture of it with no press.
+  final bool isForcedCopied;
 
   final VoidCallback? onCopied;
   final ValueChanged<Object>? onCopyFailed;
@@ -267,13 +266,6 @@ class _AddressTextBodyState extends State<AddressTextBody> {
   void didChangeDependencies() {
     super.didChangeDependencies();
     _cut = null;
-    if (widget.isForcedRefused && _lastCopy == 0) {
-      _notice = OverflowNotice(
-        text:
-            widget.copyFailedLabel ?? builtInLabelsOf(context).copyFailedLabel,
-        serial: _lastCopy,
-      );
-    }
   }
 
   @override
@@ -466,7 +458,9 @@ class _AddressTextBodyState extends State<AddressTextBody> {
         _notice != null;
     final fade = context.theme.animation.fast;
     final button = StratumIconButton(
-      icon: _isCopied ? PhosphorIconsLight.check : PhosphorIconsLight.copy,
+      icon: _isCopied || widget.isForcedCopied
+          ? PhosphorIconsLight.check
+          : PhosphorIconsLight.copy,
       // As the bubble with the word fades.
       iconFade: AnimationStyle(
         duration: context.reducesMotion ? Duration.zero : overlayFadeInDuration,

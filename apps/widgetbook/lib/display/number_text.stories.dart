@@ -357,6 +357,8 @@ Widget _amount(BuildContext context) => StratumNumberText(
 const _hiddenState = SampleText(th: 'ซ่อนยอด', en: 'Hidden');
 const _missingState = SampleText(th: 'ไม่มีข้อมูล', en: 'Missing');
 const _loadingState = SampleText(th: 'กำลังโหลด', en: 'Loading');
+const _gainState = SampleText(th: 'กำไร', en: 'Gain');
+const _lossState = SampleText(th: 'ขาดทุน', en: 'Loss');
 const _newBalance = SampleText(th: 'รับเงินเข้า', en: 'Receive money');
 
 final $Accessibility = _Story(
@@ -393,6 +395,34 @@ final $Accessibility = _Story(
           en: 'A skeleton bar in place of the number',
         ),
         build: (context) => const StratumNumberText(12500, loading: true),
+      ),
+      AccessibilityState(
+        name: _gainState,
+        cue: const SampleText(
+          th: 'เครื่องหมายบวกและลูกศรขึ้น',
+          en: 'A plus sign and an up arrow',
+        ),
+        build: (context) => const StratumNumberText(
+          1.25,
+          signDisplay: StratumNumberSignDisplay.always,
+          textColor: StratumNumberTextColor.positive,
+          suffix: '%',
+          showTrend: true,
+        ),
+      ),
+      AccessibilityState(
+        name: _lossState,
+        cue: const SampleText(
+          th: 'เครื่องหมายลบและลูกศรลง',
+          en: 'A minus sign and a down arrow',
+        ),
+        build: (context) => const StratumNumberText(
+          -1.25,
+          signDisplay: StratumNumberSignDisplay.always,
+          textColor: StratumNumberTextColor.negative,
+          suffix: '%',
+          showTrend: true,
+        ),
       ),
     ],
   ),
