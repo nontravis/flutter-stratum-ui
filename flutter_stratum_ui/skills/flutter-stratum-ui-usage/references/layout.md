@@ -527,6 +527,10 @@ beside `style`, which draws the box.
   keep their own shape. A tap surface's hover and press overlay and every focus ring bend the
   same way, a ring from its focus style radius when one is set. A ring that would cross the modal's edge draws on the
   box's inner edge, and a ring on a box the modal trims follows the trimmed outline, so it always shows whole.
+- **Photo at the top of a sheet** — `showIndicatorSpace: false` (default true) starts the content of a bottom or
+  floating sheet at its top edge, the status bar included, with the handle over it. Leave `top` null so the photo comes
+  first. The handle takes the look of the picture under it. A page pushed over it keeps the space, and a centered modal
+  ignores it.
 - **List body** — a body that scrolls itself, such as `ListView.builder`, takes `scrollBody: false`: it then gets the
   height left unwrapped, with no second scroll view around it.
 - **Style and size** — `style: ModalLayoutStyle.bottomSheet`, `.float`, or `.modal`; null picks a centered modal

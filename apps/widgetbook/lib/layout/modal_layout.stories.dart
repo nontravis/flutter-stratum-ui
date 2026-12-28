@@ -10,16 +10,19 @@ import 'package:flutter_stratum_ui/src/components/common/layout/scrim.dart'
     show Scrim;
 import 'package:flutter_stratum_ui/src/components/common/layout/show_modal_layout.dart';
 import 'package:flutter_stratum_ui/src/components/common/layout/stack_layout.dart';
+import 'package:flutter_stratum_ui/src/components/common/model/media/stratum_media_ratio.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/modal_layout/modal_layout_custom_style.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/widget_style.dart';
 import 'package:flutter_stratum_ui/src/components/common/responsive/device_window.dart';
 import 'package:flutter_stratum_ui/src/components/common/responsive/window_size_scope.dart';
 import 'package:flutter_stratum_ui/src/components/common/utility/slot.dart';
+import 'package:flutter_stratum_ui/src/components/display/image/image.dart';
 import 'package:flutter_stratum_ui/src/extensions/context_extension.dart';
 import 'package:flutter_stratum_ui/src/themes/icons/phosphor_icons.g.dart';
 import 'package:material_ui/material_ui.dart' hide Badge;
 import 'package:widgetbook/widgetbook.dart' hide ThemeMode;
 
+import '../display/image_knobs.dart' show samplePicturePath;
 import '../kit/accessibility_scenarios.dart';
 import '../kit/callback_report.dart';
 import '../kit/docs/catalog_docs.dart';
@@ -59,6 +62,8 @@ const _docs = CatalogDocs(
         'round or more, else a bottom sheet; leave the Playground style null to '
         'try it.',
     'Pass scrollBody false for a body that scrolls itself, such as a list.',
+    'Pass showIndicatorSpace false, with no top slot, for a photo that starts '
+        'at the top edge of a sheet, under its handle.',
     'Give a sheet shown with both dismissOnDrag and dismissOnTapOutside '
         'false its own closing action in the body: an iPhone has no back '
         'button and a sheet has no close button.',
@@ -186,6 +191,7 @@ ModalLayout _playgroundModal(
   style: args.style,
   size: args.size,
   showClose: showClose,
+  showIndicatorSpace: args.showIndicatorSpace,
   onClose: onClose,
   borderRadius: args.borderRadius.build(context),
   safeArea: args.safeArea,
@@ -775,6 +781,61 @@ Widget _otpLayout(BuildContext context) => ModalLayout(
   showClose: false,
 );
 
+const _photoScenario = 'Travel: a photo at the top of the sheet';
+
+const _tripTitle = SampleText(
+  th: 'ทริปสุดสัปดาห์ริมทะเล',
+  en: 'A weekend by the sea',
+);
+const _tripBody = SampleText(
+  th: 'สองคืนพร้อมอาหารเช้า เริ่มต้น ฿3,900',
+  en: 'Two nights with breakfast, from ฿3,900.',
+);
+const _tripOpen = SampleText(th: 'ดูทริป', en: 'See the trip');
+const _tripPhoto = SampleText(th: 'ชายหาดยามเย็น', en: 'Beach at dusk');
+
+Widget _photoScene(BuildContext context) => _frame(
+  _RouteStage<void>(
+    open: (stage) => showSheetModal<void>(
+      stage,
+      useRootNavigator: false,
+      builder: _photoLayout,
+    ),
+    screen: (context, open, _) => _appScreen(
+      context,
+      children: [Text(_tripTitle.of(context))],
+      openLabel: _tripOpen,
+      open: open,
+      result: const SizedBox.shrink(),
+    ),
+  ),
+);
+
+/// With no top slot and no indicator space, the photo is the sheet's first
+/// thing, and the handle lies over it.
+Widget _photoLayout(BuildContext context) => ModalLayout(
+  showIndicatorSpace: false,
+  showClose: false,
+  body: Builder(
+    builder: (context) => ColumnLayout(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        StratumImage(
+          image: const AssetImage(samplePicturePath),
+          semanticLabel: _tripPhoto.of(context),
+          ratio: StratumMediaRatio.r16x9,
+        ),
+        ContainerLayout(
+          style: WidgetStyle(
+            padding: EdgeInsets.all(context.theme.space.modalSpace),
+          ),
+          child: Text(_tripBody.of(context)),
+        ),
+      ],
+    ),
+  ),
+);
+
 const _cornersScenario = 'Wallet: statement rows reach every sheet corner';
 
 /// The screen corner radii the device frames offer, in px.
@@ -965,6 +1026,7 @@ final $Example = _Story(
     ExampleScenario(name: _cartScenario, scene: _cartScene),
     ExampleScenario(name: _rideScenario, scene: _rideScene),
     ExampleScenario(name: _otpScenario, scene: _otpScene),
+    ExampleScenario(name: _photoScenario, scene: _photoScene),
     ExampleScenario(name: _cornersScenario, scene: _cornersScene),
   ],
   args: _fixedKnobs(),

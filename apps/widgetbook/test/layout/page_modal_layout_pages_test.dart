@@ -13,6 +13,7 @@ import 'package:flutter_stratum_ui/src/components/common/model/card_layout/card_
 import 'package:flutter_stratum_ui/src/components/common/model/page_layout/page_safe_area.dart';
 import 'package:flutter_stratum_ui/src/components/common/utility/slot.dart';
 import 'package:flutter_stratum_ui/src/components/control/bottom_actions/bottom_actions.dart';
+import 'package:flutter_stratum_ui/src/components/display/image/image.dart';
 import 'package:flutter_stratum_ui/src/themes/constant/window_size.dart';
 import 'package:flutter_stratum_ui/src/themes/icons/phosphor_icons.g.dart';
 import 'package:flutter_stratum_ui/src/themes/theme.dart';
@@ -149,6 +150,7 @@ final _pages = <_Page>[
           'เสื้อยืดผ้าฝ้ายสีครีม',
       'Ride hailing - choose a ride type': 'ไปศูนย์การค้ากลางเมือง',
       'Banking - enter the one-time code': 'ยืนยันตัวตนก่อนโอนเงิน',
+      'Travel - a photo at the top of the sheet': 'ทริปสุดสัปดาห์ริมทะเล',
     },
   ),
 ];
@@ -665,6 +667,47 @@ void main() {
         expect(stage.contains(layout.bottomRight), isTrue, reason: name);
         expect(tester.takeException(), isNull, reason: name);
       }
+    });
+
+    testWidgets('the showIndicatorSpace knob off reaches the layout', (
+      tester,
+    ) async {
+      await modalLayout.open(
+        tester,
+        modalLayout.playground,
+        knobs: {'showIndicatorSpace': 'false'},
+      );
+
+      expect(
+        _layoutsAbove<ModalLayout>(tester)
+            .map((layout) => layout.showIndicatorSpace),
+        contains(false),
+      );
+      expect(tester.takeException(), isNull);
+    });
+
+    testWidgets('the photo Example scene starts its photo at the top edge of '
+        'the sheet', (tester) async {
+      await modalLayout.openExample(
+        tester,
+        'Travel - a photo at the top of the sheet',
+      );
+
+      await tester.tap(find.text('ดูทริป'));
+      // A photo that has not decoded keeps a loading look moving.
+      for (var frame = 0; frame < 10; frame++) {
+        await tester.pump(const Duration(milliseconds: 100));
+      }
+
+      final photo = find.descendant(
+        of: layouts(),
+        matching: find.byType(StratumImage),
+      );
+      expect(
+        tester.getRect(photo).top,
+        closeTo(tester.getRect(layouts()).top, 0.5),
+      );
+      expect(tester.takeException(), isNull);
     });
 
     testWidgets('the corners Example scenario draws filled rows across a '

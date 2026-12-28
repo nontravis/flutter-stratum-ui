@@ -114,6 +114,7 @@ import 'package:stratum_ui_widgetbook/feedback/inline_callout.stories.dart' as _
 import 'package:stratum_ui_widgetbook/feedback/inline_toast.stories.dart' as _stratum_ui_widgetbook_feedback_inline_toast_stories;
 import 'package:stratum_ui_widgetbook/feedback/list_skeleton.stories.dart' as _stratum_ui_widgetbook_feedback_list_skeleton_stories;
 import 'package:stratum_ui_widgetbook/feedback/loading_more.stories.dart' as _stratum_ui_widgetbook_feedback_loading_more_stories;
+import 'package:stratum_ui_widgetbook/feedback/marketing_modal.stories.dart' as _stratum_ui_widgetbook_feedback_marketing_modal_stories;
 import 'package:stratum_ui_widgetbook/feedback/oval_skeleton.stories.dart' as _stratum_ui_widgetbook_feedback_oval_skeleton_stories;
 import 'package:stratum_ui_widgetbook/feedback/placeholder_page.stories.dart' as _stratum_ui_widgetbook_feedback_placeholder_page_stories;
 import 'package:stratum_ui_widgetbook/feedback/progress_bar.stories.dart' as _stratum_ui_widgetbook_feedback_progress_bar_stories;
@@ -288,6 +289,7 @@ final components = <_widgetbook.Component>[
   _stratum_ui_widgetbook_feedback_inline_toast_stories.StratumToastHostComponent,
   _stratum_ui_widgetbook_feedback_list_skeleton_stories.StratumListSkeletonComponent,
   _stratum_ui_widgetbook_feedback_loading_more_stories.StratumLoadingMoreComponent,
+  _stratum_ui_widgetbook_feedback_marketing_modal_stories.StratumMarketingModalComponent,
   _stratum_ui_widgetbook_feedback_oval_skeleton_stories.StratumOvalSkeletonComponent,
   _stratum_ui_widgetbook_feedback_placeholder_page_stories.StratumPlaceholderPageComponent,
   _stratum_ui_widgetbook_feedback_progress_bar_stories.StratumProgressBarComponent,

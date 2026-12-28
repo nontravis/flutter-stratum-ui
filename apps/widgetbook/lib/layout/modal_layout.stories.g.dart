@@ -83,6 +83,7 @@ class ModalLayoutKnobsArgs extends StoryArgs<ModalLayout> {
     Arg<SlotPreset>? tab,
     Arg<SlotPreset>? body,
     Arg<bool>? showClose,
+    Arg<bool>? showIndicatorSpace,
     required Arg<Preset<BorderRadiusGeometry>> borderRadius,
     Arg<bool?>? safeArea,
     Arg<bool?>? reachesTop,
@@ -110,6 +111,11 @@ class ModalLayoutKnobsArgs extends StoryArgs<ModalLayout> {
          EnumArg<SlotPreset>(SlotPreset.slot, values: SlotPreset.values),
        )!,
        this.showCloseArg = $initArg('showClose', showClose, BoolArg(true))!,
+       this.showIndicatorSpaceArg = $initArg(
+         'showIndicatorSpace',
+         showIndicatorSpace,
+         BoolArg(true),
+       )!,
        this.borderRadiusArg = $initArg('borderRadius', borderRadius, null)!,
        this.safeAreaArg = $initArg(
          'safeArea',
@@ -161,6 +167,7 @@ class ModalLayoutKnobsArgs extends StoryArgs<ModalLayout> {
     SlotPreset tab = SlotPreset.slot,
     SlotPreset body = SlotPreset.slot,
     bool showClose = true,
+    bool showIndicatorSpace = true,
     required Preset<BorderRadiusGeometry> borderRadius,
     bool? safeArea = null,
     bool? reachesTop = null,
@@ -176,6 +183,11 @@ class ModalLayoutKnobsArgs extends StoryArgs<ModalLayout> {
        this.tabArg = $initArg('tab', Arg.fixed(tab), null)!,
        this.bodyArg = $initArg('body', Arg.fixed(body), null)!,
        this.showCloseArg = $initArg('showClose', Arg.fixed(showClose), null)!,
+       this.showIndicatorSpaceArg = $initArg(
+         'showIndicatorSpace',
+         Arg.fixed(showIndicatorSpace),
+         null,
+       )!,
        this.borderRadiusArg = $initArg(
          'borderRadius',
          Arg.fixed(borderRadius),
@@ -232,6 +244,8 @@ class ModalLayoutKnobsArgs extends StoryArgs<ModalLayout> {
 
   final Arg<bool> showCloseArg;
 
+  final Arg<bool> showIndicatorSpaceArg;
+
   final Arg<Preset<BorderRadiusGeometry>> borderRadiusArg;
 
   final Arg<bool?>? safeAreaArg;
@@ -262,6 +276,8 @@ class ModalLayoutKnobsArgs extends StoryArgs<ModalLayout> {
 
   bool get showClose => showCloseArg.value;
 
+  bool get showIndicatorSpace => showIndicatorSpaceArg.value;
+
   Preset<BorderRadiusGeometry> get borderRadius => borderRadiusArg.value;
 
   bool? get safeArea => safeAreaArg?.value;
@@ -290,6 +306,7 @@ class ModalLayoutKnobsArgs extends StoryArgs<ModalLayout> {
     tabArg,
     bodyArg,
     showCloseArg,
+    showIndicatorSpaceArg,
     borderRadiusArg,
     safeAreaArg,
     reachesTopArg,

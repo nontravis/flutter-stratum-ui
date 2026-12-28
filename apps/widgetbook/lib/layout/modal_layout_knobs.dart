@@ -13,6 +13,7 @@ class ModalLayoutKnobs {
     this.tab = SlotPreset.slot,
     this.body = SlotPreset.slot,
     this.showClose = true,
+    this.showIndicatorSpace = true,
     required this.borderRadius,
     this.safeArea,
     this.reachesTop,
@@ -31,6 +32,7 @@ class ModalLayoutKnobs {
   final SlotPreset body;
 
   final bool showClose;
+  final bool showIndicatorSpace;
   final Preset<BorderRadiusGeometry> borderRadius;
   final bool? safeArea;
 
