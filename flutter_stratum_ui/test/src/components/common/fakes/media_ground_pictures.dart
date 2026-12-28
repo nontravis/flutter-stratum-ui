@@ -5,6 +5,9 @@ import 'package:flutter_test/flutter_test.dart';
 /// How long a picture holds still before it is read.
 const _quiet = Duration(milliseconds: 200);
 
+/// The length of one frame of [pumpMediaGroundFrame].
+const mediaGroundFrame = Duration(milliseconds: 16);
+
 /// The longest a test waits, on the real clock, for the reads under way.
 const _readBudget = Duration(seconds: 10);
 
@@ -38,31 +41,48 @@ Widget checkerPicture({required double cell}) => _painted((canvas, size) {
   }
 });
 
-/// Pumps past the quiet wait, lets the snapshot finish in real time, and
-/// pumps the frame that takes it.
+/// Pumps frames past the quiet wait, each read finished in real time, and the
+/// frame that takes the last one.
 Future<void> settleMediaGround(WidgetTester tester) async {
-  await tester.pump(_quiet);
+  final clock = Stopwatch()..start();
+  for (
+    var waited = Duration.zero;
+    waited < _quiet || MediaReadQueue.isWaiting;
+    waited += mediaGroundFrame
+  ) {
+    if (clock.elapsed > _readBudget) fail('a media ground is still reading');
+    await pumpMediaGroundFrame(tester);
+  }
+  await tester.pump();
+}
+
+/// Waits until a new picture no longer counts as the next frame of an animated
+/// one, which would have to hold still for longer.
+Future<void> outlastLastReading(WidgetTester tester) =>
+    tester.pump(const Duration(seconds: 1));
+
+/// Pumps one frame and lets the snapshot it started finish in real time, so
+/// the next frame can take it, as on a device that reads fast.
+Future<void> pumpMediaGroundFrame(WidgetTester tester) async {
+  await tester.pump(mediaGroundFrame);
   final clock = Stopwatch()..start();
   while (_isReading(tester)) {
     if (clock.elapsed > _readBudget) fail('a media ground is still reading');
     await tester.runAsync(
       () => Future<void>.delayed(const Duration(milliseconds: 1)),
     );
-    await tester.pump();
+    await tester.idle();
   }
-  await tester.pump();
 }
 
-bool _isReading(WidgetTester tester) =>
-    MediaReadQueue.isWaiting ||
-    tester
-        .widgetList<MediaGroundPicture>(
-          find.byWidgetPredicate(
-            (widget) => widget is MediaGroundPicture,
-            skipOffstage: false,
-          ),
-        )
-        .any((picture) => picture.link.isReading);
+bool _isReading(WidgetTester tester) => tester
+    .widgetList<MediaGroundPicture>(
+      find.byWidgetPredicate(
+        (widget) => widget is MediaGroundPicture,
+        skipOffstage: false,
+      ),
+    )
+    .any((picture) => picture.link.isReading);
 
 Widget _painted(void Function(Canvas canvas, Size size) draw) =>
     CustomPaint(painter: _Painter(draw), child: const SizedBox.expand());

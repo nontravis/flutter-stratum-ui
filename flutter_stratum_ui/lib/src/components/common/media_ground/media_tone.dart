@@ -29,16 +29,33 @@ const _cellsPerLongerSide = 64;
 /// count as on it.
 const _edgeSlack = 0.5;
 
-/// Which of the two looks a component on a picture takes.
+/// Which look a component on a picture takes; [unread] while it waits for the
+/// first reading, and never again after.
 ///
 /// Internal: not exported.
-enum MediaTone { faint, strong }
+enum MediaTone { unread, faint, strong }
 
-/// [plateOpacity] is the theme's `opacity.mediaPlate`; faint ignores it.
+const _seeThrough = Color(0x00000000);
+
+/// The look of [MediaTone.unread], which draws nothing.
+const _unreadLook = MediaGroundLook(
+  fill: _seeThrough,
+  hoverFill: _seeThrough,
+  pressFill: _seeThrough,
+  content: _seeThrough,
+);
+
+/// Whether [look] is still the one that draws nothing.
+///
+/// Internal: not exported.
+bool isUnreadLook(MediaGroundLook look) => look.content.a == 0;
+
+/// [plateOpacity] is the theme's `opacity.mediaPlate`, for the strong look.
 ///
 /// Internal: not exported.
 MediaGroundLook mediaLookOf(MediaTone tone, {required double plateOpacity}) =>
     switch (tone) {
+      MediaTone.unread => _unreadLook,
       MediaTone.faint => MediaGroundLook(
         fill: _black.withValues(alpha: _faintRestOpacity),
         hoverFill: _black.withValues(alpha: _faintHoverOpacity),

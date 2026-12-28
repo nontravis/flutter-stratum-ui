@@ -836,16 +836,23 @@ FileDropScope(
   outside a ground, where the widget keeps its own colors. The box read is the one of the widget that owns `context`,
   so call it in a widget as large as what it draws, never in the page's `build`. That widget rebuilds when its look
   changes, and no other does.
-- **When it reads** — once the picture has held still for 200 ms, with no list around it scrolling and nothing on the
-  page animating. Until then, and again as soon as the picture changes, the look is the strong one.
+- **When it first reads** — once the picture has held still for 130 ms, with no list around it scrolling; what else moves
+  on the page does not matter. A button or plate that appears stays unseen until then and fades in with its right look, or
+  with the strong one when there is no reading after 250 ms. It takes presses, focus, and the screen reader from its first
+  frame. Every color `maybeOf` gives is see-through until then, so a widget of your own needs no case for it. A color set
+  in a `customStyle` shows at once.
+- **When it reads again** — a picture that changes turns the look strong, and is read once it has held still for 200 ms,
+  or for 1 s when it changed within 1 s of the last reading, with nothing on the page animating. A button that appears with
+  the change waits unseen for that reading, as for a first one.
 - **Always strong** — a video, a web view, an animated picture, a picture that failed to load, and one the browser will
   not hand over, such as a picture from another origin. So is a widget that hangs over the picture's edge or lies on a
   transparent part: a button flush in the rounded corner of a picture takes the strong look, so inset it to clear the
-  corner. While an animation that never ends, such as a spinner, runs
-  anywhere on the page, a ground not read yet, or whose picture changes, stays strong.
+  corner. An animated picture that shows a frame for longer than 130 ms may be read once, on that frame, before its look
+  turns strong. While an animation that never ends, such as a spinner, runs anywhere on the page, a ground whose picture
+  changes stays strong.
 - **A page that rebuilds** — `StratumImage`, `StratumVideo`, and `StratumMediaPreview` keep the look through it. A picture
-  of your own that repaints on each rebuild turns the look strong for a moment; a `RepaintBoundary` around its content
-  keeps the look.
+  of your own that repaints on each rebuild turns the look strong for up to a second; a `RepaintBoundary` around its
+  content keeps the look.
 
   ```dart
   class PhotoCloseButton extends StatelessWidget {

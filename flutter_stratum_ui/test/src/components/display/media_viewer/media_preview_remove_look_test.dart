@@ -15,6 +15,7 @@ import 'package:material_ui/material_ui.dart' hide Badge;
 
 import '../../common/fakes/cursor_probe.dart';
 import '../../common/fakes/fake_stratum_theme.dart';
+import '../../common/fakes/media_ground_pictures.dart';
 import '../media/close_button_probe.dart';
 import '../media/fake_picture.dart';
 
@@ -271,6 +272,9 @@ void main() {
     Navigator.of(tester.element(viewer)).pop();
     await tester.pumpAndSettle();
     expect(viewer, findsNothing);
+    // Gone and back this fast, the picture counts as an animated one until it
+    // held still.
+    await outlastLastReading(tester);
     await settleCloseButton(tester);
 
     expectCloseButtonTone(tester, MediaTone.faint, _light);

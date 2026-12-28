@@ -229,12 +229,16 @@ class _MediaFrameState extends State<MediaFrame> {
                 end: inset,
                 child: FocusTraversalOrder(
                   order: const NumericFocusOrder(0),
-                  // Around the button alone: a child's own buttons keep
-                  // their look.
-                  child: MediaGroundScope(
-                    picture: widget.child == null ? _ground : null,
-                    isOn: widget.picture != null || widget.child != null,
-                    child: button,
+                  // Built once the picture is laid out, so the button's first
+                  // frame knows of a placeholder there.
+                  child: LayoutBuilder(
+                    // Around the button alone: a child's own buttons keep
+                    // their look.
+                    builder: (_, _) => MediaGroundScope(
+                      picture: widget.child == null ? _ground : null,
+                      isOn: widget.picture != null || widget.child != null,
+                      child: button,
+                    ),
                   ),
                 ),
               ),
