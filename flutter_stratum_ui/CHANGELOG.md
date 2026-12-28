@@ -2,6 +2,13 @@
 
 ## Unreleased
 
+- The cut-out around the status dot and badge of `StratumCircleAvatar` and `StratumSquaredAvatar`, and the ring around
+  each member of `StratumAvatarGroup`, take `background.default.normal`, so a theme with its own page color gets rings
+  that match it. They took `border.color.white`. In the default theme they look the same.
+- Look change: in the default theme `border.color.white` is `palette.gray.200` in light, not white, and
+  `border.color.black` is `palette.gray.200` in dark, not `palette.gray.100`. The white status ring of an avatar and the
+  selected border of a Checkbox or Radio card or tile, outline style aside, follow. Set both tokens in your theme to keep
+  the old values.
 - The `outline` mark of `StratumFile` and `StratumFileIcon` is a white page in every theme, with the light theme's
   border, label, and glyph colors. A dark theme drew it on the page color. The media viewer's file mark follows.
 - Fixed: the plain glyph of a file whose kind is unknown was drawn at half its color's opacity.

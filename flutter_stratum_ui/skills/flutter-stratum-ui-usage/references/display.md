@@ -973,7 +973,8 @@ for a team, `const StratumSquaredAvatar(name: 'Acme workspace', style: StratumAv
 `StratumSquaredAvatar`'s corner radius follows `size`; `StratumCircleAvatar` is round. The ring, dot, and badge sit
 outside the layout, mirror in right to left, and never take a tap: a tap on the dot or badge where it covers the box
 presses the avatar, and a tap on the ring, which lies outside the box, never does. On a circle the dot and badge
-rest on the circle at 45 degrees, on a squared box on its corner.
+rest on the circle at 45 degrees, on a squared box on its corner, each inside a 2 px cut-out in the theme's page
+background color.
 
 **Slots:** —
 
@@ -1281,7 +1282,8 @@ onPressed: openTeam)`.
   map, so one registered there throws in a debug build.
 
 **Variants:** `size` the six steps above; with or without the count button; pressable or plain; disabled. Each avatar
-and the count button sit in a ring of the theme's white border color, and each later one paints over the one before.
+and the count button sit in a ring of the theme's page background color, and each later one paints over the one
+before.
 
 **Slots:** —
 

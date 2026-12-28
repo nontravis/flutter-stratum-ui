@@ -504,7 +504,7 @@ color:
         teal: "{palette.teal.600}"
         violet: "{palette.violet.500}"
         warning: "{palette.amber.600}"
-        white: "{transparent.white.100}"
+        white: "{palette.gray.200}"
         yellow: "{palette.yellow.700}"
       control:
         destructive: "#FF00000A"
@@ -824,7 +824,7 @@ color:
         yellow: "{palette.yellow.950}"
     border:
       color:
-        black: "{palette.gray.100}"
+        black: "{palette.gray.200}"
         blue: "{palette.blue.400}"
         brand: "{palette.brand.400}"
         cyan: "{palette.cyan.400}"
