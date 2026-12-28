@@ -1,4 +1,6 @@
 import 'package:flutter/widgets.dart';
+import 'package:flutter_stratum_ui/src/components/common/model/media_player/media_caption_track.dart';
+import 'package:flutter_stratum_ui/src/components/common/model/media_player/media_source.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/media_viewer/media_viewer_action.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/media_viewer/media_viewer_file.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/media_viewer/media_viewer_item.dart';
@@ -146,6 +148,69 @@ void main() {
       );
     },
   );
+
+  test('a video item and a file item carry a source and caption tracks', () {
+    const source = MediaSource.file('/clips/a.mp4');
+    const track = MediaCaptionTrack(
+      label: 'English',
+      language: Locale('en'),
+      cues: [],
+    );
+    const file = MediaViewerFile.path('/files/a.mp4', name: 'a.mp4');
+    const video = MediaViewerItem.video(
+      picture,
+      source: source,
+      captionTracks: [track],
+      initialCaptionTrack: track,
+    );
+    const fileItem = MediaViewerItem.file(
+      file,
+      source: source,
+      captionTracks: [track],
+      initialCaptionTrack: track,
+    );
+
+    for (final item in [video, fileItem]) {
+      expect(item.source, source);
+      expect(item.captionTracks, [track]);
+      expect(item.initialCaptionTrack, track);
+    }
+    expect(const MediaViewerItem.video(picture).source, isNull);
+    expect(const MediaViewerItem.video(picture).captionTracks, isEmpty);
+    expect(const MediaViewerItem.video(picture).initialCaptionTrack, isNull);
+  });
+
+  test('an image item carries no source and no caption track', () {
+    const item = MediaViewerItem.image(picture);
+
+    expect(item.source, isNull);
+    expect(item.captionTracks, isEmpty);
+    expect(item.initialCaptionTrack, isNull);
+  });
+
+  test('two items that differ in source are not equal', () {
+    const item = MediaViewerItem.video(
+      picture,
+      source: MediaSource.file('/clips/a.mp4'),
+    );
+
+    expect(
+      item,
+      const MediaViewerItem.video(
+        picture,
+        source: MediaSource.file('/clips/a.mp4'),
+      ),
+    );
+    expect(
+      item,
+      isNot(
+        const MediaViewerItem.video(
+          picture,
+          source: MediaSource.file('/clips/b.mp4'),
+        ),
+      ),
+    );
+  });
 
   test(
     'an action keeps its icon and label and hands its item to onPressed',

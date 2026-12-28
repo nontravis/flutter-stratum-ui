@@ -1,4 +1,6 @@
 import 'package:flutter/widgets.dart';
+import 'package:flutter_stratum_ui/src/components/common/model/media_player/media_caption_track.dart';
+import 'package:flutter_stratum_ui/src/components/common/model/media_player/media_source.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/media_viewer/media_viewer_file.dart';
 import 'package:flutter_stratum_ui/src/themes/value_model.dart';
 import 'package:freezed_annotation/freezed_annotation.dart';
@@ -11,6 +13,9 @@ part 'generated/media_viewer_item.freezed.dart';
 /// [tag] is the one the viewer enlarges from. [pictureSize] is the real
 /// picture's size in logical px, which lets that flight aim at the picture's
 /// rect from its first frame.
+///
+/// A video or audio clip plays from [source], else from [file], with
+/// [captionTracks]; a picture item has none of these.
 @valueModel
 sealed class MediaViewerItem with _$MediaViewerItem {
   /// An image item; [image] is its picture.
@@ -37,6 +42,9 @@ sealed class MediaViewerItem with _$MediaViewerItem {
     Object? tag,
     Size? pictureSize,
     MediaViewerFile? file,
+    MediaSource? source,
+    @Default(<MediaCaptionTrack>[]) List<MediaCaptionTrack> captionTracks,
+    MediaCaptionTrack? initialCaptionTrack,
   }) = _MediaViewerVideo;
 
   /// A file item; its [cover] is the picture, and with none it has no picture.
@@ -50,6 +58,9 @@ sealed class MediaViewerItem with _$MediaViewerItem {
     String? semanticLabel,
     Object? tag,
     Size? pictureSize,
+    MediaSource? source,
+    @Default(<MediaCaptionTrack>[]) List<MediaCaptionTrack> captionTracks,
+    MediaCaptionTrack? initialCaptionTrack,
   }) = _MediaViewerFileItem;
 
   const new _();
@@ -85,5 +96,27 @@ sealed class MediaViewerItem with _$MediaViewerItem {
     _MediaViewerImage(:final file) => file,
     _MediaViewerVideo(:final file) => file,
     _MediaViewerFileItem(:final file) => file,
+  };
+
+  /// Where the clip plays from; null plays [file], and a picture item has
+  /// none.
+  MediaSource? get source => switch (this) {
+    _MediaViewerImage() => null,
+    _MediaViewerVideo(:final source) => source,
+    _MediaViewerFileItem(:final source) => source,
+  };
+
+  /// The captions a clip offers; empty offers none, as on a picture item.
+  List<MediaCaptionTrack> get captionTracks => switch (this) {
+    _MediaViewerImage() => const [],
+    _MediaViewerVideo(:final captionTracks) => captionTracks,
+    _MediaViewerFileItem(:final captionTracks) => captionTracks,
+  };
+
+  /// The caption track a clip starts with; null starts it with captions off.
+  MediaCaptionTrack? get initialCaptionTrack => switch (this) {
+    _MediaViewerImage() => null,
+    _MediaViewerVideo(:final initialCaptionTrack) => initialCaptionTrack,
+    _MediaViewerFileItem(:final initialCaptionTrack) => initialCaptionTrack,
   };
 }

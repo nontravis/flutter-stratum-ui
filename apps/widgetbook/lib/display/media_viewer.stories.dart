@@ -9,6 +9,8 @@ import 'package:flutter_stratum_ui/src/components/common/layout/modal_layout.dar
     show ModalLayout;
 import 'package:flutter_stratum_ui/src/components/common/layout/wrap_layout.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/chat/stratum_chat_attachment.dart';
+import 'package:flutter_stratum_ui/src/components/common/model/media_player/media_playback_factory.dart';
+import 'package:flutter_stratum_ui/src/components/common/model/media_player/media_player_labels.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/media_viewer/media_viewer_action.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/media_viewer/media_viewer_item.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/media_viewer/media_viewer_previewer.dart';
@@ -256,6 +258,9 @@ MediaViewerKnobsArgs _knobs() => MediaViewerKnobsArgs(
   ),
   actions: presetKnob('actions', mediaActionPresets),
   previewers: presetKnob('previewers', mediaPreviewerPresets),
+  playbackFactory: presetKnob('playbackFactory', mediaPlaybackFactoryPresets),
+  startFirstClip: BoolArg(false, name: 'startFirstClip'),
+  playerLabels: presetKnob('playerLabels', mediaPlayerLabelsPresets),
   semanticLabel: presetKnob('semanticLabel', mediaSemanticLabelPresets),
   zoomInLabel: presetKnob('zoomInLabel', mediaZoomInLabelPresets),
   zoomOutLabel: presetKnob('zoomOutLabel', mediaZoomOutLabelPresets),
@@ -299,6 +304,8 @@ MediaViewerKnobsArgs _fixedKnobs() => MediaViewerKnobsArgs.fixed(
   items: mediaSetPresets.first,
   actions: mediaActionPresets.first,
   previewers: mediaPreviewerPresets.first,
+  playbackFactory: mediaPlaybackFactoryPresets.first,
+  playerLabels: mediaPlayerLabelsPresets.first,
   semanticLabel: mediaSemanticLabelPresets.first,
   zoomInLabel: mediaZoomInLabelPresets.first,
   zoomOutLabel: mediaZoomOutLabelPresets.first,
@@ -342,6 +349,9 @@ Widget _playgroundLauncher(BuildContext context, MediaViewerKnobsArgs args) {
       initialIndex: index,
       actions: args.actions.build(context) ?? const [],
       previewers: args.previewers.build(context) ?? const [],
+      playbackFactory: args.playbackFactory.build(context),
+      startFirstClip: args.startFirstClip,
+      playerLabels: args.playerLabels.build(context),
       semanticLabel: args.semanticLabel.build(context),
       zoomInLabel: args.zoomInLabel.build(context),
       zoomOutLabel: args.zoomOutLabel.build(context),

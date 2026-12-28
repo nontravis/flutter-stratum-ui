@@ -1,3 +1,5 @@
+import 'package:flutter_stratum_ui/src/components/common/model/media_player/media_playback_factory.dart';
+import 'package:flutter_stratum_ui/src/components/common/model/media_player/media_player_labels.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/media_viewer/media_viewer_action.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/media_viewer/media_viewer_item.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/media_viewer/media_viewer_previewer.dart';
@@ -26,6 +28,12 @@ import 'package:material_ui/material_ui.dart' hide Badge;
 /// [previewers] show the file kinds the viewer cannot, such as a PDF; with
 /// none that can, such a file shows the cannot-preview card.
 ///
+/// [playbackFactory] plays a video or audio clip in place; with none, a video
+/// shows its poster, and an audio file its cover or its file mark.
+/// [startFirstClip] starts the clip the viewer opens on as it opens; left
+/// false, every clip waits for a press of play. [playerLabels] replace words of
+/// the players; left null, they read the built-in ones.
+///
 /// A null label reads the built-in text in the app's language.
 Future<void> showMediaViewer(
   BuildContext context, {
@@ -33,6 +41,9 @@ Future<void> showMediaViewer(
   int initialIndex = 0,
   List<MediaViewerAction> actions = const [],
   List<MediaViewerPreviewer> previewers = const [],
+  MediaPlaybackFactory? playbackFactory,
+  bool startFirstClip = false,
+  MediaPlayerLabels? playerLabels,
   String? semanticLabel,
   String? zoomInLabel,
   String? zoomOutLabel,
@@ -88,6 +99,9 @@ Future<void> showMediaViewer(
         initialIndex: initialIndex,
         actions: actions,
         previewers: previewers,
+        playbackFactory: playbackFactory,
+        startFirstClip: startFirstClip,
+        playerLabels: playerLabels,
         semanticLabel: semanticLabel,
         zoomInLabel: zoomInLabel,
         zoomOutLabel: zoomOutLabel,

@@ -2,6 +2,8 @@ import 'dart:convert' show utf8;
 import 'dart:typed_data' show Uint8List;
 
 import 'package:flutter/services.dart' show rootBundle;
+import 'package:flutter_stratum_ui/src/components/common/model/media_player/media_playback_factory.dart';
+import 'package:flutter_stratum_ui/src/components/common/model/media_player/media_player_labels.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/media_viewer/media_viewer_action.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/media_viewer/media_viewer_file.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/media_viewer/media_viewer_item.dart';
@@ -32,6 +34,9 @@ class MediaViewerKnobs {
     this.initialIndex = 0,
     required this.actions,
     required this.previewers,
+    required this.playbackFactory,
+    this.startFirstClip = false,
+    required this.playerLabels,
     required this.semanticLabel,
     required this.zoomInLabel,
     required this.zoomOutLabel,
@@ -59,6 +64,9 @@ class MediaViewerKnobs {
   final int initialIndex;
   final Preset<List<MediaViewerAction>> actions;
   final Preset<List<MediaViewerPreviewer>> previewers;
+  final Preset<MediaPlaybackFactory> playbackFactory;
+  final bool startFirstClip;
+  final Preset<MediaPlayerLabels> playerLabels;
   final Preset<String> semanticLabel;
   final Preset<String> zoomInLabel;
   final Preset<String> zoomOutLabel;
@@ -370,6 +378,23 @@ List<MediaViewerAction> mediaActions(BuildContext context) {
     ),
   ];
 }
+
+/// Only `None`: the catalog has no engine that plays a clip.
+final mediaPlaybackFactoryPresets = <Preset<MediaPlaybackFactory>>[
+  const Preset.none(),
+];
+
+/// `None`, which reads the built-in words, then words of the app's own.
+final mediaPlayerLabelsPresets = <Preset<MediaPlayerLabels>>[
+  const Preset.none(),
+  Preset(
+    'Sample words',
+    (context) => MediaPlayerLabels(
+      play: const SampleText(th: 'เล่นคลิป', en: 'Play the clip').of(context),
+      pause: const SampleText(th: 'หยุดคลิป', en: 'Pause the clip').of(context),
+    ),
+  ),
+];
 
 /// `None`, which reads the built-in text, then a text of the app's own.
 List<Preset<String>> _labelPresets(SampleText text) => [

@@ -127,6 +127,7 @@ export 'media_attachment/stratum_media_attachment_custom_style.dart';
 export 'media_ground/media_ground_look.dart';
 export 'media_player/media_caption_cue.dart';
 export 'media_player/media_caption_track.dart';
+export 'media_player/media_playback_factory.dart';
 export 'media_player/media_playback_failure.dart';
 export 'media_player/media_playback_phase.dart';
 export 'media_player/media_playback_value.dart';

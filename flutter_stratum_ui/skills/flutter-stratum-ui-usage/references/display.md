@@ -1311,8 +1311,8 @@ minimums.
 ## Media viewer
 
 **When to use and not:** Open one full-screen viewer for the pictures, clips, and files of a chat or a gallery, with
-zoom, paging, ready actions, and your own; not for a picture inside a screen (use `StratumImage`) or to play a clip or a
-sound, since a video item shows its poster and a video or audio file shows its file mark.
+zoom, paging, ready actions, and your own; not for a picture inside a screen (use `StratumImage`), and not to play a clip
+or a sound without a `playbackFactory`, since a video item then shows its poster and a video or audio file its file mark.
 
 **Short example:** `showMediaViewer(context, items: [MediaViewerItem.image(AssetImage(path), tag: 'a')],
 actions: [MediaViewerAction(icon: icon, label: 'Share', onPressed: share)])` opens the viewer over the app and completes
@@ -1321,7 +1321,8 @@ when it closes.
 **Key props:**
 
 - **`showMediaViewer`** — the call that opens the viewer as a route over the whole window: `items` (at least one),
-  `initialIndex` (0 by default), `actions`, `previewers` (none by default), and the label overrides
+  `initialIndex` (0 by default), `actions`, `previewers` (none by default), `playbackFactory`, `startFirstClip`,
+  `playerLabels`, and the label overrides
   `semanticLabel`, `zoomInLabel`, `zoomOutLabel`,
   `nextLabel`, `previousLabel`, `moreLabel`, `videoBadgeLabel`, and `positionLabelBuilder`, which also receives a file
   item and words its position as "File 3 of 10" by default. File and ready-action strings take `savedLabel`,
@@ -1338,7 +1339,15 @@ when it closes.
   `subtitle` (plain strings, such as a sender and a send time), `semanticLabel`, `tag`, and `pictureSize`. Items take any
   `ImageProvider`; for a picture from a web address, pass `StratumNetworkImage(url)`, which keeps its own copy.
   `MediaViewerItem.file(file, cover: ...)` is a file item with the same optional parts; with no `cover` it has no
-  picture. An image or a video item may also take `file:`.
+  picture. An image or a video item may also take `file:`. A video item and a file item also take `source` (a
+  `MediaSource`, which the engine streams; with none, the item's file plays), `captionTracks` (a list of
+  `MediaCaptionTrack`, none by default), and `initialCaptionTrack` (captions start off with none).
+- **Clips** — with a `playbackFactory`, a video item and a video or audio file item play in place, and a clip starts on
+  a press of play; `startFirstClip: true` starts the clip the viewer opens on. A `MediaPlaybackFactory` is
+  `createVideo(source)`, which returns a `VideoPlaybackController`, and `createAudio(source)`, which returns a
+  `MediaPlaybackController`; the viewer disposes of each controller it asks for. `playerLabels`, one
+  `MediaPlayerLabels` with a field per word, replaces words of the players. With no factory, a video shows its poster and
+  an audio file its cover or its file mark.
 - **`MediaViewerFile`** — the file an item carries: `MediaViewerFile.bytes(bytes, name:)`,
   `MediaViewerFile.path(path, name:)`, or `MediaViewerFile.load((onProgress) async => bytes, name:)`, each with an
   optional `mimeType` and `byteSize`. The viewer reads a path or calls a loader only when something needs the file.

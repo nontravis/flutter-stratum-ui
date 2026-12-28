@@ -14,6 +14,8 @@ import 'package:flutter_stratum_ui/src/components/common/layout/column_layout.da
 import 'package:flutter_stratum_ui/src/components/common/layout/scroll_key_layer.dart';
 import 'package:flutter_stratum_ui/src/components/common/layout/stack_layout.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/feedback_accent/stratum_feedback_accent.dart';
+import 'package:flutter_stratum_ui/src/components/common/model/media_player/media_playback_factory.dart';
+import 'package:flutter_stratum_ui/src/components/common/model/media_player/media_player_labels.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/media_viewer/media_viewer_action.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/media_viewer/media_viewer_action_outcome.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/media_viewer/media_viewer_item.dart';
@@ -65,6 +67,9 @@ class MediaViewer extends StratumStatefulWidget {
     this.initialIndex = 0,
     this.actions = const [],
     this.previewers = const [],
+    this.playbackFactory,
+    this.startFirstClip = false,
+    this.playerLabels,
     this.semanticLabel,
     this.zoomInLabel,
     this.zoomOutLabel,
@@ -103,6 +108,17 @@ class MediaViewer extends StratumStatefulWidget {
   /// Show the file kinds the viewer cannot, such as a PDF; the first one that
   /// can preview a kind does.
   final List<MediaViewerPreviewer> previewers;
+
+  /// Makes the controller of the clip in view, which plays it in place; null
+  /// shows a video's poster, and an audio file's cover or file mark.
+  final MediaPlaybackFactory? playbackFactory;
+
+  /// Starts the clip the viewer opens on as it opens; false, the default,
+  /// leaves every clip to a press of play.
+  final bool startFirstClip;
+
+  /// Replace words of the media players; null reads the built-in words.
+  final MediaPlayerLabels? playerLabels;
 
   /// The route's screen-reader name; null reads the built-in label.
   final String? semanticLabel;
