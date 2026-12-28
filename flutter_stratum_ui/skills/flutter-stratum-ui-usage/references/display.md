@@ -1341,13 +1341,25 @@ when it closes.
   `MediaViewerItem.file(file, cover: ...)` is a file item with the same optional parts; with no `cover` it has no
   picture. An image or a video item may also take `file:`. A video item and a file item also take `source` (a
   `MediaSource`, which the engine streams; with none, the item's file plays), `captionTracks` (a list of
-  `MediaCaptionTrack`, none by default), and `initialCaptionTrack` (captions start off with none).
-- **Clips** — with a `playbackFactory`, a video item and a video or audio file item play in place, and a clip starts on
-  a press of play; `startFirstClip: true` starts the clip the viewer opens on. A `MediaPlaybackFactory` is
+  `MediaCaptionTrack`, none by default), and `initialCaptionTrack` (captions start off with none). Only a video item and
+  a video or audio file use these three; a PDF, text, or image file ignores them. With both a `source` and a file, the
+  source plays, and the file still serves the actions, such as Download and Share.
+- **Clips** — with a `playbackFactory`, a video item that has a `source` or a file, and a video or audio file item, play
+  in place; a video item with neither shows its poster. A clip starts on a press of play; `startFirstClip: true` starts the clip the viewer opens on. A `MediaPlaybackFactory` is
   `createVideo(source)`, which returns a `VideoPlaybackController`, and `createAudio(source)`, which returns a
   `MediaPlaybackController`; the viewer disposes of each controller it asks for. `playerLabels`, one
   `MediaPlayerLabels` with a field per word, replaces words of the players. With no factory, a video shows its poster and
   an audio file its cover or its file mark.
+  A video shows its poster and one play button in its middle, which spins until the clip moves; the control bar of
+  `StratumVideoPlayer`, in its faded style and large, then comes over the caption and the thumbnails. The bar offers
+  speeds, and the item's `captionTracks`. It hides after 3 s of play or as the mouse leaves the viewer, and a move or a
+  tap brings it back. An audio file shows its cover, or its file mark, over a small `StratumInlineAudioPlayer`, and does
+  not zoom; in a short window the cover shrinks from 200 to 96 px for the player, then stands at the player's
+  start side, and leaves the player alone where that has no room either. The
+  factory is asked at the first play, never on arrival; one that throws shows the player's failure with Retry, which asks
+  it again, and the error is reported through `FlutterError.reportError`, marked `silent`. A clip stops as the viewer pages away, deletes
+  it, or closes, and starts over on the next visit. A loader that runs or throws shows the player's own spinner or
+  failure with Retry; bytes, or a loader, over 100 MiB show the cannot-preview card.
 - **`MediaViewerFile`** — the file an item carries: `MediaViewerFile.bytes(bytes, name:)`,
   `MediaViewerFile.path(path, name:)`, or `MediaViewerFile.load((onProgress) async => bytes, name:)`, each with an
   optional `mimeType` and `byteSize`. The viewer reads a path or calls a loader only when something needs the file.
@@ -1355,7 +1367,8 @@ when it closes.
   The viewer keeps the item in view and one neighbor each side, and other loaded files within a 64 MiB cap, least
   recently viewed dropped first; a dropped file loads again when its page shows. Bytes you pass in are never dropped.
   No page previews a file over 100 MiB: by `byteSize`, or a path file's length off the web, it shows the cannot-preview
-  card and reads nothing, and a loader that returns more shows the card too. Actions take any size. Bound the download
+  card and reads nothing, and a loader that returns more shows the card too. With a `playbackFactory`, a clip on a local
+  path has no limit off the web, since the engine reads it from the disk as it plays. Actions take any size. Bound the download
   of your own loader, and pass `byteSize` when you know it.
 - **`canDecodeMediaPicture(bytes)`** — true when the header names a picture (PNG, JPEG, GIF, WebP, BMP, HEIF still)
   within the viewer's 256 MiB decode budget, and false for any other format, AVIF among them; ask it before you decode a stranger's picture yourself.
@@ -1372,10 +1385,11 @@ when it closes.
   A UTF-8 `text` file shows as selectable text that scrolls and zooms, in a centered column no wider than the theme's
   reading width (`layouts.maxWidthRead`), its first 512 KiB followed by a line saying the
   file is too long (`tooLongLabel`) when there is more; an empty one reads "Empty file" (`emptyFileLabel`), and bytes
-  that are not UTF-8 show the cannot-preview card. A `video` or `audio` file shows its file mark and plays nothing; with
-  a `cover` it shows the cover. A `pdf` file shows its pages when `previewers` lists a PDF previewer. Every other file, and a `pdf` with no previewer, shows the cannot-preview card: the file mark, the
+  that are not UTF-8 show the cannot-preview card. A `video` or `audio` file plays with a `playbackFactory`, as
+  **Clips** says; with none it shows its file mark, or its `cover`, and plays nothing. A `pdf` file shows its pages when `previewers` lists a PDF previewer. Every other file, and a `pdf` with no previewer, shows the cannot-preview card: the file mark, the
   name, the size when known, and "Cannot preview" (`cannotPreviewLabel`). Only an image, a text file, or a file a
-  previewer takes loads for its page, once the pager rests or stands still. The page shows the item's `cover`, else its `preview`,
+  previewer takes loads for its page, once the pager rests or stands still; a clip's loader runs at the first press of
+  play, and never when the item has a `source`. The page shows the item's `cover`, else its `preview`,
   from its first frame. Once a load has run for 300 ms, a spinner shows over the `cover`, or on black when neither has drawn, never over a `preview`; it
   draws the loader's progress when it reports one, and a screen reader hears once that the file loads. A load that ends sooner shows and tells nothing; the card shows at once and calls no loader. The zoom
   commands are off on the card, on a file mark, and while a file loads. A load that fails shows the card with "Couldn't load
@@ -1524,7 +1538,8 @@ when the viewer closes; with a screen reader on, the chrome and the status bar s
 
 **Accessibility:** The viewer reads as a modal route, then one node per item (an image, or a named node holding a
 file's text or card), and the item in view offers next, previous, zoom in, zoom out, and close as custom actions, each
-while it can work. Your actions and the ready ones are not among them: they stay buttons. Every drag or pinch has a
+while it can work. A clip that plays is one group with the item's name and those actions, and its play button, track, and
+other controls follow it; Tab reaches them between the top bar and the previous button. Your actions and the ready ones are not among them: they stay buttons. Every drag or pinch has a
 button or key, and Esc closes it. On a text page Up and Down scroll the text; on a PDF page they scroll too, and
 PageUp and PageDown step to the previous and next page. When the wait for a file in view ends, a screen reader hears
 the item's name, or the card's lines when there is nothing to show. At 1x a trackpad swipe moves the item
@@ -1576,7 +1591,9 @@ StratumMediaPreview(
 - **`semanticLabel`** — what the preview shows, in words.
 - **A press** — an item and nothing more is the default use: a tap, a click, Enter, or Space opens the viewer on that
   one item, and an item with no `tag` still enlarges from the preview, a file with no picture included.
-- **`onPressed`** — runs in place of the viewer. Pass it for a PDF, viewer actions, or several items: a PDF needs
+- **`onPressed`** — runs in place of the viewer. Pass it for a clip that plays, a PDF, viewer actions, or several items.
+  The viewer a press opens by itself has no `playbackFactory`, so a clip there does not play; call
+  `showMediaViewer(context, items: [item], playbackFactory: ...)` instead. A PDF needs
   `showMediaViewer(context, items: [item], previewers: const [MediaViewerPdfPreviewer()])`, from
   `flutter_stratum_ui_media_actions`. Set the item's `tag` there, so it still enlarges from the preview.
 - **`opensViewer`** — false shows the picture with no hover or press look and no Tab stop. It needs a name and refuses

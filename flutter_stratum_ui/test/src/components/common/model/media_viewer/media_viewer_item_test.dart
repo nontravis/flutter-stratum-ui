@@ -1,10 +1,26 @@
 import 'package:flutter/widgets.dart';
+import 'package:flutter_stratum_ui/src/components/common/media_playback/media_playback_controller.dart';
+import 'package:flutter_stratum_ui/src/components/common/media_playback/video_playback_controller.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/media_player/media_caption_track.dart';
+import 'package:flutter_stratum_ui/src/components/common/model/media_player/media_playback_factory.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/media_player/media_source.dart';
+import 'package:flutter_stratum_ui/src/components/common/model/media_viewer/media_clip_kind.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/media_viewer/media_viewer_action.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/media_viewer/media_viewer_file.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/media_viewer/media_viewer_item.dart';
 import 'package:flutter_test/flutter_test.dart';
+
+class _UnusedFactory implements MediaPlaybackFactory {
+  const new();
+
+  @override
+  VideoPlaybackController createVideo(MediaSource source) =>
+      throw UnimplementedError();
+
+  @override
+  MediaPlaybackController createAudio(MediaSource source) =>
+      throw UnimplementedError();
+}
 
 void main() {
   const picture = AssetImage('picture.png');
@@ -178,6 +194,58 @@ void main() {
     expect(const MediaViewerItem.video(picture).source, isNull);
     expect(const MediaViewerItem.video(picture).captionTracks, isEmpty);
     expect(const MediaViewerItem.video(picture).initialCaptionTrack, isNull);
+  });
+
+  group('what plays', () {
+    const factory = _UnusedFactory();
+    const source = MediaSource.file('/clips/a.mp4');
+    const clip = MediaViewerFile.path('/files/a.mp4', name: 'a.mp4');
+    const sound = MediaViewerFile.path('/files/a.mp3', name: 'a.mp3');
+
+    test('a clip plays by its source, else by its file, and not with '
+        'neither', () {
+      for (final (item, plays) in const [
+        (MediaViewerItem.video(picture, source: source), true),
+        (MediaViewerItem.video(picture, file: clip), true),
+        (MediaViewerItem.video(picture), false),
+        (MediaViewerItem.file(sound), true),
+      ]) {
+        expect(item.canPlayWith(factory), plays, reason: '$item');
+      }
+    });
+
+    test('with no factory nothing plays', () {
+      expect(
+        const MediaViewerItem.video(picture, source: source).canPlayWith(null),
+        isFalse,
+      );
+    });
+
+    test('a picture, a text, and a PDF are no clip', () {
+      for (final item in const [
+        MediaViewerItem.image(picture, file: clip),
+        MediaViewerItem.file(
+          MediaViewerFile.path('/files/a.txt', name: 'a.txt'),
+          source: source,
+        ),
+        MediaViewerItem.file(
+          MediaViewerFile.path('/files/a.pdf', name: 'a.pdf'),
+          source: source,
+        ),
+      ]) {
+        expect(item.clipKind, isNull, reason: '$item');
+        expect(item.canPlayWith(factory), isFalse, reason: '$item');
+      }
+    });
+
+    test('a video and an audio file each name their kind', () {
+      expect(
+        const MediaViewerItem.video(picture).clipKind,
+        MediaClipKind.video,
+      );
+      expect(const MediaViewerItem.file(clip).clipKind, MediaClipKind.video);
+      expect(const MediaViewerItem.file(sound).clipKind, MediaClipKind.audio);
+    });
   });
 
   test('an image item carries no source and no caption track', () {

@@ -319,6 +319,10 @@ void main() {
       expect(viewer.playerLabels, labels);
     });
 
+    test('a viewer built on its own starts no clip unless it is asked to', () {
+      expect(MediaViewer(items: items()).startFirstClip, isFalse);
+    });
+
     testWidgets('a viewer opened with none of them has no factory and starts '
         'no clip', (tester) async {
       await pumpApp(tester);

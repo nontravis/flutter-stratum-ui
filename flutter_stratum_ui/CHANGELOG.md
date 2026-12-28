@@ -5,6 +5,10 @@
 - `showMediaViewer` and `MediaViewer` take `playbackFactory`, a new `MediaPlaybackFactory` that makes a clip's
   controller; `startFirstClip`; and `playerLabels`. `MediaViewerItem.video` and `MediaViewerItem.file` take `source`,
   `captionTracks`, and `initialCaptionTrack`.
+- With a `playbackFactory`, the media viewer plays a video or audio item in its place, on a press of play. A video keeps
+  its poster and one play button until the clip moves, then shows the large faded bar over the caption and the
+  thumbnails; an audio file shows its cover or its file mark over a small inline player. The clip stops as the viewer
+  pages away, deletes it, or closes. With no factory every item looks as before.
 - New members of `StratumLabels` for media players, in English and Thai: the play, sound, position, settings, caption,
   and full screen words, the reading of a seek position and of a length of time, and "Audio unavailable".
 - `StratumTrackHorizontal` and `StratumTrackVertical` take `keyStep`, the move of one arrow key or screen reader action

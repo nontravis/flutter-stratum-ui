@@ -398,16 +398,7 @@ class _MediaViewerFilePageState extends State<MediaViewerFilePage> {
     );
   }
 
-  Widget? _openWith() {
-    final viewer = context.findAncestorStateOfType<MediaViewerState>();
-    final action = viewer?.openWithFor(widget.item);
-    if (viewer == null || action == null) return null;
-    return MediaViewerOpenWithButton(
-      viewer: viewer,
-      action: action,
-      item: widget.item,
-    );
-  }
+  Widget? _openWith() => MediaViewerOpenWithButton.of(context, widget.item);
 
   /// The mark is up from the first frame, so a tagged one flies on the open.
   Widget _playable(MediaViewerFile file) {

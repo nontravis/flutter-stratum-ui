@@ -211,6 +211,23 @@ void main() {
     expect(tester.takeException(), isNull);
   });
 
+  testWidgets('the clip knobs reach the viewer the Playground opens', (
+    tester,
+  ) async {
+    await openStory<StratumImage>(
+      tester,
+      '${_page.fullPath}/${StoryNames.playground}',
+      catalog: [_page],
+      knobs: const {'startFirstClip': 'true', 'playerLabels': 'Sample words'},
+    );
+    await tester.tapAt(_thumbnails(tester).first.center);
+    await tester.pumpAndSettle();
+
+    final viewer = tester.widget<MediaViewer>(find.byType(MediaViewer));
+    expect(viewer.startFirstClip, isTrue);
+    expect(viewer.playerLabels?.play, 'Play the clip');
+  });
+
   testWidgets('Download and Share are the two buttons on the bar for each item '
       'with a file, and the other actions sit in More', (tester) async {
     await _openPlayground(tester);

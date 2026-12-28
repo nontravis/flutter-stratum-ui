@@ -27,6 +27,7 @@ class VideoPlayerPicture extends StatelessWidget {
     this.poster,
     this.posterPreview,
     this.showsPlaceholder = true,
+    this.hasGround = true,
     this.caption,
     this.showsView = true,
     this.themeMode,
@@ -43,6 +44,10 @@ class VideoPlayerPicture extends StatelessWidget {
   /// Whether a box with no poster and no clip draws the placeholder icon.
   final bool showsPlaceholder;
 
+  /// Whether the box is black beside the picture; false over a ground of its
+  /// owner's.
+  final bool hasGround;
+
   final Widget? caption;
 
   /// False where the clip's view is mounted elsewhere; the box is then black
@@ -58,7 +63,7 @@ class VideoPlayerPicture extends StatelessWidget {
     final theme = StratumTheme.of(context, themeMode: themeMode);
     return ExcludeSemantics(
       child: ColoredBox(
-        color: theme.transparent.black.p100,
+        color: hasGround ? theme.transparent.black.p100 : Colors.transparent,
         child: StackLayout(
           fit: StackFit.expand,
           children: [

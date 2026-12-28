@@ -1,7 +1,10 @@
 import 'package:flutter/widgets.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/media_player/media_caption_track.dart';
+import 'package:flutter_stratum_ui/src/components/common/model/media_player/media_playback_factory.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/media_player/media_source.dart';
+import 'package:flutter_stratum_ui/src/components/common/model/media_viewer/media_clip_kind.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/media_viewer/media_viewer_file.dart';
+import 'package:flutter_stratum_ui/src/components/common/model/media_viewer/media_viewer_preview_kind.dart';
 import 'package:flutter_stratum_ui/src/themes/value_model.dart';
 import 'package:freezed_annotation/freezed_annotation.dart';
 
@@ -15,7 +18,7 @@ part 'generated/media_viewer_item.freezed.dart';
 /// rect from its first frame.
 ///
 /// A video or audio clip plays from [source], else from [file], with
-/// [captionTracks]; a picture item has none of these.
+/// [captionTracks]; an image item has none of these.
 @valueModel
 sealed class MediaViewerItem with _$MediaViewerItem {
   /// An image item; [image] is its picture.
@@ -48,6 +51,9 @@ sealed class MediaViewerItem with _$MediaViewerItem {
   }) = _MediaViewerVideo;
 
   /// A file item; its [cover] is the picture, and with none it has no picture.
+  ///
+  /// Only a video or audio file uses [source], [captionTracks], and
+  /// [initialCaptionTrack]; any other kind ignores them.
   const factory file(
     MediaViewerFile file, {
     ImageProvider? cover,
@@ -72,6 +78,24 @@ sealed class MediaViewerItem with _$MediaViewerItem {
     _MediaViewerVideo() => true,
     _MediaViewerFileItem() => false,
   };
+
+  /// What the item plays as; null for one that is no clip.
+  @internal
+  MediaClipKind? get clipKind {
+    if (isVideo) return MediaClipKind.video;
+    if (!isFile) return null;
+    return switch (previewKindOf(file!)) {
+      MediaViewerPreviewKind.video => MediaClipKind.video,
+      MediaViewerPreviewKind.audio => MediaClipKind.audio,
+      _ => null,
+    };
+  }
+
+  /// Whether the item is a clip with something to play, and [factory] is there
+  /// to play it.
+  @internal
+  bool canPlayWith(MediaPlaybackFactory? factory) =>
+      factory != null && clipKind != null && (source != null || file != null);
 
   /// Whether the item is a file item.
   @internal
@@ -98,15 +122,16 @@ sealed class MediaViewerItem with _$MediaViewerItem {
     _MediaViewerFileItem(:final file) => file,
   };
 
-  /// Where the clip plays from; null plays [file], and a picture item has
-  /// none.
+  /// Where the clip plays from; null plays [file], and an image item has none.
+  ///
+  /// With both, [file] still serves the actions, such as a download.
   MediaSource? get source => switch (this) {
     _MediaViewerImage() => null,
     _MediaViewerVideo(:final source) => source,
     _MediaViewerFileItem(:final source) => source,
   };
 
-  /// The captions a clip offers; empty offers none, as on a picture item.
+  /// The captions a clip offers; empty offers none, as on an image item.
   List<MediaCaptionTrack> get captionTracks => switch (this) {
     _MediaViewerImage() => const [],
     _MediaViewerVideo(:final captionTracks) => captionTracks,

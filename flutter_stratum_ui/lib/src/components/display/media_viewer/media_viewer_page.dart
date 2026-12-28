@@ -10,9 +10,17 @@ import 'package:flutter_stratum_ui/src/components/common/layout/column_layout.da
 import 'package:flutter_stratum_ui/src/components/common/layout/stack_layout.dart';
 import 'package:flutter_stratum_ui/src/components/common/loading/loading_fraction.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/badge/stratum_badge_color.dart';
+import 'package:flutter_stratum_ui/src/components/common/model/media_player/media_player_labels.dart';
+import 'package:flutter_stratum_ui/src/components/common/model/media_viewer/media_clip_kind.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/media_viewer/media_viewer_item.dart';
 import 'package:flutter_stratum_ui/src/components/display/badge_tag/badge.dart';
 import 'package:flutter_stratum_ui/src/components/display/media/media_placeholder.dart';
+import 'package:flutter_stratum_ui/src/components/display/media_viewer/media_viewer_announcement.dart';
+import 'package:flutter_stratum_ui/src/components/display/media_viewer/media_viewer_audio_page.dart';
+import 'package:flutter_stratum_ui/src/components/display/media_viewer/media_viewer_between_bars.dart';
+import 'package:flutter_stratum_ui/src/components/display/media_viewer/media_viewer_cannot_preview.dart';
+import 'package:flutter_stratum_ui/src/components/display/media_viewer/media_viewer_clip.dart';
+import 'package:flutter_stratum_ui/src/components/display/media_viewer/media_viewer_clip_page.dart';
 import 'package:flutter_stratum_ui/src/components/display/media_viewer/media_viewer_file_cache.dart';
 import 'package:flutter_stratum_ui/src/components/display/media_viewer/media_viewer_file_mark.dart';
 import 'package:flutter_stratum_ui/src/components/display/media_viewer/media_viewer_file_page.dart';
@@ -38,6 +46,8 @@ import 'package:material_ui/material_ui.dart' hide Badge;
 /// audio file with a cover draws it as a picture instead, with no badge. With
 /// no [files] a file item draws its cover, else its file mark.
 ///
+/// A clip that [canPlay] draws as a clip page, with the player's own parts.
+///
 /// The picture shows the preview alone until it arrives, or the spinner once
 /// nothing has stood on the page for [kMediaViewerLoadingDelay], then fades in
 /// on the theme's normal motion. A picture flown from the opener stays up
@@ -62,6 +72,9 @@ class MediaViewerPage extends StatelessWidget {
     this.customActionsChanged,
     this.videoBadgeLabel,
     this.positionLabelBuilder,
+    this.canPlay = false,
+    this.session,
+    this.playerLabels,
     this.files,
     this.cannotPreviewLabel,
     this.retryLabel,
@@ -105,6 +118,15 @@ class MediaViewerPage extends StatelessWidget {
   /// The viewer's cache of loaded files; a file item draws as a file page
   /// only when it is set.
   final MediaViewerFileCache? files;
+
+  /// Whether the item is a clip that plays in place, which needs [files].
+  final bool canPlay;
+
+  /// The playback of the clip in view; null on every other page.
+  final MediaViewerClipSession? session;
+
+  /// Replace words of the player.
+  final MediaPlayerLabels? playerLabels;
 
   /// The cannot-preview card's line; null reads the built-in text.
   final String? cannotPreviewLabel;
@@ -151,6 +173,7 @@ class MediaViewerPage extends StatelessWidget {
     final labels = builtInLabelsOf(context);
     final isVideo = item.isVideo;
     final files = this.files;
+    if (canPlay && files != null) return _clipPage(context, labels, files);
     final file = item.file;
     final isCoveredClip =
         item.picture != null && file != null && isPlayableFile(file);
@@ -179,17 +202,7 @@ class MediaViewerPage extends StatelessWidget {
               children: [
                 ExcludeSemantics(
                   child: _tappable(
-                    _zoomed(
-                      tag == null
-                          ? picture
-                          : SharedElement(
-                              tag: tag,
-                              pictureSize: item.pictureSize,
-                              fit: BoxFit.contain,
-                              borderRadius: BorderRadius.zero,
-                              child: picture,
-                            ),
-                    ),
+                    _zoomed(tag == null ? picture : _shared(picture, tag)),
                   ),
                 ),
                 IgnorePointer(
@@ -279,6 +292,106 @@ class MediaViewerPage extends StatelessWidget {
     );
   }
 
+  /// The page of a clip that plays, with the item's own picture under it.
+  Widget _clipPage(
+    BuildContext context,
+    StratumLabels labels,
+    MediaViewerFileCache files,
+  ) {
+    final name = _name(labels, item.isVideo);
+    final picture = item.picture;
+    final preview = item.preview;
+    final previewImage = preview == null
+        ? null
+        : _windowSized(context, mediaViewerGuardedImage(context, preview));
+    return MediaViewerClipPage(
+      item: item,
+      name: name,
+      session: session,
+      files: files,
+      poster: picture == null
+          ? previewImage
+          : mediaViewerGuardedImage(context, picture),
+      posterPreview: previewImage,
+      labels: playerLabels,
+      hasSideButtons: count > 1,
+      zoom: zoom,
+      customActions: customActions,
+      customActionsChanged: customActionsChanged,
+      pictureBuilder: (context) => _clipPicture(context, labels),
+      gesturesBuilder: (child, {required zooms}) =>
+          _tappable(zooms ? _zoomed(child) : _held(child)),
+      cardBuilder: (context, {required isNews}) =>
+          _tooLargeCard(context, labels, name, files, isNews: isNews),
+    );
+  }
+
+  /// A clip's poster or cover, which shows its preview and no spinner while it
+  /// loads; a sound with no cover, or one that fails, shows its file mark.
+  Widget _clipPicture(BuildContext context, StratumLabels labels) {
+    final isAudio = item.clipKind == MediaClipKind.audio;
+    final tag = item.tag;
+    if (item.picture == null && isAudio) {
+      return _mark(size: null);
+    }
+    return MediaViewerPictureWait(
+      picture: item.picture,
+      builder: (context, wait) {
+        if (item.picture == null) {
+          return _preview(context, load: wait.load) ?? const SizedBox.shrink();
+        }
+        final picture = _picture(
+          context,
+          StratumTheme.of(context),
+          labels,
+          !isAudio,
+          onFailed: (_) => SharedElementLoadReport(
+            load: SharedElementLoad.failed,
+            child: isAudio ? _mark(size: null) : const SizedBox.shrink(),
+          ),
+          load: wait.load,
+        );
+        return tag == null ? picture : _shared(picture, tag);
+      },
+    );
+  }
+
+  /// The card of a clip over the size limit, which plays nothing.
+  Widget _tooLargeCard(
+    BuildContext context,
+    StratumLabels labels,
+    String name,
+    MediaViewerFileCache files, {
+    required bool isNews,
+  }) {
+    final line = cannotPreviewLabel ?? labels.mediaViewerCannotPreview;
+    return _node(
+      label: name,
+      child: MediaViewerItemFade(
+        opacity: MediaViewerRoute.itemFadeOf(context),
+        child: StackLayout(
+          fit: StackFit.expand,
+          children: [
+            _tappable(
+              _held(
+                MediaViewerBetweenBars(
+                  isInView: session != null,
+                  child: MediaViewerCannotPreview(
+                    file: item.file!,
+                    loadedSize: files.loadedSizeOf(item),
+                    openWith: MediaViewerOpenWithButton.of(context, item),
+                    cannotPreviewLabel: line,
+                  ),
+                ),
+              ),
+            ),
+            if (isNews) MediaViewerAnnouncement(line),
+          ],
+        ),
+      ),
+    );
+  }
+
   /// The item's one named node over [child], with its screen-reader actions.
   Widget _node({bool? isImage, required String label, required Widget child}) =>
       ListenableBuilder(
@@ -311,6 +424,22 @@ class MediaViewerPage extends StatelessWidget {
       child: picture,
     );
   }
+
+  Widget _shared(Widget picture, Object tag) => SharedElement(
+    tag: tag,
+    pictureSize: item.pictureSize,
+    fit: BoxFit.contain,
+    borderRadius: BorderRadius.zero,
+    child: picture,
+  );
+
+  /// Holds [child] at 1x with the paging gestures of a picture.
+  Widget _held(Widget child) => MediaViewerZoom(
+    controller: null,
+    handOff: handOff,
+    onWheelStep: onWheelStep,
+    child: child,
+  );
 
   Widget _zoomed(Widget picture) => MediaViewerZoom(
     controller: zoom,
@@ -469,11 +598,17 @@ class MediaViewerPage extends StatelessWidget {
     );
   }
 
-  Widget _mark() {
+  /// The file's mark, [size] tall, or as tall as its place with null.
+  Widget _mark({double? size = mediaViewerPageMarkSize}) {
     final file = item.file;
     if (file == null) return const SizedBox.shrink();
-    return Center(
-      child: MediaViewerFileMark(file: file, size: mediaViewerPageMarkSize),
+    if (size != null) {
+      return Center(
+        child: MediaViewerFileMark(file: file, size: size),
+      );
+    }
+    return FittedBox(
+      child: MediaViewerFileMark(file: file, size: mediaViewerCoverSize),
     );
   }
 
