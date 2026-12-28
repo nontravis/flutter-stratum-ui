@@ -844,27 +844,59 @@ void main() {
             );
           });
 
-          for (final (position, size, gap) in [
-            (StratumStateActionsPosition.start, WidgetSize.small, 12.0),
-            (StratumStateActionsPosition.start, WidgetSize.medium, 16.0),
-            (StratumStateActionsPosition.fullWidth, WidgetSize.small, 12.0),
+          for (final (size, between, rowSpace) in [
+            (WidgetSize.large, 16.0, 12.0),
+            (WidgetSize.medium, 12.0, 8.0),
+            (WidgetSize.small, 12.0, 8.0),
           ]) {
-            testWidgets('sits the buttons $gap apart at the ${size.name} step: '
-                '${position.name}', (tester) async {
+            for (final position in [
+              StratumStateActionsPosition.start,
+              StratumStateActionsPosition.fullWidth,
+            ]) {
+              testWidgets('sits the buttons $between apart at the '
+                  '${size.name} step: ${position.name}', (tester) async {
+                await tester.pumpWidget(
+                  themedHost(
+                    build(
+                      size: size,
+                      actions: _buttons(position: position, secondary: false),
+                    ),
+                  ),
+                );
+
+                final rects = [
+                  tester.getRect(_button(_retry)),
+                  tester.getRect(_button(_back)),
+                ]..sort((a, b) => a.left.compareTo(b.left));
+                expect(rects.first.top, rects.last.top);
+                expect(rects.last.left - rects.first.right, between);
+              });
+            }
+
+            testWidgets('sits wrapped button rows $rowSpace apart at the '
+                '${size.name} step', (tester) async {
               await tester.pumpWidget(
                 themedHost(
-                  build(
-                    size: size,
-                    actions: _buttons(position: position, secondary: false),
+                  Center(
+                    child: SizedBox(
+                      width: 280,
+                      child: build(size: size, actions: _buttons()),
+                    ),
                   ),
                 ),
               );
 
               final rects = [
-                tester.getRect(_button(_retry)),
-                tester.getRect(_button(_back)),
-              ]..sort((a, b) => a.left.compareTo(b.left));
-              expect(rects.last.left - rects.first.right, gap);
+                for (final label in [_retry, _dismiss, _back])
+                  tester.getRect(_button(label)),
+              ];
+              final tops = {for (final rect in rects) rect.top}.toList()
+                ..sort();
+              expect(tops.length, greaterThan(1));
+              final firstRowBottom = rects
+                  .firstWhere((rect) => rect.top == tops.first)
+                  .bottom;
+              expect(tops[1] - firstRowBottom, rowSpace);
             });
           }
 
@@ -962,7 +994,6 @@ void main() {
             expect(first.left, row.left);
             expect(second.right, row.right);
             expect(first.width, second.width);
-            expect(second.left - first.right, 16);
 
             await tester.pumpWidget(
               themedHost(

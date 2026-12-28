@@ -372,7 +372,7 @@ class _ChipRowState extends State<ChipRow> {
     TextScaler scaler,
   ) {
     var style = DefaultTextStyle.of(context).style
-        .merge(widget.labelStyle.build(context));
+        .merge(widget.labelStyle.colorPrimary.build(context));
     if (MediaQuery.boldTextOf(context)) {
       style = style.merge(const TextStyle(fontWeight: FontWeight.bold));
     }

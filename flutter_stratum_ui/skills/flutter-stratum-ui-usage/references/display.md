@@ -64,8 +64,8 @@ a `StratumArtwork` constant to `StratumArtworkImage(artwork, size:, semanticLabe
   `PhosphorIconsRegular.arrowLeft`, except `mouse-left-click` and `mouse-right-click`, which are physical) flips under right-to-left text; every other glyph draws the same in both directions.
 - **Screen reader** — a glyph says its `semanticLabel` when you pass one and nothing otherwise; a glyph with no label
   inside a labeled control adds nothing to what the control reads.
-- **The package's own components** — the toast kinds (`PhosphorIconsRegular.checkCircle`, `.info`, `.warning`,
-  `.warningCircle`) and the close buttons of the toast, modal layout, and page layout (`PhosphorIconsRegular.x`) draw these
+- **The package's own components** — the toast kinds (`PhosphorIconsFill.checkCircle`, `.info`, `.warning`,
+  `.warningDiamond`) and the close buttons of the toast, modal layout, and page layout (`PhosphorIconsRegular.x`) draw these
   glyphs; a look you pass to the toast host draws your own.
 - **Release size** — the weights an app names no glyph of stay out of a release build only when the app builds
   `StratumThemeApplication`; an app that skips it ships each unnamed weight whole.
@@ -226,9 +226,9 @@ StratumMediaRatio.r16x9)` in a 320 px wide parent draws a 320 by 180 px box.
   unbounded on both sides fails a debug assertion, as `AspectRatio` does. A zero-width parent lays the box out 0 by 0.
 - **`customStyle`** — a `StratumMediaStyle`; its `background` and `borderRadius` replace the theme's surface and radius, and its
   `iconColor`, `iconSize`, `labelStyle`, and `gap` restyle the placeholder icon and label. Its `closeButton`, a
-  `StratumIconButtonCustomStyle`, lays its fields over the close button's shaded look. The shaded look's translucent
-  fill can leave its glyph under 3:1 over some pictures; give `closeButton` an opaque `background` and a matching
-  `foreground` to pass.
+  `StratumIconButtonCustomStyle`, lays its fields over the look the close button takes from the picture. A `background`
+  or `foreground` set there wins over that look, and you answer for its contrast; leave both null to keep 4.5:1. On an
+  opaque `background` with no `foreground` the X is on-color white; on a translucent one it follows the picture.
 - **`metrics`** — a `StratumMediaMetrics` (`iconSize`, `gap`, `closeInset`) this picture draws in place of the one step
   it has; null draws that step, copy it with `StratumMediaMetrics.of(WidgetSize.medium).copyWith(...)`. A
   `customStyle`'s own `iconSize`, `gap`, or `closeInset` wins field by field. On a touch platform the close
@@ -267,8 +267,12 @@ StratumMediaRatio.r16x9)` in a 320 px wide parent draws a 320 by 180 px box.
 - **`StratumMediaLoadingLook`** — `spinner` (the default) or `skeleton`, for `loadingLook`.
 - **`onRemove`** — a `VoidCallback`; set, the box shows one small shaded close button with the X glyph, 24 px drawn,
   12 px in from the top-end corner on Android and iOS (the theme's `media.close-inset` when larger), 8 px on desktop and web (top-left under right-to-left text, the glyph unmirrored). A tap, Enter, or Space runs
-  it, also while `loading` holds or the picture failed; unset shows no button. The button is the Image's one Tab stop
-  and its tap target grows to the platform minimum without growing its drawn size. It shows `removeLabel` as its tooltip.
+  it, also while `loading` holds or the picture failed; unset shows no button. The button reads the picture under it by
+  itself, so wrap no `MediaGround` around the Image for it: a black X on a faint fill where the picture is bright, a white
+  X on a strong fill anywhere else, while the picture loads, and once it failed. With a null `image` it is an on-color X
+  on the shaded fill, a `placeholder` or not. Focused over a picture it shows a white and a black ring line. The button is
+  the Image's one Tab stop and its tap target grows to the platform minimum without growing its drawn size. It shows
+  `removeLabel` as its tooltip.
 - **`removeLabel`** — the close button's name for a screen reader, read as a button; null reads the built-in
   "Remove photo" (English or Thai), and an empty text stops a debug build. Name what it removes, such as "Remove
   cover".
@@ -398,7 +402,9 @@ StratumMediaRatio.r16x9)` in a 320 px wide parent draws a 320 by 180 px box.
 - **`label`** — the failed text. With no poster the FilmStrip icon shows alone, centered. When the poster fails, the icon
   shows above `label`, else above the built-in "Video unavailable" (English or Thai), and a ThumbHash preview leaves.
   An empty `label` stops a debug build: pass null for the built-in text.
-- **`onRemove`** — the close button as on `StratumImage`, drawn above the child and every other layer. With no child it
+- **`onRemove`** — the close button as on `StratumImage`, drawn above the child and every other layer. It reads the
+  `poster` as there; with a `child` it always shows the white X on the strong fill, `poster` or none, and the child's own
+  buttons keep their look. With no child it
   is the Video's one Tab stop; with a child, Tab reaches it first, then the child's own controls. The Video orders its
   own focus, so a `FocusTraversalOrder` above it does not reorder those two.
 - **`removeLabel`** — the close button's name; null reads the built-in "Remove video" (English or Thai), and an empty
@@ -1516,15 +1522,19 @@ while it can work. Your actions and the ready ones are not among them: they stay
 button or key, and Esc closes it. On a text page Up and Down scroll the text; on a PDF page they scroll too, and
 PageUp and PageDown step to the previous and next page. When the wait for a file in view ends, a screen reader hears
 the item's name, or the card's lines when there is nothing to show. At 1x a trackpad swipe moves the item
-with the fingers and, once they lift, settles back unless it travelled 50 logical px and ended moving the same way, or
-flung past 650 logical px per second (a mostly vertical swipe moves no item), and a mouse wheel burst moves one item
-once it travels about 50 logical px; the counter, title, and strip change once the page rests; a zoomed item pans on
-the wheel or trackpad, and a long caption or the strip takes the wheel over it. The strip keeps the current thumbnail
+with the fingers and, once they lift, moves one item when it travelled 50 logical px and ended moving the same way, went
+past 650 logical px per second, or is a flick that momentum follows; else it settles back, and a mostly vertical swipe
+moves no item. Quick swipes move one item each, by trackpad, touch, or mouse drag. A swipe pages wherever it starts, the
+side buttons and bars included; a slider you put in a previewer or among the actions keeps its own drag. One turn of a
+mouse wheel moves one item, however many notches it has, and Shift with the wheel pages on a text too. The
+counter, title, caption, actions, and strip change as soon as the viewer heads to an item; its file, clip, and spoken
+name wait until the page rests. A zoomed item pans on the wheel or trackpad, and a long caption or the strip takes the
+wheel over it. The strip keeps the current thumbnail
 at the middle of the viewer; dragging it (a finger, a stylus, or the mouse's primary button), flinging it, or wheeling
 it makes the thumbnail under the middle the item in view at once, and on release it settles on the nearest thumbnail.
-Every gap between two thumbnails is 6 px, the current one's included. The previous and next buttons keep one inset on
-every item, clear of a scrollbar. The pointer keeps the arrow over the item, whose tap hides or shows the chrome; the
-buttons and the thumbnails show the clickable pointer. The chrome draws in the dark theme on black
+Every gap between two thumbnails is 6 px, the current one's included. The previous and next buttons keep one inset and a
+dark round ground on every item, clear of a scrollbar. The pointer keeps the arrow over the item, whose tap hides or
+shows the chrome; the buttons and the thumbnails show the clickable pointer. The chrome draws in the dark theme on black
 whatever the app's theme mode, and reduced motion opens with the item in place as the ground and controls fade, and
 jumps paging, zoom, and the strip.
 
@@ -1581,7 +1591,10 @@ StratumMediaPreview(
   `loading` wins over it.
 - **`onRemove`** — null shows no remove button; set, the button at the top end corner runs it and never opens the
   viewer, in every state. Give a preview with a remove button 48 px or more on its short side, so a press in the
-  middle still opens it.
+  middle still opens it. The button reads the item's picture by itself, so wrap no `MediaGround` around the preview for
+  it: a black X on a faint fill where the picture is bright, a white X on a strong fill anywhere else, while the picture
+  loads, while `loading` holds, and once it failed. Focused over a picture it shows a white and a black ring line. An
+  item with no picture, such as a file tile, keeps a theme-colored X on the shaded fill, on a `MediaGround` too.
 - **`removeLabel`** replaces the remove button's whole phrase. **`loadingLabel`** and **`cannotPreviewLabel`** replace
   their word only; the name and the percent stay, and `cannotPreviewLabel` also replaces the drawn text.
 

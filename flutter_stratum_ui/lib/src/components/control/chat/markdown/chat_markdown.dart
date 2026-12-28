@@ -156,11 +156,11 @@ class _ChatMarkdownState extends State<ChatMarkdown> {
   }
 
   TextStyle _paragraph(BuildContext context) =>
-      StratumTextStyle.paragraph.s16.regular.build(context);
+      StratumTextStyle.paragraph.s16.regular.colorPrimary.build(context);
 
   GptMarkdownThemeData _themeData(BuildContext context, StratumTheme theme) {
     final colors = theme.color;
-    final code = StratumTextStyle.code.s14.regular.build(context);
+    final code = StratumTextStyle.code.s14.regular.colorPrimary.build(context);
     return GptMarkdownThemeData(
       brightness: theme.themeMode == ThemeMode.dark
           ? Brightness.dark
@@ -207,7 +207,9 @@ class _ChatMarkdownState extends State<ChatMarkdown> {
       hr: HrStyle(color: colors.border.defaults.normal),
       sourceTag: SourceTagStyle(
         backgroundColor: colors.background.defaults.surfaceStrong,
-        textStyle: StratumTextStyle.body.s12.regular.build(context),
+        textStyle: StratumTextStyle.body.s12.regular.colorPrimary.build(
+          context,
+        ),
       ),
       checkbox: CheckboxStyle(
         checkedColor: colors.background.color.brand,
@@ -240,7 +242,7 @@ class _ChatMarkdownState extends State<ChatMarkdown> {
   }
 
   TextStyle _headingStyle(BuildContext context, StratumTextStyle style) =>
-      style.build(context);
+      style.colorPrimary.build(context);
 
   Widget _heading(
     BuildContext context,
@@ -331,7 +333,9 @@ class _ChatMarkdownState extends State<ChatMarkdown> {
                   alignment: AlignmentDirectional.centerStart,
                   child: Text(
                     name,
-                    style: StratumTextStyle.body.s12.regular.build(context),
+                    style: StratumTextStyle.body.s12.regular.colorPrimary.build(
+                      context,
+                    ),
                   ),
                 ),
               ),
@@ -344,7 +348,9 @@ class _ChatMarkdownState extends State<ChatMarkdown> {
                 ),
                 child: Text(
                   source,
-                  style: StratumTextStyle.code.s14.regular.build(context),
+                  style: StratumTextStyle.code.s14.regular.colorPrimary.build(
+                    context,
+                  ),
                 ),
               ),
             ],

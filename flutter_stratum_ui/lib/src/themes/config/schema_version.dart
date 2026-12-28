@@ -10,8 +10,9 @@ part 'generated/schema_version.freezed.dart';
 class StratumSchemaVersion with _$StratumSchemaVersion {
   const new(this.major, this.minor, this.patch);
 
-  /// The newest version this package reads: `stratum-theme/v2.10.0`, the
-  /// version that adds the `animation.spring.pageSnap` spring to `v2.9`,
+  /// The newest version this package reads: `stratum-theme/v2.11.0`, the
+  /// version that adds the `media-plate` opacity of each `opacity` set to
+  /// `v2.10`, which adds the `animation.spring.pageSnap` spring to `v2.9`,
   /// which moves the `opacity` group into `light`, `dark`,
   /// `highContrastLight`, and `highContrastDark` sets, as in `color`, from
   /// the flat `disabled` and `scrim` of `v2.8`, which adds the
@@ -29,7 +30,7 @@ class StratumSchemaVersion with _$StratumSchemaVersion {
   /// `illustrations` group to `v2.1`, which adds `animation.presence` and
   /// `animation.swap` to `v2.0`, which spells the fifth window size
   /// `big-desktop`; every `v1` file is unsupported.
-  static const current = StratumSchemaVersion(2, 10, 0);
+  static const current = StratumSchemaVersion(2, 11, 0);
 
   static final _pattern = RegExp(r'^stratum-theme/v(\d+)\.(\d+)\.(\d+)$');
 

@@ -30,6 +30,7 @@ class MessageBodyStyle {
     this.minHeight,
     this.textCanStack = false,
     this.actionsGap = 0,
+    this.stackedBottomSpace = 0,
     this.closeGap = 0,
     this.lineHeight = 0,
     this.textPadding = 0,
@@ -71,6 +72,10 @@ class MessageBodyStyle {
   /// The space between the text and the action row under it, in a block
   /// surface and once an inline one moves its actions under the text.
   final double actionsGap;
+
+  /// The extra height under the actions once an inline surface moves them
+  /// under the text.
+  final double stackedBottomSpace;
 
   /// The space between the icon and text group and the close button; used by
   /// a block surface only.
@@ -314,6 +319,7 @@ class MessageBody extends StatelessWidget {
         textLeastWidth: style.textLeastWidth,
         lineHeight: lineHeight,
         runGap: style.actionsGap,
+        stackedBottomSpace: style.stackedBottomSpace,
       ),
       message: RowLayout(
         crossAxisAlignment: CrossAxisAlignment.start,

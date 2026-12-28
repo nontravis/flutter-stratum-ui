@@ -8,6 +8,7 @@ import 'package:flutter/rendering.dart'
 import 'package:flutter_falconx/flutter_falconx.dart' hide ImageDecoderCallback;
 import 'package:flutter_stratum_ui/src/animations/screen_transition.dart'
     show curveOf, durationOf;
+import 'package:flutter_stratum_ui/src/components/common/utility/mouse_gate.dart';
 import 'package:flutter_stratum_ui/src/components/common/utility/zoom_gestures.dart';
 import 'package:flutter_stratum_ui/src/extensions/context_extension.dart';
 import 'package:flutter_stratum_ui/src/themes/animation.dart';
@@ -33,7 +34,8 @@ import 'package:flutter_stratum_ui/src/themes/theme_application.dart';
 ///   that adds its own recognizer, such as a slider, no longer blocks the
 ///   zoom.
 /// - A tap a child takes reaches it with no added delay, and a mouse double
-///   click stays with the child.
+///   click stays with the child. While the app is not zoomed in, so does every
+///   mouse drag, and a click that slips still presses its button.
 /// - In debug builds on every platform the constructor asserts that
 ///   [minScale] is above 0 and [maxScale] is at least [minScale].
 /// - New limits that leave the zoom outside them ease it to the nearest
@@ -90,9 +92,9 @@ class _WebZoomViewer extends StatefulWidget {
   State<_WebZoomViewer> createState() => _WebZoomViewerState();
 }
 
-/// How far over the minimum the scale may sit and still count as at it, so
-/// a pinch that ends a hair over the minimum still zooms out.
-const _minScaleTolerance = 1e-6;
+/// How far over the minimum, or 1, the scale may sit and still count as at it,
+/// so a pinch that ends a hair over the minimum still zooms out.
+const _scaleTolerance = 1e-6;
 
 class _WebZoomViewerState extends State<_WebZoomViewer>
     with SingleTickerProviderStateMixin {
@@ -150,16 +152,25 @@ class _WebZoomViewerState extends State<_WebZoomViewer>
     child: DoubleTapListener(
       key: _doubleTapKey,
       onDoubleTap: _onDoubleTap,
-      child: InteractiveViewer(
-        transformationController: _controller,
-        minScale: widget.minScale,
-        maxScale: widget.maxScale,
-        onInteractionStart: _onInteractionStart,
-        onInteractionEnd: _onInteractionEnd,
-        child: widget.child,
+      child: MouseGate(
+        isShut: _hasNothingToPan,
+        child: InteractiveViewer(
+          transformationController: _controller,
+          minScale: widget.minScale,
+          maxScale: widget.maxScale,
+          onInteractionStart: _onInteractionStart,
+          onInteractionEnd: _onInteractionEnd,
+          child: widget.child,
+        ),
       ),
     ),
   );
+
+  /// Whether the app shows whole, so a mouse, which only pans, stays with it: a
+  /// click that slips would else be the viewer's.
+  bool _hasNothingToPan() =>
+      !_ease.isAnimating &&
+      _controller.value.getMaxScaleOnAxis() <= 1 + _scaleTolerance;
 
   /// Zooms out to the minimum when the scale shown is above it, else in to
   /// twice the minimum, at most the maximum, about [focal], a point in the
@@ -167,7 +178,7 @@ class _WebZoomViewerState extends State<_WebZoomViewer>
   void _onDoubleTap(Offset focal) {
     _ease.stop();
     final scale = _controller.value.getMaxScaleOnAxis();
-    final target = scale > widget.minScale + _minScaleTolerance
+    final target = scale > widget.minScale + _scaleTolerance
         ? widget.minScale
         : min(widget.minScale * 2, widget.maxScale);
     if (target == scale) return;

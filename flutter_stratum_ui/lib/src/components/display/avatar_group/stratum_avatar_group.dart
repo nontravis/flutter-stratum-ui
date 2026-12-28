@@ -8,6 +8,7 @@ import 'package:flutter_stratum_ui/src/components/common/ink_well.dart';
 import 'package:flutter_stratum_ui/src/components/common/l10n/built_in_labels.dart';
 import 'package:flutter_stratum_ui/src/components/common/layout/container_layout.dart';
 import 'package:flutter_stratum_ui/src/components/common/layout/wrap_layout.dart';
+import 'package:flutter_stratum_ui/src/components/common/media_ground/media_ring_scope.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/avatar/stratum_avatar_metrics.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/avatar_group/stratum_avatar_group_member.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/avatar_group/stratum_avatar_group_metrics.dart';
@@ -317,7 +318,7 @@ class StratumAvatarGroup extends StratumStatelessWidget {
             onTap: disabled ? null : groupPress,
             child: TapTargetPadding(
               minSize: const Size.square(_minimumTarget),
-              child: surface,
+              child: MediaRingScope(child: surface),
             ),
           ),
         ),
@@ -416,19 +417,22 @@ class StratumAvatarGroup extends StratumStatelessWidget {
                 2 * step.ringWidth,
           );
         }
-        return _RingedBox(
-          ringWidth: step.ringWidth,
-          child: StratumAvatarOverflowButton(
-            hiddenCount: hiddenCount,
-            size: size,
-            disabled: disabled,
-            label: overflowLabel,
-            onPressed: isOneTarget ? null : onPressed,
-            metrics: side == null
-                ? null
-                : StratumAvatarOverflowButtonMetrics.of(size)
-                      .copyWith(side: side),
-            textColor: style?.overflowTextColor,
+        // Outside the ringed box, whose opaque fill ends the ground.
+        return MediaRingScope(
+          child: _RingedBox(
+            ringWidth: step.ringWidth,
+            child: StratumAvatarOverflowButton(
+              hiddenCount: hiddenCount,
+              size: size,
+              disabled: disabled,
+              label: overflowLabel,
+              onPressed: isOneTarget ? null : onPressed,
+              metrics: side == null
+                  ? null
+                  : StratumAvatarOverflowButtonMetrics.of(size)
+                        .copyWith(side: side),
+              textColor: style?.overflowTextColor,
+            ),
           ),
         );
       },

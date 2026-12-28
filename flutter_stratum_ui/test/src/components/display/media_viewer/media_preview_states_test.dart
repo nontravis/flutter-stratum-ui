@@ -3,6 +3,7 @@ import 'package:flutter/gestures.dart' show PointerDeviceKind;
 import 'package:flutter/services.dart';
 import 'package:flutter_falmodel/flutter_falmodel.dart' show FullWidgetState;
 import 'package:flutter_stratum_ui/src/animations/shared_element/shared_element.dart';
+import 'package:flutter_stratum_ui/src/components/common/media_ground/media_ground_picture.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/media_viewer/media_viewer_file.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/media_viewer/media_viewer_item.dart';
 import 'package:flutter_stratum_ui/src/components/display/file/middle_ellipsis_text.dart';
@@ -481,6 +482,7 @@ void main() {
             look: MediaPreviewLook.image,
             item: MediaViewerItem.image(PendingPicture()),
             tag: 'a',
+            ground: MediaGroundPictureLink(),
             onPhase: phases.add,
           ),
         ),
@@ -501,8 +503,8 @@ void main() {
   });
 
   for (final mode in [ThemeMode.light, ThemeMode.dark]) {
-    testWidgets('the ${mode.name} glyph and bar take on-picture colors only '
-        'over a drawn picture or preview', (tester) async {
+    testWidgets('the ${mode.name} bar takes on-picture colors only over '
+        'a drawn picture or preview', (tester) async {
       final theme = mode == ThemeMode.light ? _light : defaultThemeSet.dark!;
       final dark = defaultThemeSet.dark!;
       final picture = ReadyPicture(await pictureOf(tester));
@@ -555,21 +557,8 @@ void main() {
         await tester.pump();
         await tester.pump();
 
-        final glyph = tester.widget<Icon>(
-          find.descendant(
-            of: _close,
-            matching: find.byIcon(PhosphorIconsRegular.x),
-          ),
-        );
         final bar = tester.widget<LinearProgressIndicator>(_indicator);
         final barTheme = onPicture ? dark : theme;
-        expect(
-          glyph.color,
-          onPicture
-              ? theme.color.icon.defaults.primaryOnColor
-              : theme.color.icon.defaults.secondary,
-          reason: name,
-        );
         expect(
           bar.color,
           barTheme.color.background.defaults.normalInverse,
@@ -603,8 +592,8 @@ void main() {
     ('dropped', null),
     ('replaced by one still loading', PendingPicture()),
   ]) {
-    testWidgets('a preview $name while the picture decodes gives the remove '
-        'button and the bar the colors of the shimmer', (tester) async {
+    testWidgets('a preview $name while the picture decodes gives the bar the '
+        'colors of the shimmer', (tester) async {
       final small = ReadyPicture(await pictureOf(tester));
       final picture = PendingPicture();
       final item = ValueNotifier(
@@ -628,15 +617,7 @@ void main() {
       await tester.pump();
       await tester.pump();
 
-      final glyph = find.descendant(
-        of: _close,
-        matching: find.byIcon(PhosphorIconsRegular.x),
-      );
       expect(find.byType(SkeletonShape), findsOneWidget);
-      expect(
-        tester.widget<Icon>(glyph).color,
-        _light.color.icon.defaults.secondary,
-      );
       expect(
         tester.widget<LinearProgressIndicator>(_indicator).color,
         _light.color.background.defaults.normalInverse,
@@ -644,8 +625,8 @@ void main() {
     });
   }
 
-  testWidgets('a preview replaced while the picture decodes takes the colors '
-      'of a picture once it draws', (tester) async {
+  testWidgets('a preview replaced while the picture decodes gives the bar '
+      'the colors of a picture once it draws', (tester) async {
     final small = ReadyPicture(await pictureOf(tester));
     final other = ReadyPicture(await pictureOf(tester));
     final picture = PendingPicture();
@@ -656,7 +637,7 @@ void main() {
       ValueListenableBuilder(
         valueListenable: item,
         builder: (_, value, _) =>
-            StratumMediaPreview(item: value, onRemove: () {}),
+            StratumMediaPreview(item: value, loading: true, progress: 0.4),
       ),
     );
 
@@ -664,13 +645,9 @@ void main() {
     await tester.pump();
     await tester.pump();
 
-    final glyph = find.descendant(
-      of: _close,
-      matching: find.byIcon(PhosphorIconsRegular.x),
-    );
     expect(
-      tester.widget<Icon>(glyph).color,
-      _light.color.icon.defaults.primaryOnColor,
+      tester.widget<LinearProgressIndicator>(_indicator).color,
+      defaultThemeSet.dark!.color.background.defaults.normalInverse,
     );
   });
 
@@ -875,29 +852,6 @@ void main() {
 
       expect(removed, 1);
       expect(_viewer, findsNothing);
-    }
-  });
-
-  testWidgets('the remove button takes the glyph color of its look', (
-    tester,
-  ) async {
-    final picture = ReadyPicture(await pictureOf(tester));
-    final icons = _light.color.icon.defaults;
-    for (final (item, color) in [
-      (MediaViewerItem.image(picture), icons.primaryOnColor),
-      (MediaViewerItem.video(picture), icons.primaryOnColor),
-      (_broken, icons.secondary),
-      (_file('song.mp3'), icons.secondary),
-      (_file('report.pdf'), icons.secondary),
-    ]) {
-      await tester.pumpWidget(const SizedBox.shrink());
-      await _pump(tester, StratumMediaPreview(item: item, onRemove: () {}));
-
-      final glyph = find.descendant(
-        of: _close,
-        matching: find.byIcon(PhosphorIconsRegular.x),
-      );
-      expect(tester.widget<Icon>(glyph).color, color);
     }
   });
 

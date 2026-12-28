@@ -13,6 +13,7 @@ import 'package:flutter_stratum_ui/src/components/common/model/media_viewer/medi
 import 'package:flutter_stratum_ui/src/components/common/model/media_viewer/media_viewer_previewer.dart';
 import 'package:flutter_stratum_ui/src/components/display/media_viewer/media_viewer.dart';
 import 'package:flutter_stratum_ui/src/components/display/media_viewer/media_viewer_chrome_extents.dart';
+import 'package:flutter_stratum_ui/src/components/display/media_viewer/media_viewer_hand_off.dart';
 import 'package:flutter_stratum_ui/src/components/display/media_viewer/media_viewer_held_image.dart';
 import 'package:flutter_stratum_ui/src/components/display/media_viewer/media_viewer_scroll_gestures.dart';
 import 'package:flutter_stratum_ui/src/components/display/media_viewer/media_viewer_scrollbar.dart';
@@ -70,7 +71,7 @@ class MediaViewerPreviewedFile extends StatefulWidget {
   /// The zoom around the page; null on a page that is not in view.
   final MediaViewerZoomController? zoom;
 
-  /// The pager a sideways drag goes to.
+  /// The viewer's swipe, which a sideways drag goes to.
   final MediaViewerHandOff? handOff;
 
   /// Runs when the previewer's pages show, and when anything else first does

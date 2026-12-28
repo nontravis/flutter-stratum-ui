@@ -394,6 +394,10 @@ final _getters = <String, String Function(StratumLabels)>{
       labels.pinCodeLengthLabel(_placeholders['length']! as int),
   'pinReferenceLabel': (labels) =>
       labels.pinReferenceLabel(_placeholders['reference']! as String),
+  'unsavedChangesTitle': (labels) => labels.unsavedChangesTitle,
+  'unsavedChangesDescription': (labels) => labels.unsavedChangesDescription,
+  'unsavedChangesLeaveLabel': (labels) => labels.unsavedChangesLeaveLabel,
+  'unsavedChangesStayLabel': (labels) => labels.unsavedChangesStayLabel,
 };
 
 /// The message entries of the ARB file [name]: every key not starting
@@ -442,9 +446,9 @@ void main() {
   final en = _messages('stratum_labels_en.arb');
   final th = _messages('stratum_labels_th.arb');
 
-  test('the table holds exactly the 237 built-in string kinds', () {
+  test('the table holds exactly the 241 built-in string kinds', () {
     expect(en.keys.toSet(), _getters.keys.toSet());
-    expect(_getters, hasLength(237));
+    expect(_getters, hasLength(241));
   });
 
   test('the back label reads in English and Thai', () {

@@ -11,9 +11,11 @@ import 'package:flutter_stratum_ui/src/components/common/ink_well.dart';
 import 'package:flutter_stratum_ui/src/components/common/l10n/built_in_labels.dart';
 import 'package:flutter_stratum_ui/src/components/common/layout/container_layout.dart';
 import 'package:flutter_stratum_ui/src/components/common/loading/spinner_indeterminate.dart';
+import 'package:flutter_stratum_ui/src/components/common/media_ground/media_ground_widget.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/button/stratum_button_style.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/icon_button/stratum_icon_button_custom_style.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/icon_button/stratum_icon_button_metrics.dart';
+import 'package:flutter_stratum_ui/src/components/common/model/media_ground/media_ground_look.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/progress_bar/stratum_progress_bar_metrics.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/spinner/stratum_spinner_metrics.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/widget_style.dart';
@@ -27,6 +29,7 @@ import 'package:flutter_stratum_ui/src/themes/config/by_window_size.dart';
 import 'package:flutter_stratum_ui/src/themes/constant/widget_size.dart';
 import 'package:flutter_stratum_ui/src/themes/icons/phosphor_icons.g.dart';
 import 'package:flutter_stratum_ui/src/themes/inner_shadow.dart';
+import 'package:flutter_stratum_ui/src/themes/system/system_bars.dart';
 import 'package:flutter_stratum_ui/src/themes/theme_application.dart';
 import 'package:flutter_stratum_ui/src/themes/theme_data.dart';
 import 'package:flutter_stratum_ui/src/themes/theme_set.dart';
@@ -38,6 +41,7 @@ import 'package:material_ui/material_ui.dart' hide Badge;
 import '../../common/fakes/assertion_matchers.dart';
 import '../../common/fakes/cursor_probe.dart';
 import '../../common/fakes/fake_stratum_theme.dart';
+import '../../common/fakes/media_ground_pictures.dart';
 
 const _label = 'Delete comment';
 
@@ -414,6 +418,71 @@ class _SurfaceEscapeIntent extends Intent {
 const _longThaiLabel =
     'กำลังบันทึกข้อมูลการตั้งค่าทั้งหมด'
     'ของบัญชีผู้ใช้งานอย่างปลอดภัยโปรดรอสักครู่';
+
+const _white = Color(0xFFFFFFFF);
+const _black = Color(0xFF000000);
+
+/// The pictures a button on a ground is checked over, each with the colors it
+/// holds under the button.
+final _pictures = <String, (Widget Function(), List<Color>)>{
+  'white': (() => solidPicture(_white), [_white]),
+  'black': (() => solidPicture(_black), [_black]),
+  'half white, half black': (
+    () => splitPicture(top: _white, bottom: _black),
+    [_white, _black],
+  ),
+};
+
+/// Shows [button] in the middle of a ground on [picture], and gives the look
+/// of its own spot once the picture is read.
+Future<MediaGroundLook Function()> _showOnPicture(
+  WidgetTester tester,
+  Widget button, {
+  required Widget picture,
+  StratumThemeData? theme,
+  bool reducedMotion = false,
+}) async {
+  late MediaGroundLook spot;
+  await tester.pumpWidget(
+    themedHost(
+      MediaQuery(
+        data: MediaQueryData(disableAnimations: reducedMotion),
+        child: Shortcuts(
+          shortcuts: WidgetsApp.defaultShortcuts,
+          child: Actions(
+            actions: WidgetsApp.defaultActions,
+            child: FocusScope(
+              autofocus: true,
+              child: SizedBox.square(
+                dimension: 240,
+                child: MediaGround(
+                  media: picture,
+                  child: Center(
+                    child: Builder(
+                      builder: (context) {
+                        spot = MediaGround.maybeOf(context)!;
+                        return button;
+                      },
+                    ),
+                  ),
+                ),
+              ),
+            ),
+          ),
+        ),
+      ),
+      theme: theme ?? defaultThemeSet.light,
+    ),
+  );
+  await settleMediaGround(tester);
+  return () => spot;
+}
+
+/// The lowest contrast [glyph] has over [fill] laid on any of [under].
+double _worstContrast(Color glyph, Color fill, List<Color> under) => [
+  for (final color in under)
+    contrastRatio(glyph, Color.alphaBlend(fill, color)),
+].reduce((a, b) => a < b ? a : b);
 
 void main() {
   group('StratumIconButton', () {
@@ -1172,6 +1241,14 @@ void main() {
           await tester.pumpWidget(_pageHost(_widget(), theme: theme));
           await tester.pumpAndSettle();
           await expectLater(tester, meetsGuideline(textContrastGuideline));
+          // The guideline samples no glyph, and a button with no badge has no
+          // text.
+          final page = theme.color.background.defaults.normal;
+          final fill = Color.alphaBlend(_fills(tester).single, page);
+          expect(
+            contrastRatio(Color.alphaBlend(_glyphColor(tester), fill), fill),
+            greaterThanOrEqualTo(3),
+          );
         }
         handle.dispose();
       },
@@ -2639,6 +2716,233 @@ void main() {
           SystemMouseCursors.forbidden,
         );
       });
+    });
+  });
+
+  group('StratumIconButton on a picture', () {
+    testWidgets('each style with no opaque fill draws the look of its spot, '
+        'and an opaque one keeps its own', (tester) async {
+      final theme = defaultThemeSet.light;
+      for (final style in StratumButtonStyle.values) {
+        final spot = await _showOnPicture(
+          tester,
+          _widget(style: style),
+          picture: solidPicture(_black),
+        );
+        await tester.pumpAndSettle();
+        final own = _contract(style, theme);
+        final takesLook =
+            style == StratumButtonStyle.shaded || (own.fill?.a ?? 0) < 1;
+        final fill = takesLook ? spot().fill : own.fill!;
+        final glyph = takesLook ? spot().content : own.glyph;
+
+        expect(_fills(tester), [isSameColorAs(fill)], reason: style.name);
+        expect(_glyphColor(tester), isSameColorAs(glyph), reason: style.name);
+        await tester.pumpWidget(const SizedBox());
+      }
+    });
+
+    for (final style in [StratumButtonStyle.shaded, StratumButtonStyle.ghost]) {
+      testWidgets('the fill darkens on a hover and again on a press, with no '
+          'overlay on top: ${style.name}', (tester) async {
+        final spot = await _showOnPicture(
+          tester,
+          _widget(style: style),
+          picture: solidPicture(_white),
+        );
+        await tester.pumpAndSettle();
+        expect(_fills(tester), [isSameColorAs(spot().fill)]);
+
+        final mouse = await tester.createGesture(kind: PointerDeviceKind.mouse);
+        await mouse.addPointer(location: Offset.zero);
+        addTearDown(mouse.removePointer);
+        await mouse.moveTo(tester.getCenter(_subject));
+        await tester.pumpAndSettle();
+        expect(_fills(tester), [isSameColorAs(spot().hoverFill)]);
+        expect(_overlay(tester), isNull);
+
+        await mouse.down(tester.getCenter(_subject));
+        await tester.pump(kPressTimeout);
+        await tester.pumpAndSettle();
+        expect(_fills(tester), [isSameColorAs(spot().pressFill)]);
+        expect(_overlay(tester), isNull);
+        await mouse.up();
+      });
+    }
+
+    testWidgets(
+      'a translucent custom background, and a custom foreground, each '
+      'win over the look',
+      (tester) async {
+        const own = Color(0x80FF0000);
+        var spot = await _showOnPicture(
+          tester,
+          _widget(
+            style: StratumButtonStyle.ghost,
+            customStyle: const StratumIconButtonCustomStyle(background: own),
+          ),
+          picture: solidPicture(_black),
+        );
+        await tester.pumpAndSettle();
+        expect(_fills(tester), [isSameColorAs(own)]);
+        expect(_glyphColor(tester), isSameColorAs(spot().content));
+
+        await tester.pumpWidget(const SizedBox());
+        spot = await _showOnPicture(
+          tester,
+          _widget(
+            style: StratumButtonStyle.ghost,
+            customStyle: const StratumIconButtonCustomStyle(foreground: own),
+          ),
+          picture: solidPicture(_black),
+        );
+        await tester.pumpAndSettle();
+        expect(_fills(tester), [isSameColorAs(spot().fill)]);
+        expect(_glyphColor(tester), isSameColorAs(own));
+      },
+    );
+
+    testWidgets('the glyph color of a button bar above gives way to the look', (
+      tester,
+    ) async {
+      final spot = await _showOnPicture(
+        tester,
+        ButtonBarScope(
+          tapTargetSize: TapTargetSize.platform,
+          iconForeground: const Color(0xFFFF0000),
+          child: _widget(style: StratumButtonStyle.ghost),
+        ),
+        picture: solidPicture(_black),
+      );
+      await tester.pumpAndSettle();
+
+      expect(_glyphColor(tester), isSameColorAs(spot().content));
+    });
+
+    testWidgets('contrast in every theme: over a white, a black, and a half '
+        'white, half black picture the glyph holds 4.5:1 at rest, hovered, '
+        'and pressed', (tester) async {
+      final themes = [
+        defaultThemeSet.light,
+        defaultThemeSet.dark!,
+        defaultThemeSet.highContrastLight!,
+        defaultThemeSet.highContrastDark!,
+      ];
+      for (final theme in themes) {
+        for (final style in [
+          StratumButtonStyle.shaded,
+          StratumButtonStyle.ghost,
+        ]) {
+          for (final MapEntry(key: name, value: (picture, colors))
+              in _pictures.entries) {
+            await _showOnPicture(
+              tester,
+              _widget(style: style),
+              picture: picture(),
+              theme: theme,
+            );
+            await tester.pumpAndSettle();
+            void expectReadable(String state) => expect(
+              _worstContrast(
+                _glyphColor(tester),
+                _fills(tester).single,
+                colors,
+              ),
+              greaterThanOrEqualTo(4.5),
+              reason: '${themes.indexOf(theme)} ${style.name} $name $state',
+            );
+
+            expectReadable('at rest');
+            final mouse = await tester.createGesture(
+              kind: PointerDeviceKind.mouse,
+            );
+            await mouse.addPointer(location: Offset.zero);
+            await mouse.moveTo(tester.getCenter(_subject));
+            await tester.pumpAndSettle();
+            expectReadable('hovered');
+            await mouse.down(tester.getCenter(_subject));
+            await tester.pump(kPressTimeout);
+            await tester.pumpAndSettle();
+            expectReadable('pressed');
+            await mouse.up();
+            await mouse.removePointer();
+            await tester.pumpWidget(const SizedBox());
+          }
+        }
+      }
+    });
+
+    testWidgets('keyboard and focus: on a picture the focused button shows two '
+        'ring lines', (tester) async {
+      await _showOnPicture(
+        tester,
+        _widget(style: StratumButtonStyle.ghost),
+        picture: solidPicture(_white),
+      );
+      await tester.sendKeyEvent(LogicalKeyboardKey.tab);
+      await tester.pumpAndSettle();
+      final lines = <Color>[];
+
+      expect(
+        tester.renderObject(
+          find.descendant(
+            of: _subject,
+            matching: find.byType(StratumFocusBorder),
+          ),
+        ),
+        paints..everything((method, arguments) {
+          if (method == #drawDRRect) {
+            lines.add(arguments.whereType<Paint>().single.color);
+          }
+          return true;
+        }),
+      );
+      expect(
+        lines,
+        unorderedEquals([isSameColorAs(_white), isSameColorAs(_black)]),
+      );
+    });
+
+    testWidgets('reduced motion: on a picture the change of look jumps', (
+      tester,
+    ) async {
+      final button = _widget(style: StratumButtonStyle.ghost);
+      await _showOnPicture(
+        tester,
+        button,
+        picture: solidPicture(_black),
+        reducedMotion: true,
+      );
+      final spot = await _showOnPicture(
+        tester,
+        button,
+        picture: solidPicture(_white),
+        reducedMotion: true,
+      );
+
+      expect(_fills(tester), [isSameColorAs(spot().fill)]);
+      expect(_glyphColor(tester), isSameColorAs(_black));
+    });
+
+    testWidgets('a disabled button on a picture dims the same look', (
+      tester,
+    ) async {
+      final spot = await _showOnPicture(
+        tester,
+        _widget(style: StratumButtonStyle.ghost, disabled: true),
+        picture: solidPicture(_white),
+      );
+      await tester.pumpAndSettle();
+      final dimming = find
+          .descendant(of: _subject, matching: find.byType(AnimatedOpacity))
+          .first;
+
+      expect(_fills(tester), [isSameColorAs(spot().fill)]);
+      expect(_glyphColor(tester), isSameColorAs(spot().content));
+      expect(
+        tester.widget<AnimatedOpacity>(dimming).opacity,
+        defaultThemeSet.light.opacity.disabled,
+      );
     });
   });
 }

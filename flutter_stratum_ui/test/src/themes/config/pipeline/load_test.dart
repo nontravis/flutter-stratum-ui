@@ -159,16 +159,16 @@ illustrations:
       ),
       (
         'a newer minor',
-        r'$schema: stratum-theme/v2.11.0',
+        r'$schema: stratum-theme/v2.12.0',
         StratumThemeErrorCode.unsupportedSchema,
-        'theme needs stratum-theme v2.11; this app reads up to v2.10',
+        'theme needs stratum-theme v2.12; this app reads up to v2.11',
         10,
       ),
       (
         'another major',
         r'$schema: stratum-theme/v3.0.0',
         StratumThemeErrorCode.unsupportedSchema,
-        'theme needs stratum-theme v3.0; this app reads up to v2.10',
+        'theme needs stratum-theme v3.0; this app reads up to v2.11',
         10,
       ),
     ];

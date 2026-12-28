@@ -1,3 +1,5 @@
+import 'dart:math' as math;
+
 import 'package:flutter/semantics.dart';
 import 'package:flutter_stratum_ui/src/components/common/l10n/built_in_labels.dart';
 import 'package:flutter_stratum_ui/src/components/common/loading/spinner_indeterminate.dart';
@@ -15,6 +17,7 @@ import 'package:flutter_stratum_ui/src/components/common/style/animated_styled_b
 import 'package:flutter_stratum_ui/src/components/common/style/backdrop_root.dart';
 import 'package:flutter_stratum_ui/src/components/common/utility/space_directional.dart';
 import 'package:flutter_stratum_ui/src/components/control/modal_close_button/modal_close_button.dart';
+import 'package:flutter_stratum_ui/src/components/feedback/message/alert_look.dart';
 import 'package:flutter_stratum_ui/src/components/feedback/message/message_action_row.dart';
 import 'package:flutter_stratum_ui/src/components/feedback/message/message_body.dart';
 import 'package:flutter_stratum_ui/src/components/feedback/toast/toast_card_look.dart';
@@ -30,7 +33,6 @@ import 'package:flutter_stratum_ui/src/extensions/context_extension.dart';
 import 'package:flutter_stratum_ui/src/themes/component_defaults.dart';
 import 'package:flutter_stratum_ui/src/themes/constant/feedback_state.dart';
 import 'package:flutter_stratum_ui/src/themes/constant/widget_size.dart';
-import 'package:flutter_stratum_ui/src/themes/icons/phosphor_icons.g.dart';
 import 'package:flutter_stratum_ui/src/themes/system/system_bar_fill.dart';
 import 'package:flutter_stratum_ui/src/themes/theme.dart';
 import 'package:material_ui/material_ui.dart' hide Badge;
@@ -272,33 +274,23 @@ class _ToastFace extends StatelessWidget {
           .merge(notice.customStyle)
           .resolvedIn(context);
 
-  /// The light accent's thin ring, or the strong accent's ring, which a
-  /// medium card with no kind alone goes without; the medium accent's bar is
-  /// [_AccentBar].
+  /// The light accent's thin ring, or the strong accent's ring; the medium
+  /// accent's bar is [_AccentBar].
   Border? _border(
     StratumTheme theme,
     _ToastColors colors,
     StratumToastMetrics metrics,
-  ) {
-    final isBare =
-        notice.layout == StratumToastLayout.card &&
-        notice.kind == null &&
-        _isMedium;
-    return switch (notice.accent) {
-      StratumFeedbackAccent.light => Border.all(
-        color: colors.ring,
-        width: metrics.ringWidth,
-      ),
-      StratumFeedbackAccent.medium => null,
-      StratumFeedbackAccent.strong =>
-        isBare
-            ? null
-            : Border.all(
-                color: theme.color.border.control.solidOnColor,
-                width: _strongRingWidth,
-              ),
-    };
-  }
+  ) => switch (notice.accent) {
+    StratumFeedbackAccent.light => Border.all(
+      color: colors.ring,
+      width: metrics.ringWidth,
+    ),
+    StratumFeedbackAccent.medium => null,
+    StratumFeedbackAccent.strong => Border.all(
+      color: theme.color.border.control.solidOnColor,
+      width: _strongRingWidth,
+    ),
+  };
 
   /// The side of the medium accent's bar: on top of a card and at the start of
   /// an inline row.
@@ -434,6 +426,10 @@ class _ToastFace extends StatelessWidget {
         textPadding: toastTextPaddingOf(theme, notice.layout),
         textLeastWidth: _inlineTextLeastWidth,
         runGap: _isMedium ? space.zero : space.xs4,
+        stackedBottomSpace: math.max(
+          0,
+          space.sm - (_isMedium ? space.xs4 : space.xs2),
+        ),
         minHeight: _rowMinHeight(theme, metrics),
       ),
       StratumToastLayout.compact => ToastInlineLook(
@@ -451,6 +447,7 @@ class _ToastFace extends StatelessWidget {
         textPadding: toastTextPaddingOf(theme, notice.layout),
         textLeastWidth: _inlineTextLeastWidth,
         runGap: space.zero,
+        stackedBottomSpace: space.zero,
         minHeight: _rowMinHeight(theme, metrics),
       ),
     };
@@ -536,7 +533,7 @@ class _ToastFace extends StatelessWidget {
                   child:
                       notice.icon ??
                       Icon(
-                        _iconOf(notice.kind),
+                        AlertLook.glyphOf(notice.kind ?? FeedbackState.info),
                         color: colors.icon,
                         size: size,
                       ),
@@ -555,14 +552,6 @@ class _ToastFace extends StatelessWidget {
       child: icon,
     );
   }
-
-  /// The kind's icon: every kind differs by icon as well as color.
-  static IconData _iconOf(FeedbackState? kind) => switch (kind) {
-    FeedbackState.positive => PhosphorIconsFill.checkCircle,
-    FeedbackState.info || null => PhosphorIconsFill.info,
-    FeedbackState.warning => PhosphorIconsFill.warning,
-    FeedbackState.negative => PhosphorIconsFill.warningCircle,
-  };
 
   /// The notice's own buttons and link in the Figma order of the layout, null
   /// with none; each unset style, size, and mode takes its slot's default,

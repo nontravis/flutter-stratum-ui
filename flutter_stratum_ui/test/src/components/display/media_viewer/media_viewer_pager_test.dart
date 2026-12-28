@@ -86,15 +86,6 @@ final List<double> _flickWithTail = [
 /// The wheel deltas of a second flick that starts from a standstill.
 const List<double> _fastFlick = [4, 12, 30, 26, 20, 14, 10, 7, 5, 3, 2, 1, 1];
 
-/// A hard flick, peak 60, whose tail decays to 1 px.
-final List<double> _hardFlickWithTail = [
-  8, 20, 40, 60, 55, 45, 35, 25, 18, 12, 8, 5, 3, 2, //
-  for (var i = 0; i < 15; i++) 1,
-];
-
-/// A gentle flick that starts from the standstill of a decayed tail.
-const List<double> _gentleFlick = [2, 5, 9, 12, 10, 7, 4, 2, 1, 1];
-
 /// A slow swipe whose finger-phase deltas jitter, 42 events in all.
 final List<double> _jitteryFlick = [
   for (var i = 0; i < 6; i++) ...[6, 9, 5, 12, 7, 10, 6],
@@ -619,8 +610,10 @@ void main() {
       expect(holdingPage(tester), isFalse);
     });
 
-    testWidgets('a second finger landing in the middle of a drag zooms and '
-        'settles the page by the release rule', (tester) async {
+    testWidgets('a second finger that lands while the item itself pages, as '
+        'after a long first move, zooms and settles the page back', (
+      tester,
+    ) async {
       final viewer = await pumpViewer(tester);
 
       final first = await tester.startGesture(
@@ -986,28 +979,16 @@ void main() {
       expect(pagerOf(tester).page, 1);
     });
 
-    testWidgets('two flicks half a second apart, the second rising inside the '
-        "first one's tail, move two pages", (tester) async {
+    testWidgets('one turn of the wheel that slows down and speeds up again '
+        'with no pause moves one page', (tester) async {
       final viewer = await pumpViewer(tester);
 
       await flick(tester, _flickWithTail.sublist(0, 31));
       await flick(tester, _fastFlick);
       await settle(tester);
 
-      expect(viewer.index, 2);
-      expect(pagerOf(tester).page, 2);
-    });
-
-    testWidgets('a gentle flick inside the decayed tail of a hard flick moves '
-        'a second page', (tester) async {
-      final viewer = await pumpViewer(tester);
-
-      await flick(tester, _hardFlickWithTail);
-      await flick(tester, _gentleFlick);
-      await settle(tester);
-
-      expect(viewer.index, 2);
-      expect(pagerOf(tester).page, 2);
+      expect(viewer.index, 1);
+      expect(pagerOf(tester).page, 1);
     });
 
     testWidgets('one jittery slow swipe that outlasts the move moves one '
@@ -1436,8 +1417,8 @@ void main() {
       expect(tester.takeException(), isNull);
     });
 
-    testWidgets('the counter and title change only when the pager rests, '
-        'while the strip follows the pager each frame', (tester) async {
+    testWidgets('the counter and title change as the pager heads to an item, '
+        'and the strip follows the pager each frame', (tester) async {
       final viewer = await pumpViewer(
         tester,
         initialIndex: 10,
@@ -1449,13 +1430,13 @@ void main() {
       final pager = pagerOf(tester);
       final start = stripPixels(tester);
       final pages = <double>[];
-      final isShowingStart = <bool>[];
+      final isShowingNext = <bool>[];
       final stripWhileMoving = <double>[];
       void sample() {
         pages.add(pager.page!);
-        isShowingStart.add(
-          find.text('11 of 20').evaluate().isNotEmpty &&
-              find.text('Title 10').evaluate().isNotEmpty,
+        isShowingNext.add(
+          find.text('12 of 20').evaluate().isNotEmpty &&
+              find.text('Title 11').evaluate().isNotEmpty,
         );
         if (pager.page! > 10.2 && pager.page! < 10.8) {
           stripWhileMoving.add(stripPixels(tester));
@@ -1466,7 +1447,7 @@ void main() {
       await settle(tester, onFrame: sample);
 
       for (var i = 0; i < pages.length; i++) {
-        if (pages[i] < 11 - 1e-9) expect(isShowingStart[i], isTrue);
+        if (pages[i] > 10) expect(isShowingNext[i], isTrue);
       }
       expect(viewer.index, 11);
       expect(find.text('12 of 20'), findsOneWidget);
@@ -1735,15 +1716,14 @@ void main() {
       }
     }
 
-    for (final (name, tail, isDetected) in const [
-      ('decays', decayingTail, true),
+    for (final (name, tail) in const [
+      ('decays', decayingTail),
       (
         'repeats a delta as it falls',
         [
           3.8, 3.4, 3.4, 3.0, 2.6, 2.6, 2.2, 1.9, 1.9, //
           1.6, 1.3, 1.3, 1.1, 1.0, 1.0, 1.0, 0.8,
         ],
-        true,
       ),
       (
         'jitters up by 1 px as it falls',
@@ -1751,32 +1731,17 @@ void main() {
           3.8, 3.4, 4.4, 3.0, 2.6, 3.6, 2.2, 1.9, //
           1.6, 2.6, 1.3, 1.1, 1.0, 2.0, 0.8, 0.7,
         ],
-        false,
       ),
     ]) {
-      testWidgets('a short swipe whose momentum tail $name with no gap '
-          'settles back and moves no page once detected', (tester) async {
+      testWidgets('a short slow swipe whose tail $name with no gap settles '
+          'back', (tester) async {
         final viewer = await pumpViewer(tester, initialIndex: 1);
-        final pager = pagerOf(tester) as MediaViewerPagerController;
-        final released = <double>[];
 
-        await trackpadSwipe(
-          tester,
-          [...List.filled(2, 3), ...tail],
-          onFrame: () {
-            if (pager.movingTo != null) released.add(pager.page!);
-          },
-        );
-        if (isDetected) {
-          expect(released, isNotEmpty);
-          for (var i = 1; i < released.length; i++) {
-            expect(released[i], lessThanOrEqualTo(released[i - 1]));
-          }
-        }
+        await trackpadSwipe(tester, [...List.filled(2, 3), ...tail]);
         await lift(tester);
 
         expect(viewer.index, 1);
-        expect(pager.page, 1);
+        expect(pagerOf(tester).page, 1);
       });
     }
 
@@ -1832,8 +1797,10 @@ void main() {
       expect(pager.page, 2);
     });
 
-    testWidgets('a steady slow swipe right after a decaying tail follows the '
-        'fingers from its first event', (tester) async {
+    testWidgets('a slow swipe that slows down and goes on with no pause is one '
+        'swipe, which follows the fingers and pages by its whole travel', (
+      tester,
+    ) async {
       final viewer = await pumpViewer(tester, initialIndex: 1);
       final pager = pagerOf(tester);
       await trackpadSwipe(tester, List.filled(11, 4));
@@ -1850,7 +1817,7 @@ void main() {
       expectFollows(shown, 1.5);
       expect(shown.last - shown.first, closeTo(30 * 1.5 / 400, 1e-6));
       await lift(tester);
-      expect(viewer.index, 1);
+      expect(viewer.index, 2);
     });
 
     testWidgets('a momentum event stamped inside the lift gap but heard after '
@@ -2056,6 +2023,141 @@ void main() {
 
       expect(pagerOf(tester).page, 2);
       expect(viewer.index, 2);
+    });
+
+    MediaViewerItem fileItem(String name) => MediaViewerItem.file(
+      MediaViewerFile.bytes(Uint8List.fromList([1, 2, 3]), name: name),
+    );
+
+    /// Two pictures, then a card that cannot preview, then two pictures.
+    List<MediaViewerItem> withCard() => [
+      MediaViewerItem.image(pictures[0]),
+      MediaViewerItem.image(pictures[1]),
+      fileItem('logo.svg'),
+      MediaViewerItem.image(pictures[2]),
+      MediaViewerItem.image(pictures[3]),
+    ];
+
+    testWidgets('a swipe that starts on a cannot-preview card moves to the '
+        'next item, and the counter follows', (tester) async {
+      final viewer = await pumpViewer(tester, initialIndex: 2, items: withCard);
+      expect(find.text('3 of 5'), findsOneWidget);
+
+      await trackpadSwipe(tester, List.filled(40, 4));
+      await lift(tester);
+
+      expect(viewer.index, 3);
+      expect(pagerOf(tester).page, 3);
+      expect(find.text('4 of 5'), findsOneWidget);
+    });
+
+    testWidgets('a long swipe on a cannot-preview card moves one page', (
+      tester,
+    ) async {
+      final viewer = await pumpViewer(tester, initialIndex: 2, items: withCard);
+      final pager = pagerOf(tester);
+      final shown = <double>[];
+
+      await trackpadSwipe(
+        tester,
+        List.filled(40, 30),
+        onFrame: () => shown.add(pager.page!),
+      );
+      await lift(tester);
+
+      expect(shown, everyElement(lessThanOrEqualTo(3)));
+      expect(viewer.index, 3);
+      expect(pager.page, 3);
+    });
+
+    testWidgets('a flick from a picture to a cannot-preview card, whose '
+        'momentum goes on over the card, stays on the card', (tester) async {
+      final viewer = await pumpViewer(tester, initialIndex: 1, items: withCard);
+
+      await replay(tester, recordedSwipeLeft);
+      await lift(tester);
+
+      expect(viewer.index, 2);
+      expect(pagerOf(tester).page, 2);
+      expect(find.text('3 of 5'), findsOneWidget);
+    });
+
+    /// Sends a mouse wheel's sideways burst of five notches.
+    Future<void> sidewaysWheel(WidgetTester tester) async {
+      for (var i = 0; i < 5; i++) {
+        tester.binding.handlePointerEvent(
+          PointerScrollEvent(
+            timeStamp: _frame * i,
+            position: _windowCenter,
+            scrollDelta: const Offset(100, 0),
+          ),
+        );
+        await tester.pump(_frame);
+      }
+      await tester.pumpAndSettle();
+    }
+
+    testWidgets('a sideways mouse wheel burst over a cannot-preview card '
+        'pages once', (tester) async {
+      final viewer = await pumpViewer(tester, initialIndex: 2, items: withCard);
+
+      await sidewaysWheel(tester);
+
+      expect(viewer.index, 3);
+      expect(pagerOf(tester).page, 3);
+    });
+
+    testWidgets('a swipe on a file with no preview moves to the next item', (
+      tester,
+    ) async {
+      final viewer = await pumpViewer(
+        tester,
+        items: () => [fileItem('song.mp3'), MediaViewerItem.image(pictures[0])],
+      );
+
+      await trackpadSwipe(tester, List.filled(40, 4));
+      await lift(tester);
+
+      expect(viewer.index, 1);
+      expect(pagerOf(tester).page, 1);
+    });
+
+    testWidgets('a swipe on a file still loading moves to the next item', (
+      tester,
+    ) async {
+      final viewer = await pumpViewer(
+        tester,
+        settles: false,
+        items: () => [
+          MediaViewerItem.file(
+            MediaViewerFile.load(
+              (_) => Completer<Uint8List>().future,
+              name: 'notes.txt',
+            ),
+          ),
+          MediaViewerItem.image(pictures[0]),
+        ],
+      );
+
+      await trackpadSwipe(tester, List.filled(40, 4));
+      await tester.pump(mediaViewerTrackpadLiftGap);
+      await tester.pump();
+      await tester.pump(const Duration(seconds: 1));
+
+      expect(viewer.index, 1);
+      expect(pagerOf(tester).page, 1);
+    });
+
+    testWidgets('a sideways Ctrl wheel over a cannot-preview card moves '
+        'nothing', (tester) async {
+      final viewer = await pumpViewer(tester, initialIndex: 2, items: withCard);
+      await tester.sendKeyDownEvent(LogicalKeyboardKey.controlLeft);
+
+      await sidewaysWheel(tester);
+      await tester.sendKeyUpEvent(LogicalKeyboardKey.controlLeft);
+
+      expect(viewer.index, 2);
+      expect(pagerOf(tester).page, 2);
     });
 
     testWidgets('at the first and last item a swipe holds at the edge and '
@@ -4801,14 +4903,14 @@ void main() {
       expect(viewer.index, 0);
     });
 
-    testWidgets('a held arrow key keeps the item in view with the pages and '
-        'reaches one item per press', (tester) async {
+    testWidgets('a held arrow key keeps the counter with the pages and reaches '
+        'one item per press', (tester) async {
       final viewer = await pumpViewer(tester);
 
       for (var press = 1; press <= 3; press++) {
         await tester.sendKeyEvent(LogicalKeyboardKey.arrowRight);
         await tester.pump(const Duration(milliseconds: 32));
-        expect(viewer.index, greaterThanOrEqualTo(press - 1));
+        expect(find.text('${press + 1} of 4'), findsOneWidget);
       }
       await tester.pumpAndSettle();
 

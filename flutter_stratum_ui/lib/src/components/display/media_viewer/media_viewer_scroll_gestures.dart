@@ -1,4 +1,3 @@
-import 'dart:async' show unawaited;
 import 'dart:math' as math;
 
 import 'package:flutter/foundation.dart' show ValueListenable;
@@ -10,9 +9,11 @@ import 'package:flutter/gestures.dart'
         PointerSignalEvent,
         TapGestureRecognizer,
         VelocityTracker;
+import 'package:flutter_stratum_ui/src/animations/shared_element/click_watch.dart';
 import 'package:flutter_stratum_ui/src/components/common/layout/scroll_frame.dart';
 import 'package:flutter_stratum_ui/src/components/display/media_viewer/media_viewer_block_list.dart';
 import 'package:flutter_stratum_ui/src/components/display/media_viewer/media_viewer_dismiss.dart';
+import 'package:flutter_stratum_ui/src/components/display/media_viewer/media_viewer_hand_off.dart';
 import 'package:flutter_stratum_ui/src/components/display/media_viewer/media_viewer_scrollbar.dart';
 import 'package:flutter_stratum_ui/src/components/display/media_viewer/media_viewer_touch_recognizer.dart';
 import 'package:flutter_stratum_ui/src/components/display/media_viewer/media_viewer_zoom.dart';
@@ -34,7 +35,7 @@ mixin MediaViewerScrollGestures<T extends StatefulWidget> on State<T> {
   /// Whether the page is the one in view, whose chrome is the viewer's own.
   bool get isInView => zoom != null;
 
-  /// The pager a sideways drag goes to.
+  /// The viewer's swipe, which a sideways drag goes to.
   MediaViewerHandOff? get handOff;
 
   /// The room the viewer's chrome takes, which both ends scroll clear of.
@@ -54,8 +55,12 @@ mixin MediaViewerScrollGestures<T extends StatefulWidget> on State<T> {
 
   final _pointers = <int>{};
 
-  /// The pager a sideways drag moves now, else null.
+  /// The swipe that takes what a zoomed page cannot pan of the drag now, else
+  /// null.
   MediaViewerHandOff? _pager;
+
+  /// Whether the viewer's swipe has taken the whole drag.
+  bool _isTaken = false;
   VelocityTracker? _finger;
 
   /// Whether the drag started at the top, so it may pull the viewer away.
@@ -65,6 +70,12 @@ mixin MediaViewerScrollGestures<T extends StatefulWidget> on State<T> {
 
   /// Where a lone finger came down; null once a second one has.
   Offset? _press;
+
+  /// The mouse press on the page, while it may still be a click.
+  PointerDownEvent? _click;
+
+  /// Whether the last mouse press stands on a control of the page.
+  bool isOnControl = false;
 
   /// Where the one-finger drag's travel counts from, and its last place.
   Offset _dragOrigin = Offset.zero;
@@ -90,7 +101,10 @@ mixin MediaViewerScrollGestures<T extends StatefulWidget> on State<T> {
   @override
   void dispose() {
     _dismissing?.cancel();
-    _releasePager(0);
+    if (_pager case final pager?) {
+      // The release moves what the controls name, which no unmount may rebuild.
+      WidgetsBinding.instance.addPostFrameCallback((_) => pager.release(0));
+    }
     super.dispose();
   }
 
@@ -122,6 +136,7 @@ mixin MediaViewerScrollGestures<T extends StatefulWidget> on State<T> {
               ..useSettings(MediaQuery.maybeGestureSettingsOf(context))
               // The scrollbar keeps the finger that drags its thumb.
               ..canShare = ((event) => !isOnBar(event.position))
+              ..isOnControl = (() => isOnControl)
               ..onSharedPinch = onSharedPinch
               ..onStart = _onTouchStart
               ..onUpdate = _onTouchUpdate
@@ -140,7 +155,10 @@ mixin MediaViewerScrollGestures<T extends StatefulWidget> on State<T> {
               },
           ),
     },
-    child: child,
+    child: ClickWatch(
+      onPress: ({required isOnControl}) => this.isOnControl = isOnControl,
+      child: child,
+    ),
   );
 
   /// A list of [itemCount] blocks laid out only near the screen. [itemBuilder]
@@ -202,20 +220,27 @@ mixin MediaViewerScrollGestures<T extends StatefulWidget> on State<T> {
           scroll.position.pixels <= scroll.position.minScrollExtent;
       if (!dragDevices.contains(event.kind)) {
         onOtherPointerDown(event);
-      } else if (scroll.hasClients) {
+        return;
+      }
+      _click = event.kind == PointerDeviceKind.mouse ? event : null;
+      if (scroll.hasClients) {
         _didStopFling = scroll.position.isScrollingNotifier.value;
+        if (_didStopFling) handOff?.refuseClick(event.pointer);
         _hold = scroll.position.hold(() => _hold = null);
       }
       return;
     }
     _press = null;
+    _click = null;
     _isPullAllowed = false;
     _dismissing?.cancel();
     _dismissing = null;
   }
 
-  void _onPointerMove(PointerMoveEvent event) =>
-      _finger?.addPosition(event.timeStamp, event.position);
+  void _onPointerMove(PointerMoveEvent event) {
+    _click = clickAt(event.position, _click);
+    _finger?.addPosition(event.timeStamp, event.position);
+  }
 
   void _onPointerEnd(PointerEvent event) {
     _pointers.remove(event.pointer);
@@ -242,6 +267,7 @@ mixin MediaViewerScrollGestures<T extends StatefulWidget> on State<T> {
       if (at != null) _pinched = pinching?.transformation.toScene(at);
       return;
     }
+    if (_click?.pointer case final pointer?) handOff?.takePress(pointer);
     _dragAxis = null;
     _dragAt = details.focalPoint;
     // The finger a pinch left behind counts from where it is.
@@ -263,6 +289,9 @@ mixin MediaViewerScrollGestures<T extends StatefulWidget> on State<T> {
         : Axis.vertical;
     switch (axis) {
       case Axis.horizontal:
+        // A press that may still be a click moves no item.
+        if (_isTaken || (_isAt1x && _click != null)) return;
+        if (_handOver()) return;
         // The first move carries the travel the recognizer's slop kept back.
         _dragSideways(isFirst ? moved.dx : delta.dx);
       case Axis.vertical:
@@ -277,6 +306,9 @@ mixin MediaViewerScrollGestures<T extends StatefulWidget> on State<T> {
       return;
     }
     final velocity = details.velocity.pixelsPerSecond;
+    // The swipe hears a lone finger lift by itself; a second one ends it here.
+    if (_isTaken && details.pointerCount > 0) handOff?.release(velocity.dx);
+    _isTaken = false;
     _releasePager(velocity.dx);
     final speed = velocity.dy / _scale;
     _drag?.end(
@@ -285,9 +317,12 @@ mixin MediaViewerScrollGestures<T extends StatefulWidget> on State<T> {
         primaryVelocity: speed,
       ),
     );
+    _click = null;
   }
 
   double get _scale => zoom?.scale ?? 1;
+
+  bool get _isAt1x => !(zoom?.isZoomed ?? false);
 
   Offset? _toViewport(Offset global) => context
       .findAncestorStateOfType<MediaViewerZoomState>()
@@ -328,16 +363,26 @@ mixin MediaViewerScrollGestures<T extends StatefulWidget> on State<T> {
     );
   }
 
+  /// Hands the drag over to the viewer's swipe, unless a zoomed page pans by
+  /// it.
+  bool _handOver() {
+    final swipe = handOff;
+    final isPanning = (zoom?.isZoomed ?? false) && !(swipe?.isLeaving ?? false);
+    final pointer = _pointers.singleOrNull;
+    if (swipe == null || pointer == null || isPanning || _pager != null) {
+      return false;
+    }
+    _isTaken = true;
+    swipe.take(pointer, from: _dragOrigin);
+    return true;
+  }
+
   /// Moves a zoomed page sideways by [moved], and past its bound the pager,
   /// as a drag on a picture does.
   void _dragSideways(double moved) {
     final zoom = this.zoom;
     final pager = _pager ??= handOff;
-    if (pager == null) return;
-    if (zoom == null) {
-      pager.drag(moved);
-      return;
-    }
+    if (pager == null || zoom == null) return;
     final dx = pager.isDisplaced ? pager.drag(moved) : moved;
     final before = zoom.transformation.value.getTranslation().x;
     zoom.panBy(Offset(dx, 0));
@@ -348,7 +393,7 @@ mixin MediaViewerScrollGestures<T extends StatefulWidget> on State<T> {
   void _releasePager(double velocityX) {
     final pager = _pager;
     _pager = null;
-    if (pager != null) unawaited(pager.release(velocityX));
+    pager?.release(velocityX);
   }
 
   /// Takes the part of the drag's [offset], positive downward, that the

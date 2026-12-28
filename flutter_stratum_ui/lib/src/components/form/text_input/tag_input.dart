@@ -1232,7 +1232,7 @@ class _StratumTagInputState extends State<StratumTagInput>
       child: ExcludeSemantics(
         child: Text(
           _requiredMark,
-          style: metrics.requiredMarkStyle
+          style: metrics.requiredMarkStyle.colorPrimary
               .build(context)
               .copyWith(color: look.placeholderStyle.color),
         ),

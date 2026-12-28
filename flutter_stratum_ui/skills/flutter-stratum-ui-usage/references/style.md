@@ -78,8 +78,9 @@ the recipe resolves; use the fluent getters (`size`, `color*`) instead to change
   any other type shows the page at once. An app turns reduced motion on from its own settings with
   `ReduceMotionScope(reduceMotion: settings.reduceMotion, child: ...)`, which makes `context.reducesMotion` true below
   it; `false` leaves the app's `MediaQuery` and the device settings in charge, so it never turns reduced motion off.
-- **Flutter floor** — `flutter_stratum_ui` needs Flutter 3.50 or later, which packages `google_fonts` 9.0.0, `badges`
-  ^4.0.1, and `webview_flutter_wkwebview` ^3.27.0 need, and which has `MediaQueryData.reduceMotion`.
+- **Flutter floor** — `flutter_stratum_ui` needs Flutter 3.50.3 or later: `google_fonts` 9.0.0, `badges` ^4.0.1,
+  and `webview_flutter_wkwebview` ^3.27.0 need 3.50, which also has `MediaQueryData.reduceMotion`, and 3.50.3 fixes
+  `Image.toByteData` on Impeller Vulkan, which could read a snapshot before the GPU had drawn it.
 - **Own `MediaQuery`** — a subtree wrapped in its own `MediaQuery` must copy `reduceMotion` (for example
   `MediaQuery.of(context).copyWith(...)`), or it masks a `reduceMotion` the app set above it; the device's setting
   still counts.
@@ -109,4 +110,5 @@ the recipe resolves; use the fluent getters (`size`, `color*`) instead to change
   `ContainerTransformPage`: the page follows the finger, a release past a sixth of the height or a fast fling along
   the drag pops it along the flight it arrived by, and any other release settles back. A scroll view inside moves the page only for a
   drag that starts at its scroll edge. On a plain page, wrap its whole content in `DragToClose(direction:, child:)`
-  instead; it fades no ground. Set one of the two, never both on a page. The page keeps its own back or close button.
+  instead; it fades no ground. Set one of the two, never both on a page. The page keeps its own back or close button. A mouse press on a control of the
+  page stays a click for 18 px; a control of your own must offer its tap to a screen reader or show the click pointer for that.

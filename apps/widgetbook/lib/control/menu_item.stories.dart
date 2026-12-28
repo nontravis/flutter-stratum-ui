@@ -81,6 +81,8 @@ final _docs = CatalogDocs(
         'label so its red color is not the only cue.',
     'Give a slot row that has a press action a semantic label, and a text '
         'field row its required label.',
+    'Split a checkbox, radio, or toggle row only when its text opens something '
+        'of its own.',
   ],
   donts: [
     'Use it when a full menu surface is needed; a popup menu draws the '
@@ -94,8 +96,12 @@ final _docs = CatalogDocs(
     'In a menu, the row reads as a menu item, a menu item checkbox, or a '
         'menu item radio by its kind, and reports checked or not checked; a '
         'toggle row announces on or off.',
-    'The whole row is one tap target; its checkbox, radio, or toggle is '
-        'drawn only and takes no focus of its own.',
+    'A checkbox, radio, or toggle row is one tap target, and its control is '
+        'drawn only, unless the row is split: then the control and the text '
+        'are two targets, each read by the label, and the Left and Right '
+        'Arrow keys move focus between them.',
+    'In a split row, the control sets the value, and the text runs '
+        'onContentPressed and closes the menu.',
     'A group heading with no submenu reads as a heading and takes no focus; '
         'a divider row takes no focus.',
     'A group heading with a submenu is one tap target and reads as a menu '
@@ -333,12 +339,6 @@ bool _takesSubmenu(MenuRowKind kind) =>
     kind == MenuRowKind.destructiveAction ||
     kind == MenuRowKind.groupHeading;
 
-/// Whether a press on a row of [kind] changes its value.
-bool _changesValue(MenuRowKind kind) =>
-    kind == MenuRowKind.checkbox ||
-    kind == MenuRowKind.radio ||
-    kind == MenuRowKind.toggle;
-
 /// The row of [kind], given every part that kind draws.
 StratumMenuItem _itemOf(
   MenuRowKind kind, {
@@ -356,6 +356,7 @@ StratumMenuItem _itemOf(
   ValueChanged<bool>? onChanged,
   ValueChanged<String>? onTextChanged,
   VoidCallback? onPressed,
+  VoidCallback? onContentPressed,
 }) => switch (kind) {
   MenuRowKind.action || MenuRowKind.destructiveAction => StratumMenuItem.action(
     label: label,
@@ -381,6 +382,7 @@ StratumMenuItem _itemOf(
     disabled: disabled,
     loading: loading,
     onChanged: onChanged,
+    onContentPressed: onContentPressed,
   ),
   MenuRowKind.radio => StratumMenuItem.radio(
     label: label,
@@ -393,6 +395,7 @@ StratumMenuItem _itemOf(
     disabled: disabled,
     loading: loading,
     onChanged: onChanged,
+    onContentPressed: onContentPressed,
   ),
   MenuRowKind.toggle => StratumMenuItem.toggle(
     label: label,
@@ -405,6 +408,7 @@ StratumMenuItem _itemOf(
     disabled: disabled,
     loading: loading,
     onChanged: onChanged,
+    onContentPressed: onContentPressed,
   ),
   MenuRowKind.textField => StratumMenuItem.textField(
     semanticLabel: label,
@@ -486,6 +490,7 @@ MenuItemRow _playgroundRow(
   ValueChanged<bool>? onChanged,
   ValueChanged<String>? onTextChanged,
   VoidCallback? onPressed,
+  VoidCallback? onContentPressed,
   ValueChanged<bool>? onHover,
 }) => _playgroundMenuRow(
   context,
@@ -517,6 +522,7 @@ MenuItemRow _playgroundRow(
     onChanged: onChanged,
     onTextChanged: onTextChanged,
     onPressed: onPressed,
+    onContentPressed: onContentPressed,
   ),
   onPressed: onPressed,
   onHover: onHover,
@@ -541,6 +547,9 @@ Widget _playgroundSetup(
         args,
         value: value,
         onPressed: reportPressed,
+        onContentPressed: args.split
+            ? reportCallback(context, 'onContentPressed')
+            : null,
         onChanged: (next) {
           reportChanged(next);
           set(next);
@@ -578,6 +587,7 @@ StratumMenuItem _sampleItem(
   bool disabled = false,
   bool loading = false,
   bool value = false,
+  VoidCallback? onContentPressed,
 }) {
   if (kind == MenuRowKind.slot) {
     return StratumMenuItem.slot(
@@ -611,6 +621,7 @@ StratumMenuItem _sampleItem(
     value: value,
     onChanged: (_) {},
     onPressed: () {},
+    onContentPressed: onContentPressed,
   );
 }
 
@@ -649,15 +660,12 @@ String _figmaTypeOf(MenuRowKind kind) => switch (kind) {
   MenuRowKind.slot => 'SLOT',
 };
 
-/// The caption of the cell that draws one Figma variant: its name and node id,
-/// then the caret Figma draws where a row that changes a value takes no submenu.
+/// The caption of the cell that draws one Figma variant: its name and node id.
 String _figmaCaption(MenuRowKind kind, WidgetSize size, _FigmaState state) {
   final variant =
       'type=${_figmaTypeOf(kind)}, size=${size.name.toUpperCase()}, '
       'state=${state.name.toUpperCase()}';
-  final lacksCaret = _changesValue(kind) && state != _FigmaState.loading;
-  return '$variant · ${_variantIds[variant]}'
-      '${lacksCaret ? ' · no submenu caret' : ''}';
+  return '$variant · ${_variantIds[variant]}';
 }
 
 /// The Figma variants of [kind] in [state], one cell per size. A pressed row
@@ -865,6 +873,50 @@ VariantSection _checkedSection(BuildContext context) => VariantSection(
   ],
 );
 
+/// The checkbox, radio, and toggle rows split in two, with a lead and a
+/// description: each at every size, then disabled and loading at large. The
+/// split is a property of the row, not a Figma variant.
+VariantSection _splitSection(BuildContext context) {
+  const kinds = [MenuRowKind.checkbox, MenuRowKind.radio, MenuRowKind.toggle];
+  VariantCell cell(
+    MenuRowKind kind,
+    String caption, {
+    WidgetSize size = WidgetSize.large,
+    bool disabled = false,
+    bool loading = false,
+  }) => VariantCell(
+    caption: noFigmaVariantCaption('${kind.title}, $caption'),
+    child: _frame(
+      context,
+      _menuRow(
+        _sampleItem(
+          context,
+          kind,
+          lead: const StratumIconContent.icon(
+            PhosphorIconsRegular.pencilSimple,
+            filled: PhosphorIconsFill.pencilSimple,
+          ),
+          disabled: disabled,
+          loading: loading,
+          onContentPressed: () {},
+        ),
+        size,
+      ),
+    ),
+  );
+  return VariantSection(
+    title: 'Split',
+    cells: [
+      for (final kind in kinds)
+        for (final size in _menuSizes) cell(kind, size.name, size: size),
+      for (final kind in kinds) ...[
+        cell(kind, 'disabled', disabled: true),
+        cell(kind, 'loading', loading: true),
+      ],
+    ],
+  );
+}
+
 /// An action row with each content a lead takes.
 VariantSection _leadContentSection(BuildContext context) => VariantSection(
   title: 'Lead content',
@@ -933,6 +985,7 @@ Widget _variantsGrid(BuildContext context) => VariantsGrid(
     _actionBothPartsSection(context),
     _countBadgeSection(context),
     _checkedSection(context),
+    _splitSection(context),
     _leadContentSection(context),
     _leadStyleSection(context),
     for (final kind in _pressableKinds)
@@ -1064,6 +1117,9 @@ final $Accessibility = _Story(
 const _editorScenario = 'Editor - editing commands with their shortcuts';
 const _documentsScenario = 'Documents - sorting and filtering a list';
 const _settingsScenario = 'Settings - switching a setting in place';
+const _alertsScenario =
+    'Notifications - switching an alert or opening its page';
+const _calendarScenario = 'Calendar - showing a calendar or opening its page';
 const _searchScenario = 'Search - a search field above its results';
 const _storageScenario =
     'Storage - rows waiting for data and one not available';
@@ -1198,6 +1254,72 @@ class _SettingsMenuState extends State<_SettingsMenu> {
   ]);
 }
 
+/// A menu of split rows that hold their own values: the control of a row sets
+/// it, and the text stands for the page the row would open.
+class _SplitMenu extends StatefulWidget {
+  const _SplitMenu({required this.kind, required this.rows});
+
+  /// Checkbox or toggle, the kinds that switch one row at a time.
+  final MenuRowKind kind;
+
+  /// The label and description of each row; all but the last start on.
+  final List<(SampleText, SampleText)> rows;
+
+  @override
+  State<_SplitMenu> createState() => _SplitMenuState();
+}
+
+class _SplitMenuState extends State<_SplitMenu> {
+  late final List<bool> _values = [
+    for (var i = 0; i < widget.rows.length; i++) i < widget.rows.length - 1,
+  ];
+
+  @override
+  Widget build(BuildContext context) => _menuScene(context, [
+    for (final (i, (label, description)) in widget.rows.indexed)
+      _menuRow(
+        _itemOf(
+          widget.kind,
+          label: label.of(context),
+          description: description.of(context),
+          value: _values[i],
+          onChanged: (next) => setState(() => _values[i] = next),
+          onContentPressed: () {},
+        ),
+      ),
+  ]);
+}
+
+const _alertRows = [
+  (
+    SampleText(th: 'แจ้งเตือนโปรโมชัน', en: 'Promotion alerts'),
+    SampleText(th: 'เลือกเสียงและเวลา', en: 'Choose sounds and times'),
+  ),
+  (
+    SampleText(th: 'อัปเดตคำสั่งซื้อ', en: 'Order updates'),
+    SampleText(th: 'พุชและอีเมล', en: 'Push and email'),
+  ),
+  (
+    SampleText(th: 'แจ้งเตือนความปลอดภัย', en: 'Security alerts'),
+    SampleText(th: 'พุช อีเมล และ SMS', en: 'Push, email, and SMS'),
+  ),
+];
+
+const _calendarRows = [
+  (
+    SampleText(th: 'ปฏิทินงาน', en: 'Work calendar'),
+    SampleText(th: '12 กิจกรรมในสัปดาห์นี้', en: '12 events this week'),
+  ),
+  (
+    SampleText(th: 'ส่วนตัว', en: 'Personal'),
+    SampleText(th: '4 กิจกรรมในสัปดาห์นี้', en: '4 events this week'),
+  ),
+  (
+    SampleText(th: 'วันเกิด', en: 'Birthdays'),
+    SampleText(th: '2 กิจกรรมในสัปดาห์นี้', en: '2 events this week'),
+  ),
+];
+
 Widget _searchScene(BuildContext context) => _menuScene(context, [
   _menuRow(
     StratumMenuItem.textField(
@@ -1261,6 +1383,16 @@ final $Example = _Story(
     ExampleScenario(
       name: _settingsScenario,
       scene: (_) => const _SettingsMenu(),
+    ),
+    ExampleScenario(
+      name: _alertsScenario,
+      scene: (_) =>
+          const _SplitMenu(kind: MenuRowKind.toggle, rows: _alertRows),
+    ),
+    ExampleScenario(
+      name: _calendarScenario,
+      scene: (_) =>
+          const _SplitMenu(kind: MenuRowKind.checkbox, rows: _calendarRows),
     ),
     ExampleScenario(name: _searchScenario, scene: _searchScene),
     ExampleScenario(name: _storageScenario, scene: _storageScene),

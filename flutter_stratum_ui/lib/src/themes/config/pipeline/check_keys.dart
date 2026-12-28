@@ -247,6 +247,12 @@ final class _LayerCheck {
     'animation.curve.change': 7,
     'animation.spring': 7,
     'animation.spring.pageSnap': 10,
+    'opacity.light.media-plate': 11,
+    'opacity.dark.media-plate': 11,
+    'opacity.highContrastLight.media-plate': 11,
+    'opacity.highContrastDark.media-plate': 11,
+    // A file below v2.9 writes it flat, checked against the light set's keys.
+    'opacity.media-plate': 11,
   };
 
   /// The first `$schema` minor that takes `inset` on a shadow layer.

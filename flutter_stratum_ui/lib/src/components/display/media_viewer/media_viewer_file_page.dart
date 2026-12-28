@@ -13,6 +13,7 @@ import 'package:flutter_stratum_ui/src/components/display/media_viewer/media_vie
 import 'package:flutter_stratum_ui/src/components/display/media_viewer/media_viewer_cannot_preview.dart';
 import 'package:flutter_stratum_ui/src/components/display/media_viewer/media_viewer_file_cache.dart';
 import 'package:flutter_stratum_ui/src/components/display/media_viewer/media_viewer_file_mark.dart';
+import 'package:flutter_stratum_ui/src/components/display/media_viewer/media_viewer_hand_off.dart';
 import 'package:flutter_stratum_ui/src/components/display/media_viewer/media_viewer_held_image.dart';
 import 'package:flutter_stratum_ui/src/components/display/media_viewer/media_viewer_load_wait.dart';
 import 'package:flutter_stratum_ui/src/components/display/media_viewer/media_viewer_pager_rest.dart';
@@ -72,7 +73,6 @@ class MediaViewerFilePage extends StatefulWidget {
     this.fileFailedLabel,
     this.loadFailedLabel,
     this.onDoubleTap,
-    this.onWheelStep,
   });
 
   /// The file item to draw.
@@ -116,15 +116,11 @@ class MediaViewerFilePage extends StatefulWidget {
   /// Zooms and pans a ready picture; null holds it at 1x.
   final MediaViewerZoomController? zoom;
 
-  /// The pager a horizontal drag goes to at 1x.
+  /// The viewer's swipe, which a sideways drag goes to.
   final MediaViewerHandOff? handOff;
 
   /// Runs when a double tap on a ready picture zooms it.
   final VoidCallback? onDoubleTap;
-
-  /// Runs once per wheel burst at 1x, with 1 for the next item and -1 for the
-  /// previous one.
-  final ValueChanged<int>? onWheelStep;
 
   /// The card's line; null reads the built-in text.
   final String? cannotPreviewLabel;
@@ -557,12 +553,8 @@ class _MediaViewerFilePageState extends State<MediaViewerFilePage> {
   );
 
   /// Holds [child] at 1x with the paging gestures of a picture.
-  Widget _fixed(Widget child) => MediaViewerZoom(
-    controller: null,
-    handOff: widget.handOff,
-    onWheelStep: widget.onWheelStep,
-    child: child,
-  );
+  Widget _fixed(Widget child) =>
+      MediaViewerZoom(controller: null, handOff: widget.handOff, child: child);
 
   /// Fades the first show of [content], the file in [held], in over the
   /// preview.
@@ -589,7 +581,6 @@ class _MediaViewerFilePageState extends State<MediaViewerFilePage> {
     scroller: scroller,
     handOff: widget.handOff,
     onDoubleTap: widget.onDoubleTap,
-    onWheelStep: widget.onWheelStep,
     child: SizedBox.expand(child: child),
   );
 

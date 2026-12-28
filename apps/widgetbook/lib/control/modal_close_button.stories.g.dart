@@ -34,6 +34,10 @@ platform, a browser included, unless [showEscHint] is false, which draws the
 X everywhere. A tap, Enter, or Space runs [onPressed]; the
 dialog owns Escape, so the "ESC" text is a hint with no key binding.
 
+Inside a [MediaGround], the button takes the look of the picture under it;
+a [customStyle] color wins, and an opaque background there takes none of the
+look.
+
 ## Use when
 
 - A modal dialog with a visible header needs an explicit close control in

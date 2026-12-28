@@ -1,5 +1,6 @@
 import 'package:flutter_stratum_ui/src/components/common/base/stateless_widget.dart';
 import 'package:flutter_stratum_ui/src/components/common/layout/container_layout.dart';
+import 'package:flutter_stratum_ui/src/components/common/media_ground/media_ground_end.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/overlay/stratum_overlay_side.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/widget_style.dart';
 import 'package:flutter_stratum_ui/src/components/overlay/overlay_bubble_border.dart';
@@ -77,21 +78,23 @@ class StratumBasePopover extends StratumStatelessWidget {
       tailOffset: tailOffset,
       side: BorderSide(color: theme.color.border.defaults.normal, width: 0.5),
     );
-    return DecoratedBox(
-      decoration: ShapeDecoration(
-        color: theme.color.background.control.popover,
-        shape: shape,
-        shadows: theme.shadow.level3,
-      ),
-      child: ContainerLayout(
-        style: WidgetStyle(
-          padding: shape.dimensions,
-          width: switch (customWidth) {
-            final width? => width + shape.dimensions.horizontal,
-            null => null,
-          },
+    return MediaGroundEnd(
+      child: DecoratedBox(
+        decoration: ShapeDecoration(
+          color: theme.color.background.control.popover,
+          shape: shape,
+          shadows: theme.shadow.level3,
         ),
-        child: child,
+        child: ContainerLayout(
+          style: WidgetStyle(
+            padding: shape.dimensions,
+            width: switch (customWidth) {
+              final width? => width + shape.dimensions.horizontal,
+              null => null,
+            },
+          ),
+          child: child,
+        ),
       ),
     );
   }

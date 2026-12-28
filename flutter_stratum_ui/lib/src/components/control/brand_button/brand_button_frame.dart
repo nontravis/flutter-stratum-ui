@@ -8,6 +8,7 @@ import 'package:flutter_stratum_ui/src/components/common/l10n/built_in_labels.da
 import 'package:flutter_stratum_ui/src/components/common/layout/container_layout.dart';
 import 'package:flutter_stratum_ui/src/components/common/layout/stack_layout.dart';
 import 'package:flutter_stratum_ui/src/components/common/loading/spinner_indeterminate.dart';
+import 'package:flutter_stratum_ui/src/components/common/media_ground/media_ring_scope.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/brand_button/stratum_brand_button_custom_style.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/brand_button/stratum_brand_button_metrics.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/brand_button/stratum_brand_button_style.dart';
@@ -21,6 +22,7 @@ import 'package:flutter_stratum_ui/src/components/control/brand_button/brand_art
 import 'package:flutter_stratum_ui/src/components/control/brand_button/brand_button_look.dart';
 import 'package:flutter_stratum_ui/src/components/control/button/button_content.dart';
 import 'package:flutter_stratum_ui/src/components/control/button_pointer_states.dart';
+import 'package:flutter_stratum_ui/src/components/control/media_button_look.dart';
 import 'package:flutter_stratum_ui/src/extensions/context_extension.dart';
 import 'package:flutter_stratum_ui/src/themes/constant/font_size.dart';
 import 'package:flutter_stratum_ui/src/themes/constant/widget_size.dart';
@@ -149,13 +151,21 @@ class _BrandButtonFrameState extends State<BrandButtonFrame>
     final stepMetrics = StratumBrandButtonMetrics.of(step);
     final metrics = widget.metrics ?? stepMetrics;
     final custom = widget.customStyle;
-    final look = brandButtonLookOf(
+    final styleLook = brandButtonLookOf(
       widget.style,
       widget.filledBackground,
       widget.filledForeground,
       widget.filledHoverTone,
       tokens,
     );
+    final media = mediaButtonLookOf(
+      context,
+      styleLook,
+      theme,
+      isShaded: widget.style == StratumBrandButtonStyle.shaded,
+      ownFill: custom?.background,
+    );
+    final look = onMedia(styleLook, media);
     final loading = host.loading;
     final disabled = host.disabled || widget.onPressed == null;
     final active = !disabled && !loading;
@@ -177,6 +187,7 @@ class _BrandButtonFrameState extends State<BrandButtonFrame>
     final markSide = custom?.markSide ?? metrics.markSide;
     final labelColor =
         custom?.foreground ??
+        media?.content ??
         brandButtonLabelColorOf(widget.style, widget.filledForeground, tokens);
     final markColor = custom?.foreground ?? look.foreground;
     final titled = widget.showLabel;
@@ -192,65 +203,79 @@ class _BrandButtonFrameState extends State<BrandButtonFrame>
                 belowSmallestStep: belowSmallestStep,
               )
         : EdgeInsets.zero;
-    return ContainerLayout(
-      style: WidgetStyle(
-        width: titled ? null : height,
-        height: titled ? null : height,
-        minHeight: titled ? height : null,
-        padding: stepPadding,
-        borderRadius:
-            custom?.borderRadius ?? BorderRadius.circular(tokens.radius.md),
-        backgroundColor:
-            custom?.background ?? (ownFill ? tierFill : null) ?? idleFill,
-        dropShadow: hovered ? look.hoverBevel : const [],
-        border: borderColor == null
-            ? null
-            : Border.all(color: borderColor, width: theme.border.md),
-        animationStyle: context.reducesMotion
-            ? AnimationStyle.noAnimation
-            : tokens.animation.fast.copyWith(
-                curve: Curves.easeInOutSine,
-                reverseCurve: Curves.easeInOutSine,
-              ),
-      ),
-      interaction: Interaction(
-        onTap: loading || widget.onPressed == null
-            ? _ignoreTap
-            : widget.onPressed,
-        disabled: disabled,
-        statesController: states,
-        themeMode: host.themeMode,
-        // The brand looks paint their own hover and press fill, which an
-        // overlay would darken twice, and a busy button shows neither.
-        disabledPressAnimation: ownFill || loading,
-        enableFeedback: !loading,
-        mouseCursor: loading ? SystemMouseCursors.basic : null,
-        onHover: (hovered) => trackPointer(hovered: hovered),
-        onHighlightChanged: (pressed) => trackPointer(pressed: pressed),
-      ),
-      semantics: SemanticsProperties(label: widget.semanticLabel),
-      child: Align(
-        widthFactor: titled ? null : 1,
-        heightFactor: 1,
-        child: StackLayout(
-          alignment: Alignment.center,
-          clipBehavior: Clip.none,
-          children: [
-            ExcludeSemantics(
-              child: Opacity(
-                opacity: loading ? 0 : 1,
-                child: _parts(
-                  context,
-                  metrics: metrics,
-                  markSide: markSide,
-                  markColor: markColor,
-                  labelColor: labelColor,
-                  step: step,
+    Widget parts(Color markColor, Color labelColor) => _parts(
+      context,
+      metrics: metrics,
+      markSide: markSide,
+      markColor: markColor,
+      labelColor: labelColor,
+      step: step,
+    );
+    return MediaRingScope(
+      child: ContainerLayout(
+        style: WidgetStyle(
+          width: titled ? null : height,
+          height: titled ? null : height,
+          minHeight: titled ? height : null,
+          padding: stepPadding,
+          borderRadius:
+              custom?.borderRadius ?? BorderRadius.circular(tokens.radius.md),
+          backgroundColor:
+              custom?.background ?? (ownFill ? tierFill : null) ?? idleFill,
+          dropShadow: hovered ? look.hoverBevel : const [],
+          border: borderColor == null
+              ? null
+              : Border.all(color: borderColor, width: theme.border.md),
+          animationStyle: context.reducesMotion
+              ? AnimationStyle.noAnimation
+              : tokens.animation.fast.copyWith(
+                  curve: Curves.easeInOutSine,
+                  reverseCurve: Curves.easeInOutSine,
+                ),
+        ),
+        interaction: Interaction(
+          onTap: loading || widget.onPressed == null
+              ? _ignoreTap
+              : widget.onPressed,
+          disabled: disabled,
+          statesController: states,
+          themeMode: host.themeMode,
+          // The brand looks paint their own hover and press fill, which an
+          // overlay would darken twice, and a busy button shows neither.
+          disabledPressAnimation: ownFill || loading,
+          enableFeedback: !loading,
+          mouseCursor: loading ? SystemMouseCursors.basic : null,
+          onHover: (hovered) => trackPointer(hovered: hovered),
+          onHighlightChanged: (pressed) => trackPointer(pressed: pressed),
+        ),
+        semantics: SemanticsProperties(label: widget.semanticLabel),
+        child: Align(
+          widthFactor: titled ? null : 1,
+          heightFactor: 1,
+          child: StackLayout(
+            alignment: Alignment.center,
+            clipBehavior: Clip.none,
+            children: [
+              ExcludeSemantics(
+                child: Opacity(
+                  opacity: loading ? 0 : 1,
+                  child: media == null
+                      ? parts(markColor, labelColor)
+                      : MediaInkFade(
+                          color: labelColor,
+                          builder: (context, color) => parts(color, color),
+                        ),
                 ),
               ),
-            ),
-            if (loading) Positioned.fill(child: _busy(context, markSide)),
-          ],
+              if (loading)
+                Positioned.fill(
+                  child: fadedOnMedia(
+                    media == null ? null : markColor,
+                    (context, color) => _busy(context, markSide, color),
+                  ),
+                ),
+            ],
+          ),
         ),
       ),
     );
@@ -320,7 +345,7 @@ class _BrandButtonFrameState extends State<BrandButtonFrame>
   /// The busy spinner, centered over the hidden idle content, under one busy
   /// node that reads [BrandButtonFrame.loadingLabel] else the built-in
   /// loading label.
-  Widget _busy(BuildContext context, double side) {
+  Widget _busy(BuildContext context, double side, Color? mediaColor) {
     return Semantics(
       container: true,
       role: SemanticsRole.loadingSpinner,
@@ -329,6 +354,9 @@ class _BrandButtonFrameState extends State<BrandButtonFrame>
         child: StratumSpinnerIndeterminate(
           customSize: side,
           metrics: widget.spinnerMetrics,
+          customStyle: mediaColor == null
+              ? null
+              : WidgetStyle(foregroundColor: mediaColor),
           themeMode: widget.host.themeMode,
         ),
       ),

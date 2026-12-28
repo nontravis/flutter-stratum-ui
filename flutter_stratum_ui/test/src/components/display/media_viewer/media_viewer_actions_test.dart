@@ -37,7 +37,7 @@ const Size _tablet = Size(800, 1000);
 final GlobalKey _openerKey = GlobalKey();
 
 final Finder _checkIcon = find.byIcon(PhosphorIconsFill.checkCircle);
-final Finder _errorIcon = find.byIcon(PhosphorIconsFill.warningCircle);
+final Finder _errorIcon = find.byIcon(PhosphorIconsFill.warning);
 
 /// The assertion message a debug build reports when no Toast host sits above
 /// the viewer.

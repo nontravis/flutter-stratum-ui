@@ -50,7 +50,7 @@ final class TextDropdownLook {
       radius: BorderRadius.circular(
         size == WidgetSize.small ? tokens.radius.sm : tokens.radius.md,
       ),
-      textStyle: metrics.textStyle
+      textStyle: metrics.textStyle.colorPrimary
           .build(context)
           .copyWith(color: tokens.color.text.defaults.primary),
       gap: size == WidgetSize.large ? tokens.space.xs2 : tokens.space.xs3,

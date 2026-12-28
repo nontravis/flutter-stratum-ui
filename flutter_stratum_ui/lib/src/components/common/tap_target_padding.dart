@@ -1,5 +1,6 @@
 import 'dart:math';
 
+import 'package:flutter/gestures.dart' show HitTestTarget;
 import 'package:flutter/rendering.dart';
 import 'package:flutter/widgets.dart';
 import 'package:flutter_stratum_ui/src/components/common/hit_only_region.dart';
@@ -97,6 +98,14 @@ bool _paintsInPlace(RenderObject parent, RenderObject child) {
 abstract interface class HitOnlyReachOwner {
   /// The hit area of [surface] in its own space, or null for the even growth.
   Rect? hitOnlyReachOf(RenderTapTargetPadding surface);
+}
+
+/// Whether [ancestor] is [node] or stands above it in the render tree.
+bool isAncestorOrSelf(HitTestTarget ancestor, RenderObject node) {
+  for (RenderObject? up = node; up != null; up = up.parent) {
+    if (identical(up, ancestor)) return true;
+  }
+  return false;
 }
 
 /// Lays [child] out at `constraints.constrain(max(child, minimumSize))`,

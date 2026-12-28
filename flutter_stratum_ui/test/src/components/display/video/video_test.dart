@@ -6,6 +6,8 @@ import 'package:flutter_stratum_ui/src/components/common/l10n/built_in_labels.da
 import 'package:flutter_stratum_ui/src/components/common/layout/container_layout.dart';
 import 'package:flutter_stratum_ui/src/components/common/layout/stack_layout.dart';
 import 'package:flutter_stratum_ui/src/components/common/loading/spinner_indeterminate.dart';
+import 'package:flutter_stratum_ui/src/components/common/media_ground/media_tone.dart';
+import 'package:flutter_stratum_ui/src/components/common/model/button/stratum_button_style.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/icon_button/stratum_icon_button_custom_style.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/media/stratum_media_loading_look.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/media/stratum_media_metrics.dart';
@@ -30,9 +32,12 @@ import '../../common/fakes/assertion_matchers.dart';
 import '../../common/fakes/cursor_probe.dart';
 import '../../common/fakes/fake_stratum_theme.dart';
 import '../media/blurred_picture.dart';
+import '../media/close_button_probe.dart';
 import '../media/fake_picture.dart';
 
 const _clip = 'Product tour';
+const _white = Color(0xFFFFFFFF);
+const _black = Color(0xFF000000);
 const _sampleHash = '3OcRJYB4d3h/iIeHeEh3eIhw+j2w';
 
 Finder get _subject => find.byType(StratumVideo);
@@ -288,6 +293,8 @@ void main() {
   });
 
   group('the close button', () {
+    final light = defaultThemeSet.light;
+
     Widget host(
       StratumVideo video, {
       Locale locale = const Locale('en'),
@@ -436,7 +443,6 @@ void main() {
       );
 
       final dark = defaultThemeSet.dark!;
-      final light = defaultThemeSet.light;
       final fills = [
         for (final box in tester.widgetList<DecoratedBox>(
           find.descendant(of: button(), matching: find.byType(DecoratedBox)),
@@ -876,6 +882,186 @@ void main() {
         },
       );
     }
+
+    /// A removable Video wide enough that a cell of the reading is under 6 px.
+    Widget wide({
+      ImageProvider? poster,
+      String? thumbHash,
+      Widget? child,
+      StratumIconButtonCustomStyle? closeButton,
+    }) => SizedBox(
+      width: 360,
+      child: StratumVideo(
+        semanticLabel: _clip,
+        poster: poster,
+        thumbHash: thumbHash,
+        onRemove: () {},
+        customStyle: StratumMediaStyle(closeButton: closeButton),
+        child: child,
+      ),
+    );
+
+    testWidgets(
+      'over a bright poster the close button takes the faint look, over a '
+      'dark one the strong look',
+      (tester) async {
+        for (final (color, tone) in [
+          (_white, MediaTone.faint),
+          (_black, MediaTone.strong),
+        ]) {
+          final poster = await coloredPicture(tester, color);
+          await tester.pumpWidget(
+            themedHost(wide(poster: poster), theme: light),
+          );
+          await settleCloseButton(tester);
+
+          expectCloseButtonTone(tester, tone, light);
+        }
+      },
+      variant: const TargetPlatformVariant({
+        TargetPlatform.android,
+        TargetPlatform.iOS,
+        TargetPlatform.macOS,
+      }),
+    );
+
+    testWidgets('a poster that arrives leaves the close button in the strong '
+        'look until it has faded in', (tester) async {
+      final bright = await coloredPicture(tester, _white);
+      final poster = PendingPicture();
+      await tester.pumpWidget(themedHost(wide(poster: poster), theme: light));
+      await settleCloseButton(tester);
+      expectCloseButtonTone(tester, MediaTone.strong, light);
+
+      poster.arrive(bright.image.clone());
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 50));
+      expectCloseButtonTone(tester, MediaTone.strong, light);
+
+      await tester.pump(const Duration(seconds: 1));
+      await settleCloseButton(tester);
+      expectCloseButtonTone(tester, MediaTone.faint, light);
+    });
+
+    testWidgets('while the poster loads, and once it fails, the close button '
+        'is in the strong look', (tester) async {
+      final hash = await brightHash(tester);
+      for (final (state, video) in [
+        ('loading', wide(poster: PendingPicture())),
+        (
+          'loading with a preview',
+          wide(poster: PendingPicture(), thumbHash: hash),
+        ),
+        ('failed', wide(poster: const BrokenPicture())),
+      ]) {
+        await tester.pumpWidget(const SizedBox.shrink());
+        await tester.pumpWidget(themedHost(video, theme: light));
+        expectCloseButtonTone(tester, MediaTone.strong, light);
+
+        await settleCloseButton(tester);
+        printOnFailure(state);
+        expectCloseButtonTone(tester, MediaTone.strong, light);
+      }
+    });
+
+    testWidgets('with no poster the close button keeps the on-color X on the '
+        'shaded fill', (tester) async {
+      for (final video in [wide(), inBrightGround(wide())]) {
+        await tester.pumpWidget(themedHost(video, theme: light));
+        await settleCloseButton(tester);
+
+        expectCloseButtonOffPicture(tester, light);
+      }
+    });
+
+    testWidgets('with a child on top the close button is in the strong look, '
+        'poster or none', (tester) async {
+      const child = ColoredBox(color: _white, child: SizedBox.expand());
+      final poster = await coloredPicture(tester, _white);
+      for (final video in [
+        wide(child: child),
+        wide(child: child, poster: poster),
+      ]) {
+        await tester.pumpWidget(themedHost(video, theme: light));
+        await settleCloseButton(tester);
+
+        expectCloseButtonTone(tester, MediaTone.strong, light);
+      }
+    });
+
+    testWidgets('a ghost button in the child keeps its own look', (
+      tester,
+    ) async {
+      final child = Center(
+        child: StratumIconButton(
+          icon: PhosphorIconsRegular.play,
+          semanticLabel: 'Play',
+          style: StratumButtonStyle.ghost,
+          onPressed: () {},
+        ),
+      );
+      final glyph = find.byIcon(PhosphorIconsRegular.play);
+      Color? glyphColor() => tester.widget<Icon>(glyph).color;
+      Color? fill() => tester
+          .widget<ContainerLayout>(
+            find
+                .ancestor(of: glyph, matching: find.byType(ContainerLayout))
+                .first,
+          )
+          .style
+          ?.backgroundColor;
+      await tester.pumpWidget(themedHost(child, theme: light));
+      final ownGlyph = glyphColor();
+      final ownFill = fill();
+
+      for (final video in [
+        wide(child: child),
+        inBrightGround(wide(child: child)),
+      ]) {
+        await tester.pumpWidget(themedHost(video, theme: light));
+        await settleCloseButton(tester);
+
+        expect(glyphColor(), ownGlyph);
+        expect(fill(), ownFill);
+      }
+    });
+
+    testWidgets(
+      'a closeButton style wins over the look, field by field, and an '
+      'opaque background takes none of it',
+      (tester) async {
+        const red = Color(0xFFFF0000);
+        const seeThrough = Color(0x80FF0000);
+        final poster = await coloredPicture(tester, _white);
+        final look = mediaLookOf(
+          MediaTone.faint,
+          plateOpacity: light.opacity.mediaPlate,
+        );
+        for (final (own, fill, glyph) in [
+          (
+            const StratumIconButtonCustomStyle(background: red),
+            red,
+            light.color.icon.defaults.primaryOnColor,
+          ),
+          (
+            const StratumIconButtonCustomStyle(background: seeThrough),
+            seeThrough,
+            look.content,
+          ),
+          (const StratumIconButtonCustomStyle(foreground: red), look.fill, red),
+        ]) {
+          await tester.pumpWidget(
+            themedHost(
+              wide(poster: poster, closeButton: own),
+              theme: light,
+            ),
+          );
+          await settleCloseButton(tester);
+
+          expectCloseButtonColors(tester, fill: fill, glyph: glyph);
+        }
+      },
+    );
   });
 
   group('the semantics', () {

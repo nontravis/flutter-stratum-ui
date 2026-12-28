@@ -182,7 +182,7 @@ page inside a web view, and not on the other five platforms.
   tap and the scale stays. Under any gesture detector
   around the zoom, such as that handler, a scroll view around the zoom, or an outer web zoom, a slider inside the
   child no longer blocks the zoom. The mouse wheel never zooms and keeps scrolling the list under the
-  pointer. On Android, iOS, macOS, Windows,
+  pointer. While the app is not zoomed in, a mouse drag stays with the child too. On Android, iOS, macOS, Windows,
   and Linux it builds the child alone. A `maxScale` below `minScale`, or a `minScale` of 0 or less, fails an
   assertion in debug builds on every platform. It does not zoom the page inside a `StratumWebView`.
 

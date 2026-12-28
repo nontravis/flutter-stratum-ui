@@ -9,6 +9,7 @@ import 'package:flutter_stratum_ui/src/components/common/model/text_style/stratu
 import 'package:flutter_stratum_ui/src/components/common/model/widget_style.dart';
 import 'package:flutter_stratum_ui/src/components/display/media_viewer/media_viewer.dart';
 import 'package:flutter_stratum_ui/src/components/display/media_viewer/media_viewer_chrome_extents.dart';
+import 'package:flutter_stratum_ui/src/components/display/media_viewer/media_viewer_hand_off.dart';
 import 'package:flutter_stratum_ui/src/components/display/media_viewer/media_viewer_held_image.dart';
 import 'package:flutter_stratum_ui/src/components/display/media_viewer/media_viewer_pager_rest.dart';
 import 'package:flutter_stratum_ui/src/components/display/media_viewer/media_viewer_route.dart';
@@ -77,7 +78,7 @@ class MediaViewerTextFile extends StatefulWidget {
   /// The zoom around the page; null on a page that is not in view.
   final MediaViewerZoomController? zoom;
 
-  /// The pager a sideways drag on the text goes to.
+  /// The viewer's swipe, which a sideways drag on the text goes to.
   final MediaViewerHandOff? handOff;
 
   @override
@@ -175,7 +176,9 @@ class _MediaViewerTextFileState extends State<MediaViewerTextFile> {
       );
     }
     final chrome = viewer?.chromeExtents ?? _noChrome;
-    final line = StratumTextStyle.body.s14.darkTheme.build(context);
+    final line = StratumTextStyle.body.s14.darkTheme.colorPrimary.build(
+      context,
+    );
     final lineHeight =
         MediaQuery.textScalerOf(context).scale(line.fontSize ?? 0) *
         (line.height ?? 1);

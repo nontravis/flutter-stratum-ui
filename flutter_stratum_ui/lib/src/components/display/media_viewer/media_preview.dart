@@ -8,12 +8,13 @@ import 'dart:math' as math;
 import 'package:flutter/foundation.dart' show internal;
 import 'package:flutter/semantics.dart'
     show OrdinalSortKey, SemanticsProperties;
-import 'package:flutter_falmodel/flutter_falmodel.dart' show FullWidgetState;
 import 'package:flutter_stratum_ui/src/components/common/base/stateful_widget.dart';
 import 'package:flutter_stratum_ui/src/components/common/ink_well.dart';
 import 'package:flutter_stratum_ui/src/components/common/l10n/built_in_labels.dart';
 import 'package:flutter_stratum_ui/src/components/common/layout/stack_layout.dart';
 import 'package:flutter_stratum_ui/src/components/common/loading/loading_fraction.dart';
+import 'package:flutter_stratum_ui/src/components/common/media_ground/media_ground_picture.dart';
+import 'package:flutter_stratum_ui/src/components/common/media_ground/media_ground_scope.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/icon_button/stratum_icon_button_custom_style.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/media/stratum_media_ratio.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/media_viewer/media_viewer_item.dart';
@@ -21,7 +22,6 @@ import 'package:flutter_stratum_ui/src/components/common/model/media_viewer/medi
 import 'package:flutter_stratum_ui/src/components/common/responsive/window_size_scope.dart';
 import 'package:flutter_stratum_ui/src/components/common/tap_target_padding.dart';
 import 'package:flutter_stratum_ui/src/components/common/utility/file_name.dart';
-import 'package:flutter_stratum_ui/src/components/control/button_pointer_states.dart';
 import 'package:flutter_stratum_ui/src/components/display/media/media_close_button.dart';
 import 'package:flutter_stratum_ui/src/components/display/media_viewer/media_preview_look.dart';
 import 'package:flutter_stratum_ui/src/components/display/media_viewer/media_preview_surface.dart';
@@ -88,7 +88,7 @@ class MediaPreviewPartsScope extends InheritedWidget {
 /// - While loading or failed, the button reads as disabled and its name ends in
 ///   the loading word, with the percent, or in the cannot-preview word
 /// - The remove button follows the preview for Tab and a screen reader, and
-///   reads "Remove `name`"
+///   reads "Remove `name`"; over a picture it takes the look that reads there
 /// - An item with no `tag` still enlarges from the preview when the viewer
 ///   draws what the preview draws, else the viewer fades in; an app that opens
 ///   the viewer from [onPressed] sets the item's `tag` for the enlarge, and
@@ -198,18 +198,20 @@ class StratumMediaPreview extends StratumStatefulWidget {
   State<StratumMediaPreview> createState() => _StratumMediaPreviewState();
 }
 
-class _StratumMediaPreviewState extends State<StratumMediaPreview>
-    with ButtonPointerStates {
+class _StratumMediaPreviewState extends State<StratumMediaPreview> {
   /// The tag of an item that has none. One per preview, so two previews of one
   /// item never collide.
   final Object _ownTag = _PreviewTag();
 
+  final _ground = MediaGroundPictureLink();
+
+  /// The pointer's hover and press. The tint alone follows it, so neither
+  /// rebuilds the picture.
+  final _pointer = WidgetStatesController();
+
   /// The picture's phase; null until the picture reports one, and for an item
   /// with none.
   MediaPreviewPhase? _phase;
-
-  @override
-  FullWidgetState get forcedState => widget.state;
 
   bool get _isDecoding =>
       _phase == MediaPreviewPhase.decoding ||
@@ -239,6 +241,17 @@ class _StratumMediaPreviewState extends State<StratumMediaPreview>
       // Null would count as a drawn picture.
       _phase = MediaPreviewPhase.decoding;
     }
+  }
+
+  @override
+  void dispose() {
+    _pointer.dispose();
+    super.dispose();
+  }
+
+  void _track(WidgetState state, {required bool isOn}) {
+    // The lift of a press is still heard once the preview has left the tree.
+    if (mounted) _pointer.update(state, isOn);
   }
 
   void _follow(MediaPreviewPhase phase) {
@@ -294,26 +307,24 @@ class _StratumMediaPreviewState extends State<StratumMediaPreview>
       ),
       child: _sized(
         MouseRegion(
-          onEnter: (_) => trackPointer(hovered: true),
-          onExit: (_) => trackPointer(hovered: false),
+          onEnter: (_) => _track(WidgetState.hovered, isOn: true),
+          onExit: (_) => _track(WidgetState.hovered, isOn: false),
           child: Listener(
             behavior: HitTestBehavior.opaque,
-            onPointerDown: (_) => trackPointer(pressed: true),
-            onPointerUp: (_) => trackPointer(pressed: false),
-            onPointerCancel: (_) => trackPointer(pressed: false),
+            onPointerDown: (_) => _track(WidgetState.pressed, isOn: true),
+            onPointerUp: (_) => _track(WidgetState.pressed, isOn: false),
+            onPointerCancel: (_) => _track(WidgetState.pressed, isOn: false),
             child: ExcludeSemantics(
               child: MediaPreviewSurface(
                 look: content.look,
                 item: item,
                 tag: tag,
+                ground: _ground,
                 text: content.text,
                 fileName: hidesParts || shown.isEmpty ? null : shown,
-                isHovered:
-                    tints &&
-                    (hovered || widget.state == FullWidgetState.hovered),
-                isPressed:
-                    tints &&
-                    (pressed || widget.state == FullWidgetState.pressed),
+                pointer: _pointer,
+                forcedState: widget.state,
+                showsTint: tints,
                 isLoading: widget.loading,
                 isDecoding: _isDecoding,
                 isFailed: _isFailed,
@@ -383,15 +394,22 @@ class _StratumMediaPreviewState extends State<StratumMediaPreview>
     String? name,
     VoidCallback onRemove,
   ) {
-    final colors = StratumTheme.of(context).color.icon.defaults;
+    final hasPicture = widget.item.picture != null;
     final button = MediaCloseButton(
       label: widget.removeLabel ?? _removePhrase(context, name),
       onRemove: onRemove,
       // The target shrinks with a small box, so it is padded here.
       tapTargetSize: TapTargetSize.shrinkWrap,
-      customStyle: StratumIconButtonCustomStyle(
-        foreground: _drawsPicture ? colors.primaryOnColor : colors.secondary,
-      ),
+      // A color here would win over the look of the picture.
+      customStyle: hasPicture
+          ? null
+          : StratumIconButtonCustomStyle(
+              foreground: StratumTheme.of(context)
+                  .color
+                  .icon
+                  .defaults
+                  .secondary,
+            ),
     );
     return Positioned.fill(
       child: LayoutBuilder(
@@ -420,7 +438,11 @@ class _StratumMediaPreviewState extends State<StratumMediaPreview>
                     sortKey: const OrdinalSortKey(1),
                     child: TapTargetPadding(
                       minSize: Size.square(target),
-                      child: button,
+                      child: MediaGroundScope(
+                        picture: _ground,
+                        isOn: hasPicture,
+                        child: button,
+                      ),
                     ),
                   ),
                 ),

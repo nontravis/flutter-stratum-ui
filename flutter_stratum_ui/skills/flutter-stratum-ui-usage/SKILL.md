@@ -11,7 +11,8 @@ shortcuts, and scrolls through one `scroll: Scroll` model — never a raw `Conta
 `ListView`. Import the barrel: `package:flutter_stratum_ui/src/src.dart`.
 
 Names: screen-building blocks carry no `Stratum` prefix (`Interaction`, `Scroll`, `TapTargetSize`, `FocusGroup`,
-`ReorderableItemsController`, `Show`, `ShowTransition`, `ShowSlideDirection`, `Swap`, `SwapTransition`), while
+`ReorderableItemsController`, `Show`, `ShowTransition`, `ShowSlideDirection`, `Swap`, `SwapTransition`,
+`MediaGround`, `MediaPlate`, `MediaGroundEnd`, `MediaGroundLook`), while
 design-drawn components and theme or app-setup types keep it (`StratumSlot`, `StratumHighContrastMode`). The old names `StratumInteraction`,
 `StratumScroll`, `StratumTapTargetSize`, `StratumFocusGroup`, `StratumReorderableItemsController`, `StratumShow`,
 `StratumShowTransition`, `StratumShowSlideDirection`, `Slot`, and `HighContrastMode` are gone: write the new names.
@@ -38,6 +39,7 @@ Open only the reference your task needs.
 | Values, Window-size style overrides, Page transitions, Shared element transitions (`SharedElement`, container transform, drag to close) | [references/style.md](references/style.md) |
 | Screen corner radius, Keyboard visibility, Responsive values | [references/responsive.md](references/responsive.md) |
 | Box layouts, Scroll views, Spacing, Focus ring, `StratumInkWell` tap surface with its ids and screen-reader actions, Show and hide, Swap, Modal layout, Card layout, Setting layout item, Split layout, Page layout, File drop (`FileDropScope`, `FileDropTarget`), Hover and focus observers | [references/layout.md](references/layout.md) |
+| A button or text on a photo, cover, or video: `MediaGround`, `MediaPlate`, `MediaGroundEnd` | [references/layout.md](references/layout.md) |
 | Utilities: Slot, Web view, Caret, Select background, Web zoom | [references/utility.md](references/utility.md) |
 | Built-in labels: Thai labels and supportedLocales | [references/accessibility.md](references/accessibility.md) |
 | Disabled components, Named colors | [references/customize.md](references/customize.md) |
@@ -46,7 +48,7 @@ Open only the reference your task needs.
 | Icons: `PhosphorIcons<Weight>`, the default icon look, `StratumArtworkImage` for flags and bank logos | [references/display.md](references/display.md) |
 | Display components | [references/display.md](references/display.md) |
 | A picture from a web address: `StratumNetworkImage(url, {cacheKey, headers})` | [references/display.md](references/display.md) |
-| Feedback components: Toast (Notices), Placeholder page, Update gate, Alert, Inline alert, Callout, Inline callout, State section, Empty state section, Alert modal | [references/feedback.md](references/feedback.md) |
+| Feedback components: Toast (Notices), Placeholder page, Update gate, Alert, Inline alert, Callout, Inline callout, State section, Empty state section, Alert modal, Unsaved changes guard | [references/feedback.md](references/feedback.md) |
 | Form components | [references/form.md](references/form.md) |
 | Navigation components | [references/navigation.md](references/navigation.md) |
 | Overlay components; `StratumText` for a label cut short that shows its full text in a tooltip | [references/overlay.md](references/overlay.md) |
@@ -202,6 +204,7 @@ Open only the reference your task needs.
 | `StratumToastHost`                | Toast                      | built               |
 | `StratumPlaceholderPage`          | Placeholder page           | built               |
 | `StratumUpdateGate`               | Update gate                | built               |
+| `UnsavedChangesGuard`             | Unsaved changes guard      | built               |
 
 ### Form: [references/form.md](references/form.md)
 

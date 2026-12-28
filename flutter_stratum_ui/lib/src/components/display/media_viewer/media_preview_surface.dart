@@ -1,5 +1,7 @@
 import 'dart:math' as math;
 
+import 'package:flutter/foundation.dart' show ValueListenable;
+import 'package:flutter_falmodel/flutter_falmodel.dart' show FullWidgetState;
 import 'package:flutter_stratum_ui/src/animations/screen_transition.dart';
 import 'package:flutter_stratum_ui/src/animations/shared_element/shared_element.dart';
 import 'package:flutter_stratum_ui/src/animations/shared_element/shared_element_look.dart';
@@ -7,6 +9,7 @@ import 'package:flutter_stratum_ui/src/components/common/layout/column_layout.da
 import 'package:flutter_stratum_ui/src/components/common/layout/container_layout.dart';
 import 'package:flutter_stratum_ui/src/components/common/layout/stack_layout.dart';
 import 'package:flutter_stratum_ui/src/components/common/loading/loading_fraction.dart';
+import 'package:flutter_stratum_ui/src/components/common/media_ground/media_ground_picture.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/media_viewer/media_viewer_file.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/media_viewer/media_viewer_item.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/progress_bar/stratum_progress_bar_metrics.dart';
@@ -75,10 +78,12 @@ class MediaPreviewSurface extends StatelessWidget {
     required this.look,
     required this.item,
     required this.tag,
+    required this.ground,
     this.text,
     this.fileName,
-    this.isHovered = false,
-    this.isPressed = false,
+    this.pointer,
+    this.forcedState = FullWidgetState.normal,
+    this.showsTint = false,
     this.isLoading = false,
     this.isDecoding = false,
     this.isFailed = false,
@@ -97,17 +102,23 @@ class MediaPreviewSurface extends StatelessWidget {
   /// The tag the viewer enlarges the drawn layers from.
   final Object tag;
 
+  /// What the control over the preview reads its picture through.
+  final MediaGroundPictureLink ground;
+
   /// The first lines of a text file, for the text look.
   final String? text;
 
   /// The cleaned name to show at the bottom; null shows none.
   final String? fileName;
 
-  /// Whether the pointer rests over the preview.
-  final bool isHovered;
+  /// The pointer's hover and press, which the tint follows; null follows none.
+  final ValueListenable<Set<WidgetState>>? pointer;
 
-  /// Whether the pointer presses the preview.
-  final bool isPressed;
+  /// The hovered or pressed state the app forces.
+  final FullWidgetState forcedState;
+
+  /// Whether a hover or a press draws a tint.
+  final bool showsTint;
 
   /// Whether the app works on the file: the bar shows.
   final bool isLoading;
@@ -145,20 +156,32 @@ class MediaPreviewSurface extends StatelessWidget {
     final tint = _tint(context, theme);
     final name = fileName;
     final radius = BorderRadius.circular(theme.radius.md);
+    final surface = theme.color.background.defaults.surfaceLight;
+    final showsName = name != null && !_isBusy && !isFailed;
+    final content = _content(context, theme, radius);
     return StackLayout(
       style: WidgetStyle(
-        backgroundColor: theme.color.background.defaults.surfaceLight,
+        // The picture part paints a see-through surface alone, or it adds up.
+        backgroundColor: _isOverPicture && surface.a < 1 ? null : surface,
         borderRadius: radius,
         clipBehavior: Clip.antiAlias,
       ),
       fit: StackFit.expand,
       children: [
         if (!_isOverPicture) tint,
-        _content(context, theme, radius),
+        if (_isOverPicture)
+          _picturePart(
+            context,
+            theme,
+            surface: surface,
+            name: showsName ? name : null,
+            content: content,
+          )
+        else
+          content,
         if (_isOverPicture) tint,
         if (isFailed) _failedLook(context, theme, name),
-        if (name != null && !_isBusy && !isFailed)
-          _nameLayer(context, theme, name),
+        if (showsName) _nameLayer(context, theme, name),
         if (isLoading && look == MediaPreviewLook.text) _skeletonLines(theme),
         if (isLoading)
           Positioned(
@@ -174,23 +197,57 @@ class MediaPreviewSurface extends StatelessWidget {
     );
   }
 
+  /// What the remove button reads: [content] and the fade behind [name], which
+  /// reaches the button in a small box. The tint stays out, or a hover would
+  /// drop the reading.
+  ///
+  /// Around the shared element, whose flight builds its child a second time.
+  Widget _picturePart(
+    BuildContext context,
+    StratumTheme theme, {
+    required Color surface,
+    required String? name,
+    required Widget content,
+  }) => MediaGroundPicture(
+    link: ground,
+    child: StackLayout(
+      style: WidgetStyle(backgroundColor: surface),
+      fit: StackFit.expand,
+      children: [
+        content,
+        if (name != null) _pictureFade(context, theme, name),
+        // The bar can reach the button too, and each step would drop a reading.
+        if (isLoading) const MediaGroundHold(),
+      ],
+    ),
+  );
+
   /// The hover or press overlay, which eases in and out.
   Widget _tint(BuildContext context, StratumTheme theme) {
-    final state = theme.color.state;
-    final color = isPressed
-        ? state.press
-        : isHovered
-        ? state.hover
-        : state.hover.withValues(alpha: 0);
     final fast = theme.animation.fast;
-    return TweenAnimationBuilder<Color?>(
-      tween: ColorTween(end: color),
-      duration: context.reducesMotion
-          ? Duration.zero
-          : fast.duration ?? Duration.zero,
-      curve: curveOf(fast),
-      builder: (_, color, _) => ColoredBox(color: color ?? Colors.transparent),
+    final duration = context.reducesMotion
+        ? Duration.zero
+        : fast.duration ?? Duration.zero;
+    return ListenableBuilder(
+      listenable: Listenable.merge([pointer]),
+      builder: (_, _) => TweenAnimationBuilder<Color?>(
+        tween: ColorTween(end: _tintColor(theme)),
+        duration: duration,
+        curve: curveOf(fast),
+        builder: (_, color, _) =>
+            ColoredBox(color: color ?? Colors.transparent),
+      ),
     );
+  }
+
+  Color _tintColor(StratumTheme theme) {
+    final state = theme.color.state;
+    bool shows(FullWidgetState forced, WidgetState tracked) =>
+        showsTint &&
+        (forcedState == forced || (pointer?.value.contains(tracked) ?? false));
+    if (shows(FullWidgetState.pressed, WidgetState.pressed)) return state.press;
+    if (shows(FullWidgetState.hovered, WidgetState.hovered)) return state.hover;
+    return state.hover.withValues(alpha: 0);
   }
 
   /// The layers of the item. The viewer enlarges from a picture or a file mark,
@@ -262,8 +319,12 @@ class MediaPreviewSurface extends StatelessWidget {
       fadeDuration: loadingFillDuration(context, theme.animation),
       fadeCurve: curveOf(theme.animation.normal),
       // A picture fades in, and is asked whether to, only over a placeholder.
-      placeholderBuilder: (_) =>
-          _reporting(MediaPreviewPhase.decoding, _decodingLook(context, theme)),
+      placeholderBuilder: (_) => MediaGroundHold(
+        child: _reporting(
+          MediaPreviewPhase.decoding,
+          _decodingLook(context, theme),
+        ),
+      ),
       // A flight's crossfade into the picture is the only fade at the
       // hand-off, so the picture a flight carries shows at once.
       skipsFirstFade: SharedElementLook.isCarriedAt,
@@ -278,11 +339,13 @@ class MediaPreviewSurface extends StatelessWidget {
           ),
         ),
       ),
-      errorBuilder: (_, _, _) => _reporting(
-        MediaPreviewPhase.failed,
-        const SharedElementLoadReport(
-          load: SharedElementLoad.failed,
-          child: SizedBox.shrink(),
+      errorBuilder: (_, _, _) => MediaGroundHold(
+        child: _reporting(
+          MediaPreviewPhase.failed,
+          const SharedElementLoadReport(
+            load: SharedElementLoad.failed,
+            child: SizedBox.shrink(),
+          ),
         ),
       ),
     );
@@ -522,27 +585,57 @@ class MediaPreviewSurface extends StatelessWidget {
     );
   }
 
-  /// The name on its fade, at the bottom.
-  Widget _nameLayer(BuildContext context, StratumTheme theme, String name) {
+  TextStyle _nameStyle(BuildContext context) {
     final style = StratumTextStyle.body.s12.medium;
-    final label = MiddleEllipsisText(
-      name,
-      style: (_isOnPage ? style.colorSecondary : style.colorPrimaryOnColor)
-          .build(context),
+    return (_isOnPage ? style.colorSecondary : style.colorPrimaryOnColor).build(
+      context,
     );
-    if (!_isOnPage) {
-      final black = theme.transparent.black;
+  }
+
+  /// The fade behind [name] over a picture, as tall as the name on it.
+  Widget _pictureFade(BuildContext context, StratumTheme theme, String name) =>
+      _overlayFade(
+        theme,
+        child: SizedBox(
+          height: chartTextHeight(
+            context,
+            text: name,
+            style: _nameStyle(context),
+            maxWidth: double.infinity,
+            maxLines: 1,
+          ),
+        ),
+      );
+
+  Widget _overlayFade(StratumTheme theme, {required Widget child}) {
+    final black = theme.transparent.black;
+    return Positioned(
+      left: 0,
+      right: 0,
+      bottom: 0,
+      child: _fade(
+        colors: [black.p0, black.p25, black.p50, black.p60],
+        padding: _overlayNamePadding,
+        child: child,
+      ),
+    );
+  }
+
+  /// The name at the bottom, on its fade where [_picturePart] draws none.
+  Widget _nameLayer(BuildContext context, StratumTheme theme, String name) {
+    final label = MiddleEllipsisText(name, style: _nameStyle(context));
+    if (_isOverPicture) {
       return Positioned(
         left: 0,
         right: 0,
         bottom: 0,
-        child: _fade(
-          colors: [black.p0, black.p25, black.p50, black.p60],
+        child: Padding(
           padding: _overlayNamePadding,
-          child: label,
+          child: Center(heightFactor: 1, child: label),
         ),
       );
     }
+    if (!_isOnPage) return _overlayFade(theme, child: label);
     final page = theme.color.transparent;
     return Positioned.fill(
       child: LayoutBuilder(

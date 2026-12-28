@@ -959,4 +959,16 @@ class StratumLabelsEn extends StratumLabels {
   String pinReferenceLabel(String reference) {
     return 'Reference: $reference';
   }
+
+  @override
+  String get unsavedChangesTitle => 'Leave without saving?';
+
+  @override
+  String get unsavedChangesDescription => 'Your changes will be lost.';
+
+  @override
+  String get unsavedChangesLeaveLabel => 'Leave';
+
+  @override
+  String get unsavedChangesStayLabel => 'Stay';
 }
