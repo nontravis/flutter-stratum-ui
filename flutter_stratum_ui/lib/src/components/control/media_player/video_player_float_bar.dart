@@ -1,6 +1,7 @@
 import 'package:flutter/widgets.dart';
 import 'package:flutter_stratum_ui/src/components/common/layout/container_layout.dart';
 import 'package:flutter_stratum_ui/src/components/common/layout/row_layout.dart';
+import 'package:flutter_stratum_ui/src/components/common/layout/stack_layout.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/image_blur_filter.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/media_player/stratum_video_player_metrics.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/widget_style.dart';
@@ -38,21 +39,34 @@ class VideoFloatBar extends StatelessWidget {
   @override
   Widget build(BuildContext context) => ContainerLayout(
     style: WidgetStyle(padding: EdgeInsets.all(metrics.floatBarMargin)),
-    child: ContainerLayout(
-      style: WidgetStyle(
-        padding: EdgeInsets.all(metrics.floatBarPadding),
-        backgroundColor: color,
-        borderRadius: borderRadius,
-        border: Border.all(color: borderColor, width: borderWidth),
-        // Figma draws a blur by its radius, twice the sigma.
-        backgroundBlur: ImageBlurFilter(
-          sigmaX: metrics.floatBarBlur / 2,
-          sigmaY: metrics.floatBarBlur / 2,
-          tileMode: TileMode.clamp,
+    // The panel is painted beside the controls, not around them: its clip
+    // would cut the targets that reach past it for a screen reader.
+    child: StackLayout(
+      fit: StackFit.passthrough,
+      clipBehavior: Clip.none,
+      children: [
+        Positioned.fill(
+          child: ContainerLayout(
+            style: WidgetStyle(
+              backgroundColor: color,
+              borderRadius: borderRadius,
+              border: Border.all(color: borderColor, width: borderWidth),
+              // Figma draws a blur by its radius, twice the sigma.
+              backgroundBlur: ImageBlurFilter(
+                sigmaX: metrics.floatBarBlur / 2,
+                sigmaY: metrics.floatBarBlur / 2,
+                tileMode: TileMode.clamp,
+              ),
+              clipBehavior: Clip.antiAlias,
+            ),
+            child: const SizedBox.expand(),
+          ),
         ),
-        clipBehavior: Clip.antiAlias,
-      ),
-      child: child,
+        ContainerLayout(
+          style: WidgetStyle(padding: EdgeInsets.all(metrics.floatBarPadding)),
+          child: child,
+        ),
+      ],
     ),
   );
 }

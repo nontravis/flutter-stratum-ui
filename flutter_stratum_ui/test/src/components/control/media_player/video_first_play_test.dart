@@ -328,6 +328,23 @@ void main() {
     expect(_painted(tester), 1);
   });
 
+  testWidgets('a failure before the first play brings its bar with the same '
+      'fade', (tester) async {
+    final controller = _fresh();
+    await tester.pumpWidget(_player(controller));
+    controller.value = controller.value.copyWith(
+      phase: MediaPlaybackPhase.failed,
+      failure: const MediaPlaybackFailure(canRetry: true),
+    );
+    await tester.pump();
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 40));
+
+    expect(_painted(tester), inExclusiveRange(0, 1));
+    await tester.pumpAndSettle();
+    expect(_painted(tester), 1);
+  });
+
   testWidgets('reduced motion: the bar is there at once', (tester) async {
     final controller = _fresh();
     await tester.pumpWidget(_player(controller, reducesMotion: true));
