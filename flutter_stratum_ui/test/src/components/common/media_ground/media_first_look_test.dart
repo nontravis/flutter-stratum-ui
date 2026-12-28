@@ -471,6 +471,73 @@ void main() {
     });
   });
 
+  group('many grounds that appear together never show strong first', () {
+    Future<void> expectAllFaintAlone(
+      WidgetTester tester,
+      Finder buttons,
+      int count,
+    ) async {
+      expect(buttons, findsNWidgets(count));
+      final frames = [for (var i = 0; i < count; i++) <_Drawn>[]];
+      for (var frame = 0; frame < 40; frame++) {
+        for (var i = 0; i < count; i++) {
+          frames[i].add(_Drawn.of(tester, buttons.at(i)));
+        }
+        await pumpMediaGroundFrame(tester);
+      }
+      for (final drawn in frames) {
+        _expectFadesInOnce(drawn, hue: _black);
+        expect(drawn.last.isFaint, isTrue, reason: '${drawn.last}');
+      }
+    }
+
+    testWidgets('16 grounds', (tester) async {
+      await tester.pumpWidget(
+        themedHost(
+          Wrap(
+            children: [
+              for (var i = 0; i < 16; i++)
+                SizedBox.square(
+                  dimension: 100,
+                  child: MediaGround(
+                    media: solidPicture(_white),
+                    child: Center(child: _button()),
+                  ),
+                ),
+            ],
+          ),
+          theme: _light,
+        ),
+      );
+
+      await expectAllFaintAlone(tester, _iconButton, 16);
+    });
+
+    testWidgets('12 media previews', (tester) async {
+      final picture = await coloredPicture(tester, _white);
+      await tester.pumpWidget(
+        themedHost(
+          Wrap(
+            children: [
+              for (var i = 0; i < 12; i++)
+                SizedBox(
+                  width: 120,
+                  child: StratumMediaPreview(
+                    item: MediaViewerItem.image(picture),
+                    fileName: '$i.png',
+                    onRemove: () {},
+                  ),
+                ),
+            ],
+          ),
+          theme: _light,
+        ),
+      );
+
+      await expectAllFaintAlone(tester, closeButton, 12);
+    });
+  });
+
   testWidgets('a button moved to a new parent while unseen still turns strong '
       'at its limit', (tester) async {
     final button = KeyedSubtree(key: GlobalKey(), child: _button());

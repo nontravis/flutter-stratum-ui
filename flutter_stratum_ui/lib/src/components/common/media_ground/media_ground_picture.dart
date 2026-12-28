@@ -10,8 +10,9 @@ import 'package:flutter_stratum_ui/src/components/common/media_ground/media_tone
 /// worked out from.
 const _readingSide = 128;
 
-/// How many of the reads that components wait for start in one frame.
-const _urgentReadsPerFrame = 1;
+/// How many of the reads that components wait for start in one frame, so a page
+/// of grounds is read before those components turn strong.
+const _urgentReadsPerFrame = 4;
 
 /// Ties one [MediaGroundPicture] to the scope that reads it. The State of the
 /// widget that places both holds it.

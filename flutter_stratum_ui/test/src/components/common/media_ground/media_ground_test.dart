@@ -456,25 +456,38 @@ void main() {
       expect(tester.binding.hasScheduledFrame, isFalse);
     });
 
-    testWidgets('two grounds start their reads in frames of their own', (
-      tester,
-    ) async {
-      await _pump(
-        tester,
-        SingleChildScrollView(
-          child: Column(
-            children: [
-              for (var i = 0; i < 2; i++)
-                _ground(media: solidPicture(_white), child: _placed(probe)),
-            ],
-          ),
+    group('reads of grounds shown together', () {
+      Widget page(Color color, {required int count}) => SingleChildScrollView(
+        child: Column(
+          children: [
+            for (var i = 0; i < count; i++)
+              _ground(media: solidPicture(color), child: _placed(probe)),
+          ],
         ),
       );
-      await tester.pump(_firstQuiet);
-      expect(_readCount(tester), 1);
 
-      await tester.pump();
-      expect(_readCount(tester), 2);
+      testWidgets('the first ones start four a frame', (tester) async {
+        await _pump(tester, page(_white, count: 5));
+        await tester.pump(_firstQuiet);
+        expect(_readCount(tester), 4);
+
+        await tester.pump();
+        expect(_readCount(tester), 5);
+      });
+
+      testWidgets('the later ones start one a frame', (tester) async {
+        await _pump(tester, page(_white, count: 2));
+        await settleMediaGround(tester);
+        await outlastLastReading(tester);
+        expect(_readCount(tester), 2);
+
+        await _pump(tester, page(_black, count: 2));
+        await tester.pump(_quiet);
+        expect(_readCount(tester), 3);
+
+        await tester.pump();
+        expect(_readCount(tester), 4);
+      });
     });
 
     testWidgets('nothing is read while the list around it scrolls', (
