@@ -34,7 +34,7 @@
   it. Pass `showHover: false` to turn this off.
 - `StratumLineChart` and `StratumBarChart` take `onHighlightChanged`, called with the `StratumChartHit` that is read and
   with null when it clears, and `controller`, a `StratumChartController` that lets the app set the item read or two charts
-  share it. A `selected` place has no mark yet.
+  share it; when one of the two starts to read, the other one's callback hears null. A `selected` place has no mark yet.
 - `StratumLineChart` and `StratumBarChart` show a small card by the item that is read, on by default: its date or label, a
   row for each value, and on a chart of one line the change from the start. `tooltip` takes a `StratumChartTooltip`, which
   words or hides the date and the change and fills a slot with a widget of your own; pass `tooltip: null` for no card.

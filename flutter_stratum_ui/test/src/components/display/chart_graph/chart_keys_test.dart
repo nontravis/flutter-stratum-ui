@@ -467,8 +467,12 @@ void main() {
   });
 
   testWidgets('a mouse on a second chart takes over the item the keys read on '
-      'the first, and both cards stay', (tester) async {
+      'the first: both cards stay, and the app of the first hears null', (
+    tester,
+  ) async {
     const second = Key('second');
+    final firstHeard = _Heard();
+    final secondHeard = _Heard();
     final keys = <LogicalKeyboardKey>[];
     final controller = _controller();
     await tester.pumpWidget(
@@ -478,8 +482,12 @@ void main() {
           child: Column(
             mainAxisSize: MainAxisSize.min,
             children: [
-              _line(controller: controller),
-              _line(key: second, controller: controller),
+              _line(controller: controller, onHeard: firstHeard.call),
+              _line(
+                key: second,
+                controller: controller,
+                onHeard: secondHeard.call,
+              ),
             ],
           ),
         ),
@@ -492,13 +500,57 @@ void main() {
     await mouse.moveTo(_over(tester, 1, chart: find.byKey(second)));
     await tester.pumpAndSettle();
     expect(_card, findsNWidgets(2));
+    expect(firstHeard.places, [_date(0), _date(1), null]);
+    expect(secondHeard.places, [_date(1)]);
 
     await mouse.moveTo(Offset.zero);
     await tester.pumpAndSettle();
     expect(_card, findsNothing);
+    expect(firstHeard.places, hasLength(3));
+    expect(secondHeard.places, [_date(1), null]);
     keys.clear();
     await _press(tester, .escape);
     expect(keys, [LogicalKeyboardKey.escape]);
+  });
+
+  testWidgets('Escape on one chart clears the item a mouse reads on the other, '
+      'whose app hears null, with no card on either', (tester) async {
+    const second = Key('second');
+    final firstHeard = _Heard();
+    final secondHeard = _Heard();
+    final controller = _controller();
+    await tester.pumpWidget(
+      _app(
+        Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            _line(
+              controller: controller,
+              tooltip: null,
+              onHeard: firstHeard.call,
+            ),
+            _line(
+              key: second,
+              controller: controller,
+              tooltip: null,
+              onHeard: secondHeard.call,
+            ),
+          ],
+        ),
+      ),
+    );
+    await _tab(tester);
+    await _press(tester, .home);
+    final mouse = await _mouse(tester);
+    await mouse.moveTo(_over(tester, 4, chart: find.byKey(second)));
+    await tester.pump();
+    await _press(tester, .escape);
+    expect(controller.highlighted, isNull);
+
+    await mouse.moveTo(Offset.zero);
+    await _tab(tester);
+    expect(firstHeard.places, [_date(0), null]);
+    expect(secondHeard.places, [_date(4), null]);
   });
 
   testWidgets('a key gives no haptic tick', (tester) async {

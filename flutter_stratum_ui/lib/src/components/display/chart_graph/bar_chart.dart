@@ -311,8 +311,9 @@ class StratumBarChart extends StratumStatefulWidget {
   /// The item clears when the mouse leaves, when the finger that read it has
   /// lifted and the reader presses elsewhere or scrolls the page, when the
   /// focus leaves or the reader presses elsewhere after a key read it, when
-  /// Escape or another tooltip closes its card, and when new data has no such
-  /// item. New values of an item call nothing.
+  /// Escape or another tooltip closes its card, when another chart on the same
+  /// [controller] reads instead, and when new data has no such item. New values
+  /// of an item call nothing.
   final ValueChanged<StratumChartHit?>? onHighlightChanged;
 
   /// The chart's own style over the theme's, field by field.

@@ -71,6 +71,9 @@ class ChartReader extends ChangeNotifier
   bool _isReadable = false;
   ValueChanged<StratumChartHit?>? _onHighlightChanged;
 
+  /// Whether the app heard an item last, and so is still to hear null.
+  bool _hasToldItem = false;
+
   /// The place this chart's own input made the controller hold.
   StratumChartPlace? _ownPlace;
   ChartReadSource _source = ChartReadSource.app;
@@ -186,7 +189,7 @@ class ChartReader extends ChangeNotifier
   bool clearOnEscape() {
     final StratumChartController(:highlighted, :selected) = _controller;
     if (highlighted != null && _shows(highlighted)) {
-      _clear(_controller, highlighted, isTold: isOwnReading);
+      _controller.endReading();
       return true;
     }
     if (selected != null && _shows(selected)) {
@@ -211,15 +214,18 @@ class ChartReader extends ChangeNotifier
     final isShown = map.indexOf(shown) == index;
     final isTold = isShown && isOwnReading;
     final place = isShown ? shown : map.placeAt(index);
-    _controller.takeOver(_handleTakenOver);
+    _controller.takeOver(_handleReadingEnded);
     _ownPlace = place;
     _source = source;
-    if (isShown) {
+    // Asked again, as the app of the chart before may have set another item.
+    if (_controller.highlighted == place) {
       _refresh();
     } else {
       _controller.highlighted = place;
     }
-    if (!isTold) _onHighlightChanged?.call(map.hitOf(index));
+    if (isTold) return;
+    _hasToldItem = true;
+    _onHighlightChanged?.call(map.hitOf(index));
   }
 
   /// Clears [place] from [controller], unless something else took it over.
@@ -230,14 +236,19 @@ class ChartReader extends ChangeNotifier
   }) {
     if (controller.isDisposed || controller.highlighted != place) return;
     controller.highlighted = null;
-    if (isTold) _onHighlightChanged?.call(null);
+    if (isTold) _tellNull();
+  }
+
+  void _tellNull() {
+    _hasToldItem = false;
+    _onHighlightChanged?.call(null);
   }
 
   void _attach(StratumChartController next) {
     if (identical(next, _controller)) return;
     _controller
       ..removeListener(_handleController)
-      ..leave(_handleTakenOver);
+      ..leave(_handleReadingEnded);
     _controller = next..addListener(_handleController);
     _ownPlace = null;
   }
@@ -247,9 +258,12 @@ class ChartReader extends ChangeNotifier
     _refresh();
   }
 
-  void _handleTakenOver() {
+  /// Ends this chart's own reading when another chart took it over or cleared
+  /// it.
+  void _handleReadingEnded() {
     _ownPlace = null;
     _refresh();
+    if (_hasToldItem) _tellNull();
   }
 
   void _refresh() {
@@ -302,7 +316,7 @@ class ChartReader extends ChangeNotifier
   void dispose() {
     final controller = _controller
       ..removeListener(_handleController)
-      ..leave(_handleTakenOver);
+      ..leave(_handleReadingEnded);
     // A chart that leaves the page takes its mark off the charts that share
     // its controller.
     if (_ownPlace case final place? when isOwnReading) {

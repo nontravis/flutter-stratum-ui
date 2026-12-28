@@ -1271,7 +1271,8 @@ chart `slices: [StratumPieSlice(label: 'Direct', value: 28, color: ColorEnum.bra
     pointer, no focus, and a screen reader skips it, so keep an action or a fact found nowhere else out of it. It gets
     the card's width; wrap one that sizes itself by a `LayoutBuilder` in a `SizedBox` with a width.
 - **`onHighlightChanged`** (line and bar) — called with the `StratumChartHit` a pointer or a key reads and with null when it clears:
-  `onHighlightChanged: (hit) => setState(() => _read = hit)`. New values of the same item call nothing.
+  `onHighlightChanged: (hit) => setState(() => _read = hit)`. New values of the same item call nothing. Of two charts on
+  one `controller`, the one that read hears null when the other one reads instead or Escape clears the item.
 - **`controller`** (line and bar) — a `StratumChartController`, for an app that sets the item itself
   (`controller.highlighted = StratumChartPlace.date(day)`) or gives one to two charts, which then mark the same item. A
   place the app sets shows with `showHover: false` too and calls no `onHighlightChanged` until a pointer or a key takes it over;
