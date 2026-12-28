@@ -1360,7 +1360,8 @@ when it closes.
   window, and any of those brings both back; a tap shows or hides both, and pauses nothing. Neither hides by
   itself while the clip does not play, a menu is open, the keyboard's focus is on a control, or a screen reader runs; a
   tap on a paused clip still hides both. Zoom, paging, and drag to
-  close work as on a picture. An audio file shows its cover, or its file mark, over a small `StratumInlineAudioPlayer`, and does
+  close work as on a picture. Inside the viewer a drag that starts on the scrubber or the volume slider stays with
+  it, also across its axis. An audio file shows its cover, or its file mark, over a small `StratumInlineAudioPlayer`, and does
   not zoom; in a short window the cover shrinks from 200 to 96 px for the player, then stands at the player's
   start side, and leaves the player alone where that has no room either. The
   factory is asked at the first play, never on arrival; one that throws shows the player's failure with Retry, which asks

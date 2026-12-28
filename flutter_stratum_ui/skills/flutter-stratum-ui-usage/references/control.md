@@ -3136,7 +3136,40 @@ to the trigger when it closes.
 and replace words that media players show and read, such as to name the play button in the app's own wording. The
 package holds no media engine: a controller here is a base class to extend over the engine the app picks, or the
 app adds `flutter_stratum_ui_media` and takes its `AudioFileController` or `VideoFileController`. An app that keeps the
-built-in words needs no `MediaPlayerLabels`.
+built-in words needs no `MediaPlayerLabels`. Add that package, and set up each platform, as
+[Install](setup.md#install) says.
+
+**A screen with a video:** make the controller once in the screen's state and dispose of it there; a player does
+neither. Audio takes an `AudioFileController` and an audio player the same way.
+
+```dart
+class _LessonScreenState extends State<LessonScreen> {
+  final _video = VideoFileController(
+    MediaSource.network(Uri.parse('https://example.com/lesson.mp4')),
+  );
+
+  @override
+  void dispose() {
+    _video.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) =>
+      StratumVideoPlayer(controller: _video, semanticLabel: 'Lesson 1');
+}
+```
+
+To start a clip as the screen opens, mute it before `play()`, in `initState`:
+
+```dart
+@override
+void initState() {
+  super.initState();
+  unawaited(_video.setMuted(true));
+  unawaited(_video.play());
+}
+```
 
 - **`StratumInlineAudioPlayer`** — one row that plays the audio of an article or post: a play button, a seek track with
   the time, and a volume button. Do not use it where playback must go on across pages.
@@ -3166,6 +3199,10 @@ built-in words needs no `MediaPlayerLabels`.
     (true by default), `platform` (`StratumFloatedAudioPlayerPlatform.desktop` or `.mobile`), `labels`, `customWidth`,
     `disabled`, `themeMode`, `onBack`, `onNext`, `onClose`, `customStyle`, and `metrics` are optional.
   - **Place:** the player pins itself nowhere and opens no overlay; put it where the app wants it.
+  - **Across pages:** hold the controller in state that outlives the pages, not in one page's state, and place the bar
+    in a layout that stays while they change, such as a router's shell route.
+  - **Another track:** a controller's `source` never changes. In `onBack` and `onNext`, make a controller for the other
+    track, pass it with its `track` and `artist` in `setState`, dispose of the old one, and call `play()` on the new one.
   - **Layout:** at its own width of 840 px or more, one row with the cover and the volume; else two rows with neither.
     It fills the width its parent bounds, else it takes 320 px (1366 px where `platform` forces the desktop layout). The
     narrow layout goes down to 288 px.
@@ -3190,6 +3227,7 @@ built-in words needs no `MediaPlayerLabels`.
     `portrait`, `captionTracks` (none by default), `speeds` (`StratumVideoPlayer.defaultSpeeds`: 0.5, 0.75, 1, 1.25,
     1.5, 2), `labels`, `style` (`StratumVideoPlayerStyle.faded` by default), `size`, `customWidth`, `customHeight`,
     `disabled`, `themeMode`, `customStyle`, and `metrics` are optional.
+  - **Shape:** `portrait: true` swaps the width and height of `ratio`.
   - **Box:** it fills the width its parent bounds, else takes the width of its size (280 or 480), and its height
     follows `ratio`; the picture and the poster sit whole inside it on black. `customHeight` sets the height in place
     of the ratio's, and `customWidth` alone keeps the ratio. The faded style keeps its scrubber in the box from 50 px
@@ -3199,7 +3237,8 @@ built-in words needs no `MediaPlayerLabels`.
     that has moved past its start or ended has its bar at once, through a reload and a Retry too; a play that was
     refused or cancelled at the start leaves the badge. A new controller starts over. A failure shows in the bar, and
     full screen has the bar from the start, with no badge.
-  - **Press:** with the bar there, a tap by finger shows or hides it, and a click by mouse plays or pauses. With no bar,
+  - **Press:** a press between the controls of a faded bar does nothing to the clip and does not hide the bar. Else,
+    with the bar there, a tap by finger shows or hides it, and a click by mouse plays or pauses. With no bar,
     before the first play or with no controls, both play or pause, and the picture is one button named by what the press
     does, then `semanticLabel`; as the bar comes, its play button takes the focus the picture had.
   - **Hiding:** while the clip plays, the faded and floating bars hide after 3 s with no pointer move, tap, or key,
@@ -3215,7 +3254,8 @@ built-in words needs no `MediaPlayerLabels`.
   - **Full screen:** the corner button, or F with the focus inside, opens the player over the whole app window on the
     root navigator with the same controller, so the clip plays on; the button, F, Escape, and the system's back leave
     it, and the focus returns. The web also asks the browser for full screen, and leaving by the browser's own key
-    closes it; a refusal keeps the layer over the page. Android and iOS hide the system bars and turn a wide video to
+    closes it; a refusal keeps the layer over the page.
+    In a browser, a media key pressed within half a second after full screen opens or closes is undone. Android and iOS hide the system bars and turn a wide video to
     landscape, and both come back. macOS, Windows, and Linux fill the app's window, not the display. It also closes when
     the controller is swapped or disposed of, the player leaves the tree, or it is disabled. The style with no controls
     has no full screen. Reduced motion opens and closes it at once.

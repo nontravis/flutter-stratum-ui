@@ -29,6 +29,22 @@
   Set up each platform as
   [its README](https://github.com/nontravis/flutter-stratum-ui/blob/master/flutter_stratum_ui_media/README.md#set-up-each-platform)
   says.
+
+  ```yaml
+  dependencies:
+    flutter_stratum_ui_media:
+      git:
+        url: https://github.com/nontravis/flutter-stratum-ui.git
+        path: flutter_stratum_ui_media
+  ```
+
+- To play from a web address, Android needs `<uses-permission android:name="android.permission.INTERNET" />` in
+  `android/app/src/main/AndroidManifest.xml`, and a sandboxed macOS app the `com.apple.security.network.client`
+  entitlement in both `macos/Runner/*.entitlements` files. Linux plays audio but no video.
+- Android, iOS, and macOS block a plain `http` address: use `https`, or allow it as the README says.
+- On the web, audio from another origin needs that server to send `Access-Control-Allow-Origin`; video does not.
+- Windows plays no HLS (`.m3u8`) video.
+
 - An app that carries `dependency_overrides: equatable: ^3.0.0` for flutter_stratum_ui alone drops those two lines: Stratum's
   `toastification ^3.2.2` accepts `equatable` 3. Keep them only when another package in the app graph still pins
   `equatable ^2.x` (`flutter pub deps --style=list` lists its dependents).
