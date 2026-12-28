@@ -3237,6 +3237,27 @@ void main() {
       handle.dispose();
     });
 
+    testWidgets('words beside a long arrow show when they touch neither it nor '
+        'its percent', (tester) async {
+      await tester.pumpWidget(
+        themedHost(
+          _chart([
+            _pinnedSeries(
+              [10, 20, 30, 40, 50, 60, 100],
+              pinned: 5,
+              label: const StratumChartPointLabel(text: 'Up'),
+            ),
+          ], showDiff: true),
+        ),
+      );
+
+      final words = tester.getRect(find.byType(ChartPointWords));
+      final percent = tester.getRect(_textFinder());
+      expect(words.right, greaterThan(percent.left), reason: 'a real case');
+      expect(words.overlaps(tester.getRect(_arrowFinder())), isFalse);
+      expect(words.overlaps(percent), isFalse);
+    });
+
     testWidgets('words on the label of a threshold go below their dot', (
       tester,
     ) async {
@@ -3353,6 +3374,44 @@ void main() {
           closeTo(_tipY(tester, 60), 0.01),
         );
       });
+
+      final short = _pinnedSeries([0, 5, 10], pinned: 1);
+      final long = StratumLineSeries(
+        points: [
+          ...short.points,
+          _point(3, 60).copyWith(pinnedLabel: topUp),
+        ],
+        color: ColorEnum.brand,
+      );
+      final other = _pinnedSeries([20, 60], pinned: 1);
+      for (final (name, before, after, dots) in [
+        ('an added point', [short], [long], [(1.0, 5), (3.0, 60)]),
+        ('a removed point', [long], [short], [(1.0, 5)]),
+        ('an added series', [short], [short, other], [(1.0, 5), (1.0, 60)]),
+        ('a removed series', [short, other], [short], [(1.0, 5)]),
+      ]) {
+        testWidgets('takes $name with a label', (tester) async {
+          Widget chart(List<StratumLineSeries> series) => themedHost(
+            _chart(series),
+            theme: motionTheme(normal: const Duration(milliseconds: 400)),
+          );
+          await tester.pumpWidget(chart(before));
+          await tester.pumpWidget(chart(after));
+          expect(tester.takeException(), isNull);
+          expect(_pinnedDots(), findsNWidgets(dots.length));
+
+          await tester.pumpAndSettle();
+          for (final (index, (day, value)) in dots.indexed) {
+            expect(
+              tester.getCenter(_pinnedDots().at(index)),
+              offsetMoreOrLessEquals(
+                _pointAt(tester, day, value),
+                epsilon: 0.01,
+              ),
+            );
+          }
+        });
+      }
 
       testWidgets('reduced motion: the label takes its new place at once', (
         tester,

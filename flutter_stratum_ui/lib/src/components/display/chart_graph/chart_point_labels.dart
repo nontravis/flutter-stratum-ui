@@ -45,13 +45,14 @@ class PlacedPointLabel {
 /// Every x runs from the plot's start edge. The words stand [gap] px above
 /// their dot, or below it when they do not fit above or meet something there;
 /// with no clear side they hide. The earliest label chooses first. Words that
-/// meet a box of [avoided] take the other side when it is clear, and never
-/// hide for it.
+/// meet a box of [avoided], or the dot of another label, [dotRadius] px with
+/// its ring, take the other side when it is clear, and never hide for it.
 @internal
 List<PlacedPointLabel> placePointLabels(
   List<PointLabelBox> labels, {
   required Size plot,
   required double gap,
+  required double dotRadius,
   List<Rect> taken = const [],
   List<Rect> avoided = const [],
 }) {
@@ -67,7 +68,12 @@ List<PlacedPointLabel> placePointLabels(
       plot: plot,
       gap: gap,
       taken: [...taken, for (final label in placed.values) ?label.text],
-      avoided: avoided,
+      avoided: [
+        ...avoided,
+        for (final (other, label) in labels.indexed)
+          if (other != index)
+            Rect.fromCircle(center: label.dot, radius: dotRadius),
+      ],
     );
   }
   return [for (var i = 0; i < labels.length; i++) ?placed[i]];
@@ -154,6 +160,7 @@ List<PlacedPointLabel> placeChartPins(
     ],
     plot: plot,
     gap: _dotGap,
+    dotRadius: _ringRadius(context, themeMode),
     taken: taken,
     avoided: avoided,
   );
@@ -163,6 +170,10 @@ Offset _dotOf(ChartPins pins, ChartPin pin, Size plot) {
   final place = pins.placeOf(pin);
   return Offset(place.dx * plot.width, place.dy * plot.height);
 }
+
+/// The radius of a pinned dot with its ring.
+double _ringRadius(BuildContext context, ThemeMode? themeMode) =>
+    _dotRadius + StratumTheme.of(context, themeMode: themeMode).border.lg;
 
 EdgeInsets _wordsPadding(BuildContext context, ThemeMode? themeMode) {
   final space = StratumTheme.of(context, themeMode: themeMode).space;
@@ -239,7 +250,7 @@ class ChartPointLabels extends StatelessWidget {
   Widget _dot(BuildContext context, ChartPin pin, Offset center) {
     final theme = StratumTheme.of(context, themeMode: themeMode);
     final border = theme.color.border.color;
-    final radius = _dotRadius + theme.border.lg;
+    final radius = _ringRadius(context, themeMode);
     return PositionedDirectional(
       start: center.dx - radius,
       top: center.dy - radius,
@@ -321,6 +332,11 @@ class _PinsTween extends Tween<ChartPins> {
 
   @override
   ChartPins lerp(double t) => ChartPins.lerp(begin ?? end!, end!, t);
+
+  /// Holds the points of [end] at 0 too, where a plain tween returns [begin],
+  /// which can lack the point a new pin stands on.
+  @override
+  ChartPins transform(double t) => lerp(t);
 }
 
 /// Paints a dot inside a ring that fills the box.

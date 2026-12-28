@@ -19,6 +19,7 @@ List<PlacedPointLabel> _place(
   labels,
   plot: plot,
   gap: _gap,
+  dotRadius: 6.5,
   taken: taken,
   avoided: avoided,
 );
@@ -99,6 +100,17 @@ void main() {
 
     expect(earlier.text, _above(100, 100));
     expect(later.text, _below(150, 100));
+  });
+
+  test('words under the dot of another label go to the other side, and stay '
+      'when both sides hold one', () {
+    final [moved, later] = _place([_label(100, 100), _label(130, 80)]);
+    expect(moved.text, _below(100, 100));
+    expect(later.text, _above(130, 80));
+
+    final stays = _place([_label(100, 100), _label(130, 80), _label(135, 120)])
+        .first;
+    expect(stays.text, _above(100, 100));
   });
 
   test('words leave an avoided box for a clear side, and stay when both sides '

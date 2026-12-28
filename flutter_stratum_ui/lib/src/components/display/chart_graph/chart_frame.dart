@@ -226,16 +226,13 @@ class ChartFrame extends StatelessWidget {
       plot: plot,
       taken: [
         if (compare != null)
-          chartMirrored(
+          for (final box in chartCompareRects(
             context,
-            chartCompareRect(
-              context,
-              compare,
-              plot: plot,
-              isPercentAbove: isPercentAbove,
-            ),
-            plot,
-          ),
+            compare,
+            plot: plot,
+            isPercentAbove: isPercentAbove,
+          ))
+            chartMirrored(context, box, plot),
         ?today?.cardRectFor(
           context,
           plot: plot,

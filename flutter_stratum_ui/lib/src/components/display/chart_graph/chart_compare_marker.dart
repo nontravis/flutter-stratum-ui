@@ -102,10 +102,10 @@ class ChartCompareMarker extends StatelessWidget {
   );
 }
 
-/// The box around the arrow and the percent [ChartCompareMarker] draws in
-/// [plot], in the plot's own px: x runs from the left in either direction.
+/// The boxes of the percent and, when it is drawn, the arrow of
+/// [ChartCompareMarker] in [plot], x from the left in either direction.
 @internal
-Rect chartCompareRect(
+List<Rect> chartCompareRects(
   BuildContext context,
   ChartCompare compare, {
   required Size plot,
@@ -117,9 +117,7 @@ Rect chartCompareRect(
     plot,
     isPercentAbove: isPercentAbove,
   );
-  return boxes.arrow.isEmpty
-      ? boxes.percent
-      : boxes.arrow.expandToInclude(boxes.percent);
+  return [boxes.percent, if (!boxes.arrow.isEmpty) boxes.arrow];
 }
 
 /// [box] in [plot] with its x from the left turned into one from the start
