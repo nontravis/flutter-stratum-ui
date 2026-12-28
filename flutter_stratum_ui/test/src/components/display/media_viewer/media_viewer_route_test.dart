@@ -19,6 +19,7 @@ import 'package:flutter_stratum_ui/src/components/display/media_viewer/media_vie
 import 'package:flutter_stratum_ui/src/components/display/media_viewer/media_viewer_cannot_preview.dart';
 import 'package:flutter_stratum_ui/src/components/display/media_viewer/media_viewer_caption.dart';
 import 'package:flutter_stratum_ui/src/components/display/media_viewer/media_viewer_delete_action.dart';
+import 'package:flutter_stratum_ui/src/components/display/media_viewer/media_viewer_held_image.dart';
 import 'package:flutter_stratum_ui/src/components/display/media_viewer/media_viewer_pager.dart';
 import 'package:flutter_stratum_ui/src/components/display/media_viewer/media_viewer_route.dart';
 import 'package:flutter_stratum_ui/src/components/display/media_viewer/media_viewer_strip.dart';
@@ -393,9 +394,7 @@ void main() {
       for (var i = 0; i < 30; i++) {
         await tester.pump(const Duration(milliseconds: 16));
       }
-      await tester.runAsync(
-        () => Future<void>.delayed(const Duration(milliseconds: 60)),
-      );
+      await tester.pump(const Duration(milliseconds: 60));
       await tester.pumpAndSettle();
 
       // One load for the page, one for its strip thumbnail.
@@ -435,9 +434,7 @@ void main() {
       expect(tester.getRect(flying).width, greaterThan(_thumbSize.width));
 
       await tester.pumpAndSettle();
-      await tester.runAsync(
-        () => Future<void>.delayed(const Duration(milliseconds: 60)),
-      );
+      await tester.pump(const Duration(milliseconds: 60));
       await tester.pumpAndSettle();
       expect(SlowPicture.loads, 2);
     });
@@ -468,9 +465,7 @@ void main() {
 
       expect(SlowPicture.loads, 0);
       await tester.pumpAndSettle();
-      await tester.runAsync(
-        () => Future<void>.delayed(const Duration(milliseconds: 60)),
-      );
+      await tester.pump(const Duration(milliseconds: 60));
       await tester.pumpAndSettle();
       expect(run.closed, isTrue);
       expect(SlowPicture.loads, 0);
@@ -1190,7 +1185,7 @@ void main() {
         tester.getRect(page()),
         rectMoreOrLessEquals(Offset.zero & _window, epsilon: 1),
       );
-      await tester.pumpAndSettle();
+      await tester.pump(const Duration(seconds: 1));
     });
 
     testWidgets('with the opener thumbnail still loading the flight draws the '
@@ -1607,6 +1602,16 @@ void main() {
           List<MediaViewerItem> list() => [
             MediaViewerItem.image(picture, tag: 'a'),
           ];
+          // The spinner of a picture on its way never settles.
+          Future<void> land() async {
+            if (thumb != _Thumb.none) {
+              await tester.pumpAndSettle();
+              return;
+            }
+            await tester.pump();
+            await tester.pump(const Duration(seconds: 1));
+          }
+
           MediaViewerRoute viewerRoute() =>
               ModalRoute.of(
                     tester.element(
@@ -1618,7 +1623,7 @@ void main() {
           late MediaViewerRoute route;
           if (sequence.isOpen) {
             await show(tester, list());
-            await tester.pumpAndSettle();
+            await land();
             route = viewerRoute();
           }
           final frames = [look(tester)];
@@ -1718,7 +1723,7 @@ void main() {
           expect(run.closed, isTrue);
 
           await show(tester, list());
-          await tester.pumpAndSettle();
+          await land();
           expect(find.byType(MediaViewer), findsOneWidget);
           expect(viewerRoute().animation!.status, AnimationStatus.completed);
         });
@@ -2049,7 +2054,7 @@ void main() {
       expect(run.closed, isTrue);
     });
 
-    testWidgets('a mark flown in a light app keeps the dark tile of the page', (
+    testWidgets('a mark flown in a light app keeps its white tile', (
       tester,
     ) async {
       Color tileOf(Finder mark) => tester
@@ -2071,7 +2076,7 @@ void main() {
       final opening = tileOf(flownMark());
       await tester.pumpAndSettle();
       final resting = tileOf(onPage);
-      expect(resting.computeLuminance(), lessThan(0.5));
+      expect(resting.computeLuminance(), 1);
       expect(opening, resting);
 
       await closeByEsc(tester);
@@ -2079,6 +2084,166 @@ void main() {
 
       expect(tileOf(flownMark()), resting);
       await tester.pumpAndSettle();
+    });
+
+    testWidgets('a mark flies to a page that loads, gives way to its preview, '
+        'and flies back from it', (tester) async {
+      await pumpApp(tester);
+      await show(tester, [
+        MediaViewerItem.file(
+          MediaViewerFile.load(
+            (_) => Completer<Uint8List>().future,
+            name: 'photo.png',
+          ),
+          preview: pictures[2],
+          tag: 'a',
+        ),
+        ...items(),
+      ]);
+      await tester.pump(_midFlight);
+      expect(flownMark(), findsOneWidget);
+      await tester.pump(const Duration(seconds: 1));
+      await tester.pump(const Duration(seconds: 1));
+
+      final opacity = tester.widget<AnimatedOpacity>(
+        find
+            .ancestor(
+              of: find.descendant(
+                of: find.byType(MediaViewerPager),
+                matching: find.byType(FileMark),
+              ),
+              matching: find.byType(AnimatedOpacity),
+            )
+            .first,
+      );
+      expect(opacity.opacity, 0);
+
+      await closeByEsc(tester);
+      await tester.pump(_midFlight);
+      expect(flownMark(), findsOneWidget);
+      await tester.pumpAndSettle();
+      expect(run.closed, isTrue);
+    });
+
+    testWidgets('a mark on a page whose preview does not decode stays while '
+        'the file loads, over the spinner', (tester) async {
+      await pumpApp(tester);
+      await show(tester, [
+        MediaViewerItem.file(
+          MediaViewerFile.load(
+            (_) => Completer<Uint8List>().future,
+            name: 'photo.png',
+          ),
+          preview: const BrokenPicture(),
+          tag: 'a',
+        ),
+      ]);
+      for (var i = 0; i < 10; i++) {
+        await tester.pump(const Duration(milliseconds: 200));
+      }
+
+      final mark = find.descendant(
+        of: find.byType(MediaViewerPager),
+        matching: find.byType(FileMark),
+      );
+      final opacity = tester.widget<AnimatedOpacity>(
+        find.ancestor(of: mark, matching: find.byType(AnimatedOpacity)).first,
+      );
+      expect(opacity.opacity, 1);
+      expect(
+        tester.getRect(find.byType(StratumSpinner)).top,
+        greaterThanOrEqualTo(tester.getRect(mark).bottom),
+      );
+    });
+
+    testWidgets('a page swiped to whose picture was not flown shows the '
+        "spinner, though the opener's screen draws its picture too", (
+      tester,
+    ) async {
+      await pumpApp(tester);
+      await show(tester, [
+        MediaViewerItem.image(PendingPicture(), tag: 'a'),
+        MediaViewerItem.image(PendingPicture(), tag: 'b'),
+      ]);
+      await tester.pump(const Duration(seconds: 1));
+      await tester.pump(const Duration(seconds: 1));
+      expect(find.byType(StratumSpinner), findsNothing);
+
+      tester.state<MediaViewerState>(find.byType(MediaViewer)).showItem(1);
+      await tester.pump();
+      await tester.pump(const Duration(seconds: 1));
+      await tester.pump(const Duration(seconds: 1));
+      expect(find.byType(StratumSpinner), findsOneWidget);
+    });
+
+    testWidgets('a page opened from its tagged picture shows no spinner while '
+        'its own picture loads', (tester) async {
+      await pumpApp(
+        tester,
+        home: () => _PictureHome(
+          borderRadius: BorderRadius.zero,
+          fit: BoxFit.cover,
+          picture: RawImage(image: pictures[0].image, fit: BoxFit.cover),
+        ),
+      );
+      await show(tester, [MediaViewerItem.image(PendingPicture(), tag: 'a')]);
+      for (var i = 0; i < 20; i++) {
+        await tester.pump(const Duration(milliseconds: 100));
+        expect(find.byType(StratumSpinner), findsNothing);
+      }
+    });
+
+    testWidgets('an image file that is ready before the route has opened keeps '
+        'its preview until the picture has faded in over it', (tester) async {
+      late Uint8List png;
+      await pumpApp(
+        tester,
+        before: () async => png = (await tester.runAsync(() async {
+          final data = await pictures[0].image.toByteData(
+            format: ui.ImageByteFormat.png,
+          );
+          return data!.buffer.asUint8List();
+        }))!,
+        home: () => _PictureHome(
+          borderRadius: BorderRadius.zero,
+          fit: BoxFit.cover,
+          picture: RawImage(image: pictures[0].image, fit: BoxFit.cover),
+        ),
+      );
+      await show(tester, [
+        MediaViewerItem.file(
+          MediaViewerFile.bytes(png, name: 'photo.png'),
+          preview: pictures[2],
+          tag: 'a',
+        ),
+      ]);
+      Finder drawn(bool Function(ImageProvider source) isWanted) =>
+          find.descendant(
+            of: find.byType(MediaViewerPager),
+            matching: drawnFrom(isWanted),
+          );
+      final preview = drawn((source) => source == pictures[2]);
+      final picture = drawn((source) => source is MediaViewerHeldImage);
+
+      await tester.pump();
+      var both = 0;
+      // The picture decodes off the test's clock.
+      for (
+        var i = 0;
+        i < 30 || (i < 500 && preview.evaluate().isNotEmpty);
+        i++
+      ) {
+        final hasPreview = preview.evaluate().isNotEmpty;
+        final hasPicture = picture.evaluate().isNotEmpty;
+        expect(hasPreview || hasPicture, isTrue, reason: 'frame $i');
+        if (hasPreview && hasPicture) both++;
+        await tester.runAsync(
+          () => Future<void>.delayed(const Duration(milliseconds: 10)),
+        );
+        await tester.pump(const Duration(milliseconds: 50));
+      }
+      expect(both, greaterThan(1));
+      expect(preview, findsNothing);
     });
 
     testWidgets('an untagged file item with no cover fades in and out', (
@@ -2430,9 +2595,15 @@ void main() {
 
         expect(flownMark(), findsOneWidget);
         // The picture decodes off the test's clock.
-        await tester.runAsync(
-          () => Future<void>.delayed(const Duration(milliseconds: 100)),
-        );
+        final spinner = find.byType(StratumSpinner);
+        for (var i = 0; i < 500; i++) {
+          // Past the delay, a load still on its way shows the spinner.
+          if (i > 5 && spinner.evaluate().isEmpty) break;
+          await tester.runAsync(
+            () => Future<void>.delayed(const Duration(milliseconds: 20)),
+          );
+          await tester.pump(const Duration(milliseconds: 100));
+        }
         await tester.pumpAndSettle();
         expect(markOnPage(), findsOneWidget);
         expect(opacityOfPageMark(), 0);

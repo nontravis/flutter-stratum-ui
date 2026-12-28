@@ -1165,6 +1165,7 @@ class _StratumComboboxState<T extends Object> extends State<StratumCombobox<T>>
         safeArea: safeArea,
         direction: Directionality.of(context),
         gap: metrics.popupOffset,
+        minWidth: menuMinWidth(menuStepFor(step)),
       ),
       child: OverlayFade(
         isOpen: _isOpen,
@@ -1703,20 +1704,23 @@ class _OptionsViewState<T extends Object> extends State<_OptionsView<T>> {
 
 /// Places the popup below the field, or above it where below lacks room,
 /// inside the safe area, its start edge on the field's start edge. It hugs its
-/// rows between the field's width, at least [menuMinWidth], and the window
-/// edge.
+/// rows between the field's width, at least [minWidth], and the window edge.
 class _PopupLayout extends SingleChildLayoutDelegate {
   const new({
     required this.trigger,
     required this.safeArea,
     required this.direction,
     required this.gap,
+    required this.minWidth,
   });
 
   final Rect trigger;
   final Rect safeArea;
   final TextDirection direction;
   final double gap;
+
+  /// The narrowest the popup draws over a narrower field.
+  final double minWidth;
 
   OverlayPlacement _place(Size content, StratumOverlaySide preferred) =>
       placeOverlay(
@@ -1736,7 +1740,7 @@ class _PopupLayout extends SingleChildLayoutDelegate {
       _place(Size.zero, StratumOverlaySide.top).constraints.maxHeight,
     );
     final widest = math.max(0.0, safeArea.width - 2 * overlayScreenMargin);
-    final narrowest = math.min(math.max(trigger.width, menuMinWidth), widest);
+    final narrowest = math.min(math.max(trigger.width, minWidth), widest);
     return BoxConstraints(
       minWidth: narrowest,
       maxWidth: widest,
@@ -1753,7 +1757,8 @@ class _PopupLayout extends SingleChildLayoutDelegate {
       oldDelegate.trigger != trigger ||
       oldDelegate.safeArea != safeArea ||
       oldDelegate.direction != direction ||
-      oldDelegate.gap != gap;
+      oldDelegate.gap != gap ||
+      oldDelegate.minWidth != minWidth;
 }
 
 /// The popup: the rows on the Menu surface, as tall as the rows need up to the

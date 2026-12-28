@@ -1,15 +1,21 @@
 import 'package:flutter/semantics.dart' show SemanticsRole;
+import 'package:flutter_falmodel/flutter_falmodel.dart' show FullWidgetState;
 import 'package:flutter_stratum_ui/src/components/common/keyboard_shortcuts/shortcut_scope.dart';
 import 'package:flutter_stratum_ui/src/components/common/layout/column_layout.dart';
 import 'package:flutter_stratum_ui/src/components/common/layout/container_layout.dart';
+import 'package:flutter_stratum_ui/src/components/common/model/icon/stratum_icon_content.dart';
+import 'package:flutter_stratum_ui/src/components/common/model/icon/stratum_icon_style.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/keyboard_shortcuts/stratum_keyboard_shortcut.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/menu/stratum_menu_item.dart';
-import 'package:flutter_stratum_ui/src/components/common/model/menu/stratum_menu_item_lead.dart';
+import 'package:flutter_stratum_ui/src/components/common/model/menu/stratum_menu_item_badge.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/shortcut/stratum_key.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/widget_style.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/button/stratum_button_style.dart';
+import 'package:flutter_stratum_ui/src/components/common/utility/slot.dart';
 import 'package:flutter_stratum_ui/src/components/control/button/button.dart';
 import 'package:flutter_stratum_ui/src/components/control/menu/menu_item_row.dart';
+import 'package:flutter_stratum_ui/src/components/control/menu/menu_more_button.dart'
+    show MenuMoreButton;
 import 'package:flutter_stratum_ui/src/components/control/menu/popup_menu.dart';
 import 'package:flutter_stratum_ui/src/extensions/context_extension.dart';
 import 'package:flutter_stratum_ui/src/themes/constant/widget_size.dart';
@@ -25,6 +31,7 @@ import '../kit/docs/stratum_docs.dart';
 import '../kit/docs/usage_example.dart';
 import '../kit/example_scenario.dart';
 import '../kit/playground_frame.dart';
+import '../kit/preset.dart';
 import '../kit/sample_text.dart';
 import '../kit/slot_preset.dart';
 import '../kit/variants_grid.dart';
@@ -66,28 +73,45 @@ final _docs = CatalogDocs(
   dos: [
     'Write the label as a short verb or noun phrase in sentence case, with no '
         'closing punctuation; it stays on one line.',
-    'Use the badge for a number only, and give a row a shortcut that a scope '
-        'above the menu declares: the row shows its keys and binds none.',
+    'Use a count badge for a number and a text badge for a short word, such '
+        'as a status.',
+    'Give a row a shortcut that a scope above the menu declares: the row shows '
+        'its keys and binds none.',
     'Put the destructive action last, after a divider, and give it a verb '
         'label so its red color is not the only cue.',
     'Give a slot row that has a press action a semantic label, and a text '
         'field row its required label.',
+    'Split a checkbox, radio, or toggle row only when its text opens something '
+        'of its own.',
   ],
   donts: [
     'Use it when a full menu surface is needed; a popup menu draws the '
         'surface and the row inside it.',
     'Use it for a row of a list, table, or side navigation.',
-    'Give a checkbox, radio, or toggle row a submenu, a more button, or a '
-        'right slot.',
+    'Give a checkbox, radio, or toggle row a submenu or a more button.',
+    'Give any row but a group heading a right slot, or put a control in that '
+        'slot, which takes no tap and no focus.',
   ],
   accessibility: [
     'In a menu, the row reads as a menu item, a menu item checkbox, or a '
         'menu item radio by its kind, and reports checked or not checked; a '
         'toggle row announces on or off.',
-    'The whole row is one tap target; its checkbox, radio, or toggle is '
-        'drawn only and takes no focus of its own.',
-    'A group heading row reads as a heading and takes no focus; a divider '
-        'row takes no focus.',
+    'A checkbox, radio, or toggle row is one tap target, and its control is '
+        'drawn only, unless the row is split: then the control and the text '
+        'are two targets, each read by the label, and the Left and Right '
+        'Arrow keys move focus between them.',
+    'In a split row, the control sets the value, and the text runs '
+        'onContentPressed and closes the menu.',
+    'A group heading with no submenu reads as a heading and takes no focus; '
+        'a divider row takes no focus.',
+    'A group heading with a submenu is one tap target and reads as a menu '
+        'item that is expanded or collapsed, in place of a heading.',
+    'The lead and the right slot of a group heading are not read.',
+    'A more button on a group heading reads after the heading, as a button '
+        'named by its label; the up and down arrows stop on it when the '
+        'heading has no submenu.',
+    'On an action row or a group heading with a more button and a submenu, '
+        'the arrow toward the end reaches the button, then opens the submenu.',
     'While its shortcut caps show, the row name ends with the key names after '
         'a comma; the caps are not read a second time.',
     'A row with a shortcut and no press action runs the shortcut on a press; '
@@ -112,7 +136,108 @@ final componentMeta = ComponentMeta(
 /// The three sizes the Figma MenuItem set draws.
 const _menuSizes = [WidgetSize.small, WidgetSize.medium, WidgetSize.large];
 
-/// The width of the stand-in for a menu surface every row draws in.
+/// The node id of each Figma variant the Variants cells draw.
+const _variantIds = <String, String>{
+  'type=ACTION, size=SMALL, state=NORMAL': '55838:84433',
+  'type=ACTION, size=MEDIUM, state=NORMAL': '55838:84239',
+  'type=ACTION, size=LARGE, state=NORMAL': '55834:83872',
+  'type=ACTION_DESTRUCTIVE, size=SMALL, state=NORMAL': '55838:85439',
+  'type=ACTION_DESTRUCTIVE, size=MEDIUM, state=NORMAL': '55838:85426',
+  'type=ACTION_DESTRUCTIVE, size=LARGE, state=NORMAL': '55838:85413',
+  'type=CHECKBOX, size=SMALL, state=NORMAL': '55838:85916',
+  'type=CHECKBOX, size=MEDIUM, state=NORMAL': '55838:85903',
+  'type=CHECKBOX, size=LARGE, state=NORMAL': '55838:85890',
+  'type=RADIO, size=SMALL, state=NORMAL': '55838:86548',
+  'type=RADIO, size=MEDIUM, state=NORMAL': '55838:86533',
+  'type=RADIO, size=LARGE, state=NORMAL': '55838:86518',
+  'type=TOGGLE, size=SMALL, state=NORMAL': '55838:87128',
+  'type=TOGGLE, size=MEDIUM, state=NORMAL': '55838:87113',
+  'type=TOGGLE, size=LARGE, state=NORMAL': '55838:87098',
+  'type=TEXT_FIELD, size=SMALL, state=NORMAL': '55839:87692',
+  'type=TEXT_FIELD, size=MEDIUM, state=NORMAL': '55839:87690',
+  'type=TEXT_FIELD, size=LARGE, state=NORMAL': '55839:87688',
+  'type=GROUP_HEADING, size=SMALL, state=NORMAL': '55839:86073',
+  'type=GROUP_HEADING, size=MEDIUM, state=NORMAL': '55839:86060',
+  'type=GROUP_HEADING, size=LARGE, state=NORMAL': '55839:86047',
+  'type=DIVIDER, size=SMALL, state=NORMAL': '55839:87129',
+  'type=DIVIDER, size=MEDIUM, state=NORMAL': '55839:87127',
+  'type=DIVIDER, size=LARGE, state=NORMAL': '55839:87125',
+  'type=SLOT, size=SMALL, state=NORMAL': '55838:88451',
+  'type=SLOT, size=MEDIUM, state=NORMAL': '55838:88436',
+  'type=SLOT, size=LARGE, state=NORMAL': '55838:88421',
+  'type=ACTION, size=SMALL, state=HOVERED': '55838:84445',
+  'type=ACTION, size=MEDIUM, state=HOVERED': '55838:84251',
+  'type=ACTION, size=LARGE, state=HOVERED': '55838:84072',
+  'type=ACTION_DESTRUCTIVE, size=SMALL, state=HOVERED': '55838:85478',
+  'type=ACTION_DESTRUCTIVE, size=MEDIUM, state=HOVERED': '55838:85465',
+  'type=ACTION_DESTRUCTIVE, size=LARGE, state=HOVERED': '55838:85452',
+  'type=CHECKBOX, size=SMALL, state=HOVERED': '55838:85955',
+  'type=CHECKBOX, size=MEDIUM, state=HOVERED': '55838:85942',
+  'type=CHECKBOX, size=LARGE, state=HOVERED': '55838:85929',
+  'type=RADIO, size=SMALL, state=HOVERED': '55838:86593',
+  'type=RADIO, size=MEDIUM, state=HOVERED': '55838:86578',
+  'type=RADIO, size=LARGE, state=HOVERED': '55838:86563',
+  'type=TOGGLE, size=SMALL, state=HOVERED': '55838:87173',
+  'type=TOGGLE, size=MEDIUM, state=HOVERED': '55838:87158',
+  'type=TOGGLE, size=LARGE, state=HOVERED': '55838:87143',
+  'type=SLOT, size=SMALL, state=HOVERED': '55838:88496',
+  'type=SLOT, size=MEDIUM, state=HOVERED': '55838:88481',
+  'type=SLOT, size=LARGE, state=HOVERED': '55838:88466',
+  'type=ACTION, size=SMALL, state=PRESSED': '55839:85099',
+  'type=ACTION, size=MEDIUM, state=PRESSED': '55839:84816',
+  'type=ACTION, size=LARGE, state=PRESSED': '55839:84533',
+  'type=ACTION_DESTRUCTIVE, size=SMALL, state=PRESSED': '55839:85160',
+  'type=ACTION_DESTRUCTIVE, size=MEDIUM, state=PRESSED': '55839:84877',
+  'type=ACTION_DESTRUCTIVE, size=LARGE, state=PRESSED': '55839:84594',
+  'type=CHECKBOX, size=SMALL, state=PRESSED': '55839:85112',
+  'type=CHECKBOX, size=MEDIUM, state=PRESSED': '55839:84829',
+  'type=CHECKBOX, size=LARGE, state=PRESSED': '55839:84546',
+  'type=RADIO, size=SMALL, state=PRESSED': '55839:85127',
+  'type=RADIO, size=MEDIUM, state=PRESSED': '55839:84844',
+  'type=RADIO, size=LARGE, state=PRESSED': '55839:84561',
+  'type=TOGGLE, size=SMALL, state=PRESSED': '55839:85142',
+  'type=TOGGLE, size=MEDIUM, state=PRESSED': '55839:84859',
+  'type=TOGGLE, size=LARGE, state=PRESSED': '55839:84576',
+  'type=SLOT, size=SMALL, state=PRESSED': '55839:85157',
+  'type=SLOT, size=MEDIUM, state=PRESSED': '55839:84874',
+  'type=SLOT, size=LARGE, state=PRESSED': '55839:84591',
+  'type=ACTION, size=SMALL, state=DISABLED': '55838:84457',
+  'type=ACTION, size=MEDIUM, state=DISABLED': '55838:84263',
+  'type=ACTION, size=LARGE, state=DISABLED': '55838:84098',
+  'type=ACTION_DESTRUCTIVE, size=SMALL, state=DISABLED': '55838:85517',
+  'type=ACTION_DESTRUCTIVE, size=MEDIUM, state=DISABLED': '55838:85504',
+  'type=ACTION_DESTRUCTIVE, size=LARGE, state=DISABLED': '55838:85491',
+  'type=CHECKBOX, size=SMALL, state=DISABLED': '55838:85994',
+  'type=CHECKBOX, size=MEDIUM, state=DISABLED': '55838:85981',
+  'type=CHECKBOX, size=LARGE, state=DISABLED': '55838:85968',
+  'type=RADIO, size=SMALL, state=DISABLED': '55838:86638',
+  'type=RADIO, size=MEDIUM, state=DISABLED': '55838:86623',
+  'type=RADIO, size=LARGE, state=DISABLED': '55838:86608',
+  'type=TOGGLE, size=SMALL, state=DISABLED': '55838:87218',
+  'type=TOGGLE, size=MEDIUM, state=DISABLED': '55838:87203',
+  'type=TOGGLE, size=LARGE, state=DISABLED': '55838:87188',
+  'type=SLOT, size=SMALL, state=DISABLED': '55838:88541',
+  'type=SLOT, size=MEDIUM, state=DISABLED': '55838:88526',
+  'type=SLOT, size=LARGE, state=DISABLED': '55838:88511',
+  'type=ACTION, size=SMALL, state=LOADING': '4116:13419',
+  'type=ACTION, size=MEDIUM, state=LOADING': '4116:12773',
+  'type=ACTION, size=LARGE, state=LOADING': '4116:9549',
+  'type=ACTION_DESTRUCTIVE, size=SMALL, state=LOADING': '4116:13427',
+  'type=ACTION_DESTRUCTIVE, size=MEDIUM, state=LOADING': '4116:12781',
+  'type=ACTION_DESTRUCTIVE, size=LARGE, state=LOADING': '4116:12574',
+  'type=CHECKBOX, size=SMALL, state=LOADING': '4116:13435',
+  'type=CHECKBOX, size=MEDIUM, state=LOADING': '4116:12789',
+  'type=CHECKBOX, size=LARGE, state=LOADING': '4116:12601',
+  'type=RADIO, size=SMALL, state=LOADING': '4116:13445',
+  'type=RADIO, size=MEDIUM, state=LOADING': '4116:12799',
+  'type=RADIO, size=LARGE, state=LOADING': '4116:12638',
+  'type=TOGGLE, size=SMALL, state=LOADING': '4116:13455',
+  'type=TOGGLE, size=MEDIUM, state=LOADING': '4116:12809',
+  'type=TOGGLE, size=LARGE, state=LOADING': '4116:12674',
+};
+
+/// The width of the stand-in for a menu surface every row draws in, the frame
+/// width of every Figma variant.
 const double _menuWidth = 280;
 
 const _sampleLabel = SampleText(th: 'รายการเมนู', en: 'Menu item');
@@ -120,8 +245,30 @@ const _sampleDescription = SampleText(
   th: 'คำอธิบายสั้น ๆ ของตัวเลือก',
   en: 'Helpful description of the option',
 );
+const _sampleBadge = SampleText(th: 'ป้าย', en: 'Badge');
 const _sampleGroup = SampleText(th: 'ชื่อกลุ่ม', en: 'Group heading');
+const _sampleMoreLabel = SampleText(
+  th: 'เพิ่มเติมเกี่ยวกับกลุ่ม',
+  en: 'More about the group',
+);
+const _sampleGroupDetail = SampleText(
+  th: 'รายละเอียดของกลุ่ม',
+  en: 'Details of the group',
+);
+const _sampleRowMoreLabel = SampleText(
+  th: 'เพิ่มเติมเกี่ยวกับรายการ',
+  en: 'More about the item',
+);
+const _sampleRowDetail = SampleText(
+  th: 'รายละเอียดของรายการ',
+  en: 'Details of the item',
+);
 const _sampleSearch = SampleText(th: 'ค้นหา', en: 'Search');
+const _sampleSubmenuFirst = SampleText(th: 'ตัวเลือกแรก', en: 'First option');
+const _sampleSubmenuSecond = SampleText(
+  th: 'ตัวเลือกที่สอง',
+  en: 'Second option',
+);
 const _sampleSlot = SampleText(
   th: 'แถวที่แอปวาดเอง',
   en: 'A row the app draws',
@@ -139,11 +286,22 @@ final _pasteShortcut = StratumKeyboardShortcut(
   onInvoked: () {},
 );
 
+/// The shortcut whose caps the Figma variants draw.
+final _sampleShortcut = StratumKeyboardShortcut(
+  id: 'sample',
+  keys: const [
+    StratumKey.primary(),
+    StratumKey.shift(),
+    StratumKey.character('S'),
+  ],
+  onInvoked: () {},
+);
+
 /// Draws [child] on the popover surface color in a column [_menuWidth] wide,
 /// the stand-in for a menu surface, under a scope that declares the shortcuts
 /// its rows show.
 Widget _frame(BuildContext context, Widget child) => StratumShortcutScope(
-  shortcuts: [_copyShortcut, _pasteShortcut],
+  shortcuts: [_copyShortcut, _pasteShortcut, _sampleShortcut],
   child: ContainerLayout(
     style: WidgetStyle(
       width: _menuWidth,
@@ -162,82 +320,108 @@ MenuItemRow _menuRow(
 MenuItemRow _playgroundMenuRow(
   BuildContext context,
   MenuItemKnobsArgs args,
-  StratumMenuItem item,
-) => MenuItemRow(
+  StratumMenuItem item, {
+  VoidCallback? onPressed,
+  ValueChanged<bool>? onHover,
+}) => MenuItemRow(
   item: item,
   moreButton: slotFor(context, args.moreButton, name: 'moreButton'),
   isInMenu: args.isInMenu,
   isExpanded: args.isExpanded,
   size: args.size,
+  onPressed: onPressed,
+  onHover: onHover,
 );
+
+/// Whether a row of [kind] can open a submenu.
+bool _takesSubmenu(MenuRowKind kind) =>
+    kind == MenuRowKind.action ||
+    kind == MenuRowKind.destructiveAction ||
+    kind == MenuRowKind.groupHeading;
 
 /// The row of [kind], given every part that kind draws.
 StratumMenuItem _itemOf(
   MenuRowKind kind, {
   required String label,
   String? description,
-  StratumMenuItemLead? lead,
-  int? badgeCount,
+  StratumIconContent? lead,
+  StratumIconStyle leadStyle = StratumIconStyle.ghost,
+  StratumMenuItemBadge? badge,
   StratumKeyboardShortcut? shortcut,
   Widget? right,
+  List<StratumMenuItem>? submenu,
   bool disabled = false,
   bool loading = false,
   bool value = false,
   ValueChanged<bool>? onChanged,
+  ValueChanged<String>? onTextChanged,
   VoidCallback? onPressed,
+  VoidCallback? onContentPressed,
 }) => switch (kind) {
   MenuRowKind.action || MenuRowKind.destructiveAction => StratumMenuItem.action(
     label: label,
     description: description,
     lead: lead,
-    badgeCount: badgeCount,
+    leadStyle: leadStyle,
+    badge: badge,
     shortcut: shortcut,
-    right: right,
     isDestructive: kind == MenuRowKind.destructiveAction,
     disabled: disabled,
     loading: loading,
-    onPressed: onPressed,
+    submenu: submenu,
+    onPressed: submenu == null ? onPressed : null,
   ),
   MenuRowKind.checkbox => StratumMenuItem.checkbox(
     label: label,
     description: description,
     lead: lead,
-    badgeCount: badgeCount,
+    leadStyle: leadStyle,
+    badge: badge,
     shortcut: shortcut,
     value: value,
     disabled: disabled,
     loading: loading,
     onChanged: onChanged,
+    onContentPressed: onContentPressed,
   ),
   MenuRowKind.radio => StratumMenuItem.radio(
     label: label,
     description: description,
     lead: lead,
-    badgeCount: badgeCount,
+    leadStyle: leadStyle,
+    badge: badge,
     shortcut: shortcut,
     value: value,
     disabled: disabled,
     loading: loading,
     onChanged: onChanged,
+    onContentPressed: onContentPressed,
   ),
   MenuRowKind.toggle => StratumMenuItem.toggle(
     label: label,
     description: description,
     lead: lead,
-    badgeCount: badgeCount,
+    leadStyle: leadStyle,
+    badge: badge,
     shortcut: shortcut,
     value: value,
     disabled: disabled,
     loading: loading,
     onChanged: onChanged,
+    onContentPressed: onContentPressed,
   ),
   MenuRowKind.textField => StratumMenuItem.textField(
     semanticLabel: label,
     placeholder: description,
+    onChanged: onTextChanged,
   ),
   MenuRowKind.groupHeading => StratumMenuItem.groupHeading(
     label,
-    badgeCount: badgeCount,
+    badge: badge,
+    lead: lead,
+    leadStyle: leadStyle,
+    right: right,
+    submenu: submenu,
   ),
   MenuRowKind.divider => const StratumMenuItem.divider(),
   MenuRowKind.slot => StratumMenuItem.slot(
@@ -251,10 +435,19 @@ StratumMenuItem _itemOf(
 /// A fresh set of knobs: one per constructor param, then one per row part.
 MenuItemKnobsArgs _knobs() => MenuItemKnobsArgs(
   size: EnumArg<WidgetSize>(WidgetSize.large, name: 'size', values: _menuSizes),
+  lead: presetKnob('lead', menuLeadPresets),
+  badge: PresetArg(
+    menuCountBadgePreset,
+    name: 'badge',
+    values: menuBadgePresets,
+  ),
 );
 
 /// Knobs for a story that has no Playground: fixed, so the panel hides them.
-MenuItemKnobsArgs _fixedKnobs() => MenuItemKnobsArgs.fixed();
+MenuItemKnobsArgs _fixedKnobs() => MenuItemKnobsArgs.fixed(
+  lead: const Preset.none(),
+  badge: menuCountBadgePreset,
+);
 
 /// The page widget Widgetbook's builder must return; the frame stories show
 /// their own layout through `setup`, which drops this child.
@@ -295,7 +488,10 @@ MenuItemRow _playgroundRow(
   MenuItemKnobsArgs args, {
   bool value = false,
   ValueChanged<bool>? onChanged,
+  ValueChanged<String>? onTextChanged,
   VoidCallback? onPressed,
+  VoidCallback? onContentPressed,
+  ValueChanged<bool>? onHover,
 }) => _playgroundMenuRow(
   context,
   args,
@@ -303,28 +499,37 @@ MenuItemRow _playgroundRow(
     args.item,
     label: args.label,
     description: args.description.isEmpty ? null : args.description,
-    lead: switch (args.lead) {
-      MenuRowLead.none => null,
-      MenuRowLead.icon => StratumMenuItemLead.icon(
-        PhosphorIconsRegular.pencilSimple,
-      ),
-      MenuRowLead.avatar => const StratumMenuItemLead.avatar(
-        name: 'Somying Jaidee',
-      ),
-    },
-    badgeCount: args.badgeCount,
+    lead: args.lead.build(context),
+    leadStyle: args.leadStyle,
+    badge: args.badge.build(context),
     shortcut: args.shortcut ? _copyShortcut : null,
     right: slotFor(context, args.right, name: 'right'),
+    submenu: args.showSubmenu && _takesSubmenu(args.item)
+        ? [
+            StratumMenuItem.action(
+              label: _sampleSubmenuFirst.of(context),
+              onPressed: () {},
+            ),
+            StratumMenuItem.action(
+              label: _sampleSubmenuSecond.of(context),
+              onPressed: () {},
+            ),
+          ]
+        : null,
     disabled: args.disabled,
     loading: args.loading,
     value: value,
     onChanged: onChanged,
+    onTextChanged: onTextChanged,
     onPressed: onPressed,
+    onContentPressed: onContentPressed,
   ),
+  onPressed: onPressed,
+  onHover: onHover,
 );
 
 /// The Playground's stage: a host that keeps the value the user flips until
-/// the kind changes, with the callback report line under it.
+/// the kind or the `value` knob changes, with the callback report line under it.
 Widget _playgroundSetup(
   BuildContext context,
   Widget child,
@@ -332,8 +537,8 @@ Widget _playgroundSetup(
 ) => playgroundSetup(
   context,
   _Live(
-    key: ValueKey(args.item),
-    initial: args.item == MenuRowKind.radio,
+    key: ValueKey((args.item, args.value)),
+    initial: args.value,
     builder: (context, value, set) {
       final reportPressed = reportCallback(context, 'onPressed');
       final reportChanged = reportValue<bool>(context, 'onChanged');
@@ -342,10 +547,15 @@ Widget _playgroundSetup(
         args,
         value: value,
         onPressed: reportPressed,
+        onContentPressed: args.split
+            ? reportCallback(context, 'onContentPressed')
+            : null,
         onChanged: (next) {
           reportChanged(next);
           set(next);
         },
+        onTextChanged: reportValue<String>(context, 'onChanged'),
+        onHover: reportValue<bool>(context, 'onHover'),
       );
       return _frame(
         context,
@@ -365,14 +575,28 @@ Widget _playgroundSetup(
   args,
 );
 
-/// The row of [kind] with its sample parts, as a Variants cell draws it.
+/// The row of [kind] with the parts the design shows by default, as a Variants
+/// cell draws it: no lead, a caret on an action, and an unchecked control.
+/// [hasSubmenu] gives a group heading its caret too.
 StratumMenuItem _sampleItem(
   BuildContext context,
   MenuRowKind kind, {
+  StratumIconContent? lead,
   Widget? right,
+  bool hasSubmenu = false,
   bool disabled = false,
   bool loading = false,
+  bool value = false,
+  VoidCallback? onContentPressed,
 }) {
+  if (kind == MenuRowKind.slot) {
+    return StratumMenuItem.slot(
+      semanticLabel: _sampleSlot.of(context),
+      disabled: disabled,
+      onPressed: () {},
+      child: const StratumSlot(),
+    );
+  }
   final isAction =
       kind == MenuRowKind.action || kind == MenuRowKind.destructiveAction;
   return _itemOf(
@@ -380,28 +604,29 @@ StratumMenuItem _sampleItem(
     label: switch (kind) {
       MenuRowKind.groupHeading => _sampleGroup.of(context),
       MenuRowKind.textField => _sampleSearch.of(context),
-      MenuRowKind.slot => _sampleSlot.of(context),
       _ => _sampleLabel.of(context),
     },
     description: kind == MenuRowKind.textField
         ? _sampleSearch.of(context)
         : _sampleDescription.of(context),
-    lead: isAction
-        ? StratumMenuItemLead.icon(PhosphorIconsRegular.pencilSimple)
-        : null,
-    badgeCount: isAction || kind == MenuRowKind.groupHeading ? 3 : null,
-    shortcut: isAction ? _copyShortcut : null,
+    lead: lead,
+    badge: StratumMenuItemBadge.text(_sampleBadge.of(context)),
+    shortcut: _sampleShortcut,
     right: right,
+    submenu: isAction || (hasSubmenu && kind == MenuRowKind.groupHeading)
+        ? [StratumMenuItem.action(label: _sampleSubmenuFirst.of(context))]
+        : null,
     disabled: disabled,
     loading: loading,
-    value: true,
+    value: value,
     onChanged: (_) {},
     onPressed: () {},
+    onContentPressed: onContentPressed,
   );
 }
 
-/// The kinds the Figma set draws a DISABLED look for.
-const _disabledKinds = [
+/// The kinds the Figma set draws HOVERED, PRESSED, and DISABLED looks for.
+const _pressableKinds = [
   MenuRowKind.action,
   MenuRowKind.destructiveAction,
   MenuRowKind.checkbox,
@@ -419,28 +644,88 @@ const _loadingKinds = [
   MenuRowKind.toggle,
 ];
 
-VariantSection _variantSection(
+/// The states of the Figma set a cell draws.
+enum _FigmaState { normal, hovered, pressed, disabled, loading }
+
+/// The name the Figma set gives [kind].
+String _figmaTypeOf(MenuRowKind kind) => switch (kind) {
+  MenuRowKind.action => 'ACTION',
+  MenuRowKind.destructiveAction => 'ACTION_DESTRUCTIVE',
+  MenuRowKind.checkbox => 'CHECKBOX',
+  MenuRowKind.radio => 'RADIO',
+  MenuRowKind.toggle => 'TOGGLE',
+  MenuRowKind.textField => 'TEXT_FIELD',
+  MenuRowKind.groupHeading => 'GROUP_HEADING',
+  MenuRowKind.divider => 'DIVIDER',
+  MenuRowKind.slot => 'SLOT',
+};
+
+/// The caption of the cell that draws one Figma variant: its name and node id.
+String _figmaCaption(MenuRowKind kind, WidgetSize size, _FigmaState state) {
+  final variant =
+      'type=${_figmaTypeOf(kind)}, size=${size.name.toUpperCase()}, '
+      'state=${state.name.toUpperCase()}';
+  return '$variant · ${_variantIds[variant]}';
+}
+
+/// The Figma variants of [kind] in [state], one cell per size. A pressed row
+/// that changes a value draws it on, as Figma does.
+VariantSection _figmaSection(
   BuildContext context,
   String title,
-  MenuRowKind kind, {
+  MenuRowKind kind, [
+  _FigmaState state = _FigmaState.normal,
+]) => VariantSection(
+  title: title,
+  cells: [
+    for (final size in _menuSizes)
+      VariantCell(
+        caption: _figmaCaption(kind, size, state),
+        child: _frame(
+          context,
+          MenuItemRow(
+            item: _sampleItem(
+              context,
+              kind,
+              hasSubmenu: true,
+              disabled: state == _FigmaState.disabled,
+              loading: state == _FigmaState.loading,
+              value: state == _FigmaState.pressed,
+            ),
+            size: size,
+            // ignore: invalid_use_of_internal_member, no pointer rests on a cell.
+            forcedState: switch (state) {
+              _FigmaState.hovered => FullWidgetState.hovered,
+              _FigmaState.pressed => FullWidgetState.pressed,
+              _ => null,
+            },
+          ),
+        ),
+      ),
+  ],
+);
+
+/// A group heading with [lead] or [right], which no Figma variant draws, at
+/// each size.
+VariantSection _headingPartSection(
+  BuildContext context,
+  String title, {
+  StratumIconContent? lead,
   Widget? right,
-  bool disabled = false,
-  bool loading = false,
 }) => VariantSection(
   title: title,
   cells: [
     for (final size in _menuSizes)
       VariantCell(
-        caption: size.name,
+        caption: noFigmaVariantCaption(size.name),
         child: _frame(
           context,
           _menuRow(
             _sampleItem(
               context,
-              kind,
+              MenuRowKind.groupHeading,
+              lead: lead,
               right: right,
-              disabled: disabled,
-              loading: loading,
             ),
             size,
           ),
@@ -449,22 +734,288 @@ VariantSection _variantSection(
   ],
 );
 
-/// Every kind at every size, then the DISABLED and LOADING looks of the kinds
-/// that draw them.
+/// A group heading with a more button at each size.
+VariantSection _headingMoreButtonSection(BuildContext context) =>
+    VariantSection(
+      title: 'Group heading with a more button',
+      cells: [
+        for (final size in _menuSizes)
+          VariantCell(
+            caption: noFigmaVariantCaption(size.name),
+            child: _frame(
+              context,
+              MenuItemRow(
+                item: _sampleItem(context, MenuRowKind.groupHeading),
+                moreButton: MenuMoreButton(
+                  popover: Text(_sampleGroupDetail.of(context)),
+                  semanticLabel: _sampleMoreLabel.of(context),
+                ),
+                size: size,
+              ),
+            ),
+          ),
+      ],
+    );
+
+/// A group heading with a submenu at each size, alone and with a more button
+/// before its caret.
+VariantSection _headingSubmenuSection(BuildContext context) => VariantSection(
+  title: 'Group heading with a submenu',
+  cells: [
+    for (final hasMoreButton in const [false, true])
+      for (final size in _menuSizes)
+        VariantCell(
+          caption: noFigmaVariantCaption(
+            hasMoreButton ? '${size.name}, more button' : size.name,
+          ),
+          child: _frame(
+            context,
+            MenuItemRow(
+              item: StratumMenuItem.groupHeading(
+                _sampleGroup.of(context),
+                submenu: [
+                  StratumMenuItem.action(
+                    label: _sampleSubmenuFirst.of(context),
+                  ),
+                ],
+              ),
+              moreButton: hasMoreButton
+                  ? MenuMoreButton(
+                      popover: Text(_sampleGroupDetail.of(context)),
+                      semanticLabel: _sampleMoreLabel.of(context),
+                    )
+                  : null,
+              size: size,
+            ),
+          ),
+        ),
+  ],
+);
+
+/// An action row with a more button before the caret of its submenu, at each
+/// size.
+VariantSection _actionBothPartsSection(BuildContext context) => VariantSection(
+  title: 'Action with a more button and a submenu',
+  cells: [
+    for (final size in _menuSizes)
+      VariantCell(
+        caption: noFigmaVariantCaption(size.name),
+        child: _frame(
+          context,
+          MenuItemRow(
+            item: StratumMenuItem.action(
+              label: _sampleLabel.of(context),
+              submenu: [
+                StratumMenuItem.action(label: _sampleSubmenuFirst.of(context)),
+              ],
+            ),
+            moreButton: MenuMoreButton(
+              popover: Text(_sampleRowDetail.of(context)),
+              semanticLabel: _sampleRowMoreLabel.of(context),
+            ),
+            size: size,
+          ),
+        ),
+      ),
+  ],
+);
+
+/// A count badge on the three rows that size or place it differently; the cells
+/// of each kind show a text badge.
+VariantSection _countBadgeSection(BuildContext context) => VariantSection(
+  title: 'Count badge',
+  cells: [
+    for (final kind in const [
+      MenuRowKind.action,
+      MenuRowKind.destructiveAction,
+      MenuRowKind.groupHeading,
+    ])
+      VariantCell(
+        caption: noFigmaVariantCaption(kind.title),
+        child: _frame(
+          context,
+          _menuRow(
+            _itemOf(
+              kind,
+              label: kind == MenuRowKind.groupHeading
+                  ? _sampleGroup.of(context)
+                  : _sampleLabel.of(context),
+              badge: const StratumMenuItemBadge.count(3),
+              onPressed: () {},
+            ),
+          ),
+        ),
+      ),
+  ],
+);
+
+/// The checkbox, radio, and toggle rows while on, enabled and disabled.
+VariantSection _checkedSection(BuildContext context) => VariantSection(
+  title: 'Checked',
+  cells: [
+    for (final disabled in const [false, true])
+      for (final kind in const [
+        MenuRowKind.checkbox,
+        MenuRowKind.radio,
+        MenuRowKind.toggle,
+      ])
+        VariantCell(
+          caption: noFigmaVariantCaption(
+            disabled ? '${kind.title}, disabled' : kind.title,
+          ),
+          child: _frame(
+            context,
+            _menuRow(
+              _sampleItem(context, kind, value: true, disabled: disabled),
+            ),
+          ),
+        ),
+  ],
+);
+
+/// The checkbox, radio, and toggle rows split in two, with a lead and a
+/// description: each at every size, then disabled and loading at large. The
+/// split is a property of the row, not a Figma variant.
+VariantSection _splitSection(BuildContext context) {
+  const kinds = [MenuRowKind.checkbox, MenuRowKind.radio, MenuRowKind.toggle];
+  VariantCell cell(
+    MenuRowKind kind,
+    String caption, {
+    WidgetSize size = WidgetSize.large,
+    bool disabled = false,
+    bool loading = false,
+  }) => VariantCell(
+    caption: noFigmaVariantCaption('${kind.title}, $caption'),
+    child: _frame(
+      context,
+      _menuRow(
+        _sampleItem(
+          context,
+          kind,
+          lead: const StratumIconContent.icon(
+            PhosphorIconsRegular.pencilSimple,
+            filled: PhosphorIconsFill.pencilSimple,
+          ),
+          disabled: disabled,
+          loading: loading,
+          onContentPressed: () {},
+        ),
+        size,
+      ),
+    ),
+  );
+  return VariantSection(
+    title: 'Split',
+    cells: [
+      for (final kind in kinds)
+        for (final size in _menuSizes) cell(kind, size.name, size: size),
+      for (final kind in kinds) ...[
+        cell(kind, 'disabled', disabled: true),
+        cell(kind, 'loading', loading: true),
+      ],
+    ],
+  );
+}
+
+/// An action row with each content a lead takes.
+VariantSection _leadContentSection(BuildContext context) => VariantSection(
+  title: 'Lead content',
+  cells: [
+    for (final preset in menuLeadPresets)
+      if (preset.build(context) case final lead?)
+        VariantCell(
+          caption: noFigmaVariantCaption(preset.name),
+          child: _frame(
+            context,
+            _menuRow(
+              StratumMenuItem.action(
+                label: _sampleLabel.of(context),
+                lead: lead,
+                onPressed: () {},
+              ),
+            ),
+          ),
+        ),
+  ],
+);
+
+/// An action row with a glyph lead in each style.
+VariantSection _leadStyleSection(BuildContext context) => VariantSection(
+  title: 'Lead style',
+  cells: [
+    for (final style in StratumIconStyle.values)
+      VariantCell(
+        caption: noFigmaVariantCaption(style.name),
+        child: _frame(
+          context,
+          _menuRow(
+            StratumMenuItem.action(
+              label: _sampleLabel.of(context),
+              lead: const StratumIconContent.icon(
+                PhosphorIconsRegular.pencilSimple,
+                filled: PhosphorIconsFill.pencilSimple,
+              ),
+              leadStyle: style,
+              onPressed: () {},
+            ),
+          ),
+        ),
+      ),
+  ],
+);
+
+/// Every kind at every size, then the HOVERED, PRESSED, DISABLED, and LOADING
+/// looks of the kinds that draw them.
 Widget _variantsGrid(BuildContext context) => VariantsGrid(
   sections: [
     for (final kind in MenuRowKind.values)
-      _variantSection(context, kind.title, kind),
-    _variantSection(
+      _figmaSection(context, kind.title, kind),
+    _headingPartSection(
       context,
-      'Action with a right slot',
-      MenuRowKind.action,
+      'Group heading with a lead',
+      lead: const StratumIconContent.emoji('🎉'),
+    ),
+    _headingPartSection(
+      context,
+      'Group heading with a right slot',
       right: slotFor(context, SlotPreset.text, name: 'right'),
     ),
-    for (final kind in _disabledKinds)
-      _variantSection(context, '${kind.title} disabled', kind, disabled: true),
+    _headingMoreButtonSection(context),
+    _headingSubmenuSection(context),
+    _actionBothPartsSection(context),
+    _countBadgeSection(context),
+    _checkedSection(context),
+    _splitSection(context),
+    _leadContentSection(context),
+    _leadStyleSection(context),
+    for (final kind in _pressableKinds)
+      _figmaSection(
+        context,
+        '${kind.title} hovered',
+        kind,
+        _FigmaState.hovered,
+      ),
+    for (final kind in _pressableKinds)
+      _figmaSection(
+        context,
+        '${kind.title} pressed',
+        kind,
+        _FigmaState.pressed,
+      ),
+    for (final kind in _pressableKinds)
+      _figmaSection(
+        context,
+        '${kind.title} disabled',
+        kind,
+        _FigmaState.disabled,
+      ),
     for (final kind in _loadingKinds)
-      _variantSection(context, '${kind.title} loading', kind, loading: true),
+      _figmaSection(
+        context,
+        '${kind.title} loading',
+        kind,
+        _FigmaState.loading,
+      ),
   ],
 );
 
@@ -487,8 +1038,8 @@ Widget _row(BuildContext context) => _frame(
     StratumMenuItem.action(
       label: _sampleLabel.of(context),
       description: _sampleDescription.of(context),
-      lead: StratumMenuItemLead.icon(PhosphorIconsRegular.pencilSimple),
-      badgeCount: 3,
+      lead: const StratumIconContent.icon(PhosphorIconsRegular.pencilSimple),
+      badge: const StratumMenuItemBadge.count(3),
       shortcut: _copyShortcut,
       onPressed: () {},
     ),
@@ -566,6 +1117,9 @@ final $Accessibility = _Story(
 const _editorScenario = 'Editor - editing commands with their shortcuts';
 const _documentsScenario = 'Documents - sorting and filtering a list';
 const _settingsScenario = 'Settings - switching a setting in place';
+const _alertsScenario =
+    'Notifications - switching an alert or opening its page';
+const _calendarScenario = 'Calendar - showing a calendar or opening its page';
 const _searchScenario = 'Search - a search field above its results';
 const _storageScenario =
     'Storage - rows waiting for data and one not available';
@@ -600,7 +1154,7 @@ Widget _editorScene(BuildContext context) => _menuScene(context, [
   _menuRow(
     StratumMenuItem.action(
       label: _text(context, 'ลบตัวกรอง', 'Delete filters'),
-      lead: StratumMenuItemLead.icon(PhosphorIconsRegular.trash),
+      lead: const StratumIconContent.icon(PhosphorIconsRegular.trash),
       isDestructive: true,
       onPressed: () {},
     ),
@@ -643,7 +1197,7 @@ class _DocumentsMenuState extends State<_DocumentsMenu> {
       _menuRow(
         StratumMenuItem.groupHeading(
           _text(context, 'แสดง', 'Show'),
-          badgeCount: 2,
+          badge: const StratumMenuItemBadge.count(2),
         ),
       ),
       _menuRow(
@@ -700,6 +1254,72 @@ class _SettingsMenuState extends State<_SettingsMenu> {
   ]);
 }
 
+/// A menu of split rows that hold their own values: the control of a row sets
+/// it, and the text stands for the page the row would open.
+class _SplitMenu extends StatefulWidget {
+  const _SplitMenu({required this.kind, required this.rows});
+
+  /// Checkbox or toggle, the kinds that switch one row at a time.
+  final MenuRowKind kind;
+
+  /// The label and description of each row; all but the last start on.
+  final List<(SampleText, SampleText)> rows;
+
+  @override
+  State<_SplitMenu> createState() => _SplitMenuState();
+}
+
+class _SplitMenuState extends State<_SplitMenu> {
+  late final List<bool> _values = [
+    for (var i = 0; i < widget.rows.length; i++) i < widget.rows.length - 1,
+  ];
+
+  @override
+  Widget build(BuildContext context) => _menuScene(context, [
+    for (final (i, (label, description)) in widget.rows.indexed)
+      _menuRow(
+        _itemOf(
+          widget.kind,
+          label: label.of(context),
+          description: description.of(context),
+          value: _values[i],
+          onChanged: (next) => setState(() => _values[i] = next),
+          onContentPressed: () {},
+        ),
+      ),
+  ]);
+}
+
+const _alertRows = [
+  (
+    SampleText(th: 'แจ้งเตือนโปรโมชัน', en: 'Promotion alerts'),
+    SampleText(th: 'เลือกเสียงและเวลา', en: 'Choose sounds and times'),
+  ),
+  (
+    SampleText(th: 'อัปเดตคำสั่งซื้อ', en: 'Order updates'),
+    SampleText(th: 'พุชและอีเมล', en: 'Push and email'),
+  ),
+  (
+    SampleText(th: 'แจ้งเตือนความปลอดภัย', en: 'Security alerts'),
+    SampleText(th: 'พุช อีเมล และ SMS', en: 'Push, email, and SMS'),
+  ),
+];
+
+const _calendarRows = [
+  (
+    SampleText(th: 'ปฏิทินงาน', en: 'Work calendar'),
+    SampleText(th: '12 กิจกรรมในสัปดาห์นี้', en: '12 events this week'),
+  ),
+  (
+    SampleText(th: 'ส่วนตัว', en: 'Personal'),
+    SampleText(th: '4 กิจกรรมในสัปดาห์นี้', en: '4 events this week'),
+  ),
+  (
+    SampleText(th: 'วันเกิด', en: 'Birthdays'),
+    SampleText(th: '2 กิจกรรมในสัปดาห์นี้', en: '2 events this week'),
+  ),
+];
+
 Widget _searchScene(BuildContext context) => _menuScene(context, [
   _menuRow(
     StratumMenuItem.textField(
@@ -710,20 +1330,20 @@ Widget _searchScene(BuildContext context) => _menuScene(context, [
   _menuRow(
     StratumMenuItem.groupHeading(
       _text(context, 'รายการโปรด', 'Favorites'),
-      badgeCount: 2,
+      badge: const StratumMenuItemBadge.count(2),
     ),
   ),
   _menuRow(
     StratumMenuItem.action(
       label: _text(context, 'สมหญิง ใจดี', 'Somying Jaidee'),
-      lead: const StratumMenuItemLead.avatar(name: 'Somying Jaidee'),
+      lead: const StratumIconContent.circleAvatar(initials: 'SJ'),
       onPressed: () {},
     ),
   ),
   _menuRow(
     StratumMenuItem.action(
       label: _text(context, 'อนันต์ สุขสันต์', 'Anan Suksan'),
-      lead: const StratumMenuItemLead.avatar(name: 'Anan Suksan'),
+      lead: const StratumIconContent.circleAvatar(initials: 'AS'),
       onPressed: () {},
     ),
   ),
@@ -746,7 +1366,7 @@ Widget _storageScene(BuildContext context) => _menuScene(context, [
         'ใช้ไม่ได้ในโฟลเดอร์ที่เป็นของคนอื่น',
         'Not available in a folder owned by someone else',
       ),
-      lead: StratumMenuItemLead.icon(PhosphorIconsRegular.folder),
+      lead: const StratumIconContent.icon(PhosphorIconsRegular.folder),
       disabled: true,
       onPressed: () {},
     ),
@@ -763,6 +1383,16 @@ final $Example = _Story(
     ExampleScenario(
       name: _settingsScenario,
       scene: (_) => const _SettingsMenu(),
+    ),
+    ExampleScenario(
+      name: _alertsScenario,
+      scene: (_) =>
+          const _SplitMenu(kind: MenuRowKind.toggle, rows: _alertRows),
+    ),
+    ExampleScenario(
+      name: _calendarScenario,
+      scene: (_) =>
+          const _SplitMenu(kind: MenuRowKind.checkbox, rows: _calendarRows),
     ),
     ExampleScenario(name: _searchScenario, scene: _searchScene),
     ExampleScenario(name: _storageScenario, scene: _storageScene),

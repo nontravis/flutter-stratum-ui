@@ -305,8 +305,8 @@ void main() {
   });
 
   group('the strip of file items', () {
-    testWidgets('a file item with no cover has a file mark tile in the '
-        'strip', (tester) async {
+    testWidgets('a file item with no cover and no preview has a file mark '
+        'tile in the strip', (tester) async {
       late ReadyPicture cover;
       await tester.runAsync(() async {
         cover = ReadyPicture(await createTestImage(width: 64, height: 48));
@@ -343,7 +343,7 @@ void main() {
         of: find.byType(MediaViewerStrip),
         matching: find.byType(FileMark),
       );
-      expect(marks, findsNWidgets(2));
+      expect(marks, findsOneWidget);
       final strip = tester.getRect(find.byType(MediaViewerStrip));
       for (final element in marks.evaluate()) {
         final box = element.renderObject! as RenderBox;

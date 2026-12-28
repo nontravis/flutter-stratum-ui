@@ -32,6 +32,7 @@ class StratumToastRequest with _$StratumToastRequest {
     this.icon,
     this.showIcon = true,
     this.showCloseable = true,
+    this.isBusy = false,
     this.customStyle,
   });
 
@@ -56,7 +57,14 @@ class StratumToastRequest with _$StratumToastRequest {
   final Widget? icon;
   final bool showIcon;
   final bool showCloseable;
+
+  /// Whether the work the notice reports still runs.
+  final bool isBusy;
   final WidgetStyle? customStyle;
+
+  /// Whether the EndUser can close the notice by its button or a swipe: a
+  /// busy one always, since no timer removes it.
+  bool get isCloseable => showCloseable || isBusy;
 
   /// Whether the notice carries a slot a tap can run, which sets its longer
   /// close time: a button or link with a callback that is not disabled.

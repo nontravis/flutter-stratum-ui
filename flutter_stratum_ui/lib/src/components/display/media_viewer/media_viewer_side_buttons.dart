@@ -1,17 +1,16 @@
 import 'dart:math' as math;
 
 import 'package:flutter/foundation.dart' show ValueListenable;
-import 'package:flutter_stratum_ui/src/animations/screen_transition.dart'
-    show curveOf, durationOf;
 import 'package:flutter_stratum_ui/src/components/common/ink_well.dart'
     show TapTargetSize;
 import 'package:flutter_stratum_ui/src/components/common/l10n/built_in_labels.dart';
 import 'package:flutter_stratum_ui/src/components/common/layout/stack_layout.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/button/stratum_button_style.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/icon_button/stratum_icon_button_custom_style.dart';
+import 'package:flutter_stratum_ui/src/components/common/model/scrollbar/stratum_scrollbar_metrics.dart';
 import 'package:flutter_stratum_ui/src/components/control/icon_button/icon_button.dart';
-import 'package:flutter_stratum_ui/src/components/display/media_viewer/media_viewer_band.dart';
-import 'package:flutter_stratum_ui/src/extensions/context_extension.dart';
+import 'package:flutter_stratum_ui/src/components/display/media_viewer/media_viewer_scrollbar.dart'
+    show mediaViewerScrollbarLook;
 import 'package:flutter_stratum_ui/src/themes/icons/phosphor_icons.g.dart';
 import 'package:flutter_stratum_ui/src/themes/theme.dart';
 import 'package:material_ui/material_ui.dart' hide Badge;
@@ -19,15 +18,16 @@ import 'package:material_ui/material_ui.dart' hide Badge;
 /// The previous and next buttons at the viewer's start and end sides, each
 /// absent where the item has no neighbor that way.
 ///
-/// A button that lies on a text or PDF page takes the dark round ground of the
-/// counter, so it reads over a white page and over words. Focus on a button
-/// that goes moves to the other one, never to nothing.
+/// A button that lies on a text or PDF page takes a dark round ground, so it
+/// reads over a white page and over words. The ground is lighter than the
+/// chrome's bands, which hold text. Both buttons keep one inset on every item,
+/// clear of the viewer's scrollbar. Focus on a button that goes moves to the
+/// other one, never to nothing.
 class MediaViewerSideButtons extends StatefulWidget {
   const new({
     super.key,
     required this.index,
     required this.count,
-    required this.endRoom,
     required this.columnWidth,
     required this.isZoomed,
     this.previousLabel,
@@ -41,10 +41,6 @@ class MediaViewerSideButtons extends StatefulWidget {
 
   /// How many items the viewer holds.
   final int count;
-
-  /// The width the item in view keeps at the end side, which the button there
-  /// moves clear of.
-  final ValueListenable<double> endRoom;
 
   /// The width of the centered column the item in view draws in; 0 for a
   /// picture and a card, which need no ground under a button.
@@ -131,11 +127,7 @@ class _MediaViewerSideButtonsState extends State<MediaViewerSideButtons> {
 
   @override
   Widget build(BuildContext context) => ListenableBuilder(
-    listenable: Listenable.merge([
-      widget.endRoom,
-      widget.columnWidth,
-      widget.isZoomed,
-    ]),
+    listenable: Listenable.merge([widget.columnWidth, widget.isZoomed]),
     builder: (context, _) => LayoutBuilder(
       builder: (context, constraints) =>
           _buttons(context, constraints.maxWidth),
@@ -143,20 +135,20 @@ class _MediaViewerSideButtonsState extends State<MediaViewerSideButtons> {
   );
 
   Widget _buttons(BuildContext context, double width) {
-    final room = widget.endRoom.value;
     final labels = builtInLabelsOf(context);
+    // One inset for every item, so a button never moves as the item changes.
+    final inset = math.max(
+      StratumTheme.of(context).space.pageSpaceHalf,
+      StratumScrollbarMetrics.of(mediaViewerScrollbarLook).barThickness,
+    );
     // The ink well pads a button to the platform's tap target; the padding
-    // comes out of the inset so the drawn box sits on the token.
+    // comes out of the inset so the drawn box sits on it.
     final extra =
         (math.max(_targetSize, TapTargetSize.currentMinimum.width) -
             _targetSize) /
         2;
-    final gap = math.max(
-      0.0,
-      StratumTheme.of(context).space.pageSpaceHalf - extra,
-    );
-    final motion = StratumTheme.of(context).animation.normal;
-    final reach = gap + extra + _targetSize;
+    final gap = math.max(0.0, inset - extra);
+    final hasGround = _isOnColumn(width, gap + extra + _targetSize);
     return StackLayout(
       fit: StackFit.expand,
       children: [
@@ -166,28 +158,21 @@ class _MediaViewerSideButtonsState extends State<MediaViewerSideButtons> {
             focusNode: _previousFocus,
             alignment: AlignmentDirectional.centerStart,
             gap: gap,
-            hasGround: _isOnColumn(width, reach),
+            hasGround: hasGround,
             icon: PhosphorIconsRegular.caretLeft,
             label: widget.previousLabel ?? labels.previousLabel,
             onPressed: widget.onPrevious,
           ),
         if (_hasNext)
-          AnimatedPadding(
+          _side(
             key: const ValueKey(_Side.next),
-            padding: EdgeInsetsDirectional.only(end: room),
-            duration: context.reducesMotion
-                ? Duration.zero
-                : durationOf(motion),
-            curve: curveOf(motion),
-            child: _side(
-              focusNode: _nextFocus,
-              alignment: AlignmentDirectional.centerEnd,
-              gap: gap,
-              hasGround: _isOnColumn(width, room + reach),
-              icon: PhosphorIconsRegular.caretRight,
-              label: widget.nextLabel ?? labels.nextLabel,
-              onPressed: widget.onNext,
-            ),
+            focusNode: _nextFocus,
+            alignment: AlignmentDirectional.centerEnd,
+            gap: gap,
+            hasGround: hasGround,
+            icon: PhosphorIconsRegular.caretRight,
+            label: widget.nextLabel ?? labels.nextLabel,
+            onPressed: widget.onNext,
           ),
       ],
     );
@@ -195,7 +180,7 @@ class _MediaViewerSideButtonsState extends State<MediaViewerSideButtons> {
 
   /// A button at [alignment], its icon mirrored under right-to-left text.
   Widget _side({
-    Key? key,
+    required Key key,
     required FocusNode focusNode,
     required AlignmentDirectional alignment,
     required double gap,
@@ -220,7 +205,7 @@ class _MediaViewerSideButtonsState extends State<MediaViewerSideButtons> {
           onPressed: onPressed,
           customStyle: hasGround
               ? StratumIconButtonCustomStyle(
-                  background: mediaViewerBandColor(theme),
+                  background: theme.transparent.black.p50,
                   borderRadius: BorderRadius.circular(theme.radius.full),
                 )
               : null,

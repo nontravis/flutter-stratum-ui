@@ -15,11 +15,13 @@ import 'package:material_ui/material_ui.dart' hide Badge;
 /// position, or the caller's one widget.
 ///
 /// Each button's look follows its slot and the section's accent, and its size
-/// the section's step. Buttons sit `space.sm` apart at the small step and
-/// `space.md` otherwise. The row draws and tabs tertiary, secondary, then
-/// primary at the end, center, and full width, and primary first at the start
-/// and in the full-width stack. A row for no actions is never built, so the
-/// section draws neither the row nor the gap above it.
+/// the section's step. Buttons sit `space.md` apart and wrapped rows
+/// `space.sm` at the large step and above, and `space.sm` and `space.xs2`
+/// below it; the full-width stack keeps `space.sm`. The row draws and tabs
+/// tertiary, secondary, then primary at the end, center, and full width, and
+/// primary first at the start and in the full-width stack. A row for no
+/// actions is never built, so the section draws neither the row nor the gap
+/// above it.
 class StateActionRow extends StatelessWidget {
   const new _({
     required this.actions,
@@ -103,7 +105,9 @@ class StateActionRow extends StatelessWidget {
       if (actions.tertiary case final action?)
         _button(action, StratumButtonStyle.ghost),
     ];
-    final gap = size == WidgetSize.small ? theme.space.sm : theme.space.md;
+    final (gap, runGap) = size >= WidgetSize.large
+        ? (theme.space.md, theme.space.sm)
+        : (theme.space.sm, theme.space.xs2);
     final position =
         actions.position ??
         (center
@@ -120,13 +124,20 @@ class StateActionRow extends StatelessWidget {
       StratumStateActionsPosition.start => _wrap(
         ordered,
         WrapAlignment.start,
-        gap,
+        gap: gap,
+        runGap: runGap,
       ),
-      StratumStateActionsPosition.end => _wrap(ordered, WrapAlignment.end, gap),
+      StratumStateActionsPosition.end => _wrap(
+        ordered,
+        WrapAlignment.end,
+        gap: gap,
+        runGap: runGap,
+      ),
       StratumStateActionsPosition.center => _wrap(
         ordered,
         WrapAlignment.center,
-        gap,
+        gap: gap,
+        runGap: runGap,
       ),
       StratumStateActionsPosition.fullWidth => RowLayout(
         gap: gap,
@@ -140,14 +151,18 @@ class StateActionRow extends StatelessWidget {
     };
   }
 
-  Widget _wrap(List<Widget> buttons, WrapAlignment alignment, double gap) =>
-      WrapLayout(
-        alignment: alignment,
-        gap: gap,
-        runGap: gap,
-        crossAxisAlignment: WrapCrossAlignment.center,
-        children: buttons,
-      );
+  Widget _wrap(
+    List<Widget> buttons,
+    WrapAlignment alignment, {
+    required double gap,
+    required double runGap,
+  }) => WrapLayout(
+    alignment: alignment,
+    gap: gap,
+    runGap: runGap,
+    crossAxisAlignment: WrapCrossAlignment.center,
+    children: buttons,
+  );
 
   Widget _button(StratumFeedbackAction action, StratumButtonStyle style) =>
       StratumButton(

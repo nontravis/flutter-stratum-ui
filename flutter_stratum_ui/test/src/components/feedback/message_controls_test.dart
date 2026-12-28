@@ -134,7 +134,7 @@ final Map<String, _Case> _states = {
   ),
 };
 
-const List<WidgetSize> _messageSizes = [WidgetSize.medium, WidgetSize.small];
+const List<WidgetSize> _messageSizes = [WidgetSize.large, WidgetSize.medium];
 
 /// The control a [focusedPart] name stands for.
 Finder _control(String part) => switch (part) {

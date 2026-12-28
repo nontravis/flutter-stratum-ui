@@ -1,3 +1,4 @@
+import 'package:flutter/foundation.dart' show internal;
 import 'package:flutter/semantics.dart' show SemanticsRole;
 import 'package:flutter_stratum_ui/src/components/common/base/disabled.dart';
 import 'package:flutter_stratum_ui/src/components/common/base/stateless_widget.dart';
@@ -10,7 +11,7 @@ import 'package:flutter_stratum_ui/src/components/common/model/scroll.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/text_style/stratum_text_style.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/widget_style.dart';
 import 'package:flutter_stratum_ui/src/components/common/overlay/tooltip_trigger.dart';
-import 'package:flutter_stratum_ui/src/components/display/image/image.dart';
+import 'package:flutter_stratum_ui/src/components/display/media_viewer/media_preview.dart';
 import 'package:flutter_stratum_ui/src/components/display/shortcut/shortcut_group.dart';
 import 'package:flutter_stratum_ui/src/components/overlay/overlay_bubble_border.dart';
 import 'package:flutter_stratum_ui/src/components/overlay/tooltip/tooltip_action.dart';
@@ -29,8 +30,8 @@ const double _strokeAlpha = 0.1;
 /// The width of the content, inside the padding, from the Figma set.
 const double _contentWidth = 156;
 
-/// Draws the richer hint bubble: a title, a short body, and an optional image,
-/// shortcut, and up to two actions, with a pointing tail.
+/// Draws the richer hint bubble: a title, a short body, and an optional media
+/// preview, shortcut, and up to two actions, with a pointing tail.
 ///
 /// Also called: Rich Hint, Feature Callout. The bubble only draws; it places,
 /// opens, and closes nothing. Its width is the Figma width, or [customWidth]
@@ -57,14 +58,15 @@ const double _contentWidth = 156;
 ///
 /// ## Accessibility
 ///
-/// - With no action, the bubble stays hidden from the screen reader: its text
-///   names or describes the trigger, which carries the label
-/// - With an action, the bubble reads as a region named by [title], or by the
-///   label of the trigger holding it when it has none; each action reads as a
-///   button named by its label and takes a Tab stop in reading order; the
-///   bubble adds no tap target of its own; a tap on the bubble or the shortcut
-///   caps runs nothing
-/// - A scrolling bubble with no action takes no Tab stop for its scroll box
+/// - With no action and no preview that opens, the bubble stays hidden from
+///   the screen reader: its text names or describes the trigger, which carries
+///   the label
+/// - With an action or a preview that opens, the bubble reads as a region
+///   named by [title], or by the label of the trigger holding it when it has
+///   none; each action reads as a button named by its label and takes a Tab
+///   stop in reading order; the bubble adds no tap target of its own; a tap on
+///   the bubble or the shortcut caps runs nothing
+/// - A scrolling bubble with no control takes no Tab stop for its scroll box
 /// - Wraps its text and grows with it at a larger text scale
 /// - Moves and resizes nothing itself, so reduced motion changes nothing
 class StratumRichTooltip extends StratumStatelessWidget {
@@ -90,8 +92,11 @@ class StratumRichTooltip extends StratumStatelessWidget {
   /// The body under the title; null or empty shows no description.
   final String? description;
 
-  /// A picture above the text; the caller builds it with its own label.
-  final StratumImage? image;
+  /// A preview above the text; it takes no file name and no remove button.
+  ///
+  /// It draws in the dark theme, as the bubble does. One that opens makes the
+  /// bubble interactive, as an action does.
+  final StratumMediaPreview? image;
 
   /// The shortcut whose resolved keys draw on the bubble's own color; null
   /// shows none. A scope above declares it, and the hint visibility decides
@@ -121,8 +126,20 @@ class StratumRichTooltip extends StratumStatelessWidget {
   /// Runs when the second action is pressed.
   final VoidCallback? onSecondaryPressed;
 
+  /// Whether the bubble holds a control: a shown action, or a preview that
+  /// opens.
+  @internal
+  bool get holdsControls =>
+      _isShown(primaryActionLabel) ||
+      _isShown(secondaryActionLabel) ||
+      (image?.opensViewer ?? false);
+
   @override
   Widget build(BuildContext context) {
+    assert(
+      image?.fileName == null && image?.onRemove == null,
+      'StratumRichTooltip.image takes no fileName and no onRemove.',
+    );
     final theme = StratumTheme.of(context, themeMode: themeMode);
     final shape = OverlayBubbleBorder(
       radius: BorderRadius.circular(theme.radius.xl2),
@@ -139,8 +156,6 @@ class StratumRichTooltip extends StratumStatelessWidget {
     );
     final inset = shape.dimensions.resolve(Directionality.of(context));
     final padding = EdgeInsets.all(theme.space.sm);
-    final hasActions =
-        _isShown(primaryActionLabel) || _isShown(secondaryActionLabel);
     final hint = ShortcutHint.of(
       context,
       shortcut,
@@ -161,19 +176,19 @@ class StratumRichTooltip extends StratumStatelessWidget {
               (customWidth ?? _contentWidth + padding.horizontal) +
               inset.horizontal,
         ),
-        // A bubble with no action is never interactive: its scroll takes no
+        // A bubble with no control is never interactive: its scroll takes no
         // focus.
         child: ExcludeFocus(
-          excluding: !hasActions,
+          excluding: !holdsControls,
           child: ContainerLayout(
             style: WidgetStyle(padding: padding),
             scroll: const Scroll(),
-            child: _content(context, theme, hint, isRegion: hasActions),
+            child: _content(context, theme, hint, isRegion: holdsControls),
           ),
         ),
       ),
     );
-    return hasActions
+    return holdsControls
         ? _region(context, bubble)
         : ExcludeSemantics(child: bubble);
   }
@@ -205,7 +220,9 @@ class StratumRichTooltip extends StratumStatelessWidget {
       crossAxisAlignment: CrossAxisAlignment.stretch,
       gap: theme.space.sm,
       children: [
-        ?image,
+        // The bubble's fill is dark in every theme, as for its actions.
+        if (image case final image?)
+          MediaPreviewPartsScope(themeMode: ThemeMode.dark, child: image),
         if (_isShown(title) || _isShown(description))
           _text(context, theme, isRegion: isRegion),
         if (caps != null)

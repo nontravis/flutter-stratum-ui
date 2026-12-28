@@ -4,6 +4,7 @@ import 'dart:math' as math;
 
 import 'package:flutter/foundation.dart'
     show ValueListenable, internal, listEquals;
+import 'package:flutter/scheduler.dart' show SchedulerBinding, SchedulerPhase;
 import 'package:flutter/semantics.dart' show SemanticsRole;
 import 'package:flutter/services.dart'
     show
@@ -33,6 +34,7 @@ import 'package:flutter_stratum_ui/src/components/common/overlay/overlay_registr
 import 'package:flutter_stratum_ui/src/components/common/overlay/popover_tap_group.dart';
 import 'package:flutter_stratum_ui/src/components/common/utility/focus_border.dart'
     show focusBorderOutsideReach;
+import 'package:flutter_stratum_ui/src/components/common/utility/hover_builder.dart';
 import 'package:flutter_stratum_ui/src/components/control/menu/menu_item_row.dart';
 import 'package:flutter_stratum_ui/src/components/control/menu/menu_more_button.dart'
     show MenuMoreButton, pushPopOnce;
@@ -42,8 +44,16 @@ import 'package:flutter_stratum_ui/src/components/control/menu/menu_surface.dart
 import 'package:flutter_stratum_ui/src/themes/constant/widget_size.dart';
 import 'package:flutter_stratum_ui/src/themes/theme.dart';
 
-/// The narrowest a menu draws when the Developer sets no width.
-const double menuMinWidth = 200;
+/// The narrowest a menu whose rows draw at [step] is when the Developer sets
+/// no width: the widths Figma draws at large, medium, and small; the undrawn
+/// sizes take the nearest.
+///
+/// Internal: no barrel exports this file.
+double menuMinWidth(WidgetSize step) => switch (step) {
+  WidgetSize.extraTiny || WidgetSize.tiny || WidgetSize.small => 160,
+  WidgetSize.medium => 180,
+  WidgetSize.large || WidgetSize.huge || WidgetSize.extraHuge => 200,
+};
 
 /// The idle time after which typed letters start a new prefix.
 ///
@@ -74,6 +84,15 @@ LogicalKeyboardKey _arrowTowardStart(BuildContext context) =>
     ? LogicalKeyboardKey.arrowRight
     : LogicalKeyboardKey.arrowLeft;
 
+/// Whether a modifier key is down, so an arrow key means something else.
+bool get _isModified {
+  final keyboard = HardwareKeyboard.instance;
+  return keyboard.isControlPressed ||
+      keyboard.isAltPressed ||
+      keyboard.isMetaPressed ||
+      keyboard.isShiftPressed;
+}
+
 /// The rows of an open menu on their floating surface, held in one focus
 /// scope.
 ///
@@ -88,18 +107,27 @@ LogicalKeyboardKey _arrowTowardStart(BuildContext context) =>
 /// move focus over the rows that take it, wrapping at either end; a typed
 /// letter jumps to the next enabled row whose label starts with the letters
 /// typed within [menuTypeAheadReset]; a pointer that rests on a row for
-/// [menuHoverRest] moves focus to it. On a row with a more button, the arrow
-/// key toward the end of the text moves focus to the button and the one toward
-/// the start moves it back.
+/// [menuHoverRest] after it moved there moves focus to it, unless the row's own
+/// popover is open. On a row with a more button, the arrow key toward the end
+/// of the text moves focus to the button and the one toward the start moves it
+/// back; when the row has a submenu too, the arrow toward the end on the button
+/// opens it. On a split row every key that reaches the row lands on its
+/// control; the arrow keys that point from one side to the other move focus
+/// between them, and a pointer that rests on a side moves focus to that side. A
+/// group heading with a submenu is a row for every key and for the pointer. Up
+/// and Down Arrow also stop on the more button of a heading with no submenu,
+/// whose arrow toward the start leaves the list as a row's does; focus goes
+/// there on opening only in a list with no row and no text field that takes it.
 ///
 /// A list [isInSheet] is one Tab stop of its sheet: Tab or Shift+Tab on a row
 /// moves focus to the sheet's next or previous stop, and a Tab back into the
 /// list lands on the row that last held focus, else the first row that takes
-/// it, scrolled into view; a text field of the list counts as a row there. Its
-/// rows and fields take no Tab stop of their own; its [scopeNode] is the stop,
-/// so it must not skip traversal, and the list takes none while no row or field
-/// takes focus; focus then moves on to the sheet's next stop, and back into the
-/// list once a row takes it.
+/// it, scrolled into view, on its control when the row is split; a text field
+/// of the list counts as a row there. Its rows and fields take no Tab stop of
+/// their own; its [scopeNode] is the stop, so it must not skip traversal, and
+/// the list takes none while no row, field, or heading's more button takes
+/// focus; focus then moves on to the sheet's next stop, and back into the list
+/// once one takes it.
 ///
 /// A [isLazy] list builds only the rows near the viewport and measures none,
 /// so a long list opens at once; it takes its width from the constraints it is
@@ -201,7 +229,8 @@ class MenuList extends StatefulWidget {
 
   /// Whether a press of [item] closes the menu: an action row does, unless it
   /// opens a submenu, and so does a radio row. A checkbox or toggle row keeps
-  /// it open to be flipped again.
+  /// it open to be flipped again. For a split row this is a press of its
+  /// control; a press of its text always closes.
   static bool _closesOnPress(StratumMenuItem item) => switch (item) {
     StratumMenuItemAction(:final submenu) => submenu == null,
     StratumMenuItemRadio() => true,
@@ -212,20 +241,30 @@ class MenuList extends StatefulWidget {
 class _MenuListState extends State<MenuList> {
   final List<FocusNode> _rowNodes = [];
 
-  /// The row that last held focus, or whose more button did; a Tab back into a
-  /// list in a sheet lands on it.
+  /// The row that last held focus, or whose more button or text side did; a Tab
+  /// back into a list in a sheet lands on it.
   FocusNode? _lastHeld;
 
   /// The node of the more button of the row that holds [_rowNodes]' node, made
   /// when the row first draws the button and living as long as the row's node.
   final Map<FocusNode, FocusNode> _moreNodes = {};
+
+  /// The node of the text side of the split row whose control holds
+  /// [_rowNodes]' node, made when the row first splits and living as long as
+  /// the row's node.
+  final Map<FocusNode, FocusNode> _contentNodes = {};
+
+  /// Opens the popover of the more button of the row that holds [_rowNodes]'
+  /// node; it lives as [_moreNodes]' node does.
+  final Map<FocusNode, StratumOverlayController> _morePopovers = {};
   final StringBuffer _typed = StringBuffer();
   final ScrollController _scrollController = ScrollController();
   Timer? _typedTimer;
   Timer? _restTimer;
 
-  /// The row node the pointer's rest focused, which draws no focus ring until
-  /// a key moves focus; null once a key has.
+  /// The node of the row, or of the side of a split row, the pointer's rest
+  /// focused, which draws no focus ring until a key moves focus; null once a
+  /// key has.
   FocusNode? _hoverFocused;
 
   @override
@@ -236,7 +275,7 @@ class _MenuListState extends State<MenuList> {
     final initial = widget.initialFocusIndex;
     if (initial != null) {
       WidgetsBinding.instance.addPostFrameCallback((_) {
-        if (mounted) _focusRow(initial, alignment: _middle);
+        if (mounted) _focusStop(initial, alignment: _middle);
       });
     }
   }
@@ -244,11 +283,12 @@ class _MenuListState extends State<MenuList> {
   @override
   void didUpdateWidget(MenuList oldWidget) {
     super.didUpdateWidget(oldWidget);
-    final hadFocus = isFocusWithin(
-      FocusManager.instance.primaryFocus,
-      widget.scopeNode,
-    );
+    final primary = FocusManager.instance.primaryFocus;
+    final hadFocus = isFocusWithin(primary, widget.scopeNode);
+    final held = _rowHolding(primary);
+    final wasSplit = _isSplitAt(held, oldWidget.items);
     _syncRowNodes(oldWidget.items, widget.items);
+    final resplit = wasSplit == _isSplitAt(held, widget.items) ? null : held;
     final isRefilled = _isWaitingForStop && _hasStop;
     final handedTo = isRefilled ? _handedTo : null;
     if (isRefilled) {
@@ -257,8 +297,17 @@ class _MenuListState extends State<MenuList> {
     }
     if (!hadFocus && !isRefilled) return;
     WidgetsBinding.instance.addPostFrameCallback((_) {
-      if (mounted) _recoverFocus(handedTo: handedTo);
+      if (mounted) _recoverFocus(handedTo: handedTo, resplit: resplit);
     });
+  }
+
+  /// Whether the row of [items] that holds [rowNode] is split; false for a row
+  /// that is not there.
+  bool _isSplitAt(FocusNode? rowNode, List<StratumMenuItem> items) {
+    final index = rowNode == null ? -1 : _rowNodes.indexOf(rowNode);
+    return index >= 0 &&
+        index < items.length &&
+        MenuItemRow.isSplit(items[index]);
   }
 
   /// Gives focus back to a row when it fell to the scope itself: the focused
@@ -267,15 +316,26 @@ class _MenuListState extends State<MenuList> {
   /// list with none in a sheet hands it on to the sheet's next stop, and takes
   /// it back from there once a row takes focus again, while focus still sits
   /// on [handedTo], the stop it was handed to.
-  void _recoverFocus({FocusNode? handedTo}) {
+  ///
+  /// [resplit] is the focused row when it became split or whole. Its focused
+  /// surface left the tree with the old look, so its control takes focus.
+  void _recoverFocus({FocusNode? handedTo, FocusNode? resplit}) {
     final primary = FocusManager.instance.primaryFocus;
     final isLost = primary == null || identical(primary, widget.scopeNode);
     final isHandedOn = handedTo != null && identical(primary, handedTo);
     if (!isLost && !isHandedOn) return;
+    final resplitIndex = resplit == null ? -1 : _rowNodes.indexOf(resplit);
+    if (_focusable.contains(resplitIndex)) {
+      if (identical(_rowHolding(_hoverFocused), resplit)) {
+        setState(() => _hoverFocused = resplit);
+      }
+      _focusStop(resplitIndex);
+      return;
+    }
     final initial = widget.initialFocusIndex;
     if (initial != null && _focusable.contains(initial)) {
-      _focusRow(initial, alignment: _middle);
-    } else if (widget.isInSheet) {
+      _focusStop(initial, alignment: _middle);
+    } else if (widget.isInSheet || _hasOnlyHeadingButtons) {
       _focusEntry();
     } else {
       _focusFirstRow();
@@ -299,27 +359,29 @@ class _MenuListState extends State<MenuList> {
   /// The alignment of a row scrolled to the middle of the viewport.
   static const double _middle = 0.5;
 
-  /// Moves focus to the row at [index]. A lazy list first scrolls until the
-  /// row is built, then brings it into view: to [alignment] of the viewport
-  /// when set, else by the least scroll in the direction of [isForward].
-  void _focusRow(int index, {double? alignment, bool isForward = true}) {
+  /// Moves focus to the row at [index], or to the more button of the group
+  /// heading there. A lazy list first scrolls until the row is built, then
+  /// brings it into view: to [alignment] of the viewport when set, else by the
+  /// least scroll in the direction of [isForward].
+  void _focusStop(int index, {double? alignment, bool isForward = true}) {
     if (index < 0 || index >= _rowNodes.length) {
       _focusFirstRow();
       return;
     }
-    if (!identical(_rowNodes[index], _hoverFocused)) _focusMovedByKey();
+    final node = _stopNodeOf(index);
+    if (!identical(node, _hoverFocused)) _focusMovedByKey();
     if (!widget.isLazy) {
-      _rowNodes[index].requestFocus();
-      final rowContext = _rowNodes[index].context;
+      node.requestFocus();
+      final rowContext = node.context;
       if (rowContext != null && rowContext.mounted) {
         _bringIntoView(rowContext, alignment: alignment);
       }
       return;
     }
-    final context = _rowNodes[index].context;
+    final context = node.context;
     if (context != null && context.mounted) {
       _revealAttempts = 0;
-      _rowNodes[index].requestFocus();
+      node.requestFocus();
       _bringIntoView(context, alignment: alignment);
       return;
     }
@@ -354,7 +416,7 @@ class _MenuListState extends State<MenuList> {
   }
 
   /// Scrolls to where the row at [index] is estimated to sit, and tries
-  /// [_focusRow] again once the frame has built the rows there.
+  /// [_focusStop] again once the frame has built the rows there.
   void _scrollToward(int index, {double? alignment, required bool isForward}) {
     if (_revealAttempts >= _maxRevealAttempts ||
         !_scrollController.hasClients) {
@@ -378,7 +440,7 @@ class _MenuListState extends State<MenuList> {
     WidgetsBinding.instance
       ..addPostFrameCallback((_) {
         if (mounted) {
-          _focusRow(index, alignment: alignment, isForward: isForward);
+          _focusStop(index, alignment: alignment, isForward: isForward);
         }
       })
       ..ensureVisualUpdate();
@@ -386,6 +448,8 @@ class _MenuListState extends State<MenuList> {
 
   void _disposeRowNode(FocusNode node) {
     _moreNodes.remove(node)?.dispose();
+    _contentNodes.remove(node)?.dispose();
+    _morePopovers.remove(node)?.dispose();
     node.dispose();
   }
 
@@ -393,6 +457,30 @@ class _MenuListState extends State<MenuList> {
     rowNode,
     () => FocusNode(debugLabel: 'MenuList more button', skipTraversal: true),
   );
+
+  FocusNode _contentNodeOf(FocusNode rowNode) => _contentNodes.putIfAbsent(
+    rowNode,
+    () => FocusNode(debugLabel: 'MenuList row text', skipTraversal: true),
+  );
+
+  /// Whether the more button of the row that holds [rowNode] shows its popover.
+  bool _isPopoverOpen(FocusNode rowNode) =>
+      _morePopovers[rowNode]?.isOpen ?? false;
+
+  /// The node that takes focus for the row at [index]: the more button of a
+  /// group heading that takes none itself, else the row.
+  FocusNode _stopNodeOf(int index) {
+    final node = _rowNodes[index];
+    return _hasHeadingButton(widget.items[index]) ? _moreNodeOf(node) : node;
+  }
+
+  /// Whether [item] is a group heading whose more button takes focus in its
+  /// place: it has the button's popover and name, and no submenu.
+  static bool _hasHeadingButton(StratumMenuItem item) =>
+      item is StratumMenuItemGroupHeading &&
+      item.submenu == null &&
+      item.morePopover != null &&
+      item.moreButtonLabel != null;
 
   /// Whether [next] is the row [previous] was, by kind and label, so the node
   /// at its position, and with it the row's element, still belongs to it
@@ -457,12 +545,16 @@ class _MenuListState extends State<MenuList> {
     });
   }
 
-  /// The row that holds primary focus, or whose more button does; null when
-  /// [node] is neither.
+  /// The row [node] belongs to: its own node, or that of its more button or its
+  /// text side; null when [node] is none of these.
   FocusNode? _rowHolding(FocusNode? node) {
     if (node == null) return null;
     for (final row in _rowNodes) {
-      if (identical(row, node) || identical(_moreNodes[row], node)) return row;
+      if (identical(row, node) ||
+          identical(_moreNodes[row], node) ||
+          identical(_contentNodes[row], node)) {
+        return row;
+      }
     }
     return null;
   }
@@ -479,8 +571,8 @@ class _MenuListState extends State<MenuList> {
   FocusNode? _handedTo;
 
   /// Remembers the node in the list that holds primary focus, a row, whose more
-  /// button counts as it, or a text field. A Tab that enters the list sends
-  /// focus on to the row that last held it.
+  /// button and text side count as it, or a text field. A Tab that enters the
+  /// list sends focus on to the row that last held it.
   void _trackLastHeld() {
     final primary = FocusManager.instance.primaryFocus;
     final wasInside = _isFocusInside;
@@ -493,42 +585,53 @@ class _MenuListState extends State<MenuList> {
         !_isFocusInside) {
       return;
     }
-    final row = _rowHolding(primary);
-    if (!wasInside && _isTabHeld && _returnsToHeldRow(row)) return;
-    _lastHeld = row ?? primary;
+    if (!wasInside && _isTabHeld && _returnsToHeldRow(primary)) return;
+    _lastHeld = _rowHolding(primary) ?? primary;
   }
 
   bool get _isTabHeld => HardwareKeyboard.instance.logicalKeysPressed.contains(
     LogicalKeyboardKey.tab,
   );
 
-  /// Moves focus to the row that last held it when a Tab entered the list on
-  /// [entered] instead and that row is not built, as the scope follows the rows
-  /// still built; whether it did. A held row that no longer takes focus is
-  /// forgotten.
-  bool _returnsToHeldRow(FocusNode? entered) {
+  /// Scrolls to the row that last held focus once a Tab has entered the list on
+  /// [entered], and moves focus there when it entered on another one or on the
+  /// text side of that row; whether the list has such a row. The scope gives
+  /// focus back with no scroll, and to an earlier row once the held one left
+  /// the tree. A held row that no longer takes focus is forgotten.
+  bool _returnsToHeldRow(FocusNode entered) {
     final held = _lastHeld;
     final index = held == null ? -1 : _rowNodes.indexOf(held);
-    if (index < 0 || identical(held, entered)) return false;
-    if (!_focusable.contains(index)) {
+    if (index < 0) return false;
+    if (!_stops.contains(index)) {
       _lastHeld = null;
       return false;
     }
-    if (held!.context?.mounted ?? false) return false;
-    _focusRow(index);
+    if (!identical(_rowHolding(entered), held) ||
+        identical(_contentNodes[held], entered)) {
+      _focusStop(index);
+    } else if (entered.context case final context? when context.mounted) {
+      _bringIntoView(context);
+    }
     return true;
   }
 
   /// Moves focus off the scope itself once it takes it, as a Tab into the list
-  /// reaches the scope first, and so does a page that focuses its first stop.
+  /// of a sheet reaches the scope first, and so does a page that focuses its
+  /// first stop.
+  ///
+  /// An anchored list does so only to open on a heading's more button. Its
+  /// scope also takes focus when a text field gives it up, and a row picked
+  /// then would scroll the list away from where the EndUser is.
   void _focusStopWhenScopeFocused(bool hasFocus) {
-    if (hasFocus && widget.scopeNode.hasPrimaryFocus) _focusEntry();
+    if (!hasFocus || !widget.scopeNode.hasPrimaryFocus) return;
+    if (widget.isInSheet || _hasOnlyHeadingButtons) _focusEntry();
   }
 
-  /// Moves focus from the scope itself to the node that last held it, a row or
-  /// a text field, else the first row that takes it, else the text field, else
-  /// on to the sheet's next stop, since the scope draws nothing and never holds
-  /// focus. A row not built yet is scrolled to.
+  /// Moves focus from the scope itself to the node that last held it, a row, a
+  /// group heading's more button, or a text field, else the first row that
+  /// takes it, else the text field, else the first heading's more button, else
+  /// on to the sheet's next stop, since the scope draws nothing. A row not
+  /// built yet is scrolled to.
   void _focusEntry() {
     final held = _lastHeld;
     if (held != null &&
@@ -539,19 +642,21 @@ class _MenuListState extends State<MenuList> {
       return;
     }
     final rows = _focusable;
-    if (rows.isEmpty) {
-      final field = _textFieldNode();
-      if (field != null) {
-        field.requestFocus();
-      } else {
-        _isWaitingForStop = true;
-        _handedTo = null;
-        _leaveList(isForward: true);
-      }
-      return;
-    }
+    final stops = _stops;
     final heldRow = held == null ? -1 : _rowNodes.indexOf(held);
-    _focusRow(rows.contains(heldRow) ? heldRow : rows.first);
+    if (stops.contains(heldRow)) {
+      _focusStop(heldRow);
+    } else if (rows.isNotEmpty) {
+      _focusStop(rows.first);
+    } else if (_textFieldNode() case final field?) {
+      field.requestFocus();
+    } else if (stops.isNotEmpty) {
+      _focusStop(stops.first);
+    } else {
+      _isWaitingForStop = true;
+      _handedTo = null;
+      _leaveList(isForward: true);
+    }
   }
 
   /// The focus node of the list's text field, or null with none built.
@@ -585,6 +690,25 @@ class _MenuListState extends State<MenuList> {
       if (MenuItemRow.takesFocus(widget.items[i], context)) i,
   ];
 
+  /// The indexes Up and Down Arrow stop at, top to bottom: the rows that take
+  /// focus and the group headings whose more button does.
+  List<int> get _stops => [
+    for (var i = 0; i < widget.items.length; i++)
+      if (_isStop(widget.items[i])) i,
+  ];
+
+  /// Whether Up and Down Arrow stop at [item].
+  bool _isStop(StratumMenuItem item) =>
+      _hasHeadingButton(item) || MenuItemRow.takesFocus(item, context);
+
+  bool get _hasTextField =>
+      widget.items.any((item) => item is StratumMenuItemTextField);
+
+  /// Whether nothing in the list takes focus but the more buttons of its group
+  /// headings.
+  bool get _hasOnlyHeadingButtons =>
+      _focusable.isEmpty && _stops.isNotEmpty && !_hasTextField;
+
   @override
   Widget build(BuildContext context) {
     final theme = StratumTheme.of(context);
@@ -596,16 +720,25 @@ class _MenuListState extends State<MenuList> {
       explicitChildNodes: true,
       role: _hasReadableRow ? SemanticsRole.menu : null,
       label: _hasReadableRow ? widget.semanticLabel : null,
-      child: _surface(theme, step, isFixedWidth),
+      child: _inFieldTapRegion(_surface(theme, step, isFixedWidth)),
     );
   }
 
-  /// Whether the list has a node that takes focus, a row or a text field.
-  bool get _hasStop => widget.items.any(
-    (item) =>
-        item is StratumMenuItemTextField ||
-        MenuItemRow.takesFocus(item, context),
+  /// [list] as part of its text field's tap region: on desktop and web a press
+  /// outside that region takes focus off the field, and a press on a heading,
+  /// a divider, or the padding would leave focus on nothing.
+  ///
+  /// The region is as large as the list, since those parts draw nothing a
+  /// press can hit.
+  Widget _inFieldTapRegion(Widget list) => TapRegion(
+    groupId: EditableText,
+    behavior: HitTestBehavior.translucent,
+    child: list,
   );
+
+  /// Whether the list has a node that takes focus: a row, a text field, or a
+  /// group heading's more button.
+  bool get _hasStop => _hasTextField || widget.items.any(_isStop);
 
   /// Whether a screen reader finds a row in the list: a divider is drawn only,
   /// a slot with no press and no name has nothing to read, and a menu with no
@@ -631,7 +764,7 @@ class _MenuListState extends State<MenuList> {
         step,
         width: widget.customWidth,
         maxHeight: widget.customHeight,
-        minWidth: isFixedWidth ? null : menuMinWidth,
+        minWidth: isFixedWidth ? null : menuMinWidth(step),
       ),
       child: _scoped(
         ColumnLayout(
@@ -696,7 +829,7 @@ class _MenuListState extends State<MenuList> {
     );
     return FocusScope(
       node: widget.scopeNode,
-      onFocusChange: widget.isInSheet ? _focusStopWhenScopeFocused : null,
+      onFocusChange: _focusStopWhenScopeFocused,
       child: widget.isInSheet
           ? Actions(
               actions: {
@@ -780,7 +913,7 @@ class _MenuListState extends State<MenuList> {
   TextScaler? _fitScaler;
   WidgetSize? _fitStep;
   double? _fitInset;
-  double _fitWidth = menuMinWidth;
+  double _fitWidth = 0;
 
   /// What the surface's padding and border take from a row's width.
   double _surfaceInset(StratumTheme theme, WidgetSize step) =>
@@ -820,7 +953,7 @@ class _MenuListState extends State<MenuList> {
       }
       widest = math.max(widest, width);
     }
-    return _fitWidth = math.max(menuMinWidth, widest + inset);
+    return _fitWidth = math.max(menuMinWidth(step), widest + inset);
   }
 
   /// The height of each row, or null when a row has a part that is not
@@ -938,93 +1071,208 @@ class _MenuListState extends State<MenuList> {
 
   Widget _rowBody(StratumMenuItem item, int index, WidgetSize step) {
     final takesFocus = MenuItemRow.takesFocus(item, context);
-    if (item case StratumMenuItemAction(submenu: final children?)
-        when takesFocus) {
-      return _SubmenuRow(
-        item: item,
-        submenu: children,
-        size: step,
-        rowNode: _rowNodes[index],
-        drawsFocusRing: !identical(_rowNodes[index], _hoverFocused),
-        onHover: (hovered) => _onRowHover(index, hovered),
-        onClose: widget.onClose,
-        isInSheet: widget.isInSheet,
-        isLazy: widget.isLazy,
-        listPadding: widget.listPadding,
-      );
-    }
+    final rowNode = _rowNodes[index];
     final more = switch (item) {
       StratumMenuItemAction(
+        :final label,
         morePopover: final popover?,
-        moreButtonLabel: final label?,
+        moreButtonLabel: final buttonLabel?,
       )
           when takesFocus =>
-        MenuMoreButton(
-          popover: popover,
-          semanticLabel: label,
-          inMenuRow: true,
-          pageTitle: item.label,
-          isInSheet: widget.isInSheet,
-          focusNode: _moreNodeOf(_rowNodes[index]),
-        ),
+        _moreButton(index, popover, buttonLabel, pageTitle: label),
+      StratumMenuItemGroupHeading(
+        :final label,
+        morePopover: final popover?,
+        moreButtonLabel: final buttonLabel?,
+      ) =>
+        _moreButton(index, popover, buttonLabel, pageTitle: label),
       _ => null,
     };
-    final row = MenuItemRow(
-      item: item,
-      size: step,
-      onPressed: MenuList._closesOnPress(item) ? _closeMenu : null,
-      focusNode: takesFocus ? _rowNodes[index] : null,
-      drawsFocusRing: !identical(_rowNodes[index], _hoverFocused),
-      onHover: takesFocus ? (hovered) => _onRowHover(index, hovered) : null,
-      moreButton: more,
-      isInMenu: true,
-    );
-    if (more != null) {
-      return Focus(
-        canRequestFocus: false,
-        skipTraversal: true,
-        onKeyEvent: (node, event) => _onMoreRowKeyEvent(index, event),
-        child: row,
-      );
-    }
-    if (item is! StratumMenuItemTextField) return row;
+    final submenu = switch (item) {
+      StratumMenuItemAction(:final submenu) ||
+      StratumMenuItemGroupHeading(:final submenu) when takesFocus => submenu,
+      _ => null,
+    };
+    final isSelection = _isSelection(item);
+    final row = isSelection
+        ? _selectionRow(item, rowNode, step, takesFocus: takesFocus)
+        : submenu == null
+        ? _PointerEntry(
+            onHover: takesFocus
+                ? (hovered) => _onRowHover(rowNode, hovered)
+                : null,
+            builder: (onHover) => MenuItemRow(
+              item: item,
+              size: step,
+              onPressed: MenuList._closesOnPress(item) ? _closeMenu : null,
+              focusNode: takesFocus ? rowNode : null,
+              drawsFocusRing: !identical(rowNode, _hoverFocused),
+              onHover: onHover,
+              moreButton: more,
+              isInMenu: true,
+            ),
+          )
+        : _SubmenuRow(
+            item: item,
+            label: _labelOf(item),
+            submenu: submenu,
+            size: step,
+            rowNode: rowNode,
+            moreButton: more,
+            moreNode: more == null ? null : _moreNodeOf(rowNode),
+            isPopoverOpen: () => _isPopoverOpen(rowNode),
+            drawsFocusRing: !identical(rowNode, _hoverFocused),
+            onHover: (hovered) => _onRowHover(rowNode, hovered),
+            onClose: widget.onClose,
+            isInSheet: widget.isInSheet,
+            isLazy: widget.isLazy,
+            listPadding: widget.listPadding,
+          );
+    final onKeyEvent = more != null && takesFocus
+        ? _onMoreRowKeyEvent
+        : isSelection
+        ? _onSelectionRowKeyEvent
+        : item is StratumMenuItemTextField
+        ? _onFieldKeyEvent
+        : null;
+    // A submenu row always sits in the Focus, so its open submenu stays when
+    // the row gains or loses its more button. So does a selection row, split or
+    // whole.
+    if (onKeyEvent == null && submenu == null) return row;
     return Focus(
       canRequestFocus: false,
       skipTraversal: true,
-      onKeyEvent: (node, event) => _onFieldKeyEvent(index, event),
+      onKeyEvent: (node, event) =>
+          onKeyEvent?.call(index, event) ?? KeyEventResult.ignored,
       child: row,
     );
   }
 
+  /// Whether [item] is a checkbox, radio, or toggle row, the kinds that can be
+  /// split.
+  static bool _isSelection(StratumMenuItem item) =>
+      item is StratumMenuItemCheckbox ||
+      item is StratumMenuItemRadio ||
+      item is StratumMenuItemToggle;
+
+  /// The checkbox, radio, or toggle row for [item]. Each side of a split one
+  /// reports its own pointer; a whole row reports as its control side does.
+  Widget _selectionRow(
+    StratumMenuItem item,
+    FocusNode rowNode,
+    WidgetSize step, {
+    required bool takesFocus,
+  }) {
+    final isSplit = MenuItemRow.isSplit(item);
+    final contentNode = isSplit && takesFocus ? _contentNodeOf(rowNode) : null;
+    return _PointerEntry(
+      // A row that becomes split or whole draws new surfaces, and the old ones
+      // report no exit, so what the entry knew of the pointer goes with them.
+      key: ValueKey(isSplit),
+      onHover: takesFocus ? (hovered) => _onRowHover(rowNode, hovered) : null,
+      builder: (onHover) => _PointerEntry(
+        onHover: contentNode == null
+            ? null
+            : (hovered) => _onRowHover(contentNode, hovered),
+        builder: (onContentHover) => MenuItemRow(
+          item: item,
+          size: step,
+          onPressed: MenuList._closesOnPress(item) ? _closeMenu : null,
+          onContentPressed: isSplit ? _closeMenu : null,
+          focusNode: takesFocus ? rowNode : null,
+          contentFocusNode: contentNode,
+          drawsFocusRing: !identical(rowNode, _hoverFocused),
+          drawsContentFocusRing:
+              contentNode == null || !identical(contentNode, _hoverFocused),
+          onHover: onHover,
+          onContentHover: onContentHover,
+          isInMenu: true,
+        ),
+      ),
+    );
+  }
+
+  /// The more button of the row at [index], which opens [popover], in a sheet
+  /// as a page titled [pageTitle].
+  ///
+  /// Its key keeps the button, and with it the open popover, when the row gains
+  /// or loses its submenu and builds as another widget.
+  Widget _moreButton(
+    int index,
+    Widget popover,
+    String semanticLabel, {
+    required String pageTitle,
+  }) => MenuMoreButton(
+    key: GlobalObjectKey(_rowNodes[index]),
+    popover: popover,
+    semanticLabel: semanticLabel,
+    inMenuRow: true,
+    pageTitle: pageTitle,
+    isInSheet: widget.isInSheet,
+    controller: _morePopovers.putIfAbsent(
+      _rowNodes[index],
+      StratumOverlayController.new,
+    ),
+    focusNode: _moreNodeOf(_rowNodes[index]),
+  );
+
   /// Moves focus between the row at [index] and its more button on the arrow
   /// keys toward the end and the start of the text.
   KeyEventResult _onMoreRowKeyEvent(int index, KeyEvent event) {
-    final keyboard = HardwareKeyboard.instance;
-    final isModified =
-        keyboard.isControlPressed ||
-        keyboard.isAltPressed ||
-        keyboard.isMetaPressed ||
-        keyboard.isShiftPressed;
-    if (event is! KeyDownEvent || isModified) return KeyEventResult.ignored;
+    if (event is! KeyDownEvent || _isModified) return KeyEventResult.ignored;
     final rowNode = _rowNodes[index];
     final moreNode = _moreNodeOf(rowNode);
     final primary = FocusManager.instance.primaryFocus;
     if (identical(primary, rowNode) &&
         event.logicalKey == _arrowTowardEnd(context)) {
+      _focusMovedByKey();
       moreNode.requestFocus();
       return KeyEventResult.handled;
     }
     if (identical(primary, moreNode) &&
         event.logicalKey == _arrowTowardStart(context)) {
+      _focusMovedByKey();
       rowNode.requestFocus();
       return KeyEventResult.handled;
     }
     return KeyEventResult.ignored;
   }
 
-  /// Moves focus from the text field at [index] to the row above or below on
-  /// Up or Down Arrow, which a single-line field has no use for; Home and End
-  /// stay with its caret.
+  /// Moves focus between the two sides of the split row at [index] on the arrow
+  /// key that points at the other side: a toggle's text lies toward the start
+  /// of the text direction, any other row's toward the end.
+  ///
+  /// The arrow that points away stays unused here, so it still leaves a submenu
+  /// or a page.
+  KeyEventResult _onSelectionRowKeyEvent(int index, KeyEvent event) {
+    final item = widget.items[index];
+    if (!MenuItemRow.isSplit(item) || event is! KeyDownEvent || _isModified) {
+      return KeyEventResult.ignored;
+    }
+    final towardStart = _arrowTowardStart(context);
+    final towardEnd = _arrowTowardEnd(context);
+    final (towardText, towardControl) = item is StratumMenuItemToggle
+        ? (towardStart, towardEnd)
+        : (towardEnd, towardStart);
+    final rowNode = _rowNodes[index];
+    final contentNode = _contentNodeOf(rowNode);
+    final primary = FocusManager.instance.primaryFocus;
+    if (identical(primary, rowNode) && event.logicalKey == towardText) {
+      _focusMovedByKey();
+      contentNode.requestFocus();
+      return KeyEventResult.handled;
+    }
+    if (identical(primary, contentNode) && event.logicalKey == towardControl) {
+      _focusMovedByKey();
+      rowNode.requestFocus();
+      return KeyEventResult.handled;
+    }
+    return KeyEventResult.ignored;
+  }
+
+  /// Moves focus from the text field at [index] to the row or heading's more
+  /// button above or below on Up or Down Arrow, which a single-line field has
+  /// no use for; Home and End stay with its caret.
   KeyEventResult _onFieldKeyEvent(int index, KeyEvent event) {
     if (event is! KeyDownEvent && event is! KeyRepeatEvent) {
       return KeyEventResult.ignored;
@@ -1033,26 +1281,31 @@ class _MenuListState extends State<MenuList> {
     if (!isDown && event.logicalKey != LogicalKeyboardKey.arrowUp) {
       return KeyEventResult.ignored;
     }
-    final rows = _focusable;
-    if (rows.isEmpty) return KeyEventResult.ignored;
-    final below = rows.where((row) => row > index);
-    final above = rows.where((row) => row < index);
+    final stops = _stops;
+    if (stops.isEmpty) return KeyEventResult.ignored;
+    final below = stops.where((stop) => stop > index);
+    final above = stops.where((stop) => stop < index);
     final target = isDown
-        ? (below.isEmpty ? rows.first : below.first)
-        : (above.isEmpty ? rows.last : above.last);
+        ? (below.isEmpty ? stops.first : below.first)
+        : (above.isEmpty ? stops.last : above.last);
     _focusMovedByKey();
-    _rowNodes[target].requestFocus();
+    _focusStop(target, isForward: isDown);
     return KeyEventResult.handled;
   }
 
-  /// Moves focus to the row at [index] once the pointer has rested on it; a
-  /// pointer that leaves first only passed over.
-  void _onRowHover(int index, bool hovered) {
+  /// Moves focus to [node], of a row or of the text side of a split one, once
+  /// the pointer has rested on it; a pointer that leaves first only passed
+  /// over, and an open popover of the row's more button keeps focus.
+  void _onRowHover(FocusNode node, bool hovered) {
     _restTimer?.cancel();
-    if (!hovered || index >= _rowNodes.length) return;
-    final node = _rowNodes[index];
+    if (!hovered) return;
     _restTimer = Timer(menuHoverRest, () {
-      if (!mounted || !_rowNodes.contains(node)) return;
+      if (!mounted) return;
+      final rowNode = _rowHolding(node);
+      if (rowNode == null || _isPopoverOpen(rowNode)) return;
+      // A row that was blocked, or a side that left, dropped its node, which
+      // would keep the request and take focus once it is used again.
+      if (node.parent == null) return;
       node.requestFocus();
       setState(() => _hoverFocused = node);
     });
@@ -1063,16 +1316,12 @@ class _MenuListState extends State<MenuList> {
     if (_hoverFocused != null) setState(() => _hoverFocused = null);
   }
 
-  /// The position in [rows] of the row holding primary focus, or whose more
-  /// button does; -1 when focus sits elsewhere in the menu, a text field for
-  /// one.
-  int _positionOfFocused(List<int> rows) {
-    final primary = FocusManager.instance.primaryFocus;
-    return rows.indexWhere(
-      (index) =>
-          identical(_rowNodes[index], primary) ||
-          identical(_moreNodes[_rowNodes[index]], primary),
-    );
+  /// The position in [stops] of the row holding primary focus, or whose more
+  /// button or text side does; -1 when focus sits elsewhere in the menu, a text
+  /// field for one.
+  int _positionOfFocused(List<int> stops) {
+    final held = _rowHolding(FocusManager.instance.primaryFocus);
+    return held == null ? -1 : stops.indexOf(_rowNodes.indexOf(held));
   }
 
   KeyEventResult _onKeyEvent(FocusNode node, KeyEvent event) {
@@ -1085,9 +1334,10 @@ class _MenuListState extends State<MenuList> {
         keyboard.isMetaPressed) {
       return KeyEventResult.ignored;
     }
-    final rows = _focusable;
-    final at = _positionOfFocused(rows);
+    final stops = _stops;
+    final at = _positionOfFocused(stops);
     if (at < 0) return KeyEventResult.ignored;
+    final focused = stops[at];
     final key = event.logicalKey;
     if (key == LogicalKeyboardKey.tab) _focusMovedByKey();
     final onLeave = widget.onLeave;
@@ -1095,27 +1345,35 @@ class _MenuListState extends State<MenuList> {
       onLeave();
       return KeyEventResult.handled;
     }
+    final isSideArrow =
+        key == LogicalKeyboardKey.arrowLeft ||
+        key == LogicalKeyboardKey.arrowRight;
+    // The framework would move focus from the button to a row beside it.
+    if (isSideArrow && _hasHeadingButton(widget.items[focused])) {
+      return KeyEventResult.handled;
+    }
+    final rows = _focusable;
     final target = switch (key) {
-      LogicalKeyboardKey.arrowDown => (at + 1) % rows.length,
-      LogicalKeyboardKey.arrowUp => (at - 1 + rows.length) % rows.length,
-      LogicalKeyboardKey.home => 0,
-      LogicalKeyboardKey.end => rows.length - 1,
+      LogicalKeyboardKey.arrowDown => stops[(at + 1) % stops.length],
+      LogicalKeyboardKey.arrowUp => stops[(at - 1) % stops.length],
+      LogicalKeyboardKey.home => rows.firstOrNull ?? focused,
+      LogicalKeyboardKey.end => rows.lastOrNull ?? focused,
       _ => null,
     };
     if (target != null) {
-      _focusRow(rows[target], isForward: target > at);
+      _focusStop(target, isForward: target > focused);
       return KeyEventResult.handled;
     }
     return event is KeyDownEvent
-        ? _typeAhead(event.character, rows, at)
+        ? _typeAhead(event.character, rows, focused)
         : KeyEventResult.ignored;
   }
 
   /// Adds [character] to the typed letters and moves focus to the next
-  /// enabled row whose label starts with them. The same letter typed again
-  /// cycles through the rows that start with it. Space is never typed: it
-  /// always presses the focused row.
-  KeyEventResult _typeAhead(String? character, List<int> rows, int at) {
+  /// enabled row, from the stop at index [focused] on, whose label starts with
+  /// them. The same letter typed again cycles through the rows that start with
+  /// it. Space is never typed: it always presses the focused row.
+  KeyEventResult _typeAhead(String? character, List<int> rows, int focused) {
     if (character == null || character.runes.length != 1) {
       return KeyEventResult.ignored;
     }
@@ -1130,12 +1388,13 @@ class _MenuListState extends State<MenuList> {
     final typed = _typed.toString();
     final isRepeat = typed.split('').every((letter) => letter == typed[0]);
     final prefix = isRepeat ? typed[0] : typed;
-    final from = isRepeat ? at + 1 : at;
-    for (var step = 0; step < rows.length; step++) {
-      final index = rows[(from + step) % rows.length];
+    final from = isRepeat ? focused + 1 : focused;
+    final ahead = rows.where((row) => row >= from);
+    final behind = rows.where((row) => row < from);
+    for (final index in ahead.followedBy(behind)) {
       final label = _labelOf(widget.items[index]);
       if (label.toLowerCase().startsWith(prefix)) {
-        _focusRow(index, isForward: index > rows[at]);
+        _focusStop(index, isForward: index > focused);
         break;
       }
     }
@@ -1146,7 +1405,8 @@ class _MenuListState extends State<MenuList> {
     StratumMenuItemAction(:final label) ||
     StratumMenuItemCheckbox(:final label) ||
     StratumMenuItemRadio(:final label) ||
-    StratumMenuItemToggle(:final label) => label,
+    StratumMenuItemToggle(:final label) ||
+    StratumMenuItemGroupHeading(:final label) => label,
     StratumMenuItemSlot(:final semanticLabel) => semanticLabel ?? '',
     _ => '',
   };
@@ -1171,7 +1431,55 @@ class _LeaveListAction extends Action<Intent> {
   }
 }
 
-/// A submenu row and the submenu it opens beside itself.
+/// Reports the hover of a row, or of a part of it, to [onHover] once the
+/// pointer itself moves over it.
+///
+/// A row also comes under a still pointer, as when a page over it closes or
+/// the list scrolls. The user did not point at that row, so a rest there would
+/// take focus from where a key or the closed page put it; the hover counts from
+/// the pointer's next move.
+class _PointerEntry extends StatefulWidget {
+  const new({super.key, required this.onHover, required this.builder});
+
+  /// Null for a row that takes no focus, which reports no hover.
+  final ValueChanged<bool>? onHover;
+
+  /// Builds the row, which reports its raw hover to the callback it is handed.
+  final Widget Function(ValueChanged<bool>? onHover) builder;
+
+  @override
+  State<_PointerEntry> createState() => _PointerEntryState();
+}
+
+class _PointerEntryState extends State<_PointerEntry> {
+  /// Whether the row came under a pointer that has not moved since.
+  bool _isPointerStill = false;
+
+  void _onRawHover(bool hovered) {
+    // The framework finds what moved under a still pointer after a frame, and
+    // what the pointer moved onto as its event arrives.
+    _isPointerStill =
+        hovered &&
+        SchedulerBinding.instance.schedulerPhase ==
+            SchedulerPhase.postFrameCallbacks;
+    if (!_isPointerStill) widget.onHover?.call(hovered);
+  }
+
+  void _onPointerMove() {
+    if (!_isPointerStill) return;
+    _isPointerStill = false;
+    widget.onHover?.call(true);
+  }
+
+  @override
+  Widget build(BuildContext context) => Listener(
+    onPointerHover: (_) => _onPointerMove(),
+    child: widget.builder(widget.onHover == null ? null : _onRawHover),
+  );
+}
+
+/// A submenu row, an action row or a group heading, and the submenu it opens
+/// beside itself.
 ///
 /// The submenu is an overlay of its own, so the parent menu stays drawn and
 /// Esc closes the topmost menu first. It opens once the pointer rests on the
@@ -1180,15 +1488,25 @@ class _LeaveListAction extends Action<Intent> {
 /// back on the row. It stays open only while focus sits on the row or inside
 /// it.
 ///
+/// On a row with a more button, the arrow key toward the end of the text goes
+/// to the button first and opens the submenu from there, with the same keys
+/// back. The button's popover and the submenu never show together, and while
+/// the popover is open the pointer opens no submenu. A pointer that rests on
+/// the button opens no submenu either, and leaves an open one open.
+///
 /// In a sheet the submenu opens as a page of the sheet instead, titled with the
 /// row's label, and a hover opens nothing; the arrow key toward the start of
 /// the text, Esc, and Back leave the page with focus back on the row.
 class _SubmenuRow extends StatefulWidget {
   const new({
     required this.item,
+    required this.label,
     required this.submenu,
     required this.size,
     required this.rowNode,
+    required this.moreButton,
+    required this.moreNode,
+    required this.isPopoverOpen,
     required this.drawsFocusRing,
     required this.onHover,
     required this.onClose,
@@ -1197,12 +1515,24 @@ class _SubmenuRow extends StatefulWidget {
     required this.listPadding,
   });
 
-  final StratumMenuItemAction item;
+  final StratumMenuItem item;
+
+  /// The label of [item], which names the submenu and titles its page.
+  final String label;
   final List<StratumMenuItem> submenu;
   final WidgetSize size;
 
   /// The focus node of the row, which the parent menu moves focus along.
   final FocusNode rowNode;
+
+  /// The more button the row draws before its caret; null draws none.
+  final Widget? moreButton;
+
+  /// The focus node of [moreButton]; null with no button.
+  final FocusNode? moreNode;
+
+  /// Whether the popover of [moreButton] is open; read at call time.
+  final ValueGetter<bool> isPopoverOpen;
 
   /// Whether the row draws its focus ring; false while the pointer's rest
   /// focused it.
@@ -1305,19 +1635,26 @@ class _SubmenuRowState extends State<_SubmenuRow> {
     if (!isInside) _controller.close();
   }
 
-  void _onHover(bool hovered) {
-    widget.onHover(hovered);
+  /// Opens the submenu once the pointer has rested on the row outside its more
+  /// button. That rest starts as the pointer leaves the button too, so the
+  /// parent menu hears of it again and focuses the row with no focus ring.
+  void _onOpeningPartHover(bool hovered) {
     _openTimer?.cancel();
     if (!hovered || _pages != null) return;
+    widget.onHover(true);
     _openTimer = Timer(menuSubmenuOpenDelay, () {
+      if (widget.isPopoverOpen()) return;
       widget.rowNode.requestFocus();
       _controller.open();
     });
   }
 
   /// Opens the submenu and moves focus to its first enabled row once it has
-  /// been laid out.
+  /// been laid out. Focus goes to the row first, as the submenu closes while
+  /// focus is on the more button, and a page gives it back there on a pop.
   void _openAndEnter() {
+    widget.rowNode.requestFocus();
+    FocusManager.instance.applyFocusChangesIfNeeded();
     final pages = _pages;
     if (pages != null) {
       _openPage(pages);
@@ -1330,23 +1667,20 @@ class _SubmenuRowState extends State<_SubmenuRow> {
     );
   }
 
-  /// Pushes the submenu on [pages], with focus on the row first so a pop
-  /// gives it back there.
+  /// Pushes the submenu on [pages].
   void _openPage(ModalPages pages) {
-    widget.rowNode.requestFocus();
-    FocusManager.instance.applyFocusChangesIfNeeded();
     _pageItems.value = widget.submenu;
     _isPageOpen = true;
     unawaited(
       pushPopOnce(
         pages,
         (leave) => ModalPage(
-          title: widget.item.label,
+          title: widget.label,
           scrollBody: false,
           body: _SubmenuPage(
             items: _pageItems,
             size: widget.size,
-            label: widget.item.label,
+            label: widget.label,
             isLazy: widget.isLazy,
             listPadding: widget.listPadding,
             onClose: widget.onClose,
@@ -1362,21 +1696,36 @@ class _SubmenuRowState extends State<_SubmenuRow> {
     widget.onClose();
   }
 
-  static bool get _isModified {
-    final keyboard = HardwareKeyboard.instance;
-    return keyboard.isControlPressed ||
-        keyboard.isAltPressed ||
-        keyboard.isMetaPressed ||
-        keyboard.isShiftPressed;
-  }
-
+  /// Opens the submenu on the arrow key toward the end of the text, from the
+  /// more button when the row has one, else from the row; the parent menu moves
+  /// focus between the two.
+  ///
+  /// Focus on any other node below the row sits in the open popover, whose
+  /// content keeps its arrow keys.
   KeyEventResult _onRowKey(FocusNode node, KeyEvent event) {
-    final isOpenKey = event.logicalKey == _arrowTowardEnd(context);
-    if (event is! KeyDownEvent || !isOpenKey || _isModified) {
+    if (event is! KeyDownEvent || _isModified) return KeyEventResult.ignored;
+    final opener = widget.moreNode ?? widget.rowNode;
+    if (!identical(FocusManager.instance.primaryFocus, opener) ||
+        event.logicalKey != _arrowTowardEnd(context)) {
       return KeyEventResult.ignored;
     }
     _openAndEnter();
     return KeyEventResult.handled;
+  }
+
+  /// The more button, which takes its whole tap area out of the part of the row
+  /// that opens the submenu; null with no button.
+  ///
+  /// The pointer enters the row before the button and leaves the button before
+  /// the row, so the last report is always right.
+  Widget? _moreButton(ValueChanged<bool>? onOpeningPartHover) {
+    final button = widget.moreButton;
+    if (button == null) return null;
+    return HoverBuilder(
+      onHover: (hovered) => onOpeningPartHover?.call(!hovered),
+      builder: (context, _, child) => child!,
+      child: button,
+    );
   }
 
   Widget _buildSubmenu(
@@ -1393,7 +1742,7 @@ class _SubmenuRowState extends State<_SubmenuRow> {
           items: widget.submenu,
           size: widget.size,
           scopeNode: _submenuNode,
-          semanticLabel: widget.item.label,
+          semanticLabel: widget.label,
           onClose: _closeAll,
           onLeave: _controller.close,
         ),
@@ -1410,15 +1759,25 @@ class _SubmenuRowState extends State<_SubmenuRow> {
       onKeyEvent: _onRowKey,
       child: ListenableBuilder(
         listenable: _controller,
-        builder: (context, _) => MenuItemRow(
-          item: widget.item,
-          size: widget.size,
-          onPressed: _openAndEnter,
-          focusNode: widget.rowNode,
-          drawsFocusRing: widget.drawsFocusRing,
-          onHover: _onHover,
-          isInMenu: true,
-          isExpanded: _controller.isOpen,
+        builder: (context, _) => _PointerEntry(
+          onHover: widget.onHover,
+          builder: (onRowHover) => _PointerEntry(
+            onHover: _onOpeningPartHover,
+            builder: (onOpeningPartHover) => MenuItemRow(
+              item: widget.item,
+              size: widget.size,
+              onPressed: _openAndEnter,
+              focusNode: widget.rowNode,
+              drawsFocusRing: widget.drawsFocusRing,
+              onHover: (hovered) {
+                onRowHover?.call(hovered);
+                onOpeningPartHover?.call(hovered);
+              },
+              moreButton: _moreButton(onOpeningPartHover),
+              isInMenu: true,
+              isExpanded: _controller.isOpen,
+            ),
+          ),
         ),
       ),
     );

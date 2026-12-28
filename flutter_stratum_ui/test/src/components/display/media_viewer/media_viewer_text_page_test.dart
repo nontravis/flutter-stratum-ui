@@ -16,11 +16,11 @@ import 'package:flutter_stratum_ui/src/components/common/model/media_viewer/medi
 import 'package:flutter_stratum_ui/src/components/common/model/media_viewer/media_viewer_file.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/media_viewer/media_viewer_item.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/scrollbar/stratum_scrollbar_look.dart';
+import 'package:flutter_stratum_ui/src/components/common/model/scrollbar/stratum_scrollbar_metrics.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/scrollbar/stratum_scrollbar_style.dart';
 import 'package:flutter_stratum_ui/src/components/common/utility/scrollbar.dart';
 import 'package:flutter_stratum_ui/src/components/control/icon_button/icon_button.dart';
 import 'package:flutter_stratum_ui/src/components/display/media_viewer/media_viewer.dart';
-import 'package:flutter_stratum_ui/src/components/display/media_viewer/media_viewer_band.dart';
 import 'package:flutter_stratum_ui/src/components/display/media_viewer/media_viewer_cannot_preview.dart';
 import 'package:flutter_stratum_ui/src/components/display/media_viewer/media_viewer_caption.dart';
 import 'package:flutter_stratum_ui/src/components/display/media_viewer/media_viewer_chrome_visibility.dart';
@@ -35,9 +35,11 @@ import 'package:flutter_stratum_ui/src/themes/theme_set.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart' hide Badge;
 
+import '../../common/fakes/cursor_probe.dart' show cursorAt;
 import '../../common/fakes/fake_stratum_theme.dart';
 import '../../common/fakes/windows_arrow_finder.dart';
 import '../media/fake_picture.dart';
+import 'cost_ratio.dart';
 import 'fake_open_with_action.dart';
 
 const Size _phone = Size(390, 844);
@@ -894,6 +896,16 @@ void main() {
     done();
   });
 
+  testWidgets('mouse cursor: the margins of a text keep the arrow', (
+    tester,
+  ) async {
+    await openText(tester, _lines(200), platform: TargetPlatform.macOS);
+
+    final at = tester.getRect(page).centerLeft + const Offset(4, 0);
+    expect(await cursorAt(tester, at), SystemMouseCursors.basic);
+    done();
+  });
+
   testWidgets('Up and Down scroll the text page, zoomed or not', (
     tester,
   ) async {
@@ -1227,30 +1239,39 @@ void main() {
     (widget) => widget is StratumIconButton && widget.semanticLabel == label,
   );
 
-  testWidgets('the side button stays clear of the scrollbar, and at the edge '
-      'where there is none', (tester) async {
-    await openText(tester, _lines(400));
-    expect(
-      tester.getRect(sideButton('Next')).overlaps(tester.getRect(bar)),
-      isFalse,
-    );
-    final previous = tester.getRect(sideButton('Previous'));
+  for (final look in [null, StratumScrollbarLook.windows]) {
+    testWidgets('both side buttons keep one inset on a picture and on a long '
+        'text, clear of the bar the viewer draws under '
+        '${look == null ? 'no app-wide look' : 'an app-wide Windows look'}', (
+      tester,
+    ) async {
+      const inset = 8.0;
+      await open(
+        tester,
+        utf8.encode(_lines(400)),
+        scrollbarLook: look,
+        // Its tap target adds no padding around a button's drawn box.
+        platform: TargetPlatform.macOS,
+      );
+      final next = tester.getRect(sideButton('Next'));
+      final previous = tester.getRect(sideButton('Previous'));
+      expect(bar, findsOneWidget);
+      expect(_phone.width - next.right, inset);
+      expect(previous.left, inset);
+      final drawn =
+          tester.getRect(bar).right -
+          StratumScrollbarMetrics.of(StratumScrollbarLook.custom).barThickness;
+      expect(next.right, lessThanOrEqualTo(drawn));
 
-    viewer(tester).showItem(0);
-    await tester.pumpAndSettle();
-    expect(bar, findsNothing);
-    expect(
-      _phone.width - tester.getRect(sideButton('Next')).right,
-      previous.left,
-    );
-    viewer(tester).showItem(1);
-    await tester.pumpAndSettle();
-    expect(
-      tester.getRect(sideButton('Next')).overlaps(tester.getRect(bar)),
-      isFalse,
-    );
-    done();
-  });
+      viewer(tester).showItem(0);
+      for (var i = 0; i < 20; i++) {
+        await tester.pump(const Duration(milliseconds: 16));
+        expect(tester.getRect(sideButton('Next')), next);
+      }
+      expect(bar, findsNothing);
+      done();
+    });
+  }
 
   Color? groundOf(WidgetTester tester, String label) => tester
       .widget<StratumIconButton>(sideButton(label))
@@ -1285,20 +1306,48 @@ void main() {
     done();
   });
 
-  testWidgets('a side button over the text stands on the dark ground of the '
-      'counter, and on none over a picture', (tester) async {
+  testWidgets('contrast and labels: a side button over the text stands on a '
+      'lighter ground than the chrome that its icon still reads on, and on '
+      'none over a picture', (tester) async {
     await open(tester, utf8.encode(_lines(400)), window: const Size(800, 900));
-    final band = mediaViewerBandColor(
-      StratumTheme.of(tester.element(page), themeMode: ThemeMode.dark),
+    final theme = StratumTheme.of(
+      tester.element(page),
+      themeMode: ThemeMode.dark,
     );
-    expect(groundOf(tester, 'Previous'), band);
-    expect(groundOf(tester, 'Next'), band);
+    final ground = theme.transparent.black.p50;
+    expect(groundOf(tester, 'Previous'), ground);
+    expect(groundOf(tester, 'Next'), ground);
+    final overWhite = Color.alphaBlend(ground, const Color(0xFFFFFFFF));
+    final icon = find.descendant(
+      of: sideButton('Next'),
+      matching: find.byType(Icon),
+    );
+    final color =
+        tester.widget<Icon>(icon).color ??
+        IconTheme.of(tester.element(icon)).color!;
+    expect(
+      (color.computeLuminance() + 0.05) / (overWhite.computeLuminance() + 0.05),
+      greaterThanOrEqualTo(3),
+    );
 
     viewer(tester).showItem(0);
     await tester.pumpAndSettle();
     expect(groundOf(tester, 'Next'), isNull);
     done();
   });
+
+  for (final (width, hasGround) in [(822.0, true), (826.0, false)]) {
+    testWidgets('in a $width px window both side buttons '
+        '${hasGround ? 'touch the text and take a' : 'clear it and need no'} '
+        'ground', (tester) async {
+      await open(tester, utf8.encode(_lines(400)), window: Size(width, 900));
+
+      for (final label in ['Previous', 'Next']) {
+        expect(groundOf(tester, label), hasGround ? isNotNull : isNull);
+      }
+      done();
+    });
+  }
 
   testWidgets('a zoom that carries the text column under the side buttons '
       'gives them the ground', (tester) async {
@@ -1453,16 +1502,14 @@ void main() {
     done();
   });
 
-  testWidgets('a big file shows the spinner while its check runs, then its '
-      'text', (tester) async {
+  testWidgets('a big file shows no text while its check runs, nor a spinner '
+      'when the check is short', (tester) async {
     final bytes = utf8.encode(_sized(kMediaViewerTextSliceBytes * 3));
     await open(tester, bytes, settles: false);
 
-    final spinner = find.descendant(
-      of: find.byType(MediaViewerTextFile),
-      matching: find.byType(StratumSpinner),
-    );
-    expect(spinner, findsOneWidget);
+    final spinner = find.byType(StratumSpinner);
+    expect(find.byType(MediaViewerTextFile), findsOneWidget);
+    expect(spinner, findsNothing);
     expect(page, findsNothing);
 
     await tester.pumpAndSettle();
@@ -1570,14 +1617,24 @@ void main() {
   }
 
   test('a text of one unbroken line splits in time that grows with its '
-      'length alone', () {
-    // Reading on to the end for every block takes several seconds here.
-    final text = 'x' * (4 * 1024 * 1024);
-    final watch = Stopwatch()..start();
+      'length alone', () async {
+    const pieces = 64;
+    final piece = 'x' * (64 * 1024);
+    final text = piece * pieces;
 
+    // Reading on to the end for every block costs many times the pieces.
+    expect(
+      await costRatio(
+        () => mediaViewerTextBlocks(text),
+        baseline: () {
+          for (var i = 0; i < pieces; i++) {
+            mediaViewerTextBlocks(piece);
+          }
+        },
+      ),
+      lessThan(4),
+    );
     final blocks = mediaViewerTextBlocks(text);
-
-    expect(watch.elapsed, lessThan(const Duration(seconds: 1)));
     expect(blocks.map((block) => block.text).join().length, text.length);
   });
 

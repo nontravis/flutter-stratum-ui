@@ -14,7 +14,9 @@ import 'package:flutter_stratum_ui/src/components/common/ink_well.dart';
 import 'package:flutter_stratum_ui/src/components/common/layout/container_layout.dart';
 import 'package:flutter_stratum_ui/src/components/common/loading/spinner_indeterminate.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/text_style/stratum_text_style.dart';
+import 'package:flutter_stratum_ui/src/components/common/model/tree_view/stratum_tree_expand_button_mode.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/tree_view/stratum_tree_node.dart';
+import 'package:flutter_stratum_ui/src/components/common/model/tree_view/stratum_tree_row_tap_action.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/tree_view/stratum_tree_view_metrics.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/widget_style.dart';
 import 'package:flutter_stratum_ui/src/components/common/overlay/tooltip_trigger.dart'
@@ -24,6 +26,7 @@ import 'package:flutter_stratum_ui/src/components/common/utility/focus_border.da
 import 'package:flutter_stratum_ui/src/components/common/utility/hit_target.dart';
 import 'package:flutter_stratum_ui/src/components/navigation/tree_view/tree_expand_button.dart';
 import 'package:flutter_stratum_ui/src/components/navigation/tree_view/tree_level_space.dart';
+import 'package:flutter_stratum_ui/src/components/navigation/tree_view/tree_row_slide.dart';
 import 'package:flutter_stratum_ui/src/components/navigation/tree_view/tree_view.dart';
 import 'package:flutter_stratum_ui/src/components/navigation/tree_view/tree_view_refocus.dart'
     show debugTreeViewRefocusOverride;
@@ -229,6 +232,7 @@ Widget _tree({
   String Function(int position, int count)? positionLabel,
   String? expandedLabel,
   String? collapsedLabel,
+  StratumTreeRowTapAction rowTapAction = StratumTreeRowTapAction.select,
   Locale locale = const Locale('en'),
   TextDirection textDirection = TextDirection.ltr,
   double width = 300,
@@ -261,6 +265,7 @@ Widget _tree({
               positionLabel: positionLabel,
               expandedLabel: expandedLabel,
               collapsedLabel: collapsedLabel,
+              rowTapAction: rowTapAction,
             ),
           ),
         ),
@@ -287,6 +292,8 @@ Widget _row({
     SizedBox(
       width: 300,
       child: TreeViewRow(
+        showExpandButton: StratumTreeExpandButtonMode.always,
+        treeHasIcon: false,
         label: 'Name',
         depth: depth,
         step: step,
@@ -317,25 +324,53 @@ Finder get _rows => find.byType(TreeViewRow);
 double _picturesTop(WidgetTester tester) =>
     tester.getTopLeft(_rowOf('Pictures')).dy;
 
+/// The farthest a row moves in one [frame] of one eased [slide] of [distance].
+double _curveStep(
+  double distance, {
+  required Duration slide,
+  required Duration frame,
+}) {
+  final span = frame.inMilliseconds / slide.inMilliseconds;
+  var steepest = 0.0;
+  for (var t = 0.0; t + span <= 1; t += 0.001) {
+    steepest = math.max(
+      steepest,
+      Curves.easeInOutSine.transform(t + span) -
+          Curves.easeInOutSine.transform(t),
+    );
+  }
+  return distance.abs() * steepest;
+}
+
 /// The turn the chevron of [row] paints at.
 double _chevronAngle(WidgetTester tester, Finder row) =>
-    (tester
-                .widget<CustomPaint>(
-                  find.descendant(
-                    of: row,
-                    matching: find.byWidgetPredicate(
-                      (widget) =>
-                          widget is CustomPaint &&
-                          widget.foregroundPainter is CaretPainter,
-                    ),
-                  ),
-                )
-                .foregroundPainter!
-            as CaretPainter)
-        .angle;
+    _caretPainter(tester, row).angle;
+
+CaretPainter _caretPainter(WidgetTester tester, Finder row) =>
+    tester
+            .widget<CustomPaint>(
+              find.descendant(
+                of: row,
+                matching: find.byWidgetPredicate(
+                  (widget) =>
+                      widget is CustomPaint &&
+                      widget.foregroundPainter is CaretPainter,
+                ),
+              ),
+            )
+            .foregroundPainter!
+        as CaretPainter;
 
 Finder _rowOf(String label) =>
     find.ancestor(of: find.text(label), matching: find.byType(TreeViewRow));
+
+/// The box the expand button of [row] fills on hover and press.
+Finder _buttonBoxOf(Finder row) => find
+    .descendant(
+      of: find.descendant(of: row, matching: find.byType(TreeExpandButton)),
+      matching: find.byType(ContainerLayout),
+    )
+    .at(1);
 
 Finder _slots(Finder row) =>
     find.descendant(of: row, matching: find.byType(TreeRowSlot));
@@ -396,7 +431,7 @@ _type(WidgetSize step) => switch (step) {
     gap: theme.space.xs2,
     slot: const Size(20, 24),
   ),
-  _ => (padding: theme.space.xs2, gap: 6, slot: const Size(16, 16)),
+  _ => (padding: theme.space.xs2, gap: 6, slot: const Size(20, 16)),
 };
 
 void main() {
@@ -406,6 +441,8 @@ void main() {
     part: SizedBox(
       width: 300,
       child: TreeViewRow(
+        showExpandButton: StratumTreeExpandButtonMode.always,
+        treeHasIcon: false,
         label: 'Name',
         depth: 0,
         step: WidgetSize.medium,
@@ -530,6 +567,23 @@ void main() {
         );
       });
 
+      testWidgets('a ${step.name} row draws its expand button at 24 px and '
+          'the caret at 16, both centered on the slot', (tester) async {
+        for (final caption in [null, '2.4 MB']) {
+          await tester.pumpWidget(_row(step: step, bottomCaption: caption));
+
+          final slot = tester.getCenter(_slots(find.byType(TreeViewRow)).first);
+          final button = tester.getRect(_buttonBoxOf(_rows));
+          final caret = tester.getRect(find.byType(StratumCaret));
+          expect(button.size, const Size.square(24));
+          expect(caret.size, const Size.square(16));
+          expect(button.center, offsetMoreOrLessEquals(slot, epsilon: 0.01));
+          expect(caret.center, offsetMoreOrLessEquals(slot, epsilon: 0.01));
+          final icon = tester.getRect(_slots(find.byType(TreeViewRow)).at(1));
+          expect(button.overlaps(icon), isFalse);
+        }
+      });
+
       testWidgets('a ${step.name} row sizes its chevron slot, top padding, '
           'and slot gap by the step', (tester) async {
         await tester.pumpWidget(_row(step: step));
@@ -573,6 +627,42 @@ void main() {
               tester.getTopLeft(captioned).dy,
           math.max(entry.captionedHeight, TapTargetSize.currentMinimum.height),
         );
+      });
+    }
+
+    for (final direction in TextDirection.values) {
+      testWidgets('in a small ${direction.name} row the expand button stands '
+          '2 px from the start edge and 4 px from the icon', (tester) async {
+        await tester.pumpWidget(
+          _tree(
+            nodes: const [
+              StratumTreeNode(
+                id: 'docs',
+                label: 'Documents',
+                icon: Icon(PhosphorIconsRegular.x),
+                expandable: true,
+              ),
+            ],
+            size: WidgetSize.small,
+            textDirection: direction,
+          ),
+        );
+
+        final row = tester.getRect(_rows);
+        final button = tester.getRect(_buttonBoxOf(_rows));
+        final icon = tester.getRect(_slots(_rows).at(1));
+        final (toEdge, toIcon) = switch (direction) {
+          TextDirection.ltr => (
+            button.left - row.left,
+            icon.left - button.right,
+          ),
+          TextDirection.rtl => (
+            row.right - button.right,
+            button.left - icon.right,
+          ),
+        };
+        expect(toEdge, 2);
+        expect(toIcon, 4);
       });
     }
 
@@ -1076,6 +1166,8 @@ void main() {
       await tester.pumpWidget(
         themedHost(
           TreeViewRow(
+            showExpandButton: StratumTreeExpandButtonMode.always,
+            treeHasIcon: false,
             label: 'Lazy',
             depth: 0,
             step: WidgetSize.medium,
@@ -1227,40 +1319,45 @@ void main() {
       expect(tapped, ['pics', 'invoices']);
     });
 
-    testWidgets('a chevron tap calls onExpandChanged with the id and the '
-        'opposite of its open state, and not onSelected', (tester) async {
-      final selected = <String>[];
-      final changes = <(String, bool)>[];
-      await tester.pumpWidget(
-        _tree(
-          expandedIds: const {'docs'},
-          onSelected: selected.add,
-          onExpandChanged: (id, expanded) => changes.add((id, expanded)),
-        ),
-      );
+    for (final action in StratumTreeRowTapAction.values) {
+      testWidgets('under a ${action.name} row tap, a chevron tap calls '
+          'onExpandChanged with the id and the '
+          'opposite of its open state, and not onSelected', (tester) async {
+        final selected = <String>[];
+        final changes = <(String, bool)>[];
+        await tester.pumpWidget(
+          _tree(
+            rowTapAction: action,
+            expandedIds: const {'docs'},
+            onSelected: selected.add,
+            onExpandChanged: (id, expanded) => changes.add((id, expanded)),
+          ),
+        );
 
-      await tester.tap(find.byType(TreeExpandButton).first);
-      await tester.pump();
+        await tester.tap(find.byType(TreeExpandButton).first);
+        await tester.pump();
 
-      expect(changes, [('docs', false)]);
-      expect(selected, isEmpty);
+        expect(changes, [('docs', false)]);
+        expect(selected, isEmpty);
 
-      await tester.pumpWidget(
-        _tree(
-          expandedIds: const {},
-          onSelected: selected.add,
-          onExpandChanged: (id, expanded) => changes.add((id, expanded)),
-        ),
-      );
-      await tester.tap(find.byType(TreeExpandButton).first);
-      await tester.pump();
+        await tester.pumpWidget(
+          _tree(
+            rowTapAction: action,
+            expandedIds: const {},
+            onSelected: selected.add,
+            onExpandChanged: (id, expanded) => changes.add((id, expanded)),
+          ),
+        );
+        await tester.tap(find.byType(TreeExpandButton).first);
+        await tester.pump();
 
-      expect(changes.last, ('docs', true));
-      expect(selected, isEmpty);
-    });
+        expect(changes.last, ('docs', true));
+        expect(selected, isEmpty);
+      });
+    }
 
-    testWidgets('a label tap on an expandable row calls onSelected and opens '
-        'or closes the row', (tester) async {
+    testWidgets('a label tap on an expandable row calls onSelected and '
+        'leaves it open or closed', (tester) async {
       final selected = <String>[];
       final changes = <(String, bool)>[];
       await tester.pumpWidget(
@@ -1274,52 +1371,86 @@ void main() {
       await tester.pump();
 
       expect(selected, ['docs']);
-      expect(changes, [('docs', false)]);
-
-      await tester.pumpWidget(
-        _tree(
-          expandedIds: const {},
-          onSelected: selected.add,
-          onExpandChanged: (id, expanded) => changes.add((id, expanded)),
-        ),
-      );
-      await tester.tap(find.text('Documents'));
-      await tester.pump();
-
-      expect(selected, ['docs', 'docs']);
-      expect(changes.last, ('docs', true));
-    });
-
-    testWidgets('a label tap on a leaf row calls onSelected and not '
-        'onExpandChanged', (tester) async {
-      final selected = <String>[];
-      final changes = <(String, bool)>[];
-      await tester.pumpWidget(
-        _tree(
-          onSelected: selected.add,
-          onExpandChanged: (id, expanded) => changes.add((id, expanded)),
-        ),
-      );
-
-      await tester.tap(find.text('Pictures'));
-      await tester.pump();
-
-      expect(selected, ['pics']);
       expect(changes, isEmpty);
     });
 
-    testWidgets('a label tap on an expandable row with no onSelected still '
-        'opens or closes it', (tester) async {
+    testWidgets('with a toggling row tap, a label tap on an expandable row '
+        'opens or closes it and does not call onSelected', (tester) async {
+      final selected = <String>[];
       final changes = <(String, bool)>[];
-      await tester.pumpWidget(
-        _tree(onExpandChanged: (id, expanded) => changes.add((id, expanded))),
+      Widget tree(Set<String> expandedIds) => _tree(
+        expandedIds: expandedIds,
+        rowTapAction: StratumTreeRowTapAction.toggle,
+        onSelected: selected.add,
+        onExpandChanged: (id, expanded) => changes.add((id, expanded)),
       );
+      await tester.pumpWidget(tree(const {'docs'}));
 
       await tester.tap(find.text('Documents'));
       await tester.pump();
-
       expect(changes, [('docs', false)]);
+
+      await tester.pumpWidget(tree(const {}));
+      await tester.tap(find.text('Documents'));
+      await tester.pump();
+
+      expect(changes.last, ('docs', true));
+      expect(selected, isEmpty);
     });
+
+    testWidgets('with a toggling row tap and no onExpandChanged, a tap on a '
+        'row with children calls nothing', (tester) async {
+      final selected = <String>[];
+      await tester.pumpWidget(
+        _tree(
+          rowTapAction: StratumTreeRowTapAction.toggle,
+          onSelected: selected.add,
+        ),
+      );
+
+      await tester.tap(find.text('Documents'), warnIfMissed: false);
+
+      expect(selected, isEmpty);
+    });
+
+    for (final action in StratumTreeRowTapAction.values) {
+      testWidgets('under a ${action.name} row tap, a label tap on a leaf row '
+          'calls onSelected and not onExpandChanged', (tester) async {
+        final selected = <String>[];
+        final changes = <(String, bool)>[];
+        await tester.pumpWidget(
+          _tree(
+            rowTapAction: action,
+            onSelected: selected.add,
+            onExpandChanged: (id, expanded) => changes.add((id, expanded)),
+          ),
+        );
+
+        await tester.tap(find.text('Pictures'));
+        await tester.pump();
+
+        expect(selected, ['pics']);
+        expect(changes, isEmpty);
+      });
+
+      testWidgets('under a ${action.name} row tap, a label tap on an '
+          'expandable row with no onSelected still opens or closes it', (
+        tester,
+      ) async {
+        final changes = <(String, bool)>[];
+        await tester.pumpWidget(
+          _tree(
+            rowTapAction: action,
+            onExpandChanged: (id, expanded) => changes.add((id, expanded)),
+          ),
+        );
+
+        await tester.tap(find.text('Documents'));
+        await tester.pump();
+
+        expect(changes, [('docs', false)]);
+      });
+    }
 
     testWidgets('the empty chevron slot of a leaf row taps as the row', (
       tester,
@@ -1333,7 +1464,7 @@ void main() {
         ),
       );
 
-      await tester.tap(_slots(_rowOf('Pictures')).first);
+      await tester.tapAt(tester.getCenter(_slots(_rowOf('Pictures')).first));
       await tester.pump();
 
       expect(selected, ['pics']);
@@ -1486,24 +1617,41 @@ void main() {
       expect(find.text('Level 1'), findsNothing);
     });
 
-    testWidgets('the slide of an open or close lasts the theme normal '
-        'duration', (tester) async {
-      final theme = motionTheme(normal: const Duration(milliseconds: 400));
-      await tester.pumpWidget(
-        _tree(nodes: fresh(), expandedIds: {'docs'}, theme: theme),
-      );
+    for (final fast in const [
+      Duration(milliseconds: 100),
+      Duration(milliseconds: 400),
+    ]) {
+      testWidgets('an open and a close last the theme fast duration of '
+          '${fast.inMilliseconds} ms', (tester) async {
+        Widget host(Set<String> expandedIds) => _tree(
+          nodes: fresh(),
+          expandedIds: expandedIds,
+          theme: motionTheme(fast: fast, normal: fast * 3),
+        );
+        const tick = Duration(milliseconds: 10);
+        await tester.pumpWidget(host({'docs'}));
+        final openTop = _picturesTop(tester);
+        await tester.pumpWidget(host({}));
+        await tester.pumpAndSettle();
+        final closedTop = _picturesTop(tester);
 
-      await tester.pumpWidget(
-        _tree(nodes: fresh(), expandedIds: {}, theme: theme),
-      );
-      await tester.pump();
-      await tester.pump(const Duration(milliseconds: 300));
-      expect(find.text('Invoices'), findsOneWidget);
+        await tester.pumpWidget(host({'docs'}));
+        await tester.pump();
+        await tester.pump(fast - tick);
+        expect(_picturesTop(tester), lessThan(openTop));
+        await tester.pump(tick);
+        expect(_picturesTop(tester), closeTo(openTop, 0.01));
+        await tester.pumpAndSettle();
 
-      await tester.pump(const Duration(milliseconds: 150));
-      await tester.pump();
-      expect(find.text('Invoices'), findsNothing);
-    });
+        await tester.pumpWidget(host({}));
+        await tester.pump();
+        await tester.pump(fast - tick);
+        expect(_picturesTop(tester), greaterThan(closedTop));
+        await tester.pump(tick);
+        expect(_picturesTop(tester), closeTo(closedTop, 0.01));
+        await tester.pumpAndSettle();
+      });
+    }
 
     group('under reduced motion', () {
       Widget reduced(Widget tree) => MediaQuery(
@@ -1641,9 +1789,8 @@ void main() {
   });
 
   group('tree open and close motion', () {
-    const normal = Duration(milliseconds: 400);
-    const fast = Duration(milliseconds: 200);
-    final theme = motionTheme(normal: normal, fast: fast);
+    const fast = Duration(milliseconds: 400);
+    final theme = motionTheme(normal: fast * 2, fast: fast);
 
     // The caret paints an end-pointing glyph at three quarters of a turn and
     // a down-pointing one a quarter turn later.
@@ -1666,7 +1813,7 @@ void main() {
     Widget host(Set<String> expandedIds) =>
         _tree(nodes: fresh(), expandedIds: expandedIds, theme: theme);
 
-    testWidgets('the children slide in over the normal duration, on the '
+    testWidgets('the children slide in over the fast duration, on the '
         'easeInOutSine curve: a sine fraction of the way out at a quarter '
         'of it, half way at half of it, and settled at its end', (
       tester,
@@ -1682,7 +1829,7 @@ void main() {
 
       await tester.pumpWidget(host({'docs'}));
       await tester.pump();
-      await tester.pump(normal ~/ 4);
+      await tester.pump(fast ~/ 4);
       expect(
         _picturesTop(tester),
         closeTo(
@@ -1691,16 +1838,16 @@ void main() {
         ),
         reason: 'a linear slide would be a quarter of the way out',
       );
-      await tester.pump(normal ~/ 4);
+      await tester.pump(fast ~/ 4);
       expect(_picturesTop(tester), closeTo(closedTop + distance / 2, 0.5));
-      await tester.pump(normal ~/ 2);
+      await tester.pump(fast ~/ 2);
       await tester.pump();
       expect(_picturesTop(tester), closeTo(openTop, 0.01));
       await tester.pumpAndSettle();
       expect(_picturesTop(tester), openTop);
     });
 
-    testWidgets('the children slide out over the normal duration, on the '
+    testWidgets('the children slide out over the fast duration, on the '
         'easeInOutSine curve: a sine fraction of the way in at a quarter of '
         'it, half way at half of it, and gone at its end', (tester) async {
       await tester.pumpWidget(host({}));
@@ -1712,17 +1859,18 @@ void main() {
 
       await tester.pumpWidget(host({}));
       await tester.pump();
-      await tester.pump(normal ~/ 4);
+      await tester.pump(fast ~/ 4);
       expect(
         _picturesTop(tester),
         closeTo(openTop - Curves.easeInOutSine.transform(0.25) * distance, 0.5),
         reason: 'a linear slide would be a quarter of the way in',
       );
       expect(find.text('Invoices'), findsOneWidget);
-      await tester.pump(normal ~/ 4);
+      await tester.pump(fast ~/ 4);
       expect(_picturesTop(tester), closeTo(openTop - distance / 2, 0.5));
-      await tester.pump(normal ~/ 2);
-      await tester.pump();
+      await tester.pump(fast ~/ 2);
+      // The rows leave on the first frame past the duration.
+      await tester.pump(const Duration(milliseconds: 1));
       expect(find.text('Invoices'), findsNothing);
       expect(_picturesTop(tester), closeTo(closedTop, 0.01));
     });
@@ -1824,7 +1972,1115 @@ void main() {
       );
       await expectOneFrame(tester, host);
     });
+
+    // The children slide under their folder, where the paint clips them.
+    const frame = Duration(milliseconds: 16);
+    final frames = fast.inMilliseconds ~/ frame.inMilliseconds + 2;
+
+    for (final (motion, from, to) in [
+      ('open', <String>{}, {'docs'}),
+      ('close', {'docs'}, <String>{}),
+    ]) {
+      testWidgets('through the $motion slide, a mouse at rest on the folder '
+          'never hovers another row', (tester) async {
+        await tester.pumpWidget(host(from));
+        await hoverOver(tester, _rowOf('Documents'));
+        await tester.pumpAndSettle();
+
+        await tester.pumpWidget(host(to));
+        final hovered = <String>{};
+        for (var i = 0; i < frames; i++) {
+          await tester.pump(frame);
+          for (final label in ['Invoices', 'Receipts', 'Pictures']) {
+            if (_rowOf(label).evaluate().isEmpty) continue;
+            final fill = paintedFill(tester, _rowOf(label));
+            if (fill != null && fill.a > 0) hovered.add(label);
+          }
+        }
+
+        expect(hovered, isEmpty);
+      });
+
+      testWidgets('a click on the folder through the $motion slide selects '
+          'the folder, never a child hidden under it', (tester) async {
+        final selected = <String>[];
+        Widget selecting(Set<String> expandedIds) => _tree(
+          nodes: fresh(),
+          expandedIds: expandedIds,
+          theme: theme,
+          onSelected: selected.add,
+        );
+        await tester.pumpWidget(selecting(from));
+        final folder = tester.getCenter(_rowOf('Documents'));
+
+        await tester.pumpWidget(selecting(to));
+        for (var i = 0; i < frames; i++) {
+          await tester.pump(frame);
+          await tester.tapAt(folder);
+        }
+
+        expect(selected, List.filled(frames, 'docs'));
+      });
+    }
+
+    testWidgets('a child that has slid clear of its folder takes the hover '
+        'and the tap', (tester) async {
+      final selected = <String>[];
+      Widget selecting(Set<String> expandedIds) => _tree(
+        nodes: fresh(),
+        expandedIds: expandedIds,
+        theme: theme,
+        onSelected: selected.add,
+      );
+      await tester.pumpWidget(selecting({}));
+      await tester.pumpWidget(selecting({'docs'}));
+      await tester.pump();
+      await tester.pump(fast ~/ 2);
+      expect(
+        tester.getRect(_rowOf('Receipts')).top,
+        greaterThanOrEqualTo(tester.getRect(_rowOf('Documents')).bottom),
+      );
+
+      await hoverOver(tester, _rowOf('Receipts'));
+      await tester.pump(frame);
+      final fill = paintedFill(tester, _rowOf('Receipts'));
+      await tester.tapAt(tester.getCenter(_rowOf('Receipts')));
+
+      expect(fill?.a, greaterThan(0));
+      expect(selected, ['receipts']);
+    });
+
+    // The slide, then the fill of a row easing after it.
+    final framesPastSlide =
+        (fast * 2).inMilliseconds ~/ frame.inMilliseconds + 2;
+
+    testWidgets('a close by the chevron keeps the selected fill on the '
+        'selected row, and no row below it takes a fill', (tester) async {
+      var open = {'docs'};
+      await tester.pumpWidget(
+        StatefulBuilder(
+          builder: (context, setState) => _tree(
+            nodes: const [
+              StratumTreeNode(
+                id: 'docs',
+                label: 'Documents',
+                children: [
+                  StratumTreeNode(id: 'invoices', label: 'Invoices'),
+                  StratumTreeNode(id: 'receipts', label: 'Receipts'),
+                ],
+              ),
+              StratumTreeNode(id: 'pics', label: 'Pictures'),
+              StratumTreeNode(id: 'music', label: 'Music'),
+              StratumTreeNode(id: 'video', label: 'Video'),
+            ],
+            expandedIds: open,
+            selectedId: 'pics',
+            onExpandChanged: (id, expanded) =>
+                setState(() => open = expanded ? {id} : {}),
+            theme: theme,
+          ),
+        ),
+      );
+      final selectedFill = paintedFill(tester, _rowOf('Pictures'));
+      expect(selectedFill?.a, greaterThan(0));
+
+      await tester.tap(_chevronOf('Documents'));
+      final picturesFills = <Color?>{};
+      final filled = <String>{};
+      for (var i = 0; i < framesPastSlide; i++) {
+        await tester.pump(frame);
+        picturesFills.add(paintedFill(tester, _rowOf('Pictures')));
+        for (final label in ['Music', 'Video']) {
+          final fill = paintedFill(tester, _rowOf(label));
+          if (fill != null && fill.a > 0) filled.add(label);
+        }
+      }
+
+      expect(find.text('Invoices'), findsNothing);
+      expect(picturesFills, {selectedFill});
+      expect(filled, isEmpty);
+    });
+
+    testWidgets('a close leaves the chevron of an open folder below still', (
+      tester,
+    ) async {
+      Widget folders(Set<String> expandedIds) => _tree(
+        nodes: const [
+          StratumTreeNode(
+            id: 'docs',
+            label: 'Documents',
+            children: [
+              StratumTreeNode(
+                id: 'sub',
+                label: 'Sub',
+                children: [StratumTreeNode(id: 'deep', label: 'Deep')],
+              ),
+            ],
+          ),
+          StratumTreeNode(
+            id: 'pics',
+            label: 'Pictures',
+            children: [StratumTreeNode(id: 'photo', label: 'Photo')],
+          ),
+        ],
+        expandedIds: expandedIds,
+        theme: theme,
+      );
+      await tester.pumpWidget(folders({'docs', 'pics'}));
+      final atRest = _chevronAngle(tester, _rowOf('Pictures'));
+
+      await tester.pumpWidget(folders({'pics'}));
+      final angles = <double>{};
+      for (var i = 0; i < framesPastSlide; i++) {
+        await tester.pump(frame);
+        angles.add(_chevronAngle(tester, _rowOf('Pictures')));
+      }
+
+      expect(find.text('Sub'), findsNothing);
+      expect(angles, {atRest});
+    });
   });
+
+  group('a folder that holds open folders', () {
+    const slide = Duration(milliseconds: 400);
+    const frame = Duration(milliseconds: 16);
+    final framesPastSlide = slide.inMilliseconds ~/ frame.inMilliseconds + 4;
+    final theme = motionTheme(normal: slide * 2, fast: slide);
+
+    List<StratumTreeNode> library({bool captions = false, int tracks = 7}) => [
+      StratumTreeNode(
+        id: 'music',
+        label: 'Music',
+        children: [
+          const StratumTreeNode(
+            id: 'band',
+            label: 'GarageBand',
+            expandable: true,
+          ),
+          StratumTreeNode(
+            id: 'itunes',
+            label: 'iTunes',
+            children: [
+              for (var i = 0; i < tracks; i++)
+                StratumTreeNode(
+                  id: 'track$i',
+                  label: 'Track $i',
+                  bottomCaption: captions && i.isEven ? '2.4 MB' : null,
+                ),
+            ],
+          ),
+        ],
+      ),
+      const StratumTreeNode(id: 'after', label: 'After'),
+    ];
+
+    Widget host(Set<String> expandedIds, {bool captions = false}) => _tree(
+      nodes: library(captions: captions),
+      expandedIds: expandedIds,
+      theme: theme,
+    );
+
+    double afterTop(WidgetTester tester) =>
+        tester.getTopLeft(_rowOf('After')).dy;
+
+    Future<double> restingTop(WidgetTester tester, Widget tree) async {
+      await tester.pumpWidget(tree);
+      await tester.pumpAndSettle();
+      return afterTop(tester);
+    }
+
+    Future<List<double>> tops(WidgetTester tester, int frames) async {
+      final seen = <double>[];
+      for (var i = 0; i < frames; i++) {
+        await tester.pump(frame);
+        seen.add(afterTop(tester));
+      }
+      return seen;
+    }
+
+    double curveStep(double distance) =>
+        _curveStep(distance, slide: slide, frame: frame);
+
+    /// Asserts that [seen] runs from [start] to [end] one way, in steps no
+    /// longer than [maxStep], and lands on [end].
+    void expectSlide(
+      List<double> seen, {
+      required double start,
+      required double end,
+      required double maxStep,
+    }) {
+      final way = (end - start).sign;
+      var last = start;
+      for (final top in seen) {
+        expect(
+          (top - last) * way,
+          greaterThanOrEqualTo(-0.01),
+          reason: '$seen',
+        );
+        expect((top - last).abs(), lessThan(maxStep + 0.5), reason: '$seen');
+        last = top;
+      }
+      expect(seen.last, closeTo(end, 0.01));
+    }
+
+    for (final captions in [false, true]) {
+      for (final (motion, from, to) in [
+        ('closes', {'music', 'itunes'}, {'itunes'}),
+        ('opens', {'itunes'}, {'music', 'itunes'}),
+      ]) {
+        final rows = captions ? 'captioned' : 'plain';
+        testWidgets('$motion all the way, with $rows rows: the row after it '
+            'moves no farther in a frame than the curve allows and lands where '
+            'it rests', (tester) async {
+          final end = await restingTop(tester, host(to, captions: captions));
+          final start = await restingTop(
+            tester,
+            host(from, captions: captions),
+          );
+
+          await tester.pumpWidget(host(to, captions: captions));
+          final seen = await tops(tester, framesPastSlide);
+
+          expectSlide(
+            seen,
+            start: start,
+            end: end,
+            maxStep: curveStep(end - start),
+          );
+        });
+      }
+    }
+
+    // Two slides at once add up, so a frame can move twice one slide's step.
+    for (final (motion, from, first, to) in [
+      ('opens', <String>{}, {'music'}, {'music', 'itunes'}),
+      ('closes', {'music', 'itunes'}, {'music'}, <String>{}),
+    ]) {
+      for (final delay in [0, 8]) {
+        testWidgets('$motion with the folder inside it, $delay frames apart: '
+            'the row after them moves one way, with no jump, and lands where '
+            'it rests', (tester) async {
+          final end = await restingTop(tester, host(to));
+          final start = await restingTop(tester, host(from));
+
+          await tester.pumpWidget(host(delay == 0 ? to : first));
+          final seen = await tops(tester, delay);
+          await tester.pumpWidget(host(to));
+          seen.addAll(await tops(tester, framesPastSlide));
+
+          expectSlide(
+            seen,
+            start: start,
+            end: end,
+            maxStep: 2 * curveStep(end - start),
+          );
+        });
+      }
+    }
+
+    testWidgets('closes before the folder closing inside it ends, with no '
+        'error, and the row after them lands where it rests', (tester) async {
+      final end = await restingTop(tester, host({}));
+      await restingTop(tester, host({'music', 'itunes'}));
+
+      await tester.pumpWidget(host({'itunes'}));
+      await tops(tester, 8);
+      await tester.pumpWidget(host({}));
+      final seen = await tops(tester, framesPastSlide);
+
+      expect(tester.takeException(), isNull);
+      expect(seen.last, closeTo(end, 0.01));
+    });
+
+    testWidgets('a scroll in the middle of two slides moves the row after '
+        'them by the scroll and no more', (tester) async {
+      Widget short(Set<String> expandedIds) => _tree(
+        nodes: library(),
+        expandedIds: expandedIds,
+        theme: theme,
+        height: 400,
+      );
+      await tester.pumpWidget(short({}));
+      await tester.pumpWidget(short({'music', 'itunes'}));
+      await tops(tester, 12);
+      final before = afterTop(tester);
+
+      // Lays out again with no tick of either slide.
+      tester
+          .state<ScrollableState>(find.byType(Scrollable))
+          .position
+          .jumpTo(10);
+      tester.binding.rootPipelineOwner.flushLayout();
+
+      expect(afterTop(tester), closeTo(before - 10, 0.01));
+      await tester.pumpAndSettle();
+    });
+
+    for (final (motion, from, to) in [
+      ('closes', {'music', 'itunes'}, {'itunes'}),
+      ('opens', {'itunes'}, {'music', 'itunes'}),
+    ]) {
+      testWidgets('$motion all the way when it is taller than the view and its '
+          'cache: the row after it moves no farther in a frame than the curve '
+          'allows', (tester) async {
+        Widget tall(Set<String> expandedIds) => _tree(
+          nodes: library(tracks: 60),
+          expandedIds: expandedIds,
+          theme: theme,
+          height: 320,
+        );
+        // GarageBand, iTunes, and 60 tracks, each 48 px.
+        const distance = 62 * 48.0;
+        await tester.pumpWidget(tall({'itunes'}));
+        final closed = afterTop(tester);
+        await tester.pumpWidget(tall(from));
+        await tester.pumpAndSettle();
+
+        await tester.pumpWidget(tall(to));
+        final seen = <double>[];
+        for (var i = 0; i < framesPastSlide; i++) {
+          await tester.pump(frame);
+          if (_rowOf('After').evaluate().isNotEmpty) seen.add(afterTop(tester));
+        }
+
+        final way = motion == 'opens' ? 1 : -1;
+        var last = motion == 'opens' ? closed : seen.first;
+        for (final top in seen) {
+          expect((top - last) * way, greaterThanOrEqualTo(-0.01));
+          expect(
+            (top - last).abs(),
+            lessThan(curveStep(distance) + 0.5),
+            reason: '$seen',
+          );
+          last = top;
+        }
+        expect(seen.length, greaterThan(3), reason: '$seen');
+        if (motion == 'closes') expect(seen.last, closeTo(closed, 0.01));
+      });
+    }
+
+    testWidgets('closes and opens by the arrow keys and ends in view', (
+      tester,
+    ) async {
+      var open = {'itunes', 'music'};
+      await tester.pumpWidget(
+        MaterialApp(
+          home: Material(
+            child: StatefulBuilder(
+              builder: (context, setState) => _tree(
+                nodes: [
+                  for (var i = 0; i < 4; i++)
+                    StratumTreeNode(id: 'before$i', label: 'Before $i'),
+                  ...library(),
+                ],
+                expandedIds: open,
+                height: 200,
+                theme: theme,
+                onExpandChanged: (id, expanded) => setState(
+                  () => open = expanded ? {...open, id} : open.difference({id}),
+                ),
+              ),
+            ),
+          ),
+        ),
+      );
+      await tester.sendKeyEvent(LogicalKeyboardKey.tab);
+      for (var i = 0; i < 4; i++) {
+        await tester.sendKeyEvent(LogicalKeyboardKey.arrowDown);
+      }
+      await tester.pumpAndSettle();
+      Rect view() => tester.getRect(find.byType(StratumTreeView));
+
+      for (final key in [
+        LogicalKeyboardKey.arrowLeft,
+        LogicalKeyboardKey.arrowRight,
+      ]) {
+        await tester.sendKeyEvent(key);
+        await tester.pumpAndSettle();
+
+        final music = tester.getRect(_rowOf('Music'));
+        expect(music.top, greaterThanOrEqualTo(view().top - 0.01));
+        expect(
+          music.bottom,
+          lessThanOrEqualTo(view().bottom + 0.01),
+          reason: '$key $music ${view()}',
+        );
+      }
+    });
+  });
+
+  group('a folder far outside the view', () {
+    const slide = Duration(milliseconds: 400);
+    const frame = Duration(milliseconds: 16);
+    final framesPastSlide = slide.inMilliseconds ~/ frame.inMilliseconds + 4;
+    final theme = motionTheme(normal: slide * 2, fast: slide);
+    // Rows of 48 px that a 300 px view holds whole or in part.
+    const rowsThatFill = 6;
+
+    StratumTreeNode folder(String id) => StratumTreeNode(
+      id: id,
+      label: id,
+      children: [
+        for (var i = 0; i < 7; i++)
+          StratumTreeNode(id: '$id$i', label: '$id $i'),
+      ],
+    );
+
+    List<StratumTreeNode> leaves(String name, int count) => [
+      for (var i = 0; i < count; i++)
+        StratumTreeNode(id: '$name$i', label: '$name $i'),
+    ];
+
+    Widget host(List<StratumTreeNode> nodes, Set<String> expandedIds) => _tree(
+      nodes: nodes,
+      expandedIds: expandedIds,
+      theme: theme,
+      height: 300,
+    );
+
+    ScrollPosition position(WidgetTester tester) =>
+        tester.state<ScrollableState>(find.byType(Scrollable)).position;
+
+    /// Where each row in view starts, by its label.
+    Map<String, double> topsInView(WidgetTester tester) {
+      final view = tester.getRect(find.byType(StratumTreeView));
+      return {
+        for (final row in _rows.evaluate())
+          if (tester.getRect(find.byWidget(row.widget)) case final rect
+              when rect.overlaps(view))
+            (row.widget as TreeViewRow).label: rect.top,
+      };
+    }
+
+    Future<void> expectRowsEveryFrame(WidgetTester tester) async {
+      for (var i = 0; i < framesPastSlide; i++) {
+        await tester.pump(frame);
+        expect(tester.takeException(), isNull);
+        expect(topsInView(tester).length, greaterThanOrEqualTo(rowsThatFill));
+      }
+    }
+
+    for (final (motion, from, to) in [
+      ('closes', {'top'}, <String>{}),
+      ('opens', <String>{}, {'top'}),
+    ]) {
+      testWidgets('scrolled away above, it $motion by expandedIds and moves '
+          'the rows in view along its slide', (tester) async {
+        final nodes = [folder('top'), ...leaves('leaf', 60)];
+        await tester.pumpWidget(host(nodes, from));
+        position(tester).jumpTo(1000);
+        await tester.pumpAndSettle();
+        // 7 rows of 48 px.
+        final maxStep = _curveStep(7 * 48, slide: slide, frame: frame);
+
+        await tester.pumpWidget(host(nodes, to));
+        var last = topsInView(tester);
+        for (var i = 0; i < framesPastSlide; i++) {
+          await tester.pump(frame);
+          final now = topsInView(tester);
+          expect(tester.takeException(), isNull);
+          expect(now.length, greaterThanOrEqualTo(rowsThatFill));
+          for (final MapEntry(key: row, value: top) in now.entries) {
+            expect(
+              (top - (last[row] ?? top)).abs(),
+              lessThan(maxStep + 0.5),
+              reason: 'frame $i, $row',
+            );
+          }
+          last = now;
+        }
+      });
+    }
+
+    for (final (motion, from, to) in [
+      ('closes', {'top'}, <String>{}),
+      ('opens', <String>{}, {'top'}),
+    ]) {
+      testWidgets('as it $motion, the scroll extent is the sum of the heights '
+          'its rows show, up to the end of the slide and after it', (
+        tester,
+      ) async {
+        final nodes = [
+          StratumTreeNode(id: 'top', label: 'top', children: leaves('in ', 3)),
+          ...leaves('leaf', 60),
+        ];
+        await tester.pumpWidget(host(nodes, from));
+
+        await tester.pumpWidget(host(nodes, to));
+
+        for (var i = 0; i < framesPastSlide; i++) {
+          await tester.pump(frame);
+          final aboveLeaves =
+              tester.getTopLeft(_rowOf('leaf 0')).dy -
+              tester.getTopLeft(find.byType(StratumTreeView)).dy;
+          expect(
+            position(tester).maxScrollExtent,
+            closeTo(aboveLeaves + 60 * 48 - 300, 0.01),
+            reason: 'frame $i',
+          );
+        }
+        expect(tester.takeException(), isNull);
+      });
+    }
+
+    // Rows with a bottom caption, which are taller, above 40 plain ones.
+    Widget mixed(
+      Set<String> expandedIds, {
+      StratumThemeData? look,
+      WidgetSize size = WidgetSize.large,
+    }) => _tree(
+      nodes: [
+        StratumTreeNode(
+          id: 'top',
+          label: 'top',
+          bottomCaption: 'caption',
+          children: leaves('in ', 2),
+        ),
+        for (final leaf in leaves('tall', 5))
+          leaf.copyWith(bottomCaption: 'caption'),
+        ...leaves('leaf', 40),
+      ],
+      expandedIds: expandedIds,
+      theme: look ?? theme,
+      size: size,
+      height: 600,
+    );
+
+    void expectExactExtent(WidgetTester tester, String when) {
+      final aboveLeaves =
+          tester.getTopLeft(_rowOf('leaf 0')).dy -
+          tester.getTopLeft(find.byType(StratumTreeView)).dy;
+      expect(
+        position(tester).maxScrollExtent,
+        closeTo(aboveLeaves + 40 * 48 - 600, 0.01),
+        reason: when,
+      );
+    }
+
+    testWidgets('with rows of two heights, the scroll extent is their sum at '
+        'rest, on each frame of a slide, and after it', (tester) async {
+      await tester.pumpWidget(mixed({}));
+      expectExactExtent(tester, 'at rest');
+
+      for (final to in [
+        {'top'},
+        <String>{},
+      ]) {
+        await tester.pumpWidget(mixed(to));
+        for (var i = 0; i < framesPastSlide; i++) {
+          await tester.pump(frame);
+          expectExactExtent(tester, 'to $to, frame $i');
+        }
+      }
+    });
+
+    testWidgets('with rows of two heights, the scroll extent is their sum '
+        'after a folder opens and closes at once', (tester) async {
+      final still = motionTheme(fast: Duration.zero);
+      await tester.pumpWidget(mixed({}, look: still));
+
+      for (final to in [
+        {'top'},
+        <String>{},
+      ]) {
+        await tester.pumpWidget(mixed(to, look: still));
+        await tester.pump();
+        expect(_rowOf('in  0').evaluate(), hasLength(to.length));
+        expectExactExtent(tester, 'to $to');
+      }
+    });
+
+    testWidgets('with rows of two heights, the scroll extent follows a new row '
+        'height', (tester) async {
+      await tester.pumpWidget(mixed({}));
+      final large = position(tester).maxScrollExtent;
+
+      await tester.pumpWidget(mixed({}, size: WidgetSize.medium));
+
+      expect(position(tester).maxScrollExtent, lessThan(large));
+      expectExactExtent(tester, 'at medium');
+    });
+
+    testWidgets('scrolled to its end, the tree closes every folder with its '
+        'last row at the end of the view', (tester) async {
+      final nodes = [
+        for (final name in ['a', 'b', 'c']) folder(name),
+        ...leaves('leaf', 6),
+      ];
+      await tester.pumpWidget(host(nodes, {'a', 'b', 'c'}));
+      position(tester).jumpTo(position(tester).maxScrollExtent);
+      await tester.pumpAndSettle();
+      final end = tester.getRect(find.byType(StratumTreeView)).bottom;
+      expect(tester.getRect(_rowOf('leaf 5')).bottom, closeTo(end, 0.01));
+
+      await tester.pumpWidget(host(nodes, {}));
+
+      for (var i = 0; i < framesPastSlide; i++) {
+        await tester.pump(frame);
+        expect(
+          tester.getRect(_rowOf('leaf 5')).bottom,
+          closeTo(end, 0.01),
+          reason: 'frame $i',
+        );
+      }
+    });
+
+    testWidgets('two folders below, opened at once, draw with no error and no '
+        'blank frame', (tester) async {
+      final nodes = [
+        ...leaves('leaf', 30),
+        folder('first'),
+        folder('second'),
+        ...leaves('tail', 10),
+      ];
+      await tester.pumpWidget(host(nodes, {}));
+
+      await tester.pumpWidget(host(nodes, {'first', 'second'}));
+
+      await expectRowsEveryFrame(tester);
+    });
+
+    testWidgets('closing above, it leaves a folder closing in view to move by '
+        'a scroll and no more', (tester) async {
+      final nodes = [
+        folder('top'),
+        ...leaves('leaf', 20),
+        folder('low'),
+        ...leaves('tail', 10),
+      ];
+      await tester.pumpWidget(host(nodes, {'top', 'low'}));
+      position(tester).jumpTo(1450);
+      await tester.pumpAndSettle();
+      await tester.pumpWidget(host(nodes, {}));
+      for (var i = 0; i < 8; i++) {
+        await tester.pump(frame);
+      }
+      final before = tester.getTopLeft(_rowOf('tail 0')).dy;
+
+      // Lays out again with no tick of the slide.
+      position(tester).jumpTo(1460);
+      tester.binding.rootPipelineOwner.flushLayout();
+
+      expect(
+        tester.getTopLeft(_rowOf('tail 0')).dy,
+        closeTo(before - 10, 0.01),
+      );
+      await tester.pumpAndSettle();
+      expect(tester.takeException(), isNull);
+    });
+
+    testWidgets('opened below the window while a folder above it opens and '
+        'turns back, it draws with no error and no blank frame', (
+      tester,
+    ) async {
+      final nodes = [
+        for (var i = 0; i < 40; i++)
+          StratumTreeNode(
+            id: 'f$i',
+            label: 'f$i',
+            children: leaves('f$i child ', i == 0 ? 5 : 2),
+          ),
+      ];
+      await tester.pumpWidget(host(nodes, {}));
+      await tester.pumpWidget(host(nodes, {'f30'}));
+      for (var i = 0; i < 3; i++) {
+        await tester.pump(frame);
+      }
+      await tester.pumpWidget(host(nodes, {'f0', 'f30'}));
+      for (var i = 0; i < 6; i++) {
+        await tester.pump(frame);
+      }
+
+      await tester.pumpWidget(host(nodes, {'f30'}));
+
+      await expectRowsEveryFrame(tester);
+    });
+
+    testWidgets('scrolled away above and back while it closes, it is as far in '
+        'as its slide', (tester) async {
+      final nodes = [
+        StratumTreeNode(id: 'top', label: 'top', children: leaves('in ', 3)),
+        ...leaves('leaf', 40),
+      ];
+      await tester.pumpWidget(host(nodes, {'top'}));
+      double firstLeaf() =>
+          tester.getTopLeft(_rowOf('leaf 0')).dy -
+          tester.getTopLeft(find.byType(StratumTreeView)).dy;
+      final open = firstLeaf();
+      await tester.pumpWidget(host(nodes, {}));
+      for (var i = 0; i < 8; i++) {
+        await tester.pump(frame);
+      }
+
+      position(tester).jumpTo(900);
+      await tester.pump(frame);
+      position(tester).jumpTo(0);
+      await tester.pump(frame);
+
+      // The first of the 10 frames starts the slide.
+      final out = Curves.easeInOutSine.transform(
+        1 - 9 * frame.inMilliseconds / slide.inMilliseconds,
+      );
+      expect(firstLeaf(), closeTo(open - 3 * 48 * (1 - out), 0.01));
+      await tester.pumpAndSettle();
+      expect(firstLeaf(), closeTo(open - 3 * 48, 0.01));
+    });
+
+    // Under 10 rows and then 13, the nested folder is past the window's end
+    // while they are open and before it while they are closed.
+    final library = [
+      StratumTreeNode(id: 'u', label: 'u', children: leaves('u child ', 10)),
+      StratumTreeNode(
+        id: 'o',
+        label: 'o',
+        children: [
+          ...leaves('o child ', 13),
+          StratumTreeNode(id: 'i', label: 'i', children: leaves('deep ', 10)),
+        ],
+      ),
+      const StratumTreeNode(id: 'after', label: 'After'),
+    ];
+    const all = {'u', 'o', 'i'};
+
+    double topOf(WidgetTester tester, String label) =>
+        tester.getTopLeft(_rowOf(label)).dy -
+        tester.getTopLeft(find.byType(StratumTreeView)).dy;
+
+    for (final (motion, from, to, turnedAt) in [
+      ('closing', all, <String>{}, null),
+      ('opening', <String>{}, all, null),
+      ('closing and opening again', all, <String>{}, 19),
+      ('opening and closing again', <String>{}, all, 10),
+    ]) {
+      testWidgets('$motion every folder, a nested one crossing the window end '
+          'moves the row after it by its slide and no more', (tester) async {
+        Widget tall(Set<String> expandedIds) => _tree(
+          nodes: library,
+          expandedIds: expandedIds,
+          theme: theme,
+          height: 600,
+        );
+        await tester.pumpWidget(tall(from));
+
+        await tester.pumpWidget(tall(to));
+        var checked = 0;
+        for (var i = 0; i < framesPastSlide + (turnedAt ?? 0); i++) {
+          if (i == turnedAt) await tester.pumpWidget(tall(from));
+          await tester.pump(frame);
+          if (_rowOf('After').evaluate().isEmpty) continue;
+          // How far out the first folder is, read from the row under it.
+          final out = (topOf(tester, 'o') - 48) / 480;
+          if (out <= 0 || out >= 1) continue;
+          checked++;
+          expect(
+            topOf(tester, 'After'),
+            closeTo(96 + 1152 * out + 480 * out * out, 0.5),
+            reason: 'out $out',
+          );
+        }
+
+        expect(checked, greaterThan(3));
+        expect(tester.takeException(), isNull);
+      });
+    }
+
+    testWidgets('closing every folder, one that starts below the window comes '
+        'into view as far in as the folder above it', (tester) async {
+      Widget tall(Set<String> expandedIds) => _tree(
+        nodes: [
+          StratumTreeNode(id: 'u', label: 'u', children: leaves('u row ', 20)),
+          StratumTreeNode(id: 'g', label: 'g', children: leaves('g row ', 10)),
+          const StratumTreeNode(id: 'after', label: 'After'),
+        ],
+        expandedIds: expandedIds,
+        theme: theme,
+        height: 600,
+      );
+      await tester.pumpWidget(tall({'u', 'g'}));
+
+      await tester.pumpWidget(tall({}));
+      var checked = 0;
+      for (var i = 0; i < framesPastSlide; i++) {
+        await tester.pump(frame);
+        if (_rowOf('After').evaluate().isEmpty) continue;
+        checked++;
+        final out = (topOf(tester, 'g') - 48) / (20 * 48);
+        expect(
+          topOf(tester, 'After'),
+          closeTo(96 + 30 * 48 * out, 0.5),
+          reason: 'out $out',
+        );
+      }
+
+      expect(checked, greaterThan(3));
+      expect(topOf(tester, 'After'), closeTo(96, 0.01));
+    });
+
+    // The part of a slide one frame covers.
+    final share = frame.inMilliseconds / slide.inMilliseconds;
+    double easedAt(double clock) =>
+        Curves.easeInOutSine.transform(clock.clamp(0, 1));
+
+    testWidgets('turned back while its tickers rest, it slides itself and no '
+        'other folder', (tester) async {
+      final nodes = [
+        StratumTreeNode(id: 'a', label: 'a', children: leaves('a row ', 3)),
+        StratumTreeNode(id: 'c', label: 'c', children: leaves('c row ', 2)),
+        StratumTreeNode(id: 'd', label: 'd', children: leaves('d row ', 2)),
+      ];
+      Widget covered(Set<String> expandedIds, {bool ticks = true}) =>
+          TickerMode(enabled: ticks, child: host(nodes, expandedIds));
+      await tester.pumpWidget(covered({'a', 'c', 'd'}));
+      await tester.pumpWidget(covered({'a', 'd'}));
+      await tester.pump(frame);
+      await tester.pump(frame);
+      await tester.pumpWidget(covered({'d'}));
+      for (var i = 0; i < 6; i++) {
+        await tester.pump(frame);
+      }
+      await tester.pumpWidget(covered({'d'}, ticks: false));
+      await tester.pumpWidget(covered({'c', 'd'}, ticks: false));
+      await tester.pump(slide);
+
+      await tester.pumpWidget(covered({'c', 'd'}));
+
+      // `c` was 7 frames in when it was turned back, and `a` is shut by now.
+      for (var i = 0; i < framesPastSlide; i++) {
+        await tester.pump(frame);
+        final out = easedAt(1 - (7 - i) * share);
+        expect(topOf(tester, 'd'), closeTo(48 * 2 + 48 * 2 * out, 0.01));
+        expect(topOf(tester, 'd row  0') - topOf(tester, 'd'), 48);
+      }
+      expect(tester.takeException(), isNull);
+      expect(topOf(tester, 'd'), 48 * 4);
+    });
+
+    final siblings = [
+      StratumTreeNode(id: 'a', label: 'a', children: leaves('a row ', 3)),
+      StratumTreeNode(id: 'b', label: 'b', children: leaves('b row ', 2)),
+      const StratumTreeNode(id: 'after', label: 'After'),
+    ];
+
+    for (final (turn, start, turned, ticks) in [
+      ('closed and opened again in the next frame', {'a', 'b'}, {'b'}, true),
+      (
+        'closed and opened again while its tickers rest',
+        {'a', 'b'},
+        {'b'},
+        false,
+      ),
+      (
+        'opened and closed again while its tickers rest',
+        {'b'},
+        {'a', 'b'},
+        false,
+      ),
+    ]) {
+      testWidgets('$turn, it stays as it is while the next folder closes along '
+          'its own slide', (tester) async {
+        Widget tree(Set<String> expandedIds, {bool ticks = true}) => TickerMode(
+          enabled: ticks,
+          child: _tree(
+            nodes: siblings,
+            expandedIds: expandedIds,
+            theme: theme,
+            height: 400,
+          ),
+        );
+        await tester.pumpWidget(tree(start));
+        await tester.pumpWidget(tree(turned, ticks: ticks));
+        if (!ticks) await tester.pump(slide);
+        await tester.pumpWidget(tree(start, ticks: ticks));
+        if (!ticks) await tester.pump(slide);
+        final next = 48.0 * (start.contains('a') ? 4 : 1);
+
+        await tester.pumpWidget(tree(start.difference({'b'})));
+
+        for (var i = 0; i < framesPastSlide; i++) {
+          await tester.pump(frame);
+          final out = easedAt(1 - i * share);
+          expect(topOf(tester, 'b'), closeTo(next, 0.01), reason: 'frame $i');
+          expect(
+            topOf(tester, 'After'),
+            closeTo(next + 48 + 48 * 2 * out, 0.01),
+            reason: 'frame $i',
+          );
+        }
+        expect(tester.takeException(), isNull);
+      });
+    }
+
+    testWidgets('turned back in the middle of its slide as another turns back '
+        'at rest, it and a third folder each keep their own slide', (
+      tester,
+    ) async {
+      final nodes = [
+        StratumTreeNode(id: 'x', label: 'x', children: leaves('x row ', 1)),
+        StratumTreeNode(id: 'y', label: 'y', children: leaves('y row ', 2)),
+        StratumTreeNode(id: 'z', label: 'z', children: leaves('z row ', 3)),
+        const StratumTreeNode(id: 'after', label: 'After'),
+      ];
+      Widget tree(Set<String> expandedIds, {bool ticks = true}) => TickerMode(
+        enabled: ticks,
+        child: _tree(
+          nodes: nodes,
+          expandedIds: expandedIds,
+          theme: theme,
+          height: 600,
+        ),
+      );
+      await tester.pumpWidget(tree({'x', 'y', 'z'}));
+      await tester.pumpWidget(tree({'x', 'y'}));
+      // The first frame starts the slide, so `z` is 4 frames in.
+      for (var i = 0; i < 5; i++) {
+        await tester.pump(frame);
+      }
+      await tester.pumpWidget(tree({}, ticks: false));
+      await tester.pump(frame);
+      await tester.pumpWidget(tree({'x', 'z'}, ticks: false));
+      await tester.pump(frame);
+
+      await tester.pumpWidget(tree({'x', 'z'}));
+
+      for (var i = 0; i < framesPastSlide; i++) {
+        await tester.pump(frame);
+        final z = 48 * 3 + 48 * 2 * easedAt(1 - i * share);
+        final after = z + 48 + 48 * 3 * easedAt(1 - (4 - i) * share);
+        expect(topOf(tester, 'y'), closeTo(48 * 2, 0.01));
+        expect(topOf(tester, 'z'), closeTo(z, 0.01), reason: 'frame $i');
+        expect(
+          topOf(tester, 'After'),
+          closeTo(after, 0.01),
+          reason: 'frame $i',
+        );
+      }
+      expect(tester.takeException(), isNull);
+    });
+  });
+
+  testWidgets('a scroll measures no row out of view again', (tester) async {
+    final tree = [for (var i = 0; i < 100; i++) TreeSliverNode<String>('$i')];
+    final scroll = ScrollController();
+    addTearDown(scroll.dispose);
+    var lastRowMeasured = 0;
+    await tester.pumpWidget(
+      themedHost(
+        CustomScrollView(
+          controller: scroll,
+          slivers: [
+            TreeRowSlide(
+              tree: tree,
+              controller: TreeSliverController(),
+              animationStyle: AnimationStyle.noAnimation,
+              extentOf: (node) {
+                if (node == tree.last) lastRowMeasured++;
+                return 48;
+              },
+              rowBuilder: (_, _, _) => const SizedBox.shrink(),
+            ),
+          ],
+        ),
+      ),
+    );
+    expect(lastRowMeasured, 1);
+
+    scroll.jumpTo(100);
+    await tester.pump();
+
+    expect(lastRowMeasured, 1);
+  });
+
+  testWidgets('a sliding folder of rows with no height draws with no error', (
+    tester,
+  ) async {
+    final controller = TreeSliverController();
+    final tree = [
+      TreeSliverNode<String>('a', children: [TreeSliverNode<String>('b')]),
+    ];
+    await tester.pumpWidget(
+      themedHost(
+        CustomScrollView(
+          slivers: [
+            TreeRowSlide(
+              tree: tree,
+              controller: controller,
+              animationStyle: const AnimationStyle(
+                duration: Duration(milliseconds: 400),
+              ),
+              extentOf: (_) => 0,
+              rowBuilder: (_, _, _) => const SizedBox.shrink(),
+            ),
+          ],
+        ),
+      ),
+    );
+
+    controller.toggleNode(tree.first);
+    for (var i = 0; i < 4; i++) {
+      await tester.pump(const Duration(milliseconds: 16));
+      expect(tester.takeException(), isNull);
+    }
+    await tester.pumpAndSettle();
+  });
+
+  for (final (look, theme) in [
+    ('light', defaultThemeSet.light),
+    ('dark', defaultThemeSet.dark!),
+  ]) {
+    testWidgets('in the $look theme the chevron takes the secondary icon color '
+        'and a disabled one the primary, beside an icon and a label in their '
+        'primary color', (tester) async {
+      const mark = Key('mark');
+      const child = [StratumTreeNode(id: 'child', label: 'Child')];
+      await tester.pumpWidget(
+        _tree(
+          nodes: [
+            const StratumTreeNode(id: 'shut', label: 'Shut', children: child),
+            StratumTreeNode(
+              id: 'open',
+              label: 'Open',
+              icon: const Icon(PhosphorIconsRegular.x, key: mark),
+              children: [for (final node in child) node.copyWith(id: 'inner')],
+            ),
+            const StratumTreeNode(
+              id: 'off',
+              label: 'Off',
+              expandable: true,
+              disabled: true,
+            ),
+          ],
+          expandedIds: {'open'},
+          selectedId: 'open',
+          onExpandChanged: (_, _) {},
+          theme: theme,
+        ),
+      );
+      final colors = _tokens(tester, _rows.first).color;
+      final secondary = isSameColorAs(colors.icon.defaults.secondary);
+      Color caret(String label) => _caretPainter(tester, _rowOf(label)).color;
+
+      expect(caret('Shut'), secondary);
+      expect(caret('Open'), secondary, reason: 'open and selected');
+      expect(caret('Off'), isSameColorAs(colors.icon.defaults.primary));
+      expect(
+        IconTheme.of(tester.element(find.byKey(mark))).color,
+        colors.icon.defaults.primary,
+      );
+      expect(
+        tester.widget<Text>(find.text('Open')).style!.color,
+        colors.text.defaults.primary,
+      );
+
+      await hoverOver(tester, _chevronOf('Shut'));
+      await tester.pumpAndSettle();
+      expect(caret('Shut'), secondary, reason: 'hovered');
+      final press = await tester.press(_chevronOf('Shut'));
+      await tester.pump(const Duration(milliseconds: 200));
+      expect(caret('Shut'), secondary, reason: 'pressed');
+      await press.up();
+      await tester.pumpAndSettle();
+    });
+  }
 
   group('chevron taps', () {
     testWidgets('a chevron tap with no onExpandChanged selects the row', (
@@ -1896,7 +3152,7 @@ void main() {
       );
       await tester.pump();
       expect(selected, ['on']);
-      expect(changes, [('on', true), ('on', true)]);
+      expect(changes, [('on', true)]);
     });
 
     testWidgets('a disabled row draws dim and an enabled row draws at full '
@@ -2507,6 +3763,37 @@ void main() {
       handle.dispose();
     });
 
+    testWidgets('contrast in every theme: the chevron stands at least 3 to 1 '
+        'on a plain row and on the selected one', (tester) async {
+      double contrast(Color ink, Color page) {
+        final shown = Color.alphaBlend(ink, page).computeLuminance();
+        final back = page.computeLuminance();
+        return (math.max(shown, back) + 0.05) / (math.min(shown, back) + 0.05);
+      }
+
+      final themes = [
+        defaultThemeSet.light,
+        defaultThemeSet.dark,
+        defaultThemeSet.highContrastLight,
+        defaultThemeSet.highContrastDark,
+      ].nonNulls;
+      for (final (index, theme) in themes.indexed) {
+        await tester.pumpWidget(_tree(theme: theme));
+        await tester.pumpAndSettle();
+        final page = theme.color.background.defaults.normal;
+        final selected = Color.alphaBlend(theme.color.state.pressLight, page);
+        final caret = _caretPainter(tester, _rowOf('Documents')).color;
+
+        for (final back in [page, selected]) {
+          expect(
+            contrast(caret, back),
+            greaterThanOrEqualTo(3),
+            reason: 'theme $index on $back',
+          );
+        }
+      }
+    });
+
     testWidgets('theme look: the label color follows the theme', (
       tester,
     ) async {
@@ -2746,6 +4033,7 @@ void main() {
       ValueChanged<String>? onSelected,
       void Function(String id, bool expanded)? onExpandChanged,
       TextDirection textDirection = TextDirection.ltr,
+      StratumTreeRowTapAction rowTapAction = StratumTreeRowTapAction.select,
     }) => Shortcuts(
       shortcuts: WidgetsApp.defaultShortcuts,
       child: Actions(
@@ -2762,6 +4050,7 @@ void main() {
                 onSelected: onSelected,
                 onExpandChanged: onExpandChanged,
                 textDirection: textDirection,
+                rowTapAction: rowTapAction,
               ),
               Positioned(
                 left: 0,
@@ -2898,6 +4187,7 @@ void main() {
             builder: (context, setState) {
               rebuild = setState;
               return keyed(
+                rowTapAction: StratumTreeRowTapAction.toggle,
                 expandedIds: open,
                 onSelected: (_) {},
                 onExpandChanged: (id, expanded) => rebuild(
@@ -3127,29 +4417,34 @@ void main() {
       expect(selected, ['receipts']);
     });
 
-    testWidgets('keyboard and focus: Enter on an expandable row selects it '
-        'and opens or closes it, and on a leaf row only selects', (
-      tester,
-    ) async {
-      final selected = <String>[];
-      final calls = <(String, bool)>[];
-      await tester.pumpWidget(
-        keyed(
-          onSelected: selected.add,
-          onExpandChanged: (id, expanded) => calls.add((id, expanded)),
-        ),
-      );
-      await press(tester, LogicalKeyboardKey.tab);
+    for (final action in StratumTreeRowTapAction.values) {
+      testWidgets('keyboard and focus: under a ${action.name} row tap, Enter '
+          'on an expandable row does what a tap does, and on a leaf row '
+          'selects', (tester) async {
+        final selected = <String>[];
+        final calls = <(String, bool)>[];
+        await tester.pumpWidget(
+          keyed(
+            rowTapAction: action,
+            onSelected: selected.add,
+            onExpandChanged: (id, expanded) => calls.add((id, expanded)),
+          ),
+        );
+        await press(tester, LogicalKeyboardKey.tab);
+        final selects = action == StratumTreeRowTapAction.select;
+        final onDocs = [if (selects) 'docs'];
+        final asked = [if (!selects) ('docs', false)];
 
-      await press(tester, LogicalKeyboardKey.enter);
-      expect(selected, ['docs']);
-      expect(calls, [('docs', false)]);
+        await press(tester, LogicalKeyboardKey.enter);
+        expect(selected, onDocs);
+        expect(calls, asked);
 
-      await press(tester, LogicalKeyboardKey.arrowDown);
-      await press(tester, LogicalKeyboardKey.enter);
-      expect(selected, ['docs', 'invoices']);
-      expect(calls, [('docs', false)]);
-    });
+        await press(tester, LogicalKeyboardKey.arrowDown);
+        await press(tester, LogicalKeyboardKey.enter);
+        expect(selected, [...onDocs, 'invoices']);
+        expect(calls, asked);
+      });
+    }
 
     testWidgets('keyboard and focus: Tab enters on a selected row far below '
         'the viewport and scrolls it into view', (tester) async {
@@ -3299,8 +4594,9 @@ void main() {
       await tester.sendKeyRepeatEvent(LogicalKeyboardKey.enter);
       await tester.sendKeyUpEvent(LogicalKeyboardKey.enter);
 
-      // One ask from the arrow and one from Enter, however long each is held.
-      expect(calls, [('docs', true), ('docs', true)]);
+      // One ask from the arrow and one select from Enter, however long each
+      // is held.
+      expect(calls, [('docs', true)]);
       expect(selected, ['docs']);
 
       await tester.pumpWidget(keyed());
@@ -3967,7 +5263,9 @@ void main() {
       bool showGuideLines = false,
       List<StratumTreeNode> nodes = _nodes,
       double height = 640,
+      StratumTreeRowTapAction rowTapAction = StratumTreeRowTapAction.select,
     }) => _tree(
+      rowTapAction: rowTapAction,
       size: size,
       nodes: nodes,
       onSelected: onSelected ?? (_) {},
@@ -4002,7 +5300,6 @@ void main() {
         for (final entry in _steps) {
           await tester.pumpWidget(tree(size: entry.size));
           await tester.pumpAndSettle();
-          final metrics = StratumTreeViewMetrics.of(entry.size);
 
           await expectLater(
             tester,
@@ -4021,11 +5318,10 @@ void main() {
             expect(_paintedSize(tester, row).height, painted);
             expect(tester.getCenter(_faceOf(row)).dy, tester.getCenter(row).dy);
           }
-          final chevron = find.byType(TreeExpandButton).first;
-          final fill = find
-              .descendant(of: chevron, matching: find.byType(ContainerLayout))
-              .last;
-          expect(tester.getSize(fill), Size.square(metrics.chevron));
+          expect(
+            tester.getSize(_buttonBoxOf(_rows.first)),
+            const Size.square(24),
+          );
           final target = tester.renderObject<RenderCloseTarget>(
             find.descendant(
               of: _rows.first,
@@ -4072,7 +5368,7 @@ void main() {
     );
 
     testWidgets('a tap beside the hit area of a chevron selects the row and '
-        'opens or closes it', (tester) async {
+        'does not open or close it', (tester) async {
       final selected = <String>[];
       final toggled = <String>[];
       await tester.pumpWidget(
@@ -4087,7 +5383,7 @@ void main() {
       await tester.tapAt(glyph.center + Offset(minimum.width / 2 + 6, 0));
 
       expect(selected, ['docs']);
-      expect(toggled, ['docs']);
+      expect(toggled, isEmpty);
     });
 
     testWidgets('a tap in the padding of a row, away from the chevron, '
@@ -4236,7 +5532,7 @@ void main() {
 
     testWidgets('a shape change in the middle of a slide lays the rows out '
         'as a fresh tree does', (tester) async {
-      final theme = motionTheme(normal: const Duration(milliseconds: 400));
+      final theme = motionTheme(fast: const Duration(milliseconds: 400));
       final grown = [
         ..._nodes,
         const StratumTreeNode(id: 'extra', label: 'Extra'),
@@ -5038,7 +6334,7 @@ void _slideReveal() {
         _FolderTree(page: page, leaves: 10, children: 12, open: true),
         theme: fakeTheme.copyWith(
           animation: fakeTheme.animation.copyWith(
-            normal: const AnimationStyle(curve: Curves.easeInOutSine),
+            fast: const AnimationStyle(curve: Curves.easeInOutSine),
           ),
         ),
       ),

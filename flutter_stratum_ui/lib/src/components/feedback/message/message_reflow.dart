@@ -34,7 +34,12 @@ class MessageReflow extends StatelessWidget {
     required this.gap,
     this.minHeight = 0,
     required this.actionsWrap,
+    this.hugsWidth = false,
   });
+
+  /// Whether the row is as wide as its parts, within the width it gets,
+  /// rather than filling it.
+  final bool hugsWidth;
 
   /// The icon and the text.
   final Widget message;
@@ -62,6 +67,7 @@ class MessageReflow extends StatelessWidget {
     gap: gap,
     minHeight: minHeight,
     actionsWrap: actionsWrap,
+    hugsWidth: hugsWidth,
     textDirection: Directionality.of(context),
     children: [message, ?actions, ?close],
   );
@@ -82,6 +88,7 @@ class MessageActionsWrap {
     required this.textLeastWidth,
     required this.lineHeight,
     required this.runGap,
+    required this.stackedBottomSpace,
   });
 
   /// The distance from the row's start edge to the text's, where the actions
@@ -97,16 +104,27 @@ class MessageActionsWrap {
   /// The space between the text and the actions under it.
   final double runGap;
 
+  /// The extra height under the actions once they sit under the text; 0
+  /// while they sit beside it.
+  final double stackedBottomSpace;
+
   @override
   bool operator ==(Object other) =>
       other is MessageActionsWrap &&
       other.inset == inset &&
       other.textLeastWidth == textLeastWidth &&
       other.lineHeight == lineHeight &&
-      other.runGap == runGap;
+      other.runGap == runGap &&
+      other.stackedBottomSpace == stackedBottomSpace;
 
   @override
-  int get hashCode => Object.hash(inset, textLeastWidth, lineHeight, runGap);
+  int get hashCode => Object.hash(
+    inset,
+    textLeastWidth,
+    lineHeight,
+    runGap,
+    stackedBottomSpace,
+  );
 }
 
 class _ReflowRow extends MultiChildRenderObjectWidget {
@@ -116,9 +134,12 @@ class _ReflowRow extends MultiChildRenderObjectWidget {
     required this.gap,
     required this.minHeight,
     required this.actionsWrap,
+    required this.hugsWidth,
     required this.textDirection,
     required super.children,
   });
+
+  final bool hugsWidth;
 
   final bool hasActions;
   final bool hasClose;
@@ -134,6 +155,7 @@ class _ReflowRow extends MultiChildRenderObjectWidget {
     gap: gap,
     minHeight: minHeight,
     actionsWrap: actionsWrap,
+    hugsWidth: hugsWidth,
     textDirection: textDirection,
   );
 
@@ -145,6 +167,7 @@ class _ReflowRow extends MultiChildRenderObjectWidget {
       ..gap = gap
       ..minHeight = minHeight
       ..actionsWrap = actionsWrap
+      ..hugsWidth = hugsWidth
       ..textDirection = textDirection;
   }
 }
@@ -186,8 +209,10 @@ class _RenderReflow extends RenderBox
     required double gap,
     required double minHeight,
     required MessageActionsWrap actionsWrap,
+    required bool hugsWidth,
     required TextDirection textDirection,
-  }) : _hasActions = hasActions,
+  }) : _hugsWidth = hugsWidth,
+       _hasActions = hasActions,
        _hasClose = hasClose,
        _gap = gap,
        _minHeight = minHeight,
@@ -229,6 +254,13 @@ class _RenderReflow extends RenderBox
     markNeedsLayout();
   }
 
+  bool _hugsWidth;
+  set hugsWidth(bool value) {
+    if (_hugsWidth == value) return;
+    _hugsWidth = value;
+    markNeedsLayout();
+  }
+
   TextDirection _textDirection;
   set textDirection(TextDirection value) {
     if (_textDirection == value) return;
@@ -263,7 +295,9 @@ class _RenderReflow extends RenderBox
     final message = parts.first;
     final actions = _hasActions ? parts[1] : null;
     final close = _hasClose ? parts.last : null;
-    final width = constraints.maxWidth;
+    final width = _hugsWidth
+        ? constraints.constrainWidth(computeMaxIntrinsicWidth(double.infinity))
+        : constraints.maxWidth;
     final natural = BoxConstraints(maxHeight: constraints.maxHeight);
     final closeSize = close == null ? null : measure(close, natural);
     final closeSlot = closeSize == null ? 0.0 : _gap + closeSize.width;
@@ -308,7 +342,7 @@ class _RenderReflow extends RenderBox
     final contentHeight = [
       firstRow,
       textBottom,
-      actionsTop + actionsHeight,
+      actionsTop + actionsHeight + (stacked ? wrap.stackedBottomSpace : 0),
     ].reduce(math.max);
     final size = constraints.constrain(
       Size(width, math.max(contentHeight, _minHeight)),

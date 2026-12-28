@@ -22,8 +22,8 @@ final StratumRichTooltipComponent =
       name: componentMeta.name ?? 'StratumRichTooltip',
       path: componentMeta.path ?? 'overlay',
       docsBuilder: componentMeta.docsBuilder,
-      docComment: r'''Draws the richer hint bubble: a title, a short body, and an optional image,
-shortcut, and up to two actions, with a pointing tail.
+      docComment: r'''Draws the richer hint bubble: a title, a short body, and an optional media
+preview, shortcut, and up to two actions, with a pointing tail.
 
 Also called: Rich Hint, Feature Callout. The bubble only draws; it places,
 opens, and closes nothing. Its width is the Figma width, or [customWidth]
@@ -50,14 +50,15 @@ than its parent allows, it keeps that height and scrolls its content.
 
 ## Accessibility
 
-- With no action, the bubble stays hidden from the screen reader: its text
-  names or describes the trigger, which carries the label
-- With an action, the bubble reads as a region named by [title], or by the
-  label of the trigger holding it when it has none; each action reads as a
-  button named by its label and takes a Tab stop in reading order; the
-  bubble adds no tap target of its own; a tap on the bubble or the shortcut
-  caps runs nothing
-- A scrolling bubble with no action takes no Tab stop for its scroll box
+- With no action and no preview that opens, the bubble stays hidden from
+  the screen reader: its text names or describes the trigger, which carries
+  the label
+- With an action or a preview that opens, the bubble reads as a region
+  named by [title], or by the label of the trigger holding it when it has
+  none; each action reads as a button named by its label and takes a Tab
+  stop in reading order; the bubble adds no tap target of its own; a tap on
+  the bubble or the shortcut caps runs nothing
+- A scrolling bubble with no control takes no Tab stop for its scroll box
 - Wraps its text and grows with it at a larger text scale
 - Moves and resizes nothing itself, so reduced motion changes nothing''',
       stories: [
@@ -90,7 +91,7 @@ class RichTooltipKnobsArgs extends StoryArgs<StratumRichTooltip> {
   RichTooltipKnobsArgs({
     required Arg<Preset<String>> title,
     required Arg<Preset<String>> description,
-    required Arg<Preset<StratumImage>> image,
+    required Arg<Preset<StratumMediaPreview>> image,
     required Arg<Preset<StratumKeyboardShortcut>> shortcut,
     required Arg<Preset<String>> primaryActionLabel,
     required Arg<Preset<String>> secondaryActionLabel,
@@ -131,7 +132,7 @@ class RichTooltipKnobsArgs extends StoryArgs<StratumRichTooltip> {
   RichTooltipKnobsArgs.fixed({
     required Preset<String> title,
     required Preset<String> description,
-    required Preset<StratumImage> image,
+    required Preset<StratumMediaPreview> image,
     required Preset<StratumKeyboardShortcut> shortcut,
     required Preset<String> primaryActionLabel,
     required Preset<String> secondaryActionLabel,
@@ -182,7 +183,7 @@ class RichTooltipKnobsArgs extends StoryArgs<StratumRichTooltip> {
 
   final Arg<Preset<String>> descriptionArg;
 
-  final Arg<Preset<StratumImage>> imageArg;
+  final Arg<Preset<StratumMediaPreview>> imageArg;
 
   final Arg<Preset<StratumKeyboardShortcut>> shortcutArg;
 
@@ -202,7 +203,7 @@ class RichTooltipKnobsArgs extends StoryArgs<StratumRichTooltip> {
 
   Preset<String> get description => descriptionArg.value;
 
-  Preset<StratumImage> get image => imageArg.value;
+  Preset<StratumMediaPreview> get image => imageArg.value;
 
   Preset<StratumKeyboardShortcut> get shortcut => shortcutArg.value;
 

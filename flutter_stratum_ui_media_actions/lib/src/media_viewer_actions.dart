@@ -8,6 +8,9 @@ import 'package:flutter_stratum_ui_media_actions/src/media_viewer_open_with_acti
 import 'package:flutter_stratum_ui_media_actions/src/media_viewer_share_action.dart';
 
 /// The ready actions of this package, to list in the viewer's actions.
+///
+/// List them as Download, Share, Copy, Open with, then the app's own, with
+/// Delete last: the bar draws the first two the item can take.
 abstract final class MediaViewerActions {
   /// Saves the item's file; a null [label] reads the built-in "Download".
   static MediaViewerAction download({String? label}) =>

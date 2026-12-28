@@ -54,6 +54,82 @@
   captions, the current cue shows above the controls, and C turns captions on or off.
 - New `StratumVideoPlayerStyle`, `StratumVideoPlayerMetrics`, and `StratumVideoPlayerCustomStyle`, the video
   player's three control styles, its lengths per size, and its own look.
+- The `outline` mark of `StratumFile` and `StratumFileIcon` is a white page in every theme, with the light theme's
+  border, label, and glyph colors. A dark theme drew it on the page color. The media viewer's file mark follows.
+- Fixed: the plain glyph of a file whose kind is unknown was drawn at half its color's opacity.
+- When an action in the media viewer succeeds, "Copied", "Saved", or the action's own success text shows as the compact
+  notice. Every other outcome shows as the inline row.
+- New `StratumToastLayout.compact`: a short notice drawn as a pill as wide as its icon and message. With a title, a
+  button, a link, or a solid placement it draws as the inline row. A compact notice that is not busy draws no close
+  button and takes no swipe. Your own `StratumToastHost.builder` look now gets `compact` too, from the media viewer's
+  success notices among others, so an exhaustive `switch` on `notice.layout` needs the new case.
+- Breaking: `StratumAlert`, `StratumInlineAlert`, `StratumCallout`, `StratumInlineCallout`, and the Toast draw two new
+  size steps. `WidgetSize.medium`, the usual default, and every smaller size draw Figma's medium look: a 20 px icon, a
+  14 px title, `radius.md` corners, and in the cards the icon centered on the first line, buttons 32 px high, not 40,
+  and tighter padding. The old medium look is now `size: WidgetSize.large`. `StratumToastMetrics.isSmallStep` is
+  renamed `isMediumStep`.
+- A notice icon takes the text shadow where the look gives its text one, on the strong info, negative, and positive
+  looks.
+- Fixed: the blur over the picture of a busy `StratumImage` or `StratumVideo` could fade it into the surface at its
+  edges.
+- Breaking: `StratumRichTooltip.image` changes type from `StratumImage?` to `StratumMediaPreview?`. A preview there
+  takes no `fileName` and no `onRemove`. One that opens makes the tooltip behave as one with an action, a press on it
+  leaves the tooltip open, and nothing closes the tooltip while a route such as the media viewer covers it.
+- New `StratumMediaPreview`, a small preview of a picture, clip, or file that draws the same `MediaViewerItem` the
+  media viewer takes, with an optional file name. A press opens the viewer on that one item, which enlarges from the
+  preview; `onPressed` runs in its place, and `opensViewer: false` draws the picture alone. `loading` and `progress`
+  show a bar over the file, a picture that cannot be shown says "Cannot preview", or draws a glyph in a box too small
+  for the words, and `onRemove` adds a remove button.
+- While a route covers an open `StratumPopoverContainer` popover, such as the media viewer, no press there closes it,
+  and it is still open when the route closes. A press in the viewer closed a popover in a nested navigator, and opening
+  its More menu closed any popover.
+- Breaking: `StratumMenuItem` rows change three parts. `badgeCount` is renamed `badge`, on group headings too, and takes
+  a `StratumMenuItemBadge`: pass `StratumMenuItemBadge.count(3)` for `badgeCount: 3`. `StratumMenuItemLead` is removed,
+  and `lead` takes a `StratumIconContent`: `StratumMenuItemLead.icon(icon)` becomes `StratumIconContent.icon(icon)`,
+  and `StratumMenuItemLead.avatar(name:, image:)` becomes `StratumIconContent.circleAvatar(initials:, image:)`, which
+  takes the initials, not the name. `StratumMenuItem.action` drops `right`; only a group heading takes one now.
+- A menu row's or group heading's `badge` can also show a short word, with `StratumMenuItemBadge.text('New')`, and its
+  `lead` an emoji or a squared avatar, styled by the new `leadStyle`. `StratumMenuItem.groupHeading` gains `lead`,
+  `leadStyle`, `right`, `submenu`, and `morePopover` with its `moreButtonLabel`, and an action row or a heading can hold
+  a `submenu` and a `morePopover` together.
+- In a menu row, a disabled checkbox, radio, or toggle no longer fades twice: it draws at 70 %, or at 20 % when checked.
+  The submenu caret draws a lighter line, and the checkbox, radio, or toggle keeps its colors while the row is hovered,
+  pressed, or highlighted, in the dropdown and `StratumCombobox` lists too.
+- A checkbox or radio row of a menu draws its control first, then its `lead`, then its text, in place of the lead
+  first. The option lists of `StratumDropdown`, `StratumTextDropdown`, `StratumIconDropdown`, and `StratumTagDropdown`
+  draw the same rows, so an option's `icon` now stands after the radio or checkbox.
+- The description of a toggle row in a menu now ends before the toggle, in place of running under it.
+- `StratumMenuItem.checkbox`, `.radio`, and `.toggle` take `onContentPressed`. Set it to split the row by a line into two
+  targets: the control sets the value as before, and the text runs `onContentPressed` and closes the menu. With null, the
+  default, the row stays one target. Keys that reach a split row land on its control, and the Left and Right Arrow keys
+  move focus between the control and the text.
+- Resting the pointer on a menu row that starts loading before the rest ends no longer moves focus to the row once it is
+  usable again.
+- Resting the pointer on a menu row that turns disabled before the rest ends no longer hides the focus border when a key
+  later reaches the row.
+- A menu's divider row is tighter at large: 12 px above and below the line in place of 16 px, 25 px high in all in
+  place of 33 px. Medium and small do not change.
+- The more button on a menu row or group heading draws three vertical dots, not horizontal ones, in the
+  secondary icon color, not the primary one, and rounds its corners by `radius.sm`, not `radius.xs`.
+- An anchored menu with no `customWidth` is at least 200 px wide at large, 180 px at medium, and 160 px at small, not
+  200 px at every size; the `StratumCombobox`, `StratumTextDropdown`, and `StratumIconDropdown` lists follow. On iOS
+  and Android the rows draw large, so it stays 200 px at every size.
+- A toast card too narrow for its icon and a readable text column (200 px at large, 180 px at medium) now draws the
+  icon above the text.
+- Toasts match the Figma look more closely: the strong accent draws its 1 px ring, the medium accent's bar curves with
+  the corners, and a strong notice with no kind draws readable buttons in the dark theme.
+- A large `StratumInlineAlert` pads its start side by `space.sm`, not `space.md`, the same as its end side.
+- At the default size an inline toast is at least 40 px high, not 48 px.
+- `context.showToast` and `StratumToastNotice` gain `isBusy`, for work that still runs: the notice draws a spinner in
+  its icon's place, a screen reader reads the loading label, and no close timer runs. Its close button and swipe work
+  even with `showCloseable: false`.
+- `context.showToast` and `StratumToastHostState.show` now return a `StratumToastController`. `update` replaces the
+  notice's content in place and starts its close time again; `close` closes it, or takes it out of the solid queue.
+  An outcome of a float notice behind others in a collapsed corner brings it to the front of its stack.
+- A busy notice the user closed, or a 4th notice in its corner pushed out, shows its outcome as a new notice: the
+  first `update` that is not busy.
+- On Android a screen reader now reads each notice from a live region, as it does an alert, since Android deprecates the
+  announcement the host sent before.
 - New `StratumTrackHorizontal` and `StratumTrackVertical`, bare slider tracks for one value or, with `.range`, two, to
   place inside a control of your own, and `StratumHorizontalSlider` and `StratumVerticalSlider`, whole sliders with
   boundary labels, ticks, and, on the horizontal one, a label and helper text. All four take `metrics`, a
@@ -64,18 +140,64 @@
   as `unknown_alias`.
 - New `StratumAlertModal`, an alert that asks the user to confirm one decision or acknowledge one outcome, and
   `showAlertModal`, which opens it in the look the window and the screen corners pick.
+- On web and desktop, a layout scroll view or scrolling box that scrolls sideways now shows the scrollbar while its
+  content overflows, so a mouse with no sideways wheel reaches the rest. A plain Flutter scroll view shows none inside a
+  layout view whose bar is on or `false`: use a layout view there, or wrap it in `StratumScrollbar`. Inside a
+  `PageViewLayout` with no `showScrollbar`, a plain sideways view draws one. Pass `showScrollbar: false` to turn the bar off.
+  The tab bar, the breadcrumb, the media viewer's thumbnails, and a page view show none, nor does the outer view of a
+  `NestedScrollViewLayout`. An app's own `scrollBehavior` decides for itself.
+- The sideways bar lies over the content, as a vertical one does. On a low row of controls, add bottom padding of the
+  bar's thickness (8 px, 15 px under the macOS look, 16 px under Windows), or pass `showScrollbar: false`.
+- A sideways layout view that your app wraps in `StratumScrollbar` now draws two bars: drop the wrapper, or pass
+  `showScrollbar: false`.
+- An app that passes `StratumScrollBehavior` to `MaterialApp` gets a Material scrollbar on each plain sideways scroll
+  view on web and desktop, a scrollable Material `TabBar` included.
+- On web and desktop, a chat code block keeps the bar below its code and the focus ring inside the block, which grows
+  by 1 px, 8 px under the macOS look, or 9 px under Windows, also when the code fits. The composer's chip row grows by
+  5 or 6 px under the macOS or Windows look, also when the chips fit.
+- With the Windows look, a scrollbar end arrow turns a page view by one page, and holding
+  it does not repeat.
+- A scroll view no longer jumps to its start or drops its items' State when `focusable` changes. A view that holds
+  focus as it stops taking focus keeps it until the next move and handles no key meanwhile.
 - On web and desktop, a key that a scrolling area cannot use goes on to the area around it, else to the platform
   default: Page Up, Page Down, Home, and End while its content fits, and Page Up or Page Down once it rests at that end,
   so an inner list no longer traps them. The arrows on an area that fits keep their platform default. A held page key
   stops at the end of the area that took the press. On Android and iOS this holds only between areas that are all set
-  `focusable: true`. A page view that takes keys and has no page count keeps End and moves nothing. On every platform,
-  inside an open menu, drawer, sheet, modal, popover, tooltip, media viewer, or update dialog, Page Up, Page Down, Home,
-  and End no longer scroll the page behind it.
+  `focusable: true`. A page view that takes keys and has no page count keeps End and moves nothing.
+- On every platform, a scroll key pressed inside an open menu, drawer, sheet, modal, popover, tooltip, media viewer, or
+  update dialog no longer scrolls the page behind it: Page Up, Page Down, Home, End, and an arrow that scrolls. That is
+  a plain arrow on web, and elsewhere one with Ctrl, or with Cmd on macOS and iOS. Page Up, Page Down, and the arrow
+  scroll the layer's primary scroll view, also from a control outside that view, such as a pinned button of a
+  `StratumPopover` or a control above the body of a modal, and jump it under reduced motion. When the key would scroll
+  the page and the layer has no such view, an app's own action for `ScrollIntent` is not run either.
 - On web and desktop a scrolling area, a scrolling box included, is a Tab stop only while it can scroll, so Tab passes
   over content that fits. Pass `focusable: true` to keep the stop. `ScrollFocus.focusable` widens from `bool` to
   `bool?`, where null is the platform default.
 - On web and desktop, when an open `StratumPopover` changes so that its content fits, focus moves from its scroll to its
   first control. It stayed on a scroll that could no longer move, or left the popover when its buttons were removed.
+- On web and desktop, a `StratumPopover` that opens above its trigger no longer keeps drawing frames while nothing
+  changes, nor does another scroll view that its parent lays out more than once in a frame.
+- An open `StratumPopover` keeps its reading place when its buttons change or the window is resized, where it jumped to
+  the top. It scrolls to a control only when the change hides the one that shows keyboard focus.
+- A tall `StratumPopover` now opens at its top each time, where it scrolled down to a first control below the fold, or
+  stood where it was left in a page under a `PageStorageKey`. With its first control out of view, focus starts on the
+  popover itself on Android and iOS, and on its scroll on web and desktop. A first control that shows still takes focus,
+  unless the buttons scroll with the content on web and desktop.
+- Tab and Shift+Tab in an open popover or rich tooltip visit each control once, in reading order, wherever its scroll
+  views stand. With a link far down the content of a `StratumPopover`, Tab went to the pinned buttons first, and the
+  order changed as focus scrolled the content. From a control that a lazy list keeps alive off screen, they now scroll
+  back to it and go on from there, as elsewhere.
+- The scroll of a `StratumPopover` has a primary scroll controller of its own. On Android and iOS it used the page's, so
+  a page that read its own offset there raised an error while a popover was open. On iOS a tap on the status bar no
+  longer takes an open popover back to its top; it still does so for the page. In a popover you place without a
+  container, a scroll key on a button no longer scrolls the page behind it on web and desktop, unless the popover itself
+  sits inside the page's scrolling area.
+- Breaking: `PrimaryScrollController.of` in the content of a `StratumPopover` throws on web and desktop too, where it
+  gave the page's controller. Give a scrolling area in the content a controller of its own.
+- When an open `StratumPopover` loses its last control, focus moves to the popover itself. When the button that has
+  focus goes or turns disabled, focus moves to the popover's scroll on web and desktop while that can move, else to the
+  popover itself, and never to another control, so a second Enter presses nothing. Focus left the popover before. If a
+  dialog or another window has focus at that moment, focus moves once it comes back.
 - A screen reader now also reads a scroll view's `semanticsLabel` when the view takes no focus: with `focusable: false`,
   and with `focusable` left null on Android and iOS. The label was dropped there before.
 - Breaking: `StratumScrollbar.look` changes from `StratumScrollbarLook`, default `StratumScrollbarLook.custom`, to
@@ -256,6 +378,11 @@
 - The media viewer's thumbnail strip now follows Telegram Android: the current thumbnail sits at the middle of the
   viewer whatever the item count, every other thumbnail is a 3:4 portrait crop with the theme's smallest corner radius,
   and the current one keeps the height and widens to its picture, at least 1.25 and at most 2 times the others' width.
+  With no picture to take a shape from (a file mark, a failed picture, or one still loading) it is 8 to 7, 64 by 56 px
+  in the default theme, and eases to its picture's shape when that arrives.
+  A thumbnail whose picture still loads, with no `preview` that has loaded, shows an icon on a gray ground (a picture, a
+  film strip for a video, a music note for a sound), and the picture fades in over it. After a delete, each thumbnail
+  keeps its own picture, and none shows the deleted one's.
   Dragging the strip by finger, stylus, or the mouse's primary button, flinging it, or wheeling it makes the thumbnail
   under the middle the item in view at once, the pager jumping with no move animation and every thumbnail drawn at one
   width until the strip rests; on release, or when a wheel burst ends, it settles on the nearest thumbnail. A page the
@@ -277,3 +404,9 @@
 - A disabled accordion or accordion group fades as one, with no per-part disabled look.
 - Breaking: `StratumLinkTextStyle.disabledColor` is removed; to fade a link without the gray, disable it through a
   wrapping `StratumDisabled(grayscale: false)` instead of its own `disabled`.
+- A slot row of a menu no longer cuts the corners off its content: the content is clipped at its own 6 px corner,
+  4 px at small, in place of the row's larger one.
+- At a larger text size, the checkbox, radio, and lead of a menu row now stay centered on the label's first line, as the
+  toggle does, in place of standing above it.
+- At a larger text size, a count badge no longer makes a small menu row taller, or moves its label off the center of the
+  checkbox, radio, toggle, and lead.

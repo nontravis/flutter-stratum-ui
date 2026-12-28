@@ -31,6 +31,9 @@ mixin MediaViewerScrollGestures<T extends StatefulWidget> on State<T> {
   /// The zoom around the page; null on a page that is not in view.
   MediaViewerZoomController? get zoom;
 
+  /// Whether the page is the one in view, whose chrome is the viewer's own.
+  bool get isInView => zoom != null;
+
   /// The pager a sideways drag goes to.
   MediaViewerHandOff? get handOff;
 
@@ -150,7 +153,7 @@ mixin MediaViewerScrollGestures<T extends StatefulWidget> on State<T> {
   }) => ValueListenableBuilder(
     valueListenable: chrome,
     builder: (context, insets, _) {
-      if (zoom != null || _room == null) _room = insets;
+      if (isInView || _room == null) _room = insets;
       final room = _room!;
       return ScrollConfiguration(
         // [MediaViewerTouchRecognizer] owns the fingers, so the list drags by

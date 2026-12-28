@@ -45,7 +45,8 @@ const _lateWindow = Duration(seconds: 1);
 /// `TextPainter` (chart labels) shows them nothing unless it labels it, and
 /// one Thai [RichText] or label of a built-in widget passes a scene whose own
 /// copy stays English. An Accessibility scenario also fails when a frame is still
-/// scheduled once it opens, unless the looping table names its page.
+/// scheduled once it opens or after [_lateWindow], unless the looping table
+/// names its page.
 ///
 /// A Playground also fails unless it sits centered or fills the stage as its
 /// page allows.
@@ -65,7 +66,7 @@ Future<void> expectOpens(
     windowSize: c.kind == RenderKind.docs ? _docsWindow : null,
   );
   _expectReached(state, c);
-  if (_isAccessibilityScenario(c)) _expectAtRest(tester, c);
+  if (_isAccessibilityScenario(c)) await _expectAtRest(tester, c);
   if (_isFramedPlayground(c)) expectPlaygroundFrame(tester, c.component);
   if (c.kind == RenderKind.docs) await _tapRunButtons(tester);
   if (_drivesKnobs(c)) await driveKnobs(tester, c.story!, c.label);
@@ -86,6 +87,7 @@ final _fillPagePaths = {
   '${CatalogSection.feedback.label}/Placeholder page',
   '${CatalogFolder.toast}/Toast',
   '${CatalogFolder.toast}/Inline toast',
+  '${CatalogFolder.toast}/Compact toast',
   '${CatalogSection.utility.label}/Web zoom',
 };
 
@@ -194,19 +196,31 @@ bool _isAccessibilityScenario(RenderCase c) =>
           story.scenarios.any((scenario) => identical(scenario, c.scenario)),
     );
 
-/// Fails when the scene is still animating after the open settled, unless the
-/// page loops on purpose, and fails a scene the looping table names that has
-/// come to rest.
-void _expectAtRest(WidgetTester tester, RenderCase c) {
+/// Fails when the scene is still animating after the open settled, or again
+/// after [_lateWindow], unless the page loops on purpose, and fails a scene the
+/// looping table names that has come to rest by then.
+///
+/// The second look is the one that tells a loop: a component may wait before it
+/// shows its spinner, and rests until then.
+Future<void> _expectAtRest(WidgetTester tester, RenderCase c) async {
   final loops = loopReason(c.component.fullPath, c.scenario!.name) != null;
+  if (!loops) _expectNoFrame(tester, c);
+  await tester.pump(_lateWindow);
+  await settleCatalog(tester);
+  if (!loops) return _expectNoFrame(tester, c);
   expect(
     tester.binding.hasScheduledFrame,
-    loops,
-    reason: loops
-        ? '${c.label}: no frame is scheduled; remove it from the looping table'
-        : '${c.label}: a frame is still scheduled',
+    isTrue,
+    reason:
+        '${c.label}: no frame is scheduled; remove it from the looping table',
   );
 }
+
+void _expectNoFrame(WidgetTester tester, RenderCase c) => expect(
+  tester.binding.hasScheduledFrame,
+  isFalse,
+  reason: '${c.label}: a frame is still scheduled',
+);
 
 /// The copy of the Example scene: every text it draws, then every semantics
 /// label of the nodes drawn inside it, so an icon-only scene that carries its

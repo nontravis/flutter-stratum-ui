@@ -64,13 +64,17 @@ container passes the side and offset its overlay reports.
   negative button, or on that button when it is the only control; on web
   and desktop a popover whose buttons scroll after the content opens on
   that scroll
+- A tall popover opens at its top: with its first control out of view, focus
+  starts on the popover itself on Android and iOS, and on its scroll on web
+  and desktop
 - Inside a container the title names the popover's region, so the title
   text itself is not read a second time
 - The popover adds no tap target of its own
 - Wraps its text and grows with it at a larger text scale; with too little
   height its content scrolls above the buttons, and buttons taller than
   half its room scroll after the content, so nothing overflows
-- Moves and resizes nothing itself, so reduced motion changes nothing
+- Moves nothing itself but its scroll when a key scrolls it, which jumps
+  under reduced motion
 - The light description reads under 4.5:1, which is the Figma look''',
       stories: [
         $Playground..$generatedName = 'Playground',

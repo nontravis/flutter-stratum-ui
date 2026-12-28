@@ -5,6 +5,7 @@ import 'package:flutter/rendering.dart';
 import 'package:flutter/widgets.dart';
 import 'package:flutter_stratum_ui/src/components/common/layout/scroll_key_layer.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/overlay/stratum_overlay_side.dart';
+import 'package:flutter_stratum_ui/src/components/common/overlay/enclosing_routes.dart';
 import 'package:flutter_stratum_ui/src/components/common/overlay/overlay_controller.dart';
 import 'package:flutter_stratum_ui/src/components/common/overlay/overlay_fade.dart';
 import 'package:flutter_stratum_ui/src/components/common/overlay/overlay_placement.dart';
@@ -52,6 +53,7 @@ class AnchoredOverlay extends StatefulWidget {
     this.anchorPoint,
     @internal this.isShownElsewhere,
     @internal this.keepsTriggerTooltip = false,
+    this.staysOpenUnderRoute = false,
     this.onEscape,
   });
 
@@ -80,6 +82,9 @@ class AnchoredOverlay extends StatefulWidget {
   /// window edge; it applies on the [StratumOverlaySide.top] and
   /// [StratumOverlaySide.bottom] sides.
   final bool matchTriggerWidth;
+
+  /// Whether an overlay opened above a route covering this one leaves it open.
+  final bool staysOpenUnderRoute;
 
   /// Called after Escape closed this overlay.
   final VoidCallback? onEscape;
@@ -118,7 +123,13 @@ class _AnchoredOverlayState extends State<AnchoredOverlay>
   StratumOverlayController get controller => widget.controller;
 
   @override
-  bool get isOnCurrentRoute => _routes.every((route) => route.isCurrent);
+  List<ModalRoute<Object?>> get routes => _routes;
+
+  @override
+  bool get isOnCurrentRoute => areAllCurrent(_routes);
+
+  @override
+  bool get staysOpenUnderRoute => widget.staysOpenUnderRoute;
 
   @override
   void initState() {
@@ -132,26 +143,14 @@ class _AnchoredOverlayState extends State<AnchoredOverlay>
   @override
   void didChangeDependencies() {
     super.didChangeDependencies();
-    _routes = _enclosingRoutes(context);
+    // Read here so Escape never looks up the tree.
+    _routes = enclosingRoutesOf(context);
     if (widget.kind == OverlayKind.menu &&
         widget.controller.isOpen &&
         !_isShownElsewhere &&
         !isOnCurrentRoute) {
       _closeAfterFrame();
     }
-  }
-
-  /// The routes this host sits under, nearest first, through nested
-  /// navigators up to the root; read here so Escape never looks up the tree.
-  static List<ModalRoute<Object?>> _enclosingRoutes(BuildContext context) {
-    final routes = <ModalRoute<Object?>>[];
-    var route = ModalRoute.of(context);
-    while (route != null) {
-      routes.add(route);
-      final navigatorContext = route.navigator?.context;
-      route = navigatorContext == null ? null : ModalRoute.of(navigatorContext);
-    }
-    return routes;
   }
 
   @override

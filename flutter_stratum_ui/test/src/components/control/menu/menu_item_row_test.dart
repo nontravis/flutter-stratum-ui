@@ -7,6 +7,7 @@ import 'package:flutter_stratum_ui/src/components/common/keyboard_shortcuts/show
 import 'package:flutter_stratum_ui/src/components/common/model/keyboard_shortcuts/stratum_keyboard_shortcut.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/keyboard_shortcuts/stratum_shortcut_hint_visibility.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/menu/stratum_menu_item.dart';
+import 'package:flutter_stratum_ui/src/components/common/model/menu/stratum_menu_item_badge.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/shortcut/stratum_key.dart';
 import 'package:flutter_stratum_ui/src/components/common/overlay/overlay_controller.dart';
 import 'package:flutter_stratum_ui/src/components/control/checkbox/checkbox.dart';
@@ -17,7 +18,11 @@ import 'package:flutter_stratum_ui/src/components/control/radio/radio.dart';
 import 'package:flutter_stratum_ui/src/components/control/toggle/toggle.dart';
 import 'package:flutter_stratum_ui/src/components/form/text_input/text_input.dart';
 import 'package:flutter_stratum_ui/src/themes/constant/widget_size.dart';
+import 'package:flutter_stratum_ui/src/themes/system/system_bars.dart'
+    show contrastRatio;
+import 'package:flutter_stratum_ui/src/themes/theme.dart';
 import 'package:flutter_stratum_ui/src/themes/theme_application.dart';
+import 'package:flutter_stratum_ui/src/themes/theme_set.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart' hide Badge;
 
@@ -25,6 +30,26 @@ import '../../common/fakes/fake_stratum_theme.dart';
 import '../../common/fakes/item_icon_probes.dart';
 
 const _copy = 'Copy';
+
+const _copyDescription = 'Copies the selection';
+
+/// A destructive or plain row with a description.
+StratumMenuItem _described({required bool isDestructive}) =>
+    StratumMenuItem.action(
+      label: _copy,
+      description: _copyDescription,
+      isDestructive: isDestructive,
+      onPressed: () {},
+    );
+
+/// The contrast of a row's description at rest, on hover, and on press, where
+/// the design draws it under 4.5: kept and pinned. Every other pair holds 4.5,
+/// each in the high contrast themes included.
+const _lowDescriptionRatios = <(ThemeMode, bool), List<double>>{
+  (ThemeMode.light, false): [3.98, 3.94, 3.91],
+  (ThemeMode.light, true): [3.45, 3.39, 3.32],
+  (ThemeMode.dark, true): [2.64, 2.55, 2.46],
+};
 
 const _controlC = [StratumKey.control(), StratumKey.character('C')];
 
@@ -44,6 +69,9 @@ Widget _app({
   List<StratumKeyboardShortcut>? declared,
   StratumShortcutHintVisibility visibility = .always,
   bool hasScope = true,
+  ThemeMode themeMode = ThemeMode.light,
+  StratumHighContrastMode highContrast = StratumHighContrastMode.system,
+  bool isLazy = false,
 }) => WidgetsApp(
   color: const Color(0xFF000000),
   pageRouteBuilder: <T>(settings, builder) => PageRouteBuilder<T>(
@@ -52,7 +80,8 @@ Widget _app({
   ),
   home: StratumThemeApplication(
     themes: defaultThemeSet,
-    themeMode: ThemeMode.light,
+    themeMode: themeMode,
+    highContrast: highContrast,
     child: Directionality(
       textDirection: TextDirection.ltr,
       child: _scoped(
@@ -65,9 +94,10 @@ Widget _app({
             triggerLabel: 'Edit',
             items: items,
             controller: controller,
+            matchesTriggerWidth: isLazy,
             child: StratumInkWell(
               onTap: () {},
-              child: const SizedBox.square(dimension: 48),
+              child: SizedBox(width: isLazy ? 320 : 48, height: 48),
             ),
           ),
         ),
@@ -149,6 +179,91 @@ void main() {
     await tester.pumpAndSettle();
     expect(controller.isOpen, isTrue);
   }
+
+  for (final isLazy in [false, true]) {
+    testWidgets('turning high contrast on redraws a destructive description in '
+        'an open ${isLazy ? 'lazy ' : ''}menu in full', (tester) async {
+      await tester.pumpWidget(
+        _app(
+          controller: controller,
+          items: [_described(isDestructive: true)],
+          isLazy: isLazy,
+        ),
+      );
+      controller.open();
+      await tester.pumpAndSettle();
+      final description = find.text(_copyDescription);
+      expect(paintedOpacity(tester, description), 0.6);
+
+      tester.platformDispatcher.accessibilityFeaturesTestValue =
+          const FakeAccessibilityFeatures(highContrast: true);
+      addTearDown(
+        tester.platformDispatcher.clearAccessibilityFeaturesTestValue,
+      );
+      await tester.pumpAndSettle();
+
+      expect(paintedOpacity(tester, description), 1);
+      expect(
+        tester.widget<Text>(description).style?.color,
+        defaultThemeSet
+            .pick(dark: false, highContrast: true)
+            .color
+            .text
+            .color
+            .negative,
+      );
+    });
+  }
+
+  testWidgets('contrast in every theme: the description over the row', (
+    tester,
+  ) async {
+    for (final (mode, highContrast) in [
+      (ThemeMode.light, StratumHighContrastMode.off),
+      (ThemeMode.dark, StratumHighContrastMode.off),
+      (ThemeMode.light, StratumHighContrastMode.on),
+      (ThemeMode.dark, StratumHighContrastMode.on),
+    ]) {
+      for (final isDestructive in [false, true]) {
+        await tester.pumpWidget(
+          _app(
+            controller: controller,
+            items: [_described(isDestructive: isDestructive)],
+            themeMode: mode,
+            highContrast: highContrast,
+          ),
+        );
+        controller.open();
+        await tester.pumpAndSettle();
+        final description = find.text(_copyDescription);
+        final color = StratumTheme.of(tester.element(find.byType(MenuItemRow)))
+            .color;
+        final popover = color.background.control.popover;
+        final style = tester.widget<Text>(description).style!.color!;
+        final drawn = style.withValues(
+          alpha: style.a * paintedOpacity(tester, description),
+        );
+        final pinned = highContrast == StratumHighContrastMode.on
+            ? null
+            : _lowDescriptionRatios[(mode, isDestructive)];
+        for (final (index, (name, fill)) in [
+          ('rest', popover),
+          ('hover', Color.alphaBlend(color.state.hoverLight, popover)),
+          ('press', Color.alphaBlend(color.state.pressLight, popover)),
+        ].indexed) {
+          expect(
+            contrastRatio(Color.alphaBlend(drawn, fill), fill),
+            pinned == null
+                ? greaterThanOrEqualTo(4.5)
+                : closeTo(pinned[index], 0.01),
+            reason:
+                '${mode.name}, high contrast ${highContrast.name}, '
+                '${isDestructive ? 'destructive' : 'plain'}, $name',
+          );
+        }
+      }
+    }
+  });
 
   group('an action row press', () {
     testWidgets('a tap runs the press action once and closes the menu', (
@@ -570,7 +685,7 @@ void main() {
         StratumMenuItem.action(
           label: _copy,
           description: 'Copies the selection',
-          badgeCount: 7,
+          badge: const StratumMenuItemBadge.count(7),
           shortcut: _copyShortcut(runs),
         ),
         const StratumMenuItem.action(label: 'Paste'),

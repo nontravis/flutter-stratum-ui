@@ -14,6 +14,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../common/fakes/fake_stratum_theme.dart';
+import '../../common/fakes/item_icon_probes.dart';
 
 final Finder _row = find.byType(MenuItemRow);
 
@@ -118,6 +119,57 @@ void main() {
 
       expect(_rings(tester).length, own + 1);
     });
+  });
+
+  group('MenuItemRow forced state', () {
+    final items = <(String, StratumMenuItem)>[
+      ('action', StratumMenuItem.action(label: 'A', onPressed: () {})),
+      (
+        'slot',
+        StratumMenuItem.slot(
+          semanticLabel: 'A',
+          onPressed: () {},
+          child: const SizedBox(height: 24),
+        ),
+      ),
+    ];
+    Widget host(StratumMenuItem item, [FullWidgetState? forced]) => themedHost(
+      SizedBox(
+        width: 320,
+        child: MenuItemRow(
+          item: item,
+          size: WidgetSize.medium,
+          forcedState: forced,
+        ),
+      ),
+    );
+
+    for (final (kind, item) in items) {
+      for (final state in const [
+        FullWidgetState.hovered,
+        FullWidgetState.pressed,
+      ]) {
+        testWidgets('a $kind row forced to ${state.name} draws the fill a real '
+            'pointer gives it', (tester) async {
+          await tester.pumpWidget(host(item, state));
+          await tester.pumpAndSettle();
+          final forced = paintedFill(tester, _row);
+          await tester.pumpWidget(const SizedBox());
+
+          await tester.pumpWidget(host(item));
+          expect(paintedFill(tester, _row), isNull);
+          final gesture = state == FullWidgetState.pressed
+              ? await pressPart(tester, _row)
+              : null;
+          if (gesture == null) await hoverOver(tester, _row);
+          await tester.pump(const Duration(seconds: 1));
+
+          expect(forced, isNotNull);
+          expect(forced, paintedFill(tester, _row));
+          await gesture?.up();
+        });
+      }
+    }
   });
 
   group('MenuItemRow selected reading', () {

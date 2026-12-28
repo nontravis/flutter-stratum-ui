@@ -21,6 +21,7 @@ import 'control/media_player.dart';
 import 'control/toggle.dart';
 import 'disclosure/accordion.dart';
 import 'display/avatar.dart';
+import 'display/media_preview.dart';
 import 'display/media_viewer.dart';
 import 'display/shortcut.dart';
 import 'display/tag.dart';
@@ -133,6 +134,9 @@ final Map<String, FixtureEntry> fixtures = <String, FixtureEntry>{
     builder: (context) => const AccordionFixture(),
   ),
   'display/avatar': FixtureEntry(builder: (context) => const AvatarFixture()),
+  'display/media_preview': FixtureEntry(
+    builder: (context) => const MediaPreviewFixture(),
+  ),
   'display/media_viewer': FixtureEntry(
     builder: (context) => const MediaViewerFixture(),
   ),

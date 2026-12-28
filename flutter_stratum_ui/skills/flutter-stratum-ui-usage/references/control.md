@@ -2880,7 +2880,8 @@ whole, or a list that draws its own handle, takes none; a value the user sets on
   lighter in dark mode, on the theme's `fast` level with `Curves.easeInOutSine`; the `custom` and `macOs` thumbs also
   thicken, while the `windows` thumb already fills its bar and changes color only. Under reduced motion the thickness
   jumps and the color still fades. Pressing the track scrolls one viewport toward the press. The `windows` look adds an
-  arrow button at each end: one press scrolls one step toward the arrow, holding repeats it, and the arrows keep their
+  arrow button at each end: one press scrolls one step toward the arrow and holding repeats it (on a page view a press
+  turns one page and holding does not repeat), and the arrows keep their
   physical direction in a right-to-left app; a track shorter than 54 px, with no room for a thumb, is split between the
   two arrows. `customWidth` (logical px, finite and above 0) sets the bar's thickness, which the thumb follows;
   `customHeight` sets the bar's length along the scroll axis, shorter than the viewport; `customStyle` sets this bar's
@@ -2926,10 +2927,10 @@ itemCount: 40, itemBuilder: <build one row>))`
 
 **Accessibility:** The bar takes no focus and adds no screen reader node; the scroll view reports its own position, and
 the arrow keys, Page Up, Page Down, Home, and End scroll the focused scroll view. Pressing the track scrolls one
-viewport and a Windows arrow button scrolls one step and repeats while held, so dragging is never required. The 4 px
-custom thumb is under the 24 px target size and its color at rest is under 3:1 contrast on white, so the keys and the
-track press are the equivalent paths and the thumb grows stronger under the pointer, darker in light mode and lighter in
-dark mode. Under reduced motion an on-scroll bar
+viewport and a Windows arrow button scrolls one step and repeats while held, so dragging is never required. On a page
+view it turns one page and does not repeat. The 4 px custom thumb is under the 24 px target size and its color at rest is
+under 3:1 contrast on white, so the keys and the track press are the equivalent paths and the thumb grows stronger under
+the pointer, darker in light mode and lighter in dark mode. Under reduced motion an on-scroll bar
 keeps the same fades and 1200 ms wait; only the hover and drag change in thickness jumps. In `onScroll` mode the clipped
 edge is the cue that content overflows at rest. A hidden `onScroll` bar lets touch and pen through to the content
 beneath (no track press, thumb drag, or arrow press acts); a mouse reveals it by hovering its strip, and the press then
@@ -2948,36 +2949,76 @@ acts on the shown bar.
 - **`StratumMenuItem`** — a sealed value with one factory per row kind, so a part a kind never draws cannot be passed.
   `StratumMenuItem.action(label: 'Copy', shortcut: <a StratumKeyboardShortcut>, onPressed: <run it>)` is a command;
   `isDestructive: true` draws the row for an action that deletes or cannot be undone, and it goes last, after a
-  divider. The action, checkbox, radio, and toggle rows also take `description` (two lines at most), `lead`,
-  `badgeCount` (a number, never status text), and `shortcut` (a `StratumKeyboardShortcut` that a `StratumShortcutScope`
+  divider; its description is a faded red, at full opacity in high contrast. The action, checkbox, radio, and toggle rows also take `description` (two lines at most), `lead`,
+  `leadStyle`,
+  `badge` (a `StratumMenuItemBadge`), and `shortcut` (a `StratumKeyboardShortcut` that a `StratumShortcutScope`
   above the menu declares and runs; the row shows its resolved keys while the hint visibility shows them, ends its
   screen reader name with the key names, and binds no key), where each null part is hidden. An action row with a
   `shortcut` and no `onPressed` or `submenu` runs the shortcut on a press and closes the menu; one whose shortcut is off
   or disabled is dimmed, takes no focus, and runs nothing, unless it has a `morePopover` or is `loading`, which keep it
   from going inert. A checkbox, radio, or toggle row only shows
   the keys, and keeps its own press. Those four and the slot take `disabled`, which fades the row; those four take
-  `loading`, which draws a skeleton in its place. An action row also takes `right` (a custom end widget), `submenu` (a list of rows that opens beside the row
+  `loading`, which draws a skeleton in its place. An action row also takes `submenu` (a list of rows that opens beside the row
   and shows a caret; in a sheet it opens as a page of that sheet instead, see Popup menu), and `morePopover` (the content of a more button's popover, a plain `Widget`) with its
-  `moreButtonLabel`; in a sheet the more button opens that content as a page of the sheet instead, titled with the row's label, see Popup menu. A row with a `submenu` runs no `onPressed` and takes no `morePopover`; a `morePopover` needs a not
-  empty `moreButtonLabel`; a debug build asserts on each.
+  `moreButtonLabel`; in a sheet the more button opens that content as a page of the sheet instead, titled with the row's label, see Popup menu. One row takes `submenu` and `morePopover` together, and draws the more button
+  before the caret. A tap, Enter, or Space on that row opens the submenu, and on the button opens the popover. A rest of the
+  pointer on the row opens the submenu; a rest on the button opens nothing and leaves an open submenu open. The arrow key
+  toward the end of the text moves focus from the row to the button, then opens the submenu; the one toward the start
+  moves focus from the button back to the row, and a closed submenu gives focus back to the row. A row with a `submenu`
+  runs no `onPressed`, and a `morePopover` needs a not empty `moreButtonLabel`; a debug build asserts on each.
 - **Choice rows** — `StratumMenuItem.checkbox`, `.radio`, and `.toggle(label:, value:, onChanged:)`. A checkbox or
   toggle row flips `value` and keeps the menu open; a radio row sends a pick (`true`), never a clear, and closes it.
-  They take no submenu, more button, or right slot.
+  They take no submenu or more button. With a null `onContentPressed` (the default) the whole row is one target. Set
+  `onContentPressed` to split the row for a setting that also has a page of its own: a line then stands between the control
+  and the text, and each side is its own target with its own hover and press tint. The control side does what the whole
+  row does without it. The text side, which holds the lead, label, badge, shortcut keys, and description, runs
+  `onContentPressed`, sends no value, and closes the menu. A null `onChanged` silences the control side alone; `disabled`
+  and `loading` block both sides. The row's `shortcut` never runs `onContentPressed`. Every key that reaches a split row
+  lands on its control. The arrow key that points at the other side on the screen moves focus there and back: in
+  left-to-right text, Right Arrow goes from a checkbox or radio to its text, and Left Arrow from a toggle to its text; in
+  right-to-left text the two swap. Up and Down Arrow leave the row from either side, and Enter or Space presses the side
+  that holds focus. The text side is no Tab stop of its own, and a pointer that rests on a side moves focus to it.
 - **Other rows** — `StratumMenuItem.textField(semanticLabel:, controller:, placeholder:, onChanged:)` is a search field
-  named by its required `semanticLabel`; `StratumMenuItem.groupHeading('Favorites', badgeCount: 4)` is a title that takes
-  no focus and no tap; `StratumMenuItem.divider()` is a line that takes no focus; `StratumMenuItem.slot(child:,
+  named by its required `semanticLabel`; `StratumMenuItem.groupHeading('Favorites', badge: StratumMenuItemBadge.count(4))` is a title that takes
+  no focus and no tap unless it has a `submenu`; `StratumMenuItem.divider()` is a line that takes no focus; `StratumMenuItem.slot(child:,
   semanticLabel:, disabled:, onPressed:)` is a row the app draws, and a slot with `onPressed` needs a `semanticLabel`
-  (a debug build asserts without one).
-- **`StratumMenuItemLead`** — the mark before a label: `StratumMenuItemLead.icon(Icons.copy)` or
-  `StratumMenuItemLead.avatar(name: 'Jane Cooper', image: <an ImageProvider>)`, which shows the name's initials when
-  `image` is null.
+  (a debug build asserts without one). A group heading also takes `lead` and `leadStyle`, and `right`, a custom widget
+  at its end after the badge. The `right` content is drawn only: it takes no tap and no focus, and a screen reader reads
+  nothing for it. It shows at its own width while the label and the badge fit beside it. When they do not, it keeps half
+  the heading, or the room they leave when that is more, and the rest is cut off rather than scaled, wrapped, or
+  ellipsized. The content gets less than half beside a count badge, which keeps its width, or when the `lead` and the
+  padding leave less. A group heading also takes `morePopover` with its `moreButtonLabel`, which draw a more button at its
+  end, after `right`; a debug build asserts on a missing or empty `moreButtonLabel`. A tap, Enter, or Space on the button
+  opens the popover. On a heading with no `submenu`, the heading itself still takes no press, and Up and Down Arrow stop
+  on the button, while opening the menu, Home, End, and a typed character skip it; a menu with no row and no text field to
+  focus opens on it. On iOS and Android the heading is a little taller, so the button's tap area fits inside it.
+- **A group heading with a `submenu`** — `StratumMenuItem.groupHeading('Favorites', submenu: <rows>)`, alone or with
+  `morePopover`. The whole heading, its `right` content included, then works as an action row with a `submenu` does: a tap,
+  Enter, Space, a rest of the pointer, or the arrow key toward the end of the text opens the submenu beside it, and every
+  key that moves focus treats it as a row. It keeps the heading's text style and draws a caret last. With `morePopover`
+  too, the keys and the pointer rest are those of an action row with both, and Up and Down Arrow pass the button. On iOS and Android it is
+  48 px high or more.
+- **`StratumMenuItemBadge`** — what a row or group heading shows as its badge: `StratumMenuItemBadge.text('New')` for a
+  short word, a short status included, or `StratumMenuItemBadge.count(12)` for a number. `max` defaults to 99, and a
+  larger count shows as `99+`. A debug build asserts on an empty text and on a `max` of zero or below. The row picks the
+  badge's size and color: a count is filled red, and a text is subtle black, or subtle red on a destructive row.
+  A long text takes at most half the row, or less when the parts beside it leave less room, and ends in an ellipsis.
+  A count is never cut: when the row has no room for it, the whole count scales down.
+- **`lead` and `leadStyle`** — the mark before a label, a `StratumIconContent`: `StratumIconContent.icon(Icons.copy)`,
+  `.emoji('🎉')`, `.squareAvatar(initials: 'TH')`, or `.circleAvatar(initials: 'JC', image: <an ImageProvider>)`. An
+  avatar takes `initials`, not a name. A checkbox or radio row draws its control first, then the lead, then the text;
+  every other row draws the lead first. `leadStyle` is a `StratumIconStyle`: `ghost` (default), `subtle`, or `filled`. The
+  row picks the lead's size, and a group heading draws it at 24 px at every size. A ghost glyph is red on a destructive
+  row, and every other lead keeps its own colors. See
+  [Icon](display.md#icon) for what each content and style draws.
 
-**Short example:** `StratumMenuItem.action(label: 'Copy', lead: StratumMenuItemLead.icon(Icons.copy), onPressed: <run
-it>)`
+**Short example:** `StratumMenuItem.action(label: 'Copy', lead: StratumIconContent.icon(Icons.copy), leadStyle:
+StratumIconStyle.subtle, onPressed: <run it>)`
 
-**Key props:** `label`, `description`, `lead`, `badgeCount`, `shortcut`, `right`, `submenu`, `morePopover`,
-`moreButtonLabel`, `isDestructive`, `disabled`, `loading`, `value`, `onChanged`, `semanticLabel`, `placeholder`,
-`controller`, `child`, and `onPressed`, each described above.
+**Key props:** `label`, `description`, `lead`, `leadStyle`, `badge`, `shortcut`, `right`, `submenu`, `morePopover`,
+`moreButtonLabel`, `isDestructive`, `disabled`, `loading`, `value`, `onChanged`, `onContentPressed`, `semanticLabel`,
+`placeholder`, `controller`, `child`, and `onPressed`, each described above. The row's lengths come from
+`StratumMenuItemMetrics.of(size)`, and a menu row takes no `metrics:`, unlike other components.
 
 **Variants:** action, destructive action, checkbox, radio, toggle, text field, group heading, divider, and slot, each
 normal, disabled, or loading where it takes them.
@@ -2987,7 +3028,13 @@ normal, disabled, or loading where it takes them.
 **Responsive props:** —
 
 **Accessibility:** A row reads as a menu item, menu item checkbox, or menu item radio by its kind, with its checked
-state; a toggle reads its on or off state. A group heading reads as a heading, and a heading and a divider take no focus.
+state; a toggle reads its on or off state. A split row reads as two items by one name: the control side with that state and
+the key names, and the text side as a menu item with no state, which reads the badge. Both read the description. A group
+heading with no `submenu` reads as a heading, and it and a divider take no
+focus. A heading with a `submenu` takes focus as a row and reads as a menu item, expanded or collapsed, not as a heading.
+A heading with a more button reads first, then the button, named by `moreButtonLabel`.
+A row or heading reads its badge once, as the value, and a loading row reads none. The lead is not read, so the label
+carries the meaning.
 A slot with `onPressed` and a text field are named by `semanticLabel`. A row whose shortcut caps show ends its name with
 a comma and the key names, and the caps are not read again. A destructive row carries a verb label, so its red is not
 the only cue.
@@ -3011,8 +3058,9 @@ dropdown.
   with no change and moves focus to the next stop after the trigger, and Shift+Tab closes it and returns focus to the
   trigger. In a sheet Tab and Shift+Tab never close it: the rows are one Tab stop, so Tab moves focus on to the sheet's
   next stop (its drag handle) and Shift+Tab to the previous one, wrapping at either end, and a Tab back into the rows
-  lands on the row that last held focus; on a submenu page the page's Back button is the first stop, before the rows, and
-  a sheet whose rows all take no focus opens with focus on its drag handle. A route pushed over the menu closes it too.
+  lands on the row that last held focus, on its control when the row is split; on a submenu page the page's Back button is
+  the first stop, before the rows, and a sheet whose rows all take no focus opens with focus on its text field, else on its first group heading's more button,
+  else on its drag handle. A route pushed over the menu closes it too.
   A press on a control inside `child` that takes the tap itself, such as a plain `GestureDetector` or a second Stratum
   tap surface, runs that control and leaves the menu as it was; only the first Stratum tap surface in `child`, the one
   that names the trigger and takes a tap, or a child with no tap of its own opens it, and `controller` (a
@@ -3025,9 +3073,14 @@ dropdown.
   submenu or more-button row shows in a sheet like any menu. In a sheet a submenu row opens its submenu as a page of the same sheet,
   titled with the row's label (a hover opens nothing there), and a page inside it can open a further page. Back, Esc, Android back, or the
   arrow key toward the start of the text leaves a page with focus back on the row; a pick on any page closes the whole sheet.
+  On a split row in a submenu or on a page, that arrow key moves to the side it points at first, when there is one.
+  A group heading's `submenu` opens the same way, as a page titled with the heading's label.
   In a sheet a row's more button opens its `morePopover` content as a page titled with the row's label, in place of the popover;
   the popover's own close (`StratumPopoverScope.maybeOf(context)?.close()`, as the Popover's buttons call it) leaves that one
-  page with focus back on the more button, and a row pick in a menu list inside the content closes the whole sheet.
+  page with focus back on the more button, and a row pick in a menu list inside the content closes the whole sheet. A group
+  heading's more button does the same, with its page titled with the heading's label. On a row or heading with both a submenu and a
+  more button, the same keys work as in the anchored menu: the arrow key toward the end of the text reaches the button,
+  then opens the submenu's page.
   `useRootNavigator` (default true) opens the sheet on the root navigator; false opens it on the nearest one, as the show functions
   do, for a menu inside a nested navigator such as a tab.
 - **`StratumPopupMenu.atPoint`** — `StratumPopupMenu.atPoint(label: 'Message actions', items: <rows>, controller:

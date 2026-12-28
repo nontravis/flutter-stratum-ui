@@ -18,11 +18,11 @@ dependencies:
   pasteboard: ^0.6.2
   path_provider: ^2.1.6
   pdfrx: ^3.8.2
-  # WORKAROUND: share_plus 13.3.1 requires cross_file ^0.3; fork nontravis/plus_plugins@fix/share-plus-cross-file-0-4; upstream fluttercommunity/plus_plugins#4019; remove when a share_plus release takes cross_file 0.4 (fork)
+  # WORKAROUND: share_plus 13.3.1 requires cross_file ^0.3; fork nontravis/plus_plugins@fix/share-plus-cross-file-0-4; upstream fluttercommunity/plus_plugins#4062, #4063, #3966; remove when a share_plus release holds all three (fork)
   share_plus:
     git:
       url: https://github.com/nontravis/plus_plugins.git
-      ref: 3c2d4a44bf5420f80db43f5447349f9a960fad48
+      ref: 77029aa6eebe995984b078de64cbf5e162cfa170
       path: packages/share_plus/share_plus
   url_launcher: ^6.3.3
   web: ^1.1.2

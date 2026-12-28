@@ -87,7 +87,8 @@ visible as removable tags take a tag dropdown, and a field with no predefined op
 - **Size** — `size` picks the Figma step (small 32 px, medium 40 px, large 48 px tall), and the theme's default applies
   when null. `customWidth` (logical px, finite and above 0) pins the width of the whole field; with it null the box
   hugs its content (the text, the clear button, and the arrow button), and a parent that forces a width keeps the box
-  that wide. The list hugs its rows from the field's width or 200 px, whichever is wider, up to the window edge;
+  that wide. The list hugs its rows from the field's width or its size's least width (200 px at large, 180 px
+  at medium, 160 px at small, and 200 px on iOS and Android), whichever is wider, up to the window edge;
   `customHeight` sets the height of the box, at least 24 px (a smaller value asserts in debug and draws 24 px), and
   picks the step that fits it. Under an app-wide macOS or Windows scrollbar look the list's end padding, beside the
   field or in the sheet, widens to the bar's 15 or 16 px where the list draws a scrollbar, as on desktop platforms, so
@@ -156,7 +157,8 @@ a status message. A list the user filters by typing takes Combobox, and a list o
   onChanged: (next) => setState(() => country = next))`. It wraps itself in `StratumFieldFrame`, so `label`,
   `helperText`, `errorText`, `warningText`, `successText`, and `style` work as that frame states.
 - **Options** — `options` is a list of `StratumDropdownOption<T>(value:, label:, description:, icon:, disabled:)`; the
-  list draws one radio row per option, in order, with the row of `value` marked. A `value` no option holds, or null,
+  list draws one radio row per option, in order, with the row of `value` marked. A row draws its radio, or its checkbox
+  in a `StratumTagDropdown` list, then the option's `icon`, then its text. A `value` no option holds, or null,
   shows `placeholder` in the box in place of a label; write it as a prompt, never as a real option.
 - **The list** — a tap, Enter, Space, or Down Arrow opens it, as wide as the field and no taller than the window, and
   scrolls inside past that. It opens on the picked row, else on the first row that is not disabled, with focus on that
@@ -264,8 +266,8 @@ takes a list of actions rather than a value.
   and never runs it, and a screen reader reads the key names after the name, a comma apart, while the caps show. The caret glyph
   is 16 px in a box 12 px wide at every size, and the gap between parts is 8 px at the large step and 6 px below it. The theme's
   default size applies when `size` is null. `customWidth` fixes the trigger's width and `customHeight` sets its least height, in logical px.
-- **The list** — a tap, Enter, Space, or Down Arrow opens one radio row per option, at least 200 px wide and growing to
-  its widest row inside the window. It opens on the picked row, else on the first row that is not disabled, and builds
+- **The list** — a tap, Enter, Space, or Down Arrow opens one radio row per option, at least 200 px wide at large,
+  180 px at medium, and 160 px at small (200 px on iOS and Android), and growing to its widest row inside the window. It opens on the picked row, else on the first row that is not disabled, and builds
   only the rows near its viewport, so hundreds of options open at once. While it
   is open the trigger takes its expanded fill and the caret stays still. A pick closes it, returns focus to the
   trigger, and calls `onChanged` once; the current value sends nothing.
@@ -317,8 +319,8 @@ table row, where the icon is clear in context. When the icon alone may not tell 
   declares; the trigger binds no key, a tap opens the list and never runs it, and a screen reader reads the key names
   after the name, a comma apart, while the caps show. The caret is 16 px at every size, and the gap between parts is 8 px at the large step and 6 px
   below it. The theme's default size applies when `size` is null. `customWidth` fixes the trigger's width and `customHeight` sets its least height, in logical px.
-- **The list** — a tap, Enter, Space, or Down Arrow opens one radio row per option, at least 200 px wide and growing to
-  its widest row inside the window. It opens on the picked row, else on the first row that is not disabled, and builds
+- **The list** — a tap, Enter, Space, or Down Arrow opens one radio row per option, at least 200 px wide at large,
+  180 px at medium, and 160 px at small (200 px on iOS and Android), and growing to its widest row inside the window. It opens on the picked row, else on the first row that is not disabled, and builds
   only the rows near its viewport, so hundreds of options open at once. While it
   is open the trigger takes its expanded fill and the caret stays still. A pick closes it, returns focus to the
   trigger, and calls `onChanged` once; the current value sends nothing.

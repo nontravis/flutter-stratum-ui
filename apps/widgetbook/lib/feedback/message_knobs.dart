@@ -9,7 +9,7 @@ import '../kit/preset.dart';
 import '../kit/sample_text.dart';
 
 /// The two sizes the Figma message sets draw.
-const messageSizes = [WidgetSize.small, WidgetSize.medium];
+const messageSizes = [WidgetSize.large, WidgetSize.medium];
 
 /// The widths and heights the message pages offer, in px.
 final messageCustomWidths = customSizePresets(const [280.0, 360.0]);

@@ -107,6 +107,9 @@ class MediaViewerFileCache {
   int _views = 0;
   bool _isDisposed = false;
 
+  /// Runs each time a page or an action has loaded an item's file.
+  ValueChanged<MediaViewerItem>? onLoaded;
+
   /// Tells where [item]'s file stands.
   @visibleForTesting
   ValueListenable<MediaViewerFileState> stateOf(MediaViewerItem item) =>
@@ -133,6 +136,47 @@ class MediaViewerFileCache {
   Future<Uint8List> bytesOf(MediaViewerItem item) {
     if (_isDisposed) return _readOrReport(item.file, (_) {});
     return _load(_entryOf(item));
+  }
+
+  /// Whether [item]'s bytes are in memory.
+  bool isLoaded(MediaViewerItem item) =>
+      _entries[item]?.state.value is MediaViewerFileReady;
+
+  /// Runs [use] on [item]'s bytes: the ones in memory, else a read of a file on
+  /// the device that nothing has loaded, which the cache does not keep. Returns
+  /// null when there are none to lend now.
+  ///
+  /// It calls no loader and changes no state, and a read that fails throws here
+  /// with no report.
+  Future<T?> lend<T extends Object>(
+    MediaViewerItem item,
+    Future<T?> Function(MediaViewerHeldBytes held) use,
+  ) async {
+    if (_isDisposed) return null;
+    final state = _entryOf(item).state.value;
+    if (state is MediaViewerFileReady) {
+      final hold = claim(item);
+      try {
+        return await use(state.held);
+      } finally {
+        hold.giveBack();
+      }
+    }
+    final file = item.file;
+    if (file is! MediaViewerPathFile || state is! MediaViewerFileIdle) {
+      return null;
+    }
+    final source = XFile.fileSystem(path: file.path);
+    final length = kIsWeb ? null : await source.length();
+    if (length != null && _isTooLarge(length)) return null;
+    final bytes = await source.readAsBytes();
+    if (_isTooLarge(bytes.length)) return null;
+    final held = MediaViewerHeldBytes(bytes);
+    try {
+      return await use(held);
+    } finally {
+      held.clear();
+    }
   }
 
   /// Holds [item]'s file for a mounted page until the claim is given back.
@@ -278,6 +322,9 @@ class MediaViewerFileCache {
               ? const MediaViewerFileTooLarge()
               : MediaViewerFileReady(bytes);
         _trim();
+        if (entry.state.value is MediaViewerFileReady) {
+          onLoaded?.call(entry.item);
+        }
       }
       return bytes;
     } on Object {

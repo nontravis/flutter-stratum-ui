@@ -2,6 +2,7 @@ import 'package:flutter/semantics.dart';
 import 'package:flutter_falmodel/flutter_falmodel.dart';
 import 'package:flutter_stratum_ui/src/components/common/layout/column_layout.dart';
 import 'package:flutter_stratum_ui/src/components/common/layout/container_layout.dart';
+import 'package:flutter_stratum_ui/src/components/common/layout/indexed_stack_layout.dart';
 import 'package:flutter_stratum_ui/src/components/common/layout/row_layout.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/tabs/stratum_tab_icon_position.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/tabs/stratum_tab_item.dart';
@@ -448,8 +449,11 @@ class TabPart extends StatelessWidget {
               direction: direction,
             ),
             state: focused ? FullWidgetState.focused : FullWidgetState.normal,
-            child: ContainerLayout(
-              style: style.copyWith(animationStyle: animation),
+            child: _TabFace(
+              tabsStyle: tabsStyle,
+              selected: selected,
+              style: style,
+              animation: animation,
               child: itemAlignedInMinHeight(
                 alignment: _contentAlignment,
                 child: _content(context, theme, fillState),
@@ -600,16 +604,28 @@ class TabPart extends StatelessWidget {
   /// The label, silent to a screen reader; in a vertical bar with the icon
   /// before it the label wraps within the row, and with the icon above it the
   /// label wraps within the column, centered.
+  ///
+  /// It takes the room of its selected text, selected or not, so a selection
+  /// moves no tab: that text lies unshown behind the drawn one.
   Widget _labelOf(BuildContext context, StratumTheme theme) {
     final above = iconPosition == StratumTabIconPosition.top;
+    Widget textOf({required bool selected}) => Text(
+      label,
+      textAlign: above ? TextAlign.center : null,
+      style: labelOf(
+        step,
+        selected: selected,
+      ).color(theme.color.text.defaults.primary).build(context),
+    );
     final text = ExcludeSemantics(
-      child: Text(
-        label,
-        textAlign: above ? TextAlign.center : null,
-        style: labelOf(
-          step,
-          selected: selected,
-        ).color(theme.color.text.defaults.primary).build(context),
+      child: IndexedStackLayout(
+        alignment: above
+            ? AlignmentDirectional.topCenter
+            : AlignmentDirectional.centerStart,
+        children: [
+          textOf(selected: selected),
+          SelectionContainer.disabled(child: textOf(selected: true)),
+        ],
       ),
     );
     final wraps = direction == StratumTabsDirection.vertical && !above;
@@ -632,4 +648,47 @@ class TabPart extends StatelessWidget {
           gap: gap,
           children: children,
         );
+}
+
+/// The painted box of a tab, which eases each change of [style] on
+/// [animation], except a change of [selected] in an outline bar.
+class _TabFace extends StatefulWidget {
+  const new({
+    required this.tabsStyle,
+    required this.selected,
+    required this.style,
+    required this.animation,
+    required this.child,
+  });
+
+  final StratumTabsStyle tabsStyle;
+  final bool selected;
+  final WidgetStyle style;
+  final AnimationStyle animation;
+  final Widget child;
+
+  @override
+  State<_TabFace> createState() => _TabFaceState();
+}
+
+class _TabFaceState extends State<_TabFace> {
+  bool _isAtOnce = false;
+
+  @override
+  void didUpdateWidget(_TabFace oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    // An outline tab's own fill and border mark the selection, as its mark
+    // under the tabs jumps.
+    _isAtOnce =
+        widget.tabsStyle == StratumTabsStyle.outline &&
+        oldWidget.selected != widget.selected;
+  }
+
+  @override
+  Widget build(BuildContext context) => ContainerLayout(
+    style: _isAtOnce
+        ? widget.style
+        : widget.style.copyWith(animationStyle: widget.animation),
+    child: widget.child,
+  );
 }

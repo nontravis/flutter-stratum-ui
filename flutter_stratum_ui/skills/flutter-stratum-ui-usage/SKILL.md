@@ -111,7 +111,7 @@ Open only the reference your task needs.
 | `StratumCommentsBlock`       | CommentsBlock       | built   |
 | `StratumEmojiRating`         | EmojiRating         | built   |
 | `StratumLinkText`            | Link                | built   |
-| `StratumMenu`                | Menu                | planned, its row values `StratumMenuItem` and `StratumMenuItemLead` built |
+| `StratumMenu`                | Menu                | planned, its row values `StratumMenuItem` and `StratumMenuItemBadge` built                         |
 | `StratumPopupMenu`           | Menu                | built, opens `StratumMenuItem` rows from a trigger or at a point with `StratumPointMenuController` |
 | `StratumRadio`               | Radio               | built   |
 | `StratumLeftRadio`           | LeftRadio           | built   |
@@ -167,7 +167,7 @@ Open only the reference your task needs.
 | `StratumIllustration`                 | Illustration                | built                                     |
 | `StratumImage`                        | Image                       | built                                     |
 | `StratumNetworkImage`                 | Image                       | built                                     |
-| `showMediaViewer`, `MediaViewerItem`, `MediaViewerFile`, `MediaViewerPreviewKind`, `previewKindOf`, `MediaViewerPreviewer`, `MediaViewerPreviewRequest`, `MediaViewerPageScroll`, `canDecodeMediaPicture`, `cleanFileName`, `MediaViewerAction`, `MediaViewerAppAction`, `MediaViewerReadyEntry`, `MediaViewerReadyAction`, `MediaViewerReadyRole`, `MediaViewerDeleteAction`, `MediaViewerActionRun`, `MediaViewerActionOutcome`, `StratumLabels`, `MediaViewerActions` and `MediaViewerPdfPreviewer` (package `flutter_stratum_ui_media_actions`) | Media viewer | built                  |
+| `showMediaViewer`, `MediaViewerItem`, `MediaViewerFile`, `MediaViewerPreviewKind`, `previewKindOf`, `MediaViewerPreviewer`, `MediaViewerPreviewRequest`, `MediaViewerPageScroll`, `MediaViewerThumbnailDraw`, `canDecodeMediaPicture`, `cleanFileName`, `MediaViewerAction`, `MediaViewerAppAction`, `MediaViewerReadyEntry`, `MediaViewerReadyAction`, `MediaViewerReadyRole`, `MediaViewerDeleteAction`, `MediaViewerActionRun`, `MediaViewerActionOutcome`, `StratumLabels`, `MediaViewerActions` and `MediaViewerPdfPreviewer` (package `flutter_stratum_ui_media_actions`) | Media viewer | built                  |
 | `StratumShortcut`, `StratumKey`       | Shortcut                    | built                                     |
 | `StratumShortcutGroup`                | Shortcut group              | built                                     |
 | `StratumLargeShortcut`                | Large shortcut              | built                                     |

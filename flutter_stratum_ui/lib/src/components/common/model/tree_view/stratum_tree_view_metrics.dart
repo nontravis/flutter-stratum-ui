@@ -25,14 +25,18 @@ abstract class StratumTreeViewMetrics with _$StratumTreeViewMetrics {
     /// The width each level of depth adds to the level space.
     required double levelSpaceStep,
 
-    /// The side of the box of a row's icon.
+    /// The side of the box of a row's icon. A tree that shows its expand
+    /// button on hover draws the icon in the button's slot, which is then at
+    /// least this wide.
     required double icon,
 
     /// The side of the expand button's caret.
     required double chevron,
 
-    /// The box of the slot that holds the expand button and centers it; its
-    /// height is the content line every other slot of the row shares.
+    /// The box of the slot at the start of a row, which centers the expand
+    /// button, whose fill may reach past it; its height is the content line
+    /// every other slot of the row shares. A tree with icons that shows the
+    /// button on hover widens it to [icon].
     required Size chevronSlotSize,
 
     /// The side of the box of a loading row's spinner, centered in a slot as
@@ -59,7 +63,7 @@ abstract class StratumTreeViewMetrics with _$StratumTreeViewMetrics {
     levelSpaceStep: 22,
     icon: 16,
     chevron: 16,
-    chevronSlotSize: Size(16, 16),
+    chevronSlotSize: Size(20, 16),
     spinner: 16,
   );
 

@@ -1,6 +1,5 @@
 import 'package:flutter_falconx/flutter_falconx.dart' hide ImageDecoderCallback;
 import 'package:flutter_stratum_ui/src/components/common/layout/column_layout.dart';
-import 'package:flutter_stratum_ui/src/components/common/layout/container_layout.dart';
 import 'package:flutter_stratum_ui/src/components/common/layout/modal_layout.dart';
 import 'package:flutter_stratum_ui/src/components/common/layout/page_areas.dart';
 import 'package:flutter_stratum_ui/src/components/common/layout/page_layout.dart';
@@ -25,6 +24,7 @@ import 'package:toastification/toastification.dart' show ToastificationWrapper;
 
 import '../../common/fakes/assertion_matchers.dart';
 import '../../common/fakes/fake_stratum_theme.dart';
+import '../../common/fakes/toast_surface.dart';
 
 // The accessibility checks that draw the notice's look sit in the plain-look
 // test file, which owns the look; this file proves the host's placement,
@@ -99,11 +99,8 @@ class _ShowOnMountState extends State<_ShowOnMount> {
   Widget build(BuildContext context) => const SizedBox();
 }
 
-/// The surface box of the notice holding [message]: the outermost
-/// `ContainerLayout` under it.
-Finder _fill(String message) => find
-    .ancestor(of: find.text(message), matching: find.byType(ContainerLayout))
-    .last;
+/// The surface box of the notice holding [message].
+Finder _fill(String message) => toastSurface(message);
 
 /// Shows one notice per entry of [messages] in one tap, then settles.
 Future<void> _show(
@@ -946,12 +943,7 @@ void main() {
     await tester.pumpAndSettle();
 
     expect(tester.takeException(), isNull);
-    final surface = tester.widget<ContainerLayout>(
-      find
-          .ancestor(of: find.text('W'), matching: find.byType(ContainerLayout))
-          .last,
-    );
-    expect(surface.style?.backgroundColor, black);
+    expect(toastSurfaceStyle(tester, 'W').backgroundColor, black);
   });
 
   testWidgets('a solid bottom notice rides above the keyboard', (tester) async {

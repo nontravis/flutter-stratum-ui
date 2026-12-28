@@ -67,6 +67,8 @@ final _docs = CatalogDocs(
         '`layout: StratumToastLayout.inline` per call.',
     'Give a notice a button when the user may need more than 4 seconds to '
         'act on it.',
+    'Use a busy notice (`isBusy: true`) for work that takes time, and always '
+        'end it with `update` or `close`.',
   ],
   donts: [
     'Use the inline layout for a long message; the row cuts it, so use the '
@@ -77,8 +79,9 @@ final _docs = CatalogDocs(
   ],
   accessibility: [
     'The host announces each notice with its kind name and message.',
+    'Each changed message is read aloud.',
     'A notice with a button stays open while a screen reader runs; one '
-        'without closes after 4 seconds.',
+        'without closes after 4 seconds, unless it is busy.',
     'Hover, touch, and focus inside a notice pause its close timer.',
     'The focus shortcut moves focus into the newest notice; Esc closes it.',
     'Every kind differs by icon as well as color.',
@@ -152,6 +155,7 @@ Widget _trigger(BuildContext context, InlineToastKnobsArgs args) => TextButton(
     icon: args.icon.build(context),
     showIcon: args.showIcon,
     showCloseable: args.showCloseable,
+    isBusy: args.isBusy,
     placement: args.placement.build(context),
     customStyle: args.customStyle.build(context),
   ),

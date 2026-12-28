@@ -8,8 +8,10 @@ import 'package:flutter/gestures.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_stratum_ui/src/components/common/ink_well.dart';
 import 'package:flutter_stratum_ui/src/components/common/layout/custom_scroll_view_layout.dart';
+import 'package:flutter_stratum_ui/src/components/common/model/media_viewer/media_viewer_file.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/media_viewer/media_viewer_item.dart';
 import 'package:flutter_stratum_ui/src/components/common/utility/focus_border.dart';
+import 'package:flutter_stratum_ui/src/components/common/utility/scrollbar.dart';
 import 'package:flutter_stratum_ui/src/components/control/icon_button/icon_button.dart';
 import 'package:flutter_stratum_ui/src/components/display/media/media_placeholder.dart';
 import 'package:flutter_stratum_ui/src/components/display/media_viewer/media_viewer.dart';
@@ -21,6 +23,8 @@ import 'package:flutter_stratum_ui/src/components/display/media_viewer/media_vie
 import 'package:flutter_stratum_ui/src/components/display/media_viewer/media_viewer_side_buttons.dart';
 import 'package:flutter_stratum_ui/src/components/display/media_viewer/media_viewer_strip.dart';
 import 'package:flutter_stratum_ui/src/components/display/media_viewer/media_viewer_wheel.dart';
+import 'package:flutter_stratum_ui/src/themes/config/theme_config.dart';
+import 'package:flutter_stratum_ui/src/themes/config/theme_source.dart';
 import 'package:flutter_stratum_ui/src/themes/cover_picture.dart';
 import 'package:flutter_stratum_ui/src/themes/cover_resize_image.dart';
 import 'package:flutter_stratum_ui/src/themes/theme.dart';
@@ -128,6 +132,8 @@ void main() {
     ValueListenable<double>? pixelRatio,
     Size window = _window,
     double scale = 1,
+    bool settles = true,
+    StratumThemeSet? themes,
   }) async {
     tester.view.physicalSize = window;
     tester.view.devicePixelRatio = 1;
@@ -148,7 +154,7 @@ void main() {
                 devicePixelRatio: pixelRatio == null ? null : ratio,
               ),
               child: StratumThemeApplication(
-                themes: defaultThemeSet,
+                themes: themes ?? defaultThemeSet,
                 themeMode: ThemeMode.dark,
                 highContrast: highContrast,
                 child: Transform.scale(scale: scale, child: child),
@@ -167,7 +173,13 @@ void main() {
         ),
       ),
     );
-    await tester.pumpAndSettle();
+    if (settles) {
+      await tester.pumpAndSettle();
+    } else {
+      // The spinner of a picture on its way never settles.
+      await tester.pump();
+      await tester.pump(const Duration(seconds: 1));
+    }
     return tester.state<MediaViewerState>(find.byType(MediaViewer));
   }
 
@@ -3337,7 +3349,7 @@ void main() {
       tester,
     ) async {
       final items = await slowFirst(tester, withPreview: false);
-      await pumpViewer(tester, items: items);
+      await pumpViewer(tester, items: items, settles: false);
       await tester.pump();
 
       expect(drawnWidths(tester, thumbnail(0)), isEmpty);
@@ -3359,9 +3371,7 @@ void main() {
           return [for (final picture in slow) MediaViewerItem.image(picture)];
         },
       );
-      await tester.runAsync(
-        () => Future<void>.delayed(const Duration(milliseconds: 60)),
-      );
+      await tester.pump(const Duration(milliseconds: 60));
       await tester.pumpAndSettle();
       SlowPicture.loads = 0;
 
@@ -3446,6 +3456,115 @@ void main() {
 
       expect(cropSize(tester, thumbnail(1)).width, closeTo(1.25 * other, 0.01));
     });
+
+    final shapeless = <String, MediaViewerItem Function(ui.Image)>{
+      'of a file mark': (_) => MediaViewerItem.file(
+        MediaViewerFile.bytes(Uint8List(8), name: 'song.mp3'),
+      ),
+      'of a failed picture': (_) =>
+          const MediaViewerItem.image(BrokenPicture()),
+      'of a picture still loading': (image) =>
+          MediaViewerItem.image(GatedPicture(image)),
+    };
+    for (final MapEntry(key: name, value: itemOf) in shapeless.entries) {
+      testWidgets('the current thumbnail $name is 8 to 7 at any strip height, '
+          '64 by 56 in the default strip', (tester) async {
+        final image = await decodedImage(tester, 96, 48);
+        List<MediaViewerItem> items() => [
+          itemOf(image),
+          MediaViewerItem.image(pictures[1]),
+        ];
+
+        await pumpViewer(tester, items: items, settles: false);
+        final size = cropSize(tester, thumbnail(0));
+        expect(size.width, closeTo(64, 0.01));
+        expect(size.height, 56);
+        expect(
+          find.descendant(
+            of: thumbnail(0),
+            matching: find.byType(MediaPlaceholder),
+          ),
+          name == 'of a failed picture' ? findsOneWidget : findsNothing,
+        );
+
+        await tester.pumpWidget(const SizedBox());
+        await pumpViewer(
+          tester,
+          items: items,
+          settles: false,
+          themes: StratumThemeSet.fromConfig(
+            StratumThemeConfig.parse(
+              base: const StratumThemeSource(
+                id: 'stratum-default',
+                folder: 'packages/flutter_stratum_ui/assets/themes/default',
+                yaml: defaultThemeSource,
+              ),
+              layers: [
+                StratumThemeSource(
+                  id: 'tall-strip',
+                  folder: 'assets/themes/tall-strip',
+                  yaml:
+                      '${defaultThemeSource.split('\n').first}\n'
+                      'space:\n  6xl: 70',
+                ),
+              ],
+            ),
+          ),
+        );
+        final taller = cropSize(tester, thumbnail(0));
+        expect(taller.width, closeTo(80, 0.01));
+        expect(taller.height, 70);
+      });
+    }
+
+    for (final (name, width, end) in [
+      ('portrait', 24, 52.5),
+      ('wide', 96, 84.0),
+    ]) {
+      for (final reduceMotion in [false, true]) {
+        final move = reduceMotion
+            ? 'under reduced motion takes at once'
+            : 'eases to';
+        testWidgets('the current thumbnail $move the shape of a $name picture '
+            'that arrives, centered all the way', (tester) async {
+          final picture = GatedPicture(await decodedImage(tester, width, 48));
+          await pumpViewer(
+            tester,
+            reduceMotion: reduceMotion,
+            items: () => [
+              MediaViewerItem.image(pictures[0]),
+              MediaViewerItem.image(picture),
+              MediaViewerItem.image(pictures[2]),
+            ],
+            initialIndex: 1,
+            settles: false,
+          );
+          final widths = [cropSize(tester, thumbnail(1)).width];
+
+          picture.open();
+          for (var i = 0; i < 40; i++) {
+            await tester.pump(_frame);
+            widths.add(cropSize(tester, thumbnail(1)).width);
+            expect(tester.getCenter(thumbnail(1)).dx, closeTo(200, 0.5));
+          }
+
+          expect(widths.first, closeTo(64, 0.01));
+          expect(widths.last, closeTo(end, 0.01));
+          final between = widths.where(
+            (width) =>
+                (width - widths.first).abs() > 0.01 &&
+                (width - end).abs() > 0.01,
+          );
+          expect(between, reduceMotion ? isEmpty : isNotEmpty);
+          for (final width in between) {
+            expect(
+              width,
+              inInclusiveRange(math.min(64, end), math.max(64, end)),
+            );
+          }
+        });
+      }
+    }
 
     for (final start in [0, 1, 2]) {
       testWidgets('with three items the current thumbnail sits at the '
@@ -3987,7 +4106,11 @@ void main() {
         ..clear()
         ..clearLiveImages();
       final picture = PendingPicture();
-      await pumpViewer(tester, items: () => [MediaViewerItem.image(picture)]);
+      await pumpViewer(
+        tester,
+        items: () => [MediaViewerItem.image(picture)],
+        settles: false,
+      );
 
       expect(await _isFullyDecoded(picture), isTrue);
       expect(await _isThumbnailDecoded(picture), isFalse);
@@ -4324,11 +4447,16 @@ void main() {
         items: () => [
           for (var i = 0; i < 4; i++) MediaViewerItem.image(MemoryImage(bytes)),
         ],
+        settles: false,
       );
-      await tester.runAsync(
-        () => Future<void>.delayed(const Duration(milliseconds: 200)),
-      );
-      await tester.pumpAndSettle();
+      // The decode ends off the test's clock.
+      double width() => cropSize(tester, thumbnail(0)).width;
+      for (var i = 0; i < 500 && (width() - 2 * 42).abs() > 1; i++) {
+        await tester.runAsync(
+          () => Future<void>.delayed(const Duration(milliseconds: 20)),
+        );
+        await tester.pump(_frame);
+      }
 
       expect(tester.takeException(), isNull);
       expect(
@@ -4339,7 +4467,7 @@ void main() {
         findsNothing,
       );
       expect(drawnWidths(tester, thumbnail(0)), isNotEmpty);
-      expect(cropSize(tester, thumbnail(0)).width, closeTo(2 * 42, 1));
+      expect(width(), closeTo(2 * 42, 1));
     });
 
     testWidgets('reduced motion: a thumbnail tap, a strip drag, and a '
@@ -4760,6 +4888,28 @@ void main() {
       expect(tester.takeException(), isNull);
     });
   });
+
+  testWidgets('the thumbnail strip draws no scrollbar on desktop', (
+    tester,
+  ) async {
+    await pumpViewer(tester, items: twenty);
+
+    final strip = find.descendant(
+      of: find.byType(MediaViewerStrip),
+      matching: find.byType(Scrollable),
+    );
+    expect(
+      tester.state<ScrollableState>(strip).position.maxScrollExtent,
+      greaterThan(0),
+    );
+    expect(
+      find.descendant(
+        of: find.byType(MediaViewerStrip),
+        matching: find.byType(StratumScrollbar),
+      ),
+      findsNothing,
+    );
+  }, variant: TargetPlatformVariant.only(TargetPlatform.macOS));
 }
 
 /// A ready picture that reports its [index] to [onLoad] on each load.

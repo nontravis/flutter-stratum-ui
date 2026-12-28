@@ -139,10 +139,13 @@ void main() {
     expect(cache.containsKey(key), isTrue);
 
     holder.clear();
-    await tester.runAsync(
-      () => Future<void>.delayed(const Duration(milliseconds: 100)),
-    );
-    await tester.pump();
+    // The decode ends off the test's clock.
+    for (var i = 0; i < 500 && cache.containsKey(key); i++) {
+      await tester.runAsync(
+        () => Future<void>.delayed(const Duration(milliseconds: 20)),
+      );
+      await tester.pump();
+    }
 
     expect(cache.containsKey(key), isFalse);
     expect(tester.takeException(), isNull);
@@ -170,7 +173,7 @@ void main() {
     }
 
     // A browser decoder takes longer than the engine to reach a second frame.
-    for (var i = 0; i < 50 && frames < 2; i++) {
+    for (var i = 0; i < 500 && frames < 2; i++) {
       await tick();
     }
     expect(frames, greaterThan(1));

@@ -66,6 +66,8 @@ final _docs = CatalogDocs(
         'session never reaches the next one.',
     'Give a notice an action when the user may need more than 4 seconds to '
         'act on it.',
+    'Use a busy notice (`isBusy: true`) for work that takes time, and always '
+        'end it with `update` or `close`.',
   ],
   donts: [
     'Mount a second root host; toastification keeps one wrapper per process.',
@@ -75,8 +77,9 @@ final _docs = CatalogDocs(
   ],
   accessibility: [
     'The host announces each notice with its kind name and message.',
+    'Each changed message is read aloud.',
     'A notice with an action stays open while a screen reader runs; one '
-        'without closes after 4 seconds.',
+        'without closes after 4 seconds, unless it is busy.',
     'Hover, touch, and focus inside a notice pause its close timer.',
     'The focus shortcut moves focus into the newest notice; Esc closes it.',
     'Every kind differs by icon as well as color.',
@@ -150,6 +153,7 @@ Widget _trigger(BuildContext context, ToastKnobsArgs args) => TextButton(
     icon: args.icon.build(context),
     showIcon: args.showIcon,
     showCloseable: args.showCloseable,
+    isBusy: args.isBusy,
     placement: args.placement.build(context),
     customStyle: args.customStyle.build(context),
   ),

@@ -163,6 +163,66 @@
   "@videoKindLabel": {
     "description": "Video label prefix: the word a screen reader reads before the video's name."
   },
+  "mediaPreviewPicture": "Picture",
+  "@mediaPreviewPicture": {
+    "description": "Media preview picture word: the name a screen reader reads for a picture preview that has none."
+  },
+  "mediaPreviewAudio": "Audio",
+  "@mediaPreviewAudio": {
+    "description": "Media preview audio word: the name a screen reader reads for an audio preview that has none."
+  },
+  "mediaPreviewFile": "File",
+  "@mediaPreviewFile": {
+    "description": "Media preview file word: the name a screen reader reads for a file preview that has none."
+  },
+  "mediaPreviewOpenPicture": "Open picture",
+  "@mediaPreviewOpenPicture": {
+    "description": "Open picture text: the name a screen reader reads for the button of a picture preview that has no name."
+  },
+  "mediaPreviewOpenPictureNamed": "Open picture, {name}",
+  "@mediaPreviewOpenPictureNamed": {
+    "description": "Open named picture text: the name a screen reader reads for the button of a picture preview, with its name.",
+    "placeholders": {
+      "name": {"type": "String"}
+    }
+  },
+  "mediaPreviewOpenVideo": "Open video",
+  "@mediaPreviewOpenVideo": {
+    "description": "Open video text: the name a screen reader reads for the button of a video preview that has no name."
+  },
+  "mediaPreviewOpenVideoNamed": "Open video, {name}",
+  "@mediaPreviewOpenVideoNamed": {
+    "description": "Open named video text: the name a screen reader reads for the button of a video preview, with its name.",
+    "placeholders": {
+      "name": {"type": "String"}
+    }
+  },
+  "mediaPreviewOpenAudio": "Open audio",
+  "@mediaPreviewOpenAudio": {
+    "description": "Open audio text: the name a screen reader reads for the button of an audio preview that has no name."
+  },
+  "mediaPreviewOpenAudioNamed": "Open audio, {name}",
+  "@mediaPreviewOpenAudioNamed": {
+    "description": "Open named audio text: the name a screen reader reads for the button of an audio preview, with its name.",
+    "placeholders": {
+      "name": {"type": "String"}
+    }
+  },
+  "mediaPreviewOpenFile": "Open file",
+  "@mediaPreviewOpenFile": {
+    "description": "Open file text: the name a screen reader reads for the button of a file preview that has no name."
+  },
+  "mediaPreviewOpenFileNamed": "Open file, {name}",
+  "@mediaPreviewOpenFileNamed": {
+    "description": "Open named file text: the name a screen reader reads for the button of a file preview, with its name.",
+    "placeholders": {
+      "name": {"type": "String"}
+    }
+  },
+  "mediaPreviewRemoveFile": "Remove file",
+  "@mediaPreviewRemoveFile": {
+    "description": "Media preview remove file text: the name a screen reader reads for the remove button of a file preview that has no name."
+  },
   "shiftKeyName": "Shift",
   "@shiftKeyName": {
     "description": "Shift key name: the word a screen reader reads for the Shift key, and the word a large shortcut cap shows in lower case."

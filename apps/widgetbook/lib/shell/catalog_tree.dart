@@ -62,7 +62,7 @@ const _folderPageOrder = <String, List<String>>{
   CatalogFolder.alert: ['Alert', 'Inline alert'],
   CatalogFolder.callout: ['Callout', 'Inline callout'],
   CatalogFolder.state: ['State section', 'Empty state section'],
-  CatalogFolder.toast: ['Toast', 'Inline toast'],
+  CatalogFolder.toast: ['Toast', 'Inline toast', 'Compact toast'],
   CatalogFolder.dropdown: [
     'Dropdown',
     'Tag dropdown',
@@ -72,6 +72,7 @@ const _folderPageOrder = <String, List<String>>{
   CatalogFolder.textInput: ['Text input', 'Tag input', 'Pin input'],
   CatalogFolder.fileUploader: ['Drop zone'],
   CatalogFolder.file: ['File', 'File Icon'],
+  CatalogFolder.mediaViewer: ['Media viewer', 'Media preview'],
   CatalogFolder.rating: ['Rating', 'Emoji rating'],
   CatalogFolder.sliderAndRange: [
     'Horizontal slider',

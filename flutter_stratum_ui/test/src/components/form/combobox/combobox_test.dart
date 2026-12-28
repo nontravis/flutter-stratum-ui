@@ -335,6 +335,13 @@ Finder get _clear => find.byWidgetPredicate(
 String _text(WidgetTester tester) =>
     tester.widget<EditableText>(_editable).controller.text;
 
+/// Taps the clear button and lets the press land: on web that takes one more
+/// event-loop turn, which a pump with no duration never runs.
+Future<void> _pressClear(WidgetTester tester) async {
+  await tester.tap(_clear);
+  await tester.pump(Duration.zero);
+}
+
 /// Types [text] into the field, then lets the options settle.
 Future<void> _type(WidgetTester tester, String text) async {
   await tester.enterText(_editable, text);
@@ -1717,8 +1724,7 @@ void main() {
       await _type(tester, 'be');
       expect(_clear, findsOneWidget);
 
-      await tester.tap(_clear);
-      await tester.pump();
+      await _pressClear(tester);
       expect(_text(tester), '');
       expect(cleared, 1);
       expect(typed.last, '');
@@ -2113,15 +2119,48 @@ void main() {
       expect(tester.getSize(_list).width, 360);
     });
 
-    testWidgets('list: a short value opens a popup at least 200 px wide', (
-      tester,
-    ) async {
+    for (final (platform, size, width) in const [
+      (TargetPlatform.macOS, WidgetSize.large, 200.0),
+      (TargetPlatform.macOS, WidgetSize.medium, 180.0),
+      (TargetPlatform.macOS, WidgetSize.small, 160.0),
+      (TargetPlatform.iOS, WidgetSize.small, 200.0),
+    ]) {
+      testWidgets('list: a ${size.name} field narrower than its popup on '
+          '${platform.name} opens one ${width.round()} px wide', (
+        tester,
+      ) async {
+        debugDefaultTargetPlatformOverride = platform;
+        addTearDown(() => debugDefaultTargetPlatformOverride = null);
+        await tester.pumpWidget(
+          _host(
+            _combobox(
+              size: size,
+              customWidth: 120,
+              optionsBuilder: (_) => const ['Bern'],
+            ),
+          ),
+        );
+        await _type(tester, 'b');
+        expect(tester.getSize(_box).width, 120);
+        expect(tester.getSize(_list).width, width);
+      });
+    }
+
+    testWidgets('list: a small field wider than its least popup sets the '
+        'popup width', (tester) async {
+      debugDefaultTargetPlatformOverride = TargetPlatform.macOS;
+      addTearDown(() => debugDefaultTargetPlatformOverride = null);
       await tester.pumpWidget(
-        _host(_combobox(optionsBuilder: (_) => const ['Bern'])),
+        _host(
+          _combobox(
+            size: WidgetSize.small,
+            customWidth: 170,
+            optionsBuilder: (_) => const ['Bern'],
+          ),
+        ),
       );
       await _type(tester, 'b');
-      expect(tester.getSize(_box).width, lessThan(200));
-      expect(tester.getSize(_list).width, 200);
+      expect(tester.getSize(_list).width, 170);
     });
 
     testWidgets('list: a long row widens the popup past the field', (
@@ -3460,8 +3499,7 @@ void main() {
       await tester.tap(_row('Berlin'));
       await _frames(tester);
       expect(log, ['Berlin']);
-      await tester.tap(_clear);
-      await tester.pump();
+      await _pressClear(tester);
       expect(cleared, 1);
     });
 
@@ -3550,7 +3588,7 @@ void main() {
       );
       await tester.tap(_editable);
       await _frames(tester);
-      await tester.tap(_clear);
+      await _pressClear(tester);
       await _frames(tester);
       expect(cleared, 1);
       expect(_text(tester), 'Berlin');
