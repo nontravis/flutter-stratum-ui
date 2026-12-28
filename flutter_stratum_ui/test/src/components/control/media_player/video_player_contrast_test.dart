@@ -114,8 +114,8 @@ Color _layer(WidgetTester tester, Key key) =>
     tester.widget<ContainerLayout>(find.byKey(key)).style!.backgroundColor!;
 
 void main() {
-  testWidgets("the video's time, duration, and scrubber read over a white and "
-      'a black picture', (tester) async {
+  testWidgets("contrast in every theme: the video's time, duration, and "
+      'scrubber read over a white and a black picture', (tester) async {
     for (final _Theme(:name, :mode, :highContrast) in _themes) {
       for (final style in [
         StratumVideoPlayerStyle.faded,
@@ -184,8 +184,8 @@ void main() {
     }
   });
 
-  testWidgets('the no-control badge glyph reads over a white and a black '
-      'picture', (tester) async {
+  testWidgets('contrast in every theme: the no-control badge glyph reads over '
+      'a white and a black picture', (tester) async {
     for (final _Theme(:name, :mode, :highContrast) in _themes) {
       await _pump(
         tester,

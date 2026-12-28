@@ -12,6 +12,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart' hide Badge;
 
 import '../../common/fakes/cursor_probe.dart';
+import '../../common/fakes/focus_ring_probe.dart';
 import 'media_player_host.dart';
 
 final Finder _scrubber = find.byType(MediaScrubber);
@@ -61,7 +62,8 @@ const TargetPlatform _desktop = TargetPlatform.macOS;
 
 void main() {
   testWidgets(
-    'keyboard and focus: Tab goes through the controls in the one order',
+    'keyboard and focus: Tab goes through the controls in the one order, each '
+    'with a focused look',
     (tester) async {
       for (final (direction, width) in [
         (TextDirection.ltr, 320.0),
@@ -79,8 +81,16 @@ void main() {
         final reason = '$direction $width';
 
         for (final stop in order) {
+          // The slider is in the tree only once its button has the focus.
+          final idle = focusRingAlpha(tester, stop);
           await _tab(tester);
           expect(_hasFocus(stop), isTrue, reason: '$reason $stop');
+          expect(idle, 0, reason: '$reason $stop idle');
+          expect(
+            focusRingAlpha(tester, stop),
+            greaterThan(0),
+            reason: '$reason $stop focused',
+          );
         }
         await _tab(tester);
         expect(_hasFocus(find.byKey(const Key('after'))), isTrue);

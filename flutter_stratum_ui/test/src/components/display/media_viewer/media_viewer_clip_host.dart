@@ -23,6 +23,7 @@ import 'package:flutter_stratum_ui/src/components/display/media_viewer/media_vie
 import 'package:flutter_stratum_ui/src/components/display/media_viewer/show_media_viewer.dart';
 import 'package:flutter_stratum_ui/src/components/feedback/toast/toast_host.dart';
 import 'package:flutter_stratum_ui/src/themes/theme_application.dart';
+import 'package:flutter_stratum_ui/src/themes/theme_set.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart' hide Badge;
 
@@ -106,6 +107,9 @@ Future<void> openClips(
   Size window = const Size(800, 844),
   EdgeInsets insets = EdgeInsets.zero,
   TextDirection direction = TextDirection.ltr,
+  double textScale = 1,
+  ThemeMode mode = ThemeMode.light,
+  StratumHighContrastMode highContrast = StratumHighContrastMode.off,
   bool settle = true,
 }) async {
   tester.view.physicalSize = window;
@@ -114,11 +118,15 @@ Future<void> openClips(
   await tester.pumpWidget(
     MaterialApp(
       builder: (context, child) => MediaQuery(
-        data: MediaQuery.of(context)
-            .copyWith(padding: insets, viewPadding: insets),
+        data: MediaQuery.of(context).copyWith(
+          padding: insets,
+          viewPadding: insets,
+          textScaler: TextScaler.linear(textScale),
+        ),
         child: StratumThemeApplication(
           themes: defaultThemeSet,
-          themeMode: ThemeMode.light,
+          themeMode: mode,
+          highContrast: highContrast,
           child: Directionality(
             textDirection: direction,
             child: StratumToastHost(child: child!),

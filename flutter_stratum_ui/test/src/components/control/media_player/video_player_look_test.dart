@@ -23,10 +23,12 @@ import 'package:flutter_stratum_ui/src/themes/constant/widget_size.dart';
 import 'package:flutter_stratum_ui/src/themes/icons/phosphor_icons.g.dart';
 import 'package:flutter_stratum_ui/src/themes/theme.dart';
 import 'package:flutter_stratum_ui/src/themes/theme_application.dart';
+import 'package:flutter_stratum_ui/src/themes/theme_set.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart' hide Badge;
 
 import '../../common/fakes/explore_probe.dart';
+import '../../common/fakes/fake_stratum_theme.dart';
 import '../../common/fakes/late_font_face.dart';
 import '../../common/media_playback/fake_playback_controller.dart';
 import 'media_player_host.dart';
@@ -152,11 +154,12 @@ Future<void> _pump(
   StratumVideoPlayerStyle style = StratumVideoPlayerStyle.faded,
   ThemeMode themeMode = ThemeMode.light,
   StratumVideoPlayerCustomStyle? customStyle,
+  StratumThemeSet? themes,
 }) async {
   await tester.pumpWidget(
     MaterialApp(
       home: StratumThemeApplication(
-        themes: mediumThemes,
+        themes: themes ?? mediumThemes,
         themeMode: themeMode,
         child: Material(
           child: HitOnlyRegion(
@@ -931,8 +934,23 @@ void main() {
     }
   });
 
-  testWidgets('each field of the video player’s style changes that part '
-      'alone', (tester) async {
+  testWidgets('theme look: the bar takes its colors from the dark theme of the '
+      'app', (tester) async {
+    Future<Color?> timeIn(StratumThemeSet themes) async {
+      await _pump(tester, _paused(), size: WidgetSize.large, themes: themes);
+      return _textOf(tester, '00:25').color;
+    }
+
+    final usual = await timeIn(mediumThemes);
+    final other = await timeIn(
+      StratumThemeSet(light: fakeTheme, dark: fakeTheme),
+    );
+    expect(other, fakeTheme.color.text.defaults.primaryOnColor);
+    expect(other, isNot(usual));
+  });
+
+  testWidgets('custom style: each field of the video player’s style changes '
+      'that part alone', (tester) async {
     await _useDesignTextAndWindow(tester);
     const color = Color(0xFFFF00FF);
     final radius = BorderRadius.circular(3);

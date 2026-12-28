@@ -503,9 +503,8 @@ void main() {
     }
   });
 
-  testWidgets("the floated player's buttons take the size of their layout", (
-    tester,
-  ) async {
+  testWidgets("theme look: the floated player's buttons take the size of their "
+      'layout', (tester) async {
     await _useDesignText(tester);
     for (final MapEntry(key: name, value: data) in themes.entries) {
       for (final platform in StratumFloatedAudioPlayerPlatform.values) {
@@ -575,8 +574,8 @@ void main() {
     }
   });
 
-  testWidgets("each field of the floated player's style changes that part "
-      'alone', (tester) async {
+  testWidgets("custom style: each field of the floated player's style changes "
+      'that part alone', (tester) async {
     await _useDesignText(tester);
     const color = Color(0xFF12AB34);
     Map<String, Object?> look() {

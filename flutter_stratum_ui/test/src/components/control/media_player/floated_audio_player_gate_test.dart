@@ -13,6 +13,7 @@ import 'package:material_ui/material_ui.dart' hide Badge;
 
 import '../../common/fakes/cursor_probe.dart';
 import '../../common/fakes/fake_stratum_theme.dart';
+import '../../common/fakes/focus_ring_probe.dart';
 import '../../common/media_playback/fake_playback_controller.dart';
 import 'floated_audio_player_host.dart';
 import 'media_player_host.dart';
@@ -73,6 +74,35 @@ void main() {
       await expectLater(tester, meetsGuideline(labeledTapTargetGuideline));
     }
     semantics.dispose();
+  });
+
+  testWidgets('keyboard and focus: each button and each track show a focused '
+      'look on both layouts', (tester) async {
+    await wideScreen(tester);
+    for (final (platform, width) in _layouts) {
+      await tester.pumpWidget(const SizedBox());
+      await tester.pumpWidget(_host(readyController(), platform, width));
+      final stops = [
+        for (final name in ['Previous', 'Play', 'Next', 'Mute', 'Close'])
+          if (button(name).evaluate().isNotEmpty) button(name),
+        for (var i = 0; i < tracks.evaluate().length; i++) tracks.at(i),
+      ];
+      expect(stops, hasLength(platform == desktop ? 7 : 5));
+      for (final stop in stops) {
+        expect(focusRingAlpha(tester, stop), 0, reason: '$platform $stop');
+      }
+
+      final ringed = <Finder>{};
+      for (var i = 0; i < stops.length; i++) {
+        await tester.sendKeyEvent(LogicalKeyboardKey.tab);
+        await tester.pumpAndSettle();
+        ringed.addAll([
+          for (final stop in stops)
+            if (focusRingAlpha(tester, stop) > 0) stop,
+        ]);
+      }
+      expect(ringed, stops.toSet(), reason: '$platform');
+    }
   });
 
   testWidgets('keyboard and focus: Space plays and Right seeks from inside, '

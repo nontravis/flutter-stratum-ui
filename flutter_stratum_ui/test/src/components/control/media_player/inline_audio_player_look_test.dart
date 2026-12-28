@@ -115,9 +115,8 @@ void main() {
     'dark': defaultThemeSet.dark!,
   };
 
-  testWidgets('the inline player draws its Figma box in each size and style', (
-    tester,
-  ) async {
+  testWidgets('theme look: the inline player draws its Figma box in each size '
+      'and style', (tester) async {
     await _useDesignTextAndWindow(tester);
     for (final MapEntry(key: name, value: data) in themes.entries) {
       for (final style in StratumFieldStyle.values) {
@@ -343,8 +342,8 @@ void main() {
     expect(play.center.dy, moreOrLessEquals(box.center.dy));
   });
 
-  testWidgets("each field of the inline player's style changes that part "
-      'alone', (tester) async {
+  testWidgets("custom style: each field of the inline player's style changes "
+      'that part alone', (tester) async {
     await _useDesignTextAndWindow(tester);
     const color = Color(0xFF12AB34);
     for (final data in themes.values) {
