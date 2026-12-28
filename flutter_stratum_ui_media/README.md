@@ -162,6 +162,10 @@ Audio needs no background mode: it pauses when the app goes to the background.
 `audio_session` needs no setting and no microphone key here: its microphone code is left out of a build unless you turn
 it on (see [its iOS setup](https://pub.dev/packages/audio_session#ios-setup)). This package asks for no microphone.
 
+On Android and iOS, the first load of a controller sets the app's shared `audio_session` up for music, in place of any
+setup your app gave it, such as one for recording, and on iOS a muted video changes whether it mixes. Set yours up again
+once the players are done.
+
 ### macOS
 
 The app needs macOS 12 or later. A sandboxed app that plays from a web address needs the
