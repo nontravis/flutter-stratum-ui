@@ -39,7 +39,8 @@ class MediaViewerWheelAxis {
 }
 
 /// One turn of a mouse wheel, however many notches it has, which moves one page
-/// once it travels [mediaViewerWheelStepTravel].
+/// once it travels [mediaViewerWheelStepTravel] or turns half a notch: how many
+/// px a notch is differs between systems, and with a page's zoom.
 ///
 /// A wheel tells no end of its turn, so a turn ends after
 /// [mediaViewerWheelBurstGap] of silence: a wheel that spins free moves one
@@ -49,23 +50,38 @@ class MediaViewerWheelTurn {
   MediaViewerWheelAxis _axis = MediaViewerWheelAxis();
   bool _isDone = false;
 
+  /// The part of a notch that asks for a step.
+  static const double _stepNotches = 0.5;
+
   /// The travel since the turn started or last offered a step.
   Offset _travel = Offset.zero;
+
+  /// The notches of that travel; zero where nothing tells them.
+  Offset _notches = Offset.zero;
 
   /// Whether the turn is mostly sideways.
   bool get isSideways => _axis.isSideways;
 
-  /// Notes a notch of [delta] at [at], wherever it goes.
-  void note(Duration at, Offset delta) {
+  /// Notes that the wheel moved by [delta], and turned by [notches] where the
+  /// platform tells them, at [at], wherever it goes.
+  void note(Duration at, Offset delta, {Offset notches = Offset.zero}) {
     final last = _lastAt;
     _lastAt = at;
     if (last == null || at - last > mediaViewerWheelBurstGap) {
       _axis = MediaViewerWheelAxis();
       _isDone = false;
       _travel = Offset.zero;
+      _notches = Offset.zero;
     }
     _axis.add(delta);
     _travel += delta;
+    _notches += notches;
+  }
+
+  /// Whether an event at [at] goes on a turn that is used.
+  bool isDoneAt(Duration at) {
+    final last = _lastAt;
+    return _isDone && last != null && at - last <= mediaViewerWheelBurstGap;
   }
 
   /// Marks the turn as used, so it moves no page.
@@ -74,12 +90,16 @@ class MediaViewerWheelTurn {
   /// The step the turn's travel asks for: 1, -1, or 0. Offering a step starts
   /// the travel over, so one no page could take leaves the rest free.
   int takeStep({required bool isRtl}) {
-    final along = math.max(_travel.dx.abs(), _travel.dy.abs());
-    if (_isDone || along < mediaViewerWheelStepTravel) return 0;
+    final isFar = _longest(_travel) >= mediaViewerWheelStepTravel;
+    if (_isDone || !isFar && _longest(_notches) < _stepNotches) return 0;
     final step = wheelStepOf(_travel, isRtl: isRtl);
     _travel = Offset.zero;
+    _notches = Offset.zero;
     return step;
   }
+
+  static double _longest(Offset offset) =>
+      math.max(offset.dx.abs(), offset.dy.abs());
 }
 
 /// The page step of a wheel [delta] in reading direction: 1, -1, or 0; a

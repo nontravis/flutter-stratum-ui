@@ -406,14 +406,14 @@
   px per second, or is a flick, light or hard, that momentum follows; otherwise it settles back. That holds at any
   viewer width, so a slow swipe no longer settles back on a wide viewer, and the momentum after the lift moves nothing. A
   touch, stylus, or mouse drag keeps the third of the width. A mostly vertical trackpad swipe at 1x moves no page. A
-  turn of a mouse wheel, however many notches it has, moves one page once it travels about 50 logical px, in the way it
-  travels; one that moves no page, such as one toward the first item, leaves the rest of its travel free to page.
+  turn of a mouse wheel, however many notches it has, moves one page once it travels about 50 logical px or turns half a
+  notch, in the way it travels, so one notch pages on every system and screen; one that moves no page, such as one toward the first item, leaves the rest of its travel free to page.
 - Quick swipes on the media viewer now move one item each, however fast they follow each other, on a trackpad, by
   touch, and by a mouse drag. Each counts from the item the viewer is already heading to, and a swipe is heard while a
   key, a button, a thumbnail, or a wheel notch still moves the page. In browsers that say whether a wheel event is
   momentum, the viewer goes by that; in the others it tells a new swipe from the momentum of the last one by its pause
-  and speed, where a light swipe right after another can still go unheard. A trackpad in Firefox now swipes like any
-  other.
+  and speed, where a light swipe right after another can still go unheard. A trackpad in Firefox, and in Chrome or Edge
+  on Windows and Linux, now swipes like any other, and the page follows the fingers one to one on a scaled screen too.
 - The media viewer's counter, title, caption, actions, and strip now change as soon as a swipe, key, or button moves the
   viewer to another item. The item's file, clip, and spoken name still wait until the page rests.
 - A swipe now pages the media viewer from the side buttons, the bars, the gap between two pages, and a page that is on

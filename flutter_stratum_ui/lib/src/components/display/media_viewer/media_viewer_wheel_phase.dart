@@ -12,6 +12,10 @@ enum MediaViewerWheelPhase {
   /// Fingers that go on moving.
   fingers,
 
+  /// Late and slow, so either the first event of a new flick or one held up
+  /// with others behind it; the phase of the next event holds for it too.
+  undecided,
+
   /// The momentum after the fingers lifted.
   momentum,
 }
@@ -22,7 +26,9 @@ enum MediaViewerWheelPhase {
 /// none, a new touch shows as a pause after which the wheel moves well slower
 /// than before, as a turn of the momentum, or as [mediaViewerTrackpadLiftGap]
 /// of silence. Speed is travel over time, so a late frame, which carries the
-/// travel of those it stands for, is no pause.
+/// travel of those it stands for, is no pause; nor is one with the events it
+/// held up right behind it, nor a gap no longer than others of the stream, as a
+/// browser that sends its events in uneven pairs makes.
 class MediaViewerWheelPhases {
   /// The shortest pause of a new touch: more than the 17 ms of a frame, less
   /// than the 28 ms of the shortest one recorded.
@@ -46,6 +52,13 @@ class MediaViewerWheelPhases {
   /// least, and lifts and lands again.
   static const Duration _shortestFlick = Duration(milliseconds: 100);
 
+  /// How soon after a late event all those held up with it have come.
+  static const Duration _catchUpGap = Duration(milliseconds: 4);
+
+  /// The longest pause each event of a catch-up stands for: a frame of 60 Hz
+  /// and some slack.
+  static const Duration _heldUpFrame = Duration(milliseconds: 20);
+
   /// The least px of an event that turns the momentum, more than its noise.
   static const double _turnTravel = 2;
 
@@ -59,53 +72,80 @@ class MediaViewerWheelPhases {
   final _track = MediaViewerTravel(window: _speedWindow);
   final _decay = _Decay();
 
+  /// The pause that the next event tells to be a new touch or a late frame.
+  _Pause? _pause;
+
   /// The phase of the event at [at] that moved by [delta]; [isMomentum] is the
   /// browser's flag, null where it has none.
   MediaViewerWheelPhase read(Duration at, Offset delta, {bool? isMomentum}) {
     final last = _lastAt;
+    final pause = _pause;
     _lastAt = at;
     if (isMomentum ?? false) _hasToldMomentum = true;
-    if (_isNewFlick(last, at, delta, isMomentum)) {
-      _start(at);
-      _note(at, delta);
+    final isNew = _isNewFlick(last, at, delta, isMomentum);
+    if (_pause != null) return MediaViewerWheelPhase.undecided;
+    final moved = pause == null ? delta : pause.travel + delta;
+    if (isNew) {
+      _start(pause?.at ?? at);
+      _note(at, moved);
       return MediaViewerWheelPhase.newFlick;
     }
-    _note(at, delta);
-    _isMomentum = isMomentum ?? (_isMomentum || _decay.isMomentum(at, delta));
+    _note(at, moved);
+    _isMomentum = isMomentum ?? (_isMomentum || _decay.isMomentum(at, moved));
     return _isMomentum
         ? MediaViewerWheelPhase.momentum
         : MediaViewerWheelPhase.fingers;
   }
 
   bool _isNewFlick(Duration? last, Duration at, Offset delta, bool? flag) {
+    final pause = _pause;
+    _pause = null;
     if (flag ?? false) return false;
     if (last == null || at - last > mediaViewerTrackpadLiftGap) return true;
     if (_hasToldMomentum && flag != null) return _isMomentum;
-    return _isLanding(
-      at,
-      delta,
-      gap: at - last,
-      pause: flag == null ? _landingPause : _silentLandingPause,
-    );
+    if (pause != null) {
+      if (_isCatchUp(pause, at, delta)) return false;
+      if (at - pause.at >= _catchUpGap) return true;
+      _pause = pause..add(delta);
+      return false;
+    }
+    if (_isTurn(delta)) return true;
+    final least = flag == null ? _landingPause : _silentLandingPause;
+    if (at - last >= least && _isLanding(last, at, delta)) {
+      _pause = _Pause(from: last, at: at, speed: _track.speed)..add(delta);
+    }
+    return false;
   }
 
-  bool _isLanding(
-    Duration at,
-    Offset delta, {
-    required Duration gap,
-    required Duration pause,
-  }) {
+  /// Whether [delta] moves against the momentum.
+  bool _isTurn(Offset delta) =>
+      _isMomentum &&
+      delta.distance > _turnTravel &&
+      _along(delta, _track.speed) < 0;
+
+  bool _isLanding(Duration last, Duration at, Offset delta) {
     final before = _track.speed;
-    final speed = before.distance;
-    if (speed == 0) return false;
-    // The part of the event along the way the wheel moved before.
-    final along = (delta.dx * before.dx + delta.dy * before.dy) / speed;
-    if (_isMomentum && along < 0 && delta.distance > _turnTravel) return true;
-    return gap >= pause &&
-        speed > _landingSpeed &&
+    final gap = at - last;
+    return before.distance > _landingSpeed &&
         at - _startedAt > _shortestFlick &&
-        along / _millisecondsOf(gap) < _landingShare * speed;
+        gap >= _track.longestGapSince(at - _speedWindow) &&
+        _along(delta, before) / _millisecondsOf(gap) <
+            _landingShare * before.distance;
   }
+
+  /// Whether the events up to the one of [delta] at [at] make up for [pause]:
+  /// as many as it had room for, that travelled as far as the wheel would have.
+  bool _isCatchUp(_Pause pause, Duration at, Offset delta) {
+    final time = at - pause.from;
+    return _heldUpFrame * (pause.events + 1) >= time &&
+        _along(pause.travel + delta, pause.speed) / _millisecondsOf(time) >=
+            _landingShare * pause.speed.distance;
+  }
+
+  /// The part of [delta] along the way of [speed].
+  static double _along(Offset delta, Offset speed) => speed == Offset.zero
+      ? 0
+      : (delta.dx * speed.dx + delta.dy * speed.dy) / speed.distance;
 
   void _start(Duration at) {
     _startedAt = at;
@@ -118,6 +158,27 @@ class MediaViewerWheelPhases {
   void _note(Duration at, Offset delta) {
     _travel += delta;
     _track.add(at, _travel);
+  }
+}
+
+/// A pause of the wheel, and what came right after it.
+class _Pause {
+  new({required this.from, required this.at, required this.speed});
+
+  /// When the last event before the pause came, and the first after it.
+  final Duration from;
+  final Duration at;
+
+  /// The speed before the pause.
+  final Offset speed;
+
+  /// What the events since the pause travelled, and how many they are.
+  Offset travel = Offset.zero;
+  int events = 0;
+
+  void add(Offset delta) {
+    travel += delta;
+    events++;
   }
 }
 

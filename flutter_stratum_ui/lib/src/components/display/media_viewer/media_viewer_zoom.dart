@@ -787,8 +787,15 @@ class MediaViewerZoomState extends State<MediaViewerZoom> {
   /// Keeps the wheel [event] over a scrolling item from the item's own scroll,
   /// which would else hear it first, when the event zooms or pages.
   void claimWheel(PointerScrollEvent event) {
-    if (!_isActive) return;
     final pager = _pager;
+    if (!_isActive) {
+      // A page that a run of flicks passes on its way neither scrolls by them
+      // nor zooms.
+      if (pager != null && (_isZoomKeyDown || pager.isSideways(event))) {
+        pager.claim(event);
+      }
+      return;
+    }
     if (_isZoomKeyDown) {
       GestureBinding.instance.pointerSignalResolver.register(event, _swallow);
     } else if (pager != null && !_zoom.isZoomed && pager.isSideways(event)) {

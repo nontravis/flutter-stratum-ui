@@ -1,3 +1,5 @@
+import 'dart:math' as math;
+
 import 'package:flutter/gestures.dart';
 import 'package:flutter/semantics.dart' show SemanticsAction;
 import 'package:flutter/services.dart' show LogicalKeyboardKey;
@@ -5,6 +7,7 @@ import 'package:flutter_stratum_ui/src/components/common/model/media_viewer/medi
 import 'package:flutter_stratum_ui/src/components/common/model/media_viewer/media_viewer_previewer.dart';
 import 'package:flutter_stratum_ui/src/components/control/icon_button/icon_button.dart';
 import 'package:flutter_stratum_ui/src/components/display/media_viewer/media_viewer.dart';
+import 'package:flutter_stratum_ui/src/components/display/media_viewer/media_viewer_caption.dart';
 import 'package:flutter_stratum_ui/src/components/display/media_viewer/media_viewer_counter.dart';
 import 'package:flutter_stratum_ui/src/components/display/media_viewer/media_viewer_dismiss.dart';
 import 'package:flutter_stratum_ui/src/components/display/media_viewer/media_viewer_page.dart';
@@ -116,6 +119,15 @@ void main() {
         expect(rig.moved, moved);
       }, variant: _macOS);
     }
+
+    testWidgets('one hard flick in Safari, whose events come in uneven pairs, '
+        'moves one item', (tester) async {
+      final rig = await FlickRig.pump(tester);
+
+      await rig.play(rig.recorded(recordedHardFlickInSafari));
+
+      expect(rig.moved, 1);
+    });
 
     testWidgets('a trackpad the browser reports as a mouse pages as a trackpad '
         'once the viewer is told', (tester) async {
@@ -503,6 +515,124 @@ void main() {
       await rig.rest(const Duration(milliseconds: 500));
       expect(rig.moved, 1);
     }, variant: _macOS);
+
+    testWidgets('quick flicks that drift down move one item each on texts and '
+        'scroll none', (tester) async {
+      final rig = await FlickRig.pump(tester, page: FlickPage.text);
+      var scrolled = 0.0;
+
+      await rig.play(
+        rig.recorded(
+          recordedFastFlicksInChrome,
+          isFlagged: true,
+          mirrorsDrift: true,
+        ),
+        onFrame: () {
+          for (final list in tester.stateList<ScrollableState>(
+            find.descendant(
+              of: find.byType(MediaViewerPage),
+              matching: find.byType(Scrollable),
+            ),
+          )) {
+            scrolled = math.max(scrolled, list.position.pixels);
+          }
+        },
+      );
+
+      expect(rig.moved, 16);
+      expect(scrolled, lessThan(10));
+    });
+
+    testWidgets('a flick over a long caption that drifts down pages, and never '
+        'scrolls the caption', (tester) async {
+      final rig = await FlickRig.pump(
+        tester,
+        caption: List.filled(60, 'A long line of the caption.').join('\n'),
+      );
+      final caption = find.byType(MediaViewerCaption);
+      final scroll = tester.state<ScrollableState>(
+        find.descendant(of: caption, matching: find.byType(Scrollable)),
+      );
+
+      await rig.play([
+        for (var i = 0; i < 9; i++)
+          rig.wheel(
+            i * flickFrame,
+            i < 7 ? const Offset(5, 2) : const Offset(4, 1),
+            isMomentum: i >= 7,
+            over: tester.getCenter(caption),
+          ),
+      ]);
+
+      expect(rig.moved, 1);
+      expect(scroll.position.pixels, 0);
+    });
+
+    testWidgets('a trackpad the browser shows only some events into a flick '
+        'moves one item', (tester) async {
+      final rig = await FlickRig.pump(tester);
+
+      await rig.play([
+        for (var i = 0; i < 30; i++)
+          rig.wheel(
+            i * flickFrame,
+            const Offset(20, 0),
+            kind: PointerDeviceKind.mouse,
+            isTrackpad: i >= 5,
+            isMomentum: i >= 8,
+          ),
+      ]);
+
+      expect(rig.moved, 1);
+    });
+
+    testWidgets('one notch of a mouse wheel moves one item, however few px the '
+        'system or the screen makes of it', (tester) async {
+      final rig = await FlickRig.pump(tester);
+      for (final (delta, scale) in [
+        // An accelerated wheel turned slowly, and one on a screen of ratio 3.
+        (const Offset(0, 4), 1.0),
+        (const Offset(0, 19), 3.0),
+      ]) {
+        await rig.play([
+          rig.wheel(
+            0,
+            delta,
+            kind: PointerDeviceKind.mouse,
+            travelScale: scale,
+            notches: const Offset(0, 1),
+          ),
+        ]);
+        expect(rig.moved, 1, reason: '$delta');
+        await rig.goHome();
+      }
+    });
+
+    testWidgets('on a screen where Flutter tells a third of the travel, the '
+        'page follows the whole of it', (tester) async {
+      final rig = await FlickRig.pump(tester);
+      var farthest = 0.0;
+
+      await rig.play(
+        [
+          for (var i = 0; i < 10; i++)
+            rig.wheel(
+              i * flickFrame,
+              const Offset(10, 0),
+              travelScale: 3,
+              isMomentum: false,
+            ),
+        ],
+        onFrame: () {
+          if (rig.pager.isDragging) {
+            farthest = math.max(farthest, rig.pager.page! - FlickRig.home);
+          }
+        },
+      );
+
+      expect(farthest * rig.window.width, closeTo(300, 1));
+      expect(rig.moved, 1);
+    });
 
     testWidgets('the counter and the strip follow each flick of a run at once, '
         'and the item in view changes as the pager rests', (tester) async {

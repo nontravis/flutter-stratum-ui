@@ -81,8 +81,9 @@ void main() {
       const _Event(17, 20),
     ]);
 
-    expect(phases[12], MediaViewerWheelPhase.newFlick);
-    expect(phases[13], MediaViewerWheelPhase.fingers);
+    // The event after the pause tells it from one held up.
+    expect(phases[12], MediaViewerWheelPhase.undecided);
+    expect(phases[13], MediaViewerWheelPhase.newFlick);
   });
 
   test('with no flag, a late event that carries the travel of three starts no '
@@ -93,6 +94,39 @@ void main() {
       ),
       1,
     );
+  });
+
+  test('with no flag, events held up and then sent at once start no flick, and '
+      'go on as the ones before them', () {
+    final phases = _read([
+      ..._steady,
+      const _Event(60, 30),
+      const _Event(1, 30),
+      const _Event(1, 30),
+      const _Event(1, 30),
+      const _Event(17, 30),
+    ]);
+
+    expect(_flicksIn(phases), 1);
+    expect(phases.last, MediaViewerWheelPhase.fingers);
+  });
+
+  test('with no flag, a pause no longer than others of the stream starts no '
+      'flick', () {
+    expect(
+      _flicksIn(
+        _read([
+          for (var i = 0; i < 6; i++) ...const [_Event(30, 90), _Event(5, 10)],
+          const _Event(28, 10),
+          const _Event(17, 20),
+        ]),
+      ),
+      1,
+    );
+  });
+
+  test('the uneven events of one hard flick in Safari start one flick', () {
+    expect(_flicksIn(_phasesOf(recordedHardFlickInSafari)), 1);
   });
 
   test('with no flag, momentum that turns back starts a flick with no '
@@ -135,8 +169,26 @@ void main() {
 
   test('a flag that never told of momentum leaves a short pause to the '
       'fingers, and a long one starts a flick', () {
-    expect(_flicksIn(_read([..._steady, const _Event(28, 5)], flag: false)), 1);
-    expect(_flicksIn(_read([..._steady, const _Event(96, 5)], flag: false)), 2);
+    expect(
+      _flicksIn(
+        _read([
+          ..._steady,
+          const _Event(28, 5),
+          const _Event(17, 5),
+        ], flag: false),
+      ),
+      1,
+    );
+    expect(
+      _flicksIn(
+        _read([
+          ..._steady,
+          const _Event(96, 5),
+          const _Event(17, 5),
+        ], flag: false),
+      ),
+      2,
+    );
   });
 
   test(

@@ -27,6 +27,17 @@ class MediaViewerTravel {
   /// Forgets every place.
   void clear() => _places.clear();
 
+  /// The longest time between two places noted since [from]; zero when there
+  /// are none.
+  Duration longestGapSince(Duration from) {
+    var longest = Duration.zero;
+    for (var i = 1; i < _places.length; i++) {
+      final gap = _places[i].at - _places[i - 1].at;
+      if (_places[i].at >= from && gap > longest) longest = gap;
+    }
+    return longest;
+  }
+
   /// The speed over the last [window], in px per ms; zero before two places.
   Offset get speed {
     if (_places.length < 2) return Offset.zero;

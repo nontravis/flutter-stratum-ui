@@ -113,6 +113,7 @@ class FlickRig {
     TextDirection direction = TextDirection.ltr,
     bool reducesMotion = false,
     List<MediaViewerPreviewer> previewers = const [_PagesPreviewer()],
+    String? caption,
   }) async {
     tester.view.physicalSize = window;
     tester.view.devicePixelRatio = 1;
@@ -136,7 +137,9 @@ class FlickRig {
           ),
         ),
         home: MediaViewer(
-          items: [for (var i = 0; i < _count; i++) _itemOf(page, i, picture)],
+          items: [
+            for (var i = 0; i < _count; i++) _itemOf(page, i, picture, caption),
+          ],
           initialIndex: home,
           previewers: previewers,
         ),
@@ -151,8 +154,9 @@ class FlickRig {
     FlickPage page,
     int index,
     ImageProvider picture,
+    String? caption,
   ) => switch (page) {
-    FlickPage.picture => MediaViewerItem.image(picture),
+    FlickPage.picture => MediaViewerItem.image(picture, caption: caption),
     FlickPage.card => MediaViewerItem.file(
       MediaViewerFile.bytes(Uint8List.fromList([1, 2, 3]), name: 'a.svg'),
     ),
@@ -175,6 +179,7 @@ class FlickRig {
       FlickPage.values[index % FlickPage.mixed.index],
       index,
       picture,
+      caption,
     ),
   };
 
@@ -228,6 +233,8 @@ class FlickRig {
     Offset? over,
     bool? isMomentum,
     bool isTrackpad = false,
+    double travelScale = 1,
+    Offset notches = Offset.zero,
   }) => FlickEvent(at, (timeStamp) async {
     tester
         .widget<MediaViewerSwipeArea>(find.byType(MediaViewerSwipeArea))
@@ -237,6 +244,8 @@ class FlickRig {
             timeStamp: timeStamp,
             isMomentum: isMomentum,
             isTrackpad: isTrackpad,
+            travelScale: travelScale,
+            notches: notches,
           ),
         );
     _send(
@@ -251,17 +260,22 @@ class FlickRig {
   });
 
   /// The events of a recorded [stream], each told as the browser did when
-  /// [isFlagged].
+  /// [isFlagged], and with the fingers' vertical drift turned over when
+  /// [mirrorsDrift].
   List<FlickEvent> recorded(
     RecordedWheelStream stream, {
     bool isFlagged = false,
+    bool mirrorsDrift = false,
     PointerDeviceKind kind = PointerDeviceKind.trackpad,
     bool isTrackpad = false,
   }) => [
     for (var i = 0; i < stream.deltas.length; i++)
       wheel(
         (stream.timeStamps[i] * 1000).round(),
-        Offset(stream.deltas[i], stream.crossDeltaAt(i)),
+        Offset(
+          stream.deltas[i],
+          mirrorsDrift ? -stream.crossDeltaAt(i) : stream.crossDeltaAt(i),
+        ),
         kind: kind,
         isTrackpad: isTrackpad,
         isMomentum: isFlagged ? stream.isMomentumAt(i) : null,

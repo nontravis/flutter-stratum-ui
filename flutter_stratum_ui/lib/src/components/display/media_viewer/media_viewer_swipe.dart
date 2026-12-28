@@ -58,9 +58,14 @@ class MediaViewerSwipe implements MediaViewerHandOff {
   final _turn = MediaViewerWheelTurn();
   BrowserWheelNote? _note;
 
-  /// The wheel event read last, and whether a trackpad sent it.
+  /// The wheel event read last, whether a trackpad sent it, and how far it
+  /// moved.
   PointerEvent? _read;
   bool _isTrackpad = false;
+  Offset _wheelMove = Offset.zero;
+
+  /// The travel of the wheel events whose phase the next one tells.
+  Offset _undecided = Offset.zero;
 
   /// The trackpad swipe the wheel makes now; null once it lifted or an item
   /// used it.
@@ -221,27 +226,38 @@ class MediaViewerSwipe implements MediaViewerHandOff {
     if (identical(source, _read)) return;
     _read = source;
     final note = _note?.timeStamp == event.timeStamp ? _note : null;
+    // A browser may show the trackpad only some events into a swipe, which has
+    // moved its item as a turn of a mouse wheel by then.
+    final hasTurned = !_isTrackpad && _turn.isDoneAt(event.timeStamp);
     _isTrackpad =
         event.kind == PointerDeviceKind.trackpad || (note?.isTrackpad ?? false);
+    final move = event.scrollDelta * (note?.travelScale ?? 1);
     if (!_isTrackpad) {
-      _turn.note(event.timeStamp, event.scrollDelta * (note?.travelScale ?? 1));
+      _turn.note(event.timeStamp, move, notches: note?.notches ?? Offset.zero);
       return;
     }
     final phase = _phases.read(
       event.timeStamp,
-      event.scrollDelta,
+      move,
       isMomentum: note?.isMomentum,
     );
+    _wheelMove = _undecided + move;
+    if (phase == MediaViewerWheelPhase.undecided) {
+      _undecided = _wheelMove;
+      _wheelMove = Offset.zero;
+      return;
+    }
+    _undecided = Offset.zero;
     switch (phase) {
       case MediaViewerWheelPhase.newFlick:
         _liftWheel(hasMomentum: false);
-        _wheel = _WheelSwipe();
+        _wheel = hasTurned ? null : _WheelSwipe();
       case MediaViewerWheelPhase.momentum:
         _liftWheel(hasMomentum: true);
-      case MediaViewerWheelPhase.fingers:
+      case MediaViewerWheelPhase.fingers || MediaViewerWheelPhase.undecided:
     }
     if (_wheel case final wheel?) {
-      wheel.axis.add(event.scrollDelta);
+      wheel.axis.add(_wheelMove);
       _wasSideways = wheel.axis.isSideways;
     }
   }
@@ -273,8 +289,8 @@ class MediaViewerSwipe implements MediaViewerHandOff {
 
   void _followWheel(PointerScrollEvent event) {
     final wheel = _wheel;
-    if (wheel == null) return;
-    wheel.flick.moveBy(-event.scrollDelta.dx, event.timeStamp);
+    if (wheel == null || _wheelMove == Offset.zero) return;
+    wheel.flick.moveBy(-_wheelMove.dx, event.timeStamp);
     final travel = wheel.axis.isSideways ? wheel.flick.travel : 0.0;
     if (!wheel.drag.follow(travel, pager)) {
       _dropWheel();
@@ -510,6 +526,10 @@ class _SwipeRecognizer extends OneSequenceGestureRecognizer {
 /// Gives [swipe] every pointer, pan, and wheel over [child].
 class MediaViewerSwipeArea extends StatelessWidget {
   const new({super.key, required this.swipe, required this.child});
+
+  /// The swipe of the area around [context]; null outside one.
+  static MediaViewerHandOff? of(BuildContext context) =>
+      context.findAncestorWidgetOfExactType<MediaViewerSwipeArea>()?.swipe;
 
   /// The owner of the swipe.
   final MediaViewerSwipe swipe;
