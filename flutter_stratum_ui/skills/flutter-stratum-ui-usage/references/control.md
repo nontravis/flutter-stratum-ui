@@ -1,5 +1,18 @@
 # Control
 
+## Buttons on a media ground
+
+Inside a `MediaGround`, a button with no fill or a translucent fill, and every `shaded` button, takes the look of the
+picture under its own box: its fill at rest, on hover, on press, and while busy, and its glyph and label color. A change
+of look fades, and jumps under reduced motion. The badge, the shortcut caps, the busy mark, and a split button's divider
+follow the content color. The border and the hover bevel stay, and a ground adds no backdrop blur. A button with an
+opaque fill, its own `customStyle.background` included, a Badge's close button, and a control that is no button keep
+their own look. The look wins over the theme's colors and a bar's glyph color. To give one button a color of your own,
+set `customStyle.background` or `customStyle.foreground`. Under an opaque background, on a `shaded` button too, the
+glyph, label, badge, caps, and busy mark take the colors they have off a ground, so set a `foreground` with it where
+those do not read; on a translucent one the glyph, label, and busy mark keep the look's. You answer for the contrast of
+each. To make every strong look darker, raise `opacity.<set>.media-plate` in the theme file.
+
 ## App store button
 
 **When to use and not:** Send people to the app's listing in a store, where the button draws the store's download
@@ -722,6 +735,9 @@ could be misread, takes `StratumButton`.
 **Key props:** `icon`, `semanticLabel`, `style`, `size`, `customSize`, `disabled`, `state`, `loading`, `progress`,
 `tooltip`, `themeMode`, `onPressed`, and `customStyle`, each described above.
 
+Inside a `MediaGround`, a button with no opaque fill, and every `shaded` one, takes the look of the picture under it;
+a `customStyle` color wins, and an opaque `customStyle.background` takes none of the look.
+
 **Variants:** `style` (six) at `size` small, medium, large, and huge; normal, hovered, pressed, disabled, loading, and progress.
 
 **Slots:** —
@@ -767,6 +783,9 @@ the task. A bottom sheet or an overlay with no header takes `StratumCloseButton`
 
 **Key props:** `semanticLabel`, `escLabel`, `tooltip`, `showEscHint`, `size`, `customSize`, `disabled`, `state`,
 `themeMode`, `onPressed`, and `customStyle`, each described above.
+
+Inside a `MediaGround`, the button takes the look of the picture under it; a `customStyle` color wins, and
+an opaque `customStyle.background` takes none of the look.
 
 **Variants:** `size` (two) in the normal, hovered, and pressed states, with the X or the ESC text by platform.
 

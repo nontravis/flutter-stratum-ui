@@ -587,7 +587,7 @@ class _StratumStepState extends State<StratumStep> {
       text,
       softWrap: false,
       textScaler: TextScaler.noScaling,
-      style: StratumTextStyle.body.s14.semiBold
+      style: StratumTextStyle.body.s14.semiBold.colorPrimary
           .build(context)
           .copyWith(color: ink, fontSize: fontSize, height: 1),
     ),

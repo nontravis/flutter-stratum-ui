@@ -1042,4 +1042,16 @@ class StratumLabelsEn extends StratumLabels {
 
   @override
   String get audioUnavailableLabel => 'Audio unavailable';
+
+  @override
+  String get unsavedChangesTitle => 'Leave without saving?';
+
+  @override
+  String get unsavedChangesDescription => 'Your changes will be lost.';
+
+  @override
+  String get unsavedChangesLeaveLabel => 'Leave';
+
+  @override
+  String get unsavedChangesStayLabel => 'Stay';
 }

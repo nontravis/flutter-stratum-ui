@@ -1264,5 +1264,21 @@
   "audioUnavailableLabel": "Audio unavailable",
   "@audioUnavailableLabel": {
     "description": "Audio unavailable label: the message an audio player shows when it cannot play."
+  },
+  "unsavedChangesTitle": "Leave without saving?",
+  "@unsavedChangesTitle": {
+    "description": "Unsaved changes title: the question of the alert that asks before a page with unsaved changes closes."
+  },
+  "unsavedChangesDescription": "Your changes will be lost.",
+  "@unsavedChangesDescription": {
+    "description": "Unsaved changes description: what leaving costs, under the question of the unsaved changes alert."
+  },
+  "unsavedChangesLeaveLabel": "Leave",
+  "@unsavedChangesLeaveLabel": {
+    "description": "Unsaved changes leave label: the destructive button of the unsaved changes alert, which closes the page."
+  },
+  "unsavedChangesStayLabel": "Stay",
+  "@unsavedChangesStayLabel": {
+    "description": "Unsaved changes stay label: the button of the unsaved changes alert that keeps the page."
   }
 }

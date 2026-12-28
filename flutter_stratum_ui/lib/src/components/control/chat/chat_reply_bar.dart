@@ -206,7 +206,7 @@ class StratumChatQuote extends StratumStatelessWidget {
             author,
             maxLines: 1,
             overflow: TextOverflow.ellipsis,
-            style: StratumTextStyle.body.s12.semiBold
+            style: StratumTextStyle.body.s12.semiBold.colorPrimary
                 .build(context)
                 .copyWith(color: ink),
           ),
@@ -215,7 +215,7 @@ class StratumChatQuote extends StratumStatelessWidget {
               quoted,
               maxLines: _quoteLines,
               overflow: TextOverflow.ellipsis,
-              style: StratumTextStyle.body.s12.regular
+              style: StratumTextStyle.body.s12.regular.colorPrimary
                   .build(context)
                   .copyWith(color: ink),
             ),

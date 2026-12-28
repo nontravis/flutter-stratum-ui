@@ -10,7 +10,7 @@ executables:
 
 environment:
   sdk: ^3.14.0
-  flutter: ">=3.50.0"
+  flutter: ">=3.50.3"
 
 dependencies:
   act_thumbhash: ^1.1.0

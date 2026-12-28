@@ -17,6 +17,7 @@ import 'package:flutter_stratum_ui/src/components/common/base/disabled.dart'
 import 'package:flutter_stratum_ui/src/components/common/keyboard_shortcuts/shown_shortcuts.dart';
 import 'package:flutter_stratum_ui/src/components/common/l10n/built_in_labels.dart';
 import 'package:flutter_stratum_ui/src/components/common/layout/modal_corner_bend.dart';
+import 'package:flutter_stratum_ui/src/components/common/media_ground/media_ring_scope.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/ink_well/stratum_ink_well_style.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/interaction.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/interaction_state.dart';
@@ -31,6 +32,7 @@ import 'package:flutter_stratum_ui/src/extensions/context_extension.dart';
 import 'package:flutter_stratum_ui/src/themes/animation.dart';
 import 'package:flutter_stratum_ui/src/themes/component_defaults.dart';
 import 'package:flutter_stratum_ui/src/themes/constant/focus_type.dart';
+import 'package:flutter_stratum_ui/src/themes/media_plate_ink.dart';
 import 'package:flutter_stratum_ui/src/themes/theme.dart';
 import 'package:flutter_stratum_ui/src/themes/theme_application.dart';
 
@@ -190,7 +192,8 @@ enum TapTargetSize {
 /// * a flat overlay over [child]: the theme's `state.hover` color while
 ///   hovered and `state.press` while pressed;
 /// * a [StratumFocusBorder] ring in its outside placement, shown per
-///   [focusType] and styled by [customStyle]'s `focus`;
+///   [focusType] and styled by [customStyle]'s `focus`, white and black for
+///   a button on a media ground;
 /// * a semantics node with a button role and a disabled flag;
 /// * the context-menu key and Shift+F10 for [onSecondaryTap], and a custom
 ///   semantics action for it, so keyboard and screen-reader users reach
@@ -437,6 +440,9 @@ class _StratumInkWellState extends State<StratumInkWell>
   // and secondary tap. The GlobalKey makes Flutter move Material's element
   // instead of rebuilding it, so InkWell and the child keep their State.
   final GlobalKey _surfaceKey = GlobalKey(debugLabel: 'StratumInkWell.surface');
+
+  // Keeps the child's State when a plate's color starts or ends around it.
+  final GlobalKey _childKey = GlobalKey(debugLabel: 'StratumInkWell.child');
 
   // Whether a mouse pointer is over the surface, disabled or not: the
   // region in `build` reports it in every state, so a disabled flip under
@@ -1079,6 +1085,10 @@ class _StratumInkWellState extends State<StratumInkWell>
     final canFocus = _canFocus;
     final ringVisible = _ringVisible;
 
+    final Widget content = TriggerSemanticsScope.none(
+      key: _childKey,
+      child: widget.child,
+    );
     Widget result = InkWell(
       onTap: disabled || widget.onTap == null ? null : _handlePointerTap,
       onDoubleTap: disabled || widget.onDoubleTap == null
@@ -1136,7 +1146,8 @@ class _StratumInkWellState extends State<StratumInkWell>
                 hasKeyboardFocus: canFocus
                     ? ringVisible && FocusVisibility.instance.value
                     : null,
-                child: TriggerSemanticsScope.none(child: widget.child),
+                // The Material around it sets a default text style anew.
+                child: MediaPlateInk.resume(context, child: content),
               ),
             ),
           ),
@@ -1155,10 +1166,13 @@ class _StratumInkWellState extends State<StratumInkWell>
         state: ringVisible ? FullWidgetState.focused : FullWidgetState.normal,
         borderRadius: widget.borderRadius,
         customStyle: focusStyleOver(
-          StratumComponentDefaults.partsOf<StratumInkWellStyle>(
-            context,
-            StratumInkWell,
-          )?.focus,
+          focusStyleOver(
+            StratumComponentDefaults.partsOf<StratumInkWellStyle>(
+              context,
+              StratumInkWell,
+            )?.focus,
+            MediaRingScope.isOn(context) ? mediaRingStyle : null,
+          ),
           widget.customStyle?.focus,
         ),
         child: result,

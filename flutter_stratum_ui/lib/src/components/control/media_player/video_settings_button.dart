@@ -149,6 +149,7 @@ class _VideoSettingsButtonState extends State<VideoSettingsButton> {
             StratumButtonStyle.ghost,
             StratumTheme.of(context, themeMode: widget.themeMode),
           ),
+          isShaded: false,
           content: (context, foreground, glyphSide) =>
               Icon(PhosphorIconsFill.gear, size: glyphSide, color: foreground),
           customStyle: widget.customStyle,

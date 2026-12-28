@@ -5,6 +5,7 @@ import 'package:flutter_stratum_ui/src/components/common/base/stateless_widget.d
 import 'package:flutter_stratum_ui/src/components/common/keyboard_shortcuts/shortcut_hint.dart';
 import 'package:flutter_stratum_ui/src/components/common/layout/column_layout.dart';
 import 'package:flutter_stratum_ui/src/components/common/layout/container_layout.dart';
+import 'package:flutter_stratum_ui/src/components/common/media_ground/media_ground_end.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/keyboard_shortcuts/stratum_keyboard_shortcut.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/overlay/stratum_overlay_side.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/scroll.dart';
@@ -163,27 +164,29 @@ class StratumRichTooltip extends StratumStatelessWidget {
       ownAction: null,
       registersWithTrigger: false,
     );
-    final bubble = DecoratedBox(
-      decoration: ShapeDecoration(
-        color: theme.color.background.control.tooltip,
-        shape: shape,
-        shadows: theme.shadow.level3,
-      ),
-      child: ContainerLayout(
-        style: WidgetStyle(
-          padding: inset,
-          width:
-              (customWidth ?? _contentWidth + padding.horizontal) +
-              inset.horizontal,
+    final bubble = MediaGroundEnd(
+      child: DecoratedBox(
+        decoration: ShapeDecoration(
+          color: theme.color.background.control.tooltip,
+          shape: shape,
+          shadows: theme.shadow.level3,
         ),
-        // A bubble with no control is never interactive: its scroll takes no
-        // focus.
-        child: ExcludeFocus(
-          excluding: !holdsControls,
-          child: ContainerLayout(
-            style: WidgetStyle(padding: padding),
-            scroll: const Scroll(),
-            child: _content(context, theme, hint, isRegion: holdsControls),
+        child: ContainerLayout(
+          style: WidgetStyle(
+            padding: inset,
+            width:
+                (customWidth ?? _contentWidth + padding.horizontal) +
+                inset.horizontal,
+          ),
+          // A bubble with no control is never interactive: its scroll takes no
+          // focus.
+          child: ExcludeFocus(
+            excluding: !holdsControls,
+            child: ContainerLayout(
+              style: WidgetStyle(padding: padding),
+              scroll: const Scroll(),
+              child: _content(context, theme, hint, isRegion: holdsControls),
+            ),
           ),
         ),
       ),

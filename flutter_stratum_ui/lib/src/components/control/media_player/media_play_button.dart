@@ -75,6 +75,7 @@ class _MediaPlayButtonState extends State<MediaPlayButton> {
         widget.style,
         StratumTheme.of(context, themeMode: widget.themeMode),
       ),
+      isShaded: widget.style == StratumButtonStyle.shaded,
       content: (context, foreground, glyphSide) => MediaPlayGlyph(
         look: playLook,
         size: glyphSide,

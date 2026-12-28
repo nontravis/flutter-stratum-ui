@@ -179,6 +179,7 @@ class _StratumThemeToggleButtonState extends State<StratumThemeToggleButton> {
         semanticValue: _valueOf(labels),
         tooltip: widget.tooltip,
         look: buttonLookOf(widget.style, tokens),
+        isShaded: widget.style == StratumButtonStyle.shaded,
         restForeground: glyphs.rest,
         activeForeground: glyphs.active,
         content: (context, foreground, glyphSide) => AnimatedSwitcher(

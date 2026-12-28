@@ -255,5 +255,9 @@
   "captionsOffLabel": "ปิด",
   "fullScreenLabel": "เต็มจอ",
   "exitFullScreenLabel": "ออกจากเต็มจอ",
-  "audioUnavailableLabel": "เล่นเสียงไม่ได้"
+  "audioUnavailableLabel": "เล่นเสียงไม่ได้",
+  "unsavedChangesTitle": "ออกโดยไม่บันทึกไหม",
+  "unsavedChangesDescription": "ข้อมูลที่แก้ไว้จะหายไป",
+  "unsavedChangesLeaveLabel": "ออก",
+  "unsavedChangesStayLabel": "อยู่ต่อ"
 }

@@ -10,7 +10,7 @@ import 'package:flutter_stratum_ui/src/components/common/layout/loading_layer.da
 import 'package:flutter_stratum_ui/src/components/common/layout/modal_content.dart';
 import 'package:flutter_stratum_ui/src/components/common/layout/modal_layout.dart';
 import 'package:flutter_stratum_ui/src/components/common/layout/modal_pages.dart'
-    show ModalPagesController;
+    show ModalPagesController, PagedModalRoute;
 import 'package:flutter_stratum_ui/src/components/common/layout/page_areas.dart'
     show PageAreasController, PageAreasRegistry;
 import 'package:flutter_stratum_ui/src/components/common/layout/scrim.dart'
@@ -20,6 +20,7 @@ import 'package:flutter_stratum_ui/src/components/common/layout/stack_layout.dar
 import 'package:flutter_stratum_ui/src/components/common/model/widget_style.dart';
 import 'package:flutter_stratum_ui/src/components/common/responsive/device_window.dart';
 import 'package:flutter_stratum_ui/src/extensions/context_extension.dart';
+import 'package:flutter_stratum_ui/src/themes/media_plate_ink.dart';
 import 'package:smooth_sheets/smooth_sheets.dart'
     show
         BouncingSheetPhysics,
@@ -288,13 +289,14 @@ mixin _PageAreasWake<T> on ModalRoute<T> {
 /// guard in the layout refuses it, and then closes the route. `Navigator.pop`
 /// still closes the route with its value, and [closeWhole] closes it with
 /// every page.
-mixin _PagedRoute<T> on ModalRoute<T> {
+mixin _PagedRoute<T> on ModalRoute<T> implements PagedModalRoute {
   /// What the content of the layout asks of this route.
   late final ModalContentController content = ModalContentController(
     isRouteCurrent: () => isCurrent,
   );
 
   /// The page stack of the modal layout this route shows.
+  @override
   late final ModalPagesController pages = ModalPagesController(
     focus: content.focus,
   );
@@ -315,27 +317,33 @@ mixin _PagedRoute<T> on ModalRoute<T> {
       !isLoading && callAllows && (content.spec?.dismissOnTapOutside ?? true);
 
   /// Refuses while loading; else the app's guard wins; else a page past the
-  /// first shows, and the route refuses the pop to leave that page in
-  /// [onPopInvokedWithResult].
+  /// first shows, or the first holds unsaved changes, and the route refuses
+  /// the pop to leave that page, or to ask, in [onPopInvokedWithResult].
   @override
   RoutePopDisposition get popDisposition {
     if (isLoading) return RoutePopDisposition.doNotPop;
-    final guard = super.popDisposition;
-    if (guard == RoutePopDisposition.doNotPop || !pages.canPop) return guard;
-    return RoutePopDisposition.doNotPop;
+    final leavesPage =
+        pages.canPop || (!willHandlePopInternally && pages.holdsShownPage);
+    return leavesPage ? RoutePopDisposition.doNotPop : super.popDisposition;
   }
 
-  /// Leaves the shown page, and tells no pop entry, unless the app's guard
-  /// is what refused; a press while loading does neither.
+  /// Asks when the shown page holds unsaved changes, else leaves it, and tells
+  /// no pop entry, unless the app's guard is what refused; a press while
+  /// loading does nothing.
   @override
   void onPopInvokedWithResult(bool didPop, T? result) {
     if (!didPop && isLoading) return;
-    if (!didPop &&
-        pages.canPop &&
-        super.popDisposition != RoutePopDisposition.doNotPop) {
-      pages.pop<Object?>();
-      return;
+    if (didPop || super.popDisposition == RoutePopDisposition.doNotPop) {
+      return super.onPopInvokedWithResult(didPop, result);
     }
+    final shown = pages.entries.lastOrNull;
+    void leave() {
+      if (!isCurrent || pages.entries.lastOrNull != shown) return;
+      shown == null ? navigator?.pop(result) : pages.pop<Object?>();
+    }
+
+    if (pages.askToLeaveShown(leave)) return;
+    if (pages.canPop) return leave();
     super.onPopInvokedWithResult(didPop, result);
   }
 
@@ -386,8 +394,10 @@ mixin _PagedRoute<T> on ModalRoute<T> {
 
   /// Closes this route whatever page shows, through the app's guards, as
   /// `Navigator.maybePop` does for a route with no pages: the guard's own
-  /// answer decides, and a refusal tells the pop entries. Does nothing unless
-  /// this is the top route, or while loading.
+  /// answer decides, and a refusal tells the pop entries. A page that holds
+  /// unsaved changes asks first. Does nothing unless this is the top route, or
+  /// while loading.
+  @override
   Future<void> closeWhole() async {
     final navigator = this.navigator;
     if (isLoading || !isCurrent || navigator == null) return;
@@ -400,10 +410,27 @@ mixin _PagedRoute<T> on ModalRoute<T> {
       case RoutePopDisposition.bubble:
         return;
       case RoutePopDisposition.pop:
-        navigator.pop();
+        void close() {
+          if (isCurrent) navigator.pop();
+        }
+
+        if (willHandlePopInternally || !pages.askToCloseAll(close)) close();
       case RoutePopDisposition.doNotPop:
+        _markClosingWhole();
         super.onPopInvokedWithResult(false, null);
     }
+  }
+
+  /// Marks [pages] as closing whole until the frame ends: a handler that
+  /// refused passes the pop to a navigator in the page, which asks its guards
+  /// only after a few microtasks.
+  void _markClosingWhole() {
+    pages.isClosingWhole = true;
+    unawaited(
+      WidgetsBinding.instance.endOfFrame.then(
+        (_) => pages.isClosingWhole = false,
+      ),
+    );
   }
 
   /// The route's own fade, which the loading layer follows.
@@ -1120,7 +1147,18 @@ class _RouteScope extends StatelessWidget {
                   handleTapDismisses: handleTapDismisses,
                   dismissOnDrag: dismissOnDrag,
                   dragsSheet: dragsSheet,
-                  child: ModalContentScope(controller: content, child: child),
+                  child: ModalContentScope(
+                    controller: content,
+                    child: MediaPlateInk.resume(
+                      context,
+                      // Keeps the content's state when a plate's color starts
+                      // or ends.
+                      child: KeyedSubtree(
+                        key: GlobalObjectKey(context),
+                        child: child,
+                      ),
+                    ),
+                  ),
                 ),
               ),
               builder: (_, inside) => _LoadingHold(

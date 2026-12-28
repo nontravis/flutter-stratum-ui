@@ -228,6 +228,7 @@ class _MediaVolumeButtonState extends State<MediaVolumeButton> {
         StratumButtonStyle.ghost,
         StratumTheme.of(context, themeMode: widget.themeMode),
       ),
+      isShaded: false,
       content: (context, foreground, glyphSide) => Icon(
         state.isSilent
             ? PhosphorIconsFill.speakerSimpleSlash

@@ -813,6 +813,7 @@ class _StratumTagDropdownState<T extends Object>
   ) {
     final line = metrics.textStyle
         .copyWith(textScalerOverride: TextScaler.noScaling)
+        .colorPrimary
         .build(context);
     final room =
         (min(height, metrics.height) - line.fontSize! * line.height!) / 2;
@@ -826,7 +827,7 @@ class _StratumTagDropdownState<T extends Object>
         padding: EdgeInsetsDirectional.only(end: look.requiredMarkEndPadding),
         child: Text(
           _requiredMark,
-          style: metrics.requiredMarkStyle
+          style: metrics.requiredMarkStyle.colorPrimary
               .build(context)
               .copyWith(color: look.placeholderStyle.color),
         ),

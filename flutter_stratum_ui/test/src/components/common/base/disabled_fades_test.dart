@@ -207,6 +207,7 @@ void main() {
         opacity: StratumOpacityTokens.fromMap(const {
           'disabled': 1.0,
           'scrim': 0.5,
+          'media-plate': 0.6,
         }),
       );
       await tester.pumpWidget(

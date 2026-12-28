@@ -90,6 +90,7 @@ class CountedButton extends StatelessWidget {
       tooltip: tooltip,
       semanticValue: shown > 0 ? '$shown' : null,
       look: buttonLookOf(style, tokens),
+      isShaded: style == StratumButtonStyle.shaded,
       restForeground: shown > 0 ? glyphs.active : glyphs.rest,
       activeForeground: glyphs.active,
       content: (context, foreground, glyphSide) =>

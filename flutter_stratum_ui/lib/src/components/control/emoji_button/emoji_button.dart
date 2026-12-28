@@ -160,6 +160,7 @@ class _StratumEmojiButtonState extends State<StratumEmojiButton> {
       semanticLabel: widget.semanticLabel,
       tooltip: widget.tooltip,
       look: buttonLookOf(widget.style, tokens),
+      isShaded: widget.style == StratumButtonStyle.shaded,
       content: (context, _, glyphSide) => ExcludeSemantics(
         // An emoji font may draw wider than its size; shrink it into the slot
         // rather than clip its trailing edge.

@@ -301,7 +301,7 @@ class StratumVerticalSlider extends StratumStatelessWidget {
       marksInset: drawn.marksInset,
       boundaryStyle: _styleOf(
         context,
-        drawn.boundaryLabelStyle,
+        drawn.boundaryLabelStyle.colorPrimary,
       ).copyWith(color: customStyle?.boundaryLabel),
     );
   }

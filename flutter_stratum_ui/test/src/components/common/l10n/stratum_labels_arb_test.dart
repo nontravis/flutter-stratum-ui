@@ -426,6 +426,10 @@ final _getters = <String, String Function(StratumLabels)>{
   'fullScreenLabel': (labels) => labels.fullScreenLabel,
   'exitFullScreenLabel': (labels) => labels.exitFullScreenLabel,
   'audioUnavailableLabel': (labels) => labels.audioUnavailableLabel,
+  'unsavedChangesTitle': (labels) => labels.unsavedChangesTitle,
+  'unsavedChangesDescription': (labels) => labels.unsavedChangesDescription,
+  'unsavedChangesLeaveLabel': (labels) => labels.unsavedChangesLeaveLabel,
+  'unsavedChangesStayLabel': (labels) => labels.unsavedChangesStayLabel,
 };
 
 /// The message entries of the ARB file [name]: every key not starting
@@ -479,9 +483,9 @@ void main() {
   final en = _messages('stratum_labels_en.arb');
   final th = _messages('stratum_labels_th.arb');
 
-  test('the table holds exactly the 256 built-in string kinds', () {
+  test('the table holds exactly the 260 built-in string kinds', () {
     expect(en.keys.toSet(), _getters.keys.toSet());
-    expect(_getters, hasLength(256));
+    expect(_getters, hasLength(260));
   });
 
   test('the back label reads in English and Thai', () {

@@ -325,8 +325,8 @@ void main() {
     });
   }
 
-  test('the Foundation section lists Tokens, WidgetStyle, then the Layout '
-      'primitives folder in name order', () {
+  test('the Foundation section lists its own pages, then the Layout primitives '
+      'folder, each in name order', () {
     final foundation = [
       for (final component in orderBySection(components))
         if (component.path.split('/').first == CatalogSection.foundation.label)
@@ -338,7 +338,7 @@ void main() {
         for (final component in foundation)
           if (component.path == CatalogSection.foundation.label) component.name,
       ],
-      ['Tokens', 'WidgetStyle'],
+      ['Media ground', 'Tokens', 'WidgetStyle'],
     );
     expect(
       [
@@ -362,10 +362,11 @@ void main() {
         'WrapLayout',
       ],
     );
-    expect(foundation, hasLength(16));
+    expect(foundation, hasLength(17));
     expect(
       [for (final component in foundation) component.name],
       [
+        'Media ground',
         'Tokens',
         'WidgetStyle',
         ...[

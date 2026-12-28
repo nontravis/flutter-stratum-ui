@@ -610,7 +610,9 @@ void _opacityClass(StringBuffer out, Iterable<String> keys) {
   final names = _names(keys, 'opacity');
   out
     ..writeln()
-    ..writeln('/// The `opacity` tokens, each from 0 to 1.')
+    ..writeln(
+      '/// The `opacity` tokens, each from 0 to 1, `media-plate` from 0.54.',
+    )
     ..writeln('final class StratumOpacityTokens {')
     ..writeln('  StratumOpacityTokens.fromMap(Map<String, double> opacity)');
   _initializers(out, [

@@ -6,6 +6,7 @@ import 'package:flutter_stratum_ui/src/themes/constant/font_size.dart';
 import 'package:flutter_stratum_ui/src/themes/constant/font_type.dart';
 import 'package:flutter_stratum_ui/src/themes/constant/window_size.dart';
 import 'package:flutter_stratum_ui/src/themes/font_data.dart';
+import 'package:flutter_stratum_ui/src/themes/media_plate_ink.dart';
 import 'package:flutter_stratum_ui/src/themes/theme_data.dart';
 import 'package:flutter_stratum_ui/src/themes/tokens/theme_tokens.g.dart';
 import 'package:flutter_stratum_ui/src/themes/typography/dimension.dart';
@@ -116,7 +117,10 @@ abstract final class TypographyResolver {
     );
 
     return TextStyle(
-      color: recipe.customColor ?? _color(theme.color, recipe.colorRole),
+      color: switch (recipe.customColor) {
+        final color? => MediaPlateInk.named(color),
+        null => _color(theme.color, recipe.colorRole),
+      },
       fontSize: sizes.drawnFontSize,
       fontWeight: drawn,
       fontStyle: recipe.fontStyle,
@@ -366,9 +370,11 @@ abstract final class TypographyResolver {
   }
 
   /// The color of [role] in [colors]: the seven `text.default` roles by
-  /// name, and the three brand roles on `text.color.brand`.
-  static Color _color(StratumColorTokens colors, FontColor role) =>
+  /// name, and the three brand roles on `text.color.brand`. With none, the
+  /// primary color in an instance that gives way to a `MediaPlate`.
+  static Color _color(StratumColorTokens colors, FontColor? role) =>
       switch (role) {
+        null => MediaPlateInk.yielding(colors.text.defaults.primary),
         FontColor.brandPrimary ||
         FontColor.brandSecondary ||
         FontColor.brandTertiary => colors.text.color.brand,

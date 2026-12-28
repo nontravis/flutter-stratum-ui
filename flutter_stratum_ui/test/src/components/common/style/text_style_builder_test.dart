@@ -8,7 +8,7 @@ import 'package:material_ui/material_ui.dart' hide Badge;
 
 void main() {
   group('StratumTextStyle entry points', () {
-    test('each type starts at s16, its yaml weight, and primary color', () {
+    test('each type starts at s16, its yaml weight, and no named color', () {
       final body = StratumTextStyle.body;
 
       expect(body.fontType, FontType.body);
@@ -16,7 +16,7 @@ void main() {
       expect(body.customSize, isNull);
       expect(body.fontWeight, isNull);
       expect(body.isMono, isFalse);
-      expect(body.colorRole, FontColor.primary);
+      expect(body.colorRole, isNull);
       expect(body.customColor, isNull);
     });
 

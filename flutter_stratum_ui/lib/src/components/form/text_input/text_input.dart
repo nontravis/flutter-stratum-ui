@@ -558,6 +558,7 @@ class _StratumTextInputState extends State<StratumTextInput>
   ) {
     final line = metrics.textStyle
         .copyWith(textScalerOverride: TextScaler.noScaling)
+        .colorPrimary
         .build(context);
     final room =
         (min(height, metrics.height) - line.fontSize! * line.height!) / 2;
@@ -810,7 +811,7 @@ class _StratumTextInputState extends State<StratumTextInput>
         ),
         child: Text(
           _requiredMark,
-          style: metrics.requiredMarkStyle
+          style: metrics.requiredMarkStyle.colorPrimary
               .build(context)
               .copyWith(color: color),
         ),
@@ -829,7 +830,9 @@ class _StratumTextInputState extends State<StratumTextInput>
         widget.placeholder!,
         maxLines: _isMultiLine ? widget.maxLines : 1,
         overflow: TextOverflow.ellipsis,
-        style: metrics.textStyle.build(context).copyWith(color: color),
+        style: metrics.textStyle.colorPrimary
+            .build(context)
+            .copyWith(color: color),
       ),
     );
   }
@@ -846,7 +849,7 @@ class _StratumTextInputState extends State<StratumTextInput>
     ScrollBehavior? scrollBehavior,
   ) {
     final colors = StratumTheme.of(context).color;
-    final style = metrics.textStyle
+    final style = metrics.textStyle.colorPrimary
         .build(context)
         .copyWith(color: _foreground(context, filled: true));
     return EditableText(

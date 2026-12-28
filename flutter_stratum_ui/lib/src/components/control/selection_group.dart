@@ -143,7 +143,7 @@ class SelectionGroup extends StatelessWidget {
     WidgetSize.large ||
     WidgetSize.huge ||
     WidgetSize.extraHuge => StratumTextStyle.body.s14,
-  }).weight(FontWeight.w600);
+  }).weight(FontWeight.w600).colorPrimary;
 
   /// The label, helper, and error, out of the semantics tree: the group's node
   /// reads the label as its name and the helper and error as its hint.

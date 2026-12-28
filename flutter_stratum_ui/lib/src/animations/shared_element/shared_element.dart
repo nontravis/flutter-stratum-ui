@@ -15,6 +15,7 @@ import 'package:flutter_stratum_ui/src/animations/shared_element/shared_element_
 import 'package:flutter_stratum_ui/src/animations/shared_element/shared_element_registry.dart';
 import 'package:flutter_stratum_ui/src/extensions/context_extension.dart';
 import 'package:flutter_stratum_ui/src/themes/animation.dart';
+import 'package:flutter_stratum_ui/src/themes/media_plate_ink.dart';
 import 'package:flutter_stratum_ui/src/themes/theme_application.dart';
 import 'package:material_ui/material_ui.dart' hide Badge;
 import 'package:meta/meta.dart';
@@ -236,10 +237,13 @@ class SharedElementState extends State<SharedElement>
     _rebuild();
   }
 
-  /// The child wrapped in the themes above it, for a flight to draw; null
-  /// when the element is not mounted.
+  /// The child wrapped in the themes and the plate color above it, for a
+  /// flight to draw; null when the element is not mounted.
   Widget? get flightChild => _isActive && !_isDisposed && mounted
-      ? InheritedTheme.captureAll(context, widget.child)
+      ? InheritedTheme.captureAll(
+          context,
+          MediaPlateInk.carry(context, child: widget.child),
+        )
       : null;
 
   /// The element's render box; null when not mounted or not laid out.

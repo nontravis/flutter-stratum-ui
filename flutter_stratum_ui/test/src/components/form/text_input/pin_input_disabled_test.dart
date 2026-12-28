@@ -150,6 +150,7 @@ void main() {
         opacity: StratumOpacityTokens.fromMap({
           'disabled': 0.25,
           'scrim': fakeTheme.opacity.scrim,
+          'media-plate': 0.6,
         }),
       ),
     ]) {

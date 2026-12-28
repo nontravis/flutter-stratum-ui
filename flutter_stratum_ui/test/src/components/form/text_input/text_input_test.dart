@@ -3555,6 +3555,7 @@ void main() {
             opacity: StratumOpacityTokens.fromMap({
               'disabled': 0.3,
               'scrim': fakeTheme.opacity.scrim,
+              'media-plate': 0.6,
             }),
           );
           await tester.pumpWidget(

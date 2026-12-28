@@ -1649,6 +1649,30 @@ abstract class StratumLabels {
   /// In en, this message translates to:
   /// **'Audio unavailable'**
   String get audioUnavailableLabel;
+
+  /// Unsaved changes title: the question of the alert that asks before a page with unsaved changes closes.
+  ///
+  /// In en, this message translates to:
+  /// **'Leave without saving?'**
+  String get unsavedChangesTitle;
+
+  /// Unsaved changes description: what leaving costs, under the question of the unsaved changes alert.
+  ///
+  /// In en, this message translates to:
+  /// **'Your changes will be lost.'**
+  String get unsavedChangesDescription;
+
+  /// Unsaved changes leave label: the destructive button of the unsaved changes alert, which closes the page.
+  ///
+  /// In en, this message translates to:
+  /// **'Leave'**
+  String get unsavedChangesLeaveLabel;
+
+  /// Unsaved changes stay label: the button of the unsaved changes alert that keeps the page.
+  ///
+  /// In en, this message translates to:
+  /// **'Stay'**
+  String get unsavedChangesStayLabel;
 }
 
 class _StratumLabelsDelegate extends LocalizationsDelegate<StratumLabels> {

@@ -464,7 +464,7 @@ class _StratumInlineEditableTextState extends State<StratumInlineEditableText>
     final placeholder = widget.placeholder;
     final isDisabled = StratumDisabledScope.of(context);
     final shown = isEmpty ? (placeholder ?? '') : widget.text;
-    final base = StratumTextStyle.paragraph.s14;
+    final base = StratumTextStyle.paragraph.s14.colorPrimary;
     final text = ExcludeSemantics(
       child: Text(
         shown,
@@ -527,7 +527,7 @@ class _StratumInlineEditableTextState extends State<StratumInlineEditableText>
     final controller = _controller!;
     final focusNode = _focusNode!;
     final colors = StratumTheme.of(context).color;
-    final style = StratumTextStyle.paragraph.s14;
+    final style = StratumTextStyle.paragraph.s14.colorPrimary;
     final placeholder = widget.placeholder;
     final editor = Shortcuts(
       shortcuts: const {

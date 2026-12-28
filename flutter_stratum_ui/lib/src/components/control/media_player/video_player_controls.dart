@@ -479,6 +479,7 @@ class _FullScreenButtonState extends State<_FullScreenButton> {
           StratumButtonStyle.ghost,
           StratumTheme.of(context, themeMode: themeMode),
         ),
+        isShaded: false,
         content: (context, foreground, glyphSide) => Icon(
           isFullScreen
               ? PhosphorIconsFill.cornersIn
