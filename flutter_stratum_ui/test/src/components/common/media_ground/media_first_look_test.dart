@@ -1,5 +1,6 @@
 import 'dart:ui' as ui;
 
+import 'package:flutter/foundation.dart';
 import 'package:flutter/rendering.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_stratum_ui/src/components/common/keyboard_shortcuts/shortcut_scope.dart';
@@ -805,6 +806,66 @@ void main() {
       isSameColorAs(_black),
     );
     expect(await _pixels(tester), contains(245));
+  });
+
+  group('tickers that go off during the first fade leave nothing see-through, '
+      'also once they are back:', () {
+    for (final (name, component) in [
+      ('a glyph', _button()),
+      (
+        'a label and its badge',
+        StratumButton(
+          label: 'Save',
+          style: StratumButtonStyle.shaded,
+          badgeText: 'New',
+          onPressed: () {},
+        ),
+      ),
+      (
+        'an emoji',
+        StratumEmojiButton(
+          emoji: 'A',
+          semanticLabel: 'Smile',
+          style: StratumButtonStyle.ghost,
+          onPressed: () {},
+        ),
+      ),
+      ('the text of a plate', const MediaPlate(child: Text('Morning'))),
+    ]) {
+      testWidgets(name, (tester) async {
+        final ticks = ValueNotifier(true);
+        addTearDown(ticks.dispose);
+        final ground = _ground(component);
+        Widget page() => ValueListenableBuilder(
+          valueListenable: ticks,
+          child: ground,
+          builder: (_, ticks, child) =>
+              TickerMode(enabled: ticks, child: child!),
+        );
+        await tester.pumpWidget(_ground(const SizedBox()));
+        final bare = await _pixels(tester);
+        await tester.pumpWidget(const SizedBox());
+        await tester.pumpWidget(page());
+        await settleMediaGround(tester);
+        await tester.pump(const Duration(milliseconds: 200));
+        final whole = await _pixels(tester);
+        await tester.pumpWidget(const SizedBox());
+
+        await tester.pumpWidget(page());
+        while (listEquals(await _pixels(tester), bare)) {
+          await pumpMediaGroundFrame(tester);
+        }
+        expect(await _pixels(tester), isNot(whole));
+
+        ticks.value = false;
+        await tester.pump();
+        expect(await _pixels(tester), whole);
+
+        ticks.value = true;
+        await tester.pump();
+        expect(await _pixels(tester), whole);
+      });
+    }
   });
 
   group('a held picture', () {

@@ -122,11 +122,11 @@ class _MediaPartFade extends StatelessWidget {
   final Widget child;
 
   @override
-  Widget build(BuildContext context) => AnimatedOpacity(
-    opacity: isUnread ? 0 : 1,
+  Widget build(BuildContext context) => MediaLookFade<double>(
+    tween: Tween(end: isUnread ? 0 : 1),
     duration: _fadeDurationOf(context),
-    curve: Curves.easeInOutSine,
-    alwaysIncludeSemantics: true,
+    builder: (_, opacity, child) =>
+        Opacity(opacity: opacity, alwaysIncludeSemantics: true, child: child),
     // Starts anew with the first look, so it fades between no two of its own.
     child: KeyedSubtree(key: ValueKey(isUnread), child: child),
   );
@@ -145,7 +145,7 @@ Widget fadedOnMedia(
     : MediaInkFade(color: color, builder: builder);
 
 /// Fades [color] on the `fast` level with Curves.easeInOutSine, and jumps
-/// when motion is reduced.
+/// when motion is reduced or tickers are off.
 class MediaInkFade extends StatelessWidget {
   const new({super.key, required this.builder, required this.color});
 
@@ -156,10 +156,9 @@ class MediaInkFade extends StatelessWidget {
   final Color color;
 
   @override
-  Widget build(BuildContext context) => TweenAnimationBuilder<Color?>(
+  Widget build(BuildContext context) => MediaLookFade<Color?>(
     tween: MediaInkTween(end: color),
     duration: _fadeDurationOf(context),
-    curve: Curves.easeInOutSine,
     builder: (context, faded, _) => builder(context, faded ?? color),
   );
 }
