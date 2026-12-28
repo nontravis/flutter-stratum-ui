@@ -955,6 +955,94 @@ void main() {
       }
     });
 
+    testWidgets('reduced motion: a hover forced on a shown code keeps the '
+        'button, which fades in, and shows at once when reduced', (
+      tester,
+    ) async {
+      await _mouse(tester);
+      for (final reduces in [false, true]) {
+        Future<void> pumpForced({required bool isHovered}) => tester.pumpWidget(
+          MediaQuery(
+            data: MediaQueryData(disableAnimations: reduces),
+            child: _host(
+              AddressTextBody(
+                _code,
+                key: ValueKey(reduces),
+                showCopyButton: true,
+                isForcedHovered: isHovered,
+              ),
+            ),
+          ),
+        );
+        await pumpForced(isHovered: false);
+        await tester.pumpAndSettle();
+        final before = tester.state(_button);
+
+        await pumpForced(isHovered: true);
+        await tester.pump();
+
+        expect(tester.state(_button), same(before), reason: '$reduces');
+        expect(_buttonOpacity(tester), reduces ? 1 : lessThan(1));
+        await tester.pumpAndSettle();
+      }
+    });
+
+    testWidgets('reduced motion: the copy icon and the check fade into each '
+        'other as the Copied bubble does, at one size', (tester) async {
+      _Clipboard(tester);
+      for (final reduces in [false, true]) {
+        await tester.pumpWidget(
+          MediaQuery(
+            data: MediaQueryData(disableAnimations: reduces),
+            child: _host(
+              StratumAddressText(_code, key: UniqueKey(), showCopyButton: true),
+            ),
+          ),
+        );
+        // A mouse is needed for the button to have a place.
+        final mouse = await _mouse(tester);
+        await tester.pumpAndSettle();
+        final size = tester.getSize(_button);
+
+        /// How much of [icon] paints now; 0 when it is not drawn.
+        double shown(IconData icon) {
+          final drawn = find.byIcon(icon);
+          if (drawn.evaluate().isEmpty) return 0;
+          final fade = find.ancestor(
+            of: drawn,
+            matching: find.byType(FadeTransition),
+          );
+          return tester.widget<FadeTransition>(fade.first).opacity.value;
+        }
+
+        Future<void> expectSwap(IconData from, IconData to) async {
+          final reason = '$to, reduced: $reduces';
+          await tester.pump();
+          await tester.pump(overlayFadeOutDuration ~/ 2);
+          expect(tester.getSize(_button), size, reason: reason);
+          if (reduces) {
+            expect(find.byIcon(from), findsNothing, reason: reason);
+            expect(shown(to), 1, reason: reason);
+          } else {
+            expect(shown(from), inExclusiveRange(0, 1), reason: reason);
+            expect(shown(to), inExclusiveRange(0, 1), reason: reason);
+          }
+          await tester.pump(overlayFadeInDuration);
+          await tester.pump();
+          expect(find.byIcon(from), findsNothing, reason: reason);
+          expect(shown(to), 1, reason: reason);
+        }
+
+        await _click(tester, mouse, _line);
+        await expectSwap(PhosphorIconsLight.copy, PhosphorIconsLight.check);
+        await tester.pump(_noticeTime);
+        await expectSwap(PhosphorIconsLight.check, PhosphorIconsLight.copy);
+        await mouse.removePointer();
+        await _fadeOut(tester);
+        await tester.pump(tooltipSkipWindow);
+      }
+    });
+
     testWidgets('target size: the one surface and the button alone each meet '
         'the platform size', (tester) async {
       final handle = tester.ensureSemantics();

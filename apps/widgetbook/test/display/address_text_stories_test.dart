@@ -104,6 +104,30 @@ void main() {
     await tester.pumpWidget(const SizedBox());
   });
 
+  testWidgets('the Reduced motion trigger shows the button it already holds', (
+    tester,
+  ) async {
+    final mouse = await tester.createGesture(kind: PointerDeviceKind.mouse);
+    await mouse.addPointer(location: Offset.zero);
+    addTearDown(mouse.removePointer);
+    // ignore: invalid_use_of_internal_member, the trigger draws the body.
+    await openAccessibilityScenario<AddressTextBody>(
+      tester,
+      _page,
+      StoryNames.reducedMotion,
+    );
+    final button = find.byType(StratumIconButton);
+    final before = tester.state(button);
+
+    await tester.tap(find.bySemanticsLabel('Point at the code'));
+    await tester.pump();
+
+    expect(tester.state(button), same(before));
+    // ignore: invalid_use_of_internal_member, the trigger draws the body.
+    expect(_buttonOpacity(tester, find.byType(AddressTextBody)), 1);
+    await tester.pumpWidget(const SizedBox());
+  });
+
   testWidgets('the Playground takes no knob value the component refuses', (
     tester,
   ) async {

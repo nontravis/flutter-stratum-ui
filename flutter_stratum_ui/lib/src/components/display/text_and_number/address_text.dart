@@ -16,6 +16,7 @@ import 'package:flutter_stratum_ui/src/components/common/model/button/stratum_bu
 import 'package:flutter_stratum_ui/src/components/common/model/interaction.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/text_style/stratum_text_style.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/widget_style.dart';
+import 'package:flutter_stratum_ui/src/components/common/overlay/overlay_fade.dart';
 import 'package:flutter_stratum_ui/src/components/common/overlay/tooltip_host_focus.dart';
 import 'package:flutter_stratum_ui/src/components/common/utility/focus_visibility.dart';
 import 'package:flutter_stratum_ui/src/components/common/utility/hover_builder.dart';
@@ -370,12 +371,15 @@ class _AddressTextBodyState extends State<AddressTextBody> {
   Widget build(BuildContext context) {
     if (widget.code.isEmpty) return const SizedBox.shrink();
     final code = _buildCode(context);
-    if (!widget.showCopyButton || widget.isForcedHovered) {
-      return _buildBox(context, code: code, isHovered: widget.isForcedHovered);
+    if (!widget.showCopyButton) {
+      return _buildBox(context, code: code, isHovered: false);
     }
     return HoverBuilder(
-      builder: (context, isHovered, code) =>
-          _buildBox(context, code: code!, isHovered: isHovered),
+      builder: (context, isHovered, code) => _buildBox(
+        context,
+        code: code!,
+        isHovered: isHovered || widget.isForcedHovered,
+      ),
       child: code,
     );
   }
@@ -463,6 +467,14 @@ class _AddressTextBodyState extends State<AddressTextBody> {
     final fade = context.theme.animation.fast;
     final button = StratumIconButton(
       icon: _isCopied ? PhosphorIconsLight.check : PhosphorIconsLight.copy,
+      // As the bubble with the word fades.
+      iconFade: AnimationStyle(
+        duration: context.reducesMotion ? Duration.zero : overlayFadeInDuration,
+        reverseDuration: context.reducesMotion
+            ? Duration.zero
+            : overlayFadeOutDuration,
+        curve: Curves.easeInOutSine,
+      ),
       semanticLabel: action,
       tooltip: '',
       style: StratumButtonStyle.ghost,
