@@ -4,12 +4,23 @@ import 'package:flutter_stratum_ui/src/components/display/chart_graph/engine/don
 
 /// One line of a [linePlot]: its [points] from 0 to 1 on x, drawn in [color],
 /// with the area under it filled by a fading gradient when [showArea] is true.
+///
+/// With [isStep] each value holds until the next point. [dots] are the indexes
+/// into [points] that carry a dot.
 class LinePlotSeries {
-  const new({required this.points, required this.color, this.showArea = false});
+  const new({
+    required this.points,
+    required this.color,
+    this.showArea = false,
+    this.isStep = false,
+    this.dots = const {},
+  });
 
   final List<Offset> points;
   final Color color;
   final bool showArea;
+  final bool isStep;
+  final Set<int> dots;
 }
 
 /// The y value every area and bar starts from: the one baseline the chart's
@@ -19,21 +30,25 @@ const double _baseline = 0;
 /// The opacity of the area gradient where it meets its line.
 const double _areaTopAlpha = 0.24;
 
+/// The radius of a dot at a change, its ring not counted.
+const double _dotRadius = 3;
+
 /// Builds a line plot with one line per entry of [series] over the y range
 /// [minY] to [maxY] and the x range 0 to 1; no series, or a series with no
 /// points, draws nothing for it.
 ///
 /// The area under a line fills to the zero baseline, so a value below zero
 /// fills upward to it. A series of one point draws a dot, since a line needs
-/// two. The plot draws no axis, grid, or border. The only place that names
-/// the chart engine; the chart widgets call this and its siblings. Touch is
-/// off.
+/// two; the dots a series asks for stand in a ring of [dotRing]. The plot
+/// draws no axis, grid, or border. The only place that names the chart engine;
+/// the chart widgets call this and its siblings. Touch is off.
 Widget linePlot({
   required List<LinePlotSeries> series,
   required double minY,
   required double maxY,
   required Duration duration,
   required Curve curve,
+  BorderSide dotRing = BorderSide.none,
 }) {
   return LineChart(
     LineChartData(
@@ -54,7 +69,13 @@ Widget linePlot({
             LineChartBarData(
               color: line.color,
               preventCurveOverShooting: true,
-              dotData: FlDotData(show: line.points.length == 1),
+              isStepLineChart: line.isStep,
+              lineChartStepData: const LineChartStepData(
+                stepDirection: LineChartStepData.stepDirectionForward,
+              ),
+              dotData: line.points.length == 1
+                  ? const FlDotData()
+                  : _ChangeDots(line.dots, color: line.color, ring: dotRing),
               belowBarData: BarAreaData(
                 show: line.showArea,
                 applyCutOffY: true,
@@ -77,6 +98,52 @@ Widget linePlot({
     duration: duration,
     curve: curve,
   );
+}
+
+/// The dots at some points of a line, equal when they look the same, so a
+/// rebuild with the same data does not restart the engine's animation.
+class _ChangeDots extends FlDotData {
+  new(this.indexes, {required this.color, required this.ring})
+    : super(
+        show: indexes.isNotEmpty,
+        // The engine asks which point carries a dot by its place alone, which
+        // two points can share, so the painter for each index decides.
+        getDotPainter: (_, _, _, index) => indexes.contains(index)
+            ? FlDotCirclePainter(
+                radius: _dotRadius,
+                color: color,
+                strokeColor: ring.color,
+                strokeWidth: ring.width,
+              )
+            : const _NoDotPainter(),
+      );
+
+  final Set<int> indexes;
+  final Color color;
+  final BorderSide ring;
+
+  @override
+  List<Object?> get props => [indexes, color, ring];
+}
+
+/// Draws nothing, for a point with no dot.
+class _NoDotPainter extends FlDotPainter {
+  const new();
+
+  @override
+  void draw(Canvas canvas, FlSpot spot, Offset offsetInCanvas) {}
+
+  @override
+  Size getSize(FlSpot spot) => Size.zero;
+
+  @override
+  Color get mainColor => const Color(0x00000000);
+
+  @override
+  FlDotPainter lerp(FlDotPainter a, FlDotPainter b, double t) => b;
+
+  @override
+  List<Object?> get props => const [];
 }
 
 /// One bar of a [barPlot]: its [value] from the baseline at 0, drawn in

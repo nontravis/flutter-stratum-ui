@@ -1,4 +1,5 @@
 import 'dart:io';
+import 'dart:math' as math;
 import 'dart:ui' as ui;
 
 import 'package:fl_chart/fl_chart.dart';
@@ -8,6 +9,7 @@ import 'package:flutter_stratum_ui/src/components/common/l10n/built_in_labels.da
 import 'package:flutter_stratum_ui/src/components/common/model/chart/chart_compare.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/chart/stratum_chart_layout.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/chart/stratum_chart_metrics.dart';
+import 'package:flutter_stratum_ui/src/components/common/model/chart/stratum_line_curve.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/chart/stratum_line_point.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/chart/stratum_line_series.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/widget_style.dart';
@@ -73,9 +75,13 @@ Widget _chart(
   DateTime? from,
   DateTime? to,
   DateTime? today,
+  StratumLineCurve curve = StratumLineCurve.linear,
+  bool showDots = false,
 }) => SizedBox(
   width: 400,
   child: StratumLineChart(
+    curve: curve,
+    showDots: showDots,
     today: today,
     chartTypeLabel: chartTypeLabel,
     semanticsLabel: semanticsLabel,
@@ -262,6 +268,82 @@ void _expectArrow(
     }),
     reason: reason,
   );
+}
+
+/// What the plot engine paints now, in screen coordinates.
+class _PaintedPlot {
+  new(WidgetTester tester) {
+    final box = tester.renderObject<RenderBox>(
+      find.byWidgetPredicate(
+        (widget) => widget.runtimeType.toString() == 'LineChartLeaf',
+      ),
+    );
+    final canvas = TestRecordingCanvas();
+    box.paint(TestRecordingPaintingContext(canvas), Offset.zero);
+    toLocal = box.globalToLocal;
+    for (final call in canvas.invocations) {
+      final arguments = call.invocation.positionalArguments;
+      switch (call.invocation.memberName) {
+        case #drawPath:
+          final path = arguments[0] as Path;
+          final paint = arguments[1] as Paint;
+          if (paint.style == PaintingStyle.stroke) {
+            line.addAll(_along(path).map(box.localToGlobal));
+          } else if (paint.blendMode == BlendMode.srcOver) {
+            // Any other mode clears the part past the baseline.
+            fills.add(path);
+          }
+        case #drawCircle:
+          circles.add((
+            center: box.localToGlobal(arguments[0] as Offset),
+            radius: arguments[1] as double,
+            paint: arguments[2] as Paint,
+          ));
+      }
+    }
+  }
+
+  late final Offset Function(Offset) toLocal;
+
+  /// Points under half a px apart along every line.
+  final List<Offset> line = [];
+  final List<Path> fills = [];
+  final List<({Offset center, double radius, Paint paint})> circles = [];
+
+  static Iterable<Offset> _along(Path path) sync* {
+    for (final metric in path.computeMetrics()) {
+      final steps = (metric.length * 2).ceil();
+      for (var step = 0; step <= steps; step++) {
+        yield metric
+            .getTangentForOffset(metric.length * step / steps)!
+            .position;
+      }
+    }
+  }
+
+  /// Expects every line at [x] to stand at the height [y].
+  void expectLineAt(double x, double y, {double within = 0.1, String? reason}) {
+    final there = line.where((point) => (point.dx - x).abs() < 0.5);
+    expect(there, isNotEmpty, reason: reason);
+    for (final point in there) {
+      expect(point.dy, closeTo(y, within), reason: reason);
+    }
+  }
+
+  bool fillsAt(Offset point) =>
+      fills.any((path) => path.contains(toLocal(point)));
+
+  double get left => line.map((point) => point.dx).reduce(math.min);
+  double get right => line.map((point) => point.dx).reduce(math.max);
+}
+
+/// The x on screen of a place [days] after the start of the eleven days.
+double _dayX(WidgetTester tester, double days) {
+  final plot = tester.getRect(find.byType(LineChart));
+  final isRtl =
+      Directionality.of(tester.element(find.byType(StratumLineChart))) ==
+      TextDirection.rtl;
+  return plot.left + (isRtl ? 1 - days / 11 : days / 11) * plot.width;
 }
 
 /// The y on screen of [value] on the chart's plot.
@@ -2350,6 +2432,308 @@ void main() {
         custom,
       );
       expect(tester.getSize(find.byType(StratumLineChart)), plain);
+    });
+  });
+
+  group('line in steps', () {
+    testWidgets('a line keeps its curve and shows no dots by default', (
+      tester,
+    ) async {
+      await tester.pumpWidget(
+        themedHost(
+          SizedBox(
+            width: 400,
+            child: StratumLineChart(
+              series: [
+                _series([2, 6]),
+              ],
+              from: _from,
+              to: _to,
+            ),
+          ),
+        ),
+      );
+      final painted = _PaintedPlot(tester)
+        ..expectLineAt(_dayX(tester, 0.5), _tipY(tester, 4), within: 3);
+
+      expect(painted.circles, isEmpty);
+    });
+
+    testWidgets('a step line holds each value until the next point', (
+      tester,
+    ) async {
+      await tester.pumpWidget(
+        themedHost(
+          _chart([
+            _series([2, 5, 4], showArea: true),
+          ], curve: StratumLineCurve.step),
+        ),
+      );
+      final painted = _PaintedPlot(tester);
+
+      for (final (day, value) in [(0.9, 2), (1.5, 5), (9.0, 4)]) {
+        final x = _dayX(tester, day);
+        painted.expectLineAt(x, _tipY(tester, value), reason: 'day $day');
+        expect(
+          painted.fillsAt(Offset(x, _tipY(tester, value - 0.5))),
+          isTrue,
+          reason: 'filled under the line, day $day',
+        );
+        expect(
+          painted.fillsAt(Offset(x, _tipY(tester, value + 0.5))),
+          isFalse,
+          reason: 'clear over the line, day $day',
+        );
+      }
+      expect(painted.right, closeTo(_dayX(tester, 11), 0.5));
+    });
+
+    testWidgets('a step line stops at the end of a marked today', (
+      tester,
+    ) async {
+      for (final (today, end) in [
+        (DateTime(2026, 1, 6), 6.0),
+        (DateTime(2026, 2, 6), 11.0),
+      ]) {
+        await tester.pumpWidget(
+          themedHost(
+            _chart(
+              [
+                _series([2, 5]),
+              ],
+              curve: StratumLineCurve.step,
+              today: today,
+            ),
+          ),
+        );
+        await tester.pumpAndSettle();
+
+        expect(
+          _PaintedPlot(tester).right,
+          closeTo(_dayX(tester, end), 0.5),
+          reason: '$today',
+        );
+      }
+    });
+
+    testWidgets('one point draws a flat line in steps', (tester) async {
+      Widget chart({DateTime? today}) => themedHost(
+        _chart(
+          [
+            StratumLineSeries(points: [_point(4, 15)], color: ColorEnum.brand),
+          ],
+          curve: StratumLineCurve.step,
+          showDots: true,
+          today: today,
+        ),
+      );
+      await tester.pumpWidget(chart());
+      final painted = _PaintedPlot(tester)
+        ..expectLineAt(_dayX(tester, 8), _tipY(tester, 15));
+
+      expect(painted.left, closeTo(_dayX(tester, 4), 0.5));
+      expect(painted.right, closeTo(_dayX(tester, 11), 0.5));
+      expect(painted.circles, isEmpty);
+
+      await tester.pumpWidget(chart(today: DateTime(2026, 1, 2)));
+      await tester.pumpAndSettle();
+      expect(
+        _PaintedPlot(tester).circles,
+        isNotEmpty,
+        reason: 'a point after today has no line to show it',
+      );
+    });
+
+    testWidgets('the change marker of a step line stands at the end of the '
+        'drawn line', (tester) async {
+      for (final direction in TextDirection.values) {
+        for (final (today, end) in [
+          (null, 11.0),
+          (DateTime(2026, 1, 11), 11.0),
+          (DateTime(2026, 1, 6), 6.0),
+        ]) {
+          for (final values in [
+            [24, 24, 24, 24, 40, 36],
+            [40, 40, 40, 40, 8, 30],
+          ]) {
+            await tester.pumpWidget(
+              themedHost(
+                _chart(
+                  [_series(values)],
+                  curve: StratumLineCurve.step,
+                  showDiff: true,
+                  today: today,
+                ),
+                textDirection: direction,
+              ),
+            );
+            await tester.pumpAndSettle();
+            final reason = '$values, today $today, $direction';
+            final plot = tester.getRect(find.byType(LineChart));
+
+            expect(
+              tester.getCenter(_arrowFinder()).dx,
+              closeTo(
+                _dayX(tester, end).clamp(plot.left + 3, plot.right - 3),
+                0.5,
+              ),
+              reason: reason,
+            );
+            _expectArrow(
+              tester,
+              foot: _tipY(tester, values.first),
+              tip: _tipY(tester, values.last),
+              reason: reason,
+            );
+            final digits = (await _paintedDigits(tester)).inflate(1.4);
+            expect(
+              _PaintedPlot(tester).line.where(digits.contains),
+              isEmpty,
+              reason: reason,
+            );
+          }
+        }
+      }
+    });
+
+    testWidgets('right to left mirrors the steps', (tester) async {
+      await tester.pumpWidget(
+        themedHost(
+          _chart([
+            _series([2, 5]),
+          ], curve: StratumLineCurve.step),
+          textDirection: TextDirection.rtl,
+        ),
+      );
+      final plot = tester.getRect(find.byType(LineChart));
+
+      _PaintedPlot(tester)
+        ..expectLineAt(plot.right - plot.width * 0.9 / 11, _tipY(tester, 2))
+        ..expectLineAt(plot.left + 1, _tipY(tester, 5));
+    });
+
+    testWidgets('dots stand at the changes in the color of the line', (
+      tester,
+    ) async {
+      const values = [3, 3, 5, 5, 4];
+      for (final (curve, days) in [
+        (StratumLineCurve.step, [2, 4]),
+        (StratumLineCurve.linear, [1, 2, 3, 4]),
+      ]) {
+        await tester.pumpWidget(
+          themedHost(_chart([_series(values)], curve: curve, showDots: true)),
+        );
+        await tester.pumpAndSettle();
+        final circles = _PaintedPlot(tester).circles;
+        final context = tester.element(find.byType(LineChart));
+        final theme = StratumTheme.of(context);
+        final dots = [
+          for (final circle in circles)
+            if (circle.paint.style == PaintingStyle.fill) circle,
+        ];
+        final rings = [
+          for (final circle in circles)
+            if (circle.paint.style == PaintingStyle.stroke) circle,
+        ];
+
+        expect(dots, hasLength(days.length), reason: '$curve');
+        expect(rings, hasLength(days.length), reason: '$curve');
+        for (final (index, day) in days.indexed) {
+          final place = Offset(
+            _dayX(tester, day.toDouble()),
+            _tipY(tester, values[day]),
+          );
+          expect((dots[index].center - place).distance, lessThan(0.1));
+          expect(dots[index].radius, 3);
+          expect(
+            dots[index].paint.color.toARGB32(),
+            chartColorOf(context, ColorEnum.brand).toARGB32(),
+          );
+          expect(
+            rings[index].paint.color.toARGB32(),
+            theme.color.background.defaults.normal.toARGB32(),
+          );
+          expect(rings[index].paint.strokeWidth, theme.border.lg);
+        }
+      }
+    });
+
+    testWidgets('the percent keeps off the dot of the last point', (
+      tester,
+    ) async {
+      for (final values in [
+        [10, 12, 15],
+        [15, 12, 10],
+      ]) {
+        await tester.pumpWidget(
+          themedHost(_chart([_series(values)], showDots: true, showDiff: true)),
+        );
+        await tester.pumpAndSettle();
+        final dot = Rect.fromCircle(
+          center: Offset(_dayX(tester, 2), _tipY(tester, values.last)),
+          radius: _dotRadius,
+        );
+
+        expect(
+          (await _paintedDigits(tester)).overlaps(dot),
+          isFalse,
+          reason: '$values',
+        );
+      }
+    });
+
+    testWidgets('a loading chart draws no dots', (tester) async {
+      Widget chart({required bool loading}) => themedHost(
+        _chart(
+          [
+            _series([1, 2, 3]),
+          ],
+          curve: StratumLineCurve.step,
+          showDots: true,
+          loading: loading,
+        ),
+      );
+      await tester.pumpWidget(chart(loading: false));
+      expect(_PaintedPlot(tester).circles, isNotEmpty);
+
+      await tester.pumpWidget(chart(loading: true));
+      expect(find.byType(LineChart), findsNothing);
+      expect(find.byType(ChartLoadingLine), findsOneWidget);
+    });
+
+    testWidgets('a change from linear to steps under a running animation '
+        'throws nothing', (tester) async {
+      Widget chart(List<num> values, StratumLineCurve curve) => themedHost(
+        _chart([_series(values)], curve: curve, showDots: true, showDiff: true),
+        theme: motionTheme(normal: const Duration(milliseconds: 400)),
+      );
+      await tester.pumpWidget(chart([1, 2, 3], StratumLineCurve.linear));
+      await tester.pumpWidget(chart([4, 9, 6, 2], StratumLineCurve.linear));
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 200));
+      await tester.pumpWidget(chart([4, 9, 6], StratumLineCurve.step));
+      for (var frame = 0; frame < 5; frame++) {
+        await tester.pump(const Duration(milliseconds: 100));
+        expect(tester.takeException(), isNull);
+      }
+
+      _PaintedPlot(tester).expectLineAt(_dayX(tester, 1.5), _tipY(tester, 9));
+    });
+
+    testWidgets('a rebuild with the same dots does not restart a running '
+        'data change', (tester) async {
+      Widget chart(List<num> values) => themedHost(
+        _chart([_series(values)], showDots: true),
+        theme: motionTheme(normal: const Duration(milliseconds: 400)),
+      );
+      await tester.pumpWidget(chart([1, 2, 3]));
+      await tester.pumpWidget(chart([1, 2, 9]));
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 200));
+      await tester.pumpWidget(chart([1, 2, 9]));
+      await tester.pump(const Duration(milliseconds: 201));
+
+      expect(tester.hasRunningAnimations, isFalse);
     });
   });
 

@@ -16,6 +16,9 @@
   `downColor`. `StratumBarChart.downColor` (red) colors the rest, and `seriesLabel` and `downSeriesLabel` name the
   two amounts to a screen reader. A debug build stops when an amount of such a bar is
   below zero.
+- `StratumLineChart` takes `curve`: `StratumLineCurve.step` holds each value until the next point, and the last one to
+  the end of the period or of a marked today. `showDots` puts a dot at each change. Without them the chart looks as
+  before.
 - `StratumChartBarItem` takes `customWidth`, from 12 to 40 px; a debug build stops outside that range.
 - `StratumChartLegend` takes `size`: `WidgetSize.medium` draws a 12 px dot and 14 px text. Without it the entry
   looks as before. It also takes `customWidth` and `customHeight`.

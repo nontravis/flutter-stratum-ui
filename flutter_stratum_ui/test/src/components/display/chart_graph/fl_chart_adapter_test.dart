@@ -357,6 +357,40 @@ void main() {
     expect(area.cutOffY, 0);
   });
 
+  testWidgets('adapter draws a dot only at the given points', (tester) async {
+    await tester.pumpWidget(
+      Directionality(
+        textDirection: TextDirection.ltr,
+        child: Center(
+          child: SizedBox(
+            width: 200,
+            height: 100,
+            child: linePlot(
+              series: const [
+                LinePlotSeries(
+                  points: [Offset(0, 5), Offset(0.5, 5), Offset(0.5, 5)],
+                  color: _red,
+                  isStep: true,
+                  dots: {2},
+                ),
+              ],
+              minY: 0,
+              maxY: 10,
+              duration: Duration.zero,
+              curve: Curves.linear,
+              dotRing: const BorderSide(color: _blue, width: 1.5),
+            ),
+          ),
+        ),
+      ),
+    );
+
+    expect(paintedShapes(tester).where((shape) => shape.contains('Circle')), [
+      'Symbol("drawCircle") Offset(100.0, 50.0) 3.75 $_blue',
+      'Symbol("drawCircle") Offset(100.0, 50.0) 3.0 $_red',
+    ]);
+  });
+
   testWidgets('a bar that turns to the other side paints nothing outside its '
       'plot', (tester) async {
     Widget host({required double down, required double minY}) => Directionality(

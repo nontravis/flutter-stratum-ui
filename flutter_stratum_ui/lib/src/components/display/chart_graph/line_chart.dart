@@ -6,6 +6,7 @@ import 'package:flutter_stratum_ui/src/components/common/base/stateful_widget.da
 import 'package:flutter_stratum_ui/src/components/common/layout/container_layout.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/chart/chart_compare.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/chart/stratum_chart_layout.dart';
+import 'package:flutter_stratum_ui/src/components/common/model/chart/stratum_line_curve.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/chart/stratum_line_point.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/chart/stratum_line_series.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/widget_style.dart';
@@ -15,6 +16,7 @@ import 'package:flutter_stratum_ui/src/components/display/chart_graph/chart_fram
 import 'package:flutter_stratum_ui/src/components/display/chart_graph/chart_loading_plot.dart';
 import 'package:flutter_stratum_ui/src/components/display/chart_graph/chart_period.dart';
 import 'package:flutter_stratum_ui/src/components/display/chart_graph/chart_semantics.dart';
+import 'package:flutter_stratum_ui/src/components/display/chart_graph/chart_step_line.dart';
 import 'package:flutter_stratum_ui/src/components/display/chart_graph/chart_today_marker.dart';
 import 'package:flutter_stratum_ui/src/components/display/chart_graph/chart_value_rows.dart';
 import 'package:flutter_stratum_ui/src/components/display/chart_graph/engine/fl_chart_adapter.dart';
@@ -38,7 +40,8 @@ import 'package:material_ui/material_ui.dart' hide Badge;
 /// [showTopDates] and [showBottomDates] label the first and last date of the
 /// period above and below the plot. [showDiff] marks the change of the first
 /// series, from its first point or [compareValue] to its last, with a dashed
-/// arrow and its percent.
+/// arrow and its percent. With [curve] in steps every line holds a value until
+/// the next point, then jumps, and [showDots] puts a dot at each change.
 /// While [loading] the plot is a placeholder line in the skeleton shimmer, held
 /// still while motion is reduced; with no point in the period the grid draws
 /// with no lines and reads the no-data word. Fills the parent's width at the
@@ -93,6 +96,8 @@ class StratumLineChart extends StratumStatefulWidget {
     required this.to,
     this.loadingLabel,
     this.noDataLabel,
+    this.curve = StratumLineCurve.linear,
+    this.showDots = false,
     this.layout = StratumChartLayout.full,
     this.showNumbers = true,
     this.showGridRows = true,
@@ -159,6 +164,17 @@ class StratumLineChart extends StratumStatefulWidget {
   /// The word read when no series has a point in the period, instead of the
   /// built-in one.
   final String? noDataLabel;
+
+  /// How every line runs from point to point.
+  ///
+  /// In steps the last value runs on to the end of the period, or of [today]'s
+  /// day when it is marked, and the change marker stands at that end.
+  final StratumLineCurve curve;
+
+  /// Whether a dot in the line's color stands at each change: on a step line
+  /// each point whose value differs from the one before, on a linear one each
+  /// point but the first.
+  final bool showDots;
 
   /// How much of the grid the chart draws: a value row at every tick, or
   /// fewer rows and no numbers.
@@ -276,17 +292,27 @@ class _StratumLineChartState extends State<StratumLineChart> {
             ),
         ],
     ];
+    final today = _today(span);
+    final ends = [for (final points in placed) _endOf(points, span, today)];
+    final dots = [for (final points in placed) _dotsOf(points)];
     final series = [
       for (var index = 0; index < widget.series.length; index++)
         LinePlotSeries(
-          points: placed[index],
+          points: [
+            ...placed[index],
+            // The held last value; the engine moves it with the line.
+            if (placed[index].lastOrNull case final last?
+                when ends[index] > last.dx)
+              Offset(ends[index], last.dy),
+          ],
           color: chartColorOf(context, widget.series[index].color),
           showArea: widget.series[index].showArea,
+          isStep: _isStep,
+          dots: dots[index],
         ),
     ];
     final format = ChartReadFormat.of(context, formatValue: widget.formatValue);
     final dates = ChartDates(from: widget.from, to: widget.to);
-    final today = _today(span);
     return ChartReading(
       label: _label(context, format, dated, percent, today),
       child: ContainerLayout(
@@ -306,7 +332,22 @@ class _StratumLineChartState extends State<StratumLineChart> {
           today: today,
           compare: percent == null
               ? null
-              : _compare(grid, placed, start!, percent),
+              : _compare(
+                  grid,
+                  start: start!,
+                  percent: percent,
+                  tip: Offset(ends.first, placed.first.last.dy),
+                  lines: [
+                    for (final (index, points) in placed.indexed)
+                      if (_isStep)
+                        stepLineCorners(points, ends[index])
+                      else
+                        points,
+                    // The marker keeps off a line of one point as off a dot.
+                    for (final (index, points) in placed.indexed)
+                      for (final dot in dots[index]) [points[dot]],
+                  ],
+                ),
           plot: _directed(context, _plot(motion, series, grid)),
           plotFor: (shown) => _directed(context, _plot(motion, series, shown)),
         ),
@@ -395,23 +436,39 @@ class _StratumLineChartState extends State<StratumLineChart> {
     return (compare ?? dated.first.first.value).toDouble();
   }
 
-  ChartCompare _compare(
-    ChartGrid grid,
-    List<List<Offset>> placed,
-    double start,
-    double percent,
-  ) {
-    final last = placed.first.last;
-    return ChartCompare(
-      position: last.dx,
-      value: last.dy,
-      start: start,
-      minY: grid.minY,
-      maxY: grid.maxY,
-      percent: percent,
-      lines: placed,
+  bool get _isStep => widget.curve == StratumLineCurve.step;
+
+  /// Where the line through [points] ends across the plot; 0 with no point.
+  double _endOf(List<Offset> points, LineChartSpan span, ChartToday? today) {
+    final last = points.lastOrNull?.dx ?? 0;
+    if (!_isStep || points.isEmpty) return last;
+    return stepLineEnd(
+      span: span,
+      lastPoint: last,
+      today: today != null && today.isInPeriod ? today.date : null,
     );
   }
+
+  Set<int> _dotsOf(List<Offset> points) => widget.showDots
+      ? chartDotIndexes([for (final point in points) point.dy], widget.curve)
+      : const {};
+
+  /// The change marker with its head at [tip], the end of the first line.
+  ChartCompare _compare(
+    ChartGrid grid, {
+    required double start,
+    required double percent,
+    required Offset tip,
+    required List<List<Offset>> lines,
+  }) => ChartCompare(
+    position: tip.dx,
+    value: tip.dy,
+    start: start,
+    minY: grid.minY,
+    maxY: grid.maxY,
+    percent: percent,
+    lines: lines,
+  );
 
   /// [plot] flipped in right-to-left text, so the period reads from the right.
   Widget _directed(BuildContext context, Widget plot) =>
@@ -432,13 +489,20 @@ class _StratumLineChartState extends State<StratumLineChart> {
     ChartMotion motion,
     List<LinePlotSeries> series,
     ChartGrid grid,
-  ) => linePlot(
-    series: series,
-    minY: grid.minY,
-    maxY: grid.maxY,
-    duration: motion.duration,
-    curve: motion.curve,
-  );
+  ) {
+    final theme = StratumTheme.of(context, themeMode: widget.themeMode);
+    return linePlot(
+      series: series,
+      minY: grid.minY,
+      maxY: grid.maxY,
+      duration: motion.duration,
+      curve: motion.curve,
+      dotRing: BorderSide(
+        color: theme.color.background.defaults.normal,
+        width: theme.border.lg,
+      ),
+    );
+  }
 
   LineChartSpan get _span => LineChartSpan.ofDays(widget.from, widget.to);
 

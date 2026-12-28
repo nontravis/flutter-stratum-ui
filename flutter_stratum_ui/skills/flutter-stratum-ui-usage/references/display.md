@@ -1174,6 +1174,12 @@ chart `slices: [StratumPieSlice(label: 'Direct', value: 28, color: ColorEnum.bra
   point at any hour of the `to` day is inside and sits by its time of day; a point outside the period fails a debug
   assert and is left out in release. Series
   share one value range that spans every value and zero.
+- **`StratumLineChart.curve`** — a `StratumLineCurve` for every line of the chart: `linear` (the default), or `step` for
+  a value that holds until it changes, such as a balance or a price. In steps the line and its fill stay level until
+  the next point, then jump; the last value runs on to the end of the period, or of today's day when `today` marks it,
+  and the `showDiff` marker stands at that end. One point draws a level line.
+- **`StratumLineChart.showDots`** (default `false`) — a dot in the line's color at each change: in steps each point
+  whose value differs from the one before, else each point but the first. None draw while loading.
 - **`StratumBarChart.bars`** — `StratumBar`s in order: `label` (not drawn; it leads the reading), `value`, and an
   optional `color` over the chart's **`color`** (default `brand`). **`from`** and **`to`** name the period the bars
   cover. A negative bar hangs down; a value that is not finite draws as zero. **`showBackground`** (default `false`)
@@ -1204,7 +1210,7 @@ chart `slices: [StratumPieSlice(label: 'Direct', value: 28, color: ColorEnum.bra
   with no room below. On a zero line at the plot's bottom the card stays centered on the line,
   moving up only as far as needed to stay clear of the bottom dates. A bar chart with one bar a day ends the line at the
   middle of today's bar.
-- **`showDiff`** (line, default `false`) — marks the change of the first series from its start value to its last point:
+- **`showDiff`** (line, default `false`) — marks the change of the first series from its start value to its last value:
   a dashed arrow from the level of the one to the level of the other, so its length is the difference on the axis, and
   the signed percent at the tip end, its box starting at the tip. The start is the first point in the period, or **`compareValue`** when given (such as
   last month's value); `compareValue` alone shows nothing. The value range takes in the start and keeps room for the
@@ -1233,7 +1239,7 @@ chart `slices: [StratumPieSlice(label: 'Direct', value: 28, color: ColorEnum.bra
   and `customWidth` (12 to 40 px; unset, 12 px or the width the parent gives).
 - **`customStyle`** — a `WidgetStyle` laid over each widget's theme look.
 
-**Variants:** `color` any `ColorEnum` hue; line, area, and several lines; bars with a negative value or a
+**Variants:** `color` any `ColorEnum` hue; line, area, steps, dots, and several lines; bars with a negative value or a
 `downValue`; full and compact layout; loading and no data.
 
 **Slots:** —
