@@ -8,6 +8,7 @@ import 'package:flutter_stratum_ui/src/components/common/l10n/built_in_labels.da
 import 'package:flutter_stratum_ui/src/components/common/layout/container_layout.dart';
 import 'package:flutter_stratum_ui/src/components/common/layout/stack_layout.dart';
 import 'package:flutter_stratum_ui/src/components/common/loading/spinner_indeterminate.dart';
+import 'package:flutter_stratum_ui/src/components/common/media_ground/media_ink_tween.dart';
 import 'package:flutter_stratum_ui/src/components/common/media_ground/media_ring_scope.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/brand_button/stratum_brand_button_custom_style.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/brand_button/stratum_brand_button_metrics.dart';
@@ -24,7 +25,6 @@ import 'package:flutter_stratum_ui/src/components/control/brand_button/brand_but
 import 'package:flutter_stratum_ui/src/components/control/button/button_content.dart';
 import 'package:flutter_stratum_ui/src/components/control/button_pointer_states.dart';
 import 'package:flutter_stratum_ui/src/components/control/media_button_look.dart';
-import 'package:flutter_stratum_ui/src/extensions/context_extension.dart';
 import 'package:flutter_stratum_ui/src/themes/constant/font_size.dart';
 import 'package:flutter_stratum_ui/src/themes/constant/widget_size.dart';
 import 'package:flutter_stratum_ui/src/themes/theme.dart';
@@ -228,7 +228,7 @@ class _BrandButtonFrameState extends State<BrandButtonFrame>
           border: borderColor == null
               ? null
               : Border.all(color: borderColor, width: theme.border.md),
-          animationStyle: context.reducesMotion
+          animationStyle: skipsLookFade(context)
               ? AnimationStyle.noAnimation
               : tokens.animation.fast.copyWith(
                   curve: Curves.easeInOutSine,

@@ -20,6 +20,7 @@ import 'package:flutter_stratum_ui/src/components/common/layout/row_layout.dart'
 import 'package:flutter_stratum_ui/src/components/common/layout/stack_layout.dart';
 import 'package:flutter_stratum_ui/src/components/common/loading/loading_fraction.dart';
 import 'package:flutter_stratum_ui/src/components/common/loading/spinner_indeterminate.dart';
+import 'package:flutter_stratum_ui/src/components/common/media_ground/media_ink_tween.dart';
 import 'package:flutter_stratum_ui/src/components/common/media_ground/media_ring_scope.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/badge/stratum_badge_color.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/badge/stratum_badge_variant.dart';
@@ -357,7 +358,7 @@ class _StratumButtonState extends State<StratumButton>
         border: borderColor == null
             ? null
             : Border.all(color: borderColor, width: theme.border.md),
-        animationStyle: context.reducesMotion
+        animationStyle: skipsLookFade(context)
             ? AnimationStyle.noAnimation
             : tokens.animation.fast.copyWith(
                 curve: Curves.easeInOutSine,

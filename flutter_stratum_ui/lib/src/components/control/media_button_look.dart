@@ -8,7 +8,6 @@ import 'package:flutter_stratum_ui/src/components/common/model/chip_style/stratu
 import 'package:flutter_stratum_ui/src/components/common/model/media_ground/media_ground_look.dart';
 import 'package:flutter_stratum_ui/src/components/control/button_look.dart';
 import 'package:flutter_stratum_ui/src/components/display/badge_tag/badge.dart';
-import 'package:flutter_stratum_ui/src/extensions/context_extension.dart';
 import 'package:flutter_stratum_ui/src/themes/component_defaults.dart';
 import 'package:flutter_stratum_ui/src/themes/theme.dart';
 import 'package:flutter_stratum_ui/src/themes/theme_data.dart';
@@ -133,7 +132,7 @@ class _MediaPartFade extends StatelessWidget {
   );
 }
 
-Duration _fadeDurationOf(BuildContext context) => context.reducesMotion
+Duration _fadeDurationOf(BuildContext context) => skipsLookFade(context)
     ? Duration.zero
     : StratumTheme.of(context).animation.fast.duration ?? Duration.zero;
 

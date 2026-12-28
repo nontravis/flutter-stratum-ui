@@ -625,7 +625,8 @@ void main() {
     });
   });
 
-  group('every part of a button waits for the look', () {
+  group('every part of a button waits for the look, and shows at once with '
+      'tickers off', () {
     final bordered = _light.copyWith(
       color: StratumColorTokens.fromMap({
         ...defaultThemeConfig.color.light,
@@ -636,6 +637,14 @@ void main() {
       id: 'save',
       keys: const [StratumKey.character('K')],
       onInvoked: () {},
+    );
+    Widget scene(Widget button) => _ground(
+      ShortcutSetup(
+        hintVisibility: StratumShortcutHintVisibility.always,
+        overrides: const {},
+        child: StratumShortcutScope(shortcuts: [save], child: button),
+      ),
+      theme: bordered,
     );
     for (final (name, button) in [
       (
@@ -722,16 +731,7 @@ void main() {
         final bare = await _pixels(tester);
         await tester.pumpWidget(const SizedBox());
 
-        await tester.pumpWidget(
-          _ground(
-            ShortcutSetup(
-              hintVisibility: StratumShortcutHintVisibility.always,
-              overrides: const {},
-              child: StratumShortcutScope(shortcuts: [save], child: button),
-            ),
-            theme: bordered,
-          ),
-        );
+        await tester.pumpWidget(scene(button));
         // The artwork of a mark loads in real time, before any frame passes.
         await tester.runAsync(
           () => Future<void>.delayed(const Duration(milliseconds: 20)),
@@ -741,7 +741,17 @@ void main() {
 
         await settleMediaGround(tester);
         await tester.pump(const Duration(milliseconds: 200));
-        expect(await _pixels(tester), isNot(bare));
+        final shown = await _pixels(tester);
+        expect(shown, isNot(bare));
+
+        await tester.pumpWidget(const SizedBox());
+        await tester.pumpWidget(
+          TickerMode(enabled: false, child: scene(button)),
+        );
+        await settleMediaGround(tester);
+        final still = await _pixels(tester);
+        // The arc of a spinner stands elsewhere at each moment.
+        expect(still, name == 'a busy button' ? isNot(bare) : shown);
         // Shortcut caps show on a desktop platform.
       }, variant: TargetPlatformVariant.only(TargetPlatform.macOS));
     }
@@ -773,6 +783,28 @@ void main() {
 
     expect(text(), isSameColorAs(_black));
     expect(fill().a, greaterThan(0));
+  });
+
+  testWidgets('a plate and its text show at once with tickers off', (
+    tester,
+  ) async {
+    await tester.pumpWidget(
+      TickerMode(
+        enabled: false,
+        child: _ground(const MediaPlate(child: Text('Morning'))),
+      ),
+    );
+    await settleMediaGround(tester);
+
+    expect(
+      tester
+          .renderObject<RenderParagraph>(find.text('Morning'))
+          .text
+          .style!
+          .color,
+      isSameColorAs(_black),
+    );
+    expect(await _pixels(tester), contains(245));
   });
 
   group('a held picture', () {

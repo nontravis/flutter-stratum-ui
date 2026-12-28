@@ -4,7 +4,6 @@ import 'package:flutter_stratum_ui/src/components/common/media_ground/media_grou
 import 'package:flutter_stratum_ui/src/components/common/media_ground/media_ground_widget.dart';
 import 'package:flutter_stratum_ui/src/components/common/media_ground/media_ink_tween.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/widget_style.dart';
-import 'package:flutter_stratum_ui/src/extensions/context_extension.dart';
 import 'package:flutter_stratum_ui/src/themes/media_plate_ink.dart';
 import 'package:flutter_stratum_ui/src/themes/theme.dart';
 
@@ -45,7 +44,7 @@ class MediaPlate extends StatelessWidget {
       );
     }
     final theme = StratumTheme.of(context);
-    final motion = context.reducesMotion
+    final motion = skipsLookFade(context)
         ? AnimationStyle.noAnimation
         : theme.animation.fast.copyWith(curve: Curves.easeInOutSine);
     return ContainerLayout(
