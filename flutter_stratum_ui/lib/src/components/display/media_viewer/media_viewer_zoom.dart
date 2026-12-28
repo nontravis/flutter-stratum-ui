@@ -10,14 +10,14 @@ import 'package:flutter/gestures.dart'
         PointerPanZoomStartEvent,
         PointerScrollEvent,
         PointerSignalEvent,
-        kPrimaryButton,
-        kTouchSlop;
+        kPrimaryButton;
 import 'package:flutter/rendering.dart'
     show BoxHitTestEntry, BoxHitTestResult, RenderProxyBox;
 import 'package:flutter/services.dart'
     show HardwareKeyboard, LogicalKeyboardKey;
 import 'package:flutter_stratum_ui/src/animations/screen_transition.dart'
     show curveOf, durationOf;
+import 'package:flutter_stratum_ui/src/animations/shared_element/slipped_press.dart';
 import 'package:flutter_stratum_ui/src/components/common/utility/zoom_gestures.dart';
 import 'package:flutter_stratum_ui/src/components/display/media_viewer/media_viewer_dismiss.dart';
 import 'package:flutter_stratum_ui/src/components/display/media_viewer/media_viewer_guarded_image.dart';
@@ -381,7 +381,6 @@ class MediaViewerZoom extends StatefulWidget {
     this.handOff,
     this.scroller,
     this.onDoubleTap,
-    this.onSlippedClick,
   });
 
   /// The transform this widget shows; null holds [child] at 1×.
@@ -396,10 +395,6 @@ class MediaViewerZoom extends StatefulWidget {
 
   /// Runs when a double tap on the item toggles its zoom.
   final VoidCallback? onDoubleTap;
-
-  /// Runs for a mouse click that slipped no further than a tap may, which this
-  /// widget's own gesture takes from a tap handler above it.
-  final VoidCallback? onSlippedClick;
 
   /// The scroll of a [child] that scrolls; it takes the wheel, and the Up and
   /// Down keys, while it has room.
@@ -439,8 +434,9 @@ class MediaViewerZoomState extends State<MediaViewerZoom> {
   /// Whether a pinch ended with fingers left, so the next start is a regrip.
   bool _isRegrip = false;
 
-  /// Whether the drag is a mouse press that has not slipped past a tap's slop.
-  bool _isClick = false;
+  /// The mouse press of the drag, whose click goes back to the control under
+  /// it.
+  SlippedPress? _press;
 
   /// Whether that drag moves mostly along x; null until it has moved.
   bool? _isAlongX;
@@ -623,10 +619,9 @@ class MediaViewerZoomState extends State<MediaViewerZoom> {
 
   void _onUpdate(ScaleUpdateDetails details) {
     if (_isTaken) return;
-    if (_isClick) {
-      final slipped = details.focalPoint - _dragOrigin!;
-      _isClick = slipped.distance <= kTouchSlop;
-      if (_isClick && !(_isActive && _zoom.isZoomed)) return;
+    if (_press case final press?) {
+      press.moveTo(details.focalPoint);
+      if (press.isClick && !(_isActive && _zoom.isZoomed)) return;
     }
     if (!_isActive) {
       _passToPager(details);
@@ -646,8 +641,8 @@ class MediaViewerZoomState extends State<MediaViewerZoom> {
     }
     _isHandingOff = false;
     _isTaken = false;
-    if (_isClick && details.pointerCount == 0) widget.onSlippedClick?.call();
-    _isClick = false;
+    if (details.pointerCount == 0) _press?.click?.call();
+    _press = null;
     if (!_isActive) return;
     _isRegrip = details.pointerCount > 0;
     _endDismiss(details);
@@ -737,10 +732,9 @@ class MediaViewerZoomState extends State<MediaViewerZoom> {
         ? press?.pointer
         : null;
     _dragOrigin = _isRegrip ? null : press?.position;
-    _isClick =
-        press?.kind == PointerDeviceKind.mouse &&
-        _handOffPointer != null &&
-        _dragOrigin != null;
+    _press = _handOffPointer == null || press == null
+        ? null
+        : (SlippedPress.of(press)?..take());
     _isRegrip = false;
     _isAlongX = null;
     _hasLookedUpDismiss = false;

@@ -4,6 +4,7 @@ import 'package:flutter/foundation.dart' show defaultTargetPlatform, kIsWeb;
 import 'package:flutter/gestures.dart';
 import 'package:flutter/services.dart' show HardwareKeyboard;
 import 'package:flutter/widgets.dart';
+import 'package:flutter_stratum_ui/src/animations/shared_element/slipped_press.dart';
 import 'package:flutter_stratum_ui/src/components/display/media_viewer/browser_wheel/browser_wheel_none.dart'
     if (dart.library.js_interop) 'package:flutter_stratum_ui/src/components/display/media_viewer/browser_wheel/browser_wheel_web.dart';
 import 'package:flutter_stratum_ui/src/components/display/media_viewer/browser_wheel/browser_wheel_note.dart';
@@ -122,16 +123,19 @@ class MediaViewerSwipe implements MediaViewerHandOff {
     final finger = _fingers[pointer];
     if (finger == null) return;
     finger.hasWon = true;
+    finger.press?.take();
     if (finger.isSwipe) _startOwnDrag(finger);
   }
 
   void _lose(int pointer) => _fingers[pointer]?.isLost = true;
 
-  /// Notes that [pointer] moved by [delta], in the area's own px, at [at].
-  void _move(int pointer, Offset delta, Duration at) {
+  /// Notes that [pointer] moved by [delta], in the area's own px, to the global
+  /// [place] at [at].
+  void _move(int pointer, Offset delta, Offset place, Duration at) {
     final finger = _fingers[pointer];
     if (finger == null) return;
     finger.moveBy(delta, at);
+    finger.press?.moveTo(place);
     if (identical(finger, _dragging)) {
       _follow(finger);
     } else if (!finger.isLost && finger.isSwipe) {
@@ -159,6 +163,8 @@ class MediaViewerSwipe implements MediaViewerHandOff {
     }
     if (identical(finger, _dragging)) {
       _settle(finger, finger.wayAt(at), finger.flick.speedAt(at));
+    } else if (finger.hasWon && !finger.isLost) {
+      finger.press?.click?.call();
     }
     _forget(pointer);
   }
@@ -175,8 +181,10 @@ class MediaViewerSwipe implements MediaViewerHandOff {
     _keptPans.remove(pointer);
   }
 
-  /// Starts the drag of a finger that no part under it claimed.
+  /// Starts the drag of a finger that no part under it claimed, once a mouse
+  /// has slipped too far for a click.
   void _startOwnDrag(_Finger finger) {
+    if (finger.press?.isClick ?? false) return;
     finger.withholdSlop();
     _startDrag(finger);
   }
@@ -213,8 +221,7 @@ class MediaViewerSwipe implements MediaViewerHandOff {
       ..isLost = false
       ..withheld = 0
       ..drag = _Drag();
-    // The page let a click slip this far before it gave the mouse up.
-    if (finger.kind == PointerDeviceKind.mouse) finger.withholdSlop();
+    if (finger.press != null) finger.withholdSlop();
     _startDrag(finger);
   }
 
@@ -417,6 +424,7 @@ class _Finger {
     required this.transform,
     required this.slop,
     required this.pageTravel,
+    required this.press,
     required Offset place,
     required Duration at,
   }) : _from = place,
@@ -436,6 +444,9 @@ class _Finger {
   /// The travel at which the swipe pages, unless a trackpad makes it.
   final double pageTravel;
 
+  /// The press of a mouse, whose click goes back to the control under it.
+  final SlippedPress? press;
+
   Offset _from;
   Offset _place;
   Duration lastAt;
@@ -452,7 +463,9 @@ class _Finger {
   bool hasWon = false;
   bool isLost = false;
 
-  void withholdSlop() => withheld = slop * flick.travel.sign;
+  /// Leaves the slop out of the drag, and for a mouse the slip of a click.
+  void withholdSlop() =>
+      withheld = (press == null ? slop : kTouchSlop) * flick.travel.sign;
 
   MediaViewerFlick _newFlick() => kind == PointerDeviceKind.trackpad
       ? MediaViewerFlick.trackpad()
@@ -501,12 +514,11 @@ class _SwipeRecognizer extends OneSequenceGestureRecognizer {
   @override
   void addAllowedPointer(PointerDownEvent event) {
     super.addAllowedPointer(event);
-    // A mouse may slip as far as a finger inside a click, so it takes no more
-    // from a control than a finger does.
-    final slop = event.kind == PointerDeviceKind.mouse
-        ? kTouchSlop
-        : computeHitSlop(event.kind, gestureSettings);
-    _land(event, event.localPosition, slop);
+    _land(
+      event,
+      event.localPosition,
+      computeHitSlop(event.kind, gestureSettings),
+    );
   }
 
   @override
@@ -527,6 +539,7 @@ class _SwipeRecognizer extends OneSequenceGestureRecognizer {
       transform: event.transform,
       slop: slop,
       pageTravel: _swipe.pager.dragLimit,
+      press: SlippedPress.of(event),
       place: place,
       at: event.timeStamp,
     ),
@@ -551,10 +564,20 @@ class _SwipeRecognizer extends OneSequenceGestureRecognizer {
     final pointer = event.pointer;
     switch (event) {
       case PointerMoveEvent():
-        _swipe._move(pointer, event.localDelta, event.timeStamp);
+        _swipe._move(
+          pointer,
+          event.localDelta,
+          event.position,
+          event.timeStamp,
+        );
       case PointerPanZoomUpdateEvent():
         // Its `localPan` is moved by the area's own place too.
-        _swipe._move(pointer, event.localPanDelta, event.timeStamp);
+        _swipe._move(
+          pointer,
+          event.localPanDelta,
+          event.position,
+          event.timeStamp,
+        );
       case PointerUpEvent() || PointerPanZoomEndEvent():
         _swipe._lift(pointer, event.timeStamp);
       case PointerCancelEvent():

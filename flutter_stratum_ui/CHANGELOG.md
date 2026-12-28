@@ -422,8 +422,9 @@
   its way out. A slider keeps its own drag, and so do the strip and a zoomed item. Zoom in and Zoom out act on
   the item the controls name, though the page still moves to it.
 - Shift with the mouse wheel now pages the media viewer on every item, a text included.
-- A mouse click that slips a few px now still presses the control or the item under it, on the media viewer and on a
-  page inside `DragToClose`; a mouse drag there starts past 18 px, as a finger's does.
+- A mouse click that slips up to 18 px now still presses the control, the link, or the item under it, on the media
+  viewer and on a page inside `DragToClose`, a button of an app's own previewer included. A longer drag is a drag, and
+  it starts as early as before.
 - A disabled link draws its normal look in gray, faded; a disabled `LinkifiedText` grays only its links.
 - A disabled accordion or accordion group fades as one, with no per-part disabled look.
 - Breaking: `StratumLinkTextStyle.disabledColor` is removed; to fade a link without the gray, disable it through a

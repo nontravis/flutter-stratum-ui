@@ -3,6 +3,7 @@ import 'package:flutter_stratum_ui/src/animations/screen_transition.dart'
     show curveOf;
 import 'package:flutter_stratum_ui/src/animations/shared_element/shared_element.dart';
 import 'package:flutter_stratum_ui/src/animations/shared_element/shared_element_look.dart';
+import 'package:flutter_stratum_ui/src/animations/shared_element/slipped_press.dart';
 import 'package:flutter_stratum_ui/src/components/common/ink_well.dart';
 import 'package:flutter_stratum_ui/src/components/common/l10n/built_in_labels.dart';
 import 'package:flutter_stratum_ui/src/components/common/l10n/stratum_labels.dart';
@@ -247,7 +248,6 @@ class MediaViewerPage extends StatelessWidget {
             zoom: zoom,
             handOff: handOff,
             onDoubleTap: onDoubleTap,
-            onSlippedClick: onTap,
             imageBuilder:
                 (context, held, wait, {required onDrawn, required onFailed}) =>
                     _picture(
@@ -295,17 +295,23 @@ class MediaViewerPage extends StatelessWidget {
   Widget _tappable(Widget picture) {
     final onTap = this.onTap;
     if (onTap == null) return picture;
-    return StratumInkWell(
-      canRequestFocus: false,
-      excludeFromSemantics: true,
-      disabledPressAnimation: true,
-      enableFeedback: false,
-      tapTargetSize: TapTargetSize.shrinkWrap,
-      themeMode: ThemeMode.dark,
-      // The whole window takes the tap, so a hand would mark nothing.
-      mouseCursor: SystemMouseCursors.basic,
-      onTap: onTap,
-      child: picture,
+    return MetaData(
+      // A mouse that pans a zoomed item clicks nothing.
+      metaData: TapTarget(() {
+        if (!(zoom?.isZoomed ?? false)) onTap();
+      }),
+      child: StratumInkWell(
+        canRequestFocus: false,
+        excludeFromSemantics: true,
+        disabledPressAnimation: true,
+        enableFeedback: false,
+        tapTargetSize: TapTargetSize.shrinkWrap,
+        themeMode: ThemeMode.dark,
+        // The whole window takes the tap, so a hand would mark nothing.
+        mouseCursor: SystemMouseCursors.basic,
+        onTap: onTap,
+        child: picture,
+      ),
     );
   }
 
@@ -313,7 +319,6 @@ class MediaViewerPage extends StatelessWidget {
     controller: zoom,
     handOff: handOff,
     onDoubleTap: onDoubleTap,
-    onSlippedClick: onTap,
     child: picture,
   );
 

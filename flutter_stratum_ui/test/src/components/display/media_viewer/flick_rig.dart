@@ -22,7 +22,7 @@ import '../media/fake_picture.dart';
 import 'recorded_trackpad_streams.dart';
 
 /// What the pages of a rig show.
-enum FlickPage { picture, card, text, loading, pdf, mixed }
+enum FlickPage { picture, card, text, loading, pdf, mixed, failed }
 
 /// How a browser tells of momentum: by a flag, by a flag that is never set, as
 /// where a system makes no momentum, or not at all.
@@ -90,6 +90,9 @@ class FlickRig {
   static const int home = 20;
   static const int _count = 41;
 
+  /// How many times the pages of [FlickPage.failed] tried to load.
+  static int failedLoads = 0;
+
   final WidgetTester tester;
   final Size window;
   Duration _clock = const Duration(seconds: 1);
@@ -114,6 +117,7 @@ class FlickRig {
     bool reducesMotion = false,
     List<MediaViewerPreviewer> previewers = const [_PagesPreviewer()],
     String? caption,
+    Widget Function(Widget app)? wrap,
   }) async {
     tester.view.physicalSize = window;
     tester.view.devicePixelRatio = 1;
@@ -132,7 +136,7 @@ class FlickRig {
             child: StratumThemeApplication(
               themes: defaultThemeSet,
               themeMode: ThemeMode.dark,
-              child: child!,
+              child: wrap?.call(child!) ?? child!,
             ),
           ),
         ),
@@ -171,6 +175,12 @@ class FlickRig {
         (_) => Completer<Uint8List>().future,
         name: 'notes.txt',
       ),
+    ),
+    FlickPage.failed => MediaViewerItem.file(
+      MediaViewerFile.load((_) async {
+        failedLoads++;
+        throw const FormatException('gone');
+      }, name: 'notes.txt'),
     ),
     FlickPage.pdf => MediaViewerItem.file(
       MediaViewerFile.bytes(Uint8List(8), name: 'a.pdf'),

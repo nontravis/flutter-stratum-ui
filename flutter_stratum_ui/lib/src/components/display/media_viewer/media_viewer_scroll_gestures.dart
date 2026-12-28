@@ -9,6 +9,7 @@ import 'package:flutter/gestures.dart'
         PointerSignalEvent,
         TapGestureRecognizer,
         VelocityTracker;
+import 'package:flutter_stratum_ui/src/animations/shared_element/slipped_press.dart';
 import 'package:flutter_stratum_ui/src/components/common/layout/scroll_frame.dart';
 import 'package:flutter_stratum_ui/src/components/display/media_viewer/media_viewer_block_list.dart';
 import 'package:flutter_stratum_ui/src/components/display/media_viewer/media_viewer_dismiss.dart';
@@ -69,6 +70,10 @@ mixin MediaViewerScrollGestures<T extends StatefulWidget> on State<T> {
 
   /// Where a lone finger came down; null once a second one has.
   Offset? _press;
+
+  /// The mouse press on the page, whose click goes back to the control under
+  /// it when it slipped.
+  SlippedPress? _slip;
 
   /// Where the one-finger drag's travel counts from, and its last place.
   Offset _dragOrigin = Offset.zero;
@@ -209,20 +214,26 @@ mixin MediaViewerScrollGestures<T extends StatefulWidget> on State<T> {
           scroll.position.pixels <= scroll.position.minScrollExtent;
       if (!dragDevices.contains(event.kind)) {
         onOtherPointerDown(event);
-      } else if (scroll.hasClients) {
+        return;
+      }
+      _slip = SlippedPress.of(event);
+      if (scroll.hasClients) {
         _didStopFling = scroll.position.isScrollingNotifier.value;
         _hold = scroll.position.hold(() => _hold = null);
       }
       return;
     }
     _press = null;
+    _slip = null;
     _isPullAllowed = false;
     _dismissing?.cancel();
     _dismissing = null;
   }
 
-  void _onPointerMove(PointerMoveEvent event) =>
-      _finger?.addPosition(event.timeStamp, event.position);
+  void _onPointerMove(PointerMoveEvent event) {
+    _slip?.moveTo(event.position);
+    _finger?.addPosition(event.timeStamp, event.position);
+  }
 
   void _onPointerEnd(PointerEvent event) {
     _pointers.remove(event.pointer);
@@ -234,6 +245,7 @@ mixin MediaViewerScrollGestures<T extends StatefulWidget> on State<T> {
     final dismiss = _dismissing;
     _dismissing = null;
     if (event is PointerCancelEvent) {
+      _slip = null;
       dismiss?.cancel();
       _drag?.cancel();
       _releasePager(0);
@@ -249,6 +261,7 @@ mixin MediaViewerScrollGestures<T extends StatefulWidget> on State<T> {
       if (at != null) _pinched = pinching?.transformation.toScene(at);
       return;
     }
+    _slip?.take();
     _dragAxis = null;
     _dragAt = details.focalPoint;
     // The finger a pinch left behind counts from where it is.
@@ -270,7 +283,9 @@ mixin MediaViewerScrollGestures<T extends StatefulWidget> on State<T> {
         : Axis.vertical;
     switch (axis) {
       case Axis.horizontal:
-        if (_isTaken || _handOver()) return;
+        // A press that may still be a click moves no item.
+        if (_isTaken || (_isAt1x && (_slip?.isClick ?? false))) return;
+        if (_handOver()) return;
         // The first move carries the travel the recognizer's slop kept back.
         _dragSideways(isFirst ? moved.dx : delta.dx);
       case Axis.vertical:
@@ -296,9 +311,13 @@ mixin MediaViewerScrollGestures<T extends StatefulWidget> on State<T> {
         primaryVelocity: speed,
       ),
     );
+    _slip?.click?.call();
+    _slip = null;
   }
 
   double get _scale => zoom?.scale ?? 1;
+
+  bool get _isAt1x => !(zoom?.isZoomed ?? false);
 
   Offset? _toViewport(Offset global) => context
       .findAncestorStateOfType<MediaViewerZoomState>()

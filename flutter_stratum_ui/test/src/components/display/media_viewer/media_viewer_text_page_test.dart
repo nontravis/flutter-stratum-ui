@@ -228,6 +228,15 @@ void main() {
   Future<void> settleClicks(WidgetTester tester) =>
       tester.pumpAndSettle(const Duration(milliseconds: 400));
 
+  /// Clicks at [at] with a mouse that slips by [slip] before it lifts.
+  Future<void> slipClick(WidgetTester tester, Offset at, Offset slip) async {
+    final mouse = await tester.startGesture(at, kind: PointerDeviceKind.mouse);
+    await mouse.moveBy(slip);
+    await tester.pump();
+    await mouse.up();
+    await settleClicks(tester);
+  }
+
   /// Copies by the platform's shortcut and returns the clipboard's text.
   Future<String?> copy(WidgetTester tester) async {
     String? text;
@@ -338,6 +347,12 @@ void main() {
       await settleClicks(tester);
       expect(action.runs, hasLength(1), reason: kind.name);
       expect(isChromeShown(tester), isTrue, reason: kind.name);
+    }
+    for (final slip in const [Offset(3, 0), Offset(0, 3), Offset(16, 0)]) {
+      action.runs.clear();
+      await slipClick(tester, tester.getCenter(button), slip);
+      expect(action.runs, hasLength(1), reason: '$slip');
+      expect(isChromeShown(tester), isTrue, reason: '$slip');
     }
     done();
   });
@@ -1835,6 +1850,30 @@ void main() {
     await settleClicks(tester);
     expect(selected(tester, 'number 0'), startsWith('ine numbe'));
     expect(isChromeShown(tester), isFalse);
+    done();
+  });
+
+  testWidgets('a click that slips toggles the chrome, and one that selects a '
+      'character on the way does not', (tester) async {
+    await openText(tester, _lines(40), platform: TargetPlatform.macOS);
+    // Too far apart for a double click.
+    final places = [
+      placeOf(tester, 'Line number 3 ', 5),
+      placeOf(tester, 'Line number 3 ', 400),
+    ];
+
+    for (final (index, slip) in const [
+      Offset(0, 1),
+      Offset(0, 2),
+      Offset(0, 4),
+      Offset(1, 0),
+    ].indexed) {
+      await slipClick(tester, places[index % 2], slip);
+      expect(isChromeShown(tester), index.isOdd, reason: '$slip');
+    }
+    await slipClick(tester, places.first, const Offset(16, 0));
+    expect(selected(tester, 'Line number 3 '), isNotEmpty);
+    expect(isChromeShown(tester), isTrue);
     done();
   });
 

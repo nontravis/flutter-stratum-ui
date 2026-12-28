@@ -2,14 +2,10 @@ import 'dart:async' show unawaited;
 import 'dart:math' as math show max, min;
 
 import 'package:flutter/gestures.dart'
-    show
-        PointerDeviceKind,
-        PointerEvent,
-        VelocityTracker,
-        VerticalDragGestureRecognizer,
-        kTouchSlop;
+    show PointerEvent, VelocityTracker, VerticalDragGestureRecognizer;
 import 'package:flutter_stratum_ui/src/animations/screen_transition.dart'
     show curveOf, durationOf;
+import 'package:flutter_stratum_ui/src/animations/shared_element/slipped_press.dart';
 import 'package:flutter_stratum_ui/src/extensions/context_extension.dart';
 import 'package:flutter_stratum_ui/src/themes/animation.dart';
 import 'package:flutter_stratum_ui/src/themes/theme_application.dart';
@@ -261,6 +257,9 @@ class _DragToCloseState extends State<DragToClose>
   /// drag of.
   final _fingers = <int, VelocityTracker>{};
 
+  /// The last mouse press, whose click a drag gives back when it slipped.
+  SlippedPress? _press;
+
   /// Whether an ancestor [DragToClose] holds the same pose, so it alone acts.
   bool _isDuplicate = false;
   bool _hasWarned = false;
@@ -333,6 +332,7 @@ class _DragToCloseState extends State<DragToClose>
                   ..onStart = (_) {
                     _isDragging = true;
                     _isDragCancelled = false;
+                    _press?.take();
                     _pose.stopSettle();
                   }
                   ..onUpdate = (details) {
@@ -340,10 +340,14 @@ class _DragToCloseState extends State<DragToClose>
                   }
                   ..onEnd = (details) {
                     final isCancelled = _isDragCancelled;
+                    final click = _press?.click;
                     _isDragging = false;
                     _isDragCancelled = false;
                     if (isCancelled) {
                       _settle();
+                    } else if (click != null) {
+                      _settle();
+                      click();
                     } else {
                       _release(details.primaryVelocity ?? 0);
                     }
@@ -354,10 +358,14 @@ class _DragToCloseState extends State<DragToClose>
       child: Listener(
         behavior: HitTestBehavior.translucent,
         onPointerDown: (event) {
+          _press = SlippedPress.of(event);
           _fingers[event.pointer] = VelocityTracker.withKind(event.kind)
             ..addPosition(event.timeStamp, event.position);
         },
+        // A trackpad's pan comes with no press of its own.
+        onPointerPanZoomStart: (_) => _press = null,
         onPointerMove: (event) {
+          _press?.moveTo(event.position);
           _fingers[event.pointer]?.addPosition(event.timeStamp, event.position);
         },
         onPointerUp: (event) {
@@ -519,19 +527,6 @@ class _EnabledVerticalDrag extends VerticalDragGestureRecognizer {
   @override
   bool isPointerAllowed(PointerEvent event) =>
       isEnabled() && super.isPointerAllowed(event);
-
-  /// Lets a mouse slip as far as a tap may, so a click on a control of the page
-  /// that slips a few px still presses it.
-  @override
-  bool hasSufficientGlobalDistanceToAccept(
-    PointerDeviceKind pointerDeviceKind,
-    double? deviceTouchSlop,
-  ) => pointerDeviceKind == PointerDeviceKind.mouse
-      ? globalDistanceMoved.abs() > kTouchSlop
-      : super.hasSufficientGlobalDistanceToAccept(
-          pointerDeviceKind,
-          deviceTouchSlop,
-        );
 }
 
 /// Marks the pose a [DragToClose] holds, so one below it that holds the same

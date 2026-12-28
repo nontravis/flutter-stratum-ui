@@ -22,6 +22,7 @@ import 'package:material_ui/material_ui.dart' hide Badge;
 
 import '../../common/fakes/fake_stratum_theme.dart';
 import 'flick_rig.dart';
+import 'load_reports.dart';
 import 'recorded_flick_streams.dart';
 
 const _macOS = TargetPlatformVariant({TargetPlatform.macOS});
@@ -40,6 +41,59 @@ class _SliderPreviewer extends MediaViewerPreviewer {
   @override
   Widget build(BuildContext context, MediaViewerPreviewRequest request) =>
       Center(child: SizedBox(height: 60, child: _slider(value)));
+}
+
+/// Previews a PDF as a button of the app's own, alone or in the viewer's scroll
+/// of pages.
+class _ButtonPreviewer extends MediaViewerPreviewer {
+  const new(this.onPressed, {this.isPaged = false});
+
+  final bool isPaged;
+
+  static const button = ValueKey<String>('own button');
+
+  final VoidCallback onPressed;
+
+  @override
+  bool canPreview(MediaViewerPreviewKind kind) =>
+      kind == MediaViewerPreviewKind.pdf;
+
+  @override
+  Widget build(BuildContext context, MediaViewerPreviewRequest request) {
+    final page = Center(
+      child: GestureDetector(
+        onTap: onPressed,
+        child: const ColoredBox(
+          key: button,
+          color: Color(0xFFFF0000),
+          child: SizedBox(width: 120, height: 60),
+        ),
+      ),
+    );
+    if (!isPaged) return page;
+    return request.pages(
+      count: 1,
+      aspectRatioOf: (_) => 0.7,
+      pageBuilder: (_, _) => page,
+    );
+  }
+}
+
+/// Presses the mouse at [at] and lifts it [slip] further, in [moves] moves.
+Future<void> _slip(
+  WidgetTester tester,
+  Offset at,
+  Offset slip, {
+  int moves = 20,
+}) async {
+  final mouse = await tester.startGesture(at, kind: PointerDeviceKind.mouse);
+  for (var i = 0; i < moves; i++) {
+    await mouse.moveBy(slip / moves.toDouble());
+    await tester.pump(const Duration(milliseconds: 16));
+  }
+  await mouse.up();
+  await mouse.removePointer();
+  await tester.pump(const Duration(milliseconds: 16));
 }
 
 Widget _slider(ValueNotifier<double> value) => Material(
@@ -556,6 +610,128 @@ void main() {
         await press(rig.center, kind);
         expect(isChromeShown(tester), isTrue, reason: kind.name);
       }
+    }, variant: _macOS);
+
+    testFailedLoads(
+      'pointer and drag: a click that slips on a button of a page '
+      'presses it and leaves the controls alone',
+      (tester) async {
+        Future<void> expectPresses(
+          Finder button,
+          ValueGetter<int> count,
+        ) async {
+          final at = tester.getCenter(button.hitTestable().first);
+          // One move is a quick hand's, which the deepest gesture claims first.
+          for (final moves in [20, 1]) {
+            for (final slip in const [
+              Offset(3, 0),
+              Offset(0, 3),
+              Offset(16, 0),
+            ]) {
+              final before = count();
+              await _slip(tester, at, slip, moves: moves);
+              for (var i = 0; i < 20; i++) {
+                await tester.pump(const Duration(milliseconds: 50));
+              }
+              final reason = '$button, $slip in $moves';
+              expect(count(), before + 1, reason: reason);
+              expect(isChromeShown(tester), isTrue, reason: reason);
+            }
+          }
+        }
+
+        await FlickRig.pump(tester, page: FlickPage.failed);
+        await expectPresses(find.text('Retry'), () => FlickRig.failedLoads);
+
+        for (final isPaged in [false, true]) {
+          await tester.pumpWidget(const SizedBox());
+          var presses = 0;
+          await FlickRig.pump(
+            tester,
+            page: FlickPage.pdf,
+            previewers: [_ButtonPreviewer(() => presses++, isPaged: isPaged)],
+          );
+          await expectPresses(
+            find.byKey(_ButtonPreviewer.button),
+            () => presses,
+          );
+        }
+      },
+    );
+
+    testWidgets('a click that slips on the pages of a file toggles the '
+        'controls', (tester) async {
+      final rig = await FlickRig.pump(tester, page: FlickPage.pdf);
+      for (final (index, slip) in const [
+        Offset(3, 0),
+        Offset(0, 3),
+        Offset(16, 0),
+        Offset(0, 16),
+      ].indexed) {
+        await _slip(tester, rig.center, slip, moves: 1);
+        await rig.rest(const Duration(milliseconds: 500));
+        expect(isChromeShown(tester), index.isOdd, reason: '$slip');
+        expect(rig.moved, 0);
+      }
+    }, variant: _macOS);
+
+    testWidgets('pointer and drag: a click that slips on a thumbnail shows its '
+        'item', (tester) async {
+      final rig = await FlickRig.pump(tester);
+      final here = tester.getCenter(find.byType(MediaViewerStrip));
+
+      await _slip(tester, here + const Offset(120, 0), const Offset(4, 0));
+      await rig.rest(const Duration(seconds: 1));
+      final straight = rig.moved;
+      await rig.goHome();
+      await tester.tapAt(
+        here + const Offset(120, 0),
+        kind: PointerDeviceKind.mouse,
+      );
+      await rig.rest(const Duration(seconds: 1));
+
+      expect(rig.moved, greaterThan(0));
+      expect(straight, rig.moved);
+    }, variant: _macOS);
+
+    testWidgets('pointer and drag: inside a zoom of the whole app a mouse '
+        'swipes from a side button, and a click on it that slips presses '
+        'it', (tester) async {
+      final rig = await FlickRig.pump(
+        tester,
+        page: FlickPage.card,
+        wrap: (app) => InteractiveViewer(minScale: 1, child: app),
+      );
+      final next = tester.getCenter(
+        find.byWidgetPredicate(
+          (widget) =>
+              widget is StratumIconButton && widget.semanticLabel == 'Next',
+        ),
+      );
+
+      for (final slip in const [
+        Offset(4, 0),
+        Offset(0, 4),
+        // A swipe on to the next item, too.
+        Offset(-600, 0),
+      ]) {
+        await _slip(tester, next, slip);
+        await rig.rest(const Duration(milliseconds: 800));
+        expect(rig.moved, 1, reason: '$slip');
+        await rig.goHome();
+      }
+    }, variant: _macOS);
+
+    testWidgets('a mouse that pans a zoomed item a few px leaves the controls '
+        'alone', (tester) async {
+      final rig = await FlickRig.pump(tester);
+      rig.viewer.zoom.zoomIn();
+      await rig.rest(const Duration(milliseconds: 500));
+
+      await _slip(tester, rig.center, const Offset(12, 0));
+      await rig.rest(const Duration(milliseconds: 500));
+
+      expect(isChromeShown(tester), isTrue);
     }, variant: _macOS);
 
     testWidgets('one notch of a mouse wheel in a native app moves one item, '

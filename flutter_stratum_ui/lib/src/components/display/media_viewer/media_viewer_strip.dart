@@ -13,6 +13,7 @@ import 'package:flutter/rendering.dart' show RenderImage;
 import 'package:flutter/semantics.dart';
 import 'package:flutter_stratum_ui/src/animations/screen_transition.dart'
     show curveOf, durationOf;
+import 'package:flutter_stratum_ui/src/animations/shared_element/slipped_press.dart';
 import 'package:flutter_stratum_ui/src/components/common/ink_well.dart';
 import 'package:flutter_stratum_ui/src/components/common/l10n/built_in_labels.dart';
 import 'package:flutter_stratum_ui/src/components/common/layout/container_layout.dart';
@@ -144,6 +145,9 @@ class _MediaViewerStripState extends State<MediaViewerStrip>
 
   /// Whether a finger or pointer drags the strip now.
   bool _isDragging = false;
+
+  /// The last mouse press, which a drag of the strip takes once it slips.
+  SlippedPress? _press;
 
   /// Whether a wheel burst scrolls the strip now; the strip rests when its
   /// idle gap passes.
@@ -528,6 +532,11 @@ class _MediaViewerStripState extends State<MediaViewerStrip>
     return Listener(
       onPointerPanZoomStart: (event) =>
           MediaViewerSwipeArea.of(context)?.leaveLightFlick(event.pointer),
+      onPointerDown: (event) => _press = SlippedPress.of(event)?..take(),
+      onPointerMove: (event) => _press?.moveTo(event.position),
+      onPointerUp: (_) {
+        if (_isDragging) _press?.click?.call();
+      },
       onPointerSignal: _onWheel,
       child: ScrollViewBox(
         focusable: false,
@@ -595,6 +604,15 @@ class _MediaViewerStripState extends State<MediaViewerStrip>
     });
   }
 
+  /// Shows the item at [index], or lets the drag that ends now settle on it.
+  void _onPicked(int index) {
+    if (_isDragging) {
+      _pick = index;
+    } else {
+      widget.onPicked(index);
+    }
+  }
+
   Widget _thumbnail(BuildContext context, int index) =>
       _thumbnails[index] ??= _keyedThumbnail(_keys[index], index);
 
@@ -609,7 +627,7 @@ class _MediaViewerStripState extends State<MediaViewerStrip>
     widthOf: () => _geometry.widthAt(index, _position.value),
     isFailed: _failed.contains(key),
     positionLabelBuilder: widget.positionLabelBuilder,
-    onPicked: () => widget.onPicked(index),
+    onPicked: () => _onPicked(index),
     onFailed: () => _markFailed(key),
     onAspect: (aspect) => _noteAspect(key, aspect),
   );
