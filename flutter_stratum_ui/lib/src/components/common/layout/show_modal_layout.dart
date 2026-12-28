@@ -10,7 +10,7 @@ import 'package:flutter_stratum_ui/src/components/common/layout/loading_layer.da
 import 'package:flutter_stratum_ui/src/components/common/layout/modal_content.dart';
 import 'package:flutter_stratum_ui/src/components/common/layout/modal_layout.dart';
 import 'package:flutter_stratum_ui/src/components/common/layout/modal_pages.dart'
-    show ModalPagesController, PagedModalRoute;
+    show ModalPagesController, ModalPagesScope, PagedModalRoute;
 import 'package:flutter_stratum_ui/src/components/common/layout/page_areas.dart'
     show PageAreasController, PageAreasRegistry;
 import 'package:flutter_stratum_ui/src/components/common/layout/scrim.dart'
@@ -1156,7 +1156,7 @@ class _RouteScope extends StatelessWidget {
                       // or ends.
                       child: KeyedSubtree(
                         key: GlobalObjectKey(context),
-                        child: child,
+                        child: ModalPagesScope.end(child: child),
                       ),
                     ),
                   ),

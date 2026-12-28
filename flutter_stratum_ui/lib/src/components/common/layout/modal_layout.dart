@@ -289,6 +289,11 @@ class ModalLayoutScope extends InheritedWidget {
   static ModalLayoutScope? maybeOf(BuildContext context) =>
       context.dependOnInheritedWidgetOfExactType<ModalLayoutScope>();
 
+  /// The scope of the route whose own layout sits at [context]; null for an
+  /// inline layout, one inside another layout's page included.
+  static ModalLayoutScope? ofOwnRoute(BuildContext context) =>
+      ModalPages.maybeOf(context) == null ? maybeOf(context) : null;
+
   @override
   bool updateShouldNotify(ModalLayoutScope oldWidget) =>
       style != oldWidget.style ||
@@ -322,7 +327,8 @@ class ModalLayoutScope extends InheritedWidget {
 /// it through a show function, whose route state it reads where its own
 /// fields are null. Inline with no [onClose], nothing closes: no close
 /// button shows and the handle is decoration that screen readers and Tab
-/// skip. With a bounded height the [body] takes the height left under the
+/// skip. Inside a page of another modal layout it is inline too, with pages of
+/// its own. With a bounded height the [body] takes the height left under the
 /// other slots and, unless [scrollBody] is false, scrolls inside it.
 ///
 /// Each part's style layers the theme defaults, then the app-wide
@@ -337,7 +343,8 @@ class ModalLayoutScope extends InheritedWidget {
 /// keeps them and a new [key] drops them.
 ///
 /// The surface declares the solid color it paints wherever it covers a
-/// system bar's point.
+/// system bar's point, and a sheet that a picture starts declares the color
+/// of the picture where that lies under the status bar.
 class ModalLayout extends StatelessWidget {
   const new({
     super.key,
@@ -437,10 +444,10 @@ class ModalLayout extends StatelessWidget {
       ModalPictureHost(builder: (picture) => _layoutOver(context, picture));
 
   /// The layout, whose close button and handle lie on [picture].
-  Widget _layoutOver(BuildContext context, MediaGroundPictureLink picture) {
+  Widget _layoutOver(BuildContext context, ModalPictureLink picture) {
     final theme = context.theme;
     final window = context.deviceWindow;
-    final scope = ModalLayoutScope.maybeOf(context);
+    final scope = ModalLayoutScope.ofOwnRoute(context);
     final style =
         this.style ??
         scope?.style ??
@@ -744,6 +751,14 @@ class ModalLayout extends StatelessWidget {
             ),
             pullFill ?? const SizedBox.shrink(),
             ?handle,
+            if (hidesSpace)
+              Positioned(
+                top: margin.top,
+                left: margin.left,
+                right: margin.right,
+                height: window.safeArea.top,
+                child: ModalPictureBarFill(picture: picture),
+              ),
             if (close != null)
               PositionedDirectional(
                 top: margin.top + insets.top - closeReach.dy,
@@ -1186,7 +1201,7 @@ class _ModalPagesHostState extends State<_ModalPagesHost> {
   @override
   void didChangeDependencies() {
     super.didChangeDependencies();
-    final scope = ModalLayoutScope.maybeOf(context);
+    final scope = ModalLayoutScope.ofOwnRoute(context);
     final next = scope?.pages ?? (_owned ??= ModalPagesController());
     if (!_listening || !identical(next, _controller)) {
       if (_listening) _controller.removeListener(_onStackChanged);

@@ -8,6 +8,7 @@ import 'package:flutter_stratum_ui/src/components/common/layout/modal_controls.d
 import 'package:flutter_stratum_ui/src/components/common/layout/modal_layout.dart';
 import 'package:flutter_stratum_ui/src/components/common/layout/modal_pages.dart';
 import 'package:flutter_stratum_ui/src/components/common/layout/modal_parts_scope.dart';
+import 'package:flutter_stratum_ui/src/components/common/layout/show_modal_layout.dart';
 import 'package:flutter_stratum_ui/src/components/common/media_ground/media_ground_picture.dart';
 import 'package:flutter_stratum_ui/src/components/common/media_ground/media_ground_widget.dart';
 import 'package:flutter_stratum_ui/src/components/common/media_ground/media_tone.dart';
@@ -20,7 +21,9 @@ import 'package:flutter_stratum_ui/src/themes/icons/phosphor_icons.g.dart';
 import 'package:flutter_stratum_ui/src/themes/system/system_bars.dart';
 import 'package:flutter_stratum_ui/src/themes/theme_data.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:material_ui/material_ui.dart' show ThemeMode;
 
+import '../../../themes/system/system_style_fakes.dart';
 import '../fakes/fake_stratum_theme.dart';
 import '../fakes/media_ground_pictures.dart';
 import '../fakes/rendered_pixels.dart';
@@ -150,6 +153,61 @@ void _expectPlainHandle(WidgetTester tester, {String? reason}) => expect(
   reason: reason,
 );
 
+void _expectPlainControl(
+  WidgetTester tester,
+  ModalLayoutStyle style, {
+  String? reason,
+}) {
+  if (style != ModalLayoutStyle.modal) {
+    return expect(_fillsOf(tester, _pillPlate), [
+      isSameColorAs(_light.color.misc.sheetHandle),
+    ], reason: reason);
+  }
+  expect(_fillsOf(tester, _close), isEmpty, reason: reason);
+  expect(
+    _glyphColor(tester),
+    isSameColorAs(_light.color.icon.defaults.secondary),
+    reason: reason,
+  );
+}
+
+/// A layout 300 px high whose content, a [picture] 240 px high after [above],
+/// scrolls.
+Widget _scrollingLayout(
+  ModalLayoutStyle style,
+  Widget picture, {
+  double above = 0,
+}) => SizedBox(
+  height: 300,
+  child: _layout(
+    style: style,
+    body: Column(
+      children: [
+        SizedBox(height: above),
+        _Photo(picture),
+        const SizedBox(height: 600),
+      ],
+    ),
+  ),
+);
+
+ScrollPosition _scrollOf(WidgetTester tester) => tester
+    .state<ScrollableState>(
+      find
+          .descendant(
+            of: find.byType(ModalLayout),
+            matching: find.byType(Scrollable),
+          )
+          .first,
+    )
+    .position;
+
+/// How far the content scrolls until the picture ends in the middle of the
+/// control of [style].
+double _halfOff(WidgetTester tester, ModalLayoutStyle style) =>
+    tester.getRect(find.byKey(_bodyKey)).bottom -
+    tester.getCenter(style == ModalLayoutStyle.modal ? _glyph : _pill).dy;
+
 Future<void> _settleLook(WidgetTester tester) async {
   await tester.pump();
   await settleMediaGround(tester);
@@ -157,10 +215,16 @@ Future<void> _settleLook(WidgetTester tester) async {
 }
 
 /// Each look over a picture: the layout's style and what checks its control.
-final _controls = <(ModalLayoutStyle, void Function(WidgetTester, MediaTone))>[
-  (ModalLayoutStyle.modal, _expectCloseTone),
-  for (final sheet in _sheets) (sheet, _expectHandleTone),
-];
+final _controls =
+    <
+      (
+        ModalLayoutStyle,
+        void Function(WidgetTester, MediaTone, {String? reason}),
+      )
+    >[
+      (ModalLayoutStyle.modal, _expectCloseTone),
+      for (final sheet in _sheets) (sheet, _expectHandleTone),
+    ];
 
 void main() {
   group('with no indicator space', () {
@@ -208,6 +272,31 @@ void main() {
         );
         expect(_pill, findsNothing, reason: '$space');
       }
+    });
+
+    testWidgets('a centered modal still keeps clear of the status bar when '
+        'told to', (tester) async {
+      await tester.pumpWidget(
+        _host(
+          Builder(
+            builder: (context) => MediaQuery(
+              data: MediaQuery.of(context)
+                  .copyWith(padding: const EdgeInsets.only(top: 40)),
+              child: const ModalLayout(
+                style: ModalLayoutStyle.modal,
+                showIndicatorSpace: false,
+                safeArea: true,
+                body: SizedBox(key: _bodyKey, height: 200),
+              ),
+            ),
+          ),
+        ),
+      );
+
+      expect(
+        tester.getTopLeft(find.byKey(_bodyKey)).dy - _surfaceTop(tester),
+        40,
+      );
     });
 
     testWidgets('a sheet at the status bar keeps its content at its top edge '
@@ -349,6 +438,95 @@ void main() {
         expect(strengths, [...strengths]..sort());
         expect(strengths.first, lessThan(1));
         expectTone(tester, MediaTone.faint);
+      });
+    }
+
+    for (final (style, expectTone) in _controls) {
+      testWidgets('the control of a ${style.name} fades out of the look as the '
+          'picture scrolls away, and back into it', (tester) async {
+        await tester.pumpWidget(
+          _host(_scrollingLayout(style, solidPicture(_black))),
+        );
+        await _settleLook(tester);
+        expectTone(tester, MediaTone.strong);
+        final part = style == ModalLayoutStyle.modal ? _close : _pillPlate;
+        final fill = mediaLookOf(
+          MediaTone.strong,
+          plateOpacity: _light.opacity.mediaPlate,
+        ).fill;
+
+        _scrollOf(tester).jumpTo(300);
+        await tester.pump();
+        final strengths = <double>[];
+        for (var frame = 0; frame < 20; frame++) {
+          await tester.pump(mediaGroundFrame);
+          strengths.add(_fillsOf(tester, part).firstOrNull?.a ?? 0);
+        }
+        expect(
+          strengths.where((alpha) => alpha > 0 && alpha < fill.a),
+          isNotEmpty,
+        );
+        await tester.pumpAndSettle();
+        _expectPlainControl(tester, style);
+
+        _scrollOf(tester).jumpTo(0);
+        await tester.pumpAndSettle();
+        expectTone(tester, MediaTone.strong);
+      });
+
+      testWidgets('the control of a ${style.name} partly on the picture takes '
+          'the look of that part', (tester) async {
+        for (final (color, tone) in [
+          (_white, MediaTone.faint),
+          (_black, MediaTone.strong),
+        ]) {
+          await tester.pumpWidget(const SizedBox());
+          await tester.pumpWidget(
+            _host(_scrollingLayout(style, solidPicture(color))),
+          );
+          await _settleLook(tester);
+
+          _scrollOf(tester).jumpTo(_halfOff(tester, style));
+          await tester.pumpAndSettle();
+          expectTone(tester, tone, reason: '$color');
+        }
+      });
+
+      testWidgets('the control of a ${style.name} over content above the '
+          'picture keeps its own look until the picture scrolls under it', (
+        tester,
+      ) async {
+        await tester.pumpWidget(
+          _host(_scrollingLayout(style, solidPicture(_black), above: 80)),
+        );
+        await _settleLook(tester);
+        _expectPlainControl(tester, style);
+
+        _scrollOf(tester).jumpTo(80);
+        await tester.pumpAndSettle();
+        expectTone(tester, MediaTone.strong);
+      });
+
+      testWidgets('a ${style.name} with a picture at rest asks for no frame '
+          'and rebuilds nothing in one', (tester) async {
+        await tester.pumpWidget(
+          _host(_scrollingLayout(style, solidPicture(_white))),
+        );
+        for (final offset in [0.0, 300.0]) {
+          _scrollOf(tester).jumpTo(offset);
+          await _settleLook(tester);
+          await tester.pumpAndSettle();
+          expect(tester.binding.hasScheduledFrame, isFalse, reason: '$offset');
+
+          final rebuilt = <Type>[];
+          debugOnRebuildDirtyWidget = (element, _) =>
+              rebuilt.add(element.widget.runtimeType);
+          await tester.pump(mediaGroundFrame);
+          await tester.pump(mediaGroundFrame);
+          debugOnRebuildDirtyWidget = null;
+          expect(rebuilt, isEmpty, reason: '$offset');
+          expect(tester.binding.hasScheduledFrame, isFalse, reason: '$offset');
+        }
       });
     }
 
@@ -622,6 +800,117 @@ void main() {
 
       final first = await elementWith(space: true);
       expect(await elementWith(space: false), same(first));
+    });
+  });
+
+  group('a sheet with its picture under the status bar', () {
+    /// Opens a sheet taller than the window with [picture] at its top.
+    Future<void> openTall(
+      WidgetTester tester,
+      Widget picture, {
+      ThemeMode themeMode = ThemeMode.light,
+    }) async {
+      systemBarsView(tester);
+      tester.view
+        ..physicalSize = const Size(1170, 1500)
+        ..devicePixelRatio = 3
+        // A sheet hands its content the insets of the view padding.
+        ..viewPadding = const FakeViewPadding(top: 72, bottom: 48);
+      final navigator = GlobalKey<NavigatorState>();
+      await tester.pumpWidget(const SizedBox());
+      await tester.pumpWidget(
+        systemStyleApp(
+          navigatorKey: navigator,
+          themeMode: themeMode,
+          home: const SizedBox.expand(),
+        ),
+      );
+      unawaited(
+        showSheetModal<void>(
+          navigator.currentContext!,
+          builder: (_) => ModalLayout(
+            showIndicatorSpace: false,
+            body: Column(
+              children: [_Photo(picture), const SizedBox(height: 900)],
+            ),
+          ),
+        ),
+      );
+      await tester.pumpAndSettle();
+      await _settleLook(tester);
+      expect(tester.getTopLeft(find.byKey(_bodyKey)).dy, 0);
+    }
+
+    Future<void> scrollTo(WidgetTester tester, double offset) async {
+      _scrollOf(tester).jumpTo(offset);
+      await tester.pumpAndSettle();
+    }
+
+    testWidgets('contrast in every theme: the bar icons hold 3:1 on a dark and '
+        'on a bright one, and on the surface once it scrolled away', (
+      tester,
+    ) async {
+      for (final (mode, theme) in [
+        (ThemeMode.light, defaultThemeSet.light),
+        (ThemeMode.dark, defaultThemeSet.dark!),
+      ]) {
+        for (final color in [_white, _black]) {
+          final reason = '$mode $color';
+          await openTall(tester, solidPicture(color), themeMode: mode);
+          expect(
+            contrastRatio(latestStatusIconColor(), color),
+            greaterThanOrEqualTo(3),
+            reason: reason,
+          );
+
+          await scrollTo(tester, 300);
+          expect(
+            contrastRatio(
+              latestStatusIconColor(),
+              theme.color.background.defaults.normal,
+            ),
+            greaterThanOrEqualTo(3),
+            reason: reason,
+          );
+
+          await scrollTo(tester, 0);
+          expect(
+            contrastRatio(latestStatusIconColor(), color),
+            greaterThanOrEqualTo(3),
+            reason: reason,
+          );
+        }
+      }
+    });
+
+    testWidgets('gives the bar icons the reading of the part under the bar', (
+      tester,
+    ) async {
+      await openTall(tester, splitPicture(top: _white, bottom: _black));
+      expect(latestStatusIconColor(), _black);
+
+      await scrollTo(tester, 150);
+      expect(latestStatusIconColor(), _white);
+    });
+
+    testWidgets('gives the bar icons back to the surface while a stand-in '
+        "holds the picture's place", (tester) async {
+      final isHeld = ValueNotifier(false);
+      addTearDown(isHeld.dispose);
+      await openTall(
+        tester,
+        ValueListenableBuilder(
+          valueListenable: isHeld,
+          builder: (_, held, picture) =>
+              held ? MediaGroundHold(child: picture) : picture!,
+          child: solidPicture(_black),
+        ),
+      );
+      expect(latestStatusIconColor(), _white);
+
+      isHeld.value = true;
+      await tester.pumpAndSettle();
+      expect(latestStatusIconColor(), _black);
     });
   });
 

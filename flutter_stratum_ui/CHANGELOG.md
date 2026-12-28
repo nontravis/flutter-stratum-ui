@@ -17,7 +17,12 @@
   beside it, where it was 560, 600, and 880 px.
 - New `ModalLayout.showIndicatorSpace`, true by default. False starts the content of a bottom or a floating sheet at the
   sheet's top edge, with the handle over it, as for a photo. A page pushed over it keeps the space, and a centered modal
-  ignores it.
+  ignores it. Where a marketing modal's media lies under the status bar, the automatic bar icons follow the media, and
+  they follow the sheet again once it scrolls away.
+- A `ModalLayout` inside a page of another modal layout draws inline, with pages of its own. On a pushed page it drew
+  that page in itself without end.
+- A `StratumAlertModal` opened with `useRootNavigator: false` from a navigator inside a modal layout draws its own
+  surface, width, and close button. It drew its content alone.
 - Look change: the X of a centered `ModalLayout`, `StratumAlertModal` included, is one step darker, in the colors of
   `StratumModalCloseButton`: `icon.default.secondary`, and `icon.default.primary` on hover and press. It now holds 3:1 on
   the surface in every bundled theme.
@@ -91,7 +96,8 @@
   `MediaGround` too: the strong look while the picture loads, while `loading` holds, and once it failed. An item with no
   picture keeps the look it had.
 - The close button of `StratumMarketingModal` over `media` takes the look of the picture under it in place of the dark
-  disc: a black X on a faint fill where the media is bright, a white X on a strong fill anywhere else. New
+  disc: a black X on a faint fill where the media is bright, a white X on a strong fill anywhere else. It takes its plain
+  look back while the media is scrolled away from under it. New
   `StratumMarketingModal.closeButtonStyle` sets the button's own style; a color there wins.
 - Breaking: `StratumTextStyle.colorRole` is nullable. Null means the recipe names no color; it still reads as
   `FontColor.primary`, and in a `MediaPlate` as the plate's content color. Add `.colorPrimary` to a recipe that must stay

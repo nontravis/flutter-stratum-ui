@@ -161,9 +161,85 @@ void _expectRouteGone(_Shown shown, Object? value) {
   expect(shown.events, ['push:null', 'outer:$value']);
 }
 
+/// Hands out the [ModalPages] of the layout it sits in.
+class _Inner extends StatelessWidget {
+  const new({required this.onPages});
+
+  final ValueSetter<ModalPages> onPages;
+
+  @override
+  Widget build(BuildContext context) {
+    onPages(ModalPages.of(context));
+    return const SizedBox(height: 40, child: Text('inner body'));
+  }
+}
+
 void main() {
   for (final type in _types) {
     group('$type', () {
+      testWidgets('a modal layout inside a page draws inline, with pages of '
+          'its own', (tester) async {
+        for (final onPushedPage in [false, true]) {
+          await tester.pumpWidget(const SizedBox());
+          final reason = 'on a pushed page: $onPushedPage';
+          var builds = 0;
+          late ModalPages inner;
+          final nested = Builder(
+            builder: (_) {
+              // A layout that shows its own page in itself never ends.
+              if (++builds > 20) return const SizedBox();
+              return ModalLayout(
+                body: _Inner(onPages: (pages) => inner = pages),
+              );
+            },
+          );
+          final shown = await _open(tester, type, push: false);
+          final events = <Object?>[];
+          if (onPushedPage) {
+            unawaited(
+              shown.pages
+                  .push<Object?>(ModalPage(title: 'Outer', body: nested))
+                  .then((value) => events.add('outer:$value')),
+            );
+          } else {
+            Navigator.pop(shown.opener);
+            await tester.pumpAndSettle();
+            unawaited(
+              showModalByType<void>(
+                shown.opener,
+                type,
+                builder: (_) => ModalLayout(body: nested),
+              ),
+            );
+          }
+          await tester.pumpAndSettle();
+          expect(builds, lessThan(20), reason: reason);
+          expect(find.byType(ModalLayout), findsNWidgets(2), reason: reason);
+          expect(find.text('inner body'), findsOneWidget, reason: reason);
+
+          unawaited(
+            inner
+                .push<Object?>(
+                  const ModalPage(title: 'Inner', body: Text('inner page')),
+                )
+                .then((value) => events.add('inner:$value')),
+          );
+          await tester.pumpAndSettle();
+          expect(find.text('inner page'), findsOneWidget, reason: reason);
+          expect(
+            find.text('Outer'),
+            onPushedPage ? findsOneWidget : findsNothing,
+            reason: reason,
+          );
+
+          inner.pop<Object?>('v');
+          await tester.pumpAndSettle();
+          expect(events, ['inner:v'], reason: reason);
+          expect(find.text('inner body'), findsOneWidget, reason: reason);
+          expect(find.byType(ModalLayout), findsNWidgets(2), reason: reason);
+        }
+      });
+
       testWidgets('Esc on the first page closes the route with null', (
         tester,
       ) async {
