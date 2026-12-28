@@ -1162,6 +1162,8 @@ typography:
     number:
       weight: 600
       sizes:
+        s56: { spaceHeight: 16 }
+        s48: { spaceHeight: 16 }
         s36: { spaceHeight: 12 }
         s24: { spaceHeight: 8 }
         s18: { spaceHeight: 6 }
