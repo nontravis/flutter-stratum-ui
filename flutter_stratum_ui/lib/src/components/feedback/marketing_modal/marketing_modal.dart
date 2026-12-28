@@ -12,6 +12,7 @@ import 'package:flutter_stratum_ui/src/components/common/layout/modal_pages.dart
 import 'package:flutter_stratum_ui/src/components/common/layout/modal_parts_scope.dart';
 import 'package:flutter_stratum_ui/src/components/common/layout/row_layout.dart';
 import 'package:flutter_stratum_ui/src/components/common/layout/stack_layout.dart';
+import 'package:flutter_stratum_ui/src/components/common/media_ground/clipped_media_scope.dart';
 import 'package:flutter_stratum_ui/src/components/common/media_ground/media_ground_picture.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/bottom_actions/stratum_bottom_actions_position.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/button/stratum_button_style.dart';
@@ -130,6 +131,9 @@ class StratumMarketingModal extends StratumStatefulWidget {
   final Widget? illustration;
 
   /// An image or a video, spanning a side or the top of the modal.
+  ///
+  /// A `StratumImage` or `StratumVideo` here has square corners, so only the
+  /// modal's own are round, unless its style sets a radius.
   final Widget? media;
 
   /// Where the graphic sits; start and end follow the text direction. A sheet
@@ -575,7 +579,7 @@ class _MarketingContent extends StatelessWidget {
             color: theme.color.background.defaults.surface,
             child: MediaGroundHold(
               onlyWhileEmpty: true,
-              child: _keptGraphic(modal.media!),
+              child: ClippedMediaScope(child: _keptGraphic(modal.media!)),
             ),
           ),
         ),

@@ -7,12 +7,14 @@ import 'package:flutter_stratum_ui/src/components/common/layout/container_layout
 import 'package:flutter_stratum_ui/src/components/common/layout/modal_controls.dart';
 import 'package:flutter_stratum_ui/src/components/common/layout/modal_layout.dart';
 import 'package:flutter_stratum_ui/src/components/common/layout/show_modal_layout.dart';
+import 'package:flutter_stratum_ui/src/components/common/layout/stack_layout.dart';
 import 'package:flutter_stratum_ui/src/components/common/media_ground/media_ground_picture.dart';
 import 'package:flutter_stratum_ui/src/components/common/media_ground/media_ground_widget.dart';
 import 'package:flutter_stratum_ui/src/components/common/media_ground/media_tone.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/bottom_actions/stratum_bottom_actions_position.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/button/stratum_button_style.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/marketing_modal/stratum_marketing_modal_position.dart';
+import 'package:flutter_stratum_ui/src/components/common/model/media/stratum_media_style.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/modal_close_button/stratum_modal_close_button_custom_style.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/modal_layout/modal_layout_custom_style.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/text_style/stratum_text_style.dart';
@@ -22,6 +24,7 @@ import 'package:flutter_stratum_ui/src/components/control/bottom_actions/bottom_
 import 'package:flutter_stratum_ui/src/components/control/button/button.dart';
 import 'package:flutter_stratum_ui/src/components/display/illustration/illustration_tint.dart';
 import 'package:flutter_stratum_ui/src/components/display/image/image.dart';
+import 'package:flutter_stratum_ui/src/components/display/video/video.dart';
 import 'package:flutter_stratum_ui/src/components/feedback/marketing_modal/marketing_modal.dart';
 import 'package:flutter_stratum_ui/src/components/feedback/modal_parts/modal_action_row.dart';
 import 'package:flutter_stratum_ui/src/components/form/text_input/text_input.dart';
@@ -167,6 +170,22 @@ Finder _graphicOf(_Graphic graphic) => switch (graphic) {
   _Graphic.illustration => find.byKey(_illustrationKey),
   _Graphic.media => find.byKey(_mediaKey),
 };
+
+/// The corner radius of the box [media] draws.
+BorderRadiusGeometry? _cornersOf(WidgetTester tester, Finder media) => tester
+    .widget<StackLayout>(
+      find
+          .descendant(
+            of: media,
+            matching: find.byWidgetPredicate(
+              (widget) =>
+                  widget is StackLayout && widget.style?.borderRadius != null,
+            ),
+          )
+          .first,
+    )
+    .style!
+    .borderRadius;
 
 void _useView(WidgetTester tester, Size size) {
   tester.view.physicalSize = size;
@@ -581,6 +600,77 @@ void main() {
           (method, arguments) => method == #clipRect && arguments.first == box,
         ),
         reason: '$position',
+      );
+    }
+  });
+
+  testWidgets('a picture in the media slot of a card draws no corner of its '
+      'own', (tester) async {
+    _useView(tester, const Size(1000, 2000));
+
+    for (final position in StratumMarketingModalPosition.values) {
+      for (final media in const <Widget>[
+        StratumImage(image: null, semanticLabel: 'Art'),
+        StratumVideo(semanticLabel: 'Tour'),
+      ]) {
+        await tester.pumpWidget(
+          themedHost(
+            _modal(position: position, graphic: _Graphic.media, media: media),
+          ),
+        );
+
+        expect(
+          _cornersOf(tester, find.byWidget(media)),
+          BorderRadius.zero,
+          reason: '$position, $media',
+        );
+      }
+    }
+  });
+
+  testWidgets('a corner radius the app sets on the media picture wins', (
+    tester,
+  ) async {
+    const radius = BorderRadius.all(Radius.circular(3));
+
+    await tester.pumpWidget(
+      themedHost(
+        _modal(
+          graphic: _Graphic.media,
+          media: const StratumImage(
+            image: null,
+            semanticLabel: 'Art',
+            customStyle: StratumMediaStyle(borderRadius: radius),
+          ),
+        ),
+      ),
+    );
+
+    expect(_cornersOf(tester, find.byType(StratumImage)), radius);
+  });
+
+  testWidgets('a picture in the content, over the media, or outside a modal '
+      'keeps its corners', (tester) async {
+    const picture = StratumImage(image: null, semanticLabel: 'Art');
+
+    for (final (reason, child) in [
+      ('content', _modal(content: picture)),
+      (
+        'over the media',
+        _modal(
+          graphic: _Graphic.media,
+          media: const StratumVideo(semanticLabel: 'Tour', child: picture),
+        ),
+      ),
+      ('outside a modal', picture),
+    ]) {
+      await tester.pumpWidget(themedHost(child));
+      final theme = StratumTheme.of(tester.element(find.byType(StratumImage)));
+
+      expect(
+        _cornersOf(tester, find.byType(StratumImage)),
+        BorderRadius.circular(theme.radius.md),
+        reason: reason,
       );
     }
   });

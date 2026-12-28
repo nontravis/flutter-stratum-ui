@@ -11,6 +11,7 @@ import 'package:flutter_stratum_ui/src/components/common/layout/scrim.dart'
 import 'package:flutter_stratum_ui/src/components/common/layout/show_modal_layout.dart';
 import 'package:flutter_stratum_ui/src/components/common/layout/stack_layout.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/media/stratum_media_ratio.dart';
+import 'package:flutter_stratum_ui/src/components/common/model/media/stratum_media_style.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/modal_layout/modal_layout_custom_style.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/widget_style.dart';
 import 'package:flutter_stratum_ui/src/components/common/responsive/device_window.dart';
@@ -824,6 +825,8 @@ Widget _photoLayout(BuildContext context) => ModalLayout(
           image: const AssetImage(samplePicturePath),
           semanticLabel: _tripPhoto.of(context),
           ratio: StratumMediaRatio.r16x9,
+          // The sheet rounds its own corners; the text side stays square.
+          customStyle: const StratumMediaStyle(borderRadius: BorderRadius.zero),
         ),
         ContainerLayout(
           style: WidgetStyle(

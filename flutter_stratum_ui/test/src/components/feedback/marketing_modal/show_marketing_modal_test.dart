@@ -8,6 +8,7 @@ import 'package:flutter_stratum_ui/src/components/common/layout/modal_layout.dar
 import 'package:flutter_stratum_ui/src/components/common/layout/modal_pages.dart';
 import 'package:flutter_stratum_ui/src/components/common/layout/scrim.dart';
 import 'package:flutter_stratum_ui/src/components/common/layout/show_modal_layout.dart';
+import 'package:flutter_stratum_ui/src/components/common/layout/stack_layout.dart';
 import 'package:flutter_stratum_ui/src/components/common/media_ground/media_tone.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/bottom_actions/stratum_bottom_actions_position.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/button/stratum_button_style.dart';
@@ -18,6 +19,7 @@ import 'package:flutter_stratum_ui/src/components/common/model/widget_style.dart
 import 'package:flutter_stratum_ui/src/components/common/style/animated_styled_box.dart';
 import 'package:flutter_stratum_ui/src/components/control/back_button/modal_page_header.dart';
 import 'package:flutter_stratum_ui/src/components/control/button/button.dart';
+import 'package:flutter_stratum_ui/src/components/display/image/image.dart';
 import 'package:flutter_stratum_ui/src/components/feedback/marketing_modal/marketing_modal.dart';
 import 'package:flutter_stratum_ui/src/components/feedback/marketing_modal/show_marketing_modal.dart';
 import 'package:flutter_stratum_ui/src/components/feedback/modal_parts/modal_action_row.dart';
@@ -282,6 +284,43 @@ void main() {
         expect(tester.widget<Scrim>(find.byType(Scrim)).showBackground, isTrue);
       });
     }
+
+    testWidgets('a picture in the media slot of a sheet or a centered modal '
+        'draws no corner of its own', (tester) async {
+      for (final size in [_wide, _phone]) {
+        for (final position in StratumMarketingModalPosition.values) {
+          await tester.pumpWidget(const SizedBox.shrink());
+          await _pumpApp(tester, size);
+          await _show(
+            tester,
+            StratumMarketingModal(
+              title: _title,
+              description: _description,
+              position: position,
+              media: const StratumImage(image: null, semanticLabel: 'Art'),
+            ),
+          );
+
+          final box = tester.widget<StackLayout>(
+            find
+                .descendant(
+                  of: find.byType(StratumImage),
+                  matching: find.byWidgetPredicate(
+                    (widget) =>
+                        widget is StackLayout &&
+                        widget.style?.borderRadius != null,
+                  ),
+                )
+                .first,
+          );
+          expect(
+            box.style!.borderRadius,
+            BorderRadius.zero,
+            reason: '$size, $position',
+          );
+        }
+      }
+    });
 
     testWidgets('each of the other calls keeps its look at every width', (
       tester,
