@@ -410,6 +410,9 @@ final _broken = MediaSample(
 /// The samples of the Variants story and of the examples.
 final mediaImageSample = _sunset;
 final mediaVideoSample = _clip;
+
+/// A clip its engine opens with no load first.
+final mediaSourceClipSample = _clipSamples.first;
 final mediaSlowSample = _slowSunset;
 final mediaFailedSample = _broken;
 
@@ -519,6 +522,17 @@ class _SampleFactory implements MediaPlaybackFactory {
   @override
   MediaPlaybackController createAudio(MediaSource source) =>
       SamplePlaybackController(const MediaPlaybackValue());
+}
+
+/// As [mediaSampleFactory], but every video fails.
+const MediaPlaybackFactory mediaFailingFactory = _FailingFactory();
+
+class _FailingFactory extends _SampleFactory {
+  const _FailingFactory();
+
+  @override
+  VideoPlaybackController createVideo(MediaSource source) =>
+      SampleFailingVideoController();
 }
 
 /// `None`, which reads the built-in words, then words of the app's own.

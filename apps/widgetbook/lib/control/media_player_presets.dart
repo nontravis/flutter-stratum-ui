@@ -311,6 +311,17 @@ class SampleVideoController extends VideoPlaybackController
   );
 }
 
+/// A sample video controller of a clip that failed, and fails at each Retry.
+class SampleFailingVideoController extends SampleVideoController {
+  SampleFailingVideoController() : super(_failed);
+
+  @override
+  Future<void> load() async => value = _failed;
+
+  @override
+  Future<void> play() async => value = _failed;
+}
+
 /// The controller of an audio page: the sample file, or a sample held in
 /// [value].
 MediaPlaybackController makeSampleAudio(

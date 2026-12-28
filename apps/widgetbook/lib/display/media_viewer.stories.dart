@@ -97,15 +97,17 @@ final _docs = CatalogDocs(
         'PDF shows the cannot-preview card.',
     'Pass playbackFactory: MediaFilePlaybackFactory() of '
         'flutter_stratum_ui_media to play a video or a sound in place.',
+    'Mute a clip that starts by itself: with startFirstClip, pass a factory '
+        'whose controller had setMuted(true), since a browser may refuse to '
+        'start one with sound.',
   ],
   donts: [
     'Pass an empty list; a debug build fails an assertion and a release '
         'build opens nothing.',
     'Expect it to save, share, forward, or delete on its own; it does so '
         'only through an action you list.',
-    'Expect it to play a video or a sound without a playbackFactory; a '
-        'video item then shows its poster, and a video or audio file its file '
-        'mark.',
+    'Expect it to play a video or a sound without a playbackFactory; a clip '
+        'then shows its poster or cover, or its file mark.',
   ],
   accessibility: [
     'A screen reader reads a modal route, then one node per item, which '
@@ -113,6 +115,11 @@ final _docs = CatalogDocs(
         'action stays a button on the bar or in More.',
     'Tab cycles inside the viewer; Esc closes it and the arrow keys page, '
         'zoom, and pan.',
+    'A clip that plays in place reads as one group with the name of its item, '
+        'and its controls come after it.',
+    'On a clip, Space or K plays and pauses, M mutes, F opens full screen, C '
+        'turns captions on or off, and Up and Down change the volume; Left '
+        'and Right page, or seek with the focus on the scrubber.',
     'Every drag or pinch has a button or key: zoom buttons, previous and '
         'next buttons, the thumbnail strip, and the close button.',
     'Reduced motion fades the open and jumps paging, zoom, and the chrome.',
@@ -432,12 +439,17 @@ final $Variants = _Story(
 
 /// The viewer itself, drawn in place at [_viewerHeight], over [samples], with
 /// a share action and a Delete whose press asks first.
-Widget _inlineViewer(List<MediaSample> samples) => Builder(
+Widget _inlineViewer(
+  List<MediaSample> samples, {
+  MediaPlaybackFactory playbackFactory = mediaSampleFactory,
+  bool startFirstClip = false,
+}) => Builder(
   builder: (context) => fixedBox(
     height: _viewerHeight,
     child: MediaViewer(
       items: [for (final sample in samples) sample.toItem(context, null)],
-      playbackFactory: mediaSampleFactory,
+      playbackFactory: playbackFactory,
+      startFirstClip: startFirstClip,
       actions: [
         MediaViewerAction(
           icon: PhosphorIconsRegular.shareNetwork,
@@ -500,6 +512,18 @@ final _contrastStates = [
       en: 'The play button over the poster',
     ),
     build: (context) => _inlineViewer([mediaVideoSample]),
+  ),
+  AccessibilityState(
+    name: const SampleText(th: 'คลิปที่เล่นไม่ได้', en: 'Clip that failed'),
+    cue: const SampleText(
+      th: 'ข้อความบอกว่าเล่นไม่ได้และปุ่ม "ลองใหม่"',
+      en: 'The failure message and the Retry button',
+    ),
+    build: (context) => _inlineViewer(
+      [mediaSourceClipSample],
+      playbackFactory: mediaFailingFactory,
+      startFirstClip: true,
+    ),
   ),
   AccessibilityState(
     name: const SampleText(th: 'หน้าไฟล์', en: 'File page'),

@@ -4,7 +4,7 @@ part of 'video_player.stories.dart';
 
 const _$usage = <CatalogUsage>[
   ShowUsage(
-    code: 'StratumVideoPlayer(\n  controller: lessonVideo,\n  semanticLabel: \'Lesson 1\',\n)',
+    code: 'StratumVideoPlayer(controller: lessonVideo, semanticLabel: \'Lesson 1\')',
     caption: null,
     build: _example,
   ),

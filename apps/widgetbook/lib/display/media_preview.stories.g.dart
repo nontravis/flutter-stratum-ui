@@ -36,6 +36,9 @@ While [loading], or while the picture still decodes, it shows the loading
 look; a picture that cannot be shown draws the cannot-preview look. In
 both a press opens nothing.
 
+The viewer it opens has no playback factory, so a clip does not play there;
+call `showMediaViewer` with one from [onPressed] instead.
+
 ## Use when
 
 - An upload row shows a file before it is sent

@@ -681,7 +681,8 @@ void main() {
         ?viewer.items.single.file?.name,
     ];
     expect(shown, [
-      // The video item, then the file page.
+      // The video item, the clip that failed, then the file page.
+      'boat-trip.mp4',
       'boat-trip.mp4',
       'boat-trip.mp4',
       'backup.zip',
@@ -691,6 +692,36 @@ void main() {
     expect(find.byType(MediaViewerCannotPreview), findsOneWidget);
     expect(find.textContaining('Meet at the pier.'), findsOneWidget);
     expect(find.byType(MediaViewerDeletePrompt), findsOneWidget);
+    expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('the high contrast states show a clip that failed', (
+    tester,
+  ) async {
+    await openAccessibilityScenario<MediaViewer>(
+      tester,
+      _page,
+      StoryNames.highContrast,
+    );
+    for (var i = 0; i < 10; i++) {
+      await tester.pump(_frame);
+    }
+
+    final viewer = find.byWidgetPredicate(
+      (widget) => widget is MediaViewer && widget.startFirstClip,
+    );
+    expect(viewer, findsOneWidget);
+    expect(
+      find.descendant(of: viewer, matching: find.text('Video unavailable')),
+      findsOneWidget,
+    );
+    expect(
+      find.descendant(
+        of: viewer,
+        matching: find.widgetWithText(StratumButton, 'Retry'),
+      ),
+      findsOneWidget,
+    );
     expect(tester.takeException(), isNull);
   });
 
