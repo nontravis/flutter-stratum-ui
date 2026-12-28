@@ -1296,7 +1296,6 @@ void main() {
     expect(block.center.dx, window.width / 2);
     for (final label in ['Previous', 'Next']) {
       expect(tester.getRect(sideButton(label)).overlaps(block), isFalse);
-      expect(groundOf(tester, label), isNull);
     }
     expect(tester.getRect(bar).right, window.width);
 
@@ -1306,9 +1305,9 @@ void main() {
     done();
   });
 
-  testWidgets('contrast and labels: a side button over the text stands on a '
-      'lighter ground than the chrome that its icon still reads on, and on '
-      'none over a picture', (tester) async {
+  testWidgets('contrast and labels: a side button stands on a lighter ground '
+      'than the chrome that its icon still reads on, over the text and over a '
+      'picture', (tester) async {
     await open(tester, utf8.encode(_lines(400)), window: const Size(800, 900));
     final theme = StratumTheme.of(
       tester.element(page),
@@ -1332,31 +1331,19 @@ void main() {
 
     viewer(tester).showItem(0);
     await tester.pumpAndSettle();
-    expect(groundOf(tester, 'Next'), isNull);
+    expect(groundOf(tester, 'Next'), ground);
     done();
   });
 
-  for (final (width, hasGround) in [(822.0, true), (826.0, false)]) {
-    testWidgets('in a $width px window both side buttons '
-        '${hasGround ? 'touch the text and take a' : 'clear it and need no'} '
-        'ground', (tester) async {
-      await open(tester, utf8.encode(_lines(400)), window: Size(width, 900));
-
-      for (final label in ['Previous', 'Next']) {
-        expect(groundOf(tester, label), hasGround ? isNotNull : isNull);
-      }
-      done();
-    });
-  }
-
-  testWidgets('a zoom that carries the text column under the side buttons '
-      'gives them the ground', (tester) async {
+  testWidgets('the side buttons keep the ground before and after a zoom of a '
+      'centered column', (tester) async {
     await open(tester, utf8.encode(_lines(400)), window: const Size(1200, 800));
-    expect(groundOf(tester, 'Next'), isNull);
+    final ground = groundOf(tester, 'Next');
+    expect(ground, isNotNull);
 
     viewer(tester).zoom.toggleAt(const Offset(600, 400));
     await tester.pumpAndSettle();
-    expect(groundOf(tester, 'Next'), isNotNull);
+    expect(groundOf(tester, 'Next'), ground);
     done();
   });
 

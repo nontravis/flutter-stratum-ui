@@ -18,9 +18,9 @@ import 'package:material_ui/material_ui.dart' hide Badge;
 /// The previous and next buttons at the viewer's start and end sides, each
 /// absent where the item has no neighbor that way.
 ///
-/// A button that lies on a text or PDF page takes a dark round ground, so it
-/// reads over a white page and over words. The ground is lighter than the
-/// chrome's bands, which hold text. Both buttons keep one inset on every item,
+/// Each button stands on a dark round ground, so it reads over a white picture
+/// or page and over words. The ground is lighter than the chrome's bands, which
+/// hold text. Both buttons keep one inset on every item,
 /// clear of the viewer's scrollbar. Focus on a button that goes moves to the
 /// other one, never to nothing.
 class MediaViewerSideButtons extends StatefulWidget {
@@ -28,8 +28,6 @@ class MediaViewerSideButtons extends StatefulWidget {
     super.key,
     required this.index,
     required this.count,
-    required this.columnWidth,
-    required this.isZoomed,
     this.previousLabel,
     this.nextLabel,
     required this.onPrevious,
@@ -41,13 +39,6 @@ class MediaViewerSideButtons extends StatefulWidget {
 
   /// How many items the viewer holds.
   final int count;
-
-  /// The width of the centered column the item in view draws in; 0 for a
-  /// picture and a card, which need no ground under a button.
-  final ValueListenable<double> columnWidth;
-
-  /// Whether a zoom has carried that column past its width.
-  final ValueListenable<bool> isZoomed;
 
   /// Called when the previous button is pressed.
   final VoidCallback onPrevious;
@@ -117,24 +108,8 @@ class _MediaViewerSideButtonsState extends State<MediaViewerSideButtons> {
     });
   }
 
-  /// Whether a button whose drawn box ends [reach] from its side of a viewer
-  /// [width] wide lies on the column of the item in view.
-  bool _isOnColumn(double width, double reach) {
-    final column = widget.columnWidth.value;
-    if (column == 0) return false;
-    return widget.isZoomed.value || (width - column) / 2 < reach;
-  }
-
   @override
-  Widget build(BuildContext context) => ListenableBuilder(
-    listenable: Listenable.merge([widget.columnWidth, widget.isZoomed]),
-    builder: (context, _) => LayoutBuilder(
-      builder: (context, constraints) =>
-          _buttons(context, constraints.maxWidth),
-    ),
-  );
-
-  Widget _buttons(BuildContext context, double width) {
+  Widget build(BuildContext context) {
     final labels = builtInLabelsOf(context);
     // One inset for every item, so a button never moves as the item changes.
     final inset = math.max(
@@ -148,7 +123,6 @@ class _MediaViewerSideButtonsState extends State<MediaViewerSideButtons> {
             _targetSize) /
         2;
     final gap = math.max(0.0, inset - extra);
-    final hasGround = _isOnColumn(width, gap + extra + _targetSize);
     return StackLayout(
       fit: StackFit.expand,
       children: [
@@ -158,7 +132,6 @@ class _MediaViewerSideButtonsState extends State<MediaViewerSideButtons> {
             focusNode: _previousFocus,
             alignment: AlignmentDirectional.centerStart,
             gap: gap,
-            hasGround: hasGround,
             icon: PhosphorIconsRegular.caretLeft,
             label: widget.previousLabel ?? labels.previousLabel,
             onPressed: widget.onPrevious,
@@ -169,7 +142,6 @@ class _MediaViewerSideButtonsState extends State<MediaViewerSideButtons> {
             focusNode: _nextFocus,
             alignment: AlignmentDirectional.centerEnd,
             gap: gap,
-            hasGround: hasGround,
             icon: PhosphorIconsRegular.caretRight,
             label: widget.nextLabel ?? labels.nextLabel,
             onPressed: widget.onNext,
@@ -184,7 +156,6 @@ class _MediaViewerSideButtonsState extends State<MediaViewerSideButtons> {
     required FocusNode focusNode,
     required AlignmentDirectional alignment,
     required double gap,
-    required bool hasGround,
     required IconData icon,
     required String label,
     required VoidCallback onPressed,
@@ -203,12 +174,10 @@ class _MediaViewerSideButtonsState extends State<MediaViewerSideButtons> {
           customSize: _targetSize,
           themeMode: ThemeMode.dark,
           onPressed: onPressed,
-          customStyle: hasGround
-              ? StratumIconButtonCustomStyle(
-                  background: theme.transparent.black.p50,
-                  borderRadius: BorderRadius.circular(theme.radius.full),
-                )
-              : null,
+          customStyle: StratumIconButtonCustomStyle(
+            background: theme.transparent.black.p50,
+            borderRadius: BorderRadius.circular(theme.radius.full),
+          ),
         ),
       ),
     );

@@ -1529,9 +1529,9 @@ name wait until the page rests. A zoomed item pans on the wheel or trackpad, and
 wheel over it. The strip keeps the current thumbnail
 at the middle of the viewer; dragging it (a finger, a stylus, or the mouse's primary button), flinging it, or wheeling
 it makes the thumbnail under the middle the item in view at once, and on release it settles on the nearest thumbnail.
-Every gap between two thumbnails is 6 px, the current one's included. The previous and next buttons keep one inset on
-every item, clear of a scrollbar. The pointer keeps the arrow over the item, whose tap hides or shows the chrome; the
-buttons and the thumbnails show the clickable pointer. The chrome draws in the dark theme on black
+Every gap between two thumbnails is 6 px, the current one's included. The previous and next buttons keep one inset and a
+dark round ground on every item, clear of a scrollbar. The pointer keeps the arrow over the item, whose tap hides or
+shows the chrome; the buttons and the thumbnails show the clickable pointer. The chrome draws in the dark theme on black
 whatever the app's theme mode, and reduced motion opens with the item in place as the ground and controls fade, and
 jumps paging, zoom, and the strip.
 

@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- The previous and next buttons of the media viewer keep a dark round ground on every item, so they stay visible on a
+  white picture or video.
 - New `MediaGround`, which lays content over a picture and reads the pixels under each spot, and
   `MediaGround.maybeOf(context)`, which gives a widget the `MediaGroundLook` for its own box: faint with black content
   on a bright part, strong with white content on any other part and while the picture is not read.

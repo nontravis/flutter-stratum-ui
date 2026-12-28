@@ -19,7 +19,6 @@ import 'package:flutter/services.dart'
 import 'package:flutter_stratum_ui/src/animations/screen_transition.dart'
     show curveOf, durationOf;
 import 'package:flutter_stratum_ui/src/components/common/utility/zoom_gestures.dart';
-import 'package:flutter_stratum_ui/src/components/display/media_viewer/media_viewer_chrome_extents.dart';
 import 'package:flutter_stratum_ui/src/components/display/media_viewer/media_viewer_dismiss.dart';
 import 'package:flutter_stratum_ui/src/components/display/media_viewer/media_viewer_guarded_image.dart';
 import 'package:flutter_stratum_ui/src/components/display/media_viewer/media_viewer_hand_off.dart';
@@ -78,9 +77,6 @@ class MediaViewerZoomController extends ChangeNotifier {
   /// The scroll of an item that scrolls, which the wheel and the Up and Down
   /// keys move before they pan; null for a picture.
   ScrollController? scroller;
-
-  /// The width of the centered column an item that scrolls draws in at 1×.
-  final columnWidth = MediaViewerItemWidth();
 
   /// Whether a mouse press selects text, so its drag closes nothing.
   bool isSelecting = false;
@@ -245,7 +241,6 @@ class MediaViewerZoomController extends ChangeNotifier {
   void dispose() {
     _isDisposed = true;
     _ease.dispose();
-    columnWidth.dispose();
     transformation
       ..removeListener(notifyListeners)
       ..dispose();

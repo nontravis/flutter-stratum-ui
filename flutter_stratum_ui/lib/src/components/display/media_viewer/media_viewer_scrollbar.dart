@@ -45,8 +45,7 @@ class MediaViewerScrollbar extends StatefulWidget {
   /// The length of [child] at 1x that a tap on the track keeps in view.
   final double overlap;
 
-  /// The zoom around [child], which tells the side buttons where [child]'s
-  /// reading column ends; null on a page that is not in view.
+  /// The zoom around [child]; null on a page that is not in view.
   final MediaViewerZoomController? zoom;
 
   final Widget child;
@@ -67,31 +66,6 @@ class MediaViewerScrollbarState extends State<MediaViewerScrollbar> {
     final metrics = _metrics;
     return metrics != null && metrics.maxScrollExtent > metrics.minScrollExtent;
   }
-
-  @override
-  void didChangeDependencies() {
-    super.didChangeDependencies();
-    _tellColumn();
-  }
-
-  @override
-  void didUpdateWidget(MediaViewerScrollbar oldWidget) {
-    super.didUpdateWidget(oldWidget);
-    if (oldWidget.zoom == widget.zoom) return;
-    oldWidget.zoom?.columnWidth.drop(this);
-    _tellColumn();
-  }
-
-  @override
-  void dispose() {
-    widget.zoom?.columnWidth.drop(this);
-    super.dispose();
-  }
-
-  void _tellColumn() => widget.zoom?.columnWidth.hold(
-    this,
-    StratumTheme.of(context).layouts.maxWidthRead,
-  );
 
   /// How far a tap on the track scrolls: the part of [MediaViewerScrollbar]'s
   /// child seen between the chrome, less the overlap.
