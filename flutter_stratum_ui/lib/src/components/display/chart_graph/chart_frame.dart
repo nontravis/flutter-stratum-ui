@@ -43,11 +43,13 @@ class ChartMotion {
 /// [grid] (full and unmirrored with no grid), or at [customHeight], around the
 /// [plot], over the value rows of [grid] when it is given, with the
 /// [topDates] above the plot and the [bottomDates] under it; either needs a
-/// [grid]. The frame keeps its height: a compare marker taller than the frame
-/// as laid out, a parent's tight height included, gives way, and when the date
-/// rows would leave the plot under half of it (under the compare marker's
-/// height while one shows), or too short for the today card to stay off the
-/// dates, the top date row hides first, then the bottom one.
+/// [grid]. The frame keeps its height: a compare marker with a percent taller
+/// than the frame as laid out, a parent's tight height included, gives way;
+/// one that shows
+/// may widen the range of [grid] to keep room for its percent. When the date
+/// rows would leave the plot under half of the frame, or too short for the
+/// today card to stay off the dates, the top date row hides first, then the
+/// bottom one.
 /// While [loading] the markers over the plot are left out; the caller hands in
 /// the loading [plot].
 ///
@@ -70,6 +72,7 @@ class ChartFrame extends StatelessWidget {
     this.bottomDates,
     this.today,
     this.compare,
+    this.plotFor,
     this.motion = ChartMotion.none,
     this.overlay,
     required this.plot,
@@ -87,6 +90,10 @@ class ChartFrame extends StatelessWidget {
   final ChartMotion motion;
   final Widget? overlay;
   final Widget plot;
+
+  /// Builds the plot for a grid whose range the compare marker widened, in
+  /// place of [plot].
+  final Widget Function(ChartGrid shown)? plotFor;
 
   /// The frame height for [customHeight]: itself when finite and above zero,
   /// else the default of [StratumChartMetrics] for [layout] and [isMirrored].
@@ -112,17 +119,23 @@ class ChartFrame extends StatelessWidget {
   /// its animation.
   Widget _marked(
     double baseline, {
+    required ChartGrid? shown,
     required bool showsCompare,
     double bottomRoom = 0,
     double lineLead = 0,
   }) {
     final today = this.today;
-    final compare = this.compare;
+    var compare = this.compare;
+    if (shown != null) {
+      compare = compare?.copyWith(minY: shown.minY, maxY: shown.maxY);
+    }
     return TweenAnimationBuilder<double>(
       tween: Tween(end: baseline),
       duration: motion.duration,
       curve: motion.curve,
-      child: plot,
+      child: shown == null || identical(shown, grid)
+          ? plot
+          : plotFor?.call(shown) ?? plot,
       builder: (context, animatedBaseline, plot) => StackLayout(
         fit: StackFit.expand,
         clipBehavior: Clip.none,
@@ -153,15 +166,12 @@ class ChartFrame extends StatelessWidget {
         ),
       );
 
-  /// The height of the compare marker when one shows, else null: it gives way
-  /// in a frame shorter than itself, [frameHeight] being the height the frame
-  /// lays out at.
-  double? _compareHeight(BuildContext context, double frameHeight) {
-    final compare = this.compare;
-    if (loading || compare == null) return null;
-    final height = ChartCompareMarker.heightAt(context, compare.percent);
-    return frameHeight < height ? null : height;
-  }
+  /// Whether the compare marker shows: it gives way in a frame shorter than
+  /// its percent, [frameHeight] being the height the frame lays out at.
+  bool _showsCompare(BuildContext context, double frameHeight) =>
+      !loading &&
+      compare != null &&
+      frameHeight >= ChartCompareMarker.heightAt(context);
 
   @override
   Widget build(BuildContext context) {
@@ -182,23 +192,27 @@ class ChartFrame extends StatelessWidget {
       height: height,
       child: LayoutBuilder(
         builder: (context, constraints) {
-          final compareHeight = _compareHeight(
+          final showsCompare = _showsCompare(
             context,
             constraints.constrainHeight(height),
           );
-          final showsCompare = compareHeight != null;
+          final compare = this.compare;
           return ContainerLayout(
             style: WidgetStyle(width: double.infinity, height: height),
             child: switch (grid) {
               final grid? => ChartValueRows(
                 grid: grid,
-                plot: (bottomRoom, lineLead) => _marked(
-                  grid.zeroFraction,
+                plot: (shown, bottomRoom, lineLead) => _marked(
+                  shown.zeroFraction,
+                  shown: shown,
                   showsCompare: showsCompare,
                   bottomRoom: bottomRoom,
                   lineLead: lineLead,
                 ),
-                compareHeight: compareHeight,
+                withRoom: showsCompare && compare != null
+                    ? (grid, plot) =>
+                          chartGridWithRoom(context, grid, compare, plot)
+                    : null,
                 today: loading ? null : today,
                 topDates: topDates,
                 bottomDates: bottomDates,
@@ -208,7 +222,7 @@ class ChartFrame extends StatelessWidget {
                 fit: StackFit.expand,
                 children: [
                   ExcludeSemantics(
-                    child: _marked(1, showsCompare: showsCompare),
+                    child: _marked(1, shown: null, showsCompare: showsCompare),
                   ),
                   ?overlay,
                 ],

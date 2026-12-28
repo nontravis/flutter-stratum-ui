@@ -1,6 +1,7 @@
 import 'package:flutter_stratum_ui/src/components/common/layout/column_layout.dart';
 import 'package:flutter_stratum_ui/src/components/common/layout/row_layout.dart';
 import 'package:flutter_stratum_ui/src/components/common/layout/wrap_layout.dart';
+import 'package:flutter_stratum_ui/src/components/common/model/chart/chart_compare.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/chart/stratum_bar.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/chart/stratum_chart_layout.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/chart/stratum_line_point.dart';
@@ -11,6 +12,7 @@ import 'package:flutter_stratum_ui/src/components/display/chart_graph/bar_chart.
 import 'package:flutter_stratum_ui/src/components/display/chart_graph/chart_arrow_diff.dart';
 import 'package:flutter_stratum_ui/src/components/display/chart_graph/chart_bar_item.dart';
 import 'package:flutter_stratum_ui/src/components/display/chart_graph/chart_legend.dart';
+import 'package:flutter_stratum_ui/src/components/display/chart_graph/chart_semantics.dart';
 import 'package:flutter_stratum_ui/src/components/display/chart_graph/line_chart.dart';
 import 'package:flutter_stratum_ui/src/components/display/chart_graph/pie_chart.dart';
 import 'package:flutter_stratum_ui/src/themes/constant/color.dart';
@@ -143,53 +145,53 @@ const _months = [
 
 // MARK: - Data
 
-/// The revenue of March 2025, by days after the 1st.
+/// The revenue of March 2025, by day of the month.
 const _revenueByDay = <int, num>{
-  0: 0,
-  1: 0,
-  2: 8.1,
-  4: 5.9,
-  5: 8.1,
-  7: 3.9,
-  8: 5.9,
-  9: 4.5,
-  10: 5.9,
-  12: 5.9,
-  14: 3.1,
-  15: 3.9,
-  16: 2.3,
-  17: 5.9,
-  19: 3.9,
-  20: 4.5,
-  22: 4.5,
-  23: 2.3,
-  25: 5.8,
-  28: 3.6,
-  30: 8.3,
+  1: 3.3,
+  2: 5,
+  3: 3.1,
+  5: 4.2,
+  6: 1.4,
+  8: 2.2,
+  9: 1.4,
+  10: 2.2,
+  11: 5.8,
+  12: 5.8,
+  13: 5.8,
+  15: 3,
+  16: 3.9,
+  17: 2.2,
+  18: 5.8,
+  20: 3.9,
+  21: 4.4,
+  23: 4.4,
+  24: 4.5,
+  25: 2.2,
+  27: 5.7,
+  29: 3.5,
+  31: 8.4,
 };
 
-/// The visits of 1 to 16 March 2026, one value a day.
+/// The visits of 1 to 16 March 2026, one value a day: the revenue's line in
+/// half the days.
 const _visitsByDay = <num>[
-  0,
-  8.1,
-  5.9,
-  8.1,
-  3.9,
-  5.9,
-  5.9,
+  3.3,
+  5,
   3.1,
-  2.3,
-  5.9,
-  3.9,
-  4.5,
-  2.3,
+  4.2,
+  1.4,
+  2.2,
   5.8,
-  3.6,
-  8.3,
+  3,
+  3.9,
+  2.2,
+  5.8,
+  3.9,
+  4.4,
+  5.7,
+  3.5,
+  8.4,
 ];
-
-/// The value both lines rose from: the last value, 8.3, is 1.54% above it.
-const _compareValue = 8.174;
 
 /// The visits of each day from Monday 9 March 2026.
 const _visitsByWeekday = <num>[4, 6.5, 5, 8, 6, 9, 7.5];
@@ -257,11 +259,18 @@ Widget _legend(List<StratumChartLegend> entries, {double? gap}) => WrapLayout(
   children: entries,
 );
 
+/// Its value is the change the revenue chart marks, read from the same data.
 Widget _revenueLegend(BuildContext context) => _legend([
   StratumChartLegend(
     color: ColorEnum.blue,
     label: _revenue.of(context),
-    value: '+1.54%',
+    value: chartDiffText(
+      ChartCompare.percentChange(
+        _revenueByDay.values.first,
+        _revenueByDay.values.last,
+      )!,
+      Localizations.localeOf(context),
+    ),
   ),
 ]);
 
@@ -300,13 +309,13 @@ Widget _revenueChart() => StratumLineChart(
       showArea: true,
       points: [
         for (final MapEntry(key: day, :value) in _revenueByDay.entries)
-          StratumLinePoint(date: DateTime(2025, 3, 1 + day), value: value),
+          StratumLinePoint(date: DateTime(2025, 3, day), value: value),
       ],
     ),
   ],
   from: DateTime(2025, 3),
   to: DateTime(2025, 3, 31),
-  compareValue: _compareValue,
+  showDiff: true,
 );
 
 Widget _visitsChart() => StratumLineChart(
@@ -326,7 +335,7 @@ Widget _visitsChart() => StratumLineChart(
   from: DateTime(2026, 3),
   to: DateTime(2026, 3, 31),
   today: DateTime(2026, 3, 16),
-  compareValue: _compareValue,
+  showDiff: true,
 );
 
 Widget _dailyVisits(BuildContext context) => StratumBarChart(

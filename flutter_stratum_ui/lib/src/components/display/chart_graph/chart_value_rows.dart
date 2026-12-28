@@ -53,13 +53,16 @@ class ChartGrid {
     this.themeMode,
     bool? isMirrored,
   }) : _isMirrored = isMirrored,
-       ticks = chartTicks(
-         low,
-         high,
-         layout == StratumChartLayout.compact
-             ? _compactTickCount
-             : _fullTickCount,
-       );
+       ticks = chartTicks(low, high, _tickCount(layout));
+
+  new _withTicks(ChartGrid source, this.ticks)
+    : layout = source.layout,
+      showNumbers = source.showNumbers,
+      showGridRows = source.showGridRows,
+      showBaseRow = source.showBaseRow,
+      formatValue = source.formatValue,
+      themeMode = source.themeMode,
+      _isMirrored = source.isMirrored;
 
   final bool? _isMirrored;
   final List<num> ticks;
@@ -88,6 +91,30 @@ class ChartGrid {
 
   /// Whether the row at [tick] draws its line.
   bool showsLine(num tick) => tick == 0 ? showBaseRow : showGridRows;
+
+  /// This grid with whole steps added until its range takes in [low] and
+  /// [high], or itself when it already does or either is not finite. It keeps
+  /// its frame height: a
+  /// mirrored range grows alike on both sides, and a range from zero reaches
+  /// below it without mirroring.
+  ChartGrid reaching({required double low, required double high}) {
+    if (low >= minY && high <= maxY) return this;
+    if (!low.isFinite || !high.isFinite) return this;
+    final step = ticks[1] - ticks[0];
+    var above = math.max(0, ((high - maxY) / step).ceil());
+    var below = math.max(0, ((minY - low) / step).ceil());
+    if (minY < 0) above = below = math.max(above, below);
+    // Rounded, so a step such as 0.2 carries no float error into a number.
+    num tick(double value) => double.parse(value.toStringAsPrecision(12));
+    return ChartGrid._withTicks(this, [
+      for (var i = below; i > 0; i--) tick(minY - step * i),
+      ...ticks,
+      for (var i = 1; i <= above; i++) tick(maxY + step * i),
+    ]);
+  }
+
+  static int _tickCount(StratumChartLayout layout) =>
+      layout == StratumChartLayout.compact ? _compactTickCount : _fullTickCount;
 }
 
 /// The text style of a row's number.
@@ -185,11 +212,10 @@ class ChartEstimateLine extends StatelessWidget {
 /// column's width.
 ///
 /// It fills the height its parent gives and never grows. The plot keeps at
-/// least [compareHeight], the compare marker's height, when it is given, else
-/// half the height, and never less than the card of [today] needs to stay off
-/// the dates: when the date rows would leave it less, the [topDates] row
-/// hides first, then the [bottomDates] row. A date label shows two lines at
-/// most.
+/// least half the height, and never less than the card of [today] needs to
+/// stay off the dates: when the date rows would leave it less, the [topDates]
+/// row hides first, then the [bottomDates] row. A date label shows two lines
+/// at most.
 ///
 /// Everything it draws is left out of semantics; the [overlay], when given,
 /// fills the plot's box above it and keeps its own nodes.
@@ -206,7 +232,7 @@ class ChartValueRows extends StatelessWidget {
     super.key,
     required this.grid,
     required this.plot,
-    this.compareHeight,
+    this.withRoom,
     this.today,
     this.topDates,
     this.bottomDates,
@@ -215,12 +241,17 @@ class ChartValueRows extends StatelessWidget {
 
   final ChartGrid grid;
 
-  /// Builds the plot. Its bottom room is the gap down to the bottom date row,
-  /// 0 with no such row, that a marker over the plot may reach into. Its line
-  /// lead runs from the zero row's line start to the plot's start edge,
-  /// negative when a wide number pushes that line into the plot.
-  final Widget Function(double bottomRoom, double lineLead) plot;
-  final double? compareHeight;
+  /// Builds the plot over the grid drawn. Its bottom room is the gap down to
+  /// the bottom date row, 0 with no such row, that a marker over the plot may
+  /// reach into. Its line lead runs from the zero row's line start to the
+  /// plot's start edge, negative when a wide number pushes that line into the
+  /// plot.
+  final Widget Function(ChartGrid shown, double bottomRoom, double lineLead)
+  plot;
+
+  /// Widens the range of the grid for a plot of the given size, or null to
+  /// keep it.
+  final ChartGrid Function(ChartGrid grid, Size plot)? withRoom;
 
   /// The today marker [plot] draws, or null for none.
   final ChartToday? today;
@@ -229,88 +260,103 @@ class ChartValueRows extends StatelessWidget {
   final Widget? overlay;
 
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context) => LayoutBuilder(
+    builder: (context, constraints) {
+      final columns = _columnsOf(context, grid, constraints.maxWidth);
+      final dates = _fit(context, columns, constraints);
+      final shown = withRoom?.call(
+        grid,
+        Size(constraints.maxWidth - columns.plotStart, dates.plotHeight),
+      );
+      return shown == null || identical(shown, grid)
+          ? _rows(context, grid, columns, dates)
+          : _rows(
+              context,
+              shown,
+              _columnsOf(context, shown, constraints.maxWidth),
+              dates,
+            );
+    },
+  );
+
+  /// Where the numbers, the lines, the plot, and the dates of [grid] start.
+  _Columns _columnsOf(BuildContext context, ChartGrid grid, double width) {
     final theme = StratumTheme.of(context, themeMode: grid.themeMode);
-    final locale = builtInLocaleOf(context);
-    final text = chartValueFormatter(locale, grid.formatValue);
+    final text = chartValueFormatter(
+      builtInLocaleOf(context),
+      grid.formatValue,
+    );
     final labels = [for (final tick in grid.ticks) text(tick)];
     final size = grid.hasNumbers ? _measure(context, labels) : const Size(0, 1);
-    return LayoutBuilder(
-      builder: (context, constraints) {
-        final gutter = grid.hasNumbers
-            ? math.max(
-                0.0,
-                math.min(
-                  size.width + theme.space.xs3,
-                  constraints.maxWidth * _maxGutterShare - theme.space.xs2,
-                ),
-              )
-            : 0.0;
-        final numberWidth = math.max(0.0, gutter - theme.space.xs3);
-        final lines = grid.hasNumbers
-            ? math.max(
-                    numberWidth,
-                    _measure(context, [text(0)], floor: 0).width,
-                  ) +
-                  theme.space.xs3
-            : 0.0;
-        final starts = switch (grid.layout) {
-          StratumChartLayout.full => (
-            lines: lines,
-            plot: gutter + theme.space.xs2,
-            dates: numberWidth + theme.space.xs4,
-            dateGap: theme.space.sm,
-          ),
-          StratumChartLayout.compact => (
-            lines: lines,
-            plot: theme.space.xs4,
-            dates: theme.space.xs4,
-            dateGap: theme.space.xs2,
-          ),
-        };
-        return _rows(context, labels, size, numberWidth, starts, constraints);
-      },
+    final gutter = grid.hasNumbers
+        ? math.max(
+            0.0,
+            math.min(
+              size.width + theme.space.xs3,
+              width * _maxGutterShare - theme.space.xs2,
+            ),
+          )
+        : 0.0;
+    final numberWidth = math.max(0.0, gutter - theme.space.xs3);
+    final lines = grid.hasNumbers
+        ? math.max(numberWidth, _measure(context, [text(0)], floor: 0).width) +
+              theme.space.xs3
+        : 0.0;
+    final isFull = grid.layout == StratumChartLayout.full;
+    return _Columns(
+      labels: labels,
+      rowHeight: size.height,
+      numberWidth: numberWidth,
+      lineStart: lines,
+      plotStart: isFull ? gutter + theme.space.xs2 : theme.space.xs4,
+      dateStart: isFull ? numberWidth + theme.space.xs4 : theme.space.xs4,
+      dateGap: isFull ? theme.space.sm : theme.space.xs2,
     );
   }
 
-  Widget _rows(
+  /// Which date rows fit, and the height they leave the plot.
+  _DateFit _fit(
     BuildContext context,
-    List<String> labels,
-    Size size,
-    double numberWidth,
-    ({double lines, double plot, double dates, double dateGap}) starts,
+    _Columns columns,
     BoxConstraints constraints,
   ) {
     final style = chartDateStyle(context, grid.themeMode);
     double costOf(ChartDates? dates) => dates == null
         ? 0
-        : starts.dateGap +
+        : columns.dateGap +
               ChartDateRow.heightAt(
                 context,
                 dates: dates,
                 style: style,
-                width: constraints.maxWidth - starts.dates,
+                width: constraints.maxWidth - columns.dateStart,
               );
     final topCost = costOf(topDates);
     final bottomCost = costOf(bottomDates);
     final height = constraints.maxHeight;
     final cardFloor = today?.plotHeightFor(
       context,
-      plotWidth: constraints.maxWidth - starts.plot,
-      bottomRoom: bottomDates == null ? 0 : starts.dateGap,
+      plotWidth: constraints.maxWidth - columns.plotStart,
+      bottomRoom: bottomDates == null ? 0 : columns.dateGap,
     );
-    final floor = math.max(
-      compareHeight ?? height * _minPlotShare,
-      cardFloor ?? 0,
-    );
-    var shownTop = topDates;
-    var shownBottom = bottomDates;
+    final floor = math.max(height * _minPlotShare, cardFloor ?? 0);
+    var top = topDates;
+    var bottom = bottomDates;
     double plotHeight() =>
         height -
-        (shownTop == null ? 0 : topCost) -
-        (shownBottom == null ? 0 : bottomCost);
-    if (plotHeight() < floor) shownTop = null;
-    if (plotHeight() < floor) shownBottom = null;
+        (top == null ? 0 : topCost) -
+        (bottom == null ? 0 : bottomCost);
+    if (plotHeight() < floor) top = null;
+    if (plotHeight() < floor) bottom = null;
+    return _DateFit(top: top, bottom: bottom, plotHeight: plotHeight());
+  }
+
+  Widget _rows(
+    BuildContext context,
+    ChartGrid grid,
+    _Columns columns,
+    _DateFit dates,
+  ) {
+    final style = chartDateStyle(context, grid.themeMode);
     Widget rows(double bottomRoom) => StackLayout(
       fit: StackFit.expand,
       clipBehavior: Clip.none,
@@ -327,12 +373,16 @@ class ChartValueRows extends StatelessWidget {
                       start: 0,
                       end: 0,
                       top:
-                          _centerOf(grid.ticks[i], constraints.maxHeight) -
-                          size.height / 2,
-                      height: size.height,
+                          _centerOf(
+                            grid,
+                            grid.ticks[i],
+                            constraints.maxHeight,
+                          ) -
+                          columns.rowHeight / 2,
+                      height: columns.rowHeight,
                       child: ChartEstimateLine(
-                        number: grid.hasNumbers ? labels[i] : null,
-                        numberWidth: numberWidth,
+                        number: grid.hasNumbers ? columns.labels[i] : null,
+                        numberWidth: columns.numberWidth,
                         isBase: grid.ticks[i] == 0,
                         showLine: grid.showsLine(grid.ticks[i]),
                         themeMode: grid.themeMode,
@@ -343,17 +393,21 @@ class ChartValueRows extends StatelessWidget {
           ),
         ),
         PositionedDirectional(
-          start: starts.plot,
+          start: columns.plotStart,
           end: 0,
           top: 0,
           bottom: 0,
           child: ExcludeSemantics(
-            child: plot(bottomRoom, starts.plot - starts.lines),
+            child: plot(
+              grid,
+              bottomRoom,
+              columns.plotStart - columns.lineStart,
+            ),
           ),
         ),
         if (overlay != null)
           PositionedDirectional(
-            start: starts.plot,
+            start: columns.plotStart,
             end: 0,
             top: 0,
             bottom: 0,
@@ -362,23 +416,25 @@ class ChartValueRows extends StatelessWidget {
       ],
     );
     Widget dateRow(ChartDates dates) => Padding(
-      padding: EdgeInsetsDirectional.only(start: starts.dates),
+      padding: EdgeInsetsDirectional.only(start: columns.dateStart),
       child: ExcludeSemantics(
         child: ChartDateRow(dates: dates, style: style),
       ),
     );
+    final top = dates.top;
+    final bottom = dates.bottom;
     return ColumnLayout(
-      gap: starts.dateGap,
+      gap: columns.dateGap,
       children: [
-        if (shownTop != null) dateRow(shownTop),
-        Expanded(child: rows(shownBottom == null ? 0 : starts.dateGap)),
-        if (shownBottom != null) dateRow(shownBottom),
+        if (top != null) dateRow(top),
+        Expanded(child: rows(bottom == null ? 0 : columns.dateGap)),
+        if (bottom != null) dateRow(bottom),
       ],
     );
   }
 
   /// The distance from the top of a plot [height] tall to the row at [tick].
-  double _centerOf(num tick, double height) =>
+  double _centerOf(ChartGrid grid, num tick, double height) =>
       (grid.maxY - tick) / (grid.maxY - grid.minY) * height;
 
   /// The size of the widest label as `Text` draws it, never narrower than
@@ -410,4 +466,38 @@ class ChartValueRows extends StatelessWidget {
     }
     return Size(width, height);
   }
+}
+
+/// The start side columns of a chart and the row texts that size them.
+class _Columns {
+  const new({
+    required this.labels,
+    required this.rowHeight,
+    required this.numberWidth,
+    required this.lineStart,
+    required this.plotStart,
+    required this.dateStart,
+    required this.dateGap,
+  });
+
+  final List<String> labels;
+  final double rowHeight;
+  final double numberWidth;
+  final double lineStart;
+  final double plotStart;
+  final double dateStart;
+  final double dateGap;
+}
+
+/// The date rows that show, and the height left for the plot.
+class _DateFit {
+  const new({
+    required this.top,
+    required this.bottom,
+    required this.plotHeight,
+  });
+
+  final ChartDates? top;
+  final ChartDates? bottom;
+  final double plotHeight;
 }

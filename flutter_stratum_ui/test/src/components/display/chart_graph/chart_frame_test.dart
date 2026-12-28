@@ -123,6 +123,7 @@ void main() {
       const compare = ChartCompare(
         position: 1,
         value: 10,
+        start: 4,
         minY: 0,
         maxY: 12,
         percent: 150,
@@ -140,7 +141,7 @@ void main() {
         ),
       );
 
-      await pumpAt(40);
+      await pumpAt(8);
       expect(tester.takeException(), isNull);
       expect(find.byType(StratumChartArrowDiff), findsNothing);
 

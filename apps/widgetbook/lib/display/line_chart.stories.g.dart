@@ -36,20 +36,20 @@ equal draws a flat line. Value rows at the ticks run under the lines, each
 with its number at the start; [layout], [showNumbers], [showGridRows], and
 [showBaseRow] thin or hide them, and [formatValue] words the numbers.
 [showTopDates] and [showBottomDates] label the first and last date of the
-period above and below the plot. [compareValue] marks the change from it to
-the last point of the first series with a dashed arrow and its percent.
+period above and below the plot. [showDiff] marks the change of the first
+series, from its first point or [compareValue] to its last, with a dashed
+arrow and its percent.
 While [loading] the plot is a placeholder line in the skeleton shimmer, held
 still while motion is reduced; with no point in the period the grid draws
 with no lines and reads the no-data word. Fills the parent's width at the
 default chart height of its layout, taller when a value is below zero, or
 at [customHeight], and keeps that height; the parent must give a bounded
 width. A date label shows two lines at most and
-ends in an ellipsis when cut. The compare marker gives way in a frame
-shorter than itself, whether [customHeight] or the parent sets it, and the
-summary still reads the change. When the date rows would leave the plot
-under half the height (under the compare marker's height while one shows),
-or the today card would cover them, the top date row hides first, then the
-bottom one. The lines move to new
+ends in an ellipsis when cut. The change marker gives way in a frame
+shorter than its percent, whether [customHeight] or the parent sets it, and
+the summary still reads the change. When the date rows would leave the plot
+under half the height, or the today card would cover them, the top date row
+hides first, then the bottom one. The lines move to new
 values over the theme's motion, at once while `context.reducesMotion` is
 true. It takes no touch, hover, or focus.
 
@@ -69,7 +69,7 @@ true. It takes no touch, hover, or focus.
   in the period, then the today word with its weekday and day when it marks
   today; else reads as one image whose summary names the chart
   type, the period, the today word with its weekday and day when it marks
-  today, the latest value of the first series, and the compare marker's
+  today, the latest value of the first series, and the change marker's
   change, such as "Line chart, Mar 1, 2025 to Mar 31, 2025,
   Latest 5, Up 1.54 percent"
 - Reads one node for each series after the summary when there are two or
@@ -126,6 +126,7 @@ class LineChartKnobsArgs extends StoryArgs<StratumLineChart> {
     Arg<bool>? showBottomDates,
     required Arg<Preset<DateTime>> today,
     required Arg<Preset<String>> todayLabel,
+    Arg<bool>? showDiff,
     required Arg<Preset<num>> compareValue,
     required Arg<Preset<String Function(num)>> formatValue,
     required Arg<Preset<String>> chartTypeLabel,
@@ -175,6 +176,7 @@ class LineChartKnobsArgs extends StoryArgs<StratumLineChart> {
        )!,
        this.todayArg = $initArg('today', today, null)!,
        this.todayLabelArg = $initArg('todayLabel', todayLabel, null)!,
+       this.showDiffArg = $initArg('showDiff', showDiff, BoolArg(false))!,
        this.compareValueArg = $initArg('compareValue', compareValue, null)!,
        this.formatValueArg = $initArg('formatValue', formatValue, null)!,
        this.chartTypeLabelArg = $initArg(
@@ -207,6 +209,7 @@ class LineChartKnobsArgs extends StoryArgs<StratumLineChart> {
     bool showBottomDates = true,
     required Preset<DateTime> today,
     required Preset<String> todayLabel,
+    bool showDiff = false,
     required Preset<num> compareValue,
     required Preset<String Function(num)> formatValue,
     required Preset<String> chartTypeLabel,
@@ -261,6 +264,7 @@ class LineChartKnobsArgs extends StoryArgs<StratumLineChart> {
          Arg.fixed(todayLabel),
          null,
        )!,
+       this.showDiffArg = $initArg('showDiff', Arg.fixed(showDiff), null)!,
        this.compareValueArg = $initArg(
          'compareValue',
          Arg.fixed(compareValue),
@@ -321,6 +325,8 @@ class LineChartKnobsArgs extends StoryArgs<StratumLineChart> {
 
   final Arg<Preset<String>> todayLabelArg;
 
+  final Arg<bool> showDiffArg;
+
   final Arg<Preset<num>> compareValueArg;
 
   final Arg<Preset<String Function(num)>> formatValueArg;
@@ -365,6 +371,8 @@ class LineChartKnobsArgs extends StoryArgs<StratumLineChart> {
 
   Preset<String> get todayLabel => todayLabelArg.value;
 
+  bool get showDiff => showDiffArg.value;
+
   Preset<num> get compareValue => compareValueArg.value;
 
   Preset<String Function(num)> get formatValue => formatValueArg.value;
@@ -398,6 +406,7 @@ class LineChartKnobsArgs extends StoryArgs<StratumLineChart> {
     showBottomDatesArg,
     todayArg,
     todayLabelArg,
+    showDiffArg,
     compareValueArg,
     formatValueArg,
     chartTypeLabelArg,

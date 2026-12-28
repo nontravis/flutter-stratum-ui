@@ -35,6 +35,23 @@ double chartTextHeight(
   required TextStyle style,
   required double maxWidth,
   int? maxLines,
+}) => chartTextSize(
+  context,
+  text: text,
+  style: style,
+  maxWidth: maxWidth,
+  maxLines: maxLines,
+).height;
+
+/// The size of [text] laid out as [chartTextHeight] measures it.
+///
+/// Internal: no barrel exports this file.
+Size chartTextSize(
+  BuildContext context, {
+  required String text,
+  required TextStyle style,
+  required double maxWidth,
+  int? maxLines,
 }) {
   final defaults = DefaultTextStyle.of(context);
   final painter = TextPainter(
@@ -49,7 +66,7 @@ double chartTextHeight(
         DefaultTextHeightBehavior.maybeOf(context),
     textWidthBasis: defaults.textWidthBasis,
   )..layout(maxWidth: maxWidth);
-  final height = painter.height;
+  final size = painter.size;
   painter.dispose();
-  return height;
+  return size;
 }

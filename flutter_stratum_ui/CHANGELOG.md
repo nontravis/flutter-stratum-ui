@@ -2,6 +2,11 @@
 
 ## Unreleased
 
+- Breaking: `StratumLineChart` draws its change marker only with `showDiff: true`; `compareValue` alone now shows
+  nothing, so add `showDiff: true` to keep a marker. The arrow is no longer 54 px: it runs from the level of the start
+  value (`compareValue`, or the first point of the first series) to the level of the last value, so its length is the
+  real difference on the axis. The value range takes in the start value and may widen so the percent never covers a
+  line.
 - Breaking: `StratumBarChart` draws no gray track behind its bars by default. Pass `showBackground: true` to keep the
   old look.
 - Fixed: the expired look of `StratumQrCode` and `StratumBarcode` draws its icon in the warning color on a card with

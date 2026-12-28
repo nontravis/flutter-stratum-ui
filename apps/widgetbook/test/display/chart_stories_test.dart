@@ -2,6 +2,7 @@ import 'package:flutter_stratum_ui/src/components/display/chart_graph/bar_chart.
 import 'package:flutter_stratum_ui/src/components/display/chart_graph/chart_arrow_diff.dart';
 import 'package:flutter_stratum_ui/src/components/display/chart_graph/chart_bar_item.dart';
 import 'package:flutter_stratum_ui/src/components/display/chart_graph/chart_legend.dart';
+import 'package:flutter_stratum_ui/src/components/display/chart_graph/chart_value_rows.dart';
 import 'package:flutter_stratum_ui/src/components/display/chart_graph/line_chart.dart';
 import 'package:flutter_stratum_ui/src/components/display/chart_graph/pie_chart.dart';
 import 'package:flutter_stratum_ui/src/themes/constant/color.dart';
@@ -18,6 +19,7 @@ import 'package:stratum_ui_widgetbook/display/line_chart.stories.dart' as line;
 import 'package:stratum_ui_widgetbook/display/pie_chart.stories.dart' as pie;
 import 'package:stratum_ui_widgetbook/kit/example_gallery.dart';
 import 'package:stratum_ui_widgetbook/kit/story_set.dart';
+import 'package:stratum_ui_widgetbook/kit/variants_grid.dart';
 import 'package:widgetbook/widgetbook.dart' hide ThemeMode;
 
 import '../support/open_story.dart';
@@ -90,14 +92,22 @@ void main() {
     ]);
   });
 
-  testWidgets('both line charts mark a rise of 1.54 percent', (tester) async {
+  testWidgets('both line charts mark the rise from their first value', (
+    tester,
+  ) async {
     await _openGallery<StratumLineChart>(
       tester,
       line.StratumLineChartComponent,
     );
 
     // One marker on each chart, and the revenue legend's value.
-    expect(_inGallery(find.text('+1.54%')), findsNWidgets(3));
+    expect(_inGallery(find.text('+154.55%')), findsNWidgets(3));
+    for (final chart in tester.widgetList<StratumLineChart>(
+      find.byType(StratumLineChart),
+    )) {
+      expect(chart.showDiff, isTrue);
+      expect(chart.compareValue, isNull);
+    }
   });
 
   testWidgets('the revenue chart shows Buddhist years in Thai', (tester) async {
@@ -127,27 +137,29 @@ void main() {
         to: DateTime(2025, 3, 31),
         today: null,
         points: {
-          1: 0,
-          2: 0,
-          3: 8.1,
-          5: 5.9,
-          6: 8.1,
-          8: 3.9,
-          9: 5.9,
-          10: 4.5,
-          11: 5.9,
-          13: 5.9,
-          15: 3.1,
+          1: 3.3,
+          2: 5,
+          3: 3.1,
+          5: 4.2,
+          6: 1.4,
+          8: 2.2,
+          9: 1.4,
+          10: 2.2,
+          11: 5.8,
+          12: 5.8,
+          13: 5.8,
+          15: 3,
           16: 3.9,
-          17: 2.3,
-          18: 5.9,
+          17: 2.2,
+          18: 5.8,
           20: 3.9,
-          21: 4.5,
-          23: 4.5,
-          24: 2.3,
-          26: 5.8,
-          29: 3.6,
-          31: 8.3,
+          21: 4.4,
+          23: 4.4,
+          24: 4.5,
+          25: 2.2,
+          27: 5.7,
+          29: 3.5,
+          31: 8.4,
         },
       ),
       (
@@ -156,22 +168,22 @@ void main() {
         to: DateTime(2026, 3, 31),
         today: DateTime(2026, 3, 16),
         points: {
-          1: 0,
-          2: 8.1,
-          3: 5.9,
-          4: 8.1,
-          5: 3.9,
-          6: 5.9,
-          7: 5.9,
-          8: 3.1,
-          9: 2.3,
-          10: 5.9,
-          11: 3.9,
-          12: 4.5,
-          13: 2.3,
-          14: 5.8,
-          15: 3.6,
-          16: 8.3,
+          1: 3.3,
+          2: 5,
+          3: 3.1,
+          4: 4.2,
+          5: 1.4,
+          6: 2.2,
+          7: 5.8,
+          8: 3,
+          9: 3.9,
+          10: 2.2,
+          11: 5.8,
+          12: 3.9,
+          13: 4.4,
+          14: 5.7,
+          15: 3.5,
+          16: 8.4,
         },
       ),
     ];
@@ -415,6 +427,60 @@ void main() {
           reason: cell.caption,
         );
       }
+    }
+    await tester.pumpWidget(const SizedBox());
+  });
+
+  testWidgets('the compare cells run their arrow from the compare value to '
+      'the last one', (tester) async {
+    await openStory<VariantsGrid>(
+      tester,
+      '${line.StratumLineChartComponent.fullPath}/${StoryNames.variants}',
+      catalog: [line.StratumLineChartComponent],
+    );
+    final cells = [
+      for (final section
+          in tester.widget<VariantsGrid>(find.byType(VariantsGrid)).sections)
+        ...section.cells,
+    ];
+
+    for (final (caption, start) in [
+      ('compare rise', 24),
+      ('compare fall', 48),
+    ]) {
+      final cell = cells.singleWhere((cell) => cell.caption == caption);
+      // The grid rows show where each value stands.
+      final rows = inCell(cell, find.byType(ChartEstimateLine));
+      (double, double) rowAt(Finder row) => (
+        double.parse(tester.widget<ChartEstimateLine>(row).number!),
+        tester.getCenter(row).dy,
+      );
+      final (low, lowY) = rowAt(rows.first);
+      final (high, highY) = rowAt(rows.last);
+      double levelOf(num value) =>
+          lowY + (value - low) / (high - low) * (highY - lowY);
+      final arrow = tester.getRect(
+        inCell(
+          cell,
+          find.byWidgetPredicate(
+            (widget) =>
+                widget is CustomPaint &&
+                widget.painter.runtimeType.toString() == '_ArrowPainter',
+          ),
+        ),
+      );
+      final rises = start < 36;
+
+      expect(
+        arrow.top,
+        closeTo(levelOf(rises ? 36 : start), 0.5),
+        reason: caption,
+      );
+      expect(
+        arrow.bottom,
+        closeTo(levelOf(rises ? start : 36), 0.5),
+        reason: caption,
+      );
     }
     await tester.pumpWidget(const SizedBox());
   });
