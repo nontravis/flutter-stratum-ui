@@ -5,6 +5,7 @@ import 'package:flutter_falconx/flutter_falconx.dart' hide ImageDecoderCallback;
 import 'package:flutter_stratum_ui/src/components/common/ink_well.dart';
 import 'package:flutter_stratum_ui/src/components/common/layout/column_layout.dart';
 import 'package:flutter_stratum_ui/src/components/common/loading/spinner_indeterminate.dart';
+import 'package:flutter_stratum_ui/src/components/common/media_ground/media_ground_picture.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/media/stratum_media_loading_look.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/media/stratum_media_metrics.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/media/stratum_media_ratio.dart';
@@ -27,6 +28,8 @@ import 'package:skeletonizer/skeletonizer.dart'
     show ShimmerEffect;
 
 import '../../common/fakes/fake_stratum_theme.dart';
+import '../../common/fakes/media_ground_pictures.dart';
+import '../../common/fakes/rendered_pixels.dart';
 import 'blurred_picture.dart';
 import 'fake_picture.dart';
 
@@ -1847,6 +1850,71 @@ void main() {
       );
       expect(fill(), const Color(0xFF123456));
     });
+  });
+
+  testWidgets('a see-through surface color is painted once', (tester) async {
+    final pixels = await renderPixels(
+      tester,
+      themedHost(
+        ColoredBox(
+          color: const Color(0xFFFFFFFF),
+          child: SizedBox(
+            width: 100,
+            child: _frameOf(
+              customStyle: const StratumMediaStyle(
+                background: Color(0x80000000),
+              ),
+            ),
+          ),
+        ),
+      ),
+    );
+
+    final center = (pixels.height ~/ 2 * pixels.width + pixels.width ~/ 2) * 4;
+    expect(pixels.rgba[center], closeTo(127, 1));
+  });
+
+  testWidgets('a picture or a close button that arrives later keeps the state '
+      'of the child', (tester) async {
+    final child = StatefulBuilder(
+      builder: (context, _) => const SizedBox.expand(),
+    );
+    final picture = ReadyPicture(await pictureOf(tester));
+    await tester.pumpWidget(_inWidth(100, _frameOf(child: child)));
+    final before = tester.state(find.byWidget(child));
+
+    await tester.pumpWidget(
+      _inWidth(100, _frameOf(child: child, picture: picture)),
+    );
+    expect(tester.state(find.byWidget(child)), same(before));
+
+    await tester.pumpWidget(
+      _inWidth(
+        100,
+        _frameOf(child: child, picture: picture, closeButton: _marker),
+      ),
+    );
+    expect(tester.state(find.byWidget(child)), same(before));
+  });
+
+  testWidgets('a box with no close button never reads its picture', (
+    tester,
+  ) async {
+    int readCount() => tester
+        .widget<MediaGroundPicture>(find.byType(MediaGroundPicture))
+        .link
+        .readCount;
+    final picture = ReadyPicture(await pictureOf(tester));
+    await tester.pumpWidget(_inWidth(100, _frameOf(picture: picture)));
+    await settleMediaGround(tester);
+    expect(readCount(), 0);
+
+    await tester.pumpWidget(
+      _inWidth(100, _frameOf(picture: picture, closeButton: _marker)),
+    );
+    await tester.pump();
+    await settleMediaGround(tester);
+    expect(readCount(), 1);
   });
 
   testWidgets('a hidden placeholder label is read and not drawn', (

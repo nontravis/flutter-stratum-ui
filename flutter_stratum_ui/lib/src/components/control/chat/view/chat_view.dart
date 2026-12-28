@@ -737,7 +737,7 @@ class _StratumChatViewState extends State<StratumChatView> {
       horizontal: theme.space.md,
       vertical: theme.space.sm,
     );
-    final style = StratumTextStyle.paragraph.s14.regular
+    final style = StratumTextStyle.paragraph.s14.regular.colorPrimary
         .build(context)
         .copyWith(color: theme.color.text.defaults.primaryOnColor);
     late final OverlayEntry entry;
@@ -1537,7 +1537,7 @@ class _StratumChatViewState extends State<StratumChatView> {
       streaming: data.streaming,
       initialRevealed: _revealed[data.id] ?? 0,
       onProgress: (width) => _revealed[data.id] = width,
-      style: StratumTextStyle.paragraph.s16.regular.build(context),
+      style: StratumTextStyle.paragraph.s16.regular.colorPrimary.build(context),
       onWillGrow: _keepPlaceWhileLookingBack,
       builder: (context, revealed) => ChatMarkdown(
         text: revealed,

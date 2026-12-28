@@ -1,11 +1,13 @@
 import 'package:flutter/foundation.dart' hide IterableFilter;
 import 'package:flutter/semantics.dart';
 import 'package:flutter_falconx/flutter_falconx.dart' hide ImageDecoderCallback;
+import 'package:flutter_stratum_ui/src/components/common/base/disabled.dart';
 import 'package:flutter_stratum_ui/src/components/common/base/stateless_widget.dart';
 import 'package:flutter_stratum_ui/src/components/common/l10n/built_in_labels.dart';
 import 'package:flutter_stratum_ui/src/components/common/layout/container_layout.dart';
 import 'package:flutter_stratum_ui/src/components/common/layout/stack_layout.dart';
 import 'package:flutter_stratum_ui/src/components/common/loading/spinner_indeterminate.dart';
+import 'package:flutter_stratum_ui/src/components/common/media_ground/media_tone.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/icon_button/stratum_icon_button_custom_style.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/media/stratum_media_loading_look.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/media/stratum_media_metrics.dart';
@@ -29,10 +31,14 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:octo_image/octo_image.dart' show OctoImage;
 
 import '../../common/fakes/assertion_matchers.dart';
+import '../../common/fakes/cursor_probe.dart';
 import '../../common/fakes/fake_stratum_theme.dart';
+import '../media/close_button_probe.dart';
 import '../media/fake_picture.dart';
 
 const _alt = 'Beach at dusk';
+const _white = Color(0xFFFFFFFF);
+const _black = Color(0xFF000000);
 
 Finder get _subject => find.byType(StratumImage);
 
@@ -416,6 +422,8 @@ void main() {
   });
 
   group('the close button', () {
+    final light = defaultThemeSet.light;
+
     Widget host(
       StratumImage image, {
       Locale locale = const Locale('en'),
@@ -475,6 +483,36 @@ void main() {
       await tester.pumpWidget(host(removable()));
 
       expect(button(), findsNothing);
+    });
+
+    testWidgets('mouse cursor: a mouse on the close button shows the enabled '
+        'tap cursor, the forbidden cursor while disabled', (tester) async {
+      debugDefaultTargetPlatformOverride = TargetPlatform.macOS;
+      addTearDown(() => debugDefaultTargetPlatformOverride = null);
+      Widget hovered({required bool disabled}) => themedHost(
+        withCursorSentinel(
+          SizedBox(
+            width: 200,
+            child: StratumDisabled(
+              disabled: disabled,
+              child: removable(onRemove: () {}),
+            ),
+          ),
+        ),
+      );
+
+      await tester.pumpWidget(hovered(disabled: false));
+      expect(
+        await cursorAt(tester, tester.getCenter(button())),
+        enabledTapCursor,
+      );
+
+      await tester.pumpWidget(hovered(disabled: true));
+      await tester.pumpAndSettle();
+      expect(
+        await cursorAt(tester, tester.getCenter(button())),
+        SystemMouseCursors.forbidden,
+      );
     });
 
     testWidgets('a remove action shows one 24 px close button drawing the X '
@@ -537,7 +575,6 @@ void main() {
       );
 
       final dark = defaultThemeSet.dark!;
-      final light = defaultThemeSet.light;
       final fills = [
         for (final box in tester.widgetList<DecoratedBox>(
           find.descendant(of: button(), matching: find.byType(DecoratedBox)),
@@ -915,6 +952,147 @@ void main() {
 
       expect(tester.state(find.byType(CoverPicture)), same(before));
     });
+
+    /// A removable Image wide enough that a cell of the reading is under 6 px.
+    Widget wide({
+      ImageProvider? image,
+      String? thumbHash,
+      Widget? placeholder,
+      StratumIconButtonCustomStyle? closeButton,
+    }) => SizedBox(
+      width: 360,
+      child: StratumImage(
+        semanticLabel: _alt,
+        image: image,
+        thumbHash: thumbHash,
+        onRemove: () {},
+        customStyle: StratumMediaStyle(closeButton: closeButton),
+        placeholder: placeholder,
+      ),
+    );
+
+    testWidgets(
+      'over a bright picture the close button takes the faint look, over a '
+      'dark one the strong look',
+      (tester) async {
+        for (final (color, tone) in [
+          (_white, MediaTone.faint),
+          (_black, MediaTone.strong),
+        ]) {
+          final image = await coloredPicture(tester, color);
+          await tester.pumpWidget(themedHost(wide(image: image), theme: light));
+          await settleCloseButton(tester);
+
+          expectCloseButtonTone(tester, tone, light);
+        }
+      },
+      variant: const TargetPlatformVariant({
+        TargetPlatform.android,
+        TargetPlatform.iOS,
+        TargetPlatform.macOS,
+      }),
+    );
+
+    testWidgets('a picture that arrives leaves the close button in the strong '
+        'look until it has faded in', (tester) async {
+      final bright = await coloredPicture(tester, _white);
+      final image = PendingPicture();
+      await tester.pumpWidget(themedHost(wide(image: image), theme: light));
+      await settleCloseButton(tester);
+      expectCloseButtonTone(tester, MediaTone.strong, light);
+
+      image.arrive(bright.image.clone());
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 50));
+      expectCloseButtonTone(tester, MediaTone.strong, light);
+
+      await tester.pump(const Duration(seconds: 1));
+      await settleCloseButton(tester);
+      expectCloseButtonTone(tester, MediaTone.faint, light);
+    });
+
+    testWidgets('while the picture loads, and once it fails, the close button '
+        'is in the strong look', (tester) async {
+      final hash = await brightHash(tester);
+      const still = ColoredBox(color: _white, child: SizedBox.expand());
+      for (final (state, image) in [
+        ('loading', wide(image: PendingPicture())),
+        (
+          'loading with a preview',
+          wide(image: PendingPicture(), thumbHash: hash),
+        ),
+        (
+          'loading with a placeholder',
+          wide(image: PendingPicture(), placeholder: still),
+        ),
+        ('failed', wide(image: const BrokenPicture())),
+        (
+          'failed with a placeholder',
+          wide(image: const BrokenPicture(), placeholder: still),
+        ),
+      ]) {
+        await tester.pumpWidget(const SizedBox.shrink());
+        await tester.pumpWidget(themedHost(image, theme: light));
+        expectCloseButtonTone(tester, MediaTone.strong, light);
+
+        await settleCloseButton(tester);
+        printOnFailure(state);
+        expectCloseButtonTone(tester, MediaTone.strong, light);
+      }
+    });
+
+    testWidgets('with no picture the close button keeps the on-color X on the '
+        'shaded fill', (tester) async {
+      const still = ColoredBox(color: _white, child: SizedBox.expand());
+      for (final image in [
+        wide(),
+        wide(placeholder: still),
+        inBrightGround(wide()),
+        inBrightGround(wide(placeholder: still)),
+      ]) {
+        await tester.pumpWidget(themedHost(image, theme: light));
+        await settleCloseButton(tester);
+
+        expectCloseButtonOffPicture(tester, light);
+      }
+    });
+
+    testWidgets(
+      'a closeButton style wins over the look, field by field, and an '
+      'opaque background takes none of it',
+      (tester) async {
+        const red = Color(0xFFFF0000);
+        const seeThrough = Color(0x80FF0000);
+        final image = await coloredPicture(tester, _white);
+        final look = mediaLookOf(
+          MediaTone.faint,
+          plateOpacity: light.opacity.mediaPlate,
+        );
+        for (final (own, fill, glyph) in [
+          (
+            const StratumIconButtonCustomStyle(background: red),
+            red,
+            light.color.icon.defaults.primaryOnColor,
+          ),
+          (
+            const StratumIconButtonCustomStyle(background: seeThrough),
+            seeThrough,
+            look.content,
+          ),
+          (const StratumIconButtonCustomStyle(foreground: red), look.fill, red),
+        ]) {
+          await tester.pumpWidget(
+            themedHost(
+              wide(image: image, closeButton: own),
+              theme: light,
+            ),
+          );
+          await settleCloseButton(tester);
+
+          expectCloseButtonColors(tester, fill: fill, glyph: glyph);
+        }
+      },
+    );
   });
 
   group('the empty and failed looks', () {

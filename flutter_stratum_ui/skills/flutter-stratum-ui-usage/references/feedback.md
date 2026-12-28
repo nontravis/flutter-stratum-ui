@@ -303,6 +303,138 @@ Android back button closes it, and Esc calls `dismiss`.
 
 **Catalog path:** Feedback / Update gate
 
+## Unsaved changes guard
+
+**When to use and not:** Ask before a form or editor page with unsaved changes closes. A page that saves as the user
+types needs none, and a confirm for an action on the page takes `StratumAlertModal`.
+
+**Short example:** Own an `UnsavedChangesController` in the page's `State`, wrap the page in the guard, and dispose of
+the controller.
+
+- **`UnsavedChangesGuard`** — a back button, the system back, Esc, and the close button, a drag, or a tap outside of a
+  modal around it keep the page and open one warning alert with a destructive Leave button and a Stay button; focus
+  starts on Stay. Leave goes on the way the user asked and hands the pop result to the page they left: from the first
+  page of a nested navigator it pops the page around that navigator, with no result, and from the first page of the app
+  it calls `SystemNavigator.pop`. Stay, Esc, back, and the alert's close button keep the page.
+- Put the guard inside a page, below the app's `Navigator`, not in `MaterialApp.builder`: with no navigator above it, it
+  fails an assertion in a debug build. Put it around a scroll view, never in an item of a lazy list such as
+  `ListView.builder`: an item scrolled away takes its guard with it.
+- Guards on one page ask once, with the text of the deepest one that has unsaved changes. A back that would only close
+  a drawer or another local history entry closes it and asks nothing, and so does a back that something else on the
+  page takes: an open popover, a `NavigatorPopHandler` with an inner page to leave, or a `PopScope` of yours that
+  refuses.
+- A way out that closes a page asks for the changes in every navigator inside it too, in a page under another one or in
+  a hidden tab as well: once, and one Leave covers them all. Leaving an inner page asks only for what that page holds.
+  A Leave from the first page of a nested navigator closes the page around it, with no second alert.
+- In a modal layout of several pages (`ModalPages.push`) the guard asks only for a way out that closes its own page.
+  Esc, back, and the Back button leave the shown page: they ask when that page holds the changes, and Leave leaves that
+  page alone; a page below with changes stays as it was, with no alert. The close button, a drag, and a tap outside
+  close every page: they ask when any page holds changes, once, with the text of the topmost such page, and Leave
+  closes the whole modal. Put one guard on each page: a guard around the whole `ModalLayout` counts as on its
+  first page, so leaving a later page drops what was typed there with no alert. Your own `ModalPages.pop`
+  leaves a page with no alert.
+- **`UnsavedChangesController`** — set `hasUnsavedChanges = true` as the user edits and `hasUnsavedChanges = false`
+  once your app saved. A new value takes effect at once, so you may save and pop in the same turn. With nothing
+  unsaved every way out works as without the guard.
+
+  ```dart
+  final _changes = UnsavedChangesController();
+
+  Future<void> _save() async {
+    await saveProfile();
+    _changes.hasUnsavedChanges = false;
+  }
+
+  @override
+  void dispose() {
+    _changes.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) => UnsavedChangesGuard(
+    controller: _changes,
+    child: ProfileForm(
+      onChanged: () => _changes.hasUnsavedChanges = true,
+      onSave: _save,
+    ),
+  );
+  ```
+
+- **`confirmLeave()`** — the controller's answer for a router's own leave check: true to leave, false to stay. True at
+  once when nothing in the guard's page is unsaved, or with no guard on screen; else the guard's alert, one for the
+  guard and the router together. An alert that already shows, of any guard, gives its answer.
+  With `go_router`, wire it on the guarded route:
+
+  ```dart
+  GoRoute(
+    path: '/profile',
+    onExit: (context, state) => _changes.confirmLeave(),
+    builder: (context, state) => ProfilePage(changes: _changes),
+  )
+  ```
+
+  Set `hasUnsavedChanges = false` before you pop or move on: a router's check runs on your own pop too. In a web app
+  with `go_router`, this check is what catches the browser's back button; with no router the guard asks by itself.
+  `auto_route` has no leave check, so nothing asks when a page is left by another address or the browser's back.
+
+  A modal over the page closes with it, and the page's controller knows nothing of the changes in the modal. When the
+  modal has a guard, check its controller too; one Leave answers both:
+
+  ```dart
+  onExit: (context, state) async =>
+      await _modalChanges.confirmLeave() && await _changes.confirmLeave(),
+  ```
+
+- **Browser tab** — on the web, while anything is unsaved, closing or reloading the tab, or going to another site,
+  shows the browser's own question. Its text is the browser's and no app can change it, and `title` and the other texts
+  do not reach it. With nothing unsaved the guard leaves no listener on the browser.
+- **Desktop app** — while anything is unsaved, closing the last window on Windows or Linux, or quitting on macOS, keeps
+  the app and opens the alert, one for all guards. Leave closes the app once the alert is gone, unless a
+  `didRequestAppExit` of yours refuses; the next close then asks again. The red button of a macOS window asks only with
+  the runner lines in [setup.md](setup.md#ask-before-the-macos-window-closes), and a Linux app needs
+  [its own lines](setup.md#close-a-linux-app-without-a-crash) to end cleanly. The macOS quit and the Linux close were
+  tried only in a test app of its own, not with this package's code; the alert on Windows and the macOS runner lines
+  have not been tried on a real window at all.
+- **A whole form** — copy the example app's multi-step form recipe, `apps/example/lib/membership/`: four steps on
+  `go_router`, each with its own address, under one guard and one leave check, with a draft that is saved as the user
+  goes, survives a reload, and is deleted on Start over or an accepted form; a sign-out deletes the device's part and
+  keeps the server's.
+  - Copy `membership_flow.dart`, `membership_draft.dart`, `membership_pages.dart`, and `membership_recipe.dart`. Leave
+    out `membership_demo.dart`, and write your own server in place of `membership_server_stand_in.dart`, with the same
+    calls and errors.
+  - In your copy of `membership_recipe.dart`, drop what comes from the example app: `font_licenses.dart`,
+    `LeaveCheckedRecipe`, `MembershipStandInScope`, and the `footer`s.
+  - Add the packages `go_router`, `shared_preferences`, and, from the SDK, `flutter_web_plugins`.
+  - The recipe's start page lists what your app adds: your server, your sign-in and sign-out, a privacy notice, the
+    `onExit` line, and the macOS and Linux runner lines. The header of `membership_server_stand_in.dart` lists what a
+    real server does.
+
+**Key props:** `controller` and `child`, both required; `title`, `description`, `leaveLabel`, and `stayLabel`, each
+null for the built-in English or Thai text. An empty text fails an assertion in a debug build.
+
+**Limits:**
+
+- Your own `Navigator.pop` closes the page with no alert, saved or not, unless a router's leave check asks.
+- While changes are unsaved, an iOS swipe from the screen edge moves nothing and opens no alert. Draw a back
+  button on the page: it asks, and on iOS nothing else leaves the page.
+- A drag down on Flutter's `showCupertinoSheet` closes the sheet with no alert, since the sheet asks no guard: pass
+  `enableDrag: false`.
+- On Windows, Leave on the app's first page closes the alert and nothing else, since `SystemNavigator.pop` does nothing
+  there; closing the window works.
+- A minimized or hidden desktop window stays as it is, and the alert waits in it until the user opens it. On macOS the
+  runner lines are there to bring the window to the front; that has not been tried on a real window yet.
+- Some browsers, mostly on phones, close the tab with no question, and so does a tab the user never clicked or typed in.
+
+**Slots:** `child` alone; the guard paints nothing.
+
+**Responsive props:** —
+
+**Accessibility:** The child reads as without the guard. The alert is an alert modal: a screen reader reads it as an
+alert dialog, and focus returns to where it was after Stay.
+
+**Related:** [Alert modal](#alert-modal).
+
 ## Spinner
 
 **When to use and not:** Show that one piece of work runs beside the element it belongs to, such as an upload or a
@@ -1271,8 +1403,14 @@ belongs on `StratumAlert` or `StratumAlertModal`.
 - **Stacking** — buttons that do not fit one row stack at full width, the primary one on top.
 - **Close** — `onClose:` draws a close button at the top end; left out, none shows. A press moves focus to the next
   control outside the card, else the previous one, then calls `onClose`. The card never hides itself: the app removes
-  it. `closeLabel:` is the button's spoken name, else the built-in "Close"; it must not be empty. Over media at the end
-  or top, the button sits on a dark disc.
+  it. `closeLabel:` is the button's spoken name, else the built-in "Close"; it must not be empty.
+- **Close over media** — over media at the end or top, the button takes the look of what lies under it, with no
+  `MediaGround` from the app: a black X on a faint fill where the media is bright, a white X on a strong fill anywhere
+  else, and the strong one while a `StratumImage` or `StratumVideo` loads or has failed, or while the media has drawn
+  nothing. What an `Image`'s own loading or error builder draws is read as the media. Focused, it shows a white and a
+  black ring line. `closeButtonStyle:` (`StratumModalCloseButtonCustomStyle`) is the button's own style, off
+  media too; a color set there wins, and you answer for its contrast. An opaque `background` takes none of the look, so
+  the X has the color it has off media.
 - **Screen reader** — the title reads as a heading, then the description, `content:`, and the buttons; the close button
   reads last, as Tab reaches it. A `media:` widget reads as its own semantics say, so give one that shows the feature a
   label.

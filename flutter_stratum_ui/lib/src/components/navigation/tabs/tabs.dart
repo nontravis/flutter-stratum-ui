@@ -1,5 +1,4 @@
-import 'dart:math' as math;
-
+import 'package:flutter/foundation.dart';
 import 'package:flutter/rendering.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_falmodel/flutter_falmodel.dart';
@@ -21,6 +20,8 @@ import 'package:flutter_stratum_ui/src/components/navigation/tabs/tab_close.dart
 import 'package:flutter_stratum_ui/src/components/navigation/tabs/tab_part.dart';
 import 'package:flutter_stratum_ui/src/components/navigation/tabs/tabs_indicator.dart';
 import 'package:flutter_stratum_ui/src/components/navigation/tabs/tabs_keys.dart';
+import 'package:flutter_stratum_ui/src/components/navigation/tabs/tabs_press_guard.dart';
+import 'package:flutter_stratum_ui/src/components/navigation/tabs/tabs_scroll.dart';
 import 'package:flutter_stratum_ui/src/extensions/context_extension.dart';
 import 'package:flutter_stratum_ui/src/themes/constant/widget_size.dart';
 import 'package:flutter_stratum_ui/src/themes/theme.dart';
@@ -156,6 +157,14 @@ class _StratumTabsState extends State<StratumTabs>
   late final AnimationController _slide;
   List<GlobalKey> _tabKeys = [];
   final FocusNode _focus = FocusNode(debugLabel: 'StratumTabs');
+  final GlobalKey _stripKey = GlobalKey();
+  late final TabsPressGuard _pressGuard = TabsPressGuard(
+    canScroll: () => _scroll.hasClients && _scroll.position.maxScrollExtent > 0,
+  );
+  late final TabsScrollController _scroll = TabsScrollController(
+    middleOf: _middleOf,
+    onRevealDue: _scheduleBarReveal,
+  );
   bool _hasFocus = false;
   bool _isRingRevealPending = false;
 
@@ -167,7 +176,6 @@ class _StratumTabsState extends State<StratumTabs>
       value: _selectedIndexOf(widget).toDouble(),
     );
     FocusVisibility.instance.addListener(_onFocusVisibility);
-    _scheduleReveal(animate: false);
   }
 
   @override
@@ -176,7 +184,13 @@ class _StratumTabsState extends State<StratumTabs>
     final resized = oldWidget.items.length != widget.items.length;
     if (resized || _selectedIndexOf(oldWidget) != _selectedIndexOf(widget)) {
       _moveIndicator(jump: resized);
-      _scheduleReveal();
+      // A list that only grows or shrinks round the same tab changes the
+      // bar's size, which the scroll position answers for, unless the ring
+      // shows: a keyboard user must see the focus.
+      if (_selectsAnotherTab(oldWidget) ||
+          resized && _hasFocus && FocusVisibility.instance.value) {
+        _scheduleReveal();
+      }
     } else if (widget.style == StratumTabsStyle.outline &&
         oldWidget.style != widget.style) {
       // Ends a slide in flight: an outline mark never lies between two tabs.
@@ -189,7 +203,25 @@ class _StratumTabsState extends State<StratumTabs>
     FocusVisibility.instance.removeListener(_onFocusVisibility);
     _slide.dispose();
     _focus.dispose();
+    _pressGuard.dispose();
+    _scroll.dispose();
     super.dispose();
+  }
+
+  /// Whether the selection moved from the tab [oldWidget] selected to another
+  /// one; a list of another length can give the same tab another index, told
+  /// by a label that occurs once in each list.
+  bool _selectsAnotherTab(StratumTabs oldWidget) {
+    final before = _selectedIndexOf(oldWidget);
+    final after = _selectedIndexOf(widget);
+    if (oldWidget.items.length == widget.items.length) return before != after;
+    if (oldWidget.items.isEmpty || widget.items.isEmpty) return true;
+    final label = widget.items[after].label;
+    bool occursOnce(List<StratumTabItem> items) =>
+        items.where((item) => item.label == label).length == 1;
+    return oldWidget.items[before].label != label ||
+        !occursOnce(oldWidget.items) ||
+        !occursOnce(widget.items);
   }
 
   /// The slide of the indicator and of the scroll to the selected tab: the
@@ -217,47 +249,87 @@ class _StratumTabsState extends State<StratumTabs>
 
   /// Shows the selected tab after it moves: in the page too while the focus
   /// ring shows, else in the bar's own scroll view alone.
-  void _scheduleReveal({bool animate = true}) {
+  void _scheduleReveal() {
     if (_hasFocus && FocusVisibility.instance.value) {
       _scheduleShowRing();
     } else {
-      _scheduleBarReveal(animate: animate);
+      _scheduleBarReveal();
     }
   }
 
-  /// Scrolls the bar, after this frame lays out, just far enough to show the
-  /// selected tab; the page around it never moves.
-  void _scheduleBarReveal({bool animate = true}) {
+  /// Scrolls the bar, after this frame lays out, to bring the selected tab to
+  /// its middle; the page around it never moves.
+  void _scheduleBarReveal() {
+    // A bar the person lets go of draws no frame on its own.
+    WidgetsBinding.instance.ensureVisualUpdate();
     WidgetsBinding.instance.addPostFrameCallback((_) {
-      if (mounted) _revealInBar(animate: animate);
+      if (mounted) _revealInBar();
     });
   }
 
-  void _revealInBar({required bool animate}) {
+  /// The offset that puts the selected tab in the middle of [position], from
+  /// what the strip laid out; null before it has the tab.
+  double? _middleOf(ScrollPosition position) {
+    final strip = _stripKey.currentContext?.findRenderObject();
+    final selected = _selectedIndexOf(widget);
+    if (strip is! RenderTabsStrip || selected >= strip.paintedRects.length) {
+      return null;
+    }
+    final center = strip.paintedRects[selected].center;
+    final along = switch (position.axisDirection) {
+      AxisDirection.down => center.dy,
+      AxisDirection.up => strip.laidOutSize.height - center.dy,
+      AxisDirection.right => center.dx,
+      AxisDirection.left => strip.laidOutSize.width - center.dx,
+    };
+    return along - position.viewportDimension / 2;
+  }
+
+  /// Brings the selected tab to the middle of a bar that scrolls, as far as
+  /// the bar's two ends allow. With [inPage], the scroll views around the bar
+  /// also show that tab, where the bar's scroll leaves it.
+  void _revealInBar({bool inPage = false}) {
     final selected = _selectedIndexOf(widget);
     final tab = selected < _tabKeys.length
         ? _tabKeys[selected].currentContext
         : null;
     final object = tab?.findRenderObject();
     if (tab == null || object == null || !tab.mounted) return;
-    final scrollable = Scrollable.maybeOf(tab);
     final viewport = RenderAbstractViewport.maybeOf(object);
-    if (scrollable == null || viewport == null) return;
-    final position = scrollable.position;
-    // The offsets that put the tab at the viewport's start and at its end
-    // bound the offsets that show it whole.
-    final atStart = viewport.getOffsetToReveal(object, 0).offset;
-    final atEnd = viewport.getOffsetToReveal(object, 1).offset;
-    final lowest = math.min(atStart, atEnd);
-    final highest = math.max(atStart, atEnd);
-    if (position.pixels >= lowest && position.pixels <= highest) return;
-    final motion = animate ? _motionOf(context) : AnimationStyle.noAnimation;
-    position.ensureVisible(
-      object,
-      alignment: position.pixels < lowest ? 1 : 0,
-      duration: motion.duration ?? Duration.zero,
-      curve: motion.curve ?? Curves.easeInOutSine,
+    final position = _scroll.hasClients ? _scroll.position : null;
+    if (viewport == null || position is! TabsScrollPosition) return;
+    final middle = _middleOf(position);
+    if (middle == null) return;
+    final offset = clampDouble(
+      middle,
+      position.minScrollExtent,
+      position.maxScrollExtent,
     );
+    final motion = _motionOf(context);
+    final duration = motion.duration ?? Duration.zero;
+    final curve = motion.curve ?? Curves.easeInOutSine;
+    if (inPage) {
+      final now = MatrixUtils.transformRect(
+        object.getTransformTo(viewport),
+        object.paintBounds,
+      );
+      final shift = position.pixels - offset;
+      // Asked of the viewport itself, so the bar's own offset stays put.
+      viewport.showOnScreen(
+        rect: now.shift(switch (position.axisDirection) {
+          AxisDirection.down => Offset(0, shift),
+          AxisDirection.up => Offset(0, -shift),
+          AxisDirection.right => Offset(shift, 0),
+          AxisDirection.left => Offset(-shift, 0),
+        }),
+        duration: duration,
+        curve: curve,
+      );
+    }
+    position.place(offset, duration: duration, curve: curve);
+    // A scroll by code shuts the tabs to the pointer until it ends, which
+    // would drop the next click of a person walking along the bar.
+    position.context.setIgnorePointer(false);
   }
 
   void _onFocusChange(bool hasFocus) {
@@ -266,7 +338,7 @@ class _StratumTabsState extends State<StratumTabs>
   }
 
   /// Scrolls the bar and every scroll view around it, after this frame lays
-  /// out, just far enough to show the selected tab, where the ring paints.
+  /// out, to show the selected tab, where the ring paints.
   ///
   /// Focus traversal scrolls the page to an edge of the whole bar, which can
   /// leave that tab off screen. Calls within one frame scroll once.
@@ -281,25 +353,8 @@ class _StratumTabsState extends State<StratumTabs>
       // Checked here, not at scheduling: the focus and the ring can change
       // before this frame ends, and a focus change may still be pending.
       FocusManager.instance.applyFocusChangesIfNeeded();
-      if (!_hasFocus || !FocusVisibility.instance.value) {
-        _revealInBar(animate: true);
-        return;
-      }
-      final selected = _selectedIndexOf(widget);
-      if (selected >= _tabKeys.length) return;
-      final motion = _motionOf(context);
-      _tabKeys[selected].currentContext?.findRenderObject()?.showOnScreen(
-        duration: motion.duration ?? Duration.zero,
-        curve: motion.curve ?? Curves.easeInOutSine,
-      );
+      _revealInBar(inPage: _hasFocus && FocusVisibility.instance.value);
     });
-  }
-
-  /// Shows the selected tab again when the bar's viewport changes size,
-  /// which can cut it off.
-  bool _onViewportResize(SizeChangedLayoutNotification notification) {
-    _scheduleBarReveal();
-    return true;
   }
 
   /// Closes the tab at [index]: calls `onClose`, then `onSelected` with the
@@ -467,87 +522,92 @@ class _StratumTabsState extends State<StratumTabs>
                 ),
                 // The scroll view takes no Tab stop: the bar's one Focus is
                 // the stop. It scrolls only while the tabs outgrow the bar.
-                child: NotificationListener<SizeChangedLayoutNotification>(
-                  onNotification: _onViewportResize,
-                  child: SizeChangedLayoutNotifier(
-                    child: ScrollViewBox(
-                      focusable: false,
-                      axis: axis,
-                      // A sideways bar would cover the selected tab's mark.
-                      showScrollbar: vertical ? null : false,
-                      builder: (context, controller, padding) =>
-                          SingleChildScrollView(
-                            scrollDirection: axis,
-                            controller: controller,
-                            child: Semantics(
-                              container: true,
-                              role: onSelected == null
-                                  ? SemanticsRole.none
-                                  : SemanticsRole.tabBar,
-                              child: TabsStrip(
-                                axis: axis,
-                                gap: _tabGapOf(
-                                  theme,
-                                  fit.step,
-                                  metrics,
-                                  style,
-                                  vertical: vertical,
-                                ),
-                                position: _slide,
-                                indicator: AnimatedBuilder(
-                                  animation: _slide,
-                                  builder: (context, _) => TabsIndicator(
-                                    tabsStyle: style,
-                                    step: fit.step,
-                                    metrics: metrics,
-                                    position: _slide.value
-                                        .clamp(0, count - 1)
-                                        .toDouble(),
-                                    count: count,
-                                    direction: widget.direction,
-                                  ),
-                                ),
-                                tabs: [
-                                  for (final (index, item)
-                                      in widget.items.indexed)
-                                    CloseHitRedirect(
-                                      child: TabPart(
-                                        key: _tabKeys[index],
-                                        label: item.label,
-                                        step: fit.step,
-                                        tabsStyle: style,
-                                        iconPosition: widget.iconPosition,
-                                        direction: widget.direction,
-                                        metrics: metrics,
-                                        index: index,
-                                        count: count,
-                                        positionLabel: positions[index],
-                                        height: fit.height,
-                                        selected: index == selected,
-                                        focused: ringShows && index == selected,
-                                        closable: item.closable,
-                                        showLabel: item.showLabel,
-                                        semanticsLabel: item.semanticsLabel,
-                                        badge: item.badge,
-                                        icon: item.icon,
-                                        state: item.disabled
-                                            ? FullWidgetState.disabled
-                                            : FullWidgetState.normal,
-                                        onTap: onSelected == null
-                                            ? null
-                                            : () => onSelected(index),
-                                        onClose: onClose == null
-                                            ? null
-                                            : () => closeTab(index),
-                                        closeLabel: closeLabel,
-                                      ),
-                                    ),
-                                ],
+                child: ScrollViewBox(
+                  focusable: false,
+                  controller: _scroll,
+                  axis: axis,
+                  // A sideways bar would cover the selected tab's mark.
+                  showScrollbar: vertical ? null : false,
+                  builder: (context, controller, padding) =>
+                      SingleChildScrollView(
+                        scrollDirection: axis,
+                        controller: controller,
+                        child: Semantics(
+                          container: true,
+                          role: onSelected == null
+                              ? SemanticsRole.none
+                              : SemanticsRole.tabBar,
+                          child: Listener(
+                            onPointerDown: _pressGuard.addPointer,
+                            child: TabsStrip(
+                              key: _stripKey,
+                              axis: axis,
+                              gap: _tabGapOf(
+                                theme,
+                                fit.step,
+                                metrics,
+                                style,
+                                vertical: vertical,
                               ),
+                              position: _slide,
+                              indicator: AnimatedBuilder(
+                                animation: _slide,
+                                builder: (context, _) => TabsIndicator(
+                                  tabsStyle: style,
+                                  step: fit.step,
+                                  metrics: metrics,
+                                  position: _slide.value
+                                      .clamp(0, count - 1)
+                                      .toDouble(),
+                                  count: count,
+                                  direction: widget.direction,
+                                ),
+                              ),
+                              tabs: [
+                                for (final (index, item)
+                                    in widget.items.indexed)
+                                  CloseHitRedirect(
+                                    child: TabPart(
+                                      key: _tabKeys[index],
+                                      label: item.label,
+                                      step: fit.step,
+                                      tabsStyle: style,
+                                      iconPosition: widget.iconPosition,
+                                      direction: widget.direction,
+                                      metrics: metrics,
+                                      index: index,
+                                      count: count,
+                                      positionLabel: positions[index],
+                                      height: fit.height,
+                                      selected: index == selected,
+                                      focused: ringShows && index == selected,
+                                      closable: item.closable,
+                                      showLabel: item.showLabel,
+                                      semanticsLabel: item.semanticsLabel,
+                                      badge: item.badge,
+                                      icon: item.icon,
+                                      state: item.disabled
+                                          ? FullWidgetState.disabled
+                                          : FullWidgetState.normal,
+                                      onTap: onSelected == null
+                                          ? null
+                                          : () {
+                                              if (index != selected) {
+                                                _pressGuard.tabSelected();
+                                              }
+                                              onSelected(index);
+                                            },
+                                      onClose: onClose == null
+                                          ? null
+                                          : () => closeTab(index),
+                                      closeLabel: closeLabel,
+                                    ),
+                                  ),
+                              ],
                             ),
                           ),
-                    ),
-                  ),
+                        ),
+                      ),
                 ),
               ),
             ),

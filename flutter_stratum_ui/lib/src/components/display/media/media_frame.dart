@@ -2,9 +2,12 @@ import 'dart:math' as math;
 
 import 'package:flutter_stratum_ui/src/animations/shared_element/shared_element_look.dart';
 import 'package:flutter_stratum_ui/src/components/common/ink_well.dart';
+import 'package:flutter_stratum_ui/src/components/common/layout/container_layout.dart';
 import 'package:flutter_stratum_ui/src/components/common/layout/stack_layout.dart';
 import 'package:flutter_stratum_ui/src/components/common/loading/loading_fraction.dart';
 import 'package:flutter_stratum_ui/src/components/common/loading/spinner_indeterminate.dart';
+import 'package:flutter_stratum_ui/src/components/common/media_ground/media_ground_picture.dart';
+import 'package:flutter_stratum_ui/src/components/common/media_ground/media_ground_scope.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/media/stratum_media_loading_look.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/media/stratum_media_metrics.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/media/stratum_media_ratio.dart';
@@ -48,7 +51,11 @@ const double _touchCloseInset = 12;
 /// the box clips it. A [placeholder] stands in for the empty and failed looks,
 /// and for the spinner look when no ThumbHash preview decodes; it takes no
 /// semantics, focus, or pointer.
-class MediaFrame extends StatelessWidget {
+/// The [closeButton] takes the media ground look of the picture under it,
+/// whatever ground the app lays around the box: the strong look while a given
+/// picture loads or once it failed, and over a [child]; no look with neither
+/// a picture nor a child.
+class MediaFrame extends StatefulWidget {
   const new({
     super.key,
     required this.ratio,
@@ -133,36 +140,58 @@ class MediaFrame extends StatelessWidget {
   final ThemeMode? themeMode;
 
   @override
+  State<MediaFrame> createState() => _MediaFrameState();
+}
+
+class _MediaFrameState extends State<MediaFrame> {
+  final _ground = MediaGroundPictureLink();
+
+  @override
   Widget build(BuildContext context) {
-    final theme = StratumTheme.of(context, themeMode: themeMode);
-    final custom = customStyle;
+    final theme = StratumTheme.of(context, themeMode: widget.themeMode);
+    final custom = widget.customStyle;
     final stepInset =
-        (metrics ?? StratumMediaMetrics.of(WidgetSize.medium)).closeInset;
+        (widget.metrics ?? StratumMediaMetrics.of(WidgetSize.medium))
+            .closeInset;
     final closeInset =
         custom?.closeInset ??
         (_tapTargetGrowth > 0
             ? math.max(stepInset, _touchCloseInset)
             : stepInset);
-    final preview = ThumbHashImage.tryParse(thumbHash);
-    final spinnerAboveChild = child != null;
+    final preview = ThumbHashImage.tryParse(widget.thumbHash);
+    final spinnerAboveChild = widget.child != null;
     final skeleton = SkeletonModeScope.isActive(context);
     final borderRadius =
         custom?.borderRadius ?? BorderRadius.circular(theme.radius.md);
+    final surface =
+        custom?.background ?? theme.color.background.defaults.surfaceLight;
     final box = StackLayout(
-      ratio: ratio.aspectOf(portrait: portrait),
+      ratio: widget.ratio.aspectOf(portrait: widget.portrait),
       style: WidgetStyle(
-        backgroundColor:
-            custom?.background ?? theme.color.background.defaults.surfaceLight,
+        // An opaque fill ends an app's ground for the child, and hides under
+        // the same fill of the picture part; a see-through one would add to it.
+        backgroundColor: surface.a >= 1 ? surface : null,
         borderRadius: borderRadius,
         clipBehavior: Clip.antiAlias,
       ),
       fit: StackFit.expand,
       children: [
-        if (skeleton)
-          SkeletonShape(radius: 0, themeMode: themeMode)
-        else
-          _picture(context, theme, preview, spinnerAboveChild),
-        if (child case final child?)
+        // Inside the clip, so no cut corner is read as a dark part.
+        MediaGroundPicture(
+          link: _ground,
+          child: ContainerLayout(
+            style: WidgetStyle(backgroundColor: surface),
+            child: skeleton
+                ? MediaGroundHold(
+                    child: SkeletonShape(
+                      radius: 0,
+                      themeMode: widget.themeMode,
+                    ),
+                  )
+                : _picture(context, theme, preview, spinnerAboveChild),
+          ),
+        ),
+        if (widget.child case final child?)
           // A host's own order stops here: the group below orders only the
           // close button (0) and the child's controls (1).
           FocusTraversalOrder(
@@ -186,7 +215,7 @@ class MediaFrame extends StatelessWidget {
     return SharedElementLook(
       borderRadius: borderRadius,
       fit: BoxFit.cover,
-      showsPicture: picture != null && !skeleton,
+      showsPicture: widget.picture != null && !skeleton,
       child: FocusTraversalGroup(
         policy: OrderedTraversalPolicy(),
         child: StackLayout(
@@ -194,13 +223,19 @@ class MediaFrame extends StatelessWidget {
           clipBehavior: Clip.none,
           children: [
             box,
-            if (closeButton case final button?)
+            if (widget.closeButton case final button?)
               PositionedDirectional(
                 top: inset,
                 end: inset,
                 child: FocusTraversalOrder(
                   order: const NumericFocusOrder(0),
-                  child: button,
+                  // Around the button alone: a child's own buttons keep
+                  // their look.
+                  child: MediaGroundScope(
+                    picture: widget.child == null ? _ground : null,
+                    isOn: widget.picture != null || widget.child != null,
+                    child: button,
+                  ),
                 ),
               ),
           ],
@@ -212,16 +247,16 @@ class MediaFrame extends StatelessWidget {
   /// How far the platform's minimum tap target extends the close button
   /// past its drawn side, on each side.
   double get _tapTargetGrowth {
-    final side = closeButtonSide;
+    final side = widget.closeButtonSide;
     if (side == null) return 0;
     return math.max(0, TapTargetSize.currentMinimum.shortestSide - side) / 2;
   }
 
-  /// The host's [placeholder] hidden from the screen reader, which the box's
-  /// own node already names, and out of the focus order and the pointer's
-  /// reach; null when none is given.
+  /// The host's [MediaFrame.placeholder] hidden from the screen reader, which
+  /// the box's own node already names, and out of the focus order and the
+  /// pointer's reach; null when none is given.
   Widget? get _standIn {
-    final stand = placeholder;
+    final stand = widget.placeholder;
     return stand == null
         ? null
         : IgnorePointer(
@@ -237,21 +272,24 @@ class MediaFrame extends StatelessWidget {
     ImageProvider? preview,
     bool spinnerAbove,
   ) {
-    final provider = picture;
+    final provider = widget.picture;
     if (provider == null) {
-      return loading
+      return widget.loading
           ? ExcludeSemantics(child: _loadingLook(preview, spinnerAbove))
-          : _standIn ?? emptyLook ?? const SizedBox.shrink();
+          : _standIn ?? widget.emptyLook ?? const SizedBox.shrink();
     }
     return CoverPicture(
       image: provider,
       fadeDuration: loadingFillDuration(context, theme.animation),
       fadeCurve: _fadeCurve(theme),
-      placeholderBuilder: (_) =>
-          ExcludeSemantics(child: _loadingLook(preview, spinnerAbove)),
-      errorBuilder: (_, _, _) => SharedElementLoadReport(
-        load: SharedElementLoad.failed,
-        child: _failed(spinnerAbove),
+      placeholderBuilder: (_) => MediaGroundHold(
+        child: ExcludeSemantics(child: _loadingLook(preview, spinnerAbove)),
+      ),
+      errorBuilder: (_, _, _) => MediaGroundHold(
+        child: SharedElementLoadReport(
+          load: SharedElementLoad.failed,
+          child: _failed(spinnerAbove),
+        ),
       ),
       // A flight's crossfade into the picture is the only fade at the
       // hand-off, so the picture a flight carries shows at once.
@@ -259,7 +297,7 @@ class MediaFrame extends StatelessWidget {
       pictureBuilder: (_, picture) => SharedElementLoadReport(
         load: SharedElementLoad.loaded,
         child: ExcludeSemantics(
-          child: loading
+          child: widget.loading
               ? EdgeMirroredBlur(filter: theme.blur.level4, child: picture)
               : picture,
         ),
@@ -279,14 +317,14 @@ class MediaFrame extends StatelessWidget {
   ) {
     final spinsWhileWaiting = _spinsWhileWaiting(preview);
     final waiting = spinsWhileWaiting ? _spinner() : _none;
-    final provider = picture;
+    final provider = widget.picture;
     if (provider != null && !spinsWhileWaiting && !_spinsOverFailure) {
       return _none;
     }
     return IgnorePointer(
       child: ExcludeSemantics(
         child: provider == null
-            ? (loading ? waiting : _none)
+            ? (widget.loading ? waiting : _none)
             : _PictureProbe(
                 image: provider,
                 loading: waiting,
@@ -301,12 +339,12 @@ class MediaFrame extends StatelessWidget {
   /// Whether the spinner shows while the picture is awaited: the spinner look,
   /// and no ThumbHash preview or placeholder in its place.
   bool _spinsWhileWaiting(ImageProvider? preview) =>
-      loadingLook == StratumMediaLoadingLook.spinner &&
+      widget.loadingLook == StratumMediaLoadingLook.spinner &&
       preview == null &&
-      placeholder == null;
+      widget.placeholder == null;
 
   /// Whether the spinner shows over a failed picture.
-  bool get _spinsOverFailure => loading;
+  bool get _spinsOverFailure => widget.loading;
 
   /// The curve of the theme's normal motion; a level built with no curve
   /// takes easeInOutSine.
@@ -314,9 +352,9 @@ class MediaFrame extends StatelessWidget {
       theme.animation.normal.curve ?? Curves.easeInOutSine;
 
   /// The placeholder, else the failed look, with the spinner centered over it
-  /// while [loading].
+  /// while [MediaFrame.loading].
   Widget _failed(bool spinnerAbove) {
-    final look = _standIn ?? failedLook ?? const SizedBox.shrink();
+    final look = _standIn ?? widget.failedLook ?? const SizedBox.shrink();
     if (!_spinsOverFailure || spinnerAbove) return look;
     return StackLayout(
       fit: StackFit.expand,
@@ -330,10 +368,10 @@ class MediaFrame extends StatelessWidget {
   /// The skeleton shimmer, or the spinner look. The shape's own corners stay
   /// square: the frame's clip rounds them.
   Widget _loadingLook(ImageProvider? preview, bool spinnerAbove) =>
-      switch (loadingLook) {
+      switch (widget.loadingLook) {
         StratumMediaLoadingLook.skeleton => SkeletonShape(
           radius: 0,
-          themeMode: themeMode,
+          themeMode: widget.themeMode,
         ),
         StratumMediaLoadingLook.spinner => _spinnerLook(preview, spinnerAbove),
       };
@@ -342,8 +380,8 @@ class MediaFrame extends StatelessWidget {
     child: StratumSpinnerIndeterminate(
       size: WidgetSize.large,
       colored: false,
-      metrics: spinnerMetrics,
-      themeMode: themeMode,
+      metrics: widget.spinnerMetrics,
+      themeMode: widget.themeMode,
     ),
   );
 

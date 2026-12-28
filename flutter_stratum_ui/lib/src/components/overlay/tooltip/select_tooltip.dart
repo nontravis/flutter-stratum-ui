@@ -11,6 +11,7 @@ import 'package:flutter_stratum_ui/src/components/common/keyboard_shortcuts/shor
 import 'package:flutter_stratum_ui/src/components/common/l10n/built_in_labels.dart';
 import 'package:flutter_stratum_ui/src/components/common/l10n/stratum_labels.dart';
 import 'package:flutter_stratum_ui/src/components/common/layout/container_layout.dart';
+import 'package:flutter_stratum_ui/src/components/common/media_ground/media_ground_end.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/button/stratum_button_style.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/keyboard_shortcuts/stratum_keyboard_shortcut.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/menu/stratum_menu_item.dart';
@@ -356,17 +357,19 @@ class _StratumSelectTooltipState extends State<StratumSelectTooltip> {
         width: _strokeWidth,
       ),
     );
-    return DecoratedBox(
-      decoration: ShapeDecoration(
-        color: theme.color.background.control.tooltip,
-        shape: shape,
-        shadows: theme.shadow.level3,
-      ),
-      child: ContainerLayout(
-        style: WidgetStyle(
-          padding: EdgeInsetsDirectional.all(padding).add(shape.dimensions),
+    return MediaGroundEnd(
+      child: DecoratedBox(
+        decoration: ShapeDecoration(
+          color: theme.color.background.control.tooltip,
+          shape: shape,
+          shadows: theme.shadow.level3,
         ),
-        child: child,
+        child: ContainerLayout(
+          style: WidgetStyle(
+            padding: EdgeInsetsDirectional.all(padding).add(shape.dimensions),
+          ),
+          child: child,
+        ),
       ),
     );
   }

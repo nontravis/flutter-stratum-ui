@@ -292,11 +292,11 @@ class _StratumNumberInputState extends State<StratumNumberInput> {
     final style = switch (step) {
       WidgetSize.extraTiny ||
       WidgetSize.tiny ||
-      WidgetSize.small => StratumTextStyle.body.s12,
-      WidgetSize.medium => StratumTextStyle.body.s14,
+      WidgetSize.small => StratumTextStyle.body.s12.colorPrimary,
+      WidgetSize.medium => StratumTextStyle.body.s14.colorPrimary,
       WidgetSize.large ||
       WidgetSize.huge ||
-      WidgetSize.extraHuge => StratumTextStyle.body.s16,
+      WidgetSize.extraHuge => StratumTextStyle.body.s16.colorPrimary,
     };
     return NumberEditor(
       key: _editor,

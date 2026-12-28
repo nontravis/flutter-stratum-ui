@@ -625,7 +625,7 @@ class _StratumDropdownState<T extends Object>
         ),
         child: Text(
           _requiredMark,
-          style: metrics.requiredMarkStyle
+          style: metrics.requiredMarkStyle.colorPrimary
               .build(context)
               .copyWith(
                 color: StratumTheme.of(context).color.text.defaults.secondary,

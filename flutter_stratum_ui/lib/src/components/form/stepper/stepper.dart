@@ -361,11 +361,11 @@ class _StratumStepperState extends State<StratumStepper> {
     final style = switch (step) {
       WidgetSize.extraTiny ||
       WidgetSize.tiny ||
-      WidgetSize.small => StratumTextStyle.body.s12,
-      WidgetSize.medium => StratumTextStyle.body.s14,
+      WidgetSize.small => StratumTextStyle.body.s12.colorPrimary,
+      WidgetSize.medium => StratumTextStyle.body.s14.colorPrimary,
       WidgetSize.large ||
       WidgetSize.huge ||
-      WidgetSize.extraHuge => StratumTextStyle.body.s18,
+      WidgetSize.extraHuge => StratumTextStyle.body.s18.colorPrimary,
     };
     final canRemove = _isDeleteMode && !_isReadOnly;
     final labels = builtInLabelsOf(context);

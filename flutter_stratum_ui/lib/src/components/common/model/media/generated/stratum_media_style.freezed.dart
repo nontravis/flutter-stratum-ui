@@ -23,8 +23,10 @@ mixin _$StratumMediaStyle {
  TextStyle? get labelStyle;/// The space between the placeholder icon and its label in logical px.
  double? get gap;/// The distance from the box's top-end corner to the close button in
 /// logical px.
- double? get closeInset;/// The close button's own look, laid over its default shaded look; each
-/// field left null keeps the default.
+ double? get closeInset;/// The close button's own look, laid over the one it takes from the
+/// picture under it; each field left null keeps that one. An opaque
+/// background with no foreground draws an on-color X. A color set here
+/// answers for its own contrast.
  StratumIconButtonCustomStyle? get closeButton;
 /// Create a copy of StratumMediaStyle
 /// with the given fields replaced by the non-null parameter values.
@@ -130,8 +132,10 @@ class _StratumMediaStyle implements StratumMediaStyle {
 /// The distance from the box's top-end corner to the close button in
 /// logical px.
 @override final  double? closeInset;
-/// The close button's own look, laid over its default shaded look; each
-/// field left null keeps the default.
+/// The close button's own look, laid over the one it takes from the
+/// picture under it; each field left null keeps that one. An opaque
+/// background with no foreground draws an on-color X. A color set here
+/// answers for its own contrast.
 @override final  StratumIconButtonCustomStyle? closeButton;
 
 /// Create a copy of StratumMediaStyle

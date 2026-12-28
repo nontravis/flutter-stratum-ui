@@ -1,6 +1,5 @@
 import 'dart:math';
 
-import 'package:flutter/gestures.dart' show HitTestTarget;
 import 'package:flutter/rendering.dart';
 import 'package:flutter/widgets.dart';
 import 'package:flutter_stratum_ui/src/components/common/tap_target_padding.dart';
@@ -88,11 +87,11 @@ class RenderHitOnlyRegion extends RenderProxyBox {
     );
     final own = _pathAt(position);
     if (own.isNotEmpty &&
-        !_isAncestorOrSelf(own.first.target, candidates.first.surface)) {
+        !isAncestorOrSelf(own.first.target, candidates.first.surface)) {
       return null;
     }
     for (final (:surface, :box) in candidates) {
-      if (own.isNotEmpty && !_isAncestorOrSelf(own.first.target, surface)) {
+      if (own.isNotEmpty && !isAncestorOrSelf(own.first.target, surface)) {
         continue;
       }
       final projected = Offset(
@@ -111,13 +110,6 @@ class RenderHitOnlyRegion extends RenderProxyBox {
     final scratch = BoxHitTestResult();
     super.hitTest(scratch, position: position);
     return scratch.path.toList();
-  }
-
-  static bool _isAncestorOrSelf(HitTestTarget target, RenderObject surface) {
-    for (RenderObject? node = surface; node != null; node = node.parent) {
-      if (identical(node, target)) return true;
-    }
-    return false;
   }
 
   /// Keeps a projected point inside its box, whose far edges do not hold it.

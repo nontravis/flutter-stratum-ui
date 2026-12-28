@@ -2568,17 +2568,21 @@ final class StratumAssetTokens {
   final StratumThemeAsset? logo;
 }
 
-/// The `opacity` tokens, each from 0 to 1.
+/// The `opacity` tokens, each from 0 to 1, `media-plate` from 0.54.
 final class StratumOpacityTokens {
   StratumOpacityTokens.fromMap(Map<String, double> opacity)
     : disabled = _opacity(opacity, 'disabled'),
-      scrim = _opacity(opacity, 'scrim');
+      scrim = _opacity(opacity, 'scrim'),
+      mediaPlate = _opacity(opacity, 'media-plate');
 
   /// `opacity.disabled`
   final double disabled;
 
   /// `opacity.scrim`
   final double scrim;
+
+  /// `opacity.media-plate`
+  final double mediaPlate;
 }
 
 /// The `border` tokens: widths in logical pixels.

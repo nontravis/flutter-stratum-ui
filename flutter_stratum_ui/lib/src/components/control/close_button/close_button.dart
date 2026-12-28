@@ -136,6 +136,7 @@ class _StratumCloseButtonState extends State<StratumCloseButton> {
         semanticLabel: widget.semanticLabel,
         tooltip: widget.tooltip,
         look: buttonLookOf(widget.style, tokens),
+        isShaded: widget.style == StratumButtonStyle.shaded,
         restForeground: glyph.rest,
         activeForeground: glyph.active,
         content: (context, foreground, glyphSide) =>

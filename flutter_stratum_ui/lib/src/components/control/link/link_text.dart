@@ -201,6 +201,7 @@ class StratumLinkText extends StratumStatelessWidget {
   double _lineHeight(BuildContext context, WidgetSize step) {
     final words = StratumTextStyle.body
         .size(StratumLinkTextMetrics.of(step).textSize.value)
+        .colorPrimary
         .build(context);
     return words.fontSize! * (words.height ?? 1);
   }
