@@ -698,14 +698,7 @@ void main() {
   testWidgets('the high contrast states show a clip that failed', (
     tester,
   ) async {
-    await openAccessibilityScenario<MediaViewer>(
-      tester,
-      _page,
-      StoryNames.highContrast,
-    );
-    for (var i = 0; i < 10; i++) {
-      await tester.pump(_frame);
-    }
+    await _openViewersOfAccessibility(tester);
 
     final viewer = find.byWidgetPredicate(
       (widget) => widget is MediaViewer && widget.startFirstClip,
