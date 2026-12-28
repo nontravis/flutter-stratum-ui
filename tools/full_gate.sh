@@ -96,11 +96,13 @@ main() {
 
   local lint=(tools/lint_gate.sh)
   local elek_main=(tools/elek_gate.sh flutter_stratum_ui)
-  local elek_media=(tools/elek_gate.sh flutter_stratum_ui_media_actions)
+  local elek_media_actions=(tools/elek_gate.sh flutter_stratum_ui_media_actions)
+  local elek_media=(tools/elek_gate.sh flutter_stratum_ui_media)
   local elek_widgetbook=(tools/elek_gate.sh apps/widgetbook)
   if [[ "${no_cache}" == true ]]; then
     lint+=(--no-cache)
     elek_main+=(--no-cache)
+    elek_media_actions+=(--no-cache)
     elek_media+=(--no-cache)
     elek_widgetbook+=(--no-cache)
   fi
@@ -116,8 +118,10 @@ main() {
   # Outside the lint run: it imports the main package's barrel, as an app does.
   run_step "${root}" "analyze media_actions" \
     flutter_stratum_ui_media_actions flutter analyze
+  run_step "${root}" "analyze media" flutter_stratum_ui_media flutter analyze
   run_step "${root}" "elek flutter_stratum_ui" . "${elek_main[@]}"
-  run_step "${root}" "elek media_actions" . "${elek_media[@]}"
+  run_step "${root}" "elek media_actions" . "${elek_media_actions[@]}"
+  run_step "${root}" "elek media" . "${elek_media[@]}"
   run_step "${root}" "elek widgetbook" . "${elek_widgetbook[@]}"
   # These apps do not depend on elek, so each run tests every file.
   local app
@@ -137,6 +141,8 @@ main() {
     apps/widgetbook test_browser_only_files "${chrome[@]}"
   run_step "${root}" "chrome media_actions browser-only" \
     flutter_stratum_ui_media_actions test_browser_only_files "${chrome[@]}"
+  run_step "${root}" "chrome media browser-only" \
+    flutter_stratum_ui_media test_browser_only_files "${chrome[@]}"
   # The package analyze excludes this tool: it needs xml ^6, the package ^7.
   run_step "${root}" "analyze icons tool" \
     flutter_stratum_ui/tools/icons dart analyze
