@@ -32,17 +32,17 @@ const _phone = Size(400, 800);
 const _wide = Size(1000, 800);
 
 /// The four show calls, the adaptive one at both of its looks.
-const _calls = <(String, ModalLayoutType?, Size)>[
+const _calls = <(String, ModalLayoutStyle?, Size)>[
   ('auto at 400 px', null, _phone),
   ('auto at 1000 px', null, _wide),
-  ('sheet', ModalLayoutType.bottomSheet, _phone),
-  ('float', ModalLayoutType.floating, _phone),
-  ('center', ModalLayoutType.modal, _wide),
+  ('sheet', ModalLayoutStyle.bottomSheet, _phone),
+  ('float', ModalLayoutStyle.float, _phone),
+  ('center', ModalLayoutStyle.modal, _wide),
 ];
 
-const _sheetCalls = <(String, ModalLayoutType)>[
-  ('sheet', ModalLayoutType.bottomSheet),
-  ('float', ModalLayoutType.floating),
+const _sheetCalls = <(String, ModalLayoutStyle)>[
+  ('sheet', ModalLayoutStyle.bottomSheet),
+  ('float', ModalLayoutStyle.float),
 ];
 
 /// A modal opened over a page whose one button fills it.
@@ -70,7 +70,7 @@ Widget _alert({
 
 Future<_Shown> _open(
   WidgetTester tester, {
-  required ModalLayoutType? type,
+  required ModalLayoutStyle? type,
   required Size size,
   required WidgetBuilder builder,
   bool dismissOnTapOutside = true,
@@ -210,17 +210,17 @@ void _expectName(SemanticsData node, String label, SemanticsRole role) {
   expect(node.role, role);
 }
 
-String _builtInLabel(WidgetTester tester, ModalLayoutType? type, Size size) {
+String _builtInLabel(WidgetTester tester, ModalLayoutStyle? type, Size size) {
   final labels = builtInLabelsOf(tester.element(find.byType(ModalLayout)));
   final isCentered =
-      type == ModalLayoutType.modal || (type == null && size == _wide);
+      type == ModalLayoutStyle.modal || (type == null && size == _wide);
   return isCentered ? labels.dialogLabel : labels.sheetLabel;
 }
 
-const _loadingCalls = <(String, ModalLayoutType, Size)>[
-  ('sheet', ModalLayoutType.bottomSheet, _phone),
-  ('float', ModalLayoutType.floating, _phone),
-  ('center', ModalLayoutType.modal, _wide),
+const _loadingCalls = <(String, ModalLayoutStyle, Size)>[
+  ('sheet', ModalLayoutStyle.bottomSheet, _phone),
+  ('float', ModalLayoutStyle.float, _phone),
+  ('center', ModalLayoutStyle.modal, _wide),
 ];
 
 /// An alert with a button in each slot, loading while [loading] holds; the
@@ -307,7 +307,7 @@ Future<void> _tabTo(WidgetTester tester, String label) async {
 /// Opens a dialog with one button over the open modal.
 Future<void> _openDialog(WidgetTester tester) => showModalByType<void>(
   tester.element(find.byType(ModalLayout)),
-  ModalLayoutType.modal,
+  ModalLayoutStyle.modal,
   builder: (_) => StratumAlertModal(
     title: 'Could not delete the file',
     description: 'Try again.',
@@ -409,7 +409,7 @@ void main() {
       ) async {
         // Only a centered modal draws the button; a sheet takes Esc instead.
         final isCentered =
-            type == ModalLayoutType.modal || (type == null && size == _wide);
+            type == ModalLayoutStyle.modal || (type == null && size == _wide);
         Future<void> close(WidgetTester tester) async {
           if (!isCentered) return _esc(tester);
           expect(find.byIcon(PhosphorIconsRegular.x), findsOneWidget);
@@ -499,7 +499,7 @@ void main() {
     testWidgets('puts focus back on the opener after each way of closing the '
         '$name call', (tester) async {
       final isCentered =
-          type == ModalLayoutType.modal || (type == null && size == _wide);
+          type == ModalLayoutStyle.modal || (type == null && size == _wide);
       Future<void> close(WidgetTester tester) async {
         await tester.tap(find.byIcon(PhosphorIconsRegular.x));
         await tester.pumpAndSettle();
@@ -544,7 +544,7 @@ void main() {
     for (final (height, closes) in [(1200.0, true), (48.0, false)]) {
       final shown = await _open(
         tester,
-        type: ModalLayoutType.bottomSheet,
+        type: ModalLayoutStyle.bottomSheet,
         size: _phone,
         builder: (_) =>
             _alert(dismissOnTapOutside: true, contentHeight: height),
@@ -645,7 +645,7 @@ void main() {
       'left', (tester) async {
     final shown = await _open(
       tester,
-      type: ModalLayoutType.bottomSheet,
+      type: ModalLayoutStyle.bottomSheet,
       size: _phone,
       builder: (_) => const StratumAlertModal(
         title: 'First',
@@ -671,7 +671,7 @@ void main() {
     addTearDown(allows.dispose);
     final shown = await _open(
       tester,
-      type: ModalLayoutType.modal,
+      type: ModalLayoutStyle.modal,
       size: _wide,
       builder: (_) => ValueListenableBuilder(
         valueListenable: allows,
@@ -917,7 +917,7 @@ void main() {
         );
         final layout = tester.getRect(find.byType(ModalLayout));
         final button = tester.getCenter(find.text('Delete'));
-        final close = type == ModalLayoutType.modal
+        final close = type == ModalLayoutStyle.modal
             ? tester.getCenter(find.byIcon(PhosphorIconsRegular.x))
             : null;
         await _setLoading(tester, loading);
@@ -1138,7 +1138,7 @@ void main() {
           ),
         );
         final layout = tester.getRect(find.byType(ModalLayout));
-        final way = type == ModalLayoutType.modal
+        final way = type == ModalLayoutStyle.modal
             ? tester.getCenter(find.byIcon(PhosphorIconsRegular.x))
             : Offset(layout.center.dx, layout.top + 12);
         await _setLoading(tester, loading);

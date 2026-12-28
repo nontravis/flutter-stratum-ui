@@ -13,7 +13,7 @@ import 'package:flutter_stratum_ui/src/components/common/model/bottom_actions/st
 import 'package:flutter_stratum_ui/src/components/common/model/button/stratum_button_style.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/field/stratum_field_style.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/illustration/stratum_illustration_name.dart';
-import 'package:flutter_stratum_ui/src/components/common/model/modal_layout/modal_layout_style.dart';
+import 'package:flutter_stratum_ui/src/components/common/model/modal_layout/modal_layout_custom_style.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/step/stratum_step_status.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/step/stratum_step_style.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/text_input/stratum_text_input_right_item.dart';
@@ -211,11 +211,11 @@ final _loadingLabels = <Preset<String>>[
   Preset('Deleting', (context) => _busyLabel.of(context)),
 ];
 
-final _customStyles = <Preset<ModalLayoutStyle>>[
+final _customStyles = <Preset<ModalLayoutCustomStyle>>[
   const Preset.none(),
   Preset('Card', (context) {
     final card = stylePreset('Card').build(context);
-    return ModalLayoutStyle(body: card);
+    return ModalLayoutCustomStyle(body: card);
   }),
 ];
 
@@ -399,7 +399,7 @@ class _RouteStageState extends State<_RouteStage> with WidgetsBindingObserver {
   }
 }
 
-/// The inline alert, centered on the stage as a layout of the window's type,
+/// The inline alert, centered on the stage as a layout of the window's style,
 /// with the close button the route would give it.
 Widget _playgroundPreview(
   BuildContext context,
@@ -408,7 +408,7 @@ Widget _playgroundPreview(
 ) => PlaygroundFrame(
   keepsOutsideRoom: false,
   child: ModalLayoutScope(
-    type: resolveModalLayoutType(
+    style: resolveModalLayoutStyle(
       null,
       context.windowSize,
       screen: context.deviceWindow.radius,
@@ -476,15 +476,17 @@ final $Playground = _Story(
   builder: _playgroundAlert,
 );
 
-/// [alert] inline as a layout of [type], with the close button a route draws.
+/// [alert] inline as a layout of [style], with the close button a route draws.
 ///
 /// The width is loose, so the close button stays on the card.
-Widget _inline(Widget alert, {ModalLayoutType type = ModalLayoutType.modal}) =>
-    Align(
-      alignment: Alignment.topCenter,
-      heightFactor: 1,
-      child: ModalLayoutScope(type: type, onDismiss: () {}, child: alert),
-    );
+Widget _inline(
+  Widget alert, {
+  ModalLayoutStyle style = ModalLayoutStyle.modal,
+}) => Align(
+  alignment: Alignment.topCenter,
+  heightFactor: 1,
+  child: ModalLayoutScope(style: style, onDismiss: () {}, child: alert),
+);
 
 Widget _illustrationSlot() => StratumSlot(
   name: 'illustration',
@@ -530,17 +532,22 @@ Widget _framed(double width, Widget child) => Builder(
 VariantCell _cell(
   String caption,
   StratumAlertModal alert, {
-  ModalLayoutType type = ModalLayoutType.modal,
+  ModalLayoutStyle style = ModalLayoutStyle.modal,
   double width = _cellWidth,
 }) => VariantCell(
   caption: caption,
-  child: _framed(width, _inline(alert, type: type)),
+  child: _framed(width, _inline(alert, style: style)),
 );
 
 const _styles = [
-  ('CENTER', '40002547:381038', ModalLayoutType.modal, _centerWidth),
-  ('FLOAT', '40002547:381024', ModalLayoutType.floating, _sheetWidth),
-  ('BOTTOM_SHEET', '40002547:381027', ModalLayoutType.bottomSheet, _sheetWidth),
+  ('CENTER', '40002547:381038', ModalLayoutStyle.modal, _centerWidth),
+  ('FLOAT', '40002547:381024', ModalLayoutStyle.float, _sheetWidth),
+  (
+    'BOTTOM_SHEET',
+    '40002547:381027',
+    ModalLayoutStyle.bottomSheet,
+    _sheetWidth,
+  ),
 ];
 
 /// The node id of each content variant, by kind, graphic, and align.
@@ -589,11 +596,11 @@ Widget _variantsGrid(BuildContext context) => VariantsGrid(
     VariantSection(
       title: 'style',
       cells: [
-        for (final (name, node, type, width) in _styles)
+        for (final (name, node, style, width) in _styles)
           _cell(
             '🕶️ style=$name · $node',
             _figmaAlert(context),
-            type: type,
+            style: style,
             width: width,
           ),
       ],

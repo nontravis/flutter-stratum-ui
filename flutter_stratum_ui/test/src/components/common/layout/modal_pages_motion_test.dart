@@ -4,7 +4,7 @@ import 'package:flutter/widgets.dart';
 import 'package:flutter_stratum_ui/src/components/common/layout/modal_layout.dart';
 import 'package:flutter_stratum_ui/src/components/common/layout/modal_pages.dart';
 import 'package:flutter_stratum_ui/src/components/common/layout/show_modal_layout.dart';
-import 'package:flutter_stratum_ui/src/components/common/model/modal_layout/modal_layout_style.dart';
+import 'package:flutter_stratum_ui/src/components/common/model/modal_layout/modal_layout_custom_style.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/widget_style.dart';
 import 'package:flutter_stratum_ui/src/components/control/back_button/back_button.dart';
 import 'package:flutter_stratum_ui/src/components/control/back_button/modal_page_header.dart';
@@ -47,8 +47,8 @@ Widget _inline(
     ModalPageHeaderScope(
       builder: buildModalPageHeader,
       child: ModalLayout(
-        type: ModalLayoutType.modal,
-        customStyle: const ModalLayoutStyle(
+        style: ModalLayoutStyle.modal,
+        customStyle: const ModalLayoutCustomStyle(
           surface: WidgetStyle(width: _surfaceWidth),
         ),
         body: Builder(

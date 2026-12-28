@@ -1,7 +1,7 @@
 import 'package:flutter_stratum_ui/src/components/common/layout/column_layout.dart';
 import 'package:flutter_stratum_ui/src/components/common/layout/container_layout.dart';
 import 'package:flutter_stratum_ui/src/components/common/layout/modal_layout.dart'
-    show ModalLayoutScope, ModalLayoutType;
+    show ModalLayoutScope, ModalLayoutStyle;
 import 'package:flutter_stratum_ui/src/components/common/model/button/stratum_button_style.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/icon/stratum_icon_content.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/menu/stratum_menu_item.dart';
@@ -114,9 +114,9 @@ const _anchoredVariants = <WidgetSize, String>{
 };
 
 /// The name and node id of the Figma variant that draws each sheet look.
-const _sheetVariants = <ModalLayoutType, String>{
-  ModalLayoutType.floating: 'style=FLOAT, size=LARGE · 40002273:365243',
-  ModalLayoutType.bottomSheet:
+const _sheetVariants = <ModalLayoutStyle, String>{
+  ModalLayoutStyle.float: 'style=FLOAT, size=LARGE · 40002273:365243',
+  ModalLayoutStyle.bottomSheet:
       'style=BOTTOM_SHEET, size=LARGE · 40002273:366830',
 };
 
@@ -272,13 +272,13 @@ Widget _openMenu(
   );
 }
 
-/// The menu in a sheet of [type], drawn in place by the menu's own sheet
+/// The menu in a sheet of [style], drawn in place by the menu's own sheet
 /// surface, with no route.
-Widget _openSheet(BuildContext context, ModalLayoutType type) =>
+Widget _openSheet(BuildContext context, ModalLayoutStyle style) =>
     ContainerLayout(
       style: const WidgetStyle(width: _sheetWidth),
       child: ModalLayoutScope(
-        type: type,
+        style: style,
         onDismiss: () {},
         child: MenuSheet(
           title: _sampleSheetTitle.of(context),
@@ -310,9 +310,9 @@ Widget _variantsGrid(BuildContext context) => VariantsGrid(
     VariantSection(
       title: 'Sheet',
       cells: [
-        for (final MapEntry(key: type, value: variant)
+        for (final MapEntry(key: style, value: variant)
             in _sheetVariants.entries)
-          VariantCell(caption: variant, child: _openSheet(context, type)),
+          VariantCell(caption: variant, child: _openSheet(context, style)),
       ],
     ),
     VariantSection(

@@ -10,7 +10,7 @@ import 'package:flutter_stratum_ui/src/components/common/layout/scrim.dart'
     show Scrim;
 import 'package:flutter_stratum_ui/src/components/common/layout/show_modal_layout.dart';
 import 'package:flutter_stratum_ui/src/components/common/layout/stack_layout.dart';
-import 'package:flutter_stratum_ui/src/components/common/model/modal_layout/modal_layout_style.dart';
+import 'package:flutter_stratum_ui/src/components/common/model/modal_layout/modal_layout_custom_style.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/widget_style.dart';
 import 'package:flutter_stratum_ui/src/components/common/responsive/device_window.dart';
 import 'package:flutter_stratum_ui/src/components/common/responsive/window_size_scope.dart';
@@ -56,7 +56,7 @@ const _docs = CatalogDocs(
         'Show modal button opens the real route with the same knobs.',
     'Call showAutoModal so the window picks: a modal at the tablet window size '
         'and above, below it a floating sheet when the screen corners are 32 px '
-        'round or more, else a bottom sheet; leave the Playground type null to '
+        'round or more, else a bottom sheet; leave the Playground style null to '
         'try it.',
     'Pass scrollBody false for a body that scrolls itself, such as a list.',
     'Give a sheet shown with both dismissOnDrag and dismissOnTapOutside '
@@ -110,11 +110,11 @@ final _borderRadii = <Preset<BorderRadiusGeometry>>[
   ),
 ];
 
-final _customStyles = <Preset<ModalLayoutStyle>>[
+final _customStyles = <Preset<ModalLayoutCustomStyle>>[
   const Preset.none(),
   Preset('Card', (context) {
     final card = stylePreset('Card').build(context);
-    return ModalLayoutStyle(top: card, tab: card, body: card);
+    return ModalLayoutCustomStyle(top: card, tab: card, body: card);
   }),
 ];
 
@@ -145,26 +145,26 @@ ModalLayout _frameChild(BuildContext context, ModalLayoutKnobsArgs args) =>
 /// The sample modal in its frame, the layout every frame story shows.
 Widget _sample(BuildContext context) => _frame(_sampleModal);
 
-/// Where an app draws a modal layout of [type]: a modal in the middle of the
+/// Where an app draws a modal layout of [style]: a modal in the middle of the
 /// screen, a bottom sheet or floating sheet against its bottom edge.
-Alignment _alignmentOf(ModalLayoutType type) => switch (type) {
-  ModalLayoutType.modal => Alignment.center,
-  ModalLayoutType.bottomSheet ||
-  ModalLayoutType.floating => Alignment.bottomCenter,
+Alignment _alignmentOf(ModalLayoutStyle style) => switch (style) {
+  ModalLayoutStyle.modal => Alignment.center,
+  ModalLayoutStyle.bottomSheet ||
+  ModalLayoutStyle.float => Alignment.bottomCenter,
 };
 
 /// [child] under a scope that takes the sheet's handle tap away, when the
-/// knob asks for it and [type] is a sheet. A modal keeps no scope: with one,
+/// knob asks for it and [style] is a sheet. A modal keeps no scope: with one,
 /// its close button would show with `closable` false.
 Widget _withoutHandleTap(
   Widget child,
   ModalLayoutKnobsArgs args,
-  ModalLayoutType type,
-) => args.dismissOnDrag || type == ModalLayoutType.modal
+  ModalLayoutStyle style,
+) => args.dismissOnDrag || style == ModalLayoutStyle.modal
     ? child
     : Builder(
         builder: (context) => ModalLayoutScope(
-          type: type,
+          style: style,
           onDismiss: reportCallback(context, 'onClose'),
           dismissOnDrag: false,
           child: child,
@@ -183,7 +183,7 @@ ModalLayout _playgroundModal(
   top: slotFor(context, args.top, name: 'top'),
   tab: slotFor(context, args.tab, name: 'tab'),
   body: slotFor(context, args.body, name: 'body') ?? const SizedBox.shrink(),
-  type: args.type,
+  style: args.style,
   size: args.size,
   showClose: showClose,
   onClose: onClose,
@@ -197,14 +197,14 @@ ModalLayout _playgroundModal(
 const _showModal = SampleText(th: 'แสดงโมดัล', en: 'Show modal');
 
 /// The inline preview over its scrim, placed where an app draws a layout of
-/// the resolved type.
+/// the resolved style.
 Widget _playgroundPreview(
   BuildContext context,
   Widget child,
   ModalLayoutKnobsArgs args,
 ) {
-  final type = resolveModalLayoutType(
-    args.type,
+  final style = resolveModalLayoutStyle(
+    args.style,
     context.windowSize,
     screen: context.deviceWindow.radius,
   );
@@ -219,16 +219,16 @@ Widget _playgroundPreview(
       ),
       alignedPlaygroundSetup(
         context,
-        _withoutHandleTap(child, args, type),
+        _withoutHandleTap(child, args, style),
         args,
-        _alignmentOf(type),
+        _alignmentOf(style),
         keepsOutsideRoom: false,
       ),
     ],
   );
 }
 
-/// Opens the real route through the show function of the look the type knob
+/// Opens the real route through the show function of the look the style knob
 /// picks; null lets the window size pick.
 Future<void> _showPlayground(BuildContext stage, ModalLayoutKnobsArgs args) {
   Widget builder(BuildContext route) => _playgroundModal(
@@ -239,7 +239,7 @@ Future<void> _showPlayground(BuildContext stage, ModalLayoutKnobsArgs args) {
     // close button shows.
     showClose: args.showClose && args.closable,
   );
-  return switch (args.type) {
+  return switch (args.style) {
     null => showAutoModal<void>(
       stage,
       useRootNavigator: false,
@@ -249,7 +249,7 @@ Future<void> _showPlayground(BuildContext stage, ModalLayoutKnobsArgs args) {
       dismissOnTapOutside: args.dismissOnTapOutside,
       builder: builder,
     ),
-    ModalLayoutType.bottomSheet => showSheetModal<void>(
+    ModalLayoutStyle.bottomSheet => showSheetModal<void>(
       stage,
       useRootNavigator: false,
       showBackground: true,
@@ -258,7 +258,7 @@ Future<void> _showPlayground(BuildContext stage, ModalLayoutKnobsArgs args) {
       dismissOnTapOutside: args.dismissOnTapOutside,
       builder: builder,
     ),
-    ModalLayoutType.floating => showFloatModal<void>(
+    ModalLayoutStyle.float => showFloatModal<void>(
       stage,
       useRootNavigator: false,
       showBackground: true,
@@ -267,7 +267,7 @@ Future<void> _showPlayground(BuildContext stage, ModalLayoutKnobsArgs args) {
       dismissOnTapOutside: args.dismissOnTapOutside,
       builder: builder,
     ),
-    ModalLayoutType.modal => showCenterModal<void>(
+    ModalLayoutStyle.modal => showCenterModal<void>(
       stage,
       useRootNavigator: false,
       showBackground: true,
@@ -305,28 +305,28 @@ final $Playground = _Story(
   ),
 );
 
-/// One [_frame]d modal layout of [type] with the sample slots.
-Widget _variantFrame(ModalLayoutType type) => _frame(
+/// One [_frame]d modal layout of [style] with the sample slots.
+Widget _variantFrame(ModalLayoutStyle style) => _frame(
   ModalLayout(
-    type: type,
+    style: style,
     top: const StratumSlot(name: 'top'),
     tab: const StratumSlot(name: 'tab'),
     body: const StratumSlot(name: 'body'),
   ),
 );
 
-/// The three layout types side by side, one cell each.
+/// The three layout styles side by side, one cell each.
 Widget _variantsGrid() => VariantsGrid(
   sections: [
     VariantSection(
-      title: 'type',
+      title: 'style',
       cells: [
-        for (final type in [
-          ModalLayoutType.modal,
-          ModalLayoutType.bottomSheet,
-          ModalLayoutType.floating,
+        for (final style in [
+          ModalLayoutStyle.modal,
+          ModalLayoutStyle.bottomSheet,
+          ModalLayoutStyle.float,
         ])
-          VariantCell(caption: type.name, child: _variantFrame(type)),
+          VariantCell(caption: style.name, child: _variantFrame(style)),
       ],
     ),
   ],
@@ -783,28 +783,28 @@ const _screenRadii = [0.0, 32.0, 46.0, 55.0, 62.0];
 /// The phone the corners scene draws its sheet in.
 const _phoneSize = Size(360, 400);
 
-const _typeLabel = SampleText(th: 'ประเภท', en: 'Type');
+const _styleLabel = SampleText(th: 'รูปแบบ', en: 'Style');
 const _radiusLabel = SampleText(th: 'มุมหน้าจอ', en: 'Screen corner');
 const _directionLabel = SampleText(th: 'ทิศทางข้อความ', en: 'Text direction');
 const _autoType = SampleText(th: 'อัตโนมัติ', en: 'Auto');
-const _bottomSheetType = SampleText(th: 'แผ่นล่าง', en: 'Bottom sheet');
-const _floatingType = SampleText(th: 'แผ่นลอย', en: 'Floating');
+const _bottomSheetStyle = SampleText(th: 'แผ่นล่าง', en: 'Bottom sheet');
+const _floatStyle = SampleText(th: 'แผ่นลอย', en: 'Floating');
 const _ltrDirection = SampleText(th: 'ซ้ายไปขวา', en: 'Left to right');
 const _rtlDirection = SampleText(th: 'ขวาไปซ้าย', en: 'Right to left');
 const _statementTitle = SampleText(th: 'รายการเดินบัญชี', en: 'Statement');
 
-/// The types the type control cycles through; null lets the window pick.
-const _cornerTypes = <ModalLayoutType?>[
+/// The styles the style control cycles through; null lets the window pick.
+const _cornerStyles = <ModalLayoutStyle?>[
   null,
-  ModalLayoutType.bottomSheet,
-  ModalLayoutType.floating,
+  ModalLayoutStyle.bottomSheet,
+  ModalLayoutStyle.float,
 ];
 
-SampleText _typeName(ModalLayoutType? type) => switch (type) {
+SampleText _styleName(ModalLayoutStyle? style) => switch (style) {
   null => _autoType,
-  ModalLayoutType.bottomSheet => _bottomSheetType,
-  ModalLayoutType.floating => _floatingType,
-  ModalLayoutType.modal => throw ArgumentError.value(type),
+  ModalLayoutStyle.bottomSheet => _bottomSheetStyle,
+  ModalLayoutStyle.float => _floatStyle,
+  ModalLayoutStyle.modal => throw ArgumentError.value(style),
 };
 
 /// The next of [values] after [current], wrapping to the first.
@@ -814,7 +814,7 @@ T _next<T>(List<T> values, T current) =>
 Widget _cornersScene(BuildContext context) => _frame(const _CornersScene());
 
 /// The sheet in a round-cornered phone with three controls that cycle its
-/// type, the screen corner radius, and the text direction.
+/// style, the screen corner radius, and the text direction.
 class _CornersScene extends StatefulWidget {
   const _CornersScene();
 
@@ -823,7 +823,7 @@ class _CornersScene extends StatefulWidget {
 }
 
 class _CornersSceneState extends State<_CornersScene> {
-  ModalLayoutType? _type;
+  ModalLayoutStyle? _style;
   var _radius = 46.0;
   var _direction = TextDirection.ltr;
 
@@ -838,8 +838,8 @@ class _CornersSceneState extends State<_CornersScene> {
         children: [
           _control(
             context,
-            '${_typeLabel.of(context)}: ${_typeName(_type).of(context)}',
-            () => setState(() => _type = _next(_cornerTypes, _type)),
+            '${_styleLabel.of(context)}: ${_styleName(_style).of(context)}',
+            () => setState(() => _style = _next(_cornerStyles, _style)),
           ),
           _control(
             context,
@@ -863,7 +863,7 @@ class _CornersSceneState extends State<_CornersScene> {
   );
 
   /// The phone, at most [_phoneSize], with its own window metrics
-  /// so the type the window picks does not follow the toolbar.
+  /// so the style the window picks does not follow the toolbar.
   Widget _phone(BuildContext context) {
     final corners = BorderRadius.circular(_radius);
     return Align(
@@ -902,15 +902,15 @@ class _CornersSceneState extends State<_CornersScene> {
   }
 
   Widget _sheet(BuildContext context) {
-    final type = resolveModalLayoutType(
-      _type,
+    final style = resolveModalLayoutStyle(
+      _style,
       context.windowSize,
       screen: context.deviceWindow.radius,
     );
     return Align(
-      alignment: _alignmentOf(type),
+      alignment: _alignmentOf(style),
       child: ModalLayout(
-        type: _type,
+        style: _style,
         showClose: false,
         top: _row(context, _statementTitle.of(context), 0),
         body: ColumnLayout(
@@ -921,7 +921,7 @@ class _CornersSceneState extends State<_CornersScene> {
               _row(context, '${_statementTitle.of(context)} $i', i),
           ],
         ),
-        customStyle: const ModalLayoutStyle(
+        customStyle: const ModalLayoutCustomStyle(
           surface: WidgetStyle(padding: EdgeInsets.zero),
           top: WidgetStyle(padding: EdgeInsets.zero),
           body: WidgetStyle(padding: EdgeInsets.zero),

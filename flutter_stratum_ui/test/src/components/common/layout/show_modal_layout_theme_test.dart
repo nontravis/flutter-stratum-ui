@@ -47,7 +47,7 @@ void _phone(WidgetTester tester) {
 }
 
 void main() {
-  for (final type in [ModalLayoutType.modal, ModalLayoutType.bottomSheet]) {
+  for (final type in [ModalLayoutStyle.modal, ModalLayoutStyle.bottomSheet]) {
     testWidgets('a $type opens and builds under the theme of a caller whose '
         'application sits below the root navigator', (tester) async {
       _phone(tester);

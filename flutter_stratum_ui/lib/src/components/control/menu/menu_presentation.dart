@@ -4,10 +4,14 @@ import 'package:flutter/widgets.dart';
 import 'package:flutter_stratum_ui/src/components/common/keyboard_shortcuts/shortcut_resolution.dart';
 import 'package:flutter_stratum_ui/src/components/common/keyboard_shortcuts/shortcut_scope_bridge.dart';
 import 'package:flutter_stratum_ui/src/components/common/layout/modal_layout.dart'
-    show ModalLayout, ModalLayoutScope, ModalLayoutType, resolveModalLayoutType;
+    show
+        ModalLayout,
+        ModalLayoutScope,
+        ModalLayoutStyle,
+        resolveModalLayoutStyle;
 import 'package:flutter_stratum_ui/src/components/common/layout/show_modal_layout.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/menu/stratum_menu_style.dart';
-import 'package:flutter_stratum_ui/src/components/common/model/modal_layout/modal_layout_style.dart';
+import 'package:flutter_stratum_ui/src/components/common/model/modal_layout/modal_layout_custom_style.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/text_style/stratum_text_style.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/widget_style.dart';
 import 'package:flutter_stratum_ui/src/components/common/responsive/device_window.dart';
@@ -26,13 +30,14 @@ import 'package:material_ui/material_ui.dart' show ThemeMode;
 ///
 /// Internal: no barrel exports this file.
 bool showsMenuAnchored(WindowSize window, {required bool isAtPoint}) =>
-    isAtPoint || resolveModalLayoutType(null, window) == ModalLayoutType.modal;
+    isAtPoint ||
+    resolveModalLayoutStyle(null, window) == ModalLayoutStyle.modal;
 
 /// The sheet layout [menuStyle] asks for; null takes the window's default.
-ModalLayoutType? modalTypeFor(StratumMenuStyle? menuStyle) =>
+ModalLayoutStyle? modalStyleFor(StratumMenuStyle? menuStyle) =>
     switch (menuStyle) {
-      StratumMenuStyle.bottomSheet => ModalLayoutType.bottomSheet,
-      StratumMenuStyle.floating => ModalLayoutType.floating,
+      StratumMenuStyle.bottomSheet => ModalLayoutStyle.bottomSheet,
+      StratumMenuStyle.floating => ModalLayoutStyle.float,
       null => null,
     };
 
@@ -44,7 +49,7 @@ ModalLayoutType? modalTypeFor(StratumMenuStyle? menuStyle) =>
 /// Internal: no barrel exports this file.
 EdgeInsets menuSheetBodyPadding(
   StratumTheme theme,
-  ModalLayoutType type, {
+  ModalLayoutStyle style, {
   double ringReach = 0,
 }) {
   double side(double value) => math.max(value, ringReach);
@@ -52,7 +57,7 @@ EdgeInsets menuSheetBodyPadding(
     side(theme.space.xs4),
     side(theme.space.xs4),
     side(theme.space.xs4),
-    side(type == ModalLayoutType.floating ? theme.space.xl2 : theme.space.xs4),
+    side(style == ModalLayoutStyle.float ? theme.space.xl2 : theme.space.xs4),
   );
 }
 
@@ -135,7 +140,7 @@ Future<void> showMenuSheet(
   BuildContext context, {
   required Widget Function(BuildContext context, EdgeInsets listPadding)
   builder,
-  ModalLayoutType? type,
+  ModalLayoutStyle? style,
   String? title,
   String? semanticsLabel,
   ThemeMode? themeMode,
@@ -147,7 +152,7 @@ Future<void> showMenuSheet(
   final openerShortcuts = ShortcutLinkScope.read(context);
   return pushModalLayoutRoute<void>(
     context,
-    type: type,
+    style: style,
     caller: 'showMenuSheet',
     semanticsLabel: semanticsLabel,
     useRootNavigator: useRootNavigator,
@@ -167,7 +172,7 @@ Future<void> showMenuSheet(
   );
 }
 
-/// The surface of a menu sheet: a sheet layout of the type the route above
+/// The surface of a menu sheet: a sheet layout of the style the route above
 /// shows, with the title row and the rows [builder] builds.
 ///
 /// Internal: no barrel exports this file.
@@ -191,16 +196,16 @@ class MenuSheet extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final theme = StratumTheme.of(context);
-    final type =
-        ModalLayoutScope.maybeOf(context)?.type ??
-        resolveModalLayoutType(
+    final style =
+        ModalLayoutScope.maybeOf(context)?.style ??
+        resolveModalLayoutStyle(
           null,
           context.deviceWindow.windowSize,
           screen: context.deviceWindow.radius,
         );
     final padding = menuSheetBodyPadding(
       theme,
-      type,
+      style,
       ringReach: focusBorderOutsideReach(context),
     );
     final shownTitle = switch (title) {
@@ -224,7 +229,7 @@ class MenuSheet extends StatelessWidget {
                   ),
                 ),
               ),
-        customStyle: ModalLayoutStyle(
+        customStyle: ModalLayoutCustomStyle(
           surface: WidgetStyle(
             backgroundColor: theme.color.background.control.popover,
           ),

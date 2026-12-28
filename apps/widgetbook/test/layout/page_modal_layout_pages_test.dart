@@ -9,7 +9,7 @@ import 'package:flutter_stratum_ui/src/components/common/layout/page_layout.dart
 import 'package:flutter_stratum_ui/src/components/common/layout/scrim.dart'
     show Scrim;
 import 'package:flutter_stratum_ui/src/components/common/layout/stack_layout.dart';
-import 'package:flutter_stratum_ui/src/components/common/model/card_layout/card_layout_type.dart';
+import 'package:flutter_stratum_ui/src/components/common/model/card_layout/card_layout_style.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/page_layout/page_safe_area.dart';
 import 'package:flutter_stratum_ui/src/components/common/utility/slot.dart';
 import 'package:flutter_stratum_ui/src/components/control/bottom_actions/bottom_actions.dart';
@@ -576,12 +576,12 @@ void main() {
             for (final layout in tester.widgetList<ModalLayout>(
               find.byType(ModalLayout),
             ))
-              layout.type,
+              layout.style,
           ],
-          unorderedEquals(ModalLayoutType.values),
+          unorderedEquals(ModalLayoutStyle.values),
           reason: viewport,
         );
-        for (final caption in ['modal', 'bottomSheet', 'floating']) {
+        for (final caption in ['modal', 'bottomSheet', 'float']) {
           expect(find.text(caption), findsOneWidget, reason: caption);
         }
         expect(_slot('top'), findsNWidgets(3), reason: viewport);
@@ -618,17 +618,17 @@ void main() {
       (
         'E-commerce - confirm removing an item from the cart',
         'เอาสินค้าออก',
-        ModalLayoutType.modal,
+        ModalLayoutStyle.modal,
       ),
       (
         'Ride hailing - choose a ride type',
         'เรียกรถ',
-        ModalLayoutType.bottomSheet,
+        ModalLayoutStyle.bottomSheet,
       ),
       (
         'Banking - enter the one-time code',
         'ขอรหัสยืนยัน',
-        ModalLayoutType.floating,
+        ModalLayoutStyle.float,
       ),
     ];
 
@@ -647,7 +647,7 @@ void main() {
 
         expect(layouts(), findsOneWidget, reason: name);
         expect(
-          tester.widget<ModalLayoutScope>(find.byType(ModalLayoutScope)).type,
+          tester.widget<ModalLayoutScope>(find.byType(ModalLayoutScope)).style,
           type,
           reason: name,
         );
@@ -690,7 +690,7 @@ void main() {
         final layout = tester.widget<ModalLayout>(
           find.descendant(of: scene(), matching: find.byType(ModalLayout)),
         );
-        expect(layout.type, isNull, reason: '$viewport: the window picks');
+        expect(layout.style, isNull, reason: '$viewport: the window picks');
         final sheet = tester.getRect(layouts());
         final rows = find.descendant(
           of: layouts(),
@@ -890,14 +890,14 @@ void main() {
 
     // The knob value (null: left unset) and the type each window draws.
     const cases = [
-      (WindowSize.mobile, 'modal', ModalLayoutType.modal),
-      (WindowSize.mobile, 'bottomSheet', ModalLayoutType.bottomSheet),
-      (WindowSize.mobile, 'floating', ModalLayoutType.floating),
-      (WindowSize.mobile, null, ModalLayoutType.bottomSheet),
-      (WindowSize.tablet, 'modal', ModalLayoutType.modal),
-      (WindowSize.tablet, 'bottomSheet', ModalLayoutType.bottomSheet),
-      (WindowSize.tablet, 'floating', ModalLayoutType.floating),
-      (WindowSize.tablet, null, ModalLayoutType.modal),
+      (WindowSize.mobile, 'modal', ModalLayoutStyle.modal),
+      (WindowSize.mobile, 'bottomSheet', ModalLayoutStyle.bottomSheet),
+      (WindowSize.mobile, 'float', ModalLayoutStyle.float),
+      (WindowSize.mobile, null, ModalLayoutStyle.bottomSheet),
+      (WindowSize.tablet, 'modal', ModalLayoutStyle.modal),
+      (WindowSize.tablet, 'bottomSheet', ModalLayoutStyle.bottomSheet),
+      (WindowSize.tablet, 'float', ModalLayoutStyle.float),
+      (WindowSize.tablet, null, ModalLayoutStyle.modal),
     ];
 
     for (final inverse in [false, true]) {
@@ -968,14 +968,14 @@ void main() {
         await modalLayout.open(
           tester,
           modalLayout.playground,
-          knobs: {'type': 'bottomSheet'},
+          knobs: {'style': 'bottomSheet'},
         );
         expect(dismiss, findsOneWidget, reason: 'the default handle taps');
 
         await modalLayout.open(
           tester,
           modalLayout.playground,
-          knobs: {'type': 'bottomSheet', 'dismissOnDrag': 'false'},
+          knobs: {'style': 'bottomSheet', 'dismissOnDrag': 'false'},
         );
 
         expect(tester.takeException(), isNull);
@@ -990,7 +990,11 @@ void main() {
       await modalLayout.open(
         tester,
         modalLayout.playground,
-        knobs: {'type': 'modal', 'closable': 'false', 'dismissOnDrag': 'false'},
+        knobs: {
+          'style': 'modal',
+          'closable': 'false',
+          'dismissOnDrag': 'false',
+        },
       );
 
       expect(tester.takeException(), isNull);
@@ -1017,7 +1021,7 @@ void main() {
         tester,
         modalLayout.playground,
         knobs: {
-          'type': 'bottomSheet',
+          'style': 'bottomSheet',
           'dismissOnDrag': 'false',
           'dismissOnTapOutside': 'false',
           'inverseBackground': 'true',
@@ -1031,7 +1035,7 @@ void main() {
 
       expect(routeScope(), findsOneWidget);
       final scope = tester.widget<ModalLayoutScope>(routeScope());
-      expect(scope.type, ModalLayoutType.bottomSheet);
+      expect(scope.style, ModalLayoutStyle.bottomSheet);
       expect(scope.dismissOnDrag, isFalse);
       final route = tester.getRect(
         find.descendant(of: routeScope(), matching: find.byType(ModalLayout)),
@@ -1058,7 +1062,7 @@ void main() {
             await modalLayout.open(
               tester,
               modalLayout.playground,
-              knobs: {'type': type, 'reachesTop': ?reachesTop},
+              knobs: {'style': type, 'reachesTop': ?reachesTop},
               viewport: viewport.name,
             );
 
@@ -1081,7 +1085,7 @@ void main() {
         await modalLayout.open(
           tester,
           modalLayout.playground,
-          knobs: {'type': type},
+          knobs: {'style': type},
         );
         final before = find.byType(ModalLayoutScope).evaluate().length;
 
@@ -1106,7 +1110,7 @@ void main() {
       await modalLayout.open(
         tester,
         modalLayout.playground,
-        knobs: {'type': 'modal', 'closable': 'false'},
+        knobs: {'style': 'modal', 'closable': 'false'},
       );
       await tester.tap(showModal());
       await tester.pumpAndSettle();
@@ -1126,7 +1130,7 @@ void main() {
       await modalLayout.open(
         tester,
         modalLayout.playground,
-        knobs: {'type': 'modal', 'closable': 'true'},
+        knobs: {'style': 'modal', 'closable': 'true'},
       );
       await tester.tap(showModal());
       await tester.pumpAndSettle();
@@ -1150,7 +1154,7 @@ void main() {
       await modalLayout.open(
         tester,
         modalLayout.playground,
-        knobs: {'type': 'bottomSheet', 'inverseBackground': 'true'},
+        knobs: {'style': 'bottomSheet', 'inverseBackground': 'true'},
       );
       final stage = stageRect(tester);
       await tester.tap(showModal());
@@ -1171,24 +1175,24 @@ void main() {
       await modalLayout.open(
         tester,
         modalLayout.playground,
-        knobs: {'type': 'bottomSheet'},
+        knobs: {'style': 'bottomSheet'},
       );
       await tester.tap(showModal());
       await tester.pumpAndSettle();
 
-      await pickKnob(tester, 'type', 'modal');
+      await pickKnob(tester, 'style', 'modal');
       expect(routeScope(), findsOneWidget, reason: 'the open route stays');
       expect(
-        tester.widget<ModalLayoutScope>(routeScope()).type,
-        ModalLayoutType.bottomSheet,
+        tester.widget<ModalLayoutScope>(routeScope()).style,
+        ModalLayoutStyle.bottomSheet,
         reason: 'the open route keeps the type it opened with',
       );
       await tester.sendKeyEvent(LogicalKeyboardKey.escape);
       await tester.pumpAndSettle();
 
       expect(
-        tester.widget<ModalLayout>(inlineModal()).type,
-        ModalLayoutType.modal,
+        tester.widget<ModalLayout>(inlineModal()).style,
+        ModalLayoutStyle.modal,
         reason: 'the inline preview takes the new type',
       );
       final before = find.byType(ModalLayoutScope).evaluate().length;
@@ -1199,8 +1203,8 @@ void main() {
       expect(
         tester
             .widgetList<ModalLayoutScope>(find.byType(ModalLayoutScope))
-            .map((scope) => scope.type),
-        everyElement(ModalLayoutType.modal),
+            .map((scope) => scope.style),
+        everyElement(ModalLayoutStyle.modal),
         reason: 'the next route takes the new type',
       );
       expect(tester.takeException(), isNull);
@@ -1212,7 +1216,7 @@ void main() {
         await modalLayout.open(
           tester,
           modalLayout.playground,
-          knobs: {'type': ?knob},
+          knobs: {'style': ?knob},
           viewport: window.name,
         );
 
@@ -1221,12 +1225,12 @@ void main() {
         final modal = tester.getRect(find.byType(ModalLayout));
         expect(modal.height, lessThan(stage.height), reason: 'content height');
         expect(modal.center.dx, closeTo(stage.center.dx, 0.5));
-        if (drawn == ModalLayoutType.modal) {
+        if (drawn == ModalLayoutStyle.modal) {
           expect(modal.center.dy, closeTo(stage.center.dy, 0.5));
         } else {
           expect(modal.bottom, closeTo(stage.bottom, 0.5));
         }
-        if (window == WindowSize.tablet && drawn == ModalLayoutType.modal) {
+        if (window == WindowSize.tablet && drawn == ModalLayoutStyle.modal) {
           expect(modal.width, lessThan(stage.width));
         }
       });
@@ -1236,14 +1240,14 @@ void main() {
         await modalLayout.open(
           tester,
           modalLayout.playground,
-          knobs: {'type': ?knob},
+          knobs: {'style': ?knob},
           viewport: window.name,
         );
         await tester.tap(showModal());
         await tester.pumpAndSettle();
 
         expect(tester.takeException(), isNull);
-        if (drawn == ModalLayoutType.modal) {
+        if (drawn == ModalLayoutStyle.modal) {
           // A centered modal route keeps no scope; it sits mid-stage.
           expect(routeScope(), findsNothing);
           expect(find.byType(ModalLayout), findsNWidgets(2));
@@ -1252,7 +1256,7 @@ void main() {
             closeTo(stageRect(tester).center.dy, 0.5),
           );
         } else {
-          expect(tester.widget<ModalLayoutScope>(routeScope()).type, drawn);
+          expect(tester.widget<ModalLayoutScope>(routeScope()).style, drawn);
         }
       });
     }
@@ -1347,8 +1351,8 @@ void main() {
           'RECTANGLE (style=RECTANGLE, state=NORMAL, node 3279:5252)';
       const normal = 'NORMAL (style=ROUND, state=NORMAL, node 3274:37714)';
       const empty = 'EMPTY (style=ROUND, state=EMPTY, node 40000539:6590)';
-      expect(cardOf(round).type, CardLayoutType.round);
-      expect(cardOf(rectangle).type, CardLayoutType.rectangle);
+      expect(cardOf(round).style, CardLayoutStyle.round);
+      expect(cardOf(rectangle).style, CardLayoutStyle.rectangle);
       double heightOf(String caption) => tester
           .getSize(
             find.descendant(

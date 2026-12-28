@@ -19,10 +19,10 @@ const _primaryLabel = 'Delete';
 const _loadingLabel = 'Deleting';
 
 /// The window and screen corners that pick each look.
-const _looks = <(Size, double?, ModalLayoutType)>[
-  (_wide, null, ModalLayoutType.modal),
-  (_phone, 40, ModalLayoutType.floating),
-  (_phone, null, ModalLayoutType.bottomSheet),
+const _looks = <(Size, double?, ModalLayoutStyle)>[
+  (_wide, null, ModalLayoutStyle.modal),
+  (_phone, 40, ModalLayoutStyle.float),
+  (_phone, null, ModalLayoutStyle.bottomSheet),
 ];
 
 Future<void> _pumpApp(
@@ -74,8 +74,8 @@ StratumAlertModal _alert({VoidCallback? onPrimary, bool loading = false}) =>
       secondaryButton: StratumButton(label: 'Cancel', onPressed: () {}),
     );
 
-ModalLayoutType _shownLook(WidgetTester tester) =>
-    ModalLayoutScope.maybeOf(tester.element(find.text(_primaryLabel)))!.type;
+ModalLayoutStyle _shownLook(WidgetTester tester) =>
+    ModalLayoutScope.maybeOf(tester.element(find.text(_primaryLabel)))!.style;
 
 /// The data of the node that names the route.
 SemanticsData _routeNode() => find.semantics
@@ -90,8 +90,8 @@ SemanticsData _routeNode() => find.semantics
 void main() {
   for (final (size, radius, look) in [
     ..._looks,
-    (_phone, 32.0, ModalLayoutType.floating),
-    (_phone, 31.0, ModalLayoutType.bottomSheet),
+    (_phone, 32.0, ModalLayoutStyle.float),
+    (_phone, 31.0, ModalLayoutStyle.bottomSheet),
   ]) {
     testWidgets('shows the look the window and the screen corners pick: '
         '${look.name} at ${size.width.toInt()} px with a corner of $radius', (

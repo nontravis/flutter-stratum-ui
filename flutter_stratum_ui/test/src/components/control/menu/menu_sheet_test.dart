@@ -22,7 +22,7 @@ import 'package:flutter_stratum_ui/src/components/common/model/keyboard_shortcut
 import 'package:flutter_stratum_ui/src/components/common/model/keyboard_shortcuts/stratum_shortcut_hint_visibility.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/menu/stratum_menu_item.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/menu/stratum_menu_style.dart';
-import 'package:flutter_stratum_ui/src/components/common/model/modal_layout/modal_layout_style.dart';
+import 'package:flutter_stratum_ui/src/components/common/model/modal_layout/modal_layout_custom_style.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/scrollbar/stratum_scrollbar_look.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/scrollbar/stratum_scrollbar_metrics.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/scrollbar/stratum_scrollbar_style.dart';
@@ -320,8 +320,8 @@ List<StratumMenuItem> _kinds() => [
   StratumMenuItem.radio(label: 'Newest', value: false, onChanged: (_) {}),
 ];
 
-ModalLayoutType _openedType(WidgetTester tester) =>
-    ModalLayoutScope.maybeOf(tester.element(_rowsInSheet))!.type;
+ModalLayoutStyle _openedType(WidgetTester tester) =>
+    ModalLayoutScope.maybeOf(tester.element(_rowsInSheet))!.style;
 
 /// The opacity [target] paints at now: the product of every opacity layer
 /// above its render object.
@@ -491,21 +491,21 @@ void main() {
     );
 
     for (final (name, menuStyle, expected)
-        in <(String, StratumMenuStyle?, ModalLayoutType)>[
+        in <(String, StratumMenuStyle?, ModalLayoutStyle)>[
           (
             'with no sheet type the rows open in a bottom sheet',
             null,
-            ModalLayoutType.bottomSheet,
+            ModalLayoutStyle.bottomSheet,
           ),
           (
             'a bottom sheet type opens the rows in a bottom sheet',
             StratumMenuStyle.bottomSheet,
-            ModalLayoutType.bottomSheet,
+            ModalLayoutStyle.bottomSheet,
           ),
           (
             'a floating sheet type opens the rows in a floating sheet',
             StratumMenuStyle.floating,
-            ModalLayoutType.floating,
+            ModalLayoutStyle.float,
           ),
         ]) {
       testWidgets(name, (tester) async {
@@ -1150,7 +1150,7 @@ void main() {
       await tester.tap(_trigger);
       await tester.pumpAndSettle();
 
-      expect(_openedType(tester), ModalLayoutType.bottomSheet);
+      expect(_openedType(tester), ModalLayoutStyle.bottomSheet);
       expect(_overlayMenu, findsNothing);
     });
 
@@ -1165,7 +1165,7 @@ void main() {
       await tester.tap(_trigger);
       await tester.pumpAndSettle();
 
-      expect(_openedType(tester), ModalLayoutType.bottomSheet);
+      expect(_openedType(tester), ModalLayoutStyle.bottomSheet);
       expect(_overlayMenu, findsNothing);
     });
   });
@@ -2041,11 +2041,11 @@ void main() {
       key: boundary,
       child: themedHost(
         ModalLayout(
-          type: ModalLayoutType.modal,
+          style: ModalLayoutStyle.modal,
           showClose: false,
           scrollBody: false,
           borderRadius: BorderRadius.circular(40),
-          customStyle: const ModalLayoutStyle(
+          customStyle: const ModalLayoutCustomStyle(
             surface: WidgetStyle(padding: EdgeInsets.all(12)),
           ),
           body: Align(

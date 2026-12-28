@@ -91,16 +91,16 @@ void main() {
     );
 
     for (final (index, (caption, type)) in const [
-      ('style=FLOAT, size=LARGE · 40002273:365243', ModalLayoutType.floating),
+      ('style=FLOAT, size=LARGE · 40002273:365243', ModalLayoutStyle.float),
       (
         'style=BOTTOM_SHEET, size=LARGE · 40002273:366830',
-        ModalLayoutType.bottomSheet,
+        ModalLayoutStyle.bottomSheet,
       ),
     ].indexed) {
       final sheet = find.byType(MenuSheet).at(index);
       expect(find.text(caption), findsOneWidget);
       expect(tester.getSize(sheet).width, 380, reason: caption);
-      expect(ModalLayoutScope.maybeOf(tester.element(sheet))?.type, type);
+      expect(ModalLayoutScope.maybeOf(tester.element(sheet))?.style, type);
       for (final text in const [
         'Popover heading',
         'Menu item 1',

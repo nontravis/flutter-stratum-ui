@@ -1,7 +1,7 @@
 import 'package:flutter/rendering.dart' show RenderProxyBox;
 import 'package:flutter_stratum_ui/src/components/common/layout/column_layout.dart';
 import 'package:flutter_stratum_ui/src/components/common/layout/container_layout.dart';
-import 'package:flutter_stratum_ui/src/components/common/model/card_layout/card_layout_type.dart';
+import 'package:flutter_stratum_ui/src/components/common/model/card_layout/card_layout_style.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/widget_style.dart';
 import 'package:flutter_stratum_ui/src/extensions/context_extension.dart';
 import 'package:flutter_stratum_ui/src/themes/theme.dart';
@@ -27,7 +27,7 @@ import 'package:material_ui/material_ui.dart' hide Badge;
 /// focus and no tap, so Tab moves through the controls inside it in the order
 /// [top], [tab], [body].
 ///
-/// [type] picks the look; [customStyle] merges over it, so every field it
+/// [style] picks the look; [customStyle] merges over it, so every field it
 /// sets wins.
 class CardLayout extends StatelessWidget {
   const new({
@@ -35,7 +35,7 @@ class CardLayout extends StatelessWidget {
     this.top,
     this.tab,
     required this.body,
-    this.type = CardLayoutType.round,
+    this.style = CardLayoutStyle.round,
     this.customStyle,
   });
 
@@ -49,7 +49,7 @@ class CardLayout extends StatelessWidget {
   final Widget body;
 
   /// The card's look.
-  final CardLayoutType type;
+  final CardLayoutStyle style;
 
   /// The card box's style, merged over the theme look.
   final WidgetStyle? customStyle;
@@ -73,9 +73,9 @@ class CardLayout extends StatelessWidget {
     );
   }
 
-  /// The theme look of [type].
+  /// The theme look of [style].
   WidgetStyle _themeStyle(StratumTheme theme) {
-    final isRound = type == CardLayoutType.round;
+    final isRound = style == CardLayoutStyle.round;
     return WidgetStyle(
       backgroundColor: theme.color.background.defaults.normal,
       border: isRound

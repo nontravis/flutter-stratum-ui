@@ -500,7 +500,7 @@ class _Private extends StatelessWidget {}
     });
 
     test('a page missing the helper gives one problem', () {
-      final problems = helperKnobProblems(page('ModalLayout'), ['type']);
+      final problems = helperKnobProblems(page('ModalLayout'), ['style']);
       expect(problems, ['subject: onClose needs the helper knob closable']);
     });
 

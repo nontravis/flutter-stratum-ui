@@ -4,7 +4,7 @@ import 'package:flutter_stratum_ui/src/components/common/layout/container_layout
 import 'package:flutter_stratum_ui/src/components/common/layout/modal_corner_bend.dart';
 import 'package:flutter_stratum_ui/src/components/common/layout/modal_layout.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/focus_border/stratum_focus_border_style.dart';
-import 'package:flutter_stratum_ui/src/components/common/model/modal_layout/modal_layout_style.dart';
+import 'package:flutter_stratum_ui/src/components/common/model/modal_layout/modal_layout_custom_style.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/widget_style.dart';
 import 'package:flutter_stratum_ui/src/components/common/utility/focus_border.dart';
 import 'package:flutter_stratum_ui/src/themes/component_defaults.dart';
@@ -219,11 +219,11 @@ Widget _ringInModal({
     child: themedHost(
       textDirection: textDirection,
       ModalLayout(
-        type: ModalLayoutType.modal,
+        style: ModalLayoutStyle.modal,
         showClose: false,
         scrollBody: false,
         borderRadius: BorderRadius.circular(corners),
-        customStyle: const ModalLayoutStyle(
+        customStyle: const ModalLayoutCustomStyle(
           surface: WidgetStyle(
             height: 300,
             padding: EdgeInsets.zero,

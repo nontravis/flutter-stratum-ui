@@ -111,7 +111,7 @@ class AlertModalKnobsArgs extends StoryArgs<StratumAlertModal> {
     Arg<FeedbackState?>? feedbackState,
     Arg<bool>? loading,
     Arg<ThemeMode?>? themeMode,
-    required Arg<Preset<ModalLayoutStyle>> customStyle,
+    required Arg<Preset<ModalLayoutCustomStyle>> customStyle,
     Arg<bool>? changedText,
   }) : this.titleArg = $initArg('title', title, null)!,
        this.descriptionArg = $initArg('description', description, null)!,
@@ -227,7 +227,7 @@ class AlertModalKnobsArgs extends StoryArgs<StratumAlertModal> {
     FeedbackState? feedbackState = null,
     bool loading = false,
     ThemeMode? themeMode = null,
-    required Preset<ModalLayoutStyle> customStyle,
+    required Preset<ModalLayoutCustomStyle> customStyle,
     bool changedText = false,
   }) : this.titleArg = $initArg('title', Arg.fixed(title), null)!,
        this.descriptionArg = $initArg(
@@ -352,7 +352,7 @@ class AlertModalKnobsArgs extends StoryArgs<StratumAlertModal> {
 
   final Arg<ThemeMode?>? themeModeArg;
 
-  final Arg<Preset<ModalLayoutStyle>> customStyleArg;
+  final Arg<Preset<ModalLayoutCustomStyle>> customStyleArg;
 
   final Arg<bool> changedTextArg;
 
@@ -396,7 +396,7 @@ class AlertModalKnobsArgs extends StoryArgs<StratumAlertModal> {
 
   ThemeMode? get themeMode => themeModeArg?.value;
 
-  Preset<ModalLayoutStyle> get customStyle => customStyleArg.value;
+  Preset<ModalLayoutCustomStyle> get customStyle => customStyleArg.value;
 
   bool get changedText => changedTextArg.value;
 

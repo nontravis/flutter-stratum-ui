@@ -21,10 +21,10 @@ const _plainText = 'Plain content';
 const _loadingLabel = 'Deleting';
 
 /// The window and screen corners that pick each look.
-const _looks = <(Size, double?, ModalLayoutType)>[
-  (_wide, null, ModalLayoutType.modal),
-  (_phone, 40, ModalLayoutType.floating),
-  (_phone, null, ModalLayoutType.bottomSheet),
+const _looks = <(Size, double?, ModalLayoutStyle)>[
+  (_wide, null, ModalLayoutStyle.modal),
+  (_phone, 40, ModalLayoutStyle.float),
+  (_phone, null, ModalLayoutStyle.bottomSheet),
 ];
 
 /// The shares of a duration that one frame after another is taken at.

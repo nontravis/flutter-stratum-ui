@@ -13,7 +13,7 @@ import 'package:flutter_stratum_ui/src/components/common/model/alert_modal/strat
 import 'package:flutter_stratum_ui/src/components/common/model/bottom_actions/stratum_bottom_actions_position.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/button/stratum_button_style.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/modal_layout/modal_content_spec.dart';
-import 'package:flutter_stratum_ui/src/components/common/model/modal_layout/modal_layout_style.dart';
+import 'package:flutter_stratum_ui/src/components/common/model/modal_layout/modal_layout_custom_style.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/state_section/stratum_state_kind.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/text_style/stratum_text_style.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/widget_style.dart';
@@ -162,7 +162,7 @@ class StratumAlertModal extends StratumStatefulWidget {
 
   /// The styles of the modal layout's parts, over the theme's; they draw
   /// nothing when the alert sits inside another modal layout.
-  final ModalLayoutStyle? customStyle;
+  final ModalLayoutCustomStyle? customStyle;
 
   @override
   State<StratumAlertModal> createState() => _StratumAlertModalState();
@@ -398,7 +398,7 @@ class _AlertContent extends StatelessWidget {
     );
     final actions = alert.actions ?? _buttonRowOf(theme);
     final floating =
-        ModalLayoutScope.maybeOf(context)?.type == ModalLayoutType.floating;
+        ModalLayoutScope.maybeOf(context)?.style == ModalLayoutStyle.float;
     // A column even with no actions, so the body keeps its state when they
     // come or go.
     return ColumnLayout(
@@ -537,7 +537,7 @@ class _AlertContent extends StatelessWidget {
         reachesTop &&
         !nested &&
         alert.showClose &&
-        ModalLayoutScope.maybeOf(context)?.type == ModalLayoutType.modal;
+        ModalLayoutScope.maybeOf(context)?.style == ModalLayoutStyle.modal;
     return ColumnLayout(
       mainAxisSize: MainAxisSize.min,
       crossAxisAlignment: CrossAxisAlignment.stretch,

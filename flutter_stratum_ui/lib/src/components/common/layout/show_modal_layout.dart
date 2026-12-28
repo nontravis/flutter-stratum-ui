@@ -99,7 +99,7 @@ Future<T?> showSheetModal<T>(
   bool useRootNavigator = true,
 }) => pushModalLayoutRoute<T>(
   context,
-  type: ModalLayoutType.bottomSheet,
+  style: ModalLayoutStyle.bottomSheet,
   builder: builder,
   semanticsLabel: semanticsLabel,
   showBackground: showBackground,
@@ -126,7 +126,7 @@ Future<T?> showFloatModal<T>(
   bool useRootNavigator = true,
 }) => pushModalLayoutRoute<T>(
   context,
-  type: ModalLayoutType.floating,
+  style: ModalLayoutStyle.float,
   builder: builder,
   semanticsLabel: semanticsLabel,
   showBackground: showBackground,
@@ -152,7 +152,7 @@ Future<T?> showCenterModal<T>(
   bool useRootNavigator = true,
 }) => pushModalLayoutRoute<T>(
   context,
-  type: ModalLayoutType.modal,
+  style: ModalLayoutStyle.modal,
   builder: builder,
   semanticsLabel: semanticsLabel,
   showBackground: showBackground,
@@ -163,13 +163,14 @@ Future<T?> showCenterModal<T>(
 );
 
 /// The route behind every show function: pushes the [ModalLayout] that
-/// [builder] builds and shows [type], else the type the window and screen give.
+/// [builder] builds and shows [style], else the style the window and screen
+/// give.
 ///
 /// Internal: the layout barrel hides it. [caller] names the public function in
 /// the empty-label assert.
 Future<T?> pushModalLayoutRoute<T>(
   BuildContext context, {
-  ModalLayoutType? type,
+  ModalLayoutStyle? style,
   required WidgetBuilder builder,
   String? semanticsLabel,
   bool showBackground = true,
@@ -184,8 +185,8 @@ Future<T?> pushModalLayoutRoute<T>(
     '$caller semanticsLabel must not be empty; pass null for the '
     'built-in dialog or sheet label.',
   );
-  final shown = resolveModalLayoutType(
-    type,
+  final shown = resolveModalLayoutStyle(
+    style,
     context.deviceWindow.windowSize,
     screen: context.deviceWindow.radius,
   );
@@ -200,7 +201,7 @@ Future<T?> pushModalLayoutRoute<T>(
     from: context,
     to: navigator.context,
   ).wrap;
-  if (shown == ModalLayoutType.modal) {
+  if (shown == ModalLayoutStyle.modal) {
     return navigator.push(
       _ModalLayoutRoute<T>(
         builder: builder,
@@ -241,7 +242,7 @@ Future<T?> pushModalLayoutRoute<T>(
       carry: carry,
       builder: (context) => carry(
         _SheetContent(
-          type: shown,
+          style: shown,
           label: semanticsLabel,
           showBackground: showBackground,
           dismissOnDrag: dismissOnDrag,
@@ -563,7 +564,7 @@ class _ModalLayoutRoute<T> extends PopupRoute<T>
               removeTop: true,
               removeBottom: true,
               child: _RouteScope(
-                type: ModalLayoutType.modal,
+                style: ModalLayoutStyle.modal,
                 label: label,
                 showBackground: showBackground,
                 onDismiss: closeWhole,
@@ -641,7 +642,7 @@ class _SheetLayoutRoute<T> extends ModalSheetRoute<T>
 /// state the [ModalLayout] reads.
 class _SheetContent extends StatefulWidget {
   const new({
-    required this.type,
+    required this.style,
     required this.label,
     required this.showBackground,
     required this.dismissOnDrag,
@@ -649,7 +650,7 @@ class _SheetContent extends StatefulWidget {
     required this.builder,
   });
 
-  final ModalLayoutType type;
+  final ModalLayoutStyle style;
 
   /// The route's semantics label; null reads the built-in sheet label.
   final String? label;
@@ -911,7 +912,7 @@ class _SheetContentState extends State<_SheetContent> {
                   // what it attached itself.
                   child: widget.builder(context),
                   builder: (_, child) => _RouteScope(
-                    type: widget.type,
+                    style: widget.style,
                     label: widget.label,
                     showBackground: widget.showBackground,
                     reachesTop: _reachesTop,
@@ -1016,7 +1017,7 @@ class _CurveSimulation extends Simulation {
 /// no key, focus, or screen reader reaches what is inside.
 class _RouteScope extends StatelessWidget {
   const new({
-    required this.type,
+    required this.style,
     required this.label,
     required this.showBackground,
     required this.onDismiss,
@@ -1033,7 +1034,7 @@ class _RouteScope extends StatelessWidget {
     required this.child,
   });
 
-  final ModalLayoutType type;
+  final ModalLayoutStyle style;
 
   /// The show call's label; null reads the name [content] attached, else the
   /// built-in dialog label for a modal and the sheet label for a sheet, in the
@@ -1103,8 +1104,8 @@ class _RouteScope extends StatelessWidget {
   Widget build(BuildContext context) => ScrollKeyLayer(
     child: ModalRouteSemantics(
       label: label,
-      fallbackLabel: switch (type) {
-        ModalLayoutType.modal => builtInLabelsOf(context).dialogLabel,
+      fallbackLabel: switch (style) {
+        ModalLayoutStyle.modal => builtInLabelsOf(context).dialogLabel,
         _ => builtInLabelsOf(context).sheetLabel,
       },
       content: content,
@@ -1136,7 +1137,7 @@ class _RouteScope extends StatelessWidget {
               child: Material(
                 type: MaterialType.transparency,
                 child: ModalLayoutScope(
-                  type: type,
+                  style: style,
                   onDismiss: onDismiss,
                   onPop: onPop,
                   onPageSwitched: onPageSwitched,

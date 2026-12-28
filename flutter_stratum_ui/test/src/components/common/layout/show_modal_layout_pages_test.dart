@@ -18,13 +18,13 @@ const _phone = Size(390, 844);
 const _desktop = Size(1400, 900);
 
 /// The two route types a page pop must work in.
-const _types = <ModalLayoutType>[
-  ModalLayoutType.bottomSheet,
-  ModalLayoutType.modal,
+const _types = <ModalLayoutStyle>[
+  ModalLayoutStyle.bottomSheet,
+  ModalLayoutStyle.modal,
 ];
 
-Size _sizeOf(ModalLayoutType type) =>
-    type == ModalLayoutType.modal ? _desktop : _phone;
+Size _sizeOf(ModalLayoutStyle type) =>
+    type == ModalLayoutStyle.modal ? _desktop : _phone;
 
 /// The shown route and what its opener and its pages heard, in order.
 class _Shown {
@@ -90,7 +90,7 @@ Widget _app() => StratumThemeApplication(
 /// Opens a route of [type] and pushes one page over its first page.
 Future<_Shown> _open(
   WidgetTester tester,
-  ModalLayoutType type, {
+  ModalLayoutStyle type, {
   bool guarded = false,
   bool dismissOnTapOutside = true,
   bool push = true,
@@ -286,7 +286,7 @@ void main() {
   testWidgets('the close button closes the whole modal from a page past the '
       'first', (tester) async {
     final semantics = tester.ensureSemantics();
-    final shown = await _open(tester, ModalLayoutType.modal);
+    final shown = await _open(tester, ModalLayoutStyle.modal);
     await tester.tap(find.bySemanticsLabel('Close'));
     await tester.pumpAndSettle();
     _expectRouteGone(shown, null);
@@ -297,7 +297,7 @@ void main() {
       'whole sheet from a page past the first', (tester) async {
     final shown = await _open(
       tester,
-      ModalLayoutType.bottomSheet,
+      ModalLayoutStyle.bottomSheet,
       dismissOnTapOutside: false,
     );
     final top = tester.getTopLeft(find.byType(ModalLayout));
@@ -309,7 +309,7 @@ void main() {
 
   testWidgets('a drag that settles the sheet hidden closes the whole sheet '
       'from a page past the first', (tester) async {
-    final shown = await _open(tester, ModalLayoutType.bottomSheet);
+    final shown = await _open(tester, ModalLayoutStyle.bottomSheet);
     await tester.fling(find.byType(ModalLayout), const Offset(0, 400), 3000);
     await tester.pumpAndSettle();
     _expectRouteGone(shown, null);
@@ -319,7 +319,7 @@ void main() {
       'in the first page refuses, with the page still shown', (tester) async {
     final shown = await _open(
       tester,
-      ModalLayoutType.bottomSheet,
+      ModalLayoutStyle.bottomSheet,
       guarded: true,
     );
     final top = tester.getTopLeft(find.byType(ModalLayout)).dy;
@@ -336,7 +336,7 @@ void main() {
       'in the first page refuses', (tester) async {
     final shown = await _open(
       tester,
-      ModalLayoutType.bottomSheet,
+      ModalLayoutStyle.bottomSheet,
       guarded: true,
     );
     await tester.tapAt(const Offset(5, 5));
@@ -352,7 +352,7 @@ void main() {
     final answers = <Completer<bool>>[];
     final shown = await _open(
       tester,
-      ModalLayoutType.bottomSheet,
+      ModalLayoutStyle.bottomSheet,
       willPop: () {
         final answer = Completer<bool>();
         answers.add(answer);

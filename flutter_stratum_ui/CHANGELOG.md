@@ -2,6 +2,11 @@
 
 ## Unreleased
 
+- Breaking: `ModalLayoutStyle` (one `WidgetStyle` per part) is now `ModalLayoutCustomStyle`, and `ModalLayoutStyle` now
+  names the enum, so old code that builds one stops compiling. `ModalLayoutType` is `ModalLayoutStyle`, its `floating`
+  value is `float`, `ModalLayout.type` and `ModalLayoutScope.type` are `.style`, `resolveModalLayoutType` is
+  `resolveModalLayoutStyle`, the `type:` argument of `modalContentWidth` and `modalCorners` is `style:`,
+  `CardLayoutType` is `CardLayoutStyle`, and `CardLayout.type` is `CardLayout.style`.
 - Breaking: `StratumBottomActionsPosition.horizontal` now means one row in equal parts and compiles unchanged, and
   `slot` left the enum. For the former wrapping row use `horizontalResponsive`, the new default. Pass the `slot` prop
   alone: a bar with a slot shows it whatever its `position`.

@@ -1,7 +1,7 @@
 import 'package:flutter_stratum_ui/src/components/common/layout/modal_layout.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/alert_modal/stratum_alert_modal_align.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/bottom_actions/stratum_bottom_actions_position.dart';
-import 'package:flutter_stratum_ui/src/components/common/model/modal_layout/modal_layout_style.dart';
+import 'package:flutter_stratum_ui/src/components/common/model/modal_layout/modal_layout_custom_style.dart';
 import 'package:flutter_stratum_ui/src/components/control/button/button.dart';
 import 'package:flutter_stratum_ui/src/themes/constant/feedback_state.dart';
 import 'package:material_ui/material_ui.dart' hide Badge;
@@ -57,7 +57,7 @@ class AlertModalKnobs {
   final FeedbackState? feedbackState;
   final bool loading;
   final ThemeMode? themeMode;
-  final Preset<ModalLayoutStyle> customStyle;
+  final Preset<ModalLayoutCustomStyle> customStyle;
 
   /// Swaps the title and description for a failure text, so a screen reader
   /// speaks the new text when [loading] turns off.

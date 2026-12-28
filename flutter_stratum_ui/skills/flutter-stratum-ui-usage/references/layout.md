@@ -4,7 +4,7 @@ Sections: Box layouts; `ContainerLayout`; `FlexLayout`; `ColumnLayout`; `StackLa
 `WrapLayout`; Scroll views; `ListViewLayout`; `PageViewLayout`; `ReorderableListViewLayout`; `NestedScrollViewLayout`;
 Spacing; `Space`; `SpaceDirectional`; Focus ring; `StratumFocusBorder`; `StratumInkWell`;
 Ids and screen-reader actions on a tap surface; Show and hide; `Show`; Swap; `Swap`; Modal layout; `showAutoModal`; `showSheetModal`; `showFloatModal`; `showCenterModal`; `ModalLayout`;
-List body; Type and size; Corners; Close and handle; Insets; Style; Split layout; `SplitLayout`; Resize; Divider look;
+List body; Style and size; Corners; Close and handle; Insets; Custom style; Split layout; `SplitLayout`; Resize; Divider look;
 Keep widths; Page layout; `PageLayout`; Rebuild scope; Keyboard; Loading; Drawers; Side panes; Controller;
 File drop; `FileDropTarget`; `FileDropScope`; Media ground; `MediaGround`; `MediaPlate`; `MediaGroundEnd`; `MediaGroundLook`;
 Hover and focus observers; `HoverBuilder`; `FocusBuilder`; Both
@@ -475,7 +475,7 @@ beside `style`, which draws the box.
   `showSheetModal` (bottom sheet), `showFloatModal` (floating sheet), or `showCenterModal` (centered modal) to fix the
   look at every window size. All four take `builder` (required), `semanticsLabel`, `showBackground`,
   `inverseBackground`, `dismissOnTapOutside`, and `useRootNavigator`; every one but `showCenterModal` also takes
-  `dismissOnDrag`. None takes a `ModalLayoutType`: a caller that holds one at run time picks the function at its call
+  `dismissOnDrag`. None takes a `ModalLayoutStyle`: a caller that holds one at run time picks the function at its call
   site. Each completes with the value `Navigator.pop(c, value)` closes it with, or null when the user dismisses it by Esc, a tap
   outside, back, a drag down, the handle, or the close button. The route dims and blurs the page with the theme's
   scrim (`opacity.scrim`, `blur.level1`); `showBackground: false` drops the scrim, while the page still refuses taps
@@ -513,7 +513,7 @@ beside `style`, which draws the box.
   page past the first shows a header in its top slot: a ghost Back button, arrow only, reading the built-in "Back"
   label, then the `title` on one line with an ellipsis, at least 64 px high. The push returns the value the page
   leaves with, or null when it leaves by Back, Esc, or the whole modal closing. A page past the first draws its top
-  slot in `ModalLayoutStyle.pageTop`, else the theme's top style, never the first page's `top` style. A page below the
+  slot in `ModalLayoutCustomStyle.pageTop`, else the theme's top style, never the first page's `top` style. A page below the
   shown one stays mounted, so its scroll offset and field input survive a pop. An inline `ModalLayout` keeps its stack
   across a parent rebuild and drops it with a new key; Esc with focus inside pops a page, and the system back is left
   to the page around it. Under a show function's route, Esc, the header's Back button, and the system back leave the shown page before the
@@ -529,7 +529,7 @@ beside `style`, which draws the box.
   box's inner edge, and a ring on a box the modal trims follows the trimmed outline, so it always shows whole.
 - **List body** — a body that scrolls itself, such as `ListView.builder`, takes `scrollBody: false`: it then gets the
   height left unwrapped, with no second scroll view around it.
-- **Type and size** — `type: ModalLayoutType.bottomSheet`, `.floating`, or `.modal`; null picks a centered modal
+- **Style and size** — `style: ModalLayoutStyle.bottomSheet`, `.float`, or `.modal`; null picks a centered modal
   at the tablet window size and up, and below it a floating sheet when the screen's smaller bottom corner radius
   (`context.deviceWindow.radius`) is 32 or more, else a bottom sheet. `size: ModalLayoutSize.medium` (400, the
   default), `.large` (600), `.huge` (800), or `.fillWidth` (the full window for a
@@ -538,7 +538,7 @@ beside `style`, which draws the box.
   draws its card at the size less 8 on each side (384, 584, 784); below tablet a bottom
   sheet takes the full width on a window 440 wide or less and 400 above that, centered, and a floating sheet the
   width less 8 on each side, 384 above 440, centered, both ignoring `size`.
-- **Corners** — set by the type and the screen's own corners (`context.deviceWindow.radius`): a bottom sheet's top
+- **Corners** — set by the style and the screen's own corners (`context.deviceWindow.radius`): a bottom sheet's top
   corners take the theme's `radius.sheet` token and its bottom corners the screen radius, or 0 when the sheet is
   narrower than the window, in which case its top corners take the sheet radius even with `reachesTop`; a floating sheet's corners
   are the screen radius less 8 and never under 38 (38 where it leaves a gap at the screen's sides); a modal's take `radius.card-large`. `borderRadius` wins over that rule, and
@@ -575,7 +575,7 @@ beside `style`, which draws the box.
   indicator, and below the status bar once `reachesTop`; on a modal it keeps clear of every inset, though in a
   show function's route the route already keeps the modal clear of the top and bottom ones. The slots read none of
   the insets the surface pads by, nor a sheet's status-bar inset below the top, so a scrolling body pads none twice.
-- **Style** — `customStyle: ModalLayoutStyle(surface:, top:, tab:, body:, handle:, close:)`, one `WidgetStyle` per
+- **Custom style** — `customStyle: ModalLayoutCustomStyle(surface:, top:, tab:, body:, handle:, close:)`, one `WidgetStyle` per
   part, each merged over the theme defaults (the default background with `shadow.level4`, a 40 x 4 handle pill in
   the `misc.sheet-handle` color, which a theme yaml restyles, and a 36 px close button with an `md` radius that fills
   with `state.hover-light` while hovered and `state.press-light` while pressed, and blurs nothing), then over the
@@ -591,7 +591,7 @@ beside `style`, which draws the box.
   list, the card is as wide as its widest slot and every slot fills that width; a slot that sizes by its own width,
   such as a `SettingLayoutItem`, has no widest width to give, so set the card's `width` in `customStyle` there. A
   scrolling `body` needs a bounded height: give the card a height in `customStyle` and wrap the scrolling widget in an `Expanded`.
-- **Type** — `type: CardLayoutType.round` (default) fills with `background.default.normal`, draws a 1 px
+- **Style** — `style: CardLayoutStyle.round` (default) fills with `background.default.normal`, draws a 1 px
   `border.default.normal` outside the box, and rounds the corners to `radius.card-medium` (leave 1 px of room around a
   round card in a clipping parent, or the border is cut); `.rectangle` keeps the fill
   and draws no border and no radius, for a card that runs edge to edge inside another surface.
@@ -601,7 +601,7 @@ beside `style`, which draws the box.
 - **Semantics and focus** — the card is one semantics container with no label of its own, so name it through the
   title bar in `top`. It takes no focus and no tap and runs no animation; Tab moves through the controls inside it in
   `top`, `tab`, `body` order, and each action is its own control.
-- **Style** — `customStyle: WidgetStyle(...)` merges over the card's own look, so every field it sets wins and the rest
+- **Custom style** — `customStyle: WidgetStyle(...)` merges over the card's own look, so every field it sets wins and the rest
   keep the default: a set `backgroundColor` keeps the border and corners.
 
 **Catalog path:** Layout / CardLayout

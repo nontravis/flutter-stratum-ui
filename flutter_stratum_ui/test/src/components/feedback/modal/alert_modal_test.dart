@@ -15,7 +15,7 @@ import 'package:flutter_stratum_ui/src/components/common/layout/show_modal_layou
 import 'package:flutter_stratum_ui/src/components/common/model/alert_modal/stratum_alert_modal_align.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/bottom_actions/stratum_bottom_actions_position.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/button/stratum_button_style.dart';
-import 'package:flutter_stratum_ui/src/components/common/model/modal_layout/modal_layout_style.dart';
+import 'package:flutter_stratum_ui/src/components/common/model/modal_layout/modal_layout_custom_style.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/text_style/stratum_text_style.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/widget_style.dart';
 import 'package:flutter_stratum_ui/src/components/common/style/style_decoration.dart';
@@ -83,7 +83,7 @@ StratumAlertModal _alert({
   StratumAlertModalAlign align = StratumAlertModalAlign.center,
   ModalLayoutSize layoutSize = ModalLayoutSize.medium,
   ThemeMode? themeMode,
-  ModalLayoutStyle? customStyle,
+  ModalLayoutCustomStyle? customStyle,
 }) => StratumAlertModal(
   title: title,
   description: _description,
@@ -313,14 +313,14 @@ Future<FocusNode> _focusFirst(WidgetTester tester) async {
 }
 
 /// The two show calls a first focus is checked through.
-const _shows = <(String, ModalLayoutType)>[
-  ('center call', ModalLayoutType.modal),
-  ('sheet call', ModalLayoutType.bottomSheet),
+const _shows = <(String, ModalLayoutStyle)>[
+  ('center call', ModalLayoutStyle.modal),
+  ('sheet call', ModalLayoutStyle.bottomSheet),
 ];
 
 Future<void> _show(
   WidgetTester tester,
-  ModalLayoutType type,
+  ModalLayoutStyle type,
   WidgetBuilder builder, {
   StratumThemeData? theme,
 }) async {
@@ -388,7 +388,7 @@ StratumAlertModal _retryAlert({
 Future<void> _openRebuilt(
   WidgetTester tester,
   ValueNotifier<StratumAlertModal> alert, {
-  ModalLayoutType type = ModalLayoutType.modal,
+  ModalLayoutStyle type = ModalLayoutStyle.modal,
 }) async {
   await _pumpApp(tester);
   unawaited(
@@ -1239,7 +1239,7 @@ void main() {
         reason: name,
       );
       expect(_focused<ModalLayout>(), isNull, reason: name);
-      if (type != ModalLayoutType.modal) continue;
+      if (type != ModalLayoutStyle.modal) continue;
 
       await _press(tester, LogicalKeyboardKey.tab);
 
@@ -1270,7 +1270,7 @@ void main() {
     ]) {
       await _show(
         tester,
-        ModalLayoutType.modal,
+        ModalLayoutStyle.modal,
         (_) => _actionAlert(buttons: buttons),
       );
 
@@ -1280,7 +1280,7 @@ void main() {
 
   for (final (name, type) in [
     ..._shows,
-    ('float call', ModalLayoutType.floating),
+    ('float call', ModalLayoutStyle.float),
   ]) {
     group('$name of an alert taller than the window', () {
       const window = Size(320, 568);
@@ -1327,7 +1327,7 @@ void main() {
         await open(
           tester,
           (_) => _actionAlert(buttons: (_buttons().$1, null, null)),
-          size: Size(400, type == ModalLayoutType.modal ? 300 : 200),
+          size: Size(400, type == ModalLayoutStyle.modal ? 300 : 200),
           textScale: 1,
         );
 
@@ -1517,7 +1517,7 @@ void main() {
       'a page', (tester) async {
     await _show(
       tester,
-      ModalLayoutType.modal,
+      ModalLayoutStyle.modal,
       (_) => const ModalLayout(body: Text('First page')),
     );
 
@@ -1652,7 +1652,7 @@ void main() {
       final handle = tester.ensureSemantics();
       await _show(
         tester,
-        ModalLayoutType.modal,
+        ModalLayoutStyle.modal,
         (_) => _actionAlert(buttons: _buttons()),
       );
       expect(find.byIcon(PhosphorIconsRegular.x), findsOneWidget);
@@ -1794,7 +1794,7 @@ void main() {
     testWidgets('contrast and labels: text contrast and labeled tap targets '
         'pass', (tester) async {
       final handle = tester.ensureSemantics();
-      await _show(tester, ModalLayoutType.modal, (_) => _contrastAlert());
+      await _show(tester, ModalLayoutStyle.modal, (_) => _contrastAlert());
 
       await expectLater(tester, meetsGuideline(textContrastGuideline));
       await expectLater(tester, meetsGuideline(labeledTapTargetGuideline));
@@ -1813,7 +1813,7 @@ void main() {
       for (final theme in themes) {
         await _show(
           tester,
-          ModalLayoutType.modal,
+          ModalLayoutStyle.modal,
           (_) => _contrastAlert(),
           theme: theme,
         );
@@ -1860,7 +1860,7 @@ void main() {
       await tester.pumpWidget(
         themedHost(
           _alert(
-            customStyle: const ModalLayoutStyle(
+            customStyle: const ModalLayoutCustomStyle(
               surface: WidgetStyle(backgroundColor: fill),
             ),
           ),

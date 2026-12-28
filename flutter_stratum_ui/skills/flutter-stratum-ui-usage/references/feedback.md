@@ -1296,7 +1296,7 @@ form, a list, or more than one decision belongs on `ModalLayout`, and a status t
 - **Look** — `showGraphic: false` hides the graphic; `align: StratumAlertModalAlign.start` starts the graphic and text
   at the start edge instead of `center`.
 - **Surface** — `layoutSize:` (`ModalLayoutSize`, default `medium`), `showClose:` (the centered modal's close button,
-  default true), `customStyle:` (`ModalLayoutStyle`), and `themeMode:`.
+  default true), `customStyle:` (`ModalLayoutCustomStyle`), and `themeMode:`.
   `customStyle` draws nothing when the alert sits inside another modal layout.
 - **Inside another modal layout**, such as a pushed `ModalPage`, the alert draws its content alone; open it there with
   `showClose` and `layoutSize` left to the outer layout.
