@@ -1,4 +1,9 @@
+import 'dart:io';
+import 'dart:ui' as ui;
+
 import 'package:fl_chart/fl_chart.dart';
+import 'package:flutter/rendering.dart';
+import 'package:flutter/services.dart' show ByteData, FontLoader;
 import 'package:flutter_stratum_ui/src/components/common/l10n/built_in_labels.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/chart/chart_compare.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/chart/stratum_chart_layout.dart';
@@ -157,9 +162,55 @@ void _expectMarkerInPlot(WidgetTester tester, {String? reason}) {
   }
 }
 
-/// Expects the middle of every painted line at least 3 px from the percent,
-/// so a 2 px line stays 2 px clear of it.
-void _expectTextClearOfLine(WidgetTester tester, {String? reason}) {
+/// Loads a real face under the family the percent asks for, since the test
+/// font paints its digits below the baseline.
+Future<void> _loadDigitFont() async {
+  final bytes = File('test/fixtures/fonts/Inter-Regular.ttf').readAsBytesSync();
+  final loader = FontLoader('Geist')
+    ..addFont(Future.syncValue(ByteData.sublistView(bytes)));
+  await loader.load();
+}
+
+/// The box on screen of the pixels the percent's digits paint.
+Future<Rect> _paintedDigits(WidgetTester tester) async {
+  final paragraph = tester.renderObject<RenderParagraph>(
+    find.descendant(of: _textFinder(), matching: find.byType(RichText)),
+  );
+  final painter = TextPainter(
+    text: paragraph.text,
+    textDirection: TextDirection.ltr,
+    textScaler: paragraph.textScaler,
+  )..layout();
+  // Drawn large, so a pixel's rounding does not move the box.
+  const zoom = 8;
+  final width = painter.width.ceil() * zoom;
+  final height = painter.height.ceil() * zoom;
+  final recorder = ui.PictureRecorder();
+  painter.paint(Canvas(recorder)..scale(zoom.toDouble()), Offset.zero);
+  final bytes = await tester.runAsync(() async {
+    final image = await recorder.endRecording().toImage(width, height);
+    final data = await image.toByteData();
+    image.dispose();
+    return data!.buffer.asUint8List();
+  });
+  painter.dispose();
+  Rect? ink;
+  for (var y = 0; y < height; y++) {
+    for (var x = 0; x < width; x++) {
+      if (bytes![(y * width + x) * 4 + 3] < 128) continue;
+      final pixel = Rect.fromLTWH(x / zoom, y / zoom, 1 / zoom, 1 / zoom);
+      ink = ink?.expandToInclude(pixel) ?? pixel;
+    }
+  }
+  return ink!.shift(tester.getTopLeft(_textFinder()));
+}
+
+/// Expects the middle of every painted line over 1 px from the painted
+/// digits, so a 2 px line never meets them.
+Future<void> _expectTextClearOfLine(
+  WidgetTester tester, {
+  String? reason,
+}) async {
   final plot = tester.getRect(find.byType(LineChart));
   final data = tester.widget<LineChart>(find.byType(LineChart)).data;
   final isRtl =
@@ -169,7 +220,7 @@ void _expectTextClearOfLine(WidgetTester tester, {String? reason}) {
     plot.left + (isRtl ? 1 - spot.x : spot.x) * plot.width,
     plot.top + (data.maxY - spot.y) / (data.maxY - data.minY) * plot.height,
   );
-  final kept = tester.getRect(_textFinder()).inflate(2.9);
+  final kept = (await _paintedDigits(tester)).inflate(1.4);
   for (final line in data.lineBarsData) {
     final points = line.spots.map(onScreen).toList();
     for (var i = 1; i < points.length; i++) {
@@ -254,6 +305,8 @@ Future<double> _dateRowGap(WidgetTester tester) async {
 }
 
 void main() {
+  setUpAll(_loadDigitFont);
+
   group('StratumLineChart', () {
     testWidgets('series draw in their colors with optional area', (
       tester,
@@ -721,7 +774,7 @@ void main() {
         expect(tester.widget<Text>(_textFinder()).data, startsWith(sign));
         expect(
           side > 0 ? tip - text.bottom : text.top - tip,
-          closeTo(3, 0.5),
+          closeTo(0, 0.5),
           reason: sign,
         );
       }
@@ -859,7 +912,7 @@ void main() {
               final reason = '$name, $layout, $direction, scale $scale';
 
               expect(tester.takeException(), isNull, reason: reason);
-              _expectTextClearOfLine(tester, reason: reason);
+              await _expectTextClearOfLine(tester, reason: reason);
               _expectMarkerInPlot(tester, reason: reason);
               final values = [for (final p in series.first.points) p.value];
               if (_arrowFinder().evaluate().isNotEmpty) {
@@ -942,7 +995,7 @@ void main() {
 
           expect(tester.takeException(), isNull, reason: reason);
           expect(data.minY, -data.maxY, reason: reason);
-          _expectTextClearOfLine(tester, reason: reason);
+          await _expectTextClearOfLine(tester, reason: reason);
           _expectMarkerInPlot(tester, reason: reason);
           _expectArrow(
             tester,
@@ -959,6 +1012,71 @@ void main() {
           );
         }
       }
+    });
+
+    testWidgets('a compact chart whose box of percent fits above the tip '
+        'keeps its axis, the percent starting at the tip', (tester) async {
+      // A month of revenue that ends on its peak, 8.4 on a 0 to 10 axis.
+      const revenue = <int, num>{
+        0: 3.3,
+        1: 5,
+        2: 3.1,
+        4: 4.2,
+        5: 1.4,
+        7: 2.2,
+        8: 1.4,
+        9: 2.2,
+        10: 5.8,
+        11: 5.8,
+        12: 5.8,
+        14: 3,
+        15: 3.9,
+        16: 2.2,
+        17: 5.8,
+        19: 3.9,
+        20: 4.4,
+        22: 4.4,
+        23: 4.5,
+        24: 2.2,
+        26: 5.7,
+        28: 3.5,
+        30: 8.4,
+      };
+      await tester.pumpWidget(
+        themedHost(
+          SizedBox(
+            width: 300,
+            child: StratumLineChart(
+              layout: StratumChartLayout.compact,
+              series: [
+                StratumLineSeries(
+                  points: [
+                    for (final MapEntry(key: day, :value) in revenue.entries)
+                      StratumLinePoint(
+                        date: DateTime(2025, 3, 1 + day),
+                        value: value,
+                      ),
+                  ],
+                  color: ColorEnum.blue,
+                ),
+              ],
+              from: DateTime(2025, 3),
+              to: DateTime(2025, 3, 31),
+              showDiff: true,
+            ),
+          ),
+        ),
+      );
+      await tester.pumpAndSettle();
+      final data = tester.widget<LineChart>(find.byType(LineChart)).data;
+
+      expect((data.minY, data.maxY), (0, 10));
+      expect(
+        tester.getRect(_textFinder()).bottom,
+        closeTo(_tipY(tester, 8.4), 0.5),
+      );
+      _expectMarkerInPlot(tester);
+      await _expectTextClearOfLine(tester);
     });
 
     testWidgets('values too large to leave the percent room keep their range '

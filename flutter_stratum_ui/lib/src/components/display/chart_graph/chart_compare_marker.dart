@@ -18,14 +18,25 @@ const double _arrowHalfWidth = 3;
 /// The shortest arrow with room for its own head and foot.
 const double _minArrowLength = 5;
 
-/// How far the percent keeps from the middle of a 2 px line: 2 px clear.
-const double _lineClearance = 3;
+/// How far the painted digits keep from the middle of a 2 px line: 1 px clear.
+const double _lineClearance = 2;
 
 /// The same at a bend, where the line's miter join reaches up to 4 px out.
 const double _bendClearance = 5;
 
 /// The same at the dot of a series with one point.
 const double _dotClearance = 6;
+
+/// The height of a digit as a share of the font size, a little over that of
+/// the usual faces.
+const double _digitShare = 0.75;
+
+/// How far a round digit dips below the baseline, as a share of the font
+/// size.
+const double _overshootShare = 0.06;
+
+/// The same for a comma.
+const double _commaShare = 0.21;
 
 /// The most of the plot the axis gives up to keep the percent's room.
 const double _maxRoomShare = 0.7;
@@ -34,12 +45,12 @@ const double _maxRoomShare = 0.7;
 /// from the level of the start value to the level of the last value, at the
 /// last point's place in the period.
 ///
-/// The head and the percent sit past the tip the values draw. The percent
-/// is above a rise or no change and below a fall, as far out as it takes to
-/// leave every line clear. The place follows the text direction, so
-/// right-to-left text mirrors it. The percent stays inside the plot; the
-/// arrow's ends stay on their values. An arrow too short for its head and foot
-/// draws none.
+/// The head and the percent sit past the tip the values draw. The percent's
+/// box starts at the tip, above a rise or no change and below a fall, and
+/// moves further out as far as it takes to keep its painted digits clear of
+/// every line. The place follows the text direction, so right-to-left text
+/// mirrors it. The percent stays inside the plot; the arrow's ends stay on
+/// their values. An arrow too short for its head and foot draws none.
 ///
 /// Internal: no barrel exports this file.
 class ChartCompareMarker extends StatelessWidget {
@@ -49,7 +60,7 @@ class ChartCompareMarker extends StatelessWidget {
 
   /// The height the marker needs of a frame: the height of its percent.
   static double heightAt(BuildContext context) =>
-      _textSize(context, '0').height;
+      _Percent.of(context, '0').size.height;
 
   @override
   Widget build(BuildContext context) => LayoutBuilder(
@@ -93,10 +104,13 @@ class ChartCompareMarker extends StatelessWidget {
 /// marker over [grid] its room; the date rows give way to it.
 ///
 /// Internal: no barrel exports this file.
-double chartPlotFloor(BuildContext context, ChartGrid grid) =>
-    (ChartCompareMarker.heightAt(context) + _bendClearance) *
-    _sidesOf(grid) /
-    _maxRoomShare;
+double chartPlotFloor(BuildContext context, ChartGrid grid) {
+  final percent = _Percent.of(context, '0');
+  final leading = math.min(percent.leadingAbove, percent.leadingBelow);
+  return (percent.size.height + math.max(0, _bendClearance - leading)) *
+      _sidesOf(grid) /
+      _maxRoomShare;
+}
 
 /// A mirrored axis takes the room on both of its sides.
 int _sidesOf(ChartGrid grid) => grid.isMirrored ? 2 : 1;
@@ -120,7 +134,7 @@ ChartGrid chartGridWithRoom(
   var low = grid.minY;
   var high = grid.maxY;
   for (final obstacle in column.obstacles) {
-    final share = (column.text.height + obstacle.clearance) / plot.height;
+    final share = (column.text.height + obstacle.gap) / plot.height;
     if (share * sides > _maxRoomShare) continue;
     if (column.isAbove) {
       high = math.max(high, obstacle.value / (1 - share * sides));
@@ -133,12 +147,40 @@ ChartGrid chartGridWithRoom(
   return grid.reaching(low: low, high: high);
 }
 
-/// A level of a line under the percent, and how far the percent keeps from it.
+/// A level of a line under the percent, and how far the percent's box keeps
+/// from it; below zero the box's own leading already holds the digits clear.
 class _Obstacle {
-  const new(this.value, this.clearance);
+  const new(this.value, this.gap);
 
   final double value;
-  final double clearance;
+  final double gap;
+}
+
+/// The percent's box, and the blank it holds above and below its digits.
+class _Percent {
+  const new _(this.size, this.leadingAbove, this.leadingBelow);
+
+  factory of(BuildContext context, String text) {
+    final style = StratumTextStyle.number.s10.build(context);
+    final layout = chartTextLayout(
+      context,
+      text: text,
+      style: style,
+      maxWidth: double.infinity,
+    );
+    final fontSize = MediaQuery.textScalerOf(context).scale(style.fontSize!);
+    final drop =
+        fontSize * (text.contains(',') ? _commaShare : _overshootShare);
+    return _Percent._(
+      layout.size,
+      math.max(0, layout.baseline - fontSize * _digitShare),
+      math.max(0, layout.size.height - layout.baseline - drop),
+    );
+  }
+
+  final Size size;
+  final double leadingAbove;
+  final double leadingBelow;
 }
 
 /// Where the marker stands across a plot: the arrow, the percent, and the
@@ -160,27 +202,32 @@ class _MarkerColumn {
       _arrowHalfWidth,
       width - _arrowHalfWidth,
     );
-    final text = _textSize(
+    final percent = _Percent.of(
       context,
       chartDiffText(compare.percent, builtInLocaleOf(context)),
     );
+    final text = percent.size;
     final textLeft = _inside(arrowX - text.width / 2, 0, width - text.width);
+    // By the values, so a data change never puts the percent on the arrow.
+    final isAbove =
+        roundedChartPercent(compare.percent) == 0 ||
+        compare.value >= compare.start;
+    final leading = isAbove ? percent.leadingBelow : percent.leadingAbove;
     return _MarkerColumn._(
       arrowX: arrowX,
       textLeft: textLeft,
       text: text,
-      // By the values, so a data change never puts the percent on the arrow.
-      isAbove:
-          roundedChartPercent(compare.percent) == 0 ||
-          compare.value >= compare.start,
+      isAbove: isAbove,
       obstacles: [
-        _Obstacle(compare.value, _lineClearance),
+        // The box starts where the tip ends.
+        _Obstacle(compare.value, 0),
         for (final line in compare.lines)
-          ..._under(
+          for (final under in _under(
             [for (final point in line) Offset(xOf(point.dx), point.dy)],
             textLeft,
             textLeft + text.width,
-          ),
+          ))
+            _Obstacle(under.value, under.gap - leading),
       ],
     );
   }
@@ -204,8 +251,8 @@ class _MarkerColumn {
     for (final obstacle in obstacles) {
       final level = levelOf(obstacle.value);
       edge = isAbove
-          ? math.min(edge, level - obstacle.clearance)
-          : math.max(edge, level + obstacle.clearance);
+          ? math.min(edge, level - obstacle.gap)
+          : math.max(edge, level + obstacle.gap);
     }
     return _inside(
       isAbove ? edge - text.height : edge,
@@ -252,10 +299,3 @@ class _MarkerColumn {
 /// [value] held from [min] to [max]; [min] when the range is empty.
 double _inside(double value, double min, double max) =>
     value.clamp(min, math.max(min, max));
-
-Size _textSize(BuildContext context, String text) => chartTextSize(
-  context,
-  text: text,
-  style: StratumTextStyle.number.s10.build(context),
-  maxWidth: double.infinity,
-);

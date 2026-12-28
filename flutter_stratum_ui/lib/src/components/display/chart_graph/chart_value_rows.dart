@@ -24,8 +24,8 @@ const int _compactTickCount = 3;
 /// The narrowest a number column draws.
 const double _minNumberWidth = 32;
 
-/// The share of the frame's height the plot keeps, when no compare marker
-/// shows, before a date row gives way.
+/// The least share of the frame's height the plot keeps before a date row
+/// gives way; a marker or the today card may ask for more.
 const double _minPlotShare = 0.5;
 
 /// The most of its width the chart takes before the plot's start edge when it
