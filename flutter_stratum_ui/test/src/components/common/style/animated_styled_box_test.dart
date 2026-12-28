@@ -3,6 +3,8 @@ import 'dart:ui' as ui show ImageByteFormat;
 import 'package:flutter/rendering.dart';
 import 'package:flutter/widgets.dart';
 import 'package:flutter_stratum_ui/src/components/common/layout/modal_corner_bend.dart';
+import 'package:flutter_stratum_ui/src/components/common/media_ground/media_ground_end.dart';
+import 'package:flutter_stratum_ui/src/components/common/media_ground/media_ground_scope.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/image_blur_filter.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/widget_style.dart';
 import 'package:flutter_stratum_ui/src/components/common/responsive/window_size_scope.dart';
@@ -182,8 +184,63 @@ Future<int> _redAt(WidgetTester tester, WidgetStyle? glass) async {
   return red!;
 }
 
+Widget _inGround(Widget child) => Directionality(
+  textDirection: TextDirection.ltr,
+  child: Center(child: MediaGroundScope(picture: null, child: child)),
+);
+
+class _Kept extends StatefulWidget {
+  const new();
+
+  @override
+  State<_Kept> createState() => _KeptState();
+}
+
+class _KeptState extends State<_Kept> {
+  @override
+  Widget build(BuildContext context) => const SizedBox(width: 40, height: 20);
+}
+
+void _mediaGroundTests() {
+  group('AnimatedStyledBox on a media ground', () {
+    const glass = WidgetStyle(
+      backgroundColor: Color(0x80FFFFFF),
+      animationStyle: _slow,
+    );
+    const solid = WidgetStyle(backgroundColor: _red, animationStyle: _slow);
+
+    testWidgets("a fill that turns opaque keeps the child's state", (
+      tester,
+    ) async {
+      Widget box(WidgetStyle style) =>
+          _inGround(AnimatedStyledBox(style: style, child: const _Kept()));
+      await tester.pumpWidget(box(glass));
+      final state = tester.state(find.byType(_Kept));
+      expect(find.byType(MediaGroundEnd), findsNothing);
+
+      // The target decides, so the end stands from the first frame.
+      await tester.pumpWidget(box(solid));
+      expect(find.byType(MediaGroundEnd), findsOneWidget);
+      expect(tester.state(find.byType(_Kept)), same(state));
+
+      await tester.pumpAndSettle();
+      await tester.pumpWidget(box(glass));
+      expect(find.byType(MediaGroundEnd), findsNothing);
+      expect(tester.state(find.byType(_Kept)), same(state));
+      await tester.pumpAndSettle();
+    });
+
+    testWidgets('a box off a ground builds no end', (tester) async {
+      await tester.pumpWidget(_host(solid));
+
+      expect(find.byType(MediaGroundEnd), findsNothing);
+    });
+  });
+}
+
 void main() {
   _robustnessTests();
+  _mediaGroundTests();
 
   group('AnimatedStyledBox structure', () {
     testWidgets('a fill, radius, and padding add no effect layers', (

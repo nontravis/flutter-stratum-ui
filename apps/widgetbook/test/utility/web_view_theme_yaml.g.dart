@@ -4,7 +4,7 @@
 
 /// The package default theme yaml, for tests that run on the web,
 /// where neither dart:io nor an asset bundle exists.
-const defaultThemeYaml = r"""$schema: stratum-theme/v2.10.0
+const defaultThemeYaml = r"""$schema: stratum-theme/v2.11.0
 name: stratum-default
 
 assets:
@@ -1222,13 +1222,17 @@ opacity:
   light:
     disabled: 0.5            # a disabled component's opacity, from 0 to 1
     scrim: 0.5               # a modal layout's background scrim, from 0 to 1
+    media-plate: 0.6         # the fill at rest of the strong look on a picture, from 0.54 to 1
   dark:
     disabled: 0.5
     scrim: 0.5
+    media-plate: 0.6
   highContrastLight:         # partial overlays on light and dark, as in color
     scrim: 0.7               # the darker scrim that lifts the loading label to 4.5:1
+    media-plate: 0.8         # the darker fill on a picture
   highContrastDark:
     scrim: 0.7
+    media-plate: 0.8
 
 border:                      # border widths in logical pixels, the Figma Border collection
   sm: 0.5

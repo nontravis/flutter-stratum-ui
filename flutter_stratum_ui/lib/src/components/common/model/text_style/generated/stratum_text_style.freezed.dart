@@ -51,7 +51,7 @@ abstract mixin class $StratumTextStyleCopyWith<$Res>  {
   factory $StratumTextStyleCopyWith(StratumTextStyle value, $Res Function(StratumTextStyle) _then) = _$StratumTextStyleCopyWithImpl;
 @useResult
 $Res call({
- FontType fontType, FontSize fontSize, double? customSize, FontWeight? fontWeight, bool isMono, FontStyle? fontStyle, TextDecoration? textDecoration, List<Shadow>? textShadows, FontColor colorRole, Color? customColor, ThemeMode? themeModeOverride, Locale? localeOverride, WindowSize? windowSizeOverride, TextScaler? textScalerOverride
+ FontType fontType, FontSize fontSize, double? customSize, FontWeight? fontWeight, bool isMono, FontStyle? fontStyle, TextDecoration? textDecoration, List<Shadow>? textShadows, FontColor? colorRole, Color? customColor, ThemeMode? themeModeOverride, Locale? localeOverride, WindowSize? windowSizeOverride, TextScaler? textScalerOverride
 });
 
 
@@ -68,7 +68,7 @@ class _$StratumTextStyleCopyWithImpl<$Res>
 
 /// Create a copy of StratumTextStyle
 /// with the given fields replaced by the non-null parameter values.
-@pragma('vm:prefer-inline') @override $Res call({Object? fontType = null,Object? fontSize = null,Object? customSize = freezed,Object? fontWeight = freezed,Object? isMono = null,Object? fontStyle = freezed,Object? textDecoration = freezed,Object? textShadows = freezed,Object? colorRole = null,Object? customColor = freezed,Object? themeModeOverride = freezed,Object? localeOverride = freezed,Object? windowSizeOverride = freezed,Object? textScalerOverride = freezed,}) {
+@pragma('vm:prefer-inline') @override $Res call({Object? fontType = null,Object? fontSize = null,Object? customSize = freezed,Object? fontWeight = freezed,Object? isMono = null,Object? fontStyle = freezed,Object? textDecoration = freezed,Object? textShadows = freezed,Object? colorRole = freezed,Object? customColor = freezed,Object? themeModeOverride = freezed,Object? localeOverride = freezed,Object? windowSizeOverride = freezed,Object? textScalerOverride = freezed,}) {
   return _then(StratumTextStyle._(
 fontType: null == fontType ? _self.fontType : fontType // ignore: cast_nullable_to_non_nullable
 as FontType,fontSize: null == fontSize ? _self.fontSize : fontSize // ignore: cast_nullable_to_non_nullable
@@ -78,8 +78,8 @@ as FontWeight?,isMono: null == isMono ? _self.isMono : isMono // ignore: cast_nu
 as bool,fontStyle: freezed == fontStyle ? _self.fontStyle : fontStyle // ignore: cast_nullable_to_non_nullable
 as FontStyle?,textDecoration: freezed == textDecoration ? _self.textDecoration : textDecoration // ignore: cast_nullable_to_non_nullable
 as TextDecoration?,textShadows: freezed == textShadows ? _self.textShadows : textShadows // ignore: cast_nullable_to_non_nullable
-as List<Shadow>?,colorRole: null == colorRole ? _self.colorRole : colorRole // ignore: cast_nullable_to_non_nullable
-as FontColor,customColor: freezed == customColor ? _self.customColor : customColor // ignore: cast_nullable_to_non_nullable
+as List<Shadow>?,colorRole: freezed == colorRole ? _self.colorRole : colorRole // ignore: cast_nullable_to_non_nullable
+as FontColor?,customColor: freezed == customColor ? _self.customColor : customColor // ignore: cast_nullable_to_non_nullable
 as Color?,themeModeOverride: freezed == themeModeOverride ? _self.themeModeOverride : themeModeOverride // ignore: cast_nullable_to_non_nullable
 as ThemeMode?,localeOverride: freezed == localeOverride ? _self.localeOverride : localeOverride // ignore: cast_nullable_to_non_nullable
 as Locale?,windowSizeOverride: freezed == windowSizeOverride ? _self.windowSizeOverride : windowSizeOverride // ignore: cast_nullable_to_non_nullable

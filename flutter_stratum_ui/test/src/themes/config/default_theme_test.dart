@@ -94,9 +94,9 @@ void main() {
     );
   });
 
-  test('the default theme declares v2.10.0, an empty illustrations.files, and '
+  test('the default theme declares v2.11.0, an empty illustrations.files, and '
       'the three roles', () {
-    const declared = 'stratum-theme/v2.10.0';
+    const declared = 'stratum-theme/v2.11.0';
     final document = loadYaml(text) as YamlMap;
     final illustrations = document['illustrations'] as YamlMap;
 
@@ -931,15 +931,49 @@ void main() {
   });
 
   test('the opacity group reads disabled and scrim 0.5 in light and dark, '
-      'and each high-contrast set darkens the scrim to 0.7 and keeps '
-      'disabled', () {
-    expect(config.opacity['light'], {'disabled': 0.5, 'scrim': 0.5});
-    expect(config.opacity['dark'], {'disabled': 0.5, 'scrim': 0.5});
-    expect(config.opacity['highContrastLight'], {
-      'disabled': 0.5,
-      'scrim': 0.7,
-    });
-    expect(config.opacity['highContrastDark'], {'disabled': 0.5, 'scrim': 0.7});
+      'each high-contrast set darkens the scrim to 0.7 and keeps disabled, '
+      'and media-plate is 0.6, or 0.8 in high contrast', () {
+    for (final colorSet in ['light', 'dark']) {
+      expect(config.opacity[colorSet], {
+        'disabled': 0.5,
+        'scrim': 0.5,
+        'media-plate': 0.6,
+      });
+    }
+    for (final colorSet in ['highContrastLight', 'highContrastDark']) {
+      expect(config.opacity[colorSet], {
+        'disabled': 0.5,
+        'scrim': 0.7,
+        'media-plate': 0.8,
+      });
+    }
+  });
+
+  test("an app theme's media-plate leaves the high-contrast sets at the "
+      "default's value", () {
+    final themed = StratumThemeConfig.parse(
+      base: StratumThemeSource(
+        id: 'stratum-default',
+        folder: 'packages/flutter_stratum_ui/assets/themes/default',
+        yaml: text,
+      ),
+      layers: [
+        StratumThemeSource(
+          id: 'app',
+          folder: 'themes/app',
+          yaml: layerV211(
+            'name: app\n'
+            'opacity:\n'
+            '  light: { media-plate: 0.7 }\n'
+            '  dark: { media-plate: 0.7 }',
+          ),
+        ),
+      ],
+    );
+
+    expect(themed.opacity['light']!['media-plate'], 0.7);
+    expect(themed.opacity['highContrastLight']!['media-plate'], 0.8);
+    expect(themed.opacity['highContrastDark']!['media-plate'], 0.8);
   });
 
   test('border, shadow, and blur read the Figma values, '

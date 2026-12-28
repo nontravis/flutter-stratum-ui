@@ -2,6 +2,8 @@
 // the one picked. Each recipe also runs alone from its own file:
 //
 //   flutter run -d <device> -t lib/<recipe>.dart
+import 'dart:async' show unawaited;
+
 import 'package:flutter/semantics.dart' show OrdinalSortKey;
 import 'package:flutter/services.dart' show LogicalKeyboardKey;
 import 'package:flutter_stratum_ui/flutter_stratum_ui.dart'
@@ -10,6 +12,8 @@ import 'package:material_ui/material_ui.dart';
 import 'package:stratum_ui_example/deep_link_recipe.dart';
 import 'package:stratum_ui_example/focus_demo.dart';
 import 'package:stratum_ui_example/interaction_demo.dart';
+import 'package:stratum_ui_example/membership/membership_recipe.dart';
+import 'package:stratum_ui_example/recipe_leave_check.dart';
 import 'package:stratum_ui_example/remote_theme_demo.dart';
 import 'package:stratum_ui_example/screen_reader_demo.dart';
 import 'package:stratum_ui_example/shared_transitions/auto_route_recipe.dart';
@@ -40,6 +44,7 @@ const List<RecipeEntry> recipeEntries = [
   RecipeEntry(name: 'Page transition demo', load: loadTransitionDemo),
   RecipeEntry(name: 'Remote theme recipe', load: loadRemoteThemeDemo),
   RecipeEntry(name: 'Deep link recipe', load: loadDeepLinkRecipe),
+  RecipeEntry(name: 'Multi-step form recipe', load: loadMembershipRecipe),
   RecipeEntry(
     name: 'Shared transitions with Navigator',
     load: loadNavigatorSharedTransitions,
@@ -56,19 +61,55 @@ const List<RecipeEntry> recipeEntries = [
 
 /// Lists [entries] and opens the picked recipe full screen, on its own
 /// navigator, so the recipe keeps its own app and runs as it does alone.
-class RecipesHomeApp extends StatelessWidget {
+class RecipesHomeApp extends StatefulWidget {
   const RecipesHomeApp({super.key, this.entries = recipeEntries});
 
   final List<RecipeEntry> entries;
 
   @override
-  Widget build(BuildContext context) {
-    return MaterialApp(
-      title: 'Stratum recipes',
-      debugShowCheckedModeBanner: false,
-      home: _RecipesPage(entries: entries),
-    );
+  State<RecipesHomeApp> createState() => _RecipesHomeAppState();
+}
+
+class _RecipesHomeAppState extends State<RecipesHomeApp> {
+  late final _router = _RecipesRouter(widget.entries);
+
+  @override
+  void dispose() {
+    _router.dispose();
+    super.dispose();
   }
+
+  // A router, but no route information: an app with a `home` would take the
+  // browser's back from the open recipe and put a second list over it.
+  @override
+  Widget build(BuildContext context) => MaterialApp.router(
+    title: 'Stratum recipes',
+    debugShowCheckedModeBanner: false,
+    routerDelegate: _router,
+  );
+}
+
+/// Shows the list as the one page; an opened recipe is pushed over it.
+class _RecipesRouter extends RouterDelegate<Object>
+    with ChangeNotifier, PopNavigatorRouterDelegateMixin<Object> {
+  _RecipesRouter(this._entries);
+
+  final List<RecipeEntry> _entries;
+
+  @override
+  final navigatorKey = GlobalKey<NavigatorState>();
+
+  @override
+  Widget build(BuildContext context) => Navigator(
+    key: navigatorKey,
+    pages: [MaterialPage<void>(child: _RecipesPage(entries: _entries))],
+    // The list is never removed.
+    onDidRemovePage: (_) {},
+  );
+
+  /// Never called: the app reads no address.
+  @override
+  Future<void> setNewRoutePath(Object configuration) async {}
 }
 
 class _RecipesPage extends StatefulWidget {
@@ -142,7 +183,8 @@ class _RecipesPageState extends State<_RecipesPage> {
 const _barHeight = kMinInteractiveDimension;
 
 /// A recipe app full screen under a top bar that goes back to the list; the
-/// Escape key does the same unless the recipe uses it first.
+/// Escape key does the same unless the recipe uses it first. Both, and the
+/// system back, ask a [LeaveCheckedRecipe] before they close it.
 class _RecipeRoute extends StatelessWidget {
   const _RecipeRoute({required this.name, required this.recipe});
 
@@ -151,8 +193,15 @@ class _RecipeRoute extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    void back() => Navigator.of(context).pop();
-    return CallbackShortcuts(
+    Future<void> back() async {
+      if (recipe case final LeaveCheckedRecipe checked) {
+        if (!await checked.confirmLeave()) return;
+        if (!context.mounted) return;
+      }
+      Navigator.of(context).pop();
+    }
+
+    final page = CallbackShortcuts(
       bindings: {const SingleActivator(LogicalKeyboardKey.escape): back},
       child: Scaffold(
         body: SafeArea(
@@ -196,6 +245,13 @@ class _RecipeRoute extends StatelessWidget {
           ),
         ),
       ),
+    );
+    return PopScope<void>(
+      canPop: recipe is! LeaveCheckedRecipe,
+      onPopInvokedWithResult: (didPop, _) {
+        if (!didPop) unawaited(back());
+      },
+      child: page,
     );
   }
 }

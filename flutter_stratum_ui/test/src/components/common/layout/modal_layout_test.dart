@@ -4489,6 +4489,7 @@ void main() {
         opacity: StratumOpacityTokens.fromMap({
           'disabled': fakeTheme.opacity.disabled,
           'scrim': 0.25,
+          'media-plate': 0.6,
         }),
         blur: StratumBlurTokens.fromMap({
           '1': const ImageBlurFilter(sigmaX: 9, sigmaY: 9),

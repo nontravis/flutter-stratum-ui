@@ -376,7 +376,7 @@ class _ComboboxSheetState<T extends Object> extends State<_ComboboxSheet<T>>
   Widget _buildEditor(BuildContext context, VoidCallback onSubmitted) {
     final owner = widget.owner;
     final colors = StratumTheme.of(context).color;
-    final style = StratumTextStyle.body.s16;
+    final style = StratumTextStyle.body.s16.colorPrimary;
     final placeholder = owner.widget.placeholder;
     return StackLayout(
       alignment: AlignmentDirectional.centerStart,

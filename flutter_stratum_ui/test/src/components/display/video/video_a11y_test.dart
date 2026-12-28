@@ -2,7 +2,7 @@ import 'package:flutter/foundation.dart' hide IterableFilter;
 import 'package:flutter/semantics.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_stratum_ui/src/components/common/loading/spinner_indeterminate.dart';
-import 'package:flutter_stratum_ui/src/components/common/model/icon_button/stratum_icon_button_custom_style.dart';
+import 'package:flutter_stratum_ui/src/components/common/media_ground/media_tone.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/media/stratum_media_loading_look.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/media/stratum_media_style.dart';
 import 'package:flutter_stratum_ui/src/components/common/style/style_decoration.dart';
@@ -19,6 +19,7 @@ import 'package:material_ui/material_ui.dart' hide Badge;
 
 import '../../common/fakes/assertion_matchers.dart';
 import '../../common/fakes/fake_stratum_theme.dart';
+import '../media/close_button_probe.dart';
 import '../media/fake_picture.dart';
 
 const _clip = 'Product tour';
@@ -33,27 +34,6 @@ void _noop() {}
 
 Finder get _subject => find.byType(StratumVideo);
 Finder get _button => find.byType(StratumIconButton);
-
-/// The contrast of the close button's glyph over its own painted fill, the
-/// glyph blended onto the fill; the fill must be opaque, so the picture under
-/// the button never changes the result.
-double _closeGlyphContrast(WidgetTester tester) {
-  final fills = [
-    for (final box in tester.widgetList<DecoratedBox>(
-      find.descendant(of: _button, matching: find.byType(DecoratedBox)),
-    ))
-      if (box.decoration case StyleDecoration(:final color?)) color,
-  ];
-  final fill = fills.single;
-  expect(fill.a, 1.0);
-  final glyph = Color.alphaBlend(
-    tester.widget<Icon>(find.byIcon(PhosphorIconsRegular.x)).color!,
-    fill,
-  );
-  final a = glyph.computeLuminance();
-  final b = fill.computeLuminance();
-  return (a > b ? a + 0.05 : b + 0.05) / (a > b ? b + 0.05 : a + 0.05);
-}
 
 /// A Video with a remove action and a failed poster, so its text, its icon,
 /// and its close button all show.
@@ -186,6 +166,30 @@ void main() {
         await tester.sendKeyEvent(LogicalKeyboardKey.tab);
         await tester.pump();
         expect(FocusManager.instance.primaryFocus?.debugLabel, control);
+      }
+    });
+
+    testWidgets('keyboard and focus: over a picture the focused close button '
+        'shows two ring lines', (tester) async {
+      // The least inset of the button, so its ring reaches the box's edge.
+      debugDefaultTargetPlatformOverride = TargetPlatform.macOS;
+      addTearDown(() => debugDefaultTargetPlatformOverride = null);
+      final picture = await coloredPicture(tester, const Color(0xFFFF0000));
+      for (final inset in [null, 0.0]) {
+        await tester.pumpWidget(
+          _keyboardHost(
+            closeButtonPage(
+              _widget(
+                poster: picture,
+                customStyle: StratumMediaStyle(closeInset: inset),
+              ),
+            ),
+          ),
+        );
+        if (inset == null) await tester.sendKeyEvent(LogicalKeyboardKey.tab);
+        await tester.pumpAndSettle();
+
+        await expectTwoLineRing(tester, reason: 'inset $inset');
       }
     });
 
@@ -503,20 +507,26 @@ void main() {
           ),
         ),
       );
-      expect(
-        tester.widget<Icon>(find.byIcon(PhosphorIconsRegular.x)).color,
-        isSameColorAs(dark.color.icon.defaults.primaryOnColor),
-      );
+      expectCloseButtonTone(tester, MediaTone.strong, dark);
       handle.dispose();
     });
 
-    testWidgets('contrast in every theme: exception, the default close '
-        'button glyph is icon.default.primary-on-color on a translucent fill '
-        'and can '
-        'fall under 3:1 over a poster; the closeButton style with an opaque '
-        'fill replaces it and reaches 3:1 in every bundled theme', (
-      tester,
-    ) async {
+    testWidgets('contrast in every theme: the close button glyph holds 4.5:1 '
+        'over a white, a black, and a half white, half black picture in every '
+        'bundled theme', (tester) async {
+      const white = Color(0xFFFFFFFF);
+      const black = Color(0xFF000000);
+      final pictures = {
+        'white': await coloredPicture(tester, white),
+        'black': await coloredPicture(tester, black),
+        // The colors meet under the middle of the button.
+        'half white, half black': await coloredPicture(
+          tester,
+          white,
+          right: black,
+          split: 0.88,
+        ),
+      };
       final themes = [
         defaultThemeSet.light,
         defaultThemeSet.dark,
@@ -524,23 +534,15 @@ void main() {
         defaultThemeSet.highContrastDark,
       ].nonNulls.toList();
       expect(themes, hasLength(4));
-      for (final theme in themes) {
-        await tester.pumpWidget(
-          _pageHost(
-            _widget(
-              customStyle: StratumMediaStyle(
-                closeButton: StratumIconButtonCustomStyle(
-                  background: theme.color.button.filled.normal,
-                  foreground: theme.color.icon.defaults.primaryInverse,
-                ),
-              ),
-            ),
-            theme: theme,
-          ),
-        );
-        await tester.pump(const Duration(milliseconds: 300));
+      for (final (index, theme) in themes.indexed) {
+        for (final MapEntry(key: name, value: picture) in pictures.entries) {
+          await tester.pumpWidget(
+            themedHost(closeButtonPage(_widget(poster: picture)), theme: theme),
+          );
+          await settleCloseButton(tester);
 
-        expect(_closeGlyphContrast(tester), greaterThanOrEqualTo(3));
+          await expectReadableGlyph(tester, reason: '$name, theme $index');
+        }
       }
     });
 
@@ -604,27 +606,20 @@ void main() {
 
     testWidgets('theme look: the surface and the close button follow the '
         'theme with no custom style', (tester) async {
-      Future<(Color, Color)> look(StratumThemeData theme) async {
+      Future<Color> surfaceIn(StratumThemeData theme) async {
         await tester.pumpWidget(_pageHost(_widget(), theme: theme));
         await tester.pumpAndSettle();
-        return (
-          _surface(tester),
-          tester.widget<Icon>(find.byIcon(PhosphorIconsRegular.x)).color!,
-        );
+        expectCloseButtonTone(tester, MediaTone.strong, theme);
+        return _surface(tester);
       }
 
-      final light = await look(defaultThemeSet.light);
-      final dark = await look(defaultThemeSet.dark!);
-
-      expect(light.$1, isNot(isSameColorAs(dark.$1)));
-      expect(
-        light.$2,
-        isSameColorAs(defaultThemeSet.light.color.icon.defaults.primaryOnColor),
-      );
-      expect(
-        dark.$2,
-        isSameColorAs(defaultThemeSet.dark!.color.icon.defaults.primaryOnColor),
-      );
+      final light = defaultThemeSet.light;
+      final highContrast = defaultThemeSet.highContrastLight!;
+      expect(highContrast.opacity.mediaPlate, isNot(light.opacity.mediaPlate));
+      final lightSurface = await surfaceIn(light);
+      await surfaceIn(highContrast);
+      final darkSurface = await surfaceIn(defaultThemeSet.dark!);
+      expect(lightSurface, isNot(isSameColorAs(darkSurface)));
     });
 
     testWidgets('custom style: one field shows and the others keep the theme '

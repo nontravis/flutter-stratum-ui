@@ -15,6 +15,7 @@ import 'package:flutter_stratum_ui/src/components/common/layout/container_layout
 import 'package:flutter_stratum_ui/src/components/common/layout/stack_layout.dart';
 import 'package:flutter_stratum_ui/src/components/common/loading/loading_fraction.dart';
 import 'package:flutter_stratum_ui/src/components/common/loading/spinner_indeterminate.dart';
+import 'package:flutter_stratum_ui/src/components/common/media_ground/media_ring_scope.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/button/stratum_button_style.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/interaction.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/progress_bar/stratum_progress_bar_metrics.dart';
@@ -26,6 +27,7 @@ import 'package:flutter_stratum_ui/src/components/common/model/widget_style.dart
 import 'package:flutter_stratum_ui/src/components/control/button/button_content.dart';
 import 'package:flutter_stratum_ui/src/components/control/button_look.dart';
 import 'package:flutter_stratum_ui/src/components/control/button_pointer_states.dart';
+import 'package:flutter_stratum_ui/src/components/control/media_button_look.dart';
 import 'package:flutter_stratum_ui/src/components/feedback/progress_bar/bar_frame.dart';
 import 'package:flutter_stratum_ui/src/extensions/context_extension.dart';
 import 'package:flutter_stratum_ui/src/themes/constant/widget_size.dart';
@@ -200,7 +202,15 @@ class _StratumVerticalButtonState extends State<StratumVerticalButton>
     final stepMetrics = StratumVerticalButtonMetrics.of(step);
     final metrics = widget.metrics ?? stepMetrics;
     final custom = widget.customStyle;
-    final look = buttonLookOf(widget.style, tokens);
+    final styleLook = buttonLookOf(widget.style, tokens);
+    final media = mediaButtonLookOf(
+      context,
+      styleLook,
+      theme,
+      isShaded: widget.style == StratumButtonStyle.shaded,
+      ownFill: custom?.background,
+    );
+    final look = onMedia(styleLook, media);
     final borderColor = custom?.borderColor ?? look.border;
     final foreground = custom?.foreground;
     final loading = widget.loading;
@@ -212,100 +222,117 @@ class _StratumVerticalButtonState extends State<StratumVerticalButton>
         !pressed &&
         (this.hovered || widget.state == FullWidgetState.hovered);
     final ownFill = look.hoverFill != null && custom?.background == null;
-    final idleFill = loading ? look.busyFill : look.fill;
-    final tierFill = pressed
-        ? look.pressFill
-        : (hovered ? look.hoverFill : null);
-    final background =
-        custom?.background ?? (ownFill ? tierFill : null) ?? idleFill;
+    Color? fillOf(StratumButtonLook drawn) => buttonFillOf(
+      drawn,
+      custom: custom?.background,
+      loading: loading,
+      hovered: hovered,
+      pressed: pressed,
+    );
+    final background = fillOf(look);
+    // The blur follows the style's own fill, so a ground adds none.
+    final styleFill = fillOf(styleLook);
     final iconSide = custom?.iconSide ?? metrics.iconSide;
     final horizontal =
         metrics.horizontalPadding ?? _horizontalSpaceOf(tokens, step);
     final belowSmallestStep =
         (fit.height ?? double.infinity) < stepMetrics.height;
-    return ContainerLayout(
-      style: WidgetStyle(
-        width: fit.width,
-        minHeight: custom?.height ?? fit.height ?? metrics.height,
-        padding:
-            custom?.padding ??
-            EdgeInsets.fromLTRB(
-              horizontal,
-              belowSmallestStep
-                  ? 0
-                  : metrics.topPadding ?? _topSpaceOf(tokens, step),
-              horizontal,
-              belowSmallestStep
-                  ? 0
-                  : metrics.bottomPadding ?? _bottomSpaceOf(tokens, step),
-            ),
-        borderRadius:
-            custom?.borderRadius ??
-            BorderRadius.circular(_radiusOf(tokens, step)),
-        backgroundColor: background,
-        backgroundBlur:
-            widget.style == StratumButtonStyle.ghost &&
-                ghostBlursBehind(background)
-            ? ghostBlur(theme.blur)
-            : null,
-        dropShadow: hovered ? look.hoverBevel : const [],
-        border: borderColor == null
-            ? null
-            : Border.all(color: borderColor, width: theme.border.md),
-        animationStyle: context.reducesMotion
-            ? AnimationStyle.noAnimation
-            : tokens.animation.fast.copyWith(
-                curve: Curves.easeInOutSine,
-                reverseCurve: Curves.easeInOutSine,
+    Widget parts(Color labelColor, Color iconColor) => _parts(
+      context,
+      metrics: metrics,
+      iconSide: iconSide,
+      labelColor: labelColor,
+      iconColor: iconColor,
+    );
+    return MediaRingScope(
+      child: ContainerLayout(
+        style: WidgetStyle(
+          width: fit.width,
+          minHeight: custom?.height ?? fit.height ?? metrics.height,
+          padding:
+              custom?.padding ??
+              EdgeInsets.fromLTRB(
+                horizontal,
+                belowSmallestStep
+                    ? 0
+                    : metrics.topPadding ?? _topSpaceOf(tokens, step),
+                horizontal,
+                belowSmallestStep
+                    ? 0
+                    : metrics.bottomPadding ?? _bottomSpaceOf(tokens, step),
               ),
-      ),
-      interaction: Interaction(
-        onTap: loading && widget.onPressed != null
-            ? _ignoreTap
-            : widget.onPressed,
-        disabled: widget.disabled,
-        statesController: states,
-        themeMode: widget.themeMode,
-        // A style that paints its own hover and press fill needs no overlay,
-        // which would darken it twice, and a busy button shows neither.
-        disabledPressAnimation: ownFill || loading,
-        enableFeedback: !loading,
-        mouseCursor: loading ? SystemMouseCursors.basic : null,
-        onHover: (hovered) => trackPointer(hovered: hovered),
-        onHighlightChanged: (pressed) => trackPointer(pressed: pressed),
-      ),
-      semantics: SemanticsProperties(
-        label: widget.semanticLabel ?? widget.label,
-      ),
-      child: Align(
-        widthFactor: 1,
-        heightFactor: 1,
-        child: StackLayout(
-          alignment: Alignment.topCenter,
-          clipBehavior: Clip.none,
-          children: [
-            ExcludeSemantics(
-              child: _parts(
-                context,
-                metrics: metrics,
-                iconSide: iconSide,
-                labelColor:
-                    foreground ??
-                    (loading
-                        ? _busyLabelColorOf(tokens)
-                        : _labelColorOf(tokens)),
-                iconColor: foreground ?? look.foreground,
+          borderRadius:
+              custom?.borderRadius ??
+              BorderRadius.circular(_radiusOf(tokens, step)),
+          backgroundColor: background,
+          backgroundBlur:
+              widget.style == StratumButtonStyle.ghost &&
+                  ghostBlursBehind(styleFill)
+              ? ghostBlur(theme.blur)
+              : null,
+          dropShadow: hovered ? look.hoverBevel : const [],
+          border: borderColor == null
+              ? null
+              : Border.all(color: borderColor, width: theme.border.md),
+          animationStyle: context.reducesMotion
+              ? AnimationStyle.noAnimation
+              : tokens.animation.fast.copyWith(
+                  curve: Curves.easeInOutSine,
+                  reverseCurve: Curves.easeInOutSine,
+                ),
+        ),
+        interaction: Interaction(
+          onTap: loading && widget.onPressed != null
+              ? _ignoreTap
+              : widget.onPressed,
+          disabled: widget.disabled,
+          statesController: states,
+          themeMode: widget.themeMode,
+          // A style that paints its own hover and press fill needs no overlay,
+          // which would darken it twice, and a busy button shows neither.
+          disabledPressAnimation: ownFill || loading,
+          enableFeedback: !loading,
+          mouseCursor: loading ? SystemMouseCursors.basic : null,
+          onHover: (hovered) => trackPointer(hovered: hovered),
+          onHighlightChanged: (pressed) => trackPointer(pressed: pressed),
+        ),
+        semantics: SemanticsProperties(
+          label: widget.semanticLabel ?? widget.label,
+        ),
+        child: Align(
+          widthFactor: 1,
+          heightFactor: 1,
+          child: StackLayout(
+            alignment: Alignment.topCenter,
+            clipBehavior: Clip.none,
+            children: [
+              ExcludeSemantics(
+                child: media == null
+                    ? parts(
+                        foreground ??
+                            (loading
+                                ? _busyLabelColorOf(tokens)
+                                : _labelColorOf(tokens)),
+                        foreground ?? look.foreground,
+                      )
+                    : MediaInkFade(
+                        color: foreground ?? media.content,
+                        builder: (context, color) => parts(color, color),
+                      ),
               ),
-            ),
-            if (loading)
-              Positioned(
-                left: 0,
-                right: 0,
-                top: 0,
-                height: iconSide,
-                child: _busy(context, iconSide),
-              ),
-          ],
+              if (loading)
+                Positioned(
+                  left: 0,
+                  right: 0,
+                  top: 0,
+                  height: iconSide,
+                  child: fadedOnMedia(
+                    media == null ? null : foreground ?? media.content,
+                    (context, color) => _busy(context, iconSide, color),
+                  ),
+                ),
+            ],
+          ),
         ),
       ),
     );
@@ -429,7 +456,7 @@ class _StratumVerticalButtonState extends State<StratumVerticalButton>
   /// the content, else the spinner, under one busy node that reads the
   /// percent, or [StratumVerticalButton.loadingLabel] else the built-in
   /// loading label.
-  Widget _busy(BuildContext context, double iconSide) {
+  Widget _busy(BuildContext context, double iconSide, Color? mediaColor) {
     final fraction = _drawnProgress;
     return Semantics(
       container: true,
@@ -440,8 +467,8 @@ class _StratumVerticalButtonState extends State<StratumVerticalButton>
       value: loadingPercent(fraction),
       child: Center(
         child: fraction == null
-            ? _spinner(context, iconSide)
-            : _bar(context, fraction),
+            ? _spinner(context, iconSide, mediaColor)
+            : _bar(context, fraction, mediaColor),
       ),
     );
   }
@@ -451,14 +478,17 @@ class _StratumVerticalButtonState extends State<StratumVerticalButton>
   /// the Figma VerticalButton draws it, so the arc is 8 px in the 16 px box of
   /// the small step, where a standalone arc insets 2 px.
   /// The destructive style draws its arc in the on-color red at half opacity.
-  Widget _spinner(BuildContext context, double side) => side > 0
+  Widget _spinner(BuildContext context, double side, Color? mediaColor) =>
+      side > 0
       ? StratumSpinnerIndeterminate(
           customSize: side,
           metrics:
               widget.spinnerMetrics ??
               StratumSpinnerMetrics.of(WidgetSize.tiny)
                   .copyWith(inset: _spinnerInset),
-          customStyle: widget.style == StratumButtonStyle.destructive
+          customStyle: mediaColor != null
+              ? WidgetStyle(foregroundColor: mediaColor)
+              : widget.style == StratumButtonStyle.destructive
               ? WidgetStyle(
                   foregroundColor: StratumTheme.of(
                     context,
@@ -474,7 +504,7 @@ class _StratumVerticalButtonState extends State<StratumVerticalButton>
   /// [StratumVerticalButton.progressBarMetrics] names another, on the default
   /// border track; the destructive style fills it half-opaque in its on-color
   /// red.
-  Widget _bar(BuildContext context, double fraction) {
+  Widget _bar(BuildContext context, double fraction, Color? mediaColor) {
     final theme = StratumTheme.of(context, themeMode: widget.themeMode);
     final destructive = widget.style == StratumButtonStyle.destructive;
     return linearBarFill(
@@ -482,10 +512,14 @@ class _StratumVerticalButtonState extends State<StratumVerticalButton>
       theme: theme,
       size: WidgetSize.small,
       metrics: widget.progressBarMetrics,
-      color: destructive
-          ? theme.color.icon.color.negativeOnColor.withValues(alpha: 0.5)
-          : barFillColor(theme, null, colored: false),
-      trackColor: theme.color.border.defaults.normal,
+      color:
+          mediaColor ??
+          (destructive
+              ? theme.color.icon.color.negativeOnColor.withValues(alpha: 0.5)
+              : barFillColor(theme, null, colored: false)),
+      trackColor: mediaColor == null
+          ? theme.color.border.defaults.normal
+          : mediaLineColorOf(mediaColor, theme.data),
       value: fraction,
     );
   }

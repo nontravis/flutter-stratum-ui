@@ -1042,12 +1042,16 @@ class ModalLayout extends StatelessWidget {
 /// pushed [ModalPage]'s.
 class _PageParts {
   const new({
+    this.entry,
     this.title,
     this.top,
     this.tab,
     required this.body,
     required this.scrollBody,
   });
+
+  /// The page in the stack; null for the first page.
+  final ModalPageEntry? entry;
 
   /// The header text of a page past the first; null for the first page.
   final String? title;
@@ -1220,14 +1224,19 @@ class _ModalPagesHostState extends State<_ModalPagesHost> {
 
   /// Leaves the shown page, as Esc and the header's Back button do. In a
   /// route the pop goes through the navigator, so a pop guard stays in
-  /// charge; inline there is no route, so the stack pops.
+  /// charge; inline there is no route, so the stack pops, once a guard that
+  /// holds the page let it.
   void _leavePage() {
     final onPop = _onPop;
-    if (onPop == null) {
-      _controller.pop<Object?>();
-    } else {
-      onPop();
+    if (onPop != null) return onPop();
+    final shown = _controller.entries.lastOrNull;
+    void leave() {
+      if (mounted && _controller.entries.lastOrNull == shown) {
+        _controller.pop<Object?>();
+      }
     }
+
+    if (!_controller.askToLeaveShown(leave)) leave();
   }
 
   /// Every page stays in the stack under its own key, so the one below the
@@ -1256,6 +1265,7 @@ class _ModalPagesHostState extends State<_ModalPagesHost> {
       onGone: onGone,
     );
     _PageParts partsOf(ModalPageEntry entry) => _PageParts(
+      entry: entry,
       title: entry.page.title,
       top: entry.page.top,
       tab: entry.page.tab,
@@ -1335,8 +1345,13 @@ class _ModalPagesHostState extends State<_ModalPagesHost> {
             // `scopesRoute` outlasts it for one update.
             explicitChildNodes: onBack != null,
             label: named ? parts.title : null,
-            child: Builder(
-              builder: (context) => widget.pageBuilder(context, parts, onBack),
+            child: ModalPageEntryScope(
+              pages: _controller,
+              entry: parts.entry,
+              child: Builder(
+                builder: (context) =>
+                    widget.pageBuilder(context, parts, onBack),
+              ),
             ),
           ),
         ),

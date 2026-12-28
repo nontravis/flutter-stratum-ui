@@ -408,7 +408,7 @@ class _StratumCommentState extends State<StratumComment>
         if (_comment.highlighted)
           Text(
             widget.highlightLabel ?? labels.highlightedLabel,
-            style: StratumTextStyle.body.s12.semiBold
+            style: StratumTextStyle.body.s12.semiBold.colorPrimary
                 .build(context)
                 .copyWith(color: theme.color.text.color.brand),
           ),

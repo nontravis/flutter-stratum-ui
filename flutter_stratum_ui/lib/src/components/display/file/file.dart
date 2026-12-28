@@ -278,8 +278,8 @@ class _StratumFileState extends State<StratumFile> {
     final step = _metricsOf(context);
     final isSmall = step.isGlyphOnly;
     final text = isSmall
-        ? StratumTextStyle.body.s12
-        : StratumTextStyle.body.s14;
+        ? StratumTextStyle.body.s12.colorPrimary
+        : StratumTextStyle.body.s14.colorPrimary;
     final details = widget.details;
     final format = fileFormatOf(widget.name);
     final kindLabel = widget.kindLabel;

@@ -25,10 +25,14 @@ radio, a toggle, a group heading, a divider, a text field, or a slot.
 
 Reads every nested part's size from [size], so no nested style is exposed.
 A selection row nests its control as a picture: the row's one tap surface
-takes the press and the focus, and the control takes neither. A group
-heading with no submenu and a divider build with no focus node, so arrow
-traversal passes over them. A heading with a submenu is one tap surface with
-the fills and ring of an action row, in the heading's own look.
+takes the press and the focus, and the control takes neither. A checkbox or
+radio row draws its control, then its lead, then its text. With a content
+callback a selection row is split: a line stands between its control and its
+text, and each side is a tap surface with its own focus, tint, and ring.
+
+A group heading with no submenu and a divider build with no focus node, so
+arrow traversal passes over them. A heading with a submenu is one tap
+surface with the fills and ring of an action row, in the heading's own look.
 
 A row with a shortcut that a scope above declares draws its resolved caps,
 ends its name with their key names, and binds no key. An action row with
@@ -74,6 +78,7 @@ class MenuItemKnobsArgs extends StoryArgs<MenuItemRow> {
     required Arg<Preset<StratumMenuItemBadge>> badge,
     Arg<bool>? shortcut,
     Arg<bool>? value,
+    Arg<bool>? split,
     Arg<SlotPreset>? right,
     Arg<bool>? disabled,
     Arg<bool>? loading,
@@ -121,6 +126,7 @@ class MenuItemKnobsArgs extends StoryArgs<MenuItemRow> {
        this.badgeArg = $initArg('badge', badge, null)!,
        this.shortcutArg = $initArg('shortcut', shortcut, BoolArg(true))!,
        this.valueArg = $initArg('value', value, BoolArg(false))!,
+       this.splitArg = $initArg('split', split, BoolArg(false))!,
        this.rightArg = $initArg(
          'right',
          right,
@@ -143,6 +149,7 @@ class MenuItemKnobsArgs extends StoryArgs<MenuItemRow> {
     required Preset<StratumMenuItemBadge> badge,
     bool shortcut = true,
     bool value = false,
+    bool split = false,
     SlotPreset right = SlotPreset.none,
     bool disabled = false,
     bool loading = false,
@@ -175,6 +182,7 @@ class MenuItemKnobsArgs extends StoryArgs<MenuItemRow> {
        this.badgeArg = $initArg('badge', Arg.fixed(badge), null)!,
        this.shortcutArg = $initArg('shortcut', Arg.fixed(shortcut), null)!,
        this.valueArg = $initArg('value', Arg.fixed(value), null)!,
+       this.splitArg = $initArg('split', Arg.fixed(split), null)!,
        this.rightArg = $initArg('right', Arg.fixed(right), null)!,
        this.disabledArg = $initArg('disabled', Arg.fixed(disabled), null)!,
        this.loadingArg = $initArg('loading', Arg.fixed(loading), null)!;
@@ -204,6 +212,8 @@ class MenuItemKnobsArgs extends StoryArgs<MenuItemRow> {
   final Arg<bool> shortcutArg;
 
   final Arg<bool> valueArg;
+
+  final Arg<bool> splitArg;
 
   final Arg<SlotPreset> rightArg;
 
@@ -237,6 +247,8 @@ class MenuItemKnobsArgs extends StoryArgs<MenuItemRow> {
 
   bool get value => valueArg.value;
 
+  bool get split => splitArg.value;
+
   SlotPreset get right => rightArg.value;
 
   bool get disabled => disabledArg.value;
@@ -258,6 +270,7 @@ class MenuItemKnobsArgs extends StoryArgs<MenuItemRow> {
     badgeArg,
     shortcutArg,
     valueArg,
+    splitArg,
     rightArg,
     disabledArg,
     loadingArg,

@@ -305,7 +305,7 @@ class TreeViewRow extends StatelessWidget {
 
   /// The line height of [text] under the ambient text scale.
   static double _lineOf(BuildContext context, StratumTextStyle text) {
-    final style = text.build(context);
+    final style = text.colorPrimary.build(context);
     return MediaQuery.textScalerOf(context).scale(style.fontSize!) *
         (style.height ?? 1);
   }
@@ -341,8 +341,8 @@ class TreeViewRow extends StatelessWidget {
       rowWidth: rowWidth,
       gap: _gapOf(theme, step),
       endInset: _endInsetOf(theme, step),
-      labelStyle: _labelOf(step).build(context),
-      captionStyle: _trailingOf(step).build(context),
+      labelStyle: _labelOf(step).colorPrimary.build(context),
+      captionStyle: _trailingOf(step).colorPrimary.build(context),
       textScaler: MediaQuery.textScalerOf(context),
       textDirection: Directionality.of(context),
       hasIcon: hasIcon,

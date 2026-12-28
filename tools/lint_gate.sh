@@ -3,7 +3,8 @@
 # catalog, checks the package (analyze, test), runs its lint runner over the
 # package, the catalog, and the example app, then runs plugin-free flutter
 # analyze in each of the three.
-# Usage: tools/lint_gate.sh
+# Usage: tools/lint_gate.sh [--no-cache]
+# --no-cache makes the lint runner analyze without its cache.
 # Stops when a dependency step fails, since an unresolved import hides
 # violations. Else runs every step. Names each failed step on stderr and exits 1
 # when any failed.
@@ -28,9 +29,13 @@ report_failures() {
 }
 
 main() {
-  if [[ $# -ne 0 ]]; then
-    echo "usage: lint_gate.sh" >&2
+  if [[ $# -gt 1 || ( $# -eq 1 && "$1" != "--no-cache" ) ]]; then
+    echo "usage: lint_gate.sh [--no-cache]" >&2
     return 2
+  fi
+  local lint_run=(dart run bin/stratum_lint.dart)
+  if [[ $# -eq 1 ]]; then
+    lint_run+=(--no-cache)
   fi
 
   local script_dir root plugin_dir
@@ -50,7 +55,7 @@ main() {
 
   run_step "${root}" "${plugin_dir}" dart analyze
   run_step "${root}" "${plugin_dir}" dart test
-  run_step "${root}" "${plugin_dir}" dart run bin/stratum_lint.dart
+  run_step "${root}" "${plugin_dir}" "${lint_run[@]}"
   run_step "${root}" flutter_stratum_ui flutter analyze
   run_step "${root}" apps/widgetbook flutter analyze
   run_step "${root}" apps/example flutter analyze

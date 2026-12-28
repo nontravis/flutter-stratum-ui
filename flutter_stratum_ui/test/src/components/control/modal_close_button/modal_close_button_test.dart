@@ -3,6 +3,8 @@ import 'package:flutter/gestures.dart';
 import 'package:flutter/semantics.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_falmodel/flutter_falmodel.dart';
+import 'package:flutter_stratum_ui/src/components/common/media_ground/media_ground_widget.dart';
+import 'package:flutter_stratum_ui/src/components/common/model/media_ground/media_ground_look.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/modal_close_button/stratum_modal_close_button_custom_style.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/modal_close_button/stratum_modal_close_button_metrics.dart';
 import 'package:flutter_stratum_ui/src/components/common/style/style_decoration.dart';
@@ -13,6 +15,7 @@ import 'package:flutter_stratum_ui/src/components/overlay/tooltip/simple_tooltip
 import 'package:flutter_stratum_ui/src/themes/config/by_window_size.dart';
 import 'package:flutter_stratum_ui/src/themes/constant/widget_size.dart';
 import 'package:flutter_stratum_ui/src/themes/icons/phosphor_icons.g.dart';
+import 'package:flutter_stratum_ui/src/themes/system/system_bars.dart';
 import 'package:flutter_stratum_ui/src/themes/theme_application.dart';
 import 'package:flutter_stratum_ui/src/themes/theme_data.dart';
 import 'package:flutter_stratum_ui/src/themes/theme_set.dart';
@@ -22,6 +25,7 @@ import 'package:material_ui/material_ui.dart' hide Badge;
 import '../../common/fakes/assertion_matchers.dart';
 import '../../common/fakes/cursor_probe.dart';
 import '../../common/fakes/fake_stratum_theme.dart';
+import '../../common/fakes/media_ground_pictures.dart';
 import '../tooltip_test_helpers.dart';
 
 const _label = 'Close settings';
@@ -207,6 +211,53 @@ Future<TestGesture> _hover(WidgetTester tester) async {
 }
 
 Finder get _tooltipBubble => find.byType(StratumSimpleTooltip);
+
+const _white = Color(0xFFFFFFFF);
+const _black = Color(0xFF000000);
+
+/// The pictures a button on a ground is checked over, each with the colors it
+/// holds under the button.
+final _pictures = <String, (Widget Function(), List<Color>)>{
+  'white': (() => solidPicture(_white), [_white]),
+  'black': (() => solidPicture(_black), [_black]),
+  'half white, half black': (
+    () => splitPicture(top: _white, bottom: _black),
+    [_white, _black],
+  ),
+};
+
+/// Shows [button] in the middle of a ground on [picture], and gives the look
+/// of its own spot once the picture is read.
+Future<MediaGroundLook Function()> _showOnPicture(
+  WidgetTester tester,
+  Widget button, {
+  required Widget picture,
+  StratumThemeData? theme,
+}) async {
+  late MediaGroundLook spot;
+  await tester.pumpWidget(
+    themedHost(
+      SizedBox.square(
+        dimension: 240,
+        child: MediaGround(
+          media: picture,
+          child: Center(
+            child: Builder(
+              builder: (context) {
+                spot = MediaGround.maybeOf(context)!;
+                return button;
+              },
+            ),
+          ),
+        ),
+      ),
+      theme: theme ?? defaultThemeSet.light,
+    ),
+  );
+  await settleMediaGround(tester);
+  await tester.pumpAndSettle();
+  return () => spot;
+}
 
 void main() {
   group('StratumModalCloseButton', () {
@@ -930,5 +981,139 @@ void main() {
         });
       },
     );
+  });
+
+  group('StratumModalCloseButton on a picture', () {
+    for (final platform in [TargetPlatform.iOS, TargetPlatform.macOS]) {
+      testWidgets('the close glyph and the ESC text each take the look fill '
+          'and glyph color: ${platform.name}', (tester) async {
+        final handle = tester.ensureSemantics();
+        await _withTargetPlatform(platform, () async {
+          final spot = await _showOnPicture(
+            tester,
+            _widget(),
+            picture: solidPicture(_black),
+          );
+
+          expect(
+            platform == TargetPlatform.iOS ? _glyph : _hint,
+            findsOneWidget,
+          );
+          expect(_fills(tester), [isSameColorAs(spot().fill)]);
+          expect(_glyphColor(tester), isSameColorAs(spot().content));
+          expect(find.bySemanticsLabel('ESC'), findsNothing);
+        });
+        handle.dispose();
+      });
+    }
+
+    testWidgets(
+      'a hover and a press darken the fill and keep the glyph color',
+      (tester) async {
+        await _withTargetPlatform(TargetPlatform.iOS, () async {
+          final spot = await _showOnPicture(
+            tester,
+            _widget(),
+            picture: solidPicture(_white),
+          );
+          final gesture = await _hover(tester);
+          await tester.pumpAndSettle();
+          expect(_fills(tester), [isSameColorAs(spot().hoverFill)]);
+          expect(_glyphColor(tester), isSameColorAs(spot().content));
+
+          await gesture.down(tester.getCenter(_frame));
+          await tester.pump(kPressTimeout);
+          await tester.pumpAndSettle();
+          expect(_fills(tester), [isSameColorAs(spot().pressFill)]);
+          expect(_glyphColor(tester), isSameColorAs(spot().content));
+          await gesture.up();
+        });
+      },
+    );
+
+    testWidgets(
+      'a translucent custom background, and a custom foreground, each '
+      'win over the look',
+      (tester) async {
+        const own = Color(0x80FF0000);
+        var spot = await _showOnPicture(
+          tester,
+          _widget(
+            customStyle: const StratumModalCloseButtonCustomStyle(
+              background: own,
+            ),
+          ),
+          picture: solidPicture(_black),
+        );
+        expect(_fills(tester), [isSameColorAs(own)]);
+        expect(_glyphColor(tester), isSameColorAs(spot().content));
+
+        await tester.pumpWidget(const SizedBox());
+        spot = await _showOnPicture(
+          tester,
+          _widget(
+            customStyle: const StratumModalCloseButtonCustomStyle(
+              foreground: own,
+            ),
+          ),
+          picture: solidPicture(_black),
+        );
+        expect(_fills(tester), [isSameColorAs(spot().fill)]);
+        expect(_glyphColor(tester), isSameColorAs(own));
+      },
+    );
+
+    testWidgets('contrast in every theme: the glyph and the ESC text hold '
+        '4.5:1 over a white, a black, and a half white, half black picture', (
+      tester,
+    ) async {
+      final themes = [
+        defaultThemeSet.light,
+        defaultThemeSet.dark!,
+        defaultThemeSet.highContrastLight!,
+        defaultThemeSet.highContrastDark!,
+      ];
+      for (final platform in [TargetPlatform.iOS, TargetPlatform.macOS]) {
+        await _withTargetPlatform(platform, () async {
+          for (final theme in themes) {
+            for (final MapEntry(key: name, value: (picture, colors))
+                in _pictures.entries) {
+              await _showOnPicture(
+                tester,
+                _widget(),
+                picture: picture(),
+                theme: theme,
+              );
+
+              for (final color in colors) {
+                expect(
+                  contrastRatio(
+                    _glyphColor(tester),
+                    Color.alphaBlend(_fills(tester).single, color),
+                  ),
+                  greaterThanOrEqualTo(4.5),
+                  reason: '${themes.indexOf(theme)} ${platform.name} $name',
+                );
+              }
+              await tester.pumpWidget(const SizedBox());
+            }
+          }
+        });
+      }
+    });
+
+    testWidgets('with no picture the button keeps its transparent fill and its '
+        'icon colors', (tester) async {
+      await _withTargetPlatform(TargetPlatform.iOS, () async {
+        await tester.pumpWidget(themedHost(_widget()));
+        await tester.pumpAndSettle();
+        expect(_fills(tester).every((fill) => fill.a == 0), isTrue);
+        expect(_glyphColor(tester), isSameColorAs(_rest(fakeTheme)));
+
+        await _hover(tester);
+        await tester.pumpAndSettle();
+        expect(_glyphColor(tester), isSameColorAs(_active(fakeTheme)));
+      });
+    });
   });
 }

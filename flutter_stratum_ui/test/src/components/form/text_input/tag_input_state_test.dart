@@ -45,6 +45,7 @@ final StratumThemeData _theme = fakeTheme.copyWith(
   opacity: StratumOpacityTokens.fromMap({
     'disabled': _disabledOpacity,
     'scrim': 0.5,
+    'media-plate': 0.6,
   }),
 );
 

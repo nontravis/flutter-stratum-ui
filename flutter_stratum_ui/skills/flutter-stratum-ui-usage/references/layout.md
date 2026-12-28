@@ -6,7 +6,8 @@ Spacing; `Space`; `SpaceDirectional`; Focus ring; `StratumFocusBorder`; `Stratum
 Ids and screen-reader actions on a tap surface; Show and hide; `Show`; Swap; `Swap`; Modal layout; `showAutoModal`; `showSheetModal`; `showFloatModal`; `showCenterModal`; `ModalLayout`;
 List body; Type and size; Corners; Close and handle; Insets; Style; Split layout; `SplitLayout`; Resize; Divider look;
 Keep widths; Page layout; `PageLayout`; Rebuild scope; Keyboard; Loading; Drawers; Side panes; Controller;
-File drop; `FileDropTarget`; `FileDropScope`; Hover and focus observers; `HoverBuilder`; `FocusBuilder`; Both
+File drop; `FileDropTarget`; `FileDropScope`; Media ground; `MediaGround`; `MediaPlate`; `MediaGroundEnd`; `MediaGroundLook`;
+Hover and focus observers; `HoverBuilder`; `FocusBuilder`; Both
 
 ## Box layouts
 
@@ -369,6 +370,10 @@ beside `style`, which draws the box.
   ring and glow included, and never changes the child's layout size. Its default colors stay below 3:1 in the light
   and dark themes (WCAG 1.4.11), and both high-contrast themes give the outside ring 3:1 or more; set a focus style
   color, from the theme's `focus` group up to one ring, where an app needs that ratio in light or dark.
+  A focused button on a `MediaGround`, an opaque one included, draws a white ring and a black second ring in place of
+  the theme's, `componentPartDefaults`' and tap-surface colors, so one of the two stands out on any picture; width,
+  gap, and placement still come from those levels, and a focus color on that one button still wins. A tappable card
+  there, and what lies past `MediaGroundEnd`, keep their ring.
 - **`StratumInkWell`** — the tap surface every `interaction` builds on. Its own hover and press overlay fades over
   the theme's `fast` level and snaps straight to its target color under reduced motion, same as the ring above it.
   `tapTargetSize` (default `TapTargetSize.platform`) grows its layout and hit area to the platform minimum
@@ -820,6 +825,113 @@ FileDropScope(
 ```
 
 **Catalog path:** Form / File uploader / Drop zone
+
+## Media ground
+
+- **`MediaGround`** — `MediaGround(media: picture, child: content)` lays `child` over a picture and gives each spot on
+  it a readable look, read from the pixels under it: black on a faint fill where the picture is bright, white on a
+  strong fill anywhere else. Wrap a picture when a control or text of your own lies on it. It takes no tone and no
+  color; `media` sizes it, and `child` fills it.
+- **`MediaGround.maybeOf`** — `MediaGround.maybeOf(context)` gives your own widget its `MediaGroundLook`, or null
+  outside a ground, where the widget keeps its own colors. The box read is the one of the widget that owns `context`,
+  so call it in a widget as large as what it draws, never in the page's `build`. That widget rebuilds when its look
+  changes, and no other does.
+- **When it reads** — once the picture has held still for 200 ms, with no list around it scrolling and nothing on the
+  page animating. Until then, and again as soon as the picture changes, the look is the strong one.
+- **Always strong** — a video, a web view, an animated picture, a picture that failed to load, and one the browser will
+  not hand over, such as a picture from another origin. So is a widget that hangs over the picture's edge or lies on a
+  transparent part: a button flush in the rounded corner of a picture takes the strong look, so inset it to clear the
+  corner. While an animation that never ends, such as a spinner, runs
+  anywhere on the page, a ground not read yet, or whose picture changes, stays strong.
+- **A page that rebuilds** — `StratumImage`, `StratumVideo`, and `StratumMediaPreview` keep the look through it. A picture
+  of your own that repaints on each rebuild turns the look strong for a moment; a `RepaintBoundary` around its content
+  keeps the look.
+
+  ```dart
+  class PhotoCloseButton extends StatelessWidget {
+    const PhotoCloseButton({super.key, required this.onPressed});
+
+    final VoidCallback onPressed;
+
+    @override
+    Widget build(BuildContext context) {
+      final look = MediaGround.maybeOf(context);
+      return ContainerLayout(
+        interaction: Interaction(onTap: onPressed),
+        semantics: const SemanticsProperties(label: 'ปิด'),
+        style: WidgetStyle(width: 48, height: 48, backgroundColor: look?.fill),
+        child: Icon(Icons.close, color: look?.content),
+      );
+    }
+  }
+
+  MediaGround(
+    media: Image.network(photoUrl, fit: BoxFit.cover),
+    child: Align(
+      alignment: AlignmentDirectional.topEnd,
+      child: PhotoCloseButton(onPressed: close),
+    ),
+  )
+  ```
+
+- **`MediaPlate`** — `MediaPlate(child: caption)` puts the look's fill behind a caption or a widget of your own and
+  gives its text and icons the color that reads on it. Use it for any text on a picture; name no color, and no
+  `maybeOf` is needed. `padding` is 8 px at the start and end and 4 px at the top and bottom by default, and
+  `borderRadius` the theme's `radius.md`. Outside a ground it shows its child alone: no fill, padding, or corners.
+
+  ```dart
+  MediaGround(
+    media: Image.network(photoUrl, fit: BoxFit.cover),
+    child: Align(
+      alignment: AlignmentDirectional.bottomStart,
+      child: MediaPlate(
+        child: Text(
+          'ทะเลหมอกยามเช้า',
+          style: StratumTextStyle.body.s14.medium.build(context),
+        ),
+      ),
+    ),
+  )
+  ```
+
+- **Color in a plate** — a plain `Text`, an `Icon`, and a `StratumTextStyle` that names no color take the plate's, in a
+  tappable box too. A recipe with a `color*` getter or `.color(...)`, `.colorPrimary` included, keeps its own, and you
+  answer for its contrast. Every Stratum component but a button keeps its look, and so does all that lies on an opaque
+  card in the plate, or in a dialog, a sheet, or a popover opened from it. The style of a `Text` may be built above any
+  of these, as in the sample. Build it right where it is drawn for a `TextSpan`, a `RichText`, a `DefaultTextStyle`, an
+  `AnimatedDefaultTextStyle`, a style with `inherit: false`, and a text in a Flutter `Material`, such as a Flutter
+  dialog. To name the color of a built style, pass it to `.color(...)`, not to a `TextStyle`.
+- **A plate in a plate** — takes the outer plate's look and paints no fill or corner of its own; only its padding stays.
+- **A button in a plate** — takes the plate's look, never one of its own from the picture, so its glyph matches the
+  caption. A button with no fill or a translucent one, and every `shaded` button, paints no fill at rest and darkens its
+  own box on hover and press. An opaque button keeps its look, and a `customStyle` color wins. `MediaGround.maybeOf`
+  inside a plate gives the plate's look.
+- **One button of your own color** — set its `customStyle.background`. An opaque one ends the look for that button, a
+  `shaded` one too: its glyph and label take the colors they have off a ground, so set `customStyle.foreground` with it
+  where those do not read. On a translucent one the glyph keeps the look's color. A `customStyle.foreground` wins over
+  the look alone. You answer for the contrast of each. To darken every strong look, raise
+  `opacity.<set>.media-plate` in the theme file.
+- **No wrapper needed** — `StratumImage`, `StratumVideo`, `StratumMediaPreview`, and `StratumMarketingModal` (over its
+  `media`) read their own picture for their close or remove button. Wrap no `MediaGround` around them for that button.
+- **Where the ground ends** — at an opened surface, at the box of a form field, and at an opaque surface, where
+  `maybeOf` returns null and a button keeps its own colors. A dialog, a sheet, a menu, a popover, and a combobox list
+  take no look from the ground, and neither do the buttons in a field, such as its clear button. A Stratum box, your
+  own `*Layout` included, ends it on its own when every color of its `backgroundGradient`, or with no gradient its
+  `backgroundColor`, is opaque and it has no `opacity` under 1. A translucent fill ends nothing, and neither does a
+  blur, a border, a shadow, or a background picture.
+- **`MediaGroundEnd`** — `MediaGroundEnd(child: surface)` ends the ground around an opaque surface you draw yourself
+  with a `DecoratedBox`, a `ColoredBox`, or a `Material`. Do not add it around a Stratum box with an opaque fill.
+
+  ```dart
+  MediaGroundEnd(
+    child: ColoredBox(color: Colors.white, child: PhotoActions()),
+  )
+  ```
+
+- **`MediaGroundLook`** — the colors a component takes from the picture it lies on: `fill` at rest, `hoverFill`,
+  `pressFill`, and `content` for the glyph and text. A widget reads it and never builds it.
+
+**Catalog path:** Foundation / Media ground
 
 ## Hover and focus observers
 

@@ -3,7 +3,6 @@ import 'package:flutter/foundation.dart'
 import 'package:flutter_falconx/flutter_falconx.dart' hide ImageDecoderCallback;
 import 'package:flutter_stratum_ui/src/components/common/ink_well.dart';
 import 'package:flutter_stratum_ui/src/components/common/layout/container_layout.dart';
-import 'package:flutter_stratum_ui/src/components/common/layout/stack_layout.dart';
 import 'package:flutter_stratum_ui/src/components/common/loading/spinner_indeterminate.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/avatar/stratum_avatar_metrics.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/avatar/stratum_avatar_style.dart';
@@ -760,13 +759,13 @@ void main() {
         looks.add(_boxStyle(tester));
         surfaces.addAll(
           tester
-              .widgetList<StackLayout>(
+              .widgetList<ContainerLayout>(
                 find.descendant(
                   of: find.byType(StratumImage),
-                  matching: find.byType(StackLayout),
+                  matching: find.byType(ContainerLayout),
                 ),
               )
-              .map((stack) => stack.style?.backgroundColor)
+              .map((box) => box.style?.backgroundColor)
               .nonNulls,
         );
       }

@@ -26,7 +26,7 @@ class ChartCompareMarker extends StatelessWidget {
     final text = chartTextHeight(
       context,
       text: '0',
-      style: StratumTextStyle.number.s10.build(context),
+      style: StratumTextStyle.number.s10.colorPrimary.build(context),
       maxWidth: double.infinity,
     );
     return roundedChartPercent(percent) == 0

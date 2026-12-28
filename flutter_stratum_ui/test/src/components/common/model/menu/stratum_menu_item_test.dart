@@ -160,6 +160,33 @@ void main() {
       expect(toggle.onChanged, _change);
     });
 
+    test('checkbox, radio, and toggle rows keep their content callback, and '
+        'have none by default', () {
+      VoidCallback? contentCallbackOf(StratumMenuItem item) => switch (item) {
+        StratumMenuItemCheckbox(:final onContentPressed) ||
+        StratumMenuItemRadio(:final onContentPressed) ||
+        StratumMenuItemToggle(:final onContentPressed) => onContentPressed,
+        _ => fail('$item takes no content callback'),
+      };
+
+      for (final create in [
+        StratumMenuItem.checkbox,
+        StratumMenuItem.radio,
+        StratumMenuItem.toggle,
+      ]) {
+        final split = create(
+          label: 'Core',
+          value: false,
+          onChanged: _change,
+          onContentPressed: _press,
+        );
+        final whole = create(label: 'Core', value: false, onChanged: _change);
+
+        expect(contentCallbackOf(split), _press);
+        expect(contentCallbackOf(whole), isNull);
+      }
+    });
+
     test('a text field row keeps its controller, hint, name, and callback', () {
       final controller = TextEditingController();
       addTearDown(controller.dispose);

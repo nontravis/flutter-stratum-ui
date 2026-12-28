@@ -151,7 +151,7 @@ class _PinCell extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final type = StratumTextStyle.header.s24;
+    final type = StratumTextStyle.header.s24.colorPrimary;
     final text = type.build(context);
     final unscaled = type
         .copyWith(textScalerOverride: TextScaler.noScaling)

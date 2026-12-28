@@ -110,9 +110,11 @@ static void my_application_startup(GApplication* application) {
 
 // Implements GApplication::shutdown.
 static void my_application_shutdown(GApplication* application) {
-  // MyApplication* self = MY_APPLICATION(object);
-
-  // Perform any actions required at application shutdown.
+  // Destroy the windows, so the engine stops its threads before exit() runs.
+  GList* windows = gtk_window_list_toplevels();
+  g_list_foreach(windows, reinterpret_cast<GFunc>(g_object_ref), nullptr);
+  g_list_foreach(windows, reinterpret_cast<GFunc>(gtk_widget_destroy), nullptr);
+  g_list_free_full(windows, g_object_unref);
 
   G_APPLICATION_CLASS(my_application_parent_class)->shutdown(application);
 }
