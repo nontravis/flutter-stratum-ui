@@ -2822,6 +2822,36 @@ void main() {
         );
       }
     });
+
+    testWidgets('mouse cursor: a mouse on a one-target row shows the enabled '
+        'tap cursor, the forbidden cursor while the group is '
+        'disabled', (tester) async {
+      debugDefaultTargetPlatformOverride = TargetPlatform.macOS;
+      addTearDown(() => debugDefaultTargetPlatformOverride = null);
+      for (final (disabled, cursor) in [
+        (false, enabledTapCursor),
+        (true, SystemMouseCursors.forbidden),
+      ]) {
+        await tester.pumpWidget(
+          _host(
+            withCursorSentinel(
+              _group(
+                _members(8),
+                size: WidgetSize.small,
+                onPressed: () {},
+                disabled: disabled,
+              ),
+            ),
+          ),
+        );
+        await tester.pumpAndSettle();
+        expect(
+          await cursorAt(tester, tester.getCenter(_avatars.first)),
+          cursor,
+          reason: 'disabled: $disabled',
+        );
+      }
+    });
   });
 }
 

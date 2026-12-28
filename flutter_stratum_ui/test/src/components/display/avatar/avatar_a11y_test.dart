@@ -144,8 +144,12 @@ List<(String, StratumThemeData)> get _bundledThemes => [
 
 /// The contrast of the initials against the box fill, both laid on the page
 /// background of [theme].
-double _initialsContrast(WidgetTester tester, StratumThemeData theme) {
-  final page = theme.color.background.defaults.normal;
+double _initialsContrast(
+  WidgetTester tester,
+  StratumThemeData theme, {
+  Color? surface,
+}) {
+  final page = surface ?? theme.color.background.defaults.normal;
   final fill = Color.alphaBlend(_boxStyle(tester).backgroundColor!, page);
   final text = tester.widget<Text>(find.text('JC')).style!.color!;
   return _contrast(Color.alphaBlend(text, fill), fill);
@@ -607,6 +611,25 @@ void main() {
       handle.dispose();
     });
 
+    testWidgets('screen reader: a disabled avatar with no press action keeps '
+        'its name and carries the disabled state', (tester) async {
+      final handle = tester.ensureSemantics();
+      for (final (shape, avatar) in _shapes) {
+        await tester.pumpWidget(themedHost(avatar(disabled: true)));
+        expect(
+          tester.getSemantics(find.bySemanticsLabel('Jane Cooper')),
+          isSemantics(label: 'Jane Cooper', isImage: true, isButton: false),
+          reason: shape,
+        );
+        expect(
+          tester.getSemantics(_subject),
+          isSemantics(hasEnabledState: true, isEnabled: false),
+          reason: shape,
+        );
+      }
+      handle.dispose();
+    });
+
     testWidgets('screen reader: an avatar with no name, status, count, or '
         'press action reads the built-in avatar name as one image', (
       tester,
@@ -840,13 +863,15 @@ void main() {
     });
 
     testWidgets('contrast in every theme: the subtle initials of every hue '
-        'but gray and the black and white filled initials hold text contrast '
-        'against their fill in each bundled theme', (tester) async {
+        'but gray, the subtle black initials, and the black and white filled '
+        'initials hold text contrast against their fill in each bundled '
+        'theme', (tester) async {
       for (final (mode, theme) in _bundledThemes) {
         for (final (style, color) in [
           for (final hue in StratumBadgeColor.values)
             if (hue.hue != null && hue != StratumBadgeColor.gray)
               (StratumAvatarStyle.subtle, hue),
+          (StratumAvatarStyle.subtle, StratumBadgeColor.black),
           (StratumAvatarStyle.filled, StratumBadgeColor.black),
           (StratumAvatarStyle.filled, StratumBadgeColor.white),
         ]) {
@@ -862,6 +887,27 @@ void main() {
             reason: '$mode ${style.name} ${color.name}',
           );
         }
+      }
+    });
+
+    testWidgets('contrast in every theme: the subtle white initials hold text '
+        'contrast on a dark surface in each bundled theme', (tester) async {
+      final surface = defaultThemeSet.dark!.color.background.defaults.normal;
+      for (final (mode, theme) in _bundledThemes) {
+        await tester.pumpWidget(
+          _pageHost(
+            ColoredBox(
+              color: surface,
+              child: _circle(color: StratumBadgeColor.white),
+            ),
+            theme: theme,
+          ),
+        );
+        expect(
+          _initialsContrast(tester, theme, surface: surface),
+          greaterThanOrEqualTo(4.5),
+          reason: mode,
+        );
       }
     });
 
