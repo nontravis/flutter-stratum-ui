@@ -1,5 +1,3 @@
-import 'dart:async';
-
 import 'package:flutter_stratum_ui/src/components/common/layout/container_layout.dart';
 import 'package:flutter_stratum_ui/src/components/common/layout/row_layout.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/media_player/media_playback_value.dart';
@@ -130,17 +128,6 @@ final _artistPresets = <Preset<String>>[
 
 const _coverPicture = AssetImage(sampleOceanPath);
 
-/// A cover that never arrives, so its ThumbHash blur stays on screen. Its key
-/// never comes, so no load of it stands in the image cache for the rest of the
-/// process.
-class _NeverArrivingPicture extends ImageProvider<Object> {
-  const _NeverArrivingPicture();
-
-  @override
-  Future<Object> obtainKey(ImageConfiguration configuration) =>
-      Completer<Object>().future;
-}
-
 final _coverPresets = <Preset<ImageProvider>>[
   const Preset.none(),
   Preset('Ocean picture', (context) => _coverPicture),
@@ -218,6 +205,7 @@ Widget _player(
   bool hasSkips = true,
   bool closable = false,
 }) => SamplePlaybackHost(
+  create: makeSampleAudio,
   value: value,
   builder: (context, controller) => CallbackReport(
     child: Builder(
@@ -277,6 +265,7 @@ Widget _playgroundSetup(
 ) => playgroundSetup(
   context,
   SamplePlaybackHost(
+    create: makeSampleAudio,
     value: args.controller.build(context),
     builder: (context, controller) => StratumFloatedAudioPlayer(
       controller: controller,
@@ -361,7 +350,7 @@ final _states = [
     build: (context) => _atDesktopWidth(
       _player(
         sampleReady,
-        cover: const _NeverArrivingPicture(),
+        cover: const NeverArrivingPicture(),
         thumbHash: thumbHashPresets.last.build(context),
         platform: StratumFloatedAudioPlayerPlatform.desktop,
       ),

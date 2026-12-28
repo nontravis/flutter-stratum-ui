@@ -157,6 +157,7 @@ Widget _player(
   WidgetSize? size,
   bool disabled = false,
 }) => SamplePlaybackHost(
+  create: makeSampleAudio,
   value: value,
   builder: (context, controller) => StratumInlineAudioPlayer(
     controller: controller,
@@ -184,6 +185,7 @@ Widget _playgroundSetup(
 ) => playgroundSetup(
   context,
   SamplePlaybackHost(
+    create: makeSampleAudio,
     value: args.controller.build(context),
     builder: (context, controller) => StratumInlineAudioPlayer(
       controller: controller,
@@ -267,6 +269,7 @@ final $Accessibility = _Story(
 const _recordingGap = 16.0;
 
 Widget _recording(SampleText name) => SamplePlaybackHost(
+  create: makeSampleAudio,
   value: sampleReady,
   pausesOthers: true,
   builder: (context, controller) => StratumInlineAudioPlayer(

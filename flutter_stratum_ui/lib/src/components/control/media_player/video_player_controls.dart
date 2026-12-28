@@ -51,14 +51,14 @@ class VideoPlayerControls extends StratumStatefulWidget {
     required this.controller,
     required this.labels,
     required this.playNode,
-    required this.style,
-    this.customStyle,
-    required this.metrics,
     this.visibility,
     this.captionTracks = const [],
     this.speeds = const [],
-    this.onFullScreen,
     this.isFullScreen = false,
+    required this.style,
+    this.onFullScreen,
+    this.customStyle,
+    required this.metrics,
   }) : super(themeMode: ThemeMode.dark);
 
   // MARK: - Properties
@@ -507,8 +507,8 @@ class VideoFailure extends StatelessWidget {
     required this.failure,
     required this.textStyle,
     required this.playNode,
-    required this.metrics,
     this.isInBar = false,
+    required this.metrics,
   });
 
   // MARK: - Properties

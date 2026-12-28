@@ -1,5 +1,6 @@
 import 'dart:js_interop';
 
+import 'package:flutter_stratum_ui/src/components/control/media_player/browser_full_screen.dart';
 import 'package:meta/meta.dart';
 import 'package:web/web.dart' as web;
 
@@ -8,11 +9,12 @@ import 'package:web/web.dart' as web;
 ///
 /// Internal: no barrel exports this file.
 @internal
-class BrowserFullScreen {
+BrowserFullScreen createBrowserFullScreen() => _WebBrowserFullScreen();
+
+class _WebBrowserFullScreen implements BrowserFullScreen {
   bool _isEntered = false;
 
-  /// Whether the browser went full screen for this call; false also where the
-  /// page already was, which this leaves as it is.
+  @override
   Future<bool> enter() async {
     if (web.document.fullscreenElement != null) return false;
     try {
@@ -24,7 +26,7 @@ class BrowserFullScreen {
     return _isEntered = true;
   }
 
-  /// Gives back the full screen this took, if the browser still has it.
+  @override
   Future<void> exit() async {
     if (!_isEntered || web.document.fullscreenElement == null) return;
     _isEntered = false;
@@ -35,7 +37,7 @@ class BrowserFullScreen {
     }
   }
 
-  /// The browser leaving full screen by its own key or button.
+  @override
   Stream<void> get left =>
       const web.EventStreamProvider<web.Event>('fullscreenchange')
           .forTarget(web.document)

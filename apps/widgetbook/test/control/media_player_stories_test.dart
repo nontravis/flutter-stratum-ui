@@ -1,3 +1,7 @@
+import 'package:stratum_ui_widgetbook/control/video_player.stories.dart';
+import 'package:flutter_stratum_ui/src/components/control/media_player/video_player.dart';
+import 'package:flutter_stratum_ui/src/components/common/model/media_player/stratum_video_player_style.dart';
+import 'package:flutter_stratum_ui/src/components/common/model/media/stratum_media_ratio.dart';
 import 'package:flutter_stratum_ui/src/components/common/layout/column_layout.dart';
 import 'package:flutter_stratum_ui/src/components/common/media_playback/media_playback_controller.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/field/stratum_field_style.dart';
@@ -14,6 +18,7 @@ import 'package:material_ui/material_ui.dart' hide Badge;
 import 'package:stratum_ui_widgetbook/control/floated_audio_player.stories.dart';
 import 'package:stratum_ui_widgetbook/control/inline_audio_player.stories.dart';
 import 'package:stratum_ui_widgetbook/control/media_player_presets.dart';
+import 'package:stratum_ui_widgetbook/display/image_knobs.dart';
 import 'package:stratum_ui_widgetbook/kit/example_gallery.dart';
 import 'package:stratum_ui_widgetbook/kit/story_set.dart';
 
@@ -54,6 +59,43 @@ Future<StratumFloatedAudioPlayer> _floatedPlayground(
 List<StratumInlineAudioPlayer> _players(WidgetTester tester) => tester
     .widgetList<StratumInlineAudioPlayer>(find.byType(StratumInlineAudioPlayer))
     .toList();
+
+final _videoPage = StratumVideoPlayerComponent;
+
+Future<StratumVideoPlayer> _videoPlayground(
+  WidgetTester tester,
+  Map<String, String> knobs,
+) async {
+  await openStory<StratumVideoPlayer>(
+    tester,
+    '${_videoPage.fullPath}/${StoryNames.playground}',
+    knobs: knobs,
+    catalog: [_videoPage],
+  );
+  expect(tester.takeException(), isNull, reason: '$knobs');
+  return tester.widget(find.byType(StratumVideoPlayer));
+}
+
+List<StratumVideoPlayer> _videos(WidgetTester tester) => tester
+    .widgetList<StratumVideoPlayer>(find.byType(StratumVideoPlayer))
+    .toList();
+
+/// Whether the bar of the video [player] shows.
+bool _showsBar(WidgetTester tester, Finder player) {
+  final controls = find.descendant(
+    of: player,
+    // The package keeps the bar's widget to itself.
+    matching: find.byWidgetPredicate(
+      (widget) => '${widget.runtimeType}' == 'VideoPlayerControls',
+    ),
+  );
+  if (controls.evaluate().isEmpty) return false;
+  final opacity = find.ancestor(
+    of: controls,
+    matching: find.byType(AnimatedOpacity),
+  );
+  return tester.widget<AnimatedOpacity>(opacity.first).opacity == 1;
+}
 
 void main() {
   testWidgets("the inline player's Playground takes each knob", (tester) async {
@@ -446,6 +488,270 @@ void main() {
       expect(
         controllers.whereType<AudioFileController>(),
         isEmpty,
+        reason: path,
+      );
+    }
+  });
+
+  testWidgets("the video player's Playground takes each knob", (tester) async {
+    final player = await _videoPlayground(tester, {
+      'controller': 'Paused',
+      'semanticLabel': 'Interview',
+      'poster': 'Ocean picture',
+      'thumbHash': 'Sample hash',
+      'ratio': 'r16x9',
+      'portrait': 'true',
+      'captionTracks': 'None',
+      'speeds': 'Half and double',
+      'labels': 'Custom words',
+      'style': 'float',
+      'size': 'small',
+      'customWidth': '480',
+      'customHeight': '270',
+      'disabled': 'true',
+      'themeMode': 'dark',
+      'customStyle': 'Brand colors',
+      'metrics': 'Large badge',
+    });
+
+    expect(player.controller.value.phase, MediaPlaybackPhase.ready);
+    expect(player.semanticLabel, 'Interview');
+    expect(player.poster, const AssetImage(sampleOceanPath));
+    expect(player.thumbHash, isNotNull);
+    expect(player.ratio, StratumMediaRatio.r16x9);
+    expect(player.portrait, isTrue);
+    expect(player.captionTracks, isEmpty);
+    expect(player.speeds, [0.5, 1, 2]);
+    expect(player.labels?.play, isNotNull);
+    expect(player.style, StratumVideoPlayerStyle.float);
+    expect(player.size, WidgetSize.small);
+    expect(player.customWidth, 480);
+    expect(player.customHeight, 270);
+    expect(player.disabled, isTrue);
+    expect(player.themeMode, ThemeMode.dark);
+    expect(player.customStyle, isNotNull);
+    expect(player.metrics?.badgeSide, 56);
+  });
+
+  testWidgets("the video player's Playground starts on the real clip, before "
+      'the first play, with both caption tracks', (tester) async {
+    final player = await _videoPlayground(tester, {});
+
+    expect(player.controller, isA<VideoFileController>());
+    expect(player.controller.source, sampleVideoSource);
+    expect(player.controller.value, const MediaPlaybackValue());
+    // A clip that starts pauses every other one of the page.
+    expect(player.controller.pausesOthers, isTrue);
+    expect(
+      [for (final track in player.captionTracks) track.label],
+      ['English', 'ไทย'],
+    );
+    for (final track in player.captionTracks) {
+      expect(track.cues, isNotEmpty, reason: track.label);
+    }
+  });
+
+  test(
+    'every sample cue ends inside the 20 s clip, the last one at its end',
+    () {
+      for (final track in sampleCaptionTracks) {
+        expect(
+          track.cues.map((cue) => cue.end),
+          everyElement(lessThanOrEqualTo(const Duration(seconds: 20))),
+          reason: track.label,
+        );
+        expect(
+          track.textAt(const Duration(milliseconds: 19900)),
+          track.cues.last.text,
+          reason: track.label,
+        );
+      }
+    },
+  );
+
+  testWidgets("the video player's Variants draw each Figma variant", (
+    tester,
+  ) async {
+    await openStory<StratumVideoPlayer>(
+      tester,
+      '${_videoPage.fullPath}/${StoryNames.variants}',
+      catalog: [_videoPage],
+    );
+    // The bar of a playing clip leaves on its own.
+    // Not a settle: the spinner of a loading clip never rests.
+    await tester.pump(const Duration(seconds: 4));
+    await tester.pump(const Duration(seconds: 1));
+
+    for (final state in const [
+      'NORMAL',
+      'LOADING',
+      'PLAYING',
+      'HOVERED',
+      'PAUSED',
+      'FAILED',
+    ]) {
+      for (final style in StratumVideoPlayerStyle.values) {
+        for (final size in const [WidgetSize.large, WidgetSize.small]) {
+          final figmaStyle = switch (style) {
+            StratumVideoPlayerStyle.noControl => 'NO_CONTROL',
+            StratumVideoPlayerStyle.faded => 'FADED',
+            StratumVideoPlayerStyle.float => 'FLOAT',
+          };
+          final caption = find.text(
+            '🕶️ style=$figmaStyle, 📐 size=${size.name.toUpperCase()}, '
+            '🚦 state=$state · 55858:88669',
+          );
+          final reason = '$figmaStyle ${size.name} $state';
+          expect(caption, findsOneWidget, reason: reason);
+          final cell = find
+              .ancestor(of: caption, matching: find.byType(ColumnLayout))
+              .first;
+          final found = find.descendant(
+            of: cell,
+            matching: find.byType(StratumVideoPlayer),
+          );
+          final player = tester.widget<StratumVideoPlayer>(found);
+          expect((player.style, player.size), (style, size), reason: reason);
+          final value = player.controller.value;
+          final isDrawn = switch (state) {
+            'NORMAL' => value == const MediaPlaybackValue(),
+            'LOADING' => value.phase == MediaPlaybackPhase.loading,
+            'PLAYING' || 'HOVERED' => value.isPlaying,
+            'PAUSED' => !value.isPlaying && value.position > Duration.zero,
+            _ => value.phase == MediaPlaybackPhase.failed,
+          };
+          expect(isDrawn, isTrue, reason: '$reason: $value');
+          final hasBar =
+              style != StratumVideoPlayerStyle.noControl &&
+              (state == 'HOVERED' || state == 'PAUSED' || state == 'FAILED');
+          expect(_showsBar(tester, found), hasBar, reason: reason);
+        }
+      }
+    }
+    expect(tester.takeException(), isNull);
+  });
+
+  testWidgets("the video player's Variants show the narrow players and the "
+      'small failure box too', (tester) async {
+    await openStory<StratumVideoPlayer>(
+      tester,
+      '${_videoPage.fullPath}/${StoryNames.variants}',
+      catalog: [_videoPage],
+    );
+
+    Finder cell(String caption) => find.descendant(
+      of: find
+          .ancestor(of: find.text(caption), matching: find.byType(ColumnLayout))
+          .first,
+      matching: find.byType(StratumVideoPlayer),
+    );
+    for (final (caption, style, width) in const [
+      (
+        'A narrow faded player, whose controls drop',
+        StratumVideoPlayerStyle.faded,
+        220.0,
+      ),
+      (
+        'A narrow floating player, whose controls drop',
+        StratumVideoPlayerStyle.float,
+        200.0,
+      ),
+    ]) {
+      final found = cell(caption);
+      expect(tester.widget<StratumVideoPlayer>(found).style, style);
+      expect(tester.getSize(found).width, width, reason: caption);
+    }
+    final failed = cell('A failure in a small box');
+    expect(tester.getSize(failed), const Size(200, 120));
+    expect(
+      tester.widget<StratumVideoPlayer>(failed).controller.value.phase,
+      MediaPlaybackPhase.failed,
+    );
+    final loading = tester.widget<StratumVideoPlayer>(
+      cell('A poster that loads under its hash'),
+    );
+    expect(loading.poster, isA<NeverArrivingPicture>());
+    expect(loading.thumbHash, isNotNull);
+  });
+
+  testWidgets("the video player's Accessibility states draw, a poster still "
+      'loading under its hash among them', (tester) async {
+    await openStory<StratumVideoPlayer>(
+      tester,
+      '${_videoPage.fullPath}/${StoryNames.accessibility}/'
+      '${StoryNames.highContrast}',
+      catalog: [_videoPage],
+    );
+
+    final players = _videos(tester);
+    expect(
+      players.where((p) => p.thumbHash != null && p.poster != null),
+      isNotEmpty,
+    );
+    expect(players.where((p) => p.disabled), isNotEmpty);
+    expect(players.where((p) => p.controller.value.isEnded), isNotEmpty);
+    expect(
+      players.where(
+        (p) => p.controller.value.phase == MediaPlaybackPhase.loading,
+      ),
+      isNotEmpty,
+    );
+    expect(
+      players.where(
+        (p) => p.controller.value.phase == MediaPlaybackPhase.failed,
+      ),
+      isNotEmpty,
+    );
+    expect(tester.takeException(), isNull);
+  });
+
+  testWidgets("the video player's Examples are the doc's four", (tester) async {
+    await openScenario<StratumVideoPlayer>(
+      tester,
+      '${_videoPage.fullPath}/${StoryNames.example}',
+      figmaExamplesScenarioName,
+      catalog: [_videoPage],
+    );
+
+    expect(
+      [
+        for (final player in _videos(tester))
+          (player.semanticLabel, player.style, player.size, player.portrait),
+      ],
+      [
+        ('Lesson 1', StratumVideoPlayerStyle.float, WidgetSize.large, false),
+        ('Story', StratumVideoPlayerStyle.faded, WidgetSize.small, true),
+        (
+          'Product demo',
+          StratumVideoPlayerStyle.noControl,
+          WidgetSize.large,
+          false,
+        ),
+        ('Interview', StratumVideoPlayerStyle.faded, WidgetSize.large, false),
+      ],
+    );
+    final interview = _videos(tester).last;
+    expect(interview.captionTracks, hasLength(2));
+    expect(interview.controller.value.caption, isNotNull);
+  });
+
+  testWidgets("no video scene but the Playground makes a file controller, "
+      'nor does the Docs preview', (tester) async {
+    final paths = [
+      for (final story in _videoPage.stories)
+        if (story.name != StoryNames.playground) ...[
+          if (story.scenarios.isEmpty) '${_videoPage.fullPath}/${story.name}',
+          for (final scenario in story.scenarios)
+            '${_videoPage.fullPath}/${story.name}/${scenario.name}',
+        ],
+      _videoPage.docsPath,
+    ];
+    for (final path in paths) {
+      await openStory<StratumVideoPlayer>(tester, path, catalog: [_videoPage]);
+
+      expect(
+        _videos(tester).map((player) => player.controller),
+        everyElement(isA<SampleVideoController>()),
         reason: path,
       );
     }

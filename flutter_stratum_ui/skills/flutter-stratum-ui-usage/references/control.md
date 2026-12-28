@@ -3363,7 +3363,7 @@ reads it. `seekReading` is only read, never shown.
 
 **Related:** `StratumLabels` holds the built-in words.
 
-**Catalog path:** Control / Media player / Inline audio player and Floated audio player
+**Catalog path:** Control / Media player / Video player, Inline audio player and Floated audio player
 
 ## Planned
 

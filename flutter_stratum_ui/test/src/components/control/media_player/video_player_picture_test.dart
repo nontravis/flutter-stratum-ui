@@ -2,10 +2,12 @@ import 'dart:async';
 import 'dart:ui' as ui;
 
 import 'package:flutter/gestures.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_stratum_ui/src/components/common/loading/spinner_indeterminate.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/media/stratum_media_ratio.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/media_player/media_playback_failure.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/media_player/media_playback_phase.dart';
+import 'package:flutter_stratum_ui/src/components/common/model/media_player/media_playback_value.dart';
 import 'package:flutter_stratum_ui/src/components/common/utility/thumb_hash_image.dart';
 import 'package:flutter_stratum_ui/src/components/control/button/button.dart';
 import 'package:flutter_stratum_ui/src/components/control/icon_button/icon_button_frame.dart';
@@ -18,6 +20,7 @@ import 'package:material_ui/material_ui.dart' hide Badge;
 import '../../common/media_playback/fake_playback_controller.dart';
 import '../../display/media/fake_picture.dart';
 import 'media_player_host.dart';
+import 'video_full_screen_host.dart';
 import 'video_player_host.dart';
 
 const _hash = '3OcRJYB4d3h/iIeHeEh3eIhw+j2w';
@@ -194,20 +197,34 @@ void main() {
     expect(_sizeOf(tester, _player()), const Size(400, 300));
   });
 
-  testWidgets('the placeholder icon takes no press and hides under a poster '
-      'or a picture', (tester) async {
+  testWidgets('the placeholder icon leaves the middle to the play badge, and '
+      'hides under a poster or a picture', (tester) async {
     final icon = find.byIcon(PhosphorIconsFill.filmStrip);
     final controller = idleVideo();
     await tester.pumpWidget(_still(video(controller)));
+    expect(icon, findsNothing);
+    // The press on the middle of the empty picture plays.
+    await tester.tapAt(tester.getCenter(_player()));
+    expect(controller.commands, ['play']);
+    controller.value = controller.value.copyWith(
+      phase: MediaPlaybackPhase.failed,
+      failure: const MediaPlaybackFailure(canRetry: true),
+      isPlaying: false,
+    );
+    await tester.pumpAndSettle();
+    expect(icon, findsNothing);
+    // A reload after a play draws it under the bar, where a press goes through.
+    controller.value = const MediaPlaybackValue(
+      phase: MediaPlaybackPhase.loading,
+      position: Duration(seconds: 1),
+    );
+    await tester.pump();
+    await tester.pump(const Duration(seconds: 1));
     expect(icon, findsOneWidget);
     expect(
       find.ancestor(of: icon, matching: find.byType(IconButtonFrame)),
       findsNothing,
     );
-    // The press goes through the icon to the picture, which plays.
-    await tester.tap(icon, warnIfMissed: false);
-    expect(controller.commands, ['play']);
-    controller.reportPosition(const Duration(seconds: 1));
 
     final image = await pictureOf(tester);
     await tester.pumpWidget(
@@ -220,6 +237,62 @@ void main() {
     controller.reportPosition(const Duration(seconds: 1));
     await tester.pumpAndSettle();
     expect(icon, findsNothing);
+  });
+
+  testWidgets('under a bar with no failure an empty picture draws its icon: '
+      'full screen before the first play, and a reload after it', (
+    tester,
+  ) async {
+    final icon = find.byIcon(PhosphorIconsFill.filmStrip);
+    final controller = idleVideo();
+    await tester.pumpWidget(fullScreenApp(video(controller)));
+    await tester.sendKeyEvent(LogicalKeyboardKey.tab);
+    await tester.sendKeyEvent(LogicalKeyboardKey.keyF);
+    await tester.pumpAndSettle();
+    expect(exitButton, findsOneWidget);
+    expect(icon, findsOneWidget);
+
+    await tester.tap(exitButton);
+    await tester.pumpAndSettle();
+    await controller.play();
+    controller.reportPosition(const Duration(seconds: 1));
+    await tester.pumpAndSettle();
+    expect(icon, findsNothing);
+    controller.value = controller.value.copyWith(
+      phase: MediaPlaybackPhase.loading,
+    );
+    await tester.pump();
+    await tester.pump(const Duration(seconds: 1));
+    expect(icon, findsOneWidget);
+  });
+
+  testWidgets('a failure draws no icon at any size, on the page and in full '
+      'screen', (tester) async {
+    final icon = find.byIcon(PhosphorIconsFill.filmStrip);
+    for (final (width, height) in const [(200.0, 120.0), (640.0, 360.0)]) {
+      final reason = '$width x $height';
+      final controller = idleVideo()
+        ..value = const MediaPlaybackValue(
+          phase: MediaPlaybackPhase.failed,
+          failure: MediaPlaybackFailure(canRetry: true),
+        );
+      await tester.pumpWidget(const SizedBox());
+      await tester.pumpWidget(
+        fullScreenApp(
+          video(controller, customWidth: width, customHeight: height),
+        ),
+      );
+      await tester.pumpAndSettle();
+      expect(icon, findsNothing, reason: reason);
+
+      await tester.sendKeyEvent(LogicalKeyboardKey.tab);
+      await tester.sendKeyEvent(LogicalKeyboardKey.keyF);
+      await tester.pumpAndSettle();
+      expect(exitButton, findsOneWidget, reason: reason);
+      expect(icon, findsNothing, reason: reason);
+      await tester.tap(exitButton);
+      await tester.pumpAndSettle();
+    }
   });
 
   testWidgets('a video with no engine shows its message and no retry', (

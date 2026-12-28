@@ -68,6 +68,7 @@ import 'package:stratum_ui_widgetbook/control/track_horizontal.stories.dart' as 
 import 'package:stratum_ui_widgetbook/control/track_vertical.stories.dart' as _stratum_ui_widgetbook_control_track_vertical_stories;
 import 'package:stratum_ui_widgetbook/control/vertical_button.stories.dart' as _stratum_ui_widgetbook_control_vertical_button_stories;
 import 'package:stratum_ui_widgetbook/control/vertical_slider.stories.dart' as _stratum_ui_widgetbook_control_vertical_slider_stories;
+import 'package:stratum_ui_widgetbook/control/video_player.stories.dart' as _stratum_ui_widgetbook_control_video_player_stories;
 import 'package:stratum_ui_widgetbook/disclosure/accordion.stories.dart' as _stratum_ui_widgetbook_disclosure_accordion_stories;
 import 'package:stratum_ui_widgetbook/disclosure/accordion_group.stories.dart' as _stratum_ui_widgetbook_disclosure_accordion_group_stories;
 import 'package:stratum_ui_widgetbook/disclosure/text_accordion.stories.dart' as _stratum_ui_widgetbook_disclosure_text_accordion_stories;
@@ -244,6 +245,7 @@ final components = <_widgetbook.Component>[
   _stratum_ui_widgetbook_control_track_vertical_stories.StratumTrackVerticalComponent,
   _stratum_ui_widgetbook_control_vertical_button_stories.StratumVerticalButtonComponent,
   _stratum_ui_widgetbook_control_vertical_slider_stories.StratumVerticalSliderComponent,
+  _stratum_ui_widgetbook_control_video_player_stories.StratumVideoPlayerComponent,
   _stratum_ui_widgetbook_disclosure_accordion_stories.StratumAccordionComponent,
   _stratum_ui_widgetbook_disclosure_accordion_group_stories.StratumAccordionGroupComponent,
   _stratum_ui_widgetbook_disclosure_text_accordion_stories.TextAccordionPageComponent,

@@ -8,6 +8,7 @@ import 'package:flutter_stratum_ui/src/components/common/base/disabled.dart';
 import 'package:flutter_stratum_ui/src/components/common/hit_only_region.dart';
 import 'package:flutter_stratum_ui/src/components/common/layout/scroll_key_layer.dart';
 import 'package:flutter_stratum_ui/src/components/common/media_playback/video_playback_controller.dart';
+import 'package:flutter_stratum_ui/src/components/control/media_player/browser_full_screen.dart';
 import 'package:flutter_stratum_ui/src/components/control/media_player/browser_full_screen_stub.dart'
     if (dart.library.js_interop) 'package:flutter_stratum_ui/src/components/control/media_player/browser_full_screen_web.dart';
 import 'package:flutter_stratum_ui/src/components/control/media_player/media_value_part.dart';
@@ -318,7 +319,7 @@ class _VideoFullScreenHostState extends State<VideoFullScreenHost>
       WidgetsBinding.instance.addPostFrameCallback((_) => change());
 
   void _enterBrowser() {
-    final browser = BrowserFullScreen();
+    final browser = createBrowserFullScreen();
     _browser = browser;
     var isEntered = false;
     // The browser's own key takes the route with it.

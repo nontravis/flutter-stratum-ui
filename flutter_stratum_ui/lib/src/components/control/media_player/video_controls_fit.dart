@@ -7,9 +7,12 @@ import 'package:flutter_stratum_ui/src/components/control/icon_button/icon_butto
 import 'package:flutter_stratum_ui/src/themes/constant/widget_size.dart';
 import 'package:meta/meta.dart';
 
-/// The least width of the floating style's scrubber, which sits between the
-/// times in the row of the buttons.
-const double _kLeastFloatScrubberWidth = 24;
+/// The least drawn width of the floating style's scrubber, which sits between
+/// the times in the row of the buttons. At the small step it is under the 24 px
+/// that the track's hit area keeps all the same, into the free gap at each side
+/// of it, so that the player at its drawn width keeps every button.
+double _leastFloatScrubberWidth(WidgetSize step) =>
+    step == WidgetSize.small ? 20 : 24;
 
 /// A control of a video player's bar.
 ///
@@ -112,7 +115,7 @@ double videoControlsWidth({
         2 * drawn.floatTimelineInset +
         durationWidth +
         drawn.timelineGap +
-        _kLeastFloatScrubberWidth +
+        _leastFloatScrubberWidth(step) +
         (hasDuration ? drawn.timelineGap + durationWidth : 0);
     return 2 * (drawn.floatBarMargin + drawn.floatBarPadding + borderWidth) +
         side +

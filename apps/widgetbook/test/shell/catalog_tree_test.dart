@@ -132,8 +132,8 @@ void main() {
     );
   });
 
-  test('the Media player folder lists Inline audio player, then Floated audio '
-      'player', () {
+  test('the Media player folder lists Video player, Inline audio player, then '
+      'Floated audio player', () {
     final ordered = orderBySection(components);
 
     expect(
@@ -141,7 +141,7 @@ void main() {
         for (final component in ordered)
           if (component.path == CatalogFolder.mediaPlayer) component.name,
       ],
-      ['Inline audio player', 'Floated audio player'],
+      ['Video player', 'Inline audio player', 'Floated audio player'],
     );
   });
 

@@ -1,9 +1,11 @@
-import 'package:flutter/rendering.dart' show OrdinalSortKey;
+import 'package:flutter/rendering.dart'
+    show OrdinalSortKey, SemanticsProperties;
 import 'package:flutter/widgets.dart';
 import 'package:flutter_stratum_ui/src/components/common/layout/column_layout.dart';
 import 'package:flutter_stratum_ui/src/components/common/layout/container_layout.dart';
 import 'package:flutter_stratum_ui/src/components/common/layout/row_layout.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/widget_style.dart';
+import 'package:flutter_stratum_ui/src/components/control/slider_range/slider_parts.dart';
 import 'package:meta/meta.dart';
 
 /// The wide layout of a floated audio player, one row: the cover and the
@@ -239,9 +241,8 @@ class FloatedAudioPlayerDesktop extends StatelessWidget {
   /// stands higher than one before it.
   static Widget _ordered(double order, Widget child) => FocusTraversalOrder(
     order: NumericFocusOrder(order),
-    child: Semantics(
-      container: true,
-      sortKey: OrdinalSortKey(order),
+    child: SliderNodeRoom(
+      properties: SemanticsProperties(sortKey: OrdinalSortKey(order)),
       child: child,
     ),
   );

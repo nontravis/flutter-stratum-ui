@@ -1,19 +1,24 @@
 import 'package:flutter/gestures.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_stratum_ui/src/components/common/hit_only_region.dart';
+import 'package:flutter_stratum_ui/src/components/common/model/media_player/stratum_video_player_style.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/overlay/stratum_overlay_side.dart';
 import 'package:flutter_stratum_ui/src/components/common/overlay/anchored_overlay.dart';
 import 'package:flutter_stratum_ui/src/components/common/overlay/overlay_controller.dart';
 import 'package:flutter_stratum_ui/src/components/common/overlay/overlay_registry.dart';
 import 'package:flutter_stratum_ui/src/components/control/media_player/inline_audio_player.dart';
+import 'package:flutter_stratum_ui/src/components/control/slider_range/slider_parts.dart';
 import 'package:flutter_stratum_ui/src/components/control/slider_range/track_vertical.dart';
 import 'package:flutter_stratum_ui/src/components/overlay/tooltip/simple_tooltip.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart' hide Badge;
 
+import '../../common/fakes/explore_probe.dart';
 import '../../common/fakes/fake_stratum_theme.dart';
 import '../../common/media_playback/fake_playback_controller.dart';
+import 'floated_audio_player_host.dart';
 import 'media_player_host.dart';
+import 'video_player_host.dart';
 
 final Finder _slider = find.byType(StratumTrackVertical);
 
@@ -559,6 +564,56 @@ void main() {
         node.label,
     ];
     expect(read, containsAll(['Unmute', 'Volume']));
+    semantics.dispose();
+  }, variant: TargetPlatformVariant.only(_desktop));
+
+  testWidgets('a finger meets the scrubber and the volume slider of each '
+      'player over their whole nodes', (tester) async {
+    final semantics = tester.ensureSemantics();
+    await wideScreen(tester);
+    final mouse = await _mouse(tester);
+    for (final (name, subject) in <(String, Widget)>[
+      ('inline', player(readyController())),
+      ('video faded', video(readyVideo())),
+      (
+        'video float',
+        video(readyVideo(), style: StratumVideoPlayerStyle.float),
+      ),
+      ('floated', floated(readyController(), platform: desktop)),
+      ('floated mobile', floated(readyController(), platform: mobile)),
+    ]) {
+      await tester.pumpWidget(const SizedBox());
+      await mouse.moveTo(Offset.zero);
+      await tester.pumpWidget(
+        playerHost(subject, width: name == 'floated' ? 1000 : 480),
+      );
+      await tester.pumpAndSettle();
+      // The floated player draws its volume track itself.
+      final isFloated = name.startsWith('floated');
+      if (!isFloated) {
+        await mouse.moveTo(tester.getCenter(button('Mute')));
+        await tester.pumpAndSettle();
+        expect(_slider, findsOneWidget, reason: name);
+      }
+      final handles = find.byType(SliderHandleNode);
+      // The floated mobile layout has no volume track.
+      final count = name == 'floated mobile' ? 1 : 2;
+      expect(handles, findsNWidgets(count), reason: name);
+      final buttons = buttonNodesOf(tester);
+
+      for (var i = 0; i < count; i++) {
+        expectFingerMeets(
+          tester,
+          tester.getSemantics(handles.at(i)),
+          // The open volume slider is over the scrubber where they meet.
+          neighbours: [
+            ...buttons,
+            if (count == 2) tester.getSemantics(handles.at(1 - i)),
+          ],
+          reason: '$name $i',
+        );
+      }
+    }
     semantics.dispose();
   }, variant: TargetPlatformVariant.only(_desktop));
 }

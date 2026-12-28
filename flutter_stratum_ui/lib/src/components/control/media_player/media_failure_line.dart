@@ -49,10 +49,10 @@ class MediaFailureLine extends StatelessWidget {
     required this.messageStyle,
     required this.retryLabel,
     required this.gap,
-    required this.size,
-    required this.onRetry,
     this.messageStartGap,
     this.spreads = false,
+    required this.size,
+    required this.onRetry,
   });
 
   // MARK: - Properties

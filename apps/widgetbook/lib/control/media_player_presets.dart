@@ -1,4 +1,8 @@
+import 'dart:async';
+
 import 'package:flutter_stratum_ui/src/components/common/media_playback/media_playback_controller.dart';
+import 'package:flutter_stratum_ui/src/components/common/media_playback/video_playback_controller.dart';
+import 'package:flutter_stratum_ui/src/components/common/model/media_player/media_caption_track.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/media_player/media_playback_failure.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/media_player/media_playback_phase.dart';
 import 'package:flutter_stratum_ui/src/components/common/model/media_player/media_playback_value.dart';
@@ -7,12 +11,17 @@ import 'package:flutter_stratum_ui/src/components/common/model/media_player/medi
 import 'package:flutter_stratum_ui_media/flutter_stratum_ui_media.dart';
 import 'package:material_ui/material_ui.dart' hide Badge;
 
+import '../display/image_knobs.dart';
 import '../kit/accessibility_scenarios.dart';
 import '../kit/preset.dart';
 import '../kit/sample_text.dart';
 
 /// The sound the Playground plays, 51 seconds of soft tones.
 const sampleAudioSource = MediaSource.asset('assets/sample_audio.mp3');
+
+/// The clip the video Playground plays, 20 seconds of a moving test picture
+/// with a soft tone.
+const sampleVideoSource = MediaSource.asset('assets/sample_clip.mp4');
 
 /// The length of [sampleAudioSource], which the sample states take too.
 const sampleLength = Duration(seconds: 51);
@@ -32,7 +41,62 @@ const _failed = MediaPlaybackValue(
   failure: MediaPlaybackFailure(canRetry: true),
 );
 
-/// The `labels` knob both audio player pages offer.
+const _englishCaptions = '''
+WEBVTT
+
+00:00.000 --> 00:05.000
+A moving test picture with a soft tone.
+
+00:05.000 --> 00:10.000
+Captions follow the clip.
+
+00:10.000 --> 00:15.000
+Turn them off in the settings menu,
+or press C.
+
+00:15.000 --> 00:20.000
+This line stays to the end.
+''';
+
+const _thaiCaptions = '''
+WEBVTT
+
+00:00.000 --> 00:05.000
+ภาพทดสอบเคลื่อนไหวกับเสียงเบา ๆ
+
+00:05.000 --> 00:10.000
+คำบรรยายเดินตามคลิป
+
+00:10.000 --> 00:15.000
+ปิดได้ในเมนูตั้งค่า
+หรือกดปุ่ม C
+
+00:15.000 --> 00:20.000
+บรรทัดนี้อยู่จนจบ
+''';
+
+/// The English and the Thai track of the sample clips.
+final sampleCaptionTracks = <MediaCaptionTrack>[
+  readCaptionTrack(
+    _englishCaptions,
+    label: 'English',
+    language: const Locale('en'),
+  ),
+  readCaptionTrack(_thaiCaptions, label: 'ไทย', language: const Locale('th')),
+];
+
+/// A picture that never arrives, so its ThumbHash blur stays on screen. Its
+/// key never comes, so no load of it stands in the image cache for the rest of
+/// the process.
+class NeverArrivingPicture extends ImageProvider<Object> {
+  const NeverArrivingPicture();
+
+  @override
+  Future<Object> obtainKey(ImageConfiguration configuration) =>
+      Completer<Object>().future;
+}
+
+/// The `labels` knob the media player pages offer.
 final mediaLabelPresets = <Preset<MediaPlayerLabels>>[
   const Preset.none(),
   Preset(
@@ -155,16 +219,9 @@ final playbackStatePresets = <Preset<MediaPlaybackValue>>[
 Preset<MediaPlaybackValue> _state(String name, MediaPlaybackValue value) =>
     Preset(name, (context) => value);
 
-/// A controller that plays nothing: it holds the value a story gives it and
-/// answers each command by changing that value.
-class SamplePlaybackController extends MediaPlaybackController {
-  SamplePlaybackController(
-    MediaPlaybackValue initial, {
-    super.pausesOthers = false,
-  }) : super(sampleAudioSource) {
-    value = initial;
-  }
-
+/// The commands of a controller that plays nothing: it holds the value a story
+/// gives it and answers each command by changing that value.
+mixin _SampleCommands on MediaPlaybackController {
   @override
   bool get canSetVolume => true;
 
@@ -221,36 +278,88 @@ class SamplePlaybackController extends MediaPlaybackController {
       value = value.copyWith(speed: speed);
 }
 
+/// A sample audio controller.
+class SamplePlaybackController extends MediaPlaybackController
+    with _SampleCommands {
+  SamplePlaybackController(
+    MediaPlaybackValue initial, {
+    super.pausesOthers = false,
+  }) : super(sampleAudioSource) {
+    value = initial;
+  }
+}
+
+/// A sample video controller, whose picture is a still.
+class SampleVideoController extends VideoPlaybackController
+    with _SampleCommands {
+  SampleVideoController(
+    MediaPlaybackValue initial, {
+    super.pausesOthers = false,
+    super.captionTrack,
+  }) : super(sampleVideoSource) {
+    value = initial;
+  }
+
+  @override
+  Size? get pictureSize => const Size(480, 360);
+
+  @override
+  Widget buildView(BuildContext context) => const Image(
+    image: AssetImage(sampleSunsetPath),
+    fit: BoxFit.cover,
+    excludeFromSemantics: true,
+  );
+}
+
+/// The controller of an audio page: the sample file, or a sample held in
+/// [value].
+MediaPlaybackController makeSampleAudio(
+  MediaPlaybackValue? value, {
+  required bool pausesOthers,
+}) => value == null
+    ? AudioFileController(sampleAudioSource, pausesOthers: pausesOthers)
+    : SamplePlaybackController(value, pausesOthers: pausesOthers);
+
+/// The controller of the video page: the sample clip, or a sample held in
+/// [value].
+VideoPlaybackController makeSampleVideo(
+  MediaPlaybackValue? value, {
+  required bool pausesOthers,
+}) => value == null
+    ? VideoFileController(sampleVideoSource, pausesOthers: pausesOthers)
+    : SampleVideoController(value, pausesOthers: pausesOthers);
+
 /// Makes one controller per mounted story and disposes of it.
-class SamplePlaybackHost extends StatefulWidget {
+class SamplePlaybackHost<C extends MediaPlaybackController>
+    extends StatefulWidget {
   const SamplePlaybackHost({
     super.key,
     required this.value,
     this.pausesOthers = false,
+    required this.create,
     required this.builder,
   });
 
-  /// The state a [SamplePlaybackController] starts in; null plays
-  /// [sampleAudioSource] through an [AudioFileController].
+  /// The state a sample controller starts in; null plays the sample file.
   final MediaPlaybackValue? value;
 
   final bool pausesOthers;
 
-  final Widget Function(
-    BuildContext context,
-    MediaPlaybackController controller,
-  )
-  builder;
+  final C Function(MediaPlaybackValue? value, {required bool pausesOthers})
+  create;
+
+  final Widget Function(BuildContext context, C controller) builder;
 
   @override
-  State<SamplePlaybackHost> createState() => _SamplePlaybackHostState();
+  State<SamplePlaybackHost<C>> createState() => _SamplePlaybackHostState<C>();
 }
 
-class _SamplePlaybackHostState extends State<SamplePlaybackHost> {
-  late MediaPlaybackController _controller = _make();
+class _SamplePlaybackHostState<C extends MediaPlaybackController>
+    extends State<SamplePlaybackHost<C>> {
+  late C _controller = _make();
 
   @override
-  void didUpdateWidget(SamplePlaybackHost oldWidget) {
+  void didUpdateWidget(SamplePlaybackHost<C> oldWidget) {
     super.didUpdateWidget(oldWidget);
     if (oldWidget.value == widget.value &&
         oldWidget.pausesOthers == widget.pausesOthers) {
@@ -269,14 +378,5 @@ class _SamplePlaybackHostState extends State<SamplePlaybackHost> {
   @override
   Widget build(BuildContext context) => widget.builder(context, _controller);
 
-  MediaPlaybackController _make() => switch (widget.value) {
-    final value? => SamplePlaybackController(
-      value,
-      pausesOthers: widget.pausesOthers,
-    ),
-    null => AudioFileController(
-      sampleAudioSource,
-      pausesOthers: widget.pausesOthers,
-    ),
-  };
+  C _make() => widget.create(widget.value, pausesOthers: widget.pausesOthers);
 }

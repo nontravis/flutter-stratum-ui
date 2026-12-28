@@ -551,10 +551,16 @@ void main() {
           hadVolume = volume;
           hadSettings = settings;
           expect(button('Full screen'), findsOneWidget, reason: why);
-          // While a control can still drop, the scrubber keeps its floor.
+          // While a control can still drop, the scrubber keeps its drawn
+          // floor, which the small floating one has under its 24 px target.
           if (volume || settings || find.text('01:40').evaluate().isNotEmpty) {
             final track = tester.getSize(find.byKey(railKey)).width;
-            expect(track, greaterThanOrEqualTo(24), reason: why);
+            final floor =
+                style == StratumVideoPlayerStyle.float &&
+                    size == WidgetSize.small
+                ? 20
+                : 24;
+            expect(track, greaterThanOrEqualTo(floor), reason: why);
           }
         }
         expect(hadSettings, isFalse, reason: '$style $size');

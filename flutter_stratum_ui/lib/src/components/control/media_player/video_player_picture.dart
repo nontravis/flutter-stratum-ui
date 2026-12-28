@@ -28,8 +28,8 @@ class VideoPlayerPicture extends StatelessWidget {
     this.posterPreview,
     this.showsPlaceholder = true,
     this.caption,
-    this.themeMode,
     this.showsView = true,
+    this.themeMode,
   });
 
   // MARK: - Properties

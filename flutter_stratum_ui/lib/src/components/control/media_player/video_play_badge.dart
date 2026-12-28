@@ -20,8 +20,8 @@ class VideoPlayBadge extends StatelessWidget {
     super.key,
     required this.controller,
     this.foreground,
-    required this.metrics,
     this.awaitsMove = false,
+    required this.metrics,
   });
 
   // MARK: - Properties

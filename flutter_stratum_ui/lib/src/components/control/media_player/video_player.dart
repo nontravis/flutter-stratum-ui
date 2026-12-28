@@ -411,7 +411,9 @@ class _PlayerState extends State<_Player> {
       controller: _player.controller,
       poster: _player.poster,
       posterPreview: ThumbHashImage.tryParse(_player.thumbHash),
-      showsPlaceholder: !_isBare,
+      // The play badge stands alone in the middle of an empty picture.
+      // A failure says what is wrong by its own line.
+      showsPlaceholder: _showsBar && widget.failure == null,
       themeMode: _player.themeMode,
       showsView: widget.showsView,
     );

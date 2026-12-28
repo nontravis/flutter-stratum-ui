@@ -66,8 +66,8 @@ class VideoSettingsButton extends StratumStatefulWidget {
     required this.speeds,
     required super.size,
     super.themeMode,
-    this.customStyle,
     this.onMenuChanged,
+    this.customStyle,
   });
 
   // MARK: - Properties
